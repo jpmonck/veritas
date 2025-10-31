@@ -34,6 +34,25 @@ export const BiblicalTextSchema = z.object({
 
 export type BiblicalText = z.infer<typeof BiblicalTextSchema>;
 
+// Enhanced parsing schema with language-specific fields
+export const ParsingSchema = z.object({
+  // Common fields (all languages)
+  tense: z.string().optional(),
+  voice: z.string().optional(),
+  mood: z.string().optional(),
+  case: z.string().optional(),
+  gender: z.string().optional(),
+  number: z.string().optional(),
+  person: z.string().optional(),
+  
+  // Language-specific fields (filled when available)
+  stem: z.string().optional(), // Hebrew/Aramaic: Qal, Piel, Hiphil, Peal, Pael, etc.
+  suffix: z.string().optional(), // Hebrew: pronominal suffixes
+  root: z.string().optional(), // Semitic languages: triliteral root
+  aspect: z.string().optional(), // Greek: aspect information
+  state: z.string().optional(), // Hebrew: absolute, construct, pronominal
+});
+
 // Original Language Word Schema (for arrays in exegesis)
 export const OriginalLanguageWordSchema = z.object({
   word: z.string(),
@@ -41,16 +60,10 @@ export const OriginalLanguageWordSchema = z.object({
   transliteration: z.string(),
   strongsNumber: z.string().optional(),
   definition: z.string(),
-  parsing: z.object({
-    tense: z.string().optional(),
-    voice: z.string().optional(),
-    mood: z.string().optional(),
-    case: z.string().optional(),
-    gender: z.string().optional(),
-    number: z.string().optional(),
-    person: z.string().optional(),
-  }).optional(),
+  parsing: ParsingSchema.optional(),
   semanticRange: z.array(z.string()).optional(),
+  root: z.string().optional(), // For Semitic languages (Hebrew/Aramaic)
+  frequency: z.number().optional(), // How often word appears in Bible
 });
 
 export type OriginalLanguageWord = z.infer<typeof OriginalLanguageWordSchema>;

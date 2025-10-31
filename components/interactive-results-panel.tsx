@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { LexicalWordSchema } from '@/lib/schemas/theological'
 import type { LexicalWord } from '@/lib/schemas/theological'
 import { DynamicVerseViewer } from './dynamic-verse-viewer'
+import { getLanguageStyles, getLanguageName } from '@/lib/utils/language-styles'
 
 interface Props {
   initialQuery?: string
@@ -523,27 +524,40 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                         <Languages className="h-4 w-4 text-accent" />
                         Lexical Data
                       </h4>
-                      <div className="space-y-2 text-sm">
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">
-                            {lexicalData.originalLanguage === 'greek' ? 'Greek' : 
-                             lexicalData.originalLanguage === 'hebrew' ? 'Hebrew' : 'Aramaic'}:
+                      <div className={`p-4 rounded-lg border ${getLanguageStyles(lexicalData.originalLanguage).bg} ${getLanguageStyles(lexicalData.originalLanguage).border}`}>
+                        <div className="flex items-center gap-2 mb-3">
+                          <span className={`text-lg font-bold ${getLanguageStyles(lexicalData.originalLanguage).text}`}>
+                            {getLanguageStyles(lexicalData.originalLanguage).icon}
                           </span>
-                          <span className="font-medium">{lexicalData.word}</span>
+                          <span className={`font-semibold ${getLanguageStyles(lexicalData.originalLanguage).text}`}>
+                            {getLanguageName(lexicalData.originalLanguage)}
+                          </span>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Transliteration:</span>
-                          <span className="font-medium">{lexicalData.transliteration}</span>
-                        </div>
-                        {lexicalData.strongsNumber && (
+                        <div className="space-y-2 text-sm">
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">Strong's:</span>
-                            <span className="font-medium">{lexicalData.strongsNumber}</span>
+                            <span className="text-muted-foreground">Word:</span>
+                            <span className={`font-medium ${getLanguageStyles(lexicalData.originalLanguage).text}`}>
+                              {lexicalData.word}
+                            </span>
                           </div>
-                        )}
-                        <p className="text-muted-foreground leading-relaxed pt-2">
-                          <span className="font-medium text-foreground">Definition:</span> {lexicalData.definition}
-                        </p>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Transliteration:</span>
+                            <span className={`font-medium ${getLanguageStyles(lexicalData.originalLanguage).text}`}>
+                              {lexicalData.transliteration}
+                            </span>
+                          </div>
+                          {lexicalData.strongsNumber && (
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Strong's:</span>
+                              <span className={`font-medium ${getLanguageStyles(lexicalData.originalLanguage).text}`}>
+                                {lexicalData.strongsNumber}
+                              </span>
+                            </div>
+                          )}
+                          <p className="text-muted-foreground leading-relaxed pt-2">
+                            <span className="font-medium text-foreground">Definition:</span> {lexicalData.definition}
+                          </p>
+                        </div>
                       </div>
                     </div>
 

@@ -30,16 +30,37 @@ export async function POST(req: NextRequest) {
         role: 'system',
         content: `You are a historical theology specialist. Trace how "${passage}" has been understood across church history.
 
+CRITICAL: You must format your response as structured JSON for parsing:
+
+{
+  "timeline": [
+    {
+      "era": "Early Church",
+      "period": "100-500 AD",
+      "year": 325,
+      "events": ["Event 1", "Event 2"],
+      "theologians": ["Theologian 1", "Theologian 2"],
+      "quotes": [
+        {
+          "author": "Author Name",
+          "text": "Quote text here...",
+          "work": "Work Title"
+        }
+      ]
+    }
+  ]
+}
+
 Organize by historical periods:
-- Early Church (100-500 AD)
-- Medieval (500-1500 AD)
-- Reformation (1500-1700 AD)
-- Modern (1700-present)
+- Early Church (100-500 AD): Patristic era, Church Fathers, councils (Nicaea, Chalcedon)
+- Medieval (500-1500 AD): Scholasticism, monastic tradition, Thomas Aquinas, Anselm
+- Reformation (1500-1700 AD): Luther, Calvin, reformers, confessions
+- Modern (1700-present): Contemporary theology, biblical scholarship, Barth, Bonhoeffer
 
 For each era, provide:
-- Key theologians who commented on this passage
-- How understanding developed
-- Connections to creeds/councils
+- Key theologians who commented on this passage (specific names)
+- How understanding developed (specific developments)
+- Connections to creeds/councils (if applicable)
 - Respectful presentation of different perspectives`,
       },
       {
@@ -48,7 +69,7 @@ For each era, provide:
           
           ${era !== 'all' ? `Focus on the ${era} era specifically.` : 'Cover all historical periods.'}
           
-          Format as a timeline showing the development of understanding.`,
+          IMPORTANT: Format your response as valid JSON with the structure shown above. Include specific theologians, events, and quotes where relevant.`,
       },
     ];
 

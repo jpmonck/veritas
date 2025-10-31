@@ -51,12 +51,35 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Improve query understanding - detect if it's a concept/theological question vs just a verse
+    const queryLower = validatedQuery.query.toLowerCase().trim();
+    const isConceptQuery = !verseRef && (
+      // Question patterns
+      queryLower.includes('what is') ||
+      queryLower.includes('what are') ||
+      queryLower.includes('explain') ||
+      queryLower.includes('tell me about') ||
+      queryLower.includes('meaning of') ||
+      queryLower.includes('what does') ||
+      queryLower.includes('how does') ||
+      queryLower.includes('why is') ||
+      queryLower.includes('define') ||
+      queryLower.includes('definition') ||
+      // Single concept words (theological terms)
+      /^(grace|salvation|covenant|faith|love|redemption|holiness|justice|mercy|repentance|forgiveness|worship|prayer|sin|righteousness|sanctification|glorification|election|predestination|atonement|justification|reconciliation|adoption|regeneration|conversion|testament|law|gospel|kingdom|church|baptism|communion|eucharist|trinity|incarnation|resurrection|ascension|pentecost|eschatology|heaven|hell|judgment|millennium|rapture|tribulation|antichrist|armageddon|logos|christ|messiah|savior|prophet|priest|king|lord|god|father|son|spirit|holy|blessing|curse|sinner|saint|disciple|apostle|gospel|doctrine|theology|eschatology)$/i.test(queryLower) ||
+      // Multiple words (phrases)
+      /\b(second coming|kingdom of god|kingdom of heaven|new covenant|old testament|new testament|holy spirit|jesus christ|christ jesus|son of god|son of man|word of god|body of christ|blood of christ|resurrection of christ|second coming of christ|day of the lord|day of judgment|last day|last days|end times)\b/i.test(queryLower)
+    );
+
     // Build messages for DeepSeek chat API
+    const systemPrompt = isConceptQuery
+      ? 'You are a theological research assistant for "Veritas Ex Omnia" — a platform for uncovering foundational truth from interconnected sources. The user is asking about a theological concept or theme. Provide a comprehensive explanation that traces how this concept appears across Scripture, its biblical foundations, and key passages that illustrate it. Be scholarly, concise, and respectful of different traditions.'
+      : 'You are a theological research assistant for "Veritas Ex Omnia" — a platform for uncovering foundational truth from interconnected sources. Be scholarly, concise, and respectful of different traditions. Use verse context if provided.';
+
     const messages = [
       {
         role: 'system',
-        content:
-          'You are a theological research assistant for "Veritas Ex Omnia" — a platform for uncovering foundational truth from interconnected sources. Be scholarly, concise, and respectful of different traditions. Use verse context if provided.',
+        content: systemPrompt,
       },
       {
         role: 'user',

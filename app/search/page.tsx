@@ -7,7 +7,9 @@ import { ExegeticalAnalysisPanel } from '@/components/exegetical-analysis-panel'
 import SystematicAnalysisPanel from '@/components/systematic-analysis-panel'
 import { HistoricalTimeline } from '@/components/historical-timeline'
 import TheologianChat from '@/components/theologian-chat'
-import CrossReferenceGraph from '@/components/cross-reference-graph'
+import { TheologianChatGeneric } from '@/components/theologian-chat-generic'
+import CrossReferenceGraphEnhanced from '@/components/cross-reference-graph-enhanced'
+import { ConceptTracer } from '@/components/concept-tracer'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ResearchContext } from '@/lib/schemas/theological'
@@ -115,13 +117,14 @@ function SearchPageContent() {
         </div>
         
         <Tabs defaultValue="results" className="w-full">
-          <TabsList className="grid w-full grid-cols-6">
+          <TabsList className="grid w-full grid-cols-8 lg:flex lg:flex-wrap">
             <TabsTrigger value="results">Interactive Results</TabsTrigger>
+            <TabsTrigger value="concept">Concept Tracer</TabsTrigger>
             <TabsTrigger value="exegesis">Deep Exegesis</TabsTrigger>
             <TabsTrigger value="historical">Historical Harmony</TabsTrigger>
             <TabsTrigger value="systematic">Systematic Connections</TabsTrigger>
             <TabsTrigger value="crossrefs">Cross-Refs Graph</TabsTrigger>
-            <TabsTrigger value="augustine">Chat: Augustine</TabsTrigger>
+            <TabsTrigger value="theologians">Theologians</TabsTrigger>
           </TabsList>
           
           <TabsContent value="results" className="mt-6">
@@ -129,6 +132,10 @@ function SearchPageContent() {
               initialQuery={query} 
               verseReference={verseRef?.formatted || results?.verseReference?.formatted}
             />
+          </TabsContent>
+
+          <TabsContent value="concept" className="mt-6">
+            <ConceptTracer initialConcept={verseRef ? undefined : query} />
           </TabsContent>
           
           <TabsContent value="exegesis" className="mt-6">
@@ -147,12 +154,17 @@ function SearchPageContent() {
             <SystematicAnalysisPanel passage={verseRef?.formatted || query} />
           </TabsContent>
 
-          <TabsContent value="crossrefs" className="mt-6">
-            <CrossReferenceGraph seedReference={verseRef?.formatted || ''} />
-          </TabsContent>
+              <TabsContent value="crossrefs" className="mt-6">
+                <CrossReferenceGraphEnhanced seedReference={verseRef?.formatted || ''} />
+              </TabsContent>
 
-          <TabsContent value="augustine" className="mt-6">
-            <TheologianChat passage={verseRef?.formatted || undefined} />
+          <TabsContent value="theologians" className="mt-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <TheologianChat passage={verseRef?.formatted || undefined} />
+              <TheologianChatGeneric theologian="calvin" passage={verseRef?.formatted || undefined} />
+              <TheologianChatGeneric theologian="luther" passage={verseRef?.formatted || undefined} />
+              <TheologianChatGeneric theologian="aquinas" passage={verseRef?.formatted || undefined} />
+            </div>
           </TabsContent>
         </Tabs>
       </div>
