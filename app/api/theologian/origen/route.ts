@@ -83,4 +83,3 @@ Respond in character as Origen. Be scholarly, allegorical, and spiritually insig
     )
   }
 }
-

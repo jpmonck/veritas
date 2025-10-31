@@ -57,4 +57,3 @@ export function TestimonialsSection() {
     </section>
   )
 }
-

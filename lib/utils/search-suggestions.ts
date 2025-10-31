@@ -63,4 +63,3 @@ export function getSearchSuggestions(input: string, limit: number = 8): SearchSu
 
   return suggestions.slice(0, limit)
 }
-

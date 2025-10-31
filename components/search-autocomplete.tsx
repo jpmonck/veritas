@@ -124,4 +124,3 @@ export function SearchAutocomplete({ query, onSelect, show, onClose }: Props) {
     </div>
   )
 }
-

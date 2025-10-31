@@ -83,4 +83,3 @@ Respond in character as Athanasius. Be scholarly, orthodox, and uncompromising o
     )
   }
 }
-
