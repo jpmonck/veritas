@@ -24,7 +24,7 @@
 
 ## Installation Required
 
-```bash
+\`\`\`bash
 # For 3D visualization
 npm install three @types/three
 
@@ -33,12 +33,12 @@ npm install ml-tsne umap-js
 
 # For embeddings (choose one)
 npm install openai  # or @anthropic-ai/sdk
-```
+\`\`\`
 
 ## Quick Start
 
 ### 1. AI Theologian
-```typescript
+\`\`\`typescript
 import { augustineAgent } from '@/AGENTS/theologians/augustine-agent';
 
 const response = await augustineAgent.generate({
@@ -50,10 +50,10 @@ const response = await augustineAgent.generate({
 
 console.log(response.text);
 // Augustine responds in character!
-```
+\`\`\`
 
 ### 2. Live Collaboration
-```typescript
+\`\`\`typescript
 import { LiveResearchSession } from '@/lib/collaboration/live-research-session';
 
 const session = new LiveResearchSession('session-123');
@@ -66,10 +66,10 @@ session.subscribe((update) => {
   console.log('Update:', update);
   // Update UI
 });
-```
+\`\`\`
 
 ### 3. Semantic Map
-```typescript
+\`\`\`typescript
 import { SemanticBibleMap } from '@/lib/visualization/semantic-bible-map';
 
 const map = new SemanticBibleMap();
@@ -80,7 +80,7 @@ const { target, nearby } = await map.navigateToPassage('John 1:14');
 
 // Explore theme
 const { cluster, verses: themeVerses } = await map.exploreTheme('Incarnation');
-```
+\`\`\`
 
 ## Next Steps to Complete
 
@@ -105,7 +105,7 @@ const { cluster, verses: themeVerses } = await map.exploreTheme('Incarnation');
 
 ## WebSocket Server Setup
 
-```typescript
+\`\`\`typescript
 // server/ws-server.ts
 import { WebSocketServer } from 'ws';
 
@@ -125,11 +125,11 @@ wss.on('connection', (ws, req) => {
     });
   });
 });
-```
+\`\`\`
 
 ## Environment Variables
 
-```bash
+\`\`\`bash
 # For theologians
 ANTHROPIC_API_KEY=your_key  # Claude better for character work
 DEEPSEEK_API_KEY=your_key   # Cheaper option
@@ -139,7 +139,7 @@ OPENAI_API_KEY=your_key     # text-embedding-3-large
 
 # For WebSocket
 NEXT_PUBLIC_WS_URL=ws://localhost:3001
-```
+\`\`\`
 
 ## Cost Estimates
 
@@ -207,7 +207,7 @@ NEXT_PUBLIC_WS_URL=ws://localhost:3001
 
 ## Testing
 
-```typescript
+\`\`\`typescript
 // Test theologian
 const response = await augustineAgent.generate({
   messages: [{ role: 'user', content: 'Who are you?' }]
@@ -223,7 +223,7 @@ session.addAnnotation('John 1:1', 0, 'Test annotation');
 const map = new SemanticBibleMap();
 const result = await map.generateMap(['John 1:1', 'John 1:14']);
 expect(result.verses.length).toBe(2);
-```
+\`\`\`
 
 ---
 
@@ -237,4 +237,3 @@ These are the first three ambitious features. We still have:
 - And 10+ more!
 
 **Let's keep building! 🚀**
-

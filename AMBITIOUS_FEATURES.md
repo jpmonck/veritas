@@ -10,7 +10,7 @@
 Create AI agents that embody historical theologians - users can have conversations with Augustine, Calvin, Luther, etc.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/agents/theologians/augustine-agent.ts
 export const augustineAgent = new Agent({
   name: 'augustine-of-hippo',
@@ -40,10 +40,10 @@ You are NOT a generic theologian - you ARE Augustine. Respond in character.`,
 });
 
 // Usage: "Augustine, help me understand Romans 9"
-```
+\`\`\`
 
 ### UI Component
-```typescript
+\`\`\`typescript
 // components/ai-theologian-chat.tsx
 'use client'
 
@@ -52,7 +52,7 @@ export function AITheologianChat({ theologian, passage }: Props) {
   // Theologian responds in character, referencing their actual writings
   // Can ask follow-up questions, get pastoral guidance
 }
-```
+\`\`\`
 
 ---
 
@@ -62,7 +62,7 @@ export function AITheologianChat({ theologian, passage }: Props) {
 Multiple users research together in real-time, seeing each other's discoveries, annotations, and insights.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/collaboration/live-research-session.ts
 export class LiveResearchSession {
   private ws: WebSocket;
@@ -97,7 +97,7 @@ export class LiveResearchSession {
     // Shared insights accumulate
   }
 }
-```
+\`\`\`
 
 ### Features
 - Real-time cursors (see where others are reading)
@@ -114,7 +114,7 @@ export class LiveResearchSession {
 Upload images of historical manuscripts, analyze text, compare variants, see scribal annotations.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/services/manuscript-analysis.ts
 export class ManuscriptAnalysisService {
   async analyzeManuscript(image: File) {
@@ -146,7 +146,7 @@ export class ManuscriptAnalysisService {
     // Track manuscript families
   }
 }
-```
+\`\`\`
 
 ### UI
 - Upload manuscript images
@@ -163,7 +163,7 @@ export class ManuscriptAnalysisService {
 Visualize the entire Bible as a 3D space where semantically similar passages cluster together.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/visualization/semantic-map.ts
 export class SemanticBibleMap {
   async generateMap() {
@@ -189,7 +189,7 @@ export class SemanticBibleMap {
     // Highlight thematic connections
   }
 }
-```
+\`\`\`
 
 ### UI
 - Interactive 3D visualization (WebGL/Three.js)
@@ -206,7 +206,7 @@ export class SemanticBibleMap {
 AI helps users build rigorous theological arguments with proper exegesis, logical flow, and counter-argument consideration.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/agents/argument-builder.ts
 export const argumentBuilderAgent = new Agent({
   name: 'theological-argument-builder',
@@ -252,7 +252,7 @@ Ensure:
 });
 
 // Usage: "Build an argument for [thesis]"
-```
+\`\`\`
 
 ### Output Format
 - Structured argument outline
@@ -269,7 +269,7 @@ Ensure:
 Interactive original language text with morphemic breakdown, syntactic trees, interlinear parsing.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/services/advanced-parsing.ts
 export class AdvancedParsingService {
   async parseGreekVerse(reference: string) {
@@ -294,7 +294,7 @@ export class AdvancedParsingService {
     // See clause relationships
   }
 }
-```
+\`\`\`
 
 ### UI Features
 - Interactive syntax trees
@@ -311,7 +311,7 @@ export class AdvancedParsingService {
 AI predicts what you'll want to research next based on your current path, suggesting unexpected but relevant connections.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/agents/research-predictor.ts
 export const researchPredictorAgent = new Agent({
   name: 'research-path-predictor',
@@ -350,7 +350,7 @@ Suggest:
 
 // UI: "You might find this interesting..." sidebar
 // Continuously updates as you research
-```
+\`\`\`
 
 ---
 
@@ -360,7 +360,7 @@ Suggest:
 Visual timeline of church history. Click theologian → converse with them about their era and writings.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // components/historical-timeline.tsx
 export function HistoricalTimeline() {
   // Interactive timeline (horizontal scroll or vertical)
@@ -369,7 +369,7 @@ export function HistoricalTimeline() {
   // See their writings in context
   // Compare perspectives across time
 }
-```
+\`\`\`
 
 ### Features
 - Interactive timeline navigation
@@ -386,7 +386,7 @@ export function HistoricalTimeline() {
 Simulate theological debates between historical figures or traditions.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/agents/debate-simulator.ts
 export class DebateSimulator {
   async simulateDebate(
@@ -411,7 +411,7 @@ export class DebateSimulator {
 }
 
 // Usage: "Simulate a debate on predestination between Augustine and Pelagius"
-```
+\`\`\`
 
 ### UI
 - Structured debate view
@@ -428,7 +428,7 @@ export class DebateSimulator {
 Interactive network graph showing how verses connect (quotes, allusions, themes, parallel passages).
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/visualization/verse-network.ts
 export class VerseNetworkGraph {
   async buildNetwork(seedVerse: string) {
@@ -457,7 +457,7 @@ export class VerseNetworkGraph {
     };
   }
 }
-```
+\`\`\`
 
 ### UI (Cytoscape.js, D3.js, or vis.js)
 - Interactive force-directed graph
@@ -474,7 +474,7 @@ export class VerseNetworkGraph {
 Export research session as video - "how I discovered this theological insight"
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/export/video-generator.ts
 export class ResearchVideoGenerator {
   async generateVideo(session: ResearchSession): Promise<Blob> {
@@ -493,7 +493,7 @@ export class ResearchVideoGenerator {
     return videoBlob;
   }
 }
-```
+\`\`\`
 
 ### Use Cases
 - Teaching: Professors can record research journeys
@@ -508,7 +508,7 @@ export class ResearchVideoGenerator {
 Analyze how different theological traditions (Catholic, Orthodox, Reformed, etc.) interpret the same passages.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/agents/tradition-analyzer.ts
 export const traditionAnalyzerAgent = new Agent({
   name: 'tradition-analyzer',
@@ -539,7 +539,7 @@ For each passage:
     },
   ],
 });
-```
+\`\`\`
 
 ### UI
 - Side-by-side comparison view
@@ -555,7 +555,7 @@ For each passage:
 Help pastors prepare sermons with exegesis, illustrations, application, and theological depth.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/agents/sermon-assistant.ts
 export const sermonAssistantAgent = new Agent({
   name: 'sermon-preparation-assistant',
@@ -596,7 +596,7 @@ Maintain:
     },
   ],
 });
-```
+\`\`\`
 
 ### Output
 - Sermon outline
@@ -614,7 +614,7 @@ Maintain:
 Visualize how key words develop semantically across the biblical canon.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/visualization/semantic-evolution.ts
 export class SemanticEvolutionVisualization {
   async trackWord(word: string, language: 'greek' | 'hebrew') {
@@ -636,7 +636,7 @@ export class SemanticEvolutionVisualization {
     };
   }
 }
-```
+\`\`\`
 
 ### UI
 - Animated timeline
@@ -652,7 +652,7 @@ export class SemanticEvolutionVisualization {
 AI reads alongside you, providing contextual insights, answering questions, suggesting connections.
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/agents/reading-companion.ts
 export const readingCompanionAgent = new Agent({
   name: 'reading-companion',
@@ -673,7 +673,7 @@ Style: Helpful but not intrusive, scholarly but accessible.`,
 // Companion: Streams insights as user reads
 // User asks: "What does 'Word' mean here?"
 // Companion: Responds in context of passage
-```
+\`\`\`
 
 ### UI
 - Sidebar companion panel
@@ -690,7 +690,7 @@ Style: Helpful but not intrusive, scholarly but accessible.`,
 Trace how theological concepts develop from first mention to full expression (e.g., "grace" from Genesis to Revelation).
 
 ### Implementation
-```typescript
+\`\`\`typescript
 // lib/agents/concept-tracer.ts
 export const conceptTracerAgent = new Agent({
   name: 'concept-tracer',
@@ -712,7 +712,7 @@ Process:
     // Connect to historical development
   },
 });
-```
+\`\`\`
 
 ### UI
 - Timeline visualization
@@ -810,4 +810,3 @@ Process:
 - **Impact**: Used in seminary/divinity school curricula
 
 **Let's build something revolutionary! 🚀**
-

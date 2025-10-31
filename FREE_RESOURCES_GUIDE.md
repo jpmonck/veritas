@@ -5,32 +5,32 @@
 ### 1. Scripture & Translation APIs
 
 #### Bible API (bible-api.com)
-```typescript
+\`\`\`typescript
 // Free, no API key required
 const response = await fetch('https://bible-api.com/john+1:1?translation=kjv')
 const data = await response.json()
 // Returns: { reference, verses, text, translation_id, translation_name, translation_note }
-```
+\`\`\`
 **Features**: Multiple translations, verse lookup, chapter retrieval  
 **Rate Limit**: Generous, suitable for personal use  
 **Documentation**: https://bible-api.com
 
 #### ESV API
-```typescript
+\`\`\`typescript
 // Free with attribution
 const response = await fetch('https://api.esv.org/v3/passage/text/?q=John1:1', {
   headers: { 'Authorization': `Token ${ESV_API_KEY}` }
 })
-```
+\`\`\`
 **Features**: ESV translation, passage formatting options  
 **Rate Limit**: 100 requests/day (free tier)  
 **Documentation**: https://api.esv.org
 
 #### Sword API (sword-api.global.bible)
-```typescript
+\`\`\`typescript
 // Free Bible translations and original languages
 const response = await fetch('https://sword-api.global.bible/api/v1/modules/texts/ESV2016/books/John/chapters/1/verses/1')
-```
+\`\`\`
 **Features**: Multiple Bible versions, original languages, commentaries  
 **Rate Limit**: Unknown, but seems generous  
 **Documentation**: https://sword-api.global.bible
@@ -38,10 +38,10 @@ const response = await fetch('https://sword-api.global.bible/api/v1/modules/text
 ### 2. Original Language & Lexical Resources
 
 #### STEP Bible API
-```typescript
+\`\`\`typescript
 // Free Greek/Hebrew parsing
 const response = await fetch('https://www.stepbible.org/api/verse?ref=John.1.1&lang=eng')
-```
+\`\`\`
 **Features**: 
 - Greek and Hebrew text
 - Morphological parsing
@@ -50,7 +50,7 @@ const response = await fetch('https://www.stepbible.org/api/verse?ref=John.1.1&l
 - Interlinear display
 
 **Example Response Structure**:
-```json
+\`\`\`json
 {
   "words": [
     {
@@ -66,21 +66,21 @@ const response = await fetch('https://www.stepbible.org/api/verse?ref=John.1.1&l
     }
   ]
 }
-```
+\`\`\`
 
 #### Bible Hub API
-```typescript
+\`\`\`typescript
 // Free interlinear and cross-references
 const response = await fetch('https://biblehub.com/interlinear/john/1-1.htm')
 // Scrape or use their data
-```
+\`\`\`
 **Features**: Interlinear text, cross-references, parallel passages
 
 #### Unfolding Word (unfoldingword.org)
-```typescript
+\`\`\`typescript
 // Original language resources
 const response = await fetch('https://git.door43.org/unfoldingWord/el-x-koine_ugnt/raw/master/content/john/01.json')
-```
+\`\`\`
 **Features**: 
 - Greek New Testament (UGNT)
 - Hebrew Old Testament (UHNT)
@@ -90,26 +90,26 @@ const response = await fetch('https://git.door43.org/unfoldingWord/el-x-koine_ug
 ### 3. Cross-Reference & Study Tools
 
 #### Open Bible API
-```typescript
+\`\`\`typescript
 // Free cross-reference database
 const response = await fetch('https://api.openbible.info/crossref?ref=John1:1')
-```
+\`\`\`
 **Features**: Cross-reference suggestions, topical indexes
 
 #### Blue Letter Bible Scraper
-```typescript
+\`\`\`typescript
 // Historical usage (be respectful of ToS)
 // Provides: Strong's numbers, lexicons, commentaries, cross-references
-```
+\`\`\`
 
 ### 4. Commentary & Historical Resources
 
 #### CCEL (Christian Classics Ethereal Library)
-```typescript
+\`\`\`typescript
 // Public domain commentaries
 const response = await fetch('https://www.ccel.org/ccel/spurgeon/sermons')
 // Massive collection of free theological texts
-```
+\`\`\`
 
 **Available Resources**:
 - Early Church Fathers (Ante-Nicene, Nicene, Post-Nicene)
@@ -118,31 +118,31 @@ const response = await fetch('https://www.ccel.org/ccel/spurgeon/sermons')
 - Historical commentaries
 
 **Access Pattern**:
-```typescript
+\`\`\`typescript
 // Many texts available as plain text or HTML
 // Can be integrated into vector database for RAG
-```
+\`\`\`
 
 #### Project Gutenberg
-```typescript
+\`\`\`typescript
 // Public domain theological works
 // https://www.gutenberg.org
 // Over 70,000 free ebooks including classic theological works
-```
+\`\`\`
 
 ### 5. Scholarly & Academic Resources
 
 #### arXiv API (for theology-related papers)
-```typescript
+\`\`\`typescript
 const response = await fetch('https://export.arxiv.org/api/query?search_query=all:"biblical+exegesis"&max_results=10')
-```
+\`\`\`
 **Features**: Academic papers on biblical studies, theology
 
 #### Google Books API
-```typescript
+\`\`\`typescript
 // Free tier for book metadata and excerpts
 const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent('biblical exegesis')}`)
-```
+\`\`\`
 **Features**: Book search, previews, metadata
 
 ---
@@ -151,7 +151,7 @@ const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${en
 
 ### Unified Bible Data Service
 
-```typescript
+\`\`\`typescript
 // lib/services/bible-data-service.ts
 import { z } from 'zod';
 
@@ -376,7 +376,7 @@ export class UnifiedBibleDataService {
     return ref.replace(/\s+/g, '.').replace(/:/g, '.');
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -384,7 +384,7 @@ export class UnifiedBibleDataService {
 
 ### CCEL Integration Strategy
 
-```typescript
+\`\`\`typescript
 // lib/services/ccel-service.ts
 export class CCELService {
   // CCEL doesn't have an API, but we can:
@@ -405,13 +405,13 @@ export class CCELService {
     // Makes future lookups fast
   }
 }
-```
+\`\`\`
 
 ### Public Domain Commentary Database
 
 Create a curated database of public domain quotes:
 
-```typescript
+\`\`\`typescript
 // lib/data/public-domain-commentaries.ts
 export const publicDomainCommentaries = [
   {
@@ -427,13 +427,13 @@ export const publicDomainCommentaries = [
   },
   // More entries...
 ];
-```
+\`\`\`
 
 ---
 
 ## Rate Limiting & Caching Strategy
 
-```typescript
+\`\`\`typescript
 // lib/utils/rate-limiter.ts
 export class RateLimiter {
   private requests = new Map<string, number[]>();
@@ -460,13 +460,13 @@ const limiter = new RateLimiter();
 if (limiter.canMakeRequest('bible-api', 100, 60000)) { // 100 per minute
   // Make request
 }
-```
+\`\`\`
 
 ---
 
 ## Error Handling & Fallbacks
 
-```typescript
+\`\`\`typescript
 // lib/utils/resilient-fetch.ts
 export async function resilientFetch<T>(
   sources: Array<() => Promise<T>>,
@@ -495,13 +495,13 @@ const verse = await resilientFetch(
   ],
   { reference, text: 'Verse not available', version: 'N/A' }
 );
-```
+\`\`\`
 
 ---
 
 ## Environment Variables Setup
 
-```bash
+\`\`\`bash
 # .env.local
 # Free/Basic APIs (some require keys, most don't)
 ESV_API_KEY=your_key_if_using_esv
@@ -511,7 +511,7 @@ DEEPSEEK_API_KEY=your_deepseek_key
 ANTHROPIC_API_KEY=your_claude_backup_key
 
 # Note: Most Bible APIs are free and don't require keys!
-```
+\`\`\`
 
 ---
 
@@ -551,4 +551,3 @@ ANTHROPIC_API_KEY=your_claude_backup_key
 ---
 
 This architecture leverages entirely free resources with affordable AI enhancement, making deep exegetical research accessible without expensive API costs!
-

@@ -83,4 +83,3 @@ Format your response with clear sections. Use markdown for formatting. Include v
     );
   }
 }
-

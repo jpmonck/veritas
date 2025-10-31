@@ -84,4 +84,3 @@ Respond in character as Luther. Be bold, passionate, and Gospel-centered. If a p
     )
   }
 }
-

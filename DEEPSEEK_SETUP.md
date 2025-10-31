@@ -24,15 +24,15 @@ DeepSeek is already installed! Package: `@ai-sdk/deepseek`
 
 Create or update `.env.local`:
 
-```bash
+\`\`\`bash
 DEEPSEEK_API_KEY=sk-your-deepseek-api-key-here
-```
+\`\`\`
 
 ### 3. Verify in Code
 
 The orchestrator agent is already configured:
 
-```typescript
+\`\`\`typescript
 // lib/agents/orchestrator.ts
 import { createDeepSeek } from '@ai-sdk/deepseek';
 
@@ -42,7 +42,7 @@ const deepseek = createDeepSeek({
 
 // Used in agent
 model: deepseek('deepseek-chat')
-```
+\`\`\`
 
 ## Available Models
 
@@ -66,14 +66,14 @@ Compare to GPT-4o-mini: ~$0.006 per query (10x more expensive!)
 
 Test your setup:
 
-```bash
+\`\`\`bash
 # Make sure .env.local has DEEPSEEK_API_KEY
 npm run dev
 
 # In browser: http://localhost:3000
 # Search for "John 1:14"
 # Should see DeepSeek-generated response
-```
+\`\`\`
 
 ## Troubleshooting
 
@@ -101,4 +101,3 @@ Once DeepSeek is working:
 4. Add comprehensive theological analysis
 
 **You're all set with DeepSeek! 🚀**
-

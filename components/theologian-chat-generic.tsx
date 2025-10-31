@@ -123,4 +123,3 @@ export function TheologianChatGeneric({ theologian, passage }: Props) {
     </Card>
   )
 }
-

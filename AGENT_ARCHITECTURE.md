@@ -25,12 +25,12 @@ Each agent serves a specific role in the theological research journey, working t
 - Search history & context memory
 
 **Example Flow**:
-```
+\`\`\`
 User: "Show me how John 1:14 connects to the Nicene Creed"
 → Orchestrator identifies: needs exegetical + historical + systematic
 → Dispatches to: Exegetical Agent, Historical Harmony Agent, Systematic Connection Agent
 → Synthesizes results into coherent research journey
-```
+\`\`\`
 
 ---
 
@@ -59,7 +59,7 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
 - Textual criticism knowledge
 
 **Output Example**:
-```json
+\`\`\`json
 {
   "verse": "John 1:14",
   "originalLanguage": {
@@ -72,7 +72,7 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
   "immediateContext": "John 1:1-18 (Prologue to Gospel)",
   "crossReferences": ["Genesis 1:1", "Psalm 33:6", "Hebrews 1:1-3"]
 }
-```
+\`\`\`
 
 ---
 
@@ -102,7 +102,7 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
 - Historical context awareness
 
 **Output Example**:
-```json
+\`\`\`json
 {
   "theme": "The Incarnation (John 1:14)",
   "historicalTrajectory": [
@@ -126,7 +126,7 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
     }
   ]
 }
-```
+\`\`\`
 
 ---
 
@@ -156,7 +156,7 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
 - Canon structure awareness
 
 **Output Example**:
-```json
+\`\`\`json
 {
   "focus": "John 1:14 - The Incarnation",
   "systematicCategories": ["Christology", "Theology Proper", "Soteriology"],
@@ -173,7 +173,7 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
     }
   ]
 }
-```
+\`\`\`
 
 ---
 
@@ -197,7 +197,7 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
 - Pronunciation synthesizer
 
 **Output Example**:
-```json
+\`\`\`json
 {
   "word": "λόγος",
   "originalLanguage": "Greek",
@@ -212,7 +212,7 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
   "semanticRange": ["word", "speech", "doctrine", "account", "reason"],
   "john1Context": "In Johannine theology, the pre-existent divine Logos through whom all things were created"
 }
-```
+\`\`\`
 
 ---
 
@@ -235,7 +235,7 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
 - Source verification
 
 **Output Example**:
-```json
+\`\`\`json
 {
   "verse": "John 1:14",
   "commentaries": [
@@ -255,7 +255,7 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
     }
   ]
 }
-```
+\`\`\`
 
 ---
 
@@ -299,7 +299,7 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
 - Connection formatter
 
 **Example Output**:
-```json
+\`\`\`json
 {
   "startingPoint": "John 1:14",
   "journey": [
@@ -332,32 +332,32 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
     }
   ]
 }
-```
+\`\`\`
 
 ---
 
 ## Agent Interaction Patterns
 
 ### Sequential Flow (Deep Dive)
-```
+\`\`\`
 User clicks word "Word" → Lexical Agent → Cross-Reference Agent → Commentary Agent → Historical Agent
-```
+\`\`\`
 
 ### Parallel Flow (Quick Research)
-```
+\`\`\`
 User searches "John 1:14" → Orchestrator dispatches simultaneously:
   - Exegetical Agent (text analysis)
   - Historical Agent (timeline)
   - Systematic Agent (themes)
 → Results combined into comprehensive view
-```
+\`\`\`
 
 ### Interactive Flow (Exploration)
-```
+\`\`\`
 User explores Source Explorer → Filters to "Church Fathers" → Historical Agent activates
 → User clicks result → Commentary Agent retrieves full quote
 → User clicks cross-reference → Exegetical Agent analyzes new passage
-```
+\`\`\`
 
 ---
 
@@ -392,4 +392,3 @@ User explores Source Explorer → Filters to "Church Fathers" → Historical Age
 3. **Integrate Historical + Commentary Agents** - Rich context panel
 4. **Build Research Journey Agent** - Visual pathway generation
 5. **Enhance with Systematic Agent** - Thematic connections
-

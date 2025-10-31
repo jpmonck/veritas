@@ -6,7 +6,7 @@
 **User Type**: "What does John 1:14 mean?"
 
 **Simple Agent Flow**:
-```
+\`\`\`
 Hero Search Input
   ↓
 Orchestrator Agent
@@ -15,7 +15,7 @@ Orchestrator Agent
   └─→ Dispatch to Exegetical Agent
        ↓
   Return: Verse text + basic lexical data + 2-3 cross-references
-```
+\`\`\`
 
 **UI Update**: Search results replace hero section with Interactive Results Panel
 
@@ -25,7 +25,7 @@ Orchestrator Agent
 **User Type**: Click "Word" in John 1:14
 
 **Simple Agent Flow**:
-```
+\`\`\`
 Word Click Event
   ↓
 Lexical Analysis Agent
@@ -37,7 +37,7 @@ Lexical Analysis Agent
     - Definition
     - 3-5 key cross-references (from static list)
     - 1-2 brief commentary quotes (from curated set)
-```
+\`\`\`
 
 **Progress**: Makes the existing UI fully functional without complex backend
 
@@ -49,7 +49,7 @@ Lexical Analysis Agent
 **User Type**: Viewing a verse, wants historical context
 
 **Agent Flow**:
-```
+\`\`\`
 Historical Harmony Agent
   ↓
 Query: "How has [verse/theme] been understood across history?"
@@ -62,7 +62,7 @@ Returns timeline data:
   ]
   ↓
 UI: Beautiful timeline visualization in Connections Panel
-```
+\`\`\`
 
 **UI Design Idea**: 
 - Horizontal timeline with eras
@@ -75,7 +75,7 @@ UI: Beautiful timeline visualization in Connections Panel
 **User Type**: "Show me how grace connects through Scripture"
 
 **Agent Flow**:
-```
+\`\`\`
 Systematic Connection Agent
   ↓
 Theme: "grace"
@@ -87,7 +87,7 @@ Research Journey Constructor
   ↓
 Builds logical pathway:
   Start → Theme Exploration → Historical Development → Systematic Categories
-```
+\`\`\`
 
 **UI**: Replace static "Featured Research Journey" with dynamic, user-generated journey
 
@@ -99,7 +99,7 @@ Builds logical pathway:
 **User Type**: Complex query like "Compare how Augustine and Calvin understood predestination in Romans 9"
 
 **Agent Orchestration**:
-```
+\`\`\`
 Orchestrator
   ↓
   ├─→ Exegetical: Romans 9 analysis
@@ -112,7 +112,7 @@ Synthesis Agent (NEW)
   ├─→ Highlight agreements/disagreements
   ├─→ Show historical development
   └─→ Present respectfully (not combative)
-```
+\`\`\`
 
 ---
 
@@ -136,7 +136,7 @@ Synthesis Agent (NEW)
 **User Type**: Reading John 1:14, wants to see parallel concepts
 
 **Agent Flow**:
-```
+\`\`\`
 Exegetical Agent
   ↓
 Identifies themes: incarnation, word, flesh, glory
@@ -149,7 +149,7 @@ Finds conceptually similar passages:
   - Colossians 1:15-20 (pre-existence)
   ↓
 Groups by theme similarity
-```
+\`\`\`
 
 **UI**: New tab in Connections Panel: "Parallel Passages"
 
@@ -180,16 +180,16 @@ Groups by theme similarity
 ## Agent Communication Patterns
 
 ### Pattern 1: Request-Response (Simple)
-```typescript
+\`\`\`typescript
 const result = await exegeticalAgent.run({
   verse: "John 1:14",
   includeLexical: true,
   includeContext: true
 });
-```
+\`\`\`
 
 ### Pattern 2: Streaming (For Large Results)
-```typescript
+\`\`\`typescript
 const stream = await orchestratorAgent.stream({
   query: "Tell me about grace in the New Testament"
 });
@@ -197,10 +197,10 @@ const stream = await orchestratorAgent.stream({
 for await (const chunk of stream) {
   updateUI(chunk);
 }
-```
+\`\`\`
 
 ### Pattern 3: Event-Driven (Interactive)
-```typescript
+\`\`\`typescript
 // User clicks word
 eventBus.emit('word:clicked', { word: 'Word', verse: 'John 1:14' });
 
@@ -209,41 +209,41 @@ lexicalAgent.on('word:clicked', async (event) => {
   const analysis = await analyze(event.word);
   eventBus.emit('lexical:complete', analysis);
 });
-```
+\`\`\`
 
 ---
 
 ## UI Integration Points
 
 ### 1. Hero Search Bar
-```typescript
+\`\`\`typescript
 // components/hero-section.tsx
 const handleSearch = async (query: string) => {
   const results = await orchestratorAgent.run({ query });
   setSearchResults(results);
   // Navigate to results view
 };
-```
+\`\`\`
 
 ### 2. Word Click Handler
-```typescript
+\`\`\`typescript
 // components/interactive-results-panel.tsx
 const handleWordClick = async (word: string, verse: string) => {
   const analysis = await lexicalAgent.run({ word, verse });
   setSelectedWord(analysis);
   // Update Connections Panel
 };
-```
+\`\`\`
 
 ### 3. Source Explorer Filter
-```typescript
+\`\`\`typescript
 // Filter changes dispatch to appropriate agent
 const handleSourceFilter = (source: 'scripture' | 'historical' | 'systematic') => {
   const agent = sourceAgentMap[source];
   const results = await agent.run({ context: currentVerse });
   // Update center panel
 };
-```
+\`\`\`
 
 ---
 
@@ -341,14 +341,14 @@ const handleSourceFilter = (source: 'scripture' | 'historical' | 'systematic') =
 ## Next Immediate Steps
 
 1. **Set up Mastra project structure**
-   ```
+   \`\`\`
    /agents
      /orchestrator
      /exegetical
      /lexical
      /historical
      /systematic
-   ```
+   \`\`\`
 
 2. **Create first agent** (Orchestrator + simple Exegetical)
 
@@ -357,4 +357,3 @@ const handleSourceFilter = (source: 'scripture' | 'historical' | 'systematic') =
 4. **Test with real queries** (Start simple: "John 1:14")
 
 5. **Iterate based on UX feedback**
-

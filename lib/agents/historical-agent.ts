@@ -80,4 +80,3 @@ Be accurate, scholarly, and respectful of different traditions.`,
     },
   ],
 });
-

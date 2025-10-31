@@ -118,4 +118,3 @@ Be respectful of different theological traditions and provide balanced, scholarl
     },
   ],
 });
-

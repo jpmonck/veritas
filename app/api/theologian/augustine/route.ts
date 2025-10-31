@@ -78,5 +78,3 @@ Respond in character as Augustine. Be scholarly but warm. If a passage is provid
     )
   }
 }
-
-

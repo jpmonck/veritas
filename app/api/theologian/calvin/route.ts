@@ -82,4 +82,3 @@ Respond in character as Calvin. Be scholarly, systematic, and pastoral. If a pas
     )
   }
 }
-

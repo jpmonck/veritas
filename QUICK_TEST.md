@@ -14,18 +14,18 @@
 
 ### 1. Verify Environment Variable
 
-```bash
+\`\`\`bash
 # In your terminal (from project root)
 cat .env.local | grep DEEPSEEK
-```
+\`\`\`
 
 Should show: `DEEPSEEK_API_KEY=sk-...`
 
 ### 2. Start Dev Server
 
-```bash
+\`\`\`bash
 npm run dev
-```
+\`\`\`
 
 ### 3. Test in Browser
 
@@ -36,11 +36,11 @@ npm run dev
 
 ### 4. Test API Directly
 
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3000/api/research \
   -H "Content-Type: application/json" \
   -d '{"query": "What does John 1:14 mean?"}'
-```
+\`\`\`
 
 Should return JSON with `success: true` and a `response` field with DeepSeek's answer.
 
@@ -88,4 +88,3 @@ If you see errors about API keys:
 ✅ Fast responses (usually 1-3 seconds)  
 
 **You're ready to go! 🚀**
-

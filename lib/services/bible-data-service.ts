@@ -1602,4 +1602,3 @@ export class BibleDataService {
     return [];
   }
 }
-

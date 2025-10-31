@@ -207,4 +207,3 @@ export function SemanticBibleMap3D({ verses, clusters, onVerseClick, onNavigateT
     </div>
   );
 }
-

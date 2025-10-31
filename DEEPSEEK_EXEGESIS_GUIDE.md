@@ -15,7 +15,7 @@
 
 ### 1. DeepSeek Service Layer
 
-```typescript
+\`\`\`typescript
 // lib/services/deepseek-exegesis.ts
 import { z } from 'zod';
 import { ExegeticalAnalysisSchema } from '@/lib/schemas/theological';
@@ -258,7 +258,7 @@ Provide comprehensive analysis suitable for exegetical research.`;
     };
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -266,7 +266,7 @@ Provide comprehensive analysis suitable for exegetical research.`;
 
 Combine DeepSeek with data from free APIs:
 
-```typescript
+\`\`\`typescript
 // lib/agents/exegetical-orchestrator.ts
 import { Agent } from '@mastra/core';
 import { openai } from '@ai-sdk/openai';
@@ -347,7 +347,7 @@ export class ExegeticalOrchestrator {
     };
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -355,7 +355,7 @@ export class ExegeticalOrchestrator {
 
 ### A. Comparative Analysis
 
-```typescript
+\`\`\`typescript
 async performComparativeAnalysis(
   passages: string[],
   focus: 'thematic' | 'linguistic' | 'theological'
@@ -375,11 +375,11 @@ Analyze:
     max_tokens: 3000,
   });
 }
-```
+\`\`\`
 
 ### B. Historical Development Analysis
 
-```typescript
+\`\`\`typescript
 async analyzeHistoricalDevelopment(
   theme: string,
   passages: string[]
@@ -397,11 +397,11 @@ Analyze:
     max_tokens: 3000,
   });
 }
-```
+\`\`\`
 
 ### C. Syntactical Flow Analysis
 
-```typescript
+\`\`\`typescript
 async analyzeSyntacticalFlow(
   passage: string,
   originalLanguage: 'greek' | 'hebrew'
@@ -420,13 +420,13 @@ Focus on:
     max_tokens: 2000,
   });
 }
-```
+\`\`\`
 
 ---
 
 ## 4. React Integration
 
-```typescript
+\`\`\`typescript
 // app/api/exegesis/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { ExegeticalOrchestrator } from '@/lib/agents/exegetical-orchestrator';
@@ -449,9 +449,9 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-```
+\`\`\`
 
-```typescript
+\`\`\`typescript
 // components/exegetical-analysis-panel.tsx
 'use client'
 
@@ -520,24 +520,24 @@ export function ExegeticalAnalysisPanel() {
     </div>
   );
 }
-```
+\`\`\`
 
 ---
 
 ## 5. Cost Optimization
 
 ### Streaming Responses
-```typescript
+\`\`\`typescript
 // Stream DeepSeek responses to save tokens on user abandons
 async streamExegesis(passage: string) {
   // Use streaming API
   // User can stop if not needed
   // Only charge for tokens used
 }
-```
+\`\`\`
 
 ### Caching Strategy
-```typescript
+\`\`\`typescript
 // Cache common passages
 const cache = new Map<string, ExegeticalAnalysis>();
 
@@ -549,30 +549,30 @@ async performExegesis(passage: string) {
   cache.set(passage, analysis);
   return analysis;
 }
-```
+\`\`\`
 
 ### Batch Processing
-```typescript
+\`\`\`typescript
 // Process multiple passages in one call
 async batchExegesis(passages: string[]) {
   const prompt = `Analyze these passages together: ${passages.join(', ')}`;
   // Single DeepSeek call for multiple passages
   // More efficient than individual calls
 }
-```
+\`\`\`
 
 ---
 
 ## 6. Quality Assurance
 
 ### Response Validation
-```typescript
+\`\`\`typescript
 // Always validate DeepSeek responses with Zod
 const validated = ExegeticalAnalysisSchema.parse(deepSeekResponse);
-```
+\`\`\`
 
 ### Multi-Model Verification (Optional)
-```typescript
+\`\`\`typescript
 // Compare DeepSeek with Claude for critical analysis
 const [deepSeekResult, claudeResult] = await Promise.all([
   deepSeekService.analyze(passage),
@@ -581,9 +581,8 @@ const [deepSeekResult, claudeResult] = await Promise.all([
 
 // Check for consistency
 // If divergent, flag for review
-```
+\`\`\`
 
 ---
 
 This architecture transforms Veritas Ex Omnia into a genuine exegetical research platform powered by affordable, high-quality AI analysis combined with free biblical data sources!
-

@@ -83,4 +83,3 @@ Respond in character as Aquinas. Be scholarly, systematic, and precise. If a pas
     )
   }
 }
-

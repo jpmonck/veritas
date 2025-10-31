@@ -304,4 +304,3 @@ interface Connection {
   strength: number;
   type: 'thematic' | 'quotation' | 'allusion';
 }
-

@@ -8,4 +8,3 @@ export const mastra = new Mastra({
 });
 
 export default mastra;
-

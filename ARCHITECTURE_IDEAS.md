@@ -10,7 +10,7 @@ Since you have a beautiful Next.js/React UI already built, we'll enhance it with
 
 Create shared type-safe schemas that both your React components and Mastra agents use:
 
-```typescript
+\`\`\`typescript
 // lib/schemas/theological.ts
 import { z } from 'zod';
 
@@ -149,7 +149,7 @@ export const ResearchJourneySchema = z.object({
 });
 
 export type ResearchJourney = z.infer<typeof ResearchJourneySchema>;
-```
+\`\`\`
 
 ---
 
@@ -157,7 +157,7 @@ export type ResearchJourney = z.infer<typeof ResearchJourneySchema>;
 
 Define tools that Mastra agents can use, with Zod validation:
 
-```typescript
+\`\`\`typescript
 // lib/agents/tools/bible-tools.ts
 import { z } from 'zod';
 import { VerseReferenceSchema, BiblicalTextSchema } from '@/lib/schemas/theological';
@@ -201,7 +201,7 @@ export const lookupLexicalDataTool = {
     // Returns LexicalWordSchema
   },
 };
-```
+\`\`\`
 
 ---
 
@@ -209,7 +209,7 @@ export const lookupLexicalDataTool = {
 
 ### Option A: React Context + Zod Validation
 
-```typescript
+\`\`\`typescript
 // contexts/ResearchContext.tsx
 'use client'
 
@@ -257,11 +257,11 @@ export function useResearch() {
   if (!context) throw new Error('useResearch must be used within ResearchProvider');
   return context;
 }
-```
+\`\`\`
 
 ### Option B: Mastra Memory + React State Sync
 
-```typescript
+\`\`\`typescript
 // lib/agents/memory/research-memory.ts
 import { Memory } from '@mastra/core';
 
@@ -274,13 +274,13 @@ export const researchMemory = new Memory({
 const syncWithMastraMemory = async (researchContext: ResearchContext) => {
   await researchMemory.set('current-research', researchContext);
 };
-```
+\`\`\`
 
 ---
 
 ## 4. API Routes with Zod Validation
 
-```typescript
+\`\`\`typescript
 // app/api/research/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { SearchQuerySchema } from '@/lib/schemas/theological';
@@ -325,7 +325,7 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -333,7 +333,7 @@ export async function POST(req: NextRequest) {
 
 Update your existing React components to use type-safe schemas:
 
-```typescript
+\`\`\`typescript
 // components/interactive-results-panel.tsx (enhanced)
 'use client'
 
@@ -394,13 +394,13 @@ export function InteractiveResultsPanel() {
     </section>
   );
 }
-```
+\`\`\`
 
 ---
 
 ## 6. Agent-to-Agent Communication with Type Safety
 
-```typescript
+\`\`\`typescript
 // lib/agents/orchestrator/index.ts
 import { Agent } from '@mastra/core';
 import { openai } from '@ai-sdk/openai';
@@ -438,14 +438,14 @@ export const orchestratorAgent = new Agent({
     // More dispatch tools...
   ],
 });
-```
+\`\`\`
 
 ---
 
 ## 7. Data Source Integration Patterns
 
 ### Pattern 1: Static/Pre-processed Data (Fast)
-```typescript
+\`\`\`typescript
 // lib/data/static-bible-data.ts
 import { BiblicalTextSchema } from '@/lib/schemas/theological';
 
@@ -462,10 +462,10 @@ export async function getVerse(reference: string): Promise<BiblicalText> {
   verseCache.set(reference, validated);
   return validated;
 }
-```
+\`\`\`
 
 ### Pattern 2: API Integration with Validation
-```typescript
+\`\`\`typescript
 // lib/data/bible-api.ts
 export async function fetchVerse(reference: string, version: string) {
   const response = await fetch(`https://api.bibleapi.com/verse/${reference}?version=${version}`);
@@ -474,10 +474,10 @@ export async function fetchVerse(reference: string, version: string) {
   // Always validate API responses
   return BiblicalTextSchema.parse(data);
 }
-```
+\`\`\`
 
 ### Pattern 3: RAG System with Vector Search
-```typescript
+\`\`\`typescript
 // lib/agents/rag/theological-rag.ts
 import { createRetrievalChain } from '@mastra/core';
 
@@ -485,13 +485,13 @@ export const theologicalRAG = createRetrievalChain({
   // Vector database with theological corpus
   // Returns relevant passages with source attribution
 });
-```
+\`\`\`
 
 ---
 
 ## 8. Caching & Performance Strategy
 
-```typescript
+\`\`\`typescript
 // lib/cache/research-cache.ts
 import { ResearchContextSchema } from '@/lib/schemas/theological';
 
@@ -522,13 +522,13 @@ export function setCachedResearch(key: string, data: z.infer<typeof ResearchCont
     timestamp: Date.now(),
   });
 }
-```
+\`\`\`
 
 ---
 
 ## 9. Error Handling with Zod
 
-```typescript
+\`\`\`typescript
 // lib/utils/agent-error-handler.ts
 import { z } from 'zod';
 
@@ -547,13 +547,13 @@ export function handleAgentError(error: unknown): { error: string; status: numbe
     status: 500,
   };
 }
-```
+\`\`\`
 
 ---
 
 ## 10. Testing with Zod Schemas
 
-```typescript
+\`\`\`typescript
 // __tests__/agents/orchestrator.test.ts
 import { SearchQuerySchema } from '@/lib/schemas/theological';
 
@@ -564,7 +564,7 @@ test('orchestrator validates search queries', () => {
   const invalidQuery = { query: '' };
   expect(() => SearchQuerySchema.parse(invalidQuery)).toThrow();
 });
-```
+\`\`\`
 
 ---
 
@@ -589,4 +589,3 @@ test('orchestrator validates search queries', () => {
 6. Add caching layer for performance
 
 This hybrid approach gives you the beautiful React UI you already have, enhanced with type-safe, agent-powered intelligence!
-

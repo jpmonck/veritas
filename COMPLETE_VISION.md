@@ -118,7 +118,7 @@ Advanced features for power users:
 
 ## Technology Architecture
 
-```
+\`\`\`
 ┌─────────────────────────────────────────┐
 │          React/Next.js Frontend          │
 │  (Your Beautiful v0-Designed UI)        │
@@ -150,7 +150,7 @@ Advanced features for power users:
 │  • Anthropic Claude (Character work)  │
 │  • Vector DB (Pinecone/Weaviate)       │
 └────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
@@ -321,4 +321,3 @@ Imagine a seminary student:
 **You have the vision. You have the plan. You have the code.**
 
 **Let's build something revolutionary! 🚀**
-

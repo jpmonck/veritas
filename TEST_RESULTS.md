@@ -54,4 +54,3 @@
 - ✅ Dynamic verse references working throughout
 
 **Ready for use!** 🚀
-

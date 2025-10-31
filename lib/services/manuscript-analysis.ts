@@ -278,4 +278,3 @@ For each, provide location, type, and significance.`,
     return '';
   }
 }
-

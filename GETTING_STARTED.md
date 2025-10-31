@@ -15,7 +15,7 @@
 
 ### 1. Install Dependencies
 
-```bash
+\`\`\`bash
 # If you haven't already installed Mastra
 npm install @mastra/core
 
@@ -24,15 +24,15 @@ npm install @ai-sdk/deepseek
 
 # Optional: For theologian agents (better character work)
 npm install @ai-sdk/anthropic
-```
+\`\`\`
 
 ### 2. Set Up Environment Variables
 
 Create `.env.local`:
 
-```bash
+\`\`\`bash
 DEEPSEEK_API_KEY=your_deepseek_api_key_here
-```
+\`\`\`
 
 Get your key from: https://platform.deepseek.com/api_keys
 
@@ -43,9 +43,9 @@ DeepSeek is:
 
 ### 3. Run the Development Server
 
-```bash
+\`\`\`bash
 npm run dev
-```
+\`\`\`
 
 ### 4. Test It Out!
 
@@ -116,7 +116,7 @@ npm run dev
 
 ## Architecture Overview
 
-```
+\`\`\`
 User Types Query
      ↓
 Hero Section (React)
@@ -140,13 +140,13 @@ Bible Data Service
      └─→ Returns word analysis
      ↓
 Displayed in Right Panel
-```
+\`\`\`
 
 ---
 
 ## File Structure
 
-```
+\`\`\`
 lib/
   schemas/
     theological.ts          ✅ Type-safe schemas
@@ -168,27 +168,27 @@ app/
 components/
   hero-section.tsx        ✅ Now functional!
   interactive-results-panel.tsx  ✅ Word clicks work!
-```
+\`\`\`
 
 ---
 
 ## Testing Your Setup
 
 ### Test Search
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3000/api/research \
   -H "Content-Type: application/json" \
   -d '{"query": "John 1:14"}'
-```
+\`\`\`
 
 **Note**: Make sure `DEEPSEEK_API_KEY` is set in `.env.local` first!
 
 ### Test Lexical
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3000/api/research/lexical \
   -H "Content-Type: application/json" \
   -d '{"word": "Word", "verse": "John 1:14"}'
-```
+\`\`\`
 
 ---
 
@@ -234,4 +234,3 @@ Check out:
 - `EXEGETICAL_IMPLEMENTATION.md` - Deep dive guide
 
 **You're now ready to build! 🚀**
-

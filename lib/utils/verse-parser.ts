@@ -130,4 +130,3 @@ export function extractVerseFromQuery(query: string): ParsedVerse | null {
   // Try parsing the whole query
   return parseVerseReference(query);
 }
-

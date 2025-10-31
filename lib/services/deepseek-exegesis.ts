@@ -434,4 +434,3 @@ Format as clear, scholarly prose suitable for theological research.`;
     });
   }
 }
-

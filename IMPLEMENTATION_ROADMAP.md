@@ -75,30 +75,30 @@ This roadmap connects your beautiful v0-designed UI with Mastra agents to create
 ## Data Source Strategy
 
 ### Phase 1: Static (Fast Start)
-```typescript
+\`\`\`typescript
 // Use pre-processed, curated data
 const staticLexicalData = { /* Strong's concordance data */ }
 const curatedCommentaries = [ /* Key quotes */ ]
-```
+\`\`\`
 - ✅ Fast
 - ✅ No API costs
 - ✅ Reliable
 - 📖 See: `AGENT_IMPLEMENTATION_IDEAS.md` - Data Sources Strategy
 
 ### Phase 2: API Integration
-```typescript
+\`\`\`typescript
 // Add Bible APIs, theological databases
 fetch('https://api.bibleapi.com/verse/John1:14')
-```
+\`\`\`
 - More data
 - Real-time updates
 - 📖 See: `AGENT_IMPLEMENTATION_IDEAS.md` - Phase 2
 
 ### Phase 3: RAG System
-```typescript
+\`\`\`typescript
 // Vector embeddings for semantic search
 const rag = createRetrievalChain({ /* vector db */ })
-```
+\`\`\`
 - Deep corpus search
 - Semantic understanding
 - 📖 See: `AGENT_IMPLEMENTATION_IDEAS.md` - Phase 3
@@ -141,7 +141,7 @@ Use `REACT_INTEGRATION_GUIDE.md` as your reference:
 
 ## Key Files to Create
 
-```
+\`\`\`
 lib/
   schemas/
     theological.ts          # Zod schemas
@@ -168,14 +168,14 @@ app/
         route.ts
   search/
     page.tsx              # Results page
-```
+\`\`\`
 
 ---
 
 ## Common Patterns
 
 ### Pattern 1: Agent → API Route → React Component
-```typescript
+\`\`\`typescript
 // Agent
 const result = await agent.generate({ messages })
 
@@ -187,10 +187,10 @@ export async function POST(req) {
 
 // React Component
 const response = await fetch('/api/research', { method: 'POST', body: JSON.stringify({ query }) })
-```
+\`\`\`
 
 ### Pattern 2: Zod Validation Everywhere
-```typescript
+\`\`\`typescript
 // Input validation
 const query = SearchQuerySchema.parse(requestBody)
 
@@ -199,10 +199,10 @@ const validated = LexicalWordSchema.parse(agentResponse)
 
 // React state typing
 const [data, setData] = useState<LexicalWord | null>(null)
-```
+\`\`\`
 
 ### Pattern 3: Loading States
-```typescript
+\`\`\`typescript
 const [loading, setLoading] = useState(false)
 
 try {
@@ -211,7 +211,7 @@ try {
 } finally {
   setLoading(false)
 }
-```
+\`\`\`
 
 ---
 
@@ -285,4 +285,3 @@ This is a complex project - start simple and add complexity gradually:
 5. ✅ Polish and optimize
 
 You have a beautiful foundation - now make it intelligent! 🎉
-

@@ -334,4 +334,3 @@ export function ExegeticalAnalysisPanel({ passage: initialPassage = '', onAnalys
     </div>
   );
 }
-

@@ -42,7 +42,7 @@ Step-by-step implementation workflow:
 
 ## Architecture Overview
 
-```
+\`\`\`
 User Search Query
      ↓
 Hero Section (React)
@@ -67,7 +67,7 @@ Exegetical Agent (Mastra)
 Synthesized Results
      ↓
 Interactive Results Panel (React)
-```
+\`\`\`
 
 ---
 
@@ -141,24 +141,24 @@ Interactive Results Panel (React)
 ### User Queries "John 1:14"
 
 1. **Free API Layer** (parallel requests):
-   ```
+   \`\`\`
    Bible API → "And the Word became flesh..."
    STEP Bible → [λόγος, σὰρξ, ἐγένετο] with parsing
    Open Bible → Cross-references: [Gen 1:1, Ps 33:6, Heb 1:1-3]
-   ```
+   \`\`\`
 
 2. **DeepSeek Analysis**:
-   ```
+   \`\`\`
    Input: Verse + Original Language + Cross-refs
    DeepSeek → Comprehensive exegesis:
    - Grammatical structure
    - Semantic analysis
    - Theological significance
    - Historical context
-   ```
+   \`\`\`
 
 3. **Synthesized Output**:
-   ```json
+   \`\`\`json
    {
      "passage": "John 1:14",
      "verse": { text, version },
@@ -170,7 +170,7 @@ Interactive Results Panel (React)
        "contextualMeaning": "..."
      }
    }
-   ```
+   \`\`\`
 
 4. **UI Display**:
    - Original language panel
@@ -230,7 +230,7 @@ Interactive Results Panel (React)
 
 ## Environment Variables Needed
 
-```bash
+\`\`\`bash
 # Required for DeepSeek
 DEEPSEEK_API_KEY=your_key_here
 
@@ -239,7 +239,7 @@ ESV_API_KEY=your_key_here
 
 # Backup (optional)
 ANTHROPIC_API_KEY=your_key_here
-```
+\`\`\`
 
 **Most features work without any API keys!**
 
@@ -248,7 +248,7 @@ ANTHROPIC_API_KEY=your_key_here
 ## Integration Points in Your Codebase
 
 ### Files to Create:
-```
+\`\`\`
 lib/
   schemas/
     exegetical.ts              ← Zod schemas
@@ -266,14 +266,14 @@ app/
 
 components/
   exegetical-analysis-panel.tsx ← UI component
-```
+\`\`\`
 
 ### Files to Update:
-```
+\`\`\`
 components/
   hero-section.tsx             ← Make search functional
   interactive-results-panel.tsx ← Add exegesis section
-```
+\`\`\`
 
 ---
 
@@ -310,4 +310,3 @@ components/
 5. **Enhance**: Add DeepSeek when ready
 
 **You have everything you need to build a powerful exegetical research platform at minimal cost!** 🎉
-

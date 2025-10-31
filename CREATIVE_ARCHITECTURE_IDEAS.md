@@ -8,7 +8,7 @@
 
 Instead of stateless requests, create persistent research sessions:
 
-```typescript
+\`\`\`typescript
 // lib/sessions/research-session.ts
 export class ResearchSession {
   private id: string;
@@ -53,7 +53,7 @@ export class ResearchSession {
     // ...
   }
 }
-```
+\`\`\`
 
 **Benefits**:
 - Context persists across interactions
@@ -67,7 +67,7 @@ export class ResearchSession {
 
 For sensitive theological topics, use consensus from multiple agents:
 
-```typescript
+\`\`\`typescript
 // lib/agents/consensus/exegetical-consensus.ts
 export async function getExegeticalConsensus(reference: string) {
   // Run multiple exegetical approaches in parallel
@@ -98,7 +98,7 @@ export async function getExegeticalConsensus(reference: string) {
     confidence: calculateConsensusScore({ literal, contextual, thematic, lexical }),
   };
 }
-```
+\`\`\`
 
 **UI Display**:
 - Show multiple perspectives side-by-side
@@ -112,7 +112,7 @@ export async function getExegeticalConsensus(reference: string) {
 
 Load agents only when needed:
 
-```typescript
+\`\`\`typescript
 // lib/agents/lazy-agent-loader.ts
 const agentRegistry = new Map<string, () => Promise<Agent>>();
 
@@ -136,7 +136,7 @@ export async function POST(req: NextRequest) {
   
   return NextResponse.json(result);
 }
-```
+\`\`\`
 
 **Benefits**:
 - Faster initial load
@@ -149,7 +149,7 @@ export async function POST(req: NextRequest) {
 
 For long research results, stream responses:
 
-```typescript
+\`\`\`typescript
 // app/api/research/stream/route.ts
 import { mastra } from '@/agents';
 import { streamText } from '@ai-sdk/openai';
@@ -180,9 +180,9 @@ export async function POST(req: NextRequest) {
     }
   );
 }
-```
+\`\`\`
 
-```typescript
+\`\`\`typescript
 // In React component:
 const [streamingText, setStreamingText] = useState('');
 
@@ -196,7 +196,7 @@ useEffect(() => {
   
   return () => eventSource.close();
 }, []);
-```
+\`\`\`
 
 ---
 
@@ -204,7 +204,7 @@ useEffect(() => {
 
 Allow users to visually compose agent workflows:
 
-```typescript
+\`\`\`typescript
 // lib/workflows/research-workflow.ts
 export interface WorkflowNode {
   id: string;
@@ -241,7 +241,7 @@ export class ResearchWorkflow {
     return results;
   }
 }
-```
+\`\`\`
 
 **UI**: Visual workflow builder (drag-and-drop nodes)
 
@@ -251,7 +251,7 @@ export class ResearchWorkflow {
 
 Agents that respect different theological traditions:
 
-```typescript
+\`\`\`typescript
 // lib/agents/tradition-aware-agent.ts
 export const traditionAwareHistoricalAgent = new Agent({
   name: 'historical-tradition-aware',
@@ -275,7 +275,7 @@ When discussing interpretations:
     },
   ],
 });
-```
+\`\`\`
 
 ---
 
@@ -283,7 +283,7 @@ When discussing interpretations:
 
 Quantify how "deep" a research path goes:
 
-```typescript
+\`\`\`typescript
 // lib/research/depth-scorer.ts
 export function calculateResearchDepth(context: ResearchContext): number {
   let score = 0;
@@ -305,7 +305,7 @@ export function calculateResearchDepth(context: ResearchContext): number {
   
   return Math.min(score, 20); // Max depth score of 20
 }
-```
+\`\`\`
 
 **UI**: Show depth meter, suggest "go deeper" actions
 
@@ -315,7 +315,7 @@ export function calculateResearchDepth(context: ResearchContext): number {
 
 Agents that work with different media types:
 
-```typescript
+\`\`\`typescript
 // lib/agents/multimodal/research-multimodal.ts
 export const multimodalResearchAgent = new Agent({
   name: 'multimodal-research',
@@ -339,7 +339,7 @@ export const multimodalResearchAgent = new Agent({
     },
   ],
 });
-```
+\`\`\`
 
 **Use Cases**:
 - Upload manuscript images for analysis
@@ -353,7 +353,7 @@ export const multimodalResearchAgent = new Agent({
 
 Multiple users researching together:
 
-```typescript
+\`\`\`typescript
 // lib/collaboration/collaborative-session.ts
 export class CollaborativeResearchSession extends ResearchSession {
   private collaborators: Set<string>; // User IDs
@@ -381,7 +381,7 @@ export class CollaborativeResearchSession extends ResearchSession {
     // Respects all collaborators' input
   }
 }
-```
+\`\`\`
 
 **UI**: Real-time collaborative research panel
 
@@ -391,7 +391,7 @@ export class CollaborativeResearchSession extends ResearchSession {
 
 AI-powered research suggestions:
 
-```typescript
+\`\`\`typescript
 // lib/recommendations/research-recommender.ts
 export class ResearchRecommender {
   private userHistory: ResearchContext[];
@@ -421,7 +421,7 @@ export class ResearchRecommender {
     return parseRecommendations(recommendations);
   }
 }
-```
+\`\`\`
 
 **UI**: "You might also explore..." sidebar
 
@@ -431,7 +431,7 @@ export class ResearchRecommender {
 
 Git-like versioning for research:
 
-```typescript
+\`\`\`typescript
 // lib/versioning/research-version-control.ts
 export class ResearchVersionControl {
   private history: ResearchContext[];
@@ -464,7 +464,7 @@ export class ResearchVersionControl {
     // Create research branch (different exploration path)
   }
 }
-```
+\`\`\`
 
 **UI**: Research history timeline, branch visualization
 
@@ -474,7 +474,7 @@ export class ResearchVersionControl {
 
 Track and improve agent performance:
 
-```typescript
+\`\`\`typescript
 // lib/monitoring/agent-monitor.ts
 export class AgentMonitor {
   async trackAgentCall(agentName: string, input: any, output: any, metrics: {
@@ -504,7 +504,7 @@ export class AgentMonitor {
     // Where do users struggle?
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -512,7 +512,7 @@ export class AgentMonitor {
 
 Cache and work offline:
 
-```typescript
+\`\`\`typescript
 // lib/offline/offline-research.ts
 export class OfflineResearchManager {
   private cache: IndexedDB;
@@ -538,7 +538,7 @@ export class OfflineResearchManager {
     // Download updates
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -546,7 +546,7 @@ export class OfflineResearchManager {
 
 Export research in multiple formats:
 
-```typescript
+\`\`\`typescript
 // lib/export/research-exporter.ts
 export class ResearchExporter {
   async exportAsPDF(context: ResearchContext): Promise<Buffer> {
@@ -569,7 +569,7 @@ export class ResearchExporter {
     // Self-contained HTML with all data
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -577,7 +577,7 @@ export class ResearchExporter {
 
 Different "personalities" for different research styles:
 
-```typescript
+\`\`\`typescript
 // lib/agents/personalities.ts
 export const agentPersonalities = {
   academic: {
@@ -607,7 +607,7 @@ export function createPersonalityAgent(baseAgent: Agent, personality: keyof type
     Citation Style: ${agentPersonalities[personality].citationStyle}`,
   });
 }
-```
+\`\`\`
 
 **UI**: Let users choose research style preference
 
@@ -621,4 +621,3 @@ export function createPersonalityAgent(baseAgent: Agent, personality: keyof type
 4. **Phase 4 (Innovation)**: Multimodal, personality system, export
 
 Start simple, add complexity as needed!
-

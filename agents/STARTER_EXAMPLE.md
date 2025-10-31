@@ -6,7 +6,7 @@ Here's a minimal example to get you started with your first Mastra agent.
 
 Create `agents/index.ts`:
 
-```typescript
+\`\`\`typescript
 import { Mastra } from '@mastra/core';
 import { orchestratorAgent } from './orchestrator';
 
@@ -18,13 +18,13 @@ export const mastra = new Mastra({
 
 // Export for use in API routes
 export default mastra;
-```
+\`\`\`
 
 ## 2. Simple Orchestrator Agent
 
 Create `agents/orchestrator/index.ts`:
 
-```typescript
+\`\`\`typescript
 import { Agent } from '@mastra/core';
 import { openai } from '@ai-sdk/openai';
 // or: import { anthropic } from '@ai-sdk/anthropic';
@@ -42,13 +42,13 @@ You serve theologians, pastors, and students seeking to uncover foundational tru
 Be respectful of different theological traditions and provide balanced, scholarly assistance.`,
   model: openai('gpt-4o-mini'), // or anthropic('claude-3-5-sonnet-20241022')
 });
-```
+\`\`\`
 
 ## 3. Next.js API Route
 
 Create `app/api/research/route.ts`:
 
-```typescript
+\`\`\`typescript
 import { mastra } from '@/agents';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -86,13 +86,13 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-```
+\`\`\`
 
 ## 4. Connect to UI
 
 Update `components/hero-section.tsx`:
 
-```typescript
+\`\`\`typescript
 'use client'
 
 import { useState } from 'react'
@@ -154,17 +154,17 @@ export function HeroSection() {
     </section>
   )
 }
-```
+\`\`\`
 
 ## 5. Environment Variables
 
 Create `.env.local`:
 
-```env
+\`\`\`env
 OPENAI_API_KEY=sk-your-key-here
 # or
 ANTHROPIC_API_KEY=sk-ant-your-key-here
-```
+\`\`\`
 
 ## Testing
 
@@ -180,4 +180,3 @@ ANTHROPIC_API_KEY=sk-ant-your-key-here
 - Add memory/context to agents
 - Implement result streaming for better UX
 - Add error handling and user feedback
-

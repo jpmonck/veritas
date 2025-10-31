@@ -4,7 +4,7 @@ This directory contains the Mastra agents for Veritas Ex Omnia.
 
 ## Structure
 
-```
+\`\`\`
 agents/
   ├── index.ts              # Mastra instance & agent registration
   ├── orchestrator/         # Main research orchestrator
@@ -14,7 +14,7 @@ agents/
   ├── systematic/          # Thematic connections
   ├── commentary/          # Commentary retrieval
   └── tools/               # Shared tools for agents
-```
+\`\`\`
 
 ## Getting Started
 
@@ -27,10 +27,9 @@ agents/
 
 1. Install AI SDK dependencies: `npm install ai @ai-sdk/openai` (or your preferred provider)
 2. Set up environment variables (`.env.local`):
-   ```
+   \`\`\`
    OPENAI_API_KEY=your_key_here
    # or
    ANTHROPIC_API_KEY=your_key_here
-   ```
+   \`\`\`
 3. Follow the implementation phases in `../AGENT_IMPLEMENTATION_IDEAS.md`
-

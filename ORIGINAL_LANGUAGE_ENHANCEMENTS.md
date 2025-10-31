@@ -20,7 +20,7 @@ Your proposed enhancements would significantly upgrade the platform's exegetical
 - Consider **progressive enhancement**: basic parsing now, detailed later
 
 **Implementation Strategy**:
-```typescript
+\`\`\`typescript
 // Practical approach: Start with what we have, extend as data becomes available
 export const ParsingSchema = z.object({
   // Common fields
@@ -37,7 +37,7 @@ export const ParsingSchema = z.object({
   suffix: z.string().optional(), // Hebrew
   root: z.string().optional(), // Semitic languages
 })
-```
+\`\`\`
 
 ## 2. **Language-Specific DeepSeek Prompts** ⭐⭐⭐⭐⭐
 
@@ -52,7 +52,7 @@ export const ParsingSchema = z.object({
 **Implementation Priority**: **HIGH** - This is relatively easy to add and would have immediate impact.
 
 **Suggested Enhancement**:
-```typescript
+\`\`\`typescript
 const languageGuides = {
   hebrew: `
   CRITICAL EXEGETICAL FOCUS:
@@ -80,7 +80,7 @@ const languageGuides = {
   - Dream/vision language: Specialized vocabulary for apocalyptic literature
   `
 }
-```
+\`\`\`
 
 ## 3. **Language Detection Service** ⭐⭐⭐⭐
 
@@ -92,7 +92,7 @@ const languageGuides = {
 - ⚠️ **Context awareness**: Some verses quote other languages
 
 **Enhancement Suggestion**:
-```typescript
+\`\`\`typescript
 // Enhanced detection with context
 detectLanguage(reference: string, context?: string): LanguageType {
   // 1. Book-based (primary)
@@ -110,7 +110,7 @@ detectLanguage(reference: string, context?: string): LanguageType {
   
   return bookLang;
 }
-```
+\`\`\`
 
 ## 4. **Language-Specific UI Components** ⭐⭐⭐⭐
 
@@ -122,7 +122,7 @@ detectLanguage(reference: string, context?: string): LanguageType {
 - ⚠️ **Accessibility**: Ensure color isn't the only differentiator
 
 **Enhanced UI Suggestions**:
-```typescript
+\`\`\`typescript
 const languageStyles = {
   hebrew: {
     bg: 'bg-orange-50 dark:bg-orange-950/20',
@@ -146,7 +146,7 @@ const languageStyles = {
     font: 'font-aramaic',
   },
 }
-```
+\`\`\`
 
 ## 🎯 Implementation Priority
 
@@ -210,4 +210,3 @@ const languageStyles = {
 Your ideas are excellent and show deep understanding of biblical exegesis. The language-specific approach would make Veritas Ex Omnia genuinely unique among Bible study tools.
 
 Want me to implement Phase 1 now? 🚀
-

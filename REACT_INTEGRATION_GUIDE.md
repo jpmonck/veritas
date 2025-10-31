@@ -10,7 +10,7 @@ Your beautiful React components are already built - here's how to make them inte
 
 First, set up your Zod schemas that both React and agents will use:
 
-```typescript
+\`\`\`typescript
 // lib/schemas/theological.ts
 import { z } from 'zod';
 
@@ -41,7 +41,7 @@ export const CommentarySchema = z.object({
   work: z.string(),
   century: z.number(),
 });
-```
+\`\`\`
 
 ---
 
@@ -49,7 +49,7 @@ export const CommentarySchema = z.object({
 
 Set up Next.js API routes that your React components can call:
 
-```typescript
+\`\`\`typescript
 // app/api/research/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { SearchQuerySchema } from '@/lib/schemas/theological';
@@ -70,9 +70,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed' }, { status: 500 });
   }
 }
-```
+\`\`\`
 
-```typescript
+\`\`\`typescript
 // app/api/research/lexical/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { LexicalWordSchema } from '@/lib/schemas/theological';
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed' }, { status: 500 });
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
 
 Make the search bar functional:
 
-```typescript
+\`\`\`typescript
 // components/hero-section.tsx
 'use client'
 
@@ -167,7 +167,7 @@ export function HeroSection() {
     </section>
   )
 }
-```
+\`\`\`
 
 ---
 
@@ -175,7 +175,7 @@ export function HeroSection() {
 
 Create a new page that uses your InteractiveResultsPanel:
 
-```typescript
+\`\`\`typescript
 // app/search/page.tsx
 'use client'
 
@@ -227,7 +227,7 @@ export default function SearchPage() {
     </main>
   )
 }
-```
+\`\`\`
 
 ---
 
@@ -235,7 +235,7 @@ export default function SearchPage() {
 
 Make word clicks actually call agents:
 
-```typescript
+\`\`\`typescript
 // components/interactive-results-panel.tsx
 'use client'
 
@@ -368,13 +368,13 @@ export function InteractiveResultsPanel({ initialData }: PanelProps) {
     </section>
   )
 }
-```
+\`\`\`
 
 ---
 
 ## Step 6: Add Loading States & Error Handling
 
-```typescript
+\`\`\`typescript
 // components/ui/loading-spinner.tsx
 export function LoadingSpinner() {
   return (
@@ -386,9 +386,9 @@ export function LoadingSpinner() {
 
 // Add to your components:
 {loading && <LoadingSpinner />}
-```
+\`\`\`
 
-```typescript
+\`\`\`typescript
 // lib/utils/error-handler.ts
 export function handleApiError(error: unknown): string {
   if (error instanceof Error) {
@@ -404,13 +404,13 @@ try {
   const message = handleApiError(error)
   // Show error to user
 }
-```
+\`\`\`
 
 ---
 
 ## Step 7: Add React Query for Better Data Management
 
-```typescript
+\`\`\`typescript
 // Install: npm install @tanstack/react-query
 
 // lib/hooks/use-research.ts
@@ -445,13 +445,13 @@ export function useLexicalAnalysis(word: string, verse: string) {
     enabled: !!word && !!verse,
   })
 }
-```
+\`\`\`
 
 Use in components:
 
-```typescript
+\`\`\`typescript
 const { data, isLoading, error } = useLexicalAnalysis(selectedWord, 'John 1:14')
-```
+\`\`\`
 
 ---
 
@@ -459,7 +459,7 @@ const { data, isLoading, error } = useLexicalAnalysis(selectedWord, 'John 1:14')
 
 For better UX, update UI immediately:
 
-```typescript
+\`\`\`typescript
 const handleWordClick = async (word: string) => {
   // Optimistically update UI
   setSelectedWord(word)
@@ -469,13 +469,13 @@ const handleWordClick = async (word: string) => {
   const data = await fetchLexicalData(word)
   setLexicalData(data)
 }
-```
+\`\`\`
 
 ---
 
 ## Step 9: Add Toast Notifications
 
-```typescript
+\`\`\`typescript
 // Install: npm install sonner (already installed!)
 
 import { toast } from 'sonner'
@@ -491,7 +491,7 @@ const handleWordClick = async (word: string) => {
     toast.error('Failed to analyze word', { id: 'lexical-analysis' })
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -499,7 +499,7 @@ const handleWordClick = async (word: string) => {
 
 Prevent too many API calls:
 
-```typescript
+\`\`\`typescript
 // lib/hooks/use-debounce.ts
 import { useEffect, useState } from 'react'
 
@@ -528,7 +528,7 @@ useEffect(() => {
     // Perform search
   }
 }, [debouncedQuery])
-```
+\`\`\`
 
 ---
 
@@ -547,7 +547,7 @@ useEffect(() => {
 
 ## Testing Your Integration
 
-```typescript
+\`\`\`typescript
 // __tests__/components/hero-section.test.tsx
 import { render, screen, fireEvent } from '@testing-library/react'
 import { HeroSection } from '@/components/hero-section'
@@ -560,7 +560,7 @@ test('search bar submits query', () => {
   
   // Assert navigation or API call
 })
-```
+\`\`\`
 
 ---
 
@@ -573,4 +573,3 @@ test('search bar submits query', () => {
 5. Iterate based on UX
 
 Your UI is beautiful - now make it intelligent! 🎉
-

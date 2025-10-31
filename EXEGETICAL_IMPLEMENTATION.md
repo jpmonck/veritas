@@ -12,7 +12,7 @@ This guide shows you how to transform your beautiful UI into a powerful exegetic
 
 ## Step 1: Set Up Schemas
 
-```typescript
+\`\`\`typescript
 // lib/schemas/exegetical.ts
 import { z } from 'zod';
 
@@ -53,13 +53,13 @@ export const ExegeticalAnalysisSchema = z.object({
 
 export type ExegeticalAnalysis = z.infer<typeof ExegeticalAnalysisSchema>;
 export type OriginalLanguageWord = z.infer<typeof OriginalLanguageWordSchema>;
-```
+\`\`\`
 
 ---
 
 ## Step 2: Create Data Services
 
-```typescript
+\`\`\`typescript
 // lib/services/bible-data.ts
 import { OriginalLanguageWordSchema } from '@/lib/schemas/exegetical';
 
@@ -69,13 +69,13 @@ export class BibleDataService {
   async getOriginalLanguageData(reference: string) { /* ... */ }
   async getCrossReferences(reference: string) { /* ... */ }
 }
-```
+\`\`\`
 
 ---
 
 ## Step 3: Create DeepSeek Service
 
-```typescript
+\`\`\`typescript
 // lib/services/deepseek-exegesis.ts
 import { ExegeticalAnalysisSchema } from '@/lib/schemas/exegetical';
 
@@ -88,13 +88,13 @@ export class DeepSeekExegesisService {
   async performWordStudy(word: string, context: string) { /* ... */ }
   async performGrammaticalAnalysis(passage: string) { /* ... */ }
 }
-```
+\`\`\`
 
 ---
 
 ## Step 4: Create Mastra Agent
 
-```typescript
+\`\`\`typescript
 // lib/agents/exegetical-agent.ts
 import { Agent } from '@mastra/core';
 import { openai } from '@ai-sdk/openai';
@@ -135,13 +135,13 @@ export const exegeticalAgent = new Agent({
     },
   ],
 });
-```
+\`\`\`
 
 ---
 
 ## Step 5: Create API Route
 
-```typescript
+\`\`\`typescript
 // app/api/research/exegetical/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { exegeticalAgent } from '@/lib/agents/exegetical-agent';
@@ -184,7 +184,7 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -192,7 +192,7 @@ export async function POST(req: NextRequest) {
 
 ### Enhance Interactive Results Panel
 
-```typescript
+\`\`\`typescript
 // components/interactive-results-panel.tsx
 'use client'
 
@@ -244,11 +244,11 @@ export function InteractiveResultsPanel() {
     </section>
   );
 }
-```
+\`\`\`
 
 ### Create New Exegetical Analysis Panel
 
-```typescript
+\`\`\`typescript
 // components/exegetical-analysis-panel.tsx
 'use client'
 
@@ -431,13 +431,13 @@ export function ExegeticalAnalysisPanel({ onAnalyze, analysis, loading }: Props)
     </div>
   );
 }
-```
+\`\`\`
 
 ---
 
 ## Step 7: Environment Setup
 
-```bash
+\`\`\`bash
 # .env.local
 DEEPSEEK_API_KEY=your_deepseek_key_here
 
@@ -446,7 +446,7 @@ ANTHROPIC_API_KEY=your_claude_key_here
 
 # Free APIs (most don't need keys, but ESV does if you use it)
 ESV_API_KEY=your_esv_key_if_using
-```
+\`\`\`
 
 ---
 
@@ -454,7 +454,7 @@ ESV_API_KEY=your_esv_key_if_using
 
 Make search route to exegetical analysis:
 
-```typescript
+\`\`\`typescript
 // components/hero-section.tsx
 // ... existing code ...
 
@@ -465,13 +465,13 @@ const handleSearch = async (e: FormEvent) => {
   // Navigate to search page, which will trigger exegesis
   router.push(`/search?q=${encodeURIComponent(query)}&mode=exegesis`);
 };
-```
+\`\`\`
 
 ---
 
 ## Step 9: Add Search Page with Exegesis
 
-```typescript
+\`\`\`typescript
 // app/search/page.tsx
 'use client'
 
@@ -503,7 +503,7 @@ export default function SearchPage() {
     </main>
   );
 }
-```
+\`\`\`
 
 ---
 
@@ -556,4 +556,3 @@ export default function SearchPage() {
 ---
 
 This transforms your UI into a genuine exegetical research platform! 🎉
-

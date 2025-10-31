@@ -298,4 +298,3 @@ function parseHistoricalResponse(text: string, passage: string): TimelineEvent[]
     },
   ];
 }
-

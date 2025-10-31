@@ -63,4 +63,3 @@ Show how individual passages fit into the broader theological system.`,
     },
   ],
 });
-

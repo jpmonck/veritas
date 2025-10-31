@@ -118,4 +118,3 @@ Show how this passage connects to:
     );
   }
 }
-

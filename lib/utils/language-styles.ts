@@ -48,4 +48,3 @@ export function getLanguageName(language: LanguageType): string {
   }
   return names[language] || 'Greek'
 }
-
