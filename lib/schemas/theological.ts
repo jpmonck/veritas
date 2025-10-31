@@ -1,0 +1,154 @@
+import { z } from 'zod';
+
+// Search & Query Schemas
+export const SearchQuerySchema = z.object({
+  query: z.string().min(1).max(500),
+  filters: z.object({
+    sources: z.array(z.enum(['scripture', 'historical', 'systematic', 'lexical'])).optional(),
+    timePeriod: z.enum(['early-church', 'medieval', 'reformation', 'modern']).optional(),
+    tradition: z.enum(['catholic', 'orthodox', 'protestant', 'all']).optional(),
+  }).optional(),
+});
+
+export type SearchQuery = z.infer<typeof SearchQuerySchema>;
+
+// Biblical Text Schemas
+export const VerseReferenceSchema = z.object({
+  book: z.string(),
+  chapter: z.number().int().positive(),
+  verse: z.number().int().positive(),
+  endVerse: z.number().int().positive().optional(),
+});
+
+export const BiblicalTextSchema = z.object({
+  reference: z.string(),
+  text: z.string(),
+  version: z.enum(['ESV', 'NIV', 'KJV', 'NASB', 'Greek', 'Hebrew']).default('ESV'),
+  language: z.enum(['original', 'translation']).default('translation'),
+  context: z.object({
+    book: z.string(),
+    chapter: z.number(),
+    surroundingVerses: z.string().optional(),
+  }).optional(),
+});
+
+export type BiblicalText = z.infer<typeof BiblicalTextSchema>;
+
+// Original Language Word Schema (for arrays in exegesis)
+export const OriginalLanguageWordSchema = z.object({
+  word: z.string(),
+  originalLanguage: z.enum(['greek', 'hebrew', 'aramaic']),
+  transliteration: z.string(),
+  strongsNumber: z.string().optional(),
+  definition: z.string(),
+  parsing: z.object({
+    tense: z.string().optional(),
+    voice: z.string().optional(),
+    mood: z.string().optional(),
+    case: z.string().optional(),
+    gender: z.string().optional(),
+    number: z.string().optional(),
+    person: z.string().optional(),
+  }).optional(),
+  semanticRange: z.array(z.string()).optional(),
+});
+
+export type OriginalLanguageWord = z.infer<typeof OriginalLanguageWordSchema>;
+
+// Lexical Analysis Schemas
+export const LexicalWordSchema = z.object({
+  word: z.string(),
+  originalLanguage: z.enum(['greek', 'hebrew', 'aramaic']),
+  transliteration: z.string(),
+  strongsNumber: z.string().optional(),
+  definition: z.string(),
+  semanticRange: z.array(z.string()).optional(),
+  usageFrequency: z.object({
+    total: z.number(),
+    inNewTestament: z.number().optional(),
+    inOldTestament: z.number().optional(),
+  }).optional(),
+});
+
+export type LexicalWord = z.infer<typeof LexicalWordSchema>;
+
+// Commentary Schemas
+export const CommentarySnippetSchema = z.object({
+  text: z.string(),
+  author: z.string(),
+  work: z.string(),
+  century: z.number().int().min(1).max(21),
+  era: z.enum(['early-church', 'medieval', 'reformation', 'modern']),
+  reference: z.string().optional(),
+  relevanceScore: z.number().min(0).max(1).optional(),
+});
+
+export type CommentarySnippet = z.infer<typeof CommentarySnippetSchema>;
+
+// Cross-Reference Schemas
+export const CrossReferenceSchema = z.object({
+  reference: z.string(),
+  text: z.string(),
+  connectionType: z.enum([
+    'direct-quote',
+    'allusion',
+    'thematic',
+    'parallel',
+    'fulfillment',
+  ]),
+  strength: z.enum(['strong', 'moderate', 'weak']),
+});
+
+export type CrossReference = z.infer<typeof CrossReferenceSchema>;
+
+// Research Context Schema (Main State)
+export const ResearchContextSchema = z.object({
+  activeText: BiblicalTextSchema,
+  activeWord: z.string().optional(),
+  lexicalData: LexicalWordSchema.optional(),
+  crossReferences: z.array(CrossReferenceSchema).optional(),
+  commentaries: z.array(CommentarySnippetSchema).optional(),
+  historicalContext: z.object({
+    timeline: z.array(z.object({
+      era: z.string(),
+      events: z.array(z.string()),
+      voices: z.array(CommentarySnippetSchema),
+    })).optional(),
+  }).optional(),
+  systematicConnections: z.object({
+    themes: z.array(z.string()),
+    categories: z.array(z.string()),
+    relatedPassages: z.array(CrossReferenceSchema),
+  }).optional(),
+  researchSessionId: z.string().uuid().optional(),
+});
+
+export type ResearchContext = z.infer<typeof ResearchContextSchema>;
+
+// Exegetical Analysis Schema
+export const ExegeticalAnalysisSchema = z.object({
+  passage: z.string(),
+  originalLanguage: z.array(OriginalLanguageWordSchema),
+  grammaticalAnalysis: z.string(),
+  semanticDomain: z.string(),
+  contextualMeaning: z.string(),
+  historicalContext: z.string().optional(),
+  theologicalSignificance: z.string(),
+  crossReferences: z.array(CrossReferenceSchema),
+  recommendedCommentaries: z.array(z.string()),
+  interpretiveNotes: z.string().optional(),
+});
+
+export type ExegeticalAnalysis = z.infer<typeof ExegeticalAnalysisSchema>;
+
+// Agent Response Schemas
+export const AgentResponseSchema = z.object({
+  success: z.boolean(),
+  data: z.any(),
+  confidence: z.number().min(0).max(1).optional(),
+  sources: z.array(z.string()).optional(),
+  timestamp: z.string().datetime(),
+});
+
+export type AgentResponse = z.infer<typeof AgentResponseSchema>;
+

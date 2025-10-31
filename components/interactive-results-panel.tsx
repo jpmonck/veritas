@@ -1,13 +1,98 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Book, History, Library, Languages, ChevronRight } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
+import { LexicalWordSchema } from '@/lib/schemas/theological'
+import type { LexicalWord } from '@/lib/schemas/theological'
+import { DynamicVerseViewer } from './dynamic-verse-viewer'
 
-export function InteractiveResultsPanel() {
-  const [selectedWord, setSelectedWord] = useState<string | null>("Word")
+interface Props {
+  initialQuery?: string
+  verseReference?: string
+}
+
+export function InteractiveResultsPanel({ initialQuery, verseReference }: Props) {
+  const [selectedWord, setSelectedWord] = useState<string | null>(null)
+  const [lexicalData, setLexicalData] = useState<LexicalWord | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [verseText, setVerseText] = useState<string | null>(null)
+  const [loadingVerse, setLoadingVerse] = useState(false)
+  const [historicalText, setHistoricalText] = useState<string | null>(null)
+  const [systematicText, setSystematicText] = useState<string | null>(null)
+  const [originalWords, setOriginalWords] = useState<any[] | null>(null)
+  const [scriptureText, setScriptureText] = useState<string | null>(null)
+  const [sectionLoading, setSectionLoading] = useState<{ historical?: boolean; systematic?: boolean; original?: boolean }>({})
+
+  // Fetch lexical data when word is clicked
+  useEffect(() => {
+    if (!selectedWord) {
+      setLexicalData(null)
+      return
+    }
+
+    const fetchLexicalData = async () => {
+      setLoading(true)
+      try {
+        const response = await fetch('/api/research/lexical', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            word: selectedWord,
+            verse: verseReference || initialQuery || ''
+          }),
+        })
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch lexical data')
+        }
+        
+        const data = await response.json()
+        if (data.success && data.lexicalData) {
+          const validated = LexicalWordSchema.parse(data.lexicalData)
+          setLexicalData(validated)
+        }
+      } catch (error) {
+        console.error('Failed to fetch lexical data:', error)
+        setLexicalData(null)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchLexicalData()
+  }, [selectedWord, verseReference, initialQuery])
+
+  // Load verse if reference is provided
+  useEffect(() => {
+    if (verseReference) {
+      const loadVerse = async () => {
+        setLoadingVerse(true)
+        try {
+          const response = await fetch('/api/research', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: verseReference }),
+          })
+          const data = await response.json()
+          if (data.verse?.text) {
+            setVerseText(data.verse.text)
+          }
+        } catch (error) {
+          console.error('Failed to load verse:', error)
+        } finally {
+          setLoadingVerse(false)
+        }
+      }
+      loadVerse()
+    }
+  }, [verseReference])
+
+  const handleWordClick = (word: string) => {
+    setSelectedWord(word)
+  }
 
   return (
     <section className="py-24 px-4 bg-muted/30">
@@ -34,8 +119,50 @@ export function InteractiveResultsPanel() {
                       <span>Scripture</span>
                     </div>
                     <div className="ml-6 space-y-1 text-sm text-muted-foreground">
-                      <div className="hover:text-foreground cursor-pointer">Old Testament</div>
-                      <div className="hover:text-foreground cursor-pointer">New Testament</div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, scripture: true }) as any)
+                          setScriptureText(null)
+                          try {
+                            const response = await fetch('/api/research', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                query: `Focus on Old Testament connections for: ${verseReference || initialQuery || ''}`,
+                              }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setScriptureText(data.response)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, scripture: false }) as any)
+                          }
+                        }}
+                      >
+                        Old Testament
+                      </div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, scripture: true }) as any)
+                          setScriptureText(null)
+                          try {
+                            const response = await fetch('/api/research', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                query: `Focus on New Testament connections for: ${verseReference || initialQuery || ''}`,
+                              }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setScriptureText(data.response)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, scripture: false }) as any)
+                          }
+                        }}
+                      >
+                        New Testament
+                      </div>
                       <div className="hover:text-foreground cursor-pointer">Apocrypha</div>
                     </div>
                   </div>
@@ -46,10 +173,86 @@ export function InteractiveResultsPanel() {
                       <span>Historical Theology</span>
                     </div>
                     <div className="ml-6 space-y-1 text-sm text-muted-foreground">
-                      <div className="hover:text-foreground cursor-pointer">Church Fathers</div>
-                      <div className="hover:text-foreground cursor-pointer">Medieval Period</div>
-                      <div className="hover:text-foreground cursor-pointer">Reformation</div>
-                      <div className="hover:text-foreground cursor-pointer">Modern Era</div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, historical: true }))
+                          setHistoricalText(null)
+                          try {
+                            const response = await fetch('/api/research/historical', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ passage: verseReference || initialQuery || '' }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setHistoricalText(data.analysis)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, historical: false }))
+                          }
+                        }}
+                      >
+                        Church Fathers
+                      </div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, historical: true }))
+                          setHistoricalText(null)
+                          try {
+                            const response = await fetch('/api/research/historical', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ passage: verseReference || initialQuery || '', era: 'medieval' }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setHistoricalText(data.analysis)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, historical: false }))
+                          }
+                        }}
+                      >
+                        Medieval Period
+                      </div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, historical: true }))
+                          setHistoricalText(null)
+                          try {
+                            const response = await fetch('/api/research/historical', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ passage: verseReference || initialQuery || '', era: 'reformation' }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setHistoricalText(data.analysis)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, historical: false }))
+                          }
+                        }}
+                      >
+                        Reformation
+                      </div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, historical: true }))
+                          setHistoricalText(null)
+                          try {
+                            const response = await fetch('/api/research/historical', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ passage: verseReference || initialQuery || '', era: 'modern' }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setHistoricalText(data.analysis)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, historical: false }))
+                          }
+                        }}
+                      >
+                        Modern Era
+                      </div>
                     </div>
                   </div>
 
@@ -59,10 +262,86 @@ export function InteractiveResultsPanel() {
                       <span>Systematic Theology</span>
                     </div>
                     <div className="ml-6 space-y-1 text-sm text-muted-foreground">
-                      <div className="hover:text-foreground cursor-pointer">Theology Proper</div>
-                      <div className="hover:text-foreground cursor-pointer">Christology</div>
-                      <div className="hover:text-foreground cursor-pointer">Soteriology</div>
-                      <div className="hover:text-foreground cursor-pointer">Ecclesiology</div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, systematic: true }))
+                          setSystematicText(null)
+                          try {
+                            const response = await fetch('/api/research/systematic', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ passage: verseReference || initialQuery || '', focus: 'categories', category: 'Theology Proper' }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setSystematicText(data.analysis)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, systematic: false }))
+                          }
+                        }}
+                      >
+                        Theology Proper
+                      </div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, systematic: true }))
+                          setSystematicText(null)
+                          try {
+                            const response = await fetch('/api/research/systematic', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ passage: verseReference || initialQuery || '', focus: 'categories', category: 'Christology' }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setSystematicText(data.analysis)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, systematic: false }))
+                          }
+                        }}
+                      >
+                        Christology
+                      </div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, systematic: true }))
+                          setSystematicText(null)
+                          try {
+                            const response = await fetch('/api/research/systematic', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ passage: verseReference || initialQuery || '', focus: 'categories', category: 'Soteriology' }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setSystematicText(data.analysis)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, systematic: false }))
+                          }
+                        }}
+                      >
+                        Soteriology
+                      </div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, systematic: true }))
+                          setSystematicText(null)
+                          try {
+                            const response = await fetch('/api/research/systematic', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ passage: verseReference || initialQuery || '', focus: 'categories', category: 'Ecclesiology' }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setSystematicText(data.analysis)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, systematic: false }))
+                          }
+                        }}
+                      >
+                        Ecclesiology
+                      </div>
                     </div>
                   </div>
 
@@ -72,9 +351,66 @@ export function InteractiveResultsPanel() {
                       <span>Original Languages</span>
                     </div>
                     <div className="ml-6 space-y-1 text-sm text-muted-foreground">
-                      <div className="hover:text-foreground cursor-pointer">Hebrew</div>
-                      <div className="hover:text-foreground cursor-pointer">Greek</div>
-                      <div className="hover:text-foreground cursor-pointer">Aramaic</div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, original: true }))
+                          setOriginalWords(null)
+                          try {
+                            const response = await fetch('/api/research/original-language', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ reference: verseReference || initialQuery || '', language: 'hebrew' }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setOriginalWords(data.words)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, original: false }))
+                          }
+                        }}
+                      >
+                        Hebrew
+                      </div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, original: true }))
+                          setOriginalWords(null)
+                          try {
+                            const response = await fetch('/api/research/original-language', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ reference: verseReference || initialQuery || '', language: 'greek' }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setOriginalWords(data.words)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, original: false }))
+                          }
+                        }}
+                      >
+                        Greek
+                      </div>
+                      <div
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={async () => {
+                          setSectionLoading(s => ({ ...s, original: true }))
+                          setOriginalWords(null)
+                          try {
+                            const response = await fetch('/api/research/original-language', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ reference: verseReference || initialQuery || '', language: 'aramaic' }),
+                            })
+                            const data = await response.json()
+                            if (response.ok && data.success) setOriginalWords(data.words)
+                          } finally {
+                            setSectionLoading(s => ({ ...s, original: false }))
+                          }
+                        }}
+                      >
+                        Aramaic
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -83,75 +419,86 @@ export function InteractiveResultsPanel() {
           </Card>
 
           {/* Center Panel - Primary Text Viewer */}
-          <Card className="lg:col-span-5 bg-card">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-serif">John 1:1-14</CardTitle>
-                <Badge variant="secondary" className="font-sans text-xs">
-                  ESV
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <ScrollArea className="h-[500px] pr-4">
-                <div className="space-y-4 font-serif text-base leading-relaxed">
-                  <p>
-                    <sup className="text-xs text-muted-foreground mr-1">1</sup>
-                    In the beginning was the{" "}
-                    <span
-                      className="underline decoration-accent/50 decoration-2 underline-offset-4 cursor-pointer hover:decoration-accent transition-colors"
-                      onClick={() => setSelectedWord("Word")}
-                    >
-                      Word
-                    </span>
-                    , and the Word was with God, and the Word was God.
-                  </p>
+          <div className="lg:col-span-5">
+            {verseReference ? (
+              <DynamicVerseViewer
+                reference={verseReference}
+                onWordClick={handleWordClick}
+                highlightWords={[]}
+              />
+            ) : (
+              <Card className="bg-card">
+                <CardHeader>
+                  <CardTitle className="text-lg font-serif">John 1:1-14</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ScrollArea className="h-[500px] pr-4">
+                    <div className="space-y-4 font-serif text-base leading-relaxed">
+                      <p>
+                        <sup className="text-xs text-muted-foreground mr-1">1</sup>
+                        In the beginning was the{" "}
+                        <span
+                          className="underline decoration-accent/50 decoration-2 underline-offset-4 cursor-pointer hover:decoration-accent transition-colors"
+                          onClick={() => handleWordClick("Word")}
+                        >
+                          Word
+                        </span>
+                        , and the Word was with God, and the Word was God.
+                      </p>
 
-                  <p>
-                    <sup className="text-xs text-muted-foreground mr-1">2</sup>
-                    He was in the beginning with God.
-                  </p>
+                      <p>
+                        <sup className="text-xs text-muted-foreground mr-1">2</sup>
+                        He was in the beginning with God.
+                      </p>
 
-                  <p>
-                    <sup className="text-xs text-muted-foreground mr-1">3</sup>
-                    All things were made through him, and without him was not any thing made that was made.
-                  </p>
+                      <p>
+                        <sup className="text-xs text-muted-foreground mr-1">3</sup>
+                        All things were made through him, and without him was not any thing made that was made.
+                      </p>
 
-                  <p>
-                    <sup className="text-xs text-muted-foreground mr-1">4</sup>
-                    In him was{" "}
-                    <span
-                      className="underline decoration-accent/50 decoration-2 underline-offset-4 cursor-pointer hover:decoration-accent transition-colors"
-                      onClick={() => setSelectedWord("life")}
-                    >
-                      life
-                    </span>
-                    , and the life was the light of men.
-                  </p>
+                      <p>
+                        <sup className="text-xs text-muted-foreground mr-1">4</sup>
+                        In him was{" "}
+                        <span
+                          className="underline decoration-accent/50 decoration-2 underline-offset-4 cursor-pointer hover:decoration-accent transition-colors"
+                          onClick={() => handleWordClick("life")}
+                        >
+                          life
+                        </span>
+                        , and the life was the light of men.
+                      </p>
 
-                  <p>
-                    <sup className="text-xs text-muted-foreground mr-1">5</sup>
-                    The light shines in the darkness, and the darkness has not overcome it.
-                  </p>
+                      <p>
+                        <sup className="text-xs text-muted-foreground mr-1">5</sup>
+                        The light shines in the darkness, and the darkness has not overcome it.
+                      </p>
 
-                  <p className="text-muted-foreground italic text-sm">[Verses 6-13 continue...]</p>
+                      <p className="text-muted-foreground italic text-sm">[Verses 6-13 continue...]</p>
 
-                  <p className="pt-4">
-                    <sup className="text-xs text-muted-foreground mr-1">14</sup>
-                    And the Word became{" "}
-                    <span
-                      className="underline decoration-accent/50 decoration-2 underline-offset-4 cursor-pointer hover:decoration-accent transition-colors"
-                      onClick={() => setSelectedWord("flesh")}
-                    >
-                      flesh
-                    </span>{" "}
-                    and dwelt among us, and we have seen his glory, glory as of the only Son from the Father, full of
-                    grace and truth.
-                  </p>
-                </div>
-              </ScrollArea>
-            </CardContent>
-          </Card>
+                      <p className="pt-4">
+                        <sup className="text-xs text-muted-foreground mr-1">14</sup>
+                        And the Word became{" "}
+                        <span
+                          className="underline decoration-accent/50 decoration-2 underline-offset-4 cursor-pointer hover:decoration-accent transition-colors"
+                          onClick={() => handleWordClick("flesh")}
+                        >
+                          flesh
+                        </span>{" "}
+                        and dwelt among us, and we have seen his glory, glory as of the only Son from the Father, full of
+                        grace and{" "}
+                        <span
+                          className="underline decoration-accent/50 decoration-2 underline-offset-4 cursor-pointer hover:decoration-accent transition-colors"
+                          onClick={() => handleWordClick("truth")}
+                        >
+                          truth
+                        </span>.
+                      </p>
+                    </div>
+                  </ScrollArea>
+                </CardContent>
+              </Card>
+            )}
+          </div>
 
           {/* Right Panel - Connections & Context */}
           <Card className="lg:col-span-4 bg-card">
@@ -162,7 +509,13 @@ export function InteractiveResultsPanel() {
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[500px] pr-4">
-                {selectedWord === "Word" && (
+                {loading && (
+                  <div className="flex items-center justify-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+                  </div>
+                )}
+                
+                {!loading && selectedWord && lexicalData && (
                   <div className="space-y-6">
                     {/* Lexical Data */}
                     <div className="space-y-3">
@@ -172,17 +525,24 @@ export function InteractiveResultsPanel() {
                       </h4>
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Greek:</span>
-                          <span className="font-medium">λόγος (logos)</span>
+                          <span className="text-muted-foreground">
+                            {lexicalData.originalLanguage === 'greek' ? 'Greek' : 
+                             lexicalData.originalLanguage === 'hebrew' ? 'Hebrew' : 'Aramaic'}:
+                          </span>
+                          <span className="font-medium">{lexicalData.word}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Strong's:</span>
-                          <span className="font-medium">G3056</span>
+                          <span className="text-muted-foreground">Transliteration:</span>
+                          <span className="font-medium">{lexicalData.transliteration}</span>
                         </div>
+                        {lexicalData.strongsNumber && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Strong's:</span>
+                            <span className="font-medium">{lexicalData.strongsNumber}</span>
+                          </div>
+                        )}
                         <p className="text-muted-foreground leading-relaxed pt-2">
-                          <span className="font-medium text-foreground">Definition:</span> Word, speech, divine
-                          utterance, reason. In Johannine theology, the pre-existent divine Logos through whom all
-                          things were created.
+                          <span className="font-medium text-foreground">Definition:</span> {lexicalData.definition}
                         </p>
                       </div>
                     </div>
@@ -234,12 +594,139 @@ export function InteractiveResultsPanel() {
                         </p>
                       </div>
                     </div>
+                    <div>
+                      <button
+                        className="text-xs underline text-accent"
+                        onClick={() => {
+                          window.dispatchEvent(new CustomEvent('research:add-note', {
+                            detail: {
+                              title: `Lexical: ${selectedWord}`,
+                              content: `${lexicalData.word} (${lexicalData.transliteration}) — ${lexicalData.definition}`
+                            }
+                          }))
+                        }}
+                      >
+                        Add to Exegesis Notes
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Historical snippet from Source Explorer */}
+                {sectionLoading.historical && (
+                  <div className="py-4 text-sm text-muted-foreground">Loading historical context…</div>
+                )}
+                {!sectionLoading.historical && historicalText && (
+                  <div className="space-y-3 mt-6">
+                    <h4 className="text-sm font-semibold flex items-center gap-2">
+                      <History className="h-4 w-4 text-accent" />
+                      Historical Overview
+                    </h4>
+                    <div className="bg-muted/50 p-4 rounded-lg border border-border text-sm whitespace-pre-wrap leading-relaxed">
+                      {historicalText}
+                    </div>
+                    <button
+                      className="text-xs underline text-accent"
+                      onClick={() => {
+                        window.dispatchEvent(new CustomEvent('research:add-note', {
+                          detail: { title: 'Historical Overview', content: historicalText || '' }
+                        }))
+                      }}
+                    >
+                      Add to Exegesis Notes
+                    </button>
+                  </div>
+                )}
+
+                {/* Systematic snippet from Source Explorer */}
+                {sectionLoading.systematic && (
+                  <div className="py-4 text-sm text-muted-foreground">Loading systematic connections…</div>
+                )}
+                {!sectionLoading.systematic && systematicText && (
+                  <div className="space-y-3 mt-6">
+                    <h4 className="text-sm font-semibold flex items-center gap-2">
+                      <Library className="h-4 w-4 text-accent" />
+                      Systematic Connections
+                    </h4>
+                    <div className="bg-muted/50 p-4 rounded-lg border border-border text-sm whitespace-pre-wrap leading-relaxed">
+                      {systematicText}
+                    </div>
+                    <button
+                      className="text-xs underline text-accent"
+                      onClick={() => {
+                        window.dispatchEvent(new CustomEvent('research:add-note', {
+                          detail: { title: 'Systematic Connections', content: systematicText || '' }
+                        }))
+                      }}
+                    >
+                      Add to Exegesis Notes
+                    </button>
+                  </div>
+                )}
+
+                {/* Original language words from Source Explorer */}
+                {sectionLoading.original && (
+                  <div className="py-4 text-sm text-muted-foreground">Loading original language data…</div>
+                )}
+                {!sectionLoading.original && originalWords && originalWords.length > 0 && (
+                  <div className="space-y-3 mt-6">
+                    <h4 className="text-sm font-semibold flex items-center gap-2">
+                      <Languages className="h-4 w-4 text-accent" />
+                      Original Language (Key Words)
+                    </h4>
+                    <div className="space-y-2 text-sm">
+                      {originalWords.map((w, idx) => (
+                        <div key={idx} className="flex justify-between">
+                          <span className="text-muted-foreground">{w.originalLanguage}:</span>
+                          <span className="font-medium">{w.word} ({w.transliteration}){w.strongsNumber ? ` — ${w.strongsNumber}` : ''}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      className="text-xs underline text-accent"
+                      onClick={() => {
+                        const content = originalWords
+                          .map(w => `${w.originalLanguage}: ${w.word} (${w.transliteration})${w.strongsNumber ? ` — ${w.strongsNumber}` : ''}`)
+                          .join('\n')
+                        window.dispatchEvent(new CustomEvent('research:add-note', {
+                          detail: { title: 'Original Language (Key Words)', content }
+                        }))
+                      }}
+                    >
+                      Add to Exegesis Notes
+                    </button>
                   </div>
                 )}
 
                 {!selectedWord && (
                   <div className="flex items-center justify-center h-full text-center text-muted-foreground">
                     <p className="text-sm">Click on a highlighted word in the text to explore its connections</p>
+                  </div>
+                )}
+
+                {/* Scripture scope snippet */}
+                {sectionLoading['scripture' as any] && (
+                  <div className="py-4 text-sm text-muted-foreground">Loading scripture connections…</div>
+                )}
+                {!sectionLoading['scripture' as any] && scriptureText && (
+                  <div className="space-y-3 mt-6">
+                    <h4 className="text-sm font-semibold flex items-center gap-2">
+                      <Book className="h-4 w-4 text-accent" />
+                      Scripture Scope
+                    </h4>
+                    <div className="bg-muted/50 p-4 rounded-lg border border-border text-sm whitespace-pre-wrap leading-relaxed">
+                      {scriptureText}
+                    </div>
+                    <button
+                      className="text-xs underline text-accent"
+                      onClick={() => {
+                        window.dispatchEvent(new CustomEvent('research:add-note', {
+                          detail: { title: 'Scripture Scope', content: scriptureText || '' }
+                        }))
+                      }}
+                    >
+                      Add to Exegesis Notes
+                    </button>
                   </div>
                 )}
               </ScrollArea>

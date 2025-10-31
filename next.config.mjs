@@ -1,8 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // eslint config removed - Next.js 16 no longer supports it in next.config.mjs
+  // Configure eslint in .eslintrc.json instead
   typescript: {
     ignoreBuildErrors: true,
   },

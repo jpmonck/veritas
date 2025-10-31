@@ -9,7 +9,10 @@
     "start": "next start"
   },
   "dependencies": {
+    "@ai-sdk/deepseek": "^1.0.25",
+    "@ai-sdk/openai": "^2.0.57",
     "@hookform/resolvers": "^3.10.0",
+    "@mastra/core": "^0.23.2",
     "@radix-ui/react-accordion": "1.2.2",
     "@radix-ui/react-alert-dialog": "1.1.4",
     "@radix-ui/react-aspect-ratio": "1.1.1",
@@ -57,7 +60,6 @@
     "sonner": "^1.7.4",
     "tailwind-merge": "^2.5.5",
     "tailwindcss-animate": "^1.0.7",
-    "vaul": "^0.9.9",
     "zod": "3.25.76"
   },
   "devDependencies": {
