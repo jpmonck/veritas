@@ -13,7 +13,7 @@ interface Message {
 }
 
 interface Props {
-  theologian: 'augustine' | 'calvin' | 'luther' | 'aquinas'
+  theologian: 'augustine' | 'calvin' | 'luther' | 'aquinas' | 'athanasius' | 'origen'
   passage?: string
 }
 
@@ -22,6 +22,8 @@ const theologianNames = {
   calvin: 'Calvin',
   luther: 'Luther',
   aquinas: 'Aquinas',
+  athanasius: 'Athanasius',
+  origen: 'Origen',
 }
 
 export function TheologianChatGeneric({ theologian, passage }: Props) {

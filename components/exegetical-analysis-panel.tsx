@@ -57,7 +57,16 @@ export function ExegeticalAnalysisPanel({ passage: initialPassage = '', onAnalys
       const data = await response.json();
       
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to perform exegesis');
+        // Provide helpful error messages
+        let errorMsg = data.error || 'Failed to perform exegesis';
+        if (response.status === 500) {
+          errorMsg = 'Server error during analysis. Please try again in a moment.';
+        } else if (response.status === 503) {
+          errorMsg = 'Analysis service temporarily unavailable. Please try again later.';
+        } else if (response.status === 429) {
+          errorMsg = 'Too many requests. Please wait a moment before analyzing again.';
+        }
+        throw new Error(errorMsg);
       }
       
       if (data.success && data.analysis) {
@@ -75,6 +84,22 @@ export function ExegeticalAnalysisPanel({ passage: initialPassage = '', onAnalys
 
   return (
     <div className="space-y-6">
+      {/* Revelation Aramaic-Influenced Banner */}
+      {passage.toLowerCase().includes('revelation') && (
+        <Card className="border-purple-200 bg-gradient-to-r from-purple-50 to-blue-50">
+          <CardHeader className="py-4">
+            <CardTitle className="text-sm font-semibold text-purple-800">
+              Aramaic-Influenced Greek
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <p className="text-sm text-purple-800/90">
+              Revelation is written in Greek with Semitic (Aramaic/Hebrew) influence: lexical items (e.g., “Amen”),
+              Semitic literary patterns (parallelism, symbolic numerology 7/12/144,000), and strong intertextual links to Daniel.
+            </p>
+          </CardContent>
+        </Card>
+      )}
       {/* Input Form */}
       <form onSubmit={handleAnalyze} className="flex gap-4">
         <Input

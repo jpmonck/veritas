@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ResearchContext } from '@/lib/schemas/theological'
 import { extractVerseFromQuery } from '@/lib/utils/verse-parser'
 import { renderMarkdown } from '@/lib/utils/markdown'
+import { searchHistory } from '@/lib/utils/search-history'
 
 function SearchPageContent() {
   const searchParams = useSearchParams()
@@ -43,7 +44,23 @@ function SearchPageContent() {
         const data = await response.json()
         
         if (!response.ok) {
-          throw new Error(data.error || `Failed to fetch results: ${response.status}`)
+          const errorMessage = data.error || `Failed to fetch results: ${response.status}`
+          
+          // Provide helpful error messages based on status
+          if (response.status === 500) {
+            throw new Error('Server error. Please try again in a moment.')
+          } else if (response.status === 503) {
+            throw new Error('Service temporarily unavailable. Please try again later.')
+          } else if (response.status === 429) {
+            throw new Error('Too many requests. Please wait a moment before searching again.')
+          }
+          
+          throw new Error(errorMessage)
+        }
+        
+        // Save successful search to history
+        if (data.success) {
+          searchHistory.add(query, verseRef?.formatted)
         }
         
         setResults(data)
@@ -158,14 +175,16 @@ function SearchPageContent() {
                 <CrossReferenceGraphEnhanced seedReference={verseRef?.formatted || ''} />
               </TabsContent>
 
-          <TabsContent value="theologians" className="mt-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <TheologianChat passage={verseRef?.formatted || undefined} />
-              <TheologianChatGeneric theologian="calvin" passage={verseRef?.formatted || undefined} />
-              <TheologianChatGeneric theologian="luther" passage={verseRef?.formatted || undefined} />
-              <TheologianChatGeneric theologian="aquinas" passage={verseRef?.formatted || undefined} />
-            </div>
-          </TabsContent>
+              <TabsContent value="theologians" className="mt-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <TheologianChat passage={verseRef?.formatted || undefined} />
+                  <TheologianChatGeneric theologian="calvin" passage={verseRef?.formatted || undefined} />
+                  <TheologianChatGeneric theologian="luther" passage={verseRef?.formatted || undefined} />
+                  <TheologianChatGeneric theologian="aquinas" passage={verseRef?.formatted || undefined} />
+                  <TheologianChatGeneric theologian="athanasius" passage={verseRef?.formatted || undefined} />
+                  <TheologianChatGeneric theologian="origen" passage={verseRef?.formatted || undefined} />
+                </div>
+              </TabsContent>
         </Tabs>
       </div>
     </main>

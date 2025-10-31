@@ -41,12 +41,23 @@ export default function SystematicAnalysisPanel({ passage: initialPassage = '' }
 
       const data = await response.json()
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to perform systematic analysis')
+        let errorMsg = data.error || 'Failed to perform systematic analysis';
+        if (response.status === 500) {
+          errorMsg = 'Server error during analysis. Please try again in a moment.';
+        } else if (response.status === 503) {
+          errorMsg = 'Analysis service temporarily unavailable. Please try again later.';
+        } else if (response.status === 429) {
+          errorMsg = 'Too many requests. Please wait a moment before analyzing again.';
+        }
+        throw new Error(errorMsg);
       }
 
       setAnalysis(data.analysis || '')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to perform systematic analysis')
+      const errorMsg = err instanceof Error 
+        ? err.message 
+        : 'Failed to perform systematic analysis';
+      setError(errorMsg)
     } finally {
       clearInterval(timerInterval)
       setLoading(false)

@@ -1,8 +1,81 @@
 import { z } from 'zod';
 import { BiblicalTextSchema, CrossReferenceSchema, LexicalWordSchema, OriginalLanguageWordSchema } from '@/lib/schemas/theological';
+import { retryWithBackoff } from '@/lib/utils/retry-with-backoff';
+
+interface CacheEntry {
+  data: any;
+  timestamp: number;
+  ttl: number; // Time to live in milliseconds
+}
 
 export class BibleDataService {
-  private cache = new Map<string, any>();
+  private cache = new Map<string, CacheEntry>();
+  private readonly DEFAULT_TTL = 1000 * 60 * 60; // 1 hour for verses
+  private readonly ORIGINAL_LANG_TTL = 1000 * 60 * 60 * 24; // 24 hours for original language (rarely changes)
+  private readonly CROSSREF_TTL = 1000 * 60 * 60 * 24; // 24 hours for cross-references
+  private readonly MAX_CACHE_SIZE = 1000; // Prevent memory bloat
+  private cleanupInterval: NodeJS.Timeout | null = null;
+  
+  constructor() {
+    // Start periodic cache cleanup (every 5 minutes)
+    if (typeof window === 'undefined') {
+      // Server-side: use setInterval
+      this.cleanupInterval = setInterval(() => {
+        this.cleanExpiredCache();
+      }, 1000 * 60 * 5);
+    }
+  }
+  
+  /**
+   * Get from cache if valid, otherwise return null
+   */
+  private getCached<T>(key: string): T | null {
+    const entry = this.cache.get(key);
+    if (!entry) return null;
+    
+    // Check if expired
+    const now = Date.now();
+    if (now - entry.timestamp > entry.ttl) {
+      this.cache.delete(key);
+      return null;
+    }
+    
+    return entry.data as T;
+  }
+  
+  /**
+   * Set cache with TTL
+   */
+  private setCache(key: string, data: any, ttl: number = this.DEFAULT_TTL): void {
+    // Evict oldest entries if cache is too large
+    if (this.cache.size >= this.MAX_CACHE_SIZE) {
+      const entries = Array.from(this.cache.entries());
+      entries.sort((a, b) => a[1].timestamp - b[1].timestamp);
+      // Remove oldest 20%
+      const toRemove = Math.floor(this.MAX_CACHE_SIZE * 0.2);
+      for (let i = 0; i < toRemove; i++) {
+        this.cache.delete(entries[i][0]);
+      }
+    }
+    
+    this.cache.set(key, {
+      data,
+      timestamp: Date.now(),
+      ttl,
+    });
+  }
+  
+  /**
+   * Clear expired entries (call periodically)
+   */
+  private cleanExpiredCache(): void {
+    const now = Date.now();
+    for (const [key, entry] of this.cache.entries()) {
+      if (now - entry.timestamp > entry.ttl) {
+        this.cache.delete(key);
+      }
+    }
+  }
   
   /**
    * Normalize translation names from Bible API to our schema enum values
@@ -98,9 +171,10 @@ export class BibleDataService {
   }
 
   async getVerse(reference: string, version: string = 'ESV'): Promise<z.infer<typeof BiblicalTextSchema>> {
-    const cacheKey = `${reference}-${version}`;
-    if (this.cache.has(cacheKey)) {
-      return this.cache.get(cacheKey);
+    const cacheKey = `verse-${reference}-${version}`;
+    const cached = this.getCached<z.infer<typeof BiblicalTextSchema>>(cacheKey);
+    if (cached) {
+      return cached;
     }
 
     try {
@@ -108,7 +182,7 @@ export class BibleDataService {
       if (version.toUpperCase() === 'ESV') {
         const esvVerse = await this.getVerseFromESV(reference);
         if (esvVerse) {
-          this.cache.set(cacheKey, esvVerse);
+          this.setCache(cacheKey, esvVerse, this.DEFAULT_TTL);
           return esvVerse;
         }
         // If ESV API fails, fall through to bible-api.com with WEB
@@ -120,7 +194,22 @@ export class BibleDataService {
       const formattedRef = reference.replace(/ /g, '+');
       const apiTranslation = this.mapVersionToBibleAPI(version);
       
-      const response = await fetch(`https://bible-api.com/${formattedRef}?translation=${apiTranslation}`);
+      // Retry logic for API calls with better error handling
+      const response = await retryWithBackoff(
+        () => fetch(`https://bible-api.com/${formattedRef}?translation=${apiTranslation}`, {
+          signal: AbortSignal.timeout(10000), // 10 second timeout
+        }),
+        {
+          maxRetries: 2,
+          initialDelay: 500,
+          retryableErrors: (error) => {
+            // Retry on network errors or 5xx status
+            if (error?.status >= 500) return true;
+            if (error?.message?.includes('fetch') || error?.message?.includes('network') || error?.message?.includes('timeout')) return true;
+            return false;
+          }
+        }
+      );
       
       if (!response.ok) {
         // Fallback to kjv if version not available
@@ -140,7 +229,7 @@ export class BibleDataService {
             language: 'translation',
           });
           
-          this.cache.set(cacheKey, verse);
+          this.setCache(cacheKey, verse, this.DEFAULT_TTL);
           return verse;
         }
         
@@ -154,7 +243,7 @@ export class BibleDataService {
           language: 'translation',
         });
         
-        this.cache.set(cacheKey, verse);
+        this.setCache(cacheKey, verse, this.DEFAULT_TTL);
         return verse;
       }
       
@@ -173,7 +262,7 @@ export class BibleDataService {
         language: 'translation',
       });
       
-      this.cache.set(cacheKey, verse);
+      this.setCache(cacheKey, verse, this.DEFAULT_TTL);
       return verse;
     } catch (error) {
       console.error('Error fetching verse:', error);
@@ -182,11 +271,17 @@ export class BibleDataService {
   }
 
   async getCrossReferences(reference: string): Promise<z.infer<typeof CrossReferenceSchema>[]> {
+    const cacheKey = `crossref-${reference}`;
+    const cached = this.getCached<z.infer<typeof CrossReferenceSchema>[]>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     try {
-      // Using a simple cross-reference approach
-      // In production, you'd use a proper cross-reference database
       const crossRefs = await this.findBasicCrossReferences(reference);
-      return crossRefs.map(ref => CrossReferenceSchema.parse(ref));
+      const parsed = crossRefs.map(ref => CrossReferenceSchema.parse(ref));
+      this.setCache(cacheKey, parsed, this.CROSSREF_TTL);
+      return parsed;
     } catch (error) {
       console.error('Error fetching cross-references:', error);
       return [];
@@ -315,6 +410,45 @@ export class BibleDataService {
   }
 
   /**
+   * Fetch from alternative API sources when Unfolding Word fails
+   */
+  private async fetchFromAlternativeSources(reference: string): Promise<z.infer<typeof OriginalLanguageWordSchema>[] | null> {
+    // Try STEP Bible API as fallback
+    try {
+      const parsed = this.parseReference(reference);
+      if (!parsed) return null;
+
+      // STEP Bible format: Book.Chapter.Verse
+      const stepFormat = `${parsed.book}.${parsed.chapter}.${parsed.verse}`.replace(/ /g, '');
+      const stepUrl = `https://www.stepbible.org/api/verse?ref=${stepFormat}&lang=eng`;
+      
+      const response = await fetch(stepUrl, {
+        signal: AbortSignal.timeout(8000),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.words && Array.isArray(data.words)) {
+          // Transform STEP Bible format to our schema
+          return data.words.map((w: any) => ({
+            word: w.text || w.original || '',
+            originalLanguage: w.language?.toLowerCase() === 'hebrew' ? 'hebrew' : 
+                            w.language?.toLowerCase() === 'aramaic' ? 'aramaic' : 'greek',
+            transliteration: w.transliteration || '',
+            strongsNumber: w.strongs || w.strongsNumber || '',
+            definition: w.definition || w.gloss || '',
+            parsing: w.parsing || w.morphology || {},
+          })).filter((w: any) => w.word && w.word.trim().length > 0);
+        }
+      }
+    } catch (error) {
+      console.warn('STEP Bible API failed:', error);
+    }
+
+    return null;
+  }
+
+  /**
    * Fetch original language data from Unfolding Word API
    * Supports: Greek (NT), Hebrew (OT), Aramaic (Daniel/Ezra/Jeremiah)
    */
@@ -324,8 +458,9 @@ export class BibleDataService {
       if (!parsed) return null;
 
       const cacheKey = `uw-${parsed.book}-${parsed.chapter}-${parsed.verse}`;
-      if (this.cache.has(cacheKey)) {
-        return this.cache.get(cacheKey);
+      const cached = this.getCached<z.infer<typeof OriginalLanguageWordSchema>[]>(cacheKey);
+      if (cached) {
+        return cached;
       }
 
       // Determine language: OT (Hebrew), NT (Greek), or Aramaic
@@ -343,15 +478,38 @@ export class BibleDataService {
       const module = isOT ? 'hbo-x-masoretic_uhlt' : 'el-x-koine_ugnt';
 
       const chapterStr = String(parsed.chapter).padStart(2, '0');
-      const url = `https://git.door43.org/unfoldingWord/${module}/raw/master/content/${bookUW}/${chapterStr}.json`;
-
-      const response = await fetch(url, {
-        // Add timeout and better error handling
-        signal: AbortSignal.timeout(10000), // 10 second timeout
-      });
+      // Try different URL formats - git.door43.org structure may vary
+      const urls = [
+        `https://git.door43.org/unfoldingWord/${module}/raw/branch/master/content/${bookUW}/${chapterStr}.json`,
+        `https://git.door43.org/unfoldingWord/${module}/raw/master/content/${bookUW}/${chapterStr}.json`,
+        `https://git.door43.org/unfoldingWord/${module}/raw/HEAD/content/${bookUW}/${chapterStr}.json`,
+      ];
       
-      if (!response.ok) {
-        console.warn(`Unfolding Word API returned ${response.status} for ${reference}`);
+      let response: Response | null = null;
+      
+      for (const url of urls) {
+        try {
+          response = await fetch(url, {
+            signal: AbortSignal.timeout(10000),
+            redirect: 'follow',
+          });
+          
+          if (response.ok) {
+            break; // Found working URL
+          }
+        } catch (error) {
+          // Continue to next URL
+          response = null;
+        }
+      }
+      
+      if (!response || !response.ok) {
+        console.warn(`Unfolding Word API returned ${response?.status || 'error'} for ${reference} (${bookUW} ${parsed.chapter}:${parsed.verse})`);
+        // Try alternative sources as fallback
+        const fallbackData = await this.fetchFromAlternativeSources(reference);
+        if (fallbackData) {
+          return fallbackData;
+        }
         return null;
       }
 
@@ -448,7 +606,7 @@ export class BibleDataService {
       }
 
       const parsedWords = words.map(w => OriginalLanguageWordSchema.parse(w));
-      this.cache.set(cacheKey, parsedWords);
+      this.setCache(cacheKey, parsedWords, this.ORIGINAL_LANG_TTL);
       return parsedWords;
     } catch (error: any) {
       if (error.name === 'AbortError') {
@@ -497,7 +655,13 @@ export class BibleDataService {
       return uwData;
     }
 
-    // Parse reference to determine language for fallback
+    // Try alternative sources as fallback (STEP Bible, etc.)
+    const altData = await this.fetchFromAlternativeSources(reference);
+    if (altData && altData.length > 0) {
+      return altData;
+    }
+
+    // Parse reference to determine language for additional fallback
     const parsed = this.parseReference(reference);
     if (!parsed) return [];
 
@@ -508,7 +672,7 @@ export class BibleDataService {
     
     const language: 'greek' | 'hebrew' | 'aramaic' = isAramaic ? 'aramaic' : (isOT ? 'hebrew' : 'greek');
 
-    // Try Bible SuperSearch as fallback
+    // Try Bible SuperSearch as final fallback
     const bssData = await this.fetchFromBibleSuperSearch(reference, language);
     if (bssData && bssData.length > 0) {
       return bssData;
@@ -560,6 +724,73 @@ export class BibleDataService {
     
     // Default to Greek (NT)
     return 'greek';
+  }
+
+  /**
+   * Match English word to original language word by position (most accurate)
+   * Position-based matching assumes English word order roughly matches original language order
+   */
+  private matchWordByPosition(word: string, originalLangData: any[], position: number, verse: string): any | null {
+    if (!originalLangData || originalLangData.length === 0) return null;
+    if (position < 0) return null;
+    
+    // Filter out common words to get meaningful word positions
+    // Common words in English often don't have 1:1 correspondence with original language
+    const commonWords = ['the', 'a', 'an', 'in', 'on', 'at', 'to', 'for', 'of', 'and', 'or', 'but', 'is', 'was', 'are', 'were', 'be', 'been', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'should', 'could', 'may', 'might', 'can', 'must'];
+    
+    // If the word is a common word, use text-based matching instead
+    if (commonWords.includes(word.toLowerCase())) {
+      return this.matchWordToOriginalLanguage(word, originalLangData);
+    }
+    
+    // For meaningful words, try to match by approximate position
+    // Original language data is typically in word order, so position should be close
+    // Allow some flexibility (±2 positions) since word order may differ slightly
+    const searchRange = Math.min(5, Math.max(1, Math.floor(originalLangData.length * 0.1))); // 10% range or max 5
+    const startIdx = Math.max(0, position - searchRange);
+    const endIdx = Math.min(originalLangData.length - 1, position + searchRange);
+    
+    // First try exact position match
+    if (position < originalLangData.length) {
+      const exactMatch = originalLangData[position];
+      if (exactMatch && this.isLikelyMatch(word, exactMatch)) {
+        return exactMatch;
+      }
+    }
+    
+    // Then try within range
+    for (let i = startIdx; i <= endIdx; i++) {
+      const candidate = originalLangData[i];
+      if (candidate && this.isLikelyMatch(word, candidate)) {
+        return candidate;
+      }
+    }
+    
+    // If position-based matching fails, return null (fallback to text matching)
+    return null;
+  }
+
+  /**
+   * Check if an English word is likely a match for an original language word
+   */
+  private isLikelyMatch(word: string, candidate: any): boolean {
+    const wordLower = word.toLowerCase().trim();
+    const transliteration = (candidate.transliteration || '').toLowerCase().trim();
+    const definition = (candidate.definition || '').toLowerCase();
+    
+    // Exact transliteration match
+    if (transliteration === wordLower) return true;
+    
+    // Transliteration contains word or vice versa
+    if (transliteration.includes(wordLower) || wordLower.includes(transliteration)) return true;
+    
+    // Definition contains the word
+    if (definition.includes(wordLower)) return true;
+    
+    // Check if transliteration starts with word (for partial matches)
+    if (transliteration.startsWith(wordLower) || wordLower.startsWith(transliteration)) return true;
+    
+    return false;
   }
 
   /**
@@ -617,26 +848,70 @@ export class BibleDataService {
     // Strategy 4: If word is very common (the, a, in, etc.), try to find it in definition
     const commonWords = ['the', 'a', 'an', 'in', 'on', 'at', 'to', 'for', 'of', 'and', 'or', 'but', 'is', 'was', 'are', 'were'];
     if (commonWords.includes(wordLower)) {
-      // For common words, just return the first word with a definition (they're often particles/prepositions)
-      match = originalLangData.find(w => w.definition && w.definition.trim().length > 0);
+      // For common words, try to find a particle/preposition with matching definition
+      match = originalLangData.find(w => {
+        const definition = (w.definition || '').toLowerCase();
+        // Look for articles, prepositions, conjunctions
+        return definition.includes('article') || 
+               definition.includes('preposition') || 
+               definition.includes('conjunction') ||
+               definition.includes('particle');
+      });
       if (match) return match;
     }
     
-    // Strategy 5: Return first word if nothing matches (better than nothing)
-    if (originalLangData.length > 0) {
-      return originalLangData[0];
-    }
+    // Strategy 5: Try to match by word order/position if we can determine the clicked word's position
+    // This requires passing word position from the UI - for now, skip this
     
+    // Strategy 6: Try partial matches in transliteration (more aggressive fuzzy matching)
+    match = originalLangData.find(w => {
+      const transliteration = (w.transliteration || '').toLowerCase().trim();
+      const definition = (w.definition || '').toLowerCase();
+      if (!transliteration && !definition) return false;
+      
+      // Check if any part of the word matches any part of transliteration or definition
+      const wordParts = wordLower.split(/(?<=[aeiou])/); // Split on vowels for better matching
+      return wordParts.some(part => 
+        part.length >= 2 && (
+          transliteration.includes(part) || 
+          definition.includes(part) ||
+          transliteration.startsWith(part) ||
+          definition.startsWith(part)
+        )
+      );
+    });
+    
+    if (match) return match;
+    
+    // NO FALLBACK - return null rather than showing incorrect data
+    // This prevents showing wrong words when we can't find a match
     return null;
   }
 
-  async getLexicalData(word: string, verse: string): Promise<z.infer<typeof LexicalWordSchema> | null> {
+  async getLexicalData(word: string, verse: string, wordPosition?: number): Promise<z.infer<typeof LexicalWordSchema> | null> {
     // First, try to get original language data for the verse to find the actual word
     // This is the PRIMARY source - Unfolding Word API has most/all words
     try {
       const originalLangData = await this.getOriginalLanguageData(verse);
       if (originalLangData && originalLangData.length > 0) {
-        // Try to find the word using improved matching
+        // If we have word position, try position-based matching first (most accurate)
+        if (wordPosition !== undefined && wordPosition >= 0) {
+          // Match by position: English word at position N should correspond to original language word at position N
+          // (after filtering out common words)
+          const matchingWord = this.matchWordByPosition(word, originalLangData, wordPosition, verse);
+          if (matchingWord) {
+            return LexicalWordSchema.parse({
+              word: matchingWord.word,
+              originalLanguage: matchingWord.originalLanguage,
+              transliteration: matchingWord.transliteration,
+              strongsNumber: matchingWord.strongsNumber,
+              definition: matchingWord.definition,
+              semanticRange: matchingWord.semanticRange,
+            });
+          }
+        }
+        
+        // Fallback to improved text-based matching
         const matchingWord = this.matchWordToOriginalLanguage(word, originalLangData);
         
         if (matchingWord) {
@@ -772,6 +1047,54 @@ export class BibleDataService {
         definition: 'lord, master, owner. Used as a title for God and Christ.',
         semanticRange: ['lord', 'master', 'owner', 'sir'],
       },
+      'book': {
+        word: 'βίβλος',
+        originalLanguage: 'greek',
+        transliteration: 'bíblos',
+        strongsNumber: 'G976',
+        definition: 'book, scroll, written document. From βύβλος (papyrus). Used in Matthew 1:1 for "book of the genealogy".',
+        semanticRange: ['book', 'scroll', 'document', 'writing'],
+      },
+      'genealogy': {
+        word: 'γενέσεως',
+        originalLanguage: 'greek',
+        transliteration: 'genéseōs',
+        strongsNumber: 'G1078',
+        definition: 'genealogy, generation, origin, birth. Genitive of γένεσις (genesis).',
+        semanticRange: ['genealogy', 'generation', 'origin', 'birth', 'lineage'],
+      },
+      'jesus': {
+        word: 'Ἰησοῦς',
+        originalLanguage: 'greek',
+        transliteration: 'Iēsoûs',
+        strongsNumber: 'G2424',
+        definition: 'Jesus, Yeshua. Hebrew name meaning "Yahweh saves" or "Yahweh is salvation".',
+        semanticRange: ['Jesus', 'savior', 'deliverer'],
+      },
+      'christ': {
+        word: 'Χριστός',
+        originalLanguage: 'greek',
+        transliteration: 'Christós',
+        strongsNumber: 'G5547',
+        definition: 'Christ, Anointed One. Translation of Hebrew "Messiah". The promised deliverer.',
+        semanticRange: ['Christ', 'anointed', 'messiah', 'deliverer'],
+      },
+      'son': {
+        word: 'υἱός',
+        originalLanguage: 'greek',
+        transliteration: 'huiós',
+        strongsNumber: 'G5207',
+        definition: 'son, child, descendant. Can refer to literal sons, spiritual sons, or divine Son.',
+        semanticRange: ['son', 'child', 'descendant', 'heir'],
+      },
+      'david': {
+        word: 'Δαυίδ',
+        originalLanguage: 'greek',
+        transliteration: 'Dauíd',
+        strongsNumber: 'G1138',
+        definition: 'David, Hebrew דָּוִד. King of Israel, ancestor of Jesus.',
+        semanticRange: ['David', 'king'],
+      },
       'god': {
         word: 'θεός',
         originalLanguage: 'greek',
@@ -779,14 +1102,6 @@ export class BibleDataService {
         strongsNumber: 'G2316',
         definition: 'God, deity, divine being. The one true God or pagan deities.',
         semanticRange: ['God', 'deity', 'divine', 'god'],
-      },
-      'christ': {
-        word: 'Χριστός',
-        originalLanguage: 'greek',
-        transliteration: 'Christós',
-        strongsNumber: 'G5547',
-        definition: 'Christ, anointed one, Messiah. The promised deliverer and Savior.',
-        semanticRange: ['Christ', 'anointed', 'Messiah', 'savior'],
       },
       'glory': {
         word: 'δόξα',
@@ -827,6 +1142,262 @@ export class BibleDataService {
         strongsNumber: 'G932',
         definition: 'kingdom, reign, rule. The realm where God\'s will is perfectly done.',
         semanticRange: ['kingdom', 'reign', 'rule', 'realm'],
+      },
+      'heaven': {
+        word: 'οὐρανός',
+        originalLanguage: 'greek',
+        transliteration: 'ouranós',
+        strongsNumber: 'G3772',
+        definition: 'heaven, sky, heavens. The abode of God and the celestial realm.',
+        semanticRange: ['heaven', 'sky', 'heavens', 'celestial'],
+      },
+      'earth': {
+        word: 'γῆ',
+        originalLanguage: 'greek',
+        transliteration: 'gē',
+        strongsNumber: 'G1093',
+        definition: 'earth, land, ground, country. The physical world or a specific territory.',
+        semanticRange: ['earth', 'land', 'ground', 'world', 'country'],
+      },
+      'heart': {
+        word: 'καρδία',
+        originalLanguage: 'greek',
+        transliteration: 'kardía',
+        strongsNumber: 'G2588',
+        definition: 'heart, inner self, center of emotion and thought. The seat of the will and affections.',
+        semanticRange: ['heart', 'inner self', 'mind', 'soul'],
+      },
+      'soul': {
+        word: 'ψυχή',
+        originalLanguage: 'greek',
+        transliteration: 'psūchḗ',
+        strongsNumber: 'G5590',
+        definition: 'soul, life, person. The animating principle of life, or the whole person.',
+        semanticRange: ['soul', 'life', 'person', 'self'],
+      },
+      'body': {
+        word: 'σῶμα',
+        originalLanguage: 'greek',
+        transliteration: 'sôma',
+        strongsNumber: 'G4983',
+        definition: 'body, physical form. The material part of a person, or the church as Christ\'s body.',
+        semanticRange: ['body', 'physical', 'form', 'corpse'],
+      },
+      'blood': {
+        word: 'αἷμα',
+        originalLanguage: 'greek',
+        transliteration: 'haîma',
+        strongsNumber: 'G129',
+        definition: 'blood, life. In biblical thought, blood represents life itself, especially in sacrificial contexts.',
+        semanticRange: ['blood', 'life', 'death'],
+      },
+      'water': {
+        word: 'ὕδωρ',
+        originalLanguage: 'greek',
+        transliteration: 'hýdōr',
+        strongsNumber: 'G5204',
+        definition: 'water, liquid. Used literally and symbolically (cleansing, life, Spirit).',
+        semanticRange: ['water', 'liquid', 'rain'],
+      },
+      'light': {
+        word: 'φῶς',
+        originalLanguage: 'greek',
+        transliteration: 'phôs',
+        strongsNumber: 'G5457',
+        definition: 'light, illumination. Both physical light and spiritual illumination (God, truth).',
+        semanticRange: ['light', 'illumination', 'brightness', 'understanding'],
+      },
+      'darkness': {
+        word: 'σκοτία',
+        originalLanguage: 'greek',
+        transliteration: 'skotía',
+        strongsNumber: 'G4653',
+        definition: 'darkness, spiritual blindness. Absence of light, both physical and spiritual.',
+        semanticRange: ['darkness', 'blindness', 'ignorance'],
+      },
+      'day': {
+        word: 'ἡμέρα',
+        originalLanguage: 'greek',
+        transliteration: 'hēméra',
+        strongsNumber: 'G2250',
+        definition: 'day, time period, era. A 24-hour period or a specific time.',
+        semanticRange: ['day', 'time', 'period', 'era'],
+      },
+      'night': {
+        word: 'νύξ',
+        originalLanguage: 'greek',
+        transliteration: 'nýx',
+        strongsNumber: 'G3571',
+        definition: 'night, darkness. The time of darkness between sunset and sunrise.',
+        semanticRange: ['night', 'darkness'],
+      },
+      'name': {
+        word: 'ὄνομα',
+        originalLanguage: 'greek',
+        transliteration: 'ónoma',
+        strongsNumber: 'G3686',
+        definition: 'name, reputation, authority. In biblical thought, a name represents character and authority.',
+        semanticRange: ['name', 'reputation', 'authority', 'character'],
+      },
+      'man': {
+        word: 'ἄνθρωπος',
+        originalLanguage: 'greek',
+        transliteration: 'ánthrōpos',
+        strongsNumber: 'G444',
+        definition: 'man, human, person. Generic term for humanity, male or female.',
+        semanticRange: ['man', 'human', 'person', 'mankind'],
+      },
+      'woman': {
+        word: 'γυνή',
+        originalLanguage: 'greek',
+        transliteration: 'gynḗ',
+        strongsNumber: 'G1135',
+        definition: 'woman, wife, female. An adult female person.',
+        semanticRange: ['woman', 'wife', 'female'],
+      },
+      'child': {
+        word: 'τέκνον',
+        originalLanguage: 'greek',
+        transliteration: 'téknon',
+        strongsNumber: 'G5043',
+        definition: 'child, offspring, descendant. A son or daughter, or spiritual children.',
+        semanticRange: ['child', 'offspring', 'descendant', 'son', 'daughter'],
+      },
+      'bread': {
+        word: 'ἄρτος',
+        originalLanguage: 'greek',
+        transliteration: 'ártos',
+        strongsNumber: 'G740',
+        definition: 'bread, food, loaf. Staple food, or symbolically, spiritual nourishment.',
+        semanticRange: ['bread', 'food', 'loaf'],
+      },
+      'wine': {
+        word: 'οἶνος',
+        originalLanguage: 'greek',
+        transliteration: 'oînos',
+        strongsNumber: 'G3631',
+        definition: 'wine, fermented grape juice. Used in celebration, communion, and sometimes as a symbol.',
+        semanticRange: ['wine', 'drink'],
+      },
+      'law': {
+        word: 'νόμος',
+        originalLanguage: 'greek',
+        transliteration: 'nómos',
+        strongsNumber: 'G3551',
+        definition: 'law, principle, Torah. Mosaic law or a governing rule/principle.',
+        semanticRange: ['law', 'principle', 'torah'],
+      },
+      'grace_greek': {
+        word: 'χάρις',
+        originalLanguage: 'greek',
+        transliteration: 'cháris',
+        strongsNumber: 'G5485',
+        definition: 'grace, favor, kindness. Unmerited favor from God.',
+        semanticRange: ['grace', 'favor', 'kindness'],
+      },
+      'truth_greek': {
+        word: 'ἀλήθεια',
+        originalLanguage: 'greek',
+        transliteration: 'alḗtheia',
+        strongsNumber: 'G225',
+        definition: 'truth, reality, integrity. That which is in accordance with fact and God.',
+        semanticRange: ['truth', 'reality', 'integrity'],
+      },
+      'faithfulness': {
+        word: 'πίστις',
+        originalLanguage: 'greek',
+        transliteration: 'pístis',
+        strongsNumber: 'G4102',
+        definition: 'faith, trust, faithfulness. Reliance upon and fidelity to God.',
+        semanticRange: ['faith', 'trust', 'faithfulness'],
+      },
+      'righteous': {
+        word: 'δίκαιος',
+        originalLanguage: 'greek',
+        transliteration: 'díkaios',
+        strongsNumber: 'G1342',
+        definition: 'righteous, just, upright. Conforming to God’s standard.',
+        semanticRange: ['righteous', 'just', 'upright'],
+      },
+      'justification': {
+        word: 'δικαίωσις',
+        originalLanguage: 'greek',
+        transliteration: 'dikaíōsis',
+        strongsNumber: 'G1347',
+        definition: 'justification, acquittal. Declaration of righteousness.',
+        semanticRange: ['justification', 'acquittal'],
+      },
+      'sanctification': {
+        word: 'ἁγιασμός',
+        originalLanguage: 'greek',
+        transliteration: 'hagiasmós',
+        strongsNumber: 'G38',
+        definition: 'sanctification, holiness. Set-apartness, consecration to God.',
+        semanticRange: ['sanctification', 'holiness', 'consecration'],
+      },
+      'redemption': {
+        word: 'ἀπολύτρωσις',
+        originalLanguage: 'greek',
+        transliteration: 'apolýtrōsis',
+        strongsNumber: 'G629',
+        definition: 'redemption, release, ransom. Liberation through payment.',
+        semanticRange: ['redemption', 'ransom', 'release'],
+      },
+      'forgiveness': {
+        word: 'ἄφεσις',
+        originalLanguage: 'greek',
+        transliteration: 'áphesis',
+        strongsNumber: 'G859',
+        definition: 'forgiveness, pardon, release. Remission of sins.',
+        semanticRange: ['forgiveness', 'remission', 'release'],
+      },
+      'covenant_greek': {
+        word: 'διαθήκη',
+        originalLanguage: 'greek',
+        transliteration: 'diathḗkē',
+        strongsNumber: 'G1242',
+        definition: 'covenant, testament. Binding arrangement, often initiated by God.',
+        semanticRange: ['covenant', 'testament', 'agreement'],
+      },
+      'prophet': {
+        word: 'προφήτης',
+        originalLanguage: 'greek',
+        transliteration: 'prophḗtēs',
+        strongsNumber: 'G4396',
+        definition: 'prophet, spokesman. One who speaks forth God’s message.',
+        semanticRange: ['prophet', 'spokesman'],
+      },
+      'apostle': {
+        word: 'ἀπόστολος',
+        originalLanguage: 'greek',
+        transliteration: 'apóstolos',
+        strongsNumber: 'G652',
+        definition: 'apostle, envoy. A commissioned messenger, especially the Twelve.',
+        semanticRange: ['apostle', 'envoy', 'messenger'],
+      },
+      'priest': {
+        word: 'ἱερεύς',
+        originalLanguage: 'greek',
+        transliteration: 'hiereús',
+        strongsNumber: 'G2409',
+        definition: 'priest. One who offers sacrifices; used of Christ and temple priests.',
+        semanticRange: ['priest', 'sacrificer'],
+      },
+      'king': {
+        word: 'βασιλεύς',
+        originalLanguage: 'greek',
+        transliteration: 'basileús',
+        strongsNumber: 'G935',
+        definition: 'king, ruler. One who reigns.',
+        semanticRange: ['king', 'ruler'],
+      },
+      'love_brotherly': {
+        word: 'φιλαδελφία',
+        originalLanguage: 'greek',
+        transliteration: 'philadelphía',
+        strongsNumber: 'G5360',
+        definition: 'brotherly love, affection among believers.',
+        semanticRange: ['brotherly love', 'affection'],
       },
       // Hebrew words (for OT passages)
       'beginning': {
@@ -900,6 +1471,86 @@ export class BibleDataService {
         strongsNumber: 'H7462',
         definition: 'shepherd, one who tends flocks. Used metaphorically of God and leaders.',
         semanticRange: ['shepherd', 'pastor', 'tender', 'guardian'],
+      },
+      'king_hebrew': {
+        word: 'מֶלֶךְ',
+        originalLanguage: 'hebrew',
+        transliteration: 'melech',
+        strongsNumber: 'H4428',
+        definition: 'king, ruler. Sovereign over a people.',
+        semanticRange: ['king', 'ruler'],
+      },
+      'priest_hebrew': {
+        word: 'כֹּהֵן',
+        originalLanguage: 'hebrew',
+        transliteration: 'kōhēn',
+        strongsNumber: 'H3548',
+        definition: 'priest. One who ministers at the altar.',
+        semanticRange: ['priest'],
+      },
+      'prophet_hebrew': {
+        word: 'נָבִיא',
+        originalLanguage: 'hebrew',
+        transliteration: 'nāvīʼ',
+        strongsNumber: 'H5030',
+        definition: 'prophet, spokesman for God.',
+        semanticRange: ['prophet', 'spokesman'],
+      },
+      'covenant_hebrew_alt': {
+        word: 'בְּרִית',
+        originalLanguage: 'hebrew',
+        transliteration: 'berit',
+        strongsNumber: 'H1285',
+        definition: 'covenant, treaty, alliance.',
+        semanticRange: ['covenant', 'treaty', 'alliance'],
+      },
+      'righteous_hebrew': {
+        word: 'צַדִּיק',
+        originalLanguage: 'hebrew',
+        transliteration: 'tsaddiq',
+        strongsNumber: 'H6662',
+        definition: 'righteous, just. Conforming to the standard.',
+        semanticRange: ['righteous', 'just'],
+      },
+      'justice_hebrew': {
+        word: 'מִשְׁפָּט',
+        originalLanguage: 'hebrew',
+        transliteration: 'mishpat',
+        strongsNumber: 'H4941',
+        definition: 'judgment, justice, decision.',
+        semanticRange: ['justice', 'judgment', 'decision'],
+      },
+      'mercy_hebrew': {
+        word: 'חֶסֶד',
+        originalLanguage: 'hebrew',
+        transliteration: 'ḥesed',
+        strongsNumber: 'H2617',
+        definition: 'steadfast love, mercy, covenant loyalty.',
+        semanticRange: ['mercy', 'steadfast love', 'loyalty'],
+      },
+      'truth_hebrew': {
+        word: 'אֱמֶת',
+        originalLanguage: 'hebrew',
+        transliteration: 'emet',
+        strongsNumber: 'H571',
+        definition: 'truth, reliability, faithfulness.',
+        semanticRange: ['truth', 'reliability', 'faithfulness'],
+      },
+      'holy_hebrew': {
+        word: 'קָדוֹשׁ',
+        originalLanguage: 'hebrew',
+        transliteration: 'qadosh',
+        strongsNumber: 'H6918',
+        definition: 'holy, sacred, set apart.',
+        semanticRange: ['holy', 'sacred'],
+      },
+      'spirit_hebrew': {
+        word: 'רוּחַ',
+        originalLanguage: 'hebrew',
+        transliteration: 'ruach',
+        strongsNumber: 'H7307',
+        definition: 'spirit, breath, wind.',
+        semanticRange: ['spirit', 'breath', 'wind'],
       },
     };
     
@@ -1021,7 +1672,30 @@ export class BibleDataService {
     
     // Aramaic lexicon (for Aramaic passages)
     const aramaicLexicon: Record<string, z.infer<typeof LexicalWordSchema>> = {
-      // Add Aramaic words as needed
+      'king_aramaic': {
+        word: 'מַלְכָּא',
+        originalLanguage: 'aramaic',
+        transliteration: 'malka',
+        strongsNumber: 'H4430',
+        definition: 'king (Aramaic). Used frequently in Daniel.',
+        semanticRange: ['king', 'ruler'],
+      },
+      'god_aramaic': {
+        word: 'אֱלָהּ',
+        originalLanguage: 'aramaic',
+        transliteration: 'elah',
+        strongsNumber: 'H426',
+        definition: 'God (Aramaic). Used in Daniel and Ezra.',
+        semanticRange: ['God', 'deity'],
+      },
+      'interpretation': {
+        word: 'פְּשַׁר',
+        originalLanguage: 'aramaic',
+        transliteration: 'peshar',
+        strongsNumber: 'H6591',
+        definition: 'interpretation. Term used in dream/vision contexts.',
+        semanticRange: ['interpretation', 'explanation'],
+      },
     };
     
     // Select lexicon based on detected language
@@ -1056,22 +1730,42 @@ export class BibleDataService {
       return LexicalWordSchema.parse(entry);
     }
     
-    // Generic fallback - use detected language
-    const mockData: z.infer<typeof LexicalWordSchema> = {
-      word: word,
-      originalLanguage: detectedLanguage,
-      transliteration: word.toLowerCase(),
-      definition: `Definition for "${word}" - consult a ${detectedLanguage === 'hebrew' ? 'Hebrew' : detectedLanguage === 'aramaic' ? 'Aramaic' : 'Greek'} lexicon for detailed analysis.`,
-    };
-    
-    return LexicalWordSchema.parse(mockData);
+    // Generic fallback - return null instead of fake data
+    // Better to show nothing than incorrect information
+    console.warn(`No lexical data found for "${word}" in ${verse}. Consult a ${detectedLanguage === 'hebrew' ? 'Hebrew' : detectedLanguage === 'aramaic' ? 'Aramaic' : 'Greek'} lexicon.`);
+    return null;
   }
 
   private async findBasicCrossReferences(reference: string): Promise<any[]> {
-    // Basic cross-reference logic
-    // In production, use Open Bible API or a proper database
-    // This is currently limited to a few example verses
-    
+    // Try Open Bible API first (free, comprehensive cross-reference database)
+    try {
+      // Open Bible API format: remove spaces, e.g., "John 1:1" -> "John1:1"
+      const apiRef = reference.replace(/\s+/g, '');
+      const openBibleUrl = `https://api.openbible.info/crossref?ref=${encodeURIComponent(apiRef)}`;
+      
+      const response = await fetch(openBibleUrl, {
+        signal: AbortSignal.timeout(5000),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        
+        // Open Bible API returns array of cross-references
+        // Format: [{ reference: "John 1:1", ... }]
+        if (Array.isArray(data) && data.length > 0) {
+          return data.slice(0, 20).map((ref: any) => ({
+            reference: ref.reference || ref,
+            text: ref.text || '', // Open Bible API may not include text
+            connectionType: ref.type || 'thematic', // Map to our connection types
+            strength: ref.strength || 'moderate',
+          }));
+        }
+      }
+    } catch (error) {
+      console.warn('Open Bible API failed, falling back to curated list:', error);
+    }
+
+    // Fallback to curated cross-reference list for popular verses
     const refLower = reference.toLowerCase().replace(/\s+/g, ' ');
     
     // Example: John 1:1 cross-references

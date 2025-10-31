@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
+import { useRouter } from "next/navigation"
 import { Book, History, Library, Languages, ChevronRight } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -9,6 +10,7 @@ import { LexicalWordSchema } from '@/lib/schemas/theological'
 import type { LexicalWord } from '@/lib/schemas/theological'
 import { DynamicVerseViewer } from './dynamic-verse-viewer'
 import { getLanguageStyles, getLanguageName } from '@/lib/utils/language-styles'
+import { requestDeduplicator } from '@/lib/utils/request-deduplication'
 
 interface Props {
   initialQuery?: string
@@ -16,7 +18,9 @@ interface Props {
 }
 
 export function InteractiveResultsPanel({ initialQuery, verseReference }: Props) {
+  const router = useRouter()
   const [selectedWord, setSelectedWord] = useState<string | null>(null)
+  const [wordPosition, setWordPosition] = useState<number | undefined>(undefined)
   const [lexicalData, setLexicalData] = useState<LexicalWord | null>(null)
   const [loading, setLoading] = useState(false)
   const [verseText, setVerseText] = useState<string | null>(null)
@@ -25,7 +29,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
   const [systematicText, setSystematicText] = useState<string | null>(null)
   const [originalWords, setOriginalWords] = useState<any[] | null>(null)
   const [scriptureText, setScriptureText] = useState<string | null>(null)
-  const [sectionLoading, setSectionLoading] = useState<{ historical?: boolean; systematic?: boolean; original?: boolean }>({})
+  const [sectionLoading, setSectionLoading] = useState<{ historical?: boolean; systematic?: boolean; original?: boolean; scripture?: boolean }>({})
+  
+  // Check if we're on landing page (no query/verse)
+  const isLandingPage = !initialQuery && !verseReference
 
   // Fetch lexical data when word is clicked
   useEffect(() => {
@@ -37,16 +44,34 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
     const fetchLexicalData = async () => {
       setLoading(true)
       try {
-        const response = await fetch('/api/research/lexical', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            word: selectedWord,
-            verse: verseReference || initialQuery || ''
-          }),
-        })
+        // Only fetch if we have a verse reference; on landing page use a sensible default
+        const verseRef = (verseReference || initialQuery || (isLandingPage ? 'John 1:14' : '')).toString();
+        if (!verseRef || verseRef.trim().length === 0) {
+          setLexicalData(null);
+          setLoading(false);
+          return;
+        }
+
+        // Deduplicate requests - if same word/verse is requested quickly, reuse pending request
+        const requestKey = `lexical-${selectedWord}-${verseRef}-${wordPosition ?? ''}`;
+        const response = await requestDeduplicator.dedupe(requestKey, () =>
+          fetch('/api/research/lexical', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              word: selectedWord,
+              verse: verseRef,
+              position: wordPosition ?? undefined
+            }),
+          })
+        )
         
         if (!response.ok) {
+          // Handle 404 gracefully - word not found, not an error
+          if (response.status === 404) {
+            setLexicalData(null)
+            return
+          }
           throw new Error('Failed to fetch lexical data')
         }
         
@@ -54,6 +79,9 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
         if (data.success && data.lexicalData) {
           const validated = LexicalWordSchema.parse(data.lexicalData)
           setLexicalData(validated)
+        } else {
+          // No data found - set to null
+          setLexicalData(null)
         }
       } catch (error) {
         console.error('Failed to fetch lexical data:', error)
@@ -64,7 +92,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
     }
 
     fetchLexicalData()
-  }, [selectedWord, verseReference, initialQuery])
+  }, [selectedWord, verseReference, initialQuery, wordPosition])
 
   // Load verse if reference is provided
   useEffect(() => {
@@ -91,8 +119,9 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
     }
   }, [verseReference])
 
-  const handleWordClick = (word: string) => {
+  const handleWordClick = (word: string, verse?: string, position?: number) => {
     setSelectedWord(word)
+    setWordPosition(position)
   }
 
   return (
@@ -123,6 +152,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <div
                         className="hover:text-foreground cursor-pointer"
                         onClick={async () => {
+                          if (isLandingPage) {
+                            router.push('/search?q=Genesis+1:1')
+                            return
+                          }
                           setSectionLoading(s => ({ ...s, scripture: true }) as any)
                           setScriptureText(null)
                           try {
@@ -145,6 +178,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <div
                         className="hover:text-foreground cursor-pointer"
                         onClick={async () => {
+                          if (isLandingPage) {
+                            router.push('/search?q=John+3:16')
+                            return
+                          }
                           setSectionLoading(s => ({ ...s, scripture: true }) as any)
                           setScriptureText(null)
                           try {
@@ -164,7 +201,16 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       >
                         New Testament
                       </div>
-                      <div className="hover:text-foreground cursor-pointer">Apocrypha</div>
+                      <div 
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={() => {
+                          if (isLandingPage) {
+                            router.push('/search?q=apocrypha')
+                          }
+                        }}
+                      >
+                        Apocrypha
+                      </div>
                     </div>
                   </div>
 
@@ -177,6 +223,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <div
                         className="hover:text-foreground cursor-pointer"
                         onClick={async () => {
+                          if (isLandingPage) {
+                            router.push('/search?q=John+1:14&tab=historical')
+                            return
+                          }
                           setSectionLoading(s => ({ ...s, historical: true }))
                           setHistoricalText(null)
                           try {
@@ -197,6 +247,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <div
                         className="hover:text-foreground cursor-pointer"
                         onClick={async () => {
+                          if (isLandingPage) {
+                            router.push('/search?q=Romans+8:28&tab=historical')
+                            return
+                          }
                           setSectionLoading(s => ({ ...s, historical: true }))
                           setHistoricalText(null)
                           try {
@@ -217,6 +271,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <div
                         className="hover:text-foreground cursor-pointer"
                         onClick={async () => {
+                          if (isLandingPage) {
+                            router.push('/search?q=Romans+8:28&tab=historical')
+                            return
+                          }
                           setSectionLoading(s => ({ ...s, historical: true }))
                           setHistoricalText(null)
                           try {
@@ -237,6 +295,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <div
                         className="hover:text-foreground cursor-pointer"
                         onClick={async () => {
+                          if (isLandingPage) {
+                            router.push('/search?q=Romans+8:28&tab=historical')
+                            return
+                          }
                           setSectionLoading(s => ({ ...s, historical: true }))
                           setHistoricalText(null)
                           try {
@@ -266,6 +328,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <div
                         className="hover:text-foreground cursor-pointer"
                         onClick={async () => {
+                          if (isLandingPage) {
+                            router.push('/search?q=God+Trinity&tab=systematic')
+                            return
+                          }
                           setSectionLoading(s => ({ ...s, systematic: true }))
                           setSystematicText(null)
                           try {
@@ -286,6 +352,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <div
                         className="hover:text-foreground cursor-pointer"
                         onClick={async () => {
+                          if (isLandingPage) {
+                            router.push('/search?q=John+1:14&tab=systematic')
+                            return
+                          }
                           setSectionLoading(s => ({ ...s, systematic: true }))
                           setSystematicText(null)
                           try {
@@ -306,6 +376,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <div
                         className="hover:text-foreground cursor-pointer"
                         onClick={async () => {
+                          if (isLandingPage) {
+                            router.push('/search?q=salvation+grace&tab=systematic')
+                            return
+                          }
                           setSectionLoading(s => ({ ...s, systematic: true }))
                           setSystematicText(null)
                           try {
@@ -513,6 +587,13 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                 {loading && (
                   <div className="flex items-center justify-center py-8">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+                  </div>
+                )}
+                
+                {!loading && selectedWord && !lexicalData && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <p className="text-sm">No lexical data available for "{selectedWord}"</p>
+                    <p className="text-xs mt-2">This word may not be available in our database yet.</p>
                   </div>
                 )}
                 

@@ -66,6 +66,13 @@ export class DeepSeekExegesisService {
     return 'greek';
   }
 
+  private isRevelationAramaicInfluenced(passage: string): boolean {
+    const lower = passage.toLowerCase();
+    if (!lower.includes('revelation')) return false;
+    // Treat all Revelation as Greek with Aramaic influence for prompt purposes
+    return true;
+  }
+
   async performComprehensiveExegesis(
     passage: string,
     context?: { verse?: string; originalLanguage?: any[]; crossRefs?: any[] }
@@ -89,7 +96,7 @@ export class DeepSeekExegesisService {
         verse: verse.text,
         originalLanguage: originalLang,
         crossReferences: crossRefs,
-      }, primaryLanguage);
+      }, primaryLanguage) + (this.isRevelationAramaicInfluenced(passage) ? this.getRevelationPromptAddon(passage) : '');
 
       // Build messages for DeepSeek chat API with language-specific system prompt
       const messages = [
@@ -272,6 +279,21 @@ CRITICAL EXEGETICAL FOCUS FOR ARAMAIC:
     };
 
     return guides[language] || '';
+  }
+
+  private getRevelationPromptAddon(passage: string): string {
+    return `
+
+REVELATION-SPECIFIC GUIDANCE (Aramaic-Influenced Greek):
+
+- Identify lexical Aramaisms (e.g., "Amen"); note liturgical significance
+- Highlight Semitic literary patterns: parallelism, numeric symbolism (7, 12, 144,000)
+- Connect to Daniel's Aramaic sections and apocalyptic tradition
+- Note covenant and liturgical formulas with Semitic structure
+- Explain how Greek expression reflects Semitic conceptual depth
+
+Apply these specifically to ${passage}.
+`;
   }
 
   private getSystemPrompt(language?: 'greek' | 'hebrew' | 'aramaic'): string {

@@ -53,7 +53,15 @@ export function HistoricalTimeline({ passage, era = 'all' }: Props) {
         const data = await response.json();
         
         if (!response.ok) {
-          throw new Error(data.error || 'Failed to fetch historical analysis');
+          let errorMsg = data.error || 'Failed to fetch historical analysis';
+          if (response.status === 500) {
+            errorMsg = 'Server error. Please try again in a moment.';
+          } else if (response.status === 503) {
+            errorMsg = 'Service temporarily unavailable. Please try again later.';
+          } else if (response.status === 429) {
+            errorMsg = 'Too many requests. Please wait a moment before trying again.';
+          }
+          throw new Error(errorMsg);
         }
         
         // Parse the AI response into timeline structure

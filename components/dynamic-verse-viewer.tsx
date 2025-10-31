@@ -10,7 +10,7 @@ import { BibleDataService } from '@/lib/services/bible-data-service';
 
 interface Props {
   reference: string;
-  onWordClick?: (word: string, verse: string) => void;
+  onWordClick?: (word: string, verse: string, position?: number) => void;
   highlightWords?: string[]; // Words to highlight
 }
 
@@ -120,7 +120,7 @@ export function DynamicVerseViewer({ reference, onWordClick, highlightWords = []
                     <span key={idx}>
                       <span
                         className="underline decoration-accent/50 decoration-2 underline-offset-4 cursor-pointer hover:decoration-accent transition-colors"
-                        onClick={() => onWordClick?.(cleanWord, verse.reference)}
+                        onClick={() => onWordClick?.(cleanWord, verse.reference, idx)}
                       >
                         {word}
                       </span>

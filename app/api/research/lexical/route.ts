@@ -5,7 +5,8 @@ import { z } from 'zod';
 
 const LexicalRequestSchema = z.object({
   word: z.string().min(1),
-  verse: z.string().min(1),
+  verse: z.string().optional().default(''), // Allow empty verse - will try to use context
+  position: z.number().optional().nullable(),
 });
 
 export async function POST(req: NextRequest) {
@@ -13,10 +14,21 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     
     // Validate input
-    const { word, verse } = LexicalRequestSchema.parse(body);
+    const { word, verse, position } = LexicalRequestSchema.parse(body);
+
+    // If verse is empty, we can't look up lexical data
+    if (!verse || verse.trim().length === 0) {
+      return NextResponse.json(
+        { 
+          success: false,
+          error: 'Verse reference is required for lexical lookup',
+        },
+        { status: 400 }
+      );
+    }
 
     const bibleService = new BibleDataService();
-    const lexicalData = await bibleService.getLexicalData(word, verse);
+    const lexicalData = await bibleService.getLexicalData(word, verse, position ?? undefined);
 
     if (!lexicalData) {
       return NextResponse.json(
