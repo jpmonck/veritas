@@ -13,7 +13,7 @@ export function LiveDemoSection() {
         <div className="text-center mb-16 space-y-4">
           <h2 className="font-serif text-4xl md:text-5xl font-medium text-balance">Experience the Research Journey</h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-            See how Veritas Ex Omnia connects Scripture, history, and theology in one seamless interface
+            See how Veritas ex omnia connects Scripture, history, and theology in one seamless interface
           </p>
         </div>
 

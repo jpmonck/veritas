@@ -43,11 +43,14 @@ export function PathwaysSection() {
             return (
               <Card
                 key={index}
-                className="group relative hover:shadow-2xl hover:border-accent/50 transition-all duration-500 hover:-translate-y-2 bg-card overflow-hidden"
+                className="group relative hover:shadow-2xl hover:border-accent/50 transition-all duration-500 hover:-translate-y-2 bg-card overflow-hidden cursor-pointer"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
                 {/* Hover gradient overlay */}
-                <div className={`absolute inset-0 bg-gradient-to-br ${pathway.color} opacity-0 group-hover:opacity-5 transition-opacity duration-300`} />
+                <div className={`absolute inset-0 bg-gradient-to-br ${pathway.color} opacity-0 group-hover:opacity-10 transition-opacity duration-300`} />
+                
+                {/* Animated border on hover */}
+                <div className={`absolute bottom-0 left-0 w-0 group-hover:w-full h-1 bg-gradient-to-r ${pathway.color} transition-all duration-500`} />
                 
                 <CardContent className="p-8 space-y-4 relative z-10">
                   <div className="w-14 h-14 rounded-lg bg-accent/10 flex items-center justify-center group-hover:bg-accent/20 transition-all duration-300 group-hover:scale-110 group-hover:rotate-3">
@@ -60,9 +63,6 @@ export function PathwaysSection() {
                   <div className="opacity-0 group-hover:opacity-100 transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 pt-2">
                     <p className="text-sm text-accent font-semibold">Preview: {pathway.preview}</p>
                   </div>
-                  
-                  {/* Animated border */}
-                  <div className={`absolute bottom-0 left-0 w-0 group-hover:w-full h-1 bg-gradient-to-r ${pathway.color} transition-all duration-500`} />
                 </CardContent>
               </Card>
             )

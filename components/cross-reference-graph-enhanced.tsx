@@ -148,7 +148,7 @@ export default function CrossReferenceGraphEnhanced({ seedReference = '' }: Prop
     <Card className={expanded ? 'fixed inset-4 z-50 overflow-auto' : ''}>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2 font-serif text-accent">
             <Network className="h-5 w-5 text-accent" />
             Cross-Reference Network
           </CardTitle>

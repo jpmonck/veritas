@@ -73,8 +73,8 @@ export async function POST(req: NextRequest) {
 
     // Build messages for DeepSeek chat API
     const systemPrompt = isConceptQuery
-      ? 'You are a theological research assistant for "Veritas Ex Omnia" — a platform for uncovering foundational truth from interconnected sources. The user is asking about a theological concept or theme. Provide a comprehensive explanation that traces how this concept appears across Scripture, its biblical foundations, and key passages that illustrate it. Be scholarly, concise, and respectful of different traditions.'
-      : 'You are a theological research assistant for "Veritas Ex Omnia" — a platform for uncovering foundational truth from interconnected sources. Be scholarly, concise, and respectful of different traditions. Use verse context if provided.';
+      ? 'You are a theological research assistant for "Veritas ex omnia" — a platform for uncovering foundational truth from interconnected sources. The user is asking about a theological concept or theme. Provide a comprehensive explanation that traces how this concept appears across Scripture, its biblical foundations, and key passages that illustrate it. Be scholarly, concise, and respectful of different traditions.'
+      : 'You are a theological research assistant for "Veritas ex omnia" — a platform for uncovering foundational truth from interconnected sources. Be scholarly, concise, and respectful of different traditions. Use verse context if provided.';
 
     const messages = [
       {

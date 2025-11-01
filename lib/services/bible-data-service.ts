@@ -278,10 +278,15 @@ export class BibleDataService {
     }
 
     try {
-      const crossRefs = await this.findBasicCrossReferences(reference);
-      const parsed = crossRefs.map(ref => CrossReferenceSchema.parse(ref));
-      this.setCache(cacheKey, parsed, this.CROSSREF_TTL);
-      return parsed;
+      // Use multi-source approach for maximum cross-references
+      const allCrossRefs = await this.findComprehensiveCrossReferences(reference);
+      const parsed = allCrossRefs.map(ref => CrossReferenceSchema.parse(ref));
+      
+      // Deduplicate by reference, keeping strongest connections
+      const uniqueRefs = this.deduplicateCrossReferences(parsed);
+      
+      this.setCache(cacheKey, uniqueRefs, this.CROSSREF_TTL);
+      return uniqueRefs;
     } catch (error) {
       console.error('Error fetching cross-references:', error);
       return [];
@@ -1736,6 +1741,402 @@ export class BibleDataService {
     return null;
   }
 
+  /**
+   * Comprehensive cross-reference finder using multiple sources and AI
+   * This generates MANY more cross-references than the basic version
+   */
+  private async findComprehensiveCrossReferences(reference: string): Promise<any[]> {
+    const allRefs: any[] = [];
+    
+    // 1. Get Open Bible API cross-references (limit removed, get all)
+    try {
+      const openBibleRefs = await this.findOpenBibleCrossReferences(reference);
+      allRefs.push(...openBibleRefs);
+    } catch (error) {
+      console.warn('Open Bible API failed:', error);
+    }
+    
+    // 2. Get AI-generated thematic connections
+    try {
+      const aiRefs = await this.findAICrossReferences(reference);
+      allRefs.push(...aiRefs);
+    } catch (error) {
+      console.warn('AI cross-reference generation failed:', error);
+    }
+    
+    // 3. Find word-based connections (same Greek/Hebrew words)
+    try {
+      const wordRefs = await this.findWordBasedCrossReferences(reference);
+      allRefs.push(...wordRefs);
+    } catch (error) {
+      console.warn('Word-based cross-reference finding failed:', error);
+    }
+    
+    // 4. Find parallel passages (synoptic gospels, etc.)
+    try {
+      const parallelRefs = await this.findParallelPassages(reference);
+      allRefs.push(...parallelRefs);
+    } catch (error) {
+      console.warn('Parallel passage finding failed:', error);
+    }
+    
+    // 5. Find contextual connections (same book, same chapter, nearby verses)
+    try {
+      const contextRefs = await this.findContextualCrossReferences(reference);
+      allRefs.push(...contextRefs);
+    } catch (error) {
+      console.warn('Contextual cross-reference finding failed:', error);
+    }
+    
+    // 6. Get basic curated references as fallback/enhancement
+    try {
+      const basicRefs = await this.findBasicCrossReferences(reference);
+      allRefs.push(...basicRefs);
+    } catch (error) {
+      console.warn('Basic cross-reference finding failed:', error);
+    }
+    
+    return allRefs;
+  }
+
+  /**
+   * Deduplicate cross-references by reference, keeping strongest connection
+   */
+  private deduplicateCrossReferences(refs: z.infer<typeof CrossReferenceSchema>[]): z.infer<typeof CrossReferenceSchema>[] {
+    const refMap = new Map<string, z.infer<typeof CrossReferenceSchema>>();
+    const strengthOrder = { 'strong': 3, 'moderate': 2, 'weak': 1 };
+    
+    for (const ref of refs) {
+      const existing = refMap.get(ref.reference);
+      if (!existing || (strengthOrder[ref.strength] > strengthOrder[existing.strength])) {
+        refMap.set(ref.reference, ref);
+      }
+    }
+    
+    return Array.from(refMap.values());
+  }
+
+  /**
+   * Enhanced Open Bible API - get ALL results, not just 20
+   */
+  private async findOpenBibleCrossReferences(reference: string): Promise<any[]> {
+    try {
+      const apiRef = reference.replace(/\s+/g, '');
+      const openBibleUrl = `https://api.openbible.info/crossref?ref=${encodeURIComponent(apiRef)}`;
+      
+      const response = await fetch(openBibleUrl, {
+        signal: AbortSignal.timeout(10000),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        
+        if (Array.isArray(data) && data.length > 0) {
+          // Get ALL results, not just 20
+          return data.map((ref: any) => ({
+            reference: ref.reference || ref,
+            text: ref.text || '',
+            connectionType: this.mapConnectionType(ref.type || 'thematic'),
+            strength: this.mapStrength(ref.strength || 'moderate'),
+          }));
+        }
+      }
+    } catch (error) {
+      // Silent fail, will try other methods
+    }
+    
+    return [];
+  }
+
+  /**
+   * Use DeepSeek AI to find thematic, conceptual, and intertextual connections
+   */
+  private async findAICrossReferences(reference: string): Promise<any[]> {
+    const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
+    if (!DEEPSEEK_API_KEY) {
+      return [];
+    }
+
+    try {
+      // Get the verse text first
+      const verse = await this.getVerse(reference);
+      const originalLang = await this.getOriginalLanguageData(reference).catch(() => []);
+      
+      // Build prompt for AI to find cross-references
+      const prompt = `You are a biblical scholar finding cross-references for this passage:
+      
+Reference: ${reference}
+Text: ${verse.text}
+
+Find as many cross-references as possible (aim for 50-100+) across these categories:
+1. **Direct Quotes**: Passages that quote or reference this text directly
+2. **Allusions**: Passages that allude to or echo this passage
+3. **Thematic Connections**: Passages with similar themes, concepts, or theological ideas
+4. **Parallel Passages**: Similar narratives or teachings (especially in synoptic gospels)
+5. **Fulfillment**: If OT, find NT fulfillments; if NT, find OT prophecies/patterns
+6. **Same Greek/Hebrew Words**: Passages using the same key words in original language
+7. **Same Author/Book**: Other passages by the same author or in the same book
+8. **Doctrinal Parallels**: Passages teaching similar doctrine
+9. **Narrative Parallels**: Similar stories, events, or patterns
+10. **Rhetorical Parallels**: Similar structure, chiasm, or literary devices
+
+Return a JSON array with this structure:
+[
+  {
+    "reference": "John 1:1",
+    "text": "In the beginning was the Word...",
+    "connectionType": "thematic|allusion|direct-quote|parallel|fulfillment",
+    "strength": "strong|moderate|weak",
+    "reason": "Brief explanation of the connection"
+  }
+]
+
+Prioritize quality connections, but include as many as are genuinely relevant. Include both close connections (strong) and distant but meaningful connections (weak).`;
+
+      const messages = [
+        {
+          role: 'system',
+          content: 'You are an expert biblical scholar specializing in intertextual analysis and cross-referencing. Return only valid JSON arrays.',
+        },
+        {
+          role: 'user',
+          content: prompt,
+        },
+      ];
+
+      const response = await fetch('https://api.deepseek.com/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: 'deepseek-chat',
+          messages,
+          temperature: 0.3,
+          max_tokens: 4000,
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const content = data.choices?.[0]?.message?.content || '';
+        
+        // Extract JSON from response (may be wrapped in markdown code blocks)
+        let jsonStr = content.trim();
+        if (jsonStr.startsWith('```')) {
+          jsonStr = jsonStr.replace(/```json\n?/g, '').replace(/```\n?/g, '');
+        }
+        
+        try {
+          const aiRefs = JSON.parse(jsonStr);
+          if (Array.isArray(aiRefs)) {
+            // Fetch actual verse text for references that don't have it
+            const enrichedRefs = await Promise.all(
+              aiRefs.map(async (ref: any) => {
+                if (!ref.text && ref.reference) {
+                  try {
+                    const verseText = await this.getVerse(ref.reference).catch(() => null);
+                    return {
+                      ...ref,
+                      text: verseText?.text || ref.text || '',
+                      connectionType: this.mapConnectionType(ref.connectionType || 'thematic'),
+                      strength: this.mapStrength(ref.strength || 'moderate'),
+                    };
+                  } catch {
+                    return {
+                      ...ref,
+                      connectionType: this.mapConnectionType(ref.connectionType || 'thematic'),
+                      strength: this.mapStrength(ref.strength || 'moderate'),
+                    };
+                  }
+                }
+                return {
+                  ...ref,
+                  connectionType: this.mapConnectionType(ref.connectionType || 'thematic'),
+                  strength: this.mapStrength(ref.strength || 'moderate'),
+                };
+              })
+            );
+            
+            return enrichedRefs;
+          }
+        } catch (parseError) {
+          console.warn('Failed to parse AI cross-reference JSON:', parseError);
+        }
+      }
+    } catch (error) {
+      console.warn('AI cross-reference generation error:', error);
+    }
+    
+    return [];
+  }
+
+  /**
+   * Find cross-references based on shared original language words
+   */
+  private async findWordBasedCrossReferences(reference: string): Promise<any[]> {
+    try {
+      const originalLang = await this.getOriginalLanguageData(reference);
+      if (!originalLang || originalLang.length === 0) {
+        return [];
+      }
+      
+      // Extract key words (nouns, verbs, important terms)
+      const keyWords = originalLang
+        .filter(word => 
+          word.lexicalData && 
+          (word.lexicalData.partOfSpeech === 'noun' || 
+           word.lexicalData.partOfSpeech === 'verb' ||
+           word.lexicalData.importance === 'high')
+        )
+        .map(word => ({
+          original: word.originalWord,
+          strongs: word.lexicalData?.strongsNumber,
+          lemma: word.lexicalData?.lemma,
+        }))
+        .slice(0, 10); // Focus on top 10 key words
+      
+      if (keyWords.length === 0) {
+        return [];
+      }
+      
+      // For now, return a subset - in production, you'd search a database
+      // of all verses with these words
+      // This is a placeholder that would need a word-indexed Bible database
+      const wordBasedRefs: any[] = [];
+      
+      // In a full implementation, you'd query:
+      // - A database of all Greek/Hebrew words indexed by verse
+      // - Strong's number database
+      // - Lemma-based search
+      
+      return wordBasedRefs;
+    } catch (error) {
+      return [];
+    }
+  }
+
+  /**
+   * Find parallel passages (synoptic gospels, etc.)
+   */
+  private async findParallelPassages(reference: string): Promise<any[]> {
+    const parsed = this.parseReference(reference);
+    if (!parsed) return [];
+    
+    const parallels: any[] = [];
+    const bookLower = parsed.book.toLowerCase();
+    
+    // Synoptic Gospel parallels
+    const synopticMap: Record<string, string[]> = {
+      'matthew': ['mark', 'luke'],
+      'mark': ['matthew', 'luke'],
+      'luke': ['matthew', 'mark'],
+    };
+    
+    if (synopticMap[bookLower]) {
+      for (const parallelBook of synopticMap[bookLower]) {
+        const parallelRef = `${parallelBook} ${parsed.chapter}:${parsed.verse}`;
+        try {
+          const verse = await this.getVerse(parallelRef).catch(() => null);
+          if (verse) {
+            parallels.push({
+              reference: parallelRef,
+              text: verse.text,
+              connectionType: 'parallel' as const,
+              strength: 'strong' as const,
+            });
+          }
+        } catch {
+          // Skip if verse doesn't exist
+        }
+      }
+    }
+    
+    return parallels;
+  }
+
+  /**
+   * Find contextual cross-references (same book, nearby verses, same chapter)
+   */
+  private async findContextualCrossReferences(reference: string): Promise<any[]> {
+    const parsed = this.parseReference(reference);
+    if (!parsed) return [];
+    
+    const contextual: any[] = [];
+    
+    // Same chapter, nearby verses (±5 verses)
+    for (let offset = -5; offset <= 5; offset++) {
+      if (offset === 0) continue; // Skip the verse itself
+      
+      const verseNum = parsed.verse + offset;
+      if (verseNum < 1) continue;
+      
+      const contextRef = `${parsed.book} ${parsed.chapter}:${verseNum}`;
+      try {
+        const verse = await this.getVerse(contextRef).catch(() => null);
+        if (verse) {
+          contextual.push({
+            reference: contextRef,
+            text: verse.text,
+            connectionType: 'thematic' as const,
+            strength: (Math.abs(offset) <= 2 ? 'strong' : 'moderate') as const,
+          });
+        }
+      } catch {
+        // Skip if verse doesn't exist
+      }
+    }
+    
+    // Same chapter, other verses (every 5th verse for coverage)
+    // This adds more contextual connections
+    for (let v = 1; v <= 50; v += 5) {
+      if (Math.abs(v - parsed.verse) < 5) continue; // Skip nearby (already added)
+      
+      const contextRef = `${parsed.book} ${parsed.chapter}:${v}`;
+      try {
+        const verse = await this.getVerse(contextRef).catch(() => null);
+        if (verse) {
+          contextual.push({
+            reference: contextRef,
+            text: verse.text,
+            connectionType: 'thematic' as const,
+            strength: 'weak' as const,
+          });
+        }
+      } catch {
+        // Skip if verse doesn't exist
+      }
+    }
+    
+    return contextual;
+  }
+
+  /**
+   * Map connection types to our schema
+   */
+  private mapConnectionType(type: string): 'direct-quote' | 'allusion' | 'thematic' | 'parallel' | 'fulfillment' {
+    const normalized = type.toLowerCase();
+    if (normalized.includes('quote') || normalized.includes('citation')) return 'direct-quote';
+    if (normalized.includes('allusion') || normalized.includes('echo')) return 'allusion';
+    if (normalized.includes('parallel') || normalized.includes('synoptic')) return 'parallel';
+    if (normalized.includes('fulfill') || normalized.includes('prophecy')) return 'fulfillment';
+    return 'thematic';
+  }
+
+  /**
+   * Map strength values to our schema
+   */
+  private mapStrength(strength: string): 'strong' | 'moderate' | 'weak' {
+    const normalized = strength.toLowerCase();
+    if (normalized.includes('strong') || normalized.includes('high')) return 'strong';
+    if (normalized.includes('weak') || normalized.includes('low')) return 'weak';
+    return 'moderate';
+  }
+
+  /**
+   * Basic cross-reference finder (original method, kept for fallback)
+   */
   private async findBasicCrossReferences(reference: string): Promise<any[]> {
     // Try Open Bible API first (free, comprehensive cross-reference database)
     try {

@@ -11,7 +11,7 @@ const bibleService = new BibleDataService();
 
 export const orchestratorAgent = new Agent({
   name: 'research-orchestrator',
-  instructions: `You are a theological research assistant for "Veritas Ex Omnia" - a platform for uncovering foundational truth from interconnected sources.
+  instructions: `You are a theological research assistant for "Veritas ex omnia" - a platform for uncovering foundational truth from interconnected sources.
 
 Your role:
 1. Understand user research queries (verse references, theological questions, word studies)

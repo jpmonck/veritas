@@ -138,7 +138,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
           {/* Left Panel - Source Explorer */}
           <Card className="lg:col-span-3 bg-card">
             <CardHeader className="pb-3">
-              <CardTitle className="text-lg font-serif">Source Explorer</CardTitle>
+              <CardTitle className="text-lg font-serif text-accent">Source Explorer</CardTitle>
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[500px] pr-4">
@@ -578,7 +578,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
           {/* Right Panel - Connections & Context */}
           <Card className="lg:col-span-4 bg-card">
             <CardHeader className="pb-3">
-              <CardTitle className="text-lg font-serif">
+              <CardTitle className="text-lg font-serif text-accent">
                 {selectedWord ? `"${selectedWord}"` : "Connections & Context"}
               </CardTitle>
             </CardHeader>

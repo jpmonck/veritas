@@ -7,7 +7,7 @@ const deepseek = createDeepSeek({
 
 export const historicalHarmonyAgent = new Agent({
   name: 'historical-harmony',
-  instructions: `You are a historical theology specialist for "Veritas Ex Omnia."
+  instructions: `You are a historical theology specialist for "Veritas ex omnia."
 
 Your role:
 1. Trace how doctrines and passages have been understood across church history

@@ -159,8 +159,8 @@ export function ExegeticalAnalysisPanel({ passage: initialPassage = '', onAnalys
           {analysis.originalLanguage && analysis.originalLanguage.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Languages className="h-5 w-5 text-accent" />
+                <CardTitle className="flex items-center gap-2 font-serif text-accent">
+                  <Languages className="h-5 w-5" />
                   Original Language Analysis
                 </CardTitle>
               </CardHeader>

@@ -94,8 +94,8 @@ export function ConceptTracer({ initialConcept = '' }: Props) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-accent" />
+          <CardTitle className="flex items-center gap-2 font-serif text-accent">
+            <BookOpen className="h-5 w-5" />
             Concept Tracer: {concept || 'Untitled'}
           </CardTitle>
         </CardHeader>

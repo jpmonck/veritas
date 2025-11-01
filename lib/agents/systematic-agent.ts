@@ -7,7 +7,7 @@ const deepseek = createDeepSeek({
 
 export const systematicConnectionAgent = new Agent({
   name: 'systematic-connection',
-  instructions: `You are a systematic theology specialist for "Veritas Ex Omnia."
+  instructions: `You are a systematic theology specialist for "Veritas ex omnia."
 
 Your role:
 1. Discover how themes connect across the biblical canon

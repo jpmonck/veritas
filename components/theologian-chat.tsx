@@ -54,7 +54,7 @@ export default function TheologianChat({ passage }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-serif">Chat with Augustine</CardTitle>
+        <CardTitle className="font-serif text-accent">Chat with Augustine</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">

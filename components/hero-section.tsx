@@ -55,8 +55,8 @@ export function HeroSection() {
 
       <div className="relative z-10 max-w-4xl mx-auto text-center space-y-8">
         {/* Latin Motto */}
-        <h1 className="font-serif text-6xl md:text-7xl lg:text-8xl font-light tracking-tight text-balance animate-fade-in">
-          Veritas Ex Omnia
+        <h1 className="font-serif text-6xl md:text-7xl lg:text-8xl font-light tracking-tight text-balance text-accent animate-fade-in">
+          Veritas ex omnia
         </h1>
 
         {/* English Translation */}

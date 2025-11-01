@@ -10,20 +10,60 @@ import TheologianChat from '@/components/theologian-chat'
 import { TheologianChatGeneric } from '@/components/theologian-chat-generic'
 import CrossReferenceGraphEnhanced from '@/components/cross-reference-graph-enhanced'
 import { ConceptTracer } from '@/components/concept-tracer'
+import { SermonGenerator } from '@/components/sermon-generator'
+import { DevotionalGenerator } from '@/components/devotional-generator'
+import { ContentGenerator } from '@/components/content-generator'
+import { BlogGenerator } from '@/components/blog-generator'
+import { PodcastGenerator } from '@/components/podcast-generator'
+import { EmailGenerator } from '@/components/email-generator'
+import { SocialGenerator } from '@/components/social-generator'
+import { WeeklyContentBundle } from '@/components/weekly-content-bundle'
+import { CrisisResponseGenerator } from '@/components/crisis-response-generator'
+import { EmailSeriesGenerator } from '@/components/email-series-generator'
+import { ContentCalendarGenerator } from '@/components/content-calendar-generator'
+import { NewsletterBuilder } from '@/components/newsletter-builder'
+import { AcademicTools } from '@/components/academic-tools'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ResearchContext } from '@/lib/schemas/theological'
 import { extractVerseFromQuery } from '@/lib/utils/verse-parser'
 import { renderMarkdown } from '@/lib/utils/markdown'
 import { searchHistory } from '@/lib/utils/search-history'
+import { Breadcrumbs } from '@/components/breadcrumbs'
+import { Suspense as BreadcrumbsSuspense } from 'react'
+import Link from 'next/link'
+
+// Tab organization by navigation category
+const TAB_CATEGORIES = {
+  research: ['results', 'exegesis', 'historical', 'systematic', 'crossrefs', 'concept'],
+  content: ['sermon', 'blog', 'podcast', 'email', 'social', 'devotional', 'weekly', 'crisis', 'email-series', 'calendar', 'newsletter', 'content'],
+  study: ['devotional', 'exegesis', 'historical', 'systematic', 'concept', 'results'],
+  theologians: ['theologians'],
+  tools: ['academic', 'calendar', 'crossrefs'],
+}
+
+function getCategoryForTab(tab: string): keyof typeof TAB_CATEGORIES {
+  for (const [category, tabs] of Object.entries(TAB_CATEGORIES)) {
+    if (tabs.includes(tab)) {
+      return category as keyof typeof TAB_CATEGORIES
+    }
+  }
+  return 'research' // default
+}
 
 function SearchPageContent() {
   const searchParams = useSearchParams()
   const query = searchParams.get('q') || ''
+  const tabParam = searchParams.get('tab') || 'results'
+  const categoryParam = searchParams.get('category') || getCategoryForTab(tabParam)
   const [results, setResults] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const verseRef = query ? extractVerseFromQuery(query) : null
+  
+  // Get tabs for current category
+  const currentCategory = (categoryParam as keyof typeof TAB_CATEGORIES) || getCategoryForTab(tabParam)
+  const availableTabs = TAB_CATEGORIES[currentCategory] || TAB_CATEGORIES.research
 
   useEffect(() => {
     if (!query) {
@@ -105,7 +145,7 @@ function SearchPageContent() {
   }
 
   return (
-    <main className="min-h-screen bg-background">
+    <div className="bg-background">
       <div className="container mx-auto py-8 px-4">
         <div className="mb-8">
           <h1 className="text-4xl font-serif mb-2">
@@ -133,25 +173,175 @@ function SearchPageContent() {
           )}
         </div>
         
-        <Tabs defaultValue="results" className="w-full">
-          <TabsList className="grid w-full grid-cols-8 lg:flex lg:flex-wrap">
-            <TabsTrigger value="results">Interactive Results</TabsTrigger>
-            <TabsTrigger value="concept">Concept Tracer</TabsTrigger>
-            <TabsTrigger value="exegesis">Deep Exegesis</TabsTrigger>
-            <TabsTrigger value="historical">Historical Harmony</TabsTrigger>
-            <TabsTrigger value="systematic">Systematic Connections</TabsTrigger>
-            <TabsTrigger value="crossrefs">Cross-Refs Graph</TabsTrigger>
-            <TabsTrigger value="theologians">Theologians</TabsTrigger>
+        <BreadcrumbsSuspense fallback={null}>
+          <Breadcrumbs />
+        </BreadcrumbsSuspense>
+        
+        {/* Category tabs - show which category you're in */}
+        <div className="mb-4 border-b border-border/40">
+          <div className="flex items-center gap-2 overflow-x-auto pb-2">
+            <button
+              onClick={() => {
+                const url = new URL(window.location.href)
+                url.searchParams.set('category', 'research')
+                url.searchParams.set('tab', 'results')
+                window.location.href = url.toString()
+              }}
+              className={`px-4 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${
+                currentCategory === 'research'
+                  ? 'text-accent border-b-2 border-accent bg-accent/5'
+                  : 'text-muted-foreground hover:text-accent'
+              }`}
+            >
+              Research
+            </button>
+            <button
+              onClick={() => {
+                const url = new URL(window.location.href)
+                url.searchParams.set('category', 'content')
+                url.searchParams.set('tab', 'sermon')
+                window.location.href = url.toString()
+              }}
+              className={`px-4 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${
+                currentCategory === 'content'
+                  ? 'text-accent border-b-2 border-accent bg-accent/5'
+                  : 'text-muted-foreground hover:text-accent'
+              }`}
+            >
+              Content
+            </button>
+            <button
+              onClick={() => {
+                const url = new URL(window.location.href)
+                url.searchParams.set('category', 'study')
+                url.searchParams.set('tab', 'devotional')
+                window.location.href = url.toString()
+              }}
+              className={`px-4 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${
+                currentCategory === 'study'
+                  ? 'text-accent border-b-2 border-accent bg-accent/5'
+                  : 'text-muted-foreground hover:text-accent'
+              }`}
+            >
+              Study
+            </button>
+            <button
+              onClick={() => {
+                const url = new URL(window.location.href)
+                url.searchParams.set('category', 'theologians')
+                url.searchParams.set('tab', 'theologians')
+                window.location.href = url.toString()
+              }}
+              className={`px-4 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${
+                currentCategory === 'theologians'
+                  ? 'text-accent border-b-2 border-accent bg-accent/5'
+                  : 'text-muted-foreground hover:text-accent'
+              }`}
+            >
+              Theologians
+            </button>
+            <button
+              onClick={() => {
+                const url = new URL(window.location.href)
+                url.searchParams.set('category', 'tools')
+                url.searchParams.set('tab', 'academic')
+                window.location.href = url.toString()
+              }}
+              className={`px-4 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${
+                currentCategory === 'tools'
+                  ? 'text-accent border-b-2 border-accent bg-accent/5'
+                  : 'text-muted-foreground hover:text-accent'
+              }`}
+            >
+              Tools
+            </button>
+          </div>
+        </div>
+        
+        <Tabs defaultValue={tabParam} key={`${currentCategory}-${tabParam}`} className="w-full mt-6">
+          <TabsList className="grid w-full grid-cols-3 md:grid-cols-4 lg:flex lg:flex-wrap">
+            {availableTabs.includes('results') && <TabsTrigger value="results">Results</TabsTrigger>}
+            {availableTabs.includes('exegesis') && <TabsTrigger value="exegesis">Exegesis</TabsTrigger>}
+            {availableTabs.includes('historical') && <TabsTrigger value="historical">Historical</TabsTrigger>}
+            {availableTabs.includes('systematic') && <TabsTrigger value="systematic">Systematic</TabsTrigger>}
+            {availableTabs.includes('crossrefs') && <TabsTrigger value="crossrefs">Cross-Refs</TabsTrigger>}
+            {availableTabs.includes('concept') && <TabsTrigger value="concept">Concept</TabsTrigger>}
+            {availableTabs.includes('sermon') && <TabsTrigger value="sermon">Sermon</TabsTrigger>}
+            {availableTabs.includes('blog') && <TabsTrigger value="blog">Blog</TabsTrigger>}
+            {availableTabs.includes('podcast') && <TabsTrigger value="podcast">Podcast</TabsTrigger>}
+            {availableTabs.includes('email') && <TabsTrigger value="email">Email</TabsTrigger>}
+            {availableTabs.includes('social') && <TabsTrigger value="social">Social</TabsTrigger>}
+            {availableTabs.includes('devotional') && <TabsTrigger value="devotional">Devotional</TabsTrigger>}
+            {availableTabs.includes('weekly') && <TabsTrigger value="weekly">Weekly</TabsTrigger>}
+            {availableTabs.includes('crisis') && <TabsTrigger value="crisis">Crisis</TabsTrigger>}
+            {availableTabs.includes('email-series') && <TabsTrigger value="email-series">Email Series</TabsTrigger>}
+            {availableTabs.includes('calendar') && <TabsTrigger value="calendar">Calendar</TabsTrigger>}
+            {availableTabs.includes('newsletter') && <TabsTrigger value="newsletter">Newsletter</TabsTrigger>}
+            {availableTabs.includes('content') && <TabsTrigger value="content">Sermon→Content</TabsTrigger>}
+            {availableTabs.includes('academic') && <TabsTrigger value="academic">Academic</TabsTrigger>}
+            {availableTabs.includes('theologians') && <TabsTrigger value="theologians">Theologians</TabsTrigger>}
           </TabsList>
           
-          <TabsContent value="results" className="mt-6">
-            <InteractiveResultsPanel 
-              initialQuery={query} 
-              verseReference={verseRef?.formatted || results?.verseReference?.formatted}
-            />
-          </TabsContent>
+              <TabsContent value="results" className="mt-6">
+                <InteractiveResultsPanel
+                  initialQuery={query}
+                  verseReference={verseRef?.formatted || results?.verseReference?.formatted}
+                />
+              </TabsContent>
 
-          <TabsContent value="concept" className="mt-6">
+              <TabsContent value="content" className="mt-6">
+                <ContentGenerator />
+              </TabsContent>
+
+              <TabsContent value="weekly" className="mt-6">
+                <WeeklyContentBundle />
+              </TabsContent>
+
+              <TabsContent value="crisis" className="mt-6">
+                <CrisisResponseGenerator />
+              </TabsContent>
+
+              <TabsContent value="email-series" className="mt-6">
+                <EmailSeriesGenerator />
+              </TabsContent>
+
+              <TabsContent value="calendar" className="mt-6">
+                <ContentCalendarGenerator />
+              </TabsContent>
+
+              <TabsContent value="newsletter" className="mt-6">
+                <NewsletterBuilder />
+              </TabsContent>
+
+              <TabsContent value="academic" className="mt-6">
+                <AcademicTools />
+              </TabsContent>
+
+              <TabsContent value="blog" className="mt-6">
+                <BlogGenerator />
+              </TabsContent>
+
+              <TabsContent value="podcast" className="mt-6">
+                <PodcastGenerator />
+              </TabsContent>
+
+              <TabsContent value="email" className="mt-6">
+                <EmailGenerator />
+              </TabsContent>
+
+              <TabsContent value="social" className="mt-6">
+                <SocialGenerator />
+              </TabsContent>
+
+              <TabsContent value="sermon" className="mt-6">
+                <SermonGenerator />
+              </TabsContent>
+
+              <TabsContent value="devotional" className="mt-6">
+                <DevotionalGenerator />
+              </TabsContent>
+
+              <TabsContent value="concept" className="mt-6">
             <ConceptTracer initialConcept={verseRef ? undefined : query} />
           </TabsContent>
           
@@ -187,7 +377,7 @@ function SearchPageContent() {
               </TabsContent>
         </Tabs>
       </div>
-    </main>
+    </div>
   )
 }
 

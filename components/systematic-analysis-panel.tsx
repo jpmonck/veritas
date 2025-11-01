@@ -102,8 +102,8 @@ export default function SystematicAnalysisPanel({ passage: initialPassage = '' }
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Layers className="h-5 w-5 text-accent" />
+          <CardTitle className="flex items-center gap-2 font-serif text-accent">
+            <Layers className="h-5 w-5" />
             Systematic Connections
           </CardTitle>
         </CardHeader>

@@ -114,8 +114,8 @@ export function HistoricalTimeline({ passage, era = 'all' }: Props) {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-accent" />
+          <CardTitle className="flex items-center gap-2 font-serif text-accent">
+            <Clock className="h-5 w-5" />
             Historical Harmony: {passage}
           </CardTitle>
         </CardHeader>

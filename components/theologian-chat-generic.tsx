@@ -66,7 +66,7 @@ export function TheologianChatGeneric({ theologian, passage }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-serif">Chat with {theologianName}</CardTitle>
+        <CardTitle className="font-serif text-accent">Chat with {theologianName}</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
