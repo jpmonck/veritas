@@ -893,13 +893,22 @@ async function fetchWordsFromSupabase(
       const { data, error } = await supabase
         .from('aramaic_occurrences')
         .select(
-          `form, context_window,
+          `form, word_index, context_window,
            verse_text,
            morphological_code,
            syntax_role,
            semantic_tags,
            significance_score,
            wlc_id,
+           bhsa_clause_domains,
+           bhsa_clause_relations,
+           bhsa_phrase_functions,
+           bhsa_slot,
+           bhsa_lexeme,
+           bhsa_lexeme_cons,
+           bhsa_sp,
+           bhsa_pdp,
+           bhsa_frequency,
            aramaic_words (
              lemma,
              transliteration,
@@ -919,7 +928,7 @@ async function fetchWordsFromSupabase(
         .eq('book', variant)
         .eq('chapter', chapter)
         .eq('verse', verse)
-        .order('created_at', { ascending: true })
+        .order('word_index', { ascending: true, nullsFirst: false })
 
       if (error) {
         logger.warn(`Supabase Aramaic query error for book="${variant}": ${error.message}`)
@@ -936,7 +945,7 @@ async function fetchWordsFromSupabase(
           semanticDomains: item.aramaic_words?.semantic_domain || [],
           frequency: item.aramaic_words?.frequency || 0,
           partOfSpeech: item.aramaic_words?.part_of_speech || '',
-          position: index,
+          position: item.word_index ?? index,
           contextWindow: item.context_window || '',
           morphologicalCode: item.morphological_code || undefined,
           syntaxRole: item.syntax_role || undefined,
@@ -945,6 +954,15 @@ async function fetchWordsFromSupabase(
           verseText: item.verse_text || undefined,
           cognates: item.aramaic_words?.cognates || [],
           wlcId: item.wlc_id || undefined,
+          bhsaClauseDomains: item.bhsa_clause_domains || [],
+          bhsaClauseRelations: item.bhsa_clause_relations || [],
+          bhsaPhraseFunctions: item.bhsa_phrase_functions || [],
+          bhsaSlot: typeof item.bhsa_slot === 'number' ? item.bhsa_slot : undefined,
+          bhsaLexeme: item.bhsa_lexeme || undefined,
+          bhsaLexemeConsonantal: item.bhsa_lexeme_cons || undefined,
+          bhsaSp: item.bhsa_sp || undefined,
+          bhsaPdp: item.bhsa_pdp || undefined,
+          bhsaFrequency: typeof item.bhsa_frequency === 'number' ? item.bhsa_frequency : undefined,
           parsing: {
             partOfSpeech: item.aramaic_words?.part_of_speech || undefined,
             gender: item.aramaic_words?.gender || undefined,

@@ -807,6 +807,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       {originalWords.map((w, idx) => {
                         const semanticDomains: string[] = w.semanticDomains || w.semanticRange || []
                         const parsingBadges: Array<{ label: string; value: string }> = []
+                        const bhsaBadges: Array<{ label: string; value: string }> = []
 
                         if (w.partOfSpeech) parsingBadges.push({ label: 'Part of Speech', value: w.partOfSpeech })
                         if (w.parsing?.stem) parsingBadges.push({ label: 'Stem', value: w.parsing.stem })
@@ -815,6 +816,12 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                         if (w.parsing?.gender) parsingBadges.push({ label: 'Gender', value: w.parsing.gender })
                         if (w.morphologicalCode) parsingBadges.push({ label: 'Morph', value: w.morphologicalCode })
                         if (w.syntaxRole) parsingBadges.push({ label: 'Syntax', value: w.syntaxRole })
+
+                        if (w.bhsaLexeme) bhsaBadges.push({ label: 'Lexeme', value: w.bhsaLexeme })
+                        if (w.bhsaLexemeConsonantal) bhsaBadges.push({ label: 'Consonantal', value: w.bhsaLexemeConsonantal })
+                        if (w.bhsaSp) bhsaBadges.push({ label: 'BHSA Part', value: w.bhsaSp })
+                        if (w.bhsaPdp) bhsaBadges.push({ label: 'BHSA PDP', value: w.bhsaPdp })
+                        if (typeof w.bhsaFrequency === 'number') bhsaBadges.push({ label: 'BHSA Freq', value: String(w.bhsaFrequency) })
 
                         const clauseDomains: string[] = w.bhsaClauseDomains || []
                         const clauseRelations: string[] = w.bhsaClauseRelations || []
@@ -859,6 +866,16 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                                 ))}
                               </div>
                             )}
+
+                        {bhsaBadges.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {bhsaBadges.map(({ label, value }) => (
+                              <Badge key={`${label}-${value}`} variant="outline" className="border-purple-200 text-purple-700">
+                                {label}: {value}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
 
                             {semanticDomains.length > 0 && (
                               <div className="flex flex-wrap gap-2">
@@ -948,6 +965,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                             if (w.bhsaClauseDomains?.length) details.push(`Clause: ${w.bhsaClauseDomains.join(', ')}`)
                             if (w.semanticDomains?.length) details.push(`Domains: ${w.semanticDomains.join(', ')}`)
                             if (typeof w.significanceScore === 'number') details.push(`Significance: ${Math.round(w.significanceScore * 100)}%`)
+                            if (w.bhsaLexeme) details.push(`Lexeme: ${w.bhsaLexeme}`)
                             return `${w.originalLanguage}: ${w.word} (${w.transliteration})${w.strongsNumber ? ` — ${w.strongsNumber}` : ''}${details.length ? ` | ${details.join(' | ')}` : ''}`
                           })
                           .join('\n')

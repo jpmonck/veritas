@@ -911,6 +911,7 @@ export class BibleDataService {
             .from('aramaic_occurrences')
             .select(`
               form,
+              word_index,
               context_window,
               verse_text,
               morphological_code,
@@ -918,6 +919,15 @@ export class BibleDataService {
               semantic_tags,
               significance_score,
               wlc_id,
+              bhsa_clause_domains,
+              bhsa_clause_relations,
+              bhsa_phrase_functions,
+              bhsa_slot,
+              bhsa_lexeme,
+              bhsa_lexeme_cons,
+              bhsa_sp,
+              bhsa_pdp,
+              bhsa_frequency,
               aramaic_word_id,
               aramaic_words (
                 lemma,
@@ -938,6 +948,7 @@ export class BibleDataService {
             .eq('book', bookVar)
             .eq('chapter', parsed.chapter)
             .eq('verse', parsed.verse)
+            .order('word_index', { ascending: true, nullsFirst: false })
             .order('created_at', { ascending: true });
 
           if (aramaicError) {
@@ -963,7 +974,7 @@ export class BibleDataService {
                 mood: item.aramaic_words?.conjugation || undefined,
               },
               frequency: item.aramaic_words?.frequency || undefined,
-              position: index,
+              position: item.word_index ?? index,
               contextWindow: item.context_window || undefined,
               semanticDomains: item.aramaic_words?.semantic_domain || [],
               morphologicalCode: item.morphological_code || undefined,
@@ -973,6 +984,15 @@ export class BibleDataService {
               verseText: item.verse_text || undefined,
               cognates: item.aramaic_words?.cognates || [],
               wlcId: item.wlc_id || undefined,
+              bhsaClauseDomains: item.bhsa_clause_domains || [],
+              bhsaClauseRelations: item.bhsa_clause_relations || [],
+              bhsaPhraseFunctions: item.bhsa_phrase_functions || [],
+              bhsaSlot: typeof item.bhsa_slot === 'number' ? item.bhsa_slot : undefined,
+              bhsaLexeme: item.bhsa_lexeme || undefined,
+              bhsaLexemeConsonantal: item.bhsa_lexeme_cons || undefined,
+              bhsaSp: item.bhsa_sp || undefined,
+              bhsaPdp: item.bhsa_pdp || undefined,
+              bhsaFrequency: typeof item.bhsa_frequency === 'number' ? item.bhsa_frequency : undefined,
             })).filter((w: any) => w.word && w.word.trim().length > 0);
             break;
           }

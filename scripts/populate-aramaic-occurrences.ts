@@ -69,6 +69,7 @@ interface OccurrenceRecord {
   verse: number;
   form: string;
   verse_text: string;
+  word_index: number;
   morphological_code?: string;
   context_window: string;
   syntax_role: string | null;
@@ -206,6 +207,7 @@ function parseWlcFile(filePath: string, strongToId: AramaicWordMap): OccurrenceR
           verse: verseNumber,
           form: text,
           verse_text: verseText,
+          word_index: index + 1,
           morphological_code: morph,
           context_window: getContextWindow(verseForms, index),
           syntax_role: null,
