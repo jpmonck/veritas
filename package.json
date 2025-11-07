@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "next build",
+    "build": "cross-env TAILWIND_DISABLE_LIGHTNINGCSS=1 LIGHTNINGCSS_WASM=1 next build",
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start",
@@ -135,6 +135,7 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "cross-env": "^10.1.0",
     "dotenv": "^17.2.3",
     "postcss": "^8.5",
     "tailwindcss": "^4.1.9",
