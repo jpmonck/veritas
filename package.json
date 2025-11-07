@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "cross-env TAILWIND_DISABLE_LIGHTNINGCSS=1 LIGHTNINGCSS_WASM=1 next build",
+    "build": "cross-env TAILWIND_DISABLE_LIGHTNINGCSS=1 next build",
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start",
