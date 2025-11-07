@@ -15,6 +15,21 @@ async function exists(path) {
   }
 }
 
+const packages = [
+  {
+    id: 'lightningcss',
+    vendorDir: 'lightningcss-linux-x64-gnu',
+    destSegments: ['lightningcss-linux-x64-gnu'],
+    skipEnv: 'SKIP_LIGHTNINGCSS_COPY',
+  },
+  {
+    id: '@tailwindcss/oxide',
+    vendorDir: 'tailwindcss-oxide-linux-x64-gnu',
+    destSegments: ['@tailwindcss', 'oxide-linux-x64-gnu'],
+    skipEnv: 'SKIP_TAILWINDCSS_OXIDE_COPY',
+  },
+]
+
 async function copyDirectory(srcDir, destDir) {
   await mkdir(destDir, { recursive: true })
   const entries = await readdir(srcDir, { withFileTypes: true })
@@ -34,32 +49,35 @@ async function copyDirectory(srcDir, destDir) {
 }
 
 async function main() {
-  if (process.env.SKIP_LIGHTNINGCSS_COPY === '1') {
-    return
-  }
-
   const isLinuxX64 = PLATFORM === 'linux' && ARCH === 'x64'
   if (!isLinuxX64) {
     return
   }
 
-  const src = resolve('vendor', 'lightningcss-linux-x64-gnu')
-  const dest = resolve('node_modules', 'lightningcss-linux-x64-gnu')
+  for (const pkg of packages) {
+    if (pkg.skipEnv && process.env[pkg.skipEnv] === '1') {
+      continue
+    }
 
-  if (!(await exists(src))) {
-    console.warn('[lightningcss] vendor binary not found, skipping copy')
-    return
+    const src = resolve('vendor', pkg.vendorDir)
+    const dest = resolve('node_modules', ...pkg.destSegments)
+
+    if (!(await exists(src))) {
+      console.warn(`[native-copy] vendor binary for ${pkg.id} not found, skipping`)
+      continue
+    }
+
+    if (await exists(dest)) {
+      continue
+    }
+
+    await copyDirectory(src, dest)
+    console.log(`[native-copy] Copied linux-x64 binary for ${pkg.id}`)
   }
-
-  if (await exists(dest)) {
-    return
-  }
-
-  await copyDirectory(src, dest)
-  console.log('[lightningcss] Copied linux-x64 binary into node_modules')
 }
 
 main().catch((err) => {
-  console.warn('[lightningcss] Failed to copy binary:', err)
+  console.warn('[native-copy] Failed to copy binaries:', err)
 })
+
 
