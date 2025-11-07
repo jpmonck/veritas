@@ -2,8 +2,10 @@
 
 import { useState, useRef, useEffect } from "react"
 import Link from "next/link"
+import { UserMenu } from "@/components/user-menu"
+import { useI18n, LanguageSwitcher } from "@/components/i18n-provider"
 import { usePathname } from "next/navigation"
-import { Menu, X, Search, BookOpen, ChevronDown, Sparkles, GraduationCap, Users, Wrench } from "lucide-react"
+import { Menu, X, Search, BookOpen, ChevronDown, Sparkles, GraduationCap, Users, Wrench, BookText } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 interface NavItem {
@@ -25,12 +27,15 @@ const navigationStructure: NavCategory[] = [
     icon: <Search className="h-4 w-4" />,
     items: [
       { name: "Quick Search", href: "/search?category=research&tab=results", description: "Main search interface" },
+          { name: "Semantic Search", href: "/search/semantic", description: "Semantic search across original languages" },
+          { name: "Universal Search", href: "/search/cosmic", description: "Search all sacred texts, apocrypha, church fathers" },
       { name: "Exegesis Lab", href: "/search?category=research&tab=exegesis", description: "Deep original language analysis" },
       { name: "Historical Timeline", href: "/search?category=research&tab=historical", description: "Doctrine development through history" },
       { name: "Systematic Explorer", href: "/search?category=research&tab=systematic", description: "Theological theme connections" },
       { name: "Cross-Reference Graph", href: "/search?category=research&tab=crossrefs", description: "Visual verse relationships" },
       { name: "Concept Tracer", href: "/search?category=research&tab=concept", description: "Trace concepts across Scripture" },
       { name: "Lexical Analysis", href: "/search?category=research&tab=results", description: "Word-by-word breakdown" },
+      { name: "Greek Lexicon", href: "/words", description: "Search 5,625+ Greek words with advanced filters" },
     ],
   },
   {
@@ -64,15 +69,14 @@ const navigationStructure: NavCategory[] = [
     ],
   },
   {
-    name: "Theologians",
-    icon: <Users className="h-4 w-4" />,
+    name: "Word",
+    icon: <BookText className="h-4 w-4" />,
     items: [
-      { name: "Augustine", href: "/search?category=theologians&tab=theologians", description: "Early Church Father" },
-      { name: "John Calvin", href: "/search?category=theologians&tab=theologians", description: "Reformation theologian" },
-      { name: "Martin Luther", href: "/search?category=theologians&tab=theologians", description: "Reformation leader" },
-      { name: "Thomas Aquinas", href: "/search?category=theologians&tab=theologians", description: "Medieval scholar" },
-      { name: "Athanasius", href: "/search?category=theologians&tab=theologians", description: "Early Church defender" },
-      { name: "Origen", href: "/search?category=theologians&tab=theologians", description: "Early Church scholar" },
+      { name: "Bible Reader", href: "/word/read", description: "Read the Bible with any translation" },
+      { name: "Translation Selector", href: "/word", description: "Choose your Bible translation" },
+      { name: "AI Source Translation", href: "/word/read?translation=AIV", description: "AI-powered from original texts" },
+      { name: "Translation Comparison", href: "/word", description: "Compare translations side-by-side" },
+      { name: "Translation Philosophy", href: "/documentation", description: "Learn about translation types" },
     ],
   },
   {
@@ -83,11 +87,13 @@ const navigationStructure: NavCategory[] = [
       { name: "Content Calendar", href: "/search?category=tools&tab=calendar", description: "Strategic planning" },
       { name: "Cross-Reference Graph", href: "/search?category=tools&tab=crossrefs", description: "Visual relationships" },
       { name: "Verse Parser", href: "/", description: "Detect verses in text" },
+      { name: "Chat with Theologians (AI)", href: "/search?category=theologians&tab=theologians", description: "Conversations with Augustine, Calvin, Luther, Aquinas, and more" },
     ],
   },
 ]
 
 export function Navigation() {
+  const { t } = useI18n()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [openDropdown, setOpenDropdown] = useState<string | null>(null)
   const pathname = usePathname()
@@ -196,9 +202,11 @@ export function Navigation() {
             <Link href="/search">
               <Button variant="ghost" size="sm" className="flex items-center gap-2">
                 <Search className="h-4 w-4" />
-                <span>Search</span>
+                <span>{t('nav.search', 'Search')}</span>
               </Button>
             </Link>
+            <LanguageSwitcher className="border rounded px-2 py-1 text-sm" />
+            <UserMenu />
           </div>
 
           {/* Mobile menu button */}
@@ -279,6 +287,9 @@ export function Navigation() {
                 <span>Search</span>
               </div>
             </Link>
+            <div className="mt-2 pt-2 border-t border-border/40 px-3">
+              <UserMenu />
+            </div>
           </div>
         </div>
       )}

@@ -3,7 +3,10 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono, Cormorant } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { Navigation } from "@/components/navigation"
+import { I18nProvider } from "@/components/i18n-provider"
 import { TrustFooter } from "@/components/trust-footer"
+import { ErrorTrackingProvider } from "@/components/error-tracking-provider"
+import { AuthProvider } from "@/contexts/auth-context"
 import "./globals.css"
 
 const _geist = Geist({ subsets: ["latin"] })
@@ -28,14 +31,20 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`font-sans antialiased ${_cormorant.variable}`}>
-        <Navigation />
-        <div className="pt-16 min-h-screen flex flex-col">
-          <main className="flex-1">
-            {children}
-          </main>
-          <TrustFooter />
-        </div>
-        <Analytics />
+        <ErrorTrackingProvider>
+          <AuthProvider>
+            <I18nProvider>
+              <Navigation />
+              <div className="pt-16 min-h-screen flex flex-col">
+                <main className="flex-1">
+                  {children}
+                </main>
+                <TrustFooter />
+              </div>
+              <Analytics />
+            </I18nProvider>
+          </AuthProvider>
+        </ErrorTrackingProvider>
       </body>
     </html>
   )

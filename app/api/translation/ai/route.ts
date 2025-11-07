@@ -1,0 +1,1158 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { logger } from '@/lib/logger'
+import { BibleDataService } from '@/lib/services/bible-data-service'
+import { fastGreekTranslation } from '@/lib/services/fast-greek-translation'
+import { contextAwareAIV } from '@/lib/services/context-aware-aiv'
+import { enhancedAIV } from '@/lib/services/enhanced-aiv-service'
+import { transliterate as generalTransliterate } from 'transliteration'
+import { transliterate as greekTransliterate } from 'greek-transliteration'
+import { transliterate as hebrewTransliterate } from 'hebrew-transliteration'
+import { createClient } from '@supabase/supabase-js'
+import * as bookHelpers from '@/utils/book-helpers'
+
+interface AITranslationRequest {
+  passage: string
+  sourceLanguage: 'greek' | 'hebrew' | 'aramaic'
+  translationStyle: 'literal' | 'dynamic' | 'theological'
+  mode?: 'auto' | 'lexicon'
+  context?: {
+    book?: string
+    author?: string
+    date?: string
+    audience?: string
+    genre?: 'narrative' | 'epistle' | 'poetry' | 'prophecy' | 'gospel' | 'apocalypse'
+    purpose?: string
+    uiLanguage?: string
+  }
+}
+
+const bibleService = new BibleDataService()
+
+const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error('Supabase credentials are not configured for AIV translation route.')
+}
+
+const supabase = createClient(supabaseUrl, supabaseKey)
+const canonicalizeBookName = (book: string) => bookHelpers.normalizeBookName(book)
+
+type TranslationMode = 'auto' | 'lexicon'
+
+interface CachedTranslationRow {
+  id: string
+  reference: string
+  source_language: string
+  ui_language: string
+  translation_style: string
+  generation_mode: string
+  original_text: string | null
+  transliteration: string | null
+  translation: string
+  insights: any
+  word_studies: any
+  confidence: number | null
+  confidence_breakdown: any
+  metadata: any
+  usage_count: number | null
+  last_accessed: string | null
+}
+
+function canonicalizeReference(passage: string): string {
+  const match = passage.match(/^(.+?)\s+(\d+):(\d+)$/i)
+  if (!match) {
+    return passage.trim()
+  }
+  const [, rawBook, chapterStr, verseStr] = match
+  const normalizedBook = canonicalizeBookName(rawBook)
+  const chapter = parseInt(chapterStr, 10)
+  const verse = parseInt(verseStr, 10)
+  return `${normalizedBook} ${chapter}:${verse}`
+}
+
+function detectUiLanguage(request: NextRequest, preferred?: string): string {
+  if (preferred && typeof preferred === 'string' && preferred.trim().length > 0) {
+    return preferred.trim().split('-')[0].toLowerCase()
+  }
+  const acceptLanguage = request.headers.get('accept-language') || ''
+  if (!acceptLanguage) {
+    return 'en'
+  }
+  const primaryLocale = acceptLanguage.split(',')[0]?.trim()
+  if (!primaryLocale) {
+    return 'en'
+  }
+  const baseLang = primaryLocale.split(';')[0]?.split('-')[0]
+  return baseLang ? baseLang.toLowerCase() : 'en'
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const {
+      passage,
+      sourceLanguage = 'greek',
+      translationStyle = 'theological',
+      context,
+      mode = 'auto',
+    }: AITranslationRequest = body
+
+    if (!passage) {
+      return NextResponse.json(
+        { error: 'Passage parameter required' },
+        { status: 400 }
+      )
+    }
+
+    const canonicalReference = canonicalizeReference(passage)
+    const uiLanguage = detectUiLanguage(request, context?.uiLanguage as string | undefined)
+
+    const cachedRow = await getCachedTranslation(
+      canonicalReference,
+      sourceLanguage,
+      uiLanguage,
+      translationStyle,
+      mode
+    )
+
+    if (cachedRow) {
+      const normalized = normalizeTranslationPayload({
+        translation: cachedRow.translation,
+        insights: cachedRow.insights,
+        wordStudies: cachedRow.word_studies,
+        confidence: cachedRow.confidence,
+      })
+
+      logger.info(`⚡ Serving cached translation for ${canonicalReference} (${sourceLanguage} → ${uiLanguage})`)
+      await touchCachedTranslation(cachedRow)
+      return NextResponse.json({
+        success: true,
+        passage,
+        translation: normalized.translation,
+        originalText: cachedRow.original_text ?? '',
+        transliteration: cachedRow.transliteration ?? '',
+        insights: normalized.insights ?? cachedRow.insights ?? [],
+        wordStudies: normalized.wordStudies ?? cachedRow.word_studies ?? [],
+        confidence: normalized.confidence ?? cachedRow.confidence ?? null,
+        confidenceBreakdown: cachedRow.confidence_breakdown ?? null,
+        cached: true,
+      })
+    }
+
+    // Get original language text using FAST service (uses our lexicon directly)
+    const originalText = await fetchOriginalText(passage, sourceLanguage, mode)
+
+    if (!originalText || !originalText.text) {
+      logger.warn(`No original language data found for ${passage} (${sourceLanguage})`)
+      
+      // Return error response - AIV requires original language, no English fallback
+      return NextResponse.json({
+        success: false,
+        error: 'Original language text not available',
+        message: `No original language data could be found for ${passage}. The AIV (AI Version) translation requires original language text (Greek/Hebrew/Aramaic) to function. Please try a different passage or use a traditional translation.`
+      }, { status: 404 })
+    }
+
+    // Build context from passage if not provided
+    let translationContext = context
+    if (!translationContext) {
+      const match = passage.match(/^(.+?)\s+(\d+):(\d+)$/i)
+      if (match) {
+        const [, book] = match
+        const bookLower = book.toLowerCase()
+        
+        const authorMap: { [key: string]: string } = {
+          'matthew': 'Matthew', 'mark': 'Mark', 'luke': 'Luke', 'john': 'John',
+          'acts': 'Luke', 'romans': 'Paul', '1 corinthians': 'Paul', '2 corinthians': 'Paul',
+          'galatians': 'Paul', 'ephesians': 'Paul', 'philippians': 'Paul', 'colossians': 'Paul',
+          '1 thessalonians': 'Paul', '2 thessalonians': 'Paul', '1 timothy': 'Paul',
+          '2 timothy': 'Paul', 'titus': 'Paul', 'philemon': 'Paul',
+          'hebrews': 'Unknown (possibly Paul)', 'james': 'James', '1 peter': 'Peter',
+          '2 peter': 'Peter', '1 john': 'John', '2 john': 'John', '3 john': 'John',
+          'jude': 'Jude', 'revelation': 'John',
+        }
+        
+        const genreMap: { [key: string]: string } = {
+          'matthew': 'gospel', 'mark': 'gospel', 'luke': 'gospel', 'john': 'gospel',
+          'acts': 'narrative', 'revelation': 'apocalypse',
+        }
+        
+        translationContext = {
+          book: book,
+          author: authorMap[bookLower] || 'Unknown',
+          genre: genreMap[bookLower] || 'epistle',
+          passage: passage,
+        }
+      } else {
+        translationContext = {}
+      }
+    }
+
+    // Generate AI translation using DeepSeek (with context-aware intelligence)
+    const aiTranslation = await generateAITranslation(
+      originalText,
+      passage,
+      sourceLanguage,
+      translationStyle,
+      translationContext
+    )
+
+    // Calculate confidence score (reuse context if available)
+    let confidenceScore = aiTranslation.confidence
+    let confidenceBreakdown: any = undefined
+    
+    if (originalText.words && Array.isArray(originalText.words)) {
+      const wordContexts = originalText.words.map((w: any, index: number) => ({
+        word: w.form || w.word || w.lemma,
+        lemma: w.lemma,
+        strongsNumber: w.strongsNumber,
+        definition: w.definition,
+        semanticDomains: w.semanticDomains || w.semanticDomain || w.semanticRange || [],
+        partOfSpeech: w.partOfSpeech || w.parsing?.partOfSpeech || '',
+        frequency: w.frequency || 0,
+        position: w.position ?? w.word_index ?? index,
+      }))
+
+      // Reuse enhanced context if we built it earlier, otherwise build it
+      let mergedContext = translationContext
+      if (!translationContext.temporal || !translationContext.authorial) {
+        const match = passage.match(/^(.+?)\s+(\d+):(\d+)$/i)
+        const book = match ? match[1] : ''
+        const enhancedContext = await enhancedAIV.buildComprehensiveContext(
+          passage,
+          book,
+          translationContext.author || translationContext.book || book,
+          translationContext.date
+        )
+        mergedContext = {
+          ...translationContext,
+          ...enhancedContext,
+        }
+      }
+
+      const confidence = await enhancedAIV.calculateConfidence(
+        aiTranslation.translatedText,
+        wordContexts,
+        mergedContext
+      )
+
+      confidenceScore = confidence.overall
+      confidenceBreakdown = {
+        factors: confidence.factors,
+        breakdown: confidence.breakdown,
+      }
+    }
+
+    try {
+      const normalizedPayload = normalizeTranslationPayload({
+        translation: aiTranslation.translatedText,
+        insights: aiTranslation.insights,
+        wordStudies: aiTranslation.wordStudies,
+        confidence: confidenceScore,
+      })
+
+      await saveCachedTranslation({
+        reference: canonicalReference,
+        sourceLanguage,
+        uiLanguage,
+        translationStyle,
+        generationMode: mode,
+        originalText: originalText.text,
+        transliteration: originalText.transliteration,
+        translation: normalizedPayload.translation,
+        insights: normalizedPayload.insights ?? aiTranslation.insights ?? [],
+        wordStudies: normalizedPayload.wordStudies ?? aiTranslation.wordStudies ?? [],
+        confidence: normalizedPayload.confidence ?? (typeof confidenceScore === 'number' && Math.abs(confidenceScore - 0.7) >= 0.05 ? confidenceScore : undefined),
+        confidenceBreakdown,
+        metadata: {
+          fallback: aiTranslation.usedFallback ?? false,
+          model: 'deepseek-chat',
+        },
+      })
+
+      return NextResponse.json({
+        success: true,
+        passage,
+        translation: normalizedPayload.translation,
+        originalText: originalText.text,
+        transliteration: originalText.transliteration,
+        insights: normalizedPayload.insights ?? aiTranslation.insights ?? [],
+        wordStudies: normalizedPayload.wordStudies ?? aiTranslation.wordStudies ?? [],
+        confidence: normalizedPayload.confidence ?? (typeof confidenceScore === 'number' && Math.abs(confidenceScore - 0.7) >= 0.05 ? confidenceScore : undefined),
+        confidenceBreakdown: confidenceBreakdown,
+        cached: false,
+      })
+    } catch (cacheError) {
+      logger.warn('Failed to cache translation', cacheError)
+    }
+
+    return NextResponse.json({
+      success: true,
+      passage,
+      translation: aiTranslation.translatedText,
+      originalText: originalText.text,
+      transliteration: originalText.transliteration,
+      insights: aiTranslation.insights,
+      wordStudies: aiTranslation.wordStudies,
+      confidence: confidenceScore,
+      confidenceBreakdown: confidenceBreakdown,
+      cached: false,
+    })
+  } catch (error) {
+    logger.error('AI translation error', error)
+    return NextResponse.json(
+      { error: 'Failed to generate AI translation' },
+      { status: 500 }
+    )
+  }
+}
+
+async function fetchOriginalText(
+  passage: string,
+  requestedLanguage: 'greek' | 'hebrew' | 'aramaic',
+  mode: 'auto' | 'lexicon'
+) {
+  try {
+    const match = passage.match(/^(.+?)\s+(\d+):(\d+)$/i)
+    if (!match) {
+      logger.warn(`Invalid passage format: ${passage}`)
+      return null
+    }
+
+    const [, rawBook, chapterStr, verseStr] = match
+    const chapter = parseInt(chapterStr, 10)
+    const verse = parseInt(verseStr, 10)
+    const normalizedBook = canonicalizeBookName(rawBook)
+
+  const inferredLanguage = inferLanguage(normalizedBook, chapter, verse, requestedLanguage)
+
+    if (mode === 'lexicon') {
+      const lexiconOnly = await fetchLexiconOnly(normalizedBook, chapter, verse, inferredLanguage)
+      if (lexiconOnly) {
+        logger.info(
+          `✅ Lexicon-only mode supplied ${inferredLanguage} data for ${normalizedBook} ${chapter}:${verse}`
+        )
+        return lexiconOnly
+      }
+
+      logger.warn(
+        `⚠️ Lexicon-only mode could not resolve ${normalizedBook} ${chapter}:${verse} (${inferredLanguage}). Falling back to auto mode.`
+      )
+    }
+
+    const wordsFromDb = await fetchWordsFromSupabase(normalizedBook, chapter, verse, inferredLanguage)
+
+    if (wordsFromDb.length > 0) {
+      logger.info(
+        `✅ Found ${wordsFromDb.length} ${inferredLanguage} occurrences for ${normalizedBook} ${chapter}:${verse}`
+      )
+
+      const text = wordsFromDb.map((word) => word.form || word.word || '').filter(Boolean).join(' ')
+      const transliteration = wordsFromDb
+        .map((word) => word.transliteration || '')
+        .filter(Boolean)
+        .join(' ')
+
+      return {
+        text,
+        transliteration,
+        words: wordsFromDb,
+      }
+    }
+
+    logger.warn(
+      `⚠️ No occurrences found in Supabase for ${normalizedBook} ${chapter}:${verse} (${inferredLanguage}). Falling back to legacy fetch.`
+    )
+
+    const lexiconFallback = await fetchLexiconOnly(normalizedBook, chapter, verse, inferredLanguage)
+    if (lexiconFallback) {
+      logger.info(
+        `✅ Lexicon fallback provided ${inferredLanguage} data for ${normalizedBook} ${chapter}:${verse}`
+      )
+      return lexiconFallback
+    }
+
+    if (inferredLanguage === 'greek') {
+      const result = await fastGreekTranslation.getGreekText(normalizedBook, chapter, verse)
+      if (result) {
+        logger.info(`✅ Fallback fastGreekTranslation success for ${normalizedBook} ${chapter}:${verse}`)
+        return {
+          text: result.text,
+          transliteration: result.transliteration,
+          words: result.words,
+        }
+      }
+    }
+
+    const originalLangData = await bibleService.getOriginalLanguageData(`${normalizedBook} ${chapter}:${verse}`)
+
+    if (!originalLangData || originalLangData.length === 0) {
+      logger.warn(`No original language data found for ${normalizedBook} ${chapter}:${verse}`)
+      return null
+    }
+
+    const text = originalLangData.map((word) => word.word || '').filter(Boolean).join(' ')
+    const transliteration = originalLangData.map((word) => word.transliteration || '').filter(Boolean).join(' ')
+
+    return {
+      text,
+      transliteration,
+      words: originalLangData,
+    }
+  } catch (error) {
+    logger.error('Error fetching original text', error)
+    return null
+  }
+}
+
+async function tryAlternativeSource(
+  bookCode: string, 
+  chapter: string, 
+  language: 'greek' | 'hebrew' | 'aramaic',
+  verseStart: string,
+  verseEnd: string
+): Promise<{ text: string; transliteration: string } | null> {
+  // Try STEP Bible API as fallback
+  try {
+    const bookNameMap: { [key: string]: string } = {
+      'gen': 'Gen', 'exo': 'Exod', 'lev': 'Lev', 'num': 'Num', 'deu': 'Deut',
+      'jhn': 'John', 'mat': 'Matt', 'mrk': 'Mark', 'luk': 'Luke',
+      'rom': 'Rom', '1co': '1Cor', '2co': '2Cor', 'gal': 'Gal', 'eph': 'Eph',
+      'php': 'Phil', 'col': 'Col', '1th': '1Thess', '2th': '2Thess',
+      '1ti': '1Tim', '2ti': '2Tim', 'tit': 'Titus', 'phm': 'Phlm',
+      'heb': 'Heb', 'jas': 'James', '1pe': '1Pet', '2pe': '2Pet',
+      '1jn': '1John', '2jn': '2John', '3jn': '3John', 'jud': 'Jude', 'rev': 'Rev'
+    }
+    
+    const stepBook = bookNameMap[bookCode] || bookCode
+    const url = `https://www.stepbible.org/api/verse?ref=${stepBook}.${chapter}.${verseStart}&lang=eng`
+    
+    const response = await fetch(url, { signal: AbortSignal.timeout(10000) })
+    if (response.ok) {
+      const data = await response.json()
+      // Parse STEP Bible response format
+      if (data.words && Array.isArray(data.words)) {
+        const text = data.words.map((w: any) => w.text || w.original || '').join(' ')
+        const transliteration = data.words.map((w: any) => w.transliteration || w.text || '').join(' ')
+        return { text, transliteration }
+      }
+    }
+  } catch (error) {
+    logger.warn('STEP Bible fallback failed', error)
+  }
+  
+  return null
+}
+
+/**
+ * Transliterate original language text to Latin alphabet
+ * Uses specialized libraries for extreme precision in Greek and Hebrew
+ * Saves results to Supabase when possible for future use
+ */
+function transliterateText(text: string, language: 'greek' | 'hebrew' | 'aramaic'): string {
+  if (!text || text.trim().length === 0) {
+    return text
+  }
+
+  try {
+    switch (language) {
+      case 'greek':
+        // Use greek-transliteration for academic precision
+        // Handles diacritics, accents, and proper Greek transliteration rules
+        return greekTransliterate(text)
+      
+      case 'hebrew':
+        // Use hebrew-transliteration for academic precision
+        // Handles vowel points (niqqud) and proper Hebrew transliteration
+        return hebrewTransliterate(text)
+      
+      case 'aramaic':
+        // Aramaic uses similar alphabet to Hebrew
+        // Use Hebrew transliteration as fallback since Aramaic is closely related
+        // For more precision, could use specialized Aramaic library if available
+        try {
+          return hebrewTransliterate(text)
+        } catch {
+          // Fallback to general transliteration if Hebrew-specific fails
+          return generalTransliterate(text)
+        }
+      
+      default:
+        // Fallback to general transliteration
+        return generalTransliterate(text)
+    }
+  } catch (error: any) {
+    logger.warn(`Transliteration failed for ${language}, using fallback:`, error.message)
+    // Fallback to general transliteration library
+    return generalTransliterate(text)
+  }
+}
+
+
+async function generateAITranslation(
+  originalText: { text: string; transliteration: string; words?: any[] },
+  passage: string,
+  sourceLanguage: 'greek' | 'hebrew' | 'aramaic',
+  style: 'literal' | 'dynamic' | 'theological',
+  context: any = {}
+): Promise<{
+  translatedText: string
+  insights: string[]
+  wordStudies: Array<{ word: string; definition: string }>
+  confidence?: number
+  usedFallback?: boolean
+  rawContent?: string
+}> {
+  const deepseekApiKey = process.env.DEEPSEEK_API_KEY
+  if (!deepseekApiKey) {
+    throw new Error('DEEPSEEK_API_KEY not configured')
+  }
+
+  let contextualIntelligence = ''
+  let lexicalContext = ''
+
+  const hasWordData = Array.isArray(originalText.words) && originalText.words.length > 0
+
+  if (hasWordData) {
+    const wordContexts = originalText.words!.map((w: any, index: number) => {
+      const semanticDomains = w.semanticDomains || w.semanticRange || []
+      return {
+        word: w.word || w.form || w.lemma || '',
+        lemma: w.lemma || w.word || '',
+        strongsNumber: w.strongsNumber || '',
+        definition: w.definition || '',
+        semanticDomains,
+        partOfSpeech: w.partOfSpeech || w.parsing?.partOfSpeech || '',
+        frequency: w.frequency || 0,
+        position: w.position ?? w.word_index ?? index,
+        contextWindow: w.contextWindow || w.context_window || undefined,
+        bhsaClauseDomains: w.bhsaClauseDomains || w.bhsa_clause_domains || [],
+        bhsaClauseRelations: w.bhsaClauseRelations || w.bhsa_clause_relations || [],
+        bhsaPhraseFunctions: w.bhsaPhraseFunctions || w.bhsa_phrase_functions || [],
+        originalLanguage: w.originalLanguage || sourceLanguage,
+      }
+    })
+
+    // Build lexical highlight summary
+    lexicalContext = '\n\nLexical Highlights:\n'
+    wordContexts.slice(0, 12).forEach((word) => {
+      lexicalContext += `- ${word.lemma} (${word.strongsNumber || 'N/A'}): ${word.definition}\n`
+      if (word.semanticDomains && word.semanticDomains.length > 0) {
+        lexicalContext += `  Domains: ${word.semanticDomains.join(', ')}\n`
+      }
+      if (word.bhsaClauseDomains && word.bhsaClauseDomains.length > 0) {
+        lexicalContext += `  Clause Domains: ${word.bhsaClauseDomains.join(', ')}\n`
+      }
+      if (word.bhsaPhraseFunctions && word.bhsaPhraseFunctions.length > 0) {
+        lexicalContext += `  Phrase Functions: ${word.bhsaPhraseFunctions.join(', ')}\n`
+      }
+      lexicalContext += '\n'
+    })
+
+    const match = passage.match(/^(.+?)\s+(\d+):(\d+)$/i)
+    const book = match ? match[1] : ''
+    const enhancedContext = await enhancedAIV.buildComprehensiveContext(
+      passage,
+      book,
+      context.author || context.book || book,
+      context.date
+    )
+
+    const mergedContext = {
+      ...context,
+      ...enhancedContext,
+    }
+
+    contextualIntelligence = await enhancedAIV.buildEnhancedContext(
+      wordContexts,
+      mergedContext
+    )
+  } else if (sourceLanguage === 'greek') {
+    // Fallback: fetch lexical data if not in word data
+    try {
+      const originalLangData = await bibleService.getOriginalLanguageData(passage)
+      if (originalLangData && originalLangData.length > 0) {
+        const strongsNumbers = [...new Set(
+          originalLangData
+            .map(w => w.strongsNumber)
+            .filter((s): s is string => !!s && s.startsWith('G'))
+        )]
+
+        if (strongsNumbers.length > 0) {
+          const { createClient } = await import('@supabase/supabase-js')
+          const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+          const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+          const supabase = createClient(supabaseUrl, supabaseKey)
+
+          const { data: lexiconWords } = await supabase
+            .from('greek_words')
+            .select('strongs_number, lemma, definition, part_of_speech, semantic_domain, frequency')
+            .in('strongs_number', strongsNumbers)
+
+          if (lexiconWords && lexiconWords.length > 0) {
+            lexicalContext = '\n\nLexical Data from Greek Lexicon:\n'
+            lexiconWords.forEach((word: any) => {
+              lexicalContext += `- ${word.lemma} (${word.strongs_number}): ${word.definition}\n`
+              if (word.part_of_speech) {
+                lexicalContext += `  Part of Speech: ${word.part_of_speech}\n`
+              }
+              if (word.semantic_domain && word.semantic_domain.length > 0) {
+                lexicalContext += `  Semantic Domains: ${word.semantic_domain.join(', ')}\n`
+              }
+              if (word.frequency) {
+                lexicalContext += `  Frequency in NT: ${word.frequency} occurrences\n`
+              }
+              lexicalContext += '\n'
+            })
+          }
+        }
+      }
+    } catch (error) {
+      logger.warn('Could not fetch lexical context for AIV translation', error)
+    }
+  }
+
+  const prompt = `You are an expert biblical translator specializing in ${sourceLanguage} texts. Translate the following ${sourceLanguage} passage into English with ${style} equivalence.
+
+Passage: ${passage}
+Original ${sourceLanguage.toUpperCase()} Text: ${originalText.text}
+Transliteration: ${originalText.transliteration}${contextualIntelligence}${lexicalContext}
+
+**Translation Instructions:**
+
+1. **Contextual Awareness**: Use the contextual intelligence provided to understand:
+   - Historical and cultural context
+   - Authorial style and intent
+   - Semantic domains that shape meaning
+   - How word meanings evolved over time
+
+2. **Semantic Domain Priority**: Consider which semantic domains are primary in this passage and let them guide translation choices.
+
+3. **Dynamic Word Sense**: Use the disambiguation data to select the correct sense of polysemous words (words with multiple meanings).
+
+4. **Temporal Fidelity**: Consider how a 1st century reader would understand these terms, not just modern definitions.
+
+5. **Theological Precision**: Maintain theological accuracy while ensuring natural English expression.
+
+6. **Multi-dimensional Translation**: Balance:
+   - Theological accuracy (doctrinal faithfulness)
+   - Historical fidelity (contextual appropriateness)
+   - Literary quality (readability and flow)
+   - Emotional impact (preserving the affective dimension)
+
+**Output Format (JSON):**
+{
+  "translation": "Your contextually-aware English translation",
+  "insights": [
+    "Theological insight based on semantic domains",
+    "Historical/cultural insight",
+    "Literary or stylistic insight"
+  ],
+  "wordStudies": [
+    {
+      "word": "original_greek_word",
+      "transliteration": "transliteration",
+      "definition": "Definition from lexicon",
+      "contextualMeaning": "How this word functions in THIS specific context",
+      "semanticDomains": ["domain1", "domain2"],
+      "significance": "Why this word matters theologically/historically"
+    }
+  ],
+  "confidence": 0.95
+}`
+
+  try {
+    const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${deepseekApiKey}`,
+      },
+      body: JSON.stringify({
+        model: 'deepseek-chat',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are a biblical translation expert. Always respond with valid JSON.',
+          },
+          {
+            role: 'user',
+            content: prompt,
+          },
+        ],
+        temperature: 0.3,
+        max_tokens: 2000,
+      }),
+    })
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      logger.error('DeepSeek API error', { status: response.status, error: errorText })
+      throw new Error(`DeepSeek API error: ${response.status}`)
+    }
+
+    const data = await response.json()
+    const content = data.choices[0]?.message?.content
+
+    if (!content) {
+      throw new Error('No content from DeepSeek API')
+    }
+
+    const interpretation = interpretAiResponse(content)
+
+    if (interpretation.usedFallback && interpretation.error) {
+      logger.warn('DeepSeek returned non-JSON response; using fallback interpretation', {
+        message: interpretation.error.message,
+      })
+    }
+
+    const parsed = interpretation.parsed || {}
+    const translationText = parsed.translation || content.trim()
+    const insights = Array.isArray(parsed.insights) ? parsed.insights : []
+    const wordStudies = Array.isArray(parsed.wordStudies) ? parsed.wordStudies : []
+    const initialConfidence = typeof parsed.confidence === 'number' ? parsed.confidence : undefined
+
+    return {
+      translatedText: translationText,
+      insights,
+      wordStudies,
+      confidence: initialConfidence,
+      usedFallback: interpretation.usedFallback,
+      rawContent: content,
+    }
+  } catch (error) {
+    logger.error('Error generating AI translation', error)
+    throw error
+  }
+}
+
+function inferLanguage(
+  book: string,
+  chapter: number,
+  verse: number,
+  requested: 'greek' | 'hebrew' | 'aramaic'
+): 'greek' | 'hebrew' | 'aramaic' {
+  if (requested) {
+    return requested
+  }
+
+  if (bookHelpers.isGreekBook(book)) {
+    return 'greek'
+  }
+
+  if (bookHelpers.isAramaicBook(book, chapter, verse)) {
+    return 'aramaic'
+  }
+
+  if (bookHelpers.isHebrewBook(book)) {
+    return 'hebrew'
+  }
+
+  return 'greek'
+}
+
+async function fetchWordsFromSupabase(
+  book: string,
+  chapter: number,
+  verse: number,
+  language: 'greek' | 'hebrew' | 'aramaic'
+): Promise<any[]> {
+  const variants = bookHelpers.getAllPossibleBookNames(book)
+
+  for (const variant of variants) {
+    if (language === 'greek') {
+      const { data, error } = await supabase
+        .from('greek_occurrences')
+        .select(
+          `strongs_number, form, verse_text, position, context_window,
+           greek_words (
+             lemma,
+             transliteration,
+             strongs_number,
+             definition,
+             part_of_speech,
+             semantic_domain,
+             frequency
+           )`
+        )
+        .eq('book', variant)
+        .eq('chapter', chapter)
+        .eq('verse', verse)
+        .order('position', { ascending: true })
+
+      if (error) {
+        logger.warn(`Supabase Greek query error for book="${variant}": ${error.message}`)
+        continue
+      }
+
+      if (data && data.length > 0) {
+        return data.map((item: any, index: number) => ({
+          form: item.form || item.verse_text || '',
+          lemma: item.greek_words?.lemma || '',
+          strongsNumber: item.strongs_number || item.greek_words?.strongs_number || '',
+          transliteration: item.greek_words?.transliteration || '',
+          definition: item.greek_words?.definition || '',
+          semanticDomains: item.greek_words?.semantic_domain || [],
+          frequency: item.greek_words?.frequency || 0,
+          partOfSpeech: item.greek_words?.part_of_speech || '',
+          position: item.position ?? index,
+          contextWindow: item.context_window || '',
+        }))
+      }
+    } else if (language === 'hebrew') {
+      const { data, error } = await supabase
+        .from('hebrew_occurrences')
+        .select(
+          `form, position, context_window,
+           bhsa_clause_domains,
+           bhsa_clause_relations,
+           bhsa_phrase_functions,
+           hebrew_words (
+             lemma,
+             transliteration,
+             strongs_number,
+             definition,
+             part_of_speech,
+             semantic_domain,
+             frequency
+           )`
+        )
+        .eq('book', variant)
+        .eq('chapter', chapter)
+        .eq('verse', verse)
+        .order('position', { ascending: true })
+
+      if (error) {
+        logger.warn(`Supabase Hebrew query error for book="${variant}": ${error.message}`)
+        continue
+      }
+
+      if (data && data.length > 0) {
+        return data.map((item: any, index: number) => ({
+          form: item.form || item.hebrew_words?.lemma || '',
+          lemma: item.hebrew_words?.lemma || '',
+          strongsNumber: item.hebrew_words?.strongs_number || '',
+          transliteration: item.hebrew_words?.transliteration || '',
+          definition: item.hebrew_words?.definition || '',
+          semanticDomains: item.hebrew_words?.semantic_domain || [],
+          frequency: item.hebrew_words?.frequency || 0,
+          partOfSpeech: item.hebrew_words?.part_of_speech || '',
+          position: item.position ?? index,
+          contextWindow: item.context_window || '',
+          bhsaClauseDomains: item.bhsa_clause_domains || [],
+          bhsaClauseRelations: item.bhsa_clause_relations || [],
+          bhsaPhraseFunctions: item.bhsa_phrase_functions || [],
+        }))
+      }
+    } else if (language === 'aramaic') {
+      const { data, error } = await supabase
+        .from('aramaic_occurrences')
+        .select(
+          `form, context_window,
+           aramaic_words (
+             lemma,
+             transliteration,
+             strongs_number,
+             definition,
+             part_of_speech,
+             frequency
+           )`
+        )
+        .eq('book', variant)
+        .eq('chapter', chapter)
+        .eq('verse', verse)
+        .order('created_at', { ascending: true })
+
+      if (error) {
+        logger.warn(`Supabase Aramaic query error for book="${variant}": ${error.message}`)
+        continue
+      }
+
+      if (data && data.length > 0) {
+        return data.map((item: any, index: number) => ({
+          form: item.form || item.aramaic_words?.lemma || '',
+          lemma: item.aramaic_words?.lemma || '',
+          strongsNumber: item.aramaic_words?.strongs_number || '',
+          transliteration: item.aramaic_words?.transliteration || '',
+          definition: item.aramaic_words?.definition || '',
+          semanticDomains: [],
+          frequency: item.aramaic_words?.frequency || 0,
+          partOfSpeech: item.aramaic_words?.part_of_speech || '',
+          position: index,
+          contextWindow: item.context_window || '',
+        }))
+      }
+    }
+  }
+
+  return []
+}
+
+async function fetchLexiconOnly(
+  book: string,
+  chapter: number,
+  verse: number,
+  language: 'greek' | 'hebrew' | 'aramaic'
+): Promise<{ text: string; transliteration: string; words: any[] } | null> {
+  if (language === 'greek') {
+    const result = await fastGreekTranslation.getGreekTextLexiconOnly(book, chapter, verse)
+    if (result && Array.isArray(result.words) && result.words.length > 0) {
+      const words = result.words.map((word, index) => ({
+        form: word.form,
+        lemma: word.lemma,
+        strongsNumber: word.strongsNumber,
+        transliteration: word.transliteration,
+        definition: word.definition,
+        semanticDomains: word.semanticDomains || word.semanticDomain || [],
+        frequency: word.frequency || 0,
+        partOfSpeech: word.partOfSpeech || '',
+        position: word.position ?? index,
+        contextWindow: (word as any).contextWindow || '',
+      }))
+
+      return {
+        text: result.text,
+        transliteration: result.transliteration,
+        words,
+      }
+    }
+
+    return null
+  }
+
+  logger.warn(`Lexicon-only mode is currently implemented for Greek passages. Requested language: ${language}`)
+  return null
+}
+
+async function getCachedTranslation(
+  reference: string,
+  sourceLanguage: string,
+  uiLanguage: string,
+  translationStyle: string,
+  generationMode: TranslationMode
+): Promise<CachedTranslationRow | null> {
+  const { data, error } = await supabase
+    .from('cached_translations')
+    .select('*')
+    .eq('reference', reference)
+    .eq('source_language', sourceLanguage)
+    .eq('ui_language', uiLanguage)
+    .eq('translation_style', translationStyle)
+    .eq('generation_mode', generationMode)
+    .limit(1)
+    .maybeSingle()
+
+  if (error) {
+    logger.warn('Cached translation lookup failed', error)
+    return null
+  }
+
+  return data ?? null
+}
+
+async function touchCachedTranslation(row: CachedTranslationRow): Promise<void> {
+  const { error } = await supabase
+    .from('cached_translations')
+    .update({
+      usage_count: (row.usage_count ?? 0) + 1,
+      last_accessed: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', row.id)
+
+  if (error) {
+    logger.warn('Failed to update cached translation usage', error)
+  }
+}
+
+interface SaveCachedTranslationInput {
+  reference: string
+  sourceLanguage: string
+  uiLanguage: string
+  translationStyle: string
+  generationMode: TranslationMode
+  originalText: string
+  transliteration: string
+  translation: string
+  insights: any[]
+  wordStudies: any[]
+  confidence?: number
+  confidenceBreakdown?: any
+  metadata?: Record<string, any>
+}
+
+async function saveCachedTranslation(input: SaveCachedTranslationInput): Promise<void> {
+  const now = new Date().toISOString()
+  const payload = {
+    reference: input.reference,
+    source_language: input.sourceLanguage,
+    ui_language: input.uiLanguage,
+    translation_style: input.translationStyle,
+    generation_mode: input.generationMode,
+    original_text: input.originalText,
+    transliteration: input.transliteration,
+    translation: input.translation,
+    insights: input.insights ?? [],
+    word_studies: input.wordStudies ?? [],
+    confidence: typeof input.confidence === 'number' ? input.confidence : null,
+    confidence_breakdown: input.confidenceBreakdown ?? null,
+    metadata: input.metadata ?? {},
+    usage_count: 1,
+    last_accessed: now,
+    updated_at: now,
+  }
+
+  const { error } = await supabase
+    .from('cached_translations')
+    .upsert(payload, {
+      onConflict: 'reference,source_language,ui_language,translation_style,generation_mode',
+    })
+
+  if (error) {
+    logger.warn('Failed to save cached translation', error)
+  }
+}
+
+interface AiInterpretation {
+  parsed: any
+  usedFallback: boolean
+  rawContent: string
+  error?: Error
+}
+
+function interpretAiResponse(content: string): AiInterpretation {
+  const attempts: string[] = []
+  attempts.push(content)
+
+  const codeBlockMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)
+  if (codeBlockMatch && codeBlockMatch[1]) {
+    attempts.push(codeBlockMatch[1])
+  }
+
+  const fenceStripped = content.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim()
+  if (fenceStripped.length > 0) {
+    attempts.push(fenceStripped)
+  }
+
+  for (const candidate of attempts) {
+    const parsed = tryJsonParse(candidate)
+    if (parsed && typeof parsed === 'object') {
+      return {
+        parsed,
+        usedFallback: false,
+        rawContent: content,
+      }
+    }
+  }
+
+  const cleaned = fenceStripped
+    .replace(/\r\n/g, '\n')
+    .replace(/\n+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  const fallbackError = new Error('Unable to parse AI JSON response')
+
+  return {
+    parsed: {
+      translation: cleaned || content.trim(),
+      insights: [],
+      wordStudies: [],
+      confidence: undefined,
+    },
+    usedFallback: true,
+    rawContent: content,
+    error: fallbackError,
+  }
+}
+
+function tryJsonParse(value: string): any | null {
+  try {
+    return JSON.parse(value)
+  } catch {
+    return null
+  }
+}
+
+function extractJsonLike(value: string) {
+  const start = value.indexOf('{')
+  const end = value.lastIndexOf('}')
+  if (start === -1 || end === -1 || end <= start) return null
+  const candidate = value.slice(start, end + 1)
+  try {
+    return JSON.parse(candidate)
+  } catch {
+    try {
+      const normalized = candidate
+        .replace(/(['\s])([A-Za-z0-9_]+)['\s]*:/g, '"$2":')
+        .replace(/'/g, '"')
+      return JSON.parse(normalized)
+    } catch {
+      return null
+    }
+  }
+}
+
+function attemptParseJson(value: unknown) {
+  if (typeof value !== 'string') return value
+  const trimmed = value.trim()
+  if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+    try {
+      return JSON.parse(trimmed)
+    } catch {
+      const loose = extractJsonLike(trimmed)
+      return loose ?? value
+    }
+  }
+  const loose = extractJsonLike(trimmed)
+  return loose ?? value
+}
+
+function normalizeTranslationPayload(payload: any) {
+  let data = payload
+
+  const parsed = attemptParseJson(data)
+  if (parsed && typeof parsed === 'object') {
+    data = { ...data, ...parsed }
+  }
+
+  if (typeof data.translation === 'string') {
+    const parsedTranslation = attemptParseJson(data.translation)
+    if (parsedTranslation && typeof parsedTranslation === 'object') {
+      data = { ...data, ...parsedTranslation }
+    }
+  }
+
+  if (data.translation && typeof data.translation === 'object') {
+    data.translation = data.translation.translation ?? data.translation.text ?? ''
+  }
+
+  const translation = typeof data.translation === 'string' ? data.translation : typeof data.text === 'string' ? data.text : ''
+  const insights = Array.isArray(data.insights) ? data.insights : undefined
+  const wordStudies = Array.isArray(data.wordStudies) ? data.wordStudies : undefined
+
+  let confidence: number | undefined
+  if (typeof data.confidence === 'number') {
+    confidence = data.confidence
+  } else if (Array.isArray(data.confidence) && typeof data.confidence[0] === 'number') {
+    confidence = data.confidence[0]
+  } else if (typeof data.confidence === 'string') {
+    const parsedConfidence = Number(data.confidence)
+    if (Number.isFinite(parsedConfidence)) {
+      confidence = parsedConfidence
+    }
+  }
+
+  if (confidence !== undefined && (!Number.isFinite(confidence) || confidence <= 0 || confidence > 1 || Math.abs(confidence - 0.7) < 0.05)) {
+    confidence = undefined
+  }
+
+  return {
+    translation,
+    insights,
+    wordStudies,
+    confidence,
+  }
+}
+

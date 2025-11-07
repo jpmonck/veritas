@@ -1,0 +1,1253 @@
+[
+  {
+    "strongs_number": "G3056",
+    "lemma": "λόγος",
+    "transliteration": "logos",
+    "phonetic": "LOG-os",
+    "definition": "word, speech, discourse, reason, principle, message, account",
+    "part_of_speech": "noun",
+    "gender": "masculine",
+    "semantic_domain": ["theology", "christology", "revelation", "wisdom"],
+    "frequency": 330,
+    "cognates": ["λογικός", "λόγιον", "ἀναλογία"],
+    "nt_usage": {
+      "total": 330,
+      "books": ["John", "1 John", "Acts", "Revelation", "Hebrews", "Luke"],
+      "top_passages": ["John 1:1", "John 1:14", "Hebrews 4:12", "1 John 1:1", "Revelation 19:13", "Luke 1:2"]
+    },
+    "theological_importance": "Central to understanding Christ as the divine self-expression of God"
+  },
+  {
+    "strongs_number": "G5485",
+    "lemma": "χάρις",
+    "transliteration": "charis",
+    "phonetic": "KHAR-is",
+    "definition": "grace, kindness, favor, goodwill, blessing, unmerited divine assistance",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["soteriology", "theology", "ethics", "covenant"],
+    "frequency": 155,
+    "cognates": ["χαρίζομαι", "χάρισμα", "εὐχαριστέω", "χάρις"],
+    "nt_usage": {
+      "total": 155,
+      "books": ["Romans", "Ephesians", "Titus", "2 Corinthians", "Galatians", "John"],
+      "top_passages": ["Romans 3:24", "Ephesians 2:8", "Titus 2:11", "2 Corinthians 8:9", "Galatians 1:6", "John 1:14"]
+    },
+    "theological_importance": "Foundation of salvation - God's unmerited favor toward sinners"
+  },
+  {
+    "strongs_number": "G4102",
+    "lemma": "πίστις",
+    "transliteration": "pistis",
+    "phonetic": "PIS-tis",
+    "definition": "faith, belief, trust, confidence, faithfulness, fidelity",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["soteriology", "ethics", "theology", "relationship"],
+    "frequency": 243,
+    "cognates": ["πιστός", "πιστεύω", "ἀπιστία"],
+    "nt_usage": {
+      "total": 243,
+      "books": ["Romans", "Hebrews", "Galatians", "James", "Ephesians"],
+      "top_passages": ["Romans 1:17", "Hebrews 11:1", "Ephesians 2:8", "Galatians 2:16", "James 2:17", "Matthew 9:22"]
+    },
+    "theological_importance": "Instrument of justification and means of relating to God"
+  },
+  {
+    "strongs_number": "G26",
+    "lemma": "ἀγάπη",
+    "transliteration": "agapē",
+    "phonetic": "ag-AH-pay",
+    "definition": "love, charity, self-sacrificial love, divine love, unconditional love",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["theology", "ethics", "relationships", "divine_nature"],
+    "frequency": 116,
+    "cognates": ["ἀγαπάω", "ἀγαπητός"],
+    "nt_usage": {
+      "total": 116,
+      "books": ["1 John", "1 Corinthians", "Romans", "Ephesians", "John"],
+      "top_passages": ["1 John 4:8", "1 Corinthians 13:4", "Romans 5:8", "Ephesians 5:25", "John 13:35", "1 John 4:16"]
+    },
+    "theological_importance": "Defining attribute of God's nature and Christian ethic"
+  },
+  {
+    "strongs_number": "G165",
+    "lemma": "αἰών",
+    "transliteration": "aiōn",
+    "phonetic": "ahee-OWN",
+    "definition": "age, eternity, world, forever, cosmic period",
+    "part_of_speech": "noun",
+    "gender": "masculine",
+    "semantic_domain": ["eschatology", "theology", "time"],
+    "frequency": 122,
+    "cognates": ["αἰώνιος", "διανίων"],
+    "nt_usage": {
+      "total": 122,
+      "books": ["Matthew", "Hebrews", "Ephesians", "Romans", "Galatians"],
+      "top_passages": ["Matthew 12:32", "Ephesians 2:2", "Hebrews 1:2", "Romans 12:2", "Galatians 1:4"]
+    },
+    "theological_importance": "Understanding biblical cosmology and eschatological periods"
+  },
+  {
+    "strongs_number": "G166",
+    "lemma": "αἰώνιος",
+    "transliteration": "aiōnios",
+    "phonetic": "ahee-O-nee-os",
+    "definition": "eternal, everlasting, without beginning or end, perpetual",
+    "part_of_speech": "adjective",
+    "semantic_domain": ["eschatology", "theology", "divine_nature"],
+    "frequency": 71,
+    "cognates": ["αἰών"],
+    "nt_usage": {
+      "total": 71,
+      "books": ["John", "Romans", "2 Corinthians", "Matthew", "Hebrews"],
+      "top_passages": ["John 3:16", "Romans 6:23", "2 Corinthians 4:18", "Matthew 25:46", "Hebrews 9:12"]
+    },
+    "theological_importance": "Describes eternal life and God's eternal nature"
+  },
+  {
+    "strongs_number": "G1343",
+    "lemma": "δικαιοσύνη",
+    "transliteration": "dikaiosynē",
+    "phonetic": "dik-ah-yos-OO-nay",
+    "definition": "righteousness, justice, uprightness, conformity to divine law",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["soteriology", "ethics", "theology", "divine_attribute"],
+    "frequency": 92,
+    "cognates": ["δίκαιος", "δικαιόω", "δικαίωμα"],
+    "nt_usage": {
+      "total": 92,
+      "books": ["Romans", "Matthew", "2 Corinthians", "James", "1 John"],
+      "top_passages": ["Romans 1:17", "Romans 3:21", "Matthew 5:6", "2 Corinthians 5:21", "James 3:18"]
+    },
+    "theological_importance": "Central to justification and God's saving activity"
+  },
+  {
+    "strongs_number": "G1344",
+    "lemma": "δικαιόω",
+    "transliteration": "dikaioō",
+    "phonetic": "dik-ah-YO-o",
+    "definition": "to justify, declare righteous, vindicate, acquit",
+    "part_of_speech": "verb",
+    "tense": "aorist",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["soteriology", "forensic", "theology"],
+    "frequency": 39,
+    "cognates": ["δικαιοσύνη", "δίκαιος"],
+    "nt_usage": {
+      "total": 39,
+      "books": ["Romans", "Galatians", "Luke", "1 Timothy", "Titus"],
+      "top_passages": ["Romans 3:24", "Romans 5:1", "Galatians 2:16", "Luke 18:14", "Romans 8:30"]
+    },
+    "theological_importance": "Forensic declaration of righteousness in salvation"
+  },
+  {
+    "strongs_number": "G266",
+    "lemma": "ἁμαρτία",
+    "transliteration": "hamartia",
+    "phonetic": "ham-ar-TEE-ah",
+    "definition": "sin, missing the mark, transgression, moral failure",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["soteriology", "anthropology", "ethics", "hamartiology"],
+    "frequency": 173,
+    "cognates": ["ἁμαρτάνω", "ἁμαρτωλός", "ἀναμάρτητος"],
+    "nt_usage": {
+      "total": 173,
+      "books": ["Romans", "1 John", "Hebrews", "John", "1 Corinthians"],
+      "top_passages": ["Romans 3:23", "Romans 6:23", "1 John 1:8", "John 1:29", "Hebrews 9:26"]
+    },
+    "theological_importance": "Human condition requiring salvation"
+  },
+  {
+    "strongs_number": "G863",
+    "lemma": "ἀφίημι",
+    "transliteration": "aphiēmi",
+    "phonetic": "af-EE-ay-mee",
+    "definition": "to forgive, send away, leave, permit, cancel debt",
+    "part_of_speech": "verb",
+    "tense": "present",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["soteriology", "ethics", "relationship"],
+    "frequency": 143,
+    "cognates": ["ἄφεσις"],
+    "nt_usage": {
+      "total": 143,
+      "books": ["Matthew", "Luke", "Mark", "1 John", "Ephesians"],
+      "top_passages": ["Matthew 6:12", "Matthew 26:28", "Luke 23:34", "1 John 1:9", "Ephesians 1:7"]
+    },
+    "theological_importance": "Divine forgiveness of sins through Christ's work"
+  },
+  {
+    "strongs_number": "G3083",
+    "lemma": "λύτρον",
+    "transliteration": "lytron",
+    "phonetic": "LOO-tron",
+    "definition": "ransom, price of release, redemption payment",
+    "part_of_speech": "noun",
+    "gender": "neuter",
+    "semantic_domain": ["soteriology", "atonement", "redemption"],
+    "frequency": 2,
+    "cognates": ["λυτρόω", "ἀπολύτρωσις", "λυτρωτής"],
+    "nt_usage": {
+      "total": 2,
+      "books": ["Matthew", "Mark"],
+      "top_passages": ["Matthew 20:28", "Mark 10:45"]
+    },
+    "theological_importance": "Christ's death as payment to free sinners"
+  },
+  {
+    "strongs_number": "G629",
+    "lemma": "ἀπολύτρωσις",
+    "transliteration": "apolytrōsis",
+    "phonetic": "ap-ol-OO-tro-sis",
+    "definition": "redemption, deliverance, liberation, ransom payment",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["soteriology", "atonement", "freedom"],
+    "frequency": 10,
+    "cognates": ["λύτρον", "λυτρόω"],
+    "nt_usage": {
+      "total": 10,
+      "books": ["Romans", "Ephesians", "Colossians", "Hebrews", "Luke"],
+      "top_passages": ["Romans 3:24", "Ephesians 1:7", "Colossians 1:14", "Hebrews 9:15", "Luke 21:28"]
+    },
+    "theological_importance": "Complete deliverance through Christ's atoning work"
+  },
+  {
+    "strongs_number": "G2434",
+    "lemma": "ἱλασμός",
+    "transliteration": "hilasmos",
+    "phonetic": "hil-as-MOS",
+    "definition": "propitiation, atoning sacrifice, expiation, satisfaction",
+    "part_of_speech": "noun",
+    "gender": "masculine",
+    "semantic_domain": ["soteriology", "atonement", "sacrifice"],
+    "frequency": 2,
+    "cognates": ["ἱλάσκομαι", "ἱλαστήριον"],
+    "nt_usage": {
+      "total": 2,
+      "books": ["1 John"],
+      "top_passages": ["1 John 2:2", "1 John 4:10"]
+    },
+    "theological_importance": "Christ's sacrifice satisfying God's wrath against sin"
+  },
+  {
+    "strongs_number": "G2643",
+    "lemma": "καταλλαγή",
+    "transliteration": "katallagē",
+    "phonetic": "kat-al-lag-AY",
+    "definition": "reconciliation, restoration of relationship, exchange",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["soteriology", "relationship", "peace"],
+    "frequency": 4,
+    "cognates": ["καταλλάσσω"],
+    "nt_usage": {
+      "total": 4,
+      "books": ["Romans", "2 Corinthians"],
+      "top_passages": ["Romans 5:11", "Romans 11:15", "2 Corinthians 5:18", "2 Corinthians 5:19"]
+    },
+    "theological_importance": "Restoration of relationship between God and humanity"
+  },
+  {
+    "strongs_number": "G3824",
+    "lemma": "παλιγγενεσία",
+    "transliteration": "palingenesia",
+    "phonetic": "pal-ing-ghen-es-EE-ah",
+    "definition": "regeneration, rebirth, renewal, new birth",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["soteriology", "regeneration", "new_creation"],
+    "frequency": 2,
+    "cognates": ["γένεσις", "πάλιν"],
+    "nt_usage": {
+      "total": 2,
+      "books": ["Matthew", "Titus"],
+      "top_passages": ["Matthew 19:28", "Titus 3:5"]
+    },
+    "theological_importance": "Spiritual rebirth through the Holy Spirit"
+  },
+  {
+    "strongs_number": "G40",
+    "lemma": "ἅγιος",
+    "transliteration": "hagios",
+    "phonetic": "HAG-ee-os",
+    "definition": "holy, sacred, set apart, consecrated, pure",
+    "part_of_speech": "adjective",
+    "gender": "masculine",
+    "semantic_domain": ["theology", "ethics", "divine_nature", "sanctification"],
+    "frequency": 233,
+    "cognates": ["ἁγιάζω", "ἁγιωσύνη", "ἁγιότης"],
+    "nt_usage": {
+      "total": 233,
+      "books": ["Acts", "Romans", "1 Corinthians", "Ephesians", "Revelation"],
+      "top_passages": ["Romans 1:7", "1 Corinthians 1:2", "Ephesians 1:1", "1 Peter 1:16", "Revelation 4:8"]
+    },
+    "theological_importance": "Essential attribute of God and calling of believers"
+  },
+  {
+    "strongs_number": "G37",
+    "lemma": "ἁγιάζω",
+    "transliteration": "hagiazō",
+    "phonetic": "hag-ee-AD-zo",
+    "definition": "to sanctify, make holy, consecrate, set apart",
+    "part_of_speech": "verb",
+    "tense": "present",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["sanctification", "theology", "ethics"],
+    "frequency": 28,
+    "cognates": ["ἅγιος", "ἁγιασμός"],
+    "nt_usage": {
+      "total": 28,
+      "books": ["John", "1 Corinthians", "Hebrews", "1 Thessalonians", "1 Peter"],
+      "top_passages": ["John 17:17", "1 Corinthians 6:11", "Hebrews 10:10", "1 Thessalonians 5:23", "1 Peter 3:15"]
+    },
+    "theological_importance": "Process of being made holy through the Spirit"
+  },
+  {
+    "strongs_number": "G4151",
+    "lemma": "πνεῦμα",
+    "transliteration": "pneuma",
+    "phonetic": "PNYOO-mah",
+    "definition": "spirit, breath, wind, Holy Spirit, spiritual being",
+    "part_of_speech": "noun",
+    "gender": "neuter",
+    "semantic_domain": ["pneumatology", "theology", "trinity", "anthropology"],
+    "frequency": 385,
+    "cognates": ["πνευματικός", "πνέω"],
+    "nt_usage": {
+      "total": 385,
+      "books": ["Romans", "1 Corinthians", "John", "Acts", "Galatians"],
+      "top_passages": ["John 3:8", "Romans 8:9", "1 Corinthians 2:10", "Acts 2:4", "Galatians 5:22"]
+    },
+    "theological_importance": "Third person of Trinity and source of spiritual life"
+  },
+  {
+    "strongs_number": "G1577",
+    "lemma": "ἐκκλησία",
+    "transliteration": "ekklēsia",
+    "phonetic": "ek-klay-SEE-ah",
+    "definition": "church, assembly, congregation, called-out ones",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["ecclesiology", "community", "theology"],
+    "frequency": 114,
+    "cognates": ["ἐκκαλέω"],
+    "nt_usage": {
+      "total": 114,
+      "books": ["Acts", "1 Corinthians", "Ephesians", "Matthew", "Revelation"],
+      "top_passages": ["Matthew 16:18", "Acts 2:47", "Ephesians 5:25", "1 Corinthians 12:28", "Revelation 2:1"]
+    },
+    "theological_importance": "Body of Christ and community of believers"
+  },
+  {
+    "strongs_number": "G932",
+    "lemma": "βασιλεία",
+    "transliteration": "basileia",
+    "phonetic": "bas-il-I-ah",
+    "definition": "kingdom, reign, rule, sovereignty, dominion",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["theology", "eschatology", "christology", "kingdom"],
+    "frequency": 162,
+    "cognates": ["βασιλεύς", "βασιλεύω"],
+    "nt_usage": {
+      "total": 162,
+      "books": ["Matthew", "Luke", "Acts", "Revelation", "1 Corinthians"],
+      "top_passages": ["Matthew 6:33", "Matthew 4:17", "Luke 17:21", "Revelation 11:15", "1 Corinthians 15:24"]
+    },
+    "theological_importance": "Central theme of Jesus' teaching - God's reign"
+  },
+  {
+    "strongs_number": "G606",
+    "lemma": "ἀπόστολος",
+    "transliteration": "apostolos",
+    "phonetic": "ap-OS-tol-os",
+    "definition": "apostle, messenger, sent one, ambassador",
+    "part_of_speech": "noun",
+    "gender": "masculine",
+    "semantic_domain": ["ecclesiology", "ministry", "leadership"],
+    "frequency": 80,
+    "cognates": ["ἀποστέλλω"],
+    "nt_usage": {
+      "total": 80,
+      "books": ["Acts", "1 Corinthians", "Galatians", "Matthew", "Revelation"],
+      "top_passages": ["Matthew 10:2", "Acts 1:26", "1 Corinthians 12:28", "Galatians 1:1", "Revelation 21:14"]
+    },
+    "theological_importance": "Foundational witnesses and authorities of the church"
+  },
+  {
+    "strongs_number": "G1249",
+    "lemma": "διάκονος",
+    "transliteration": "diakonos",
+    "phonetic": "dee-AK-on-os",
+    "definition": "servant, minister, deacon, attendant, waiter",
+    "part_of_speech": "noun",
+    "gender": "masculine",
+    "semantic_domain": ["ministry", "service", "ecclesiology"],
+    "frequency": 29,
+    "cognates": ["διακονία", "διακονέω"],
+    "nt_usage": {
+      "total": 29,
+      "books": ["Romans", "1 Timothy", "Matthew", "Ephesians", "Colossians"],
+      "top_passages": ["Romans 16:1", "1 Timothy 3:8", "Matthew 20:26", "Ephesians 3:7", "Colossians 1:23"]
+    },
+    "theological_importance": "Servant leadership model in the church"
+  },
+  {
+    "strongs_number": "G1325",
+    "lemma": "δίδωμι",
+    "transliteration": "didōmi",
+    "phonetic": "DID-oh-mee",
+    "definition": "to give, grant, bestow, offer, deliver",
+    "part_of_speech": "verb",
+    "tense": "present",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["theology", "grace", "provision"],
+    "frequency": 415,
+    "cognates": ["δόμα", "δόσις", "δωρεά"],
+    "nt_usage": {
+      "total": 415,
+      "books": ["John", "Matthew", "Luke", "Romans", "1 Corinthians"],
+      "top_passages": ["John 3:16", "Matthew 6:11", "Luke 11:3", "Romans 8:32", "1 Corinthians 15:57"]
+    },
+    "theological_importance": "God's gracious giving, especially of His Son"
+  },
+  {
+    "strongs_number": "G1438",
+    "lemma": "ἑαυτοῦ",
+    "transliteration": "heautou",
+    "phonetic": "heh-ow-TOO",
+    "definition": "himself, herself, itself, themselves, reflexive pronoun",
+    "part_of_speech": "pronoun",
+    "gender": "masculine",
+    "semantic_domain": ["grammar", "agency", "sacrifice"],
+    "frequency": 319,
+    "cognates": ["αὐτός"],
+    "nt_usage": {
+      "total": 319,
+      "books": ["Romans", "John", "Ephesians", "Galatians", "Philippians"],
+      "top_passages": ["Galatians 2:20", "Ephesians 5:25", "Romans 8:32", "John 10:18", "Philippians 2:8"]
+    },
+    "theological_importance": "Emphasizes Christ's voluntary self-giving"
+  },
+  {
+    "strongs_number": "G386",
+    "lemma": "ἀνάστασις",
+    "transliteration": "anastasis",
+    "phonetic": "an-AS-tas-is",
+    "definition": "resurrection, rising up, raising from dead",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["eschatology", "christology", "hope"],
+    "frequency": 42,
+    "cognates": ["ἀνίστημι"],
+    "nt_usage": {
+      "total": 42,
+      "books": ["1 Corinthians", "Acts", "Luke", "John", "1 Peter"],
+      "top_passages": ["1 Corinthians 15:12", "Acts 2:31", "Luke 20:33", "John 11:25", "1 Peter 1:3"]
+    },
+    "theological_importance": "Christ's victory over death and Christian hope"
+  },
+  {
+    "strongs_number": "G4717",
+    "lemma": "σταυρός",
+    "transliteration": "stauros",
+    "phonetic": "stow-ROS",
+    "definition": "cross, crucifixion, execution stake",
+    "part_of_speech": "noun",
+    "gender": "masculine",
+    "semantic_domain": ["soteriology", "christology", "sacrifice"],
+    "frequency": 27,
+    "cognates": ["σταυρόω"],
+    "nt_usage": {
+      "total": 27,
+      "books": ["Matthew", "1 Corinthians", "Galatians", "Philippians", "Colossians"],
+      "top_passages": ["Matthew 27:32", "1 Corinthians 1:18", "Galatians 6:14", "Philippians 2:8", "Colossians 2:14"]
+    },
+    "theological_importance": "Instrument of Christ's atoning sacrifice"
+  },
+  {
+    "strongs_number": "G4690",
+    "lemma": "σπέρμα",
+    "transliteration": "sperma",
+    "phonetic": "SPER-mah",
+    "definition": "seed, offspring, descendant, posterity",
+    "part_of_speech": "noun",
+    "gender": "neuter",
+    "semantic_domain": ["covenant", "christology", "promise"],
+    "frequency": 43,
+    "cognates": ["σπείρω"],
+    "nt_usage": {
+      "total": 43,
+      "books": ["Galatians", "Romans", "Matthew", "John", "1 John"],
+      "top_passages": ["Galatians 3:16", "Romans 9:7", "Matthew 13:38", "John 8:33", "1 John 3:9"]
+    },
+    "theological_importance": "Messianic lineage and spiritual offspring"
+  },
+  {
+    "strongs_number": "G1242",
+    "lemma": "διαθήκη",
+    "transliteration": "diathēkē",
+    "phonetic": "dee-ath-AY-kay",
+    "definition": "covenant, testament, agreement, contract",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["covenant", "theology", "soteriology"],
+    "frequency": 33,
+    "cognates": ["διατίθημι"],
+    "nt_usage": {
+      "total": 33,
+      "books": ["Hebrews", "Luke", "Romans", "Galatians", "2 Corinthians"],
+      "top_passages": ["Luke 22:20", "Hebrews 8:6", "Romans 11:27", "Galatians 3:15", "2 Corinthians 3:6"]
+    },
+    "theological_importance": "God's binding agreements with His people"
+  },
+  {
+    "strongs_number": "G2424",
+    "lemma": "Ἰησοῦς",
+    "transliteration": "Iēsous",
+    "phonetic": "ee-ay-SOOS",
+    "definition": "Jesus, Yeshua, Yahweh is salvation",
+    "part_of_speech": "proper-noun",
+    "gender": "masculine",
+    "semantic_domain": ["christology", "soteriology"],
+    "frequency": 917,
+    "nt_usage": {
+      "total": 917,
+      "books": ["Matthew", "John", "Acts", "Romans"],
+      "top_passages": ["Matthew 1:21", "John 1:17", "Acts 4:12", "Romans 1:16"]
+    },
+    "theological_importance": "Savior's name meaning 'Yahweh saves'"
+  },
+  {
+    "strongs_number": "G5547",
+    "lemma": "Χριστός",
+    "transliteration": "Christos",
+    "phonetic": "khris-TOS",
+    "definition": "Christ, Messiah, Anointed One",
+    "part_of_speech": "proper-noun",
+    "gender": "masculine",
+    "semantic_domain": ["christology", "messianic"],
+    "frequency": 529,
+    "nt_usage": {
+      "total": 529,
+      "books": ["Romans", "1 Corinthians", "Ephesians", "Colossians"],
+      "top_passages": ["Matthew 16:16", "John 1:41", "Acts 2:36", "Romans 5:8"]
+    },
+    "theological_importance": "Messianic title affirming Jesus as God's anointed"
+  },
+  {
+    "strongs_number": "G2316",
+    "lemma": "θεός",
+    "transliteration": "theos",
+    "phonetic": "theh-OS",
+    "definition": "God, deity, divine being",
+    "part_of_speech": "noun",
+    "gender": "masculine",
+    "semantic_domain": ["theology", "trinity"],
+    "frequency": 1317,
+    "cognates": ["θεότης", "θεῖος"],
+    "nt_usage": {
+      "total": 1317,
+      "books": ["John", "Romans", "1 John", "Revelation"],
+      "top_passages": ["John 1:1", "Romans 1:16", "1 John 4:8", "Revelation 21:3"]
+    },
+    "theological_importance": "Primary term for the divine being"
+  },
+  {
+    "strongs_number": "G25",
+    "lemma": "ἀγαπάω",
+    "transliteration": "agapaō",
+    "phonetic": "ag-ap-AH-o",
+    "definition": "to love, cherish, have affection for",
+    "part_of_speech": "verb",
+    "tense": "present",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["ethics", "theology", "relationships"],
+    "frequency": 143,
+    "cognates": ["ἀγάπη", "ἀγαπητός"],
+    "nt_usage": {
+      "total": 143,
+      "books": ["John", "1 John", "Romans", "1 Corinthians"],
+      "top_passages": ["John 3:16", "John 13:34", "1 John 4:8", "Romans 5:8"]
+    },
+    "theological_importance": "Divine love demonstrated in action"
+  },
+  {
+    "strongs_number": "G4982",
+    "lemma": "σῴζω",
+    "transliteration": "sōzō",
+    "phonetic": "SODE-zo",
+    "definition": "to save, rescue, deliver, heal, preserve",
+    "part_of_speech": "verb",
+    "tense": "aorist",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["soteriology", "healing", "deliverance"],
+    "frequency": 106,
+    "cognates": ["σωτηρία", "σωτήρ"],
+    "nt_usage": {
+      "total": 106,
+      "books": ["Matthew", "Luke", "Acts", "Romans", "Ephesians"],
+      "top_passages": ["Matthew 1:21", "Luke 19:10", "Acts 2:21", "Romans 10:9", "Ephesians 2:8"]
+    },
+    "theological_importance": "Comprehensive saving action of God"
+  },
+  {
+    "strongs_number": "G2222",
+    "lemma": "ζωή",
+    "transliteration": "zōē",
+    "phonetic": "dzo-AY",
+    "definition": "life, eternal life, vitality",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["soteriology", "eschatology", "theology"],
+    "frequency": 135,
+    "cognates": ["ζάω", "ζωοποιέω"],
+    "nt_usage": {
+      "total": 135,
+      "books": ["John", "1 John", "Romans"],
+      "top_passages": ["John 3:16", "John 10:10", "John 14:6", "Romans 6:23"]
+    },
+    "theological_importance": "Eternal life as gift of salvation"
+  },
+  {
+    "strongs_number": "G2889",
+    "lemma": "κόσμος",
+    "transliteration": "kosmos",
+    "phonetic": "KOS-mos",
+    "definition": "world, universe, order, creation",
+    "part_of_speech": "noun",
+    "gender": "masculine",
+    "semantic_domain": ["cosmology", "eschatology", "ethics"],
+    "frequency": 186,
+    "cognates": ["κοσμέω"],
+    "nt_usage": {
+      "total": 186,
+      "books": ["John", "1 John", "1 Corinthians"],
+      "top_passages": ["John 3:16", "John 15:18", "1 John 2:15"]
+    },
+    "theological_importance": "Created order and fallen system"
+  },
+  {
+    "strongs_number": "G1680",
+    "lemma": "ἐλπίς",
+    "transliteration": "elpis",
+    "phonetic": "el-PEES",
+    "definition": "hope, expectation, confidence, anticipation",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["eschatology", "faith", "hope", "future"],
+    "frequency": 53,
+    "cognates": ["ἐλπίζω"],
+    "nt_usage": {
+      "total": 53,
+      "books": ["Romans", "1 Corinthians", "1 Peter", "Hebrews", "1 John"],
+      "top_passages": ["Romans 5:4", "1 Corinthians 13:13", "1 Peter 1:3", "Hebrews 6:19", "1 John 3:3"]
+    },
+    "theological_importance": "Christian confident expectation based on God's promises"
+  },
+  {
+    "strongs_number": "G1108",
+    "lemma": "γνῶσις",
+    "transliteration": "gnōsis",
+    "phonetic": "GNO-sis",
+    "definition": "knowledge, understanding, recognition, insight",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["knowledge", "revelation", "wisdom"],
+    "frequency": 29,
+    "cognates": ["γινώσκω", "ἐπίγνωσις"],
+    "nt_usage": {
+      "total": 29,
+      "books": ["1 Corinthians", "Romans", "2 Corinthians", "Colossians", "2 Peter"],
+      "top_passages": ["1 Corinthians 8:1", "Romans 11:33", "2 Corinthians 10:5", "Colossians 2:3", "2 Peter 1:5"]
+    },
+    "theological_importance": "True spiritual understanding from God"
+  },
+  {
+    "strongs_number": "G1922",
+    "lemma": "ἐπίγνωσις",
+    "transliteration": "epignōsis",
+    "phonetic": "ep-IG-no-sis",
+    "definition": "full knowledge, precise knowledge, recognition",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["knowledge", "relationship", "revelation"],
+    "frequency": 20,
+    "cognates": ["γνῶσις", "γινώσκω"],
+    "nt_usage": {
+      "total": 20,
+      "books": ["Ephesians", "Colossians", "2 Peter", "1 Timothy", "Philippians"],
+      "top_passages": ["Ephesians 1:17", "Colossians 1:9", "2 Peter 1:2", "1 Timothy 2:4", "Philippians 1:9"]
+    },
+    "theological_importance": "Deep, relational knowledge of God"
+  },
+  {
+    "strongs_number": "G5056",
+    "lemma": "τέλος",
+    "transliteration": "telos",
+    "phonetic": "TEL-os",
+    "definition": "end, goal, purpose, outcome, completion, tax",
+    "part_of_speech": "noun",
+    "gender": "neuter",
+    "semantic_domain": ["eschatology", "purpose", "ethics", "completion"],
+    "frequency": 40,
+    "cognates": ["τελέω", "τελειόω", "τέλειος"],
+    "nt_usage": {
+      "total": 40,
+      "books": ["Romans", "Matthew", "1 Corinthians", "1 Peter", "Revelation"],
+      "top_passages": ["Romans 6:22", "Matthew 24:14", "1 Corinthians 15:24", "1 Peter 4:7", "Revelation 21:6"]
+    },
+    "theological_importance": "Eschatological consummation and purpose of creation"
+  },
+  {
+    "strongs_number": "G5048",
+    "lemma": "τελειόω",
+    "transliteration": "teleioō",
+    "phonetic": "tel-i-O-o",
+    "definition": "to perfect, complete, accomplish, make perfect",
+    "part_of_speech": "verb",
+    "tense": "aorist",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["sanctification", "christology", "completion"],
+    "frequency": 23,
+    "cognates": ["τέλειος", "τέλος"],
+    "nt_usage": {
+      "total": 23,
+      "books": ["John", "Hebrews", "1 John", "Luke", "Philippians"],
+      "top_passages": ["John 17:23", "Hebrews 10:14", "1 John 4:17", "Luke 13:32", "Philippians 3:12"]
+    },
+    "theological_importance": "Christ's work of perfecting believers"
+  },
+  {
+    "strongs_number": "G4137",
+    "lemma": "πληρόω",
+    "transliteration": "plēroō",
+    "phonetic": "play-RO-o",
+    "definition": "to fulfill, complete, fill, accomplish, make full",
+    "part_of_speech": "verb",
+    "tense": "aorist",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["fulfillment", "prophecy", "completion"],
+    "frequency": 86,
+    "cognates": ["πλήρης", "πλήρωμα"],
+    "nt_usage": {
+      "total": 86,
+      "books": ["Matthew", "John", "Romans", "Ephesians", "Colossians"],
+      "top_passages": ["Matthew 5:17", "John 19:28", "Romans 13:8", "Ephesians 5:18", "Colossians 1:25"]
+    },
+    "theological_importance": "Christ's fulfillment of OT prophecy and law"
+  },
+  {
+    "strongs_number": "G4138",
+    "lemma": "πλήρωμα",
+    "transliteration": "plērōma",
+    "phonetic": "PLAY-ro-mah",
+    "definition": "fullness, completeness, totality, that which fills",
+    "part_of_speech": "noun",
+    "gender": "neuter",
+    "semantic_domain": ["christology", "plenitude", "divinity"],
+    "frequency": 17,
+    "cognates": ["πληρόω"],
+    "nt_usage": {
+      "total": 17,
+      "books": ["Colossians", "Ephesians", "John", "Romans", "1 Corinthians"],
+      "top_passages": ["Colossians 1:19", "Colossians 2:9", "Ephesians 1:23", "John 1:16", "Romans 11:12"]
+    },
+    "theological_importance": "Divine fullness dwelling in Christ"
+  },
+  {
+    "strongs_number": "G4991",
+    "lemma": "σωτηρία",
+    "transliteration": "sōtēria",
+    "phonetic": "so-tay-REE-ah",
+    "definition": "salvation, deliverance, preservation, rescue",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["soteriology", "deliverance", "eschatology"],
+    "frequency": 45,
+    "cognates": ["σωτήρ", "σώζω"],
+    "nt_usage": {
+      "total": 45,
+      "books": ["Romans", "Hebrews", "Luke", "Ephesians", "1 Peter"],
+      "top_passages": ["Romans 1:16", "Hebrews 2:3", "Luke 1:69", "Ephesians 1:13", "1 Peter 1:5"]
+    },
+    "theological_importance": "Comprehensive deliverance from sin and its consequences"
+  },
+  {
+    "strongs_number": "G4990",
+    "lemma": "σωτήρ",
+    "transliteration": "sōtēr",
+    "phonetic": "so-TARE",
+    "definition": "savior, deliverer, preserver, rescuer",
+    "part_of_speech": "noun",
+    "gender": "masculine",
+    "semantic_domain": ["christology", "soteriology", "deliverance"],
+    "frequency": 24,
+    "cognates": ["σωτηρία", "σώζω"],
+    "nt_usage": {
+      "total": 24,
+      "books": ["Luke", "John", "Acts", "Titus", "2 Peter"],
+      "top_passages": ["Luke 2:11", "John 4:42", "Acts 5:31", "Titus 2:13", "2 Peter 1:1"]
+    },
+    "theological_importance": "Title affirming Jesus as divine deliverer"
+  },
+  {
+    "strongs_number": "G1453",
+    "lemma": "ἐγείρω",
+    "transliteration": "egeirō",
+    "phonetic": "eg-AY-ro",
+    "definition": "to raise, awaken, resurrect",
+    "part_of_speech": "verb",
+    "tense": "aorist",
+    "voice": "passive",
+    "mood": "indicative",
+    "semantic_domain": ["christology", "eschatology", "soteriology"],
+    "frequency": 141,
+    "cognates": ["ἀνάστασις"],
+    "nt_usage": {
+      "total": 141,
+      "books": ["Matthew", "John", "1 Corinthians", "Romans"],
+      "top_passages": ["Matthew 28:6", "John 11:25", "1 Corinthians 15:20", "Romans 10:9"]
+    },
+    "theological_importance": "God's power to raise from death"
+  },
+  {
+    "strongs_number": "G2098",
+    "lemma": "εὐαγγέλιον",
+    "transliteration": "euangelion",
+    "phonetic": "yoo-ang-GHEL-ee-on",
+    "definition": "gospel, good news, message of salvation",
+    "part_of_speech": "noun",
+    "gender": "neuter",
+    "semantic_domain": ["soteriology", "theology", "evangelism"],
+    "frequency": 76,
+    "cognates": ["εὐαγγελίζω", "εὐαγγελιστής"],
+    "nt_usage": {
+      "total": 76,
+      "books": ["Romans", "Mark", "1 Corinthians"],
+      "top_passages": ["Romans 1:16", "Mark 1:15", "1 Corinthians 15:1"]
+    },
+    "theological_importance": "Message of salvation through Christ"
+  },
+  {
+    "strongs_number": "G2936",
+    "lemma": "κτίζω",
+    "transliteration": "ktizō",
+    "phonetic": "k-TID-zo",
+    "definition": "to create, make, found",
+    "part_of_speech": "verb",
+    "tense": "aorist",
+    "voice": "passive",
+    "mood": "indicative",
+    "semantic_domain": ["theology", "cosmology"],
+    "frequency": 15,
+    "cognates": ["κτίσις", "κτίσμα"],
+    "nt_usage": {
+      "total": 15,
+      "books": ["Ephesians", "Colossians", "Revelation"],
+      "top_passages": ["Ephesians 2:10", "Colossians 1:15", "Revelation 4:11"]
+    },
+    "theological_importance": "Divine act of creation"
+  },
+  {
+    "strongs_number": "G52",
+    "lemma": "ἄγνοια",
+    "transliteration": "agnoia",
+    "phonetic": "AG-noy-ah",
+    "definition": "ignorance, lack of knowledge, unawareness",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["sin", "knowledge", "revelation"],
+    "frequency": 4,
+    "cognates": ["ἀγνοέω", "ἄγνοστος"],
+    "nt_usage": {
+      "total": 4,
+      "books": ["Acts", "1 Peter", "Ephesians"],
+      "top_passages": ["Acts 17:30", "1 Peter 1:14", "Ephesians 4:18"]
+    },
+    "theological_importance": "Human spiritual condition apart from revelation"
+  },
+  {
+    "strongs_number": "G59",
+    "lemma": "ἀγοράζω",
+    "transliteration": "agorazō",
+    "phonetic": "ag-or-AD-zo",
+    "definition": "to buy, purchase, redeem, acquire in market",
+    "part_of_speech": "verb",
+    "tense": "aorist",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["redemption", "commerce", "soteriology"],
+    "frequency": 30,
+    "cognates": ["ἀγορά"],
+    "nt_usage": {
+      "total": 30,
+      "books": ["Matthew", "1 Corinthians", "Revelation", "2 Peter", "Galatians"],
+      "top_passages": ["1 Corinthians 6:20", "Revelation 5:9", "2 Peter 2:1", "Galatians 3:13", "Revelation 14:4"]
+    },
+    "theological_importance": "Redemption as purchase from slavery to sin"
+  },
+  {
+    "strongs_number": "G71",
+    "lemma": "ἄγω",
+    "transliteration": "agō",
+    "phonetic": "AG-o",
+    "definition": "to lead, bring, carry, take, guide, conduct",
+    "part_of_speech": "verb",
+    "tense": "present",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["movement", "guidance", "arrest"],
+    "frequency": 67,
+    "cognates": ["ἀνάγω", "εἰσάγω", "ἐξάγω"],
+    "nt_usage": {
+      "total": 67,
+      "books": ["Matthew", "Luke", "John", "Acts", "James"],
+      "top_passages": ["Matthew 21:2", "Luke 4:1", "John 18:28", "Acts 6:12", "James 4:13"]
+    },
+    "theological_importance": "Jesus being led to crucifixion and believers being led by Spirit"
+  },
+  {
+    "strongs_number": "G73",
+    "lemma": "ἀγών",
+    "transliteration": "agōn",
+    "phonetic": "ag-OWN",
+    "definition": "contest, struggle, conflict, fight, race",
+    "part_of_speech": "noun",
+    "gender": "masculine",
+    "semantic_domain": ["athletics", "suffering", "perseverance"],
+    "frequency": 6,
+    "cognates": ["ἀγωνίζομαι"],
+    "nt_usage": {
+      "total": 6,
+      "books": ["Philippians", "1 Thessalonians", "1 Timothy", "Hebrews", "Colossians"],
+      "top_passages": ["Philippians 1:30", "1 Thessalonians 2:2", "1 Timothy 6:12", "Hebrews 12:1", "Colossians 2:1"]
+    },
+    "theological_importance": "Metaphor for Christian life as spiritual contest"
+  },
+  {
+    "strongs_number": "G75",
+    "lemma": "ἀγωνίζομαι",
+    "transliteration": "agōnizomai",
+    "phonetic": "ag-o-NID-zom-ahee",
+    "definition": "to strive, struggle, fight, contend, labor earnestly",
+    "part_of_speech": "verb",
+    "tense": "present",
+    "voice": "middle",
+    "mood": "indicative",
+    "semantic_domain": ["effort", "perseverance", "spiritual_warfare"],
+    "frequency": 7,
+    "cognates": ["ἀγών"],
+    "nt_usage": {
+      "total": 7,
+      "books": ["Luke", "John", "1 Corinthians", "Colossians", "1 Timothy"],
+      "top_passages": ["Luke 13:24", "John 18:36", "1 Corinthians 9:25", "Colossians 1:29", "1 Timothy 6:12"]
+    },
+    "theological_importance": "Christian life as disciplined spiritual striving"
+  },
+  {
+    "strongs_number": "G76",
+    "lemma": "Ἀδάμ",
+    "transliteration": "Adam",
+    "phonetic": "ad-AM",
+    "definition": "Adam, first man, humanity, mankind",
+    "part_of_speech": "proper-noun",
+    "gender": "masculine",
+    "semantic_domain": ["anthropology", "sin", "christology"],
+    "frequency": 9,
+    "nt_usage": {
+      "total": 9,
+      "books": ["Romans", "1 Corinthians", "Luke", "Jude", "1 Timothy"],
+      "top_passages": ["Romans 5:14", "1 Corinthians 15:22", "Luke 3:38", "Jude 1:14", "1 Timothy 2:13"]
+    },
+    "theological_importance": "First human and federal head of fallen humanity contrasted with Christ"
+  },
+  {
+    "strongs_number": "G80",
+    "lemma": "ἀδελφός",
+    "transliteration": "adelphos",
+    "phonetic": "ad-el-FOS",
+    "definition": "brother, male sibling, fellow believer, kinsman",
+    "part_of_speech": "noun",
+    "gender": "masculine",
+    "semantic_domain": ["family", "community", "ecclesiology"],
+    "frequency": 343,
+    "cognates": ["ἀδελφότης"],
+    "nt_usage": {
+      "total": 343,
+      "books": ["Matthew", "Acts", "1 Corinthians", "1 John", "James"],
+      "top_passages": ["Matthew 5:22", "Acts 1:16", "1 Corinthians 1:1", "1 John 2:9", "James 1:2"]
+    },
+    "theological_importance": "Primary term for Christian fellowship and relationship"
+  },
+  {
+    "strongs_number": "G81",
+    "lemma": "ἀδελφότης",
+    "transliteration": "adelphotēs",
+    "phonetic": "ad-el-FOT-ace",
+    "definition": "brotherhood, fellowship, community of believers",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["community", "ecclesiology", "fellowship"],
+    "frequency": 2,
+    "cognates": ["ἀδελφός"],
+    "nt_usage": {
+      "total": 2,
+      "books": ["1 Peter"],
+      "top_passages": ["1 Peter 2:17", "1 Peter 5:9"]
+    },
+    "theological_importance": "Corporate identity of Christian community"
+  },
+  {
+    "strongs_number": "G86",
+    "lemma": "ᾅδης",
+    "transliteration": "hadēs",
+    "phonetic": "HAH-dace",
+    "definition": "Hades, underworld, realm of dead, grave",
+    "part_of_speech": "noun",
+    "gender": "masculine",
+    "semantic_domain": ["eschatology", "afterlife", "death"],
+    "frequency": 11,
+    "nt_usage": {
+      "total": 11,
+      "books": ["Matthew", "Luke", "Acts", "Revelation", "1 Corinthians"],
+      "top_passages": ["Matthew 16:18", "Luke 16:23", "Acts 2:27", "Revelation 1:18", "1 Corinthians 15:55"]
+    },
+    "theological_importance": "Realm of dead, conquered by Christ's resurrection"
+  },
+  {
+    "strongs_number": "G91",
+    "lemma": "ἀδικέω",
+    "transliteration": "adikeō",
+    "phonetic": "ad-ee-KEH-o",
+    "definition": "to do wrong, injure, harm, treat unjustly",
+    "part_of_speech": "verb",
+    "tense": "present",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["ethics", "sin", "justice"],
+    "frequency": 28,
+    "cognates": ["ἀδικία", "ἄδικος"],
+    "nt_usage": {
+      "total": 28,
+      "books": ["Matthew", "Luke", "Acts", "Revelation", "1 Corinthians"],
+      "top_passages": ["Matthew 20:13", "Luke 10:19", "Acts 7:24", "Revelation 6:6", "1 Corinthians 6:8"]
+    },
+    "theological_importance": "Acting contrary to divine justice and righteousness"
+  },
+  {
+    "strongs_number": "G93",
+    "lemma": "ἀδικία",
+    "transliteration": "adikia",
+    "phonetic": "ad-ee-KEE-ah",
+    "definition": "unrighteousness, injustice, wickedness, wrongdoing",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["sin", "ethics", "justice"],
+    "frequency": 25,
+    "cognates": ["ἀδικέω"],
+    "nt_usage": {
+      "total": 25,
+      "books": ["Luke", "Romans", "2 Thessalonians", "1 John", "2 Peter"],
+      "top_passages": ["Luke 13:27", "Romans 1:18", "2 Thessalonians 2:10", "1 John 1:9", "2 Peter 2:13"]
+    },
+    "theological_importance": "State of being opposed to God's righteousness"
+  },
+  {
+    "strongs_number": "G94",
+    "lemma": "ἄδικος",
+    "transliteration": "adikos",
+    "phonetic": "AD-ee-kos",
+    "definition": "unjust, unrighteous, unfair, wicked",
+    "part_of_speech": "adjective",
+    "gender": "masculine",
+    "semantic_domain": ["ethics", "sin", "justice"],
+    "frequency": 12,
+    "cognates": ["ἀδικία"],
+    "nt_usage": {
+      "total": 12,
+      "books": ["Matthew", "Luke", "1 Corinthians", "Hebrews", "1 Peter"],
+      "top_passages": ["Matthew 5:45", "Luke 16:10", "1 Corinthians 6:9", "Hebrews 6:10", "1 Peter 3:18"]
+    },
+    "theological_importance": "Character opposite of God's righteous nature"
+  },
+  {
+    "strongs_number": "G96",
+    "lemma": "ἀδόκιμος",
+    "transliteration": "adokimos",
+    "phonetic": "ad-OK-ee-mos",
+    "definition": "unapproved, rejected, worthless, disqualified",
+    "part_of_speech": "adjective",
+    "gender": "masculine",
+    "semantic_domain": ["testing", "judgment", "discipleship"],
+    "frequency": 8,
+    "cognates": ["δόκιμος"],
+    "nt_usage": {
+      "total": 8,
+      "books": ["Romans", "1 Corinthians", "2 Corinthians", "2 Timothy", "Titus", "Hebrews"],
+      "top_passages": ["Romans 1:28", "1 Corinthians 9:27", "2 Corinthians 13:5", "2 Timothy 3:8", "Titus 1:16", "Hebrews 6:8"]
+    },
+    "theological_importance": "Spiritual condition of being rejected after testing"
+  },
+  {
+    "strongs_number": "G101",
+    "lemma": "ἀδυνατέω",
+    "transliteration": "adynateō",
+    "phonetic": "ad-oo-nat-EH-o",
+    "definition": "to be impossible, unable, incapable",
+    "part_of_speech": "verb",
+    "tense": "present",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["ability", "faith", "power"],
+    "frequency": 4,
+    "cognates": ["ἀδύνατος"],
+    "nt_usage": {
+      "total": 4,
+      "books": ["Matthew", "Luke", "Romans", "Hebrews"],
+      "top_passages": ["Matthew 17:20", "Luke 1:37", "Romans 8:3", "Hebrews 6:4"]
+    },
+    "theological_importance": "Human impossibility versus divine possibility"
+  },
+  {
+    "strongs_number": "G102",
+    "lemma": "ἀδύνατος",
+    "transliteration": "adynatos",
+    "phonetic": "ad-OO-nat-os",
+    "definition": "impossible, unable, powerless, incapable",
+    "part_of_speech": "adjective",
+    "gender": "masculine",
+    "semantic_domain": ["ability", "power", "sacrifice"],
+    "frequency": 10,
+    "cognates": ["ἀδυνατέω"],
+    "nt_usage": {
+      "total": 10,
+      "books": ["Romans", "Hebrews", "Acts", "Luke"],
+      "top_passages": ["Romans 8:3", "Hebrews 6:4", "Hebrews 6:18", "Hebrews 10:4", "Acts 14:8"]
+    },
+    "theological_importance": "Limitation of law and animal sacrifices to save"
+  },
+  {
+    "strongs_number": "G103",
+    "lemma": "ᾄδω",
+    "transliteration": "adō",
+    "phonetic": "AD-o",
+    "definition": "to sing, chant, praise with song",
+    "part_of_speech": "verb",
+    "tense": "present",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["worship", "praise", "community"],
+    "frequency": 5,
+    "cognates": ["ᾠδή"],
+    "nt_usage": {
+      "total": 5,
+      "books": ["Ephesians", "Colossians", "Revelation", "James"],
+      "top_passages": ["Ephesians 5:19", "Colossians 3:16", "Revelation 5:9", "Revelation 14:3", "James 5:13"]
+    },
+    "theological_importance": "Worship and spiritual encouragement through song"
+  },
+  {
+    "strongs_number": "G104",
+    "lemma": "ἀεί",
+    "transliteration": "aei",
+    "phonetic": "ah-EE",
+    "definition": "always, ever, continually, perpetually",
+    "part_of_speech": "adverb",
+    "semantic_domain": ["time", "eternity", "faithfulness"],
+    "frequency": 7,
+    "nt_usage": {
+      "total": 7,
+      "books": ["Mark", "2 Corinthians", "2 Peter", "Hebrews", "1 Peter"],
+      "top_passages": ["Mark 15:8", "2 Corinthians 4:11", "2 Peter 1:12", "Hebrews 3:10", "1 Peter 3:15"]
+    },
+    "theological_importance": "God's eternal nature and continual faithfulness"
+  },
+  {
+    "strongs_number": "G110",
+    "lemma": "ἀθανασία",
+    "transliteration": "athanasia",
+    "phonetic": "ath-an-as-EE-ah",
+    "definition": "immortality, deathlessness, incorruptibility",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["eschatology", "resurrection", "eternal_life"],
+    "frequency": 2,
+    "cognates": ["θάνατος"],
+    "nt_usage": {
+      "total": 2,
+      "books": ["1 Corinthians", "1 Timothy"],
+      "top_passages": ["1 Corinthians 15:53", "1 Corinthians 15:54"]
+    },
+    "theological_importance": "Future state of believers through resurrection"
+  },
+  {
+    "strongs_number": "G112",
+    "lemma": "ἄθεος",
+    "transliteration": "atheos",
+    "phonetic": "ATH-eh-os",
+    "definition": "without God, godless, atheist",
+    "part_of_speech": "adjective",
+    "gender": "masculine",
+    "semantic_domain": ["theology", "idolatry", "ephesians"],
+    "frequency": 1,
+    "cognates": ["θεός"],
+    "nt_usage": {
+      "total": 1,
+      "books": ["Ephesians"],
+      "top_passages": ["Ephesians 2:12"]
+    },
+    "theological_importance": "Former state of Gentiles apart from covenant"
+  },
+  {
+    "strongs_number": "G114",
+    "lemma": "ἀθετέω",
+    "transliteration": "athetēō",
+    "phonetic": "ath-et-EH-o",
+    "definition": "to reject, nullify, set aside, disregard",
+    "part_of_speech": "verb",
+    "tense": "present",
+    "voice": "active",
+    "mood": "indicative",
+    "semantic_domain": ["rejection", "covenant", "authority"],
+    "frequency": 16,
+    "cognates": ["ἀθέτησις"],
+    "nt_usage": {
+      "total": 16,
+      "books": ["Mark", "Luke", "Galatians", "1 Timothy", "Hebrews"],
+      "top_passages": ["Mark 6:26", "Luke 7:30", "Luke 10:16", "Galatians 2:21", "1 Timothy 5:12"]
+    },
+    "theological_importance": "Rejecting God's purpose and covenant"
+  },
+  {
+    "strongs_number": "G115",
+    "lemma": "ἀθέτησις",
+    "transliteration": "athetēsis",
+    "phonetic": "ath-ET-ay-sis",
+    "definition": "annulment, cancellation, setting aside, abolition",
+    "part_of_speech": "noun",
+    "gender": "feminine",
+    "semantic_domain": ["covenant", "law", "soteriology"],
+    "frequency": 2,
+    "cognates": ["ἀθετέω"],
+    "nt_usage": {
+      "total": 2,
+      "books": ["Hebrews"],
+      "top_passages": ["Hebrews 7:18", "Hebrews 9:26"]
+    },
+    "theological_importance": "Abolition of former covenant and commandments"
+  }
+]

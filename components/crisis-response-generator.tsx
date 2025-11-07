@@ -201,9 +201,12 @@ export function CrisisResponseGenerator() {
                 <p className="text-sm text-muted-foreground">Compassionate and appropriate</p>
               </CardHeader>
               <CardContent>
-                <div className="bg-muted/50 rounded-lg p-4 border border-border">
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{content.socialPost}</p>
-                </div>
+                <ScrollArea className="h-[600px] pr-4">
+                  <div
+                    className="prose prose-sm dark:prose-invert max-w-none leading-relaxed"
+                    dangerouslySetInnerHTML={{ __html: renderMarkdown(content.socialPost) }}
+                  />
+                </ScrollArea>
                 <Button
                   variant="outline"
                   size="sm"

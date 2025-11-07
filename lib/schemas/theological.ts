@@ -62,8 +62,14 @@ export const OriginalLanguageWordSchema = z.object({
   definition: z.string(),
   parsing: ParsingSchema.optional(),
   semanticRange: z.array(z.string()).optional(),
+  semanticDomains: z.array(z.string()).optional(),
   root: z.string().optional(), // For Semitic languages (Hebrew/Aramaic)
   frequency: z.number().optional(), // How often word appears in Bible
+  partOfSpeech: z.string().optional(),
+  contextWindow: z.string().optional(),
+  bhsaClauseDomains: z.array(z.string()).optional(),
+  bhsaClauseRelations: z.array(z.string()).optional(),
+  bhsaPhraseFunctions: z.array(z.string()).optional(),
 });
 
 export type OriginalLanguageWord = z.infer<typeof OriginalLanguageWordSchema>;

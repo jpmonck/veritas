@@ -1,6 +1,8 @@
 /**
  * Theological Content Generation Engine
  * Generates blog posts, emails, podcasts, social media content, and more
+ * 
+ * Now queries historical texts database FIRST for faster, more accurate results
  */
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
@@ -40,6 +42,7 @@ export interface SocialContentOptions {
 export class TheologicalContentEngine {
   /**
    * Generate a comprehensive blog post
+   * Now queries historical texts database FIRST for relevant context
    */
   async generateBlogPost(options: BlogPostOptions): Promise<string> {
     const {
@@ -52,6 +55,9 @@ export class TheologicalContentEngine {
       wordCount,
       format = 'article',
     } = options;
+    
+    // Query historical texts FIRST (fast, local database)
+    const historicalContext = await this.getHistoricalContext(topic);
 
     const targetWords = wordCount || 
       (length === 'short' ? 800 : 
@@ -89,6 +95,7 @@ TARGET LENGTH: ~${targetWords} words
 
 ${includeScripture ? 'Include relevant Scripture references throughout.' : ''}
 ${includeApplication ? 'End with practical applications.' : ''}
+${historicalContext ? historicalContext + '\n\nIMPORTANT: Incorporate insights from the historical theology context provided above when relevant.' : ''}
 
 Provide a complete, ready-to-publish blog post.`;
 
@@ -827,7 +834,58 @@ Make it warm, engaging, and spiritually nourishing.`;
   }
 
   /**
+   * Query historical texts database for relevant quotes/excerpts
+   */
+  private async getHistoricalContext(topic: string, passage?: string, author?: string): Promise<string> {
+    try {
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      
+      if (!supabaseUrl || !supabaseKey) {
+        return '';
+      }
+
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      
+      // Build query
+      let query = supabase
+        .from('historical_texts')
+        .select('author, work_title, excerpt, full_text, century, era')
+        .limit(5);
+      
+      // Search by topic/keywords
+      if (topic) {
+        query = query.or(`full_text.ilike.%${topic}%,topics.cs.{${topic}}`);
+      }
+      
+      // Filter by specific author if provided
+      if (author) {
+        query = query.ilike('author', `%${author}%`);
+      }
+      
+      const { data, error } = await query;
+      
+      if (error || !data || data.length === 0) {
+        return '';
+      }
+      
+      // Format as context for prompt
+      const quotes = data.map((text: any) => {
+        const excerpt = text.excerpt || text.full_text?.substring(0, 300) + '...';
+        return `- ${text.author} (${text.century}th century, ${text.era}): "${excerpt}" [From: ${text.work_title}]`;
+      }).join('\n');
+      
+      return `\n\nHISTORICAL THEOLOGY CONTEXT (from database):\n${quotes}\n\nUse these insights to inform your writing.`;
+    } catch (error) {
+      console.warn('Error fetching historical context:', error);
+      return '';
+    }
+  }
+
+  /**
    * Generate academic content (abstract, proposal, commentary)
+   * Now queries historical texts database FIRST for relevant quotes
    */
   async generateAcademicContent(options: {
     type: 'abstract' | 'proposal' | 'commentary' | 'paper';
@@ -842,6 +900,9 @@ Make it warm, engaging, and spiritually nourishing.`;
     structured?: any;
   }> {
     const { type, topic, passage, context, requirements } = options;
+    
+    // Query historical texts FIRST (fast, local database)
+    const historicalContext = await this.getHistoricalContext(topic, passage);
 
     const systemPrompts = {
       abstract: `You are an academic theologian writing a compelling conference abstract or journal article abstract.
@@ -892,11 +953,14 @@ Create a paper that:
 ${passage ? `PRIMARY PASSAGE: ${passage}\n\n` : ''}
 ${context ? `CONTEXT: ${context}\n\n` : ''}
 ${requirements ? `SPECIFIC REQUIREMENTS:\n${requirements}\n\n` : ''}
+${historicalContext ? historicalContext : ''}
 
 ${type === 'abstract' ? 'Keep it to 150-300 words, compelling and clear.\n' : ''}
 ${type === 'proposal' ? 'Include all standard proposal sections with detailed outline.\n' : ''}
 ${type === 'commentary' ? 'Provide verse-by-verse analysis with theological depth.\n' : ''}
 ${type === 'paper' ? 'Write a complete academic paper with proper structure and citations.\n' : ''}
+
+${historicalContext ? 'IMPORTANT: Incorporate insights from the historical theology context provided above. Cite specific theologians when referencing their work.' : ''}
 
 Format professionally and ready for academic use.`;
 

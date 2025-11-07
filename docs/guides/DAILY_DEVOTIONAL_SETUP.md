@@ -1,0 +1,116 @@
+# Daily Devotional Email Automation
+
+## Overview
+This guide explains how to set up automated daily devotional emails that are sent to users at their preferred time.
+
+## Architecture
+
+1. **Database Schema**: User preferences for devotional subscriptions
+2. **Email Service**: Sends HTML emails using Resend (or Supabase)
+3. **Cron Job**: Vercel Cron (or Supabase Edge Function) that runs daily
+4. **API Route**: Generates and sends devotionals
+
+## Setup Steps
+
+### 1. Install Email Service
+
+```bash
+npm install resend
+# OR use Supabase built-in email (already configured)
+```
+
+### 2. Database Schema
+
+Add to Supabase:
+```sql
+-- User devotional preferences
+CREATE TABLE IF NOT EXISTS devotional_subscriptions (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  email TEXT NOT NULL,
+  enabled BOOLEAN DEFAULT true,
+  preferred_time TIME DEFAULT '08:00:00', -- 8 AM default
+  timezone TEXT DEFAULT 'America/New_York',
+  preferred_translation TEXT DEFAULT 'ESV',
+  preferred_length TEXT DEFAULT 'medium', -- short, medium, long
+  preferred_style TEXT DEFAULT 'devotional', -- reflective, practical, devotional, scholarly
+  last_sent_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(user_id)
+);
+
+-- Track sent devotionals (to avoid duplicates)
+CREATE TABLE IF NOT EXISTS devotional_sent_log (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  date DATE NOT NULL,
+  devotional_content JSONB,
+  sent_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(user_id, date)
+);
+
+-- Indexes
+CREATE INDEX idx_devotional_subscriptions_enabled ON devotional_subscriptions(enabled) WHERE enabled = true;
+CREATE INDEX idx_devotional_subscriptions_time ON devotional_subscriptions(preferred_time);
+CREATE INDEX idx_devotional_sent_log_date ON devotional_sent_log(date);
+```
+
+### 3. Email Service Configuration
+
+Add to `.env.local`:
+```bash
+# Resend (recommended - free tier: 3,000 emails/month)
+RESEND_API_KEY=re_xxxxxxxxxxxxx
+
+# OR use Supabase SMTP (if configured)
+# SMTP settings are in Supabase dashboard
+```
+
+### 4. Cron Job Setup
+
+**Option A: Vercel Cron (Recommended if on Vercel)**
+- Add to `vercel.json`:
+```json
+{
+  "crons": [{
+    "path": "/api/cron/daily-devotional",
+    "schedule": "0 8 * * *"
+  }]
+}
+```
+
+**Option B: External Cron Service**
+- Use cron-job.org or similar
+- Point to: `https://your-domain.com/api/cron/daily-devotional`
+
+**Option C: Supabase Edge Function with pg_cron**
+- Use Supabase's pg_cron extension
+
+## Files Created
+
+1. `app/api/cron/daily-devotional/route.ts` - Cron endpoint
+2. `app/api/devotional/subscribe/route.ts` - User subscription management
+3. `lib/services/email-service.ts` - Email sending service
+4. `lib/email-templates/daily-devotional.html` - Email template
+5. `components/devotional-settings.tsx` - User settings UI
+
+## Usage
+
+Users can:
+1. Subscribe via Settings page
+2. Choose preferred time (8 AM default)
+3. Choose translation (ESV, KJV, etc.)
+4. Choose length and style
+5. Receive daily emails automatically
+
+## Testing
+
+Test the cron job manually:
+```bash
+curl -X POST https://your-domain.com/api/cron/daily-devotional \
+  -H "Authorization: Bearer YOUR_CRON_SECRET"
+```
+
+Or use Vercel's cron test feature.
+

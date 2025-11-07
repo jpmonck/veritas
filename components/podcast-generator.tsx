@@ -5,10 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Loader2, Mic, Clock, Copy, Check } from "lucide-react"
+import { Loader2, Mic, Clock, Copy, Check, Volume2 } from "lucide-react"
 import { renderMarkdown } from "@/lib/utils/markdown"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Switch } from "@/components/ui/switch"
 
 export function PodcastGenerator() {
   const [topic, setTopic] = useState("")
@@ -16,10 +17,12 @@ export function PodcastGenerator() {
   const [format, setFormat] = useState<"solo" | "interview" | "conversation">("solo")
   const [audience, setAudience] = useState<"general" | "scholars" | "youth" | "children" | "pastors" | "students">("general")
   const [includeShowNotes, setIncludeShowNotes] = useState(true)
+  const [generateVoice, setGenerateVoice] = useState(false)
   const [loading, setLoading] = useState(false)
   const [podcast, setPodcast] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [generatingAudio, setGeneratingAudio] = useState(false)
 
   const handleCopy = async (content: string) => {
     if (!content) return
@@ -51,6 +54,7 @@ export function PodcastGenerator() {
           format,
           audience,
           includeShowNotes,
+          generateVoice,
         }),
       })
 
@@ -61,6 +65,36 @@ export function PodcastGenerator() {
       }
 
       setPodcast(data.podcast)
+      
+      // Generate audio if voice was requested
+      if (generateVoice && data.podcast?.script) {
+        setGeneratingAudio(true)
+        try {
+          const audioResponse = await fetch('/api/voice/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: data.podcast.script,
+              type: 'podcast',
+            }),
+          })
+          
+          const audioData = await audioResponse.json()
+          
+          if (audioResponse.ok && audioData.audio) {
+            setPodcast((prev: any) => ({
+              ...prev,
+              audio: audioData.audio,
+            }))
+          } else {
+            console.warn('Audio generation failed:', audioData.error)
+          }
+        } catch (audioErr) {
+          console.warn('Audio generation error:', audioErr)
+        } finally {
+          setGeneratingAudio(false)
+        }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to generate podcast script')
     } finally {
@@ -164,6 +198,24 @@ export function PodcastGenerator() {
               </div>
             </div>
 
+            <div className="flex items-center justify-between p-4 border rounded-lg">
+              <div className="space-y-0.5">
+                <Label htmlFor="generateVoice" className="text-base flex items-center gap-2">
+                  <Volume2 className="h-4 w-4" />
+                  Generate Audio
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  Convert script to voice narration (ElevenLabs)
+                </p>
+              </div>
+              <Switch
+                id="generateVoice"
+                checked={generateVoice}
+                onCheckedChange={setGenerateVoice}
+                disabled={loading}
+              />
+            </div>
+
             <Button type="submit" disabled={loading || !topic.trim()} className="w-full">
               {loading ? (
                 <>
@@ -197,6 +249,28 @@ export function PodcastGenerator() {
           </TabsList>
 
           <TabsContent value="script" className="mt-6">
+            {podcast.audio && (
+              <Card className="mb-4">
+                <CardContent className="pt-6">
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Volume2 className="h-4 w-4" />
+                      Audio Version
+                    </Label>
+                    <audio controls className="w-full" src={podcast.audio}>
+                      Your browser does not support the audio element.
+                    </audio>
+                    {generatingAudio && (
+                      <p className="text-xs text-muted-foreground flex items-center gap-2">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        Generating audio...
+                      </p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            
             <Card>
               <CardHeader>
                 <div className="flex items-start justify-between gap-4">

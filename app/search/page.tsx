@@ -32,14 +32,21 @@ import { searchHistory } from '@/lib/utils/search-history'
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { Suspense as BreadcrumbsSuspense } from 'react'
 import Link from 'next/link'
+import { SemanticMapIntegrated } from '@/components/semantic-bible-map-integrated'
+import { BiblicalGeographyMap } from '@/components/biblical-geography-map'
+import { MapErrorBoundary } from '@/components/error-boundary-wrapper'
+import { SearchErrorBoundary } from '@/components/error-boundary-wrapper'
+import { TheologianErrorBoundary } from '@/components/error-boundary-wrapper'
+import { OnboardingTour } from '@/components/onboarding-tour'
+import { searchOnboardingTour } from '@/lib/onboarding-tours'
 
 // Tab organization by navigation category
 const TAB_CATEGORIES = {
-  research: ['results', 'exegesis', 'historical', 'systematic', 'crossrefs', 'concept'],
+  research: ['results', 'exegesis', 'historical', 'systematic', 'crossrefs', 'concept', 'semantic-map', 'geography'],
   content: ['sermon', 'blog', 'podcast', 'email', 'social', 'devotional', 'weekly', 'crisis', 'email-series', 'calendar', 'newsletter', 'content'],
-  study: ['devotional', 'exegesis', 'historical', 'systematic', 'concept', 'results'],
+  study: ['devotional', 'exegesis', 'historical', 'systematic', 'concept', 'results', 'semantic-map', 'geography'],
   theologians: ['theologians'],
-  tools: ['academic', 'calendar', 'crossrefs'],
+  tools: ['academic', 'calendar', 'crossrefs', 'semantic-map', 'geography'],
 }
 
 function getCategoryForTab(tab: string): keyof typeof TAB_CATEGORIES {
@@ -261,11 +268,13 @@ function SearchPageContent() {
         <Tabs defaultValue={tabParam} key={`${currentCategory}-${tabParam}`} className="w-full mt-6">
           <TabsList className="grid w-full grid-cols-3 md:grid-cols-4 lg:flex lg:flex-wrap">
             {availableTabs.includes('results') && <TabsTrigger value="results">Results</TabsTrigger>}
-            {availableTabs.includes('exegesis') && <TabsTrigger value="exegesis">Exegesis</TabsTrigger>}
+            {availableTabs.includes('exegesis') && <TabsTrigger value="exegesis" data-tour-target="exegesis">Exegesis</TabsTrigger>}
             {availableTabs.includes('historical') && <TabsTrigger value="historical">Historical</TabsTrigger>}
             {availableTabs.includes('systematic') && <TabsTrigger value="systematic">Systematic</TabsTrigger>}
             {availableTabs.includes('crossrefs') && <TabsTrigger value="crossrefs">Cross-Refs</TabsTrigger>}
             {availableTabs.includes('concept') && <TabsTrigger value="concept">Concept</TabsTrigger>}
+            {availableTabs.includes('semantic-map') && <TabsTrigger value="semantic-map">Semantic Map</TabsTrigger>}
+            {availableTabs.includes('geography') && <TabsTrigger value="geography">Geography</TabsTrigger>}
             {availableTabs.includes('sermon') && <TabsTrigger value="sermon">Sermon</TabsTrigger>}
             {availableTabs.includes('blog') && <TabsTrigger value="blog">Blog</TabsTrigger>}
             {availableTabs.includes('podcast') && <TabsTrigger value="podcast">Podcast</TabsTrigger>}
@@ -279,14 +288,16 @@ function SearchPageContent() {
             {availableTabs.includes('newsletter') && <TabsTrigger value="newsletter">Newsletter</TabsTrigger>}
             {availableTabs.includes('content') && <TabsTrigger value="content">Sermon→Content</TabsTrigger>}
             {availableTabs.includes('academic') && <TabsTrigger value="academic">Academic</TabsTrigger>}
-            {availableTabs.includes('theologians') && <TabsTrigger value="theologians">Theologians</TabsTrigger>}
+            {availableTabs.includes('theologians') && <TabsTrigger value="theologians" data-tour-target="theologians">Theologians</TabsTrigger>}
           </TabsList>
           
               <TabsContent value="results" className="mt-6">
-                <InteractiveResultsPanel
-                  initialQuery={query}
-                  verseReference={verseRef?.formatted || results?.verseReference?.formatted}
-                />
+                <SearchErrorBoundary>
+                  <InteractiveResultsPanel
+                    initialQuery={query}
+                    verseReference={verseRef?.formatted || results?.verseReference?.formatted}
+                  />
+                </SearchErrorBoundary>
               </TabsContent>
 
               <TabsContent value="content" className="mt-6">
@@ -361,22 +372,63 @@ function SearchPageContent() {
             <SystematicAnalysisPanel passage={verseRef?.formatted || query} />
           </TabsContent>
 
-              <TabsContent value="crossrefs" className="mt-6">
+              <TabsContent value="crossrefs" className="mt-6 space-y-6">
                 <CrossReferenceGraphEnhanced seedReference={verseRef?.formatted || ''} />
+              </TabsContent>
+
+              <TabsContent value="semantic-map" className="mt-6">
+                <MapErrorBoundary>
+                  <SemanticMapIntegrated 
+                    passage={verseRef?.formatted || query}
+                    theme="logos"
+                  />
+                </MapErrorBoundary>
+              </TabsContent>
+
+              <TabsContent value="geography" className="mt-6">
+                <MapErrorBoundary>
+                  <BiblicalGeographyMap 
+                    book={verseRef?.book || undefined}
+                    passage={verseRef?.formatted || query}
+                    showBoundaries={true}
+                    showEvents={true}
+                  />
+                </MapErrorBoundary>
               </TabsContent>
 
               <TabsContent value="theologians" className="mt-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <TheologianChat passage={verseRef?.formatted || undefined} />
-                  <TheologianChatGeneric theologian="calvin" passage={verseRef?.formatted || undefined} />
-                  <TheologianChatGeneric theologian="luther" passage={verseRef?.formatted || undefined} />
-                  <TheologianChatGeneric theologian="aquinas" passage={verseRef?.formatted || undefined} />
-                  <TheologianChatGeneric theologian="athanasius" passage={verseRef?.formatted || undefined} />
-                  <TheologianChatGeneric theologian="origen" passage={verseRef?.formatted || undefined} />
+                  <TheologianErrorBoundary>
+                    <TheologianChat passage={verseRef?.formatted || undefined} />
+                  </TheologianErrorBoundary>
+                  <TheologianErrorBoundary>
+                    <TheologianChatGeneric theologian="calvin" passage={verseRef?.formatted || undefined} />
+                  </TheologianErrorBoundary>
+                  <TheologianErrorBoundary>
+                    <TheologianChatGeneric theologian="luther" passage={verseRef?.formatted || undefined} />
+                  </TheologianErrorBoundary>
+                  <TheologianErrorBoundary>
+                    <TheologianChatGeneric theologian="aquinas" passage={verseRef?.formatted || undefined} />
+                  </TheologianErrorBoundary>
+                  <TheologianErrorBoundary>
+                    <TheologianChatGeneric theologian="athanasius" passage={verseRef?.formatted || undefined} />
+                  </TheologianErrorBoundary>
+                  <TheologianErrorBoundary>
+                    <TheologianChatGeneric theologian="origen" passage={verseRef?.formatted || undefined} />
+                  </TheologianErrorBoundary>
                 </div>
               </TabsContent>
         </Tabs>
       </div>
+
+      {/* Onboarding Tour */}
+      <OnboardingTour
+        tourId={searchOnboardingTour.id}
+        steps={searchOnboardingTour.steps}
+        onComplete={() => {
+          // Tour completed
+        }}
+      />
     </div>
   )
 }

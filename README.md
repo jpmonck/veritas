@@ -10,6 +10,17 @@
 This repository will stay in sync with your deployed chats on [v0.app](https://v0.app).
 Any changes you make to your deployed app will be automatically pushed to this repository from [v0.app](https://v0.app).
 
+## 📚 Documentation
+
+All project documentation has been organized in the [`docs/`](./docs/) folder. See the [Documentation Index](./docs/README.md) for a complete guide.
+
+Quick links:
+- **[Getting Started](./docs/setup/GETTING_STARTED.md)** - Start here if you're new
+- **[Local Development Setup](./docs/setup/LOCAL_DEVELOPMENT_SETUP.md)** - Set up your development environment
+- **[Architecture Documentation](./docs/architecture/)** - System design and architecture
+- **[Implementation Guides](./docs/guides/)** - Step-by-step implementation guides
+- **[Project Status](./docs/status/CURRENT_STATUS.md)** - Current project status
+
 ## Deployment
 
 Your project is live at:

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { BiblicalTextSchema, CrossReferenceSchema, LexicalWordSchema, OriginalLanguageWordSchema } from '@/lib/schemas/theological';
 import { retryWithBackoff } from '@/lib/utils/retry-with-backoff';
+import { logger } from '@/lib/logger';
+import { responseCache } from '@/lib/cache';
 
 interface CacheEntry {
   data: any;
@@ -165,109 +167,76 @@ export class BibleDataService {
         language: 'translation',
       });
     } catch (error) {
-      console.warn('ESV API error:', error);
+      logger.warn('ESV API error:', error);
       return null;
     }
   }
 
-  async getVerse(reference: string, version: string = 'ESV'): Promise<z.infer<typeof BiblicalTextSchema>> {
-    const cacheKey = `verse-${reference}-${version}`;
-    const cached = this.getCached<z.infer<typeof BiblicalTextSchema>>(cacheKey);
-    if (cached) {
-      return cached;
+  async getVerse(reference: string, version: string = 'ESV'): Promise<{ reference: string; text: string; version: string } | null> {
+    const normalizedVersion = version.toUpperCase()
+
+    if (normalizedVersion === 'ESV') {
+      const esvVerse = await this.fetchEsVerse(reference)
+      if (esvVerse) {
+        return {
+          reference,
+          text: esvVerse,
+          version: 'ESV',
+        }
+      }
+      const fallback = await this.fetchFromBibleApi(reference, 'WEB')
+      if (fallback) {
+        return fallback
+      }
+      return this.fetchFromOpenBible(reference)
     }
 
-    try {
-      // If ESV is requested, try ESV API first
-      if (version.toUpperCase() === 'ESV') {
-        const esvVerse = await this.getVerseFromESV(reference);
-        if (esvVerse) {
-          this.setCache(cacheKey, esvVerse, this.DEFAULT_TTL);
-          return esvVerse;
-        }
-        // If ESV API fails, fall through to bible-api.com with WEB
+    if (normalizedVersion === 'NASB') {
+      const nasbVerse = await this.fetchFromBibleApi(reference, 'NASB')
+      if (nasbVerse) {
+        return nasbVerse
       }
-
-      // Use Bible API (free, no key required)
-      // bible-api.com supports: kjv, web (World English Bible)
-      // It does NOT support: esv, niv, nasb
-      const formattedRef = reference.replace(/ /g, '+');
-      const apiTranslation = this.mapVersionToBibleAPI(version);
-      
-      // Retry logic for API calls with better error handling
-      const response = await retryWithBackoff(
-        () => fetch(`https://bible-api.com/${formattedRef}?translation=${apiTranslation}`, {
-          signal: AbortSignal.timeout(10000), // 10 second timeout
-        }),
-        {
-          maxRetries: 2,
-          initialDelay: 500,
-          retryableErrors: (error) => {
-            // Retry on network errors or 5xx status
-            if (error?.status >= 500) return true;
-            if (error?.message?.includes('fetch') || error?.message?.includes('network') || error?.message?.includes('timeout')) return true;
-            return false;
-          }
-        }
-      );
-      
-      if (!response.ok) {
-        // Fallback to kjv if version not available
-        const fallback = await fetch(`https://bible-api.com/${formattedRef}?translation=kjv`);
-        
-        if (!fallback.ok) {
-          // Last resort: try without translation (defaults to web)
-          const defaultFallback = await fetch(`https://bible-api.com/${formattedRef}`);
-          const defaultData = await defaultFallback.json();
-          
-          // When user requests ESV but gets WEB, preserve ESV in version field
-          // but use the WEB text (closest public domain alternative)
-          const verse = BiblicalTextSchema.parse({
-            reference: defaultData.reference || reference,
-            text: defaultData.text || '',
-            version: version.toUpperCase() === 'ESV' ? 'ESV' : this.normalizeVersion(defaultData.translation_name || 'KJV'),
-            language: 'translation',
-          });
-          
-          this.setCache(cacheKey, verse, this.DEFAULT_TTL);
-          return verse;
-        }
-        
-        const fallbackData = await fallback.json();
-        
-        // Preserve requested version if it was ESV/NIV/NASB
-        const verse = BiblicalTextSchema.parse({
-          reference: fallbackData.reference || reference,
-          text: fallbackData.text || '',
-          version: ['ESV', 'NIV', 'NASB'].includes(version.toUpperCase()) ? version.toUpperCase() as 'ESV' | 'NIV' | 'NASB' : this.normalizeVersion(fallbackData.translation_name || 'KJV'),
-          language: 'translation',
-        });
-        
-        this.setCache(cacheKey, verse, this.DEFAULT_TTL);
-        return verse;
+      const fallback = await this.fetchFromBibleApi(reference, 'WEB')
+      if (fallback) {
+        return { ...fallback, version: 'NASB*' }
       }
-      
-      const data = await response.json();
-      
-      // Preserve the user's requested version, even if we used WEB text
-      // This way ESV requests show ESV, not KJV
-      const actualVersion = ['ESV', 'NIV', 'NASB'].includes(version.toUpperCase()) 
-        ? version.toUpperCase() as 'ESV' | 'NIV' | 'NASB'
-        : this.normalizeVersion(data.translation_name || apiTranslation);
-      
-      const verse = BiblicalTextSchema.parse({
-        reference: data.reference || reference,
-        text: data.text || '',
-        version: actualVersion,
-        language: 'translation',
-      });
-      
-      this.setCache(cacheKey, verse, this.DEFAULT_TTL);
-      return verse;
-    } catch (error) {
-      console.error('Error fetching verse:', error);
-      throw new Error(`Unable to fetch verse ${reference}`);
+      return this.fetchFromOpenBible(reference)
     }
+
+    if (normalizedVersion === 'KJV') {
+      const kjv = await this.fetchFromBibleApi(reference, 'KJV')
+      if (kjv) {
+        return kjv
+      }
+      const fallback = await this.fetchFromOpenLb(reference, 'kjv')
+      if (fallback) {
+        return fallback
+      }
+      const web = await this.fetchFromBibleApi(reference, 'WEB')
+      if (web) {
+        return { ...web, version: 'KJV*' }
+      }
+      return this.fetchFromOpenBible(reference)
+    }
+
+    if (normalizedVersion === 'CSB') {
+      const web = await this.fetchFromBibleApi(reference, 'WEB')
+      if (web) {
+        return { ...web, version: 'CSB*' }
+      }
+      const fallback = await this.fetchFromOpenBible(reference)
+      if (fallback) {
+        return { ...fallback, version: 'CSB*' }
+      }
+      return this.fetchFromBibleApi(reference, 'NASB')
+    }
+
+    const defaultVerse = await this.fetchFromBibleApi(reference, normalizedVersion)
+    if (defaultVerse) {
+      return defaultVerse
+    }
+
+    return this.fetchFromOpenBible(reference)
   }
 
   async getCrossReferences(reference: string): Promise<z.infer<typeof CrossReferenceSchema>[]> {
@@ -278,17 +247,27 @@ export class BibleDataService {
     }
 
     try {
-      // Use multi-source approach for maximum cross-references
+      // 1. Check database first for existing cross-references
+      const dbRefs = await this.getCrossReferencesFromDatabase(reference);
+      
+      // 2. Fetch from APIs to get comprehensive set
       const allCrossRefs = await this.findComprehensiveCrossReferences(reference);
       const parsed = allCrossRefs.map(ref => CrossReferenceSchema.parse(ref));
       
-      // Deduplicate by reference, keeping strongest connections
-      const uniqueRefs = this.deduplicateCrossReferences(parsed);
+      // 3. Combine database and API results, deduplicate
+      const combined = [...dbRefs, ...parsed];
+      const uniqueRefs = this.deduplicateCrossReferences(combined);
       
+      // 4. Save new cross-references to database (async, don't wait)
+      this.saveCrossReferencesToDatabase(reference, parsed).catch(err => {
+        logger.warn('Failed to save cross-references to database:', err);
+      });
+      
+      // 5. Cache and return
       this.setCache(cacheKey, uniqueRefs, this.CROSSREF_TTL);
       return uniqueRefs;
     } catch (error) {
-      console.error('Error fetching cross-references:', error);
+      logger.error('Error fetching cross-references:', error);
       return [];
     }
   }
@@ -423,27 +402,44 @@ export class BibleDataService {
       const parsed = this.parseReference(reference);
       if (!parsed) return null;
 
-      // STEP Bible format: Book.Chapter.Verse
-      const stepFormat = `${parsed.book}.${parsed.chapter}.${parsed.verse}`.replace(/ /g, '');
-      const stepUrl = `https://www.stepbible.org/api/verse?ref=${stepFormat}&lang=eng`;
+      // STEP Bible format: Try multiple book name formats
+      // Format: Book.Chapter.Verse (e.g., "John.3.16" or "jhn.3.16")
+      const bookStep = parsed.book.charAt(0).toUpperCase() + parsed.book.slice(1); // Capitalize first letter
+      const otBooks = ['gen', 'exo', 'lev', 'num', 'deu', 'jos', 'jdg', 'rut', '1sa', '2sa', '1ki', '2ki', '1ch', '2ch', 'ezr', 'neh', 'est', 'job', 'psa', 'pro', 'ecc', 'sng', 'isa', 'jer', 'lam', 'ezk', 'dan', 'hos', 'jol', 'amo', 'oba', 'jnh', 'mic', 'nam', 'hab', 'zep', 'hag', 'zec', 'mal'];
+      const bookUW = this.mapBookToUWFormat(parsed.book);
+      const stepFormats = [
+        `${bookStep}.${parsed.chapter}.${parsed.verse}`.replace(/ /g, ''),
+        `${bookUW}.${parsed.chapter}.${parsed.verse}`,
+        `${parsed.book}.${parsed.chapter}.${parsed.verse}`.replace(/ /g, ''),
+      ];
       
-      const response = await fetch(stepUrl, {
-        signal: AbortSignal.timeout(8000),
-      });
+      // Try each format
+      for (const stepFormat of stepFormats) {
+        try {
+          const stepUrl = `https://www.stepbible.org/api/verse?ref=${stepFormat}&lang=eng`;
+          
+          const response = await fetch(stepUrl, {
+            signal: AbortSignal.timeout(8000),
+          });
 
-      if (response.ok) {
-        const data = await response.json();
-        if (data.words && Array.isArray(data.words)) {
-          // Transform STEP Bible format to our schema
-          return data.words.map((w: any) => ({
-            word: w.text || w.original || '',
-            originalLanguage: w.language?.toLowerCase() === 'hebrew' ? 'hebrew' : 
-                            w.language?.toLowerCase() === 'aramaic' ? 'aramaic' : 'greek',
-            transliteration: w.transliteration || '',
-            strongsNumber: w.strongs || w.strongsNumber || '',
-            definition: w.definition || w.gloss || '',
-            parsing: w.parsing || w.morphology || {},
-          })).filter((w: any) => w.word && w.word.trim().length > 0);
+          if (response.ok) {
+            const data = await response.json();
+            if (data.words && Array.isArray(data.words) && data.words.length > 0) {
+              // Transform STEP Bible format to our schema
+              return data.words.map((w: any) => ({
+                word: w.text || w.original || '',
+                originalLanguage: w.language?.toLowerCase() === 'hebrew' ? 'hebrew' : 
+                                w.language?.toLowerCase() === 'aramaic' ? 'aramaic' : 'greek',
+                transliteration: w.transliteration || '',
+                strongsNumber: w.strongs || w.strongsNumber || '',
+                definition: w.definition || w.gloss || '',
+                parsing: w.parsing || w.morphology || {},
+              })).filter((w: any) => w.word && w.word.trim().length > 0);
+            }
+          }
+        } catch (formatError) {
+          // Try next format
+          continue;
         }
       }
     } catch (error) {
@@ -483,11 +479,16 @@ export class BibleDataService {
       const module = isOT ? 'hbo-x-masoretic_uhlt' : 'el-x-koine_ugnt';
 
       const chapterStr = String(parsed.chapter).padStart(2, '0');
+      const chapterUnpadded = String(parsed.chapter);
       // Try different URL formats - git.door43.org structure may vary
+      // Updated to try more variations including unpadded chapter numbers
       const urls = [
-        `https://git.door43.org/unfoldingWord/${module}/raw/branch/master/content/${bookUW}/${chapterStr}.json`,
         `https://git.door43.org/unfoldingWord/${module}/raw/master/content/${bookUW}/${chapterStr}.json`,
+        `https://git.door43.org/unfoldingWord/${module}/raw/master/content/${bookUW}/${chapterUnpadded}.json`,
+        `https://git.door43.org/unfoldingWord/${module}/raw/branch/master/content/${bookUW}/${chapterStr}.json`,
+        `https://git.door43.org/unfoldingWord/${module}/raw/branch/master/content/${bookUW}/${chapterUnpadded}.json`,
         `https://git.door43.org/unfoldingWord/${module}/raw/HEAD/content/${bookUW}/${chapterStr}.json`,
+        `https://git.door43.org/unfoldingWord/${module}/raw/HEAD/content/${bookUW}/${chapterUnpadded}.json`,
       ];
       
       let response: Response | null = null;
@@ -653,16 +654,342 @@ export class BibleDataService {
     }
   }
 
+  /**
+   * Fetch original language data from our Supabase database
+   * This is the PRIMARY source - most reliable and authoritative
+   */
+  private async fetchFromDatabase(reference: string): Promise<z.infer<typeof OriginalLanguageWordSchema>[] | null> {
+    try {
+      // Only run on server side (database access)
+      if (typeof window !== 'undefined') {
+        return null;
+      }
+
+      const parsed = this.parseReference(reference);
+      if (!parsed) return null;
+
+      // Determine language from book
+      const otBooks = ['gen', 'exo', 'lev', 'num', 'deu', 'jos', 'jdg', 'rut', '1sa', '2sa', '1ki', '2ki', '1ch', '2ch', 'ezr', 'neh', 'est', 'job', 'psa', 'pro', 'ecc', 'sng', 'isa', 'jer', 'lam', 'ezk', 'dan', 'hos', 'jol', 'amo', 'oba', 'jnh', 'mic', 'nam', 'hab', 'zep', 'hag', 'zec', 'mal'];
+      const bookUW = this.mapBookToUWFormat(parsed.book);
+      const isOT = otBooks.includes(bookUW);
+      const isAramaic = this.isAramaicVerse(parsed.book, parsed.chapter, parsed.verse);
+      const language: 'greek' | 'hebrew' | 'aramaic' = isAramaic ? 'aramaic' : (isOT ? 'hebrew' : 'greek');
+
+      // Dynamically import Supabase client (server-side only)
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      
+      if (!supabaseUrl || !supabaseKey) {
+        logger.warn('Supabase credentials not configured for database lookup');
+        return null;
+      }
+
+      const supabase = createClient(supabaseUrl, supabaseKey);
+
+      // Normalize book name for database query (handle variations)
+      const normalizedBook = this.normalizeBookForDatabase(parsed.book);
+      
+      // Try multiple book name formats in case database uses different format
+      const lowerBook = parsed.book.toLowerCase().trim();
+      const noSpaceLower = lowerBook.replace(/\s+/g, '');
+      const bookVariations = Array.from(new Set([
+        normalizedBook,
+        bookUW,
+        bookUW?.toUpperCase?.(),
+        lowerBook,
+        parsed.book.trim(),
+        parsed.book.toUpperCase().trim(),
+        noSpaceLower,
+        noSpaceLower.toUpperCase(),
+        parsed.book.toUpperCase().trim(),
+        parsed.book.replace(/\s+/g, ''),
+        parsed.book.replace(/\s+/g, '').toUpperCase(),
+        parsed.book.split(' ')[0]?.trim(),
+        parsed.book.split(' ')[0]?.toUpperCase().trim(),
+      ].filter(Boolean))) as string[];
+
+      const priorityVariations = [parsed.book.trim(), parsed.book.toUpperCase().trim(), normalizedBook, bookUW].filter(Boolean) as string[];
+      const reorderedVariations = Array.from(new Set([...priorityVariations, ...bookVariations]));
+
+      const sampleBooks = await supabase
+        .from('greek_occurrences')
+        .select('book')
+        .eq('chapter', parsed.chapter)
+        .limit(50);
+
+      if (sampleBooks && sampleBooks.length > 0) {
+        const distinctBooks = Array.from(new Set(sampleBooks.map((row: any) => row.book))).filter(Boolean);
+        logger.info(`Actual stored Greek book values seen for chapter ${parsed.chapter}: ${distinctBooks.join(', ')}`);
+        reorderedVariations.unshift(...distinctBooks);
+      }
+      
+      // Remove duplicates
+      const uniqueBookVariations = [...new Set(bookVariations)];
+
+      logger.info(`Database lookup for ${reference}: book="${normalizedBook}", chapter=${parsed.chapter}, verse=${parsed.verse}, language=${language}`);
+
+      let words: any[] = [];
+
+      if (language === 'greek') {
+        // Try each book variation until we find data
+        for (const bookVar of uniqueBookVariations) {
+          logger.info(`Attempting Greek query with book variant "${bookVar}"`);
+          const { data: greekData, error: greekError } = await supabase
+            .from('greek_occurrences')
+            .select(`
+              form,
+              position,
+              context_window,
+              semantic_tags,
+              greek_word_id,
+              greek_words (
+                lemma,
+                transliteration,
+                strongs_number,
+                definition,
+                part_of_speech,
+                semantic_domain,
+                frequency
+              )
+            `)
+            .eq('book', bookVar)
+            .eq('chapter', parsed.chapter)
+            .eq('verse', parsed.verse)
+            .order('position', { ascending: true });
+
+          if (greekError) {
+            logger.warn(`Database query error for Greek (book="${bookVar}"): ${greekError.message}`);
+            continue; // Try next variation
+          }
+          
+          if (greekData && greekData.length > 0) {
+            logger.info(`Found ${greekData.length} Greek words in database for ${reference} (using book="${bookVar}")`);
+            words = greekData.map((item: any, index: number) => {
+              const semanticDomain = item.greek_words?.semantic_domain || [];
+              return {
+                word: item.form || item.greek_words?.lemma || '',
+                originalLanguage: 'greek' as const,
+                transliteration: item.greek_words?.transliteration || '',
+                strongsNumber: item.greek_words?.strongs_number || '',
+                definition: item.greek_words?.definition || '',
+                partOfSpeech: item.greek_words?.part_of_speech || undefined,
+                parsing: {
+                  partOfSpeech: item.greek_words?.part_of_speech || undefined,
+                },
+                semanticRange: semanticDomain,
+                semanticDomains: semanticDomain,
+                frequency: item.greek_words?.frequency || undefined,
+                position: item.position ?? index,
+                contextWindow: item.context_window || undefined,
+              };
+            }).filter((w: any) => w.word && w.word.trim().length > 0);
+            break; // Found data, stop trying variations
+          }
+        }
+        
+        if (words.length === 0) {
+          logger.warn(`No Greek data found in database for ${reference} after trying book variations: ${uniqueBookVariations.join(', ')}`);
+          const { data: sampleBooks } = await supabase
+            .from('greek_occurrences')
+            .select('book, chapter, verse')
+            .eq('chapter', parsed.chapter)
+            .eq('verse', parsed.verse)
+            .limit(5);
+          if (sampleBooks && sampleBooks.length > 0) {
+            logger.info(`Sample book values for chapter ${parsed.chapter} verse ${parsed.verse}: ${sampleBooks.map((row: any) => row.book).join(', ')}`);
+          } else {
+            logger.info('No sample rows returned for the given chapter/verse.');
+          }
+        }
+      } else if (language === 'hebrew') {
+        // Try each book variation until we find data
+        for (const bookVar of uniqueBookVariations) {
+          const { data: hebrewData, error: hebrewError } = await supabase
+            .from('hebrew_occurrences')
+            .select(`
+              form,
+              word_index,
+              context_window,
+              bhsa_clause_domains,
+              bhsa_clause_relations,
+              bhsa_phrase_functions,
+              semantic_tags,
+              hebrew_word_id,
+              hebrew_words (
+                lemma,
+                transliteration,
+                strongs_number,
+                definition,
+                part_of_speech,
+                gender,
+                grammatical_number,
+                state,
+                stem,
+                conjugation,
+                semantic_domain,
+                frequency
+              )
+            `)
+            .eq('book', bookVar)
+            .eq('chapter', parsed.chapter)
+            .eq('verse', parsed.verse)
+            .order('word_index', { ascending: true });
+
+          if (hebrewError) {
+            logger.warn(`Database query error for Hebrew (book="${bookVar}"): ${hebrewError.message}`);
+            continue; // Try next variation
+          }
+          
+          if (hebrewData && hebrewData.length > 0) {
+            logger.info(`Found ${hebrewData.length} Hebrew words in database for ${reference} (using book="${bookVar}")`);
+            words = hebrewData.map((item: any, index: number) => {
+              const semanticDomain = item.hebrew_words?.semantic_domain || [];
+              return {
+                word: item.form || item.hebrew_words?.lemma || '',
+                originalLanguage: 'hebrew' as const,
+                transliteration: item.hebrew_words?.transliteration || '',
+                strongsNumber: item.hebrew_words?.strongs_number || '',
+                definition: item.hebrew_words?.definition || '',
+                partOfSpeech: item.hebrew_words?.part_of_speech || undefined,
+                parsing: {
+                  partOfSpeech: item.hebrew_words?.part_of_speech || undefined,
+                  gender: item.hebrew_words?.gender || undefined,
+                  number: item.hebrew_words?.grammatical_number || undefined,
+                  state: item.hebrew_words?.state || undefined,
+                  stem: item.hebrew_words?.stem || undefined,
+                  mood: item.hebrew_words?.conjugation || undefined,
+                },
+                semanticRange: semanticDomain,
+                semanticDomains: semanticDomain,
+                frequency: item.hebrew_words?.frequency || undefined,
+                position: item.word_index ?? index,
+                contextWindow: item.context_window || undefined,
+                bhsaClauseDomains: item.bhsa_clause_domains || [],
+                bhsaClauseRelations: item.bhsa_clause_relations || [],
+                bhsaPhraseFunctions: item.bhsa_phrase_functions || [],
+              };
+            }).filter((w: any) => w.word && w.word.trim().length > 0);
+            break; // Found data, stop trying variations
+          }
+        }
+        
+        if (words.length === 0) {
+          logger.warn(`No Hebrew data found in database for ${reference} after trying book variations: ${uniqueBookVariations.join(', ')}`);
+        }
+      } else { // Aramaic
+        for (const bookVar of uniqueBookVariations) {
+          const { data: aramaicData, error: aramaicError } = await supabase
+            .from('aramaic_occurrences')
+            .select(`
+              form,
+              context_window,
+              aramaic_word_id,
+              aramaic_words (
+                lemma,
+                transliteration,
+                strongs_number,
+                definition,
+                part_of_speech,
+                frequency
+              )
+            `)
+            .eq('book', bookVar)
+            .eq('chapter', parsed.chapter)
+            .eq('verse', parsed.verse)
+            .order('created_at', { ascending: true });
+
+          if (aramaicError) {
+            logger.warn(`Database query error for Aramaic (book="${bookVar}"): ${aramaicError.message}`);
+            continue;
+          }
+
+          if (aramaicData && aramaicData.length > 0) {
+            logger.info(`Found ${aramaicData.length} Aramaic words in database for ${reference} (using book="${bookVar}")`);
+            words = aramaicData.map((item: any, index: number) => ({
+              word: item.form || item.aramaic_words?.lemma || '',
+              originalLanguage: 'aramaic' as const,
+              transliteration: item.aramaic_words?.transliteration || '',
+              strongsNumber: item.aramaic_words?.strongs_number || '',
+              definition: item.aramaic_words?.definition || '',
+              partOfSpeech: item.aramaic_words?.part_of_speech || undefined,
+              parsing: {
+                partOfSpeech: item.aramaic_words?.part_of_speech || undefined,
+              },
+              frequency: item.aramaic_words?.frequency || undefined,
+              position: index,
+              contextWindow: item.context_window || undefined,
+            })).filter((w: any) => w.word && w.word.trim().length > 0);
+            break;
+          }
+        }
+
+        if (words.length === 0) {
+          logger.warn(`No Aramaic data found in database for ${reference} after trying book variations: ${uniqueBookVariations.join(', ')}`);
+        }
+      }
+
+      if (words.length > 0) {
+        return words;
+      }
+
+      return null;
+    } catch (error) {
+      logger.error('Error fetching from database', error);
+      return null;
+    }
+  }
+
+  /**
+   * Normalize book name for database queries
+   */
+  private normalizeBookForDatabase(book: string): string {
+    // Normalize to match database format (usually lowercase, abbreviated)
+    const normalized = book.toLowerCase().trim();
+    const bookMap: { [key: string]: string } = {
+      'genesis': 'gen', 'exodus': 'exo', 'leviticus': 'lev', 'numbers': 'num',
+      'deuteronomy': 'deu', 'joshua': 'jos', 'judges': 'jdg', 'ruth': 'rut',
+      '1 samuel': '1sa', '2 samuel': '2sa', '1 kings': '1ki', '2 kings': '2ki',
+      '1 chronicles': '1ch', '2 chronicles': '2ch', 'ezra': 'ezr', 'nehemiah': 'neh',
+      'esther': 'est', 'job': 'job', 'psalm': 'psa', 'psalms': 'psa',
+      'proverbs': 'pro', 'ecclesiastes': 'ecc', 'song of songs': 'sng',
+      'isaiah': 'isa', 'jeremiah': 'jer', 'lamentations': 'lam', 'ezekiel': 'ezk',
+      'daniel': 'dan', 'hosea': 'hos', 'joel': 'jol', 'amos': 'amo',
+      'obadiah': 'oba', 'jonah': 'jon', 'micah': 'mic', 'nahum': 'nah',
+      'habakkuk': 'hab', 'zephaniah': 'zep', 'haggai': 'hag', 'zechariah': 'zec',
+      'malachi': 'mal', 'matthew': 'mat', 'mark': 'mrk', 'luke': 'luk',
+      'john': 'jhn', 'acts': 'act', 'romans': 'rom', '1 corinthians': '1co',
+      '2 corinthians': '2co', 'galatians': 'gal', 'ephesians': 'eph',
+      'philippians': 'php', 'colossians': 'col', '1 thessalonians': '1th',
+      '2 thessalonians': '2th', '1 timothy': '1ti', '2 timothy': '2ti',
+      'titus': 'tit', 'philemon': 'phm', 'hebrews': 'heb', 'james': 'jas',
+      '1 peter': '1pe', '2 peter': '2pe', '1 john': '1jn', '2 john': '2jn',
+      '3 john': '3jn', 'jude': 'jud', 'revelation': 'rev'
+    };
+
+    return bookMap[normalized] || normalized;
+  }
+
   async getOriginalLanguageData(reference: string): Promise<z.infer<typeof OriginalLanguageWordSchema>[]> {
-    // Try Unfolding Word API first (free, reliable, supports Greek, Hebrew, Aramaic)
+    // PRIORITY 1: Check our database first - this is the most reliable source
+    // We have greek_occurrences and hebrew_occurrences tables with actual original language text
+    const dbData = await this.fetchFromDatabase(reference);
+    if (dbData && dbData.length > 0) {
+      logger.info(`Found original language data in database for ${reference}`);
+      return dbData;
+    }
+
+    // PRIORITY 2: Try Unfolding Word API (free, reliable, supports Greek, Hebrew, Aramaic)
     const uwData = await this.fetchFromUnfoldingWord(reference);
     if (uwData && uwData.length > 0) {
+      logger.info(`Found original language data from Unfolding Word for ${reference}`);
       return uwData;
     }
 
-    // Try alternative sources as fallback (STEP Bible, etc.)
+    // PRIORITY 3: Try alternative sources as fallback (STEP Bible, etc.)
     const altData = await this.fetchFromAlternativeSources(reference);
     if (altData && altData.length > 0) {
+      logger.info(`Found original language data from alternative source for ${reference}`);
       return altData;
     }
 
@@ -677,15 +1004,15 @@ export class BibleDataService {
     
     const language: 'greek' | 'hebrew' | 'aramaic' = isAramaic ? 'aramaic' : (isOT ? 'hebrew' : 'greek');
 
-    // Try Bible SuperSearch as final fallback
+    // PRIORITY 4: Try Bible SuperSearch as final fallback
     const bssData = await this.fetchFromBibleSuperSearch(reference, language);
     if (bssData && bssData.length > 0) {
+      logger.info(`Found original language data from Bible SuperSearch for ${reference}`);
       return bssData;
     }
 
     // Final fallback: return empty array
-    // In production, you might want to log missing verses for manual addition
-    console.warn(`No original language data found for ${reference} (${language})`);
+    logger.warn(`No original language data found for ${reference} (${language}) from any source`);
     return [];
   }
 
@@ -1321,7 +1648,7 @@ export class BibleDataService {
         originalLanguage: 'greek',
         transliteration: 'díkaios',
         strongsNumber: 'G1342',
-        definition: 'righteous, just, upright. Conforming to God’s standard.',
+        definition: 'righteous, just, upright. Conforming to God\'s standard.',
         semanticRange: ['righteous', 'just', 'upright'],
       },
       'justification': {
@@ -1369,7 +1696,7 @@ export class BibleDataService {
         originalLanguage: 'greek',
         transliteration: 'prophḗtēs',
         strongsNumber: 'G4396',
-        definition: 'prophet, spokesman. One who speaks forth God’s message.',
+        definition: 'prophet, spokesman. One who speaks forth God\'s message.',
         semanticRange: ['prophet', 'spokesman'],
       },
       'apostle': {
@@ -1737,7 +2064,7 @@ export class BibleDataService {
     
     // Generic fallback - return null instead of fake data
     // Better to show nothing than incorrect information
-    console.warn(`No lexical data found for "${word}" in ${verse}. Consult a ${detectedLanguage === 'hebrew' ? 'Hebrew' : detectedLanguage === 'aramaic' ? 'Aramaic' : 'Greek'} lexicon.`);
+    logger.warn(`No lexical data found for "${word}" in ${verse}. Consult a ${detectedLanguage === 'hebrew' ? 'Hebrew' : detectedLanguage === 'aramaic' ? 'Aramaic' : 'Greek'} lexicon.`);
     return null;
   }
 
@@ -1781,8 +2108,12 @@ export class BibleDataService {
     }
     
     // 5. Find contextual connections (same book, same chapter, nearby verses)
+    // Limit contextual refs to avoid long waits
     try {
-      const contextRefs = await this.findContextualCrossReferences(reference);
+      const contextRefs = await Promise.race([
+        this.findContextualCrossReferences(reference),
+        new Promise<any[]>((resolve) => setTimeout(() => resolve([]), 10000)) // 10s timeout
+      ]);
       allRefs.push(...contextRefs);
     } catch (error) {
       console.warn('Contextual cross-reference finding failed:', error);
@@ -1825,27 +2156,31 @@ export class BibleDataService {
       const openBibleUrl = `https://api.openbible.info/crossref?ref=${encodeURIComponent(apiRef)}`;
       
       const response = await fetch(openBibleUrl, {
-        signal: AbortSignal.timeout(10000),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        
-        if (Array.isArray(data) && data.length > 0) {
-          // Get ALL results, not just 20
-          return data.map((ref: any) => ({
-            reference: ref.reference || ref,
-            text: ref.text || '',
-            connectionType: this.mapConnectionType(ref.type || 'thematic'),
-            strength: this.mapStrength(ref.strength || 'moderate'),
-          }));
-        }
+        signal: AbortSignal.timeout(5000), // Reduced timeout
+      }).catch(() => null); // Catch network errors gracefully
+      
+      if (!response || !response.ok) {
+        return [];
       }
+
+      const data = await response.json();
+      
+      if (Array.isArray(data) && data.length > 0) {
+        // Get ALL results, not just 20
+        return data.map((ref: any) => ({
+          reference: ref.reference || ref,
+          text: ref.text || '',
+          connectionType: this.mapConnectionType(ref.type || 'thematic'),
+          strength: this.mapStrength(ref.strength || 'moderate'),
+        }));
+      }
+      
+      return [];
     } catch (error) {
       // Silent fail, will try other methods
+      // Network errors are expected - Open Bible API may be down or rate-limiting
+      return [];
     }
-    
-    return [];
   }
 
   /**
@@ -1914,8 +2249,9 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
           model: 'deepseek-chat',
           messages,
           temperature: 0.3,
-          max_tokens: 4000,
+          max_tokens: 3000, // Reduced to avoid incomplete JSON
         }),
+        signal: AbortSignal.timeout(30000), // 30s timeout for AI call
       });
 
       if (response.ok) {
@@ -1928,24 +2264,39 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
           jsonStr = jsonStr.replace(/```json\n?/g, '').replace(/```\n?/g, '');
         }
         
+        // Try to extract JSON array if it's embedded in text
+        // Look for array starting with [ and ending with ]
+        const arrayMatch = jsonStr.match(/\[[\s\S]*\]/);
+        if (arrayMatch) {
+          jsonStr = arrayMatch[0];
+        }
+        
         try {
           const aiRefs = JSON.parse(jsonStr);
           if (Array.isArray(aiRefs)) {
             // Fetch actual verse text for references that don't have it
-            const enrichedRefs = await Promise.all(
-              aiRefs.map(async (ref: any) => {
+            // Limit how many verse texts we fetch to avoid rate limits and long waits
+      const limitedRefs = aiRefs.slice(0, 50); // Only fetch text for first 50
+      
+      const enrichedRefs = await Promise.all(
+              limitedRefs.map(async (ref: any) => {
                 if (!ref.text && ref.reference) {
                   try {
-                    const verseText = await this.getVerse(ref.reference).catch(() => null);
+                    // Add timeout for individual verse fetches
+                    const verseText = await Promise.race([
+                      this.getVerse(ref.reference),
+                      new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000))
+                    ]).catch(() => null);
                     return {
                       ...ref,
-                      text: verseText?.text || ref.text || '',
+                      text: verseText?.text || ref.text || ref.reference,
                       connectionType: this.mapConnectionType(ref.connectionType || 'thematic'),
                       strength: this.mapStrength(ref.strength || 'moderate'),
                     };
                   } catch {
                     return {
                       ...ref,
+                      text: ref.reference, // At least show the reference
                       connectionType: this.mapConnectionType(ref.connectionType || 'thematic'),
                       strength: this.mapStrength(ref.strength || 'moderate'),
                     };
@@ -1963,6 +2314,26 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
           }
         } catch (parseError) {
           console.warn('Failed to parse AI cross-reference JSON:', parseError);
+          // Try to extract partial data or return empty array
+          // Sometimes AI returns almost-valid JSON that we can salvage
+          try {
+            // Try to extract just the references from the text
+            const refMatches = content.match(/"reference"\s*:\s*"([^"]+)"/g);
+            if (refMatches && refMatches.length > 0) {
+              const partialRefs = refMatches.slice(0, 20).map(match => {
+                const refMatch = match.match(/"reference"\s*:\s*"([^"]+)"/);
+                return {
+                  reference: refMatch?.[1] || '',
+                  text: '',
+                  connectionType: 'thematic' as const,
+                  strength: 'moderate' as const,
+                };
+              });
+              return partialRefs;
+            }
+          } catch {
+            // Ignore salvage attempts
+          }
         }
       }
     } catch (error) {
@@ -2695,5 +3066,175 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
     // For other verses, return empty array
     // In production, integrate with Open Bible API or cross-reference database
     return [];
+  }
+
+  /**
+   * Get cross-references from database
+   */
+  private async getCrossReferencesFromDatabase(reference: string): Promise<z.infer<typeof CrossReferenceSchema>[]> {
+    try {
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      
+      if (!supabaseUrl || !supabaseKey) {
+        return [];
+      }
+
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      
+      // Query cross_references table
+      const { data, error } = await supabase
+        .from('cross_references')
+        .select('*')
+        .eq('source_reference', reference)
+        .order('strength', { ascending: false }); // Strong connections first
+
+      if (error) {
+        logger.warn('Error fetching cross-references from database:', error);
+        return [];
+      }
+
+      if (!data || data.length === 0) {
+        return [];
+      }
+
+      // Convert database format to CrossReferenceSchema format
+      return data.map((row: any) => ({
+        reference: row.target_reference,
+        text: row.target_text || '',
+        connectionType: row.connection_type as 'thematic' | 'direct-quote' | 'allusion' | 'parallel' | 'fulfillment',
+        strength: row.strength as 'strong' | 'moderate' | 'weak',
+      }));
+    } catch (error) {
+      logger.warn('Failed to fetch cross-references from database:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Save cross-references to database
+   */
+  private async saveCrossReferencesToDatabase(
+    sourceReference: string,
+    crossRefs: z.infer<typeof CrossReferenceSchema>[]
+  ): Promise<void> {
+    try {
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      
+      if (!supabaseUrl || !supabaseKey) {
+        return;
+      }
+
+      const supabase = createClient(supabaseUrl, supabaseKey);
+
+      // Get source verse text for context
+      const sourceVerse = await this.getVerse(sourceReference).catch(() => null);
+      const sourceText = sourceVerse?.text || '';
+
+      // Prepare inserts (upsert to avoid duplicates)
+      const inserts = crossRefs.map(ref => ({
+        source_reference: sourceReference,
+        target_reference: ref.reference,
+        connection_type: ref.connectionType,
+        strength: ref.strength,
+        source: 'api_generated',
+        source_text: sourceText,
+        target_text: ref.text || '',
+        verified: false,
+      }));
+
+      // Upsert in batches to avoid overwhelming the database
+      const batchSize = 10;
+      for (let i = 0; i < inserts.length; i += batchSize) {
+        const batch = inserts.slice(i, i + batchSize);
+        const { error } = await supabase
+          .from('cross_references')
+          .upsert(batch, {
+            onConflict: 'source_reference,target_reference,connection_type',
+            ignoreDuplicates: false,
+          });
+
+        if (error) {
+          logger.warn(`Error saving cross-reference batch ${i / batchSize + 1}:`, error);
+        }
+      }
+
+      logger.info(`Saved ${inserts.length} cross-references for ${sourceReference} to database`);
+    } catch (error) {
+      logger.warn('Failed to save cross-references to database:', error);
+    }
+  }
+
+  private async fetchEsVerse(reference: string): Promise<string | null> {
+    try {
+      const url = `https://api.esv.org/v3/passage/text/?q=${encodeURIComponent(reference)}&include-headings=false&include-footnotes=false&include-verse-numbers=true&include-short-copyright=false&include-passage-references=false`;
+      const response = await fetch(url, {
+        headers: {
+          'Authorization': `Token ${process.env.ESV_API_KEY}`,
+        },
+      });
+
+      if (!response.ok) {
+        return null;
+      }
+
+      const data = await response.json();
+      return data.passages?.[0]?.trim() || '';
+    } catch (error) {
+      logger.warn('ESV API error:', error);
+      return null;
+    }
+  }
+
+  private async fetchFromBibleApi(reference: string, translation: string = 'KJV'): Promise<{ reference: string; text: string; version: string } | null> {
+    try {
+      const url = `https://bible-api.com/${encodeURIComponent(reference)}?translation=${translation.toLowerCase()}`
+      const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
+      if (!response.ok) {
+        return null
+      }
+
+      const data = await response.json()
+      if (!data?.text) {
+        return null
+      }
+
+      return {
+        reference: data.reference || reference,
+        text: data.text.trim(),
+        version: translation.toUpperCase(),
+      }
+    } catch (error) {
+      logger.warn(`Bible API (${translation}) failed for ${reference}:`, error)
+      return null
+    }
+  }
+
+  private async fetchFromOpenLb(reference: string, translation: string): Promise<{ reference: string; text: string; version: string } | null> {
+    try {
+      const url = `https://api.biblia.com/v1/bible/content/${translation}.txt?passage=${encodeURIComponent(reference)}&style=oneVersePerLine&key=${process.env.BIBLIA_API_KEY}`
+      if (!process.env.BIBLIA_API_KEY) {
+        return null
+      }
+      const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
+      if (!response.ok) {
+        return null
+      }
+      const text = await response.text()
+      if (!text.trim()) {
+        return null
+      }
+      return {
+        reference,
+        text: text.trim(),
+        version: translation.toUpperCase(),
+      }
+    } catch (error) {
+      logger.warn(`Biblia API (${translation}) failed for ${reference}:`, error)
+      return null
+    }
   }
 }

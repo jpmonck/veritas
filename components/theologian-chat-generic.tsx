@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { renderMarkdown } from '@/lib/utils/markdown'
+import { ExportResearch } from '@/components/export-research'
+import { ExportErrorBoundary } from '@/components/error-boundary-wrapper'
 
 interface Message {
   role: 'user' | 'theologian'
@@ -63,10 +65,28 @@ export function TheologianChatGeneric({ theologian, passage }: Props) {
 
   const theologianName = theologianNames[theologian]
 
+  // Prepare export data
+  const exportData = {
+    query: `Conversation with ${theologianName}`,
+    analysis: messages.map(m => `${m.role === 'user' ? 'You' : theologianName}: ${m.content}`).join('\n\n'),
+    theologian: theologianName,
+    timestamp: new Date().toISOString(),
+  }
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-serif text-accent">Chat with {theologianName}</CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="font-serif text-accent">Chat with {theologianName}</CardTitle>
+          {messages.length > 0 && (
+            <ExportErrorBoundary>
+              <ExportResearch
+                data={exportData}
+                title={`Conversation with ${theologianName}`}
+              />
+            </ExportErrorBoundary>
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">

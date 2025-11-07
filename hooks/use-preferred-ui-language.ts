@@ -1,0 +1,121 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { useAuth } from '@/contexts/auth-context'
+import { logger } from '@/lib/logger'
+
+const LOCAL_STORAGE_KEY = 'veritas.preferredUiLanguage'
+const DEFAULT_LANGUAGE = 'en'
+
+function getNavigatorLanguage() {
+  if (typeof window === 'undefined') return DEFAULT_LANGUAGE
+  const lang = navigator.language || navigator.languages?.[0]
+  if (!lang) return DEFAULT_LANGUAGE
+  return lang.split('-')[0]?.toLowerCase() || DEFAULT_LANGUAGE
+}
+
+export function usePreferredUiLanguage() {
+  const { user } = useAuth()
+  const supabase = useMemo(() => createClient(), [])
+  const [language, setLanguageState] = useState<string>(DEFAULT_LANGUAGE)
+  const [loading, setLoading] = useState<boolean>(true)
+
+  const loadFromLocalStorage = useCallback(() => {
+    if (typeof window === 'undefined') return DEFAULT_LANGUAGE
+    const stored = window.localStorage.getItem(LOCAL_STORAGE_KEY)
+    if (stored && stored.trim().length > 0) {
+      return stored
+    }
+    return getNavigatorLanguage()
+  }, [])
+
+  const loadLanguage = useCallback(async () => {
+    try {
+      if (!user || !supabase) {
+        const fallback = loadFromLocalStorage()
+        setLanguageState(fallback)
+        setLoading(false)
+        return fallback
+      }
+
+      const { data, error } = await supabase
+        .from('user_profiles')
+        .select('preferred_ui_language')
+        .eq('user_id', user.id)
+        .single()
+
+      if (error) {
+        if (error.code !== 'PGRST116') {
+          logger.warn('Failed to fetch preferred UI language', error)
+        }
+        const fallback = loadFromLocalStorage()
+        setLanguageState(fallback)
+        setLoading(false)
+        return fallback
+      }
+
+      const nextLang = (data?.preferred_ui_language || loadFromLocalStorage()).toLowerCase()
+      setLanguageState(nextLang)
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(LOCAL_STORAGE_KEY, nextLang)
+      }
+      setLoading(false)
+      return nextLang
+    } catch (error) {
+      logger.error('Error loading preferred UI language', error)
+      const fallback = loadFromLocalStorage()
+      setLanguageState(fallback)
+      setLoading(false)
+      return fallback
+    }
+  }, [loadFromLocalStorage, supabase, user])
+
+  useEffect(() => {
+    loadLanguage()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id])
+
+  const updateLanguage = useCallback(
+    async (nextLanguage: string) => {
+      const normalized = nextLanguage.trim().toLowerCase() || DEFAULT_LANGUAGE
+      setLanguageState(normalized)
+
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(LOCAL_STORAGE_KEY, normalized)
+      }
+
+      if (!user || !supabase) {
+        return
+      }
+
+      try {
+        const { error } = await supabase
+          .from('user_profiles')
+          .upsert(
+            {
+              user_id: user.id,
+              preferred_ui_language: normalized,
+            },
+            { onConflict: 'user_id' }
+          )
+
+        if (error) {
+          logger.error('Failed to update preferred UI language', error)
+        }
+      } catch (error) {
+        logger.error('Error updating preferred UI language', error)
+      }
+    },
+    [supabase, user]
+  )
+
+  return {
+    language,
+    loading,
+    setLanguage: updateLanguage,
+    refresh: loadLanguage,
+    isPersisted: Boolean(user),
+  }
+}
+

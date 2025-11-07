@@ -1,0 +1,884 @@
+'use client'
+
+import { useState, useEffect, useRef, Fragment } from 'react'
+import { Book, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { TranslationComparison } from './translation-comparison'
+import { logger } from '@/lib/logger'
+import { usePreferredUiLanguage } from '@/hooks/use-preferred-ui-language'
+import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+
+interface WordStudyNote {
+  word?: string
+  transliteration?: string
+  definition?: string
+  contextualMeaning?: string
+  semanticDomains?: string[]
+  significance?: string
+}
+
+interface VerseDisplay {
+  verse: number
+  text: string
+  insights?: string[]
+  wordStudies?: WordStudyNote[]
+  confidence?: number
+}
+
+interface HighlightToken {
+  start: number
+  end: number
+  display: string
+  study: WordStudyNote
+}
+
+function extractCandidateWords(study: WordStudyNote): string[] {
+  const sources = [study.definition, study.contextualMeaning, study.significance]
+  const terms = new Set<string>()
+
+  sources.forEach((source) => {
+    if (!source) return
+    const matches = source.match(/[A-Za-z]+/g)
+    if (!matches) return
+    matches
+      .filter((word) => word.length >= 3)
+      .forEach((word) => terms.add(word.toLowerCase()))
+  })
+
+  return Array.from(terms)
+}
+
+function escapeRegExp(input: string) {
+  return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function computeHighlights(text: string, studies: WordStudyNote[]): HighlightToken[] {
+  const lowerText = text.toLowerCase()
+  const highlights: HighlightToken[] = []
+  const occupied: Array<{ start: number; end: number }> = []
+
+  studies.forEach((study) => {
+    const candidates = extractCandidateWords(study)
+    for (const candidate of candidates) {
+      const pattern = new RegExp(`\\b${escapeRegExp(candidate)}\\b`, 'gi')
+      let match: RegExpExecArray | null
+      while ((match = pattern.exec(text)) !== null) {
+        const start = match.index
+        const end = start + match[0].length
+        const overlaps = occupied.some((range) => !(end <= range.start || start >= range.end))
+        if (!overlaps) {
+          const display = text.slice(start, end)
+          highlights.push({ start, end, display, study })
+          occupied.push({ start, end })
+          return
+        }
+      }
+    }
+  })
+
+  return highlights.sort((a, b) => a.start - b.start)
+}
+
+function renderWordStudies(text: string, studies?: WordStudyNote[]) {
+  if (!studies || studies.length === 0) {
+    return text
+  }
+
+  const highlights = computeHighlights(text, studies)
+  if (highlights.length === 0) {
+    return text
+  }
+
+  const segments: React.ReactNode[] = []
+  let cursor = 0
+
+  highlights.forEach((highlight, idx) => {
+    if (cursor < highlight.start) {
+      segments.push(<Fragment key={`text-${idx}`}>{text.slice(cursor, highlight.start)}</Fragment>)
+    }
+
+    segments.push(
+      <Tooltip key={`highlight-${idx}`}>
+        <TooltipTrigger asChild>
+          <span
+            tabIndex={0}
+            className="text-amber-600 font-semibold cursor-pointer border-b border-amber-300 hover:bg-amber-50/60 focus:outline-none focus:ring-2 focus:ring-amber-300"
+          >
+            {highlight.display}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-md space-y-2">
+          <div>
+            <p className="font-semibold text-accent">
+              {highlight.study.word || highlight.study.transliteration || highlight.display}
+            </p>
+            {highlight.study.transliteration && highlight.study.word && (
+              <p className="text-xs text-muted-foreground">
+                Transliteration: {highlight.study.transliteration}
+              </p>
+            )}
+          </div>
+          {highlight.study.definition && (
+            <p className="text-sm">
+              <span className="font-medium">Definition:</span> {highlight.study.definition}
+            </p>
+          )}
+          {highlight.study.contextualMeaning && (
+            <p className="text-sm">
+              <span className="font-medium">Context:</span> {highlight.study.contextualMeaning}
+            </p>
+          )}
+          {highlight.study.semanticDomains && highlight.study.semanticDomains.length > 0 && (
+            <p className="text-sm">
+              <span className="font-medium">Domains:</span> {highlight.study.semanticDomains.join(', ')}
+            </p>
+          )}
+          {highlight.study.significance && (
+            <p className="text-sm">
+              <span className="font-medium">Significance:</span> {highlight.study.significance}
+            </p>
+          )}
+        </TooltipContent>
+      </Tooltip>
+    )
+
+    cursor = highlight.end
+  })
+
+  if (cursor < text.length) {
+    segments.push(<Fragment key="text-end">{text.slice(cursor)}</Fragment>)
+  }
+
+  return <span className="leading-relaxed text-gray-800">{segments}</span>
+}
+
+function deepMerge(base: any, override: any) {
+  if (Array.isArray(base) && Array.isArray(override)) {
+    return override.length > 0 ? override : base
+  }
+  if (base && typeof base === 'object' && override && typeof override === 'object') {
+    const result: Record<string, any> = { ...base }
+    for (const key of Object.keys(override)) {
+      result[key] = deepMerge(base[key], override[key])
+    }
+    return result
+  }
+  return override ?? base
+}
+
+function extractJsonLike(value: string) {
+  const start = value.indexOf('{')
+  const end = value.lastIndexOf('}')
+  if (start === -1 || end === -1 || end <= start) return null
+  const candidate = value.slice(start, end + 1)
+  try {
+    return JSON.parse(candidate)
+  } catch {
+    try {
+      const normalized = candidate
+        .replace(/(['\s])([A-Za-z0-9_]+)['\s]*:/g, '"$2":')
+        .replace(/'/g, '"')
+      return JSON.parse(normalized)
+    } catch {
+      return null
+    }
+  }
+}
+
+function attemptParseJson(value: unknown) {
+  if (typeof value !== 'string') return value
+  const trimmed = value.trim()
+  if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+    try {
+      return JSON.parse(trimmed)
+    } catch {
+      const loose = extractJsonLike(trimmed)
+      return loose ?? value
+    }
+  }
+  const loose = extractJsonLike(trimmed)
+  return loose ?? value
+}
+
+function normalizeAiPayload(raw: any) {
+  let data = raw
+
+  const parsedOnce = attemptParseJson(data)
+  if (parsedOnce && typeof parsedOnce === 'object') {
+    data = deepMerge(data, parsedOnce)
+  }
+
+  if (typeof data.translation === 'string') {
+    const parsedTranslation = attemptParseJson(data.translation)
+    if (parsedTranslation && typeof parsedTranslation === 'object') {
+      data = deepMerge(data, parsedTranslation)
+    }
+  }
+
+  if (data.translation && typeof data.translation === 'object') {
+    data.translation = data.translation.translation ?? data.translation.text ?? ''
+  }
+
+  if (typeof data.insights === 'string') {
+    const parsedInsights = attemptParseJson(data.insights)
+    if (Array.isArray(parsedInsights)) {
+      data.insights = parsedInsights
+    }
+  }
+
+  if (typeof data.wordStudies === 'string') {
+    const parsedStudies = attemptParseJson(data.wordStudies)
+    if (Array.isArray(parsedStudies)) {
+      data.wordStudies = parsedStudies
+    }
+  }
+
+  if (Array.isArray(data.wordStudies)) {
+    data.wordStudies = data.wordStudies.map((study: any) => {
+      if (study && typeof study === 'object') {
+        return study
+      }
+      return { definition: String(study) }
+    })
+  }
+
+  if (typeof data.text === 'string' && !data.translation) {
+    data.translation = data.text
+  }
+
+  let confidence: number | undefined
+  if (typeof data.confidence === 'number') {
+    confidence = data.confidence
+  } else if (Array.isArray(data.confidence) && typeof data.confidence[0] === 'number') {
+    confidence = data.confidence[0]
+  } else if (typeof data.confidence === 'string') {
+    const parsedConf = Number(data.confidence)
+    if (Number.isFinite(parsedConf)) {
+      confidence = parsedConf
+    }
+  }
+
+  if (confidence !== undefined && (!Number.isFinite(confidence) || confidence <= 0 || confidence > 1 || Math.abs(confidence - 0.7) < 0.05)) {
+    confidence = undefined
+  }
+
+  return {
+    translationText: typeof data.translation === 'string' ? data.translation : '',
+    insights: Array.isArray(data.insights) ? data.insights : undefined,
+    wordStudies: Array.isArray(data.wordStudies) ? data.wordStudies : undefined,
+    confidence,
+  }
+}
+
+interface BibleReaderProps {
+  translation: string
+  initialBook?: string
+  initialChapter?: number
+}
+
+const BOOKS = [
+  { name: 'Genesis', chapters: 50, testament: 'old' },
+  { name: 'Exodus', chapters: 40, testament: 'old' },
+  { name: 'Leviticus', chapters: 27, testament: 'old' },
+  { name: 'Numbers', chapters: 36, testament: 'old' },
+  { name: 'Deuteronomy', chapters: 34, testament: 'old' },
+  { name: 'Joshua', chapters: 24, testament: 'old' },
+  { name: 'Judges', chapters: 21, testament: 'old' },
+  { name: 'Ruth', chapters: 4, testament: 'old' },
+  { name: '1 Samuel', chapters: 31, testament: 'old' },
+  { name: '2 Samuel', chapters: 24, testament: 'old' },
+  { name: '1 Kings', chapters: 22, testament: 'old' },
+  { name: '2 Kings', chapters: 25, testament: 'old' },
+  { name: '1 Chronicles', chapters: 29, testament: 'old' },
+  { name: '2 Chronicles', chapters: 36, testament: 'old' },
+  { name: 'Ezra', chapters: 10, testament: 'old' },
+  { name: 'Nehemiah', chapters: 13, testament: 'old' },
+  { name: 'Esther', chapters: 10, testament: 'old' },
+  { name: 'Job', chapters: 42, testament: 'old' },
+  { name: 'Psalms', chapters: 150, testament: 'old' },
+  { name: 'Proverbs', chapters: 31, testament: 'old' },
+  { name: 'Ecclesiastes', chapters: 12, testament: 'old' },
+  { name: 'Song of Songs', chapters: 8, testament: 'old' },
+  { name: 'Isaiah', chapters: 66, testament: 'old' },
+  { name: 'Jeremiah', chapters: 52, testament: 'old' },
+  { name: 'Lamentations', chapters: 5, testament: 'old' },
+  { name: 'Ezekiel', chapters: 48, testament: 'old' },
+  { name: 'Daniel', chapters: 12, testament: 'old' },
+  { name: 'Hosea', chapters: 14, testament: 'old' },
+  { name: 'Joel', chapters: 3, testament: 'old' },
+  { name: 'Amos', chapters: 9, testament: 'old' },
+  { name: 'Obadiah', chapters: 1, testament: 'old' },
+  { name: 'Jonah', chapters: 4, testament: 'old' },
+  { name: 'Micah', chapters: 7, testament: 'old' },
+  { name: 'Nahum', chapters: 3, testament: 'old' },
+  { name: 'Habakkuk', chapters: 3, testament: 'old' },
+  { name: 'Zephaniah', chapters: 3, testament: 'old' },
+  { name: 'Haggai', chapters: 2, testament: 'old' },
+  { name: 'Zechariah', chapters: 14, testament: 'old' },
+  { name: 'Malachi', chapters: 4, testament: 'old' },
+  { name: 'Matthew', chapters: 28, testament: 'new' },
+  { name: 'Mark', chapters: 16, testament: 'new' },
+  { name: 'Luke', chapters: 24, testament: 'new' },
+  { name: 'John', chapters: 21, testament: 'new' },
+  { name: 'Acts', chapters: 28, testament: 'new' },
+  { name: 'Romans', chapters: 16, testament: 'new' },
+  { name: '1 Corinthians', chapters: 16, testament: 'new' },
+  { name: '2 Corinthians', chapters: 13, testament: 'new' },
+  { name: 'Galatians', chapters: 6, testament: 'new' },
+  { name: 'Ephesians', chapters: 6, testament: 'new' },
+  { name: 'Philippians', chapters: 4, testament: 'new' },
+  { name: 'Colossians', chapters: 4, testament: 'new' },
+  { name: '1 Thessalonians', chapters: 5, testament: 'new' },
+  { name: '2 Thessalonians', chapters: 3, testament: 'new' },
+  { name: '1 Timothy', chapters: 6, testament: 'new' },
+  { name: '2 Timothy', chapters: 4, testament: 'new' },
+  { name: 'Titus', chapters: 3, testament: 'new' },
+  { name: 'Philemon', chapters: 1, testament: 'new' },
+  { name: 'Hebrews', chapters: 13, testament: 'new' },
+  { name: 'James', chapters: 5, testament: 'new' },
+  { name: '1 Peter', chapters: 5, testament: 'new' },
+  { name: '2 Peter', chapters: 3, testament: 'new' },
+  { name: '1 John', chapters: 5, testament: 'new' },
+  { name: '2 John', chapters: 1, testament: 'new' },
+  { name: '3 John', chapters: 1, testament: 'new' },
+  { name: 'Jude', chapters: 1, testament: 'new' },
+  { name: 'Revelation', chapters: 22, testament: 'new' },
+]
+
+export function BibleReader({ translation: initialTranslation, initialBook = 'John', initialChapter = 1 }: BibleReaderProps) {
+  const [selectedBook, setSelectedBook] = useState(initialBook)
+  const [selectedChapter, setSelectedChapter] = useState(initialChapter)
+  const [translation, setTranslation] = useState(initialTranslation || 'ESV')
+  const [verses, setVerses] = useState<VerseDisplay[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [aiMode, setAiMode] = useState<'auto' | 'lexicon'>('auto')
+  const { language: uiLanguage, loading: uiLanguageLoading } = usePreferredUiLanguage()
+  const abortControllerRef = useRef<AbortController | null>(null)
+
+  const currentBook = BOOKS.find(b => b.name === selectedBook)
+  const chapters = currentBook ? Array.from({ length: currentBook.chapters }, (_, i) => i + 1) : []
+
+  useEffect(() => {
+    if (translation === 'AIV' && uiLanguageLoading) {
+      return
+    }
+    setVerses([]) // Clear previous verses when changing
+    loadChapter()
+  }, [selectedBook, selectedChapter, translation, aiMode, uiLanguage, uiLanguageLoading])
+
+  const loadChapter = async () => {
+    if (translation === 'AIV' && uiLanguageLoading) {
+      setLoading(true)
+      return
+    }
+
+    abortControllerRef.current?.abort()
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+
+    setLoading(true)
+    setError(null)
+    setVerses([])
+
+    try {
+      if (translation === 'AIV') {
+        await loadAITranslation(controller)
+      } else {
+        await loadTraditionalTranslation(controller)
+      }
+    } catch (err: any) {
+      if (abortControllerRef.current !== controller) {
+        return
+      }
+      logger.error('Error loading chapter', err)
+      const errorMessage = err?.message || 'Failed to load chapter. Please try again.'
+      setError(errorMessage)
+      console.error('Chapter load error:', err)
+    } finally {
+      if (abortControllerRef.current === controller) {
+        setLoading(false)
+      }
+    }
+  }
+
+  const loadAITranslation = async (controller: AbortController) => {
+    if (controller.signal.aborted) return
+
+    const loadedVerses: VerseDisplay[] = []
+    const batchSize = 2 // Smaller batches for better UX
+    let consecutiveErrors = 0
+    const maxConsecutiveErrors = 3
+
+    for (let verse = 1; verse <= 200; verse++) {
+      if (controller.signal.aborted) {
+        break
+      }
+
+      const requestController = new AbortController()
+      const timeoutId = setTimeout(() => requestController.abort(), 30000)
+      const abortHandler = () => requestController.abort()
+      controller.signal.addEventListener('abort', abortHandler, { once: false })
+
+      try {
+        // Normalize book name for API (remove extra spaces, handle capitalization)
+        const normalizedBook = selectedBook.trim().replace(/\s+/g, ' ')
+        const passage = `${normalizedBook} ${selectedChapter}:${verse}`
+
+        const response = await fetch('/api/translation/ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            passage,
+            sourceLanguage: currentBook?.testament === 'new' ? 'greek' : 'hebrew',
+            translationStyle: 'theological',
+            mode: aiMode,
+            context: {
+              uiLanguage,
+            },
+          }),
+          signal: requestController.signal,
+        })
+
+        if (controller.signal.aborted) {
+          break
+        }
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}))
+
+          if (response.status === 404) {
+            if (loadedVerses.length === 0 && abortControllerRef.current === controller) {
+              console.warn(`No verses found for ${passage}`)
+            }
+            break
+          }
+
+          console.warn(`API error for verse ${verse}:`, response.status, errorData.error || errorData.message || 'Unknown error')
+
+          consecutiveErrors++
+          if (consecutiveErrors >= maxConsecutiveErrors) {
+            console.error(`Too many consecutive errors, stopping at verse ${verse}`)
+            break
+          }
+          continue
+        }
+
+        const data = await response.json()
+
+        if (controller.signal.aborted) {
+          break
+        }
+
+        const normalizedPayload = normalizeAiPayload(data)
+        const verseRecord: VerseDisplay = {
+          verse,
+          text: normalizedPayload.translationText || data.translation || data.text || '',
+          insights: normalizedPayload.insights,
+          wordStudies: normalizedPayload.wordStudies,
+          confidence: normalizedPayload.confidence,
+        }
+
+        if (data.success && normalizedPayload.translationText) {
+          loadedVerses.push(verseRecord)
+          consecutiveErrors = 0
+          if (abortControllerRef.current === controller) {
+            setVerses([...loadedVerses])
+          }
+        } else if (data.error || (!data.success && !normalizedPayload.translationText)) {
+          const errorMsg = data.error || data.message || 'Unknown error'
+
+          if (loadedVerses.length > 0 && errorMsg.includes('original language')) {
+            continue
+          }
+
+          if (loadedVerses.length === 0 || !errorMsg.includes('original language')) {
+            console.warn(`API returned error for verse ${verse}:`, errorMsg)
+          }
+
+          consecutiveErrors++
+          if (consecutiveErrors >= maxConsecutiveErrors) {
+            if (loadedVerses.length > 0) {
+              break
+            } else {
+              console.error(`Failed to load any verses`)
+              break
+            }
+          }
+        } else if (normalizedPayload.translationText) {
+          loadedVerses.push(verseRecord)
+          consecutiveErrors = 0
+          if (abortControllerRef.current === controller) {
+            setVerses([...loadedVerses])
+          }
+        } else {
+          break
+        }
+
+        if (verse % batchSize === 0 && verse < 200) {
+          await new Promise(resolve => setTimeout(resolve, 300))
+        }
+      } catch (error: any) {
+        if (controller.signal.aborted || error.name === 'AbortError') {
+          break
+        }
+
+        if (abortControllerRef.current === controller && error.name !== 'AbortError' && loadedVerses.length === 0) {
+          console.error(`Error loading verse ${verse}:`, error)
+          logger.error(`Error loading verse ${verse}`, error)
+        }
+
+        consecutiveErrors++
+
+        if (loadedVerses.length > 0 && consecutiveErrors >= maxConsecutiveErrors) {
+          break
+        }
+
+        if (verse === 1 && (error.name === 'AbortError' || error.name === 'TypeError')) {
+          throw new Error(`Failed to load AI translation: ${error.message}`)
+        }
+      } finally {
+        clearTimeout(timeoutId)
+        controller.signal.removeEventListener('abort', abortHandler)
+      }
+    }
+
+    if (abortControllerRef.current !== controller || controller.signal.aborted) {
+      return
+    }
+
+    if (loadedVerses.length === 0) {
+      throw new Error(
+        `No verses could be loaded for ${selectedBook} ${selectedChapter}. ` +
+        `This could be because: (1) The original language text is not available for this passage, ` +
+        `(2) The AI translation service is temporarily unavailable, or (3) The passage reference is invalid. ` +
+        `Please try a different passage or use a traditional translation.`
+      )
+    }
+
+    setVerses(loadedVerses)
+  }
+
+  const loadTraditionalTranslation = async (controller: AbortController) => {
+    if (controller.signal.aborted) return
+
+    const requestController = new AbortController()
+    const timeoutId = setTimeout(() => requestController.abort(), 30000)
+    const abortHandler = () => requestController.abort()
+    controller.signal.addEventListener('abort', abortHandler, { once: false })
+
+    try {
+      const reference = `${selectedBook} ${selectedChapter}`
+
+      const response = await fetch('/api/bible/verse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reference,
+          version: translation,
+        }),
+        signal: requestController.signal,
+      })
+
+      if (controller.signal.aborted) return
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        const errorMsg = errorData.error || errorData.message || `Failed to load ${translation} translation`
+        console.error('API Error:', response.status, errorMsg)
+        throw new Error(errorMsg)
+      }
+
+      const data = await response.json()
+
+      if (controller.signal.aborted) return
+
+      if (data.success && data.verses && Array.isArray(data.verses)) {
+        if (abortControllerRef.current === controller) {
+          setVerses(
+            data.verses
+              .sort((a: any, b: any) => a.verse - b.verse)
+              .map((entry: any) => ({ verse: entry.verse, text: entry.text }))
+          )
+        }
+      } else if (data.success && data.verse) {
+        if (abortControllerRef.current === controller) {
+          setVerses([{ verse: 1, text: data.verse.text }])
+        }
+      } else {
+        throw new Error(`No verses found in response: ${JSON.stringify(data).substring(0, 200)}`)
+      }
+    } catch (error: any) {
+      if (controller.signal.aborted || error.name === 'AbortError') {
+        return
+      }
+      console.error('Error loading traditional translation', error)
+      logger.error('Error loading traditional translation', error)
+      throw error
+    } finally {
+      clearTimeout(timeoutId)
+      controller.signal.removeEventListener('abort', abortHandler)
+    }
+  }
+
+  const nextChapter = () => {
+    if (selectedChapter < currentBook!.chapters) {
+      setSelectedChapter(selectedChapter + 1)
+      setVerses([])
+    } else {
+      // Go to next book
+      const currentIndex = BOOKS.findIndex(b => b.name === selectedBook)
+      if (currentIndex < BOOKS.length - 1) {
+        setSelectedBook(BOOKS[currentIndex + 1].name)
+        setSelectedChapter(1)
+        setVerses([])
+      }
+    }
+  }
+
+  const prevChapter = () => {
+    if (selectedChapter > 1) {
+      setSelectedChapter(selectedChapter - 1)
+      setVerses([])
+    } else {
+      // Go to previous book
+      const currentIndex = BOOKS.findIndex(b => b.name === selectedBook)
+      if (currentIndex > 0) {
+        const prevBook = BOOKS[currentIndex - 1]
+        setSelectedBook(prevBook.name)
+        setSelectedChapter(prevBook.chapters)
+        setVerses([])
+      }
+    }
+  }
+
+  const oldTestamentBooks = BOOKS.filter(b => b.testament === 'old')
+  const newTestamentBooks = BOOKS.filter(b => b.testament === 'new')
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+      {/* Sidebar - Book & Chapter Selector */}
+      <Card className="lg:col-span-1">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Book className="h-5 w-5" />
+            Navigation
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {/* Translation Selector */}
+            <div>
+              <label className="text-sm font-semibold text-gray-700 mb-2 block">Translation</label>
+              <select
+                value={translation}
+                onChange={(e) => {
+                  setTranslation(e.target.value)
+                  setVerses([])
+                }}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-burgundy focus:border-transparent"
+              >
+                <optgroup label="AI Translation">
+                  <option value="AIV">AIV - Artificial Intelligence Version</option>
+                </optgroup>
+                <optgroup label="Traditional Translations">
+                  <option value="ESV">ESV - English Standard Version</option>
+                  <option value="NIV">NIV - New International Version</option>
+                  <option value="NASB">NASB - New American Standard Bible</option>
+                  <option value="KJV">KJV - King James Version</option>
+                  <option value="NLT">NLT - New Living Translation</option>
+                  <option value="CSB">CSB - Christian Standard Bible</option>
+                </optgroup>
+              </select>
+            </div>
+
+            {/* Book Selector */}
+            <div>
+              <label className="text-sm font-semibold text-gray-700 mb-2 block">Book</label>
+              <select
+                value={selectedBook}
+                onChange={(e) => {
+                  setSelectedBook(e.target.value)
+                  setSelectedChapter(1)
+                  setVerses([])
+                }}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-burgundy focus:border-transparent"
+              >
+                <optgroup label="Old Testament">
+                  {oldTestamentBooks.map(book => (
+                    <option key={book.name} value={book.name}>{book.name}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="New Testament">
+                  {newTestamentBooks.map(book => (
+                    <option key={book.name} value={book.name}>{book.name}</option>
+                  ))}
+                </optgroup>
+              </select>
+            </div>
+
+            {/* Chapter Selector */}
+            <div>
+              <label className="text-sm font-semibold text-gray-700 mb-2 block">Chapter</label>
+              <div className="grid grid-cols-5 gap-2">
+                {chapters.map(chapter => (
+                  <button
+                    key={chapter}
+                    onClick={() => {
+                      setSelectedChapter(chapter)
+                      setVerses([])
+                    }}
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                      selectedChapter === chapter
+                        ? 'bg-accent text-accent-foreground font-semibold shadow-md ring-2 ring-accent/50'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-800'
+                    }`}
+                  >
+                    {chapter}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Main Reader */}
+      <Card className="lg:col-span-3">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-2xl font-serif">
+              {selectedBook} {selectedChapter}
+              {translation === 'AIV' && (
+                <span className="ml-3 bg-purple-100 text-purple-800 px-2 py-1 rounded text-sm">
+                  AIV - Artificial Intelligence Version{' '}
+                  <span className="italic text-purple-700">by Veritas ex omnia</span>
+                </span>
+              )}
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={prevChapter}
+                disabled={selectedChapter === 1 && BOOKS.findIndex(b => b.name === selectedBook) === 0}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={nextChapter}
+                disabled={selectedChapter === currentBook?.chapters && BOOKS.findIndex(b => b.name === selectedBook) === BOOKS.length - 1}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+          {translation === 'AIV' && (
+            <div className="mt-4">
+              <label className="text-sm font-semibold text-gray-700 mb-1 block">AIV Mode</label>
+              <select
+                value={aiMode}
+                onChange={(event) => setAiMode(event.target.value as 'auto' | 'lexicon')}
+                className="w-full sm:w-72 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-400 focus:border-transparent text-sm"
+              >
+                <option value="auto">Auto (Occurrences + Lexicon)</option>
+                <option value="lexicon">Lexicon-Only (Instant)</option>
+              </select>
+              <p className="text-xs text-gray-500 mt-1">
+                {aiMode === 'lexicon'
+                  ? 'Uses the curated Greek lexicon even if occurrences are still loading.'
+                  : 'Prefers enriched occurrences when available, then falls back to the lexicon.'}
+              </p>
+            </div>
+          )}
+        </CardHeader>
+        <CardContent>
+          {loading && verses.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-burgundy mb-4" />
+              <p className="text-gray-600">
+                {translation === 'AIV' 
+                  ? 'Generating AI translation from source...' 
+                  : 'Loading chapter...'}
+              </p>
+            </div>
+          ) : error ? (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+              <p className="text-red-800">{error}</p>
+            </div>
+          ) : (
+            <ScrollArea className="h-[600px] pr-4">
+              <TooltipProvider delayDuration={150}>
+                <div className="space-y-4">
+                  {verses.map((verseData, index) => {
+                    const hasInsights = verseData.insights && verseData.insights.length > 0
+                    const hasConfidence = typeof verseData.confidence === 'number' && verseData.confidence > 0 && verseData.confidence <= 1
+                    const verseNumber = (
+                      <span
+                        className="font-semibold text-burgundy text-sm min-w-[3rem] inline-flex items-center justify-end"
+                      >
+                        {verseData.verse}
+                      </span>
+                    )
+
+                    const tooltipContent = (
+                      <div className="max-w-md space-y-2">
+                        {(hasInsights || hasConfidence) && (
+                          <div className="flex items-center justify-between">
+                            <p className="font-semibold text-accent">Insights</p>
+                            {hasConfidence && (
+                              <span className="text-xs text-muted-foreground">
+                                Confidence: {Math.round((verseData.confidence ?? 0) * 100)}%
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {hasInsights ? (
+                          <ul className="list-disc pl-4 space-y-1">
+                            {verseData.insights!.map((insight, idx) => (
+                              <li key={idx} className="text-sm text-muted-foreground">
+                                {insight}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : hasConfidence ? (
+                          <p className="text-sm text-muted-foreground">
+                            Confidence: {Math.round((verseData.confidence ?? 0) * 100)}%
+                          </p>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">
+                            No additional insights provided for this verse.
+                          </p>
+                        )}
+                      </div>
+                    )
+
+                    return (
+                      <div key={index} className="flex gap-3">
+                        {(hasInsights || hasConfidence) ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>{verseNumber}</TooltipTrigger>
+                            <TooltipContent>{tooltipContent}</TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          verseNumber
+                        )}
+
+                        {renderWordStudies(verseData.text, verseData.wordStudies)}
+                      </div>
+                    )
+                  })}
+                </div>
+              </TooltipProvider>
+            </ScrollArea>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+

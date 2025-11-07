@@ -1,0 +1,124 @@
+[
+  {
+    "strongs_number": "G1722",
+    "form": "Ἐν",
+    "book": "jhn",
+    "chapter": 1,
+    "verse": 1,
+    "passage": "John 1:1",
+    "position": 1,
+    "syntax_role": "preposition",
+    "context_window": "Ἐν ἀρχῇ ἦν"
+  },
+  {
+    "strongs_number": "G746",
+    "form": "ἀρχῇ",
+    "book": "jhn",
+    "chapter": 1,
+    "verse": 1,
+    "passage": "John 1:1",
+    "position": 2,
+    "syntax_role": "object",
+    "context_window": "Ἐν ἀρχῇ ἦν"
+  },
+  {
+    "strongs_number": "G225",
+    "form": "ἦν",
+    "book": "jhn",
+    "chapter": 1,
+    "verse": 1,
+    "passage": "John 1:1",
+    "position": 3,
+    "syntax_role": "verb",
+    "context_window": "Ἐν ἀρχῇ ἦν ὁ"
+  },
+  {
+    "strongs_number": "G3588",
+    "form": "ὁ",
+    "book": "jhn",
+    "chapter": 1,
+    "verse": 1,
+    "passage": "John 1:1",
+    "position": 4,
+    "syntax_role": "article",
+    "context_window": "ἦν ὁ λόγος"
+  },
+  {
+    "strongs_number": "G3056",
+    "form": "λόγος",
+    "book": "jhn",
+    "chapter": 1,
+    "verse": 1,
+    "passage": "John 1:1",
+    "position": 5,
+    "syntax_role": "subject",
+    "context_window": "ὁ λόγος καὶ ὁ"
+  },
+  {
+    "strongs_number": "G2532",
+    "form": "καὶ",
+    "book": "jhn",
+    "chapter": 1,
+    "verse": 1,
+    "passage": "John 1:1",
+    "position": 6,
+    "syntax_role": "conjunction",
+    "context_window": "λόγος καὶ ὁ θεός"
+  },
+  {
+    "strongs_number": "G3588",
+    "form": "ὁ",
+    "book": "jhn",
+    "chapter": 1,
+    "verse": 1,
+    "passage": "John 1:1",
+    "position": 7,
+    "syntax_role": "article",
+    "context_window": "καὶ ὁ θεός ἦν"
+  },
+  {
+    "strongs_number": "G2316",
+    "form": "θεός",
+    "book": "jhn",
+    "chapter": 1,
+    "verse": 1,
+    "passage": "John 1:1",
+    "position": 8,
+    "syntax_role": "predicate",
+    "context_window": "ὁ θεός ἦν ὁ"
+  },
+  {
+    "strongs_number": "G225",
+    "form": "ἦν",
+    "book": "jhn",
+    "chapter": 1,
+    "verse": 1,
+    "passage": "John 1:1",
+    "position": 9,
+    "syntax_role": "verb",
+    "context_window": "θεός ἦν ὁ λόγος"
+  },
+  {
+    "strongs_number": "G3588",
+    "form": "ὁ",
+    "book": "jhn",
+    "chapter": 1,
+    "verse": 1,
+    "passage": "John 1:1",
+    "position": 10,
+    "syntax_role": "article",
+    "context_window": "ἦν ὁ λόγος"
+  },
+  {
+    "strongs_number": "G3056",
+    "form": "λόγος",
+    "book": "jhn",
+    "chapter": 1,
+    "verse": 1,
+    "passage": "John 1:1",
+    "position": 11,
+    "syntax_role": "object",
+    "context_window": "ὁ λόγος"
+  }
+]
+

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 interface VerseNode {
   reference: string;
@@ -66,28 +66,29 @@ export function SemanticBibleMap3D({ verses, clusters, onVerseClick, onNavigateT
     directionalLight.position.set(10, 10, 5);
     scene.add(directionalLight);
 
+    // Helper to convert hex string to number
+    const hexToNumber = (hex: string): number => {
+      if (typeof hex === 'number') return hex;
+      return parseInt(hex.replace('#', ''), 16);
+    };
+
     // Create verse spheres
     const verseObjects = new Map<string, THREE.Mesh>();
     
     verses.forEach(verse => {
       const geometry = new THREE.SphereGeometry(0.3, 16, 16);
+      const color = hexToNumber(verse.color || '#d4af37');
       const material = new THREE.MeshPhongMaterial({
-        color: verse.color || 0xd4af37,
-        emissive: verse.color || 0xd4af37,
+        color: color,
+        emissive: color,
         emissiveIntensity: 0.2,
       });
       
       const sphere = new THREE.Mesh(geometry, material);
       sphere.position.set(verse.position[0], verse.position[1], verse.position[2]);
       
-      // Add hover effect
+      // Add verse data for click detection
       sphere.userData = { reference: verse.reference, text: verse.text };
-      
-      // Click handler
-      sphere.on('click', () => {
-        setSelectedVerse(verse.reference);
-        onVerseClick(verse.reference);
-      });
       
       scene.add(sphere);
       verseObjects.set(verse.reference, sphere);
@@ -98,8 +99,9 @@ export function SemanticBibleMap3D({ verses, clusters, onVerseClick, onNavigateT
     // Add cluster centers
     clusters.forEach(cluster => {
       const geometry = new THREE.SphereGeometry(1, 16, 16);
+      const clusterColor = hexToNumber(cluster.color || '#d4af37');
       const material = new THREE.MeshPhongMaterial({
-        color: cluster.color,
+        color: clusterColor,
         transparent: true,
         opacity: 0.3,
         wireframe: true,
@@ -117,31 +119,69 @@ export function SemanticBibleMap3D({ verses, clusters, onVerseClick, onNavigateT
     // Add raycaster for mouse interaction
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
+    let hoveredObject: THREE.Mesh | null = null;
+    const originalMaterials = new Map<THREE.Mesh, THREE.MeshPhongMaterial>();
+
+    const getMousePosition = (event: MouseEvent) => {
+      if (!containerRef.current) return null;
+      const rect = containerRef.current.getBoundingClientRect();
+      return {
+        x: ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        y: -((event.clientY - rect.top) / rect.height) * 2 + 1,
+      };
+    };
 
     const onMouseMove = (event: MouseEvent) => {
-      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+      const pos = getMousePosition(event);
+      if (!pos || !containerRef.current) return;
+
+      mouse.x = pos.x;
+      mouse.y = pos.y;
 
       raycaster.setFromCamera(mouse, camera);
       const intersects = raycaster.intersectObjects(Array.from(verseObjects.values()));
 
+      // Reset previous hover
+      if (hoveredObject && originalMaterials.has(hoveredObject)) {
+        hoveredObject.material = originalMaterials.get(hoveredObject)!;
+        hoveredObject.scale.set(1, 1, 1);
+      }
+
       if (intersects.length > 0) {
-        document.body.style.cursor = 'pointer';
-        // Highlight hovered verse
         const hovered = intersects[0].object as THREE.Mesh;
-        hovered.material = new THREE.MeshPhongMaterial({
+        hoveredObject = hovered;
+        
+        // Store original material if not already stored
+        if (!originalMaterials.has(hovered)) {
+          originalMaterials.set(hovered, (hovered.material as THREE.MeshPhongMaterial).clone());
+        }
+        
+        // Highlight hovered verse
+        const highlightMaterial = new THREE.MeshPhongMaterial({
           color: 0xffffff,
           emissive: 0xffffff,
           emissiveIntensity: 0.5,
         });
+        hovered.material = highlightMaterial;
+        hovered.scale.set(1.5, 1.5, 1.5);
+        
+        if (containerRef.current) {
+          containerRef.current.style.cursor = 'pointer';
+        }
       } else {
-        document.body.style.cursor = 'default';
+        hoveredObject = null;
+        if (containerRef.current) {
+          containerRef.current.style.cursor = 'default';
+        }
       }
     };
 
     const onClick = (event: MouseEvent) => {
-      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+      const pos = getMousePosition(event);
+      if (!pos || !containerRef.current) return;
+
+      mouse.x = pos.x;
+      mouse.y = pos.y;
 
       raycaster.setFromCamera(mouse, camera);
       const intersects = raycaster.intersectObjects(Array.from(verseObjects.values()));
@@ -153,8 +193,8 @@ export function SemanticBibleMap3D({ verses, clusters, onVerseClick, onNavigateT
       }
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('click', onClick);
+    containerRef.current?.addEventListener('mousemove', onMouseMove);
+    containerRef.current?.addEventListener('click', onClick);
 
     // Animation loop
     const animate = () => {
@@ -164,12 +204,36 @@ export function SemanticBibleMap3D({ verses, clusters, onVerseClick, onNavigateT
     };
     animate();
 
+    // Handle window resize
+    const handleResize = () => {
+      if (!containerRef.current || !camera || !renderer) return;
+      
+      const width = containerRef.current.clientWidth;
+      const height = containerRef.current.clientHeight;
+      
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    };
+
+    window.addEventListener('resize', handleResize);
+
     // Cleanup
     return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('click', onClick);
+      containerRef.current?.removeEventListener('mousemove', onMouseMove);
+      containerRef.current?.removeEventListener('click', onClick);
+      window.removeEventListener('resize', handleResize);
+      
+      // Dispose of geometries and materials
+      verseObjects.forEach((obj) => {
+        obj.geometry.dispose();
+        if (obj.material instanceof THREE.Material) {
+          obj.material.dispose();
+        }
+      });
+      
       renderer.dispose();
-      if (containerRef.current) {
+      if (containerRef.current && renderer.domElement.parentNode) {
         containerRef.current.removeChild(renderer.domElement);
       }
     };

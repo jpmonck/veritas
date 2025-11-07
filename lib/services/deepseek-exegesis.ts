@@ -91,11 +91,12 @@ export class DeepSeekExegesisService {
         throw new Error('DeepSeek API key not configured. Set DEEPSEEK_API_KEY in .env.local');
       }
 
-      // Build prompt
+      // Build prompt (includes historical commentary from database)
       const prompt = this.buildExegesisPrompt(passage, {
         verse: verse.text,
         originalLanguage: originalLang,
         crossReferences: crossRefs,
+        historicalCommentary: historicalCommentary, // Add historical context
       }, primaryLanguage) + (this.isRevelationAramaicInfluenced(passage) ? this.getRevelationPromptAddon(passage) : '');
 
       // Build messages for DeepSeek chat API with language-specific system prompt
@@ -328,7 +329,7 @@ ${this.getLanguageSpecificGuide(language)}`;
   
   private buildExegesisPrompt(
     passage: string,
-    context: { verse: string; originalLanguage?: any[]; crossReferences?: any[] },
+    context: { verse: string; originalLanguage?: any[]; crossReferences?: any[]; historicalCommentary?: string },
     primaryLanguage: 'greek' | 'hebrew' | 'aramaic'
   ): string {
     const languageSpecificInstructions = {
@@ -372,6 +373,8 @@ ${context.crossReferences && context.crossReferences.length > 0 ? `
 CROSS-REFERENCES:
 ${context.crossReferences.map((ref: any) => `- ${ref.reference}: ${ref.text}`).join('\n')}
 ` : ''}
+
+${context.historicalCommentary ? context.historicalCommentary : ''}
 
 ${languageSpecificInstructions[primaryLanguage]}
 

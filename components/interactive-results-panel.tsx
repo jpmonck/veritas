@@ -2,15 +2,20 @@
 
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
-import { Book, History, Library, Languages, ChevronRight } from "lucide-react"
+import { Book, History, Library, Languages, ChevronRight, BookOpen } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { LexicalWordSchema } from '@/lib/schemas/theological'
 import type { LexicalWord } from '@/lib/schemas/theological'
 import { DynamicVerseViewer } from './dynamic-verse-viewer'
 import { getLanguageStyles, getLanguageName } from '@/lib/utils/language-styles'
 import { requestDeduplicator } from '@/lib/utils/request-deduplication'
+import { renderMarkdown } from '@/lib/utils/markdown'
+import { ExportResearch } from '@/components/export-research'
+import { ExportErrorBoundary } from '@/components/error-boundary-wrapper'
+import { WordStudyPanel } from '@/components/word-study-panel'
 
 interface Props {
   initialQuery?: string
@@ -25,6 +30,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
   const [loading, setLoading] = useState(false)
   const [verseText, setVerseText] = useState<string | null>(null)
   const [loadingVerse, setLoadingVerse] = useState(false)
+  const [wordStudyOpen, setWordStudyOpen] = useState(false)
   const [historicalText, setHistoricalText] = useState<string | null>(null)
   const [systematicText, setSystematicText] = useState<string | null>(null)
   const [originalWords, setOriginalWords] = useState<any[] | null>(null)
@@ -138,7 +144,18 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
           {/* Left Panel - Source Explorer */}
           <Card className="lg:col-span-3 bg-card">
             <CardHeader className="pb-3">
-              <CardTitle className="text-lg font-serif text-accent">Source Explorer</CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg font-serif text-accent">Source Explorer</CardTitle>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setWordStudyOpen(true)}
+                  className="text-xs"
+                >
+                  <BookOpen className="h-3 w-3 mr-1" />
+                  Word Studies
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[500px] pr-4">
@@ -599,6 +616,21 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                 
                 {!loading && selectedWord && lexicalData && (
                   <div className="space-y-6">
+                    {/* Export Button */}
+                    <div className="flex justify-end">
+                      <ExportErrorBoundary>
+                        <ExportResearch
+                          data={{
+                            verse: verseReference || initialQuery,
+                            query: initialQuery || verseReference,
+                            analysis: `Lexical analysis of "${selectedWord}" in ${verseReference || initialQuery || 'context'}`,
+                            lexicalData: lexicalData,
+                          }}
+                          title={`Word Study: ${selectedWord}`}
+                        />
+                      </ExportErrorBoundary>
+                    </div>
+
                     {/* Lexical Data */}
                     <div className="space-y-3">
                       <h4 className="text-sm font-semibold flex items-center gap-2">
@@ -717,9 +749,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <History className="h-4 w-4 text-accent" />
                       Historical Overview
                     </h4>
-                    <div className="bg-muted/50 p-4 rounded-lg border border-border text-sm whitespace-pre-wrap leading-relaxed">
-                      {historicalText}
-                    </div>
+                    <div
+                      className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-lg border border-border text-sm leading-relaxed"
+                      dangerouslySetInnerHTML={{ __html: renderMarkdown(historicalText || '') }}
+                    />
                     <button
                       className="text-xs underline text-accent"
                       onClick={() => {
@@ -743,9 +776,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <Library className="h-4 w-4 text-accent" />
                       Systematic Connections
                     </h4>
-                    <div className="bg-muted/50 p-4 rounded-lg border border-border text-sm whitespace-pre-wrap leading-relaxed">
-                      {systematicText}
-                    </div>
+                    <div
+                      className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-lg border border-border text-sm leading-relaxed"
+                      dangerouslySetInnerHTML={{ __html: renderMarkdown(systematicText || '') }}
+                    />
                     <button
                       className="text-xs underline text-accent"
                       onClick={() => {
@@ -809,9 +843,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <Book className="h-4 w-4 text-accent" />
                       Scripture Scope
                     </h4>
-                    <div className="bg-muted/50 p-4 rounded-lg border border-border text-sm whitespace-pre-wrap leading-relaxed">
-                      {scriptureText}
-                    </div>
+                    <div
+                      className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-lg border border-border text-sm leading-relaxed"
+                      dangerouslySetInnerHTML={{ __html: renderMarkdown(scriptureText || '') }}
+                    />
                     <button
                       className="text-xs underline text-accent"
                       onClick={() => {

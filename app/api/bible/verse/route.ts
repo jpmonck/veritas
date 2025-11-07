@@ -1,0 +1,222 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { BibleDataService } from '@/lib/services/bible-data-service'
+
+const bibleService = new BibleDataService()
+
+/**
+ * API route to fetch Bible verses
+ * This allows client components to use BibleDataService (which has ESV API support)
+ * 
+ * GET /api/bible/verse?reference=John+1:1&version=ESV
+ */
+export async function GET(request: NextRequest) {
+  try {
+    const searchParams = request.nextUrl.searchParams
+    const reference = searchParams.get('reference')
+    const version = searchParams.get('version') || 'ESV'
+
+    if (!reference) {
+      return NextResponse.json(
+        { error: 'Reference parameter is required' },
+        { status: 400 }
+      )
+    }
+
+    // Use BibleDataService which handles ESV API, bible-api.com, and fallbacks
+    const verse = await bibleService.getVerse(reference, version)
+
+    return NextResponse.json({
+      success: true,
+      verse,
+    })
+  } catch (error: any) {
+    console.error('Error fetching verse:', error)
+    return NextResponse.json(
+      {
+        success: false,
+        error: error.message || 'Failed to fetch verse',
+      },
+      { status: 500 }
+    )
+  }
+}
+
+/**
+ * POST endpoint to fetch multiple verses or a chapter
+ * 
+ * POST /api/bible/verse
+ * Body: { reference: "John 1", version: "ESV" }
+ */
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const { reference, version = 'ESV' } = body
+
+    if (!reference) {
+      return NextResponse.json(
+        { error: 'Reference parameter is required' },
+        { status: 400 }
+      )
+    }
+
+    // For chapter references like "John 1", fetch entire chapter at once
+    // Parse the reference to see if it's a chapter or verse
+    const isChapter = !reference.match(/:\d+/) // No verse number = chapter
+    
+    if (isChapter) {
+      // For ESV API, we can fetch entire chapters directly
+      // For other translations, we'll use verse-by-verse
+      if (version.toUpperCase() === 'ESV') {
+        try {
+          // ESV API can fetch entire chapters at once
+          const ESV_API_KEY = process.env.ESV_API_KEY
+          if (ESV_API_KEY) {
+            const formattedRef = reference.replace(/ /g, '+')
+            const esvResponse = await fetch(
+              `https://api.esv.org/v3/passage/text/?q=${formattedRef}&include-headings=false&include-footnotes=false&include-verse-numbers=true&include-short-copyright=false&include-passage-references=false`,
+              {
+                headers: {
+                  'Authorization': `Token ${ESV_API_KEY}`,
+                },
+                signal: AbortSignal.timeout(15000),
+              }
+            )
+
+            if (esvResponse.ok) {
+              const esvData = await esvResponse.json()
+              const text = esvData.passages?.[0]?.trim() || ''
+              
+              if (text) {
+                // ESV API returns text with verse numbers in brackets like:
+                // "  [1] In the beginning was the Word... [2] He was in the beginning... [3] All things..."
+                // Split by [number] markers and parse each verse
+                const verses: Array<{ verse: number; text: string }> = []
+                
+                // Split by verse markers [1], [2], etc. - this creates an array where:
+                // - Even indices (0, 2, 4...) are text segments
+                // - Odd indices (1, 3, 5...) are the markers like "[2]"
+                const parts = text.split(/(\[\d+\])/g)
+                
+                // Process the parts: markers and text alternate
+                for (let i = 0; i < parts.length; i++) {
+                  const part = parts[i].trim()
+                  
+                  // Check if this is a verse marker like "[2]"
+                  const verseMatch = part.match(/\[(\d+)\]/)
+                  if (verseMatch) {
+                    const verseNum = parseInt(verseMatch[1])
+                    // Next part should be the verse text
+                    if (i + 1 < parts.length) {
+                      const verseText = parts[i + 1].trim()
+                      if (verseText) {
+                        verses.push({
+                          verse: verseNum,
+                          text: verseText
+                        })
+                      }
+                    }
+                  }
+                }
+
+                // Sort by verse number to ensure correct order
+                verses.sort((a, b) => a.verse - b.verse)
+
+                if (verses.length > 0) {
+                  return NextResponse.json({
+                    success: true,
+                    verses,
+                    reference,
+                    version,
+                  })
+                }
+              }
+            }
+          }
+        } catch (error: any) {
+          console.warn('ESV API chapter fetch failed, falling back to verse-by-verse:', error.message)
+          // Fall through to verse-by-verse approach
+        }
+      }
+
+      // Fallback: Fetch entire chapter verse by verse (for non-ESV or if ESV API fails)
+      const verses: Array<{ verse: number; text: string }> = []
+      const bookMatch = reference.match(/^(.+?)\s+(\d+)$/)
+      
+      if (!bookMatch) {
+        return NextResponse.json(
+          { error: 'Invalid chapter reference format' },
+          { status: 400 }
+        )
+      }
+
+      const book = bookMatch[1]
+      const chapter = parseInt(bookMatch[2])
+
+      // Try to load verses one by one
+      for (let verse = 1; verse <= 200; verse++) {
+        try {
+          const verseRef = `${book} ${chapter}:${verse}`
+          const verseData = await bibleService.getVerse(verseRef, version)
+          
+          if (verseData && verseData.text) {
+            // Extract verse number from text if present
+            let verseText = verseData.text.trim()
+            const verseMatch = verseText.match(/^\[?(\d+)\]?\s+(.+)$/)
+            
+            if (verseMatch) {
+              verseText = verseMatch[2].trim()
+            }
+            
+            verses.push({
+              verse: verse,
+              text: verseText,
+            })
+          } else {
+            break // End of chapter
+          }
+        } catch (error: any) {
+          // If we've loaded some verses, stop here
+          if (verses.length > 0) {
+            break
+          }
+          // If first verse fails, throw
+          if (verse === 1) {
+            throw error
+          }
+          break
+        }
+      }
+
+      if (verses.length === 0) {
+        return NextResponse.json(
+          { error: 'No verses found for this chapter' },
+          { status: 404 }
+        )
+      }
+
+      return NextResponse.json({
+        success: true,
+        verses,
+        reference,
+        version,
+      })
+    } else {
+      // Single verse
+      const verse = await bibleService.getVerse(reference, version)
+      return NextResponse.json({
+        success: true,
+        verse,
+      })
+    }
+  } catch (error: any) {
+    console.error('Error fetching verse:', error)
+    return NextResponse.json(
+      {
+        success: false,
+        error: error.message || 'Failed to fetch verse',
+      },
+      { status: 500 }
+    )
+  }
+}
+

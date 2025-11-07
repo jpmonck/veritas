@@ -3,7 +3,10 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Clock, BookOpen, Users } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Clock, BookOpen, Users, Search, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { renderMarkdown } from '@/lib/utils/markdown';
 
@@ -21,66 +24,145 @@ interface TimelineEvent {
 }
 
 interface Props {
-  passage: string;
+  passage?: string;
   era?: 'early-church' | 'medieval' | 'reformation' | 'modern' | 'all';
 }
 
-export function HistoricalTimeline({ passage, era = 'all' }: Props) {
+export function HistoricalTimeline({ passage: initialPassage = '', era: initialEra = 'all' }: Props) {
+  const [inputPassage, setInputPassage] = useState(initialPassage);
+  const [selectedEra, setSelectedEra] = useState<'early-church' | 'medieval' | 'reformation' | 'modern' | 'all'>(initialEra);
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [elapsedTime, setElapsedTime] = useState(0);
 
-  useEffect(() => {
-    const fetchTimeline = async () => {
-      setLoading(true);
-      setError(null);
-      setElapsedTime(0);
-      const startTime = Date.now();
+  const fetchTimeline = async () => {
+    if (!inputPassage.trim()) {
+      setError('Please enter a Bible passage or topic');
+      return;
+    }
 
-      // Update timer every second while loading
-      const timerInterval = setInterval(() => {
-        setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
-      }, 1000);
+    setLoading(true);
+    setError(null);
+    setTimeline([]);
+    setElapsedTime(0);
+    const startTime = Date.now();
 
-      try {
-        const response = await fetch('/api/research/historical', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ passage, era }),
-        });
-        
-        const data = await response.json();
-        
-        if (!response.ok) {
-          let errorMsg = data.error || 'Failed to fetch historical analysis';
-          if (response.status === 500) {
-            errorMsg = 'Server error. Please try again in a moment.';
-          } else if (response.status === 503) {
-            errorMsg = 'Service temporarily unavailable. Please try again later.';
-          } else if (response.status === 429) {
-            errorMsg = 'Too many requests. Please wait a moment before trying again.';
-          }
-          throw new Error(errorMsg);
+    // Update timer every second while loading
+    const timerInterval = setInterval(() => {
+      setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
+    }, 1000);
+
+    try {
+      const response = await fetch('/api/research/historical', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passage: inputPassage.trim(), era: selectedEra }),
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        let errorMsg = data.error || 'Failed to fetch historical analysis';
+        if (response.status === 500) {
+          errorMsg = 'Server error. Please try again in a moment.';
+        } else if (response.status === 503) {
+          errorMsg = 'Service temporarily unavailable. Please try again later.';
+        } else if (response.status === 429) {
+          errorMsg = 'Too many requests. Please wait a moment before trying again.';
         }
-        
-        // Parse the AI response into timeline structure
-        // In production, you'd have better parsing
-        const parsed = parseHistoricalResponse(data.analysis, passage);
-        setTimeline(parsed);
-      } catch (error) {
-        console.error('Historical timeline error:', error);
-        setError(error instanceof Error ? error.message : 'Failed to load timeline');
-      } finally {
-        clearInterval(timerInterval);
-        setLoading(false);
+        throw new Error(errorMsg);
       }
-    };
+      
+      // Parse the AI response into timeline structure
+      const parsed = parseHistoricalResponse(data.analysis, inputPassage.trim());
+      setTimeline(parsed);
+    } catch (error) {
+      console.error('Historical timeline error:', error);
+      setError(error instanceof Error ? error.message : 'Failed to load timeline');
+    } finally {
+      clearInterval(timerInterval);
+      setLoading(false);
+    }
+  };
 
-    if (passage) {
+  // Auto-fetch if passage is provided on mount
+  useEffect(() => {
+    if (initialPassage && initialPassage.trim()) {
       fetchTimeline();
     }
-  }, [passage, era]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Only run on mount
+
+  // Show input form if no passage and no timeline data
+  if (!inputPassage.trim() && timeline.length === 0 && !loading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 font-serif text-accent">
+            <Clock className="h-5 w-5" />
+            Historical Timeline
+          </CardTitle>
+          <p className="text-sm text-muted-foreground mt-2">
+            Trace how a Bible passage or theological topic has been understood throughout church history
+          </p>
+        </CardHeader>
+        <CardContent>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              fetchTimeline();
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <Label htmlFor="passage">Bible Passage or Topic</Label>
+              <Input
+                id="passage"
+                value={inputPassage}
+                onChange={(e) => setInputPassage(e.target.value)}
+                placeholder="e.g., John 3:16, grace, justification, Trinity"
+                className="mt-1"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Enter a verse reference or theological concept
+              </p>
+            </div>
+
+            <div>
+              <Label htmlFor="era">Historical Era (Optional)</Label>
+              <select
+                id="era"
+                value={selectedEra}
+                onChange={(e) => setSelectedEra(e.target.value as any)}
+                className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <option value="all">All Eras</option>
+                <option value="early-church">Early Church (100-500 AD)</option>
+                <option value="medieval">Medieval (500-1500 AD)</option>
+                <option value="reformation">Reformation (1500-1700 AD)</option>
+                <option value="modern">Modern (1700-present)</option>
+              </select>
+            </div>
+
+            <Button type="submit" disabled={loading || !inputPassage.trim()} className="w-full">
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Loading Timeline...
+                </>
+              ) : (
+                <>
+                  <Search className="mr-2 h-4 w-4" />
+                  Generate Historical Timeline
+                </>
+              )}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (loading) {
     return (
@@ -102,11 +184,45 @@ export function HistoricalTimeline({ passage, era = 'all' }: Props) {
 
   if (error) {
     return (
-      <Card className="border-destructive">
-        <CardContent className="pt-6">
-          <p className="text-destructive">{error}</p>
-        </CardContent>
-      </Card>
+      <div className="space-y-4">
+        <Card className="border-destructive">
+          <CardContent className="pt-6">
+            <p className="text-destructive">{error}</p>
+          </CardContent>
+        </Card>
+        {/* Show input form again after error */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-serif text-accent">
+              <Clock className="h-5 w-5" />
+              Historical Timeline
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                fetchTimeline();
+              }}
+              className="space-y-4"
+            >
+              <div>
+                <Label htmlFor="passage-error">Bible Passage or Topic</Label>
+                <Input
+                  id="passage-error"
+                  value={inputPassage}
+                  onChange={(e) => setInputPassage(e.target.value)}
+                  placeholder="e.g., John 3:16, grace, justification"
+                  className="mt-1"
+                />
+              </div>
+              <Button type="submit" disabled={loading || !inputPassage.trim()} className="w-full">
+                Try Again
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -114,10 +230,25 @@ export function HistoricalTimeline({ passage, era = 'all' }: Props) {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-serif text-accent">
-            <Clock className="h-5 w-5" />
-            Historical Harmony: {passage}
-          </CardTitle>
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1">
+              <CardTitle className="flex items-center gap-2 font-serif text-accent">
+                <Clock className="h-5 w-5" />
+                Historical Harmony: {inputPassage}
+              </CardTitle>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setInputPassage('');
+                setTimeline([]);
+                setError(null);
+              }}
+            >
+              New Search
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="relative">

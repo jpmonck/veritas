@@ -8,6 +8,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Languages, Book, History, Scale, Loader2 } from 'lucide-react';
 import type { ExegeticalAnalysis } from '@/lib/schemas/theological';
 import { renderMarkdown } from '@/lib/utils/markdown';
+import { ExportResearch } from '@/components/export-research';
+import { ExportErrorBoundary } from '@/components/error-boundary-wrapper';
 
 interface Props {
   passage?: string;
@@ -155,6 +157,21 @@ export function ExegeticalAnalysisPanel({ passage: initialPassage = '', onAnalys
       {/* Results */}
       {analysis && !loading && (
         <div className="space-y-6">
+          {/* Export Button */}
+          <div className="flex justify-end">
+            <ExportErrorBoundary>
+              <ExportResearch
+                data={{
+                  verse: passage,
+                  query: passage,
+                  analysis: `# Exegetical Analysis: ${passage}\n\n## Grammatical Analysis\n${analysis.grammaticalAnalysis || ''}\n\n## Theological Significance\n${analysis.theologicalSignificance || ''}\n\n## Contextual Meaning\n${analysis.contextualMeaning || ''}\n\n## Historical Context\n${analysis.historicalContext || ''}`,
+                  originalLanguage: analysis.originalLanguage,
+                }}
+                title={`Exegesis: ${passage}`}
+              />
+            </ExportErrorBoundary>
+          </div>
+
           {/* Original Languages */}
           {analysis.originalLanguage && analysis.originalLanguage.length > 0 && (
             <Card>
@@ -345,9 +362,12 @@ export function ExegeticalAnalysisPanel({ passage: initialPassage = '', onAnalys
           </CardHeader>
           <CardContent className="space-y-3">
             {notes.map((n, idx) => (
-              <div key={idx} className="bg-muted/50 p-3 rounded border text-sm whitespace-pre-wrap">
+              <div key={idx} className="bg-muted/50 p-3 rounded border text-sm">
                 <div className="font-medium mb-1">{n.title}</div>
-                <div>{n.content}</div>
+                <div
+                  className="prose prose-sm dark:prose-invert max-w-none"
+                  dangerouslySetInnerHTML={{ __html: renderMarkdown(n.content) }}
+                />
               </div>
             ))}
             <div className="pt-2">

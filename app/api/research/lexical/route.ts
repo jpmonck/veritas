@@ -31,12 +31,14 @@ export async function POST(req: NextRequest) {
     const lexicalData = await bibleService.getLexicalData(word, verse, position ?? undefined);
 
     if (!lexicalData) {
+      // Return 200 with empty data instead of 404 - allows frontend to handle gracefully
       return NextResponse.json(
         { 
           success: false,
-          error: 'Lexical data not found for this word',
+          error: `No lexical data found for "${word}" in ${verse}. This may be due to unavailable original language data. Try a different word or verse.`,
+          lexicalData: null,
         },
-        { status: 404 }
+        { status: 200 }
       );
     }
 

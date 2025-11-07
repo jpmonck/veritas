@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Loader2, Instagram, Twitter, Facebook, Linkedin, Video } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { renderMarkdown } from "@/lib/utils/markdown"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 const platformIcons = {
   instagram: Instagram,
@@ -189,11 +191,12 @@ export function SocialGenerator() {
             </p>
           </CardHeader>
           <CardContent>
-            <div className="bg-muted/50 rounded-lg p-4 border border-border">
-              <pre className="whitespace-pre-wrap text-sm leading-relaxed font-sans">
-                {content.text}
-              </pre>
-            </div>
+            <ScrollArea className="h-[600px] pr-4">
+              <div
+                className="prose prose-sm dark:prose-invert max-w-none leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: renderMarkdown(content.text) }}
+              />
+            </ScrollArea>
             <div className="mt-4 flex gap-2">
               <Button
                 variant="outline"

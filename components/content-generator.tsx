@@ -198,7 +198,10 @@ export function ContentGenerator() {
                               <div className="flex-shrink-0 w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
                                 <span className="text-xs font-semibold text-accent">{idx + 1}</span>
                               </div>
-                              <p className="flex-1 text-sm leading-relaxed">{post}</p>
+                              <div
+                                className="prose prose-sm dark:prose-invert max-w-none flex-1"
+                                dangerouslySetInnerHTML={{ __html: renderMarkdown(post) }}
+                              />
                             </div>
                           </CardContent>
                         </Card>

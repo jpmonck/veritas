@@ -5,20 +5,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Loader2, BookOpen, Heart, Copy, Check } from "lucide-react"
+import { Loader2, BookOpen, Heart, Copy, Check, Volume2 } from "lucide-react"
 import { renderMarkdown } from "@/lib/utils/markdown"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Switch } from "@/components/ui/switch"
 
 export function DevotionalGenerator() {
   const [passage, setPassage] = useState("")
   const [topic, setTopic] = useState("")
   const [length, setLength] = useState<"short" | "medium" | "long">("medium")
   const [style, setStyle] = useState<"reflective" | "practical" | "devotional" | "scholarly">("reflective")
+  const [generateVoice, setGenerateVoice] = useState(false)
   const [loading, setLoading] = useState(false)
   const [devotional, setDevotional] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [generatingAudio, setGeneratingAudio] = useState(false)
 
   const handleCopy = async () => {
     if (!devotional?.content) return
@@ -59,6 +62,36 @@ export function DevotionalGenerator() {
       }
 
       setDevotional(data.devotional)
+      
+      // Generate audio if voice was requested
+      if (generateVoice && data.devotional?.content) {
+        setGeneratingAudio(true)
+        try {
+          const audioResponse = await fetch('/api/voice/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: data.devotional.content,
+              type: 'devotional',
+            }),
+          })
+          
+          const audioData = await audioResponse.json()
+          
+          if (audioResponse.ok && audioData.audio) {
+            setDevotional((prev: any) => ({
+              ...prev,
+              audio: audioData.audio,
+            }))
+          } else {
+            console.warn('Audio generation failed:', audioData.error)
+          }
+        } catch (audioErr) {
+          console.warn('Audio generation error:', audioErr)
+        } finally {
+          setGeneratingAudio(false)
+        }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to generate devotional')
     } finally {
@@ -151,6 +184,24 @@ export function DevotionalGenerator() {
               </div>
             </div>
 
+            <div className="flex items-center justify-between p-4 border rounded-lg">
+              <div className="space-y-0.5">
+                <Label htmlFor="generateVoice" className="text-base flex items-center gap-2">
+                  <Volume2 className="h-4 w-4" />
+                  Generate Audio
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  Convert devotional to voice narration (ElevenLabs)
+                </p>
+              </div>
+              <Switch
+                id="generateVoice"
+                checked={generateVoice}
+                onCheckedChange={setGenerateVoice}
+                disabled={loading}
+              />
+            </div>
+
             <Button type="submit" disabled={loading || (!passage.trim() && !topic.trim())} className="w-full">
               {loading ? (
                 <>
@@ -177,15 +228,38 @@ export function DevotionalGenerator() {
       )}
 
       {devotional && (
-        <Card>
-          <CardHeader>
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1">
-                <CardTitle>Daily Devotional</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  {devotional.passage || devotional.topic} • {devotional.length} • {devotional.style}
-                </p>
-              </div>
+        <>
+          {devotional.audio && (
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Volume2 className="h-4 w-4" />
+                    Audio Version
+                  </Label>
+                  <audio controls className="w-full" src={devotional.audio}>
+                    Your browser does not support the audio element.
+                  </audio>
+                  {generatingAudio && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-2">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Generating audio...
+                    </p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
+          <Card>
+            <CardHeader>
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <CardTitle>Daily Devotional</CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    {devotional.passage || devotional.topic} • {devotional.length} • {devotional.style}
+                  </p>
+                </div>
               <Button
                 variant="ghost"
                 size="sm"
@@ -216,6 +290,7 @@ export function DevotionalGenerator() {
             </ScrollArea>
           </CardContent>
         </Card>
+        </>
       )}
     </div>
   )

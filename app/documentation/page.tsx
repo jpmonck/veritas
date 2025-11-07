@@ -71,6 +71,16 @@ export default function DocumentationPage() {
                     Cross-Reference Mapping
                   </Link>
                 </li>
+                <li>
+                  <Link href="/docs/exporting-research" className="text-accent hover:text-accent/80 transition-colors">
+                    Exporting Research & Content
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/docs/word-studies-semantic-analysis" className="text-accent hover:text-accent/80 transition-colors">
+                    Word Studies & Semantic Analysis
+                  </Link>
+                </li>
               </ul>
             </CardContent>
           </Card>

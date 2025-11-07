@@ -207,7 +207,10 @@ export function WeeklyContentBundle() {
                                 <span className="text-xs font-semibold text-accent">{idx + 1}</span>
                               </div>
                               <div className="flex-1">
-                                <p className="text-sm leading-relaxed whitespace-pre-wrap">{post}</p>
+                                <div
+                                  className="prose prose-sm dark:prose-invert max-w-none leading-relaxed"
+                                  dangerouslySetInnerHTML={{ __html: renderMarkdown(post) }}
+                                />
                                 <Button
                                   variant="ghost"
                                   size="sm"
