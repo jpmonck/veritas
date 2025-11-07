@@ -741,6 +741,7 @@ export class BibleDataService {
               form,
               position,
               context_window,
+              syntax_role,
               semantic_tags,
               greek_word_id,
               greek_words (
@@ -782,6 +783,8 @@ export class BibleDataService {
                 frequency: item.greek_words?.frequency || undefined,
                 position: item.position ?? index,
                 contextWindow: item.context_window || undefined,
+                  syntaxRole: item.syntax_role || undefined,
+                  semanticTags: item.semantic_tags || [],
               };
             }).filter((w: any) => w.word && w.word.trim().length > 0);
             break; // Found data, stop trying variations
@@ -811,9 +814,20 @@ export class BibleDataService {
               form,
               word_index,
               context_window,
+              morphological_code,
+              syntax_role,
+              significance_score,
+              verse_text,
               bhsa_clause_domains,
               bhsa_clause_relations,
               bhsa_phrase_functions,
+              bhsa_slot,
+              bhsa_lexeme,
+              bhsa_lexeme_cons,
+              bhsa_sp,
+              bhsa_pdp,
+              bhsa_frequency,
+              wlc_id,
               semantic_tags,
               hebrew_word_id,
               hebrew_words (
@@ -828,7 +842,8 @@ export class BibleDataService {
                 stem,
                 conjugation,
                 semantic_domain,
-                frequency
+                frequency,
+                cognates
               )
             `)
             .eq('book', bookVar)
@@ -865,9 +880,22 @@ export class BibleDataService {
                 frequency: item.hebrew_words?.frequency || undefined,
                 position: item.word_index ?? index,
                 contextWindow: item.context_window || undefined,
+                cognates: item.hebrew_words?.cognates || [],
+                morphologicalCode: item.morphological_code || undefined,
+                syntaxRole: item.syntax_role || undefined,
+                semanticTags: item.semantic_tags || [],
+                significanceScore: typeof item.significance_score === 'number' ? item.significance_score : undefined,
+                verseText: item.verse_text || undefined,
                 bhsaClauseDomains: item.bhsa_clause_domains || [],
                 bhsaClauseRelations: item.bhsa_clause_relations || [],
                 bhsaPhraseFunctions: item.bhsa_phrase_functions || [],
+                bhsaSlot: typeof item.bhsa_slot === 'number' ? item.bhsa_slot : undefined,
+                bhsaLexeme: item.bhsa_lexeme || undefined,
+                bhsaLexemeConsonantal: item.bhsa_lexeme_cons || undefined,
+                bhsaSp: item.bhsa_sp || undefined,
+                bhsaPdp: item.bhsa_pdp || undefined,
+                bhsaFrequency: typeof item.bhsa_frequency === 'number' ? item.bhsa_frequency : undefined,
+                wlcId: item.wlc_id || undefined,
               };
             }).filter((w: any) => w.word && w.word.trim().length > 0);
             break; // Found data, stop trying variations
@@ -884,6 +912,12 @@ export class BibleDataService {
             .select(`
               form,
               context_window,
+              verse_text,
+              morphological_code,
+              syntax_role,
+              semantic_tags,
+              significance_score,
+              wlc_id,
               aramaic_word_id,
               aramaic_words (
                 lemma,
@@ -891,7 +925,14 @@ export class BibleDataService {
                 strongs_number,
                 definition,
                 part_of_speech,
-                frequency
+                frequency,
+                semantic_domain,
+                gender,
+                grammatical_number,
+                state,
+                stem,
+                conjugation,
+                cognates
               )
             `)
             .eq('book', bookVar)
@@ -915,10 +956,23 @@ export class BibleDataService {
               partOfSpeech: item.aramaic_words?.part_of_speech || undefined,
               parsing: {
                 partOfSpeech: item.aramaic_words?.part_of_speech || undefined,
+                gender: item.aramaic_words?.gender || undefined,
+                number: item.aramaic_words?.grammatical_number || undefined,
+                state: item.aramaic_words?.state || undefined,
+                stem: item.aramaic_words?.stem || undefined,
+                mood: item.aramaic_words?.conjugation || undefined,
               },
               frequency: item.aramaic_words?.frequency || undefined,
               position: index,
               contextWindow: item.context_window || undefined,
+              semanticDomains: item.aramaic_words?.semantic_domain || [],
+              morphologicalCode: item.morphological_code || undefined,
+              syntaxRole: item.syntax_role || undefined,
+              semanticTags: item.semantic_tags || [],
+              significanceScore: typeof item.significance_score === 'number' ? item.significance_score : undefined,
+              verseText: item.verse_text || undefined,
+              cognates: item.aramaic_words?.cognates || [],
+              wlcId: item.wlc_id || undefined,
             })).filter((w: any) => w.word && w.word.trim().length > 0);
             break;
           }

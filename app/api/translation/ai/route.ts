@@ -766,6 +766,8 @@ async function fetchWordsFromSupabase(
         .from('greek_occurrences')
         .select(
           `strongs_number, form, verse_text, position, context_window,
+           syntax_role,
+           semantic_tags,
            greek_words (
              lemma,
              transliteration,
@@ -796,8 +798,13 @@ async function fetchWordsFromSupabase(
           semanticDomains: item.greek_words?.semantic_domain || [],
           frequency: item.greek_words?.frequency || 0,
           partOfSpeech: item.greek_words?.part_of_speech || '',
+          parsing: {
+            partOfSpeech: item.greek_words?.part_of_speech || undefined,
+          },
           position: item.position ?? index,
           contextWindow: item.context_window || '',
+          syntaxRole: item.syntax_role || undefined,
+          semanticTags: item.semantic_tags || [],
         }))
       }
     } else if (language === 'hebrew') {
@@ -805,17 +812,34 @@ async function fetchWordsFromSupabase(
         .from('hebrew_occurrences')
         .select(
           `form, position, context_window,
+           morphological_code,
+           syntax_role,
+           semantic_tags,
+           significance_score,
+           verse_text,
            bhsa_clause_domains,
            bhsa_clause_relations,
            bhsa_phrase_functions,
+           bhsa_slot,
+           bhsa_lexeme,
+           bhsa_lexeme_cons,
+           bhsa_sp,
+           bhsa_pdp,
+           bhsa_frequency,
            hebrew_words (
              lemma,
              transliteration,
              strongs_number,
              definition,
              part_of_speech,
+             gender,
+             grammatical_number,
+             state,
+             stem,
+             conjugation,
              semantic_domain,
-             frequency
+             frequency,
+             cognates
            )`
         )
         .eq('book', variant)
@@ -838,11 +862,31 @@ async function fetchWordsFromSupabase(
           semanticDomains: item.hebrew_words?.semantic_domain || [],
           frequency: item.hebrew_words?.frequency || 0,
           partOfSpeech: item.hebrew_words?.part_of_speech || '',
+          parsing: {
+            partOfSpeech: item.hebrew_words?.part_of_speech || undefined,
+            gender: item.hebrew_words?.gender || undefined,
+            number: item.hebrew_words?.grammatical_number || undefined,
+            state: item.hebrew_words?.state || undefined,
+            stem: item.hebrew_words?.stem || undefined,
+            mood: item.hebrew_words?.conjugation || undefined,
+          },
           position: item.position ?? index,
           contextWindow: item.context_window || '',
+          morphologicalCode: item.morphological_code || undefined,
+          syntaxRole: item.syntax_role || undefined,
+          semanticTags: item.semantic_tags || [],
+          significanceScore: typeof item.significance_score === 'number' ? item.significance_score : undefined,
+          verseText: item.verse_text || undefined,
+          cognates: item.hebrew_words?.cognates || [],
           bhsaClauseDomains: item.bhsa_clause_domains || [],
           bhsaClauseRelations: item.bhsa_clause_relations || [],
           bhsaPhraseFunctions: item.bhsa_phrase_functions || [],
+          bhsaSlot: typeof item.bhsa_slot === 'number' ? item.bhsa_slot : undefined,
+          bhsaLexeme: item.bhsa_lexeme || undefined,
+          bhsaLexemeConsonantal: item.bhsa_lexeme_cons || undefined,
+          bhsaSp: item.bhsa_sp || undefined,
+          bhsaPdp: item.bhsa_pdp || undefined,
+          bhsaFrequency: typeof item.bhsa_frequency === 'number' ? item.bhsa_frequency : undefined,
         }))
       }
     } else if (language === 'aramaic') {
@@ -850,13 +894,26 @@ async function fetchWordsFromSupabase(
         .from('aramaic_occurrences')
         .select(
           `form, context_window,
+           verse_text,
+           morphological_code,
+           syntax_role,
+           semantic_tags,
+           significance_score,
+           wlc_id,
            aramaic_words (
              lemma,
              transliteration,
              strongs_number,
              definition,
              part_of_speech,
-             frequency
+             frequency,
+             semantic_domain,
+             gender,
+             grammatical_number,
+             state,
+             stem,
+             conjugation,
+             cognates
            )`
         )
         .eq('book', variant)
@@ -876,11 +933,26 @@ async function fetchWordsFromSupabase(
           strongsNumber: item.aramaic_words?.strongs_number || '',
           transliteration: item.aramaic_words?.transliteration || '',
           definition: item.aramaic_words?.definition || '',
-          semanticDomains: [],
+          semanticDomains: item.aramaic_words?.semantic_domain || [],
           frequency: item.aramaic_words?.frequency || 0,
           partOfSpeech: item.aramaic_words?.part_of_speech || '',
           position: index,
           contextWindow: item.context_window || '',
+          morphologicalCode: item.morphological_code || undefined,
+          syntaxRole: item.syntax_role || undefined,
+          semanticTags: item.semantic_tags || [],
+          significanceScore: typeof item.significance_score === 'number' ? item.significance_score : undefined,
+          verseText: item.verse_text || undefined,
+          cognates: item.aramaic_words?.cognates || [],
+          wlcId: item.wlc_id || undefined,
+          parsing: {
+            partOfSpeech: item.aramaic_words?.part_of_speech || undefined,
+            gender: item.aramaic_words?.gender || undefined,
+            number: item.aramaic_words?.grammatical_number || undefined,
+            state: item.aramaic_words?.state || undefined,
+            stem: item.aramaic_words?.stem || undefined,
+            mood: item.aramaic_words?.conjugation || undefined,
+          },
         }))
       }
     }

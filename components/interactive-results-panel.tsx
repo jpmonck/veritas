@@ -803,19 +803,153 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       <Languages className="h-4 w-4 text-accent" />
                       Original Language (Key Words)
                     </h4>
-                    <div className="space-y-2 text-sm">
-                      {originalWords.map((w, idx) => (
-                        <div key={idx} className="flex justify-between">
-                          <span className="text-muted-foreground">{w.originalLanguage}:</span>
-                          <span className="font-medium">{w.word} ({w.transliteration}){w.strongsNumber ? ` — ${w.strongsNumber}` : ''}</span>
-                        </div>
-                      ))}
+                    <div className="space-y-3 text-sm">
+                      {originalWords.map((w, idx) => {
+                        const semanticDomains: string[] = w.semanticDomains || w.semanticRange || []
+                        const parsingBadges: Array<{ label: string; value: string }> = []
+
+                        if (w.partOfSpeech) parsingBadges.push({ label: 'Part of Speech', value: w.partOfSpeech })
+                        if (w.parsing?.stem) parsingBadges.push({ label: 'Stem', value: w.parsing.stem })
+                        if (w.parsing?.state) parsingBadges.push({ label: 'State', value: w.parsing.state })
+                        if (w.parsing?.number) parsingBadges.push({ label: 'Number', value: w.parsing.number })
+                        if (w.parsing?.gender) parsingBadges.push({ label: 'Gender', value: w.parsing.gender })
+                        if (w.morphologicalCode) parsingBadges.push({ label: 'Morph', value: w.morphologicalCode })
+                        if (w.syntaxRole) parsingBadges.push({ label: 'Syntax', value: w.syntaxRole })
+
+                        const clauseDomains: string[] = w.bhsaClauseDomains || []
+                        const clauseRelations: string[] = w.bhsaClauseRelations || []
+                        const phraseFunctions: string[] = w.bhsaPhraseFunctions || []
+                        const semanticTags: string[] = w.semanticTags || []
+
+                        return (
+                          <div key={`${w.word}-${idx}`} className="rounded-lg border border-border bg-muted/40 p-3 space-y-2">
+                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                              <div>
+                                <div className="text-base font-semibold text-foreground">
+                                  {w.word}
+                                  {w.transliteration && (
+                                    <span className="ml-2 text-xs uppercase tracking-wide text-muted-foreground">
+                                      {w.transliteration}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-xs text-muted-foreground">
+                                  {getLanguageName(w.originalLanguage)}
+                                  {w.strongsNumber && (
+                                    <span className="ml-2 font-mono">Strong&apos;s {w.strongsNumber}</span>
+                                  )}
+                                  {typeof w.frequency === 'number' && w.frequency > 0 && (
+                                    <span className="ml-2">• {w.frequency}×</span>
+                                  )}
+                                </div>
+                              </div>
+                              {typeof w.significanceScore === 'number' && (
+                                <Badge variant="secondary" className="self-start">
+                                  Significance {Math.round(w.significanceScore * 100)}%
+                                </Badge>
+                              )}
+                            </div>
+
+                            {parsingBadges.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {parsingBadges.map(({ label, value }) => (
+                                  <Badge key={`${label}-${value}`} variant="outline">
+                                    {label}: {value}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
+
+                            {semanticDomains.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {semanticDomains.map((domain) => (
+                                  <Badge key={domain} className="bg-accent/20 text-accent border-accent/30">
+                                    {domain}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
+
+                            {clauseDomains.length > 0 && (
+                              <div className="flex flex-wrap gap-2 text-xs">
+                                <span className="font-semibold text-muted-foreground">Clause:</span>
+                                {clauseDomains.map((domain) => (
+                                  <Badge key={domain} variant="outline" className="border-purple-200 text-purple-700">
+                                    {domain}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
+
+                            {clauseRelations.length > 0 && (
+                              <div className="flex flex-wrap gap-2 text-xs">
+                                <span className="font-semibold text-muted-foreground">Relation:</span>
+                                {clauseRelations.map((relation) => (
+                                  <Badge key={relation} variant="outline" className="border-indigo-200 text-indigo-700">
+                                    {relation}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
+
+                            {phraseFunctions.length > 0 && (
+                              <div className="flex flex-wrap gap-2 text-xs">
+                                <span className="font-semibold text-muted-foreground">Function:</span>
+                                {phraseFunctions.map((fn) => (
+                                  <Badge key={fn} variant="outline" className="border-amber-200 text-amber-700">
+                                    {fn}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
+
+                            {semanticTags.length > 0 && (
+                              <div className="flex flex-wrap gap-2 text-xs">
+                                <span className="font-semibold text-muted-foreground">Tags:</span>
+                                {semanticTags.map((tag) => (
+                                  <Badge key={tag} variant="outline" className="border-slate-200 text-slate-700">
+                                    {tag}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
+
+                            {w.cognates && w.cognates.length > 0 && (
+                              <div className="flex flex-wrap gap-2 text-xs">
+                                <span className="font-semibold text-muted-foreground">Cognates:</span>
+                                {w.cognates.map((cog: string) => (
+                                  <Badge key={cog} variant="outline" className="border-emerald-200 text-emerald-700">
+                                    {cog}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
+
+                            {w.contextWindow && (
+                              <p className="text-xs text-muted-foreground italic border-l-2 border-border/60 pl-3">
+                                {w.contextWindow}
+                              </p>
+                            )}
+                          </div>
+                        )
+                      })}
                     </div>
                     <button
                       className="text-xs underline text-accent"
                       onClick={() => {
                         const content = originalWords
-                          .map(w => `${w.originalLanguage}: ${w.word} (${w.transliteration})${w.strongsNumber ? ` — ${w.strongsNumber}` : ''}`)
+                          .map(w => {
+                            const details: string[] = []
+                            if (w.partOfSpeech) details.push(`POS: ${w.partOfSpeech}`)
+                            if (w.parsing?.stem) details.push(`Stem: ${w.parsing.stem}`)
+                            if (w.parsing?.state) details.push(`State: ${w.parsing.state}`)
+                            if (w.parsing?.number) details.push(`Number: ${w.parsing.number}`)
+                            if (w.morphologicalCode) details.push(`Morph: ${w.morphologicalCode}`)
+                            if (w.bhsaClauseDomains?.length) details.push(`Clause: ${w.bhsaClauseDomains.join(', ')}`)
+                            if (w.semanticDomains?.length) details.push(`Domains: ${w.semanticDomains.join(', ')}`)
+                            if (typeof w.significanceScore === 'number') details.push(`Significance: ${Math.round(w.significanceScore * 100)}%`)
+                            return `${w.originalLanguage}: ${w.word} (${w.transliteration})${w.strongsNumber ? ` — ${w.strongsNumber}` : ''}${details.length ? ` | ${details.join(' | ')}` : ''}`
+                          })
                           .join('\n')
                         window.dispatchEvent(new CustomEvent('research:add-note', {
                           detail: { title: 'Original Language (Key Words)', content }

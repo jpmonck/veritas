@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
 import { Languages, Book, History, Scale, Loader2 } from 'lucide-react';
 import type { ExegeticalAnalysis } from '@/lib/schemas/theological';
 import { renderMarkdown } from '@/lib/utils/markdown';
@@ -184,37 +185,162 @@ export function ExegeticalAnalysisPanel({ passage: initialPassage = '', onAnalys
               <CardContent>
                 <ScrollArea className="h-[300px]">
                   <div className="space-y-4">
-                    {analysis.originalLanguage.map((word, idx) => (
-                      <div key={idx} className="bg-muted/50 p-4 rounded-lg border">
-                        <div className="flex justify-between items-start mb-2">
-                          <span className="text-2xl font-semibold">{word.word}</span>
-                          <span className="text-xs text-muted-foreground uppercase">
-                            {word.originalLanguage}
-                          </span>
-                        </div>
-                        <p className="text-sm text-muted-foreground mb-1">
-                          {word.transliteration}
-                          {word.strongsNumber && (
-                            <span className="ml-2">(Strong's: {word.strongsNumber})</span>
-                          )}
-                        </p>
-                        <p className="text-sm mb-2">{word.definition}</p>
-                        {word.parsing && (
-                          <div className="mt-2 flex flex-wrap gap-1">
-                            {Object.entries(word.parsing).map(([key, value]) => (
-                              value && (
-                                <span
-                                  key={key}
-                                  className="text-xs bg-background px-2 py-1 rounded"
-                                >
-                                  {key}: {value}
+                    {analysis.originalLanguage.map((word, idx) => {
+                      const semanticDomains = word.semanticDomains || word.semanticRange || []
+                      const bhsaClauseDomains = word.bhsaClauseDomains || []
+                      const bhsaClauseRelations = word.bhsaClauseRelations || []
+                      const bhsaPhraseFunctions = word.bhsaPhraseFunctions || []
+                      const semanticTags = word.semanticTags || []
+                      const cognates = word.cognates || []
+                      const parsingEntries = word.parsing
+                        ? Object.entries(word.parsing).filter(([, value]) => Boolean(value))
+                        : []
+
+                      return (
+                        <div key={idx} className="bg-muted/50 p-4 rounded-lg border space-y-3">
+                          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-2xl font-semibold">{word.word}</span>
+                                <span className="text-xs text-muted-foreground uppercase tracking-wide">
+                                  {word.originalLanguage}
                                 </span>
-                              )
-                            ))}
+                              </div>
+                              <p className="text-sm text-muted-foreground">
+                                {word.transliteration}
+                                {word.strongsNumber && (
+                                  <span className="ml-2">(Strong&apos;s {word.strongsNumber})</span>
+                                )}
+                                {typeof word.frequency === 'number' && word.frequency > 0 && (
+                                  <span className="ml-2">• {word.frequency}×</span>
+                                )}
+                              </p>
+                            </div>
+                            {typeof word.significanceScore === 'number' && (
+                              <Badge variant="secondary" className="self-start">
+                                Significance {Math.round(word.significanceScore * 100)}%
+                              </Badge>
+                            )}
                           </div>
-                        )}
-                      </div>
-                    ))}
+
+                          <p className="text-sm leading-relaxed">{word.definition}</p>
+
+                          <div className="flex flex-wrap gap-2">
+                            {word.partOfSpeech && (
+                              <Badge variant="outline">Part of Speech: {word.partOfSpeech}</Badge>
+                            )}
+                            {word.morphologicalCode && (
+                              <Badge variant="outline">Morph: {word.morphologicalCode}</Badge>
+                            )}
+                            {word.syntaxRole && (
+                              <Badge variant="outline">Syntax: {word.syntaxRole}</Badge>
+                            )}
+                            {word.bhsaLexeme && (
+                              <Badge variant="outline">BHSA Lexeme: {word.bhsaLexeme}</Badge>
+                            )}
+                            {word.bhsaLexemeConsonantal && (
+                              <Badge variant="outline">Consonantal: {word.bhsaLexemeConsonantal}</Badge>
+                            )}
+                            {word.bhsaSp && (
+                              <Badge variant="outline">BHSA Part: {word.bhsaSp}</Badge>
+                            )}
+                            {word.bhsaPdp && (
+                              <Badge variant="outline">BHSA PDP: {word.bhsaPdp}</Badge>
+                            )}
+                            {typeof word.bhsaFrequency === 'number' && (
+                              <Badge variant="outline">BHSA Freq: {word.bhsaFrequency}</Badge>
+                            )}
+                          </div>
+
+                          {parsingEntries.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                              {parsingEntries.map(([key, value]) => (
+                                <Badge key={key} variant="secondary">
+                                  {key}: {String(value)}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+
+                          {semanticDomains.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                              {semanticDomains.map((domain) => (
+                                <Badge key={domain} className="bg-accent/20 text-accent border-accent/30">
+                                  {domain}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+
+                          {semanticTags.length > 0 && (
+                            <div className="flex flex-wrap gap-2 text-xs">
+                              <span className="font-semibold text-muted-foreground">Tags:</span>
+                              {semanticTags.map((tag) => (
+                                <Badge key={tag} variant="outline" className="border-slate-200 text-slate-700">
+                                  {tag}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+
+                          {cognates.length > 0 && (
+                            <div className="flex flex-wrap gap-2 text-xs">
+                              <span className="font-semibold text-muted-foreground">Cognates:</span>
+                              {cognates.map((cog) => (
+                                <Badge key={cog} variant="outline" className="border-emerald-200 text-emerald-700">
+                                  {cog}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+
+                          {bhsaClauseDomains.length > 0 && (
+                            <div className="flex flex-wrap gap-2 text-xs">
+                              <span className="font-semibold text-muted-foreground">Clause:</span>
+                              {bhsaClauseDomains.map((domain) => (
+                                <Badge key={domain} variant="outline" className="border-purple-200 text-purple-700">
+                                  {domain}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+
+                          {bhsaClauseRelations.length > 0 && (
+                            <div className="flex flex-wrap gap-2 text-xs">
+                              <span className="font-semibold text-muted-foreground">Relation:</span>
+                              {bhsaClauseRelations.map((relation) => (
+                                <Badge key={relation} variant="outline" className="border-indigo-200 text-indigo-700">
+                                  {relation}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+
+                          {bhsaPhraseFunctions.length > 0 && (
+                            <div className="flex flex-wrap gap-2 text-xs">
+                              <span className="font-semibold text-muted-foreground">Function:</span>
+                              {bhsaPhraseFunctions.map((fn) => (
+                                <Badge key={fn} variant="outline" className="border-amber-200 text-amber-700">
+                                  {fn}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+
+                          {word.contextWindow && (
+                            <p className="text-xs text-muted-foreground italic border-l-2 border-border/60 pl-3">
+                              {word.contextWindow}
+                            </p>
+                          )}
+
+                          {word.verseText && (
+                            <p className="text-xs text-muted-foreground italic">
+                              {word.verseText}
+                            </p>
+                          )}
+                        </div>
+                      )
+                    })}
                   </div>
                 </ScrollArea>
               </CardContent>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { Suspense, useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -22,6 +22,27 @@ interface GreekWord {
 }
 
 export default function WordsSearchPage() {
+  return (
+    <Suspense
+      fallback={(
+        <div className="container mx-auto px-4 py-8 max-w-6xl">
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>Loading lexicon search…</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">Preparing translation resources.</p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    >
+      <WordsSearchPageContent />
+    </Suspense>
+  )
+}
+
+function WordsSearchPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('q') || '')

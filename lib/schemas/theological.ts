@@ -70,6 +70,19 @@ export const OriginalLanguageWordSchema = z.object({
   bhsaClauseDomains: z.array(z.string()).optional(),
   bhsaClauseRelations: z.array(z.string()).optional(),
   bhsaPhraseFunctions: z.array(z.string()).optional(),
+  bhsaSlot: z.number().int().optional(),
+  bhsaLexeme: z.string().optional(),
+  bhsaLexemeConsonantal: z.string().optional(),
+  bhsaSp: z.string().optional(),
+  bhsaPdp: z.string().optional(),
+  bhsaFrequency: z.number().int().optional(),
+  morphologicalCode: z.string().optional(),
+  syntaxRole: z.string().optional(),
+  semanticTags: z.array(z.string()).optional(),
+  significanceScore: z.number().optional(),
+  verseText: z.string().optional(),
+  cognates: z.array(z.string()).optional(),
+  wlcId: z.string().optional(),
 });
 
 export type OriginalLanguageWord = z.infer<typeof OriginalLanguageWordSchema>;

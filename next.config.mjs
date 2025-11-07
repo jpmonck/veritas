@@ -8,10 +8,6 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  i18n: {
-    locales: ['en', 'es', 'fr', 'zh'],
-    defaultLocale: 'en'
-  },
 }
 
 export default nextConfig
