@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { fetchBhsaDiscourseByStrongs, BHSADiscourseOccurrence } from '@/lib/services/bhsa-discourse-service'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Badge } from '@/components/ui/badge'
 
 interface BHSADiscourseExplorerProps {
   strongsNumber: string
@@ -81,7 +82,12 @@ function OccurrenceCard({ occurrence }: { occurrence: BHSADiscourseOccurrence })
     <div className="rounded-lg border border-border bg-card/60 p-3">
       <div className="flex items-center justify-between text-sm font-medium text-foreground">
         <span>{occurrence.passage}</span>
-        <span className="text-xs text-muted-foreground">{occurrence.form}</span>
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="text-xs uppercase tracking-wide">
+            {occurrence.language === 'aramaic' ? 'Aramaic' : 'Hebrew'}
+          </Badge>
+          <span className="text-xs text-muted-foreground">{occurrence.form}</span>
+        </div>
       </div>
 
       {occurrence.contextWindow && (

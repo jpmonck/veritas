@@ -51,7 +51,8 @@
     "populate:aramaic-occurrences": "tsx scripts/populate-aramaic-occurrences.ts",
     "enrich:hebrew-bhsa": "tsx scripts/enrich-hebrew-with-bhsa.ts",
     "enrich:aramaic-bhsa": "tsx scripts/enrich-aramaic-with-bhsa.ts",
-    "seed:hot-passages": "tsx scripts/seed-hot-passages.ts"
+    "seed:hot-passages": "tsx scripts/seed-hot-passages.ts",
+    "postinstall": "node scripts/install-lightningcss-binary.cjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "latest",
