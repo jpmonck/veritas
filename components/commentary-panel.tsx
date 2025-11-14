@@ -1,3 +1,5 @@
+'use client'
+
 import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, BookOpen, Loader2, RefreshCcw, ShieldAlert, ShieldCheck, Sparkles, Star } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'

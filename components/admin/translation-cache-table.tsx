@@ -1,3 +1,5 @@
+'use client'
+
 import { useState } from 'react'
 import { formatDistanceToNow } from 'date-fns'
 import { useRouter } from 'next/navigation'
