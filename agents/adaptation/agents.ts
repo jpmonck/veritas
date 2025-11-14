@@ -1,4 +1,4 @@
-import { mastra } from '@/agents'
+import { mastra } from '@/agents/core'
 
 const mastraWithApi = mastra as any
 

@@ -1,4 +1,4 @@
-import { mastra } from '@/agents'
+import { mastra } from '@/agents/core'
 import type { TheologianId } from '@/agents/theologians/persona-registry'
 import { getTheologianPersona } from '@/agents/theologians/persona-registry'
 import { buildPersonaPrompt } from '@/agents/theologians/prompt-factory'

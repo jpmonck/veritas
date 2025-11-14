@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { mastra } from '@/agents'
+import { mastra } from '@/agents/core'
 import { BibleDataService } from '@/lib/services/bible-data-service'
 
 const bibleService = new BibleDataService()
