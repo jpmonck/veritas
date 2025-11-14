@@ -273,6 +273,33 @@ async function seedHistoricalContexts() {
       description: 'Era of political fragmentation and prophetic activity leading to exile.',
     },
     {
+      time_period: 'Neo-Assyrian Crisis',
+      geographic_region: 'Israel, Judah, Assyria',
+      date_range_start: -750,
+      date_range_end: -612,
+      political_context: {
+        ruling_power: 'Neo-Assyrian Empire',
+        imperial_policy: 'Vassal treaties, mass deportations, military garrisons',
+        regional_response: 'Coalitions, tribute, or resistance from Levantine states',
+      },
+      cultural_norms: {
+        diplomatic_letters: 'Royal correspondence negotiating tribute and protection',
+        prophetic_advocacy: 'Isaiah, Micah, Hosea confronting imperial reliance',
+        fortification: 'Urban defense projects such as Lachish ramparts and Hezekiah\'s tunnel',
+      },
+      economic_factors: {
+        tribute_burden: 'Heavy silver and grain tribute destabilized agrarian economy',
+        wartime_taxation: 'Emergency levies to fund fortifications and armies',
+        refugee_movement: 'Displaced northerners resettled in Judahite towns',
+      },
+      religious_background: {
+        covenant_crisis: 'Debate over trusting Yahweh versus foreign alliances',
+        prophetic_signs: 'Symbolic acts warning against Assyrian dependence',
+        reform_moments: 'Hezekiah\'s centralization of worship in Jerusalem',
+      },
+      description: 'Backdrop for eighth-century prophets where Assyrian domination forced theological and political decisions.',
+    },
+    {
       time_period: 'Post-Exilic Restoration',
       geographic_region: 'Yehud (Persian Province)',
       date_range_start: -538,
@@ -300,6 +327,33 @@ async function seedHistoricalContexts() {
       description: 'Period of Persian rule focused on temple restoration and covenant renewal.',
     },
     {
+      time_period: 'Diaspora Synagogue Networks',
+      geographic_region: 'Alexandria, Antioch, Rome, Asia Minor',
+      date_range_start: -200,
+      date_range_end: 70,
+      political_context: {
+        ruling_power: 'Hellenistic kingdoms transitioning to Rome',
+        legal_status: 'Synagogues recognized as civic associations (collegia)',
+        patronage: 'Local benefactors funded meeting houses and scrolls',
+      },
+      cultural_norms: {
+        bilingual_liturgy: 'Hebrew or Aramaic prayers interpreted into Greek',
+        civic_mobility: 'Jews participated in guilds while guarding Torah identity',
+        communal_governance: 'Archisynagogues and elders managed discipline and charity',
+      },
+      economic_factors: {
+        trade_diaspora: 'Merchants connected Judea to Mediterranean markets',
+        philanthropy: 'Alms gathered for Jerusalem temple and impoverished communities',
+        professional_guilds: 'Synagogue members embedded within urban craft networks',
+      },
+      religious_background: {
+        scripture_reading: 'Weekly Torah and Prophets readings shaped imagination',
+        god_fearers: 'Gentile adherents orbiting synagogues before conversion',
+        pilgrimage_links: 'Diaspora delegations traveled to feasts in Jerusalem',
+      },
+      description: 'Urban diaspora matrix that framed Paul\'s missions and Acts narratives, blending Hellenistic civic life with Torah fidelity.',
+    },
+    {
       time_period: 'Hasmonean and Herodian Transition',
       geographic_region: 'Judea, Galilee, Idumea',
       date_range_start: -164,
@@ -325,6 +379,33 @@ async function seedHistoricalContexts() {
         synagogue_network: 'Expansion of local worship centers',
       },
       description: 'Transitional era between Jewish independence and Roman client rule.',
+    },
+    {
+      time_period: 'Greco-Roman Household Codes',
+      geographic_region: 'Mediterranean urban centers',
+      date_range_start: -50,
+      date_range_end: 150,
+      political_context: {
+        ruling_power: 'Roman Empire with municipal councils',
+        civic_expectations: 'Households viewed as microcosms of imperial order',
+        legal_frames: 'Paterfamilias held legal authority over dependents and slaves',
+      },
+      cultural_norms: {
+        patronage_webs: 'Households functioned as hubs of reciprocity and status',
+        domestic_cults: 'House altars honored ancestors and household gods',
+        gender_roles: 'Virtus and pudicitia defined male and female honor codes',
+      },
+      economic_factors: {
+        villa_economies: 'Urban elites managed estates through household staff',
+        artisanal_workshops: 'Domestic spaces doubled as production centers',
+        dowry_and_inheritance: 'Family wealth transferred through marriages and wills',
+      },
+      religious_background: {
+        household_churches: 'Early Christians met in patron homes such as Priscilla and Aquila',
+        ethical_parenesis: 'New Testament household codes adapted familiar moral frames',
+        baptismal_identity: 'Reframed status for slaves, women, and children within the body of Christ',
+      },
+      description: 'Social architecture informing Pauline and Petrine instructions on marriage, parenting, and slavery within the empire.',
     },
     {
       time_period: 'Early Church Expansion',
@@ -366,6 +447,8 @@ async function seedHistoricalContexts() {
       console.log(`  ✅ ${context.time_period}`)
     }
   }
+
+  return contexts.length
 }
 
 async function seedAuthorProfiles() {
@@ -609,6 +692,8 @@ async function seedAuthorProfiles() {
       console.log(`  ✅ ${author.author_name}`)
     }
   }
+
+  return authors.length
 }
 
 async function seedPoliticalContexts() {
@@ -768,6 +853,8 @@ async function seedPoliticalContexts() {
       console.log(`  ✅ ${context.period}`)
     }
   }
+
+  return contexts.length
 }
 
 async function seedCulturalConcepts() {
@@ -921,6 +1008,72 @@ async function seedCulturalConcepts() {
         { passage: 'Leviticus 25:47-49', description: 'Relative may redeem kin sold into slavery' },
       ],
     },
+    {
+      ancient_concept: 'temple_presence',
+      ancient_definition: 'Sacred space signaling divine residence that required mediation, sacrifice, and purity',
+      ancient_context: {
+        cosmos: 'Temples mirrored the ordered universe',
+        political: 'Temple building legitimized kingship',
+        priestly: 'Mediators guarded holy thresholds',
+      },
+      modern_bridge: 'National monuments, cathedrals, high-security facilities that embody identity and require clearance',
+      modern_analogies: [
+        'Embassies treated as sovereign soil',
+        'Clean rooms requiring special suits',
+        'Memorials or capitol buildings symbolizing shared story',
+      ],
+      translation_note: 'Help readers see the shift from a building to Christ and the Spirit-indwelt people of God',
+      key_indicators: ['temple', 'tabernacle', 'glory', 'dwelling', 'holy place'],
+      biblical_examples: [
+        { passage: 'Exodus 40:34-38', description: 'Glory cloud fills the tabernacle' },
+        { passage: 'John 2:19-21', description: 'Jesus identifies himself as the true temple' },
+        { passage: '1 Corinthians 3:16', description: 'Community becomes God\'s temple' },
+      ],
+    },
+    {
+      ancient_concept: 'sabbath_jubilee',
+      ancient_definition: 'Sacred rhythms of rest, release, and restoration baked into Israel\'s economic and spiritual life',
+      ancient_context: {
+        weekly_rest: 'Every seventh day halted ordinary labor',
+        sabbatical_year: 'Land and debts rested every seventh year',
+        jubilee: 'After seven sevens, property returned and slaves liberated',
+      },
+      modern_bridge: 'Work-life balance policies, debt relief programs, climate fallowing cycles',
+      modern_analogies: [
+        'Company-wide sabbaticals to prevent burnout',
+        'Government debt relief for farmers',
+        'Environmental fallow periods to heal soil',
+      ],
+      translation_note: 'Communicate that sabbath is liberation and trust in God\'s provision, not mere rule keeping',
+      key_indicators: ['sabbath', 'rest', 'jubilee', 'release', 'seventh'],
+      biblical_examples: [
+        { passage: 'Leviticus 25:1-17', description: 'Sabbatical and jubilee instructions' },
+        { passage: 'Isaiah 58:6-14', description: 'True fasting tied to sabbath justice' },
+        { passage: 'Luke 4:18-19', description: 'Jesus announces jubilee fulfillment' },
+      ],
+    },
+    {
+      ancient_concept: 'roman_adoption',
+      ancient_definition: 'Legal process granting full family status, name, and inheritance to a chosen heir',
+      ancient_context: {
+        legal: 'Adopted child gained all rights of natural son',
+        political: 'Emperors secured succession via adoption',
+        financial: 'Debts cancelled and new obligations assumed',
+      },
+      modern_bridge: 'Court adoption ceremonies, name changes, corporate succession plans',
+      modern_analogies: [
+        'Adult adoption to secure inheritance',
+        'Company grooming a successor CEO',
+        'Citizenship ceremonies granting new rights',
+      ],
+      translation_note: 'Highlight that adoption is about status, inheritance, and new family identity, not merely sentiment',
+      key_indicators: ['adoption', 'inheritance', 'sons', 'heirs', 'spirit of adoption'],
+      biblical_examples: [
+        { passage: 'Romans 8:14-17', description: 'Spirit of adoption makes believers heirs' },
+        { passage: 'Galatians 4:4-7', description: 'Christ redeems so we receive adoption' },
+        { passage: 'Ephesians 1:5', description: 'Predestined for adoption through Jesus' },
+      ],
+    },
   ]
 
   for (const concept of concepts) {
@@ -934,22 +1087,24 @@ async function seedCulturalConcepts() {
       console.log(`  ✅ ${concept.ancient_concept}`)
     }
   }
+
+  return concepts.length
 }
 
 async function main() {
   console.log('🌱 Seeding AIV Foundational Data...\n')
 
-  await seedHistoricalContexts()
-  await seedAuthorProfiles()
-  await seedPoliticalContexts()
-  await seedCulturalConcepts()
+  const historicalCount = await seedHistoricalContexts()
+  const authorCount = await seedAuthorProfiles()
+  const politicalCount = await seedPoliticalContexts()
+  const culturalCount = await seedCulturalConcepts()
 
   console.log('\n✅ Seeding complete!')
   console.log('\n📊 Summary:')
-  console.log('   - Historical contexts: 4')
-  console.log('   - Author profiles: 5')
-  console.log('   - Political contexts: 1')
-  console.log('   - Cultural concepts: 4')
+  console.log(`   - Historical contexts: ${historicalCount}`)
+  console.log(`   - Author profiles: ${authorCount}`)
+  console.log(`   - Political contexts: ${politicalCount}`)
+  console.log(`   - Cultural concepts: ${culturalCount}`)
   console.log('\n🚀 AIV system is now ready to use with real context!')
 }
 

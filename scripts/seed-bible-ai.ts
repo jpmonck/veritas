@@ -17,6 +17,16 @@ const START_CHAPTER = Number(process.env.SEED_START_CHAPTER ?? '1')
 const START_VERSE = Number(process.env.SEED_START_VERSE ?? '1')
 const REQUEST_TIMEOUT_MS = Number(process.env.SEED_REQUEST_TIMEOUT_MS ?? '45000')
 
+const MISSING_VERSE_PATTERNS = [
+  /verse out of range/i,
+  /original language text not available/i,
+  /original language data not available/i,
+  /no original language data/i,
+  /could not get greek text/i,
+  /no data found/i,
+]
+const MAX_CONSECUTIVE_MISSING = Number(process.env.SEED_MAX_MISSING ?? '3')
+
 interface VerseResult {
   ok: boolean
   cached: boolean
@@ -156,32 +166,44 @@ async function seedBible() {
           : 1
 
       let versesSeeded = 0
-      let consecutive404 = 0
+      let consecutiveMissing = 0
 
       for (let verse = startingVerse; verse <= MAX_VERSES_PER_CHAPTER; verse++) {
         const reference = `${book.name} ${chapter}:${verse}`
         const result = await requestVerse(reference, sourceLanguage)
 
         if (!result.ok) {
-          if (result.status === 404) {
+          const errorMessage = result.error || ''
+          const isOutOfRange =
+            result.status === 404 ||
+            (result.status >= 400 &&
+              result.status < 600 &&
+              MISSING_VERSE_PATTERNS.some((pattern) => pattern.test(errorMessage)))
+
+          if (isOutOfRange) {
             if (verse === startingVerse) {
               console.warn(
-                `      ⚠️  ${reference} returned 404 immediately. Assuming no verses for this chapter.`,
+                `      ⚠️  ${reference} looks beyond this chapter (status ${result.status}). Skipping remaining verses.`,
               )
-            }
-            consecutive404++
-            if (consecutive404 >= 1) {
               break
             }
-          } else {
-            console.warn(
-              `      ⚠️  ${reference} -> ${
-                result.status || 'ERR'
-              } ${result.error ? `(${result.error})` : ''}`,
-            )
+
+            consecutiveMissing++
+            if (consecutiveMissing >= MAX_CONSECUTIVE_MISSING) {
+              console.warn(
+                `      ⏱️  ${consecutiveMissing} consecutive missing verses (last ${reference}). Assuming chapter end.`,
+              )
+              break
+            }
           }
+
+          console.warn(
+            `      ⚠️  ${reference} -> ${
+              result.status || 'ERR'
+            } ${errorMessage ? `(${errorMessage})` : ''}`,
+          )
         } else {
-          consecutive404 = 0
+          consecutiveMissing = 0
           versesSeeded++
           if (result.cached) {
             console.log(`      ⚡ Cached ${reference}`)

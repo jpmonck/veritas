@@ -14,7 +14,51 @@ import { logger } from '@/lib/logger'
 import { contextAwareAIV } from './context-aware-aiv'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+const supabaseKey =
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+
+const BOOK_PERIOD_MAP: Record<string, string> = {
+  // Pre-exilic prophets during Assyrian pressure
+  isaiah: 'Neo-Assyrian Crisis',
+  micah: 'Neo-Assyrian Crisis',
+  hosea: 'Neo-Assyrian Crisis',
+  amos: 'Neo-Assyrian Crisis',
+  nahum: 'Neo-Assyrian Crisis',
+  jonah: 'Neo-Assyrian Crisis',
+  // Exilic voices
+  daniel: 'Babylonian Exile Administration',
+  ezekiel: 'Babylonian Exile Administration',
+  lamentations: 'Babylonian Exile Administration',
+  obadiah: 'Babylonian Exile Administration',
+  // Post-exilic restoration
+  haggai: 'Post-Exilic Restoration',
+  zechariah: 'Post-Exilic Restoration',
+  malachi: 'Post-Exilic Restoration',
+  ezra: 'Post-Exilic Restoration',
+  nehemiah: 'Post-Exilic Restoration',
+  // Diaspora synagogue matrix (Acts + most epistles)
+  acts: 'Diaspora Synagogue Networks',
+  romans: 'Diaspora Synagogue Networks',
+  '1corinthians': 'Diaspora Synagogue Networks',
+  '2corinthians': 'Diaspora Synagogue Networks',
+  galatians: 'Diaspora Synagogue Networks',
+  ephesians: 'Diaspora Synagogue Networks',
+  philippians: 'Diaspora Synagogue Networks',
+  colossians: 'Diaspora Synagogue Networks',
+  '1thessalonians': 'Diaspora Synagogue Networks',
+  '2thessalonians': 'Diaspora Synagogue Networks',
+  hebrews: 'Diaspora Synagogue Networks',
+  james: 'Diaspora Synagogue Networks',
+  '1peter': 'Diaspora Synagogue Networks',
+  '2peter': 'Diaspora Synagogue Networks',
+  jude: 'Diaspora Synagogue Networks',
+  revelation: 'Diaspora Synagogue Networks',
+  // Household-code heavy epistles
+  '1timothy': 'Greco-Roman Household Codes',
+  '2timothy': 'Greco-Roman Household Codes',
+  titus: 'Greco-Roman Household Codes',
+  philemon: 'Greco-Roman Household Codes',
+}
 
 interface TranslationContext {
   temporal?: {
@@ -55,6 +99,40 @@ interface ConfidenceFactors {
 
 export class EnhancedAIVService {
   private supabase = createClient(supabaseUrl, supabaseKey)
+
+  private normalizeBook(book?: string): string | null {
+    if (!book) return null
+    return book
+      .toLowerCase()
+      .replace(/\s+/g, '')
+      .replace(/[^a-z0-9]/g, '')
+  }
+
+  private resolveHistoricalPeriod(book?: string | null, date?: string): string {
+    const normalized = this.normalizeBook(book || undefined)
+    if (normalized && BOOK_PERIOD_MAP[normalized]) {
+      return BOOK_PERIOD_MAP[normalized]
+    }
+
+    if (date) {
+      const num = parseInt(date.replace(/[^\d-]/g, ''), 10)
+      if (!isNaN(num)) {
+        if (num <= -700) return 'Neo-Assyrian Crisis'
+        if (num <= -500) return 'Babylonian Exile Administration'
+        if (num <= -300) return 'Post-Exilic Restoration'
+        if (num <= -50) return 'Hasmonean and Herodian Transition'
+        if (num <= 100) return '1st Century Palestine'
+        return 'Early Church Expansion'
+      }
+    }
+
+    // NT narrative default
+    if (normalized && ['matthew', 'mark', 'luke', 'john'].includes(normalized)) {
+      return '1st Century Palestine'
+    }
+
+    return 'Early Roman Empire'
+  }
 
   /**
    * Get historical context for a time period
@@ -228,18 +306,7 @@ export class EnhancedAIVService {
   ): Promise<TranslationContext> {
     const context: TranslationContext = {}
 
-    // Determine historical period
-    let historicalPeriod = '1st Century Palestine'
-    if (date) {
-      const year = parseInt(date.replace(/[^\d]/g, ''))
-      if (year < 0) {
-        historicalPeriod = 'Exilic Period'
-      } else if (year < 100) {
-        historicalPeriod = '1st Century Palestine'
-      } else {
-        historicalPeriod = 'Early Roman Empire'
-      }
-    }
+    const historicalPeriod = this.resolveHistoricalPeriod(book, date)
 
     // Get historical context
     const historicalContext = await this.getHistoricalContext(historicalPeriod)
@@ -247,7 +314,7 @@ export class EnhancedAIVService {
       context.temporal = {
         writing_date: date,
         historical_period: historicalPeriod,
-        cultural_moment: historicalContext.cultural_norms?.description || '',
+        cultural_moment: historicalContext.description || '',
       }
     }
 
@@ -265,15 +332,18 @@ export class EnhancedAIVService {
     }
 
     // Get political context
+    let numericYear: number | undefined = undefined
     if (date) {
-      const year = parseInt(date.replace(/[^\d]/g, ''))
-      const politicalContext = await this.getPoliticalContext(historicalPeriod, year)
-      if (politicalContext) {
-        context.political = {
-          ruling_power: politicalContext.ruling_power,
-          local_governance: politicalContext.local_governance,
-          religious_tensions: politicalContext.religious_tensions,
-        }
+      const parsed = parseInt(date.replace(/[^\d-]/g, ''), 10)
+      numericYear = isNaN(parsed) ? undefined : parsed
+    }
+
+    const politicalContext = await this.getPoliticalContext(historicalPeriod, numericYear)
+    if (politicalContext) {
+      context.political = {
+        ruling_power: politicalContext.ruling_power,
+        local_governance: politicalContext.local_governance,
+        religious_tensions: politicalContext.religious_tensions,
       }
     }
 
