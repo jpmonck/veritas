@@ -39,6 +39,7 @@ Step-by-step implementation guides:
 - **EXEGETICAL_IMPLEMENTATION.md** - Exegetical analysis implementation
 - **REACT_INTEGRATION_GUIDE.md** - React integration guide
 - **DEPLOYMENT_GUIDE.md** - Deployment instructions
+- **HOT_PASSAGE_SEEDING.md** - Hot passage cache warming & scheduling
 
 ### 📋 [Planning](./planning/)
 Feature planning and roadmaps:

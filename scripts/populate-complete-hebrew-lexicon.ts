@@ -70,6 +70,7 @@ async function fetchOpenScripturesLexicon(): Promise<HebrewWord[]> {
     'https://raw.githubusercontent.com/openscriptures/HebrewLexicon/master/HebrewLexicon.txt',
     'https://api.github.com/repos/openscriptures/HebrewLexicon/contents/HebrewLexicon.txt',
     'https://raw.githubusercontent.com/biblicalhumanities/hebrew-lexicon/master/lexicon.json',
+    'https://raw.githubusercontent.com/openscriptures/strongs/master/hebrew/strongs-hebrew-dictionary.js',
   ];
   
   for (const url of urls) {
@@ -108,11 +109,15 @@ async function fetchOpenScripturesLexicon(): Promise<HebrewWord[]> {
           continue;
         }
       } else {
-        // Try to parse as text
+        // Try to parse as text/JS
         const text = await response.text();
         try {
           data = JSON.parse(text);
         } catch {
+          const jsWords = parseJsDictionary(text);
+          if (jsWords.length > 0) {
+            return jsWords;
+          }
           return parseTextFormat(text);
         }
       }
@@ -161,17 +166,34 @@ async function fetchStrongsHebrewDictionary(): Promise<HebrewWord[]> {
         continue;
       }
       
-      let data: any;
+      let data: any = null;
       if (url.includes('api.github.com')) {
         const fileData = await response.json();
         if (fileData.content) {
           const content = Buffer.from(fileData.content, 'base64').toString('utf-8');
-          data = JSON.parse(content);
+          try {
+            data = JSON.parse(content);
+          } catch {
+            const jsWords = parseJsDictionary(content);
+            if (jsWords.length > 0) {
+              return jsWords;
+            }
+            return parseTextFormat(content);
+          }
         } else {
           continue;
         }
       } else {
-        data = await response.json();
+        const text = await response.text();
+        try {
+          data = JSON.parse(text);
+        } catch {
+          const jsWords = parseJsDictionary(text);
+          if (jsWords.length > 0) {
+            return jsWords;
+          }
+          return parseTextFormat(text);
+        }
       }
       
       const words = parseStrongsData(data);
@@ -228,6 +250,25 @@ function parseStrongsData(data: any): HebrewWord[] {
 /**
  * Parse text-based format (TSV/CSV-like)
  */
+function parseJsDictionary(content: string): HebrewWord[] {
+  const startIndex = content.indexOf('{');
+  const endIndex = content.lastIndexOf('}');
+
+  if (startIndex === -1 || endIndex === -1) {
+    return [];
+  }
+
+  try {
+    const json = JSON.parse(content.slice(startIndex, endIndex + 1));
+    return parseStrongsData(json);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Parse text-based format (TSV/CSV-like)
+ */
 function parseTextFormat(content: string): HebrewWord[] {
   const words: HebrewWord[] = [];
   const lines = content.split('\n').filter(line => line.trim());
@@ -259,13 +300,42 @@ function transformToHebrewWord(entry: any): HebrewWord {
   const strongsNumber = typeof strongs === 'string' 
     ? (strongs.startsWith('H') ? strongs : `H${strongs}`)
     : strongs ? `H${strongs}` : '';
+
+  const transliteration =
+    entry.transliteration ||
+    entry.translit ||
+    entry.romanization ||
+    entry.t ||
+    entry.xlit ||
+    '';
+
+  const phonetic =
+    entry.phonetic ||
+    entry.pronunciation ||
+    entry.pron ||
+    entry.pronounce ||
+    '';
+
+  const definitionPieces: string[] = [];
+  const baseDefinition =
+    entry.definition || entry.gloss || entry.meaning || entry.def || entry.d || '';
+  const strongsDefinition = entry.strongs_def || entry.strongsDef || '';
+  const kjvDefinition = entry.kjv_def || entry.kjvDef || '';
+  const derivation = entry.derivation || entry.etymology || '';
+
+  if (baseDefinition) definitionPieces.push(baseDefinition.trim());
+  if (strongsDefinition) definitionPieces.push(strongsDefinition.trim());
+  if (kjvDefinition) definitionPieces.push(`KJV: ${kjvDefinition.trim()}`);
+  if (derivation) definitionPieces.push(`Derivation: ${derivation.trim()}`);
+
+  const definition = definitionPieces.join(' | ').trim();
   
   return {
     strongs_number: strongsNumber,
     lemma: entry.lemma || entry.hebrew || entry.word || entry.h || '',
-    transliteration: entry.transliteration || entry.translit || entry.romanization || entry.t || '',
-    phonetic: entry.phonetic || entry.pronunciation || entry.pron || '',
-    definition: entry.definition || entry.gloss || entry.meaning || entry.def || entry.d || '',
+    transliteration,
+    phonetic,
+    definition,
     part_of_speech: entry.pos || entry.part_of_speech || entry.partOfSpeech || entry.type || entry.p || '',
     gender: entry.gender || entry.g || '',
     grammatical_number: entry.number || entry.grammatical_number || entry.grammaticalNumber || entry.n || '',

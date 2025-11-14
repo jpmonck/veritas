@@ -2,7 +2,7 @@
  * 🤖 AI-Powered Bulk Translation Tool
  * 
  * Automatically translates all English translation files to other languages
- * using DeepSeek/OpenAI API. Saves HOURS of manual work!
+ * using DeepSeek API. Saves HOURS of manual work!
  */
 
 import * as fs from 'fs';
@@ -12,7 +12,6 @@ import * as dotenv from 'dotenv';
 dotenv.config({ path: '.env.local' });
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
 
 const TARGET_LOCALES = ['es', 'fr', 'zh'];
 const ENGLISH_LOCALE = 'en';
@@ -238,8 +237,8 @@ async function bulkTranslate(
   console.log('🚀 AI-Powered Bulk Translation Tool');
   console.log('═══════════════════════════════════════════════════\n');
 
-  if (!DEEPSEEK_API_KEY && !OPENAI_API_KEY) {
-    console.error('❌ No API key found! Set DEEPSEEK_API_KEY or OPENAI_API_KEY in .env.local');
+  if (!DEEPSEEK_API_KEY) {
+    console.error('❌ No API key found! Set DEEPSEEK_API_KEY in .env.local');
     process.exit(1);
   }
 

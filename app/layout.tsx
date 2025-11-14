@@ -7,6 +7,7 @@ import { I18nProvider } from "@/components/i18n-provider"
 import { TrustFooter } from "@/components/trust-footer"
 import { ErrorTrackingProvider } from "@/components/error-tracking-provider"
 import { AuthProvider } from "@/contexts/auth-context"
+import { getServerPreferredUiLanguage } from "@/lib/preferences/get-ui-language"
 import "./globals.css"
 
 const _geist = Geist({ subsets: ["latin"] })
@@ -23,17 +24,19 @@ export const metadata: Metadata = {
   generator: "v0.app",
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const initialLocale = await getServerPreferredUiLanguage()
+
   return (
-    <html lang="en">
+    <html lang={initialLocale}>
       <body className={`font-sans antialiased ${_cormorant.variable}`}>
         <ErrorTrackingProvider>
           <AuthProvider>
-            <I18nProvider>
+            <I18nProvider initialLocale={initialLocale}>
               <Navigation />
               <div className="pt-16 min-h-screen flex flex-col">
                 <main className="flex-1">

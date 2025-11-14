@@ -19,14 +19,21 @@ export function useI18n() {
   return ctx
 }
 
-export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<SupportedLocale>('en')
+interface I18nProviderProps {
+  children: React.ReactNode
+  initialLocale?: SupportedLocale
+}
+
+export function I18nProvider({ children, initialLocale }: I18nProviderProps) {
+  const [locale, setLocaleState] = useState<SupportedLocale>(initialLocale ?? 'en')
   const [messages, setMessages] = useState<Messages>({})
 
   useEffect(() => {
-    const initial = detectLocaleFromCookie()
-    setLocaleState(initial)
-  }, [])
+    if (!initialLocale) {
+      const detected = detectLocaleFromCookie()
+      setLocaleState(detected)
+    }
+  }, [initialLocale])
 
   useEffect(() => {
     loadAllMessages(locale).then(setMessages).catch(() => setMessages({}))

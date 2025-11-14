@@ -2,6 +2,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { BookOpen, Clock, TrendingUp } from "lucide-react"
+import { AuthorialFingerprintExplorer } from "@/components/authorial-fingerprint-explorer"
+import { CommentaryPanel } from "@/components/commentary-panel"
 
 const guides = [
   {
@@ -225,6 +227,15 @@ export default function ResearchGuidesPage() {
           </section>
         ))}
 
+        <section className="mb-20">
+          <CommentaryPanel
+            reference="John 3:16"
+            scope="verse"
+            allowReferenceSearch
+            title="Commentary Dossier"
+          />
+        </section>
+
         <Card className="text-center">
           <CardContent className="p-8">
             <h3 className="text-2xl font-serif text-foreground mb-4">Can&apos;t Find What You Need?</h3>
@@ -237,6 +248,10 @@ export default function ResearchGuidesPage() {
           </CardContent>
         </Card>
       </div>
+
+      <section className="mt-20">
+        <AuthorialFingerprintExplorer />
+      </section>
     </div>
   )
 }

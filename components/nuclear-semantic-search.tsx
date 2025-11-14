@@ -462,7 +462,7 @@ export function AdvancedSemanticSearch() {
                       {result.key_themes.map((theme: string, themeIndex: number) => (
                         <span
                           key={themeIndex}
-                          className="bg-amber-100 text-amber-800 px-2 py-1 rounded text-xs"
+                          className="bg-[#fbf6e6] text-[#8f6b16] px-2 py-1 rounded text-xs"
                         >
                           {theme}
                         </span>

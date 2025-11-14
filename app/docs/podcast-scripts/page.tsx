@@ -226,22 +226,22 @@ export default function PodcastScriptCreationGuide() {
                     </CardContent>
                   </Card>
 
-                  <Card className="bg-amber-500/10 border-amber-500/20">
+                  <Card className="glass-gold border-transparent">
                     <CardContent className="p-5">
                       <div className="flex items-center mb-3">
-                        <div className="w-10 h-10 bg-amber-500/20 rounded-lg flex items-center justify-center mr-3">
-                          <span className="text-amber-600 dark:text-amber-400">📚</span>
+                        <div className="w-10 h-10 bg-[#fbf6e6] rounded-lg flex items-center justify-center mr-3">
+                          <span className="text-[#d4af37]">📚</span>
                         </div>
-                        <h3 className="font-semibold text-amber-600 dark:text-amber-400">Book Study</h3>
+                        <h3 className="font-semibold text-[#d4af37]">Book Study</h3>
                       </div>
                       <p className="text-sm text-muted-foreground mb-3">
                         Chapter-by-chapter discussion of theological works.
                       </p>
                       <div className="flex flex-wrap gap-1">
-                        <span className="bg-background text-amber-600 dark:text-amber-400 px-2 py-1 rounded text-xs">
+                        <span className="bg-background text-[#d4af37] px-2 py-1 rounded text-xs">
                           20-35 min
                         </span>
-                        <span className="bg-background text-amber-600 dark:text-amber-400 px-2 py-1 rounded text-xs">
+                        <span className="bg-background text-[#d4af37] px-2 py-1 rounded text-xs">
                           Sequential
                         </span>
                       </div>

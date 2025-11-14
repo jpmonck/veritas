@@ -87,6 +87,65 @@ export const OriginalLanguageWordSchema = z.object({
 
 export type OriginalLanguageWord = z.infer<typeof OriginalLanguageWordSchema>;
 
+export const PredictiveWordHighlightSchema = z.object({
+  word: z.string(),
+  lemma: z.string().optional(),
+  transliteration: z.string().optional(),
+  strongsNumber: z.string().optional(),
+  language: z.enum(['greek', 'hebrew', 'aramaic']),
+  score: z.number().min(0).max(1),
+  baseSignificance: z.number().min(0).max(1).optional(),
+  rarityScore: z.number().min(0).max(1).optional(),
+  clauseSignals: z.array(z.string()).optional(),
+  semanticDomains: z.array(z.string()).optional(),
+  phraseFunctions: z.array(z.string()).optional(),
+  notes: z.array(z.string()).optional(),
+  contextWindow: z.string().optional(),
+});
+
+export type PredictiveWordHighlight = z.infer<typeof PredictiveWordHighlightSchema>;
+
+export const PredictiveFocusAreaSchema = z.object({
+  label: z.string(),
+  score: z.number().min(0).max(1),
+  summary: z.string(),
+  semanticDomain: z.string().optional(),
+  clauseSignals: z.array(z.string()).optional(),
+  keyWords: z.array(z.string()),
+  drivers: z.array(z.string()).optional(),
+  recommendedQuestions: z.array(z.string()).optional(),
+});
+
+export type PredictiveFocusArea = z.infer<typeof PredictiveFocusAreaSchema>;
+
+export const PredictiveExegeticalMoveSchema = z.object({
+  stage: z.enum(['Observation', 'Interpretation', 'Application']),
+  focus: z.string(),
+  rationale: z.string(),
+  confidence: z.number().min(0).max(1),
+  supportingWords: z.array(z.string()).optional(),
+});
+
+export type PredictiveExegeticalMove = z.infer<typeof PredictiveExegeticalMoveSchema>;
+
+export const PredictiveExegesisResultSchema = z.object({
+  overallConfidence: z.number().min(0).max(1),
+  summary: z.string(),
+  focusAreas: z.array(PredictiveFocusAreaSchema),
+  wordHighlights: z.array(PredictiveWordHighlightSchema),
+  exegeticalMoves: z.array(PredictiveExegeticalMoveSchema),
+  supportingInsights: z
+    .object({
+      dominantLanguages: z.array(z.string()),
+      coverage: z.number().min(0).max(1),
+      totalWords: z.number().int().nonnegative(),
+      averageSignificance: z.number().min(0).max(1).optional(),
+    })
+    .optional(),
+});
+
+export type PredictiveExegesisResult = z.infer<typeof PredictiveExegesisResultSchema>;
+
 // Lexical Analysis Schemas
 export const LexicalWordSchema = z.object({
   word: z.string(),
@@ -169,6 +228,7 @@ export const ExegeticalAnalysisSchema = z.object({
   crossReferences: z.array(CrossReferenceSchema),
   recommendedCommentaries: z.array(z.string()),
   interpretiveNotes: z.string().optional(),
+  predictiveInsights: PredictiveExegesisResultSchema.optional(),
 });
 
 export type ExegeticalAnalysis = z.infer<typeof ExegeticalAnalysisSchema>;

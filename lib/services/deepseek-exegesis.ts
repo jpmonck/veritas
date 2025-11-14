@@ -1,10 +1,12 @@
 import { z } from 'zod';
-import { ExegeticalAnalysisSchema } from '@/lib/schemas/theological';
+import { ExegeticalAnalysisSchema, PredictiveExegesisResult } from '@/lib/schemas/theological';
 import type { ExegeticalAnalysis } from '@/lib/schemas/theological';
 import { BibleDataService } from './bible-data-service';
+import { PredictiveExegesisService } from './predictive-exegesis-service';
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
 const bibleService = new BibleDataService();
+const predictiveService = new PredictiveExegesisService();
 
 export class DeepSeekExegesisService {
   /**
@@ -82,6 +84,11 @@ export class DeepSeekExegesisService {
       const verse = context?.verse || (await bibleService.getVerse(passage));
       const originalLang = context?.originalLanguage || await bibleService.getOriginalLanguageData(passage);
       const crossRefs = context?.crossRefs || await bibleService.getCrossReferences(passage);
+      const predictiveInsights =
+        (await predictiveService.analyze(passage, {
+          originalLanguage: originalLang,
+          crossReferences: crossRefs,
+        })) ?? undefined;
       
       // Detect primary language for language-specific prompts
       const primaryLanguage = this.detectPrimaryLanguage(passage, originalLang);
@@ -134,7 +141,7 @@ export class DeepSeekExegesisService {
       const dsJson = (await dsResponse.json()) as any;
       const resultText = dsJson?.choices?.[0]?.message?.content ?? '';
       
-      return this.parseAndValidateResponse(resultText, passage, originalLang, crossRefs);
+      return this.parseAndValidateResponse(resultText, passage, originalLang, crossRefs, predictiveInsights);
     } catch (error) {
       console.error('DeepSeek exegesis error:', error);
       return this.createFallbackAnalysis(passage);
@@ -394,7 +401,8 @@ Format as clear, scholarly prose suitable for theological research.`;
     response: string,
     passage: string,
     originalLanguage: any[],
-    crossReferences: any[]
+    crossReferences: any[],
+    predictiveInsights?: PredictiveExegesisResult
   ): ExegeticalAnalysis {
     // For now, return a structured response
     // In production, you'd parse the AI response more intelligently
@@ -410,6 +418,7 @@ Format as clear, scholarly prose suitable for theological research.`;
       crossReferences: crossReferences || [],
       recommendedCommentaries: this.extractCommentaries(response),
       interpretiveNotes: this.extractSection(response, 'Interpretive Notes'),
+      predictiveInsights: predictiveInsights ?? undefined,
     });
   }
   
@@ -456,6 +465,7 @@ Format as clear, scholarly prose suitable for theological research.`;
       theologicalSignificance: '',
       crossReferences: [],
       recommendedCommentaries: [],
+      predictiveInsights: undefined,
     });
   }
 }

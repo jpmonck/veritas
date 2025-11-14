@@ -51,6 +51,9 @@ export function usePreferredUiLanguage() {
         }
         const fallback = loadFromLocalStorage()
         setLanguageState(fallback)
+        if (typeof document !== 'undefined') {
+          document.cookie = `locale=${encodeURIComponent(fallback)}; path=/; max-age=31536000`
+        }
         setLoading(false)
         return fallback
       }
@@ -59,6 +62,7 @@ export function usePreferredUiLanguage() {
       setLanguageState(nextLang)
       if (typeof window !== 'undefined') {
         window.localStorage.setItem(LOCAL_STORAGE_KEY, nextLang)
+        document.cookie = `locale=${encodeURIComponent(nextLang)}; path=/; max-age=31536000`
       }
       setLoading(false)
       return nextLang
@@ -66,6 +70,9 @@ export function usePreferredUiLanguage() {
       logger.error('Error loading preferred UI language', error)
       const fallback = loadFromLocalStorage()
       setLanguageState(fallback)
+      if (typeof document !== 'undefined') {
+        document.cookie = `locale=${encodeURIComponent(fallback)}; path=/; max-age=31536000`
+      }
       setLoading(false)
       return fallback
     }
@@ -83,6 +90,7 @@ export function usePreferredUiLanguage() {
 
       if (typeof window !== 'undefined') {
         window.localStorage.setItem(LOCAL_STORAGE_KEY, normalized)
+        document.cookie = `locale=${encodeURIComponent(normalized)}; path=/; max-age=31536000`
       }
 
       if (!user || !supabase) {

@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { BibleDataService } from '@/lib/services/bible-data-service';
 import { extractVerseFromQuery } from '@/lib/utils/verse-parser';
+import { buildConceptMap } from '@/lib/services/concept-mapper-service';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createClient } from '@supabase/supabase-js';
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
 
@@ -44,6 +47,23 @@ export async function POST(req: NextRequest) {
     // Get original language data and cross-references
     const originalLangData = verseRef ? await bibleService.getOriginalLanguageData(verseRef.formatted) : [];
     const crossRefs = verseRef ? await bibleService.getCrossReferences(verseRef.formatted) : [];
+
+    const lexicalHighlights = deriveLexicalHighlights(originalLangData);
+    const lexicalSummary = lexicalHighlights.length > 0 ? formatLexicalSummary(lexicalHighlights) : null;
+    const conceptTerm = derivePrimaryConceptTerm(originalLangData);
+
+    let conceptSummaryBlock = '';
+    let conceptFocus: ConceptFocus | null = null;
+
+    if (conceptTerm) {
+      try {
+        const conceptMapResult = await buildConceptMap(conceptTerm);
+        conceptFocus = summarizeConceptMap(conceptTerm, conceptMapResult);
+        conceptSummaryBlock = conceptFocus.summaryBlock;
+      } catch (error) {
+        console.warn('Concept map generation failed:', error);
+      }
+    }
 
     // Build comprehensive sermon prompt
     const systemPrompt = `You are an expert homiletician (preaching specialist) helping prepare a ${duration}-minute ${style} sermon on ${passage}.
@@ -122,6 +142,58 @@ WORD COUNT REMINDER: The entire sermon manuscript should be approximately ${targ
 
 Format as a complete, ready-to-preach sermon manuscript with full paragraphs and complete thoughts.`;
 
+    const contextAddendum = [
+      lexicalSummary ? `LEXICAL INTELLIGENCE (integrate these insights explicitly):\n${lexicalSummary}` : null,
+      conceptSummaryBlock ? `CROSS-TESTAMENT CONCEPT FOCUS:\n${conceptSummaryBlock}` : null,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const responseFormat = `Respond ONLY with valid JSON matching this TypeScript schema (no code fences or commentary):
+{
+  "mainPoint": string,
+  "sermonManuscript": string,
+  "outline": {
+    "title": string,
+    "introduction": string,
+    "points": Array<{
+      "title": string,
+      "summary": string,
+      "scriptureSupport": string[]
+    }>,
+    "applications": string[],
+    "conclusion": string
+  },
+  "congregationalHandout": {
+    "summary": string,
+    "keyTakeaways": string[],
+    "memoryVerse": string,
+    "reflectionQuestions": string[]
+  },
+  "discussionGuide": {
+    "focus": string,
+    "icebreaker": string,
+    "discussionQuestions": string[],
+    "prayerFocus": string
+  },
+  "lexicalIntegrations": Array<{
+    "strongsNumber": string,
+    "lemma": string,
+    "language": string,
+    "usage": string
+  }>
+}`;
+
+    const augmentedPrompt = contextAddendum
+      ? `${userPrompt}
+
+${contextAddendum}
+
+${responseFormat}`
+      : `${userPrompt}
+
+${responseFormat}`;
+
     // Use DeepSeek Reasoner for longer, more comprehensive sermons (better for 30+ minutes)
     // Use deepseek-chat for shorter sermons (15 minutes)
     const useReasoner = parseInt(duration) >= 30;
@@ -153,19 +225,103 @@ Format as a complete, ready-to-preach sermon manuscript with full paragraphs and
     }
 
     const data = await response.json();
-    const sermonContent = data?.choices?.[0]?.message?.content ?? '';
+    const aiContent = data?.choices?.[0]?.message?.content ?? '';
+
+    const parsed = safeParseSermonResponse(aiContent);
+    const manuscript = parsed?.sermonManuscript ?? aiContent;
+    const fallbackMainPoint = extractMainPoint(manuscript);
+    const mainPoint = parsed?.mainPoint ?? fallbackMainPoint ?? 'Main point to be determined from the sermon content';
+
+    const actualWordCount = manuscript.split(/\s+/).filter((word) => word.length > 0).length;
+
+    const lexicalIntegrations =
+      parsed?.lexicalIntegrations ??
+      lexicalHighlights.map((highlight) => ({
+        strongsNumber: highlight.strongsNumber ?? '',
+        lemma: highlight.lemma ?? highlight.word,
+        language: highlight.language,
+        usage: highlight.definition ?? '',
+      }));
+
+    let sermonRunId: string | null = null;
+    try {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+      if (supabaseUrl && supabaseServiceKey) {
+        const supabaseService = createClient(supabaseUrl, supabaseServiceKey);
+
+        let userId: string | null = null;
+        try {
+          const supabaseUser = await createServerSupabaseClient();
+          if (supabaseUser) {
+            const { data: { user }, error: userError } = await supabaseUser.auth.getUser();
+            if (!userError && user) {
+              userId = user.id;
+            }
+          }
+        } catch (authError) {
+          console.warn('Unable to retrieve user for sermon run:', authError);
+        }
+
+        const insertPayload = {
+          user_id: userId,
+          passage,
+          duration,
+          style,
+          audience,
+          include_illustrations: includeIllustrations,
+          include_application: includeApplication,
+          personal_anecdotes: personalAnecdotes?.trim() || null,
+          main_point: mainPoint,
+          manuscript: { text: manuscript },
+          outline: parsed?.outline ?? null,
+          congregational_handout: parsed?.congregationalHandout ?? null,
+          discussion_guide: parsed?.discussionGuide ?? null,
+          lexical_highlights: lexicalHighlights,
+          lexical_integrations: lexicalIntegrations,
+          concept_focus: conceptFocus,
+          target_word_count: targetWords,
+          actual_word_count: actualWordCount,
+          audio_content_hash: null,
+          audio_size: null,
+          audio_format: null,
+        };
+
+        const { data: inserted, error: insertError } = await supabaseService
+          .from('sermon_runs')
+          .insert(insertPayload)
+          .select('id')
+          .single();
+
+        if (insertError) {
+          console.warn('Failed to persist sermon run:', insertError.message);
+        } else if (inserted) {
+          sermonRunId = inserted.id;
+        }
+      }
+    } catch (storeError) {
+      console.warn('Sermon persistence error:', storeError);
+    }
 
     return NextResponse.json({
       success: true,
       sermon: {
+        id: sermonRunId ?? undefined,
         passage,
         duration,
         style,
         audience,
-        content: sermonContent,
-        mainPoint: extractMainPoint(sermonContent),
+        mainPoint,
+        manuscript,
+        outline: parsed?.outline ?? null,
+        congregationalHandout: parsed?.congregationalHandout ?? null,
+        discussionGuide: parsed?.discussionGuide ?? null,
+        lexicalHighlights,
+        lexicalIntegrations,
+        conceptFocus,
         targetWordCount: targetWords,
-        actualWordCount: sermonContent.split(/\s+/).filter(word => word.length > 0).length,
+        actualWordCount,
       },
     });
   } catch (error) {
@@ -185,21 +341,277 @@ Format as a complete, ready-to-preach sermon manuscript with full paragraphs and
   }
 }
 
-function extractMainPoint(content: string): string {
-  // Try to extract the main point/big idea from the sermon
+function extractMainPoint(content: string): string | null {
+  if (!content) return null;
   const mainPointMatch = content.match(/(?:main point|big idea|central truth)[:\s]+(.*?)(?:\n|$)/i);
   if (mainPointMatch) {
     return mainPointMatch[1].trim();
   }
-  
-  // Fallback: first sentence or first line after "Main Point"
+
   const lines = content.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    if (lines[i].toLowerCase().includes('main') || lines[i].toLowerCase().includes('big idea')) {
-      return lines[i].replace(/^(main point|big idea)[:\s]*/i, '').trim();
+    if (lines[i].toLowerCase().includes('main point') || lines[i].toLowerCase().includes('big idea')) {
+      const cleaned = lines[i].replace(/^(main point|big idea|central truth)[:\s]*/i, '').trim();
+      if (cleaned) {
+        return cleaned;
+      }
     }
   }
-  
-  return 'Main point to be determined from the sermon content';
+
+  const firstSentenceMatch = content.match(/^(.*?\.)(\s|$)/);
+  if (firstSentenceMatch) {
+    return firstSentenceMatch[1].trim();
+  }
+
+  return null;
 }
 
+type SupportedLanguage = 'greek' | 'hebrew' | 'aramaic';
+
+interface LexicalHighlight {
+  key: string;
+  word: string;
+  lemma?: string | null;
+  transliteration?: string | null;
+  strongsNumber?: string | null;
+  language: SupportedLanguage;
+  definition?: string | null;
+  semanticDomains: string[];
+  clauseDomains: string[];
+  frequency?: number;
+  contextWindow?: string | null;
+}
+
+interface ConceptFocus {
+  term: string;
+  matchedDomains: string[];
+  languages: Array<{
+    language: SupportedLanguage;
+    highlight: string;
+    keyPassages: string[];
+  }>;
+  summaryBlock: string;
+}
+
+interface AiSermonPayload {
+  mainPoint?: string;
+  sermonManuscript?: string;
+  outline?: {
+    title?: string;
+    introduction?: string;
+    points?: Array<{
+      title?: string;
+      summary?: string;
+      scriptureSupport?: string[];
+    }>;
+    applications?: string[];
+    conclusion?: string;
+  };
+  congregationalHandout?: {
+    summary?: string;
+    keyTakeaways?: string[];
+    memoryVerse?: string;
+    reflectionQuestions?: string[];
+  };
+  discussionGuide?: {
+    focus?: string;
+    icebreaker?: string;
+    discussionQuestions?: string[];
+    prayerFocus?: string;
+  };
+  lexicalIntegrations?: Array<{
+    strongsNumber?: string;
+    lemma?: string;
+    language?: string;
+    usage?: string;
+  }>;
+}
+
+function deriveLexicalHighlights(words: any[], limit = 8): LexicalHighlight[] {
+  if (!Array.isArray(words) || words.length === 0) {
+    return [];
+  }
+
+  const map = new Map<string, LexicalHighlight>();
+
+  for (const entry of words) {
+    if (!entry || typeof entry !== 'object') continue;
+
+    const strongs = typeof entry.strongsNumber === 'string' ? entry.strongsNumber : null;
+    const key =
+      strongs ??
+      `${entry.originalLanguage || 'unknown'}:${entry.word || entry.lemma || 'unknown'}:${entry.transliteration || ''}`;
+
+    const existing = map.get(key);
+    const semanticDomains = Array.isArray(entry.semanticDomains) ? entry.semanticDomains.filter(Boolean) : [];
+    const clauseDomains = Array.isArray(entry.bhsaClauseDomains) ? entry.bhsaClauseDomains.filter(Boolean) : [];
+
+    if (!existing) {
+      map.set(key, {
+        key,
+        word: entry.word || entry.lemma || '—',
+        lemma: entry.lemma || entry.word || null,
+        transliteration: entry.transliteration || null,
+        strongsNumber: strongs,
+        language: entry.originalLanguage || 'hebrew',
+        definition: entry.definition || null,
+        semanticDomains,
+        clauseDomains,
+        frequency: typeof entry.frequency === 'number' ? entry.frequency : undefined,
+        contextWindow: entry.contextWindow || null,
+      });
+    } else {
+      existing.semanticDomains = mergeUnique(existing.semanticDomains, semanticDomains);
+      existing.clauseDomains = mergeUnique(existing.clauseDomains, clauseDomains);
+      if (!existing.definition && entry.definition) {
+        existing.definition = entry.definition;
+      }
+      if (typeof entry.frequency === 'number') {
+        existing.frequency = Math.max(existing.frequency ?? 0, entry.frequency);
+      }
+    }
+  }
+
+  return Array.from(map.values()).slice(0, limit);
+}
+
+function formatLexicalSummary(highlights: LexicalHighlight[]): string {
+  return highlights
+    .map((highlight) => {
+      const parts: string[] = [];
+      const languageLabel = highlight.language ? highlight.language.toUpperCase() : 'ORIGINAL';
+      const transliteration = highlight.transliteration ? ` (${highlight.transliteration})` : '';
+      parts.push(`${languageLabel}: ${highlight.word}${transliteration}`);
+      if (highlight.strongsNumber) {
+        parts.push(`Strong's ${highlight.strongsNumber}`);
+      }
+      if (highlight.definition) {
+        parts.push(`Definition: ${highlight.definition}`);
+      }
+      if (highlight.semanticDomains.length > 0) {
+        parts.push(`Domains: ${highlight.semanticDomains.join(', ')}`);
+      }
+      if (highlight.clauseDomains.length > 0) {
+        parts.push(`Clause Roles: ${highlight.clauseDomains.join(', ')}`);
+      }
+      if (typeof highlight.frequency === 'number') {
+        parts.push(`Frequency: ${highlight.frequency}×`);
+      }
+      return `- ${parts.join(' • ')}`;
+    })
+    .join('\n');
+}
+
+function derivePrimaryConceptTerm(words: any[]): string | null {
+  if (!Array.isArray(words) || words.length === 0) {
+    return null;
+  }
+
+  const counts = new Map<string, { count: number; label: string }>();
+
+  for (const entry of words) {
+    const domains = Array.isArray(entry?.semanticDomains) ? entry.semanticDomains : [];
+    for (const domain of domains) {
+      if (!domain || typeof domain !== 'string') continue;
+      const normalized = domain.toLowerCase();
+      const current = counts.get(normalized);
+      if (current) {
+        current.count += 1;
+      } else {
+        counts.set(normalized, { count: 1, label: domain });
+      }
+    }
+  }
+
+  if (counts.size === 0) {
+    return null;
+  }
+
+  const sorted = Array.from(counts.entries()).sort((a, b) => b[1].count - a[1].count);
+  return sorted[0][1].label;
+}
+
+function summarizeConceptMap(term: string, conceptMap: Awaited<ReturnType<typeof buildConceptMap>>): ConceptFocus {
+  const languages: ConceptFocus['languages'] = [];
+  const summaryLines: string[] = [];
+
+  for (const languageEntry of conceptMap.languages) {
+    if (!languageEntry.words || languageEntry.words.length === 0) continue;
+    const topWord = languageEntry.words[0];
+    const books = Object.keys(topWord.books || {});
+    const keyPassages = languageEntry.words
+      .flatMap((word) => word.occurrences ?? [])
+      .slice(0, 3)
+      .map((occurrence) => occurrence.passage)
+      .filter(Boolean);
+
+    const highlight = `${topWord.lemma} (${topWord.strongsNumber}) — ${topWord.definition}${
+      books.length > 0 ? ` • Books: ${books.slice(0, 3).join(', ')}` : ''
+    }`;
+
+    languages.push({
+      language: languageEntry.language,
+      highlight,
+      keyPassages,
+    });
+    summaryLines.push(`- ${capitalize(languageEntry.language)}: ${highlight}`);
+  }
+
+  const summaryBlock = [`Focus Term: ${term}`, ...summaryLines].join('\n');
+
+  return {
+    term,
+    matchedDomains: conceptMap.matchedDomains,
+    languages,
+    summaryBlock,
+  };
+}
+
+function safeParseSermonResponse(content: string): AiSermonPayload | null {
+  if (!content || typeof content !== 'string') {
+    return null;
+  }
+
+  const jsonBlock = extractJsonBlock(content);
+  if (!jsonBlock) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(jsonBlock) as AiSermonPayload;
+  } catch (error) {
+    console.warn('Failed to parse sermon JSON response:', error);
+    return null;
+  }
+}
+
+function extractJsonBlock(text: string): string | null {
+  const trimmed = text.trim();
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    return trimmed;
+  }
+
+  const firstBrace = trimmed.indexOf('{');
+  const lastBrace = trimmed.lastIndexOf('}');
+  if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
+    return null;
+  }
+
+  return trimmed.slice(firstBrace, lastBrace + 1);
+}
+
+function mergeUnique(primary: string[], additional: string[]): string[] {
+  const set = new Set<string>();
+  for (const value of primary) {
+    if (value) set.add(value);
+  }
+  for (const value of additional) {
+    if (value) set.add(value);
+  }
+  return Array.from(set);
+}
+
+function capitalize(value: string): string {
+  if (!value) return value;
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}

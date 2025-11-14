@@ -84,7 +84,7 @@ Once migrations are applied, you can optionally ingest data:
 # Ingest word data (Greek/Hebrew)
 npm run ingest:all
 
-# Generate embeddings (needs OPENAI_API_KEY)
+# Generate embeddings (needs MISTRAL_API_KEY)
 npm run generate:embeddings
 
 # Test semantic search

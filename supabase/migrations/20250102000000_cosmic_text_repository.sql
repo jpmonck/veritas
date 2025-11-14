@@ -27,7 +27,7 @@ create table cosmic_text_repository (
   time_period jsonb, -- { "start": -750, "end": -700, "era": "BC" }
   author text,
   cross_references jsonb default '[]',
-  embedding vector(1536),
+  embedding vector(1024),
   confidence_score float default 1.0,
   critical_edition boolean default false,
   translation_available boolean default false,
@@ -75,7 +75,7 @@ create index idx_cosmic_cross_ref_similarity on cosmic_cross_references(similari
 create table cosmic_thematic_universe (
   id uuid default gen_random_uuid() primary key,
   theme_name text not null unique,
-  theme_embedding vector(1536),
+  theme_embedding vector(1024),
   theme_description text,
   related_themes text[] default array[]::text[],
   key_passages text[] default array[]::text[],
@@ -142,7 +142,7 @@ create index idx_cosmic_manifest_type on cosmic_source_manifest(source_type);
 
 -- Search across all cosmic texts
 create or replace function search_cosmic_texts(
-  query_embedding vector(1536),
+  query_embedding vector(1024),
   source_types text[],
   source_languages text[],
   match_threshold float default 0.7,
@@ -183,7 +183,7 @@ $$;
 
 -- Temporal search across time periods
 create or replace function search_temporal_cosmic(
-  query_embedding vector(1536),
+  query_embedding vector(1024),
   start_year int,
   end_year int,
   match_threshold float default 0.6,

@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef, Fragment } from 'react'
-import { Book, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { useState, useEffect, useRef, useMemo, Fragment, useCallback, type ReactNode } from 'react'
+import { AlertTriangle, Book, ChevronLeft, ChevronRight, Loader2, RefreshCcw, ShieldCheck, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -9,6 +9,9 @@ import { TranslationComparison } from './translation-comparison'
 import { logger } from '@/lib/logger'
 import { usePreferredUiLanguage } from '@/hooks/use-preferred-ui-language'
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import { CommentaryPanel } from '@/components/commentary-panel'
+import type { TranslationQualityReport } from '@/lib/types/translation-quality'
+import { BIBLE_BOOKS } from '@/lib/constants/books'
 
 interface WordStudyNote {
   word?: string
@@ -27,11 +30,43 @@ interface VerseDisplay {
   confidence?: number
 }
 
+type QualityStatus = 'idle' | 'loading' | 'ready' | 'error'
+
+interface QualityStateEntry {
+  status: QualityStatus
+  report?: TranslationQualityReport
+  error?: string
+  cached?: boolean
+}
+
 interface HighlightToken {
   start: number
   end: number
   display: string
   study: WordStudyNote
+}
+
+function VerseSkeleton() {
+  return (
+    <div className="flex gap-3 animate-pulse">
+      <div className="w-12 flex-shrink-0">
+        <div className="h-4 w-8 rounded bg-gray-200" />
+      </div>
+      <div className="flex-1 space-y-2">
+        <div className="h-3 w-full rounded bg-gray-200" />
+        <div className="h-3 w-11/12 rounded bg-gray-200" />
+        <div className="h-3 w-9/12 rounded bg-gray-200" />
+      </div>
+    </div>
+  )
+}
+
+function KeyCap({ children }: { children: ReactNode }) {
+  return (
+    <span className="golden-chip font-mono text-[0.65rem] font-semibold uppercase tracking-wide shadow-sm">
+      {children}
+    </span>
+  )
 }
 
 function extractCandidateWords(study: WordStudyNote): string[] {
@@ -104,7 +139,7 @@ function renderWordStudies(text: string, studies?: WordStudyNote[]) {
         <TooltipTrigger asChild>
           <span
             tabIndex={0}
-            className="text-amber-600 font-semibold cursor-pointer border-b border-amber-300 hover:bg-amber-50/60 focus:outline-none focus:ring-2 focus:ring-amber-300"
+            className="golden-text font-semibold cursor-pointer border-b border-[#e6cc83]/60 focus:outline-none focus:ring-2 focus:ring-[#d4af37]/35 hover:shadow-[0_0_12px_rgba(212,175,55,0.32)] transition-all"
           >
             {highlight.display}
           </span>
@@ -151,7 +186,7 @@ function renderWordStudies(text: string, studies?: WordStudyNote[]) {
     segments.push(<Fragment key="text-end">{text.slice(cursor)}</Fragment>)
   }
 
-  return <span className="leading-relaxed text-gray-800">{segments}</span>
+  return <span className="leading-relaxed text-brand-gold-dark">{segments}</span>
 }
 
 function deepMerge(base: any, override: any) {
@@ -278,74 +313,7 @@ interface BibleReaderProps {
   initialChapter?: number
 }
 
-const BOOKS = [
-  { name: 'Genesis', chapters: 50, testament: 'old' },
-  { name: 'Exodus', chapters: 40, testament: 'old' },
-  { name: 'Leviticus', chapters: 27, testament: 'old' },
-  { name: 'Numbers', chapters: 36, testament: 'old' },
-  { name: 'Deuteronomy', chapters: 34, testament: 'old' },
-  { name: 'Joshua', chapters: 24, testament: 'old' },
-  { name: 'Judges', chapters: 21, testament: 'old' },
-  { name: 'Ruth', chapters: 4, testament: 'old' },
-  { name: '1 Samuel', chapters: 31, testament: 'old' },
-  { name: '2 Samuel', chapters: 24, testament: 'old' },
-  { name: '1 Kings', chapters: 22, testament: 'old' },
-  { name: '2 Kings', chapters: 25, testament: 'old' },
-  { name: '1 Chronicles', chapters: 29, testament: 'old' },
-  { name: '2 Chronicles', chapters: 36, testament: 'old' },
-  { name: 'Ezra', chapters: 10, testament: 'old' },
-  { name: 'Nehemiah', chapters: 13, testament: 'old' },
-  { name: 'Esther', chapters: 10, testament: 'old' },
-  { name: 'Job', chapters: 42, testament: 'old' },
-  { name: 'Psalms', chapters: 150, testament: 'old' },
-  { name: 'Proverbs', chapters: 31, testament: 'old' },
-  { name: 'Ecclesiastes', chapters: 12, testament: 'old' },
-  { name: 'Song of Songs', chapters: 8, testament: 'old' },
-  { name: 'Isaiah', chapters: 66, testament: 'old' },
-  { name: 'Jeremiah', chapters: 52, testament: 'old' },
-  { name: 'Lamentations', chapters: 5, testament: 'old' },
-  { name: 'Ezekiel', chapters: 48, testament: 'old' },
-  { name: 'Daniel', chapters: 12, testament: 'old' },
-  { name: 'Hosea', chapters: 14, testament: 'old' },
-  { name: 'Joel', chapters: 3, testament: 'old' },
-  { name: 'Amos', chapters: 9, testament: 'old' },
-  { name: 'Obadiah', chapters: 1, testament: 'old' },
-  { name: 'Jonah', chapters: 4, testament: 'old' },
-  { name: 'Micah', chapters: 7, testament: 'old' },
-  { name: 'Nahum', chapters: 3, testament: 'old' },
-  { name: 'Habakkuk', chapters: 3, testament: 'old' },
-  { name: 'Zephaniah', chapters: 3, testament: 'old' },
-  { name: 'Haggai', chapters: 2, testament: 'old' },
-  { name: 'Zechariah', chapters: 14, testament: 'old' },
-  { name: 'Malachi', chapters: 4, testament: 'old' },
-  { name: 'Matthew', chapters: 28, testament: 'new' },
-  { name: 'Mark', chapters: 16, testament: 'new' },
-  { name: 'Luke', chapters: 24, testament: 'new' },
-  { name: 'John', chapters: 21, testament: 'new' },
-  { name: 'Acts', chapters: 28, testament: 'new' },
-  { name: 'Romans', chapters: 16, testament: 'new' },
-  { name: '1 Corinthians', chapters: 16, testament: 'new' },
-  { name: '2 Corinthians', chapters: 13, testament: 'new' },
-  { name: 'Galatians', chapters: 6, testament: 'new' },
-  { name: 'Ephesians', chapters: 6, testament: 'new' },
-  { name: 'Philippians', chapters: 4, testament: 'new' },
-  { name: 'Colossians', chapters: 4, testament: 'new' },
-  { name: '1 Thessalonians', chapters: 5, testament: 'new' },
-  { name: '2 Thessalonians', chapters: 3, testament: 'new' },
-  { name: '1 Timothy', chapters: 6, testament: 'new' },
-  { name: '2 Timothy', chapters: 4, testament: 'new' },
-  { name: 'Titus', chapters: 3, testament: 'new' },
-  { name: 'Philemon', chapters: 1, testament: 'new' },
-  { name: 'Hebrews', chapters: 13, testament: 'new' },
-  { name: 'James', chapters: 5, testament: 'new' },
-  { name: '1 Peter', chapters: 5, testament: 'new' },
-  { name: '2 Peter', chapters: 3, testament: 'new' },
-  { name: '1 John', chapters: 5, testament: 'new' },
-  { name: '2 John', chapters: 1, testament: 'new' },
-  { name: '3 John', chapters: 1, testament: 'new' },
-  { name: 'Jude', chapters: 1, testament: 'new' },
-  { name: 'Revelation', chapters: 22, testament: 'new' },
-]
+const BOOKS = BIBLE_BOOKS
 
 export function BibleReader({ translation: initialTranslation, initialBook = 'John', initialChapter = 1 }: BibleReaderProps) {
   const [selectedBook, setSelectedBook] = useState(initialBook)
@@ -355,11 +323,29 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [aiMode, setAiMode] = useState<'auto' | 'lexicon'>('auto')
+  const [qualityMap, setQualityMap] = useState<Record<number, QualityStateEntry>>({})
   const { language: uiLanguage, loading: uiLanguageLoading } = usePreferredUiLanguage()
   const abortControllerRef = useRef<AbortController | null>(null)
 
   const currentBook = BOOKS.find(b => b.name === selectedBook)
   const chapters = currentBook ? Array.from({ length: currentBook.chapters }, (_, i) => i + 1) : []
+
+  const commentaryReference = useMemo(() => {
+    if (!verses || verses.length === 0) {
+      return null
+    }
+    const sorted = [...verses].sort((a, b) => a.verse - b.verse)
+    const start = sorted[0]?.verse
+    const end = sorted[sorted.length - 1]?.verse
+    if (!start) {
+      return null
+    }
+    const normalizedBook = selectedBook.trim().replace(/\s+/g, ' ')
+    if (end && end !== start) {
+      return `${normalizedBook} ${selectedChapter}:${start}-${end}`
+    }
+    return `${normalizedBook} ${selectedChapter}:${start}`
+  }, [verses, selectedBook, selectedChapter])
 
   useEffect(() => {
     if (translation === 'AIV' && uiLanguageLoading) {
@@ -368,6 +354,10 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
     setVerses([]) // Clear previous verses when changing
     loadChapter()
   }, [selectedBook, selectedChapter, translation, aiMode, uiLanguage, uiLanguageLoading])
+
+  useEffect(() => {
+    setQualityMap({})
+  }, [selectedBook, selectedChapter, translation, aiMode])
 
   const loadChapter = async () => {
     if (translation === 'AIV' && uiLanguageLoading) {
@@ -402,6 +392,174 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
         setLoading(false)
       }
     }
+  }
+
+  const assessQuality = async (verseData: VerseDisplay, options?: { force?: boolean }) => {
+    const verseNumber = verseData.verse
+    const previous = qualityMap[verseNumber]
+    setQualityMap((prev) => ({
+      ...prev,
+      [verseNumber]: {
+        status: 'loading',
+        report: previous?.report,
+        cached: previous?.cached,
+      },
+    }))
+
+    try {
+      const normalizedBook = selectedBook.trim().replace(/\s+/g, ' ')
+      const passage = `${normalizedBook} ${selectedChapter}:${verseNumber}`
+      const inferredSource =
+        currentBook?.testament === 'new'
+          ? 'greek'
+          : (currentBook?.testament === 'old' ? 'hebrew' : 'greek')
+
+      const response = await fetch('/api/translation/quality', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reference: passage,
+          sourceLanguage: inferredSource,
+          uiLanguage: uiLanguage || 'en',
+          translationStyle: 'theological',
+          generationMode: aiMode,
+          translation: verseData.text,
+          insights: verseData.insights,
+          wordStudies: verseData.wordStudies,
+          force: options?.force ?? false,
+        }),
+      })
+
+      const payload = await response.json().catch(() => ({}))
+
+      if (!response.ok || !payload?.success) {
+        const message = payload?.error || `Quality assessment failed for ${passage}`
+        throw new Error(message)
+      }
+
+      setQualityMap((prev) => ({
+        ...prev,
+        [verseNumber]: {
+          status: 'ready',
+          report: payload.report as TranslationQualityReport,
+          cached: payload.cached ?? false,
+        },
+      }))
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to run translation quality assessment.'
+      logger.error('Quality assessment error', err)
+      setQualityMap((prev) => ({
+        ...prev,
+        [verseNumber]: {
+          status: 'error',
+          error: message,
+        },
+      }))
+    }
+  }
+
+  const renderQualityWidget = (verseData: VerseDisplay) => {
+    if (translation !== 'AIV') {
+      return null
+    }
+
+    const entry = qualityMap[verseData.verse]
+
+    if (!entry || entry.status === 'idle') {
+      return (
+        <button
+          onClick={() => assessQuality(verseData)}
+          className="text-xs text-purple-700 hover:underline focus:outline-none"
+        >
+          Assess translation quality
+        </button>
+      )
+    }
+
+    if (entry.status === 'loading') {
+      return (
+        <div className="flex items-center gap-2 text-xs text-purple-800">
+          <Loader2 className="h-3 w-3 animate-spin" />
+          <span>Evaluating translation quality…</span>
+        </div>
+      )
+    }
+
+    if (entry.status === 'error') {
+      return (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-red-700">
+          <span className="inline-flex items-center gap-1">
+            <AlertTriangle className="h-3 w-3" />
+            {entry.error || 'Quality assessment failed.'}
+          </span>
+          <button
+            onClick={() => assessQuality(verseData, { force: true })}
+            className="text-xs font-semibold text-red-700 hover:underline"
+          >
+            Retry
+          </button>
+        </div>
+      )
+    }
+
+    if (entry.status === 'ready' && entry.report) {
+      const report = entry.report
+      const formatScore = (value?: number) =>
+        typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : '—'
+
+      return (
+        <div className="rounded-lg border border-purple-200 bg-purple-50/80 p-3 shadow-inner">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-purple-900">
+              <ShieldCheck className="h-4 w-4" />
+              <span>Quality Score {formatScore(report.overallScore)}</span>
+              {entry.cached && (
+                <span className="text-xs font-medium text-purple-600">cached</span>
+              )}
+            </div>
+            <button
+              onClick={() => assessQuality(verseData, { force: true })}
+              className="inline-flex items-center gap-1 text-xs font-medium text-purple-700 hover:underline focus:outline-none"
+            >
+              <RefreshCcw className="h-3 w-3" />
+              Re-run
+            </button>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-purple-800 sm:grid-cols-4">
+            <div>
+              <span className="block font-semibold">Lexical</span>
+              <span>{formatScore(report.lexicalScore)}</span>
+            </div>
+            <div>
+              <span className="block font-semibold">Discourse</span>
+              <span>{formatScore(report.discourseScore)}</span>
+            </div>
+            <div>
+              <span className="block font-semibold">Doctrinal</span>
+              <span>{formatScore(report.doctrinalScore)}</span>
+            </div>
+            <div>
+              <span className="block font-semibold">Readability</span>
+              <span>{formatScore(report.readabilityScore)}</span>
+            </div>
+          </div>
+          {report.qaSummary?.strengths && report.qaSummary.strengths.length > 0 && (
+            <p className="mt-2 text-xs text-purple-900">
+              <span className="font-semibold">Strength:</span>{' '}
+              {report.qaSummary.strengths[0]}
+            </p>
+          )}
+          {report.qaSummary?.risks && report.qaSummary.risks.length > 0 && (
+            <p className="mt-1 text-xs text-purple-900">
+              <span className="font-semibold">Risk:</span> {report.qaSummary.risks[0]}
+            </p>
+          )}
+        </div>
+      )
+    }
+
+    return null
   }
 
   const loadAITranslation = async (controller: AbortController) => {
@@ -623,12 +781,11 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
     }
   }
 
-  const nextChapter = () => {
-    if (selectedChapter < currentBook!.chapters) {
-      setSelectedChapter(selectedChapter + 1)
+  const nextChapter = useCallback(() => {
+    if (selectedChapter < (currentBook?.chapters ?? selectedChapter)) {
+      setSelectedChapter((chapter) => chapter + 1)
       setVerses([])
     } else {
-      // Go to next book
       const currentIndex = BOOKS.findIndex(b => b.name === selectedBook)
       if (currentIndex < BOOKS.length - 1) {
         setSelectedBook(BOOKS[currentIndex + 1].name)
@@ -636,14 +793,13 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
         setVerses([])
       }
     }
-  }
+  }, [currentBook?.chapters, selectedBook, selectedChapter])
 
-  const prevChapter = () => {
+  const prevChapter = useCallback(() => {
     if (selectedChapter > 1) {
-      setSelectedChapter(selectedChapter - 1)
+      setSelectedChapter((chapter) => chapter - 1)
       setVerses([])
     } else {
-      // Go to previous book
       const currentIndex = BOOKS.findIndex(b => b.name === selectedBook)
       if (currentIndex > 0) {
         const prevBook = BOOKS[currentIndex - 1]
@@ -652,10 +808,39 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
         setVerses([])
       }
     }
-  }
+  }, [selectedBook, selectedChapter])
 
   const oldTestamentBooks = BOOKS.filter(b => b.testament === 'old')
   const newTestamentBooks = BOOKS.filter(b => b.testament === 'new')
+
+  useEffect(() => {
+    const handleKeyboardNavigation = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
+
+      const target = event.target as HTMLElement | null
+      if (target) {
+        const tagName = target.tagName.toLowerCase()
+        if (target.isContentEditable || ['input', 'textarea', 'select'].includes(tagName)) {
+          return
+        }
+      }
+
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        prevChapter()
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        nextChapter()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyboardNavigation)
+    return () => {
+      window.removeEventListener('keydown', handleKeyboardNavigation)
+    }
+  }, [nextChapter, prevChapter])
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -778,21 +963,45 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
             </div>
           </div>
           {translation === 'AIV' && (
-            <div className="mt-4">
-              <label className="text-sm font-semibold text-gray-700 mb-1 block">AIV Mode</label>
-              <select
-                value={aiMode}
-                onChange={(event) => setAiMode(event.target.value as 'auto' | 'lexicon')}
-                className="w-full sm:w-72 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-400 focus:border-transparent text-sm"
-              >
-                <option value="auto">Auto (Occurrences + Lexicon)</option>
-                <option value="lexicon">Lexicon-Only (Instant)</option>
-              </select>
-              <p className="text-xs text-gray-500 mt-1">
-                {aiMode === 'lexicon'
-                  ? 'Uses the curated Greek lexicon even if occurrences are still loading.'
-                  : 'Prefers enriched occurrences when available, then falls back to the lexicon.'}
-              </p>
+            <div className="mt-4 space-y-3">
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-1 block">AIV Mode</label>
+                <select
+                  value={aiMode}
+                  onChange={(event) => setAiMode(event.target.value as 'auto' | 'lexicon')}
+                  className="w-full sm:w-72 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-400 focus:border-transparent text-sm"
+                >
+                  <option value="auto">Auto (Occurrences + Lexicon)</option>
+                  <option value="lexicon">Lexicon-Only (Instant)</option>
+                </select>
+                <p className="text-xs text-gray-500 mt-1">
+                  {aiMode === 'lexicon'
+                    ? 'Uses the curated Greek lexicon even if occurrences are still loading.'
+                    : 'Prefers enriched occurrences when available, then falls back to the lexicon.'}
+                </p>
+              </div>
+              <div className="glass-gold rounded-lg p-3 shadow-lg">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#7a5618]">
+                  <Sparkles className="h-4 w-4 text-[#f8e6a6]" />
+                  Lexical highlights
+                </div>
+                <p className="mt-1 text-xs text-[#7a5618]">
+                  Gold underlined words carry lexical notes. Focus a highlight with <KeyCap>Tab</KeyCap>, then press{' '}
+                  <KeyCap>Enter</KeyCap> or <KeyCap>Space</KeyCap> to open the tooltip.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-3 text-[0.7rem] text-[#d4af37]">
+                  <span className="flex items-center gap-1">
+                    <KeyCap>←</KeyCap>
+                    <KeyCap>→</KeyCap>
+                    <span className="text-[#7a5618]">Navigate chapters</span>
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <KeyCap>Shift</KeyCap>
+                    <KeyCap>Tab</KeyCap>
+                    <span className="text-[#7a5618]">Cycle highlights backward</span>
+                  </span>
+                </div>
+              </div>
             </div>
           )}
         </CardHeader>
@@ -868,7 +1077,10 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                           verseNumber
                         )}
 
-                        {renderWordStudies(verseData.text, verseData.wordStudies)}
+                        <div className="flex-1 space-y-2">
+                          <div>{renderWordStudies(verseData.text, verseData.wordStudies)}</div>
+                          {renderQualityWidget(verseData)}
+                        </div>
                       </div>
                     )
                   })}
@@ -878,6 +1090,28 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
           )}
         </CardContent>
       </Card>
+
+      {loading && translation === 'AIV' && verses.length === 0 && (
+        <div className="lg:col-span-3 space-y-3">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <VerseSkeleton key={`verse-skeleton-${index}`} />
+          ))}
+        </div>
+      )}
+
+      {translation === 'AIV' && (
+        <div className="lg:col-span-4">
+          <CommentaryPanel
+            reference={commentaryReference}
+            scope={verses.length > 1 ? 'pericope' : 'verse'}
+            disabled={loading || !commentaryReference}
+          />
+        </div>
+      )}
+
+      <div className="lg:col-span-4">
+        <TranslationComparison passage={`${selectedBook} ${selectedChapter}`} />
+      </div>
     </div>
   )
 }

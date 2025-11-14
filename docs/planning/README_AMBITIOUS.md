@@ -130,12 +130,9 @@ wss.on('connection', (ws, req) => {
 ## Environment Variables
 
 \`\`\`bash
-# For theologians
-ANTHROPIC_API_KEY=your_key  # Claude better for character work
-DEEPSEEK_API_KEY=your_key   # Cheaper option
-
-# For embeddings
-OPENAI_API_KEY=your_key     # text-embedding-3-large
+# For theologians & embeddings
+DEEPSEEK_API_KEY=your_key            # Primary chat / reasoning
+MISTRAL_API_KEY=your_key             # Embeddings via mistral-embed
 
 # For WebSocket
 NEXT_PUBLIC_WS_URL=ws://localhost:3001

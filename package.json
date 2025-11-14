@@ -32,8 +32,10 @@
     "download:real-hebrew": "bash scripts/download-real-hebrew-data.sh",
     "import:systematic": "tsx scripts/systematic-import.ts",
     "extract:translations": "tsx scripts/extract-translations.ts",
+    "populate:greek-lexicon": "tsx scripts/populate-complete-greek-lexicon.ts",
     "translate:bulk": "tsx scripts/bulk-translate.ts",
     "generate:embeddings": "tsx scripts/generate-embeddings.ts",
+    "check:embeddings": "tsx scripts/check-embedding-coverage.ts",
     "populate:bible": "tsx scripts/populate-biblical-texts.ts",
     "import:phase1": "tsx scripts/import-phase1-data.ts",
     "test:phase1": "tsx scripts/test-phase1-setup.ts",
@@ -52,6 +54,8 @@
     "enrich:hebrew-bhsa": "tsx scripts/enrich-hebrew-with-bhsa.ts",
     "enrich:aramaic-bhsa": "tsx scripts/enrich-aramaic-with-bhsa.ts",
     "seed:hot-passages": "tsx scripts/seed-hot-passages.ts",
+    "seed:bible": "tsx scripts/seed-bible-ai.ts",
+    "seed:bible:parallel": "tsx scripts/seed-bible-ai-parallel.ts",
     "postinstall": "node scripts/install-lightningcss-binary.cjs"
   },
   "dependencies": {
@@ -114,6 +118,7 @@
     "lucide-react": "^0.454.0",
     "next": "16.0.0",
     "next-themes": "latest",
+    "pg": "^8.16.3",
     "react": "19.2.0",
     "react-day-picker": "9.8.0",
     "react-dom": "19.2.0",

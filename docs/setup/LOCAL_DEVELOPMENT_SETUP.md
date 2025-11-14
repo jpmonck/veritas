@@ -17,8 +17,8 @@ Yes, all storage goes to Supabase. You have **two options** for local developmen
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key  # For admin operations
-OPENAI_API_KEY=your-openai-key  # For embeddings
-DEEPSEEK_API_KEY=your-deepseek-key  # For AI features
+DEEPSEEK_API_KEY=your-deepseek-key  # Primary chat / reasoning model
+MISTRAL_API_KEY=your-mistral-key    # Required for embeddings
 ```
 
 4. Run migrations:
@@ -70,8 +70,8 @@ This gives you:
 NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<from-supabase-start-output>
 SUPABASE_SERVICE_ROLE_KEY=<from-supabase-start-output>
-OPENAI_API_KEY=your-openai-key
 DEEPSEEK_API_KEY=your-deepseek-key
+MISTRAL_API_KEY=your-mistral-key
 ```
 
 5. Apply migrations:

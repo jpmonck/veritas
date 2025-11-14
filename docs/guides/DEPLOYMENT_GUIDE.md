@@ -19,8 +19,9 @@ NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 
-# Embeddings
-OPENAI_API_KEY=your_openai_api_key
+# LLM + embeddings
+DEEPSEEK_API_KEY=your_deepseek_api_key
+MISTRAL_API_KEY=your_mistral_api_key
 ```
 
 ### **3. Deploy Supabase Schema**
@@ -69,7 +70,7 @@ npm run ingest:all
 npm run generate:embeddings
 ```
 
-**Note:** This requires `OPENAI_API_KEY` to be set. The script will:
+**Note:** This requires `MISTRAL_API_KEY` to be set. The script will:
 - Generate embeddings for all Greek words
 - Generate embeddings for all Hebrew words
 - Store them in the `word_embeddings` table
@@ -155,7 +156,7 @@ In Vercel Dashboard:
 
 ### **"No embedding service configured" Error**
 
-- ✅ Set `OPENAI_API_KEY` in environment variables
+- ✅ Set `MISTRAL_API_KEY` in environment variables
 - ✅ Verify OpenAI API key is valid
 - ✅ Check API quota/limits
 

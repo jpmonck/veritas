@@ -913,7 +913,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                               <div className="flex flex-wrap gap-2 text-xs">
                                 <span className="font-semibold text-muted-foreground">Function:</span>
                                 {phraseFunctions.map((fn) => (
-                                  <Badge key={fn} variant="outline" className="border-amber-200 text-amber-700">
+                                  <Badge key={fn} variant="outline" className="border-[#e6cc83] text-[#8f6b16]">
                                     {fn}
                                   </Badge>
                                 ))}

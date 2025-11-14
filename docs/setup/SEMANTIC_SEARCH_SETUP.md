@@ -38,8 +38,9 @@ NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key  # For server-side operations
 
-# Embeddings (at least one required)
-OPENAI_API_KEY=your_openai_key  # Recommended - uses text-embedding-3-small
+# LLM access
+DEEPSEEK_API_KEY=your_deepseek_key    # Chat / reasoning models
+MISTRAL_API_KEY=your_mistral_key      # Required for embeddings (mistral-embed)
 ```
 
 ### **3. Enable pgvector in Supabase**
@@ -157,7 +158,7 @@ const trajectory = await semanticBibleSearch.analyzeThematicDevelopment(
 
 ### **"No embedding service configured" Error**
 
-- Set `OPENAI_API_KEY` in environment variables
+- Set `MISTRAL_API_KEY` in environment variables
 - Or implement alternative embedding service (DeepSeek, local model, etc.)
 
 ### **Slow Search Performance**

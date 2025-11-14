@@ -1,13 +1,6 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server'
-import { formatDistanceToNow } from 'date-fns'
 import Link from 'next/link'
-
-function formatTimestamp(value?: string | null) {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return `${formatDistanceToNow(date, { addSuffix: true })}`
-}
+import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { TranslationCacheTable, CachedTranslationRow } from '@/components/admin/translation-cache-table'
 
 export default async function CachedTranslationsAdminPage() {
   const supabase = await createServerSupabaseClient()
@@ -45,7 +38,7 @@ export default async function CachedTranslationsAdminPage() {
     )
   }
 
-  const rows = data ?? []
+  const rows = (data ?? []) as CachedTranslationRow[]
 
   return (
     <main className="min-h-screen bg-background py-12 px-6">
@@ -58,67 +51,10 @@ export default async function CachedTranslationsAdminPage() {
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
-          <table className="min-w-full text-sm">
-            <thead className="bg-muted/60 text-muted-foreground uppercase text-xs tracking-wide">
-              <tr>
-                <th className="px-4 py-3 text-left">Passage</th>
-                <th className="px-4 py-3 text-left">Languages</th>
-                <th className="px-4 py-3 text-left">Style / Mode</th>
-                <th className="px-4 py-3 text-left">Usage</th>
-                <th className="px-4 py-3 text-left">Confidence</th>
-                <th className="px-4 py-3 text-left">Last Accessed</th>
-                <th className="px-4 py-3 text-left">Fallback?</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
-                    Cache is empty. Trigger a translation to populate this table.
-                  </td>
-                </tr>
-              )}
-              {rows.map((row) => {
-                const metadata = (row.metadata as Record<string, any>) || {}
-                const fallback = metadata.fallback ? 'Yes' : 'No'
-                const confidenceDisplay =
-                  typeof row.confidence === 'number' ? `${Math.round(row.confidence * 100)}%` : '—'
-
-                return (
-                  <tr key={row.id} className="border-t border-border/60">
-                    <td className="px-4 py-3 font-medium text-accent-foreground">
-                      {row.reference}
-                      <div className="text-xs text-muted-foreground">
-                        Cached {formatTimestamp(row.created_at)}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium">{row.source_language.toUpperCase()}</div>
-                      <div className="text-xs text-muted-foreground">UI: {row.ui_language.toUpperCase()}</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium capitalize">{row.translation_style}</div>
-                      <div className="text-xs text-muted-foreground">Mode: {row.generation_mode}</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium">{row.usage_count ?? 0}</div>
-                      <div className="text-xs text-muted-foreground">
-                        Updated {formatTimestamp(row.updated_at)}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">{confidenceDisplay}</td>
-                    <td className="px-4 py-3">{formatTimestamp(row.last_accessed)}</td>
-                    <td className="px-4 py-3">{fallback}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+        <TranslationCacheTable rows={rows} />
 
         <div className="text-sm text-muted-foreground">
-          Looking to refresh or purge entries? Use Supabase SQL or add a dedicated admin mutation endpoint for stricter control.
+          Use the controls above to purge stale entries or regenerate fresh translations with the latest enrichment data.
           <br />
           Need quick access to a passage? <Link href="/word/read" className="text-accent underline">Open the AIV reader</Link> and the result will appear here immediately.
         </div>

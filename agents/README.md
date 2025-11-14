@@ -25,11 +25,10 @@ agents/
 
 ## Next Steps
 
-1. Install AI SDK dependencies: `npm install ai @ai-sdk/openai` (or your preferred provider)
+1. Install AI SDK dependencies: `npm install ai @ai-sdk/deepseek @ai-sdk/mistral` (or your preferred provider)
 2. Set up environment variables (`.env.local`):
-   \`\`\`
-   OPENAI_API_KEY=your_key_here
-   # or
-   ANTHROPIC_API_KEY=your_key_here
-   \`\`\`
+   ```
+   DEEPSEEK_API_KEY=your_key_here      # Chat / reasoning agents
+   MISTRAL_API_KEY=your_key_here       # Embeddings
+   ```
 3. Follow the implementation phases in `../AGENT_IMPLEMENTATION_IDEAS.md`

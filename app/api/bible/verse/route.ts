@@ -49,7 +49,23 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
+    let body: any = null
+    try {
+      body = await request.json()
+    } catch (parseError) {
+      // If body is empty or invalid JSON, handle gracefully
+      if (request.headers.get('content-length')) {
+        console.warn('POST /api/bible/verse received invalid JSON body', parseError)
+      }
+    }
+
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json(
+        { error: 'Invalid request body' },
+        { status: 400 }
+      )
+    }
+
     const { reference, version = 'ESV' } = body
 
     if (!reference) {

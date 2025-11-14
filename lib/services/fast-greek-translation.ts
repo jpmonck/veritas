@@ -23,8 +23,21 @@ interface VerseWord {
   position: number
 }
 
+interface LexiconMatchOptions {
+  skipBibleService?: boolean
+}
+
 export class FastGreekTranslationService {
   private supabase = createClient(supabaseUrl, supabaseKey)
+
+  private readonly defaultLexiconOptions: LexiconMatchOptions = {}
+
+  private buildOptions(options?: LexiconMatchOptions): LexiconMatchOptions {
+    return {
+      ...this.defaultLexiconOptions,
+      ...(options || {}),
+    }
+  }
 
   /**
    * Get Greek text with full lexical data from our database
@@ -141,7 +154,8 @@ export class FastGreekTranslationService {
   async getGreekTextFromStrongsNumbers(
     book: string,
     chapter: number,
-    verse: number
+    verse: number,
+    options: LexiconMatchOptions = this.defaultLexiconOptions,
   ): Promise<{
     text: string
     transliteration: string
@@ -196,7 +210,7 @@ export class FastGreekTranslationService {
 
     // FALLBACK: Get Greek text directly and match to our lexicon by lemma
     logger.info(`No Strong's numbers available, fetching Greek text and matching to OUR LEXICON`)
-    return await this.getGreekTextAndMatchToLexicon(book, chapter, verse)
+    return await this.getGreekTextAndMatchToLexicon(book, chapter, verse, options)
   }
 
   /**
@@ -260,7 +274,8 @@ export class FastGreekTranslationService {
   async getGreekTextAndMatchToLexicon(
     book: string,
     chapter: number,
-    verse: number
+    verse: number,
+    options: LexiconMatchOptions = this.defaultLexiconOptions,
   ): Promise<{
     text: string
     transliteration: string
@@ -281,65 +296,67 @@ export class FastGreekTranslationService {
       let greekText: string | null = null
       let greekWords: string[] = []
       
-      // Source 1: Try to get from a static Greek NT source or API
-      // For now, we'll use BibleDataService which might have cached data
-      const { BibleDataService } = await import('./bible-data-service')
-      const bibleService = new BibleDataService()
-      
-      logger.info(`Trying BibleDataService for Greek text: ${passage}`)
-      const originalLangData = await bibleService.getOriginalLanguageData(passage)
-      
-      if (originalLangData && originalLangData.length > 0) {
-        // Extract Greek words and Strong's numbers
-        greekWords = originalLangData.map(w => w.word || '').filter(Boolean)
-        const strongsNumbers = originalLangData
-          .map(w => w.strongsNumber)
-          .filter((s): s is string => !!s && typeof s === 'string' && s.startsWith('G'))
+      if (!options.skipBibleService) {
+        // Source 1: Try to get from a static Greek NT source or API
+        // For now, we'll use BibleDataService which might have cached data
+        const { BibleDataService } = await import('./bible-data-service')
+        const bibleService = new BibleDataService()
+        
+        logger.info(`Trying BibleDataService for Greek text: ${passage}`)
+        const originalLangData = await bibleService.getOriginalLanguageData(passage)
+        
+        if (originalLangData && originalLangData.length > 0) {
+          // Extract Greek words and Strong's numbers
+          greekWords = originalLangData.map(w => w.word || '').filter(Boolean)
+          const strongsNumbers = originalLangData
+            .map(w => w.strongsNumber)
+            .filter((s): s is string => !!s && typeof s === 'string' && s.startsWith('G'))
 
-        if (strongsNumbers.length > 0) {
-          // We have Strong's numbers! Use greek_words directly!
-          logger.info(`Got ${strongsNumbers.length} Strong's numbers from BibleDataService, using greek_words`)
-          
-          const { data: lexiconWords } = await this.supabase
-            .from('greek_words')
-            .select('strongs_number, lemma, transliteration, definition, part_of_speech, semantic_domain, frequency')
-            .in('strongs_number', strongsNumbers)
+          if (strongsNumbers.length > 0) {
+            // We have Strong's numbers! Use greek_words directly!
+            logger.info(`Got ${strongsNumbers.length} Strong's numbers from BibleDataService, using greek_words`)
+            
+            const { data: lexiconWords } = await this.supabase
+              .from('greek_words')
+              .select('strongs_number, lemma, transliteration, definition, part_of_speech, semantic_domain, frequency')
+              .in('strongs_number', strongsNumbers)
 
-          if (lexiconWords && lexiconWords.length > 0) {
-            const lexiconMap = new Map(
-              lexiconWords.map((w: any) => [w.strongs_number, w])
-            )
+            if (lexiconWords && lexiconWords.length > 0) {
+              const lexiconMap = new Map(
+                lexiconWords.map((w: any) => [w.strongs_number, w])
+              )
 
-            const enrichedWords: VerseWord[] = originalLangData.map((w, index) => {
-              const lexicon = w.strongsNumber ? lexiconMap.get(w.strongsNumber) : null
-              
-              return {
-                form: w.word || lexicon?.lemma || '',
-                lemma: lexicon?.lemma || w.lemma || w.word || '',
-                strongsNumber: lexicon?.strongs_number || w.strongsNumber || '',
-                transliteration: lexicon?.transliteration || w.transliteration || '',
-                definition: lexicon?.definition || w.definition || '',
-                partOfSpeech: lexicon?.part_of_speech || w.parsing?.partOfSpeech || '',
-                semanticDomain: lexicon?.semantic_domain || [],
-                semanticDomains: lexicon?.semantic_domain || [],
-                frequency: lexicon?.frequency || 0,
-                position: index,
+              const enrichedWords: VerseWord[] = originalLangData.map((w, index) => {
+                const lexicon = w.strongsNumber ? lexiconMap.get(w.strongsNumber) : null
+                
+                return {
+                  form: w.word || lexicon?.lemma || '',
+                  lemma: lexicon?.lemma || w.lemma || w.word || '',
+                  strongsNumber: lexicon?.strongs_number || w.strongsNumber || '',
+                  transliteration: lexicon?.transliteration || w.transliteration || '',
+                  definition: lexicon?.definition || w.definition || '',
+                  partOfSpeech: lexicon?.part_of_speech || w.parsing?.partOfSpeech || '',
+                  semanticDomain: lexicon?.semantic_domain || [],
+                  semanticDomains: lexicon?.semantic_domain || [],
+                  frequency: lexicon?.frequency || 0,
+                  position: index,
+                }
+              }).filter(w => w.form && w.form.trim().length > 0)
+
+              if (enrichedWords.length > 0) {
+                const text = enrichedWords.map(w => w.form).join(' ')
+                const transliteration = enrichedWords.map(w => w.transliteration || w.lemma).join(' ')
+                logger.info(`✅ Enriched ${enrichedWords.length} words using greek_words`)
+                return { text, transliteration, words: enrichedWords, hasFullData: true }
               }
-            }).filter(w => w.form && w.form.trim().length > 0)
-
-            if (enrichedWords.length > 0) {
-              const text = enrichedWords.map(w => w.form).join(' ')
-              const transliteration = enrichedWords.map(w => w.transliteration || w.lemma).join(' ')
-              logger.info(`✅ Enriched ${enrichedWords.length} words using greek_words`)
-              return { text, transliteration, words: enrichedWords, hasFullData: true }
             }
           }
-        }
-        
-        // If we have Greek words but no Strong's, try to match by lemma
-        if (greekWords.length > 0) {
-          logger.info(`Got ${greekWords.length} Greek words, matching to greek_words by lemma`)
-          return await this.matchGreekWordsToLexicon(greekWords)
+          
+          // If we have Greek words but no Strong's, try to match by lemma
+          if (greekWords.length > 0) {
+            logger.info(`Got ${greekWords.length} Greek words, matching to greek_words by lemma`)
+            return await this.matchGreekWordsToLexicon(greekWords)
+          }
         }
       }
 
@@ -703,13 +720,16 @@ export class FastGreekTranslationService {
   async getGreekTextLexiconOnly(
     book: string,
     chapter: number,
-    verse: number
+    verse: number,
+    options: LexiconMatchOptions = this.defaultLexiconOptions,
   ): Promise<{
     text: string
     transliteration: string
     words: VerseWord[]
   } | null> {
-    const lexiconMatched = await this.getGreekTextAndMatchToLexicon(book, chapter, verse)
+    const mergedOptions = this.buildOptions(options)
+
+    const lexiconMatched = await this.getGreekTextAndMatchToLexicon(book, chapter, verse, mergedOptions)
     if (lexiconMatched) {
       return {
         text: lexiconMatched.text,

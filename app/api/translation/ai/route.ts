@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { logger } from '@/lib/logger'
-import { BibleDataService } from '@/lib/services/bible-data-service'
+import { BibleDataService, VerseOutOfRangeError } from '@/lib/services/bible-data-service'
 import { fastGreekTranslation } from '@/lib/services/fast-greek-translation'
 import { contextAwareAIV } from '@/lib/services/context-aware-aiv'
 import { enhancedAIV } from '@/lib/services/enhanced-aiv-service'
@@ -9,6 +9,7 @@ import { transliterate as greekTransliterate } from 'greek-transliteration'
 import { transliterate as hebrewTransliterate } from 'hebrew-transliteration'
 import { createClient } from '@supabase/supabase-js'
 import * as bookHelpers from '@/utils/book-helpers'
+import { ensureHotPassagesWarm } from '@/lib/services/hot-passages-manager'
 
 interface AITranslationRequest {
   passage: string
@@ -27,6 +28,10 @@ interface AITranslationRequest {
 }
 
 const bibleService = new BibleDataService()
+
+const HOT_PASSAGE_WARM_HEADER = 'x-hot-passage-warm'
+const HOT_PASSAGE_WARM_INTERVAL_MS = 15 * 60 * 1000
+const warmState = globalThis as typeof globalThis & { __lastHotPassageWarm?: number }
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -105,6 +110,19 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const baseUrl = request.nextUrl.origin
+    const skipHotPassageWarm = request.headers.get(HOT_PASSAGE_WARM_HEADER) === '1'
+    if (!skipHotPassageWarm) {
+      const now = Date.now()
+      const lastRun = warmState.__lastHotPassageWarm ?? 0
+      if (now - lastRun > HOT_PASSAGE_WARM_INTERVAL_MS) {
+        warmState.__lastHotPassageWarm = now
+        ensureHotPassagesWarm({ baseUrl }).catch((backgroundError) => {
+          logger.warn('Hot passage warm-up failed', backgroundError)
+        })
+      }
+    }
+
     const canonicalReference = canonicalizeReference(passage)
     const uiLanguage = detectUiLanguage(request, context?.uiLanguage as string | undefined)
 
@@ -141,7 +159,26 @@ export async function POST(request: NextRequest) {
     }
 
     // Get original language text using FAST service (uses our lexicon directly)
-    const originalText = await fetchOriginalText(passage, sourceLanguage, mode)
+    let originalText
+    try {
+      originalText = await fetchOriginalText(passage, sourceLanguage, mode)
+    } catch (error) {
+      if (error instanceof VerseOutOfRangeError) {
+        const canonical = canonicalizeReference(passage)
+        const friendlyBook = bookHelpers.normalizeBookName(error.book)
+        const message = `${friendlyBook} ${error.chapter} only has ${error.maxVerse} verses. ${canonical} does not exist.`
+        logger.warn(message)
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Verse out of range',
+            message,
+          },
+          { status: 404 },
+        )
+      }
+      throw error
+    }
 
     if (!originalText || !originalText.text) {
       logger.warn(`No original language data found for ${passage} (${sourceLanguage})`)
@@ -401,6 +438,9 @@ async function fetchOriginalText(
       words: originalLangData,
     }
   } catch (error) {
+    if (error instanceof VerseOutOfRangeError) {
+      throw error
+    }
     logger.error('Error fetching original text', error)
     return null
   }
@@ -760,6 +800,19 @@ async function fetchWordsFromSupabase(
 ): Promise<any[]> {
   const variants = bookHelpers.getAllPossibleBookNames(book)
 
+  const parseVerseNumber = (value: unknown): number | null => {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return value
+    }
+    if (typeof value === 'string' && value.trim().length > 0) {
+      const parsed = parseInt(value, 10)
+      if (!Number.isNaN(parsed) && parsed > 0) {
+        return parsed
+      }
+    }
+    return null
+  }
+
   for (const variant of variants) {
     if (language === 'greek') {
       const { data, error } = await supabase
@@ -815,8 +868,6 @@ async function fetchWordsFromSupabase(
            morphological_code,
            syntax_role,
            semantic_tags,
-           significance_score,
-           verse_text,
            bhsa_clause_domains,
            bhsa_clause_relations,
            bhsa_phrase_functions,
@@ -973,6 +1024,36 @@ async function fetchWordsFromSupabase(
           },
         }))
       }
+    }
+  }
+
+  // If we reach here, no words were found; check if the requested verse exceeds chapter length
+  const tableName =
+    language === 'greek'
+      ? 'greek_occurrences'
+      : language === 'hebrew'
+      ? 'hebrew_occurrences'
+      : 'aramaic_occurrences'
+
+  for (const variant of variants) {
+    const { data, error } = await supabase
+      .from(tableName)
+      .select('verse')
+      .eq('book', variant)
+      .eq('chapter', chapter)
+      .order('verse', { ascending: false })
+      .limit(1)
+
+    if (error) {
+      continue
+    }
+
+    if (data && data.length > 0) {
+      const maxVerse = parseVerseNumber(data[0]?.verse)
+      if (maxVerse !== null && verse > maxVerse) {
+        throw new VerseOutOfRangeError(variant || book, chapter, verse, maxVerse)
+      }
+      break
     }
   }
 

@@ -5,6 +5,7 @@
 
 import { createClient } from '@/lib/supabase/client';
 import { logger } from '@/lib/logger';
+import { DEFAULT_VOICE_ID } from '@/lib/constants/voice-options';
 
 export type ExpertiseLevel = 'beginner' | 'intermediate' | 'scholar';
 export type LanguagePreference = 'greek' | 'hebrew' | 'aramaic';
@@ -14,6 +15,8 @@ export interface UserLearningProfile {
   searchPatterns: Map<string, number>; // query -> frequency
   preferredLanguages: LanguagePreference[];
   preferredUiLanguage: string;
+  preferredVoiceId: string;
+  authorialWindow: string;
   theologicalInterests: string[];
   expertiseLevel: ExpertiseLevel;
   denominationBackground?: string;
@@ -60,6 +63,8 @@ export class PersonalizedTheologicalAI {
         searchPatterns: new Map(Object.entries(data.search_patterns || {})),
         preferredLanguages: data.preferred_languages || ['greek', 'hebrew'],
         preferredUiLanguage: data.preferred_ui_language || 'en',
+        preferredVoiceId: data.preferred_voice_id || DEFAULT_VOICE_ID,
+        authorialWindow: data.authorial_window || '7d',
         theologicalInterests: data.theological_interests || [],
         expertiseLevel: data.expertise_level || 'intermediate',
         denominationBackground: data.denomination_background,
@@ -205,6 +210,8 @@ export class PersonalizedTheologicalAI {
       searchPatterns: new Map(),
       preferredLanguages: ['greek', 'hebrew'],
       preferredUiLanguage: 'en',
+      preferredVoiceId: DEFAULT_VOICE_ID,
+      authorialWindow: '7d',
       theologicalInterests: [],
       expertiseLevel: 'intermediate',
       clickedResults: [],
@@ -225,6 +232,8 @@ export class PersonalizedTheologicalAI {
           search_patterns: Object.fromEntries(profile.searchPatterns),
           preferred_languages: profile.preferredLanguages,
           preferred_ui_language: profile.preferredUiLanguage,
+          preferred_voice_id: profile.preferredVoiceId,
+          authorial_window: profile.authorialWindow,
           theological_interests: profile.theologicalInterests,
           expertise_level: profile.expertiseLevel,
           denomination_background: profile.denominationBackground,

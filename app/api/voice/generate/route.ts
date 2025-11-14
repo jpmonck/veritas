@@ -8,11 +8,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { elevenLabsService } from '@/lib/services/elevenlabs-service';
 import { logger } from '@/lib/logger';
+import { createClient } from '@supabase/supabase-js';
+import { createHash } from 'crypto';
+import { DEFAULT_VOICE_ID } from '@/lib/constants/voice-options';
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { text, type = 'default', voiceId, voiceSettings } = body;
+    const { text, type = 'default', voiceId, voiceSettings, sermonRunId } = body;
 
     if (!text || typeof text !== 'string') {
       return NextResponse.json(
@@ -22,7 +25,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Limit text length to prevent API abuse (ElevenLabs has limits)
-    const maxLength = 5000; // characters
+    const maxLength = 20000; // characters
     if (text.length > maxLength) {
       return NextResponse.json(
         { error: `Text too long. Maximum ${maxLength} characters.` },
@@ -30,22 +33,57 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const supabaseService =
+      supabaseUrl && supabaseServiceKey ? createClient(supabaseUrl, supabaseServiceKey) : null;
+
+    let effectiveVoiceId = voiceId as string | undefined;
+
+    if (!effectiveVoiceId && sermonRunId && supabaseService) {
+      try {
+        const { data: run } = await supabaseService
+          .from('sermon_runs')
+          .select('user_id')
+          .eq('id', sermonRunId)
+          .single();
+
+        if (run?.user_id) {
+          const { data: profile } = await supabaseService
+            .from('user_profiles')
+            .select('preferred_voice_id')
+            .eq('user_id', run.user_id)
+            .single();
+
+          if (profile?.preferred_voice_id) {
+            effectiveVoiceId = profile.preferred_voice_id;
+          }
+        }
+      } catch (lookupError) {
+        logger.warn('Voice preference lookup failed:', lookupError);
+      }
+    }
+
+    if (!effectiveVoiceId) {
+      effectiveVoiceId = process.env.ELEVENLABS_DEFAULT_VOICE_ID || DEFAULT_VOICE_ID;
+    }
+
     let audioBuffer: Buffer;
 
     // Generate audio based on type
     switch (type) {
       case 'podcast':
-        audioBuffer = await elevenLabsService.generatePodcastAudio(text, voiceId);
+        audioBuffer = await elevenLabsService.generatePodcastAudio(text, effectiveVoiceId);
         break;
       case 'devotional':
-        audioBuffer = await elevenLabsService.generateDevotionalAudio(text, voiceId);
+        audioBuffer = await elevenLabsService.generateDevotionalAudio(text, effectiveVoiceId);
         break;
       case 'sermon':
-        audioBuffer = await elevenLabsService.generateSermonAudio(text, voiceId);
+        audioBuffer = await elevenLabsService.generateSermonAudio(text, effectiveVoiceId);
         break;
       default:
         audioBuffer = await elevenLabsService.textToSpeech(text, {
-          voiceId,
+          voiceId: effectiveVoiceId,
           voiceSettings,
         });
     }
@@ -53,12 +91,61 @@ export async function POST(request: NextRequest) {
     // Return audio as base64 for easy frontend consumption
     const base64 = audioBuffer.toString('base64');
     
-    return NextResponse.json({
+    const responsePayload: any = {
       success: true,
       audio: `data:audio/mpeg;base64,${base64}`,
       format: 'mp3',
       size: audioBuffer.length,
-    });
+    };
+
+    if (sermonRunId && supabaseService) {
+      try {
+        const audioHash = createHash('sha256').update(audioBuffer).digest('hex');
+        const bucketId = 'sermon-audio';
+        const filePath = `sermons/${sermonRunId}/${audioHash}.mp3`;
+
+        try {
+          await supabaseService.storage.createBucket(bucketId, { public: true });
+        } catch (bucketError: any) {
+          if (bucketError?.status !== 409) {
+            logger.warn('Unable to ensure sermon audio bucket exists:', bucketError);
+          }
+        }
+
+        const uploadResult = await supabaseService.storage
+          .from(bucketId)
+          .upload(filePath, audioBuffer, {
+            contentType: 'audio/mpeg',
+            upsert: true,
+          });
+
+        if (uploadResult.error) {
+          throw uploadResult.error;
+        }
+
+        const {
+          data: { publicUrl },
+        } = supabaseService.storage.from(bucketId).getPublicUrl(filePath);
+
+        await supabaseService
+          .from('sermon_runs')
+          .update({
+            audio_content_hash: audioHash,
+            audio_size: audioBuffer.length,
+            audio_format: 'mp3',
+            audio_url: publicUrl,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', sermonRunId);
+
+        responsePayload.audioContentHash = audioHash;
+        responsePayload.audioUrl = publicUrl;
+      } catch (updateError) {
+        logger.warn('Failed to persist sermon audio metadata:', updateError);
+      }
+    }
+
+    return NextResponse.json(responsePayload);
   } catch (error: any) {
     logger.error('Voice generation error:', error);
     

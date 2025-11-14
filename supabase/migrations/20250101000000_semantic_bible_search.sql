@@ -154,7 +154,7 @@ create table if not exists word_embeddings (
   id uuid default gen_random_uuid() primary key,
   word_id uuid not null,
   language text not null check (language in ('greek', 'hebrew', 'aramaic')),
-  embedding vector(1536), -- OpenAI embeddings dimension
+  embedding vector(1024), -- Mistral embedding dimension
   semantic_cluster text, -- which semantic cluster this word belongs to
   created_at timestamptz default now()
 );
@@ -172,7 +172,7 @@ create table if not exists passage_embeddings (
   id uuid default gen_random_uuid() primary key,
   passage text not null,
   translation text, -- which translation (ESV, NIV, etc.)
-  embedding vector(1536),
+  embedding vector(1024),
   thematic_tags text[],
   book text,
   chapter integer,
@@ -198,7 +198,7 @@ create table if not exists semantic_searches (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references auth.users(id) on delete set null,
   query_text text not null,
-  query_embedding vector(1536),
+  query_embedding vector(1024),
   results jsonb,
   search_type text, -- 'thematic', 'linguistic', 'doctrinal', 'cross-linguistic'
   result_count integer default 0,
@@ -215,7 +215,7 @@ create index idx_semantic_searches_created on semantic_searches(created_at desc)
 
 -- Search similar passages by semantic meaning
 create or replace function search_similar_passages(
-  query_embedding vector(1536),
+  query_embedding vector(1024),
   match_threshold float default 0.7,
   match_count int default 10
 )
@@ -245,7 +245,7 @@ $$;
 
 -- Search Greek words by semantic similarity
 create or replace function search_similar_greek_words(
-  query_embedding vector(1536),
+  query_embedding vector(1024),
   match_threshold float default 0.8,
   match_count int default 5
 )
@@ -275,7 +275,7 @@ $$;
 
 -- Search Hebrew words by semantic similarity
 create or replace function search_similar_hebrew_words(
-  query_embedding vector(1536),
+  query_embedding vector(1024),
   match_threshold float default 0.8,
   match_count int default 5
 )
@@ -305,7 +305,7 @@ $$;
 
 -- CROSS-LINGUISTIC SEMANTIC SEARCH - THE HOLY GRAIL!
 create or replace function cross_linguistic_semantic_search(
-  query_embedding vector(1536),
+  query_embedding vector(1024),
   target_language text,
   match_threshold float default 0.7,
   match_count int default 10
@@ -391,7 +391,7 @@ $$;
 
 -- Find similar themes
 create or replace function find_similar_themes(
-  query_embedding vector(1536),
+  query_embedding vector(1024),
   match_threshold float default 0.75
 )
 returns table (
@@ -414,7 +414,7 @@ $$;
 
 -- Analyze thematic trajectory
 create or replace function analyze_thematic_trajectory(
-  theme_embedding vector(1536),
+  theme_embedding vector(1024),
   scope text default 'testament'
 )
 returns table (

@@ -230,13 +230,13 @@ export default function CrossReferenceMappingGuide() {
                     </CardContent>
                   </Card>
 
-                  <Card className="bg-amber-500/10 border-amber-500/20">
+                  <Card className="glass-gold border-transparent">
                     <CardContent className="p-5">
                       <div className="flex items-center mb-3">
-                        <div className="w-8 h-8 bg-amber-500/20 rounded-lg flex items-center justify-center mr-3">
-                          <span className="text-amber-600 dark:text-amber-400 text-sm">🎭</span>
+                        <div className="w-8 h-8 bg-[#fbf6e6] rounded-lg flex items-center justify-center mr-3">
+                          <span className="text-[#d4af37] text-sm">🎭</span>
                         </div>
-                        <h3 className="font-semibold text-amber-600 dark:text-amber-400">Narrative Arcs</h3>
+                        <h3 className="font-semibold text-[#d4af37]">Narrative Arcs</h3>
                       </div>
                       <p className="text-sm text-muted-foreground">
                         Story development and character journey tracking.

@@ -20,6 +20,7 @@
 
 import { logger } from '@/lib/logger';
 import { createHash } from 'crypto';
+import { DEFAULT_VOICE_ID } from '@/lib/constants/voice-options';
 
 const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY || '';
 const ELEVENLABS_API_URL = 'https://api.elevenlabs.io/v1';
@@ -39,6 +40,8 @@ export interface TTSOptions {
 }
 
 export class ElevenLabsService {
+  private readonly MAX_TTS_CHARACTERS = 4500;
+
   /**
    * Generate hash for content caching
    */
@@ -159,34 +162,24 @@ export class ElevenLabsService {
     const outputFormat = options.outputFormat || 'mp3_44100_192'; // High quality MP3
 
     try {
-      const response = await fetch(`${ELEVENLABS_API_URL}/text-to-speech/${voiceId}`, {
-        method: 'POST',
-        headers: {
-          'Accept': 'audio/mpeg',
-          'Content-Type': 'application/json',
-          'xi-api-key': ELEVENLABS_API_KEY,
-        },
-        body: JSON.stringify({
-          text,
-          model_id: modelId,
-          voice_settings: {
-            stability: options.voiceSettings?.stability ?? 0.5,
-            similarity_boost: options.voiceSettings?.similarity_boost ?? 0.75,
-            style: options.voiceSettings?.style ?? 0.0,
-            use_speaker_boost: options.voiceSettings?.use_speaker_boost ?? true,
-          },
-          output_format: outputFormat,
-        }),
-      });
+      const chunks = this.chunkTextForTts(text, this.MAX_TTS_CHARACTERS);
+      const buffers: Buffer[] = [];
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(`ElevenLabs API error: ${response.status} - ${JSON.stringify(errorData)}`);
+      for (let index = 0; index < chunks.length; index++) {
+        const chunkText = chunks[index];
+        const chunkBuffer = await this.synthesizeChunk(
+          chunkText,
+          voiceId,
+          modelId,
+          outputFormat,
+          options,
+          index,
+          chunks.length,
+        );
+        buffers.push(chunkBuffer);
       }
 
-      // Return audio buffer
-      const arrayBuffer = await response.arrayBuffer();
-      const audioBuffer = Buffer.from(arrayBuffer);
+      const audioBuffer = Buffer.concat(buffers);
       
       // Save to cache (async, don't wait)
       this.saveToCache(contentHash, text, audioBuffer, contentType, options).catch(err => {
@@ -198,6 +191,89 @@ export class ElevenLabsService {
       logger.error('ElevenLabs TTS error:', error);
       throw error;
     }
+  }
+
+  private chunkTextForTts(text: string, maxChars: number): string[] {
+    const normalized = text.replace(/\r\n/g, '\n').trim();
+    if (normalized.length <= maxChars) {
+      return [normalized];
+    }
+
+    const chunks: string[] = [];
+    let remaining = normalized;
+
+    while (remaining.length > maxChars) {
+      let sliceEnd = maxChars;
+      const candidateBreaks = [
+        remaining.lastIndexOf('\n\n', maxChars),
+        remaining.lastIndexOf('. ', maxChars),
+        remaining.lastIndexOf('! ', maxChars),
+        remaining.lastIndexOf('? ', maxChars),
+        remaining.lastIndexOf('; ', maxChars),
+        remaining.lastIndexOf(' ', maxChars),
+      ].filter((idx) => idx >= 0);
+
+      if (candidateBreaks.length > 0) {
+        const preferredBreak = Math.max(...candidateBreaks);
+        if (preferredBreak > maxChars * 0.4) {
+          sliceEnd = preferredBreak + 1;
+        }
+      }
+
+      const chunk = remaining.slice(0, sliceEnd).trim();
+      if (!chunk) {
+        break;
+      }
+
+      chunks.push(chunk);
+      remaining = remaining.slice(sliceEnd).trim();
+    }
+
+    if (remaining.length > 0) {
+      chunks.push(remaining);
+    }
+
+    return chunks.length > 0 ? chunks : [normalized];
+  }
+
+  private async synthesizeChunk(
+    text: string,
+    voiceId: string,
+    modelId: string,
+    outputFormat: string,
+    options: TTSOptions,
+    chunkIndex: number,
+    totalChunks: number,
+  ): Promise<Buffer> {
+    const response = await fetch(`${ELEVENLABS_API_URL}/text-to-speech/${voiceId}`, {
+      method: 'POST',
+      headers: {
+        'Accept': 'audio/mpeg',
+        'Content-Type': 'application/json',
+        'xi-api-key': ELEVENLABS_API_KEY,
+      },
+      body: JSON.stringify({
+        text,
+        model_id: modelId,
+        voice_settings: {
+          stability: options.voiceSettings?.stability ?? 0.5,
+          similarity_boost: options.voiceSettings?.similarity_boost ?? 0.75,
+          style: options.voiceSettings?.style ?? 0.0,
+          use_speaker_boost: options.voiceSettings?.use_speaker_boost ?? true,
+        },
+        output_format: outputFormat,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        `ElevenLabs API error (chunk ${chunkIndex + 1}/${totalChunks}): ${response.status} - ${JSON.stringify(errorData)}`,
+      );
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    return Buffer.from(arrayBuffer);
   }
 
   /**
@@ -248,7 +324,7 @@ export class ElevenLabsService {
     // - '21m00Tcm4TlvDq8ikWAM' (Rachel - professional female)
     // - 'pNInz6obpgDQGcFmaJgB' (Adam - professional male)
     // - 'EXAVITQu4vr4xnSDxMaL' (Bella - warm female)
-    return process.env.ELEVENLABS_DEFAULT_VOICE_ID || 'pNInz6obpgDQGcFmaJgB'; // Adam - professional male
+    return process.env.ELEVENLABS_DEFAULT_VOICE_ID || DEFAULT_VOICE_ID;
   }
 
   /**

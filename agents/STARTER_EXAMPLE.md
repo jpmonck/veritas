@@ -161,7 +161,7 @@ export function HeroSection() {
 Create `.env.local`:
 
 \`\`\`env
-OPENAI_API_KEY=sk-your-key-here
+DEEPSEEK_API_KEY=sk-your-key-here
 # or
 ANTHROPIC_API_KEY=sk-ant-your-key-here
 \`\`\`

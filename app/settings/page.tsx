@@ -2,6 +2,7 @@
 
 import { DevotionalSettings } from '@/components/devotional-settings'
 import { UiLanguageSettings } from '@/components/ui-language-settings'
+import { VoicePreferenceSettings } from '@/components/voice-preferences'
 
 export default function SettingsPage() {
   return (
@@ -15,6 +16,7 @@ export default function SettingsPage() {
         </div>
 
         <UiLanguageSettings />
+        <VoicePreferenceSettings />
         <DevotionalSettings />
       </div>
     </main>

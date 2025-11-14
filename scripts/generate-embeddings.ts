@@ -10,170 +10,288 @@ dotenv.config({ path: '.env.local' });
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const openaiKey = process.env.OPENAI_API_KEY;
+const mistralKey = process.env.MISTRAL_API_KEY || '';
+const embeddingModel = process.env.WORD_EMBEDDING_MODEL || 'mistral-embed';
 
 if (!supabaseUrl || !supabaseKey) {
   console.error('❌ Missing Supabase credentials');
   process.exit(1);
 }
 
-if (!openaiKey) {
-  console.warn('⚠️  No OPENAI_API_KEY found. Embedding generation will fail.');
+if (!mistralKey) {
+  console.warn('⚠️  No MISTRAL_API_KEY found. Embedding generation will fail.');
 }
 
 const supabase = createClient(supabaseUrl, supabaseKey);
+const MAX_CHUNK_CHARS = Number(process.env.WORD_EMBEDDING_CHUNK_CHARS || '3500');
+const CHUNK_OVERLAP_CHARS = Number(process.env.WORD_EMBEDDING_CHUNK_OVERLAP || '200');
+const REQUEST_DELAY_MS = Number(process.env.WORD_EMBEDDING_REQUEST_DELAY_MS || '150');
+const PAGE_SIZE = Number(process.env.WORD_EMBEDDING_PAGE_SIZE || '1000');
+
+function normalizeWhitespace(text: string) {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function chunkText(text: string, maxLen = MAX_CHUNK_CHARS, overlap = CHUNK_OVERLAP_CHARS) {
+  const clean = normalizeWhitespace(text);
+  if (!clean) return [];
+  if (clean.length <= maxLen) return [clean];
+
+  const chunks: string[] = [];
+  let start = 0;
+
+  while (start < clean.length) {
+    let end = start + maxLen;
+
+    if (end >= clean.length) {
+      chunks.push(clean.slice(start));
+      break;
+    }
+
+    const lastSpace = clean.lastIndexOf(' ', end);
+    if (lastSpace > start + overlap) {
+      end = lastSpace;
+    }
+
+    chunks.push(clean.slice(start, end));
+    start = Math.max(end - overlap, start + 1);
+  }
+
+  return chunks.map((chunk) => chunk.trim()).filter(Boolean);
+}
+
+function averageVectors(vectors: number[][]) {
+  if (!vectors.length) return [];
+  const dims = vectors[0].length;
+  const total = new Array(dims).fill(0);
+
+  for (const vector of vectors) {
+    for (let i = 0; i < dims; i++) {
+      total[i] += vector[i];
+    }
+  }
+
+  const count = vectors.length;
+  for (let i = 0; i < dims; i++) {
+    total[i] /= count;
+  }
+
+  return total;
+}
 
 async function generateEmbedding(text: string): Promise<number[]> {
-  if (!openaiKey) {
-    throw new Error('OpenAI API key not configured');
+  if (!mistralKey) {
+    throw new Error('Mistral API key not configured');
   }
 
-  const response = await fetch('https://api.openai.com/v1/embeddings', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${openaiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'text-embedding-3-small', // 1536 dimensions
-      input: text,
-    }),
-  });
-
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`OpenAI API error: ${response.status} - ${error}`);
+  const chunks = chunkText(text);
+  if (!chunks.length) {
+    throw new Error('No content to embed');
   }
 
-  const data = await response.json();
-  return data.data[0].embedding;
+  const vectors: number[][] = [];
+
+  for (const chunk of chunks) {
+    const response = await fetch('https://api.mistral.ai/v1/embeddings', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${mistralKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: embeddingModel, // mistral-embed returns 1024 dimensions
+        input: chunk,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`Mistral API error: ${response.status} - ${error}`);
+    }
+
+    const data = await response.json();
+    vectors.push(data.data[0].embedding);
+
+    if (REQUEST_DELAY_MS > 0) {
+      await new Promise((resolve) => setTimeout(resolve, REQUEST_DELAY_MS));
+    }
+  }
+
+  return averageVectors(vectors);
 }
 
 async function generateWordEmbeddings() {
   console.log('🚀 Generating embeddings for Greek words...');
   
-  const { data: greekWords, error: greekError } = await supabase
-    .from('greek_words')
-    .select('id, lemma, definition, strongs_number');
-
-  if (greekError) {
-    console.error('❌ Error fetching Greek words:', greekError);
-    return;
-  }
-
-  console.log(`📊 Found ${greekWords?.length || 0} Greek words to process\n`);
-
   let successCount = 0;
   let errorCount = 0;
+  let processed = 0;
+  let totalCount: number | null = null;
+  let page = 0;
 
-  for (const word of greekWords || []) {
-    try {
-      // Check if embedding already exists
-      const { data: existing } = await supabase
-        .from('word_embeddings')
-        .select('id')
-        .eq('word_id', word.id)
-        .eq('language', 'greek')
-        .single();
+  while (true) {
+    const rangeFrom = page * PAGE_SIZE;
+    const rangeTo = rangeFrom + PAGE_SIZE - 1;
 
-      if (existing) {
-        console.log(`⏭️  Skipping ${word.lemma} (embedding exists)`);
-        continue;
-      }
+    const { data: greekWords, error: greekError, count } = await supabase
+      .from('greek_words')
+      .select('id, lemma, definition, strongs_number', { count: 'exact' })
+      .range(rangeFrom, rangeTo);
 
-      // Generate embedding from lemma + definition
-      const textToEmbed = `${word.lemma} ${word.definition}`;
-      const embedding = await generateEmbedding(textToEmbed);
-
-      // Insert embedding
-      const { error: insertError } = await supabase
-        .from('word_embeddings')
-        .insert({
-          word_id: word.id,
-          language: 'greek',
-          embedding: `[${embedding.join(',')}]`, // Convert array to PostgreSQL vector format
-        });
-
-      if (insertError) {
-        console.error(`❌ Failed to insert embedding for ${word.lemma}:`, insertError.message);
-        errorCount++;
-      } else {
-        console.log(`✅ Generated embedding for ${word.lemma} (${word.strongs_number})`);
-        successCount++;
-      }
-
-      // Rate limiting - OpenAI allows 3,000 requests/minute
-      await new Promise(resolve => setTimeout(resolve, 100));
-    } catch (err: any) {
-      console.error(`💥 Error processing ${word.lemma}:`, err.message);
-      errorCount++;
+    if (greekError) {
+      console.error('❌ Error fetching Greek words:', greekError.message);
+      break;
     }
+
+    if (!totalCount) {
+      totalCount = count ?? 0;
+      console.log(`📊 Found ${totalCount.toLocaleString()} Greek words to process (paged)\n`);
+    }
+
+    if (!greekWords || greekWords.length === 0) {
+      break;
+    }
+
+    for (const word of greekWords) {
+      processed++;
+      try {
+        // Check if embedding already exists
+        const { data: existing } = await supabase
+          .from('word_embeddings')
+          .select('id')
+          .eq('word_id', word.id)
+          .eq('language', 'greek')
+          .single();
+
+        if (existing) {
+          console.log(`⏭️  Skipping ${word.lemma} (embedding exists)`);
+          continue;
+        }
+
+        // Generate embedding from lemma + definition (chunked to respect token limits)
+        const textToEmbed = normalizeWhitespace(
+          [word.lemma ?? '', word.definition ?? ''].join(' ')
+        );
+        const embedding = await generateEmbedding(textToEmbed);
+
+        // Insert embedding
+        const { error: insertError } = await supabase
+          .from('word_embeddings')
+          .insert({
+            word_id: word.id,
+            language: 'greek',
+            embedding: `[${embedding.join(',')}]`, // Convert array to PostgreSQL vector format
+          });
+
+        if (insertError) {
+          console.error(`❌ Failed to insert embedding for ${word.lemma}:`, insertError.message);
+          errorCount++;
+        } else {
+          console.log(`✅ Generated embedding for ${word.lemma} (${word.strongs_number})`);
+          successCount++;
+        }
+      } catch (err: any) {
+        console.error(`💥 Error processing ${word.lemma}:`, err.message);
+        errorCount++;
+      }
+    }
+
+    if (greekWords.length < PAGE_SIZE) {
+      break;
+    }
+
+    page++;
   }
 
   console.log(`\n🎉 Greek word embedding generation complete!`);
   console.log(`✅ Success: ${successCount}`);
   console.log(`❌ Errors: ${errorCount}`);
+  console.log(`📦 Total processed (attempted): ${processed.toLocaleString()}`);
 
   // Repeat for Hebrew
   console.log('\n🚀 Generating embeddings for Hebrew words...');
   
-  const { data: hebrewWords, error: hebrewError } = await supabase
-    .from('hebrew_words')
-    .select('id, lemma, definition, strongs_number');
-
-  if (hebrewError) {
-    console.error('❌ Error fetching Hebrew words:', hebrewError);
-    return;
-  }
-
-  console.log(`📊 Found ${hebrewWords?.length || 0} Hebrew words to process\n`);
-
   successCount = 0;
   errorCount = 0;
+  processed = 0;
+  totalCount = null;
+  page = 0;
 
-  for (const word of hebrewWords || []) {
-    try {
-      const { data: existing } = await supabase
-        .from('word_embeddings')
-        .select('id')
-        .eq('word_id', word.id)
-        .eq('language', 'hebrew')
-        .single();
+  while (true) {
+    const rangeFrom = page * PAGE_SIZE;
+    const rangeTo = rangeFrom + PAGE_SIZE - 1;
 
-      if (existing) {
-        console.log(`⏭️  Skipping ${word.lemma} (embedding exists)`);
-        continue;
-      }
+    const { data: hebrewWords, error: hebrewError, count } = await supabase
+      .from('hebrew_words')
+      .select('id, lemma, definition, strongs_number', { count: 'exact' })
+      .range(rangeFrom, rangeTo);
 
-      const textToEmbed = `${word.lemma} ${word.definition}`;
-      const embedding = await generateEmbedding(textToEmbed);
-
-      const { error: insertError } = await supabase
-        .from('word_embeddings')
-        .insert({
-          word_id: word.id,
-          language: 'hebrew',
-          embedding: `[${embedding.join(',')}]`,
-        });
-
-      if (insertError) {
-        console.error(`❌ Failed to insert embedding for ${word.lemma}:`, insertError.message);
-        errorCount++;
-      } else {
-        console.log(`✅ Generated embedding for ${word.lemma} (${word.strongs_number})`);
-        successCount++;
-      }
-
-      await new Promise(resolve => setTimeout(resolve, 100));
-    } catch (err: any) {
-      console.error(`💥 Error processing ${word.lemma}:`, err.message);
-      errorCount++;
+    if (hebrewError) {
+      console.error('❌ Error fetching Hebrew words:', hebrewError.message);
+      break;
     }
+
+    if (!totalCount) {
+      totalCount = count ?? 0;
+      console.log(`📊 Found ${totalCount.toLocaleString()} Hebrew words to process (paged)\n`);
+    }
+
+    if (!hebrewWords || hebrewWords.length === 0) {
+      break;
+    }
+
+    for (const word of hebrewWords) {
+      processed++;
+      try {
+        const { data: existing } = await supabase
+          .from('word_embeddings')
+          .select('id')
+          .eq('word_id', word.id)
+          .eq('language', 'hebrew')
+          .single();
+
+        if (existing) {
+          console.log(`⏭️  Skipping ${word.lemma} (embedding exists)`);
+          continue;
+        }
+
+        const textToEmbed = normalizeWhitespace(
+          [word.lemma ?? '', word.definition ?? ''].join(' ')
+        );
+        const embedding = await generateEmbedding(textToEmbed);
+
+        const { error: insertError } = await supabase
+          .from('word_embeddings')
+          .insert({
+            word_id: word.id,
+            language: 'hebrew',
+            embedding: `[${embedding.join(',')}]`,
+          });
+
+        if (insertError) {
+          console.error(`❌ Failed to insert embedding for ${word.lemma}:`, insertError.message);
+          errorCount++;
+        } else {
+          console.log(`✅ Generated embedding for ${word.lemma} (${word.strongs_number})`);
+          successCount++;
+        }
+      } catch (err: any) {
+        console.error(`💥 Error processing ${word.lemma}:`, err.message);
+        errorCount++;
+      }
+    }
+
+    if (hebrewWords.length < PAGE_SIZE) {
+      break;
+    }
+
+    page++;
   }
 
   console.log(`\n🎉 Hebrew word embedding generation complete!`);
   console.log(`✅ Success: ${successCount}`);
   console.log(`❌ Errors: ${errorCount}`);
+  console.log(`📦 Total processed (attempted): ${processed.toLocaleString()}`);
 }
 
 async function generatePassageEmbeddings() {

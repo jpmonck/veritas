@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { Languages, Book, History, Scale, Loader2 } from 'lucide-react';
+import { Languages, Book, History, Scale, Loader2, Sparkles, Target, TrendingUp, ArrowRight } from 'lucide-react';
 import type { ExegeticalAnalysis } from '@/lib/schemas/theological';
 import { renderMarkdown } from '@/lib/utils/markdown';
 import { ExportResearch } from '@/components/export-research';
@@ -158,6 +158,149 @@ export function ExegeticalAnalysisPanel({ passage: initialPassage = '', onAnalys
       {/* Results */}
       {analysis && !loading && (
         <div className="space-y-6">
+          {analysis.predictiveInsights && (
+            <Card className="border-accent/40 shadow-sm">
+              <CardHeader className="flex flex-col gap-3">
+                <div className="flex items-start justify-between gap-4">
+                  <CardTitle className="flex items-center gap-2 font-serif text-accent">
+                    <Sparkles className="h-5 w-5" />
+                    Predictive Exegesis Engine
+                  </CardTitle>
+                  <Badge variant="secondary" className="bg-accent/10 text-accent border-accent/30">
+                    Confidence {Math.round((analysis.predictiveInsights.overallConfidence ?? 0) * 100)}%
+                  </Badge>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {analysis.predictiveInsights.summary}
+                </p>
+                {analysis.predictiveInsights.supportingInsights && (
+                  <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                    <span>
+                      Signal Coverage:{' '}
+                      {Math.round((analysis.predictiveInsights.supportingInsights.coverage ?? 0) * 100)}%
+                    </span>
+                    <span>
+                      Languages:{' '}
+                      {analysis.predictiveInsights.supportingInsights.dominantLanguages.join(', ')}
+                    </span>
+                    <span>
+                      Samples: {analysis.predictiveInsights.supportingInsights.totalWords} lexical units
+                    </span>
+                  </div>
+                )}
+              </CardHeader>
+              <CardContent className="space-y-5 text-sm">
+                {analysis.predictiveInsights.focusAreas.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="flex items-center gap-2 text-sm font-semibold text-accent">
+                      <Target className="h-4 w-4" />
+                      Dominant Focus Areas
+                    </h4>
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {analysis.predictiveInsights.focusAreas.map((area, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-md border border-accent/20 bg-accent/5 p-3 space-y-2"
+                        >
+                          <div className="flex items-center justify-between text-xs text-accent">
+                            <span className="font-semibold uppercase tracking-wide">{area.label}</span>
+                            <span>{Math.round(area.score * 100)}%</span>
+                          </div>
+                          <p className="text-sm text-accent/80 leading-relaxed">{area.summary}</p>
+                          {area.keyWords.length > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                              Key words: {area.keyWords.slice(0, 4).join(', ')}
+                            </p>
+                          )}
+                          {area.recommendedQuestions && (
+                            <ul className="text-xs text-muted-foreground list-disc pl-4 space-y-1">
+                              {area.recommendedQuestions.slice(0, 2).map((question, qIdx) => (
+                                <li key={qIdx}>{question}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {analysis.predictiveInsights.exegeticalMoves.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="flex items-center gap-2 text-sm font-semibold text-accent">
+                      <ArrowRight className="h-4 w-4" />
+                      Suggested Exegetical Movements
+                    </h4>
+                    <div className="grid gap-3 md:grid-cols-3">
+                      {analysis.predictiveInsights.exegeticalMoves.map((move, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-md border border-border bg-background/80 p-3 space-y-2"
+                        >
+                          <div className="flex items-center justify-between text-xs text-muted-foreground uppercase tracking-wide">
+                            <span>{move.stage}</span>
+                            <span>{Math.round(move.confidence * 100)}%</span>
+                          </div>
+                          <p className="text-sm font-medium leading-tight">{move.focus}</p>
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            {move.rationale}
+                          </p>
+                          {move.supportingWords && move.supportingWords.length > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                              Signals: {move.supportingWords.join(', ')}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {analysis.predictiveInsights.wordHighlights.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="flex items-center gap-2 text-sm font-semibold text-accent">
+                      <TrendingUp className="h-4 w-4" />
+                      High-Significance Lexical Signals
+                    </h4>
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {analysis.predictiveInsights.wordHighlights.map((highlight, idx) => (
+                        <div
+                          key={`${highlight.word}-${idx}`}
+                          className="rounded-md border border-border/60 bg-muted/40 p-3 space-y-1"
+                        >
+                          <div className="flex items-center justify-between text-xs text-muted-foreground uppercase tracking-wide">
+                            <span>{highlight.language}</span>
+                            <span>{Math.round(highlight.score * 100)}%</span>
+                          </div>
+                          <p className="font-semibold text-sm">
+                            {highlight.word}
+                            {highlight.strongsNumber && (
+                              <span className="ml-2 font-mono text-xs text-muted-foreground">
+                                {highlight.strongsNumber}
+                              </span>
+                            )}
+                          </p>
+                          {highlight.notes && (
+                            <ul className="text-xs text-muted-foreground list-disc pl-4 space-y-1">
+                              {highlight.notes.slice(0, 2).map((note, noteIdx) => (
+                                <li key={noteIdx}>{note}</li>
+                              ))}
+                            </ul>
+                          )}
+                          {highlight.contextWindow && (
+                            <p className="text-xs text-muted-foreground italic">
+                              {highlight.contextWindow}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           {/* Export Button */}
           <div className="flex justify-end">
             <ExportErrorBoundary>
@@ -320,7 +463,7 @@ export function ExegeticalAnalysisPanel({ passage: initialPassage = '', onAnalys
                             <div className="flex flex-wrap gap-2 text-xs">
                               <span className="font-semibold text-muted-foreground">Function:</span>
                               {bhsaPhraseFunctions.map((fn) => (
-                                <Badge key={fn} variant="outline" className="border-amber-200 text-amber-700">
+                                <Badge key={fn} variant="outline" className="border-[#e6cc83] text-[#8f6b16]">
                                   {fn}
                                 </Badge>
                               ))}

@@ -1,23 +1,49 @@
+type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'silent'
+
+const LEVEL_PRIORITY: Record<Exclude<LogLevel, 'silent'>, number> = {
+  debug: 10,
+  info: 20,
+  warn: 30,
+  error: 40,
+}
+
 class ProductionLogger {
   private isDevelopment = process.env.NODE_ENV === 'development'
   private performanceTimers = new Map<string, number>()
+  private level: LogLevel
+
+  constructor() {
+    const envLevel = (process.env.LOG_LEVEL || '').toLowerCase() as LogLevel
+    if (envLevel && (envLevel === 'silent' || envLevel in LEVEL_PRIORITY)) {
+      this.level = envLevel
+    } else {
+      this.level = this.isDevelopment ? 'info' : 'warn'
+    }
+  }
+
+  private shouldLog(level: Exclude<LogLevel, 'silent'>) {
+    if (this.level === 'silent') return false
+    const currentPriority = LEVEL_PRIORITY[this.level as Exclude<LogLevel, 'silent'>]
+    const requestedPriority = LEVEL_PRIORITY[level]
+    return requestedPriority >= currentPriority
+  }
 
   info(message: string, data?: any) {
-    if (this.isDevelopment) {
+    if (this.shouldLog('info')) {
       console.log(`ℹ️ INFO: ${message}`, data || '')
     }
     // In production, send to your logging service
   }
 
   warn(message: string, data?: any) {
-    if (this.isDevelopment) {
+    if (this.shouldLog('warn')) {
       console.warn(`⚠️ WARN: ${message}`, data || '')
     }
     // Send to monitoring service in production
   }
 
   error(message: string, error?: any) {
-    if (this.isDevelopment) {
+    if (this.shouldLog('error')) {
       console.error(`❌ ERROR: ${message}`, error || '')
     }
     // Critical - always log errors (even in production)
@@ -25,7 +51,7 @@ class ProductionLogger {
   }
 
   debug(message: string, data?: any) {
-    if (this.isDevelopment) {
+    if (this.shouldLog('debug')) {
       console.debug(`🐛 DEBUG: ${message}`, data || '')
     }
   }
