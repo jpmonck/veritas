@@ -1,10 +1,8 @@
-import { mastra } from '@/agents/core'
+import { defineWorkflow } from '@/agents/core'
 import '@/agents/theologians'
 import './agents'
 
-const mastraWithApi = mastra as any
-
-export const commentaryGenerationWorkflow = mastraWithApi.defineWorkflow({
+export const commentaryGenerationWorkflow = defineWorkflow({
   id: 'commentary-generation',
   name: 'Scholarly Commentary Generation',
   description:

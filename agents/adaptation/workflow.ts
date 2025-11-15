@@ -1,9 +1,7 @@
-import { mastra } from '@/agents/core'
+import { defineWorkflow } from '@/agents/core'
 import './agents'
 
-const mastraWithApi = mastra as any
-
-export const contentAdaptationWorkflow = mastraWithApi.defineWorkflow({
+export const contentAdaptationWorkflow = defineWorkflow({
   id: 'content-adaptation',
   name: 'Content Adaptation Workflow',
   description: 'Transforms a commentary into sermon, devotional, social, and newsletter formats.',

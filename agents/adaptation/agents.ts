@@ -1,8 +1,6 @@
-import { mastra } from '@/agents/core'
+import { defineAgent } from '@/agents/core'
 
-const mastraWithApi = mastra as any
-
-export const sermonAdapterAgent = mastraWithApi.defineAgent({
+export const sermonAdapterAgent = defineAgent({
   id: 'content-sermon-adapter',
   name: 'Sermon Adaptation Agent',
   instructions: `
@@ -28,7 +26,7 @@ Rules:
   temperature: 0.35,
 })
 
-export const devotionalAdapterAgent = mastraWithApi.defineAgent({
+export const devotionalAdapterAgent = defineAgent({
   id: 'content-devotional-adapter',
   name: 'Devotional Adaptation Agent',
   instructions: `
@@ -49,7 +47,7 @@ Tone: warm, contemplative, gospel-centered. Keep under 400 words.
   temperature: 0.4,
 })
 
-export const socialAdapterAgent = mastraWithApi.defineAgent({
+export const socialAdapterAgent = defineAgent({
   id: 'content-social-adapter',
   name: 'Social Media Adaptation Agent',
   instructions: `
@@ -75,7 +73,7 @@ Guidelines:
   temperature: 0.45,
 })
 
-export const newsletterAdapterAgent = mastraWithApi.defineAgent({
+export const newsletterAdapterAgent = defineAgent({
   id: 'content-newsletter-adapter',
   name: 'Newsletter Adaptation Agent',
   instructions: `
@@ -100,7 +98,7 @@ Tone: informative, invitational, under 600 words.
   temperature: 0.35,
 })
 
-export const adaptationAggregatorAgent = mastraWithApi.defineAgent({
+export const adaptationAggregatorAgent = defineAgent({
   id: 'content-adaptation-aggregator',
   name: 'Content Adaptation Aggregator',
   instructions: `

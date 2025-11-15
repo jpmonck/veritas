@@ -1,9 +1,7 @@
-import { mastra } from '@/agents'
+import { defineAgent } from '@/agents/core'
 import { theologianTools } from '@/agents/utils/mastra-tools'
 
-const mastraWithApi = mastra as any
-
-export const orchestratorAgent = mastraWithApi.defineAgent({
+export const orchestratorAgent = defineAgent({
   id: 'research-orchestrator',
   name: 'Research Orchestrator',
   instructions: `

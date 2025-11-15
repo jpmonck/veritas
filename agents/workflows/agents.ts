@@ -1,8 +1,6 @@
-import { mastra } from '@/agents/core'
+import { defineAgent } from '@/agents/core'
 
-const mastraWithApi = mastra as any
-
-export const scholarSelectorAgent = mastraWithApi.defineAgent({
+export const scholarSelectorAgent = defineAgent({
   id: 'scholar-selector',
   name: 'Scholar Selector',
   instructions: `
@@ -27,7 +25,7 @@ Rules:
   temperature: 0.1,
 })
 
-export const memoryLoaderAgent = mastraWithApi.defineAgent({
+export const memoryLoaderAgent = defineAgent({
   id: 'scholar-memory-loader',
   name: 'Scholar Memory Loader',
   instructions: `
@@ -50,7 +48,7 @@ Rules:
   temperature: 0.1,
 })
 
-export const devilsAdvocateAgent = mastraWithApi.defineAgent({
+export const devilsAdvocateAgent = defineAgent({
   id: 'devils-advocate-team',
   name: "Devil's Advocate Team",
   instructions: `
@@ -76,7 +74,7 @@ Rules:
   temperature: 0.2,
 })
 
-export const debateModeratorAgent = mastraWithApi.defineAgent({
+export const debateModeratorAgent = defineAgent({
   id: 'scholarly-debate-moderator',
   name: 'Scholarly Debate Moderator',
   instructions: `
@@ -95,7 +93,7 @@ Rules:
   temperature: 0.35,
 })
 
-export const commentarySynthesizerAgent = mastraWithApi.defineAgent({
+export const commentarySynthesizerAgent = defineAgent({
   id: 'commentary-synthesizer',
   name: 'Commentary Synthesizer',
   instructions: `
@@ -128,7 +126,7 @@ Guidelines:
   temperature: 0.3,
 })
 
-export const qualityAssessorAgent = mastraWithApi.defineAgent({
+export const qualityAssessorAgent = defineAgent({
   id: 'commentary-quality-assessor',
   name: 'Commentary Quality Assessor',
   instructions: `
