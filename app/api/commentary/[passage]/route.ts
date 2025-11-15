@@ -9,11 +9,16 @@ interface CommentaryRequestBody {
   traditions?: string[]
 }
 
+type RouteContext =
+  | { params: { passage: string } }
+  | { params: Promise<{ passage: string }> }
+
 export async function POST(
   request: NextRequest,
-  { params }: { params: { passage: string } },
+  context: RouteContext,
 ) {
   try {
+    const params = await context.params
     const passage = decodeURIComponent(params.passage)
     const body = (await request.json().catch(() => ({}))) as CommentaryRequestBody
 

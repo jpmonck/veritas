@@ -17,7 +17,7 @@ export function registerTheologianAgent(id: TheologianId) {
       })
       return payload.systemPrompt
     },
-    model: 'deepseek-chat',
+    model: 'deepseek/deepseek-chat',
     temperature: 0.35,
   })
 

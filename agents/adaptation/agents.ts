@@ -22,7 +22,7 @@ Rules:
 - Ensure applications are pastoral and actionable.
 - Include relevant Scripture references for each movement.
   `,
-  model: 'deepseek-chat',
+  model: 'deepseek/deepseek-chat',
   temperature: 0.35,
 })
 
@@ -43,7 +43,7 @@ Output format (JSON only):
 
 Tone: warm, contemplative, gospel-centered. Keep under 400 words.
   `,
-  model: 'deepseek-chat',
+  model: 'deepseek/deepseek-chat',
   temperature: 0.4,
 })
 
@@ -69,7 +69,7 @@ Guidelines:
 - Threads: 3 concise takeaways.
 - Instagram: engaging caption with devotional CTA and 5–8 hashtags.
   `,
-  model: 'deepseek-chat',
+  model: 'deepseek/deepseek-chat',
   temperature: 0.45,
 })
 
@@ -94,7 +94,7 @@ Output format (JSON only):
 
 Tone: informative, invitational, under 600 words.
   `,
-  model: 'deepseek-chat',
+  model: 'deepseek/deepseek-chat',
   temperature: 0.35,
 })
 
@@ -120,7 +120,7 @@ Output (JSON only):
 
 If any adaptation failed, set that key to null and include a "warnings" array with explanations.
   `,
-  model: 'deepseek-chat',
+  model: 'deepseek/deepseek-chat',
   temperature: 0.1,
 })
 

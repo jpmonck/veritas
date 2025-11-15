@@ -15,7 +15,7 @@ Responsibilities:
 
 When DeepSeek is unavailable, gracefully fall back to summarizing accessible data.
 `,
-  model: 'deepseek-chat',
+  model: 'deepseek/deepseek-chat',
   temperature: 0.3,
 })
 

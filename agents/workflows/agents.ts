@@ -21,7 +21,7 @@ Rules:
   arbiter => augustine
 - Only include scholars that exist in the registry.
   `,
-  model: 'deepseek-chat',
+  model: 'deepseek/deepseek-chat',
   temperature: 0.1,
 })
 
@@ -44,7 +44,7 @@ Rules:
 - If actual data is unavailable, return empty arrays but keep the structure.
 - Do not hallucinate detailed quotations yet; this agent currently provides placeholders for future memory integration.
   `,
-  model: 'deepseek-chat',
+  model: 'deepseek/deepseek-chat',
   temperature: 0.1,
 })
 
@@ -70,7 +70,7 @@ Rules:
 - Be charitable but honest; highlight omissions, biases, or anachronisms.
 - When information is insufficient, note uncertainties rather than inventing data.
   `,
-  model: 'deepseek-chat',
+  model: 'deepseek/deepseek-chat',
   temperature: 0.2,
 })
 
@@ -89,7 +89,7 @@ Rules:
 - Attribute insights to specific scholars.
 - Incorporate critique findings and note where scholars concede or defend.
   `,
-  model: 'deepseek-chat',
+  model: 'deepseek/deepseek-chat',
   temperature: 0.35,
 })
 
@@ -122,7 +122,7 @@ Guidelines:
 - Prefer bullet-style insights inside the arrays; do not nest Markdown.
 - When unavailable, return empty arrays instead of null.
   `,
-  model: 'deepseek-chat',
+  model: 'deepseek/deepseek-chat',
   temperature: 0.3,
 })
 
@@ -148,7 +148,7 @@ Rules:
 - Use evidence from the commentary, drafts, and debate when possible.
 - Highlight anachronisms, doctrinal biases, or gaps in application.
   `,
-  model: 'deepseek-chat',
+  model: 'deepseek/deepseek-chat',
   temperature: 0.2,
 })
 
