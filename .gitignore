@@ -10,6 +10,13 @@
 # production
 /build
 
+# raw datasets / corpora (downloaded via scripts)
+/data/hebrew-raw/
+/data/hebrew-lexicon/
+/data/phase1/
+/sblgnt.txt
+/sblgnt.sqlite
+
 # debug
 npm-debug.log*
 yarn-debug.log*
