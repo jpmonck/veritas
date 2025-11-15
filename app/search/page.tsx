@@ -42,35 +42,55 @@ import { searchOnboardingTour } from '@/lib/onboarding-tours'
 
 // Tab organization by navigation category
 const TAB_CATEGORIES = {
-  research: ['results', 'exegesis', 'historical', 'systematic', 'crossrefs', 'concept', 'semantic-map', 'geography'],
-  content: ['sermon', 'blog', 'podcast', 'email', 'social', 'devotional', 'weekly', 'crisis', 'email-series', 'calendar', 'newsletter', 'content'],
-  study: ['devotional', 'exegesis', 'historical', 'systematic', 'concept', 'results', 'semantic-map', 'geography'],
-  theologians: ['theologians'],
-  tools: ['academic', 'calendar', 'crossrefs', 'semantic-map', 'geography'],
+  study: ['results', 'exegesis', 'historical', 'systematic', 'crossrefs', 'concept', 'semantic-map', 'geography'],
+  explore: ['results', 'exegesis', 'historical', 'systematic', 'crossrefs', 'concept', 'semantic-map', 'geography', 'theologians'],
+  create: ['sermon', 'blog', 'podcast', 'email', 'social', 'devotional', 'weekly', 'crisis', 'email-series', 'calendar', 'newsletter', 'content', 'academic'],
+} as const
+
+type Category = keyof typeof TAB_CATEGORIES
+
+const CATEGORY_ALIASES: Record<string, Category> = {
+  research: 'study',
+  content: 'create',
+  theologians: 'explore',
+  tools: 'explore',
 }
 
-function getCategoryForTab(tab: string): keyof typeof TAB_CATEGORIES {
+const CATEGORY_BUTTONS: { key: Category; label: string; defaultTab: string }[] = [
+  { key: 'study', label: 'Study', defaultTab: 'results' },
+  { key: 'explore', label: 'Explore', defaultTab: 'theologians' },
+  { key: 'create', label: 'Create', defaultTab: 'sermon' },
+]
+
+function isCategory(value: string | null): value is Category {
+  return value !== null && Object.prototype.hasOwnProperty.call(TAB_CATEGORIES, value)
+}
+
+function getCategoryForTab(tab: string): Category {
   for (const [category, tabs] of Object.entries(TAB_CATEGORIES)) {
     if (tabs.includes(tab)) {
-      return category as keyof typeof TAB_CATEGORIES
+      return category as Category
     }
   }
-  return 'research' // default
+  return 'study'
 }
 
 function SearchPageContent() {
   const searchParams = useSearchParams()
   const query = searchParams.get('q') || ''
   const tabParam = searchParams.get('tab') || 'results'
-  const categoryParam = searchParams.get('category') || getCategoryForTab(tabParam)
+  const rawCategory = searchParams.get('category')
+  const normalizedCategory =
+    (rawCategory && (CATEGORY_ALIASES[rawCategory] ?? (isCategory(rawCategory) ? rawCategory : undefined))) || undefined
   const [results, setResults] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const verseRef = query ? extractVerseFromQuery(query) : null
   
   // Get tabs for current category
-  const currentCategory = (categoryParam as keyof typeof TAB_CATEGORIES) || getCategoryForTab(tabParam)
-  const availableTabs = TAB_CATEGORIES[currentCategory] || TAB_CATEGORIES.research
+  const currentCategory = normalizedCategory || getCategoryForTab(tabParam)
+  const availableTabs = TAB_CATEGORIES[currentCategory] || TAB_CATEGORIES.study
+  const activeTab = availableTabs.includes(tabParam) ? tabParam : availableTabs[0] || 'results'
 
   useEffect(() => {
     if (!query) {
@@ -187,85 +207,34 @@ function SearchPageContent() {
         {/* Category tabs - show which category you're in */}
         <div className="mb-4 border-b border-border/40">
           <div className="flex items-center gap-2 overflow-x-auto pb-2">
-            <button
-              onClick={() => {
-                const url = new URL(window.location.href)
-                url.searchParams.set('category', 'research')
-                url.searchParams.set('tab', 'results')
-                window.location.href = url.toString()
-              }}
-              className={`px-4 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${
-                currentCategory === 'research'
-                  ? 'text-accent border-b-2 border-accent bg-accent/5'
-                  : 'text-muted-foreground hover:text-accent'
-              }`}
+            {CATEGORY_BUTTONS.map(({ key, label, defaultTab }) => (
+              <button
+                key={key}
+                onClick={() => {
+                  const url = new URL(window.location.href)
+                  url.searchParams.set('category', key)
+                  url.searchParams.set('tab', defaultTab)
+                  window.location.href = url.toString()
+                }}
+                className={`px-4 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${
+                  currentCategory === key
+                    ? 'text-accent border-b-2 border-accent bg-accent/5'
+                    : 'text-muted-foreground hover:text-accent'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+            <Link
+              href="/community"
+              className="px-4 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors text-muted-foreground hover:text-accent hover:bg-accent/5"
             >
-              Research
-            </button>
-            <button
-              onClick={() => {
-                const url = new URL(window.location.href)
-                url.searchParams.set('category', 'content')
-                url.searchParams.set('tab', 'sermon')
-                window.location.href = url.toString()
-              }}
-              className={`px-4 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${
-                currentCategory === 'content'
-                  ? 'text-accent border-b-2 border-accent bg-accent/5'
-                  : 'text-muted-foreground hover:text-accent'
-              }`}
-            >
-              Content
-            </button>
-            <button
-              onClick={() => {
-                const url = new URL(window.location.href)
-                url.searchParams.set('category', 'study')
-                url.searchParams.set('tab', 'devotional')
-                window.location.href = url.toString()
-              }}
-              className={`px-4 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${
-                currentCategory === 'study'
-                  ? 'text-accent border-b-2 border-accent bg-accent/5'
-                  : 'text-muted-foreground hover:text-accent'
-              }`}
-            >
-              Study
-            </button>
-            <button
-              onClick={() => {
-                const url = new URL(window.location.href)
-                url.searchParams.set('category', 'theologians')
-                url.searchParams.set('tab', 'theologians')
-                window.location.href = url.toString()
-              }}
-              className={`px-4 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${
-                currentCategory === 'theologians'
-                  ? 'text-accent border-b-2 border-accent bg-accent/5'
-                  : 'text-muted-foreground hover:text-accent'
-              }`}
-            >
-              Theologians
-            </button>
-            <button
-              onClick={() => {
-                const url = new URL(window.location.href)
-                url.searchParams.set('category', 'tools')
-                url.searchParams.set('tab', 'academic')
-                window.location.href = url.toString()
-              }}
-              className={`px-4 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${
-                currentCategory === 'tools'
-                  ? 'text-accent border-b-2 border-accent bg-accent/5'
-                  : 'text-muted-foreground hover:text-accent'
-              }`}
-            >
-              Tools
-            </button>
+              Community
+            </Link>
           </div>
         </div>
         
-        <Tabs defaultValue={tabParam} key={`${currentCategory}-${tabParam}`} className="w-full mt-6">
+        <Tabs defaultValue={activeTab} key={`${currentCategory}-${activeTab}`} className="w-full mt-6">
           <TabsList className="grid w-full grid-cols-3 md:grid-cols-4 lg:flex lg:flex-wrap">
             {availableTabs.includes('results') && <TabsTrigger value="results">Results</TabsTrigger>}
             {availableTabs.includes('exegesis') && <TabsTrigger value="exegesis" data-tour-target="exegesis">Exegesis</TabsTrigger>}

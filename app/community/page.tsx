@@ -101,7 +101,7 @@ export default function CommunityPage() {
         </header>
 
         {/* Trending Topics */}
-        <section className="mb-16">
+        <section id="trending" className="mb-16 scroll-mt-24">
           <div className="flex items-center gap-2 mb-6">
             <TrendingUp className="w-5 h-5 text-accent" />
             <h2 className="text-2xl font-serif text-foreground">🔥 Trending Topics</h2>
@@ -274,7 +274,7 @@ export default function CommunityPage() {
         </section>
 
         {/* Study Groups */}
-        <section className="mb-16">
+        <section id="study-groups" className="mb-16 scroll-mt-24">
           <div className="flex items-center gap-2 mb-6">
             <BookOpen className="w-5 h-5 text-accent" />
             <h2 className="text-2xl font-serif text-foreground">📚 Active Study Groups</h2>
@@ -359,7 +359,7 @@ export default function CommunityPage() {
         </section>
 
         {/* Upcoming Events */}
-        <section className="mb-12">
+        <section id="events" className="mb-12 scroll-mt-24">
           <div className="flex items-center gap-2 mb-6">
             <Calendar className="w-5 h-5 text-accent" />
             <h2 className="text-2xl font-serif text-foreground">📅 Upcoming Events</h2>
