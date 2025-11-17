@@ -177,7 +177,6 @@ class LegacyWorkflow {
           content: serializedPayload,
         },
       ],
-      context: { payload },
     })
 
     const raw = response?.text ?? response?.object ?? null

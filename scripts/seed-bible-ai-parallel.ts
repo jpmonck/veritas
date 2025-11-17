@@ -170,6 +170,7 @@ async function seedBible() {
   let totalCached = 0
   let totalGenerated = 0
   let totalErrors = 0
+  let totalNotFound = 0
   const startTime = Date.now()
 
   for (const book of BIBLE_BOOKS) {
@@ -228,6 +229,7 @@ async function seedBible() {
 
           if (!result.ok) {
             if (result.status === 404) {
+              totalNotFound++
               consecutive404++
               if (consecutive404 >= CONCURRENT_REQUESTS) {
                 // If entire batch is 404, likely end of chapter
@@ -289,8 +291,10 @@ async function seedBible() {
   console.log(`   ⚡ Cached: ${totalCached.toLocaleString()}`)
   console.log(`   🆕 Generated: ${totalGenerated.toLocaleString()}`)
   console.log(`   ❌ Errors: ${totalErrors}`)
+  console.log(`   ⚠️  Not Found (404): ${totalNotFound.toLocaleString()}`)
   console.log(`   ⏱️  Time: ${elapsed.toFixed(1)} minutes`)
   console.log(`   📈 Rate: ${rate.toFixed(1)} verses/minute`)
+  console.log(`   📊 Verification: ${(totalCached + totalGenerated + totalErrors + totalNotFound).toLocaleString()} = ${totalProcessed.toLocaleString()}`)
   console.log('═══════════════════════════════════════════════════')
 }
 
