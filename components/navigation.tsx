@@ -3,9 +3,9 @@
 import { useState, useRef, useEffect } from "react"
 import Link from "next/link"
 import { UserMenu } from "@/components/user-menu"
-import { useI18n, LanguageSwitcher } from "@/components/i18n-provider"
+import { LanguageSwitcher } from "@/components/i18n-provider"
 import { usePathname } from "next/navigation"
-import { Menu, X, Search, BookOpen, ChevronDown, Compass, Users, PenTool } from "lucide-react"
+import { Menu, X, BookOpen, ChevronDown, Compass, Users, PenTool } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 interface NavItem {
@@ -26,24 +26,23 @@ const navigationStructure: NavCategory[] = [
     name: "Study",
     icon: <BookOpen className="h-4 w-4" />,
     items: [
+      { name: "Lexicon", href: "/lexicon", description: "Greek, Hebrew, and Aramaic words, sounds, and glosses" },
       { name: "Bible Reader", href: "/word/read", description: "Read any translation with lexical tools" },
-      { name: "Search", href: "/search?category=study&tab=results", description: "Unified search across Scripture & resources" },
-      { name: "Original Languages", href: "/search?category=study&tab=exegesis", description: "Greek & Hebrew parsing and morphology" },
-      { name: "Cross References", href: "/search?category=study&tab=crossrefs", description: "Explore canonical connections" },
-      { name: "Historical Context", href: "/search?category=study&tab=historical", description: "Timelines, politics, culture" },
-      { name: "Learn Greek & Hebrew", href: "/education/greek-basics", description: "Language foundations and practice" },
+      { name: "Original Languages", href: "/search?category=study&tab=exegesis", description: "Greek and Hebrew parsing for a passage" },
+      { name: "Cross References", href: "/search?category=study&tab=crossrefs", description: "Connections across the canon" },
+      { name: "Context", href: "/search?category=study&tab=historical", description: "The world behind the passage" },
+      { name: "Learn Greek", href: "/education/greek-basics", description: "Koine for reading the New Testament" },
+      { name: "Learn Hebrew", href: "/education/hebrew-basics", description: "Hebrew for reading the Old Testament" },
     ],
   },
   {
     name: "Explore",
     icon: <Compass className="h-4 w-4" />,
     items: [
-      { name: "Debate Theologians", href: "/search?category=explore&tab=theologians", description: "Dialogue with Augustine, Calvin, Luther, Aquinas & more" },
-      { name: "Systematic Theology", href: "/search?category=explore&tab=systematic", description: "Map doctrines across the canon" },
-      { name: "Concept Tracer", href: "/search?category=explore&tab=concept", description: "Follow themes across Scripture" },
-      { name: "Semantic Maps", href: "/search?category=explore&tab=semantic-map", description: "Visual relationships between ideas" },
-      { name: "Universal Search", href: "/search/cosmic", description: "Search apocrypha, church fathers, and research corpora" },
-      { name: "Geography Explorer", href: "/search?category=explore&tab=geography", description: "Biblical places, journeys, and events" },
+      { name: "Ask", href: "/", description: "A biblical question, answered from the text and the lexicon" },
+      { name: "Systematic Theology", href: "/search?category=explore&tab=systematic", description: "How a doctrine is taught across Scripture" },
+      { name: "Concept Tracer", href: "/search?category=explore&tab=concept", description: "Follow a theme through the canon" },
+      { name: "Geography", href: "/search?category=explore&tab=geography", description: "Places, journeys, and events" },
     ],
   },
   {
@@ -72,25 +71,38 @@ const navigationStructure: NavCategory[] = [
 ]
 
 export function Navigation() {
-  const { t } = useI18n()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [openDropdown, setOpenDropdown] = useState<string | null>(null)
   const pathname = usePathname()
   const dropdownRefs = useRef<{ [key: string]: HTMLDivElement | null }>({})
+  const mobileMenuRef = useRef<HTMLDivElement | null>(null)
+  const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // Close dropdown when clicking outside
   useEffect(() => {
+    setMobileMenuOpen(false)
+    setOpenDropdown(null)
+  }, [pathname])
+
+  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (openDropdown) {
+        const target = event.target as Node
+        if (mobileMenuRef.current?.contains(target)) return
         const ref = dropdownRefs.current[openDropdown]
-        if (ref && !ref.contains(event.target as Node)) {
+        if (ref && !ref.contains(target)) {
           setOpenDropdown(null)
         }
       }
     }
 
     document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside)
+      if (hoverTimeoutRef.current) {
+        clearTimeout(hoverTimeoutRef.current)
+      }
+    }
   }, [openDropdown])
 
   const isActive = (href: string) => {
@@ -121,12 +133,24 @@ export function Navigation() {
                 key={category.name}
                 className="relative"
                 ref={(el) => (dropdownRefs.current[category.name] = el)}
-                onMouseEnter={() => setOpenDropdown(category.name)}
-                onMouseLeave={() => setOpenDropdown(null)}
+                onMouseEnter={() => {
+                  if (hoverTimeoutRef.current) {
+                    clearTimeout(hoverTimeoutRef.current)
+                  }
+                  setOpenDropdown(category.name)
+                }}
+                onMouseLeave={() => {
+                  // Add small delay to allow moving to dropdown
+                  hoverTimeoutRef.current = setTimeout(() => {
+                    setOpenDropdown(null)
+                  }, 150)
+                }}
               >
                 <button
+                  type="button"
+                  onClick={() => setOpenDropdown(openDropdown === category.name ? null : category.name)}
                   className={`flex items-center px-4 py-2 text-sm font-medium transition-colors rounded-lg ${
-                    openDropdown === category.name || isActive(category.items[0]?.href || "")
+                    openDropdown === category.name || category.items.some((item) => isActive(item.href))
                       ? "text-accent bg-accent/10"
                       : "text-foreground/70 hover:text-accent hover:bg-accent/5"
                   }`}
@@ -142,8 +166,15 @@ export function Navigation() {
 
                 {/* Mega Dropdown */}
                 {openDropdown === category.name && (
-                  <div className="absolute left-0 mt-2 w-96 bg-background rounded-lg shadow-xl border border-border/50 backdrop-blur-sm animate-in fade-in-0 zoom-in-95 duration-200">
-                    <div className="p-4">
+                  <div
+                    className="absolute left-0 top-full w-96 pt-2"
+                    onMouseEnter={() => {
+                      if (hoverTimeoutRef.current) {
+                        clearTimeout(hoverTimeoutRef.current)
+                      }
+                    }}
+                  >
+                    <div className="rounded-lg border border-border/50 bg-background p-4 shadow-xl">
                       <div className="flex items-center mb-4 pb-3 border-b border-border/50">
                         <span className="mr-2 text-accent">{category.icon}</span>
                         <h3 className="text-sm font-semibold text-foreground">{category.name} Tools</h3>
@@ -154,7 +185,6 @@ export function Navigation() {
                             key={item.name}
                             href={item.href}
                             className="flex items-start p-3 rounded-md hover:bg-accent/5 transition-colors group/item"
-                            onClick={() => setOpenDropdown(null)}
                           >
                             <div className="flex-1 min-w-0">
                               <div className="text-sm font-medium text-foreground group-hover/item:text-accent transition-colors">
@@ -178,12 +208,6 @@ export function Navigation() {
 
           {/* CTA / Actions */}
           <div className="hidden lg:flex lg:items-center lg:space-x-3">
-            <Link href="/search">
-              <Button variant="ghost" size="sm" className="flex items-center gap-2">
-                <Search className="h-4 w-4" />
-                <span>{t('nav.search', 'Search')}</span>
-              </Button>
-            </Link>
             <LanguageSwitcher className="border rounded px-2 py-1 text-sm" />
             <UserMenu />
           </div>
@@ -208,14 +232,15 @@ export function Navigation() {
 
       {/* Mobile menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-border/40 bg-background/98 backdrop-blur-sm max-h-[calc(100vh-4rem)] overflow-y-auto">
+        <div ref={mobileMenuRef} className="lg:hidden border-t border-border/40 bg-background/98 backdrop-blur-sm max-h-[calc(100vh-4rem)] overflow-y-auto" style={{ touchAction: 'manipulation' }}>
           <div className="px-2 pt-2 pb-3 space-y-1">
             {navigationStructure.map((category) => (
               <div key={category.name}>
                 <button
-                  onClick={() =>
+                  onClick={(e) => {
+                    e.stopPropagation()
                     setOpenDropdown(openDropdown === category.name ? null : category.name)
-                  }
+                  }}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-base font-medium transition-colors ${
                     openDropdown === category.name
                       ? "bg-accent/10 text-accent"
@@ -238,10 +263,7 @@ export function Navigation() {
                       <Link
                         key={item.name}
                         href={item.href}
-                        onClick={() => {
-                          setMobileMenuOpen(false)
-                          setOpenDropdown(null)
-                        }}
+                        style={{ touchAction: 'manipulation' }}
                         className="block px-3 py-2 rounded-md text-sm text-foreground/70 hover:bg-accent/5 hover:text-accent transition-colors"
                       >
                         <div className="font-medium">{item.name}</div>
@@ -256,16 +278,6 @@ export function Navigation() {
                 )}
               </div>
             ))}
-            <Link
-              href="/search"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-md text-base font-medium text-foreground/70 hover:bg-muted hover:text-foreground mt-2 pt-2 border-t border-border/40"
-            >
-              <div className="flex items-center gap-2">
-                <Search className="h-4 w-4" />
-                <span>Search</span>
-              </div>
-            </Link>
             <div className="mt-2 pt-2 border-t border-border/40 px-3">
               <UserMenu />
             </div>

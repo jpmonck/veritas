@@ -493,11 +493,14 @@ export function SermonGenerator() {
               {sermon.targetWordCount && sermon.actualWordCount && (
                 <span className="ml-4 text-xs">
                   Words: {sermon.actualWordCount.toLocaleString()} / {sermon.targetWordCount.toLocaleString()} target
-                  {sermon.actualWordCount < sermon.targetWordCount * 0.8 && (
-                    <span className="text-orange-600 ml-2">⚠️ Below target</span>
+                  {sermon.actualWordCount < sermon.targetWordCount * 0.9 && (
+                    <span className="text-orange-600 ml-2">⚠️ Below target (need {Math.round(sermon.targetWordCount * 0.9)}-{Math.round(sermon.targetWordCount * 1.1)})</span>
                   )}
-                  {sermon.actualWordCount >= sermon.targetWordCount * 0.8 && sermon.actualWordCount <= sermon.targetWordCount * 1.2 && (
-                    <span className="text-green-600 ml-2">✓ On target</span>
+                  {sermon.actualWordCount >= sermon.targetWordCount * 0.9 && sermon.actualWordCount <= sermon.targetWordCount * 1.1 && (
+                    <span className="text-green-600 ml-2">✓ Within target range</span>
+                  )}
+                  {sermon.actualWordCount > sermon.targetWordCount * 1.1 && (
+                    <span className="text-orange-600 ml-2">⚠️ Above target (target: {Math.round(sermon.targetWordCount * 0.9)}-{Math.round(sermon.targetWordCount * 1.1)})</span>
                   )}
                 </span>
               )}

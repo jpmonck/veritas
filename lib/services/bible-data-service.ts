@@ -245,6 +245,25 @@ export class BibleDataService {
       return this.fetchFromBibleApi(reference, 'NASB')
     }
 
+    if (normalizedVersion === 'NLT' || normalizedVersion === 'NIV' || normalizedVersion === 'NRSVUE') {
+      const { fetchLicensedVerse } = await import('@/lib/services/licensed-english')
+      const label = normalizedVersion === 'NRSVUE' ? 'NRSVue' : normalizedVersion
+      const licensed = await fetchLicensedVerse(label, reference)
+      if (licensed.ok) {
+        return { reference, text: licensed.data, version: label }
+      }
+      return null
+    }
+
+    if (normalizedVersion === 'AIV') {
+      return this.fetchAivVerse(reference)
+    }
+
+    if (normalizedVersion === 'VUL' || normalizedVersion === 'VULGATE' || normalizedVersion === 'CLEMENTINE') {
+      const { fetchVulgateVerse } = await import('@/lib/services/vulgate')
+      return fetchVulgateVerse(reference)
+    }
+
     const defaultVerse = await this.fetchFromBibleApi(reference, normalizedVersion)
     if (defaultVerse) {
       return defaultVerse
@@ -803,22 +822,6 @@ export class BibleDataService {
       const priorityVariations = [rawBook, canonicalBook, normalizedBook, bookUW].filter(Boolean) as string[];
       const reorderedVariations = Array.from(new Set([...priorityVariations, ...bookVariations]));
 
-      if (language === 'greek') {
-        const { data: sampleBooksData, error: sampleBooksError } = await supabase
-          .from('greek_occurrences')
-          .select('book')
-          .eq('chapter', parsed.chapter)
-          .limit(50);
-
-        if (!sampleBooksError && sampleBooksData && sampleBooksData.length > 0) {
-          const distinctBooks = Array.from(new Set(sampleBooksData.map((row: any) => row.book))).filter(Boolean);
-          if (distinctBooks.length > 0) {
-            logger.info(`Actual stored Greek book values seen for chapter ${parsed.chapter}: ${distinctBooks.join(', ')}`);
-            reorderedVariations.unshift(...distinctBooks);
-          }
-        }
-      }
-      
       // Remove duplicates
       const uniqueBookVariations = [...new Set(reorderedVariations)];
 
@@ -3410,6 +3413,42 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
     } catch (error) {
       logger.warn('Failed to save cross-references to database:', error);
     }
+  }
+
+  private async fetchAivVerse(reference: string): Promise<{ reference: string; text: string; version: string } | null> {
+    if (!/\d+:\d+/.test(reference)) {
+      return null
+    }
+
+    const { BIBLE_BOOKS } = await import('@/lib/constants/books')
+    const bookName = reference.replace(/\s+\d+:\d+.*$/, '').trim().toLowerCase()
+    const book = BIBLE_BOOKS.find((item) => item.name.toLowerCase() === bookName)
+    const sourceLanguage = book?.testament === 'old' ? 'hebrew' : 'greek'
+
+    const { NextRequest } = await import('next/server')
+    const { POST } = await import('@/app/api/translation/ai/route')
+    const request = new NextRequest('http://internal/api/translation/ai', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        passage: reference,
+        sourceLanguage,
+        translationStyle: 'theological',
+        mode: 'auto',
+        context: { uiLanguage: 'en' },
+      }),
+    })
+
+    const response = await POST(request)
+    if (!response.ok) {
+      return null
+    }
+    const payload = await response.json().catch(() => null)
+    const text = typeof payload?.translation === 'string' ? payload.translation.trim() : ''
+    if (!text) {
+      return null
+    }
+    return { reference, text, version: 'AIV' }
   }
 
   private async fetchEsVerse(reference: string): Promise<string | null> {

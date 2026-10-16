@@ -874,7 +874,9 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                   <option value="NASB">NASB - New American Standard Bible</option>
                   <option value="KJV">KJV - King James Version</option>
                   <option value="NLT">NLT - New Living Translation</option>
+                  <option value="NRSVue">NRSVue - New Revised Standard Version, Updated Edition</option>
                   <option value="CSB">CSB - Christian Standard Bible</option>
+                  <option value="VUL">VUL - Clementine Vulgate (Latin)</option>
                 </optgroup>
               </select>
             </div>

@@ -62,7 +62,7 @@ const LANGUAGE_CONFIG: ConceptMapperConfig[] = [
     wordTable: 'greek_words',
     occurrenceTable: 'greek_occurrences',
     wordIdColumn: 'greek_word_id',
-    occurrenceSelect: 'greek_word_id, passage, book, chapter, verse, form, verse_text, context_window',
+    occurrenceSelect: 'greek_word_id, passage, book, chapter, verse, form, context_window',
   },
   {
     language: 'hebrew',
@@ -70,7 +70,7 @@ const LANGUAGE_CONFIG: ConceptMapperConfig[] = [
     occurrenceTable: 'hebrew_occurrences',
     wordIdColumn: 'hebrew_word_id',
     occurrenceSelect:
-      'hebrew_word_id, passage, book, chapter, verse, form, verse_text, context_window, significance_score',
+      'hebrew_word_id, passage, book, chapter, verse, form, context_window',
   },
   {
     language: 'aramaic',
@@ -78,7 +78,7 @@ const LANGUAGE_CONFIG: ConceptMapperConfig[] = [
     occurrenceTable: 'aramaic_occurrences',
     wordIdColumn: 'aramaic_word_id',
     occurrenceSelect:
-      'aramaic_word_id, passage, book, chapter, verse, form, verse_text, context_window, significance_score',
+      'aramaic_word_id, passage, book, chapter, verse, form, context_window',
   },
 ]
 

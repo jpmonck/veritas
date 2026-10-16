@@ -98,12 +98,12 @@ export class DeepSeekExegesisService {
         throw new Error('DeepSeek API key not configured. Set DEEPSEEK_API_KEY in .env.local');
       }
 
-      // Build prompt (includes historical commentary from database)
+      // Build prompt (historical commentary can be added later if needed)
       const prompt = this.buildExegesisPrompt(passage, {
         verse: verse.text,
         originalLanguage: originalLang,
         crossReferences: crossRefs,
-        historicalCommentary: historicalCommentary, // Add historical context
+        historicalCommentary: undefined, // TODO: Fetch historical commentary from historical agent if needed
       }, primaryLanguage) + (this.isRevelationAramaicInfluenced(passage) ? this.getRevelationPromptAddon(passage) : '');
 
       // Build messages for DeepSeek chat API with language-specific system prompt

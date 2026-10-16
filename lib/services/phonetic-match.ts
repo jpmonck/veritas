@@ -1,0 +1,115 @@
+/**
+ * Fold a guessed spelling and a stored respelling onto one sound key.
+ * Stored forms look like "kheh-SED" and "ag-AH-pay". Guesses look like
+ * "hesed", "chesed", or "ah-gah-pay".
+ */
+
+const VOWEL_SPELLINGS: Array<[string, string]> = [
+  ['ah', 'a'],
+  ['eh', 'e'],
+  ['ih', 'i'],
+  ['oh', 'o'],
+  ['uh', 'u'],
+  ['ay', 'e'],
+  ['ai', 'e'],
+  ['ee', 'i'],
+  ['oo', 'u'],
+  ['ou', 'u'],
+  ['ei', 'i'],
+]
+
+export function soundKey(value: string): string {
+  let text = value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[^a-z]/g, '')
+
+  if (!text) return ''
+
+  text = text.replace(/j/g, 'y')
+  text = applyDigraphs(text, VOWEL_SPELLINGS)
+  text = text.replace(/ph/g, 'f')
+  text = text.replace(/kh/g, 'h')
+  text = text.replace(/ch/g, 'h')
+  text = text.replace(/dz/g, 'z')
+  text = text.replace(/ts/g, 's')
+  text = text.replace(/tz/g, 's')
+  text = text.replace(/sh/g, 's')
+  text = text.replace(/th/g, 't')
+  text = text.replace(/ck/g, 'k')
+  text = text.replace(/qu/g, 'k')
+  text = text.replace(/x/g, 'ks')
+  text = text.replace(/c(?=[eiy])/g, 's')
+  text = text.replace(/c/g, 'k')
+  text = text.replace(/q/g, 'k')
+  text = text.replace(/w/g, 'v')
+  text = text.replace(/y/g, 'i')
+  text = applyDigraphs(text, VOWEL_SPELLINGS)
+  text = text.replace(/(.)\1+/g, '$1')
+  return text
+}
+
+function applyDigraphs(value: string, pairs: Array<[string, string]>): string {
+  let current = value
+  for (let pass = 0; pass < 3; pass += 1) {
+    let next = current
+    for (const [from, to] of pairs) next = next.split(from).join(to)
+    if (next === current) break
+    current = next
+  }
+  return current
+}
+
+function maxDistance(length: number): number {
+  if (length <= 4) return 0
+  return 1
+}
+
+function substitutionCost(left: string, right: string): number {
+  if (left === right) return 0
+  if ((left === 'k' || left === 'h') && (right === 'k' || right === 'h')) return 0
+  return 1
+}
+
+function editDistance(a: string, b: string, limit: number): number | null {
+  if (Math.abs(a.length - b.length) > limit) return null
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index)
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i]
+    let rowBest = current[0]
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = substitutionCost(a[i - 1], b[j - 1])
+      const value = Math.min(current[j - 1] + 1, previous[j] + 1, previous[j - 1] + cost)
+      current[j] = value
+      if (value < rowBest) rowBest = value
+    }
+    if (rowBest > limit) return null
+    previous = current
+  }
+  return previous[b.length] <= limit ? previous[b.length] : null
+}
+
+export function phoneticDistance(guess: string, stored: string): number | null {
+  const query = soundKey(guess)
+  const target = soundKey(stored)
+  if (query.length < 3 || target.length < 2) return null
+
+  const limit = maxDistance(query.length)
+  const distance = editDistance(query, target, limit)
+  if (distance !== null) return distance
+
+  const gap = target.length - query.length
+  if (gap > 0 && gap <= 3 && target.startsWith(query)) return limit
+  return null
+}
+
+export function bestPhoneticDistance(guess: string, stored: string[]): number | null {
+  let best: number | null = null
+  for (const value of stored) {
+    const distance = phoneticDistance(guess, value)
+    if (distance === null) continue
+    if (best === null || distance < best) best = distance
+    if (best === 0) break
+  }
+  return best
+}

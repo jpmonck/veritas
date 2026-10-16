@@ -1,20 +1,16 @@
-import { HeroSection } from "@/components/hero-section"
-import { PathwaysSection } from "@/components/pathways-section"
-import { ResearchJourneySection } from "@/components/research-journey-section"
-import { LiveDemoSection } from "@/components/live-demo-section"
-import { EnhancedPathways } from "@/components/enhanced-pathways"
-import { TestimonialsSection } from "@/components/testimonials-section"
-import { InteractiveResultsPanel } from "@/components/interactive-results-panel"
+import { Suspense } from 'react'
+import type { Metadata } from 'next'
+import { StudyChat } from '@/components/study-chat'
+
+export const metadata: Metadata = {
+  title: 'Ask — Veritas ex omnia',
+  description: 'Ask a biblical question. Answers draw on the text and the Greek, Hebrew, and Aramaic lexicon.',
+}
+
 export default function Home() {
   return (
-    <>
-      <HeroSection />
-      <PathwaysSection />
-      <ResearchJourneySection />
-      <LiveDemoSection />
-      <EnhancedPathways />
-      <TestimonialsSection />
-      <InteractiveResultsPanel />
-    </>
+    <Suspense fallback={<div className="h-[calc(100vh-4rem)] bg-background" />}>
+      <StudyChat />
+    </Suspense>
   )
 }

@@ -43,7 +43,7 @@ import { searchOnboardingTour } from '@/lib/onboarding-tours'
 // Tab organization by navigation category
 const TAB_CATEGORIES = {
   study: ['results', 'exegesis', 'historical', 'systematic', 'crossrefs', 'concept', 'semantic-map', 'geography'],
-  explore: ['results', 'exegesis', 'historical', 'systematic', 'crossrefs', 'concept', 'semantic-map', 'geography', 'theologians'],
+  explore: ['systematic', 'concept', 'geography', 'results'],
   create: ['sermon', 'blog', 'podcast', 'email', 'social', 'devotional', 'weekly', 'crisis', 'email-series', 'calendar', 'newsletter', 'content', 'academic'],
 } as const
 
@@ -58,7 +58,7 @@ const CATEGORY_ALIASES: Record<string, Category> = {
 
 const CATEGORY_BUTTONS: { key: Category; label: string; defaultTab: string }[] = [
   { key: 'study', label: 'Study', defaultTab: 'results' },
-  { key: 'explore', label: 'Explore', defaultTab: 'theologians' },
+  { key: 'explore', label: 'Explore', defaultTab: 'systematic' },
   { key: 'create', label: 'Create', defaultTab: 'sermon' },
 ]
 

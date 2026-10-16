@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { BibleDataService } from '@/lib/services/bible-data-service';
-import { extractVerseFromQuery } from '@/lib/utils/verse-parser';
+import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser';
 import { buildConceptMap } from '@/lib/services/concept-mapper-service';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
@@ -37,7 +37,9 @@ export async function POST(req: NextRequest) {
     
     if (verseRef) {
       try {
-        const verse = await bibleService.getVerse(verseRef.formatted);
+        // Use formatVerseForApi to properly format chapter ranges for Bible APIs
+        const apiFormattedRef = formatVerseForApi(verseRef);
+        const verse = await bibleService.getVerse(apiFormattedRef);
         verseText = verse.text;
       } catch (error) {
         console.warn('Could not fetch verse:', error);
@@ -45,8 +47,10 @@ export async function POST(req: NextRequest) {
     }
 
     // Get original language data and cross-references
-    const originalLangData = verseRef ? await bibleService.getOriginalLanguageData(verseRef.formatted) : [];
-    const crossRefs = verseRef ? await bibleService.getCrossReferences(verseRef.formatted) : [];
+    // Use formatted reference for display, but API-formatted for actual API calls
+    const apiFormattedRef = verseRef ? formatVerseForApi(verseRef) : null;
+    const originalLangData = apiFormattedRef ? await bibleService.getOriginalLanguageData(apiFormattedRef) : [];
+    const crossRefs = apiFormattedRef ? await bibleService.getCrossReferences(apiFormattedRef) : [];
 
     const lexicalHighlights = deriveLexicalHighlights(originalLangData);
     const lexicalSummary = lexicalHighlights.length > 0 ? formatLexicalSummary(lexicalHighlights) : null;
@@ -110,13 +114,25 @@ Maintain:
     
     const userPrompt = `Prepare a ${duration}-minute ${style} sermon on ${passage}.
 
-CRITICAL WORD COUNT REQUIREMENTS (based on 150 words per minute speaking rate):
-- TOTAL TARGET: ${targetWords} words (approximately ${duration} minutes when spoken)
+⚠️ CRITICAL WORD COUNT REQUIREMENT ⚠️
+Based on 150 words per minute speaking rate, this sermon MUST be between ${Math.round(targetWords * 0.9)} and ${Math.round(targetWords * 1.1)} words (${targetWords} words target, ±10% acceptable range).
+
+BREAKDOWN BY SECTION:
 - Introduction: ${introWords} words (~${Math.round(introWords / 150 * 10) / 10} minutes)
-- Body: ${bodyWords} words (~${Math.round(bodyWords / 150 * 10) / 10} minutes)
+- Body: ${bodyWords} words (~${Math.round(bodyWords / 150 * 10) / 10} minutes) - THIS IS THE MAIN CONTENT
 - Conclusion: ${conclusionWords} words (~${Math.round(conclusionWords / 150 * 10) / 10} minutes)
 
-This sermon MUST be approximately ${targetWords} words total. Write a FULL, COMPLETE manuscript - not an outline. Every point needs full development with complete sentences and paragraphs.
+⚠️ MANDATORY REQUIREMENTS:
+1. The TOTAL word count MUST be between ${Math.round(targetWords * 0.9)}-${Math.round(targetWords * 1.1)} words
+2. Write a FULL, COMPLETE manuscript - NOT an outline or summary
+3. Every point needs FULL development with complete sentences and paragraphs
+4. If you find yourself below the target, EXPAND your content:
+   - Add more explanation and illustration to each point
+   - Include additional biblical examples or cross-references
+   - Develop theological implications more deeply
+   - Add more practical application
+   - Expand transitions between points
+5. Count your words as you write to ensure you hit the target range
 
 ${verseText ? `PASSAGE TEXT (${verseRef?.formatted || passage}):\n${verseText}` : ''}
 
@@ -138,9 +154,16 @@ SERMON STRUCTURE:
    - Summarizes the main point
    - ${includeApplication ? 'Provides specific, actionable application points\n   - ' : ''}Calls for response and commitment
 
-WORD COUNT REMINDER: The entire sermon manuscript should be approximately ${targetWords} words. Write fully developed content, not abbreviated notes. This needs to fill ${duration} full minutes when delivered at a normal speaking pace (150 words/minute).
+⚠️ FINAL WORD COUNT REMINDER ⚠️
+The sermon manuscript MUST be between ${Math.round(targetWords * 0.9)} and ${Math.round(targetWords * 1.1)} words total (target: ${targetWords} words). 
 
-Format as a complete, ready-to-preach sermon manuscript with full paragraphs and complete thoughts.`;
+Before you finish writing:
+- Count your words
+- If below ${Math.round(targetWords * 0.9)} words: EXPAND your content significantly - add more detail, examples, explanation
+- If above ${Math.round(targetWords * 1.1)} words: Trim unnecessary repetition, but keep all essential content
+- This needs to fill ${duration} full minutes when delivered at a normal speaking pace (150 words/minute)
+
+Write a complete, ready-to-preach sermon manuscript with full paragraphs and complete thoughts. Every section must be fully developed, not abbreviated.`;
 
     const contextAddendum = [
       lexicalSummary ? `LEXICAL INTELLIGENCE (integrate these insights explicitly):\n${lexicalSummary}` : null,

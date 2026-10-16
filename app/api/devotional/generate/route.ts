@@ -35,12 +35,14 @@ export async function POST(req: NextRequest) {
     let verseRef = null;
 
     if (passage) {
-      const { extractVerseFromQuery } = await import('@/lib/utils/verse-parser');
+      const { extractVerseFromQuery, formatVerseForApi } = await import('@/lib/utils/verse-parser');
       verseRef = extractVerseFromQuery(passage);
       
       if (verseRef) {
         try {
-          const verse = await bibleService.getVerse(verseRef.formatted);
+          const { formatVerseForApi } = await import('@/lib/utils/verse-parser');
+          const apiFormattedRef = formatVerseForApi(verseRef);
+          const verse = await bibleService.getVerse(apiFormattedRef);
           verseText = verse.text;
         } catch (error) {
           console.warn('Could not fetch verse:', error);

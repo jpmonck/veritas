@@ -24,6 +24,20 @@ export async function GET(request: NextRequest) {
 
     // Use BibleDataService which handles ESV API, bible-api.com, and fallbacks
     const verse = await bibleService.getVerse(reference, version)
+    const versionCode = version.toUpperCase()
+
+    if (!verse && (versionCode === 'NLT' || versionCode === 'NIV' || versionCode === 'NRSVUE')) {
+      const hasKey = Boolean(process.env.API_BIBLE_API_KEY || process.env.SCRIPTURE_API_KEY)
+      return NextResponse.json(
+        {
+          success: false,
+          error: hasKey
+            ? `${version} text was unavailable for ${reference}.`
+            : `${version} needs an API.Bible key (API_BIBLE_API_KEY) before that text can load.`,
+        },
+        { status: hasKey ? 404 : 503 }
+      )
+    }
 
     return NextResponse.json({
       success: true,
@@ -167,6 +181,35 @@ export async function POST(request: NextRequest) {
 
       const book = bookMatch[1]
       const chapter = parseInt(bookMatch[2])
+      const versionCode = String(version).toUpperCase()
+
+      if (versionCode === 'VUL' || versionCode === 'VULGATE' || versionCode === 'CLEMENTINE') {
+        const { fetchVulgateChapter } = await import('@/lib/services/vulgate')
+        const verses = await fetchVulgateChapter(reference)
+        if (verses) {
+          return NextResponse.json({ success: true, verses, reference, version: 'VUL' })
+        }
+        return NextResponse.json({ error: `No Clementine Vulgate text for ${reference}.` }, { status: 404 })
+      }
+
+      if (versionCode === 'NLT' || versionCode === 'NIV' || versionCode === 'NRSVUE') {
+        const { fetchLicensedChapter } = await import('@/lib/services/licensed-english')
+        const licensed = await fetchLicensedChapter(version, reference)
+        if (licensed.ok) {
+          return NextResponse.json({
+            success: true,
+            verses: licensed.data,
+            reference,
+            version,
+          })
+        }
+        if (licensed.reason === 'missing-key') {
+          return NextResponse.json(
+            { error: `${version} needs an API.Bible key (API_BIBLE_API_KEY) before that text can load.` },
+            { status: 503 }
+          )
+        }
+      }
 
       // Try to load verses one by one
       for (let verse = 1; verse <= 200; verse++) {

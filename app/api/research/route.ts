@@ -3,7 +3,7 @@ import '@/agents/theologians'
 import '@/lib/agents/orchestrator'
 import { mastra } from '@/agents'
 import { SearchQuerySchema } from '@/lib/schemas/theological'
-import { extractVerseFromQuery } from '@/lib/utils/verse-parser'
+import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser'
 import { BibleDataService } from '@/lib/services/bible-data-service'
 
 export async function POST(req: NextRequest) {
@@ -30,11 +30,13 @@ export async function POST(req: NextRequest) {
 
     const bibleService = new BibleDataService()
     let verseContext: { reference: string; text: string; version: string } | null = null
-    if (verseRef?.formatted) {
+    if (verseRef) {
       try {
-        const verse = await bibleService.getVerse(verseRef.formatted, 'ESV')
+        // Use formatVerseForApi to properly format chapter ranges for Bible APIs
+        const apiFormattedRef = formatVerseForApi(verseRef)
+        const verse = await bibleService.getVerse(apiFormattedRef, 'ESV')
         if (verse) {
-          verseContext = { reference: verse.reference, text: verse.text, version: verse.version }
+          verseContext = { reference: verseRef.formatted, text: verse.text, version: verse.version }
         }
       } catch (error) {
         console.warn('Research orchestrator: failed to fetch verse context', error)

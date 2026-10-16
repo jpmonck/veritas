@@ -184,10 +184,11 @@ async function generateDevotional(
   let verseText = ''
   
   try {
-    const { extractVerseFromQuery } = await import('@/lib/utils/verse-parser')
+    const { extractVerseFromQuery, formatVerseForApi } = await import('@/lib/utils/verse-parser')
     const verseRef = extractVerseFromQuery(passage)
     if (verseRef) {
-      const verse = await bibleService.getVerse(verseRef.formatted)
+      const apiFormattedRef = formatVerseForApi(verseRef)
+      const verse = await bibleService.getVerse(apiFormattedRef)
       verseText = verse.text
     }
   } catch (error) {

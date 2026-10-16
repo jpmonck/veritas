@@ -20,7 +20,7 @@ export async function GET(_: NextRequest) {
 
     const { data, error } = await supabase
       .from('sermon_runs')
-      .select('id, passage, duration, style, audience, main_point, created_at, audio_url, audio_content_hash')
+      .select('id, passage, duration, style, audience, main_point, created_at, audio_content_hash, audio_size, audio_format, audio_url')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(10)

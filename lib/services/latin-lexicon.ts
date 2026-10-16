@@ -1,0 +1,176 @@
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import { bestPhoneticDistance, soundKey } from '@/lib/services/phonetic-match'
+
+const UNLINKED =
+  'A form as it stands in the Clementine Vulgate. Latin has no Strong’s number, and this form is not yet tied to a Greek or Hebrew lemma.'
+
+type LatinOccurrence = { passage: string; form: string; context?: string }
+
+type LatinRecord = {
+  id: string
+  lemma: string
+  transliteration: string
+  phonetic: string
+  definition: string
+  partOfSpeech: string
+  frequency: number
+  cognates: string[]
+  curated: boolean
+  occurrences: LatinOccurrence[]
+}
+
+export type LatinLexiconEntry = {
+  language: 'latin'
+  strongsNumber: string
+  lemma: string
+  transliteration: string
+  phonetic: string
+  definition: string
+  partOfSpeech: string
+  frequency: number
+  semanticDomain: string[]
+  grammar: { label: string; value: string }[]
+  cognates: string[]
+  occurrences: Array<{
+    passage: string
+    book: string
+    chapter: number | null
+    verse: number | null
+    form: string
+    contextWindow: string
+    words: { form: string; phonetic: string }[]
+    english: string
+    englishVersion: string
+  }>
+}
+
+let records: LatinRecord[] | null = null
+
+function load(): LatinRecord[] {
+  if (records) return records
+  const file = join(process.cwd(), 'lib/data/latin-clementine.json')
+  const payload = JSON.parse(readFileSync(file, 'utf8')) as { words: Array<Partial<LatinRecord>> }
+  records = payload.words.map((word) => ({
+    id: String(word.id || ''),
+    lemma: String(word.lemma || ''),
+    transliteration: String(word.transliteration || word.lemma || ''),
+    phonetic: String(word.phonetic || ''),
+    definition: String(word.definition || UNLINKED),
+    partOfSpeech: String(word.partOfSpeech || ''),
+    frequency: typeof word.frequency === 'number' ? word.frequency : 0,
+    cognates: Array.isArray(word.cognates) ? word.cognates.map(String) : [],
+    curated: Boolean(word.curated),
+    occurrences: Array.isArray(word.occurrences) ? word.occurrences : [],
+  }))
+  return records
+}
+
+function latinKey(value: string): string {
+  const text = value.toLowerCase().replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/j/g, 'i')
+  return text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z]/g, '')
+}
+
+let latinSounds: Map<string, string> | null = null
+
+function soundMap(): Map<string, string> {
+  if (latinSounds) return latinSounds
+  const map = new Map<string, string>()
+  for (const word of load()) {
+    if (!word.phonetic) continue
+    const listed = word.definition.match(/Forms in this edition: ([^.]+)/)
+    const forms = listed ? listed[1].split(',').map((item) => item.trim()) : []
+    for (const form of [word.lemma, word.transliteration, ...forms]) {
+      const key = latinKey(form)
+      if (key && !map.has(key)) map.set(key, word.phonetic)
+    }
+  }
+  latinSounds = map
+  return map
+}
+
+function latinContextWords(context: string): { form: string; phonetic: string }[] {
+  const sounds = soundMap()
+  return context
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((form) => ({ form, phonetic: sounds.get(latinKey(form)) || latinKey(form) }))
+}
+
+function toEntry(word: LatinRecord): LatinLexiconEntry {
+  return {
+    language: 'latin',
+    strongsNumber: word.id,
+    lemma: word.lemma,
+    transliteration: word.transliteration,
+    phonetic: word.phonetic,
+    definition: word.definition,
+    partOfSpeech: word.partOfSpeech,
+    frequency: word.frequency,
+    semanticDomain: word.curated ? ['Clementine Vulgate'] : [],
+    grammar: [],
+    cognates: word.cognates,
+    occurrences: word.occurrences.map((item) => ({
+      passage: item.passage,
+      book: '',
+      chapter: null,
+      verse: null,
+      form: item.form,
+      contextWindow: item.context || '',
+      words: latinContextWords(item.context || item.form),
+      english: '',
+      englishVersion: '',
+    })),
+  }
+}
+
+function rank(word: LatinRecord, needle: string): number {
+  const compact = needle.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const lemma = word.lemma.toLowerCase()
+  const transliteration = word.transliteration.toLowerCase()
+  if (word.id.toLowerCase() === needle.toLowerCase() || lemma === needle.toLowerCase() || transliteration === compact) return 0
+  if (soundKey(needle) && (soundKey(word.lemma) === soundKey(needle) || soundKey(word.transliteration) === soundKey(needle))) return 1
+  const distance = bestPhoneticDistance(needle, [word.lemma, word.transliteration, word.phonetic])
+  if (distance === 0) return 1
+  const head = word.definition.split('.')[0]?.toLowerCase() || ''
+  if (compact.length >= 3 && head.split(/[^a-z]+/).includes(compact)) return 2
+  if (distance === 1) return 4
+  if (needle.length >= 3 && word.definition.toLowerCase().includes(needle.toLowerCase())) return 5
+  return 9
+}
+
+export function searchLatinLexicon(options: {
+  q?: string
+  letter?: string
+  offset?: number
+  limit?: number
+}): { words: LatinLexiconEntry[] } {
+  const limit = Math.min(Math.max(options.limit ?? 40, 1), 80)
+  const offset = Math.max(options.offset ?? 0, 0)
+  const q = (options.q || '').trim()
+  const letter = (options.letter || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 1)
+  const all = load()
+
+  let chosen: LatinRecord[]
+  if (q) {
+    chosen = all
+      .map((word) => ({ word, rank: rank(word, q) }))
+      .filter((item) => item.rank < 9)
+      .sort((a, b) => a.rank - b.rank || b.word.frequency - a.word.frequency || a.word.lemma.localeCompare(b.word.lemma))
+      .map((item) => item.word)
+  } else if (letter) {
+    chosen = all
+      .filter((word) => word.transliteration.toLowerCase().startsWith(letter))
+      .sort((a, b) => b.frequency - a.frequency || a.lemma.localeCompare(b.lemma))
+  } else {
+    chosen = all.filter((word) => word.curated).sort((a, b) => b.frequency - a.frequency)
+  }
+
+  return { words: chosen.slice(offset, offset + limit).map(toEntry) }
+}
+
+export function getLatinLexiconEntry(id: string): LatinLexiconEntry | null {
+  const key = id.trim().toUpperCase()
+  const word = load().find((item) => item.id.toUpperCase() === key)
+  return word ? toEntry(word) : null
+}

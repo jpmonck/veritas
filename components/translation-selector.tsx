@@ -90,6 +90,26 @@ export function TranslationSelector() {
       features: ['Easy to read', 'Clear meaning', 'Contemporary']
     },
     {
+      id: 'NRSVue',
+      name: 'New Revised Standard Version, Updated Edition',
+      abbreviation: 'NRSVue',
+      language: 'English',
+      description: 'The 2021 update of the NRSV, revised from the manuscript evidence',
+      year: 2021,
+      type: 'literal',
+      features: ['Updated edition', 'Formal equivalence', 'Ecumenical']
+    },
+    {
+      id: 'VUL',
+      name: 'Clementine Vulgate',
+      abbreviation: 'VUL',
+      language: 'Latin',
+      description: 'The 1592 Latin Bible of the Western church. Public domain. Not the original language of Scripture.',
+      year: 1592,
+      type: 'traditional',
+      features: ['Latin', 'Historical', 'Public domain']
+    },
+    {
       id: 'CSB',
       name: 'Christian Standard Bible',
       abbreviation: 'CSB',

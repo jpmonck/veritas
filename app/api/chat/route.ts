@@ -1,0 +1,205 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { createServerSupabaseClient } from '@/lib/supabase/server'
+import {
+  STUDY_MODES,
+  STUDY_VERSIONS,
+  buildStudyPacket,
+  type StudyMode,
+  type StudyVersion,
+} from '@/lib/services/study-context'
+import { askDeepSeek } from '@/lib/services/study-chat'
+
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
+
+const PostSchema = z.object({
+  conversationId: z.string().uuid().optional(),
+  message: z.string().trim().min(1).max(4000),
+  mode: z.enum(STUDY_MODES).default('study'),
+  version: z.enum(STUDY_VERSIONS).default('ESV'),
+})
+
+function missingTable(message: string): boolean {
+  return /study_conversations|study_messages|schema cache|does not exist/i.test(message)
+}
+
+async function requireUser() {
+  const supabase = await createServerSupabaseClient()
+  if (!supabase) {
+    return { supabase: null, user: null, error: NextResponse.json({ success: false, error: 'Supabase is not configured' }, { status: 500 }) }
+  }
+  const { data, error } = await supabase.auth.getUser()
+  if (error || !data.user) {
+    return { supabase, user: null, error: NextResponse.json({ success: false, error: 'Sign in to keep a study history.' }, { status: 401 }) }
+  }
+  return { supabase, user: data.user, error: null }
+}
+
+export async function GET(_req: NextRequest) {
+  const { supabase, user, error } = await requireUser()
+  if (!supabase || !user) {
+    return error ?? NextResponse.json({ success: false, error: 'Sign in to keep a study history.' }, { status: 401 })
+  }
+
+  const { data, error: listError } = await supabase
+    .from('study_conversations')
+    .select('id, title, mode, bible_version, updated_at')
+    .eq('user_id', user.id)
+    .order('updated_at', { ascending: false })
+    .limit(40)
+
+  if (listError) {
+    const status = missingTable(listError.message) ? 503 : 500
+    return NextResponse.json(
+      {
+        success: false,
+        error: missingTable(listError.message)
+          ? 'Study history tables are not in Supabase yet. Apply supabase/migrations/20261017000000_study_conversations.sql.'
+          : listError.message,
+      },
+      { status },
+    )
+  }
+
+  return NextResponse.json({ success: true, conversations: data ?? [] })
+}
+
+export async function POST(req: NextRequest) {
+  const { supabase, user, error } = await requireUser()
+  if (!supabase || !user) {
+    return error ?? NextResponse.json({ success: false, error: 'Sign in to keep a study history.' }, { status: 401 })
+  }
+
+  let body: z.infer<typeof PostSchema>
+  try {
+    body = PostSchema.parse(await req.json())
+  } catch {
+    return NextResponse.json({ success: false, error: 'Send a message, a mode, and a Bible version.' }, { status: 400 })
+  }
+
+  const mode = body.mode as StudyMode
+  const version = body.version as StudyVersion
+  let conversationId = body.conversationId
+  let createdConversation = false
+  let history: Array<{ role: 'user' | 'assistant'; content: string }> = []
+
+  if (conversationId) {
+    const { data: existing, error: existingError } = await supabase
+      .from('study_conversations')
+      .select('id')
+      .eq('id', conversationId)
+      .eq('user_id', user.id)
+      .maybeSingle()
+
+    if (existingError) {
+      return NextResponse.json({ success: false, error: existingError.message }, { status: 500 })
+    }
+    if (!existing) {
+      return NextResponse.json({ success: false, error: 'That conversation is not yours.' }, { status: 404 })
+    }
+
+    const { data: prior } = await supabase
+      .from('study_messages')
+      .select('role, content')
+      .eq('conversation_id', conversationId)
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(8)
+
+    const priorRows = (prior ?? []) as Array<{ role: string; content: string }>
+    history = priorRows
+      .reverse()
+      .filter((row) => row.role === 'user' || row.role === 'assistant')
+      .map((row) => ({ role: row.role as 'user' | 'assistant', content: String(row.content) }))
+  } else {
+    const title = body.message.replace(/\s+/g, ' ').slice(0, 80)
+    const { data: created, error: createError } = await supabase
+      .from('study_conversations')
+      .insert({
+        user_id: user.id,
+        title: title || 'New study',
+        mode,
+        bible_version: version,
+      })
+      .select('id')
+      .single()
+
+    if (createError || !created) {
+      const message = createError?.message || 'Could not start a conversation'
+      const status = missingTable(message) ? 503 : 500
+      return NextResponse.json(
+        {
+          success: false,
+          error: missingTable(message)
+            ? 'Study history tables are not in Supabase yet. Apply supabase/migrations/20261017000000_study_conversations.sql.'
+            : message,
+        },
+        { status },
+      )
+    }
+    conversationId = created.id
+    createdConversation = true
+  }
+
+  try {
+    const packet = await buildStudyPacket(body.message, version)
+    const answer = await askDeepSeek({
+      mode,
+      question: body.message,
+      packet,
+      history,
+    })
+
+    const now = Date.now()
+    const { data: saved, error: saveError } = await supabase
+      .from('study_messages')
+      .insert([
+        {
+          conversation_id: conversationId,
+          user_id: user.id,
+          role: 'user',
+          content: body.message,
+          created_at: new Date(now).toISOString(),
+        },
+        {
+          conversation_id: conversationId,
+          user_id: user.id,
+          role: 'assistant',
+          content: answer,
+          packet,
+          created_at: new Date(now + 1).toISOString(),
+        },
+      ])
+      .select('id, role, content, packet, created_at')
+
+    if (saveError || !saved) {
+      throw new Error(saveError?.message || 'Could not save the turn')
+    }
+
+    await supabase
+      .from('study_conversations')
+      .update({
+        mode,
+        bible_version: version,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', conversationId)
+      .eq('user_id', user.id)
+
+    const savedRows = saved as Array<{ role: string; packet?: unknown }>
+    const assistant = savedRows.find((row) => row.role === 'assistant')
+    return NextResponse.json({
+      success: true,
+      conversationId,
+      messages: saved,
+      packet: assistant?.packet ?? packet,
+    })
+  } catch (err) {
+    if (createdConversation && conversationId) {
+      await supabase.from('study_conversations').delete().eq('id', conversationId).eq('user_id', user.id)
+    }
+    const message = err instanceof Error ? err.message : 'Study request failed'
+    return NextResponse.json({ success: false, error: message }, { status: 500 })
+  }
+}
