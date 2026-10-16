@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { User } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
@@ -16,31 +16,25 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+function readableAuthError(error: { message?: string } | null | undefined, fallback: string) {
+  const message = error?.message || fallback
+  if (/rate limit/i.test(message)) {
+    return 'Supabase is limiting auth emails for the whole app. Sign in with a password. That does not send an email.'
+  }
+  return message
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
-  const supabase = createClient()
+  const supabaseRef = useRef(createClient())
+  const supabase = supabaseRef.current
 
   useEffect(() => {
-    // Skip if Supabase not configured
     if (!supabase) {
       setLoading(false)
       return
     }
-
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setLoading(false)
-      
-      if (session?.user) {
-        logger.info('User session restored', { userId: session.user.id })
-        ensureUserProfile(session.user)
-      }
-    })
-
-    // Listen for auth changes
-    if (!supabase) return
 
     const {
       data: { subscription },
@@ -48,16 +42,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(session?.user ?? null)
       setLoading(false)
 
-      if (session?.user) {
+      if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session?.user) {
         logger.info('Auth state changed', { event, userId: session.user.id })
         await ensureUserProfile(session.user)
-      } else {
-        logger.info('User signed out')
       }
     })
 
     return () => subscription.unsubscribe()
-  }, [])
+  }, [supabase])
 
   const ensureUserProfile = async (user: User) => {
     if (!supabase) return
@@ -120,7 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (error) {
         logger.error('Sign in error', error)
-        return { error }
+        return { error: new Error(readableAuthError(error, 'Failed to send magic link')) }
       }
 
       logger.info('Magic link sent', { email })
@@ -142,9 +134,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         password,
       })
 
+      if (error && /not confirmed/i.test(error.message || '')) {
+        const opened = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        })
+        if (opened.ok) {
+          const retry = await supabase.auth.signInWithPassword({ email, password })
+          if (!retry.error) {
+            logger.info('User signed in after confirming the account', { email })
+            return {}
+          }
+        }
+      }
+
       if (error) {
         logger.error('Sign in with password error', error)
-        return { error }
+        return { error: new Error(readableAuthError(error, 'Could not sign in')) }
       }
 
       logger.info('User signed in with password', { email })
@@ -161,21 +168,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
+      const response = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
       })
-
-      if (error) {
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        const error = new Error(data.error || 'Could not create the account')
         logger.error('Sign up error', error)
         return { error }
       }
 
-      logger.info('User signed up', { email })
-      return {}
+      return signInWithPassword(email, password)
     } catch (error) {
       logger.error('Sign up exception', error)
       return { error }

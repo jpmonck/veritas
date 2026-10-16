@@ -19,7 +19,7 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
   const [mode, setMode] = useState<'signin' | 'signup'>(defaultMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [usePassword, setUsePassword] = useState(false)
+  const [usePassword, setUsePassword] = useState(true)
   const [magicLinkSent, setMagicLinkSent] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -91,6 +91,11 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
           </CardHeader>
 
           <CardContent className="space-y-4">
+            {!magicLinkSent && (
+              <p className="text-sm text-muted-foreground">
+                Use a password. Magic-link email is capped by Supabase for the whole app, so a password is what keeps sign-in available.
+              </p>
+            )}
             {magicLinkSent ? (
               <div className="text-center space-y-4 py-4">
                 <div className="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mx-auto">
