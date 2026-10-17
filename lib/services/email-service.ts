@@ -49,7 +49,7 @@ export class EmailService {
       throw new Error('Resend API key not configured')
     }
 
-    const fromEmail = options.from || process.env.RESEND_FROM_EMAIL || 'devotional@veritas.com'
+    const fromEmail = options.from || process.env.RESEND_FROM_EMAIL || 'blessings@veritasapp.au'
     const fromName = process.env.RESEND_FROM_NAME || 'Veritas ex omnia'
 
     const response = await fetch('https://api.resend.com/emails', {

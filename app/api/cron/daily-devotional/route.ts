@@ -4,7 +4,8 @@
  * This endpoint runs daily (via Vercel Cron or external scheduler)
  * to send devotionals to subscribed users at their preferred time.
  * 
- * Schedule: Every day at specified times (e.g., 8 AM, 12 PM, 6 PM)
+ * Schedule: once during each UTC hour. Each run sends to subscribers whose
+ * local hour matches the time stored on their subscription.
  * 
  * Security: Protected by CRON_SECRET environment variable
  */
@@ -17,6 +18,41 @@ import { BibleDataService } from '@/lib/services/bible-data-service'
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 const cronSecret = process.env.CRON_SECRET
+
+export const maxDuration = 60
+
+function localClock(now: Date, timeZone: string): { hour: number; date: string } {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hour: '2-digit',
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now)
+    const read = (type: string) => parts.find((part) => part.type === type)?.value || ''
+    const hour = Number(read('hour'))
+    return {
+      hour: Number.isFinite(hour) ? hour : now.getUTCHours(),
+      date: `${read('year')}-${read('month')}-${read('day')}`,
+    }
+  } catch {
+    return {
+      hour: now.getUTCHours(),
+      date: now.toISOString().slice(0, 10),
+    }
+  }
+}
+
+function preferredHour(value: string | null | undefined): number {
+  const hour = Number(String(value || '08:00').slice(0, 2))
+  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 8
+}
+
+function isDue(localHour: number, chosenHour: number): boolean {
+  return localHour === chosenHour || localHour === (chosenHour + 1) % 24
+}
 
 export async function GET(request: NextRequest) {
   return await handleCron(request)
@@ -46,17 +82,9 @@ async function handleCron(request: NextRequest) {
     const supabase = createClient(supabaseUrl, supabaseKey)
     const emailService = new EmailService()
     
-    // Get current time and timezone
     const now = new Date()
-    const currentHour = now.getHours()
-    const currentMinute = now.getMinutes()
-    const currentTime = `${String(currentHour).padStart(2, '0')}:${String(currentMinute).padStart(2, '0')}:00`
-    
-    console.log(`[Cron] Running daily devotional job at ${currentTime}`)
+    console.log(`[Cron] Running daily devotional job at ${now.toISOString()}`)
 
-    // Get all enabled subscriptions
-    // Note: In production, you'd want to filter by timezone and preferred_time
-    // For now, we'll send to all users (you can refine this)
     const { data: subscriptions, error: subError } = await supabase
       .from('devotional_subscriptions')
       .select('*')
@@ -74,86 +102,102 @@ async function handleCron(request: NextRequest) {
 
     console.log(`[Cron] Found ${subscriptions.length} active subscriptions`)
 
-    // Check if we've already sent today
-    const today = now.toISOString().split('T')[0]
-    
     let sentCount = 0
+    let skippedCount = 0
     let errorCount = 0
     const errors: string[] = []
+    const ready: Array<{
+      subscription: (typeof subscriptions)[number]
+      localDate: string
+      passage: string
+      key: string
+    }> = []
 
-    // Process each subscription
     for (const subscription of subscriptions) {
-      try {
-        // Check if already sent today
-        const { data: alreadySent } = await supabase
-          .from('devotional_sent_log')
-          .select('id')
-          .eq('user_id', subscription.user_id)
-          .eq('date', today)
-          .single()
+      const clock = localClock(now, subscription.timezone || 'UTC')
+      if (!isDue(clock.hour, preferredHour(subscription.preferred_time))) {
+        skippedCount++
+        continue
+      }
 
-        if (alreadySent) {
-          console.log(`[Cron] Already sent to ${subscription.email} today`)
-          continue
-        }
+      const { data: alreadySent } = await supabase
+        .from('devotional_sent_log')
+        .select('id')
+        .eq('user_id', subscription.user_id)
+        .eq('date', clock.date)
+        .maybeSingle()
 
-        // Generate devotional
-        // Use a daily reading plan or random passage
-        const passage = getDailyPassage(now)
-        
-        // Generate devotional directly (import the logic)
-        const devotional = await generateDevotional(
+      if (alreadySent) {
+        skippedCount++
+        continue
+      }
+
+      const passage = getDailyPassage(new Date(`${clock.date}T12:00:00Z`))
+      const length = subscription.preferred_length || 'medium'
+      const style = subscription.preferred_style || 'devotional'
+      const version = subscription.preferred_translation || 'ESV'
+      ready.push({
+        subscription,
+        localDate: clock.date,
+        passage,
+        key: `${passage}|${length}|${style}|${version}`,
+      })
+    }
+
+    const generated = new Map<string, { title: string; passage: string; content: string }>()
+    for (const item of ready) {
+      if (generated.has(item.key)) continue
+      const [passage, length, style, version] = item.key.split('|')
+      generated.set(
+        item.key,
+        await generateDevotional(
           passage,
-          subscription.preferred_length || 'medium',
-          subscription.preferred_style || 'devotional'
-        )
+          length as 'short' | 'medium' | 'long',
+          style as 'reflective' | 'practical' | 'devotional' | 'scholarly',
+          version,
+        ),
+      )
+    }
 
-        // Send email
-        const emailResult = await emailService.sendDevotionalEmail(
-          subscription.email,
-          {
-            title: devotional.title || 'Daily Devotional',
-            passage: devotional.passage || passage,
-            content: devotional.content || devotional.text || '',
-            date: now.toLocaleDateString('en-US', { 
-              weekday: 'long', 
-              year: 'numeric', 
-              month: 'long', 
-              day: 'numeric' 
-            }),
-          }
-        )
+    for (const item of ready) {
+      const devotional = generated.get(item.key)
+      if (!devotional) continue
+      try {
+        const emailResult = await emailService.sendDevotionalEmail(item.subscription.email, {
+          title: devotional.title || 'Daily Devotional',
+          passage: devotional.passage || item.passage,
+          content: devotional.content || '',
+          date: item.localDate,
+        })
 
-        if (emailResult.success) {
-          // Log successful send
-          await supabase.from('devotional_sent_log').insert({
-            user_id: subscription.user_id,
-            date: today,
-            devotional_content: devotional,
-          })
-
-          // Update last_sent_at
-          await supabase
-            .from('devotional_subscriptions')
-            .update({ last_sent_at: now.toISOString() })
-            .eq('id', subscription.id)
-
-          sentCount++
-          console.log(`[Cron] ✅ Sent to ${subscription.email}`)
-        } else {
+        if (!emailResult.success) {
           throw new Error(emailResult.error || 'Email send failed')
         }
+
+        await supabase.from('devotional_sent_log').insert({
+          user_id: item.subscription.user_id,
+          date: item.localDate,
+          devotional_content: devotional,
+        })
+        await supabase
+          .from('devotional_subscriptions')
+          .update({ last_sent_at: now.toISOString() })
+          .eq('id', item.subscription.id)
+
+        sentCount++
+        console.log(`[Cron] Sent to ${item.subscription.email} for ${item.localDate}`)
       } catch (error: any) {
         errorCount++
-        const errorMsg = `Failed to send to ${subscription.email}: ${error.message}`
+        const errorMsg = `Failed to send to ${item.subscription.email}: ${error.message}`
         errors.push(errorMsg)
-        console.error(`[Cron] ❌ ${errorMsg}`)
+        console.error(`[Cron] ${errorMsg}`)
       }
     }
 
     return NextResponse.json({
       success: true,
       sent: sentCount,
+      skipped: skippedCount,
       errors: errorCount,
       errorDetails: errors,
       timestamp: now.toISOString(),
@@ -173,7 +217,8 @@ async function handleCron(request: NextRequest) {
 async function generateDevotional(
   passage: string,
   length: 'short' | 'medium' | 'long',
-  style: 'reflective' | 'practical' | 'devotional' | 'scholarly'
+  style: 'reflective' | 'practical' | 'devotional' | 'scholarly',
+  version = 'ESV',
 ): Promise<{ title: string; passage: string; content: string }> {
   const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY
   if (!DEEPSEEK_API_KEY) {
@@ -188,8 +233,8 @@ async function generateDevotional(
     const verseRef = extractVerseFromQuery(passage)
     if (verseRef) {
       const apiFormattedRef = formatVerseForApi(verseRef)
-      const verse = await bibleService.getVerse(apiFormattedRef)
-      verseText = verse.text
+      const verse = await bibleService.getVerse(apiFormattedRef, version)
+      verseText = verse?.text || ''
     }
   } catch (error) {
     console.warn('Could not fetch verse:', error)

@@ -138,8 +138,9 @@ export function DevotionalSettings() {
         setLength(sub.preferred_length || 'medium')
         setStyle(sub.preferred_style || 'devotional')
       } else {
-        // No subscription yet, initialize with user email
         setEmail(user.email || '')
+        const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+        if (browserZone) setTimezone(browserZone)
       }
     } catch (error: any) {
       console.error('Error loading subscription:', error)
@@ -357,6 +358,9 @@ export function DevotionalSettings() {
                     <SelectItem value="Asia/Tokyo">Tokyo (JST)</SelectItem>
                     <SelectItem value="Asia/Seoul">Seoul (KST)</SelectItem>
                     <SelectItem value="Asia/Singapore">Singapore (SGT)</SelectItem>
+                    <SelectItem value="Australia/Perth">Perth (AWST)</SelectItem>
+                    <SelectItem value="Australia/Adelaide">Adelaide (ACST/ACDT)</SelectItem>
+                    <SelectItem value="Australia/Brisbane">Brisbane (AEST)</SelectItem>
                     <SelectItem value="Australia/Sydney">Sydney (AEST/AEDT)</SelectItem>
                     <SelectItem value="Australia/Melbourne">Melbourne (AEST/AEDT)</SelectItem>
                     <SelectItem value="Pacific/Auckland">Auckland (NZST/NZDT)</SelectItem>
@@ -364,7 +368,7 @@ export function DevotionalSettings() {
                 </Select>
               </div>
               <p className="text-xs text-muted-foreground">
-                Note: Emails are sent daily. Time preference will be used for future enhancements.
+                Sent during the hour you choose, in this timezone.
               </p>
             </div>
 
