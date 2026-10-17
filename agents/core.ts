@@ -170,14 +170,12 @@ class LegacyWorkflow {
     const serializedPayload =
       typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2)
 
-    const response = await agent.generate({
-      messages: [
-        {
-          role: 'user',
-          content: serializedPayload,
-        },
-      ],
-    })
+    const response = await agent.generate([
+      {
+        role: 'user',
+        content: serializedPayload,
+      },
+    ])
 
     const raw = response?.text ?? response?.object ?? null
     if (typeof raw === 'string') {

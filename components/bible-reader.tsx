@@ -1101,15 +1101,13 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
         </div>
       )}
 
-      {translation === 'AIV' && (
-        <div className="lg:col-span-4">
-          <CommentaryPanel
-            reference={commentaryReference}
-            scope={verses.length > 1 ? 'pericope' : 'verse'}
-            disabled={loading || !commentaryReference}
-          />
-        </div>
-      )}
+      <div className="lg:col-span-4">
+        <CommentaryPanel
+          reference={commentaryReference}
+          scope={verses.length > 1 ? 'pericope' : 'verse'}
+          disabled={loading || !commentaryReference}
+        />
+      </div>
 
       <div className="lg:col-span-4">
         <ChapterLexicon

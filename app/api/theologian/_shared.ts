@@ -75,12 +75,10 @@ export function createTheologianRoute(personaId: TheologianId) {
               return
             }
 
-            const response = await agent.generate({
-              messages: [
-                { role: 'system', content: promptPayload.systemPrompt },
-                { role: 'user', content: promptPayload.userPrompt },
-              ],
-            })
+            const response = await agent.generate([
+              { role: 'system', content: promptPayload.systemPrompt },
+              { role: 'user', content: promptPayload.userPrompt },
+            ])
 
             const text = response?.text?.trim()
             if (!text) {

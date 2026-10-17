@@ -71,19 +71,13 @@ export async function POST(req: NextRequest) {
       ? `${validatedQuery.query}\n\nVerse Context (${verseContext.reference} - ${verseContext.version}):\n${verseContext.text}`
       : validatedQuery.query
 
-    const response = await agent.generate({
-      messages: [
-        { role: 'system', content: systemPrompt },
-        {
-          role: 'user',
-          content: userContent,
-        },
-      ],
-      context: {
-        filters: validatedQuery.filters,
-        detectedVerse: verseRef?.formatted,
+    const response = await agent.generate([
+      { role: 'system', content: systemPrompt },
+      {
+        role: 'user',
+        content: userContent,
       },
-    })
+    ])
 
     return NextResponse.json({
       success: true,

@@ -13,6 +13,17 @@ type RouteContext =
   | { params: { passage: string } }
   | { params: Promise<{ passage: string }> }
 
+function readJson<T>(value: unknown): T | null {
+  if (value && typeof value === 'object') return value as T
+  if (typeof value !== 'string' || value.trim().length === 0) return null
+  try {
+    return JSON.parse(value) as T
+  } catch (err) {
+    console.warn('Failed to parse commentary workflow output', err)
+    return null
+  }
+}
+
 export async function POST(
   request: NextRequest,
   context: RouteContext,
@@ -40,25 +51,14 @@ export async function POST(
       },
     })
 
-    const synthOutput = result?.stages?.synthesize?.output ?? result?.output ?? ''
-    const qualityOutput = result?.stages?.quality?.output ?? ''
+    const commentary = readJson<CommentaryDraft>(result?.stages?.synthesize?.output)
+    const quality = readJson<CommentaryQualityReport>(result?.stages?.quality?.output)
 
-    let commentary: CommentaryDraft | null = null
-    if (typeof synthOutput === 'string' && synthOutput.trim().length > 0) {
-      try {
-        commentary = JSON.parse(synthOutput) as CommentaryDraft
-      } catch (err) {
-        console.warn('Failed to parse commentary workflow output', err)
-      }
-    }
-
-    let quality: CommentaryQualityReport | null = null
-    if (typeof qualityOutput === 'string' && qualityOutput.trim().length > 0) {
-      try {
-        quality = JSON.parse(qualityOutput) as CommentaryQualityReport
-      } catch (err) {
-        console.warn('Failed to parse quality report', err)
-      }
+    if (!commentary?.pastoralCommentary) {
+      return NextResponse.json(
+        { success: false, error: 'The commentary workflow did not return a commentary.' },
+        { status: 502 },
+      )
     }
 
     return NextResponse.json({

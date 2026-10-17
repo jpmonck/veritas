@@ -143,8 +143,7 @@ export class DebateSimulator {
     topic: string,
     position: string
   ): Promise<string> {
-    const response = await agent.generate({
-      messages: [{
+    const response = await agent.generate([{
         role: 'user',
         content: `We are having a theological debate on: ${topic}
 
@@ -157,8 +156,7 @@ Please provide your opening statement. Be:
 - Rigorous in your reasoning
 
 Respond as you would in your own writing style.`,
-      }],
-    });
+      }])
     
     return response.text;
   }
@@ -169,8 +167,7 @@ Respond as you would in your own writing style.`,
     previousStatements: string,
     position: string
   ): Promise<string> {
-    const response = await agent.generate({
-      messages: [{
+    const response = await agent.generate([{
         role: 'user',
         content: `Theological debate on: ${topic}
 
@@ -186,8 +183,7 @@ Please provide a rebuttal:
 - Find common ground where possible
 - Show where you respectfully disagree
 - Cite Scripture in support`,
-      }],
-    });
+      }])
     
     return response.text;
   }
@@ -198,8 +194,7 @@ Please provide a rebuttal:
     allStatements: string,
     position: string
   ): Promise<string> {
-    const response = await agent.generate({
-      messages: [{
+    const response = await agent.generate([{
         role: 'user',
         content: `Theological debate on: ${topic}
 
@@ -214,8 +209,7 @@ Please provide your closing statement:
 - Acknowledge valid points from others
 - Show where differences remain
 - End with grace and charity`,
-      }],
-    });
+      }])
     
     return response.text;
   }
@@ -230,8 +224,7 @@ Please provide your closing statement:
       model: anthropic('claude-3-5-sonnet-20241022'),
     });
     
-    const analysis = await analyzer.generate({
-      messages: [{
+    const analysis = await analyzer.generate([{
         role: 'user',
         content: `Analyze this theological debate on ${topic}:
 
@@ -241,8 +234,7 @@ Identify:
 1. Areas where participants agree
 2. Key theological differences
 3. A balanced summary`,
-      }],
-    });
+      }])
     
     // Parse structured response
     return {
