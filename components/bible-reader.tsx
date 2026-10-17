@@ -5,7 +5,7 @@ import { AlertTriangle, Book, ChevronLeft, ChevronRight, Loader2, RefreshCcw, Sh
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { TranslationComparison } from './translation-comparison'
+import { ChapterLexicon } from './chapter-lexicon'
 import { logger } from '@/lib/logger'
 import { usePreferredUiLanguage } from '@/hooks/use-preferred-ui-language'
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -1112,7 +1112,11 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
       )}
 
       <div className="lg:col-span-4">
-        <TranslationComparison passage={`${selectedBook} ${selectedChapter}`} />
+        <ChapterLexicon
+          book={selectedBook}
+          chapter={selectedChapter}
+          english={verses.map((verse) => ({ verse: verse.verse, text: verse.text }))}
+        />
       </div>
     </div>
   )

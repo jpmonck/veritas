@@ -1,0 +1,222 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { BIBLE_BOOKS } from '@/lib/constants/books'
+import { spokenReading } from '@/lib/services/spoken-reading'
+import type { LexiconLanguage } from '@/lib/services/lexicon-catalog'
+
+export interface ChapterLexiconWord {
+  form: string
+  phonetic: string
+  strongsNumber: string
+  lemma: string
+  gloss: string
+  language: LexiconLanguage
+}
+
+export interface ChapterLexiconVerse {
+  verse: number
+  language: LexiconLanguage
+  ordered: boolean
+  words: ChapterLexiconWord[]
+}
+
+export interface ChapterLexicon {
+  book: string
+  chapter: number
+  verses: ChapterLexiconVerse[]
+}
+
+const ARAMAIC_CHAPTERS: Record<string, number[]> = {
+  Ezra: [4, 5, 6, 7],
+  Daniel: [2, 3, 4, 5, 6, 7],
+  Jeremiah: [10],
+}
+
+interface RawWord {
+  verse: number
+  form: string
+  index: number | null
+  context: string
+  strongsNumber: string
+  lemma: string
+  phonetic: string
+  gloss: string
+  language: LexiconLanguage
+}
+
+function corpus(): SupabaseClient | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!url || !key) return null
+  return createClient(url, key, { auth: { persistSession: false } })
+}
+
+function asText(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function asIndex(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function shortGloss(definition: string): string {
+  const head = (definition.split('|')[0] || '').split(';')[0].replace(/\s+/g, ' ').trim()
+  const words = head.split(' ').filter(Boolean).slice(0, 6).join(' ')
+  return words.length > 48 ? `${words.slice(0, 48).trim()}…` : words
+}
+
+function bare(value: string): string {
+  return value.normalize('NFD').replace(/[\u0591-\u05C7\u0300-\u036f/־\p{P}]/gu, '')
+}
+
+function sameForm(left: string, right: string): boolean {
+  return Boolean(right) && bare(left) === bare(right)
+}
+
+function toWord(form: string, row: RawWord | undefined, language: LexiconLanguage): ChapterLexiconWord {
+  return {
+    form,
+    phonetic: spokenReading(language, form, row?.phonetic || ''),
+    strongsNumber: row?.strongsNumber || '',
+    lemma: row?.lemma || '',
+    gloss: row?.gloss || '',
+    language,
+  }
+}
+
+function languagesFor(book: string, chapter: number): LexiconLanguage[] {
+  const record = BIBLE_BOOKS.find((item) => item.name === book)
+  if (!record || record.testament === 'new') return ['greek']
+  const aramaic = ARAMAIC_CHAPTERS[book]?.includes(chapter) ? (['aramaic'] as const) : []
+  return [...aramaic, 'hebrew']
+}
+
+async function loadRows(
+  client: SupabaseClient,
+  language: LexiconLanguage,
+  book: string,
+  chapter: number,
+): Promise<RawWord[]> {
+  const table = language === 'greek' ? 'greek_occurrences' : language === 'hebrew' ? 'hebrew_occurrences' : 'aramaic_occurrences'
+  const wordTable = language === 'greek' ? 'greek_words' : language === 'hebrew' ? 'hebrew_words' : 'aramaic_words'
+  const indexColumns = language === 'greek' ? ['position'] : ['word_index', 'position']
+  let indexColumn = indexColumns[0]
+  const rows: RawWord[] = []
+
+  for (let from = 0; from < 8000; from += 1000) {
+    let data: Record<string, unknown>[] | null = null
+    let errorMessage = ''
+    for (const candidate of from === 0 ? indexColumns : [indexColumn]) {
+      const response = await client
+        .from(table)
+        .select(`verse, form, context_window, ${candidate}, ${wordTable}(lemma, transliteration, phonetic, strongs_number, definition)`)
+        .eq('book', book)
+        .eq('chapter', chapter)
+        .range(from, from + 999)
+      if (!response.error) {
+        indexColumn = candidate
+        data = (response.data || []) as Record<string, unknown>[]
+        break
+      }
+      errorMessage = response.error.message
+    }
+    if (!data) {
+      if (errorMessage) break
+      break
+    }
+    if (data.length === 0) break
+    for (const item of data as Record<string, unknown>[]) {
+      const linked = item[wordTable]
+      const record = (Array.isArray(linked) ? linked[0] : linked) as Record<string, unknown> | null
+      const form = asText(item.form)
+      if (!form) continue
+      rows.push({
+        verse: typeof item.verse === 'number' ? item.verse : Number(item.verse) || 0,
+        form,
+        index: asIndex(item[indexColumn]),
+        context: asText(item.context_window),
+        strongsNumber: asText(record?.strongs_number),
+        lemma: asText(record?.lemma),
+        phonetic: asText(record?.phonetic) || asText(record?.transliteration),
+        gloss: shortGloss(asText(record?.definition)),
+        language,
+      })
+    }
+    if (data.length < 1000) break
+  }
+
+  return rows.filter((row) => row.verse > 0)
+}
+
+function buildVerse(verse: number, rows: RawWord[]): ChapterLexiconVerse | null {
+  if (rows.length === 0) return null
+  const language = rows[0].language
+  const indexed = rows
+    .filter((row) => row.index !== null)
+    .sort((a, b) => (a.index || 0) - (b.index || 0))
+  const context = rows
+    .map((row) => row.context)
+    .filter((line) => line.split(/\s+/).filter(Boolean).length >= 4)
+    .sort((a, b) => b.length - a.length)[0]
+
+  if (language !== 'greek' && indexed.length >= 3) {
+    return {
+      verse,
+      language,
+      ordered: true,
+      words: indexed.map((row) => toWord(row.form, row, language)),
+    }
+  }
+
+  if (context) {
+    const pool = [...rows]
+    const words = context
+      .split(/\s+/)
+      .map((token) => token.replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, ''))
+      .filter(Boolean)
+      .map((token) => {
+        const index = pool.findIndex((row) => sameForm(row.form, token))
+        const match = index >= 0 ? pool.splice(index, 1)[0] : undefined
+        return toWord(token, match, language)
+      })
+    if (words.length > 0) return { verse, language, ordered: true, words }
+  }
+
+  const seen = new Set<string>()
+  const words: ChapterLexiconWord[] = []
+  for (const row of rows) {
+    const key = `${bare(row.form)}|${row.strongsNumber}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    words.push(toWord(row.form, row, language))
+  }
+  return words.length > 0 ? { verse, language, ordered: false, words } : null
+}
+
+export async function getChapterLexicon(book: string, chapter: number): Promise<ChapterLexicon | null> {
+  const known = BIBLE_BOOKS.find((item) => item.name === book)
+  if (!known || !Number.isInteger(chapter) || chapter < 1 || chapter > known.chapters) return null
+  const client = corpus()
+  if (!client) return { book, chapter, verses: [] }
+
+  const grouped = new Map<number, RawWord[]>()
+  for (const language of languagesFor(book, chapter)) {
+    const rows = await loadRows(client, language, book, chapter)
+    for (const row of rows) {
+      const list = grouped.get(row.verse) || []
+      list.push(row)
+      grouped.set(row.verse, list)
+    }
+  }
+
+  const verses = [...grouped.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([verse, rows]) => {
+      const preferred = rows.some((row) => row.language === 'aramaic')
+        ? rows.filter((row) => row.language === 'aramaic')
+        : rows
+      return buildVerse(verse, preferred.length > 0 ? preferred : rows)
+    })
+    .filter((verse): verse is ChapterLexiconVerse => verse !== null)
+
+  return { book, chapter, verses }
+}

@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { BibleDataService } from '@/lib/services/bible-data-service'
 import { bestPhoneticDistance, soundKey } from '@/lib/services/phonetic-match'
 import { getLatinLexiconEntry, searchLatinLexicon } from '@/lib/services/latin-lexicon'
+import { spokenReading } from '@/lib/services/spoken-reading'
 
 export const LEXICON_LANGUAGES = ['greek', 'hebrew', 'aramaic', 'latin'] as const
 export type LexiconLanguage = (typeof LEXICON_LANGUAGES)[number]
@@ -409,48 +410,9 @@ async function addSounds(
     ...line,
     words: line.words.map((word) => {
       const phonetic = word.phonetic || fallback.get(word.form) || ''
-      return { ...word, phonetic: readingFor(language, word.form, phonetic) }
+      return { ...word, phonetic: spokenReading(language, word.form, phonetic) }
     }),
   }))
-}
-
-const GREEK_LETTERS: Record<string, string> = {
-  α: 'a', β: 'b', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'e', θ: 'th',
-  ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o', π: 'p',
-  ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'u', φ: 'ph', χ: 'ch', ψ: 'ps', ω: 'o',
-}
-
-function greekReading(form: string): string {
-  const body = form.split('/').pop() || form
-  const marks = body.normalize('NFD')
-  const rough = marks.includes('\u0314')
-  const letters = [...marks].filter((char) => !/\p{M}/u.test(char))
-  let reading = rough ? 'h' : ''
-  for (let index = 0; index < letters.length; index += 1) {
-    const char = letters[index].toLowerCase()
-    const next = letters[index + 1]?.toLowerCase()
-    if (char === 'γ' && next && 'γκξχ'.includes(next)) {
-      reading += 'n'
-      continue
-    }
-    reading += GREEK_LETTERS[char] || ''
-  }
-  return reading
-}
-
-function sameOpeningSound(phonetic: string, reading: string): boolean {
-  const consonants = (value: string) => value.toLowerCase().replace(/[^a-z]/g, '').replace(/[aeiou]/g, '')
-  const spoken = consonants(phonetic)
-  const written = consonants(reading)
-  if (spoken && written) return spoken[0] === written[0]
-  return phonetic.toLowerCase().replace(/[^a-z]/g, '')[0] === reading[0]
-}
-
-function readingFor(language: LexiconLanguage, form: string, phonetic: string): string {
-  if (language !== 'greek' || !phonetic) return phonetic
-  const reading = greekReading(form)
-  if (!reading || sameOpeningSound(phonetic, reading)) return phonetic
-  return reading
 }
 
 async function addEnglish(lines: LexiconOccurrence[]): Promise<LexiconOccurrence[]> {
