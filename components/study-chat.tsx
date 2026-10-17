@@ -155,7 +155,7 @@ export function StudyChat() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          conversationId,
+          ...(conversationId ? { conversationId } : {}),
           message,
           mode,
           version,

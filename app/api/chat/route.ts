@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 const PostSchema = z.object({
-  conversationId: z.string().uuid().optional(),
+  conversationId: z.string().uuid().nullish(),
   message: z.string().trim().min(1).max(4000),
   mode: z.enum(STUDY_MODES).default('study'),
   version: z.enum(STUDY_VERSIONS).default('ESV'),
