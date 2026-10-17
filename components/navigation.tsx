@@ -62,10 +62,10 @@ const navigationStructure: NavCategory[] = [
     name: "Community",
     icon: <Users className="h-4 w-4" />,
     items: [
-      { name: "Community Hub", href: "/community", description: "See trending discussions and initiatives" },
-      { name: "Study Groups", href: "/community#study-groups", description: "Join active cohorts and reading groups" },
-      { name: "Trending Discussions", href: "/community#trending", description: "Hot topics theologians are debating" },
-      { name: "Live Events", href: "/community#events", description: "Webinars, Q&A sessions, and workshops" },
+      { name: "Community Hub", href: "/community", description: "Forums, study groups, and events" },
+      { name: "Study Groups", href: "/community#study-groups", description: "Reading groups you can join" },
+      { name: "Recent Discussions", href: "/community#trending", description: "What people have posted" },
+      { name: "Events", href: "/community#events", description: "Gatherings members have listed" },
     ],
   },
 ]
