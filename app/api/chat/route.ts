@@ -143,7 +143,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const packet = await buildStudyPacket(body.message, version)
+    const earlier = history
+      .filter((message) => message.role === 'user')
+      .slice(-2)
+      .map((message) => message.content)
+      .join('\n')
+    const packet = await buildStudyPacket(body.message, version, earlier)
     const answer = await askDeepSeek({
       mode,
       question: body.message,

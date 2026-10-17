@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { STUDY_VERSIONS, type StudyVersion } from '@/lib/bible/versions'
+import { BIBLE_BOOKS, type BibleBook } from '@/lib/constants/books'
 import { BibleDataService } from '@/lib/services/bible-data-service'
 import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser'
 import type { OriginalLanguageWord } from '@/lib/schemas/theological'
@@ -48,6 +49,8 @@ const STOP_WORDS = new Set([
   'trace', 'tracked', 'explain', 'compare', 'prepare', 'scaffold', 'help',
   'need', 'conversation', 'pastoral', 'translation', 'original', 'language',
   'languages', 'strongs', 'number', 'using', 'says', 'say', 'said',
+  'difference', 'between', 'book', 'books', 'chapter', 'chapters', 'then',
+  'equivalent', 'think', 'happened', 'opened', 'opening', 'minds',
 ])
 
 function corpusClient(): SupabaseClient | null {
@@ -87,12 +90,31 @@ function candidateTerms(question: string): string[] {
   const strongs = [...question.matchAll(/\b([GHA])\s?(\d{1,5})\b/gi)].map(
     (match) => `${match[1].toUpperCase()}${match[2]}`,
   )
+  const phrases = topicPhrases(question)
+  const bookNames = new Set(BIBLE_BOOKS.map((book) => book.name.toLowerCase()))
   const words = question
     .replace(/[^A-Za-z\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF'’\- ]/g, ' ')
     .split(/\s+/)
     .map((word) => word.replace(/^['’\-]+|['’\-]+$/g, ''))
-    .filter((word) => word.length >= 4 && !STOP_WORDS.has(word.toLowerCase()))
-  return [...new Set([...strongs, ...words])].slice(0, 3)
+    .filter((word) => {
+      const lower = word.toLowerCase()
+      if (word.length < 4 || STOP_WORDS.has(lower) || bookNames.has(lower)) return false
+      if (phrases.some((phrase) => phrase.includes(lower))) return false
+      return true
+    })
+  return [...new Set([...strongs, ...phrases, ...words])].slice(0, 4)
+}
+
+function shouldUseEarlier(question: string): boolean {
+  if (mentionedBooks(question).length > 0 || topicPhrases(question).length > 0) return true
+  if (/\bchapters?\s+\d+/i.test(question)) return true
+  const words = question.trim().split(/\s+/).filter(Boolean)
+  return words.length <= 8 && /\b(then|those|same|there|also|above|previous|that|it|them)\b/i.test(question)
+}
+
+function topicPhrases(text: string): string[] {
+  const found = [...text.matchAll(/\b((?:burnt|sin|guilt|peace|grain|drink|wave|thank|fellowship|freewill|trespass|whole)\s+offerings?)\b/gi)]
+  return [...new Set(found.map((match) => match[1].toLowerCase().replace(/offerings\b/g, 'offering')))]
 }
 
 function fromOriginal(word: OriginalLanguageWord): LexiconRow | null {
@@ -103,7 +125,7 @@ function fromOriginal(word: OriginalLanguageWord): LexiconRow | null {
     strongsNumber: word.strongsNumber || '',
     lemma: word.word || '',
     transliteration: word.transliteration || '',
-    gloss: gloss || '',
+    gloss: clip(gloss || '', 320),
     form: word.word || undefined,
     frequency: word.frequency,
   }
@@ -164,13 +186,37 @@ async function searchLexicon(question: string): Promise<LexiconRow[]> {
       strongsNumber: String(row.strongs_number || ''),
       lemma: String(row.lemma || ''),
       transliteration: String(row.transliteration || ''),
-      gloss: String(row.definition || ''),
+      gloss: clip(String(row.definition || ''), 320),
       frequency: typeof row.frequency === 'number' ? row.frequency : undefined,
       rank,
     })
   }
 
   for (const term of terms) {
+    if (term.includes(' ')) {
+      await Promise.all(
+        tables.map(async ({ table, language }) => {
+          const { data, error } = await client
+            .from(table)
+            .select('strongs_number, lemma, transliteration, definition, frequency')
+            .ilike('definition', `%${term}%`)
+            .order('frequency', { ascending: false })
+            .limit(4)
+          if (error || !data) return
+          const ordered = [...data].sort((a, b) => {
+            const lead = (row: { definition?: string }) =>
+              String(row.definition || '').slice(0, 200).toLowerCase().includes(term) ? 1 : 0
+            return lead(b) - lead(a) || (b.frequency || 0) - (a.frequency || 0)
+          })
+          for (const row of ordered.slice(0, 4)) {
+            const lead = String(row.definition || '').slice(0, 200).toLowerCase().includes(term)
+            remember(language, row, lead ? 0 : 2)
+          }
+        }),
+      )
+      continue
+    }
+
     const variants = transliterationVariants(term)
     const headFilter = variants
       .flatMap((variant) => [
@@ -249,11 +295,132 @@ async function loadCrossReferences(reference: string): Promise<StudyCrossReferen
     .filter((row) => row.reference)
 }
 
-export async function buildStudyPacket(question: string, version: StudyVersion): Promise<StudyPacket> {
+interface BibleHit {
+  reference: string
+  text: string
+}
+
+function mentionedBooks(text: string): BibleBook[] {
+  const found: BibleBook[] = []
+  const books = [...BIBLE_BOOKS].sort((a, b) => b.name.length - a.name.length)
+  for (const book of books) {
+    const name = book.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
+    if (new RegExp(`(?:\\bbook\\s+of\\s+)?\\b${name}\\b`, 'i').test(text)) found.push(book)
+  }
+  return found.filter(
+    (book) =>
+      !found.some(
+        (other) =>
+          other !== book &&
+          other.name.toLowerCase().endsWith(book.name.toLowerCase()) &&
+          other.name.length > book.name.length,
+      ),
+  )
+}
+
+function mentionedChapters(text: string, book: BibleBook): number[] {
+  const name = book.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
+  const numbers = new Set<number>()
+  for (const match of text.matchAll(new RegExp(`\\b${name}\\s+(\\d{1,3})\\b`, 'gi'))) {
+    const chapter = Number(match[1])
+    if (chapter >= 1 && chapter <= book.chapters) numbers.add(chapter)
+  }
+  if (numbers.size === 0) {
+    for (const match of text.matchAll(/\bchapters?\s+(\d{1,3})\b/gi)) {
+      const chapter = Number(match[1])
+      if (chapter >= 1 && chapter <= book.chapters) numbers.add(chapter)
+    }
+  }
+  return [...numbers]
+}
+
+function parseChapterVerses(book: string, chapter: number, text: string): BibleHit[] {
+  const parts = text.split(/\[(\d+)\]/)
+  const verses: BibleHit[] = []
+  for (let index = 1; index < parts.length; index += 2) {
+    const verse = Number(parts[index])
+    const body = parts[index + 1]?.replace(/\s+/g, ' ').trim() || ''
+    if (!verse || !body) continue
+    verses.push({ reference: `${book} ${chapter}:${verse}`, text: body })
+  }
+  return verses
+}
+
+function verseMatches(text: string, phrases: string[]): boolean {
+  if (phrases.length === 0) return true
+  const haystack = text.toLowerCase().replace(/offerings\b/g, 'offering')
+  return phrases.some((phrase) => haystack.includes(phrase))
+}
+
+async function chapterVerses(bible: BibleDataService, book: string, chapter: number): Promise<BibleHit[]> {
+  const text = await withTimeout(bible.getVerse(`${book} ${chapter}`, 'ESV'), LOOKUP_MS, null)
+  const body = text?.text || ''
+  if (!body || text?.version === 'FALLBACK' || /^Translation unavailable/i.test(body)) return []
+  return parseChapterVerses(book, chapter, body)
+}
+
+async function searchNamedBooks(
+  bible: BibleDataService,
+  books: BibleBook[],
+  chaptersByBook: Map<string, number[]>,
+  phrases: string[],
+): Promise<BibleHit[]> {
+  const hits: BibleHit[] = []
+  for (const book of books.slice(0, 2)) {
+    const named = chaptersByBook.get(book.name) || []
+    const chapters = named.length > 0 ? named : phrases.length > 0 && book.chapters <= 16 ? Array.from({ length: book.chapters }, (_, index) => index + 1) : []
+    const scanned = await Promise.all(chapters.slice(0, 16).map((chapter) => chapterVerses(bible, book.name, chapter)))
+    const verses = scanned.flat().filter((verse) => verseMatches(verse.text, named.length > 0 && phrases.length === 0 ? [] : phrases))
+    hits.push(...verses)
+  }
+  hits.sort((a, b) => {
+    const score = (verse: BibleHit) => phrases.filter((phrase) => verseMatches(verse.text, [phrase])).length
+    return score(b) - score(a)
+  })
+  return hits.slice(0, 12)
+}
+
+async function searchEsIndex(query: string): Promise<BibleHit[]> {
+  const key = process.env.ESV_API_KEY
+  if (!key || !query) return []
+  try {
+    const response = await fetch(
+      `https://api.esv.org/v3/passage/search/?q=${encodeURIComponent(query)}&page-size=8`,
+      { headers: { Authorization: `Token ${key}` }, signal: AbortSignal.timeout(LOOKUP_MS) },
+    )
+    if (!response.ok) return []
+    const data = await response.json()
+    return ((data.results || []) as Array<{ reference?: string; content?: string }>)
+      .map((row) => ({
+        reference: String(row.reference || ''),
+        text: String(row.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+      }))
+      .filter((row) => row.reference && row.text)
+      .slice(0, 8)
+  } catch {
+    return []
+  }
+}
+
+export async function buildStudyPacket(
+  question: string,
+  version: StudyVersion,
+  earlier = '',
+): Promise<StudyPacket> {
   const bible = new BibleDataService()
-  const verseRef = extractVerseFromQuery(question)
   let passage: StudyPacket['passage'] = null
   let lexicon: LexiconRow[] = []
+  const context = shouldUseEarlier(question) ? earlier : ''
+  const books = mentionedBooks(question).length > 0 ? mentionedBooks(question) : mentionedBooks(context)
+  const directVerse = extractVerseFromQuery(question)
+  const verseRef = directVerse || (books.length === 0 ? extractVerseFromQuery(context) : null)
+  const phrases = topicPhrases(`${question}\n${context}`)
+  const chaptersByBook = new Map(
+    books.map((book) => {
+      const inQuestion = mentionedChapters(question, book)
+      return [book.name, inQuestion.length > 0 ? inQuestion : mentionedChapters(context, book)] as const
+    }),
+  )
 
   if (verseRef) {
     const apiRef = formatVerseForApi(verseRef)
@@ -273,16 +440,54 @@ export async function buildStudyPacket(question: string, version: StudyVersion):
     lexicon = dedupeLexicon(original.map(fromOriginal).filter((row): row is LexiconRow => row !== null))
   }
 
+  if (!passage && (books.length > 0 || phrases.length > 0)) {
+    const hits = books.length > 0
+      ? await searchNamedBooks(bible, books, chaptersByBook, phrases)
+      : await searchEsIndex(phrases[0] || candidateTerms(question)[0] || '')
+    if (hits.length > 0) {
+      const shown = version === 'ESV'
+        ? hits
+        : await Promise.all(
+            hits.map(async (hit) => {
+              const verse = await withTimeout(bible.getVerse(hit.reference, version), LOOKUP_MS, null)
+              const text = verse?.text?.replace(/^\s*\[\d+\]\s*/, '').trim() || ''
+              return text && verse?.version !== 'FALLBACK' ? { reference: hit.reference, text } : hit
+            }),
+          )
+      const reference = [...new Set(shown.map((hit) => hit.reference))].join('; ')
+      passage = {
+        reference,
+        text: clip(shown.map((hit) => `${hit.reference} ${hit.text}`).join('\n'), VERSE_TEXT_CAP),
+        version,
+      }
+    }
+  }
+
   if (lexicon.length === 0) {
-    lexicon = await withTimeout(searchLexicon(question), LOOKUP_MS, [])
+    lexicon = await withTimeout(searchLexicon(`${question}\n${context}`), LOOKUP_MS, [])
   }
 
   const crossReferences = passage
-    ? await withTimeout(loadCrossReferences(passage.reference), 4000, [])
+    ? await withTimeout(loadCrossReferences(passage.reference.split(';')[0] || ''), 4000, [])
     : []
 
   let note: string | null = null
-  if (!passage && (version === 'NLT' || version === 'NIV' || version === 'NRSVue')) {
+  if (passage && !directVerse && books.length > 0) {
+    const scope = books
+      .map((book) => {
+        const chapters = chaptersByBook.get(book.name) || []
+        return chapters.length > 0 ? `${book.name} ${chapters.join(', ')}` : book.name
+      })
+      .join('; ')
+    const looked = phrases.length > 0 ? ` for ${phrases.join(' and ')}` : ''
+    const missing = phrases.filter((phrase) => !passage?.text.toLowerCase().includes(phrase))
+    note = `Searched ${scope}${looked}. The passage field is the verses that matched.${
+      missing.length > 0 ? ` None of those verses contain: ${missing.join(', ')}.` : ''
+    }`
+  } else if (!passage && books.some((book) => book.chapters > 16 && (chaptersByBook.get(book.name) || []).length === 0)) {
+    const wide = books.filter((book) => book.chapters > 16 && (chaptersByBook.get(book.name) || []).length === 0)
+    note = `${wide.map((book) => book.name).join(' and ')} is too long to read chapter by chapter in one search. Name a chapter and the same question will search that chapter.`
+  } else if (!passage && (version === 'NLT' || version === 'NIV' || version === 'NRSVue')) {
     note = `${version} text was not loaded. It is served from API.Bible when API_BIBLE_API_KEY is set.`
   } else if (!passage && version === 'AIV') {
     note = 'AIV text was not ready for this reference. Answer from the lexicon rows and say the AI version did not return a verse.'

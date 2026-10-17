@@ -3,6 +3,7 @@ import { renderPacketForModel } from '@/lib/services/study-context'
 
 const MODE_INSTRUCTIONS: Record<StudyMode, string> = {
   study: `Answer the question from the supplied passage, lexicon rows, and cross-references.
+When the passage lists several verses, those verses are the result of searching the Bible for the question. Use them.
 Cite book, chapter, verse, and the Bible version for every scriptural claim.
 Cite Strong's number, lemma, and language for every lexical claim.
 If the packet does not contain a fact, say it is not in the supplied sources.
