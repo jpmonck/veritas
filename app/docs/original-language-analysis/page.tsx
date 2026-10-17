@@ -454,8 +454,8 @@ export default function OriginalLanguageAnalysisGuide() {
                 <Link href="/search?category=research&tab=exegesis">
                   <Button className="bg-primary text-primary-foreground">Start Language Analysis</Button>
                 </Link>
-                <Link href="/education/greek-basics">
-                  <Button variant="outline">Take Greek/Hebrew Course</Button>
+                <Link href="/education/greek">
+                  <Button variant="outline">Take a language course</Button>
                 </Link>
                 <Button variant="outline">Try Practice Exercise</Button>
               </div>
@@ -465,11 +465,17 @@ export default function OriginalLanguageAnalysisGuide() {
           <div className="border-t border-border pt-8 mt-8">
             <h3 className="font-semibold text-foreground mb-4">Related Resources</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <Link href="/education/greek-basics" className="text-accent hover:text-accent/80 transition-colors">
-                Greek Basics Course →
+              <Link href="/education/greek" className="text-accent hover:text-accent/80 transition-colors">
+                Learn Greek →
               </Link>
-              <Link href="/education/hebrew-basics" className="text-accent hover:text-accent/80 transition-colors">
-                Hebrew Basics Course →
+              <Link href="/education/hebrew" className="text-accent hover:text-accent/80 transition-colors">
+                Learn Hebrew →
+              </Link>
+              <Link href="/education/aramaic" className="text-accent hover:text-accent/80 transition-colors">
+                Learn Aramaic →
+              </Link>
+              <Link href="/education/latin" className="text-accent hover:text-accent/80 transition-colors">
+                Learn Latin →
               </Link>
               <Link href="/docs/exegesis-lab" className="text-accent hover:text-accent/80 transition-colors">
                 Exegesis Lab Guide →

@@ -1,0 +1,101 @@
+import { outlinedLesson, type LanguageCourse } from './types'
+
+const readGenesis = '/word/read?book=Genesis&chapter=1&translation=ESV'
+
+export const hebrewCourse: LanguageCourse = {
+  id: 'hebrew',
+  name: 'Learn Hebrew',
+  description: 'Biblical Hebrew for reading the Old Testament, beginning with the consonants and the sounds of the classroom.',
+  direction: 'rtl',
+  script: 'hebrew',
+  opening: {
+    script: 'בְּרֵאשִׁית בָּרָא אֱלֹהִים',
+    sound: 'be-ray-sheet ba-ra e-lo-heem',
+    gloss: 'In the beginning God created.',
+    reference: 'Genesis 1:1',
+    href: readGenesis,
+    words: [
+      { form: 'בְּרֵאשִׁית', sound: 'be-ray-sheet', gloss: 'in the beginning' },
+      { form: 'בָּרָא', sound: 'ba-ra', gloss: 'he created' },
+      { form: 'אֱלֹהִים', sound: 'e-lo-heem', gloss: 'God' },
+    ],
+  },
+  lessons: [
+    {
+      slug: 'alphabet',
+      title: 'The aleph-bet',
+      aim: 'Name the 22 consonants, read from right to left, and spot the five final forms.',
+      practices: ['Find aleph at the right of a line', 'Say the classroom sound of each letter'],
+      status: 'ready',
+      notes: [
+        {
+          title: 'Right to left',
+          body: 'A Hebrew word starts at the right. The alphabet below is set the same way, with aleph first on the right.',
+        },
+        {
+          title: 'Vowels come next',
+          body: 'The letters here are consonants. The dots and dashes of Genesis 1:1 are vowels, and the next lesson is theirs.',
+        },
+      ],
+      letters: [
+        { id: 'aleph', glyph: 'א', forms: 'א', name: 'Aleph', sound: 'silent', note: 'A consonant with no sound of its own. The vowel under or beside it is what you hear.', example: 'אָב', exampleSound: 'av', exampleGloss: 'father' },
+        { id: 'bet', glyph: 'ב', forms: 'ב', name: 'Bet', sound: 'b with a dot, v without', note: 'The dot is a dagesh. בָּ is ba, and בְ is a soft v.', example: 'בַּיִת', exampleSound: 'ba-yit', exampleGloss: 'house' },
+        { id: 'gimel', glyph: 'ג', forms: 'ג', name: 'Gimel', sound: 'g, as in go', example: 'גָּדוֹל', exampleSound: 'ga-dol', exampleGloss: 'great' },
+        { id: 'dalet', glyph: 'ד', forms: 'ד', name: 'Dalet', sound: 'd, as in dog', example: 'דָּבָר', exampleSound: 'da-var', exampleGloss: 'word' },
+        { id: 'he', glyph: 'ה', forms: 'ה', name: 'He', sound: 'h, as in hat', example: 'הוּא', exampleSound: 'hoo', exampleGloss: 'he' },
+        { id: 'vav', glyph: 'ו', forms: 'ו', name: 'Vav', sound: 'v, or a vowel', note: 'וּ is oo, and וֹ is o. As a prefix, וְ is and.', example: 'וְ', exampleSound: 've', exampleGloss: 'and' },
+        { id: 'zayin', glyph: 'ז', forms: 'ז', name: 'Zayin', sound: 'z, as in zoo', example: 'זָהָב', exampleSound: 'za-hav', exampleGloss: 'gold' },
+        { id: 'chet', glyph: 'ח', forms: 'ח', name: 'Chet', sound: 'ch, as in Bach', example: 'חֶסֶד', exampleSound: 'khe-sed', exampleGloss: 'steadfast love' },
+        { id: 'tet', glyph: 'ט', forms: 'ט', name: 'Tet', sound: 't, as in top', example: 'טוֹב', exampleSound: 'tov', exampleGloss: 'good' },
+        { id: 'yod', glyph: 'י', forms: 'י', name: 'Yod', sound: 'y, as in yes', example: 'יוֹם', exampleSound: 'yom', exampleGloss: 'day' },
+        { id: 'kaf', glyph: 'כ', forms: 'כ ך', name: 'Kaf', sound: 'k with a dot, kh without', note: 'At the end of a word it is ך.', example: 'כֹּהֵן', exampleSound: 'ko-hen', exampleGloss: 'priest' },
+        { id: 'lamed', glyph: 'ל', forms: 'ל', name: 'Lamed', sound: 'l, as in love', example: 'לֵב', exampleSound: 'lev', exampleGloss: 'heart' },
+        { id: 'mem', glyph: 'מ', forms: 'מ ם', name: 'Mem', sound: 'm, as in mother', note: 'At the end of a word it is ם.', example: 'מַיִם', exampleSound: 'ma-yim', exampleGloss: 'water' },
+        { id: 'nun', glyph: 'נ', forms: 'נ ן', name: 'Nun', sound: 'n, as in never', note: 'At the end of a word it is ן.', example: 'נָבִיא', exampleSound: 'na-vee', exampleGloss: 'prophet' },
+        { id: 'samekh', glyph: 'ס', forms: 'ס', name: 'Samekh', sound: 's, as in sun', example: 'סוּס', exampleSound: 'soos', exampleGloss: 'horse' },
+        { id: 'ayin', glyph: 'ע', forms: 'ע', name: 'Ayin', sound: 'a throat sound, often left silent in class', example: 'עַיִן', exampleSound: 'a-yin', exampleGloss: 'eye' },
+        { id: 'pe', glyph: 'פ', forms: 'פ ף', name: 'Pe', sound: 'p with a dot, f without', note: 'At the end of a word it is ף.', example: 'פֶּה', exampleSound: 'peh', exampleGloss: 'mouth' },
+        { id: 'tsade', glyph: 'צ', forms: 'צ ץ', name: 'Tsade', sound: 'ts, as in bits', note: 'At the end of a word it is ץ, as in אֶרֶץ, earth.', example: 'צֶדֶק', exampleSound: 'tse-dek', exampleGloss: 'righteousness' },
+        { id: 'qof', glyph: 'ק', forms: 'ק', name: 'Qof', sound: 'k, farther back in the throat', example: 'קוֹל', exampleSound: 'kol', exampleGloss: 'voice' },
+        { id: 'resh', glyph: 'ר', forms: 'ר', name: 'Resh', sound: 'r, as in red', example: 'רוּחַ', exampleSound: 'ru-akh', exampleGloss: 'spirit, wind' },
+        { id: 'shin', glyph: 'ש', forms: 'שׁ שׂ', name: 'Shin', sound: 'sh, or s', note: 'A dot on the right is sh. A dot on the left is s, and that letter is called sin.', example: 'שָׁלוֹם', exampleSound: 'sha-lom', exampleGloss: 'peace' },
+        { id: 'tav', glyph: 'ת', forms: 'ת', name: 'Tav', sound: 't, as in top', example: 'תּוֹרָה', exampleSound: 'to-rah', exampleGloss: 'instruction, law' },
+      ],
+    },
+    outlinedLesson(
+      'sounds',
+      'Vowels and shewa',
+      'Read the dots and dashes that tell you the vowel, including a silent shewa.',
+      ['A, e, i, o, and u in the Tiberian points', 'Shewa, vocal and silent', 'Dagesh in bet, kaf, and pe'],
+      { reference: 'Genesis 1', href: readGenesis },
+    ),
+    outlinedLesson(
+      'words',
+      'Words you will meet at once',
+      'Learn a few words that carry the opening of the Old Testament.',
+      ['אֱלֹהִים, יְהוָה, and אָדָם', 'The prefix וְ, and', 'בְּ, in or with, and לְ, to'],
+      { reference: 'Genesis 1', href: readGenesis },
+    ),
+    outlinedLesson(
+      'sentence',
+      'A noun and its root',
+      'See a three-letter root inside a word, and read a noun with its ending.',
+      ['Three consonants as the core', 'A masculine and a feminine noun', 'The word בְּרֵאשִׁית taken apart'],
+      { reference: 'Genesis 1:1', href: readGenesis },
+    ),
+    outlinedLesson(
+      'verse',
+      'Genesis 1:1, slowly',
+      'Read the first line of the Bible as three Hebrew words.',
+      ['Each word from right to left', 'בָּרָא as a completed act', 'A gloss you can check against the English'],
+      { reference: 'Genesis 1:1', href: readGenesis },
+    ),
+    outlinedLesson(
+      'reading',
+      'Read a chapter with the lexicon',
+      'Move from the course into the Bible reader and look a word up.',
+      ['Open Genesis 1 in the reader', 'Use the chapter lexicon under the text', 'Follow one word into its lexicon entry'],
+      { reference: 'Genesis 1', href: readGenesis },
+    ),
+  ],
+}

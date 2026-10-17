@@ -29,8 +29,10 @@ const navigationStructure: NavCategory[] = [
     items: [
       { name: "Lexicon", href: "/lexicon", description: "Greek, Hebrew, and Aramaic words, sounds, and glosses" },
       { name: "Bible Reader", href: "/word/read", description: "Read any translation with lexical tools" },
-      { name: "Learn Greek", href: "/education/greek-basics", description: "Koine for reading the New Testament" },
-      { name: "Learn Hebrew", href: "/education/hebrew-basics", description: "Hebrew for reading the Old Testament" },
+      { name: "Learn Greek", href: "/education/greek", description: "Koine for the New Testament" },
+      { name: "Learn Hebrew", href: "/education/hebrew", description: "Hebrew for the Old Testament" },
+      { name: "Learn Aramaic", href: "/education/aramaic", description: "Aramaic for Daniel, Ezra, and a few New Testament words" },
+      { name: "Learn Latin", href: "/education/latin", description: "Ecclesiastical Latin for the Vulgate" },
     ],
   },
   {

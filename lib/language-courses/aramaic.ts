@@ -1,0 +1,101 @@
+import { outlinedLesson, type LanguageCourse } from './types'
+
+const readDaniel = '/word/read?book=Daniel&chapter=2&translation=ESV'
+
+export const aramaicCourse: LanguageCourse = {
+  id: 'aramaic',
+  name: 'Learn Aramaic',
+  description: 'Biblical Aramaic for Daniel, Ezra, Jeremiah 10:11, and the Aramaic words of the New Testament. The script is the same square script as Hebrew.',
+  direction: 'rtl',
+  script: 'hebrew',
+  opening: {
+    script: 'מַלְכָּא לְעָלְמִין חֱיִי',
+    sound: 'mal-ka le-al-meen khe-yee',
+    gloss: 'O king, live forever.',
+    reference: 'Daniel 2:4',
+    href: readDaniel,
+    words: [
+      { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'the king' },
+      { form: 'לְעָלְמִין', sound: 'le-al-meen', gloss: 'forever' },
+      { form: 'חֱיִי', sound: 'khe-yee', gloss: 'live' },
+    ],
+  },
+  lessons: [
+    {
+      slug: 'alphabet',
+      title: 'The same square script',
+      aim: 'Name the 22 letters with their Aramaic names, and notice where a Hebrew name differs.',
+      practices: ['Read a letter from right to left', 'Give both the Aramaic name and the Hebrew name you may already know'],
+      status: 'ready',
+      notes: [
+        {
+          title: 'Same letters, another language',
+          body: 'Daniel and Ezra switch into Aramaic without changing the script. If you are learning Hebrew, this alphabet will look familiar. The names, and later the grammar, are where Aramaic starts to differ.',
+        },
+        {
+          title: 'Where it is in Scripture',
+          body: 'The long Aramaic passages are Ezra 4:8–6:18 and 7:12–26, Daniel 2:4–7:28, and one verse in Jeremiah. A few New Testament words, such as Abba, are Aramaic too.',
+        },
+      ],
+      letters: [
+        { id: 'alaph', glyph: 'א', forms: 'א', name: 'Alaph', sound: 'silent', note: 'Hebrew calls this letter aleph.', example: 'אֱלָהּ', exampleSound: 'e-lah', exampleGloss: 'God' },
+        { id: 'beth', glyph: 'ב', forms: 'ב', name: 'Beth', sound: 'b with a dot, v without', note: 'Hebrew calls this letter bet.', example: 'בַּר', exampleSound: 'bar', exampleGloss: 'son' },
+        { id: 'gamal', glyph: 'ג', forms: 'ג', name: 'Gamal', sound: 'g, as in go', note: 'Hebrew calls this letter gimel.', example: 'גְּבַר', exampleSound: 'ge-var', exampleGloss: 'man' },
+        { id: 'dalath', glyph: 'ד', forms: 'ד', name: 'Dalath', sound: 'd, as in dog', note: 'Hebrew calls this letter dalet.', example: 'דִּי', exampleSound: 'dee', exampleGloss: 'who, which, of' },
+        { id: 'he', glyph: 'ה', forms: 'ה', name: 'He', sound: 'h, as in hat', example: 'הֵיכְלָא', exampleSound: 'hay-khe-la', exampleGloss: 'the temple' },
+        { id: 'waw', glyph: 'ו', forms: 'ו', name: 'Waw', sound: 'v, or a vowel', note: 'Hebrew calls this letter vav. As a prefix it often means and.', example: 'וּ', exampleSound: 'oo', exampleGloss: 'and' },
+        { id: 'zayn', glyph: 'ז', forms: 'ז', name: 'Zayn', sound: 'z, as in zoo', note: 'Hebrew calls this letter zayin.', example: 'זְמָן', exampleSound: 'ze-man', exampleGloss: 'time' },
+        { id: 'heth', glyph: 'ח', forms: 'ח', name: 'Heth', sound: 'ch, as in Bach', note: 'Hebrew calls this letter chet.', example: 'חַכִּים', exampleSound: 'kha-keem', exampleGloss: 'wise' },
+        { id: 'teth', glyph: 'ט', forms: 'ט', name: 'Teth', sound: 't, as in top', note: 'Hebrew calls this letter tet.', example: 'טָב', exampleSound: 'tav', exampleGloss: 'good' },
+        { id: 'yodh', glyph: 'י', forms: 'י', name: 'Yodh', sound: 'y, as in yes', note: 'Hebrew calls this letter yod.', example: 'יוֹמָא', exampleSound: 'yo-ma', exampleGloss: 'the day' },
+        { id: 'kaph', glyph: 'כ', forms: 'כ ך', name: 'Kaph', sound: 'k with a dot, kh without', note: 'At the end of a word it is ך. Hebrew calls this letter kaf.', example: 'כֹּל', exampleSound: 'kol', exampleGloss: 'all' },
+        { id: 'lamadh', glyph: 'ל', forms: 'ל', name: 'Lamadh', sound: 'l, as in love', note: 'Hebrew calls this letter lamed.', example: 'לָא', exampleSound: 'la', exampleGloss: 'not' },
+        { id: 'mem', glyph: 'מ', forms: 'מ ם', name: 'Mem', sound: 'm, as in mother', note: 'At the end of a word it is ם.', example: 'מַלְכָּא', exampleSound: 'mal-ka', exampleGloss: 'the king' },
+        { id: 'nun', glyph: 'נ', forms: 'נ ן', name: 'Nun', sound: 'n, as in never', note: 'At the end of a word it is ן.', example: 'נְבִיאַיָּא', exampleSound: 'ne-vee-ah-ya', exampleGloss: 'the prophets' },
+        { id: 'samekh', glyph: 'ס', forms: 'ס', name: 'Samekh', sound: 's, as in sun', example: 'סָפְרָא', exampleSound: 'saf-ra', exampleGloss: 'the scribe' },
+        { id: 'ayin', glyph: 'ע', forms: 'ע', name: 'Ayin', sound: 'a throat sound, often left silent in class', example: 'עֲבַד', exampleSound: 'a-vad', exampleGloss: 'he made' },
+        { id: 'pe', glyph: 'פ', forms: 'פ ף', name: 'Pe', sound: 'p with a dot, f without', note: 'At the end of a word it is ף.', example: 'פִּתְגָם', exampleSound: 'pit-gam', exampleGloss: 'decree' },
+        { id: 'sadhe', glyph: 'צ', forms: 'צ ץ', name: 'Sadhe', sound: 'ts, as in bits', note: 'At the end of a word it is ץ. Hebrew calls this letter tsade.', example: 'צְלֵם', exampleSound: 'tse-lem', exampleGloss: 'image' },
+        { id: 'qoph', glyph: 'ק', forms: 'ק', name: 'Qoph', sound: 'k, farther back in the throat', note: 'Hebrew calls this letter qof.', example: 'קֳדָם', exampleSound: 'ko-dam', exampleGloss: 'before' },
+        { id: 'resh', glyph: 'ר', forms: 'ר', name: 'Resh', sound: 'r, as in red', example: 'רַב', exampleSound: 'rav', exampleGloss: 'great' },
+        { id: 'shin', glyph: 'ש', forms: 'שׁ', name: 'Shin', sound: 'sh, as in shoe', example: 'שְׁמַיָּא', exampleSound: 'she-ma-ya', exampleGloss: 'heaven' },
+        { id: 'taw', glyph: 'ת', forms: 'ת', name: 'Taw', sound: 't, as in top', note: 'Hebrew calls this letter tav.', example: 'תְּלָת', exampleSound: 'te-lat', exampleGloss: 'three' },
+      ],
+    },
+    outlinedLesson(
+      'sounds',
+      'Vowels you already know',
+      'Use the same vowel points as Biblical Hebrew, and notice the sounds Aramaic prefers.',
+      ['The Tiberian vowels, read as in Hebrew', 'Shewa under a throat letter', 'How מַלְכָּא is stressed'],
+      { reference: 'Daniel 2', href: readDaniel },
+    ),
+    outlinedLesson(
+      'words',
+      'Words that are not quite Hebrew',
+      'Learn the small words that show you the line has switched into Aramaic.',
+      ['דִּי, who or of', 'לָא, not', 'אֱלָהּ beside Hebrew אֱלֹהִים'],
+      { reference: 'Daniel 2', href: readDaniel },
+    ),
+    outlinedLesson(
+      'sentence',
+      'The emphatic state',
+      'See the final א that often means the, as in מַלְכָּא, the king.',
+      ['Absolute and emphatic', 'Why the king is מַלְכָּא', 'A noun with לְ, to'],
+      { reference: 'Daniel 2:4', href: readDaniel },
+    ),
+    outlinedLesson(
+      'verse',
+      'O king, live forever',
+      'Read the greeting that opens the Aramaic of Daniel.',
+      ['Three words from right to left', 'The emphatic מַלְכָּא', 'A gloss you can check against the English'],
+      { reference: 'Daniel 2:4', href: readDaniel },
+    ),
+    outlinedLesson(
+      'reading',
+      'Read Daniel 2 with the lexicon',
+      'Move from the course into the Bible reader where the Aramaic begins.',
+      ['Open Daniel 2 in the reader', 'Start at verse 4, where the language changes', 'Follow one word into its lexicon entry'],
+      { reference: 'Daniel 2', href: readDaniel },
+    ),
+  ],
+}

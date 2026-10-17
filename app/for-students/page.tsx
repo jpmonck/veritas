@@ -13,7 +13,7 @@ const studentResources = [
       },
       {
         name: "Original Language Tutor",
-        description: "Learn Greek and Hebrew with AI-guided practice",
+        description: "Learn Greek, Hebrew, Aramaic, and Latin",
         icon: "🏛️",
         benefit: "Master difficult languages faster",
       },
