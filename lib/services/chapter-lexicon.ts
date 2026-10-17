@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { BIBLE_BOOKS } from '@/lib/constants/books'
+import { englishChapterSources } from '@/lib/bible/hebrew-versification'
 import { spokenReading } from '@/lib/services/spoken-reading'
 import type { LexiconLanguage } from '@/lib/services/lexicon-catalog'
 
@@ -158,7 +159,8 @@ function buildVerse(verse: number, rows: RawWord[]): ChapterLexiconVerse | null 
     .filter((line) => line.split(/\s+/).filter(Boolean).length >= 4)
     .sort((a, b) => b.length - a.length)[0]
 
-  if (language !== 'greek' && indexed.length >= 3) {
+  const fullyIndexed = indexed.length > 0 && indexed.length === rows.length
+  if ((language === 'greek' && fullyIndexed) || (language !== 'greek' && indexed.length >= 3)) {
     return {
       verse,
       language,
@@ -200,11 +202,18 @@ export async function getChapterLexicon(book: string, chapter: number): Promise<
 
   const grouped = new Map<number, RawWord[]>()
   for (const language of languagesFor(book, chapter)) {
-    const rows = await loadRows(client, language, book, chapter)
-    for (const row of rows) {
-      const list = grouped.get(row.verse) || []
-      list.push(row)
-      grouped.set(row.verse, list)
+    const sources = language === 'hebrew'
+      ? englishChapterSources(book, chapter)
+      : [{ chapter, verseFrom: 1, verseTo: 999, displayOffset: 0 }]
+    for (const source of sources) {
+      const rows = await loadRows(client, language, book, source.chapter)
+      for (const row of rows) {
+        if (row.verse < source.verseFrom || row.verse > source.verseTo) continue
+        const displayVerse = row.verse + source.displayOffset
+        const list = grouped.get(displayVerse) || []
+        list.push({ ...row, verse: displayVerse })
+        grouped.set(displayVerse, list)
+      }
     }
   }
 

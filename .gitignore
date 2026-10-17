@@ -16,6 +16,7 @@
 /data/phase1/
 /sblgnt.txt
 /sblgnt.sqlite
+/data/stepbible/
 
 # debug
 npm-debug.log*

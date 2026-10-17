@@ -4,6 +4,7 @@ import { retryWithBackoff } from '@/lib/utils/retry-with-backoff';
 import { logger } from '@/lib/logger';
 import { responseCache } from '@/lib/cache';
 import { fastGreekTranslation } from '@/lib/services/fast-greek-translation';
+import { englishToHebrewVerse } from '@/lib/bible/hebrew-versification';
 import { normalizeBookName } from '@/utils/book-helpers';
 
 export class VerseOutOfRangeError extends Error {
@@ -905,6 +906,7 @@ export class BibleDataService {
         }
       } else if (language === 'hebrew') {
         // Try each book variation until we find data
+        const storedVerse = englishToHebrewVerse(canonicalBook, parsed.chapter, parsed.verse)
         for (const bookVar of uniqueBookVariations) {
           const { data: hebrewData, error: hebrewError } = await supabase
             .from('hebrew_occurrences')
@@ -932,8 +934,8 @@ export class BibleDataService {
               )
             `)
             .eq('book', bookVar)
-            .eq('chapter', parsed.chapter)
-            .eq('verse', parsed.verse)
+            .eq('chapter', storedVerse.chapter)
+            .eq('verse', storedVerse.verse)
             .order('word_index', { ascending: true });
 
           if (hebrewError) {

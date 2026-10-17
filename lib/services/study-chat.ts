@@ -3,7 +3,8 @@ import { renderPacketForModel } from '@/lib/services/study-context'
 
 const MODE_INSTRUCTIONS: Record<StudyMode, string> = {
   study: `Answer the question from the supplied passage, lexicon rows, and cross-references.
-When the passage lists several verses, those verses are the result of searching the Bible for the question. Use them.
+Read the note. When it says the passage is the text of named chapters, treat that text as those chapters and compare them. When it says a chapter could not be loaded or was left out, say that, and do not reconstruct the missing chapter.
+When the note says the passage is the verses that matched a search, use those verses as the search result.
 Cite book, chapter, verse, and the Bible version for every scriptural claim.
 Cite Strong's number, lemma, and language for every lexical claim.
 If the packet does not contain a fact, say it is not in the supplied sources.
@@ -64,7 +65,7 @@ export async function askDeepSeek(params: {
     body: JSON.stringify({
       model: 'deepseek-chat',
       temperature: params.mode === 'prepare' ? 0.5 : 0.3,
-      max_tokens: params.mode === 'prepare' ? 2200 : 1800,
+      max_tokens: params.mode === 'prepare' ? 2200 : params.mode === 'study' ? 2800 : 1800,
       messages: [
         { role: 'system', content: studySystemPrompt(params.mode) },
         ...history,
