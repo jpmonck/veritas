@@ -7,6 +7,7 @@ import { LanguageSwitcher } from "@/components/i18n-provider"
 import { usePathname } from "next/navigation"
 import { Menu, X, BookOpen, ChevronDown, Compass, Users, PenTool } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { CREATE_NAV } from "@/lib/create-tools"
 
 interface NavItem {
   name: string
@@ -28,9 +29,6 @@ const navigationStructure: NavCategory[] = [
     items: [
       { name: "Lexicon", href: "/lexicon", description: "Greek, Hebrew, and Aramaic words, sounds, and glosses" },
       { name: "Bible Reader", href: "/word/read", description: "Read any translation with lexical tools" },
-      { name: "Original Languages", href: "/search?category=study&tab=exegesis", description: "Greek and Hebrew parsing for a passage" },
-      { name: "Cross References", href: "/search?category=study&tab=crossrefs", description: "Connections across the canon" },
-      { name: "Context", href: "/search?category=study&tab=historical", description: "The world behind the passage" },
       { name: "Learn Greek", href: "/education/greek-basics", description: "Koine for reading the New Testament" },
       { name: "Learn Hebrew", href: "/education/hebrew-basics", description: "Hebrew for reading the Old Testament" },
     ],
@@ -48,15 +46,11 @@ const navigationStructure: NavCategory[] = [
   {
     name: "Create",
     icon: <PenTool className="h-4 w-4" />,
-    items: [
-      { name: "Sermon Generator", href: "/search?category=create&tab=sermon", description: "15–60 minute manuscripts and outlines" },
-      { name: "Devotional Generator", href: "/search?category=create&tab=devotional", description: "Daily readings and reflections" },
-      { name: "Content Repurposer", href: "/search?category=create&tab=content", description: "Turn research into blogs, social, and more" },
-      { name: "Blog & Articles", href: "/search?category=create&tab=blog", description: "Long-form writing assistance" },
-      { name: "Newsletter Builder", href: "/search?category=create&tab=newsletter", description: "Keep your congregation updated" },
-      { name: "Crisis Response", href: "/search?category=create&tab=crisis", description: "Sensitive communication templates" },
-      { name: "Academic Tools", href: "/search?category=create&tab=academic", description: "Abstracts, proposals, and footnotes" },
-    ],
+    items: CREATE_NAV.map((tool) => ({
+      name: tool.name,
+      href: `/create?tab=${tool.id}`,
+      description: tool.description,
+    })),
   },
   {
     name: "Community",

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, Suspense } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { InteractiveResultsPanel } from '@/components/interactive-results-panel'
 import { ExegeticalAnalysisPanel } from '@/components/exegetical-analysis-panel'
 import SystematicAnalysisPanel from '@/components/systematic-analysis-panel'
@@ -76,6 +76,7 @@ function getCategoryForTab(tab: string): Category {
 }
 
 function SearchPageContent() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const query = searchParams.get('q') || ''
   const tabParam = searchParams.get('tab') || 'results'
@@ -93,6 +94,10 @@ function SearchPageContent() {
   const activeTab = availableTabs.includes(tabParam) ? tabParam : availableTabs[0] || 'results'
 
   useEffect(() => {
+    if (currentCategory === 'create') {
+      router.replace(`/create?tab=${activeTab}`)
+      return
+    }
     if (!query) {
       setLoading(false)
       return
@@ -143,7 +148,11 @@ function SearchPageContent() {
     }
 
     fetchResults()
-  }, [query])
+  }, [query, currentCategory, activeTab, router])
+
+  if (currentCategory === 'create') {
+    return <main className="min-h-screen bg-background" />
+  }
 
   if (loading) {
     return (
@@ -211,6 +220,10 @@ function SearchPageContent() {
               <button
                 key={key}
                 onClick={() => {
+                  if (key === 'create') {
+                    router.push(`/create?tab=${defaultTab}`)
+                    return
+                  }
                   const url = new URL(window.location.href)
                   url.searchParams.set('category', key)
                   url.searchParams.set('tab', defaultTab)
