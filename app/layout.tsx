@@ -20,8 +20,7 @@ const _cormorant = Cormorant({
 
 export const metadata: Metadata = {
   title: "Veritas ex omnia - Theological Research",
-  description: "Uncovering Foundational Truth from Interconnected Sources",
-  generator: "v0.app",
+  description: "Open source tools for reading Scripture, for the glory of God.",
 }
 
 export default async function RootLayout({

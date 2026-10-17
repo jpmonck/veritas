@@ -8,9 +8,30 @@ export default function DocumentationPage() {
         <header className="text-center mb-16">
           <h1 className="text-4xl font-serif text-foreground mb-4">Documentation</h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Comprehensive guides and technical documentation for using Veritas ex omnia
+            Guides for Veritas ex omnia. The project is open source, for the glory of God, and anyone may use it.
           </p>
         </header>
+
+        <Card className="mb-12">
+          <CardHeader>
+            <CardTitle className="font-serif">The source</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-muted-foreground">
+            <p>
+              The code is MIT. Read it, run a copy, and change it. English Bible text from a publisher, and lexicons
+              that are still under copyright, stay under their own terms.
+            </p>
+            <p>
+              <Link href="https://github.com/jpmonck/veritas" className="text-accent hover:underline">
+                github.com/jpmonck/veritas
+              </Link>
+              {" · "}
+              <Link href="/contributing" className="text-accent hover:underline">
+                How to contribute
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
           <Card>

@@ -1,6 +1,8 @@
 # Documentation Hub
 
-Everything you need to operate **Veritas ex Omnia** lives here. Use this index whenever you are looking for a specific runbook, architecture note, or data import guide.
+Veritas ex omnia is open source under the [MIT license](../LICENSE), so that anyone can use it to glorify God and serve his kingdom. These notes are the working history of the build. [README](../README.md) and [CONTRIBUTING](../CONTRIBUTING.md) say how the project may be used and changed.
+
+Everything you need to operate **Veritas ex omnia** lives here. Use this index whenever you are looking for a specific runbook, architecture note, or data import guide.
 
 ---
 

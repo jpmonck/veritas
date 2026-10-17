@@ -18,7 +18,7 @@ export function TrustFooter() {
           <div className="md:col-span-2">
             <h3 className="text-3xl font-serif mb-4 text-primary-foreground">Veritas ex omnia</h3>
             <p className="text-primary-foreground/80 mb-6 max-w-md leading-relaxed">
-              Uncovering foundational truth from interconnected sources through rigorous scholarship and faithful practice.
+              Open source tools for reading Scripture, so that Christ is known and the Church is built up.
             </p>
             <div className="flex flex-wrap gap-2">
               {features.map((feature) => (
@@ -89,19 +89,24 @@ export function TrustFooter() {
         <div className="border-t border-primary-foreground/20 pt-8">
           <div className="text-center space-y-4">
             <p className="text-lg font-serif italic text-primary-foreground/90">
-              "Built for rigorous scholarship and faithful practice."
+              Open source, for the glory of God.
             </p>
-            <p className="text-primary-foreground/70">A tool for the Church, by the Church. © 2025 Veritas ex omnia</p>
+            <p className="text-primary-foreground/70">
+              A tool for the Church. MIT License. © 2026 jpmonck and contributors
+            </p>
             <div className="flex flex-wrap justify-center gap-4 mt-6 text-sm">
-              <div className="bg-primary-foreground/10 px-4 py-2 rounded-lg backdrop-blur-sm border border-primary-foreground/20">
-                Divinity University
-              </div>
-              <div className="bg-primary-foreground/10 px-4 py-2 rounded-lg backdrop-blur-sm border border-primary-foreground/20">
-                Global Seminary Network
-              </div>
-              <div className="bg-primary-foreground/10 px-4 py-2 rounded-lg backdrop-blur-sm border border-primary-foreground/20">
-                Theological Research Institute
-              </div>
+              <a
+                href="https://github.com/jpmonck/veritas"
+                className="bg-primary-foreground/10 px-4 py-2 rounded-lg backdrop-blur-sm border border-primary-foreground/20 hover:bg-primary-foreground/20 transition-colors"
+              >
+                Source on GitHub
+              </a>
+              <a
+                href="/contributing"
+                className="bg-primary-foreground/10 px-4 py-2 rounded-lg backdrop-blur-sm border border-primary-foreground/20 hover:bg-primary-foreground/20 transition-colors"
+              >
+                Contribute
+              </a>
             </div>
           </div>
         </div>

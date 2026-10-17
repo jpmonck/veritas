@@ -1,41 +1,33 @@
-# Veritas Ex Omnia interface
+# Veritas ex omnia
 
-*Automatically synced with your [v0.app](https://v0.app) deployments*
+Open source, for the glory of God.
 
-[![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)](https://vercel.com/imaginetech/v0-veritas-ex-omnia-interface)
-[![Built with v0](https://img.shields.io/badge/Built%20with-v0.app-black?style=for-the-badge)](https://v0.app/chat/projects/jne2e0soxxx)
+Veritas is a biblical reader, lexicon, and study tool. Anyone may use it, change it, and share it, so that Christ is known and the Church is built up. A church, a seminary, a developer, or a person reading at the kitchen table is welcome to run it.
 
-## Overview
+The live app is at [veritasapp.au](https://www.veritasapp.au). The source is this repository.
 
-This repository will stay in sync with your deployed chats on [v0.app](https://v0.app).
-Any changes you make to your deployed app will be automatically pushed to this repository from [v0.app](https://v0.app).
+## License
 
-## 📚 Documentation
+The code is [MIT](./LICENSE). You do not need to ask before you use it, change it, or ship it.
 
-All project documentation has been organized in the [`docs/`](./docs/) folder. See the [Documentation Index](./docs/README.md) for a complete guide.
+Two things stay under their own terms:
 
-Quick links:
-- **[Getting Started](./docs/setup/GETTING_STARTED.md)** - Start here if you're new
-- **[Local Development Setup](./docs/setup/LOCAL_DEVELOPMENT_SETUP.md)** - Set up your development environment
-- **[Architecture Documentation](./docs/architecture/)** - System design and architecture
-- **[Implementation Guides](./docs/guides/)** - Step-by-step implementation guides
-- **[Project Status](./docs/status/CURRENT_STATUS.md)** - Current project status
+- English Bible translations loaded through a publisher API, including the ESV, belong to their publishers. An API key lets your own install display the text. It does not let you republish that text.
+- Lexicons and datasets that are still under copyright stay under that copyright. Public-domain sources, including the Clementine Vulgate, may be included here.
 
-## Deployment
+## Run it
 
-Your project is live at:
+```bash
+npm install
+npm run dev
+```
 
-**[https://vercel.com/imaginetech/v0-veritas-ex-omnia-interface](https://vercel.com/imaginetech/v0-veritas-ex-omnia-interface)**
+Copy the variables you need into `.env.local`. The full list is in [docs/guides/ENVIRONMENT_VARIABLES.md](./docs/guides/ENVIRONMENT_VARIABLES.md), and the local setup notes are in [docs/setup/LOCAL_DEVELOPMENT_SETUP.md](./docs/setup/LOCAL_DEVELOPMENT_SETUP.md).
 
-## Build your app
+## Contribute
 
-Continue building your app on:
+Read [CONTRIBUTING.md](./CONTRIBUTING.md). Open a pull request. Small fixes are welcome.
 
-**[https://v0.app/chat/projects/jne2e0soxxx](https://v0.app/chat/projects/jne2e0soxxx)**
+## Documentation
 
-## How It Works
-
-1. Create and modify your project using [v0.app](https://v0.app)
-2. Deploy your chats from the v0 interface
-3. Changes are automatically pushed to this repository
-4. Vercel deploys the latest version from this repository
+The working notes live in [`docs/`](./docs/README.md). They are the history of how the app was built. The license and this README govern how the project may be used.

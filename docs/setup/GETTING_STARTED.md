@@ -1,4 +1,6 @@
-# 🚀 Getting Started - Veritas Ex Omnia
+# Getting Started - Veritas ex omnia
+
+The project is open source under the [MIT license](../../LICENSE), for the glory of God. Start with the [README](../../README.md) if you are new to the repository. The notes below are an early setup log.
 
 ## What We Just Built!
 
