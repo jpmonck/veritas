@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { LANGUAGE_COURSES, lessonPath, type LanguageCourse } from '@/lib/language-courses'
+import { LANGUAGE_COURSES, lessonChapters, lessonPath, type LanguageCourse } from '@/lib/language-courses'
+import { lessonCountLabel, StageStrip } from './course-nav'
 import { scriptClass } from './script'
 
 export function CourseHome({ course }: { course: LanguageCourse }) {
   const face = scriptClass(course.script)
+  const chapters = lessonChapters(course.lessons)
   const alphabet = course.lessons[0]
 
   return (
@@ -22,6 +24,7 @@ export function CourseHome({ course }: { course: LanguageCourse }) {
               </Button>
             ))}
           </div>
+          <StageStrip stages={course.stages} />
         </header>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -59,19 +62,15 @@ export function CourseHome({ course }: { course: LanguageCourse }) {
                 {stage.status === 'open' ? (
                   <>
                     {stage.gate ? <p className="mt-2 max-w-2xl text-sm text-foreground">Gate: {stage.gate}</p> : null}
-                    <ol className="mt-4 space-y-3">
-                      {course.lessons.map((lesson, index) => (
-                        <li key={lesson.slug}>
+                    <ol className="mt-4 border-t border-border">
+                      {chapters.map((chapter) => (
+                        <li key={chapter.id} className="border-b border-border">
                           <Link
-                            href={lessonPath(course.id, lesson.slug)}
-                            className="flex items-start justify-between gap-4 rounded-lg border border-border px-4 py-4 transition-colors hover:border-accent/40"
+                            href={lessonPath(course.id, chapter.lessons[0].slug)}
+                            className="flex items-baseline justify-between gap-4 py-3 text-foreground hover:text-accent"
                           >
-                            <div>
-                              <p className="text-xs text-muted-foreground">Lesson {index + 1}</p>
-                              <p className="font-serif text-xl text-foreground">{lesson.title}</p>
-                              <p className="mt-1 text-sm text-muted-foreground">{lesson.aim}</p>
-                            </div>
-                            <span className="shrink-0 text-xs text-accent">{lesson.status === 'ready' ? 'Practice' : 'Outlined'}</span>
+                            <span className="font-serif text-xl">{chapter.title}</span>
+                            <span className="shrink-0 text-sm text-muted-foreground">{lessonCountLabel(chapter.lessons.length)}</span>
                           </Link>
                         </li>
                       ))}

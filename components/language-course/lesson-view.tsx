@@ -1,6 +1,15 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { courseLesson, LANGUAGE_COURSES, lessonPath, type LanguageCourse, type LessonStep } from '@/lib/language-courses'
+import {
+  chapterForLesson,
+  courseLesson,
+  LANGUAGE_COURSES,
+  lessonChapters,
+  lessonPath,
+  type LanguageCourse,
+  type LessonStep,
+} from '@/lib/language-courses'
+import { ChapterRow, SceneList, StageStrip } from './course-nav'
 import { LessonChecks } from './lesson-checks'
 import { LetterStudio } from './letter-studio'
 import { scriptClass } from './script'
@@ -12,35 +21,29 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
   const previous = course.lessons[index - 1]
   const next = course.lessons[index + 1]
   const face = scriptClass(course.script)
-  const crowded = course.lessons.length > 30
-  const chips = crowded
-    ? course.lessons.slice(Math.max(0, index - 2), Math.min(course.lessons.length, index + 3))
-    : course.lessons
+  const stage = course.stages.find((item) => item.status === 'open') ?? course.stages[0]
+  const chapters = lessonChapters(course.lessons)
+  const chapter = chapterForLesson(chapters, lesson.slug)
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background pb-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <header className="border-b border-border/60 pb-6">
-          <p className="mb-2 text-sm text-accent">
-            <Link href={lessonPath(course.id)} className="hover:text-accent/80">
+          <p className="mb-2 text-sm">
+            <Link href={lessonPath(course.id)} className="text-muted-foreground hover:text-accent">
               {course.name}
             </Link>
+            <span className="px-1.5 text-muted-foreground">/</span>
+            <span className="text-muted-foreground">{stage.title}</span>
+            <span className="px-1.5 text-muted-foreground">/</span>
+            <span className="text-accent">{lesson.title}</span>
           </p>
           <h1 className="font-serif text-4xl text-foreground">{lesson.title}</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">{lesson.aim}</p>
-          {crowded ? (
-            <p className="mt-4 text-sm text-muted-foreground">
-              Lesson {index + 1} of {course.lessons.length}
-            </p>
-          ) : null}
-          <div className="mt-4 flex flex-wrap gap-2">
-            {chips.map((item) => (
-              <Button key={item.slug} size="sm" variant={item.slug === lesson.slug ? 'default' : 'outline'} asChild>
-                <Link href={lessonPath(course.id, item.slug)}>{item.title}</Link>
-              </Button>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <StageStrip stages={course.stages} />
+          {chapter ? <ChapterRow courseId={course.id} chapters={chapters} activeId={chapter.id} /> : null}
+          {chapter ? <SceneList courseId={course.id} chapter={chapter} activeSlug={lesson.slug} /> : null}
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {LANGUAGE_COURSES.map((item) => (
               <Link
                 key={item.id}
@@ -128,25 +131,31 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
             </section>
           ) : null}
 
-          <nav className="mt-10 flex items-center justify-between gap-4 border-t border-border pt-6 text-sm">
-            {previous ? (
-              <Link href={lessonPath(course.id, previous.slug)} className="text-accent">
-                {previous.title}
-              </Link>
-            ) : (
-              <Link href={lessonPath(course.id)} className="text-accent">
-                All lessons
-              </Link>
-            )}
-            {next ? (
-              <Link href={lessonPath(course.id, next.slug)} className="text-accent">
-                {next.title}
-              </Link>
-            ) : (
-              <Link href={lessonPath(course.id)} className="text-accent">
-                All lessons
-              </Link>
-            )}
+          <nav aria-label="Previous and next lesson" className="mt-10 grid grid-cols-2 gap-4 border-t border-border pt-6 text-sm">
+            <div>
+              {previous ? (
+                <Link href={lessonPath(course.id, previous.slug)} className="text-accent">
+                  <span className="block text-xs text-muted-foreground">Previous</span>
+                  {previous.title}
+                </Link>
+              ) : (
+                <Link href={lessonPath(course.id)} className="text-accent">
+                  All lessons
+                </Link>
+              )}
+            </div>
+            <div className="text-right">
+              {next ? (
+                <Link href={lessonPath(course.id, next.slug)} className="text-accent">
+                  <span className="block text-xs text-muted-foreground">Next</span>
+                  {next.title}
+                </Link>
+              ) : (
+                <Link href={lessonPath(course.id)} className="text-accent">
+                  All lessons
+                </Link>
+              )}
+            </div>
           </nav>
         </div>
       </div>

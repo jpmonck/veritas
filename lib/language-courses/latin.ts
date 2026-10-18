@@ -10,12 +10,15 @@ export const latinCourse: LanguageCourse = {
   description: 'Ecclesiastical Latin for reading the Clementine Vulgate aloud, with the sounds used in the Western church.',
   direction: 'ltr',
   script: 'latin',
-  pathNote: 'Three stages. Latin is a bridge back to the Greek and the Hebrew. It does not run on to a doctorate of its own.',
+  pathNote: 'Six stages. Only Reader is open. Latin is still a bridge back to Greek and Hebrew, not a separate doctorate.',
   stages: languageStages(
     [
       'John 1 in the Clementine Vulgate',
       'The rest of John in the Vulgate',
       'John 1:1 beside the Greek',
+      'A Vulgate book you already know in Greek, read beside it',
+      'One place where the Vulgate and the Greek do not say the same thing',
+      'The reader, with a question of your own beside the Greek or the Hebrew',
     ],
     'Read John 1:1 in the Vulgate aloud.',
   ),

@@ -4,6 +4,8 @@ import { hebrewCourse } from './hebrew'
 import { latinCourse } from './latin'
 import type { CourseId, CourseLesson, LanguageCourse } from './types'
 
+export { chapterForLesson, lessonChapters, type LessonChapter } from './chapters'
+
 export const LANGUAGE_COURSES: LanguageCourse[] = [greekCourse, hebrewCourse, aramaicCourse, latinCourse]
 
 export function languageCourse(id: string): LanguageCourse | undefined {

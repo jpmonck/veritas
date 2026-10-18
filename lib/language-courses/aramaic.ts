@@ -10,12 +10,15 @@ export const aramaicCourse: LanguageCourse = {
   description: 'Biblical Aramaic for Daniel, Ezra, Jeremiah 10:11, and the Aramaic words of the New Testament. The script is the same square script as Hebrew.',
   direction: 'rtl',
   script: 'hebrew',
-  pathNote: 'Three stages. Deeper Aramaic continues inside Hebrew, once you can read Hebrew narrative.',
+  pathNote: 'Six stages. Only Reader is open. Deeper Aramaic still continues alongside Hebrew.',
   stages: languageStages(
     [
       'Daniel 2:4, then the Aramaic of Daniel and Ezra',
       'The sentences of Daniel 2–7',
       'One Aramaic chapter, read for what it says',
+      'Ezra 4:8–6:18 and 7:12–26, and Jeremiah 10:11, read beside the Hebrew',
+      'One difference between Biblical Aramaic and Biblical Hebrew, answered from the text',
+      'The reader and the lexicon, with a question of your own',
     ],
     'Read Daniel 2:4 and look one word up in the lexicon.',
   ),
