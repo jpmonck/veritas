@@ -1,4 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { BIBLE_BOOKS } from '@/lib/constants/books'
+import { englishToHebrewVerse, hebrewToEnglishVerse } from '@/lib/bible/hebrew-versification'
 import { BibleDataService } from '@/lib/services/bible-data-service'
 import { bestPhoneticDistance, soundKey } from '@/lib/services/phonetic-match'
 import { getLatinLexiconEntry, searchLatinLexicon } from '@/lib/services/latin-lexicon'
@@ -30,17 +32,37 @@ export interface LexiconOccurrence {
   chapter: number | null
   verse: number | null
   form: string
+  forms: string[]
   contextWindow: string
   words: LexiconOccurrenceWord[]
   english: string
   englishVersion: string
 }
 
+export interface LexiconOccurrenceRef {
+  chapter: number
+  verse: number
+  passage: string
+  forms: string[]
+  count: number
+}
+
+export interface LexiconOccurrenceBook {
+  book: string
+  count: number
+  verses: LexiconOccurrenceRef[]
+}
+
 export interface LexiconEntryDetail extends LexiconEntry {
   grammar: { label: string; value: string }[]
   cognates: string[]
   occurrences: LexiconOccurrence[]
+  occurrenceBooks: LexiconOccurrenceBook[]
 }
+
+// A full reading line for every hit is readable up to a square of seven.
+// Past that, the entry is a book index and one verse opens at a time.
+export const OCCURRENCE_CARD_LIMIT = 49
 
 const TABLES: Record<
   LexiconLanguage,
@@ -269,6 +291,145 @@ function glossRank(definition: string, needle: string): number | null {
   return null
 }
 
+const BOOK_ORDER = new Map<string, number>(BIBLE_BOOKS.map((book, index) => [book.name, index]))
+for (const [alias, canonical] of [
+  ['Song of Solomon', 'Song of Songs'],
+  ['Psalm', 'Psalms'],
+  ['Revelation of John', 'Revelation'],
+] as const) {
+  const index = BOOK_ORDER.get(canonical)
+  if (index !== undefined) BOOK_ORDER.set(alias, index)
+}
+
+function bookOrder(name: string): number {
+  return BOOK_ORDER.get(name) ?? 1000
+}
+
+function parsePassage(passage: string): { book: string; chapter: number; verse: number } | null {
+  const match = passage.trim().match(/^(.*\S)\s+(\d+):(\d+)$/)
+  if (!match) return null
+  const chapter = Number(match[2])
+  const verse = Number(match[3])
+  if (!Number.isFinite(chapter) || !Number.isFinite(verse)) return null
+  return { book: match[1], chapter, verse }
+}
+
+function locateLine(line: LexiconOccurrence): LexiconOccurrence {
+  if (line.book && line.chapter && line.verse) return line
+  const parsed = parsePassage(line.passage)
+  return parsed ? { ...line, ...parsed } : line
+}
+
+function englishPassage(language: LexiconLanguage, line: LexiconOccurrence): LexiconOccurrence {
+  if (language !== 'hebrew' || !line.book || line.chapter == null || line.verse == null) return line
+  const shown = hebrewToEnglishVerse(line.book, line.chapter, line.verse)
+  if (shown.chapter === line.chapter && shown.verse === line.verse) return line
+  return { ...line, chapter: shown.chapter, verse: shown.verse, passage: `${line.book} ${shown.chapter}:${shown.verse}` }
+}
+
+function comparePlaces(left: LexiconOccurrence, right: LexiconOccurrence): number {
+  const book = bookOrder(left.book) - bookOrder(right.book) || left.book.localeCompare(right.book)
+  if (book !== 0) return book
+  return (left.chapter || 0) - (right.chapter || 0) || (left.verse || 0) - (right.verse || 0)
+}
+
+function groupOccurrenceBooks(language: LexiconLanguage, lines: LexiconOccurrence[]): LexiconOccurrenceBook[] {
+  const books = new Map<string, Map<string, LexiconOccurrenceRef>>()
+  for (const line of lines) {
+    if (!line.book || line.chapter == null || line.verse == null) continue
+    const shown = language === 'hebrew' ? hebrewToEnglishVerse(line.book, line.chapter, line.verse) : { chapter: line.chapter, verse: line.verse }
+    const passage = `${line.book} ${shown.chapter}:${shown.verse}`
+    const key = `${shown.chapter}:${shown.verse}`
+    let verses = books.get(line.book)
+    if (!verses) {
+      verses = new Map()
+      books.set(line.book, verses)
+    }
+    const existing = verses.get(key)
+    if (existing) {
+      existing.count += 1
+      if (line.form && !existing.forms.includes(line.form)) existing.forms.push(line.form)
+    } else {
+      verses.set(key, {
+        chapter: shown.chapter,
+        verse: shown.verse,
+        passage,
+        forms: line.form ? [line.form] : [],
+        count: 1,
+      })
+    }
+  }
+
+  return [...books.entries()]
+    .sort((left, right) => bookOrder(left[0]) - bookOrder(right[0]) || left[0].localeCompare(right[0]))
+    .map(([book, verses]) => {
+      const list = [...verses.values()].sort((left, right) => left.chapter - right.chapter || left.verse - right.verse)
+      return { book, count: list.reduce((sum, item) => sum + item.count, 0), verses: list }
+    })
+}
+
+async function presentOccurrences(
+  client: SupabaseClient | null,
+  language: LexiconLanguage,
+  lines: LexiconOccurrence[],
+): Promise<{ occurrences: LexiconOccurrence[]; occurrenceBooks: LexiconOccurrenceBook[] }> {
+  const located = lines.map(locateLine)
+  if (located.length <= OCCURRENCE_CARD_LIMIT) {
+    const ordered = [...located].sort(comparePlaces)
+    const sounded = client && language !== 'latin' ? await addSounds(client, language, ordered) : ordered
+    return { occurrences: await addEnglish(sounded.map((line) => englishPassage(language, line))), occurrenceBooks: [] }
+  }
+  return { occurrences: [], occurrenceBooks: groupOccurrenceBooks(language, located) }
+}
+
+function occurrenceLine(item: Record<string, unknown>): LexiconOccurrence {
+  const form = asText(item.form)
+  return {
+    passage: asText(item.passage) || [asText(item.book), item.chapter, item.verse].filter(Boolean).join(' '),
+    book: asText(item.book),
+    chapter: typeof item.chapter === 'number' ? item.chapter : null,
+    verse: typeof item.verse === 'number' ? item.verse : null,
+    form,
+    forms: form ? [form] : [],
+    contextWindow: asText(item.context_window),
+    words: [],
+    english: '',
+    englishVersion: '',
+  }
+}
+
+async function loadOccurrenceLines(
+  client: SupabaseClient,
+  language: LexiconLanguage,
+  wordId: string,
+  total: number,
+): Promise<LexiconOccurrence[]> {
+  const table = TABLES[language]
+  if (total <= OCCURRENCE_CARD_LIMIT) {
+    const { data } = await client
+      .from(table.occurrences)
+      .select('passage, book, chapter, verse, form, context_window')
+      .eq(table.wordId, wordId)
+      .limit(OCCURRENCE_CARD_LIMIT)
+    return ((data || []) as Record<string, unknown>[]).map(occurrenceLine)
+  }
+
+  const lines: LexiconOccurrence[] = []
+  const page = 1000
+  for (let from = 0; from < total; from += page) {
+    const { data, error } = await client
+      .from(table.occurrences)
+      .select('book, chapter, verse, form')
+      .eq(table.wordId, wordId)
+      .order('id', { ascending: true })
+      .range(from, from + page - 1)
+    if (error || !data?.length) break
+    lines.push(...(data as Record<string, unknown>[]).map(occurrenceLine))
+    if (data.length < page) break
+  }
+  return lines
+}
+
 export async function getLexiconEntry(strongs: string, hint?: string | null): Promise<LexiconEntryDetail | null> {
   const client = corpus()
   if (!client) return null
@@ -278,7 +439,8 @@ export async function getLexiconEntry(strongs: string, hint?: string | null): Pr
   if (normalized.startsWith('L') || requested === 'latin') {
     const latin = getLatinLexiconEntry(normalized)
     if (latin) {
-      return { ...latin, occurrences: await addEnglish(latin.occurrences) }
+      const presented = await presentOccurrences(null, 'latin', latin.occurrences)
+      return { ...latin, ...presented }
     }
     if (requested === 'latin') return null
   }
@@ -300,33 +462,82 @@ export async function getLexiconEntry(strongs: string, hint?: string | null): Pr
       .filter((item) => item.value && item.label !== 'Part of speech')
       .filter((item) => !(noun && hiddenForNoun.has(item.label.toLowerCase())))
 
-    const { data: occurrences } = await client
+    const counted = await client
       .from(TABLES[language].occurrences)
-      .select('passage, book, chapter, verse, form, context_window')
+      .select('id', { count: 'exact', head: true })
       .eq(TABLES[language].wordId, row.id as string)
-      .order('book', { ascending: true })
-      .order('chapter', { ascending: true })
-      .order('verse', { ascending: true })
-      .limit(40)
-
-    const lines: LexiconOccurrence[] = ((occurrences || []) as Record<string, unknown>[]).map((item) => ({
-      passage: asText(item.passage) || [asText(item.book), item.chapter, item.verse].filter(Boolean).join(' '),
-      book: asText(item.book),
-      chapter: typeof item.chapter === 'number' ? item.chapter : null,
-      verse: typeof item.verse === 'number' ? item.verse : null,
-      form: asText(item.form),
-      contextWindow: asText(item.context_window),
-      words: [],
-      english: '',
-      englishVersion: '',
-    }))
+    const total = counted.count ?? OCCURRENCE_CARD_LIMIT
+    const lines = await loadOccurrenceLines(client, language, row.id as string, total)
+    const presented = await presentOccurrences(client, language, lines)
 
     return {
       ...entry,
       grammar,
       cognates: asList(row.cognates),
-      occurrences: await addEnglish(await addSounds(client, language, lines)),
+      ...presented,
     }
+  }
+
+  return null
+}
+
+export async function getLexiconOccurrenceVerse(
+  strongs: string,
+  hint: string | null,
+  book: string,
+  chapter: number,
+  verse: number,
+): Promise<LexiconOccurrence | null> {
+  const place = book.trim()
+  if (!place || !Number.isFinite(chapter) || !Number.isFinite(verse)) return null
+  const normalized = strongs.trim().toUpperCase().replace(/\s+/g, '')
+  const requested = LEXICON_LANGUAGES.find((language) => language === hint)
+  const passage = `${place} ${chapter}:${verse}`
+
+  if (normalized.startsWith('L') || requested === 'latin') {
+    const latin = getLatinLexiconEntry(normalized)
+    if (latin) {
+      const matches = latin.occurrences
+        .map(locateLine)
+        .filter((line) => line.passage === passage || (line.book === place && line.chapter === chapter && line.verse === verse))
+      if (matches.length === 0) return null
+      const [first] = matches
+      const forms = [...new Set(matches.map((line) => line.form).filter(Boolean))]
+      const [reading] = await addEnglish([{ ...first, passage, book: place, chapter, verse, form: forms[0] || first.form, forms }])
+      return reading
+    }
+    if (requested === 'latin') return null
+  }
+
+  const client = corpus()
+  if (!client) return null
+  const preferred = requested && requested !== 'latin' ? requested : languageForStrongs(normalized)
+  const order: LexiconLanguage[] = [preferred, ...LEXICON_LANGUAGES.filter((language) => language !== preferred && language !== 'latin')]
+
+  for (const language of order) {
+    const { data, error } = await selectWords(client, language, (query) =>
+      query.eq('strongs_number', normalized).limit(1),
+    )
+    const row = ((data || []) as Record<string, unknown>[])[0]
+    if (error || !row) continue
+
+    const stored = language === 'hebrew' ? englishToHebrewVerse(place, chapter, verse) : { chapter, verse }
+    const { data: rows } = await client
+      .from(TABLES[language].occurrences)
+      .select('passage, book, chapter, verse, form, context_window')
+      .eq(TABLES[language].wordId, row.id as string)
+      .eq('book', place)
+      .eq('chapter', stored.chapter)
+      .eq('verse', stored.verse)
+    const matches = ((rows || []) as Record<string, unknown>[]).map(occurrenceLine)
+    if (matches.length === 0) continue
+    const context = matches.reduce((best, line) => (line.contextWindow.length > best.length ? line.contextWindow : best), '')
+    const forms = [...new Set(matches.map((line) => line.form).filter(Boolean))]
+    const sounded = await addSounds(client, language, [
+      { ...matches[0], contextWindow: context || matches[0].contextWindow, form: forms[0] || matches[0].form, forms },
+    ])
+    const [reading] = await addEnglish(sounded.map((line) => ({ ...englishPassage(language, line), passage, book: place, chapter, verse })))
+    return reading
   }
 
   return null
@@ -434,7 +645,7 @@ async function addEnglish(lines: LexiconOccurrence[]): Promise<LexiconOccurrence
       }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(6, passages.length) }, () => worker()))
+  await Promise.all(Array.from({ length: Math.min(2, passages.length) }, () => worker()))
   return lines.map((line) => {
     const english = cache.get(line.passage)
     return english ? { ...line, english: english.text, englishVersion: english.version } : line

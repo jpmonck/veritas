@@ -14,6 +14,7 @@ export function CourseHome({ course }: { course: LanguageCourse }) {
           <p className="mb-2 text-sm text-accent">Study</p>
           <h1 className="font-serif text-4xl text-foreground">{course.name}</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">{course.description}</p>
+          {course.pathNote ? <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{course.pathNote}</p> : null}
           <div className="mt-4 flex flex-wrap gap-2">
             {LANGUAGE_COURSES.map((item) => (
               <Button key={item.id} size="sm" variant={item.id === course.id ? 'default' : 'outline'} asChild>
@@ -41,20 +42,42 @@ export function CourseHome({ course }: { course: LanguageCourse }) {
             </div>
           </aside>
 
-          <ol className="space-y-3 lg:col-start-1 lg:row-start-1">
-            {course.lessons.map((lesson, index) => (
-              <li key={lesson.slug}>
-                <Link
-                  href={lessonPath(course.id, lesson.slug)}
-                  className="flex items-start justify-between gap-4 rounded-lg border border-border px-4 py-4 transition-colors hover:border-accent/40"
-                >
+          <ol className="space-y-8 lg:col-start-1 lg:row-start-1">
+            {course.stages.map((stage, stageIndex) => (
+              <li key={stage.id}>
+                <div className="flex items-baseline justify-between gap-4">
                   <div>
-                    <p className="text-xs text-muted-foreground">Lesson {index + 1}</p>
-                    <p className="font-serif text-xl text-foreground">{lesson.title}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">{lesson.aim}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Stage {stageIndex + 1} · {stage.college}
+                    </p>
+                    <h2 className="font-serif text-2xl text-foreground">{stage.title}</h2>
                   </div>
-                  <span className="shrink-0 text-xs text-accent">{lesson.status === 'ready' ? 'Practice' : 'Outlined'}</span>
-                </Link>
+                  <span className="shrink-0 text-xs text-accent">{stage.status === 'open' ? 'Open' : 'Later'}</span>
+                </div>
+                <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{stage.promise}</p>
+                <p className="mt-1 max-w-2xl text-sm text-foreground">{stage.corpus}</p>
+                {stage.status === 'open' ? (
+                  <>
+                    {stage.gate ? <p className="mt-2 max-w-2xl text-sm text-foreground">Gate: {stage.gate}</p> : null}
+                    <ol className="mt-4 space-y-3">
+                      {course.lessons.map((lesson, index) => (
+                        <li key={lesson.slug}>
+                          <Link
+                            href={lessonPath(course.id, lesson.slug)}
+                            className="flex items-start justify-between gap-4 rounded-lg border border-border px-4 py-4 transition-colors hover:border-accent/40"
+                          >
+                            <div>
+                              <p className="text-xs text-muted-foreground">Lesson {index + 1}</p>
+                              <p className="font-serif text-xl text-foreground">{lesson.title}</p>
+                              <p className="mt-1 text-sm text-muted-foreground">{lesson.aim}</p>
+                            </div>
+                            <span className="shrink-0 text-xs text-accent">{lesson.status === 'ready' ? 'Practice' : 'Outlined'}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                ) : null}
               </li>
             ))}
           </ol>

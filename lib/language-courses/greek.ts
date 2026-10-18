@@ -1,4 +1,6 @@
-import { outlinedLesson, type LanguageCourse } from './types'
+import { johnSceneLessons } from './greek-john'
+import { languageStages } from './stages'
+import type { CourseLesson, LanguageCourse } from './types'
 
 const readJohn = '/word/read?book=John&chapter=1&translation=ESV'
 
@@ -8,6 +10,18 @@ export const greekCourse: LanguageCourse = {
   description: 'Koine for reading the New Testament, using the classroom pronunciation most courses teach.',
   direction: 'ltr',
   script: 'greek',
+  pathNote: 'Six stages. Only the first is open. The rest stay named until the gate of this stage is real.',
+  stages: languageStages(
+    [
+      'The Gospel of John',
+      'Mark, 1 John, and one short letter of Paul',
+      'One New Testament book, read slowly',
+      'The Septuagint of a book you already know in Hebrew, and a look at how the copies differ',
+      'One construction in one author',
+      'The reader and the lexicon, with a question of your own',
+    ],
+    'Read John 1:1 and look one word up in the lexicon.',
+  ),
   opening: {
     script: 'Ἐν ἀρχῇ ἦν ὁ λόγος',
     sound: 'en ar-khay ayn ho lo-gos',
@@ -66,40 +80,255 @@ export const greekCourse: LanguageCourse = {
         { id: 'omega', glyph: 'Ω ω', forms: 'Ω ω', name: 'Omega', sound: 'o, as in go', example: 'ὥρα', exampleSound: 'ho-ra', exampleGloss: 'hour' },
       ],
     },
-    outlinedLesson(
-      'sounds',
-      'Breathings, accents, and diphthongs',
-      'Read the marks that sit on top of the letters, and say a diphthong as one sound.',
-      ['Rough and smooth breathing on an opening vowel', 'Accents as the stressed syllable', 'αι, ει, οι, αυ, ευ, ου, and υι'],
-      { reference: 'John 1', href: readJohn },
-    ),
-    outlinedLesson(
-      'words',
-      'Words you will meet at once',
-      'Learn the short words that hold a Greek sentence together.',
-      ['The article ὁ, ἡ, τό', 'καί, δέ, and ἐν', 'A handful of nouns you already know in English'],
-      { reference: 'John 1', href: readJohn },
-    ),
-    outlinedLesson(
-      'sentence',
-      'The article and a noun',
-      'See how a case ending tells you what a noun is doing.',
-      ['Nominative, genitive, dative, and accusative', 'λόγος through one declension', 'Why ὁ λόγος is the subject in John 1:1'],
-      { reference: 'John 1:1', href: readJohn },
-    ),
-    outlinedLesson(
-      'verse',
-      'John 1:1, slowly',
-      'Read one verse as words, not as a line of shapes.',
-      ['Each word in order', 'The imperfect ἦν', 'A gloss you can check against the English'],
-      { reference: 'John 1:1', href: readJohn },
-    ),
-    outlinedLesson(
-      'reading',
-      'Read a chapter with the lexicon',
-      'Move from the course into the Bible reader and look a word up.',
-      ['Open John 1 in the reader', 'Use the chapter lexicon under the text', 'Follow one word into its lexicon entry'],
-      { reference: 'John 1', href: readJohn },
-    ),
+    soundsLesson(readJohn),
+    wordsLesson(readJohn),
+    sentenceLesson(readJohn),
+    verseLesson(readJohn),
+    readingLesson(readJohn),
+    ...johnSceneLessons,
   ],
+}
+
+function soundsLesson(href: string): CourseLesson {
+  return {
+    slug: 'sounds',
+    title: 'Breathings, accents, and diphthongs',
+    aim: 'Read the marks on the letters, and say a diphthong as one sound.',
+    practices: ['Rough and smooth breathing on an opening vowel', 'The accent as the stressed syllable', 'The diphthongs in John 1'],
+    passage: { reference: 'John 1', href },
+    status: 'ready',
+    notes: [
+      {
+        title: 'Classroom sound',
+        body: 'These are the sounds most New Testament classrooms use. The lexicon writes some of them differently. Trust this lesson while you are learning the marks, then use the lexicon for the word itself.',
+      },
+    ],
+    steps: [
+      {
+        title: 'Breathing',
+        body: 'A vowel at the start of a word carries a breathing mark. The rough breathing adds an h. The smooth breathing adds nothing. The mark sits on the second vowel of a diphthong.',
+        lines: [
+          { form: 'ὁ', sound: 'ho', gloss: 'the', note: 'Rough breathing. The h is the mark, not a letter.' },
+          { form: 'ἐν', sound: 'en', gloss: 'in', note: 'Smooth breathing. No h.' },
+          { form: 'αὐτοῦ', sound: 'ow-too', gloss: 'of him', note: 'The breathing sits on the upsilon, so the word starts with ow, not how.' },
+        ],
+      },
+      {
+        title: 'Accent',
+        body: 'The accent marks the stressed syllable. Acute, grave, and circumflex are one fact at this stage: say that syllable louder. A grave is an acute that softened because another word follows.',
+        lines: [
+          { form: 'λόγος', sound: 'LO-gos', gloss: 'word', note: 'Stress the first syllable.' },
+          { form: 'ἀρχῇ', sound: 'ar-KHAY', gloss: 'beginning', note: 'Stress the last syllable. The small iota under the eta is silent.' },
+          { form: 'ἦν', sound: 'AYN', gloss: 'was', note: 'One syllable, so the accent has nowhere else to go.' },
+        ],
+      },
+      {
+        title: 'Diphthongs',
+        body: 'Two vowels written together are one sound. Learn these seven. You will meet most of them in John 1.',
+        lines: [
+          { form: 'αι', sound: 'ai, as in aisle', gloss: 'καί, and' },
+          { form: 'ει', sound: 'ay, as in eight', gloss: 'εἰμί, I am' },
+          { form: 'οι', sound: 'oi, as in oil', gloss: 'οἶδα, I know' },
+          { form: 'αυ', sound: 'ow, as in cow', gloss: 'αὐτός, he' },
+          { form: 'ευ', sound: 'eu, as in feud', gloss: 'εὑρίσκω, I find' },
+          { form: 'ου', sound: 'oo, as in food', gloss: 'οὐρανός, heaven' },
+          { form: 'υι', sound: 'wee', gloss: 'υἱός, son' },
+        ],
+      },
+    ],
+    checks: [
+      { prompt: 'Why does ὁ start with an h, while ἐν does not?', answer: 'ὁ has a rough breathing. ἐν has a smooth breathing.' },
+      { prompt: 'In λόγος, which syllable is stressed?', answer: 'The first: LO-gos.' },
+      { prompt: 'How do you say the αυ in αὐτός?', answer: 'ow, as in cow. The breathing is smooth, so the word does not start with h.' },
+    ],
+  }
+}
+
+function wordsLesson(href: string): CourseLesson {
+  return {
+    slug: 'words',
+    title: 'Words you will meet at once',
+    aim: 'Learn the short words that hold John 1 together, and three nouns from the same chapter.',
+    practices: ['The article ὁ, ἡ, τό', 'καί, δέ, and ἐν', 'ἀρχή, λόγος, and θεός'],
+    passage: { reference: 'John 1', href },
+    status: 'ready',
+    steps: [
+      {
+        title: 'The article',
+        body: 'Greek has a word for the, and it changes with the noun. John 1:1 uses the masculine singular. Learn that row first. The feminine and the neuter can wait until a verse needs them.',
+        lines: [
+          { form: 'ὁ', sound: 'ho', gloss: 'the, subject', note: 'Nominative. ὁ λόγος is the subject.' },
+          { form: 'τοῦ', sound: 'too', gloss: 'of the', note: 'Genitive.' },
+          { form: 'τῷ', sound: 'toh', gloss: 'to the, in the', note: 'Dative.' },
+          { form: 'τόν', sound: 'ton', gloss: 'the, object', note: 'Accusative. τὸν θεόν is the object of πρός.' },
+        ],
+      },
+      {
+        title: 'Three small words',
+        body: 'καί joins clauses. δέ also means and or but, and it never stands first: the word before it is the one δέ leans on. ἐν means in, and the noun after it takes the dative ending.',
+        lines: [
+          { form: 'καί', sound: 'kye', gloss: 'and' },
+          { form: 'ὁ δέ', sound: 'ho deh', gloss: 'and he, but he', note: 'δέ is the second word, not the first.' },
+          { form: 'ἐν', sound: 'en', gloss: 'in', note: 'Followed by a dative: ἐν ἀρχῇ, in the beginning.' },
+        ],
+      },
+      {
+        title: 'Three nouns from John 1',
+        body: 'Learn these as dictionary forms, the shape a lexicon lists. You will meet them changed by an ending in the next lesson.',
+        lines: [
+          { form: 'ἀρχή', sound: 'ar-KHAY', gloss: 'beginning', href: '/lexicon/G746' },
+          { form: 'λόγος', sound: 'LO-gos', gloss: 'word', href: '/lexicon/G3056' },
+          { form: 'θεός', sound: 'the-OS', gloss: 'God', href: '/lexicon/G2316' },
+        ],
+      },
+    ],
+    checks: [
+      { prompt: 'Which form of the article marks the object?', answer: 'τόν. In John 1:1, τὸν θεόν is the object of πρός.' },
+      { prompt: 'Where is δέ allowed to stand?', answer: 'Second, never first. ὁ δέ means and he, or but he.' },
+      { prompt: 'What case follows ἐν?', answer: 'The dative. ἐν ἀρχῇ is in the beginning.' },
+    ],
+  }
+}
+
+function sentenceLesson(href: string): CourseLesson {
+  return {
+    slug: 'sentence',
+    title: 'The article and a noun',
+    aim: 'See how a case ending tells you what λόγος is doing in the sentence.',
+    practices: ['Nominative, genitive, dative, and accusative of λόγος', 'The article agreeing with the noun', 'Why ὁ λόγος is the subject in John 1:1'],
+    passage: { reference: 'John 1:1', href },
+    status: 'ready',
+    notes: [
+      {
+        title: 'Word order is a hint, not the rule',
+        body: 'English uses position: the word before the verb is the subject. Greek uses the ending. ὁ λόγος can move and still be the subject, as long as the ending and the article say so.',
+      },
+    ],
+    steps: [
+      {
+        title: 'λόγος through four cases',
+        body: 'This is the masculine pattern you will see constantly. The article changes with the noun.',
+        lines: [
+          { form: 'ὁ λόγος', sound: 'ho LO-gos', gloss: 'the word, subject', note: 'Nominative.' },
+          { form: 'τοῦ λόγου', sound: 'too LO-goo', gloss: 'of the word', note: 'Genitive.' },
+          { form: 'τῷ λόγῳ', sound: 'toh LO-goh', gloss: 'to the word, in the word', note: 'Dative.' },
+          { form: 'τὸν λόγον', sound: 'ton LO-gon', gloss: 'the word, object', note: 'Accusative.' },
+        ],
+      },
+      {
+        title: 'The same pattern on θεός',
+        body: 'θεός follows λόγος. John 1:1 uses two of these forms, and the article tells you which job each one has.',
+        lines: [
+          { form: 'ὁ θεός', sound: 'ho the-OS', gloss: 'God, subject' },
+          { form: 'τὸν θεόν', sound: 'ton the-ON', gloss: 'God, object', note: 'This is the form in πρὸς τὸν θεόν, with God.' },
+        ],
+      },
+      {
+        title: 'Why ὁ λόγος is the subject',
+        body: 'In ἦν ὁ λόγος, the verb is ἦν, was. ὁ λόγος is nominative, so the word is what was. The English subject is decided by that ending, not by the word standing first. The verse actually begins with ἐν ἀρχῇ, in the beginning.',
+      },
+    ],
+    checks: [
+      { prompt: 'What is the case of λόγος in ὁ λόγος?', answer: 'Nominative. It is the subject form.' },
+      { prompt: 'What is the case of θεόν in τὸν θεόν?', answer: 'Accusative. It is the object form.' },
+      { prompt: 'What tells you the subject if the word is not first?', answer: 'The nominative ending, and the article that matches it. Position does not decide the subject.' },
+    ],
+  }
+}
+
+function verseLesson(href: string): CourseLesson {
+  return {
+    slug: 'verse',
+    title: 'John 1:1, slowly',
+    aim: 'Read the three clauses of John 1:1 as words, then check them against the English.',
+    practices: ['Each clause in order', 'The imperfect ἦν', 'Which noun is the subject of the last clause'],
+    passage: { reference: 'John 1:1', href },
+    status: 'ready',
+    notes: [
+      {
+        title: 'Three clauses, one verse',
+        body: 'John 1:1 is three sentences joined by καί. Read one clause, then the next. Do not try to hold the whole line at once.',
+      },
+    ],
+    steps: [
+      {
+        title: 'In the beginning was the Word',
+        body: 'ἐν takes the dative, so ἀρχῇ is beginning as the place in. ἦν is the past of εἰμί, I am: he, she, or it was. It describes a state, not a beginning of being. ὁ λόγος is nominative, the subject.',
+        lines: [
+          { form: 'Ἐν', sound: 'en', gloss: 'in' },
+          { form: 'ἀρχῇ', sound: 'ar-KHAY', gloss: 'beginning', note: 'Dative. The iota under the eta is silent.', href: '/lexicon/G746' },
+          { form: 'ἦν', sound: 'ayn', gloss: 'was', href: '/lexicon/G1510' },
+          { form: 'ὁ λόγος', sound: 'ho LO-gos', gloss: 'the Word', href: '/lexicon/G3056' },
+        ],
+      },
+      {
+        title: 'And the Word was with God',
+        body: 'πρός with an accusative is with, or toward. τὸν θεόν is accusative, so God is the one the Word was with. ὁ λόγος is still the subject.',
+        lines: [
+          { form: 'καί', sound: 'kye', gloss: 'and' },
+          { form: 'ὁ λόγος', sound: 'ho LO-gos', gloss: 'the Word' },
+          { form: 'ἦν', sound: 'ayn', gloss: 'was' },
+          { form: 'πρός', sound: 'pros', gloss: 'with, toward' },
+          { form: 'τὸν θεόν', sound: 'ton the-ON', gloss: 'God', note: 'Accusative.', href: '/lexicon/G2316' },
+        ],
+      },
+      {
+        title: 'And the Word was God',
+        body: 'A linking verb can have two nominatives. The one with the article is the subject. ὁ λόγος has the article, so the Word is the subject. θεός has no article: it says what the Word was. That is why the English is the Word was God, and not a claim that the Word and the Father are the same person. The next clauses have already said the Word was with God.',
+        lines: [
+          { form: 'καί', sound: 'kye', gloss: 'and' },
+          { form: 'θεός', sound: 'the-OS', gloss: 'God', note: 'Nominative, no article. The predicate.' },
+          { form: 'ἦν', sound: 'ayn', gloss: 'was' },
+          { form: 'ὁ λόγος', sound: 'ho LO-gos', gloss: 'the Word', note: 'Nominative, with the article. The subject.' },
+        ],
+      },
+    ],
+    checks: [
+      { prompt: 'What does ἦν mean, and what verb is it from?', answer: 'Was. It is the past, third person singular, of εἰμί, I am.' },
+      { prompt: 'Why is θεόν accusative in the second clause?', answer: 'Because πρός takes the accusative. τὸν θεόν is the one the Word was with.' },
+      { prompt: 'In θεὸς ἦν ὁ λόγος, which word is the subject?', answer: 'ὁ λόγος. It has the article. θεός tells what the Word was.' },
+    ],
+  }
+}
+
+function readingLesson(href: string): CourseLesson {
+  return {
+    slug: 'reading',
+    title: 'Read a chapter with the lexicon',
+    aim: 'Leave the lesson, open John 1 in the reader, and check a word you do not yet know.',
+    practices: ['Open John 1 in the reader', 'Use the chapter lexicon under the text', 'Follow one word into its lexicon entry'],
+    passage: { reference: 'John 1', href },
+    status: 'ready',
+    notes: [
+      {
+        title: 'The gate for this stage',
+        body: 'You are ready for the next stage when you can read John 1:1 aloud and look up one word without being told which one. The rest of John 1 is the place to practice. Unknown words are the work, not a failure.',
+      },
+    ],
+    steps: [
+      {
+        title: 'Open the chapter',
+        body: 'The reader shows the Greek in word order, with a sound under each word and the English of the verse. Read verse 1 before you scroll. Say the classroom sounds from the earlier lessons.',
+      },
+      {
+        title: 'Three entries worth opening',
+        body: 'Each of these is the dictionary form. ἦν will not be listed as its own headword. It belongs to εἰμί. In the chapter, later verses use ἐγένετο, became, when the writer wants a start rather than a state. You do not need to parse that verb yet. Noticing the difference is enough.',
+        lines: [
+          { form: 'ἀρχή', sound: 'ar-KHAY', gloss: 'beginning', href: '/lexicon/G746' },
+          { form: 'εἰμί', sound: 'ay-MEE', gloss: 'I am, the verb behind ἦν', href: '/lexicon/G1510' },
+          { form: 'λόγος', sound: 'LO-gos', gloss: 'word', href: '/lexicon/G3056' },
+          { form: 'θεός', sound: 'the-OS', gloss: 'God', href: '/lexicon/G2316' },
+        ],
+      },
+      {
+        title: 'Then stay in the chapter',
+        body: 'Verse 2 repeats verse 1 in shorter form. Verse 3 moves to πάντα, all things, and ἐγένετο, came into being. Look one of those up in the lexicon under the text, then come back and read the English. That round trip is the whole skill of this stage.',
+      },
+    ],
+    checks: [
+      { prompt: 'Where do you look a word up while you are reading the chapter?', answer: 'In the chapter lexicon under the text, or by opening the word’s entry. λόγος is G3056.' },
+      { prompt: 'Which lexicon entry explains ἦν?', answer: 'εἰμί, G1510. ἦν is one of its forms, not a separate headword.' },
+      { prompt: 'What is the gate of this stage?', answer: 'Read John 1:1 aloud and look up one word in the lexicon without being told which word.' },
+    ],
+  }
 }

@@ -37,6 +37,37 @@ export interface LessonPassage {
   href: string
 }
 
+export interface LessonLine {
+  form: string
+  sound: string
+  gloss: string
+  note?: string
+  href?: string
+}
+
+export interface LessonStep {
+  title: string
+  body: string
+  lines?: LessonLine[]
+}
+
+export interface LessonCheck {
+  prompt: string
+  answer: string
+}
+
+export type StageStatus = 'open' | 'later'
+
+export interface CourseStage {
+  id: string
+  title: string
+  college: string
+  promise: string
+  corpus: string
+  gate?: string
+  status: StageStatus
+}
+
 export interface CourseLesson {
   slug: string
   title: string
@@ -46,6 +77,8 @@ export interface CourseLesson {
   status: LessonStatus
   letters?: CourseLetter[]
   notes?: { title: string; body: string }[]
+  steps?: LessonStep[]
+  checks?: LessonCheck[]
 }
 
 export interface LanguageCourse {
@@ -55,6 +88,8 @@ export interface LanguageCourse {
   direction: ScriptDirection
   script: ScriptFace
   opening: CourseOpening
+  pathNote?: string
+  stages: CourseStage[]
   lessons: CourseLesson[]
 }
 

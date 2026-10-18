@@ -38,6 +38,7 @@ export type LatinLexiconEntry = {
     chapter: number | null
     verse: number | null
     form: string
+    forms: string[]
     contextWindow: string
     words: { form: string; phonetic: string }[]
     english: string
@@ -116,6 +117,7 @@ function toEntry(word: LatinRecord): LatinLexiconEntry {
       chapter: null,
       verse: null,
       form: item.form,
+      forms: item.form ? [item.form] : [],
       contextWindow: item.context || '',
       words: latinContextWords(item.context || item.form),
       english: '',

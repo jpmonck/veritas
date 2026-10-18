@@ -18,4 +18,14 @@ export function lessonPath(courseId: CourseId, slug?: string): string {
   return slug ? `/education/${courseId}/${slug}` : `/education/${courseId}`
 }
 
-export type { CourseId, CourseLetter, CourseLesson, LanguageCourse, ScriptFace } from './types'
+export type {
+  CourseId,
+  CourseLetter,
+  CourseLesson,
+  CourseStage,
+  LanguageCourse,
+  LessonCheck,
+  LessonLine,
+  LessonStep,
+  ScriptFace,
+} from './types'

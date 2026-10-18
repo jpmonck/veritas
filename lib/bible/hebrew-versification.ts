@@ -22,6 +22,13 @@ export function englishToHebrewVerse(book: string, chapter: number, verse: numbe
   return { chapter, verse }
 }
 
+export function hebrewToEnglishVerse(book: string, chapter: number, verse: number): HebrewVerse {
+  if (book === 'Joel' && chapter === 3) return { chapter: 2, verse: verse + 27 }
+  if (book === 'Joel' && chapter === 4) return { chapter: 3, verse }
+  if (book === 'Malachi' && chapter === 3 && verse >= 19) return { chapter: 4, verse: verse - 18 }
+  return { chapter, verse }
+}
+
 export function englishChapterSources(book: string, chapter: number): HebrewChapterSource[] {
   if (book === 'Joel' && chapter === 2) {
     return [

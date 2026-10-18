@@ -1,16 +1,31 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 
 interface LexiconOccurrence {
   passage: string
   form: string
+  forms?: string[]
   contextWindow: string
   words?: { form: string; phonetic: string }[]
   english?: string
   englishVersion?: string
+}
+
+interface OccurrenceVerse {
+  chapter: number
+  verse: number
+  passage: string
+  forms: string[]
+  count: number
+}
+
+interface OccurrenceBook {
+  book: string
+  count: number
+  verses: OccurrenceVerse[]
 }
 
 interface LexiconDetail {
@@ -26,11 +41,17 @@ interface LexiconDetail {
   grammar: { label: string; value: string }[]
   cognates: string[]
   occurrences: LexiconOccurrence[]
+  occurrenceBooks: OccurrenceBook[]
 }
 
 function sameWrittenForm(left: string, right: string): boolean {
   const bare = (value: string) => value.normalize('NFD').replace(/\p{P}/gu, '').trim()
   return Boolean(right) && bare(left) === bare(right)
+}
+
+function markedForm(word: string, occurrence: LexiconOccurrence): boolean {
+  const forms = occurrence.forms && occurrence.forms.length > 0 ? occurrence.forms : [occurrence.form]
+  return forms.some((form) => sameWrittenForm(word, form))
 }
 
 export function LexiconEntry({ strongs, language }: { strongs: string; language?: string }) {
@@ -45,7 +66,7 @@ export function LexiconEntry({ strongs, language }: { strongs: string; language?
       setError(null)
       try {
         const languageQuery = language ? `?language=${encodeURIComponent(language)}` : ''
-        const response = await fetch(`/api/lexicon/${encodeURIComponent(strongs)}${languageQuery}`)
+        const response = await fetch(`/api/lexicon/${encodeURIComponent(strongs)}${languageQuery}`, { cache: 'no-store' })
         const data = await response.json()
         if (cancelled) return
         if (!response.ok) {
@@ -152,57 +173,161 @@ export function LexiconEntry({ strongs, language }: { strongs: string; language?
         </Button>
       </div>
 
-      {entry.occurrences.length > 0 && (
+      {entry.occurrenceBooks.length > 0 ? (
+        <OccurrenceIndex strongs={entry.strongsNumber} language={entry.language} books={entry.occurrenceBooks} rightToLeft={rightToLeft} />
+      ) : entry.occurrences.length > 0 ? (
         <section className="mt-10">
           <h2 className="text-xs uppercase tracking-wide text-muted-foreground">In the text</h2>
           <ul className="mt-3 divide-y divide-border/60 border-y border-border/60">
-            {entry.occurrences.map((occurrence, index) => {
-              const words =
-                occurrence.words && occurrence.words.length > 0
-                  ? occurrence.words
-                  : occurrence.contextWindow.split(/\s+/).filter(Boolean).map((form) => ({ form, phonetic: '' }))
-              return (
-                <li key={`${occurrence.passage}-${index}`} className="py-4">
-                  <p className="text-sm">
-                    <span className="font-medium">{occurrence.passage || 'Passage'}</span>
-                    {occurrence.form ? <span className="ml-2 font-serif">{occurrence.form}</span> : null}
-                  </p>
-                  {words.length > 0 && (
-                    <ol
-                      className={`mt-2 flex list-none flex-wrap gap-x-4 gap-y-3 ${rightToLeft ? 'justify-end' : ''}`}
-                      dir={rightToLeft ? 'rtl' : 'ltr'}
-                    >
-                      {words.map((word, wordIndex) => (
-                        <li
-                          key={`${word.form}-${wordIndex}`}
-                          className={`flex flex-col ${rightToLeft ? 'items-end' : 'items-start'} ${
-                            sameWrittenForm(word.form, occurrence.form) ? 'rounded-sm bg-muted px-1.5 py-0.5' : ''
-                          }`}
-                        >
-                          <span className="font-serif text-base leading-snug">{word.form}</span>
-                          {word.phonetic ? (
-                            <span className="text-[11px] tracking-wide text-muted-foreground" dir="ltr">
-                              /{word.phonetic}/
-                            </span>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                  {occurrence.english ? (
-                    <p className="mt-2 max-w-3xl text-sm leading-relaxed" dir="ltr">
-                      <span className="mr-2 text-[11px] uppercase tracking-wide text-muted-foreground">
-                        {occurrence.englishVersion || 'English'}
-                      </span>
-                      {occurrence.english}
-                    </p>
-                  ) : null}
-                </li>
-              )
-            })}
+            {entry.occurrences.map((occurrence, index) => (
+              <li key={`${occurrence.passage}-${index}`}>
+                <VerseReading occurrence={occurrence} rightToLeft={rightToLeft} />
+              </li>
+            ))}
           </ul>
         </section>
-      )}
+      ) : null}
     </article>
+  )
+}
+
+function VerseReading({ occurrence, rightToLeft }: { occurrence: LexiconOccurrence; rightToLeft: boolean }) {
+  const words =
+    occurrence.words && occurrence.words.length > 0
+      ? occurrence.words
+      : occurrence.contextWindow.split(/\s+/).filter(Boolean).map((form) => ({ form, phonetic: '' }))
+  const forms = occurrence.forms && occurrence.forms.length > 1 ? occurrence.forms : []
+
+  return (
+    <div className="py-4">
+      <p className="text-sm">
+        <span className="font-medium">{occurrence.passage || 'Passage'}</span>
+        {occurrence.form ? <span className="ml-2 font-serif">{forms.length > 0 ? forms.join(' · ') : occurrence.form}</span> : null}
+      </p>
+      {words.length > 0 && (
+        <ol
+          className={`mt-2 flex list-none flex-wrap gap-x-4 gap-y-3 ${rightToLeft ? 'justify-end' : ''}`}
+          dir={rightToLeft ? 'rtl' : 'ltr'}
+        >
+          {words.map((word, wordIndex) => (
+            <li
+              key={`${word.form}-${wordIndex}`}
+              className={`flex flex-col ${rightToLeft ? 'items-end' : 'items-start'} ${
+                markedForm(word.form, occurrence) ? 'rounded-sm bg-muted px-1.5 py-0.5' : ''
+              }`}
+            >
+              <span className="font-serif text-base leading-snug">{word.form}</span>
+              {word.phonetic ? (
+                <span className="text-[11px] tracking-wide text-muted-foreground" dir="ltr">
+                  /{word.phonetic}/
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      )}
+      {occurrence.english ? (
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed" dir="ltr">
+          <span className="mr-2 text-[11px] uppercase tracking-wide text-muted-foreground">
+            {occurrence.englishVersion || 'English'}
+          </span>
+          {occurrence.english}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+function OccurrenceIndex({
+  strongs,
+  language,
+  books,
+  rightToLeft,
+}: {
+  strongs: string
+  language: string
+  books: OccurrenceBook[]
+  rightToLeft: boolean
+}) {
+  const [open, setOpen] = useState<string | null>(null)
+  const [reading, setReading] = useState<LexiconOccurrence | null>(null)
+  const [status, setStatus] = useState<string | null>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const places = books.reduce((sum, book) => sum + book.count, 0)
+
+  useEffect(() => {
+    if (open) panel.current?.scrollIntoView({ block: 'center' })
+  }, [open, reading])
+
+  async function choose(book: OccurrenceBook, verse: OccurrenceVerse) {
+    const key = verse.passage
+    if (open === key) {
+      setOpen(null)
+      setReading(null)
+      setStatus(null)
+      return
+    }
+    setOpen(key)
+    setReading(null)
+    setStatus('Opening the verse…')
+    try {
+      const params = new URLSearchParams({
+        book: book.book,
+        chapter: String(verse.chapter),
+        verse: String(verse.verse),
+        language,
+      })
+      const response = await fetch(`/api/lexicon/${encodeURIComponent(strongs)}/verse?${params}`, { cache: 'no-store' })
+      const data = await response.json()
+      if (!response.ok) {
+        setStatus(data.error || 'That verse could not be opened.')
+        return
+      }
+      setReading(data.occurrence)
+      setStatus(null)
+    } catch {
+      setStatus('That verse could not be opened.')
+    }
+  }
+
+  return (
+    <section className="mt-10">
+      <h2 className="text-xs uppercase tracking-wide text-muted-foreground">In the text</h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        {places.toLocaleString()} places across {books.length === 1 ? '1 book' : `${books.length} books`}. Choose a verse to read it.
+      </p>
+      {open && (
+        <div ref={panel} className="mt-4 border-y border-border/60">
+          {reading ? <VerseReading occurrence={reading} rightToLeft={rightToLeft} /> : <p className="py-4 text-sm text-muted-foreground">{status}</p>}
+        </div>
+      )}
+      <div className="mt-6 space-y-6">
+        {books.map((book) => (
+          <section key={book.book}>
+            <h3 className="text-sm">
+              <span className="font-medium">{book.book}</span>
+              <span className="ml-2 text-muted-foreground">{book.count.toLocaleString()}</span>
+            </h3>
+            <div className="mt-2 flex flex-wrap gap-1">
+              {book.verses.map((verse) => {
+                const selected = open === verse.passage
+                return (
+                  <button
+                    key={verse.passage}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => choose(book, verse)}
+                    className={`rounded-sm px-1.5 py-0.5 text-sm tabular-nums hover:bg-muted ${selected ? 'bg-muted font-medium' : 'text-muted-foreground'}`}
+                  >
+                    {verse.chapter}:{verse.verse}
+                    {verse.count > 1 ? <span className="ml-1 text-[11px]">×{verse.count}</span> : null}
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+    </section>
   )
 }
