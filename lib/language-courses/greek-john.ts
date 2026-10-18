@@ -1,4 +1,5 @@
 import type { CourseLesson } from './types'
+import { johnEndLessons } from './greek-john-end'
 
 const john1 = '/word/read?book=John&chapter=1&translation=ESV'
 const john2 = '/word/read?book=John&chapter=2&translation=ESV'
@@ -5443,5 +5444,6 @@ export const johnSceneLessons: CourseLesson[] = [
   whoeverHasSeenMe(),
   anotherHelper(),
   peaceILeave(),
+  ...johnEndLessons,
 ]
 
