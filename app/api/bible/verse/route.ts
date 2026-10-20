@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { isUsableVerse, referenceMatchesCanonical } from '@/lib/bible/verse-text'
 
 const bibleService = new BibleDataService()
 
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
 
     if (!reference) {
       return NextResponse.json(
-        { error: 'Reference parameter is required' },
+        { success: false, error: 'Reference parameter is required' },
         { status: 400 }
       )
     }
@@ -25,17 +26,28 @@ export async function GET(request: NextRequest) {
     // Use BibleDataService which handles ESV API, bible-api.com, and fallbacks
     const verse = await bibleService.getVerse(reference, version)
     const versionCode = version.toUpperCase()
+    const licensed = versionCode === 'NLT' || versionCode === 'NIV' || versionCode === 'NRSVUE'
 
-    if (!verse && (versionCode === 'NLT' || versionCode === 'NIV' || versionCode === 'NRSVUE')) {
-      const hasKey = Boolean(process.env.API_BIBLE_API_KEY || process.env.SCRIPTURE_API_KEY)
+    if (!isUsableVerse(verse)) {
+      if (licensed) {
+        const hasKey = Boolean(process.env.API_BIBLE_API_KEY || process.env.SCRIPTURE_API_KEY)
+        return NextResponse.json(
+          {
+            success: false,
+            error: hasKey
+              ? `${version} text was unavailable for ${reference}.`
+              : `${version} needs an API.Bible key (API_BIBLE_API_KEY) before that text can load.`,
+          },
+          { status: hasKey ? 404 : 503 }
+        )
+      }
+
       return NextResponse.json(
         {
           success: false,
-          error: hasKey
-            ? `${version} text was unavailable for ${reference}.`
-            : `${version} needs an API.Bible key (API_BIBLE_API_KEY) before that text can load.`,
+          error: `No ${versionCode} text available for ${reference}.`,
         },
-        { status: hasKey ? 404 : 503 }
+        { status: 404 }
       )
     }
 
@@ -75,7 +87,7 @@ export async function POST(request: NextRequest) {
 
     if (!body || typeof body !== 'object') {
       return NextResponse.json(
-        { error: 'Invalid request body' },
+        { success: false, error: 'Invalid request body' },
         { status: 400 }
       )
     }
@@ -84,7 +96,7 @@ export async function POST(request: NextRequest) {
 
     if (!reference) {
       return NextResponse.json(
-        { error: 'Reference parameter is required' },
+        { success: false, error: 'Reference parameter is required' },
         { status: 400 }
       )
     }
@@ -115,8 +127,13 @@ export async function POST(request: NextRequest) {
             if (esvResponse.ok) {
               const esvData = await esvResponse.json()
               const text = esvData.passages?.[0]?.trim() || ''
-              
-              if (text) {
+              const canonical = typeof esvData.canonical === 'string' ? esvData.canonical.trim() : ''
+
+              if (text && canonical && !referenceMatchesCanonical(reference, canonical)) {
+                console.warn(
+                  `ESV API resolved chapter ${reference} to ${canonical}; refusing to return a different chapter.`
+                )
+              } else if (text) {
                 // ESV API returns text with verse numbers in brackets like:
                 // "  [1] In the beginning was the Word... [2] He was in the beginning... [3] All things..."
                 // Split by [number] markers and parse each verse
@@ -174,7 +191,7 @@ export async function POST(request: NextRequest) {
       
       if (!bookMatch) {
         return NextResponse.json(
-          { error: 'Invalid chapter reference format' },
+          { success: false, error: 'Invalid chapter reference format' },
           { status: 400 }
         )
       }
@@ -189,7 +206,10 @@ export async function POST(request: NextRequest) {
         if (verses) {
           return NextResponse.json({ success: true, verses, reference, version: 'VUL' })
         }
-        return NextResponse.json({ error: `No Clementine Vulgate text for ${reference}.` }, { status: 404 })
+        return NextResponse.json(
+          { success: false, error: `No Clementine Vulgate text for ${reference}.` },
+          { status: 404 }
+        )
       }
 
       if (versionCode === 'NLT' || versionCode === 'NIV' || versionCode === 'NRSVUE') {
@@ -205,19 +225,20 @@ export async function POST(request: NextRequest) {
         }
         if (licensed.reason === 'missing-key') {
           return NextResponse.json(
-            { error: `${version} needs an API.Bible key (API_BIBLE_API_KEY) before that text can load.` },
+            { success: false, error: `${version} needs an API.Bible key (API_BIBLE_API_KEY) before that text can load.` },
             { status: 503 }
           )
         }
       }
 
       // Try to load verses one by one
+      const servedVersions = new Set<string>()
       for (let verse = 1; verse <= 200; verse++) {
         try {
           const verseRef = `${book} ${chapter}:${verse}`
           const verseData = await bibleService.getVerse(verseRef, version)
           
-          if (verseData && verseData.text) {
+          if (isUsableVerse(verseData)) {
             // Extract verse number from text if present
             let verseText = verseData.text.trim()
             const verseMatch = verseText.match(/^\[?(\d+)\]?\s+(.+)$/)
@@ -230,6 +251,7 @@ export async function POST(request: NextRequest) {
               verse: verse,
               text: verseText,
             })
+            servedVersions.add(String(verseData.version || version).toUpperCase())
           } else {
             break // End of chapter
           }
@@ -248,20 +270,34 @@ export async function POST(request: NextRequest) {
 
       if (verses.length === 0) {
         return NextResponse.json(
-          { error: 'No verses found for this chapter' },
+          { success: false, error: 'No verses found for this chapter' },
           { status: 404 }
         )
       }
+
+      // Report the translation actually served, not the requested one. When a
+      // chapter falls back per verse the set can contain e.g. ESV and WEB.
+      const servedVersion =
+        servedVersions.size > 0 ? Array.from(servedVersions).join('+') : String(version).toUpperCase()
 
       return NextResponse.json({
         success: true,
         verses,
         reference,
-        version,
+        version: servedVersion,
       })
     } else {
       // Single verse
       const verse = await bibleService.getVerse(reference, version)
+      if (!isUsableVerse(verse)) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `No ${String(version).toUpperCase()} text available for ${reference}.`,
+          },
+          { status: 404 }
+        )
+      }
       return NextResponse.json({
         success: true,
         verse,

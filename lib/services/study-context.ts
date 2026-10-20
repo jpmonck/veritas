@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { STUDY_VERSIONS, type StudyVersion } from '@/lib/bible/versions'
 import { BIBLE_BOOKS, type BibleBook } from '@/lib/constants/books'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { isUsableVerse } from '@/lib/bible/verse-text'
 import { getChapterLexicon } from '@/lib/services/chapter-lexicon'
 import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser'
 import type { OriginalLanguageWord } from '@/lib/schemas/theological'
@@ -382,9 +383,9 @@ function verseMatches(text: string, phrases: string[]): boolean {
 }
 
 async function chapterVerses(bible: BibleDataService, book: string, chapter: number, version: string): Promise<BibleHit[] | null> {
-  const text = await withTimeout(bible.getVerse(`${book} ${chapter}`, version), LOOKUP_MS, null)
-  const body = text?.text || ''
-  if (!body || text?.version === 'FALLBACK' || /^Translation unavailable/i.test(body)) return null
+  const response = await withTimeout(bible.getVerse(`${book} ${chapter}`, version), LOOKUP_MS, null)
+  const body = response?.text || ''
+  if (!isUsableVerse(response)) return null
   const verses = parseChapterVerses(book, chapter, body)
   if (verses.length > 0) return verses
   return [{ reference: `${book} ${chapter}`, text: body.replace(/\s+/g, ' ').trim() }]
@@ -711,13 +712,13 @@ export async function buildStudyPacket(
     const apiRef = formatVerseForApi(verseRef)
     const verseMs = version === 'AIV' ? 35_000 : LOOKUP_MS
     const verse = await withTimeout(bible.getVerse(apiRef, version), verseMs, null)
-    const verseText = verse?.text?.trim() || ''
-    const usable = verseText.length > 0 && verse?.version !== 'FALLBACK' && !/^Translation unavailable/i.test(verseText)
+    const usable = isUsableVerse(verse)
     if (usable) {
+      const verseText = verse.text.trim()
       passage = {
         reference: verseRef.formatted,
         text: clip(verseText, VERSE_TEXT_CAP),
-        version: verse?.version || version,
+        version: verse.version || version,
       }
     }
 
@@ -745,8 +746,8 @@ export async function buildStudyPacket(
         : await Promise.all(
             hits.map(async (hit) => {
               const verse = await withTimeout(bible.getVerse(hit.reference, version), LOOKUP_MS, null)
-              const text = verse?.text?.replace(/^\s*\[\d+\]\s*/, '').trim() || ''
-              return text && verse?.version !== 'FALLBACK' ? { reference: hit.reference, text } : hit
+              const text = isUsableVerse(verse) ? verse.text.replace(/^\s*\[\d+\]\s*/, '').trim() : ''
+              return text ? { reference: hit.reference, text } : hit
             }),
           )
       const reference = [...new Set(shown.map((hit) => hit.reference))].join('; ')

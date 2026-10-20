@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { englishToHebrewVerse, hebrewToEnglishVerse } from '@/lib/bible/hebrew-versification'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { isUsableVerse } from '@/lib/bible/verse-text'
 import { bestPhoneticDistance, soundKey } from '@/lib/services/phonetic-match'
 import { getLatinLexiconEntry, searchLatinLexicon } from '@/lib/services/latin-lexicon'
 import { spokenReading } from '@/lib/services/spoken-reading'
@@ -647,9 +648,10 @@ async function addEnglish(lines: LexiconOccurrence[]): Promise<LexiconOccurrence
       cursor += 1
       try {
         const verse = await bible.getVerse(passage, 'ESV')
-        const text = verse?.text?.replace(/^\s*\[\d+\]\s*/, '').replace(/\s+/g, ' ').trim() || ''
-        if (!text || verse?.version === 'FALLBACK' || /^Translation unavailable/i.test(text)) continue
-        cache.set(passage, { text: text.slice(0, 420), version: verse?.version || 'ESV' })
+        if (!isUsableVerse(verse)) continue
+        const text = verse.text.replace(/^\s*\[\d+\]\s*/, '').replace(/\s+/g, ' ').trim()
+        if (!text) continue
+        cache.set(passage, { text: text.slice(0, 420), version: verse.version || 'ESV' })
       } catch {
         continue
       }

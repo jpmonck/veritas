@@ -5,6 +5,7 @@ import { mastra } from '@/agents'
 import { SearchQuerySchema } from '@/lib/schemas/theological'
 import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { isUsableVerse } from '@/lib/bible/verse-text'
 
 export async function POST(req: NextRequest) {
   try {
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
         // Use formatVerseForApi to properly format chapter ranges for Bible APIs
         const apiFormattedRef = formatVerseForApi(verseRef)
         const verse = await bibleService.getVerse(apiFormattedRef, 'ESV')
-        if (verse) {
+        if (isUsableVerse(verse)) {
           verseContext = { reference: verseRef.formatted, text: verse.text, version: verse.version }
         }
       } catch (error) {

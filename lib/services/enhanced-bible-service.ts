@@ -1,11 +1,12 @@
 import { wordCrossReferenceService } from './word-cross-references'
 import { bibleDataService } from './bible-data-service'
+import { isUsableVerse } from '@/lib/bible/verse-text'
 
 export class EnhancedBibleService {
   async getPassageWithWordStudies(passage: string) {
     try {
       const basicData = await bibleDataService.getVerse(passage)
-      if (!basicData?.text) {
+      if (!isUsableVerse(basicData)) {
         return { wordStudies: [], semanticAnalysis: [] }
       }
 

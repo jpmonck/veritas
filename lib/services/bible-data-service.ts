@@ -6,6 +6,7 @@ import { responseCache } from '@/lib/cache';
 import { fastGreekTranslation } from '@/lib/services/fast-greek-translation';
 import { englishToHebrewVerse } from '@/lib/bible/hebrew-versification';
 import { normalizeBookName } from '@/utils/book-helpers';
+import { referenceMatchesCanonical } from '@/lib/bible/verse-text';
 
 export class VerseOutOfRangeError extends Error {
   constructor(
@@ -203,7 +204,7 @@ export class BibleDataService {
       if (fallback) {
         return fallback
       }
-      return this.fetchFromOpenBible(reference)
+      return this.noVerseAvailable(reference)
     }
 
     if (normalizedVersion === 'NASB') {
@@ -215,7 +216,7 @@ export class BibleDataService {
       if (fallback) {
         return { ...fallback, version: 'NASB*' }
       }
-      return this.fetchFromOpenBible(reference)
+      return this.noVerseAvailable(reference)
     }
 
     if (normalizedVersion === 'KJV') {
@@ -231,17 +232,13 @@ export class BibleDataService {
       if (web) {
         return { ...web, version: 'KJV*' }
       }
-      return this.fetchFromOpenBible(reference)
+      return this.noVerseAvailable(reference)
     }
 
     if (normalizedVersion === 'CSB') {
       const web = await this.fetchFromBibleApi(reference, 'WEB')
       if (web) {
         return { ...web, version: 'CSB*' }
-      }
-      const fallback = await this.fetchFromOpenBible(reference)
-      if (fallback) {
-        return { ...fallback, version: 'CSB*' }
       }
       return this.fetchFromBibleApi(reference, 'NASB')
     }
@@ -270,7 +267,7 @@ export class BibleDataService {
       return defaultVerse
     }
 
-    return this.fetchFromOpenBible(reference)
+    return this.noVerseAvailable(reference)
   }
 
   async getCrossReferences(reference: string): Promise<z.infer<typeof CrossReferenceSchema>[]> {
@@ -2444,6 +2441,9 @@ export class BibleDataService {
     try {
       // Get the verse text first
       const verse = await this.getVerse(reference);
+      if (!verse) {
+        return [];
+      }
       const originalLang = await this.getOriginalLanguageData(reference).catch(() => []);
       
       // Build prompt for AI to find cross-references
@@ -3463,11 +3463,25 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
       });
 
       if (!response.ok) {
+        logger.warn(`ESV API returned ${response.status} for ${reference}; no text returned.`);
         return null;
       }
 
       const data = await response.json();
-      return data.passages?.[0]?.trim() || '';
+      const text = data.passages?.[0]?.trim() || '';
+      if (!text) {
+        return null;
+      }
+
+      // The ESV API silently clamps out-of-range references (John 19:999
+      // becomes John 19:42). Never serve that as if it were the requested verse.
+      const canonical = typeof data.canonical === 'string' ? data.canonical.trim() : '';
+      if (canonical && !referenceMatchesCanonical(reference, canonical)) {
+        logger.warn(`ESV API resolved ${reference} to ${canonical}; refusing to return a different verse.`);
+        return null;
+      }
+
+      return text;
     } catch (error) {
       logger.warn('ESV API error:', error);
       return null;
@@ -3523,12 +3537,12 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
     }
   }
 
-  private async fetchFromOpenBible(reference: string): Promise<{ reference: string; text: string; version: string } | null> {
-    logger.warn(`OpenBible fallback hit for ${reference}; returning placeholder text.`)
-    return {
-      reference,
-      text: `Translation unavailable for ${reference}.`,
-      version: 'FALLBACK',
-    }
+  /**
+   * No provider could supply real verse text. Return null (never a status
+   * string) so callers are forced to handle the miss honestly.
+   */
+  private async noVerseAvailable(reference: string): Promise<null> {
+    logger.warn(`All translation providers failed for ${reference}; no verse text available.`)
+    return null
   }
 }

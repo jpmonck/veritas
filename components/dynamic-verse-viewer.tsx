@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2 } from 'lucide-react';
 import type { BiblicalText } from '@/lib/schemas/theological';
 import { BibleDataService } from '@/lib/services/bible-data-service';
+import { isUsableVerse } from '@/lib/bible/verse-text';
 
 interface Props {
   reference: string;
@@ -32,6 +33,11 @@ export function DynamicVerseViewer({ reference, onWordClick, highlightWords = []
       try {
         const service = new BibleDataService();
         const verseData = await service.getVerse(reference, version);
+        if (!isUsableVerse(verseData)) {
+          setVerse(null);
+          setError(`Verse text is unavailable for ${reference}.`);
+          return;
+        }
         setVerse(verseData);
       } catch (error) {
         console.error('Failed to load verse:', error);

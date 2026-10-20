@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { createTool } from '@mastra/core/tools'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { isUsableVerse } from '@/lib/bible/verse-text'
 
 const bibleService = new BibleDataService()
 
@@ -13,7 +14,7 @@ export const getBibleVerseTool = createTool({
   }),
   execute: async ({ context }) => {
     const verse = await bibleService.getVerse(context.reference, context.translation)
-    if (!verse) {
+    if (!isUsableVerse(verse)) {
       throw new Error(`Verse not found: ${context.reference}`)
     }
     return verse

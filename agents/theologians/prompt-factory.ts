@@ -5,6 +5,7 @@ import {
   type TheologianPersona,
 } from './persona-registry'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { isUsableVerse } from '@/lib/bible/verse-text'
 import type { CrossReference } from '@/lib/schemas/theological'
 
 const bibleService = new BibleDataService()
@@ -56,7 +57,7 @@ export async function buildPersonaPrompt(
   if (options.passage) {
     try {
       const verse = await bibleService.getVerse(options.passage, options.preferredVersion)
-      if (verse?.text) {
+      if (isUsableVerse(verse)) {
         contextBlocks.push({
           title: 'Primary Passage',
           content: formatVerseContext({

@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { EmailService } from '@/lib/services/email-service'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { isUsableVerse } from '@/lib/bible/verse-text'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -234,7 +235,7 @@ async function generateDevotional(
     if (verseRef) {
       const apiFormattedRef = formatVerseForApi(verseRef)
       const verse = await bibleService.getVerse(apiFormattedRef, version)
-      verseText = verse?.text || ''
+      verseText = isUsableVerse(verse) ? verse.text : ''
     }
   } catch (error) {
     console.warn('Could not fetch verse:', error)

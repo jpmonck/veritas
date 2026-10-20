@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ExegeticalAnalysisSchema, PredictiveExegesisResult } from '@/lib/schemas/theological';
 import type { ExegeticalAnalysis } from '@/lib/schemas/theological';
 import { BibleDataService } from './bible-data-service';
+import { isUsableVerse } from '@/lib/bible/verse-text';
 import { PredictiveExegesisService } from './predictive-exegesis-service';
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
@@ -80,8 +81,14 @@ export class DeepSeekExegesisService {
     context?: { verse?: string; originalLanguage?: any[]; crossRefs?: any[] }
   ): Promise<ExegeticalAnalysis> {
     try {
-      // Gather context data
-      const verse = context?.verse || (await bibleService.getVerse(passage));
+      // Gather context data. Never let a placeholder/status string reach the model.
+      const verseRecord = context?.verse
+        ? { reference: passage, text: context.verse }
+        : await bibleService.getVerse(passage);
+      const verseText = isUsableVerse(verseRecord) ? verseRecord.text : undefined;
+      if (!verseText) {
+        console.warn(`DeepSeek exegesis: no usable translation for ${passage}; continuing with original-language data only.`);
+      }
       const originalLang = context?.originalLanguage || await bibleService.getOriginalLanguageData(passage);
       const crossRefs = context?.crossRefs || await bibleService.getCrossReferences(passage);
       const predictiveInsights =
@@ -100,7 +107,7 @@ export class DeepSeekExegesisService {
 
       // Build prompt (historical commentary can be added later if needed)
       const prompt = this.buildExegesisPrompt(passage, {
-        verse: verse.text,
+        verse: verseText,
         originalLanguage: originalLang,
         crossReferences: crossRefs,
         historicalCommentary: undefined, // TODO: Fetch historical commentary from historical agent if needed
@@ -336,7 +343,7 @@ ${this.getLanguageSpecificGuide(language)}`;
   
   private buildExegesisPrompt(
     passage: string,
-    context: { verse: string; originalLanguage?: any[]; crossReferences?: any[]; historicalCommentary?: string },
+    context: { verse?: string; originalLanguage?: any[]; crossReferences?: any[]; historicalCommentary?: string },
     primaryLanguage: 'greek' | 'hebrew' | 'aramaic'
   ): string {
     const languageSpecificInstructions = {
@@ -368,10 +375,10 @@ Pay special attention to:
 
 PRIMARY LANGUAGE: ${primaryLanguage.toUpperCase()}
 
-TRANSLATION:
+${context.verse ? `TRANSLATION:
 ${context.verse}
 
-${context.originalLanguage && context.originalLanguage.length > 0 ? `
+` : ''}${context.originalLanguage && context.originalLanguage.length > 0 ? `
 ORIGINAL LANGUAGE DATA:
 ${JSON.stringify(context.originalLanguage, null, 2)}
 ` : ''}

@@ -1,6 +1,7 @@
 import { createHash } from 'crypto'
 import { createClient } from '@supabase/supabase-js'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { isUsableVerse } from '@/lib/bible/verse-text'
 import { PredictiveExegesisService } from '@/lib/services/predictive-exegesis-service'
 import { buildConceptMap } from '@/lib/services/concept-mapper-service'
 import { enhancedAIV } from '@/lib/services/enhanced-aiv-service'
@@ -78,7 +79,7 @@ export class CommentaryContextBuilder {
 
     const verses = verseResults
       .map((item, index) => {
-        if (!item) {
+        if (!isUsableVerse(item)) {
           logger.warn(`Missing verse text for ${verseRefs[index]}`)
           return null
         }

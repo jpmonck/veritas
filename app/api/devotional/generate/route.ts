@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { BibleDataService } from '@/lib/services/bible-data-service';
+import { isUsableVerse } from '@/lib/bible/verse-text';
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
 
@@ -43,7 +44,11 @@ export async function POST(req: NextRequest) {
           const { formatVerseForApi } = await import('@/lib/utils/verse-parser');
           const apiFormattedRef = formatVerseForApi(verseRef);
           const verse = await bibleService.getVerse(apiFormattedRef);
-          verseText = verse.text;
+          if (isUsableVerse(verse)) {
+            verseText = verse.text;
+          } else {
+            console.warn(`No usable verse text for ${apiFormattedRef}; continuing without scripture context.`);
+          }
         } catch (error) {
           console.warn('Could not fetch verse:', error);
         }

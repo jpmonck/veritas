@@ -1,4 +1,5 @@
 import { logger } from './logger'
+import { isUsableVerse } from './bible/verse-text'
 
 interface CacheEntry {
   data: any
@@ -108,12 +109,16 @@ class ResponseCache {
 
       // Fetch data
       const data = await bibleDataService.getVerse(passage)
-      
-      // Cache for 10 minutes
-      if (data) {
-        this.set(cacheKey, data, 10 * 60 * 1000)
-        logger.debug(`Pre-warmed cache for: ${passage}`)
+
+      // Never cache a miss or a placeholder as if it were scripture.
+      if (!isUsableVerse(data)) {
+        logger.debug(`Skipped caching unusable verse lookup for: ${passage}`)
+        return
       }
+
+      // Cache for 10 minutes
+      this.set(cacheKey, data, 10 * 60 * 1000)
+      logger.debug(`Pre-warmed cache for: ${passage}`)
     } catch (error) {
       logger.warn(`Failed to prewarm search: ${passage}`, error)
     }
