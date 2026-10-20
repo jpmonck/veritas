@@ -4,6 +4,13 @@ import { greekLukeNextLessons } from './greek-luke-next'
 import { greekLukeMoreLessons } from './greek-luke-more'
 import { greekLukeMore2Lessons } from './greek-luke-more2'
 import { greekLukeMore3Lessons } from './greek-luke-more3'
+import { greekLukeMore4Lessons } from './greek-luke-more4'
+import { greekLukeMore5Lessons } from './greek-luke-more5'
+import { greekLukeMore6Lessons } from './greek-luke-more6'
+import { greekActsLessons } from './greek-acts'
+import { greekActsMoreLessons } from './greek-acts-more'
+import { greekActsMore2Lessons } from './greek-acts-more2'
+import { greekActsMore3Lessons } from './greek-acts-more3'
 import { greekSyntaxLessons } from './greek-syntax'
 import { greekSyntaxMoreLessons } from './greek-syntax-more'
 import { greekExegesisLessons } from './greek-exegesis'
@@ -102,6 +109,13 @@ export const greekCourse: LanguageCourse = {
     ...greekLukeMoreLessons,
     ...greekLukeMore2Lessons,
     ...greekLukeMore3Lessons,
+    ...greekLukeMore4Lessons,
+    ...greekLukeMore5Lessons,
+    ...greekLukeMore6Lessons,
+    ...greekActsLessons,
+    ...greekActsMoreLessons,
+    ...greekActsMore2Lessons,
+    ...greekActsMore3Lessons,
     ...greekSyntaxLessons,
     ...greekSyntaxMoreLessons,
     ...greekExegesisLessons,

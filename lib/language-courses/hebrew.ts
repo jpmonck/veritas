@@ -5,6 +5,13 @@ import { hebrewFloodLessons } from './hebrew-flood'
 import { hebrewBabelLessons } from './hebrew-babel'
 import { hebrewGenesisMoreLessons } from './hebrew-genesis-more'
 import { hebrewGenesisMore2Lessons } from './hebrew-genesis-more2'
+import { hebrewGenesisMore3Lessons } from './hebrew-genesis-more3'
+import { hebrewGenesisMore4Lessons } from './hebrew-genesis-more4'
+import { hebrewGenesisMore5Lessons } from './hebrew-genesis-more5'
+import { hebrewGenesisMore6Lessons } from './hebrew-genesis-more6'
+import { hebrewGenesisMore7Lessons } from './hebrew-genesis-more7'
+import { hebrewExodusLessons } from './hebrew-exodus'
+import { hebrewExodusMoreLessons } from './hebrew-exodus-more'
 import { ruthLessons } from './hebrew-ruth'
 import { hebrewCorpusLessons } from './hebrew-corpus'
 import { hebrewExegesisLessons } from './hebrew-exegesis'
@@ -111,6 +118,13 @@ export const hebrewCourse: LanguageCourse = {
     ...hebrewBabelLessons,
     ...hebrewGenesisMoreLessons,
     ...hebrewGenesisMore2Lessons,
+    ...hebrewGenesisMore3Lessons,
+    ...hebrewGenesisMore4Lessons,
+    ...hebrewGenesisMore5Lessons,
+    ...hebrewGenesisMore6Lessons,
+    ...hebrewGenesisMore7Lessons,
+    ...hebrewExodusLessons,
+    ...hebrewExodusMoreLessons,
     ...hebrewSyntaxLessons,
     ...hebrewExegesisLessons,
     ...hebrewCorpusLessons,

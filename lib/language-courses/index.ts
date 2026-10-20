@@ -33,5 +33,6 @@ export type {
   LessonCheck,
   LessonLine,
   LessonStep,
+  ScriptDirection,
   ScriptFace,
 } from './types'

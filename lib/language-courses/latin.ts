@@ -7,6 +7,13 @@ import { latinLukeNextLessons } from './latin-luke-next'
 import { latinLukeMoreLessons } from './latin-luke-more'
 import { latinLukeMore2Lessons } from './latin-luke-more2'
 import { latinLukeMore3Lessons } from './latin-luke-more3'
+import { latinLukeMore4Lessons } from './latin-luke-more4'
+import { latinLukeMore5Lessons } from './latin-luke-more5'
+import { latinLukeMore6Lessons } from './latin-luke-more6'
+import { latinActsLessons } from './latin-acts'
+import { latinActsMoreLessons } from './latin-acts-more'
+import { latinActsMore2Lessons } from './latin-acts-more2'
+import { latinActsMore3Lessons } from './latin-acts-more3'
 import { latinSyntaxLessons } from './latin-syntax'
 import { latinExegesisLessons } from './latin-exegesis'
 import { latinCorpusLessons } from './latin-corpus'
@@ -106,6 +113,13 @@ export const latinCourse: LanguageCourse = {
     ...latinLukeMoreLessons,
     ...latinLukeMore2Lessons,
     ...latinLukeMore3Lessons,
+    ...latinLukeMore4Lessons,
+    ...latinLukeMore5Lessons,
+    ...latinLukeMore6Lessons,
+    ...latinActsLessons,
+    ...latinActsMoreLessons,
+    ...latinActsMore2Lessons,
+    ...latinActsMore3Lessons,
     ...latinSyntaxLessons,
     ...latinExegesisLessons,
     ...latinCorpusLessons,
