@@ -14,6 +14,7 @@ type LatinRecord = {
   phonetic: string
   definition: string
   partOfSpeech: string
+  note: string
   frequency: number
   cognates: string[]
   curated: boolean
@@ -28,6 +29,7 @@ export type LatinLexiconEntry = {
   phonetic: string
   definition: string
   partOfSpeech: string
+  note: string
   frequency: number
   semanticDomain: string[]
   grammar: { label: string; value: string }[]
@@ -59,6 +61,7 @@ function load(): LatinRecord[] {
     phonetic: String(word.phonetic || ''),
     definition: String(word.definition || UNLINKED),
     partOfSpeech: String(word.partOfSpeech || ''),
+    note: String(word.note || ''),
     frequency: typeof word.frequency === 'number' ? word.frequency : 0,
     cognates: Array.isArray(word.cognates) ? word.cognates.map(String) : [],
     curated: Boolean(word.curated),
@@ -107,6 +110,7 @@ function toEntry(word: LatinRecord): LatinLexiconEntry {
     phonetic: word.phonetic,
     definition: word.definition,
     partOfSpeech: word.partOfSpeech,
+    note: word.note,
     frequency: word.frequency,
     semanticDomain: word.curated ? ['Clementine Vulgate'] : [],
     grammar: [],

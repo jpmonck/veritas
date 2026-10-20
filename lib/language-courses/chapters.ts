@@ -49,6 +49,15 @@ export function chapterForLesson(chapters: LessonChapter[], slug: string): Lesso
   return chapters.find((chapter) => chapter.lessons.some((lesson) => lesson.slug === slug))
 }
 
+/** Reader when a lesson does not name a stage. */
+export function lessonStageId(lesson: CourseLesson): string {
+  return lesson.stageId ?? 'reader'
+}
+
+export function lessonsForStage(lessons: CourseLesson[], stageId: string): CourseLesson[] {
+  return lessons.filter((lesson) => lessonStageId(lesson) === stageId)
+}
+
 function chapterOf(lesson: CourseLesson): { id: string; title: string } | null {
   return fromReference(lesson.passage?.reference) ?? fromHref(lesson.passage?.href)
 }

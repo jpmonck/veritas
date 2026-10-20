@@ -1,4 +1,15 @@
+import { aramaicCorpusLessons } from './aramaic-corpus'
+import { aramaicCorpusMoreLessons } from './aramaic-corpus-more'
+import { aramaicExegesisLessons } from './aramaic-exegesis'
+import { aramaicExegesisMoreLessons } from './aramaic-exegesis-more'
+import { aramaicExegesisMore2Lessons } from './aramaic-exegesis-more2'
+import { aramaicResearchLessons } from './aramaic-research'
+import { aramaicWorkbenchLessons } from './aramaic-workbench'
+import { aramaicEzraLessons } from './aramaic-ezra'
 import { aramaicSceneLessons } from './aramaic-readings'
+import { aramaicSyntaxLessons } from './aramaic-syntax'
+import { aramaicSyntaxMoreLessons } from './aramaic-syntax-more'
+import { aramaicSyntaxMore2Lessons } from './aramaic-syntax-more2'
 import { languageStages } from './stages'
 import type { LanguageCourse } from './types'
 
@@ -10,14 +21,14 @@ export const aramaicCourse: LanguageCourse = {
   description: 'Biblical Aramaic for Daniel, Ezra, Jeremiah 10:11, and the Aramaic words of the New Testament. The script is the same square script as Hebrew.',
   direction: 'rtl',
   script: 'hebrew',
-  pathNote: 'Six stages. Only Reader is open. Deeper Aramaic still continues alongside Hebrew.',
+  pathNote: 'Six stages. Reader, Syntax, Exegesis, Corpus, Research, and Workbench can be practiced.',
   stages: languageStages(
     [
       'Daniel 2:4, then the Aramaic of Daniel and Ezra',
       'The sentences of Daniel 2–7',
       'One Aramaic chapter, read for what it says',
-      'Ezra 4:8–6:18 and 7:12–26, and Jeremiah 10:11, read beside the Hebrew',
-      'One difference between Biblical Aramaic and Biblical Hebrew, answered from the text',
+      'The determined state, the passive of find, and the shaphel, across the Aramaic the reader stores',
+      'In Daniel’s Aramaic, when a noun is determined, and when the absolute still names a class or a new thing',
       'The reader and the lexicon, with a question of your own',
     ],
     'Read Daniel 2:4 and look one word up in the lexicon.',
@@ -289,5 +300,16 @@ export const aramaicCourse: LanguageCourse = {
       ],
     },
     ...aramaicSceneLessons,
+    ...aramaicEzraLessons,
+    ...aramaicSyntaxLessons,
+    ...aramaicSyntaxMoreLessons,
+    ...aramaicSyntaxMore2Lessons,
+    ...aramaicExegesisLessons,
+    ...aramaicExegesisMoreLessons,
+    ...aramaicExegesisMore2Lessons,
+    ...aramaicCorpusLessons,
+    ...aramaicCorpusMoreLessons,
+    ...aramaicResearchLessons,
+    ...aramaicWorkbenchLessons,
   ],
 }

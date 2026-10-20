@@ -1,6 +1,28 @@
+import { jonahInserted, jonahRestLessons } from './hebrew-jonah'
 import { hebrewReadingLessons } from './hebrew-readings'
+import { hebrewGenesisNextLessons } from './hebrew-genesis-next'
+import { hebrewFloodLessons } from './hebrew-flood'
+import { hebrewBabelLessons } from './hebrew-babel'
+import { hebrewGenesisMoreLessons } from './hebrew-genesis-more'
+import { hebrewGenesisMore2Lessons } from './hebrew-genesis-more2'
+import { ruthLessons } from './hebrew-ruth'
+import { hebrewCorpusLessons } from './hebrew-corpus'
+import { hebrewExegesisLessons } from './hebrew-exegesis'
+import { hebrewResearchLessons } from './hebrew-research'
+import { hebrewSyntaxLessons } from './hebrew-syntax'
+import { hebrewWorkbenchLessons } from './hebrew-workbench'
 import { languageStages } from './stages'
 import type { CourseLesson, LanguageCourse } from './types'
+
+function withJonahGaps(lessons: CourseLesson[]): CourseLesson[] {
+  const out = [...lessons]
+  for (const item of jonahInserted) {
+    const index = out.findIndex((lesson) => lesson.slug === item.after)
+    const at = index < 0 ? out.length : index + 1
+    out.splice(at, 0, ...item.lessons)
+  }
+  return out
+}
 
 const readGenesis = '/word/read?book=Genesis&chapter=1&translation=ESV'
 
@@ -10,15 +32,15 @@ export const hebrewCourse: LanguageCourse = {
   description: 'Biblical Hebrew for reading the Old Testament, beginning with the consonants and the sounds of the classroom.',
   direction: 'rtl',
   script: 'hebrew',
-  pathNote: 'Six stages. The first steps are open. Jonah and Ruth are the books that finish the first year.',
+  pathNote: 'Six stages. Reader is open. Syntax can be practiced on Genesis 1, Jonah, and Ruth. Exegesis can be practiced on Ruth and Jonah. Corpus compares the waw-consecutive, the construct chain, and the divine name across those books. Research asks where the narrator’s wayyiqtol chain runs in Jonah, and where a speech breaks it. Workbench opens Genesis 12 and Genesis 22 and asks one question of the line.',
   stages: languageStages(
     [
       'Genesis 1 for the first steps, then Jonah and Ruth',
-      'Genesis and Samuel, narrative only',
-      'One book, read slowly',
-      'The Aramaic of Daniel and Ezra, then a sample of poetry',
-      'One construction in one book',
-      'The reader and the lexicon, with a question of your own',
+      'Genesis 1, Jonah, and Ruth',
+      'Ruth and Jonah',
+      'Genesis 1, Jonah, and Ruth, compared',
+      'Jonah: where the wayyiqtol chain runs, and where speech breaks it',
+      'Genesis 12 and Genesis 22, one question of the line',
     ],
     'Read Genesis 1:1 and look one word up in the lexicon.',
   ),
@@ -81,7 +103,19 @@ export const hebrewCourse: LanguageCourse = {
     sentenceLesson(readGenesis),
     verseLesson(readGenesis),
     readingLesson(readGenesis),
-    ...hebrewReadingLessons,
+    ...withJonahGaps(hebrewReadingLessons),
+    ...jonahRestLessons,
+    ...ruthLessons,
+    ...hebrewGenesisNextLessons,
+    ...hebrewFloodLessons,
+    ...hebrewBabelLessons,
+    ...hebrewGenesisMoreLessons,
+    ...hebrewGenesisMore2Lessons,
+    ...hebrewSyntaxLessons,
+    ...hebrewExegesisLessons,
+    ...hebrewCorpusLessons,
+    ...hebrewResearchLessons,
+    ...hebrewWorkbenchLessons,
   ],
 }
 

@@ -3,7 +3,10 @@ import { notFound } from 'next/navigation'
 import { CourseHome } from '@/components/language-course/course-home'
 import { LANGUAGE_COURSES, languageCourse } from '@/lib/language-courses'
 
-type PageProps = { params: Promise<{ course: string }> }
+type PageProps = {
+  params: Promise<{ course: string }>
+  searchParams: Promise<{ stage?: string | string[] }>
+}
 
 export function generateStaticParams() {
   return LANGUAGE_COURSES.map((course) => ({ course: course.id }))
@@ -21,9 +24,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 }
 
-export default async function LanguageCoursePage({ params }: PageProps) {
+export default async function LanguageCoursePage({ params, searchParams }: PageProps) {
   const { course: id } = await params
+  const { stage } = await searchParams
   const course = languageCourse(id)
   if (!course) notFound()
-  return <CourseHome course={course} />
+  const stageId = Array.isArray(stage) ? stage[0] : stage
+  return <CourseHome course={course} stageId={stageId} />
 }

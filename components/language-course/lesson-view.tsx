@@ -5,7 +5,10 @@ import {
   courseLesson,
   LANGUAGE_COURSES,
   lessonChapters,
+  lessonsForStage,
   lessonPath,
+  lessonStageId,
+  stagePath,
   type LanguageCourse,
   type LessonStep,
 } from '@/lib/language-courses'
@@ -17,12 +20,16 @@ import { scriptClass } from './script'
 export function LessonView({ course, slug }: { course: LanguageCourse; slug: string }) {
   const lesson = courseLesson(course, slug)
   if (!lesson) return null
-  const index = course.lessons.findIndex((item) => item.slug === lesson.slug)
-  const previous = course.lessons[index - 1]
-  const next = course.lessons[index + 1]
+  const stage =
+    course.stages.find((item) => item.id === lessonStageId(lesson)) ??
+    course.stages.find((item) => item.status === 'open') ??
+    course.stages[0]
+  const stageLessons = lessonsForStage(course.lessons, stage.id)
+  const index = stageLessons.findIndex((item) => item.slug === lesson.slug)
+  const previous = index > 0 ? stageLessons[index - 1] : undefined
+  const next = index >= 0 ? stageLessons[index + 1] : undefined
   const face = scriptClass(course.script)
-  const stage = course.stages.find((item) => item.status === 'open') ?? course.stages[0]
-  const chapters = lessonChapters(course.lessons)
+  const chapters = lessonChapters(stageLessons)
   const chapter = chapterForLesson(chapters, lesson.slug)
 
   return (
@@ -34,13 +41,15 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
               {course.name}
             </Link>
             <span className="px-1.5 text-muted-foreground">/</span>
-            <span className="text-muted-foreground">{stage.title}</span>
+            <Link href={stagePath(course.id, stage.id)} className="text-muted-foreground hover:text-accent">
+              {stage.title}
+            </Link>
             <span className="px-1.5 text-muted-foreground">/</span>
             <span className="text-accent">{lesson.title}</span>
           </p>
           <h1 className="font-serif text-4xl text-foreground">{lesson.title}</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">{lesson.aim}</p>
-          <StageStrip stages={course.stages} />
+          <StageStrip courseId={course.id} stages={course.stages} lessons={course.lessons} activeId={stage.id} />
           {chapter ? <ChapterRow courseId={course.id} chapters={chapters} activeId={chapter.id} /> : null}
           {chapter ? <SceneList courseId={course.id} chapter={chapter} activeSlug={lesson.slug} /> : null}
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">

@@ -1,13 +1,20 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { LANGUAGE_COURSES, lessonChapters, lessonPath, type LanguageCourse } from '@/lib/language-courses'
-import { lessonCountLabel, StageStrip } from './course-nav'
+import {
+  LANGUAGE_COURSES,
+  lessonChapters,
+  lessonsForStage,
+  lessonPath,
+  stagePath,
+  type LanguageCourse,
+} from '@/lib/language-courses'
+import { lessonCountLabel, stageHasReadyLessons, StageStrip } from './course-nav'
 import { scriptClass } from './script'
 
-export function CourseHome({ course }: { course: LanguageCourse }) {
+export function CourseHome({ course, stageId }: { course: LanguageCourse; stageId?: string }) {
   const face = scriptClass(course.script)
-  const chapters = lessonChapters(course.lessons)
   const alphabet = course.lessons[0]
+  const activeId = selectedStageId(course, stageId)
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background pb-16">
@@ -24,7 +31,7 @@ export function CourseHome({ course }: { course: LanguageCourse }) {
               </Button>
             ))}
           </div>
-          <StageStrip stages={course.stages} />
+          <StageStrip courseId={course.id} stages={course.stages} lessons={course.lessons} activeId={activeId} />
         </header>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -46,22 +53,35 @@ export function CourseHome({ course }: { course: LanguageCourse }) {
           </aside>
 
           <ol className="space-y-8 lg:col-start-1 lg:row-start-1">
-            {course.stages.map((stage, stageIndex) => (
-              <li key={stage.id}>
+            {course.stages.map((stage, stageIndex) => {
+              const stageLessons = lessonsForStage(course.lessons, stage.id)
+              const chapters = lessonChapters(stageLessons)
+              const linked = stageHasReadyLessons(course.lessons, stage.id)
+              const selected = stage.id === activeId
+              return (
+              <li key={stage.id} id={`stage-${stage.id}`}>
                 <div className="flex items-baseline justify-between gap-4">
                   <div>
                     <p className="text-xs text-muted-foreground">
                       Stage {stageIndex + 1} · {stage.college}
                     </p>
-                    <h2 className="font-serif text-2xl text-foreground">{stage.title}</h2>
+                    <h2 className="font-serif text-2xl text-foreground">
+                      {linked ? (
+                        <Link href={stagePath(course.id, stage.id)} className="hover:text-accent">
+                          {stage.title}
+                        </Link>
+                      ) : (
+                        stage.title
+                      )}
+                    </h2>
                   </div>
                   <span className="shrink-0 text-xs text-accent">{stage.status === 'open' ? 'Open' : 'Later'}</span>
                 </div>
                 <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{stage.promise}</p>
                 <p className="mt-1 max-w-2xl text-sm text-foreground">{stage.corpus}</p>
-                {stage.status === 'open' ? (
+                {linked && selected ? (
                   <>
-                    {stage.gate ? <p className="mt-2 max-w-2xl text-sm text-foreground">Gate: {stage.gate}</p> : null}
+                    {stage.status === 'open' && stage.gate ? <p className="mt-2 max-w-2xl text-sm text-foreground">Gate: {stage.gate}</p> : null}
                     <ol className="mt-4 border-t border-border">
                       {chapters.map((chapter) => (
                         <li key={chapter.id} className="border-b border-border">
@@ -78,10 +98,20 @@ export function CourseHome({ course }: { course: LanguageCourse }) {
                   </>
                 ) : null}
               </li>
-            ))}
+              )
+            })}
           </ol>
         </div>
       </div>
     </div>
   )
+}
+
+function selectedStageId(course: LanguageCourse, stageId?: string): string {
+  const known = stageId ? course.stages.some((stage) => stage.id === stageId) : false
+  if (stageId && known && stageHasReadyLessons(course.lessons, stageId)) return stageId
+  const open = course.stages.find((stage) => stage.status === 'open')
+  if (open && stageHasReadyLessons(course.lessons, open.id)) return open.id
+  const first = course.stages.find((stage) => stageHasReadyLessons(course.lessons, stage.id))
+  return first?.id ?? course.stages[0]?.id ?? 'reader'
 }

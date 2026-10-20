@@ -1,4 +1,15 @@
 import { johnSceneLessons } from './greek-john'
+import { lukeReaderLessons } from './greek-luke'
+import { greekLukeNextLessons } from './greek-luke-next'
+import { greekLukeMoreLessons } from './greek-luke-more'
+import { greekLukeMore2Lessons } from './greek-luke-more2'
+import { greekLukeMore3Lessons } from './greek-luke-more3'
+import { greekSyntaxLessons } from './greek-syntax'
+import { greekSyntaxMoreLessons } from './greek-syntax-more'
+import { greekExegesisLessons } from './greek-exegesis'
+import { greekCorpusLessons } from './greek-corpus'
+import { greekResearchLessons } from './greek-research'
+import { greekWorkbenchLessons } from './greek-workbench'
 import { languageStages } from './stages'
 import type { CourseLesson, LanguageCourse } from './types'
 
@@ -10,15 +21,15 @@ export const greekCourse: LanguageCourse = {
   description: 'Koine for reading the New Testament, using the classroom pronunciation most courses teach.',
   direction: 'ltr',
   script: 'greek',
-  pathNote: 'Six stages. Only the first is open. The rest stay named until the gate of this stage is real.',
+  pathNote: 'Six stages. Reader, Syntax, Exegesis, Corpus, Research, and Workbench have lessons. Workbench asks one question of a line in James, and the answer stays hidden. Research answers one question in the Gospel of John: the difference between εἰμί and γίνομαι. Corpus reads Jonah in Swete’s public-domain Septuagint, because the reader has no Greek Jonah.',
   stages: languageStages(
     [
       'The Gospel of John',
       'Mark, 1 John, and one short letter of Paul',
       'One New Testament book, read slowly',
       'The Septuagint of a book you already know in Hebrew, and a look at how the copies differ',
-      'One construction in one author',
-      'The reader and the lexicon, with a question of your own',
+      'In the Gospel of John, the difference between εἰμί and γίνομαι',
+      'The Epistle of James, one question on a line, with the answer kept off the page',
     ],
     'Read John 1:1 and look one word up in the lexicon.',
   ),
@@ -86,6 +97,17 @@ export const greekCourse: LanguageCourse = {
     verseLesson(readJohn),
     readingLesson(readJohn),
     ...johnSceneLessons,
+    ...lukeReaderLessons,
+    ...greekLukeNextLessons,
+    ...greekLukeMoreLessons,
+    ...greekLukeMore2Lessons,
+    ...greekLukeMore3Lessons,
+    ...greekSyntaxLessons,
+    ...greekSyntaxMoreLessons,
+    ...greekExegesisLessons,
+    ...greekCorpusLessons,
+    ...greekResearchLessons,
+    ...greekWorkbenchLessons,
   ],
 }
 

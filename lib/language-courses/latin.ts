@@ -1,4 +1,17 @@
 import { johnSceneLessons } from './latin-john'
+import { johnRestLessons } from './latin-john-rest'
+import { johnEndLessons } from './latin-john-end'
+import { johnAfterNineLessons } from './latin-john-rest'
+import { lukeReaderLessons } from './latin-luke'
+import { latinLukeNextLessons } from './latin-luke-next'
+import { latinLukeMoreLessons } from './latin-luke-more'
+import { latinLukeMore2Lessons } from './latin-luke-more2'
+import { latinLukeMore3Lessons } from './latin-luke-more3'
+import { latinSyntaxLessons } from './latin-syntax'
+import { latinExegesisLessons } from './latin-exegesis'
+import { latinCorpusLessons } from './latin-corpus'
+import { latinResearchLessons } from './latin-research'
+import { latinWorkbenchLessons } from './latin-workbench'
 import { languageStages } from './stages'
 import type { CourseLesson, LanguageCourse } from './types'
 
@@ -10,15 +23,15 @@ export const latinCourse: LanguageCourse = {
   description: 'Ecclesiastical Latin for reading the Clementine Vulgate aloud, with the sounds used in the Western church.',
   direction: 'ltr',
   script: 'latin',
-  pathNote: 'Six stages. Only Reader is open. Latin is still a bridge back to Greek and Hebrew, not a separate doctorate.',
+  pathNote: 'Six stages. Reader is open. Syntax, Exegesis, Corpus, Research, and Workbench can be practiced. Research asks whether, in Clementine John, the verb before ut tells you if that ut is purpose or content. Workbench opens Clementine Mark 1–4 and asks one question of the line. Latin is a bridge, not the original of John, of Luke, or of Mark.',
   stages: languageStages(
     [
-      'John 1 in the Clementine Vulgate',
-      'The rest of John in the Vulgate',
-      'John 1:1 beside the Greek',
-      'A Vulgate book you already know in Greek, read beside it',
-      'One place where the Vulgate and the Greek do not say the same thing',
-      'The reader, with a question of your own beside the Greek or the Hebrew',
+      'Clementine John, then Luke 1–2',
+      'Sentences of John, one construction at a time',
+      'What the Clementine wording of John makes precise beside the English gloss',
+      'Three constructions followed through Clementine John. Latin is a bridge, not the original.',
+      'In Clementine John, does the verb before ut tell you whether ut is purpose or content?',
+      'Clementine Mark 1–4. One question on the line. Latin is a bridge, not the original of Mark.',
     ],
     'Read John 1:1 in the Vulgate aloud.',
   ),
@@ -85,6 +98,19 @@ export const latinCourse: LanguageCourse = {
     verseLesson(readJohn),
     readingLesson(readJohn),
     ...johnSceneLessons,
+    ...johnRestLessons,
+    ...johnEndLessons,
+    ...johnAfterNineLessons,
+    ...lukeReaderLessons,
+    ...latinLukeNextLessons,
+    ...latinLukeMoreLessons,
+    ...latinLukeMore2Lessons,
+    ...latinLukeMore3Lessons,
+    ...latinSyntaxLessons,
+    ...latinExegesisLessons,
+    ...latinCorpusLessons,
+    ...latinResearchLessons,
+    ...latinWorkbenchLessons,
   ],
 }
 

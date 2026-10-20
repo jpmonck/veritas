@@ -5,6 +5,7 @@ import { BibleDataService } from '@/lib/services/bible-data-service'
 import { bestPhoneticDistance, soundKey } from '@/lib/services/phonetic-match'
 import { getLatinLexiconEntry, searchLatinLexicon } from '@/lib/services/latin-lexicon'
 import { spokenReading } from '@/lib/services/spoken-reading'
+import { normalizeStrongsId, strongsLookupKey } from '@/lib/services/strongs'
 
 export const LEXICON_LANGUAGES = ['greek', 'hebrew', 'aramaic', 'latin'] as const
 export type LexiconLanguage = (typeof LEXICON_LANGUAGES)[number]
@@ -64,9 +65,8 @@ export interface LexiconEntryDetail extends LexiconEntry {
 // Past that, the entry is a book index and one verse opens at a time.
 export const OCCURRENCE_CARD_LIMIT = 49
 
-const TABLES: Record<
-  LexiconLanguage,
-  { words: string; occurrences: string; wordId: string; select: string }
+const TABLES: Partial<
+  Record<LexiconLanguage, { words: string; occurrences: string; wordId: string; select: string }>
 > = {
   greek: {
     words: 'greek_words',
@@ -159,10 +159,11 @@ async function selectWords(
   language: LexiconLanguage,
   apply: (query: any) => any,
 ) {
-  const table = TABLES[language].words
-  const full = await apply(client.from(table).select(TABLES[language].select))
+  const table = TABLES[language]
+  if (!table) return { data: null, error: { message: 'That language has no corpus table.' } }
+  const full = await apply(client.from(table.words).select(table.select))
   if (!full.error) return full
-  return apply(client.from(table).select(BASIC_SELECT))
+  return apply(client.from(table.words).select(BASIC_SELECT))
 }
 
 export async function searchLexiconCatalog(options: {
@@ -405,6 +406,7 @@ async function loadOccurrenceLines(
   total: number,
 ): Promise<LexiconOccurrence[]> {
   const table = TABLES[language]
+  if (!table) return []
   if (total <= OCCURRENCE_CARD_LIMIT) {
     const { data } = await client
       .from(table.occurrences)
@@ -434,7 +436,7 @@ export async function getLexiconEntry(strongs: string, hint?: string | null): Pr
   const client = corpus()
   if (!client) return null
 
-  const normalized = strongs.trim().toUpperCase().replace(/\s+/g, '')
+  const normalized = normalizeStrongsId(strongs)
   const requested = LEXICON_LANGUAGES.find((language) => language === hint)
   if (normalized.startsWith('L') || requested === 'latin') {
     const latin = getLatinLexiconEntry(normalized)
@@ -444,12 +446,17 @@ export async function getLexiconEntry(strongs: string, hint?: string | null): Pr
     }
     if (requested === 'latin') return null
   }
-  const preferred = requested && requested !== 'latin' ? requested : languageForStrongs(normalized)
-  const order: LexiconLanguage[] = [preferred, ...LEXICON_LANGUAGES.filter((language) => language !== preferred)]
+  const preferred = requested ?? languageForStrongs(normalized)
+  const order: LexiconLanguage[] = [
+    preferred,
+    ...LEXICON_LANGUAGES.filter((language) => language !== preferred && language !== 'latin'),
+  ]
 
   for (const language of order) {
+    const table = TABLES[language]
+    if (!table) continue
     const { data, error } = await selectWords(client, language, (query) =>
-      query.eq('strongs_number', normalized).limit(1),
+      query.eq('strongs_number', strongsLookupKey(language, normalized)).limit(1),
     )
     const row = ((data || []) as Record<string, unknown>[])[0]
     if (error || !row) continue
@@ -463,9 +470,9 @@ export async function getLexiconEntry(strongs: string, hint?: string | null): Pr
       .filter((item) => !(noun && hiddenForNoun.has(item.label.toLowerCase())))
 
     const counted = await client
-      .from(TABLES[language].occurrences)
+      .from(table.occurrences)
       .select('id', { count: 'exact', head: true })
-      .eq(TABLES[language].wordId, row.id as string)
+      .eq(table.wordId, row.id as string)
     const total = counted.count ?? OCCURRENCE_CARD_LIMIT
     const lines = await loadOccurrenceLines(client, language, row.id as string, total)
     const presented = await presentOccurrences(client, language, lines)
@@ -490,7 +497,7 @@ export async function getLexiconOccurrenceVerse(
 ): Promise<LexiconOccurrence | null> {
   const place = book.trim()
   if (!place || !Number.isFinite(chapter) || !Number.isFinite(verse)) return null
-  const normalized = strongs.trim().toUpperCase().replace(/\s+/g, '')
+  const normalized = normalizeStrongsId(strongs)
   const requested = LEXICON_LANGUAGES.find((language) => language === hint)
   const passage = `${place} ${chapter}:${verse}`
 
@@ -511,21 +518,23 @@ export async function getLexiconOccurrenceVerse(
 
   const client = corpus()
   if (!client) return null
-  const preferred = requested && requested !== 'latin' ? requested : languageForStrongs(normalized)
+  const preferred = requested ?? languageForStrongs(normalized)
   const order: LexiconLanguage[] = [preferred, ...LEXICON_LANGUAGES.filter((language) => language !== preferred && language !== 'latin')]
 
   for (const language of order) {
+    const table = TABLES[language]
+    if (!table) continue
     const { data, error } = await selectWords(client, language, (query) =>
-      query.eq('strongs_number', normalized).limit(1),
+      query.eq('strongs_number', strongsLookupKey(language, normalized)).limit(1),
     )
     const row = ((data || []) as Record<string, unknown>[])[0]
     if (error || !row) continue
 
     const stored = language === 'hebrew' ? englishToHebrewVerse(place, chapter, verse) : { chapter, verse }
     const { data: rows } = await client
-      .from(TABLES[language].occurrences)
+      .from(table.occurrences)
       .select('passage, book, chapter, verse, form, context_window')
-      .eq(TABLES[language].wordId, row.id as string)
+      .eq(table.wordId, row.id as string)
       .eq('book', place)
       .eq('chapter', stored.chapter)
       .eq('verse', stored.verse)
@@ -570,6 +579,7 @@ async function addSounds(
 ): Promise<LexiconOccurrence[]> {
   if (language === 'latin' || lines.length === 0) return lines
   const table = TABLES[language]
+  if (!table) return lines
   const passages = [...new Set(lines.map((line) => line.passage).filter(Boolean))]
   const byPassage = new Map<string, LexiconOccurrenceWord[]>()
 
@@ -580,7 +590,7 @@ async function addSounds(
       .select(`passage, form, ${table.words}(phonetic, transliteration)`)
       .in('passage', chunk)
       .limit(2000)
-    for (const row of (data || []) as Record<string, unknown>[]) {
+    for (const row of (data || []) as unknown as Record<string, unknown>[]) {
       const passage = asText(row.passage)
       const linked = row[table.words]
       const record = (Array.isArray(linked) ? linked[0] : linked) as Record<string, unknown> | null
@@ -607,7 +617,7 @@ async function addSounds(
       .select(`form, ${table.words}(phonetic, transliteration)`)
       .in('form', chunk)
       .limit(400)
-    for (const row of (data || []) as Record<string, unknown>[]) {
+    for (const row of (data || []) as unknown as Record<string, unknown>[]) {
       const form = asText(row.form)
       if (!form || fallback.has(form)) continue
       const linked = row[table.words]

@@ -1,25 +1,54 @@
 import Link from 'next/link'
-import { lessonPath, type CourseId, type CourseStage, type LessonChapter } from '@/lib/language-courses'
+import {
+  lessonsForStage,
+  lessonPath,
+  stagePath,
+  type CourseId,
+  type CourseLesson,
+  type CourseStage,
+  type LessonChapter,
+} from '@/lib/language-courses'
 
-export function StageStrip({ stages }: { stages: CourseStage[] }) {
+export function stageHasReadyLessons(lessons: CourseLesson[], stageId: string): boolean {
+  return lessonsForStage(lessons, stageId).some((lesson) => lesson.status === 'ready')
+}
+
+export function StageStrip({
+  courseId,
+  stages,
+  lessons,
+  activeId,
+}: {
+  courseId: CourseId
+  stages: CourseStage[]
+  lessons: CourseLesson[]
+  activeId: string
+}) {
   const label = stages.length === 1 ? 'Stage' : 'Stages'
   return (
     <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2 text-sm">
       <span className="text-muted-foreground">{label}:</span>
       <ol aria-label={label} className="flex list-none flex-wrap gap-x-4 gap-y-2">
-        {stages.map((stage, index) => (
-          <li
-            key={stage.id}
-            aria-current={stage.status === 'open' ? 'step' : undefined}
-            className={
-              stage.status === 'open'
-                ? 'border-b border-accent text-accent'
-                : 'text-muted-foreground'
-            }
-          >
-            {index + 1} — {stage.title}
-          </li>
-        ))}
+        {stages.map((stage, index) => {
+          const current = stage.id === activeId
+          const linked = stageHasReadyLessons(lessons, stage.id)
+          return (
+            <li
+              key={stage.id}
+              aria-current={current ? 'step' : undefined}
+              className={current ? 'border-b border-accent text-accent' : 'text-muted-foreground'}
+            >
+              {index + 1} —{' '}
+              {linked ? (
+                <Link href={stagePath(courseId, stage.id)} className="hover:text-accent">
+                  {stage.title}
+                </Link>
+              ) : (
+                stage.title
+              )}
+            </li>
+          )
+        })}
       </ol>
     </div>
   )

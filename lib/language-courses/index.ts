@@ -4,7 +4,7 @@ import { hebrewCourse } from './hebrew'
 import { latinCourse } from './latin'
 import type { CourseId, CourseLesson, LanguageCourse } from './types'
 
-export { chapterForLesson, lessonChapters, type LessonChapter } from './chapters'
+export { chapterForLesson, lessonChapters, lessonsForStage, lessonStageId, type LessonChapter } from './chapters'
 
 export const LANGUAGE_COURSES: LanguageCourse[] = [greekCourse, hebrewCourse, aramaicCourse, latinCourse]
 
@@ -18,6 +18,10 @@ export function courseLesson(course: LanguageCourse, slug: string): CourseLesson
 
 export function lessonPath(courseId: CourseId, slug?: string): string {
   return slug ? `/education/${courseId}/${slug}` : `/education/${courseId}`
+}
+
+export function stagePath(courseId: CourseId, stageId: string): string {
+  return `/education/${courseId}?stage=${encodeURIComponent(stageId)}#stage-${stageId}`
 }
 
 export type {

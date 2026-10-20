@@ -75,6 +75,8 @@ export interface CourseLesson {
   practices: string[]
   passage?: LessonPassage
   status: LessonStatus
+  /** Which ladder stage this lesson belongs to. Omitted lessons are Reader. */
+  stageId?: string
   letters?: CourseLetter[]
   notes?: { title: string; body: string }[]
   steps?: LessonStep[]
