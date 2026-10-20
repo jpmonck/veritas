@@ -16,7 +16,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The main verb',
         body: 'ἐποιησάμην is aorist middle, first singular, and it carries the sentence. Everything from ὧν onward describes what the account concerns.',
         lines: [
-          { form: 'ἐποιησάμην', sound: 'e-poi-ay-SA-mayn', gloss: 'I composed', note: 'aorist middle, first singular', href: '/lexicon/G4160' },
+          { form: 'ἐποιησάμην', sound: 'e-poy-ay-SA-mayn', gloss: 'I composed', note: 'aorist middle, first singular', href: '/lexicon/G4160' },
           { form: 'λόγον', sound: 'LO-gon', gloss: 'account', href: '/lexicon/G3056' },
         ],
       },
@@ -24,9 +24,9 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'Two infinitives after ἤρξατο',
         body: 'ἤρξατο is followed by infinitives that say what Jesus began. The pair ποιεῖν τε καὶ διδάσκειν is held together by τε … καί, meaning both … and.',
         lines: [
-          { form: 'ἤρξατο', sound: 'AYR-ksa-to', gloss: 'began', href: '/lexicon/G757' },
-          { form: 'ποιεῖν', sound: 'poi-EEN', gloss: 'to do', href: '/lexicon/G4160' },
-          { form: 'διδάσκειν', sound: 'di-DAS-kayn', gloss: 'to teach', href: '/lexicon/G1321' },
+          { form: 'ἤρξατο', sound: 'AYR-xa-to', gloss: 'began', href: '/lexicon/G757' },
+          { form: 'ποιεῖν', sound: 'poy-IN', gloss: 'to do', href: '/lexicon/G4160' },
+          { form: 'διδάσκειν', sound: 'dee-DAS-kin', gloss: 'to teach', href: '/lexicon/G1321' },
         ],
       },
     ],
@@ -50,17 +50,17 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The articular infinitive',
         body: 'τό with παθεῖν makes the infinitive a noun-like phrase, and μετά marks it as after. The accusative αὐτόν names who suffered.',
         lines: [
-          { form: 'μετὰ τὸ παθεῖν αὐτὸν', sound: 'me-TA to pa-THEEN ow-TON', gloss: 'after his suffering', note: 'article with infinitive after μετά' },
-          { form: 'τεκμηρίοις', sound: 'tek-MAY-ri-ois', gloss: 'proofs', href: '/lexicon/G5039' },
+          { form: 'μετὰ τὸ παθεῖν αὐτὸν', sound: 'me-TA to pa-THIN ow-TON', gloss: 'after his suffering', note: 'article with infinitive after μετά' },
+          { form: 'τεκμηρίοις', sound: 'tek-MAY-ree-oice', gloss: 'proofs', href: '/lexicon/G5039' },
         ],
       },
       {
         title: 'The main verb of verse 4',
         body: 'παρήγγειλεν is the main verb, with αὐτοῖς as indirect object. The infinitives χωρίζεσθαι and περιμένειν depend on it and give the content of the instruction.',
         lines: [
-          { form: 'παρήγγειλεν', sound: 'pa-RAYNG-gay-len', gloss: 'He instructed', href: '/lexicon/G3853' },
-          { form: 'περιμένειν', sound: 'pe-ri-MEE-nayn', gloss: 'to await', href: '/lexicon/G4037' },
-          { form: 'ἐπαγγελίαν', sound: 'e-pang-ge-LEE-an', gloss: 'promise', href: '/lexicon/G1860' },
+          { form: 'παρήγγειλεν', sound: 'pa-RAYNG-ghee-len', gloss: 'He instructed', href: '/lexicon/G3853' },
+          { form: 'περιμένειν', sound: 'pe-ree-ME-nin', gloss: 'to await', href: '/lexicon/G4037' },
+          { form: 'ἐπαγγελίαν', sound: 'e-pang-ghe-LEE-an', gloss: 'promise', href: '/lexicon/G1860' },
         ],
       },
     ],
@@ -84,8 +84,8 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'Whose business it is not',
         body: 'οὐχ ὑμῶν ἐστιν γνῶναι puts the genitive ὑμῶν before ἐστιν to say the knowing does not belong to the hearers. γνῶναι is an infinitive serving as the subject.',
         lines: [
-          { form: 'οὐχ ὑμῶν ἐστιν γνῶναι', sound: 'ookh u-MONE es-tin GNO-nai', gloss: 'it is not yours to know', note: 'genitive of possession with infinitive as subject' },
-          { form: 'ἐξουσίᾳ', sound: 'ek-soo-SEE-a', gloss: 'authority', href: '/lexicon/G1849' },
+          { form: 'οὐχ ὑμῶν ἐστιν γνῶναι', sound: 'ookh hoo-MON es-tin GNO-nahee', gloss: 'it is not yours to know', note: 'genitive of possession with infinitive as subject' },
+          { form: 'ἐξουσίᾳ', sound: 'ex-oo-SEE-a', gloss: 'authority', href: '/lexicon/G1849' },
         ],
       },
       {
@@ -94,7 +94,7 @@ export const greekActsLessons: CourseLesson[] = [
         lines: [
           { form: 'οὓς', sound: 'HOOS', gloss: 'which', href: '/lexicon/G3739' },
           { form: 'ἔθετο', sound: 'E-the-to', gloss: 'put in place', href: '/lexicon/G5087' },
-          { form: 'χρόνους', sound: 'KHRO-noos', gloss: 'times', href: '/lexicon/G5550' },
+          { form: 'χρόνους', sound: 'KHRO-nooce', gloss: 'times', href: '/lexicon/G5550' },
         ],
       },
     ],
@@ -118,7 +118,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'While they were looking',
         body: 'βλεπόντων αὐτῶν stands in the genitive and is not the subject of ἐπήρθη. It sets the circumstance: the lifting happened while they watched.',
         lines: [
-          { form: 'βλεπόντων αὐτῶν', sound: 'ble-PON-tone ow-TONE', gloss: 'while they were looking', note: 'genitive absolute' },
+          { form: 'βλεπόντων αὐτῶν', sound: 'ble-PON-ton ow-TON', gloss: 'while they were looking', note: 'genitive absolute' },
           { form: 'ἐπήρθη', sound: 'e-PAYR-thay', gloss: 'He was taken up', href: '/lexicon/G1869' },
           { form: 'νεφέλη', sound: 'ne-FE-lay', gloss: 'a cloud', href: '/lexicon/G3507' },
         ],
@@ -127,9 +127,9 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The promise of his coming',
         body: 'ἐλεύσεται is future, third singular, and its subject is οὗτος ὁ Ἰησοῦς. The participle ἀναλημφθείς describes him as the one taken up.',
         lines: [
-          { form: 'ἐλεύσεται', sound: 'e-LEH-oo-se-tai', gloss: 'will come', href: '/lexicon/G2064' },
-          { form: 'ἀναλημφθεὶς', sound: 'a-na-laym-FTHEES', gloss: 'having been taken up', href: '/lexicon/G353' },
-          { form: 'πορευομένου αὐτοῦ', sound: 'po-reh-oo-o-ME-noo ow-TOO', gloss: 'as He was going', note: 'genitive absolute' },
+          { form: 'ἐλεύσεται', sound: 'e-LYOO-se-tahee', gloss: 'will come', href: '/lexicon/G2064' },
+          { form: 'ἀναλημφθεὶς', sound: 'a-na-laym-FTHICE', gloss: 'having been taken up', href: '/lexicon/G353' },
+          { form: 'πορευομένου αὐτοῦ', sound: 'po-ryoo-o-ME-noo ow-TOO', gloss: 'as He was going', note: 'genitive absolute' },
         ],
       },
     ],
@@ -153,16 +153,16 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The main verb',
         body: 'The sentence opens with Τότε and the main verb ὑπέστρεψαν. Everything after εἰς Ἰερουσαλήμ modifies the place they came from.',
         lines: [
-          { form: 'Τότε ὑπέστρεψαν', sound: 'TO-te hy-PES-trep-san', gloss: 'Then they returned' },
-          { form: 'εἰς Ἰερουσαλὴμ', sound: 'ece ee-e-roo-sa-LAYM', gloss: 'to Jerusalem' },
+          { form: 'Τότε ὑπέστρεψαν', sound: 'TO-te hoo-PES-treps-an', gloss: 'Then they returned' },
+          { form: 'εἰς Ἰερουσαλὴμ', sound: 'ice ee-e-roo-sa-LAYM', gloss: 'to Jerusalem' },
         ],
       },
       {
         title: 'The relative clause',
         body: 'ὅ is neuter singular to match ὄρους. The verb inside the clause, ἐστιν, is not the main verb of the sentence.',
         lines: [
-          { form: 'ὅ ἐστιν ἐγγὺς Ἰερουσαλὴμ', sound: 'HO ES-tin en-GEES ee-e-roo-sa-LAYM', gloss: 'which is near Jerusalem' },
-          { form: 'ὄρους τοῦ καλουμένου Ἐλαιῶνος', sound: 'HRO-oo too ka-loo-ME-noo e-leh-OH-nos', gloss: 'the mount called Olivet' },
+          { form: 'ὅ ἐστιν ἐγγὺς Ἰερουσαλὴμ', sound: 'HO ES-tin eng-GOOS ee-e-roo-sa-LAYM', gloss: 'which is near Jerusalem' },
+          { form: 'ὄρους τοῦ καλουμένου Ἐλαιῶνος', sound: 'O-rooce too ka-loo-ME-noo e-lahee-O-nos', gloss: 'the mount called Olivet' },
         ],
       },
       {
@@ -194,14 +194,14 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'Πέτρος is the subject and εἶπεν is the main verb. The participle ἀναστάς comes before it in time.',
         lines: [
           { form: 'ἀναστὰς Πέτρος', sound: 'a-NAS-tas PE-tros', gloss: 'Peter, having stood up' },
-          { form: 'ἐν μέσῳ τῶν ἀδελφῶν εἶπεν', sound: 'en ME-so tone a-del-FONE AY-pen', gloss: 'said in the midst of the brothers' },
+          { form: 'ἐν μέσῳ τῶν ἀδελφῶν εἶπεν', sound: 'en ME-so ton a-del-FON EE-pen', gloss: 'said in the midst of the brothers' },
         ],
       },
       {
         title: 'The genitive of content',
         body: 'ὀνομάτων depends on ὄχλος and tells what the crowd consisted of.',
         lines: [
-          { form: 'ὄχλος ὀνομάτων', sound: 'O-khlos o-no-MA-tone', gloss: 'a number of names' },
+          { form: 'ὄχλος ὀνομάτων', sound: 'O-khlos o-no-MA-ton', gloss: 'a number of names' },
           { form: 'ὡσεὶ ἑκατὸν εἴκοσι', sound: 'ho-SEE he-ka-TON EE-ko-see', gloss: 'about a hundred twenty' },
         ],
       },
@@ -227,14 +227,14 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'οὗτος is the subject and ἐκτήσατο the main verb. The phrase ἐκ τοῦ μισθοῦ τῆς ἀδικίας gives the price and its source.',
         lines: [
           { form: 'οὗτος μὲν οὖν ἐκτήσατο χωρίον', sound: 'HOO-tos men oon ek-TAY-sa-to kho-REE-on', gloss: 'This man then acquired a field' },
-          { form: 'ἐκ τοῦ μισθοῦ τῆς ἀδικίας', sound: 'ek too mis-THOO tays a-di-KEE-as', gloss: 'out of the reward of unrighteousness' },
+          { form: 'ἐκ τοῦ μισθοῦ τῆς ἀδικίας', sound: 'ek too mis-THOO tays a-dee-KEE-as', gloss: 'out of the reward of unrighteousness' },
         ],
       },
       {
         title: 'Result with ὥστε',
         body: 'ὥστε is followed by an infinitive, κληθῆναι, which states what came about.',
         lines: [
-          { form: 'ὥστε κληθῆναι τὸ χωρίον ἐκεῖνο', sound: 'HOS-te klay-THAY-ne to KHO-ree-on e-KAY-no', gloss: 'so that that field was called' },
+          { form: 'ὥστε κληθῆναι τὸ χωρίον ἐκεῖνο', sound: 'HOS-te klay-THAY-nahee to KHO-ree-on e-KEE-no', gloss: 'so that that field was called' },
         ],
       },
     ],
@@ -258,7 +258,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The main verb δεῖ',
         body: 'δεῖ opens the sentence and governs an infinitive that comes later. The genitive phrase τῶν συνελθόντων ἡμῖν ἀνδρῶν names the group from which one must be chosen.',
         lines: [
-          { form: 'δεῖ οὖν τῶν συνελθόντων ἡμῖν ἀνδρῶν', sound: 'day oon tone seen-el-THON-tone hay-MEEN an-DRONE', gloss: 'It is necessary, then, of the men who accompanied us' },
+          { form: 'δεῖ οὖν τῶν συνελθόντων ἡμῖν ἀνδρῶν', sound: 'dee oon ton soon-el-THON-ton hay-MIN an-DRON', gloss: 'It is necessary, then, of the men who accompanied us' },
           { form: 'ἐν παντὶ χρόνῳ', sound: 'en pan-TEE KHRO-no', gloss: 'during all the time' },
         ],
       },
@@ -266,16 +266,16 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The relative clause',
         body: 'ᾧ is dative singular and points back to χρόνῳ. The two aorist verbs inside the clause describe the period.',
         lines: [
-          { form: 'ἐν ᾧ εἰσῆλθεν καὶ ἐξῆλθεν', sound: 'en HO ee-SAYL-then kye ex-AYL-then', gloss: 'in which he came in and went out' },
-          { form: 'ἐφ᾽ ἡμᾶς ὁ κύριος Ἰησοῦς', sound: 'ef he-MAS ho KU-ree-os ee-SOO-s', gloss: 'among us, the Lord Jesus' },
+          { form: 'ἐν ᾧ εἰσῆλθεν καὶ ἐξῆλθεν', sound: 'en HO ee-SAYL-then kahee ex-AYL-then', gloss: 'in which he came in and went out' },
+          { form: 'ἐφ᾽ ἡμᾶς ὁ κύριος Ἰησοῦς', sound: 'ef hay-MAS ho KOO-ree-os ee-ay-SOOS', gloss: 'among us, the Lord Jesus' },
         ],
       },
       {
         title: 'The infinitive after δεῖ',
         body: 'γενέσθαι is an aorist infinitive and completes δεῖ. ἕνα τούτων is its predicate.',
         lines: [
-          { form: 'μάρτυρα τῆς ἀναστάσεως αὐτοῦ', sound: 'MAR-tu-ra tace a-na-STA-se-os aw-TOO', gloss: 'a witness of His resurrection' },
-          { form: 'σὺν ἡμῖν γενέσθαι ἕνα τούτων', sound: 'seen hay-MEEN ge-NES-thai HE-na TOO-tone', gloss: 'to become with us one of these' },
+          { form: 'μάρτυρα τῆς ἀναστάσεως αὐτοῦ', sound: 'MAR-too-ra tays a-na-STA-se-oce ow-TOO', gloss: 'a witness of His resurrection' },
+          { form: 'σὺν ἡμῖν γενέσθαι ἕνα τούτων', sound: 'soon hay-MIN ghe-NES-thahee HE-na TOO-ton', gloss: 'to become with us one of these' },
         ],
       },
     ],
@@ -313,7 +313,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The passive verb συγκατεψηφίσθη',
         body: 'This aorist passive verb means \'he was numbered\'. It closes the account.',
         lines: [
-          { form: 'συγκατεψηφίσθη μετὰ τῶν ἕνδεκα ἀποστόλων', sound: 'soon-ka-te-psay-FEE-sthay me-TA tone HEN-de-ka a-po-STO-lon', gloss: 'he was numbered with the eleven apostles', note: 'συγκατεψηφίσθη is aorist passive, third singular.' },
+          { form: 'συγκατεψηφίσθη μετὰ τῶν ἕνδεκα ἀποστόλων', sound: 'soong-ka-te-psay-FEE-sthay me-TA ton HEN-de-ka a-po-STO-lon', gloss: 'he was numbered with the eleven apostles', note: 'συγκατεψηφίσθη is aorist passive, third singular.' },
         ],
       },
     ],
@@ -337,14 +337,14 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The passive verb ἐπλήσθησαν',
         body: 'This aorist passive verb takes a genitive of content.',
         lines: [
-          { form: 'ἐπλήσθησαν πάντες πνεύματος ἁγίου', sound: 'e-PLAY-sthay-san PAN-tes PNEH-oo-ma-tos ha-GEE-oo', gloss: 'they were all filled with the Holy Spirit', note: 'ἐπλήσθησαν is aorist passive, third plural.' },
+          { form: 'ἐπλήσθησαν πάντες πνεύματος ἁγίου', sound: 'e-PLAY-sthay-san PAN-tes PNYOO-ma-tos ha-GHEE-oo', gloss: 'they were all filled with the Holy Spirit', note: 'ἐπλήσθησαν is aorist passive, third plural.' },
         ],
       },
       {
         title: 'ἤρξαντο with an infinitive',
         body: 'The verb ἤρξαντο means \'they began\'. The infinitive λαλεῖν completes it.',
         lines: [
-          { form: 'ἤρξαντο λαλεῖν ἑτέραις γλώσσαις', sound: 'AYR-ksan-to la-LEEN he-TE-rais GLO-sais', gloss: 'they began to speak in other tongues', note: 'λαλεῖν is present infinitive.' },
+          { form: 'ἤρξαντο λαλεῖν ἑτέραις γλώσσαις', sound: 'AYR-xan-to la-LIN he-TE-raheece GLO-ssaheece', gloss: 'they began to speak in other tongues', note: 'λαλεῖν is present infinitive.' },
         ],
       },
     ],
@@ -368,14 +368,14 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The dative phrase',
         body: 'The dative names the language in which each one hears.',
         lines: [
-          { form: 'τῇ ἰδίᾳ διαλέκτῳ ἡμῶν', sound: 'tay ee-DEE-ah dee-a-LEK-to hay-MONE', gloss: 'in our own language', note: 'διαλέκτῳ is dative singular feminine.' },
+          { form: 'τῇ ἰδίᾳ διαλέκτῳ ἡμῶν', sound: 'tay ee-DEE-a dee-a-LEK-to hay-MON', gloss: 'in our own language', note: 'διαλέκτῳ is dative singular feminine.' },
         ],
       },
       {
         title: 'The relative ᾗ',
         body: 'The relative pronoun agrees with διαλέκτῳ in gender, number, and case.',
         lines: [
-          { form: 'ἐν ᾗ ἐγεννήθημεν', sound: 'en hay e-gen-NAY-thay-men', gloss: 'in which we were born', note: 'ᾗ is dative singular feminine relative pronoun.' },
+          { form: 'ἐν ᾗ ἐγεννήθημεν', sound: 'en hay e-ghen-NAY-thay-men', gloss: 'in which we were born', note: 'ᾗ is dative singular feminine relative pronoun.' },
         ],
       },
     ],
@@ -399,7 +399,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The third person imperative ἔστω',
         body: 'This imperative is third singular, so it speaks of \'it\' rather than addressing someone directly.',
         lines: [
-          { form: 'τοῦτο ὑμῖν γνωστὸν ἔστω', sound: 'TOO-to hu-MEEN gno-STON ES-to', gloss: 'let this be known to you', note: 'ἔστω is present imperative, third singular.' },
+          { form: 'τοῦτο ὑμῖν γνωστὸν ἔστω', sound: 'TOO-to hoo-MIN gno-STON ES-to', gloss: 'let this be known to you', note: 'ἔστω is present imperative, third singular.' },
         ],
       },
       {
@@ -431,16 +431,16 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'The sentence opens with a direct command.',
         lines: [
           { form: 'ἀκούσατε', sound: 'a-KOO-sa-te', gloss: 'do hear', note: 'aorist imperative, second person plural', href: '/lexicon/G191' },
-          { form: 'τοὺς λόγους τούτους', sound: 'toos LO-goos TOO-toos', gloss: 'these words' },
+          { form: 'τοὺς λόγους τούτους', sound: 'tooce LO-gooce TOO-tooce', gloss: 'these words' },
         ],
       },
       {
         title: 'The datives',
         body: 'Three dative plurals sit together and name the means.',
         lines: [
-          { form: 'δυνάμεσιν', sound: 'du-NA-me-sin', gloss: 'by miracles', href: '/lexicon/G1411' },
+          { form: 'δυνάμεσιν', sound: 'doo-NA-me-sin', gloss: 'by miracles', href: '/lexicon/G1411' },
           { form: 'τέρασιν', sound: 'TE-ra-sin', gloss: 'by wonders', href: '/lexicon/G5059' },
-          { form: 'σημείοις', sound: 'say-MAY-ois', gloss: 'by signs', href: '/lexicon/G4592' },
+          { form: 'σημείοις', sound: 'say-MEE-oice', gloss: 'by signs', href: '/lexicon/G4592' },
         ],
       },
     ],
@@ -464,7 +464,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The leading participle',
         body: 'The aorist participle names the prior action.',
         lines: [
-          { form: 'προϊδὼν', sound: 'pro-i-DON', gloss: 'having foreseen', note: 'aorist participle, nominative singular masculine', href: '/lexicon/G4308' },
+          { form: 'προϊδὼν', sound: 'pro-ee-DON', gloss: 'having foreseen', note: 'aorist participle, nominative singular masculine', href: '/lexicon/G4308' },
           { form: 'ἐλάλησεν', sound: 'e-LA-lay-sen', gloss: 'he spoke', note: 'aorist indicative, third person singular', href: '/lexicon/G2980' },
         ],
       },
@@ -472,8 +472,8 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The content clause',
         body: 'The ὅτι clause holds a verb that is not the main verb.',
         lines: [
-          { form: 'ὅτι οὔτε ἐγκατελείφθη ἡ ψυχὴ αὐτοῦ', sound: 'HOT-i OO-te en-ka-te-LEEF-thay hay psee-KHAY ow-TOO', gloss: 'that neither was his soul left behind' },
-          { form: 'οὔτε ἡ σὰρξ αὐτοῦ εἶδεν διαφθοράν', sound: 'OO-te hay SARX ow-TOO AY-den dee-af-tho-RAN', gloss: 'nor did his flesh see decay' },
+          { form: 'ὅτι οὔτε ἐγκατελείφθη ἡ ψυχὴ αὐτοῦ', sound: 'HOT-ee OO-te eng-ka-te-LIF-thay hay psoo-KHAY ow-TOO', gloss: 'that neither was his soul left behind' },
+          { form: 'οὔτε ἡ σὰρξ αὐτοῦ εἶδεν διαφθοράν', sound: 'OO-te hay SARX ow-TOO EE-den dee-af-tho-RAN', gloss: 'nor did his flesh see decay' },
         ],
       },
       {
@@ -504,8 +504,8 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The question',
         body: 'The subjunctive here asks for a decision, not a fact.',
         lines: [
-          { form: 'τί ποιήσωμεν', sound: 'TEE poi-AY-so-men', gloss: 'What shall we do', note: 'aorist subjunctive, first person plural' },
-          { form: 'κατενύγησαν', sound: 'ka-te-NU-gay-san', gloss: 'they were pierced', href: '/lexicon/G2660' },
+          { form: 'τί ποιήσωμεν', sound: 'TEE poy-AY-so-men', gloss: 'What shall we do', note: 'aorist subjunctive, first person plural' },
+          { form: 'κατενύγησαν', sound: 'ka-te-NOO-ghay-san', gloss: 'they were pierced', href: '/lexicon/G2660' },
         ],
       },
       {
@@ -513,7 +513,7 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'One command is plural, the other singular with ἕκαστος.',
         lines: [
           { form: 'μετανοήσατε', sound: 'me-ta-no-AY-sa-te', gloss: 'do repent', note: 'aorist imperative, second person plural', href: '/lexicon/G3340' },
-          { form: 'βαπτισθήτω ἕκαστος ὑμῶν', sound: 'ba-ptees-THAY-to HE-kas-tos hoo-MONE', gloss: 'every one of you should be baptized', note: 'aorist passive imperative, third person singular' },
+          { form: 'βαπτισθήτω ἕκαστος ὑμῶν', sound: 'ba-ptis-THAY-to HE-kas-tos hoo-MON', gloss: 'every one of you should be baptized', note: 'aorist passive imperative, third person singular' },
         ],
       },
     ],
@@ -545,9 +545,9 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The four datives',
         body: 'Each dative phrase names what they continued in.',
         lines: [
-          { form: 'τῇ διδαχῇ τῶν ἀποστόλων', sound: 'tay di-da-KHAY tone a-po-STO-lone', gloss: 'in the teaching of the apostles' },
+          { form: 'τῇ διδαχῇ τῶν ἀποστόλων', sound: 'tay dee-da-KHAY ton a-po-STO-lon', gloss: 'in the teaching of the apostles' },
           { form: 'τῇ κοινωνίᾳ', sound: 'koi-no-NEE-a', gloss: 'in fellowship' },
-          { form: 'ταῖς προσευχαῖς', sound: 'tais pro-seh-oo-KHAIS', gloss: 'in the prayers' },
+          { form: 'ταῖς προσευχαῖς', sound: 'taheece pro-syoo-KHAHEECE', gloss: 'in the prayers' },
         ],
       },
     ],
@@ -572,8 +572,8 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'The sentence opens with a phrase about being \'at the same\', then names Peter and John. The verb that carries the scene is ἀνέβαινον.',
         lines: [
           { form: 'Ἐπὶ τὸ αὐτὸ', sound: 'e-PEE to ow-TO', gloss: 'at the same [place]' },
-          { form: 'ἀνέβαινον', sound: 'a-NE-bai-non', gloss: 'they were going up', note: 'imperfect, ongoing past action', href: '/lexicon/G305' },
-          { form: 'εἰς τὸ ἱερὸν', sound: 'ece to he-e-RON', gloss: 'into the temple' },
+          { form: 'ἀνέβαινον', sound: 'a-NE-bahee-non', gloss: 'they were going up', note: 'imperfect, ongoing past action', href: '/lexicon/G305' },
+          { form: 'εἰς τὸ ἱερὸν', sound: 'ice to hee-e-RON', gloss: 'into the temple' },
         ],
       },
       {
@@ -581,7 +581,7 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'The phrase ἐπὶ τὴν ὥραν τῆς προσευχῆς names the hour of the going up. The adjective τὴν ἐνάτην names which hour.',
         lines: [
           { form: 'ἐπὶ τὴν ὥραν', sound: 'e-PEE tayn HO-ran', gloss: 'at the hour' },
-          { form: 'τῆς προσευχῆς', sound: 'tays pro-seh-oo-KHACE', gloss: 'of prayer' },
+          { form: 'τῆς προσευχῆς', sound: 'tays pro-syoo-KHACE', gloss: 'of prayer' },
           { form: 'τὴν ἐνάτην', sound: 'e-NA-tayn', gloss: 'the ninth' },
         ],
       },
@@ -614,8 +614,8 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The main verb',
         body: 'The subject πᾶς ὁ λαός takes the verb συνέδραμεν, \'ran together\'. That is the main action of the sentence.',
         lines: [
-          { form: 'συνέδραμεν', sound: 'sun-E-dra-men', gloss: 'ran together', href: '/lexicon/G4936' },
-          { form: 'πᾶς ὁ λαὸς', sound: 'pahce ho la-OS', gloss: 'all the people' },
+          { form: 'συνέδραμεν', sound: 'soon-E-dra-men', gloss: 'ran together', href: '/lexicon/G4936' },
+          { form: 'πᾶς ὁ λαὸς', sound: 'pas ho la-OS', gloss: 'all the people' },
           { form: 'ἐπὶ τῇ στοᾷ', sound: 'e-PEE tay sto-A', gloss: 'in the porch' },
         ],
       },
@@ -641,15 +641,15 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'The main verbs are μετανοήσατε and ἐπιστρέψατε, both aorist imperatives addressed to a group.',
         lines: [
           { form: 'μετανοήσατε', sound: 'me-ta-no-AY-sa-te', gloss: 'do repent', note: 'aorist imperative', href: '/lexicon/G3340' },
-          { form: 'ἐπιστρέψατε', sound: 'e-pi-STREP-sa-te', gloss: 'do turn again', href: '/lexicon/G1994' },
+          { form: 'ἐπιστρέψατε', sound: 'e-pee-STREPS-a-te', gloss: 'do turn again', href: '/lexicon/G1994' },
         ],
       },
       {
         title: 'The goal clause',
         body: 'The preposition εἰς with the articular infinitive names the purpose that follows the turning.',
         lines: [
-          { form: 'εἰς τὸ ἐξαλειφθῆναι', sound: 'ece to e-xa-lee-FTHAY-nai', gloss: 'for the blotting out', note: 'article with infinitive' },
-          { form: 'ὑμῶν τὰς ἁμαρτίας', sound: 'hoo-MONE tas ha-mar-TEE-as', gloss: 'of your sins' },
+          { form: 'εἰς τὸ ἐξαλειφθῆναι', sound: 'ice to e-xa-lee-FTHAY-nahee', gloss: 'for the blotting out', note: 'article with infinitive' },
+          { form: 'ὑμῶν τὰς ἁμαρτίας', sound: 'hoo-MON tas ha-mar-TEE-as', gloss: 'of your sins' },
         ],
       },
     ],
@@ -673,8 +673,8 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The promise quoted',
         body: 'Moses is the subject of εἶπεν, and the content follows ὅτι. Inside that clause the verb ἀναστήσει is future.',
         lines: [
-          { form: 'προφήτην ὑμῖν ἀναστήσει', sound: 'pro-FAY-tayn hoo-MEEN a-na-STAY-say', gloss: 'he will raise up a prophet for you' },
-          { form: 'ὡς ἐμέ', sound: 'hoce e-ME', gloss: 'like me' },
+          { form: 'προφήτην ὑμῖν ἀναστήσει', sound: 'pro-FAY-tayn hoo-MIN a-na-STAY-see', gloss: 'he will raise up a prophet for you' },
+          { form: 'ὡς ἐμέ', sound: 'hos e-ME', gloss: 'like me' },
         ],
       },
       {
@@ -682,7 +682,7 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'The relative clause with ἐάν and the subjunctive describes anyone at all who does not listen. The main verb ἐξολεθρευθήσεται stands outside the clause.',
         lines: [
           { form: 'ἥτις ἐὰν μὴ ἀκούσῃ', sound: 'HAY-tis e-AN may a-KOO-say', gloss: 'whoever does not heed', note: 'ἐάν with aorist subjunctive' },
-          { form: 'ἐξολεθρευθήσεται', sound: 'e-xo-le-threh-oo-THAY-se-tai', gloss: 'will be utterly destroyed', href: '/lexicon/G1842' },
+          { form: 'ἐξολεθρευθήσεται', sound: 'e-xo-le-thryoo-THAY-se-tahee', gloss: 'will be utterly destroyed', href: '/lexicon/G1842' },
         ],
       },
     ],
@@ -706,8 +706,8 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The setting',
         body: 'Λαλούντων δὲ αὐτῶν is a genitive absolute: the participle and pronoun are both genitive and depend on nothing in the main clause.',
         lines: [
-          { form: 'Λαλούντων', sound: 'la-loon-TONE', gloss: 'while [they] were speaking', note: 'present participle, genitive plural', href: '/lexicon/G2980' },
-          { form: 'αὐτῶν', sound: 'ow-TONE', gloss: 'of them', note: 'genitive plural pronoun', href: '/lexicon/G846' },
+          { form: 'Λαλούντων', sound: 'la-loon-TON', gloss: 'while [they] were speaking', note: 'present participle, genitive plural', href: '/lexicon/G2980' },
+          { form: 'αὐτῶν', sound: 'ow-TON', gloss: 'of them', note: 'genitive plural pronoun', href: '/lexicon/G846' },
         ],
       },
       {
@@ -715,7 +715,7 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'ἐπέστησαν is the main verb. The genitive absolute does not govern it.',
         lines: [
           { form: 'ἐπέστησαν', sound: 'e-PES-tay-san', gloss: 'came upon', note: 'aorist indicative, third plural', href: '/lexicon/G2186' },
-          { form: 'αὐτοῖς', sound: 'ow-TOOS', gloss: 'upon them', note: 'dative plural pronoun', href: '/lexicon/G846' },
+          { form: 'αὐτοῖς', sound: 'ow-TOICE', gloss: 'upon them', note: 'dative plural pronoun', href: '/lexicon/G846' },
         ],
       },
     ],
@@ -739,15 +739,15 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The main verb',
         body: 'Ἐγένετο opens the sentence and carries the main assertion.',
         lines: [
-          { form: 'Ἐγένετο', sound: 'e-GE-ne-to', gloss: 'it came to pass', note: 'aorist indicative, third singular', href: '/lexicon/G1096' },
+          { form: 'Ἐγένετο', sound: 'e-GHE-ne-to', gloss: 'it came to pass', note: 'aorist indicative, third singular', href: '/lexicon/G1096' },
         ],
       },
       {
         title: 'The infinitive',
         body: 'συναχθῆναι is a passive infinitive. It names what came to pass: the assembling.',
         lines: [
-          { form: 'συναχθῆναι', sound: 'soo-nakh-THAY-nai', gloss: 'to assemble', note: 'aorist passive infinitive', href: '/lexicon/G4863' },
-          { form: 'τοὺς ἄρχοντας', sound: 'toos AR-khon-tas', gloss: 'the rulers', note: 'accusative plural with article' },
+          { form: 'συναχθῆναι', sound: 'soo-nakh-THAY-nahee', gloss: 'to assemble', note: 'aorist passive infinitive', href: '/lexicon/G4863' },
+          { form: 'τοὺς ἄρχοντας', sound: 'tooce AR-khon-tas', gloss: 'the rulers', note: 'accusative plural with article' },
         ],
       },
     ],
@@ -779,7 +779,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The main verb',
         body: 'ἐθαύμαζον is the main verb. The participle does not replace it.',
         lines: [
-          { form: 'ἐθαύμαζον', sound: 'e-THOW-ma-zon', gloss: 'they were astonished', note: 'imperfect indicative, third plural', href: '/lexicon/G2296' },
+          { form: 'ἐθαύμαζον', sound: 'e-THOW-ma-dzon', gloss: 'they were astonished', note: 'imperfect indicative, third plural', href: '/lexicon/G2296' },
         ],
       },
     ],
@@ -803,15 +803,15 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The verb of ability',
         body: 'δυνάμεθα is the main verb and states ability.',
         lines: [
-          { form: 'δυνάμεθα', sound: 'du-NA-me-tha', gloss: 'we are able', note: 'present indicative, first plural', href: '/lexicon/G1410' },
+          { form: 'δυνάμεθα', sound: 'doo-NA-me-tha', gloss: 'we are able', note: 'present indicative, first plural', href: '/lexicon/G1410' },
         ],
       },
       {
         title: 'The infinitive',
         body: 'λαλεῖν is a present infinitive. It names what we are able to do.',
         lines: [
-          { form: 'λαλεῖν', sound: 'la-LEEN', gloss: 'to speak', note: 'present infinitive', href: '/lexicon/G2980' },
-          { form: 'ἃ εἴδαμεν', sound: 'ha EE-dah-men', gloss: 'what we have seen', note: 'relative clause with aorist verb' },
+          { form: 'λαλεῖν', sound: 'la-LIN', gloss: 'to speak', note: 'present infinitive', href: '/lexicon/G2980' },
+          { form: 'ἃ εἴδαμεν', sound: 'ha EE-da-men', gloss: 'what we have seen', note: 'relative clause with aorist verb' },
         ],
       },
     ],
@@ -835,7 +835,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The opening participle',
         body: 'Ἀπολυθέντες is passive: the men did not release themselves. The main verb ἦλθον follows.',
         lines: [
-          { form: 'Ἀπολυθέντες', sound: 'a-po-lu-THEN-tes', gloss: 'having been let go', note: 'aorist passive participle, nominative plural', href: '/lexicon/G630' },
+          { form: 'Ἀπολυθέντες', sound: 'a-po-loo-THEN-tes', gloss: 'having been let go', note: 'aorist passive participle, nominative plural', href: '/lexicon/G630' },
           { form: 'ἦλθον', sound: 'AYL-thon', gloss: 'they came', note: 'main verb, aorist', href: '/lexicon/G2064' },
         ],
       },
@@ -868,8 +868,8 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'Was claiming',
         body: 'The imperfect ἔλεγεν sits beside the present infinitive εἶναι.',
         lines: [
-          { form: 'ἔλεγεν', sound: 'E-le-gen', gloss: 'was claiming', note: 'imperfect', href: '/lexicon/G3004' },
-          { form: 'ἴδιον εἶναι', sound: 'EE-di-on EE-nai', gloss: 'to be his own' },
+          { form: 'ἔλεγεν', sound: 'E-le-ghen', gloss: 'was claiming', note: 'imperfect', href: '/lexicon/G3004' },
+          { form: 'ἴδιον εἶναι', sound: 'EE-dee-on EE-nahee', gloss: 'to be his own' },
         ],
       },
       {
@@ -877,7 +877,7 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'Two imperfects in a row show repeated selling and bringing.',
         lines: [
           { form: 'ἔφερον', sound: 'E-fe-ron', gloss: 'they were bringing', href: '/lexicon/G5342' },
-          { form: 'ἐτίθουν', sound: 'e-TI-thoon', gloss: 'they were laying them', href: '/lexicon/G5087' },
+          { form: 'ἐτίθουν', sound: 'e-TEE-thoon', gloss: 'they were laying them', href: '/lexicon/G5087' },
         ],
       },
     ],
@@ -901,16 +901,16 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'To lie to the Spirit',
         body: 'The infinitive ψεύσασθαί takes σε as its subject and τὸ πνεῦμα τὸ ἅγιον as its object.',
         lines: [
-          { form: 'ψεύσασθαί σε', sound: 'PSEH-oo-sas-thai se', gloss: 'that you lied to', note: 'aorist middle infinitive with accusative subject' },
-          { form: 'τὸ πνεῦμα τὸ ἅγιον', sound: 'to PNEH-oo-ma to HA-gi-on', gloss: 'the Holy Spirit' },
+          { form: 'ψεύσασθαί σε', sound: 'PSYOO-sas-thahee se', gloss: 'that you lied to', note: 'aorist middle infinitive with accusative subject' },
+          { form: 'τὸ πνεῦμα τὸ ἅγιον', sound: 'to PNYOO-ma to HA-ghee-on', gloss: 'the Holy Spirit' },
         ],
       },
       {
         title: 'To keep back',
         body: 'The second infinitive is middle and means \'to keep back for oneself\'.',
         lines: [
-          { form: 'νοσφίσασθαι', sound: 'no-SFI-sas-thai', gloss: 'to keep back', href: '/lexicon/G3557' },
-          { form: 'ἀπὸ τῆς τιμῆς', sound: 'a-PO tays tee-MAYS', gloss: 'from the proceeds' },
+          { form: 'νοσφίσασθαι', sound: 'no-SFEE-sas-thahee', gloss: 'to keep back', href: '/lexicon/G3557' },
+          { form: 'ἀπὸ τῆς τιμῆς', sound: 'a-PO tays tee-MACE', gloss: 'from the proceeds' },
         ],
       },
     ],
@@ -935,15 +935,15 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'The genitive phrase stands with διάστημα, an interval of time.',
         lines: [
           { form: 'ὡρῶν τριῶν', sound: 'ho-RON tree-ON', gloss: 'of three hours', note: 'genitive of time' },
-          { form: 'διάστημα', sound: 'di-AS-tay-ma', gloss: 'interval', href: '/lexicon/G1292' },
+          { form: 'διάστημα', sound: 'dee-AS-tay-ma', gloss: 'interval', href: '/lexicon/G1292' },
         ],
       },
       {
         title: 'Not knowing',
         body: 'The negated participle describes the wife as she came in.',
         lines: [
-          { form: 'μὴ εἰδυῖα', sound: 'may ay-dwee-A', gloss: 'not knowing', note: 'negated perfect participle' },
-          { form: 'εἰσῆλθεν', sound: 'ays-AYL-then', gloss: 'she came in', note: 'main verb', href: '/lexicon/G1525' },
+          { form: 'μὴ εἰδυῖα', sound: 'may ee-dwee-A', gloss: 'not knowing', note: 'negated perfect participle' },
+          { form: 'εἰσῆλθεν', sound: 'is-AYL-then', gloss: 'she came in', note: 'main verb', href: '/lexicon/G1525' },
         ],
       },
     ],
@@ -967,8 +967,8 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The subject and its verb',
         body: 'The two nouns σημεῖα and τέρατα are joined by καί and share the adjective πολλά. The verb that follows is singular.',
         lines: [
-          { form: 'σημεῖα', sound: 'say-MAY-ah', gloss: 'signs', href: '/lexicon/G4592' },
-          { form: 'τέρατα', sound: 'TEH-ra-ta', gloss: 'wonders', href: '/lexicon/G5059' },
+          { form: 'σημεῖα', sound: 'say-MEE-a', gloss: 'signs', href: '/lexicon/G4592' },
+          { form: 'τέρατα', sound: 'TE-ra-ta', gloss: 'wonders', href: '/lexicon/G5059' },
           { form: 'πολλὰ', sound: 'pol-LA', gloss: 'many', href: '/lexicon/G4183' },
         ],
       },
@@ -976,9 +976,9 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'By whose hands',
         body: 'The phrase διὰ τῶν χειρῶν τῶν ἀποστόλων names the means. διά with the genitive marks agency or instrument.',
         lines: [
-          { form: 'Διὰ', sound: 'di-A', gloss: 'By', href: '/lexicon/G1223' },
-          { form: 'τῶν χειρῶν', sound: 'ton khey-RONE', gloss: 'the hands' },
-          { form: 'τῶν ἀποστόλων', sound: 'ton a-po-STO-lone', gloss: 'of the apostles' },
+          { form: 'Διὰ', sound: 'dee-A', gloss: 'By', href: '/lexicon/G1223' },
+          { form: 'τῶν χειρῶν', sound: 'ton khee-RON', gloss: 'the hands' },
+          { form: 'τῶν ἀποστόλων', sound: 'ton a-po-STO-lon', gloss: 'of the apostles' },
         ],
       },
     ],
@@ -1002,9 +1002,9 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'Who rose up',
         body: 'The participle ἀναστάς agrees with the high priest, and the compound subject runs through the Sadducees.',
         lines: [
-          { form: 'Ἀναστὰς', sound: 'a-na-STATS', gloss: 'Having risen up', href: '/lexicon/G450' },
-          { form: 'ὁ ἀρχιερεὺς', sound: 'ho ar-khi-e-reh-OOS', gloss: 'the high priest' },
-          { form: 'οἱ σὺν αὐτῷ', sound: 'hoy soon ow-TOE', gloss: 'those with him' },
+          { form: 'Ἀναστὰς', sound: 'a-na-STAS', gloss: 'Having risen up', href: '/lexicon/G450' },
+          { form: 'ὁ ἀρχιερεὺς', sound: 'ho ar-khee-e-RYOOCE', gloss: 'the high priest' },
+          { form: 'οἱ σὺν αὐτῷ', sound: 'hoy soon ow-TO', gloss: 'those with him' },
         ],
       },
       {
@@ -1012,7 +1012,7 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'The passive verb is plural, matching the whole group. The genitive that follows states the content.',
         lines: [
           { form: 'ἐπλήσθησαν', sound: 'e-PLAY-sthay-san', gloss: 'were filled', href: '/lexicon/G4130' },
-          { form: 'ζήλου', sound: 'ZAY-loo', gloss: 'with jealousy', href: '/lexicon/G2205' },
+          { form: 'ζήλου', sound: 'DZAY-loo', gloss: 'with jealousy', href: '/lexicon/G2205' },
         ],
       },
     ],
@@ -1037,8 +1037,8 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'The subject is the priest, the captain, and the chief priests together, so the verb is plural.',
         lines: [
           { form: 'ὁ στρατηγὸς', sound: 'ho stra-tay-GOS', gloss: 'the captain' },
-          { form: 'οἱ ἀρχιερεῖς', sound: 'hoy ar-khi-e-RACE', gloss: 'the chief priests' },
-          { form: 'διηπόρουν', sound: 'di-ay-PO-roon', gloss: 'were perplexed', href: '/lexicon/G1280' },
+          { form: 'οἱ ἀρχιερεῖς', sound: 'hoy ar-khee-e-RICE', gloss: 'the chief priests' },
+          { form: 'διηπόρουν', sound: 'dee-ay-PO-roon', gloss: 'were perplexed', href: '/lexicon/G1280' },
         ],
       },
       {
@@ -1047,7 +1047,7 @@ export const greekActsLessons: CourseLesson[] = [
         lines: [
           { form: 'τί', sound: 'TEE', gloss: 'what', href: '/lexicon/G5101' },
           { form: 'ἂν', sound: 'AN', gloss: 'maybe', href: '/lexicon/G302' },
-          { form: 'γένοιτο', sound: 'GE-noy-to', gloss: 'would be', href: '/lexicon/G1096' },
+          { form: 'γένοιτο', sound: 'GHE-noy-to', gloss: 'would be', href: '/lexicon/G1096' },
         ],
       },
     ],
@@ -1072,7 +1072,7 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'The participle agrees with the subject, and the two imperfect verbs follow in sequence.',
         lines: [
           { form: 'ἀκούσαντες', sound: 'a-KOO-san-tes', gloss: 'having heard', href: '/lexicon/G191' },
-          { form: 'διεπρίοντο', sound: 'di-e-PREE-on-to', gloss: 'they felt cut up', href: '/lexicon/G1282' },
+          { form: 'διεπρίοντο', sound: 'dee-e-PREE-on-to', gloss: 'they felt cut up', href: '/lexicon/G1282' },
           { form: 'ἐβούλοντο', sound: 'e-BOO-lon-to', gloss: 'they were desiring', href: '/lexicon/G1014' },
         ],
       },
@@ -1080,8 +1080,8 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'What they wanted',
         body: 'The infinitive is aorist and names the intended act.',
         lines: [
-          { form: 'ἀνελεῖν', sound: 'a-ne-LEEN', gloss: 'to execute', href: '/lexicon/G337' },
-          { form: 'αὐτούς', sound: 'ow-TOOS', gloss: 'them', href: '/lexicon/G846' },
+          { form: 'ἀνελεῖν', sound: 'a-ne-LIN', gloss: 'to execute', href: '/lexicon/G337' },
+          { form: 'αὐτούς', sound: 'ow-TOOCE', gloss: 'them', href: '/lexicon/G846' },
         ],
       },
     ],

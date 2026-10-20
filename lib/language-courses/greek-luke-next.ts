@@ -27,13 +27,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "Ἐν ἔτει δὲ πεντεκαιδεκάτῳ",
-            sound: "en ET-ay de pen-te-kye-de-KA-to",
+            sound: "en ET-ee de pen-te-kahee-de-KA-to",
             gloss: "in the fifteenth year",
             href: "/lexicon/G2094"
           },
           {
             form: "τῆς ἡγεμονίας Τιβερίου Καίσαρος",
-            sound: "tays hay-ge-mo-NEE-as ti-be-REE-oo KYE-sa-ros",
+            sound: "tays hay-ghe-mo-NEE-as tee-be-REE-oo KAHEE-sa-ros",
             gloss: "of the reign of Tiberius Caesar",
             href: "/lexicon/G2231"
           },
@@ -51,13 +51,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἐγένετο ῥῆμα θεοῦ",
-            sound: "e-GE-ne-to RHAY-ma the-OO",
+            sound: "e-GHE-ne-to HRAY-ma the-OO",
             gloss: "the word of God came",
             href: "/lexicon/G1096"
           },
           {
             form: "ἐπὶ Ἰωάννην τὸν Ζαχαρίου υἱὸν",
-            sound: "e-PEE ee-o-AN-nayn ton za-kha-REE-oo hwee-ON",
+            sound: "e-PEE ee-o-AN-nayn ton dza-kha-REE-oo hwee-ON",
             gloss: "to John the son of Zechariah",
             href: "/lexicon/G2491"
           },
@@ -111,7 +111,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "καὶ ἦλθεν εἰς πᾶσαν τὴν περίχωρον",
-            sound: "kye AYL-then ees PA-san tayn pe-REE-kho-ron",
+            sound: "kahee AYL-then ice PA-san tayn pe-REE-kho-ron",
             gloss: "and he came into all the region",
             href: "/lexicon/G2064"
           },
@@ -129,13 +129,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "κηρύσσων βάπτισμα μετανοίας",
-            sound: "kay-ROOS-sone BAP-tis-ma me-ta-NEE-as",
+            sound: "kay-ROOS-son BAP-tis-ma me-ta-NOY-as",
             gloss: "proclaiming a baptism of repentance",
             href: "/lexicon/G908"
           },
           {
             form: "εἰς ἄφεσιν ἁμαρτιῶν",
-            sound: "ees A-fe-sin ha-mar-tee-ON",
+            sound: "ice A-fe-sin ha-mar-tee-ON",
             gloss: "for the forgiveness of sins",
             href: "/lexicon/G859"
           }
@@ -213,7 +213,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "εὐθείας ποιεῖτε τὰς τρίβους αὐτοῦ",
-            sound: "ew-THAY-as poy-EE-te tas TREE-boos aw-TOO",
+            sound: "yoo-THEE-as poy-EE-te tas TREE-booce ow-TOO",
             gloss: "make his paths straight",
             href: "/lexicon/G2117"
           }
@@ -261,7 +261,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "Ἔλεγεν",
-            sound: "EH-le-gen",
+            sound: "E-le-ghen",
             gloss: "he was saying",
             href: "/lexicon/G3004"
           },
@@ -273,13 +273,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "τοῖς",
-            sound: "toys",
+            sound: "toice",
             gloss: "to the",
             href: "/lexicon/G3588"
           },
           {
             form: "ὄχλοις",
-            sound: "OKH-loys",
+            sound: "OKH-loice",
             gloss: "crowds",
             href: "/lexicon/G3793"
           }
@@ -291,37 +291,37 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "γεννήματα",
-            sound: "gen-NAY-ma-ta",
+            sound: "ghen-NAY-ma-ta",
             gloss: "offspring",
             href: "/lexicon/G1081"
           },
           {
             form: "ἐχιδνῶν",
-            sound: "ekh-id-NAWN",
+            sound: "ekh-id-NON",
             gloss: "of vipers",
             href: "/lexicon/G2191"
           },
           {
             form: "τίς",
-            sound: "teess",
+            sound: "tis",
             gloss: "who?",
             href: "/lexicon/G5101"
           },
           {
             form: "ὑπέδειξεν",
-            sound: "hoo-PEH-dayk-sen",
+            sound: "hoo-PE-dix-en",
             gloss: "warned",
             href: "/lexicon/G5263"
           },
           {
             form: "ὑμῖν",
-            sound: "hoo-MEEN",
+            sound: "hoo-MIN",
             gloss: "to you",
             href: "/lexicon/G4771"
           },
           {
             form: "φυγεῖν",
-            sound: "foo-GAIN",
+            sound: "foo-GHIN",
             gloss: "to flee",
             href: "/lexicon/G5343"
           }
@@ -382,13 +382,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "καρποὺς",
-            sound: "kar-POOS",
+            sound: "kar-POOCE",
             gloss: "fruits",
             href: "/lexicon/G2590"
           },
           {
             form: "ἀξίους",
-            sound: "a-KSEE-oos",
+            sound: "a-XEE-ooce",
             gloss: "worthy",
             href: "/lexicon/G514"
           },
@@ -418,14 +418,14 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἄρξησθε",
-            sound: "ARKS-say-sthe",
+            sound: "ARX-ay-sthe",
             gloss: "you begin",
             note: "under μή",
             href: "/lexicon/G757"
           },
           {
             form: "λέγειν",
-            sound: "LE-gayn",
+            sound: "LE-ghin",
             gloss: "to say",
             href: "/lexicon/G3004"
           },
@@ -437,7 +437,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἑαυτοῖς",
-            sound: "he-af-TOYS",
+            sound: "he-owt-OICE",
             gloss: "yourselves",
             href: "/lexicon/G1438"
           }
@@ -497,7 +497,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "also",
             href: "/lexicon/G2532"
           },
@@ -509,13 +509,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἀξίνη",
-            sound: "a-KSEE-nay",
+            sound: "a-XEE-nay",
             gloss: "axe",
             href: "/lexicon/G513"
           },
           {
             form: "ῥίζαν",
-            sound: "HREE-zan",
+            sound: "HREE-dzan",
             gloss: "root",
             href: "/lexicon/G4491"
           }
@@ -527,32 +527,32 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἐκκόπτεται",
-            sound: "ek-KOP-te-tay",
+            sound: "ek-KOP-te-tahee",
             gloss: "is cut down",
             note: "present passive",
             href: "/lexicon/G1581"
           },
           {
             form: "καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "and",
             href: "/lexicon/G2532"
           },
           {
             form: "εἰς",
-            sound: "ays",
+            sound: "ice",
             gloss: "into",
             href: "/lexicon/G1519"
           },
           {
             form: "πῦρ",
-            sound: "peer",
+            sound: "poor",
             gloss: "fire",
             href: "/lexicon/G4442"
           },
           {
             form: "βάλλεται",
-            sound: "BAL-le-tay",
+            sound: "BAL-le-tahee",
             gloss: "is thrown",
             note: "present passive",
             href: "/lexicon/G906"
@@ -601,20 +601,20 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "and",
             href: "/lexicon/G2532"
           },
           {
             form: "ἐπηρώτων",
-            sound: "ep-ay-RO-tone",
+            sound: "ep-ay-RO-ton",
             gloss: "they were asking",
             note: "imperfect",
             href: "/lexicon/G1905"
           },
           {
             form: "αὐτὸν",
-            sound: "af-TON",
+            sound: "owt-ON",
             gloss: "him",
             href: "/lexicon/G846"
           },
@@ -644,13 +644,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἔχων",
-            sound: "E-khone",
+            sound: "E-khon",
             gloss: "having",
             href: "/lexicon/G2192"
           },
           {
             form: "δύο",
-            sound: "DEE-o",
+            sound: "DOO-o",
             gloss: "two",
             href: "/lexicon/G1417"
           },
@@ -711,7 +711,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἦλθον",
-            sound: "AYL-thone",
+            sound: "AYL-thon",
             gloss: "they came",
             href: "/lexicon/G2064"
           },
@@ -723,19 +723,19 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "also",
             href: "/lexicon/G2532"
           },
           {
             form: "τελῶναι",
-            sound: "te-LO-nay",
+            sound: "te-LO-nahee",
             gloss: "tax collectors",
             href: "/lexicon/G5057"
           },
           {
             form: "βαπτισθῆναι",
-            sound: "bap-tis-THAY-nay",
+            sound: "bap-tis-THAY-nahee",
             gloss: "to be baptized",
             href: "/lexicon/G907"
           }
@@ -820,13 +820,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἐπηρώτων",
-            sound: "e-pay-ROH-tone",
+            sound: "e-pay-RO-ton",
             gloss: "they were asking",
             href: "/lexicon/G1905"
           },
           {
             form: "δὲ",
-            sound: "deh",
+            sound: "de",
             gloss: "and",
             href: "/lexicon/G1161"
           },
@@ -838,13 +838,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "also",
             href: "/lexicon/G2532"
           },
           {
             form: "στρατευόμενοι",
-            sound: "stra-tew-OH-me-noy",
+            sound: "stra-tyoo-O-me-noy",
             gloss: "soldiers",
             href: "/lexicon/G4754"
           }
@@ -856,31 +856,31 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "μηδένα",
-            sound: "may-DEH-na",
+            sound: "may-DE-na",
             gloss: "no one",
             href: "/lexicon/G3367"
           },
           {
             form: "διασείσητε",
-            sound: "dee-a-SAY-say-teh",
+            sound: "dee-a-SEE-say-te",
             gloss: "you should extort",
             href: "/lexicon/G1286"
           },
           {
             form: "ἀρκεῖσθε",
-            sound: "ar-KAY-stheh",
+            sound: "ar-KEE-sthe",
             gloss: "be content",
             href: "/lexicon/G714"
           },
           {
             form: "τοῖς",
-            sound: "toys",
+            sound: "toice",
             gloss: "with the",
             href: "/lexicon/G3588"
           },
           {
             form: "ὀψωνίοις",
-            sound: "op-soh-NEE-oys",
+            sound: "ops-o-NEE-oice",
             gloss: "wages",
             href: "/lexicon/G3800"
           }
@@ -928,13 +928,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "Προσδοκῶντος",
-            sound: "pros-doh-KOHN-tos",
+            sound: "pros-do-KON-tos",
             gloss: "while expecting",
             href: "/lexicon/G4328"
           },
           {
             form: "δὲ",
-            sound: "deh",
+            sound: "de",
             gloss: "and",
             href: "/lexicon/G1161"
           },
@@ -946,13 +946,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "λαοῦ",
-            sound: "lah-OO",
+            sound: "la-OO",
             gloss: "people",
             href: "/lexicon/G2992"
           },
           {
             form: "καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "and",
             href: "/lexicon/G2532"
           }
@@ -964,13 +964,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "περὶ τοῦ Ἰωάννου",
-            sound: "pe-REE too ee-o-AH-noo",
+            sound: "pe-REE too ee-o-A-nnoo",
             gloss: "about John",
             href: "/lexicon/G2491"
           },
           {
             form: "μήποτε",
-            sound: "MAY-po-teh",
+            sound: "MAY-po-te",
             gloss: "perhaps",
             href: "/lexicon/G4218"
           },
@@ -982,7 +982,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "εἴη",
-            sound: "AY-ay",
+            sound: "EE-ay",
             gloss: "might be",
             href: "/lexicon/G1510"
           },
@@ -994,7 +994,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "χριστός",
-            sound: "khrees-TOS",
+            sound: "khris-TOS",
             gloss: "Christ",
             href: "/lexicon/G5547"
           }
@@ -1042,19 +1042,19 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀπεκρίνατο",
-            sound: "a-peh-KREE-na-toh",
+            sound: "a-pe-KREE-na-to",
             gloss: "he answered",
             href: "/lexicon/G611"
           },
           {
             form: "λέγων",
-            sound: "LEH-gohn",
+            sound: "LE-gon",
             gloss: "saying",
             href: "/lexicon/G3004"
           },
           {
             form: "πᾶσιν",
-            sound: "PAH-seen",
+            sound: "PA-sin",
             gloss: "to all",
             href: "/lexicon/G3956"
           },
@@ -1066,7 +1066,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "Ἰωάννης",
-            sound: "ee-oh-AN-nays",
+            sound: "ee-o-AN-nace",
             gloss: "John",
             href: "/lexicon/G2491"
           }
@@ -1078,7 +1078,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἰσχυρότερός",
-            sound: "ees-khoo-ROH-teh-ros",
+            sound: "is-khoo-RO-te-ros",
             gloss: "mightier",
             href: "/lexicon/G2478"
           },
@@ -1090,7 +1090,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἔρχεται",
-            sound: "ER-kheh-tie",
+            sound: "ER-khe-tahee",
             gloss: "is coming",
             href: "/lexicon/G2064"
           },
@@ -1102,7 +1102,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "βαπτίσει",
-            sound: "bap-TEE-say",
+            sound: "bap-TEE-see",
             gloss: "will baptize",
             href: "/lexicon/G907"
           }
@@ -1156,13 +1156,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "τὸ",
-            sound: "toh",
+            sound: "to",
             gloss: "the",
             href: "/lexicon/G3588"
           },
           {
             form: "πτύον",
-            sound: "PTEW-on",
+            sound: "PTOO-on",
             gloss: "winnowing fork",
             href: "/lexicon/G4425"
           },
@@ -1186,7 +1186,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "διακαθᾶραι",
-            sound: "dee-a-ka-THAH-rye",
+            sound: "dee-a-ka-THA-rahee",
             gloss: "to clear"
           },
           {
@@ -1197,13 +1197,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἅλωνα",
-            sound: "HAH-loh-na",
+            sound: "HA-lo-na",
             gloss: "threshing floor",
             href: "/lexicon/G257"
           },
           {
             form: "συναγαγεῖν",
-            sound: "soo-na-ga-GAIN",
+            sound: "soo-na-ga-GHIN",
             gloss: "to gather",
             href: "/lexicon/G4863"
           },
@@ -1275,7 +1275,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "and",
             href: "/lexicon/G2532"
           },
@@ -1287,13 +1287,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "παρακαλῶν",
-            sound: "pa-ra-ka-LOHN",
+            sound: "pa-ra-ka-LON",
             gloss: "exhorting",
             href: "/lexicon/G3870"
           },
           {
             form: "εὐηγγελίζετο",
-            sound: "ef-ayn-ghe-LEE-ze-to",
+            sound: "yoo-ayng-ghe-LEE-dze-to",
             gloss: "he was preaching good news",
             href: "/lexicon/G2097"
           }
@@ -1305,13 +1305,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "προσέθηκεν",
-            sound: "pro-SEH-thay-ken",
+            sound: "pro-SE-thay-ken",
             gloss: "he added",
             href: "/lexicon/G4369"
           },
           {
             form: "καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "and",
             href: "/lexicon/G2532"
           },
@@ -1335,13 +1335,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "κατέκλεισεν",
-            sound: "ka-TEH-kli-sen",
+            sound: "ka-TE-klee-sen",
             gloss: "he shut up",
             href: "/lexicon/G2623"
           },
           {
             form: "τὸν Ἰωάννην",
-            sound: "ton ee-o-AH-nayn",
+            sound: "ton ee-o-A-nnayn",
             gloss: "John",
             href: "/lexicon/G2491"
           },
@@ -1395,7 +1395,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "Ἐγένετο",
-            sound: "e-GE-ne-to",
+            sound: "e-GHE-ne-to",
             gloss: "it happened",
             href: "/lexicon/G1096"
           },
@@ -1419,7 +1419,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "βαπτισθῆναι",
-            sound: "ba-pti-STHAY-nai",
+            sound: "ba-ptee-STHAY-nahee",
             gloss: "to be baptized",
             href: "/lexicon/G907"
           }
@@ -1437,19 +1437,19 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "βαπτισθέντος",
-            sound: "ba-pti-STHEN-tos",
+            sound: "ba-ptee-STHEN-tos",
             gloss: "having been baptized",
             href: "/lexicon/G907"
           },
           {
             form: "καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "and",
             href: "/lexicon/G2532"
           },
           {
             form: "προσευχομένου",
-            sound: "pro-sev-kho-ME-noo",
+            sound: "pro-syookh-o-ME-noo",
             gloss: "praying",
             href: "/lexicon/G4336"
           }
@@ -1497,7 +1497,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "καταβῆναι",
-            sound: "ka-ta-BAY-nai",
+            sound: "ka-ta-BAY-nahee",
             gloss: "to descend",
             href: "/lexicon/G2597"
           },
@@ -1509,7 +1509,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "πνεῦμα",
-            sound: "PNEV-ma",
+            sound: "PNYOOM-a",
             gloss: "Spirit",
             href: "/lexicon/G4151"
           },
@@ -1521,7 +1521,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἅγιον",
-            sound: "HA-gi-on",
+            sound: "HA-ghee-on",
             gloss: "holy",
             href: "/lexicon/G40"
           }
@@ -1551,7 +1551,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "γενέσθαι",
-            sound: "ge-NE-sthai",
+            sound: "ghe-NE-sthahee",
             gloss: "to come",
             href: "/lexicon/G1096"
           }
@@ -1599,13 +1599,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "Καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "and",
             href: "/lexicon/G2532"
           },
           {
             form: "αὐτὸς",
-            sound: "af-TOS",
+            sound: "owt-OS",
             gloss: "he",
             href: "/lexicon/G846"
           },
@@ -1629,7 +1629,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "τριάκοντα",
-            sound: "tree-AH-kon-ta",
+            sound: "tree-A-kon-ta",
             gloss: "thirty",
             href: "/lexicon/G5144"
           }
@@ -1689,7 +1689,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "θεοῦ",
-            sound: "thay-OO",
+            sound: "the-OO",
             gloss: "of God"
           }
         ]
@@ -1736,31 +1736,31 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "Ἰησοῦς",
-            sound: "ee-SOO-s",
+            sound: "ee-ay-SOOS",
             gloss: "Jesus",
             href: "/lexicon/G2424"
           },
           {
             form: "δὲ",
-            sound: "deh",
+            sound: "de",
             gloss: "and, but",
             href: "/lexicon/G1161"
           },
           {
             form: "πλήρης",
-            sound: "PLAY-rays",
+            sound: "PLAY-race",
             gloss: "full",
             href: "/lexicon/G4134"
           },
           {
             form: "πνεύματος",
-            sound: "PNYOO-mah-tos",
+            sound: "PNYOO-ma-tos",
             gloss: "of Spirit",
             href: "/lexicon/G4151"
           },
           {
             form: "ἁγίου",
-            sound: "hah-GEE-oo",
+            sound: "ha-GHEE-oo",
             gloss: "of holy",
             href: "/lexicon/G40"
           }
@@ -1772,7 +1772,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἤγετο",
-            sound: "AY-geh-to",
+            sound: "AY-ghe-to",
             gloss: "he was being led",
             href: "/lexicon/G71"
           },
@@ -1784,19 +1784,19 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "τῷ",
-            sound: "toh",
+            sound: "to",
             gloss: "the",
             href: "/lexicon/G3588"
           },
           {
             form: "πνεύματι",
-            sound: "PNYOO-mah-tee",
+            sound: "PNYOO-ma-tee",
             gloss: "Spirit",
             href: "/lexicon/G4151"
           },
           {
             form: "ἐρήμῳ",
-            sound: "eh-RAY-moh",
+            sound: "e-RAY-mo",
             gloss: "wilderness",
             href: "/lexicon/G2048"
           }
@@ -1844,25 +1844,25 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἡμέρας",
-            sound: "hay-MEH-rahs",
+            sound: "hay-ME-ras",
             gloss: "days",
             href: "/lexicon/G2250"
           },
           {
             form: "τεσσεράκοντα",
-            sound: "tes-seh-RAH-kon-tah",
+            sound: "tes-se-RA-kon-ta",
             gloss: "forty",
             href: "/lexicon/G5062"
           },
           {
             form: "πειραζόμενος",
-            sound: "pay-rah-ZOH-meh-nos",
+            sound: "pee-ra-DZO-me-nos",
             gloss: "being tempted",
             href: "/lexicon/G3985"
           },
           {
             form: "ὑπὸ",
-            sound: "hoo-POH",
+            sound: "hoo-PO",
             gloss: "by",
             href: "/lexicon/G5259"
           },
@@ -1886,7 +1886,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἔφαγεν",
-            sound: "EH-fah-gen",
+            sound: "E-fa-ghen",
             gloss: "he ate",
             href: "/lexicon/G5315"
           },
@@ -1904,7 +1904,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἐκείναις",
-            sound: "eh-KAY-nais",
+            sound: "e-KEE-naheece",
             gloss: "those",
             href: "/lexicon/G1565"
           }
@@ -1958,25 +1958,25 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "δὲ",
-            sound: "deh",
+            sound: "de",
             gloss: "and",
             href: "/lexicon/G1161"
           },
           {
             form: "αὐτῷ",
-            sound: "ow-TOH",
+            sound: "ow-TO",
             gloss: "to him",
             href: "/lexicon/G846"
           },
           {
             form: "ὁ",
-            sound: "hoh",
+            sound: "ho",
             gloss: "the",
             href: "/lexicon/G3588"
           },
           {
             form: "διάβολος",
-            sound: "dee-AH-boh-los",
+            sound: "dee-A-bo-los",
             gloss: "devil",
             href: "/lexicon/G1228"
           }
@@ -1988,7 +1988,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀπεκρίθη",
-            sound: "ah-peh-KREE-thay",
+            sound: "a-pe-KREE-thay",
             gloss: "he answered",
             href: "/lexicon/G611"
           },
@@ -2006,13 +2006,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "γέγραπται",
-            sound: "GEH-grap-tai",
+            sound: "GHE-grap-tahee",
             gloss: "it is written",
             href: "/lexicon/G1125"
           },
           {
             form: "ὅτι",
-            sound: "HOH-tee",
+            sound: "HO-tee",
             gloss: "that",
             href: "/lexicon/G3754"
           }
@@ -2060,7 +2060,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀναγαγὼν",
-            sound: "ah-nah-gah-GOHN",
+            sound: "a-na-ga-GON",
             gloss: "having led up",
             href: "/lexicon/G321"
           },
@@ -2072,19 +2072,19 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἔδειξεν",
-            sound: "EH-deyk-sen",
+            sound: "E-dix-en",
             gloss: "he showed",
             href: "/lexicon/G1166"
           },
           {
             form: "πάσας",
-            sound: "PAH-sahs",
+            sound: "PA-sas",
             gloss: "all",
             href: "/lexicon/G3956"
           },
           {
             form: "βασιλείας",
-            sound: "bah-see-LEE-ahs",
+            sound: "ba-see-LEE-as",
             gloss: "kingdoms",
             href: "/lexicon/G932"
           }
@@ -2096,7 +2096,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "προσκυνήσῃς",
-            sound: "pros-koo-NAY-says",
+            sound: "pros-koo-NAY-sace",
             gloss: "you worship",
             href: "/lexicon/G4352"
           },
@@ -2108,7 +2108,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "δώσω",
-            sound: "DOH-soh",
+            sound: "DO-so",
             gloss: "I will give",
             href: "/lexicon/G1325"
           },
@@ -2126,7 +2126,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἅπασαν",
-            sound: "HAH-pah-sahn",
+            sound: "HA-pa-san",
             gloss: "all",
             href: "/lexicon/G537"
           }
@@ -2174,7 +2174,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀποκριθεὶς",
-            sound: "a-po-kri-THAYS",
+            sound: "a-po-kree-THICE",
             gloss: "having answered",
             href: "/lexicon/G611"
           },
@@ -2186,13 +2186,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "Ἰησοῦς",
-            sound: "ee-SOOce",
+            sound: "ee-ay-SOOS",
             gloss: "Jesus",
             href: "/lexicon/G2424"
           },
           {
             form: "εἶπεν",
-            sound: "AY-pen",
+            sound: "EE-pen",
             gloss: "he said",
             href: "/lexicon/G2036"
           }
@@ -2216,7 +2216,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "θεόν",
-            sound: "theh-ON",
+            sound: "the-ON",
             gloss: "God",
             href: "/lexicon/G2316"
           },
@@ -2228,7 +2228,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "προσκυνήσεις",
-            sound: "pros-koo-NAY-sace",
+            sound: "pros-koo-NAY-sice",
             gloss: "you shall worship",
             href: "/lexicon/G4352"
           }
@@ -2276,25 +2276,25 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "Ἤγαγεν",
-            sound: "AY-ga-gen",
+            sound: "AY-ga-ghen",
             gloss: "he led",
             href: "/lexicon/G71"
           },
           {
             form: "δὲ",
-            sound: "deh",
+            sound: "de",
             gloss: "and",
             href: "/lexicon/G1161"
           },
           {
             form: "αὐτὸν",
-            sound: "af-TON",
+            sound: "owt-ON",
             gloss: "him",
             href: "/lexicon/G846"
           },
           {
             form: "εἰς",
-            sound: "ace",
+            sound: "ice",
             gloss: "into",
             href: "/lexicon/G1519"
           },
@@ -2318,7 +2318,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "γέγραπται",
-            sound: "GEH-grap-tay",
+            sound: "GHE-grap-tahee",
             gloss: "it is written",
             href: "/lexicon/G1125"
           },
@@ -2336,13 +2336,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "τοῖς",
-            sound: "tace",
+            sound: "toice",
             gloss: "to the",
             href: "/lexicon/G3588"
           },
           {
             form: "ἀγγέλοις",
-            sound: "an-GEH-loce",
+            sound: "ang-GHE-loice",
             gloss: "angels",
             href: "/lexicon/G32"
           }
@@ -2390,25 +2390,25 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "Καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "and",
             href: "/lexicon/G2532"
           },
           {
             form: "ἀποκριθεὶς",
-            sound: "a-po-kri-THAYS",
+            sound: "a-po-kree-THICE",
             gloss: "having answered",
             href: "/lexicon/G611"
           },
           {
             form: "εἶπεν",
-            sound: "AY-pen",
+            sound: "EE-pen",
             gloss: "he said",
             href: "/lexicon/G2036"
           },
           {
             form: "αὐτῷ",
-            sound: "af-TOH",
+            sound: "owt-O",
             gloss: "to him",
             href: "/lexicon/G846"
           }
@@ -2426,7 +2426,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "εἴρηται",
-            sound: "AY-ray-tie",
+            sound: "EE-ray-tahee",
             gloss: "it is said",
             href: "/lexicon/G2046"
           },
@@ -2438,7 +2438,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἐκπειράσεις",
-            sound: "ek-pay-RA-sace",
+            sound: "ek-pee-RA-sice",
             gloss: "you shall test",
             href: "/lexicon/G1598"
           }
@@ -2486,13 +2486,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "and",
             href: "/lexicon/G2532"
           },
           {
             form: "συντελέσας",
-            sound: "soon-teh-LEH-sas",
+            sound: "soon-te-LE-sas",
             gloss: "having finished",
             href: "/lexicon/G4931"
           },
@@ -2504,7 +2504,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "πειρασμὸν",
-            sound: "pay-ras-MON",
+            sound: "pee-ras-MON",
             gloss: "temptation",
             href: "/lexicon/G3986"
           }
@@ -2522,13 +2522,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "διάβολος",
-            sound: "thee-A-bo-los",
+            sound: "dee-A-bo-los",
             gloss: "devil",
             href: "/lexicon/G1228"
           },
           {
             form: "ἀπέστη",
-            sound: "a-PEH-stay",
+            sound: "a-PE-stay",
             gloss: "he departed",
             href: "/lexicon/G868"
           },
@@ -2540,7 +2540,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "αὐτοῦ",
-            sound: "af-TOO",
+            sound: "owt-OO",
             gloss: "him",
             href: "/lexicon/G846"
           },
@@ -2601,14 +2601,14 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "εἰσῆλθεν",
-            sound: "ace-AY-then",
+            sound: "is-AY-lthen",
             gloss: "he entered",
             note: "aorist of εἰσέρχομαι",
             href: "/lexicon/G1525"
           },
           {
             form: "εἰς",
-            sound: "ace",
+            sound: "ice",
             gloss: "into",
             href: "/lexicon/G1519"
           },
@@ -2620,7 +2620,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "συναγωγὴν",
-            sound: "soo-nah-go-GAYN",
+            sound: "soo-na-go-GHAYN",
             gloss: "synagogue",
             href: "/lexicon/G4864"
           }
@@ -2632,27 +2632,27 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀνέστη",
-            sound: "ah-NESS-tay",
+            sound: "a-NEST-ay",
             gloss: "he stood up",
             note: "aorist of ἀνίστημι",
             href: "/lexicon/G450"
           },
           {
             form: "ἀναγνῶναι",
-            sound: "ah-nah-GNO-nig",
+            sound: "a-na-GNO-nahee",
             gloss: "to read aloud",
             note: "aorist infinitive",
             href: "/lexicon/G314"
           },
           {
             form: "καὶ",
-            sound: "kye",
+            sound: "kahee",
             gloss: "and",
             href: "/lexicon/G2532"
           },
           {
             form: "ἐπεδόθη",
-            sound: "eh-peh-DO-thay",
+            sound: "e-pe-DO-thay",
             gloss: "was given",
             note: "aorist passive",
             href: "/lexicon/G1929"
@@ -2701,27 +2701,27 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἔχρισέν",
-            sound: "EH-khree-sen",
+            sound: "E-khree-sen",
             gloss: "he anointed",
             note: "perfect of χρίω",
             href: "/lexicon/G5548"
           },
           {
             form: "με",
-            sound: "meh",
+            sound: "me",
             gloss: "me",
             href: "/lexicon/G3165"
           },
           {
             form: "ἀπέσταλκέν",
-            sound: "ah-PESS-tahl-ken",
+            sound: "a-PEST-al-ken",
             gloss: "he has sent",
             note: "perfect of ἀποστέλλω",
             href: "/lexicon/G649"
           },
           {
             form: "με",
-            sound: "meh",
+            sound: "me",
             gloss: "me",
             href: "/lexicon/G3165"
           }
@@ -2733,26 +2733,26 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "κηρύξαι",
-            sound: "kay-ROOK-sig",
+            sound: "kay-ROOX-ahee",
             gloss: "to proclaim",
             note: "aorist infinitive",
             href: "/lexicon/G2784"
           },
           {
             form: "αἰχμαλώτοις",
-            sound: "aikh-mah-LO-tace",
+            sound: "aheekh-ma-LO-toice",
             gloss: "to captives",
             href: "/lexicon/G164"
           },
           {
             form: "ἄφεσιν",
-            sound: "AH-feh-sin",
+            sound: "A-fe-sin",
             gloss: "release",
             href: "/lexicon/G859"
           },
           {
             form: "ἀποστεῖλαι",
-            sound: "ah-po-STAY-lig",
+            sound: "a-po-STEE-lahee",
             gloss: "to send out",
             note: "aorist infinitive",
             href: "/lexicon/G649"
@@ -2801,7 +2801,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "πτύξας",
-            sound: "PTEEK-sahs",
+            sound: "PTOOX-as",
             gloss: "having rolled up",
             note: "aorist participle",
             href: "/lexicon/G4428"
@@ -2820,7 +2820,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἀποδοὺς",
-            sound: "ah-po-DOOS",
+            sound: "a-po-DOOCE",
             gloss: "having given back",
             note: "aorist participle",
             href: "/lexicon/G591"
@@ -2833,20 +2833,20 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἤρξατο",
-            sound: "AYR-ksah-to",
+            sound: "AYR-xa-to",
             gloss: "he began",
             note: "aorist of ἄρχω",
             href: "/lexicon/G757"
           },
           {
             form: "λέγειν",
-            sound: "LEH-gayn",
+            sound: "LE-ghin",
             gloss: "to say",
             href: "/lexicon/G3004"
           },
           {
             form: "ἐθαύμαζον",
-            sound: "eh-THAU-mah-zon",
+            sound: "e-THOW-ma-dzon",
             gloss: "they were marveling",
             note: "imperfect",
             href: "/lexicon/G2296"
@@ -2895,20 +2895,20 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἰατρέ",
-            sound: "ee-ah-TREH",
+            sound: "ee-a-TRE",
             gloss: "physician",
             href: "/lexicon/G2395"
           },
           {
             form: "θεράπευσον",
-            sound: "theh-RAH-peu-son",
+            sound: "the-RA-pyoo-son",
             gloss: "heal",
             note: "aorist imperative",
             href: "/lexicon/G2323"
           },
           {
             form: "σεαυτόν",
-            sound: "seh-au-TON",
+            sound: "se-ow-TON",
             gloss: "yourself",
             href: "/lexicon/G4771"
           },
@@ -2927,7 +2927,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "οὐδεὶς",
-            sound: "oo-DACE",
+            sound: "oo-DICE",
             gloss: "no one",
             href: "/lexicon/G3762"
           },
@@ -2939,13 +2939,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "δεκτός",
-            sound: "dek-TOSS",
+            sound: "dek-TOS",
             gloss: "acceptable",
             href: "/lexicon/G1184"
           },
           {
             form: "ἐστιν",
-            sound: "ESS-tin",
+            sound: "EST-in",
             gloss: "is",
             href: "/lexicon/G1510"
           }
@@ -3011,13 +3011,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "ἔτη",
-            sound: "EH-tay",
+            sound: "E-tay",
             gloss: "years",
             href: "/lexicon/G2094"
           },
           {
             form: "τρία",
-            sound: "TREE-ah",
+            sound: "TREE-a",
             gloss: "three",
             href: "/lexicon/G5140"
           }
@@ -3047,7 +3047,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "γυναῖκα",
-            sound: "goo-NIG-kah",
+            sound: "goo-NAHEEK-a",
             gloss: "a woman",
             href: "/lexicon/G1135"
           },
@@ -3101,7 +3101,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἐπλήσθησαν",
-            sound: "e-PLEE-sthay-san",
+            sound: "e-PLAY-sthay-san",
             gloss: "were filled",
             href: "/lexicon/G4130"
           },
@@ -3137,31 +3137,31 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἐξέβαλον",
-            sound: "ex-EH-ba-lon",
+            sound: "ex-E-ba-lon",
             gloss: "they drove out",
             href: "/lexicon/G1544"
           },
           {
             form: "αὐτὸν",
-            sound: "af-TON",
+            sound: "owt-ON",
             gloss: "him",
             href: "/lexicon/G846"
           },
           {
             form: "διελθὼν",
-            sound: "dee-el-THONE",
+            sound: "dee-el-THON",
             gloss: "having passed through",
             href: "/lexicon/G1330"
           },
           {
             form: "διὰ",
-            sound: "dee-AH",
+            sound: "dee-A",
             gloss: "through",
             href: "/lexicon/G1223"
           },
           {
             form: "μέσου",
-            sound: "MEH-soo",
+            sound: "ME-soo",
             gloss: "midst",
             href: "/lexicon/G3319"
           }
@@ -3215,7 +3215,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "εἰς",
-            sound: "ece",
+            sound: "ice",
             gloss: "to",
             href: "/lexicon/G1519"
           },
@@ -3245,19 +3245,19 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἦν",
-            sound: "ane",
+            sound: "ayn",
             gloss: "he was",
             href: "/lexicon/G1510"
           },
           {
             form: "διδάσκων",
-            sound: "dee-DAS-kone",
+            sound: "dee-DAS-kon",
             gloss: "teaching",
             href: "/lexicon/G1321"
           },
           {
             form: "αὐτοὺς",
-            sound: "af-TOOS",
+            sound: "owt-OOCE",
             gloss: "them",
             href: "/lexicon/G846"
           },
@@ -3269,7 +3269,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "τοῖς",
-            sound: "toys",
+            sound: "toice",
             gloss: "the",
             href: "/lexicon/G3588"
           }
@@ -3317,7 +3317,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀνέκραξεν",
-            sound: "a-NEH-krax-en",
+            sound: "a-NE-krax-en",
             gloss: "he cried out",
             href: "/lexicon/G349"
           },
@@ -3329,13 +3329,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "μεγάλῃ",
-            sound: "meh-GA-lay",
+            sound: "me-GA-lay",
             gloss: "loud",
             href: "/lexicon/G3173"
           },
           {
             form: "πνεῦμα",
-            sound: "PNOO-mah",
+            sound: "PNYOO-ma",
             gloss: "a spirit",
             href: "/lexicon/G4151"
           },
@@ -3353,25 +3353,25 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἐπετίμησεν",
-            sound: "e-peh-TEE-may-sen",
+            sound: "e-pe-TEE-may-sen",
             gloss: "he rebuked",
             href: "/lexicon/G2008"
           },
           {
             form: "αὐτῷ",
-            sound: "af-TOE",
+            sound: "owt-O",
             gloss: "him",
             href: "/lexicon/G846"
           },
           {
             form: "ἔξελθε",
-            sound: "EX-el-theh",
+            sound: "EX-el-the",
             gloss: "come out",
             href: "/lexicon/G1831"
           },
           {
             form: "ἐξῆλθεν",
-            sound: "ex-AYLT-hen",
+            sound: "ex-AYLTH-en",
             gloss: "it came out",
             href: "/lexicon/G1831"
           },
@@ -3425,7 +3425,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἐπιστὰς",
-            sound: "e-pi-STATS",
+            sound: "e-pee-STAS",
             gloss: "having stood over",
             href: "/lexicon/G2186"
           },
@@ -3437,7 +3437,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "αὐτῆς",
-            sound: "aw-TAYS",
+            sound: "ow-TACE",
             gloss: "of her",
             href: "/lexicon/G846"
           }
@@ -3467,7 +3467,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "διηκόνει",
-            sound: "dee-ay-KO-nay",
+            sound: "dee-ay-KO-nee",
             gloss: "she was serving",
             href: "/lexicon/G1247"
           }
@@ -3515,7 +3515,7 @@ export const greekLukeNextLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἐπιτιθεὶς",
-            sound: "e-pee-tee-THEESS",
+            sound: "e-pee-tee-THICE",
             gloss: "laying on",
             href: "/lexicon/G2007"
           },
@@ -3527,13 +3527,13 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "τὰς χεῖρας",
-            sound: "tas KHAY-ras",
+            sound: "tas KHEE-ras",
             gloss: "the hands",
             href: "/lexicon/G5495"
           },
           {
             form: "ἐθεράπευεν",
-            sound: "e-the-RA-pew-en",
+            sound: "e-the-RA-pyoo-en",
             gloss: "he was healing",
             href: "/lexicon/G2323"
           }
@@ -3551,19 +3551,19 @@ export const greekLukeNextLessons: CourseLesson[] = [
           },
           {
             form: "δαιμόνια",
-            sound: "dai-MO-ni-a",
+            sound: "dahee-MO-nee-a",
             gloss: "demons",
             href: "/lexicon/G1140"
           },
           {
             form: "εἶπεν",
-            sound: "AY-pen",
+            sound: "EE-pen",
             gloss: "he said",
             href: "/lexicon/G2036"
           },
           {
             form: "ταῖς ἑτέραις",
-            sound: "tais he-TE-rais",
+            sound: "taheece he-TE-raheece",
             gloss: "to the other",
             href: "/lexicon/G2087"
           }

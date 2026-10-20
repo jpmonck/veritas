@@ -47,7 +47,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Ἰάκωβος θεοῦ καὶ κυρίου Ἰησοῦ Χριστοῦ δοῦλος ταῖς δώδεκα φυλαῖς ταῖς ἐν τῇ διασπορᾷ χαίρειν.¶',
-            sound: 'ee-AH-ko-bos the-OO kye ku-REE-oo ee-ay-SOO khris-TOO DOO-los tais DO-de-ka fu-LAIS tais en tay di-as-po-RA KHAI-rayn',
+            sound: 'ee-A-ko-bos the-OO kahee koo-REE-oo ee-ay-SOO khris-TOO DOO-los taheece DO-de-ka foo-LAHEECE taheece en tay dee-as-po-RA KHAHEE-rin',
             gloss: 'A greeting from James, servant of God and of the Lord Jesus Christ, for the twelve tribes living away from home.',
             note: 'Upsilon is the French u. The iota under τῇ and under the alpha of διασπορᾷ is silent.',
             href: '/lexicon/G2385',
@@ -75,7 +75,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Πᾶσαν χαρὰν ἡγήσασθε ἀδελφοί μου ὅταν πειρασμοῖς περιπέσητε ποικίλοις',
-            sound: 'PA-san kha-RAN hay-GAY-sas-the a-del-FOI moo HO-tan pi-ras-MOIS pe-ri-PE-say-te poi-KI-lois',
+            sound: 'PA-san kha-RAN hay-GHAY-sas-the a-del-FOY moo HO-tan pee-ras-MOICE pe-ree-PE-say-te poy-KEE-loice',
             gloss: 'All joy, brothers, when trials of many kinds close in.',
             href: '/lexicon/G2233',
           },
@@ -102,7 +102,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἡ δὲ ὑπομονὴ ἔργον τέλειον ἐχέτω ἵνα ἦτε τέλειοι καὶ ὁλόκληροι ἐν μηδενὶ λειπόμενοι',
-            sound: 'hay de hu-po-mo-NAY ER-gon TE-lay-on e-KHE-to HI-na AY-te TE-lay-oi kye ho-LO-klay-roi en may-de-NEE lay-PO-me-noi',
+            sound: 'hay de hoo-po-mo-NAY ER-gon TE-lee-on e-KHE-to HEE-na AY-te TE-lee-oy kahee ho-LO-klay-roy en may-de-NEE lee-PO-me-noy',
             gloss: 'Endurance is to hold a finished work, in order that you may be finished and entire, with nothing missing.',
             note: 'Upsilon is the French u.',
             href: '/lexicon/G2192',
@@ -130,7 +130,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'εἰ δέ τις ὑμῶν λείπεται σοφίας αἰτείτω παρὰ τοῦ διδόντος θεοῦ πᾶσιν ἁπλῶς καὶ μὴ ὀνειδίζοντος καὶ δοθήσεται αὐτῷ',
-            sound: 'ay de tis hu-MOHN LAY-pe-tai so-FEE-as ai-TAY-to pa-RA too di-DON-tos the-OO PA-sin ha-PLOHS kye may o-nay-DI-zon-tos kye do-THAY-se-tai ow-TOH',
+            sound: 'ee de tis hoo-MON LEE-pe-tahee so-FEE-as ahee-TEE-to pa-RA too dee-DON-tos the-OO PA-sin ha-PLOCE kahee may o-nee-DEE-dzon-tos kahee do-THAY-se-tahee ow-TO',
             gloss: 'Should one of you be short of wisdom, he is to ask the giving God, who gives to everyone with an open hand and finds no fault, and the gift will come to him.',
             href: '/lexicon/G4678',
           },
@@ -157,7 +157,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'μακάριος ἀνὴρ ὃς ὑπομένει πειρασμόν ὅτι δόκιμος γενόμενος λήμψεται τὸν στέφανον τῆς ζωῆς ὃν ἐπηγγείλατο τοῖς ἀγαπῶσιν αὐτόν.¶',
-            sound: 'ma-KA-ri-os a-NAYR hos hu-po-ME-nay pi-ras-MON HO-ti DO-ki-mos ge-NO-me-nos LAYM-pse-tai ton STE-fa-non tays zo-AYS hon e-payn-GAY-la-to toys a-ga-PO-sin ow-TON',
+            sound: 'ma-KA-ree-os a-NAYR hos hoo-po-ME-nee pee-ras-MON HO-tee DO-kee-mos ghe-NO-me-nos LAYM-pse-tahee ton STE-fa-non tays dzo-ACE hon e-payng-GHEE-la-to toice a-ga-PO-sin ow-TON',
             gloss: 'Blessed the man who endures a trial: once approved, he will receive the crown of life which he promised to those who love him.',
             note: 'Upsilon is the French u.',
             href: '/lexicon/G3107',
@@ -185,7 +185,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Μηδεὶς πειραζόμενος λεγέτω ὅτι ἀπὸ θεοῦ πειράζομαι',
-            sound: 'may-DAYS pi-ra-ZO-me-nos le-GE-to HO-ti a-PO the-OO pi-RA-zo-mai',
+            sound: 'may-DICE pee-ra-DZO-me-nos le-GHE-to HO-tee a-PO the-OO pee-RA-dzo-mahee',
             gloss: 'Let no one who is being tried say that he is being tried from God.',
             href: '/lexicon/G3004',
           },
@@ -212,7 +212,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'πᾶσα δόσις ἀγαθὴ καὶ πᾶν δώρημα τέλειον ἄνωθέν ἐστιν καταβαῖνον ἀπὸ τοῦ πατρὸς τῶν φώτων παρ᾽ ᾧ οὐκ ἔνι παραλλαγὴ ἢ τροπῆς ἀποσκίασμα',
-            sound: 'PA-sa DO-sis a-ga-THAY kye pan DO-ray-ma TE-lay-on HA-no-then es-TIN ka-ta-BAI-non a-PO too pa-TROS tohn FOH-tohn par hoh ook E-ni pa-ral-la-GAY ay tro-PAYS a-po-SKEE-as-ma',
+            sound: 'PA-sa DO-sis a-ga-THAY kahee pan DO-ray-ma TE-lee-on A-no-then es-TIN ka-ta-BAHEE-non a-PO too pa-TROS ton FO-ton par ho ook E-nee pa-ral-la-GHAY ay tro-PACE a-po-SKEE-as-ma',
             gloss: 'Every good giving, and every gift that is complete, comes down from above, from the Father of the lights, and beside him there is no shifting or a shade cast by turning.',
             note: 'The iota under ᾧ is silent.',
             href: '/lexicon/G1510',
@@ -240,7 +240,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Γίνεσθε δὲ ποιηταὶ λόγου καὶ μὴ μόνον ἀκροαταὶ παραλογιζόμενοι ἑαυτούς',
-            sound: 'GI-nes-the de poi-ay-TAI LO-goo kye may MO-non a-kro-a-TAI pa-ra-lo-gi-ZO-me-noi he-ow-TOOS',
+            sound: 'GHEE-nes-the de poy-ay-TAHEE LO-goo kahee may MO-non a-kro-a-TAHEE pa-ra-lo-ghee-DZO-me-noy he-ow-TOOCE',
             gloss: 'Become people who do the word, not people who only hear it and mislead themselves.',
             href: '/lexicon/G1096',
           },
@@ -267,7 +267,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Ἀδελφοί μου μὴ ἐν προσωπολημψίαις ἔχετε τὴν πίστιν τοῦ κυρίου ἡμῶν Ἰησοῦ Χριστοῦ τῆς δόξης',
-            sound: 'a-del-FOI moo may en pro-so-po-laym-PSEE-ais E-khe-te tayn PIS-tin too ku-REE-oo hay-MOHN ee-ay-SOO khris-TOO tays DOX-ays',
+            sound: 'a-del-FOY moo may en pro-so-po-laym-PSEE-aheece E-khe-te tayn PIS-tin too koo-REE-oo hay-MON ee-ay-SOO khris-TOO tays DOX-ace',
             gloss: 'My brothers, do not in partiality hold the faith of our Lord Jesus Christ, the Lord of glory.',
             note: 'Upsilon is the French u.',
             href: '/lexicon/G4102',
@@ -295,7 +295,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'οὐχ ὁ θεὸς ἐξελέξατο τοὺς πτωχοὺς τῷ κόσμῳ πλουσίους ἐν πίστει καὶ κληρονόμους τῆς βασιλείας ἧς ἐπηγγείλατο τοῖς ἀγαπῶσιν αὐτόν;',
-            sound: 'ookh ho the-OS ex-e-LEX-a-to toos pto-KHOOS toh KOS-moh ploo-SEE-oos en PIS-tay kye klay-ro-NO-moos tays ba-si-LAY-as hays e-payn-GAY-la-to toys a-ga-PO-sin ow-TON',
+            sound: 'ookh ho the-OS ex-e-LEX-a-to tooce pto-KHOOCE to KOS-mo ploo-SEE-ooce en PIS-tee kahee klay-ro-NO-mooce tays ba-see-LEE-as hays e-payng-GHEE-la-to toice a-ga-PO-sin ow-TON',
             gloss: 'A choosing of those who are poor in the world, so that they are rich in faith and heirs of the kingdom promised to those who love him.',
             href: '/lexicon/G2316',
           },
@@ -322,7 +322,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'εἰ μέντοι νόμον τελεῖτε βασιλικὸν κατὰ τὴν γραφήν ἀγαπήσεις τὸν πλησίον σου ὡς σεαυτόν καλῶς ποιεῖτε',
-            sound: 'ay MEN-toi NO-mon te-LAY-te ba-si-li-KON ka-TA tayn gra-FAYN a-ga-PAY-says ton play-SEE-on soo hohs se-ow-TON ka-LOHS poi-AY-te',
+            sound: 'ee MEN-toy NO-mon te-LEE-te ba-see-lee-KON ka-TA tayn gra-FAYN a-ga-PAY-sice ton play-SEE-on soo hos se-ow-TON ka-LOCE poy-EE-te',
             gloss: 'Carry the royal law through, the one in the writing: love the person next to you as you love yourself. That is a fine way to act.',
             href: '/lexicon/G4160',
           },
@@ -349,7 +349,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Τί τὸ ὄφελος ἀδελφοί μου ἐὰν πίστιν λέγῃ τις ἔχειν ἔργα δὲ μὴ ἔχῃ; μὴ δύναται ἡ πίστις σῶσαι αὐτόν;',
-            sound: 'tee to O-fe-los a-del-FOI moo e-AN PIS-tin LE-gay tis E-khayn ER-ga de may E-kay may DU-na-tai hay PIS-tis SO-sai ow-TON',
+            sound: 'tee to O-fe-los a-del-FOY moo e-AN PIS-tin LE-ghay tis E-khin ER-ga de may E-khay may DOO-na-tahee hay PIS-tis SO-sahee ow-TON',
             gloss: 'What is the profit, my brothers, if someone says he has faith but does not have works? Is the faith able to save him?',
             note: 'The iota under λέγῃ and ἔχῃ is silent. Upsilon in δύναται is the French u.',
             href: '/lexicon/G1410',
@@ -377,7 +377,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'σὺ πιστεύεις ὅτι εἷς ἐστιν ὁ θεός',
-            sound: 'su pis-TEU-ays HO-ti hays es-TIN ho the-OS',
+            sound: 'soo pis-TYOO-ice HO-tee hice es-TIN ho the-OS',
             gloss: 'You believe that God is one.',
             note: 'Upsilon in σὺ is the French u.',
             href: '/lexicon/G4100',
@@ -405,7 +405,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'καὶ ἐπληρώθη ἡ γραφὴ ἡ λέγουσα ἐπίστευσεν δὲ Ἀβραὰμ τῷ θεῷ καὶ ἐλογίσθη αὐτῷ εἰς δικαιοσύνην καὶ φίλος θεοῦ ἐκλήθη',
-            sound: 'kye e-play-RO-thay hay gra-FAY hay LE-goo-sa e-PIS-teus-en de a-bra-AM toh the-OH kye e-lo-GIS-thay ow-TOH ays di-kai-o-SU-nayn kye FEE-los the-OO ek-LAY-thay',
+            sound: 'kahee e-play-RO-thay hay gra-FAY hay LE-goo-sa e-PIS-tyoos-en de a-bra-AM to the-O kahee e-lo-GHIS-thay ow-TO ice dee-kahee-o-SOO-nayn kahee FEE-los the-OO ek-LAY-thay',
             gloss: 'The writing came to its fullness, the writing that speaks of Abraham trusting God, of righteousness reckoned to him, and of his being called God’s friend.',
             note: 'Upsilon in δικαιοσύνην is the French u.',
             href: '/lexicon/G1124',
@@ -433,7 +433,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ὥσπερ γὰρ τὸ σῶμα χωρὶς πνεύματος νεκρόν ἐστιν',
-            sound: 'HOHS-per gar to SO-ma kho-REES PNEU-ma-tos ne-KRON es-TIN',
+            sound: 'HOS-per gar to SO-ma kho-RIS PNYOO-ma-tos ne-KRON es-TIN',
             gloss: 'For just as the body without the spirit is dead.',
             href: '/lexicon/G4983',
           },
@@ -460,7 +460,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Μὴ πολλοὶ διδάσκαλοι γίνεσθε ἀδελφοί μου εἰδότες ὅτι μεῖζον κρίμα λημψόμεθα',
-            sound: 'may pol-LOI di-DAS-ka-loi GI-nes-the a-del-FOI moo ay-DO-tes HO-ti MAY-zon KREE-ma laym-PSO-me-tha',
+            sound: 'may pol-LOY dee-DAS-ka-loy GHEE-nes-the a-del-FOY moo ee-DO-tes HO-tee MEE-dzon KREE-ma laym-PSO-me-tha',
             gloss: 'Do not many of you become teachers, my brothers, knowing that we shall receive a greater judgment.',
             href: '/lexicon/G1096',
           },
@@ -487,7 +487,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Οὕτως καὶ ἡ γλῶσσα μικρὸν μέλος ἐστὶν',
-            sound: 'HOO-tohs kye hay GLOHS-sa mi-KRON ME-los es-TIN',
+            sound: 'HOO-toce kahee hay GLOS-sa mee-KRON ME-los es-TIN',
             gloss: 'So also the tongue is a small member.',
             href: '/lexicon/G1100',
           },
@@ -514,7 +514,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'τὴν δὲ γλῶσσαν οὐδεὶς δαμάσαι δύναται ἀνθρώπων',
-            sound: 'tayn de GLOHS-san oo-DAYS da-MA-sai DU-na-tai an-THROH-pohn',
+            sound: 'tayn de GLOS-san oo-DICE da-MA-sahee DOO-na-tahee an-THRO-pon',
             gloss: 'But the tongue no one is able to tame.',
             note: 'Upsilon in δύναται is the French u.',
             href: '/lexicon/G444',
@@ -542,7 +542,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'μήτι ἡ πηγὴ ἐκ τῆς αὐτῆς ὀπῆς βρύει τὸ γλυκὺ καὶ τὸ πικρόν;',
-            sound: 'MAY-ti hay pay-GAY ek tays ow-TAYS o-PAYS BRU-ay to glu-KU kye to pi-KRON',
+            sound: 'MAY-tee hay pay-GHAY ek tays ow-TACE o-PACE BROO-ee to gloo-KOO kahee to pee-KRON',
             gloss: 'Does a spring from the same opening pour the sweet and the bitter?',
             note: 'Upsilon in βρύει and γλυκὺ is the French u.',
             href: '/lexicon/G4077',
@@ -570,7 +570,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'οὐκ ἔστιν αὕτη ἡ σοφία ἄνωθεν κατερχομένη ἀλλ᾽ ἐπίγειος ψυχικὴ δαιμονιώδης',
-            sound: 'ook ES-tin HOW-tay hay so-FEE-a HA-no-then kat-er-kho-ME-nay all e-PI-gay-os psu-khi-KAY dai-mo-nee-OH-days',
+            sound: 'ook ES-tin HOW-tay hay so-FEE-a A-no-then kat-er-kho-ME-nay all e-PEE-ghee-os psoo-khee-KAY dahee-mo-nee-O-dace',
             gloss: 'This wisdom is not coming down from above, but is earthly, natural, demonic.',
             note: 'Upsilon in ψυχικὴ is the French u.',
             href: '/lexicon/G4678',
@@ -598,7 +598,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Ἡ δὲ ἄνωθεν σοφία πρῶτον μὲν ἁγνή ἐστιν ἔπειτα εἰρηνική ἐπιεικής εὐπειθής μεστὴ ἐλέους καὶ καρπῶν ἀγαθῶν ἀδιάκριτος ἀνυπόκριτος',
-            sound: 'hay de HA-no-then so-FEE-a PRO-ton men ha-GNAY es-TIN E-pay-ta ay-ray-ni-KAY e-pi-ay-KAYS eu-pay-THAYS mes-TAY e-LE-oos kye kar-POHN a-ga-THOHN a-di-A-kri-tos a-nu-PO-kri-tos',
+            sound: 'hay de A-no-then so-FEE-a PRO-ton men ha-GNAY es-TIN E-pee-ta ee-ray-nee-KAY e-pee-ee-KACE yoo-pee-THACE mes-TAY e-LE-ooce kahee kar-PON a-ga-THON a-dee-A-kree-tos a-noo-PO-kree-tos',
             gloss: 'The wisdom that comes from above starts out clean, then peaceable, yielding, ready to be persuaded, full of mercy and of good fruit, not divided, not playing a part.',
             note: 'Upsilon in ἀνυπόκριτος is the French u.',
             href: '/lexicon/G4678',
@@ -626,7 +626,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Πόθεν πόλεμοι καὶ πόθεν μάχαι ἐν ὑμῖν; οὐκ ἐντεῦθεν ἐκ τῶν ἡδονῶν ὑμῶν τῶν στρατευομένων ἐν τοῖς μέλεσιν ὑμῶν;',
-            sound: 'PO-then PO-le-moi kye PO-then MA-khai en hu-MIN ook en-TEU-then ek tohn hay-do-NOHN hu-MOHN tohn stra-teu-o-ME-nohn en toys ME-le-sin hu-MOHN',
+            sound: 'PO-then PO-le-moy kahee PO-then MA-khahee en hoo-MIN ook en-TYOO-then ek ton hay-do-NON hoo-MON ton stra-tyoo-o-ME-non en toice ME-le-sin hoo-MON',
             gloss: 'From where, wars, and from where, fights among you? From here, from your pleasures that campaign in your members?',
             note: 'Upsilon is the French u.',
             href: '/lexicon/G4171',
@@ -654,7 +654,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'αἰτεῖτε καὶ οὐ λαμβάνετε διότι κακῶς αἰτεῖσθε ἵνα ἐν ταῖς ἡδοναῖς ὑμῶν δαπανήσητε',
-            sound: 'ai-TAY-te kye oo lam-BA-ne-te di-O-ti ka-KOHS ai-TAYS-the HI-na en tais hay-do-NAIS hu-MOHN da-pa-NAY-say-te',
+            sound: 'ahee-TEE-te kahee oo lam-BA-ne-te dee-O-tee ka-KOCE ahee-TIS-the HEE-na en taheece hay-do-NAHEECE hoo-MON da-pa-NAY-say-te',
             gloss: 'You ask and do not receive, because you ask badly, in order that you may spend it in your pleasures.',
             href: '/lexicon/G154',
           },
@@ -681,7 +681,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ὃς ἐὰν οὖν βουληθῇ φίλος εἶναι τοῦ κόσμου ἐχθρὸς τοῦ θεοῦ καθίσταται',
-            sound: 'hos e-AN oon boo-lay-THAY FEE-los AY-nai too KOS-moo ekh-THROS too the-OO ka-THIS-ta-tai',
+            sound: 'hos e-AN oon boo-lay-THAY FEE-los EE-nahee too KOS-moo ekh-THROS too the-OO ka-THIS-ta-tahee',
             gloss: 'Whoever therefore wishes to be a friend of the world is made an enemy of God.',
             note: 'The iota under βουληθῇ is silent.',
             href: '/lexicon/G2525',
@@ -709,7 +709,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ὑποτάγητε οὖν τῷ θεῷ ἀντίστητε δὲ τῷ διαβόλῳ καὶ φεύξεται ἀφ᾽ ὑμῶν',
-            sound: 'hu-po-TA-gay-te oon toh the-OH an-TIS-tay-te de toh di-a-BO-loh kye FEUK-se-tai af hu-MOHN',
+            sound: 'hoo-po-TA-ghay-te oon to the-O an-TIS-tay-te de to dee-a-BO-lo kahee FYOOX-e-tahee af hoo-MON',
             gloss: 'Place yourselves under God. Stand against the devil, and he will run from you.',
             note: 'Upsilon is the French u.',
             href: '/lexicon/G2316',
@@ -737,7 +737,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'εἷς ἐστιν ὁ νομοθέτης καὶ κριτὴς ὁ δυνάμενος σῶσαι καὶ ἀπολέσαι',
-            sound: 'hays es-TIN ho no-mo-THE-tays kye kri-TAYS ho du-NA-me-nos SO-sai kye a-po-LE-sai',
+            sound: 'hice es-TIN ho no-mo-THE-tace kahee kree-TACE ho doo-NA-me-nos SO-sahee kahee a-po-LE-sahee',
             gloss: 'One is the lawgiver and judge, the one who is able to save and to destroy.',
             note: 'Upsilon in δυνάμενος is the French u.',
             href: '/lexicon/G3550',
@@ -765,7 +765,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'εἰδότι οὖν καλὸν ποιεῖν καὶ μὴ ποιοῦντι ἁμαρτία αὐτῷ ἐστιν.¶',
-            sound: 'ay-DO-ti oon ka-LON poi-AYN kye may poi-OON-ti ha-mar-TEE-a ow-TOH es-TIN',
+            sound: 'ee-DO-tee oon ka-LON poy-IN kahee may poy-OON-tee ha-mar-TEE-a ow-TO es-TIN',
             gloss: 'To the one who knows to do good and does not do it, it is sin.',
             href: '/lexicon/G266',
           },
@@ -792,7 +792,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἰδοὺ ὁ μισθὸς τῶν ἐργατῶν τῶν ἀμησάντων τὰς χώρας ὑμῶν ὁ ἀπεστερημένος ἀφ᾽ ὑμῶν κράζει',
-            sound: 'i-DOO ho mis-THOS tohn er-ga-TOHN tohn a-may-SAN-tohn tas KHO-ras hu-MOHN ho a-pe-ste-ray-ME-nos af hu-MOHN KRA-zay',
+            sound: 'ee-DOO ho mis-THOS ton er-ga-TON ton a-may-SAN-ton tas KHO-ras hoo-MON ho a-pe-ste-ray-ME-nos af hoo-MON KRA-dzee',
             gloss: 'Behold, the wage of the workers who mowed your fields, the wage kept back by you, cries out.',
             href: '/lexicon/G3408',
           },
@@ -819,7 +819,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Μακροθυμήσατε οὖν ἀδελφοί ἕως τῆς παρουσίας τοῦ κυρίου ἰδοὺ ὁ γεωργὸς ἐκδέχεται τὸν τίμιον καρπὸν τῆς γῆς μακροθυμῶν ἐπ᾽ αὐτῷ ἕως λάβῃ πρόϊμον καὶ ὄψιμον',
-            sound: 'ma-kro-thu-MAY-sa-te oon a-del-FOI HE-ohs tays pa-roo-SEE-as too ku-REE-oo i-DOO ho ge-or-GOS ek-DE-khe-tai ton TI-mi-on kar-PON tays GAYS ma-kro-thu-MOHN ep ow-TOH HE-ohs LA-bay PRO-i-mon kye OP-si-mon',
+            sound: 'ma-kro-thoo-MAY-sa-te oon a-del-FOY HE-os tays pa-roo-SEE-as too koo-REE-oo ee-DOO ho ghe-or-GOS ek-DE-khe-tahee ton TEE-mee-on kar-PON tays GHAYS ma-kro-thoo-MON ep ow-TO HE-os LA-bay PRO-ee-mon kahee OPS-ee-mon',
             gloss: 'Hold on, brothers, until the Lord arrives. The farmer waits on the precious crop, patient over it until the early rain and the late rain come.',
             note: 'Upsilon is the French u. The iota under λάβῃ is silent.',
             href: '/lexicon/G3114',
@@ -847,7 +847,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἰδοὺ μακαρίζομεν τοὺς ὑπομείναντας τὴν ὑπομονὴν Ἰὼβ ἠκούσατε καὶ τὸ τέλος κυρίου εἴδετε ὅτι πολύσπλαγχνός ἐστιν ὁ κύριος καὶ οἰκτίρμων.¶',
-            sound: 'i-DOO ma-ka-RI-zo-men toos hu-po-MAY-nan-tas tayn hu-po-mo-NAYN ee-OHB ay-KOO-sa-te kye to TE-los ku-REE-oo AY-de-te HO-ti po-LU-splankh-nos es-TIN ho KU-ri-os kye oyk-TIR-mohn',
+            sound: 'ee-DOO ma-ka-REE-dzo-men tooce hoo-po-MEE-nan-tas tayn hoo-po-mo-NAYN ee-OB ay-KOO-sa-te kahee to TE-los koo-REE-oo EE-de-te HO-tee po-LOO-splangkh-nos es-TIN ho KOO-ree-os kahee oyk-TIR-mon',
             gloss: 'We call those who held on blessed. You have heard how Job held on, and you have seen what the Lord did at the end: the Lord is full of pity and mercy.',
             note: 'Upsilon is the French u. Gamma before chi in πολύσπλαγχνός sounds ng.',
             href: '/lexicon/G3106',
@@ -875,7 +875,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Κακοπαθεῖ τις ἐν ὑμῖν; προσευχέσθω εὐθυμεῖ τις; ψαλλέτω',
-            sound: 'ka-ko-pa-THAY tis en hu-MIN pros-eu-KHES-tho eu-thu-MAY tis psal-LE-to',
+            sound: 'ka-ko-pa-THEE tis en hoo-MIN pros-yoo-KHES-tho yoo-thoo-MEE tis psal-LE-to',
             gloss: 'Someone among you is in trouble: that one should pray. Someone is in good spirits: that one should sing.',
             href: '/lexicon/G2553',
           },
@@ -902,7 +902,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐξομολογεῖσθε οὖν ἀλλήλοις τὰς ἁμαρτίας καὶ εὔχεσθε ὑπὲρ ἀλλήλων ὅπως ἰαθῆτε πολὺ ἰσχύει δέησις δικαίου ἐνεργουμένη',
-            sound: 'ex-o-mo-lo-GAYS-the oon al-LAY-lois tas ha-mar-TEE-as kye EU-khes-the hu-PER al-LAY-lohn HO-pos i-a-THAY-te po-LU is-KHU-ay DE-ay-sis di-KAI-oo en-er-goo-ME-nay',
+            sound: 'ex-o-mo-lo-GHIS-the oon al-LAY-loice tas ha-mar-TEE-as kahee YOO-khes-the hoo-PER al-LAY-lon HO-poce ee-a-THAY-te po-LOO is-KHOO-ee DE-ay-sis dee-KAHEE-oo en-er-goo-ME-nay',
             gloss: 'Confess the sins to one another and pray for one another, so that you may be healed. A righteous person\'s prayer, at work, has much power.',
             note: 'Upsilon in πολὺ and ἰσχύει is the French u.',
             href: '/lexicon/G1843',
@@ -930,7 +930,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
         lines: [
           {
             form: 'γινωσκέτω ὅτι ὁ ἐπιστρέψας ἁμαρτωλὸν ἐκ πλάνης ὁδοῦ αὐτοῦ σώσει ψυχὴν αὐτοῦ ἐκ θανάτου καὶ καλύψει πλῆθος ἁμαρτιῶν.¶',
-            sound: 'gi-nos-KE-to HO-ti ho e-pi-STRE-psas ha-mar-to-LON ek PLA-nays ho-DOO ow-TOO SO-say psu-KHAYN ow-TOO ek tha-NA-too kye ka-LU-psay PLAY-thos ha-mar-tee-OHN',
+            sound: 'ghee-nos-KE-to HO-tee ho e-pee-STRE-psas ha-mar-to-LON ek PLA-nace ho-DOO ow-TOO SO-see psoo-KHAYN ow-TOO ek tha-NA-too kahee ka-LOO-psee PLAY-thos ha-mar-tee-ON',
             gloss: 'He should know: turning a sinner back from the path he was wandering will rescue a soul from death and hide a great number of sins.',
             note: 'Upsilon in ψυχὴν and καλύψει is the French u.',
             href: '/lexicon/G1097',

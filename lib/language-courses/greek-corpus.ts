@@ -47,7 +47,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'τὸν τοῦ Ἀμαθεὶ',
-            sound: 'ton too a-ma-THAY',
+            sound: 'ton too a-ma-THEE',
             gloss: 'the one of Amittai',
             note: 'Accusative article, then the genitive article with the name.',
           },
@@ -59,7 +59,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Ἰωνᾶν τὸν τοῦ Ἀμαθεὶ λέγων',
-            sound: 'ee-oh-NAN ton too a-ma-THAY LE-gohn',
+            sound: 'ee-o-NAN ton too a-ma-THEE LE-gon',
             gloss: 'Jonah, the one of Amittai, saying',
             note: 'λέγων is a participle. The reader has לֵאמֹר.',
             href: '/lexicon/G3004',
@@ -89,7 +89,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἡ κραυγὴ τῆς κακίας αὐτῆς',
-            sound: 'hay krow-GAY tays ka-KEE-as ow-TAYS',
+            sound: 'hay krow-GHAY tays ka-KEE-as ow-TACE',
             gloss: 'the cry of her wickedness',
             note: 'Genitive: of her wickedness. αὐτῆς is the city.',
             href: '/lexicon/G2906',
@@ -102,7 +102,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἀνέβη ἡ κραυγὴ τῆς κακίας αὐτῆς πρός με',
-            sound: 'a-NE-bay hay krow-GAY tays ka-KEE-as ow-TAYS pros ME',
+            sound: 'a-NE-bay hay krow-GHAY tays ka-KEE-as ow-TACE pros ME',
             gloss: 'the cry of her wickedness has come up to me',
             note: 'The reader has עָלְתָה רָעָתָם לְפָנָי.',
             href: '/lexicon/G2549',
@@ -132,7 +132,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἀνέστη Ἰωνᾶς τοῦ φυγεῖν',
-            sound: 'a-NES-tay ee-oh-NAS too fu-GAYN',
+            sound: 'a-NES-tay ee-o-NAS too foo-GHIN',
             gloss: 'Jonah rose to flee',
             note: 'Genitive article with the aorist infinitive.',
             href: '/lexicon/G5343',
@@ -145,14 +145,14 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'τοῦ κουφισθῆναι',
-            sound: 'too koo-fis-THAY-nai',
+            sound: 'too koo-fis-THAY-nahee',
             gloss: 'to be lightened',
             note: 'Jonah 1:5. The reader has לְהָקֵל.',
             href: '/lexicon/G2893',
           },
           {
             form: 'προέφθασα τοῦ φυγεῖν',
-            sound: 'pro-EF-tha-sa too fu-GAYN',
+            sound: 'pro-EF-tha-sa too foo-GHIN',
             gloss: 'I hastened to flee',
             note: 'Jonah 4:2. The reader again has לִבְרֹחַ.',
             href: '/lexicon/G5343',
@@ -182,7 +182,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'τὸ πλοῖον ἐκινδύνευεν συντριβῆναι',
-            sound: 'to PLOY-on e-kin-DU-neu-en soon-tri-BAY-nai',
+            sound: 'to PLOY-on e-kin-DOO-nyoo-en soon-tree-BAY-nahee',
             gloss: 'the ship was in danger of being broken up',
             note: 'Imperfect, then the infinitive.',
             href: '/lexicon/G2793',
@@ -195,7 +195,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'συντριβῆναι',
-            sound: 'soon-tri-BAY-nai',
+            sound: 'soon-tree-BAY-nahee',
             gloss: 'to be broken up',
             note: 'The reader has לְהִשָּׁבֵר after חִשְּׁבָה.',
             href: '/lexicon/G4937',
@@ -225,7 +225,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Τί σὺ ῥέγχεις',
-            sound: 'TEE soo RENG-khays',
+            sound: 'TEE soo HRENG-khice',
             gloss: 'Why are you snoring?',
             note: 'Present. The pronoun is written.',
           },
@@ -237,7 +237,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐκάθευδεν καὶ ἔρεγχεν',
-            sound: 'e-KA-theu-den kye E-reng-khen',
+            sound: 'e-KA-thyoo-den kahee E-reng-khen',
             gloss: 'he was sleeping and snoring',
             note: 'Jonah 1:5. The reader has וַיִּשְׁכַּב וַיֵּרָדַם.',
           },
@@ -266,7 +266,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Δοῦλος Κυρίου ἐγώ εἰμι',
-            sound: 'DOO-los ku-REE-oo e-GOH ay-mee',
+            sound: 'DOO-los koo-REE-oo e-GO ee-mee',
             gloss: 'I am a servant of the Lord',
             note: 'Predicate noun. Genitive Κυρίου.',
             href: '/lexicon/G1401',
@@ -279,7 +279,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'δοῦλος Κυρίου',
-            sound: 'DOO-los ku-REE-oo',
+            sound: 'DOO-los koo-REE-oo',
             gloss: 'a servant of the Lord',
             note: 'The noun in both editions. The reader has עִבְרִי.',
             href: '/lexicon/G1401',
@@ -322,7 +322,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐφοβήθησαν οἱ ἄνδρες φόβῳ μεγάλῳ τὸν κύριον',
-            sound: 'e-fo-BAY-thay-san hoy AN-dres FO-boh me-GA-loh ton KOO-ree-on',
+            sound: 'e-fo-BAY-thay-san hoy AN-dres FO-bo me-GA-lo ton KOO-ree-on',
             gloss: 'the men feared the Lord with a great fear',
             note: 'Dative of the fear. Accusative τὸν κύριον.',
             href: '/lexicon/G5399',
@@ -352,7 +352,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐξήγειρεν μᾶλλον κλύδωνα',
-            sound: 'ex-AY-gay-ren MAL-lon KLOO-doh-na',
+            sound: 'ex-AY-ghee-ren MAL-lon KLOO-do-na',
             gloss: 'it was raising a greater wave',
             note: 'Active. κλύδωνα is the object.',
             href: '/lexicon/G1825',
@@ -365,7 +365,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐξηγείρετο μᾶλλον',
-            sound: 'ex-ay-GAY-re-to MAL-lon',
+            sound: 'ex-ay-GHEE-re-to MAL-lon',
             gloss: 'it was rising the more',
             note: 'Middle. Jonah 1:13.',
             href: '/lexicon/G1825',
@@ -438,7 +438,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐξέβαλον αὐτὸν εἰς τὴν θάλασσαν',
-            sound: 'ex-E-ba-lon ow-TON ees tayn THA-las-san',
+            sound: 'ex-E-ba-lon ow-TON ice tayn THA-las-san',
             gloss: 'they cast him out into the sea',
             note: 'Jonah 1:15. The reader has וַיְטִלֻהוּ.',
             href: '/lexicon/G1544',
@@ -451,7 +451,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐξέβαλεν τὸν Ἰωνᾶν ἐπὶ τὴν ξηράν',
-            sound: 'ex-E-ba-len ton ee-oh-NAN e-PEE tayn xay-RAN',
+            sound: 'ex-E-ba-len ton ee-o-NAN e-PEE tayn xay-RAN',
             gloss: 'it cast Jonah out onto the dry land',
             note: 'Jonah 2:11. The reader has וַיָּקֵא.',
             href: '/lexicon/G1544',
@@ -481,7 +481,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'προσέταξεν Κύριος κήτει μεγάλῳ καταπιεῖν',
-            sound: 'pro-SE-tax-en KOO-ree-os KAY-tay me-GA-loh ka-ta-pee-AYN',
+            sound: 'pro-SE-tax-en KOO-ree-os KAY-tee me-GA-lo ka-ta-pee-IN',
             gloss: 'the Lord commanded a great monster to swallow',
             note: 'Dative κήτει. Infinitive καταπιεῖν.',
             href: '/lexicon/G4367',
@@ -494,14 +494,14 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'προσέταξεν Κύριος ὁ θεὸς κολοκύνθῃ',
-            sound: 'pro-SE-tax-en KOO-ree-os ho the-OS ko-lo-KUN-thay',
+            sound: 'pro-SE-tax-en KOO-ree-os ho the-OS ko-lo-KOON-thay',
             gloss: 'the Lord God commanded a gourd',
             note: 'Jonah 4:6. Dative. The reader has קִיקָיוֹן.',
             href: '/lexicon/G4367',
           },
           {
             form: 'προσέταξεν ὁ θεὸς σκώληκι',
-            sound: 'pro-SE-tax-en ho the-OS SKOH-lay-kee',
+            sound: 'pro-SE-tax-en ho the-OS SKO-lay-kee',
             gloss: 'God commanded a worm',
             note: 'Jonah 4:7. The reader has תּוֹלַעַת.',
             href: '/lexicon/G4663',
@@ -531,7 +531,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐν τῇ κοιλίᾳ τοῦ κήτους',
-            sound: 'en tay koy-LEE-a too KAY-toos',
+            sound: 'en tay koy-LEE-a too KAY-tooce',
             gloss: 'in the belly of the monster',
             note: 'Genitive. The reader’s 2:1 has בִּמְעֵי הַדָּג.',
             href: '/lexicon/G2785',
@@ -544,7 +544,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐκ τῆς κοιλίας τοῦ κήτους',
-            sound: 'ek tays koy-LEE-as too KAY-toos',
+            sound: 'ek tays koy-LEE-as too KAY-tooce',
             gloss: 'out of the belly of the monster',
             note: 'Jonah 2:2. The reader has הַדָּגָה.',
             href: '/lexicon/G2836',
@@ -574,7 +574,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἀναβήτω φθορὰ ζωῆς μου',
-            sound: 'a-na-BAY-toh ftho-RA zo-AYS moo',
+            sound: 'a-na-BAY-to ftho-RA dzo-ACE moo',
             gloss: 'let the decay of my life come up',
             note: 'Aorist imperative, third person.',
             href: '/lexicon/G305',
@@ -587,7 +587,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'φθορὰ ζωῆς μου',
-            sound: 'ftho-RA zo-AYS moo',
+            sound: 'ftho-RA dzo-ACE moo',
             gloss: 'the decay of my life',
             note: 'Subject of ἀναβήτω. The reader has מִשַּׁחַת חַיַּי.',
             href: '/lexicon/G5356',
@@ -617,7 +617,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἔλθοι πρὸς σὲ ἡ εὐχή μου',
-            sound: 'EL-thoy pros SE hay eu-KHAY moo',
+            sound: 'EL-thoy pros SE hay yoo-KHAY moo',
             gloss: 'may my prayer come to you',
             note: 'Aorist optative.',
             href: '/lexicon/G2064',
@@ -630,7 +630,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἡ εὐχή μου',
-            sound: 'hay eu-KHAY moo',
+            sound: 'hay yoo-KHAY moo',
             gloss: 'my prayer',
             note: 'Swete’s noun. The reader has תְּפִלָּתִי.',
             href: '/lexicon/G2171',
@@ -660,7 +660,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Καὶ προσετάγη τῷ κήτει',
-            sound: 'kye pro-se-TA-gay toh KAY-tay',
+            sound: 'kahee pro-se-TA-ghay to KAY-tee',
             gloss: 'And it was commanded to the monster',
             note: 'Swete. Passive, dative, no agent.',
             href: '/lexicon/G4367',
@@ -673,7 +673,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Καὶ προσετάγη ἀπὸ Κυρίου τῷ κήτει',
-            sound: 'kye pro-se-TA-gay a-PO ku-REE-oo toh KAY-tay',
+            sound: 'kahee pro-se-TA-ghay a-PO koo-REE-oo to KAY-tee',
             gloss: 'And it was commanded by the Lord to the monster',
             note: 'Brenton’s Greek. ἀπό with the genitive.',
             href: '/lexicon/G2962',
@@ -703,7 +703,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'κατὰ τὸ κήρυγμα τὸ ἔμπροσθεν',
-            sound: 'ka-TA to KAY-rug-ma to EM-pros-then',
+            sound: 'ka-TA to KAY-roog-ma to EM-pros-then',
             gloss: 'according to the former proclamation',
             note: 'Second article: the former one.',
             href: '/lexicon/G2782',
@@ -716,7 +716,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ὃ ἐγὼ ἐλάλησα πρὸς σέ',
-            sound: 'ho e-GOH e-LA-lay-sa pros SE',
+            sound: 'ho e-GO e-LA-lay-sa pros SE',
             gloss: 'which I spoke to you',
             note: 'Aorist, inside the relative.',
             href: '/lexicon/G2980',
@@ -746,7 +746,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Ἔτι τρεῖς ἡμέραι',
-            sound: 'E-ti trays hay-ME-rai',
+            sound: 'E-tee trice hay-ME-rahee',
             gloss: 'yet three days',
             note: 'Nominative. Brenton’s Greek prints τρεῖς ἡμέραι as well.',
             href: '/lexicon/G5140',
@@ -759,7 +759,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Νινευὴ καταστραφήσεται',
-            sound: 'ni-neu-AY ka-ta-stra-FAY-se-tai',
+            sound: 'nee-nyoo-AY ka-ta-stra-FAY-se-tahee',
             gloss: 'Nineveh will be overthrown',
             note: 'Future passive. The reader has אַרְבָּעִים יוֹם and נֶהְפָּכֶת.',
             href: '/lexicon/G2690',
@@ -789,7 +789,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'περιεβάλοντο σάκκους',
-            sound: 'pe-ri-e-BA-lon-to SAK-koos',
+            sound: 'pe-ree-e-BA-lon-to SAK-kooce',
             gloss: 'they put on sackcloth',
             note: 'Aorist. Swete.',
             href: '/lexicon/G4526',
@@ -802,7 +802,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἀπέστρεψαν ἕκαστος ἀπὸ τῆς ὁδοῦ αὐτοῦ τῆς πονηρᾶς',
-            sound: 'a-PE-strep-san HEK-as-tos a-PO tays ho-DOO ow-TOO tays po-nay-RAS',
+            sound: 'a-PE-streps-an HEK-as-tos a-PO tays ho-DOO ow-TOO tays po-nay-RAS',
             gloss: 'they turned, each from his evil way',
             note: 'Aorist. The reader has וְיָשֻׁבוּ אִישׁ מִדַּרְכּוֹ הָרָעָה.',
             href: '/lexicon/G654',
@@ -832,7 +832,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'εἰ μετανοήσει ὁ θεός',
-            sound: 'ay me-ta-no-AY-see ho the-OS',
+            sound: 'ee me-ta-no-AY-see ho the-OS',
             gloss: 'if God will relent',
             note: 'Future, inside εἰ. Jonah 3:9.',
             href: '/lexicon/G3340',
@@ -852,7 +852,7 @@ export const greekCorpusLessons: CourseLesson[] = [
           },
           {
             form: 'μετανοῶν ἐπὶ ταῖς κακίαις',
-            sound: 'me-ta-no-OHN e-PEE tais ka-KEE-ais',
+            sound: 'me-ta-no-ON e-PEE taheece ka-KEE-aheece',
             gloss: 'relenting over evils',
             note: 'Present participle. Jonah 4:2. The reader has וְנִחָם עַל הָרָעָה.',
             href: '/lexicon/G3340',
@@ -882,7 +882,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐλυπήθη Ἰωνᾶς λύπην μεγάλην',
-            sound: 'e-lu-PAY-thay ee-oh-NAS LOO-payn me-GA-layn',
+            sound: 'e-loo-PAY-thay ee-o-NAS LOO-payn me-GA-layn',
             gloss: 'Jonah was grieved with a great grief',
             note: 'Aorist passive, cognate accusative.',
             href: '/lexicon/G3076',
@@ -895,14 +895,14 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Εἰ σφόδρα λελύπησαι σύ',
-            sound: 'ay SFOD-ra le-LOO-pay-sai SOO',
+            sound: 'ee SFOD-ra le-LOO-pay-sahee SOO',
             gloss: 'Have you been exceedingly grieved?',
             note: 'Perfect. Jonah 4:4. The reader has הַהֵיטֵב חָרָה.',
             href: '/lexicon/G3076',
           },
           {
             form: 'Σφόδρα λελύπημαι ἐγώ',
-            sound: 'SFOD-ra le-LOO-pay-mai e-GOH',
+            sound: 'SFOD-ra le-LOO-pay-mahee e-GO',
             gloss: 'I have been exceedingly grieved',
             note: 'Perfect, first person. Jonah 4:9.',
             href: '/lexicon/G3076',
@@ -932,7 +932,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἔτι ὄντος μου ἐν τῇ γῇ μου',
-            sound: 'E-ti ON-tos moo en tay GAY moo',
+            sound: 'E-tee ON-tos moo en tay GHAY moo',
             gloss: 'while I was still in my land',
             note: 'Genitive participle, genitive subject.',
             href: '/lexicon/G5607',
@@ -945,7 +945,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐν τῇ γῇ μου',
-            sound: 'en tay GAY moo',
+            sound: 'en tay GHAY moo',
             gloss: 'in my land',
             note: 'The reader has עַל אַדְמָתִי.',
             href: '/lexicon/G1093',
@@ -975,7 +975,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐκάθισεν ἀπέναντι τῆς πόλεως',
-            sound: 'e-KA-thi-sen a-PE-nan-tee tays PO-le-ohs',
+            sound: 'e-KA-thee-sen a-PE-nan-tee tays PO-le-oce',
             gloss: 'he sat down opposite the city',
             note: 'Aorist.',
             href: '/lexicon/G2523',
@@ -988,7 +988,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐκάθητο ὑποκάτω αὐτῆς ἐν σκιᾷ',
-            sound: 'e-KA-thay-to hoo-po-KA-toh ow-TAYS en ski-A',
+            sound: 'e-KA-thay-to hoo-po-KA-to ow-TACE en skee-A',
             gloss: 'he was sitting under it in the shade',
             note: 'Imperfect.',
             href: '/lexicon/G2521',
@@ -1018,7 +1018,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'πνεύματι καύσωνος',
-            sound: 'PNEU-ma-tee KOW-soh-nos',
+            sound: 'PNYOO-ma-tee KOW-so-nos',
             gloss: 'a wind of burning heat',
             note: 'Dative, then genitive. The reader has רוּחַ קָדִים.',
             href: '/lexicon/G2742',
@@ -1031,7 +1031,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'πνεύματι συνκαίοντι',
-            sound: 'PNEU-ma-tee soon-KAI-on-tee',
+            sound: 'PNYOO-ma-tee soon-KAHEE-on-tee',
             gloss: 'a wind, scorching',
             note: 'The participle is dative, with πνεύματι.',
             href: '/lexicon/G4151',
@@ -1061,7 +1061,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἐγενήθη ὑπὸ νύκτα',
-            sound: 'e-ge-NAY-thay hu-PO NUK-ta',
+            sound: 'e-ghe-NAY-thay hoo-PO NOOK-ta',
             gloss: 'it came to be under a night',
             note: 'ὑπό with the accusative.',
             href: '/lexicon/G3571',
@@ -1074,7 +1074,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ὑπὸ νύκτα ἀπώλετο',
-            sound: 'hu-PO NUK-ta a-POH-le-to',
+            sound: 'hoo-PO NOOK-ta a-PO-le-to',
             gloss: 'under a night it perished',
             note: 'The reader has וּבִן לַיְלָה אָבָד.',
             href: '/lexicon/G5259',

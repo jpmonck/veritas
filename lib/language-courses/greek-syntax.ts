@@ -24,14 +24,14 @@ function beginningOfTheGospel(): CourseLesson {
         title: 'The beginning of the gospel',
         body: 'Read the two words that carry the line. The article τοῦ and the ending -ου mark the genitive.',
         lines: [
-          { form: 'Ἀρχὴ τοῦ εὐαγγελίου', sound: 'ar-KHAY too eu-an-ge-LEE-oo', gloss: 'The beginning of the gospel', note: 'Genitive: of the gospel.', href: '/lexicon/G2098' },
+          { form: 'Ἀρχὴ τοῦ εὐαγγελίου', sound: 'ar-KHAY too yoo-ang-ghe-LEE-oo', gloss: 'The beginning of the gospel', note: 'Genitive: of the gospel.', href: '/lexicon/G2098' },
         ],
       },
       {
         title: 'Whose gospel',
         body: 'Ἰησοῦ Χριστοῦ is genitive as well. It does not start a new sentence. It names the one whose gospel the book is opening.',
         lines: [
-          { form: 'Ἰησοῦ Χριστοῦ', sound: 'i-ay-SOO khris-TOO', gloss: 'of Jesus Christ', note: 'A second genitive.', href: '/lexicon/G2424' },
+          { form: 'Ἰησοῦ Χριστοῦ', sound: 'ee-ay-SOO khris-TOO', gloss: 'of Jesus Christ', note: 'A second genitive.', href: '/lexicon/G2424' },
         ],
       },
     ],
@@ -62,15 +62,15 @@ function whoWillPrepare(): CourseLesson {
         title: 'As it is written',
         body: 'γέγραπται is perfect: it stands written. That is the verb of the opening clause. The quotation starts at ἰδού.',
         lines: [
-          { form: 'Καθὼς γέγραπται ἐν τῷ Ἠσαΐᾳ τῷ προφήτῃ', sound: 'ka-THOHS GEG-rap-tai en toh ay-sa-EE-a toh pro-PHAY-tay', gloss: 'As it is written in Isaiah the prophet', note: 'γέγραπται is the verb of this clause.', href: '/lexicon/G1125' },
+          { form: 'Καθὼς γέγραπται ἐν τῷ Ἠσαΐᾳ τῷ προφήτῃ', sound: 'ka-THOCE GHEG-rap-tahee en to ay-sa-EE-a to pro-FAY-tay', gloss: 'As it is written in Isaiah the prophet', note: 'γέγραπται is the verb of this clause.', href: '/lexicon/G1125' },
         ],
       },
       {
         title: 'I send my messenger',
         body: 'ἀποστέλλω carries the quoted sentence. The clause with ὃς only tells which messenger: the one who will prepare the way. κατασκευάσει is future, and it is not the main verb.',
         lines: [
-          { form: 'Ἰδοὺ ἀποστέλλω τὸν ἄγγελόν μου πρὸ προσώπου σου', sound: 'i-DOO a-pos-TEL-loh ton AN-ge-LON moo PRO pro-SOH-poo soo', gloss: 'Behold, I send my messenger before your face', note: 'ἀποστέλλω is the verb of this sentence.', href: '/lexicon/G649' },
-          { form: 'ὃς κατασκευάσει τὴν ὁδόν σου', sound: 'HOS ka-tas-keu-A-say tayn ho-DON soo', gloss: 'who will prepare your way', note: 'Inside the relative. Not the main verb.', href: '/lexicon/G3739' },
+          { form: 'Ἰδοὺ ἀποστέλλω τὸν ἄγγελόν μου πρὸ προσώπου σου', sound: 'ee-DOO a-pos-TEL-lo ton ANG-ghe-LON moo PRO pro-SO-poo soo', gloss: 'Behold, I send my messenger before your face', note: 'ἀποστέλλω is the verb of this sentence.', href: '/lexicon/G649' },
+          { form: 'ὃς κατασκευάσει τὴν ὁδόν σου', sound: 'HOS ka-tas-kyoo-A-see tayn ho-DON soo', gloss: 'who will prepare your way', note: 'Inside the relative. Not the main verb.', href: '/lexicon/G3739' },
         ],
       },
     ],
@@ -102,14 +102,14 @@ function theOneWhoBaptizes(): CourseLesson {
         title: 'John came',
         body: 'ἐγένετο is the main verb. The two participles hang on John. One names him. The other tells the work.',
         lines: [
-          { form: 'ἐγένετο Ἰωάννης ὁ βαπτίζων ἐν τῇ ἐρήμῳ κηρύσσων', sound: 'e-GE-ne-to i-oh-AN-nays ho bap-TEE-zohn en TAY e-RAY-moh kay-RUS-sohn', gloss: 'John came, the one who baptizes in the wilderness, preaching', note: 'ὁ βαπτίζων is article plus participle. ἐγένετο is the main verb.', href: '/lexicon/G907' },
+          { form: 'ἐγένετο Ἰωάννης ὁ βαπτίζων ἐν τῇ ἐρήμῳ κηρύσσων', sound: 'e-GHE-ne-to ee-o-AN-nace ho bap-TEE-dzon en TAY e-RAY-mo kay-ROOS-son', gloss: 'John came, the one who baptizes in the wilderness, preaching', note: 'ὁ βαπτίζων is article plus participle. ἐγένετο is the main verb.', href: '/lexicon/G907' },
         ],
       },
       {
         title: 'He was clothed',
         body: 'ἦν is the main verb of this line. ἐνδεδυμένος is a participle: clothed. It describes John. It is not a second main verb.',
         lines: [
-          { form: 'καὶ ἦν ὁ Ἰωάννης ἐνδεδυμένος τρίχας καμήλου', sound: 'kye ayn ho i-oh-AN-nays en-de-du-ME-nos TREE-khas ka-MAY-loo', gloss: 'And John was clothed with camel’s hair', note: 'ἦν is the main verb.', href: '/lexicon/G1510' },
+          { form: 'καὶ ἦν ὁ Ἰωάννης ἐνδεδυμένος τρίχας καμήλου', sound: 'kahee ayn ho ee-o-AN-nace en-de-doo-ME-nos TREE-khas ka-MAY-loo', gloss: 'And John was clothed with camel’s hair', note: 'ἦν is the main verb.', href: '/lexicon/G1510' },
         ],
       },
     ],
@@ -141,14 +141,14 @@ function strongerThanI(): CourseLesson {
         title: 'He is coming',
         body: 'The announcement is a present verb, ἔρχεται. The genitive μου belongs with stronger, not with the verb.',
         lines: [
-          { form: 'Ἔρχεται ὁ ἰσχυρότερός μου ὀπίσω μου', sound: 'ER-khe-tai ho is-khu-RO-te-ROS moo o-PEE-soh moo', gloss: 'There comes one stronger than I after me', note: 'μου is genitive: than I.', href: '/lexicon/G2478' },
+          { form: 'Ἔρχεται ὁ ἰσχυρότερός μου ὀπίσω μου', sound: 'ER-khe-tahee ho is-khoo-RO-te-ROS moo o-PEE-so moo', gloss: 'There comes one stronger than I after me', note: 'μου is genitive: than I.', href: '/lexicon/G2478' },
         ],
       },
       {
         title: 'Of whom I am not worthy',
         body: 'οὗ opens a relative clause. εἰμί is inside it. The infinitive λῦσαι tells the act he is not worthy to do. Neither one is the main verb of ἔρχεται.',
         lines: [
-          { form: 'οὗ οὐκ εἰμὶ ἱκανὸς κύψας λῦσαι τὸν ἱμάντα τῶν ὑποδημάτων αὐτοῦ', sound: 'hoo ook ay-MEE hi-ka-NOS KU-psas LU-sai ton hi-MAN-ta tohn hu-po-day-MA-tohn ow-TOO', gloss: 'of whom I am not worthy, stooping, to untie the strap of his sandals', note: 'εἰμί is inside the relative.', href: '/lexicon/G1510' },
+          { form: 'οὗ οὐκ εἰμὶ ἱκανὸς κύψας λῦσαι τὸν ἱμάντα τῶν ὑποδημάτων αὐτοῦ', sound: 'hoo ook ee-MEE hee-ka-NOS KOO-psas LOO-sahee ton hee-MAN-ta ton hoo-po-day-MA-ton ow-TOO', gloss: 'of whom I am not worthy, stooping, to untie the strap of his sandals', note: 'εἰμί is inside the relative.', href: '/lexicon/G1510' },
         ],
       },
     ],
@@ -180,14 +180,14 @@ function asHeCameUp(): CourseLesson {
         title: 'He saw',
         body: 'The sentence arrives at εἶδεν. Everything before it in the participle is the setting.',
         lines: [
-          { form: 'ἀναβαίνων ἐκ τοῦ ὕδατος εἶδεν σχιζομένους τοὺς οὐρανοὺς', sound: 'a-na-BAI-nohn ek too HU-da-tos AY-den skhi-zo-ME-noos toos oo-ra-NOOS', gloss: 'coming up out of the water, he saw the heavens being torn open', note: 'εἶδεν is the main verb. ἀναβαίνων is a participle.', href: '/lexicon/G3708' },
+          { form: 'ἀναβαίνων ἐκ τοῦ ὕδατος εἶδεν σχιζομένους τοὺς οὐρανοὺς', sound: 'a-na-BAHEE-non ek too HOO-da-tos EE-den skhee-dzo-ME-nooce tooce oo-ra-NOOCE', gloss: 'coming up out of the water, he saw the heavens being torn open', note: 'εἶδεν is the main verb. ἀναβαίνων is a participle.', href: '/lexicon/G3708' },
         ],
       },
       {
         title: 'The Spirit descending',
         body: 'καταβαῖνον is a participle with the Spirit, the second thing he saw. ὡς περιστεράν tells the likeness. The main verb is still εἶδεν.',
         lines: [
-          { form: 'τὸ πνεῦμα ὡς περιστερὰν καταβαῖνον εἰς αὐτόν', sound: 'to PNEU-ma hohs pe-ris-te-RAN ka-ta-BAI-non ays ow-TON', gloss: 'the Spirit descending on him like a dove', note: 'A participle with τὸ πνεῦμα, not a new main verb.', href: '/lexicon/G4151' },
+          { form: 'τὸ πνεῦμα ὡς περιστερὰν καταβαῖνον εἰς αὐτόν', sound: 'to PNYOO-ma hos pe-ris-te-RAN ka-ta-BAHEE-non ice ow-TON', gloss: 'the Spirit descending on him like a dove', note: 'A participle with τὸ πνεῦμα, not a new main verb.', href: '/lexicon/G4151' },
         ],
       },
     ],
@@ -219,14 +219,14 @@ function theSpiritDrivesHimOut(): CourseLesson {
         title: 'Immediately the Spirit drives him out',
         body: 'The word order puts the Spirit before the verb, and αὐτόν, him, before the verb as well. The ending of ἐκβάλλει still tells you the verb is he drives out. The object is αὐτόν.',
         lines: [
-          { form: 'Καὶ εὐθὺς τὸ πνεῦμα αὐτὸν ἐκβάλλει εἰς τὴν ἔρημον', sound: 'kye eu-THUS to PNEU-ma ow-TON ek-BAL-lay ays tayn E-ray-mon', gloss: 'And immediately the Spirit drives him out into the wilderness', note: 'Present tense. The story’s English is drove him out.', href: '/lexicon/G1544' },
+          { form: 'Καὶ εὐθὺς τὸ πνεῦμα αὐτὸν ἐκβάλλει εἰς τὴν ἔρημον', sound: 'kahee yoo-THOOS to PNYOO-ma ow-TON ek-BAL-lee ice tayn E-ray-mon', gloss: 'And immediately the Spirit drives him out into the wilderness', note: 'Present tense. The story’s English is drove him out.', href: '/lexicon/G1544' },
         ],
       },
       {
         title: 'He was there forty days',
         body: 'ἦν returns to a past state. πειραζόμενος adds being tempted. The angels’ verb, διηκόνουν, is the main verb of its own clause: they were ministering to him.',
         lines: [
-          { form: 'καὶ ἦν ἐν τῇ ἐρήμῳ τεσσεράκοντα ἡμέρας πειραζόμενος ὑπὸ τοῦ Σατανᾶ', sound: 'kye ayn en TAY e-RAY-moh tes-se-RA-kon-ta hay-ME-ras pay-ra-ZO-me-nos hu-PO too sa-ta-NA', gloss: 'And he was in the wilderness forty days, being tempted by Satan', note: 'ἦν is the main verb. πειραζόμενος is a participle.', href: '/lexicon/G1510' },
+          { form: 'καὶ ἦν ἐν τῇ ἐρήμῳ τεσσεράκοντα ἡμέρας πειραζόμενος ὑπὸ τοῦ Σατανᾶ', sound: 'kahee ayn en TAY e-RAY-mo tes-se-RA-kon-ta hay-ME-ras pee-ra-DZO-me-nos hoo-PO too sa-ta-NA', gloss: 'And he was in the wilderness forty days, being tempted by Satan', note: 'ἦν is the main verb. πειραζόμενος is a participle.', href: '/lexicon/G1510' },
         ],
       },
     ],
@@ -258,14 +258,14 @@ function afterJohnWasArrested(): CourseLesson {
         title: 'After John was arrested',
         body: 'The article τό makes the infinitive something μετά can govern. The narrative verb comes later.',
         lines: [
-          { form: 'Καὶ μετὰ τὸ παραδοθῆναι τὸν Ἰωάννην ἦλθεν ὁ Ἰησοῦς', sound: 'kye me-TA to pa-ra-do-THAY-nai ton i-oh-AN-nayn AYL-then ho ee-ay-SOOS', gloss: 'Now after John was arrested, Jesus came', note: 'ἦλθεν is the main verb. παραδοθῆναι is an infinitive.', href: '/lexicon/G3860' },
+          { form: 'Καὶ μετὰ τὸ παραδοθῆναι τὸν Ἰωάννην ἦλθεν ὁ Ἰησοῦς', sound: 'kahee me-TA to pa-ra-do-THAY-nahee ton ee-o-AN-nayn AYL-then ho ee-ay-SOOS', gloss: 'Now after John was arrested, Jesus came', note: 'ἦλθεν is the main verb. παραδοθῆναι is an infinitive.', href: '/lexicon/G3860' },
         ],
       },
       {
         title: 'Saying that the time is fulfilled',
         body: 'ὅτι introduces what he was saying. The two perfect verbs are inside that clause. The commands μετανοεῖτε and πιστεύετε are the appeal inside the speech. They are not the narrative verb.',
         lines: [
-          { form: 'λέγων ὅτι Πεπλήρωται ὁ καιρὸς καὶ ἤγγικεν ἡ βασιλεία τοῦ θεοῦ', sound: 'LE-gohn HO-ti pep-LAY-roh-tai ho kai-ROS kye AYN-gi-ken hay ba-si-LAY-a too the-OO', gloss: 'saying, The time is fulfilled, and the kingdom of God is at hand', note: 'Both verbs are inside ὅτι.', href: '/lexicon/G3754' },
+          { form: 'λέγων ὅτι Πεπλήρωται ὁ καιρὸς καὶ ἤγγικεν ἡ βασιλεία τοῦ θεοῦ', sound: 'LE-gon HO-tee pep-LAY-ro-tahee ho kahee-ROS kahee AYNG-ghee-ken hay ba-see-LEE-a too the-OO', gloss: 'saying, The time is fulfilled, and the kingdom of God is at hand', note: 'Both verbs are inside ὅτι.', href: '/lexicon/G3754' },
         ],
       },
     ],
@@ -297,14 +297,14 @@ function theyLeftTheNets(): CourseLesson {
         title: 'He saw them casting',
         body: 'εἶδεν is the main verb. ἀμφιβάλλοντας tells what Simon and Andrew were doing. It agrees with them. It is not the main verb. ἦσαν is the verb of the γάρ clause: for they were fishermen.',
         lines: [
-          { form: 'εἶδεν Σίμωνα καὶ Ἀνδρέαν τὸν ἀδελφὸν Σίμωνος ἀμφιβάλλοντας ἐν τῇ θαλάσσῃ', sound: 'AY-den SEE-moh-na kye and-RE-an ton a-del-PHON SEE-moh-nos am-phi-BAL-lon-tas en TAY tha-LAS-say', gloss: 'he saw Simon and Andrew the brother of Simon casting a net in the sea', note: 'εἶδεν is the main verb.', href: '/lexicon/G3708' },
+          { form: 'εἶδεν Σίμωνα καὶ Ἀνδρέαν τὸν ἀδελφὸν Σίμωνος ἀμφιβάλλοντας ἐν τῇ θαλάσσῃ', sound: 'EE-den SEE-mo-na kahee and-RE-an ton a-del-FON SEE-mo-nos am-fee-BAL-lon-tas en TAY tha-LAS-say', gloss: 'he saw Simon and Andrew the brother of Simon casting a net in the sea', note: 'εἶδεν is the main verb.', href: '/lexicon/G3708' },
         ],
       },
       {
         title: 'They followed',
         body: 'εὐθύς, immediately, is Mark’s pace word. The participle comes first, then the main verb.',
         lines: [
-          { form: 'καὶ εὐθὺς ἀφέντες τὰ δίκτυα ἠκολούθησαν αὐτῷ', sound: 'kye eu-THUS a-PHEN-tes ta DEEK-tu-a ay-ko-LOO-thay-san ow-TOH', gloss: 'And immediately they left their nets and followed him', note: 'ἠκολούθησαν is the main verb. ἀφέντες is a participle.', href: '/lexicon/G190' },
+          { form: 'καὶ εὐθὺς ἀφέντες τὰ δίκτυα ἠκολούθησαν αὐτῷ', sound: 'kahee yoo-THOOS a-FEN-tes ta DIK-too-a ay-ko-LOO-thay-san ow-TO', gloss: 'And immediately they left their nets and followed him', note: 'ἠκολούθησαν is the main verb. ἀφέντες is a participle.', href: '/lexicon/G190' },
         ],
       },
     ],
@@ -336,14 +336,14 @@ function heWasTeaching(): CourseLesson {
         title: 'They were astonished',
         body: 'ἐξεπλήσσοντο is the main verb of the first clause: they were astonished. The γάρ clause gives the reason.',
         lines: [
-          { form: 'καὶ ἐξεπλήσσοντο ἐπὶ τῇ διδαχῇ αὐτοῦ', sound: 'kye e-xep-LAYS-son-to e-PEE TAY di-da-KHAY ow-TOO', gloss: 'And they were astonished at his teaching', href: '/lexicon/G1605' },
+          { form: 'καὶ ἐξεπλήσσοντο ἐπὶ τῇ διδαχῇ αὐτοῦ', sound: 'kahee e-xep-LAYS-son-to e-PEE TAY dee-da-KHAY ow-TOO', gloss: 'And they were astonished at his teaching', href: '/lexicon/G1605' },
         ],
       },
       {
         title: 'For he was teaching them',
         body: 'Read ἦν and διδάσκων together. ὡς ἐξουσίαν ἔχων is the manner: as one having authority. The scribes are the contrast, joined by καί.',
         lines: [
-          { form: 'ἦν γὰρ διδάσκων αὐτοὺς ὡς ἐξουσίαν ἔχων καὶ οὐχ ὡς οἱ γραμματεῖς', sound: 'ayn gar di-DAS-kohn ow-TOOS hohs e-xoo-SEE-an E-khohn kye ookh hohs hoi gram-ma-TAYS', gloss: 'for he was teaching them as one who had authority, and not as the scribes', note: 'ἦν διδάσκων is he was teaching.', href: '/lexicon/G1321' },
+          { form: 'ἦν γὰρ διδάσκων αὐτοὺς ὡς ἐξουσίαν ἔχων καὶ οὐχ ὡς οἱ γραμματεῖς', sound: 'ayn gar dee-DAS-kon ow-TOOCE hos e-xoo-SEE-an E-khon kahee ookh hos hoy gram-ma-TICE', gloss: 'for he was teaching them as one who had authority, and not as the scribes', note: 'ἦν διδάσκων is he was teaching.', href: '/lexicon/G1321' },
         ],
       },
     ],
@@ -375,14 +375,14 @@ function whenEveningHadCome(): CourseLesson {
         title: 'When evening had come',
         body: 'The genitive pair comes first. Then the time clause with ὅτε repeats the same moment. The sentence arrives at ἔφερον.',
         lines: [
-          { form: 'Ὀψίας δὲ γενομένης, ὅτε ἔδυ ὁ ἥλιος, ἔφερον πρὸς αὐτὸν', sound: 'o-PSEE-as de ge-no-ME-nays HO-te E-du ho HAY-li-os E-phe-ron PROS ow-TON', gloss: 'That evening, when the sun had set, they brought to him', note: 'ἔφερον is the main verb. The genitive pair is not.', href: '/lexicon/G5342' },
+          { form: 'Ὀψίας δὲ γενομένης, ὅτε ἔδυ ὁ ἥλιος, ἔφερον πρὸς αὐτὸν', sound: 'o-PSEE-as de ghe-no-ME-nays HO-te E-doo ho HAY-lee-os E-fe-ron PROS ow-TON', gloss: 'That evening, when the sun had set, they brought to him', note: 'ἔφερον is the main verb. The genitive pair is not.', href: '/lexicon/G5342' },
         ],
       },
       {
         title: 'Because they knew him',
         body: 'ἤφιεν is the main verb of this clause: he would not permit. λαλεῖν is an infinitive, to speak. ᾔδεισαν is inside ὅτι.',
         lines: [
-          { form: 'καὶ οὐκ ἤφιεν λαλεῖν τὰ δαιμόνια, ὅτι ᾔδεισαν αὐτόν', sound: 'kye ook AY-phi-en la-LAYN ta dai-MO-ni-a HO-ti AY-day-san ow-TON', gloss: 'and he would not permit the demons to speak, because they knew him', note: 'ᾔδεισαν is inside ὅτι.', href: '/lexicon/G1492' },
+          { form: 'καὶ οὐκ ἤφιεν λαλεῖν τὰ δαιμόνια, ὅτι ᾔδεισαν αὐτόν', sound: 'kahee ook AY-fee-en la-LIN ta dahee-MO-nee-a HO-tee AY-dee-san ow-TON', gloss: 'and he would not permit the demons to speak, because they knew him', note: 'ᾔδεισαν is inside ὅτι.', href: '/lexicon/G1492' },
         ],
       },
     ],
@@ -414,14 +414,14 @@ function soThatIMayPreach(): CourseLesson {
         title: 'Let us go',
         body: 'The hortatory subjunctive ἄγωμεν carries the appeal. The ἵνα clause tells the purpose of the going.',
         lines: [
-          { form: 'Ἄγωμεν ἀλλαχοῦ εἰς τὰς ἐχομένας κωμοπόλεις, ἵνα καὶ ἐκεῖ κηρύξω', sound: 'A-goh-men al-la-KHOO ays tas e-kho-ME-nas koh-mo-PO-lays HEE-na kye e-KAY kay-RU-xoh', gloss: 'Let us go on to the next towns, so that I may preach there also', note: 'Purpose. κηρύξω is inside ἵνα.', href: '/lexicon/G2443' },
+          { form: 'Ἄγωμεν ἀλλαχοῦ εἰς τὰς ἐχομένας κωμοπόλεις, ἵνα καὶ ἐκεῖ κηρύξω', sound: 'A-go-men al-la-KHOO ice tas e-kho-ME-nas ko-mo-PO-lis HEE-na kahee e-KEE kay-ROO-xo', gloss: 'Let us go on to the next towns, so that I may preach there also', note: 'Purpose. κηρύξω is inside ἵνα.', href: '/lexicon/G2443' },
         ],
       },
       {
         title: 'For that is why I came out',
         body: 'γάρ gives the reason in its own clause. ἐξῆλθον is the verb of that reason. It does not pull κηρύξω out of the ἵνα.',
         lines: [
-          { form: 'εἰς τοῦτο γὰρ ἐξῆλθον', sound: 'ays TOO-to gar e-XAYL-thon', gloss: 'for that is why I came out', note: 'The verb of the γάρ clause.', href: '/lexicon/G1831' },
+          { form: 'εἰς τοῦτο γὰρ ἐξῆλθον', sound: 'ice TOO-to gar e-XAYL-thon', gloss: 'for that is why I came out', note: 'The verb of the γάρ clause.', href: '/lexicon/G1831' },
         ],
       },
     ],
@@ -453,14 +453,14 @@ function ifYouWill(): CourseLesson {
         title: 'A leper comes',
         body: 'ἔρχεται is present. The story’s English is came. The participles παρακαλῶν and λέγων tell how he comes. They are not the main verb.',
         lines: [
-          { form: 'Καὶ ἔρχεται πρὸς αὐτὸν λεπρὸς παρακαλῶν αὐτὸν', sound: 'kye ER-khe-tai PROS ow-TON lep-ROS pa-ra-ka-LOHN ow-TON', gloss: 'And a leper came to him, imploring him', note: 'ἔρχεται is present. The story’s English is came.', href: '/lexicon/G2064' },
+          { form: 'Καὶ ἔρχεται πρὸς αὐτὸν λεπρὸς παρακαλῶν αὐτὸν', sound: 'kahee ER-khe-tahee PROS ow-TON lep-ROS pa-ra-ka-LON ow-TON', gloss: 'And a leper came to him, imploring him', note: 'ἔρχεται is present. The story’s English is came.', href: '/lexicon/G2064' },
         ],
       },
       {
         title: 'If you will, you can',
         body: 'Find the if, then the main verb. The infinitive tells what he can do.',
         lines: [
-          { form: 'Ἐὰν θέλῃς δύνασαί με καθαρίσαι', sound: 'e-AN THE-lays DU-na-SAI me ka-tha-REE-sai', gloss: 'If you will, you can make me clean', note: 'θέλῃς is inside ἐάν. δύνασαι is the main verb.', href: '/lexicon/G1437' },
+          { form: 'Ἐὰν θέλῃς δύνασαί με καθαρίσαι', sound: 'e-AN THE-lace DOO-na-SAHEE me ka-tha-REE-sahee', gloss: 'If you will, you can make me clean', note: 'θέλῃς is inside ἐάν. δύνασαι is the main verb.', href: '/lexicon/G1437' },
         ],
       },
     ],
@@ -492,15 +492,15 @@ function soThatYouMayKnow(): CourseLesson {
         title: 'So that you may know',
         body: 'Read the ἵνα and stop before the dash. The authority line is what they are to know, and it is inside ὅτι.',
         lines: [
-          { form: 'ἵνα δὲ εἰδῆτε ὅτι ἐξουσίαν ἔχει ὁ υἱὸς τοῦ ἀνθρώπου', sound: 'HEE-na de ay-DAY-te HO-ti e-xoo-SEE-an E-khay ho hwee-OS too anth-ROH-poo', gloss: 'But that you may know that the Son of Man has authority', note: 'Purpose. εἰδῆτε is inside ἵνα. ἔχει is inside ὅτι.', href: '/lexicon/G2443' },
+          { form: 'ἵνα δὲ εἰδῆτε ὅτι ἐξουσίαν ἔχει ὁ υἱὸς τοῦ ἀνθρώπου', sound: 'HEE-na de ee-DAY-te HO-tee e-xoo-SEE-an E-khee ho hwee-OS too anth-RO-poo', gloss: 'But that you may know that the Son of Man has authority', note: 'Purpose. εἰδῆτε is inside ἵνα. ἔχει is inside ὅτι.', href: '/lexicon/G2443' },
         ],
       },
       {
         title: 'He says to the paralytic',
         body: 'The dash in the text marks the break. λέγει is present. The story’s English is he said. The command that follows is a new address.',
         lines: [
-          { form: 'λέγει τῷ παραλυτικῷ', sound: 'LE-gay toh pa-ra-lu-ti-KOH', gloss: 'he said to the paralytic', note: 'Not inside ἵνα or ὅτι.', href: '/lexicon/G3004' },
-          { form: 'Σοὶ λέγω, ἔγειρε ἆρον τὸν κράβαττόν σου καὶ ὕπαγε εἰς τὸν οἶκόν σου', sound: 'soi LE-goh E-gay-re A-ron ton KRA-bat-TON soo kye HU-pa-ge ays ton OI-KON soo', gloss: 'I say to you, rise, pick up your bed, and go home', note: 'Commands. λέγω is the verb of the address.', href: '/lexicon/G3004' },
+          { form: 'λέγει τῷ παραλυτικῷ', sound: 'LE-ghee to pa-ra-loo-tee-KO', gloss: 'he said to the paralytic', note: 'Not inside ἵνα or ὅτι.', href: '/lexicon/G3004' },
+          { form: 'Σοὶ λέγω, ἔγειρε ἆρον τὸν κράβαττόν σου καὶ ὕπαγε εἰς τὸν οἶκόν σου', sound: 'soy LE-go E-ghee-re A-ron ton KRA-bat-TON soo kahee HOO-pa-ghe ice ton OY-KON soo', gloss: 'I say to you, rise, pick up your bed, and go home', note: 'Commands. λέγω is the verb of the address.', href: '/lexicon/G3004' },
         ],
       },
     ],
@@ -532,14 +532,14 @@ function thoseWhoAreWell(): CourseLesson {
         title: 'He says to them',
         body: 'λέγει is present. The story’s English is he said. ὅτι opens the saying. ἀκούσας is a participle: when he heard.',
         lines: [
-          { form: 'καὶ ἀκούσας ὁ Ἰησοῦς λέγει αὐτοῖς', sound: 'kye a-KOO-sas ho ee-ay-SOOS LE-gay ow-TOIS', gloss: 'And when Jesus heard it, he said to them', note: 'λέγει is the narrative verb. ἀκούσας is a participle.', href: '/lexicon/G3004' },
+          { form: 'καὶ ἀκούσας ὁ Ἰησοῦς λέγει αὐτοῖς', sound: 'kahee a-KOO-sas ho ee-ay-SOOS LE-ghee ow-TOICE', gloss: 'And when Jesus heard it, he said to them', note: 'λέγει is the narrative verb. ἀκούσας is a participle.', href: '/lexicon/G3004' },
         ],
       },
       {
         title: 'Those who are well have no need',
         body: 'Find the subjects first. They are participles with the article. Then read the verb that they govern.',
         lines: [
-          { form: 'Οὐ χρείαν ἔχουσιν οἱ ἰσχύοντες ἰατροῦ ἀλλ’ οἱ κακῶς ἔχοντες', sound: 'oo KHRAY-an E-khoo-sin hoi is-KHU-on-tes i-at-ROO all hoi ka-KOHS E-khon-tes', gloss: 'Those who are well have no need of a physician, but those who are sick', note: 'ἔχουσιν is the verb. The participles are the subjects. ἰατροῦ is genitive: of a physician.', href: '/lexicon/G2480' },
+          { form: 'Οὐ χρείαν ἔχουσιν οἱ ἰσχύοντες ἰατροῦ ἀλλ’ οἱ κακῶς ἔχοντες', sound: 'oo KHREE-an E-khoo-sin hoy is-KHOO-on-tes ee-at-ROO all hoy ka-KOCE E-khon-tes', gloss: 'Those who are well have no need of a physician, but those who are sick', note: 'ἔχουσιν is the verb. The participles are the subjects. ἰατροῦ is genitive: of a physician.', href: '/lexicon/G2480' },
         ],
       },
     ],
@@ -571,7 +571,7 @@ function whatIsNotLawful(): CourseLesson {
         title: 'Look, why are they doing',
         body: 'ἴδε calls for attention. The question itself is τί ποιοῦσιν. τοῖς σάββασιν is dative: on the Sabbath.',
         lines: [
-          { form: 'Ἴδε τί ποιοῦσιν τοῖς σάββασιν ὃ οὐκ ἔξεστιν', sound: 'EE-de TEE poi-OO-sin TOIS SAB-ba-sin ho ook E-xes-tin', gloss: 'Look, why are they doing what is not lawful on the Sabbath', note: 'ποιοῦσιν is the main verb. ἔξεστιν is inside ὃ.', href: '/lexicon/G4160' },
+          { form: 'Ἴδε τί ποιοῦσιν τοῖς σάββασιν ὃ οὐκ ἔξεστιν', sound: 'EE-de TEE poy-OO-sin TOICE SAB-ba-sin ho ook E-xes-tin', gloss: 'Look, why are they doing what is not lawful on the Sabbath', note: 'ποιοῦσιν is the main verb. ἔξεστιν is inside ὃ.', href: '/lexicon/G4160' },
         ],
       },
     ],
@@ -602,14 +602,14 @@ function lordOfTheSabbath(): CourseLesson {
         title: 'The Sabbath was made for man',
         body: 'ἐγένετο is the main verb. διά with the accusative is for. The second half denies the reverse.',
         lines: [
-          { form: 'Τὸ σάββατον διὰ τὸν ἄνθρωπον ἐγένετο καὶ οὐχ ὁ ἄνθρωπος διὰ τὸ σάββατον', sound: 'to SAB-ba-ton di-A ton ANTH-roh-pon e-GE-ne-to kye ookh ho ANTH-roh-pos di-A to SAB-ba-ton', gloss: 'The Sabbath was made for man, not man for the Sabbath', note: 'ἐγένετο is the main verb.', href: '/lexicon/G1096' },
+          { form: 'Τὸ σάββατον διὰ τὸν ἄνθρωπον ἐγένετο καὶ οὐχ ὁ ἄνθρωπος διὰ τὸ σάββατον', sound: 'to SAB-ba-ton dee-A ton ANTH-ro-pon e-GHE-ne-to kahee ookh ho ANTH-ro-pos dee-A to SAB-ba-ton', gloss: 'The Sabbath was made for man, not man for the Sabbath', note: 'ἐγένετο is the main verb.', href: '/lexicon/G1096' },
         ],
       },
       {
         title: 'So the Son of Man is lord',
         body: 'Read the article before you decide the subject. Lord stands first and is still the predicate.',
         lines: [
-          { form: 'ὥστε κύριός ἐστιν ὁ υἱὸς τοῦ ἀνθρώπου καὶ τοῦ σαββάτου', sound: 'HOHS-te KU-ri-OS es-tin ho hwee-OS too anth-ROH-poo kye too sab-BA-too', gloss: 'so the Son of Man is lord even of the Sabbath', note: 'ὁ υἱός is the subject. κύριος is the predicate. τοῦ σαββάτου is genitive.', href: '/lexicon/G2962' },
+          { form: 'ὥστε κύριός ἐστιν ὁ υἱὸς τοῦ ἀνθρώπου καὶ τοῦ σαββάτου', sound: 'HOS-te KOO-ree-OS es-tin ho hwee-OS too anth-RO-poo kahee too sab-BA-too', gloss: 'so the Son of Man is lord even of the Sabbath', note: 'ὁ υἱός is the subject. κύριος is the predicate. τοῦ σαββάτου is genitive.', href: '/lexicon/G2962' },
         ],
       },
     ],
@@ -641,7 +641,7 @@ function inOrderToAccuse(): CourseLesson {
         title: 'They watched him',
         body: 'The imperfect παρετήρουν is a past ongoing watch. The εἰ clause is the question in their watching.',
         lines: [
-          { form: 'καὶ παρετήρουν αὐτὸν εἰ τοῖς σάββασιν θεραπεύσει αὐτόν, ἵνα κατηγορήσωσιν αὐτοῦ', sound: 'kye pa-re-TAY-roon ow-TON ay TOIS SAB-ba-sin the-ra-PEU-say ow-TON HEE-na ka-tay-go-RAY-soh-sin ow-TOO', gloss: 'And they watched him, to see whether he would heal him on the Sabbath, so that they might accuse him', note: 'Purpose. κατηγορήσωσιν is inside ἵνα. παρετήρουν is the main verb.', href: '/lexicon/G2443' },
+          { form: 'καὶ παρετήρουν αὐτὸν εἰ τοῖς σάββασιν θεραπεύσει αὐτόν, ἵνα κατηγορήσωσιν αὐτοῦ', sound: 'kahee pa-re-TAY-roon ow-TON ee TOICE SAB-ba-sin the-ra-PYOO-see ow-TON HEE-na ka-tay-go-RAY-so-sin ow-TOO', gloss: 'And they watched him, to see whether he would heal him on the Sabbath, so that they might accuse him', note: 'Purpose. κατηγορήσωσιν is inside ἵνα. παρετήρουν is the main verb.', href: '/lexicon/G2443' },
         ],
       },
     ],
@@ -673,14 +673,14 @@ function thatTheyMightBeWithHim(): CourseLesson {
         title: 'He appointed twelve',
         body: 'The purpose is doubled, and both halves use ἵνα. The infinitive κηρύσσειν tells what the sending is for, still without becoming the main verb.',
         lines: [
-          { form: 'καὶ ἐποίησεν δώδεκα, ἵνα ὦσιν μετ’ αὐτοῦ καὶ ἵνα ἀποστέλλῃ αὐτοὺς κηρύσσειν', sound: 'kye e-POI-ay-sen DOH-de-ka HEE-na OH-sin met ow-TOO kye HEE-na a-pos-TEL-lay ow-TOOS kay-RUS-sayn', gloss: 'And he appointed twelve, so that they might be with him and so that he might send them out to preach', note: 'Both ἵνα clauses are purpose. ἐποίησεν is the main verb.', href: '/lexicon/G4160' },
+          { form: 'καὶ ἐποίησεν δώδεκα, ἵνα ὦσιν μετ’ αὐτοῦ καὶ ἵνα ἀποστέλλῃ αὐτοὺς κηρύσσειν', sound: 'kahee e-POY-ay-sen DO-de-ka HEE-na O-sin met ow-TOO kahee HEE-na a-pos-TEL-lay ow-TOOCE kay-ROOS-sin', gloss: 'And he appointed twelve, so that they might be with him and so that he might send them out to preach', note: 'Both ἵνα clauses are purpose. ἐποίησεν is the main verb.', href: '/lexicon/G4160' },
         ],
       },
       {
         title: 'Whom he wanted',
         body: 'The relative comes first in the scene. Its verb stays inside the relative.',
         lines: [
-          { form: 'καὶ προσκαλεῖται οὓς ἤθελεν αὐτός', sound: 'kye pros-ka-LAY-tai HOOS AY-the-len ow-TOS', gloss: 'and called to him those whom he desired', note: 'ἤθελεν is inside οὕς. προσκαλεῖται is present. The story’s English is called.', href: '/lexicon/G4341' },
+          { form: 'καὶ προσκαλεῖται οὓς ἤθελεν αὐτός', sound: 'kahee pros-ka-LEE-tahee HOOS AY-the-len ow-TOS', gloss: 'and called to him those whom he desired', note: 'ἤθελεν is inside οὕς. προσκαλεῖται is present. The story’s English is called.', href: '/lexicon/G4341' },
         ],
       },
     ],
@@ -712,14 +712,14 @@ function ifAKingdomIsDivided(): CourseLesson {
         title: 'If a kingdom is divided',
         body: 'The subjunctive marks the if. The present δύναται is what follows.',
         lines: [
-          { form: 'καὶ ἐὰν βασιλεία ἐφ’ ἑαυτὴν μερισθῇ, οὐ δύναται σταθῆναι ἡ βασιλεία ἐκείνη', sound: 'kye e-AN ba-si-LAY-a eph he-ow-TAYN me-ris-THAY oo DU-na-tai sta-THAY-nai hay ba-si-LAY-a e-KAY-nay', gloss: 'If a kingdom is divided against itself, that kingdom cannot stand', note: 'μερισθῇ is inside ἐάν. δύναται is the main verb.', href: '/lexicon/G1437' },
+          { form: 'καὶ ἐὰν βασιλεία ἐφ’ ἑαυτὴν μερισθῇ, οὐ δύναται σταθῆναι ἡ βασιλεία ἐκείνη', sound: 'kahee e-AN ba-see-LEE-a ef he-ow-TAYN me-ris-THAY oo DOO-na-tahee sta-THAY-nahee hay ba-see-LEE-a e-KEE-nay', gloss: 'If a kingdom is divided against itself, that kingdom cannot stand', note: 'μερισθῇ is inside ἐάν. δύναται is the main verb.', href: '/lexicon/G1437' },
         ],
       },
       {
         title: 'If Satan has risen up',
         body: 'εἰ with an indicative is a different if. The verb inside εἰ is still not the main verb of the sentence.',
         lines: [
-          { form: 'καὶ εἰ ὁ Σατανᾶς ἀνέστη ἐφ’ ἑαυτὸν καὶ ἐμερίσθη, οὐ δύναται στῆναι', sound: 'kye ay ho sa-ta-NAS a-NES-tay eph he-ow-TON kye e-me-REES-thay oo DU-na-tai STAY-nai', gloss: 'And if Satan has risen up against himself and is divided, he cannot stand', note: 'ἀνέστη is inside εἰ. δύναται is the main verb.', href: '/lexicon/G1487' },
+          { form: 'καὶ εἰ ὁ Σατανᾶς ἀνέστη ἐφ’ ἑαυτὸν καὶ ἐμερίσθη, οὐ δύναται στῆναι', sound: 'kahee ee ho sa-ta-NAS a-NES-tay ef he-ow-TON kahee e-me-RIS-thay oo DOO-na-tahee STAY-nahee', gloss: 'And if Satan has risen up against himself and is divided, he cannot stand', note: 'ἀνέστη is inside εἰ. δύναται is the main verb.', href: '/lexicon/G1487' },
         ],
       },
     ],
@@ -751,14 +751,14 @@ function whoeverDoesTheWill(): CourseLesson {
         title: 'Who is my mother?',
         body: 'The question is a full clause. τίς is the predicate question. ἡ μήτηρ is the subject, with the article.',
         lines: [
-          { form: 'Τίς ἐστιν ἡ μήτηρ μου ἢ οἱ ἀδελφοί μου', sound: 'TEES es-tin hay MAY-tayr moo ay hoi a-del-PHOI moo', gloss: 'Who are my mother and my brothers?', note: 'ἐστιν is the verb of the question.', href: '/lexicon/G1510' },
+          { form: 'Τίς ἐστιν ἡ μήτηρ μου ἢ οἱ ἀδελφοί μου', sound: 'TIS es-tin hay MAY-tayr moo ay hoy a-del-FOY moo', gloss: 'Who are my mother and my brothers?', note: 'ἐστιν is the verb of the question.', href: '/lexicon/G1510' },
         ],
       },
       {
         title: 'Whoever does the will of God',
         body: 'The relative names the person. The main clause starts at οὗτος.',
         lines: [
-          { form: 'ὃς γὰρ ἂν ποιήσῃ τὸ θέλημα τοῦ θεοῦ, οὗτος ἀδελφός μου καὶ ἀδελφὴ καὶ μήτηρ ἐστίν', sound: 'HOS gar an poi-AY-say to THE-lay-ma too the-OO HOO-tos a-del-PHOS moo kye a-del-PHAY kye MAY-tayr es-TEEN', gloss: 'For whoever does the will of God, he is my brother and sister and mother', note: 'ποιήσῃ is inside the relative. ἐστίν is the main verb.', href: '/lexicon/G3739' },
+          { form: 'ὃς γὰρ ἂν ποιήσῃ τὸ θέλημα τοῦ θεοῦ, οὗτος ἀδελφός μου καὶ ἀδελφὴ καὶ μήτηρ ἐστίν', sound: 'HOS gar an poy-AY-say to THE-lay-ma too the-OO HOO-tos a-del-FOS moo kahee a-del-FAY kahee MAY-tayr es-TIN', gloss: 'For whoever does the will of God, he is my brother and sister and mother', note: 'ποιήσῃ is inside the relative. ἐστίν is the main verb.', href: '/lexicon/G3739' },
         ],
       },
     ],
@@ -790,14 +790,14 @@ function soThatTheyMaySee(): CourseLesson {
         title: 'To you it has been given',
         body: 'δέδοται is the main verb of the first saying. ὑμῖν, to you, stands first. The secret is the subject.',
         lines: [
-          { form: 'Ὑμῖν τὸ μυστήριον δέδοται τῆς βασιλείας τοῦ θεοῦ', sound: 'hu-MEEN to mus-TAY-ri-on DE-do-tai tays ba-si-LAY-as too the-OO', gloss: 'To you has been given the secret of the kingdom of God', note: 'δέδοται is the main verb.', href: '/lexicon/G1325' },
+          { form: 'Ὑμῖν τὸ μυστήριον δέδοται τῆς βασιλείας τοῦ θεοῦ', sound: 'hoo-MIN to moos-TAY-ree-on DE-do-tahee tays ba-see-LEE-as too the-OO', gloss: 'To you has been given the secret of the kingdom of God', note: 'δέδοται is the main verb.', href: '/lexicon/G1325' },
         ],
       },
       {
         title: 'So that they may not perceive',
         body: 'The ἵνα quotes the purpose in Isaiah’s line. Quote the forms as they stand: βλέπωσι and ἀκούωσι.',
         lines: [
-          { form: 'ἐκείνοις δὲ τοῖς ἔξω ἐν παραβολαῖς τὰ πάντα γίνεται, ἵνα βλέποντες βλέπωσι καὶ μὴ ἴδωσιν', sound: 'e-KAY-nois de TOIS E-xoh en pa-ra-bo-LAIS ta PAN-ta GEE-ne-tai HEE-na BLE-pon-tes BLE-poh-si kye may EE-doh-sin', gloss: 'but for those outside everything is in parables, so that they may indeed see but not perceive', note: 'γίνεται is the main verb. ἴδωσιν is inside ἵνα.', href: '/lexicon/G2443' },
+          { form: 'ἐκείνοις δὲ τοῖς ἔξω ἐν παραβολαῖς τὰ πάντα γίνεται, ἵνα βλέποντες βλέπωσι καὶ μὴ ἴδωσιν', sound: 'e-KEE-noice de TOICE E-xo en pa-ra-bo-LAHEECE ta PAN-ta GHEE-ne-tahee HEE-na BLE-pon-tes BLE-po-see kahee may EE-do-sin', gloss: 'but for those outside everything is in parables, so that they may indeed see but not perceive', note: 'γίνεται is the main verb. ἴδωσιν is inside ἵνα.', href: '/lexicon/G2443' },
         ],
       },
     ],
@@ -829,14 +829,14 @@ function whoThenIsThis(): CourseLesson {
         title: 'He rebuked the wind',
         body: 'ἐπετίμησεν is the main verb. διεγερθείς is a participle: he woke and rebuked. The commands to the sea are σιώπα and πεφίμωσο.',
         lines: [
-          { form: 'καὶ διεγερθεὶς ἐπετίμησεν τῷ ἀνέμῳ καὶ εἶπεν τῇ θαλάσσῃ· Σιώπα, πεφίμωσο', sound: 'kye di-e-ger-THAYS e-pe-TEE-may-sen toh a-NE-moh kye AY-pen TAY tha-LAS-say si-OH-pa pe-PHEE-moh-so', gloss: 'And he awoke and rebuked the wind and said to the sea, Peace, be still', note: 'ἐπετίμησεν is the main verb. διεγερθείς is a participle.', href: '/lexicon/G2008' },
+          { form: 'καὶ διεγερθεὶς ἐπετίμησεν τῷ ἀνέμῳ καὶ εἶπεν τῇ θαλάσσῃ· Σιώπα, πεφίμωσο', sound: 'kahee dee-e-gher-THICE e-pe-TEE-may-sen to a-NE-mo kahee EE-pen TAY tha-LAS-say see-O-pa pe-FEE-mo-so', gloss: 'And he awoke and rebuked the wind and said to the sea, Peace, be still', note: 'ἐπετίμησεν is the main verb. διεγερθείς is a participle.', href: '/lexicon/G2008' },
         ],
       },
       {
         title: 'Who then is this',
         body: 'The question’s verb is ἐστιν. The ὅτι clause tells what makes them ask. It does not supply a new main verb.',
         lines: [
-          { form: 'Τίς ἄρα οὗτός ἐστιν ὅτι καὶ ὁ ἄνεμος καὶ ἡ θάλασσα ὑπακούει αὐτῷ', sound: 'TEES A-ra HOO-TOS es-tin HO-ti kye ho A-ne-mos kye hay THA-las-sa hu-pa-KOO-ay ow-TOH', gloss: 'Who then is this, that even the wind and the sea obey him?', note: 'ἐστιν is the main verb. ὑπακούει is inside ὅτι.', href: '/lexicon/G3754' },
+          { form: 'Τίς ἄρα οὗτός ἐστιν ὅτι καὶ ὁ ἄνεμος καὶ ἡ θάλασσα ὑπακούει αὐτῷ', sound: 'TIS A-ra HOO-TOS es-tin HO-tee kahee ho A-ne-mos kahee hay THA-las-sa hoo-pa-KOO-ee ow-TO', gloss: 'Who then is this, that even the wind and the sea obey him?', note: 'ἐστιν is the main verb. ὑπακούει is inside ὅτι.', href: '/lexicon/G3754' },
         ],
       },
     ],
@@ -868,14 +868,14 @@ function thatYouLayYourHands(): CourseLesson {
         title: 'He implores him',
         body: 'παρακαλεῖ and ἔρχεται are present. The story’s English is past. λέγων ὅτι introduces the speech.',
         lines: [
-          { form: 'καὶ παρακαλεῖ αὐτὸν πολλὰ λέγων ὅτι Τὸ θυγάτριόν μου ἐσχάτως ἔχει', sound: 'kye pa-ra-ka-LAY ow-TON pol-LA LE-gohn HO-ti to thu-GAT-ri-ON moo es-KHA-tohs E-khay', gloss: 'and implored him earnestly, saying, My little daughter is at the point of death', note: 'παρακαλεῖ is the main verb. ἔχει is inside ὅτι.', href: '/lexicon/G3870' },
+          { form: 'καὶ παρακαλεῖ αὐτὸν πολλὰ λέγων ὅτι Τὸ θυγάτριόν μου ἐσχάτως ἔχει', sound: 'kahee pa-ra-ka-LEE ow-TON pol-LA LE-gon HO-tee to thoo-GAT-ree-ON moo es-KHA-toce E-khee', gloss: 'and implored him earnestly, saying, My little daughter is at the point of death', note: 'παρακαλεῖ is the main verb. ἔχει is inside ὅτι.', href: '/lexicon/G3870' },
         ],
       },
       {
         title: 'Two uses of ἵνα',
         body: 'Read the first ἵνα as the thing he asks. Read the second as the purpose of the laying on of hands.',
         lines: [
-          { form: 'ἵνα ἐλθὼν ἐπιθῇς τὰς χεῖρας αὐτῇ ἵνα σωθῇ καὶ ζήσῃ', sound: 'HEE-na el-THOHN e-pi-THAYS tas KHAY-ras ow-TAY HEE-na soh-THAY kye ZAY-say', gloss: 'Come and lay your hands on her, so that she may be made well and live', note: 'The first ἵνα is the content of the plea. The second is purpose.', href: '/lexicon/G2443' },
+          { form: 'ἵνα ἐλθὼν ἐπιθῇς τὰς χεῖρας αὐτῇ ἵνα σωθῇ καὶ ζήσῃ', sound: 'HEE-na el-THON e-pee-THACE tas KHEE-ras ow-TAY HEE-na so-THAY kahee DZAY-say', gloss: 'Come and lay your hands on her, so that she may be made well and live', note: 'The first ἵνα is the content of the plea. The second is purpose.', href: '/lexicon/G2443' },
         ],
       },
     ],
@@ -907,14 +907,14 @@ function whoTouchedMe(): CourseLesson {
         title: 'Who touched my garments',
         body: 'The genitives are the object of touch. The participle ἐπιγνούς tells that he knew. ἔλεγεν is the narrative verb of he was saying.',
         lines: [
-          { form: 'Τίς μου ἥψατο τῶν ἱματίων', sound: 'TEES moo HAY-psa-to tohn hi-ma-TEE-ohn', gloss: 'Who touched my garments?', note: 'μου and τῶν ἱματίων are genitive with ἥψατο.', href: '/lexicon/G680' },
+          { form: 'Τίς μου ἥψατο τῶν ἱματίων', sound: 'TIS moo HAY-psa-to ton hee-ma-TEE-on', gloss: 'Who touched my garments?', note: 'μου and τῶν ἱματίων are genitive with ἥψατο.', href: '/lexicon/G680' },
         ],
       },
       {
         title: 'Your faith has made you well',
         body: 'Here the object σε is accusative, because σῴζω takes an accusative. σου stays genitive with πίστις.',
         lines: [
-          { form: 'Θυγάτηρ, ἡ πίστις σου σέσωκέν σε', sound: 'thu-GA-tayr hay PEES-tis soo SE-soh-KEN se', gloss: 'Daughter, your faith has made you well', note: 'σου is genitive with faith. σε is the object.', href: '/lexicon/G4982' },
+          { form: 'Θυγάτηρ, ἡ πίστις σου σέσωκέν σε', sound: 'thoo-GA-tayr hay PIS-tis soo SE-so-KEN se', gloss: 'Daughter, your faith has made you well', note: 'σου is genitive with faith. σε is the object.', href: '/lexicon/G4982' },
         ],
       },
     ],
@@ -946,14 +946,14 @@ function heChargedThem(): CourseLesson {
         title: 'He charged them',
         body: 'The ἵνα does not tell why he gave the charge. It tells the charge itself.',
         lines: [
-          { form: 'καὶ παρήγγειλεν αὐτοῖς ἵνα μηδὲν αἴρωσιν εἰς ὁδὸν εἰ μὴ ῥάβδον μόνον', sound: 'kye pa-RAYN-gay-len ow-TOIS HEE-na may-DEN AI-roh-sin ays ho-DON ay may RHAB-don MO-non', gloss: 'And he charged them to take nothing for their journey except a staff', note: 'Content of the charge. αἴρωσιν is inside ἵνα.', href: '/lexicon/G3853' },
+          { form: 'καὶ παρήγγειλεν αὐτοῖς ἵνα μηδὲν αἴρωσιν εἰς ὁδὸν εἰ μὴ ῥάβδον μόνον', sound: 'kahee pa-RAYNG-ghee-len ow-TOICE HEE-na may-DEN AHEE-ro-sin ice ho-DON ee may HRAB-don MO-non', gloss: 'And he charged them to take nothing for their journey except a staff', note: 'Content of the charge. αἴρωσιν is inside ἵνα.', href: '/lexicon/G3853' },
         ],
       },
       {
         title: 'They proclaimed that people should repent',
         body: 'The same shape follows the preaching. The ἵνα is what was preached.',
         lines: [
-          { form: 'Καὶ ἐξελθόντες ἐκήρυξαν ἵνα μετανοῶσιν', sound: 'kye e-xel-THON-tes e-KAY-ru-xan HEE-na me-ta-no-OH-sin', gloss: 'So they went out and proclaimed that people should repent', note: 'Content. μετανοῶσιν is inside ἵνα. ἐκήρυξαν is the main verb.', href: '/lexicon/G2784' },
+          { form: 'Καὶ ἐξελθόντες ἐκήρυξαν ἵνα μετανοῶσιν', sound: 'kahee e-xel-THON-tes e-KAY-roo-xan HEE-na me-ta-no-O-sin', gloss: 'So they went out and proclaimed that people should repent', note: 'Content. μετανοῶσιν is inside ἵνα. ἐκήρυξαν is the main verb.', href: '/lexicon/G2784' },
         ],
       },
     ],
@@ -985,14 +985,14 @@ function sendThemAway(): CourseLesson {
         title: 'Because they were like sheep',
         body: 'ὅτι here is because. The verb inside it is not the main verb of he had compassion.',
         lines: [
-          { form: 'καὶ ἐσπλαγχνίσθη ἐπ’ αὐτοὺς ὅτι ἦσαν ὡς πρόβατα μὴ ἔχοντα ποιμένα', sound: 'kye esp-lankh-NEES-thay ep ow-TOOS HO-ti AY-san hohs PRO-ba-ta may E-khon-ta poi-ME-na', gloss: 'and he had compassion on them, because they were like sheep without a shepherd', note: 'ἦσαν is inside ὅτι.', href: '/lexicon/G4697' },
+          { form: 'καὶ ἐσπλαγχνίσθη ἐπ’ αὐτοὺς ὅτι ἦσαν ὡς πρόβατα μὴ ἔχοντα ποιμένα', sound: 'kahee esp-langkh-NIS-thay ep ow-TOOCE HO-tee AY-san hos PRO-ba-ta may E-khon-ta poy-ME-na', gloss: 'and he had compassion on them, because they were like sheep without a shepherd', note: 'ἦσαν is inside ὅτι.', href: '/lexicon/G4697' },
         ],
       },
       {
         title: 'So that they may buy',
         body: 'The command is the main verb. The ἵνα tells the purpose of sending them.',
         lines: [
-          { form: 'ἀπόλυσον αὐτούς, ἵνα ἀπελθόντες εἰς τοὺς κύκλῳ ἀγροὺς καὶ κώμας ἀγοράσωσιν ἑαυτοῖς τί φάγωσιν', sound: 'a-PO-lu-son ow-TOOS HEE-na a-pel-THON-tes ays toos KUK-loh ag-ROOS kye KOH-mas a-go-RA-soh-sin he-ow-TOIS TEE PHA-goh-sin', gloss: 'Send them away to go into the surrounding countryside and villages and buy themselves something to eat', note: 'Purpose. ἀγοράσωσιν is inside ἵνα. ἀπόλυσον is the main verb.', href: '/lexicon/G2443' },
+          { form: 'ἀπόλυσον αὐτούς, ἵνα ἀπελθόντες εἰς τοὺς κύκλῳ ἀγροὺς καὶ κώμας ἀγοράσωσιν ἑαυτοῖς τί φάγωσιν', sound: 'a-PO-loo-son ow-TOOS HEE-na a-pel-THON-tes ice tooce KOOK-lo ag-ROOCE kahee KO-mas a-go-RA-so-sin he-ow-TOICE TEE FA-go-sin', gloss: 'Send them away to go into the surrounding countryside and villages and buy themselves something to eat', note: 'Purpose. ἀγοράσωσιν is inside ἵνα. ἀπόλυσον is the main verb.', href: '/lexicon/G2443' },
         ],
       },
     ],
@@ -1024,14 +1024,14 @@ function nothingOutside(): CourseLesson {
         title: 'Hear me',
         body: 'The two imperatives call the crowd. The saying follows.',
         lines: [
-          { form: 'Ἀκούσατέ μου πάντες καὶ σύνετε', sound: 'a-KOO-sa-TE moo PAN-tes kye SU-ne-te', gloss: 'Hear me, all of you, and understand', note: 'Two commands.', href: '/lexicon/G191' },
+          { form: 'Ἀκούσατέ μου πάντες καὶ σύνετε', sound: 'a-KOO-sa-TE moo PAN-tes kahee SOO-ne-te', gloss: 'Hear me, all of you, and understand', note: 'Two commands.', href: '/lexicon/G191' },
         ],
       },
       {
         title: 'There is nothing outside',
         body: 'The relative narrows the nothing. Its verb stays inside the relative.',
         lines: [
-          { form: 'οὐδέν ἐστιν ἔξωθεν τοῦ ἀνθρώπου εἰσπορευόμενον εἰς αὐτὸν ὃ δύναται κοινῶσαι αὐτόν', sound: 'oo-DEN es-tin E-xoh-then too anth-ROH-poo ays-po-reu-O-me-non ays ow-TON ho DU-na-tai koi-NOH-sai ow-TON', gloss: 'There is nothing outside a person that by going into him can defile him', note: 'ἐστιν is the main verb. δύναται is inside ὃ.', href: '/lexicon/G1510' },
+          { form: 'οὐδέν ἐστιν ἔξωθεν τοῦ ἀνθρώπου εἰσπορευόμενον εἰς αὐτὸν ὃ δύναται κοινῶσαι αὐτόν', sound: 'oo-DEN es-tin E-xo-then too anth-RO-poo is-po-ryoo-O-me-non ice ow-TON ho DOO-na-tahee koy-NO-sahee ow-TON', gloss: 'There is nothing outside a person that by going into him can defile him', note: 'ἐστιν is the main verb. δύναται is inside ὃ.', href: '/lexicon/G1510' },
         ],
       },
     ],
@@ -1063,14 +1063,14 @@ function tellNoOne(): CourseLesson {
         title: 'You are the Christ',
         body: 'σύ is the subject. ὁ Χριστός, with the article, tells who he is. εἶ is the verb of this sentence.',
         lines: [
-          { form: 'Σὺ εἶ ὁ Χριστός', sound: 'su ay ho khris-TOS', gloss: 'You are the Christ', note: 'εἶ is the verb.', href: '/lexicon/G5547' },
+          { form: 'Σὺ εἶ ὁ Χριστός', sound: 'soo ee ho khris-TOS', gloss: 'You are the Christ', note: 'εἶ is the verb.', href: '/lexicon/G5547' },
         ],
       },
       {
         title: 'He charged them',
         body: 'The ἵνα is what they are charged to do. The main verb is the charging.',
         lines: [
-          { form: 'καὶ ἐπετίμησεν αὐτοῖς ἵνα μηδενὶ λέγωσιν περὶ αὐτοῦ', sound: 'kye e-pe-TEE-may-sen ow-TOIS HEE-na may-de-NEE LE-goh-sin pe-REE ow-TOO', gloss: 'And he strictly charged them to tell no one about him', note: 'Content of the charge. λέγωσιν is inside ἵνα.', href: '/lexicon/G2008' },
+          { form: 'καὶ ἐπετίμησεν αὐτοῖς ἵνα μηδενὶ λέγωσιν περὶ αὐτοῦ', sound: 'kahee e-pe-TEE-may-sen ow-TOICE HEE-na may-de-NEE LE-go-sin pe-REE ow-TOO', gloss: 'And he strictly charged them to tell no one about him', note: 'Content of the charge. λέγωσιν is inside ἵνα.', href: '/lexicon/G2008' },
         ],
       },
     ],
@@ -1102,14 +1102,14 @@ function theSonOfManMust(): CourseLesson {
         title: 'He began to teach them that',
         body: 'The narrative verb is ἤρξατο. The content of the teaching starts at ὅτι.',
         lines: [
-          { form: 'Καὶ ἤρξατο διδάσκειν αὐτοὺς ὅτι δεῖ τὸν υἱὸν τοῦ ἀνθρώπου πολλὰ παθεῖν', sound: 'kye AYR-xa-to di-DAS-kayn ow-TOOS HO-ti DAY ton hwee-ON too anth-ROH-poo pol-LA pa-THAYN', gloss: 'And he began to teach them that the Son of Man must suffer many things', note: 'ἤρξατο is the main verb. δεῖ is inside ὅτι. παθεῖν is an infinitive.', href: '/lexicon/G1163' },
+          { form: 'Καὶ ἤρξατο διδάσκειν αὐτοὺς ὅτι δεῖ τὸν υἱὸν τοῦ ἀνθρώπου πολλὰ παθεῖν', sound: 'kahee AYR-xa-to dee-DAS-kin ow-TOOCE HO-tee DEE ton hwee-ON too anth-RO-poo pol-LA pa-THIN', gloss: 'And he began to teach them that the Son of Man must suffer many things', note: 'ἤρξατο is the main verb. δεῖ is inside ὅτι. παθεῖν is an infinitive.', href: '/lexicon/G1163' },
         ],
       },
       {
         title: 'And be killed, and rise',
         body: 'Each infinitive continues δεῖ. None of them becomes the main verb.',
         lines: [
-          { form: 'καὶ ἀποδοκιμασθῆναι ὑπὸ τῶν πρεσβυτέρων καὶ τῶν ἀρχιερέων καὶ τῶν γραμματέων καὶ ἀποκτανθῆναι καὶ μετὰ τρεῖς ἡμέρας ἀναστῆναι', sound: 'kye a-po-do-ki-mas-THAY-nai hu-PO tohn pres-bu-TE-rohn kye tohn ar-khi-e-RE-ohn kye tohn gram-ma-TE-ohn kye a-pok-tan-THAY-nai kye me-TA TRAYS hay-ME-ras a-nas-TAY-nai', gloss: 'and be rejected by the elders and the chief priests and the scribes and be killed, and after three days rise', note: 'Infinitives with δεῖ.' },
+          { form: 'καὶ ἀποδοκιμασθῆναι ὑπὸ τῶν πρεσβυτέρων καὶ τῶν ἀρχιερέων καὶ τῶν γραμματέων καὶ ἀποκτανθῆναι καὶ μετὰ τρεῖς ἡμέρας ἀναστῆναι', sound: 'kahee a-po-do-kee-mas-THAY-nahee hoo-PO ton pres-boo-TE-ron kahee ton ar-khee-e-RE-on kahee ton gram-ma-TE-on kahee a-pok-tan-THAY-nahee kahee me-TA TRICE hay-ME-ras a-nas-TAY-nahee', gloss: 'and be rejected by the elders and the chief priests and the scribes and be killed, and after three days rise', note: 'Infinitives with δεῖ.' },
         ],
       },
     ],
@@ -1141,7 +1141,7 @@ function itIsGoodThatWeAreHere(): CourseLesson {
         title: 'It is good',
         body: 'The infinitive phrase is the thing called good. The main verb is short.',
         lines: [
-          { form: 'καλόν ἐστιν ἡμᾶς ὧδε εἶναι', sound: 'ka-LON es-tin hay-MAS HOH-de AY-nai', gloss: 'It is good that we are here', note: 'ἐστιν is the main verb. εἶναι is an infinitive. ἡμᾶς is its subject.', href: '/lexicon/G1510' },
+          { form: 'καλόν ἐστιν ἡμᾶς ὧδε εἶναι', sound: 'ka-LON es-tin hay-MAS HO-de EE-nahee', gloss: 'It is good that we are here', note: 'ἐστιν is the main verb. εἶναι is an infinitive. ἡμᾶς is its subject.', href: '/lexicon/G1510' },
         ],
       },
       {
@@ -1180,7 +1180,7 @@ function whatMustIDo(): CourseLesson {
         title: 'What shall I do',
         body: 'The purpose hangs on the question. Eternal life is the object of the inheriting, inside the ἵνα.',
         lines: [
-          { form: 'τί ποιήσω ἵνα ζωὴν αἰώνιον κληρονομήσω', sound: 'TEE poi-AY-soh HEE-na zoh-AYN ai-OH-ni-on klay-ro-no-MAY-soh', gloss: 'What must I do to inherit eternal life?', note: 'Purpose. ποιήσω is the main verb. κληρονομήσω is inside ἵνα.', href: '/lexicon/G2443' },
+          { form: 'τί ποιήσω ἵνα ζωὴν αἰώνιον κληρονομήσω', sound: 'TEE poy-AY-so HEE-na dzo-AYN ahee-O-nee-on klay-ro-no-MAY-so', gloss: 'What must I do to inherit eternal life?', note: 'Purpose. ποιήσω is the main verb. κληρονομήσω is inside ἵνα.', href: '/lexicon/G2443' },
         ],
       },
     ],
@@ -1212,14 +1212,14 @@ function heWouldNotAllow(): CourseLesson {
         title: 'Those who were selling',
         body: 'The article and the participle name the people. ἤρξατο is the main verb.',
         lines: [
-          { form: 'ἤρξατο ἐκβάλλειν τοὺς πωλοῦντας καὶ τοὺς ἀγοράζοντας ἐν τῷ ἱερῷ', sound: 'AYR-xa-to ek-BAL-layn toos poh-LOON-tas kye toos a-go-RA-zon-tas en toh hi-e-ROH', gloss: 'he began to drive out those who sold and those who bought in the temple', note: 'τοὺς πωλοῦντας is article plus participle.', href: '/lexicon/G4453' },
+          { form: 'ἤρξατο ἐκβάλλειν τοὺς πωλοῦντας καὶ τοὺς ἀγοράζοντας ἐν τῷ ἱερῷ', sound: 'AYR-xa-to ek-BAL-lin tooce po-LOON-tas kahee tooce a-go-RA-dzon-tas en to hee-e-RO', gloss: 'he began to drive out those who sold and those who bought in the temple', note: 'τοὺς πωλοῦντας is article plus participle.', href: '/lexicon/G4453' },
         ],
       },
       {
         title: 'He would not allow',
         body: 'The ἵνα tells what was not allowed. The main verb is the imperfect ἤφιεν.',
         lines: [
-          { form: 'καὶ οὐκ ἤφιεν ἵνα τις διενέγκῃ σκεῦος διὰ τοῦ ἱεροῦ', sound: 'kye ook AY-phi-en HEE-na tis di-e-NEN-kay SKEU-os di-A too hi-e-ROO', gloss: 'and he would not allow anyone to carry anything through the temple', note: 'Content. διενέγκῃ is inside ἵνα.', href: '/lexicon/G863' },
+          { form: 'καὶ οὐκ ἤφιεν ἵνα τις διενέγκῃ σκεῦος διὰ τοῦ ἱεροῦ', sound: 'kahee ook AY-fee-en HEE-na tis dee-e-NENG-kay SKYOO-os dee-A too hee-e-ROO', gloss: 'and he would not allow anyone to carry anything through the temple', note: 'Content. διενέγκῃ is inside ἵνα.', href: '/lexicon/G863' },
         ],
       },
     ],
@@ -1251,7 +1251,7 @@ function ifWeSayFromHeaven(): CourseLesson {
         title: 'If we say',
         body: 'The condition comes first. The future ἐρεῖ is what they fear will follow.',
         lines: [
-          { form: 'ἐὰν εἴπωμεν· Ἐξ οὐρανοῦ, ἐρεῖ· Διὰ τί οὖν οὐκ ἐπιστεύσατε αὐτῷ', sound: 'e-AN AY-poh-men ex oo-ra-NOO e-RAY di-A TEE oon ook e-pis-TEU-sa-te ow-TOH', gloss: 'If we say, From heaven, he will say, Why then did you not believe him?', note: 'εἴπωμεν is inside ἐάν. ἐρεῖ is the main verb.', href: '/lexicon/G1437' },
+          { form: 'ἐὰν εἴπωμεν· Ἐξ οὐρανοῦ, ἐρεῖ· Διὰ τί οὖν οὐκ ἐπιστεύσατε αὐτῷ', sound: 'e-AN EE-po-men ex oo-ra-NOO e-REE dee-A TEE oon ook e-pis-TYOO-sa-te ow-TO', gloss: 'If we say, From heaven, he will say, Why then did you not believe him?', note: 'εἴπωμεν is inside ἐάν. ἐρεῖ is the main verb.', href: '/lexicon/G1437' },
         ],
       },
     ],
@@ -1283,14 +1283,14 @@ function greaterThanThese(): CourseLesson {
         title: 'You shall love',
         body: 'ἀγαπήσεις is future, and it carries the command. The genitives τῆς καρδίας and the rest tell the measure: from the whole of each.',
         lines: [
-          { form: 'καὶ ἀγαπήσεις κύριον τὸν θεόν σου ἐξ ὅλης τῆς καρδίας σου', sound: 'kye a-ga-PAY-says KU-ri-on ton the-ON soo ex HO-lays tays kar-DEE-as soo', gloss: 'And you shall love the Lord your God with all your heart', note: 'ἀγαπήσεις is the verb of the command.', href: '/lexicon/G25' },
+          { form: 'καὶ ἀγαπήσεις κύριον τὸν θεόν σου ἐξ ὅλης τῆς καρδίας σου', sound: 'kahee a-ga-PAY-sice KOO-ree-on ton the-ON soo ex HO-lace tays kar-DEE-as soo', gloss: 'And you shall love the Lord your God with all your heart', note: 'ἀγαπήσεις is the verb of the command.', href: '/lexicon/G25' },
         ],
       },
       {
         title: 'No other commandment is greater',
         body: 'The comparative stands first. The genitive τούτων is than these. The subject comes later.',
         lines: [
-          { form: 'μείζων τούτων ἄλλη ἐντολὴ οὐκ ἔστιν', sound: 'MAY-zohn TOO-tohn AL-lay en-to-LAY ook ES-tin', gloss: 'There is no other commandment greater than these', note: 'τούτων is genitive: than these. ἔστιν is the main verb.', href: '/lexicon/G3187' },
+          { form: 'μείζων τούτων ἄλλη ἐντολὴ οὐκ ἔστιν', sound: 'MEE-dzon TOO-ton AL-lay en-to-LAY ook ES-tin', gloss: 'There is no other commandment greater than these', note: 'τούτων is genitive: than these. ἔστιν is the main verb.', href: '/lexicon/G3187' },
         ],
       },
     ],
@@ -1322,14 +1322,14 @@ function theOneWhoEndures(): CourseLesson {
         title: 'You will be hated',
         body: 'ἔσεσθε is the main verb of the warning. διὰ τὸ ὄνομά μου is for my name’s sake.',
         lines: [
-          { form: 'καὶ ἔσεσθε μισούμενοι ὑπὸ πάντων διὰ τὸ ὄνομά μου', sound: 'kye E-ses-the mi-SOO-me-noi hu-PO PAN-tohn di-A to O-no-MA moo', gloss: 'And you will be hated by all for my name’s sake', note: 'ἔσεσθε is the main verb. μισούμενοι is a participle with it.', href: '/lexicon/G1510' },
+          { form: 'καὶ ἔσεσθε μισούμενοι ὑπὸ πάντων διὰ τὸ ὄνομά μου', sound: 'kahee E-ses-the mee-SOO-me-noy hoo-PO PAN-ton dee-A to O-no-MA moo', gloss: 'And you will be hated by all for my name’s sake', note: 'ἔσεσθε is the main verb. μισούμενοι is a participle with it.', href: '/lexicon/G1510' },
         ],
       },
       {
         title: 'The one who endures',
         body: 'The participle with the article is the person. The future passive is the main verb.',
         lines: [
-          { form: 'ὁ δὲ ὑπομείνας εἰς τέλος οὗτος σωθήσεται', sound: 'ho de hu-po-MAY-nas ays TE-los HOO-tos soh-THAY-se-tai', gloss: 'But the one who endures to the end will be saved', note: 'σωθήσεται is the main verb. ὁ ὑπομείνας is the subject.', href: '/lexicon/G5278' },
+          { form: 'ὁ δὲ ὑπομείνας εἰς τέλος οὗτος σωθήσεται', sound: 'ho de hoo-po-MEE-nas ice TE-los HOO-tos so-THAY-se-tahee', gloss: 'But the one who endures to the end will be saved', note: 'σωθήσεται is the main verb. ὁ ὑπομείνας is the subject.', href: '/lexicon/G5278' },
         ],
       },
     ],
@@ -1368,7 +1368,7 @@ function removeThisCup(): CourseLesson {
         title: 'Pray that you may not enter',
         body: 'The commands come first. The ἵνα tells what they are to pray, not a purpose standing outside the prayer.',
         lines: [
-          { form: 'γρηγορεῖτε καὶ προσεύχεσθε, ἵνα μὴ ἔλθητε εἰς πειρασμόν', sound: 'gray-go-RAY-te kye pro-SEU-khes-the HEE-na may EL-thay-te ays pay-ras-MON', gloss: 'Watch and pray that you may not enter into temptation', note: 'Content of the prayer. ἔλθητε is inside ἵνα. The imperatives are the main verbs.', href: '/lexicon/G2443' },
+          { form: 'γρηγορεῖτε καὶ προσεύχεσθε, ἵνα μὴ ἔλθητε εἰς πειρασμόν', sound: 'gray-go-REE-te kahee pro-SYOO-khes-the HEE-na may EL-thay-te ice pee-ras-MON', gloss: 'Watch and pray that you may not enter into temptation', note: 'Content of the prayer. ἔλθητε is inside ἵνα. The imperatives are the main verbs.', href: '/lexicon/G2443' },
         ],
       },
     ],
@@ -1400,14 +1400,14 @@ function whichIsTranslated(): CourseLesson {
         title: 'He cried out',
         body: 'The narrative verb comes before the words. φωνῇ μεγάλῃ is dative: with a loud voice.',
         lines: [
-          { form: 'ἐβόησεν ὁ Ἰησοῦς φωνῇ μεγάλῃ', sound: 'e-BO-ay-sen ho ee-ay-SOOS phoh-NAY me-GA-lay', gloss: 'Jesus cried with a loud voice', note: 'ἐβόησεν is the narrative verb.', href: '/lexicon/G994' },
+          { form: 'ἐβόησεν ὁ Ἰησοῦς φωνῇ μεγάλῃ', sound: 'e-BO-ay-sen ho ee-ay-SOOS fo-NAY me-GA-lay', gloss: 'Jesus cried with a loud voice', note: 'ἐβόησεν is the narrative verb.', href: '/lexicon/G994' },
         ],
       },
       {
         title: 'Which is translated',
         body: 'The relative is a parenthesis for the reader. Then the Greek of the cry has its own verb.',
         lines: [
-          { form: 'ὅ ἐστιν μεθερμηνευόμενον Ὁ θεός μου ὁ θεός μου, εἰς τί ἐγκατέλιπές με', sound: 'ho es-tin me-ther-may-neu-O-me-non ho the-OS moo ho the-OS moo ays TEE en-ka-TE-li-PES me', gloss: 'which means, My God, my God, why have you forsaken me?', note: 'ἐστιν is inside ὅ. ἐγκατέλιπες is the verb of the cry.', href: '/lexicon/G3739' },
+          { form: 'ὅ ἐστιν μεθερμηνευόμενον Ὁ θεός μου ὁ θεός μου, εἰς τί ἐγκατέλιπές με', sound: 'ho es-tin me-ther-may-nyoo-O-me-non ho the-OS moo ho the-OS moo ice TEE eng-ka-TE-lee-PES me', gloss: 'which means, My God, my God, why have you forsaken me?', note: 'ἐστιν is inside ὅ. ἐγκατέλιπες is the verb of the cry.', href: '/lexicon/G3739' },
         ],
       },
     ],
@@ -1439,14 +1439,14 @@ function soThatTheyMightAnoint(): CourseLesson {
         title: 'They bought spices',
         body: 'The purpose follows the purchase. The participle inside the ἵνα tells the coming that goes with the anointing.',
         lines: [
-          { form: 'ἠγόρασαν ἀρώματα ἵνα ἐλθοῦσαι ἀλείψωσιν αὐτόν', sound: 'ay-GO-ra-san a-ROH-ma-ta HEE-na el-THOO-sai a-LAY-psoh-sin ow-TON', gloss: 'they bought spices, so that they might go and anoint him', note: 'Purpose. ἠγόρασαν is the main verb. ἀλείψωσιν is inside ἵνα.', href: '/lexicon/G59' },
+          { form: 'ἠγόρασαν ἀρώματα ἵνα ἐλθοῦσαι ἀλείψωσιν αὐτόν', sound: 'ay-GO-ra-san a-RO-ma-ta HEE-na el-THOO-sahee a-LEE-pso-sin ow-TON', gloss: 'they bought spices, so that they might go and anoint him', note: 'Purpose. ἠγόρασαν is the main verb. ἀλείψωσιν is inside ἵνα.', href: '/lexicon/G59' },
         ],
       },
       {
         title: 'When the Sabbath was past',
         body: 'The genitive pair has its own subject, the Sabbath. The women are the subject of ἠγόρασαν, not of this participle.',
         lines: [
-          { form: 'Καὶ διαγενομένου τοῦ σαββάτου', sound: 'kye di-a-ge-no-ME-noo too sab-BA-too', gloss: 'When the Sabbath was past', note: 'A genitive absolute. Not the main verb.', href: '/lexicon/G4521' },
+          { form: 'Καὶ διαγενομένου τοῦ σαββάτου', sound: 'kahee dee-a-ghe-no-ME-noo too sab-BA-too', gloss: 'When the Sabbath was past', note: 'A genitive absolute. Not the main verb.', href: '/lexicon/G4521' },
         ],
       },
     ],
@@ -1478,21 +1478,21 @@ function soThatYouMayHaveFellowship(): CourseLesson {
         title: 'What we have heard',
         body: 'Each ὅ opens a relative. Stay with those verbs until the main verb comes.',
         lines: [
-          { form: 'ὃ ἀκηκόαμεν, ὃ ἑωράκαμεν τοῖς ὀφθαλμοῖς ἡμῶν', sound: 'ho a-kay-KO-a-men ho he-oh-RA-ka-men TOIS oph-thal-MOIS hay-MOHN', gloss: 'which we have heard, which we have seen with our eyes', note: 'Both verbs are inside ὅ.', href: '/lexicon/G3739' },
+          { form: 'ὃ ἀκηκόαμεν, ὃ ἑωράκαμεν τοῖς ὀφθαλμοῖς ἡμῶν', sound: 'ho a-kay-KO-a-men ho he-o-RA-ka-men TOICE of-thal-MOICE hay-MON', gloss: 'which we have heard, which we have seen with our eyes', note: 'Both verbs are inside ὅ.', href: '/lexicon/G3739' },
         ],
       },
       {
         title: 'We proclaim, so that',
         body: 'ἀπαγγέλλομεν carries verse 3. The ἵνα tells the purpose of the proclaiming.',
         lines: [
-          { form: 'ὃ ἑωράκαμεν καὶ ἀκηκόαμεν ἀπαγγέλλομεν καὶ ὑμῖν, ἵνα καὶ ὑμεῖς κοινωνίαν ἔχητε μεθ’ ἡμῶν', sound: 'ho he-oh-RA-ka-men kye a-kay-KO-a-men a-pan-GEL-lo-men kye hu-MEEN HEE-na kye hu-MAYS koi-noh-NEE-an E-khay-te meth hay-MOHN', gloss: 'that which we have seen and heard we proclaim also to you, so that you too may have fellowship with us', note: 'Purpose. ἀπαγγέλλομεν is the main verb. ἔχητε is inside ἵνα.', href: '/lexicon/G2443' },
+          { form: 'ὃ ἑωράκαμεν καὶ ἀκηκόαμεν ἀπαγγέλλομεν καὶ ὑμῖν, ἵνα καὶ ὑμεῖς κοινωνίαν ἔχητε μεθ’ ἡμῶν', sound: 'ho he-o-RA-ka-men kahee a-kay-KO-a-men a-pang-GHEL-lo-men kahee hoo-MIN HEE-na kahee hoo-MICE koy-no-NEE-an E-khay-te meth hay-MON', gloss: 'that which we have seen and heard we proclaim also to you, so that you too may have fellowship with us', note: 'Purpose. ἀπαγγέλλομεν is the main verb. ἔχητε is inside ἵνα.', href: '/lexicon/G2443' },
         ],
       },
       {
         title: 'So that our joy may be complete',
         body: 'A second purpose, with the same pattern. ᾖ is subjunctive inside ἵνα. πεπληρωμένη is a participle with it: may be fulfilled.',
         lines: [
-          { form: 'καὶ ταῦτα γράφομεν ἡμεῖς ἵνα ἡ χαρὰ ἡμῶν ᾖ πεπληρωμένη', sound: 'kye TOW-ta GRA-pho-men hay-MAYS HEE-na hay kha-RA hay-MOHN ay pep-lay-roh-ME-nay', gloss: 'And we are writing these things so that our joy may be complete', note: 'γράφομεν is the main verb. ᾖ is inside ἵνα.', href: '/lexicon/G1125' },
+          { form: 'καὶ ταῦτα γράφομεν ἡμεῖς ἵνα ἡ χαρὰ ἡμῶν ᾖ πεπληρωμένη', sound: 'kahee TOW-ta GRA-fo-men hay-MICE HEE-na hay kha-RA hay-MON ay pep-lay-ro-ME-nay', gloss: 'And we are writing these things so that our joy may be complete', note: 'γράφομεν is the main verb. ᾖ is inside ἵνα.', href: '/lexicon/G1125' },
         ],
       },
     ],
@@ -1524,14 +1524,14 @@ function godIsLight(): CourseLesson {
         title: 'This is the message',
         body: 'The demonstrative αὕτη and the noun ἡ ἀγγελία frame the main verb. The relative only identifies the message.',
         lines: [
-          { form: 'Καὶ ἔστιν αὕτη ἡ ἀγγελία ἣν ἀκηκόαμεν ἀπ’ αὐτοῦ', sound: 'kye ES-tin HOW-tay hay an-ge-LEE-a hayn a-kay-KO-a-men ap ow-TOO', gloss: 'This is the message we have heard from him', note: 'ἔστιν is the main verb. ἀκηκόαμεν is inside ἥν.', href: '/lexicon/G31' },
+          { form: 'Καὶ ἔστιν αὕτη ἡ ἀγγελία ἣν ἀκηκόαμεν ἀπ’ αὐτοῦ', sound: 'kahee ES-tin HOW-tay hay ang-ghe-LEE-a hayn a-kay-KO-a-men ap ow-TOO', gloss: 'This is the message we have heard from him', note: 'ἔστιν is the main verb. ἀκηκόαμεν is inside ἥν.', href: '/lexicon/G31' },
         ],
       },
       {
         title: 'That God is light',
         body: 'ὅτι starts the content. Do not let the second ἐστιν take the sentence.',
         lines: [
-          { form: 'ὅτι ὁ θεὸς φῶς ἐστιν καὶ σκοτία ἐν αὐτῷ οὐκ ἔστιν οὐδεμία', sound: 'HO-ti ho the-OS PHOHS es-tin kye sko-TEE-a en ow-TOH ook ES-tin oo-de-MEE-a', gloss: 'that God is light, and in him is no darkness at all', note: 'Both verbs are inside ὅτι.', href: '/lexicon/G3754' },
+          { form: 'ὅτι ὁ θεὸς φῶς ἐστιν καὶ σκοτία ἐν αὐτῷ οὐκ ἔστιν οὐδεμία', sound: 'HO-tee ho the-OS FOS es-tin kahee sko-TEE-a en ow-TO ook ES-tin oo-de-MEE-a', gloss: 'that God is light, and in him is no darkness at all', note: 'Both verbs are inside ὅτι.', href: '/lexicon/G3754' },
         ],
       },
     ],
@@ -1563,21 +1563,21 @@ function ifWeSay(): CourseLesson {
         title: 'If we say we have no sin',
         body: 'The condition comes first. The main verb is what we do if we say it.',
         lines: [
-          { form: 'ἐὰν εἴπωμεν ὅτι ἁμαρτίαν οὐκ ἔχομεν, ἑαυτοὺς πλανῶμεν', sound: 'e-AN AY-poh-men HO-ti ha-mar-TEE-an ook E-kho-men he-ow-TOOS pla-NOH-men', gloss: 'If we say we have no sin, we deceive ourselves', note: 'εἴπωμεν is inside ἐάν. ἔχομεν is inside ὅτι. πλανῶμεν is the main verb.', href: '/lexicon/G1437' },
+          { form: 'ἐὰν εἴπωμεν ὅτι ἁμαρτίαν οὐκ ἔχομεν, ἑαυτοὺς πλανῶμεν', sound: 'e-AN EE-po-men HO-tee ha-mar-TEE-an ook E-kho-men he-ow-TOOCE pla-NO-men', gloss: 'If we say we have no sin, we deceive ourselves', note: 'εἴπωμεν is inside ἐάν. ἔχομεν is inside ὅτι. πλανῶμεν is the main verb.', href: '/lexicon/G1437' },
         ],
       },
       {
         title: 'He is faithful, so that he forgives',
         body: 'A different sentence. The ἵνα tells the purpose of his being faithful and just. It means in order that he may forgive.',
         lines: [
-          { form: 'πιστός ἐστιν καὶ δίκαιος ἵνα ἀφῇ ἡμῖν τὰς ἁμαρτίας', sound: 'pis-TOS es-tin kye DEE-kai-os HEE-na a-PHAY hay-MEEN tas ha-mar-TEE-as', gloss: 'he is faithful and just to forgive us our sins', note: 'Purpose. ἐστιν is the main verb. ἀφῇ is inside ἵνα.', href: '/lexicon/G2443' },
+          { form: 'πιστός ἐστιν καὶ δίκαιος ἵνα ἀφῇ ἡμῖν τὰς ἁμαρτίας', sound: 'pis-TOS es-tin kahee DEE-kahee-os HEE-na a-FAY hay-MIN tas ha-mar-TEE-as', gloss: 'he is faithful and just to forgive us our sins', note: 'Purpose. ἐστιν is the main verb. ἀφῇ is inside ἵνα.', href: '/lexicon/G2443' },
         ],
       },
       {
         title: 'If we say we have not sinned',
         body: 'The same condition again. The main verb is the making.',
         lines: [
-          { form: 'ἐὰν εἴπωμεν ὅτι οὐχ ἡμαρτήκαμεν, ψεύστην ποιοῦμεν αὐτὸν', sound: 'e-AN AY-poh-men HO-ti ookh hay-mar-TAY-ka-men PSEUS-tayn poi-OO-men ow-TON', gloss: 'If we say we have not sinned, we make him a liar', note: 'ποιοῦμεν is the main verb. ἡμαρτήκαμεν is inside ὅτι.', href: '/lexicon/G4160' },
+          { form: 'ἐὰν εἴπωμεν ὅτι οὐχ ἡμαρτήκαμεν, ψεύστην ποιοῦμεν αὐτὸν', sound: 'e-AN EE-po-men HO-tee ookh hay-mar-TAY-ka-men PSYOOS-tayn poy-OO-men ow-TON', gloss: 'If we say we have not sinned, we make him a liar', note: 'ποιοῦμεν is the main verb. ἡμαρτήκαμεν is inside ὅτι.', href: '/lexicon/G4160' },
         ],
       },
     ],
@@ -1609,14 +1609,14 @@ function soThatYouMayNotSin(): CourseLesson {
         title: 'I am writing so that',
         body: 'The purpose is negative: so that you may not sin. The subjunctive is inside the ἵνα.',
         lines: [
-          { form: 'Τεκνία μου, ταῦτα γράφω ὑμῖν ἵνα μὴ ἁμάρτητε', sound: 'tek-NEE-a moo TOW-ta GRA-phoh hu-MEEN HEE-na may ha-MAR-tay-te', gloss: 'My little children, I am writing these things to you so that you may not sin', note: 'Purpose. γράφω is the main verb.', href: '/lexicon/G1125' },
+          { form: 'Τεκνία μου, ταῦτα γράφω ὑμῖν ἵνα μὴ ἁμάρτητε', sound: 'tek-NEE-a moo TOW-ta GRA-fo hoo-MIN HEE-na may ha-MAR-tay-te', gloss: 'My little children, I am writing these things to you so that you may not sin', note: 'Purpose. γράφω is the main verb.', href: '/lexicon/G1125' },
         ],
       },
       {
         title: 'If anyone does sin',
         body: 'The condition admits the case. Its verb stays inside ἐάν. The main clause is we have an advocate.',
         lines: [
-          { form: 'καὶ ἐάν τις ἁμάρτῃ, παράκλητον ἔχομεν πρὸς τὸν πατέρα', sound: 'kye e-AN tis ha-MAR-tay pa-RAK-lay-ton E-kho-men PROS ton pa-TE-ra', gloss: 'But if anyone does sin, we have an advocate with the Father', note: 'ἁμάρτῃ is inside ἐάν. ἔχομεν is the main verb.', href: '/lexicon/G1437' },
+          { form: 'καὶ ἐάν τις ἁμάρτῃ, παράκλητον ἔχομεν πρὸς τὸν πατέρα', sound: 'kahee e-AN tis ha-MAR-tay pa-RAK-lay-ton E-kho-men PROS ton pa-TE-ra', gloss: 'But if anyone does sin, we have an advocate with the Father', note: 'ἁμάρτῃ is inside ἐάν. ἔχομεν is the main verb.', href: '/lexicon/G1437' },
         ],
       },
     ],
@@ -1648,7 +1648,7 @@ function byThisWeKnow(): CourseLesson {
         title: 'By this we know',
         body: 'The ὅτι tells what is known. The ἐάν tells the condition of that knowing.',
         lines: [
-          { form: 'Καὶ ἐν τούτῳ γινώσκομεν ὅτι ἐγνώκαμεν αὐτόν, ἐὰν τὰς ἐντολὰς αὐτοῦ τηρῶμεν', sound: 'kye en TOO-toh gi-NOHS-ko-men HO-ti eg-NOH-ka-men ow-TON e-AN tas en-to-LAS ow-TOO tay-ROH-men', gloss: 'And by this we know that we have come to know him, if we keep his commandments', note: 'γινώσκομεν is the main verb. ἐγνώκαμεν is inside ὅτι. τηρῶμεν is inside ἐάν.', href: '/lexicon/G1097' },
+          { form: 'Καὶ ἐν τούτῳ γινώσκομεν ὅτι ἐγνώκαμεν αὐτόν, ἐὰν τὰς ἐντολὰς αὐτοῦ τηρῶμεν', sound: 'kahee en TOO-to ghee-NOS-ko-men HO-tee eg-NO-ka-men ow-TON e-AN tas en-to-LAS ow-TOO tay-RO-men', gloss: 'And by this we know that we have come to know him, if we keep his commandments', note: 'γινώσκομεν is the main verb. ἐγνώκαμεν is inside ὅτι. τηρῶμεν is inside ἐάν.', href: '/lexicon/G1097' },
         ],
       },
       {
@@ -1687,21 +1687,21 @@ function ifAnyoneLovesTheWorld(): CourseLesson {
         title: 'Do not love the world',
         body: 'The prohibition is the first verb. The condition follows as a new sentence.',
         lines: [
-          { form: 'Μὴ ἀγαπᾶτε τὸν κόσμον μηδὲ τὰ ἐν τῷ κόσμῳ', sound: 'may a-ga-PA-te ton KOS-mon may-DE ta en toh KOS-moh', gloss: 'Do not love the world or the things in the world', note: 'A command.', href: '/lexicon/G25' },
+          { form: 'Μὴ ἀγαπᾶτε τὸν κόσμον μηδὲ τὰ ἐν τῷ κόσμῳ', sound: 'may a-ga-PA-te ton KOS-mon may-DE ta en to KOS-mo', gloss: 'Do not love the world or the things in the world', note: 'A command.', href: '/lexicon/G25' },
         ],
       },
       {
         title: 'If anyone loves the world',
         body: 'The subjunctive, or the verb of the if, stays in the if. The main verb is short.',
         lines: [
-          { form: 'ἐάν τις ἀγαπᾷ τὸν κόσμον, οὐκ ἔστιν ἡ ἀγάπη τοῦ πατρὸς ἐν αὐτῷ', sound: 'e-AN tis a-ga-PA ton KOS-mon ook ES-tin hay a-GA-pay too pat-ROS en ow-TOH', gloss: 'If anyone loves the world, the love of the Father is not in him', note: 'ἀγαπᾷ is inside ἐάν. ἔστιν is the main verb.', href: '/lexicon/G1437' },
+          { form: 'ἐάν τις ἀγαπᾷ τὸν κόσμον, οὐκ ἔστιν ἡ ἀγάπη τοῦ πατρὸς ἐν αὐτῷ', sound: 'e-AN tis a-ga-PA ton KOS-mon ook ES-tin hay a-GA-pay too pat-ROS en ow-TO', gloss: 'If anyone loves the world, the love of the Father is not in him', note: 'ἀγαπᾷ is inside ἐάν. ἔστιν is the main verb.', href: '/lexicon/G1437' },
         ],
       },
       {
         title: 'The one who does the will of God',
         body: 'The participle with the article is the subject. μένει carries the clause.',
         lines: [
-          { form: 'ὁ δὲ ποιῶν τὸ θέλημα τοῦ θεοῦ μένει εἰς τὸν αἰῶνα', sound: 'ho de poi-OHN to THE-lay-ma too the-OO ME-nay ays ton ai-OH-na', gloss: 'but whoever does the will of God abides forever', note: 'μένει is the main verb. ὁ ποιῶν is the subject.', href: '/lexicon/G3306' },
+          { form: 'ὁ δὲ ποιῶν τὸ θέλημα τοῦ θεοῦ μένει εἰς τὸν αἰῶνα', sound: 'ho de poy-ON to THE-lay-ma too the-OO ME-nee ice ton ahee-O-na', gloss: 'but whoever does the will of God abides forever', note: 'μένει is the main verb. ὁ ποιῶν is the subject.', href: '/lexicon/G3306' },
         ],
       },
     ],
@@ -1733,14 +1733,14 @@ function thatItMightBecomePlain(): CourseLesson {
         title: 'They went out from us',
         body: 'The first clause is complete. The contrast begins at ἀλλ’ οὐκ ἦσαν.',
         lines: [
-          { form: 'ἐξ ἡμῶν ἐξῆλθαν, ἀλλ’ οὐκ ἦσαν ἐξ ἡμῶν', sound: 'ex hay-MOHN e-XAYL-than all ook AY-san ex hay-MOHN', gloss: 'They went out from us, but they were not of us', note: 'ἐξῆλθαν is the main verb of the first clause.', href: '/lexicon/G1831' },
+          { form: 'ἐξ ἡμῶν ἐξῆλθαν, ἀλλ’ οὐκ ἦσαν ἐξ ἡμῶν', sound: 'ex hay-MON e-XAYL-than all ook AY-san ex hay-MON', gloss: 'They went out from us, but they were not of us', note: 'ἐξῆλθαν is the main verb of the first clause.', href: '/lexicon/G1831' },
         ],
       },
       {
         title: 'So that it might become plain',
         body: 'The purpose has no new finite verb in front of it. The verbs you can see are inside ἵνα and inside ὅτι.',
         lines: [
-          { form: 'ἀλλ’ ἵνα φανερωθῶσιν ὅτι οὐκ εἰσὶν πάντες ἐξ ἡμῶν', sound: 'all HEE-na pha-ne-roh-THOH-sin HO-ti ook ay-SEEN PAN-tes ex hay-MOHN', gloss: 'but they went out, that it might become plain that they all are not of us', note: 'Purpose. φανερωθῶσιν is inside ἵνα. εἰσίν is inside ὅτι.', href: '/lexicon/G2443' },
+          { form: 'ἀλλ’ ἵνα φανερωθῶσιν ὅτι οὐκ εἰσὶν πάντες ἐξ ἡμῶν', sound: 'all HEE-na fa-ne-ro-THO-sin HO-tee ook ee-SIN PAN-tes ex hay-MON', gloss: 'but they went out, that it might become plain that they all are not of us', note: 'Purpose. φανερωθῶσιν is inside ἵνα. εἰσίν is inside ὅτι.', href: '/lexicon/G2443' },
         ],
       },
     ],
@@ -1772,14 +1772,14 @@ function thatWeShouldBeCalled(): CourseLesson {
         title: 'See what kind of love',
         body: 'ἴδετε is a command to look. The clause it points to has δέδωκεν as its verb.',
         lines: [
-          { form: 'ἴδετε ποταπὴν ἀγάπην δέδωκεν ἡμῖν ὁ πατὴρ', sound: 'EE-de-te po-ta-PAYN a-GA-payn DE-doh-ken hay-MEEN ho pa-TAYR', gloss: 'See what kind of love the Father has given to us', note: 'δέδωκεν is the main verb.', href: '/lexicon/G1325' },
+          { form: 'ἴδετε ποταπὴν ἀγάπην δέδωκεν ἡμῖν ὁ πατὴρ', sound: 'EE-de-te po-ta-PAYN a-GA-payn DE-do-ken hay-MIN ho pa-TAYR', gloss: 'See what kind of love the Father has given to us', note: 'δέδωκεν is the main verb.', href: '/lexicon/G1325' },
         ],
       },
       {
         title: 'That we should be called',
         body: 'Read the ἵνα as the content of the love, the thing the love amounts to. Then the short clause καὶ ἐσμέν confirms it.',
         lines: [
-          { form: 'ἵνα τέκνα θεοῦ κληθῶμεν, καὶ ἐσμέν', sound: 'HEE-na TEK-na the-OO klay-THOH-men kye es-MEN', gloss: 'that we should be called children of God; and so we are', note: 'Not purpose. κληθῶμεν is inside ἵνα. ἐσμέν is the verb of and so we are.', href: '/lexicon/G2443' },
+          { form: 'ἵνα τέκνα θεοῦ κληθῶμεν, καὶ ἐσμέν', sound: 'HEE-na TEK-na the-OO klay-THO-men kahee es-MEN', gloss: 'that we should be called children of God; and so we are', note: 'Not purpose. κληθῶμεν is inside ἵνα. ἐσμέν is the verb of and so we are.', href: '/lexicon/G2443' },
         ],
       },
     ],
@@ -1811,7 +1811,7 @@ function thatWeShouldLove(): CourseLesson {
         title: 'This is the message',
         body: 'The ἵνα tells what the message is. The relative only says where they heard it.',
         lines: [
-          { form: 'Ὅτι αὕτη ἐστὶν ἡ ἀγγελία ἣν ἠκούσατε ἀπ’ ἀρχῆς, ἵνα ἀγαπῶμεν ἀλλήλους', sound: 'HO-ti HOW-tay es-TEEN hay an-ge-LEE-a hayn ay-KOO-sa-te ap ar-KHAYS HEE-na a-ga-POH-men al-LAY-loos', gloss: 'For this is the message that you have heard from the beginning, that we should love one another', note: 'Content. ἐστίν is the main verb. ἀγαπῶμεν is inside ἵνα. ἠκούσατε is inside ἥν.', href: '/lexicon/G2443' },
+          { form: 'Ὅτι αὕτη ἐστὶν ἡ ἀγγελία ἣν ἠκούσατε ἀπ’ ἀρχῆς, ἵνα ἀγαπῶμεν ἀλλήλους', sound: 'HO-tee HOW-tay es-TIN hay ang-ghe-LEE-a hayn ay-KOO-sa-te ap ar-KHAYS HEE-na a-ga-PO-men al-LAY-looce', gloss: 'For this is the message that you have heard from the beginning, that we should love one another', note: 'Content. ἐστίν is the main verb. ἀγαπῶμεν is inside ἵνα. ἠκούσατε is inside ἥν.', href: '/lexicon/G2443' },
         ],
       },
     ],
@@ -1843,14 +1843,14 @@ function weKnowThatWeHavePassed(): CourseLesson {
         title: 'We know that',
         body: 'Two ὅτι clauses, two jobs. The main verb stands before both.',
         lines: [
-          { form: 'ἡμεῖς οἴδαμεν ὅτι μεταβεβήκαμεν ἐκ τοῦ θανάτου εἰς τὴν ζωήν, ὅτι ἀγαπῶμεν τοὺς ἀδελφούς', sound: 'hay-MAYS OI-da-men HO-ti me-ta-be-BAY-ka-men ek too tha-NA-too ays tayn zoh-AYN HO-ti a-ga-POH-men toos a-del-PHOOS', gloss: 'We know that we have passed out of death into life, because we love the brothers', note: 'The first ὅτι is that. The second is because. οἴδαμεν is the main verb.', href: '/lexicon/G1492' },
+          { form: 'ἡμεῖς οἴδαμεν ὅτι μεταβεβήκαμεν ἐκ τοῦ θανάτου εἰς τὴν ζωήν, ὅτι ἀγαπῶμεν τοὺς ἀδελφούς', sound: 'hay-MICE OY-da-men HO-tee me-ta-be-BAY-ka-men ek too tha-NA-too ice tayn dzo-AYN HO-tee a-ga-PO-men tooce a-del-FOOCE', gloss: 'We know that we have passed out of death into life, because we love the brothers', note: 'The first ὅτι is that. The second is because. οἴδαμεν is the main verb.', href: '/lexicon/G1492' },
         ],
       },
       {
         title: 'The one who does not love',
         body: 'The participle with the article is the subject of the last clause.',
         lines: [
-          { form: 'ὁ μὴ ἀγαπῶν μένει ἐν τῷ θανάτῳ', sound: 'ho may a-ga-POHN ME-nay en toh tha-NA-toh', gloss: 'Whoever does not love abides in death', note: 'μένει is the main verb.', href: '/lexicon/G3306' },
+          { form: 'ὁ μὴ ἀγαπῶν μένει ἐν τῷ θανάτῳ', sound: 'ho may a-ga-PON ME-nee en to tha-NA-to', gloss: 'Whoever does not love abides in death', note: 'μένει is the main verb.', href: '/lexicon/G3306' },
         ],
       },
     ],
@@ -1882,7 +1882,7 @@ function thisIsHisCommandment(): CourseLesson {
         title: 'This is his commandment',
         body: 'The ἵνα spells out the commandment. Both verbs belong to it.',
         lines: [
-          { form: 'καὶ αὕτη ἐστὶν ἡ ἐντολὴ αὐτοῦ, ἵνα πιστεύσωμεν τῷ ὀνόματι τοῦ υἱοῦ αὐτοῦ Ἰησοῦ Χριστοῦ καὶ ἀγαπῶμεν ἀλλήλους', sound: 'kye HOW-tay es-TEEN hay en-to-LAY ow-TOO HEE-na pis-TEU-soh-men toh o-NO-ma-ti too hwee-OO ow-TOO i-ay-SOO khris-TOO kye a-ga-POH-men al-LAY-loos', gloss: 'And this is his commandment, that we believe in the name of his Son Jesus Christ and love one another', note: 'Content. ἐστίν is the main verb. Both subjunctives are inside ἵνα.', href: '/lexicon/G2443' },
+          { form: 'καὶ αὕτη ἐστὶν ἡ ἐντολὴ αὐτοῦ, ἵνα πιστεύσωμεν τῷ ὀνόματι τοῦ υἱοῦ αὐτοῦ Ἰησοῦ Χριστοῦ καὶ ἀγαπῶμεν ἀλλήλους', sound: 'kahee HOW-tay es-TIN hay en-to-LAY ow-TOO HEE-na pis-TYOO-so-men to o-NO-ma-tee too hwee-OO ow-TOO ee-ay-SOO khris-TOO kahee a-ga-PO-men al-LAY-looce', gloss: 'And this is his commandment, that we believe in the name of his Son Jesus Christ and love one another', note: 'Content. ἐστίν is the main verb. Both subjunctives are inside ἵνα.', href: '/lexicon/G2443' },
         ],
       },
     ],
@@ -1914,14 +1914,14 @@ function soThatWeMightLive(): CourseLesson {
         title: 'In this the love was made manifest',
         body: 'Three layers. The sentence’s verb is first. The sending is inside ὅτι. The living is inside ἵνα.',
         lines: [
-          { form: 'ἐν τούτῳ ἐφανερώθη ἡ ἀγάπη τοῦ θεοῦ ἐν ἡμῖν, ὅτι τὸν υἱὸν αὐτοῦ τὸν μονογενῆ ἀπέσταλκεν ὁ θεὸς εἰς τὸν κόσμον ἵνα ζήσωμεν δι’ αὐτοῦ', sound: 'en TOO-toh e-pha-ne-ROH-thay hay a-GA-pay too the-OO en hay-MEEN HO-ti ton hwee-ON ow-TOO ton mo-no-ge-NAY a-PES-tal-ken ho the-OS ays ton KOS-mon HEE-na ZAY-soh-men di ow-TOO', gloss: 'In this the love of God was made manifest among us, that God sent his only Son into the world, so that we might live through him', note: 'ἐφανερώθη is the main verb. ἀπέσταλκεν is inside ὅτι. ζήσωμεν is inside ἵνα, and that ἵνα is purpose.', href: '/lexicon/G2443' },
+          { form: 'ἐν τούτῳ ἐφανερώθη ἡ ἀγάπη τοῦ θεοῦ ἐν ἡμῖν, ὅτι τὸν υἱὸν αὐτοῦ τὸν μονογενῆ ἀπέσταλκεν ὁ θεὸς εἰς τὸν κόσμον ἵνα ζήσωμεν δι’ αὐτοῦ', sound: 'en TOO-to e-fa-ne-RO-thay hay a-GA-pay too the-OO en hay-MIN HO-tee ton hwee-ON ow-TOO ton mo-no-ghe-NAY a-PES-tal-ken ho the-OS ice ton KOS-mon HEE-na DZAY-so-men dee ow-TOO', gloss: 'In this the love of God was made manifest among us, that God sent his only Son into the world, so that we might live through him', note: 'ἐφανερώθη is the main verb. ἀπέσταλκεν is inside ὅτι. ζήσωμεν is inside ἵνα, and that ἵνα is purpose.', href: '/lexicon/G2443' },
         ],
       },
       {
         title: 'Not that we loved, but that he loved',
         body: 'Both ὅτι clauses are content. Neither verb takes the sentence from ἐστίν.',
         lines: [
-          { form: 'ἐν τούτῳ ἐστὶν ἡ ἀγάπη, οὐχ ὅτι ἡμεῖς ἠγαπήκαμεν τὸν θεόν, ἀλλ’ ὅτι αὐτὸς ἠγάπησεν ἡμᾶς', sound: 'en TOO-toh es-TEEN hay a-GA-pay ookh HO-ti hay-MAYS ay-ga-PAY-ka-men ton the-ON all HO-ti ow-TOS ay-GA-pay-sen hay-MAS', gloss: 'In this is love, not that we have loved God but that he loved us', note: 'ἐστίν is the main verb. Both aorists are inside ὅτι.', href: '/lexicon/G26' },
+          { form: 'ἐν τούτῳ ἐστὶν ἡ ἀγάπη, οὐχ ὅτι ἡμεῖς ἠγαπήκαμεν τὸν θεόν, ἀλλ’ ὅτι αὐτὸς ἠγάπησεν ἡμᾶς', sound: 'en TOO-to es-TIN hay a-GA-pay ookh HO-tee hay-MICE ay-ga-PAY-ka-men ton the-ON all HO-tee ow-TOS ay-GA-pay-sen hay-MAS', gloss: 'In this is love, not that we have loved God but that he loved us', note: 'ἐστίν is the main verb. Both aorists are inside ὅτι.', href: '/lexicon/G26' },
         ],
       },
     ],
@@ -1953,14 +1953,14 @@ function thatYouMayKnow(): CourseLesson {
         title: 'I wrote these things',
         body: 'The purpose and the content are nested. Purpose first, then what is known.',
         lines: [
-          { form: 'Ταῦτα ἔγραψα ὑμῖν ἵνα εἰδῆτε ὅτι ζωὴν ἔχετε αἰώνιον', sound: 'TOW-ta EG-ra-psa hu-MEEN HEE-na ay-DAY-te HO-ti zoh-AYN E-khe-te ai-OH-ni-on', gloss: 'I write these things to you so that you may know that you have eternal life', note: 'Purpose. ἔγραψα is the main verb. εἰδῆτε is inside ἵνα. ἔχετε is inside ὅτι.', href: '/lexicon/G1125' },
+          { form: 'Ταῦτα ἔγραψα ὑμῖν ἵνα εἰδῆτε ὅτι ζωὴν ἔχετε αἰώνιον', sound: 'TOW-ta EG-ra-psa hoo-MIN HEE-na ee-DAY-te HO-tee dzo-AYN E-khe-te ahee-O-nee-on', gloss: 'I write these things to you so that you may know that you have eternal life', note: 'Purpose. ἔγραψα is the main verb. εἰδῆτε is inside ἵνα. ἔχετε is inside ὅτι.', href: '/lexicon/G1125' },
         ],
       },
       {
         title: 'To those who believe',
         body: 'The participle tells which you. It does not add a main verb.',
         lines: [
-          { form: 'τοῖς πιστεύουσιν εἰς τὸ ὄνομα τοῦ υἱοῦ τοῦ θεοῦ', sound: 'TOIS pis-TEU-oo-sin ays to O-no-ma too hwee-OO too the-OO', gloss: 'to those who believe in the name of the Son of God', note: 'A participle. Not the main verb.', href: '/lexicon/G4100' },
+          { form: 'τοῖς πιστεύουσιν εἰς τὸ ὄνομα τοῦ υἱοῦ τοῦ θεοῦ', sound: 'TOICE pis-TYOO-oo-sin ice to O-no-ma too hwee-OO too the-OO', gloss: 'to those who believe in the name of the Son of God', note: 'A participle. Not the main verb.', href: '/lexicon/G4100' },
         ],
       },
     ],
@@ -1992,15 +1992,15 @@ function paulAndTimothy(): CourseLesson {
         title: 'Paul and Timothy',
         body: 'Read the nominatives as the writers. The datives are the people addressed. The participle τοῖς οὖσιν describes the saints.',
         lines: [
-          { form: 'Παῦλος καὶ Τιμόθεος δοῦλοι Χριστοῦ Ἰησοῦ πᾶσιν τοῖς ἁγίοις', sound: 'POW-los kye ti-MO-the-os DOO-loi khris-TOO i-ay-SOO PA-sin TOIS ha-GEE-ois', gloss: 'Paul and Timothy, servants of Christ Jesus, to all the saints', note: 'Nominative, and no finite verb.', href: '/lexicon/G1401' },
-          { form: 'τοῖς οὖσιν ἐν Φιλίπποις', sound: 'TOIS OO-sin en phi-LEEP-pois', gloss: 'who are in Philippi', note: 'A participle, not a main verb.', href: '/lexicon/G1510' },
+          { form: 'Παῦλος καὶ Τιμόθεος δοῦλοι Χριστοῦ Ἰησοῦ πᾶσιν τοῖς ἁγίοις', sound: 'POW-los kahee tee-MO-the-os DOO-loy khris-TOO ee-ay-SOO PA-sin TOICE ha-GHEE-oice', gloss: 'Paul and Timothy, servants of Christ Jesus, to all the saints', note: 'Nominative, and no finite verb.', href: '/lexicon/G1401' },
+          { form: 'τοῖς οὖσιν ἐν Φιλίπποις', sound: 'TOICE OO-sin en fee-LIP-poice', gloss: 'who are in Philippi', note: 'A participle, not a main verb.', href: '/lexicon/G1510' },
         ],
       },
       {
         title: 'Grace to you and peace',
         body: 'The wish stands without a written verb. The genitives after ἀπό tell from whom.',
         lines: [
-          { form: 'χάρις ὑμῖν καὶ εἰρήνη ἀπὸ θεοῦ πατρὸς ἡμῶν καὶ κυρίου Ἰησοῦ Χριστοῦ', sound: 'KHA-ris hu-MEEN kye ay-RAY-nay a-PO the-OO pat-ROS hay-MOHN kye ku-REE-oo i-ay-SOO khris-TOO', gloss: 'Grace to you and peace from God our Father and the Lord Jesus Christ', note: 'ὑμῖν is dative: to you. πατρός is genitive after ἀπό.', href: '/lexicon/G5485' },
+          { form: 'χάρις ὑμῖν καὶ εἰρήνη ἀπὸ θεοῦ πατρὸς ἡμῶν καὶ κυρίου Ἰησοῦ Χριστοῦ', sound: 'KHA-ris hoo-MIN kahee ee-RAY-nay a-PO the-OO pat-ROS hay-MON kahee koo-REE-oo ee-ay-SOO khris-TOO', gloss: 'Grace to you and peace from God our Father and the Lord Jesus Christ', note: 'ὑμῖν is dative: to you. πατρός is genitive after ἀπό.', href: '/lexicon/G5485' },
         ],
       },
     ],
@@ -2032,14 +2032,14 @@ function iThankMyGod(): CourseLesson {
         title: 'I thank my God',
         body: 'The thanking is the spine of the sentence. The participle ποιούμενος in verse 4, making my prayer, belongs with it.',
         lines: [
-          { form: 'Εὐχαριστῶ τῷ θεῷ μου ἐπὶ πάσῃ τῇ μνείᾳ ὑμῶν', sound: 'eu-kha-ris-TOH toh the-OH moo e-PEE PA-say TAY MNAY-a hu-MOHN', gloss: 'I thank my God in all my remembrance of you', note: 'εὐχαριστῶ is the main verb.', href: '/lexicon/G2168' },
+          { form: 'Εὐχαριστῶ τῷ θεῷ μου ἐπὶ πάσῃ τῇ μνείᾳ ὑμῶν', sound: 'yoo-kha-ris-TO to the-O moo e-PEE PA-say TAY MNEE-a hoo-MON', gloss: 'I thank my God in all my remembrance of you', note: 'εὐχαριστῶ is the main verb.', href: '/lexicon/G2168' },
         ],
       },
       {
         title: 'Confident of this',
         body: 'The participle adds the confidence. The ὅτι tells what he is confident of. Its verb stays inside the ὅτι.',
         lines: [
-          { form: 'πεποιθὼς αὐτὸ τοῦτο ὅτι ὁ ἐναρξάμενος ἐν ὑμῖν ἔργον ἀγαθὸν ἐπιτελέσει', sound: 'pe-poi-THOHS ow-TO TOO-to HO-ti ho e-nar-XA-me-nos en hu-MEEN ER-gon a-ga-THON e-pi-te-LE-say', gloss: 'confident of this, that he who began a good work in you will bring it to completion', note: 'πεποιθώς is a participle. ἐπιτελέσει is inside ὅτι.', href: '/lexicon/G3982' },
+          { form: 'πεποιθὼς αὐτὸ τοῦτο ὅτι ὁ ἐναρξάμενος ἐν ὑμῖν ἔργον ἀγαθὸν ἐπιτελέσει', sound: 'pe-poy-THOCE ow-TO TOO-to HO-tee ho e-nar-XA-me-nos en hoo-MIN ER-gon a-ga-THON e-pee-te-LE-see', gloss: 'confident of this, that he who began a good work in you will bring it to completion', note: 'πεποιθώς is a participle. ἐπιτελέσει is inside ὅτι.', href: '/lexicon/G3982' },
         ],
       },
     ],
@@ -2071,14 +2071,14 @@ function thatYourLoveMayAbound(): CourseLesson {
         title: 'It is my prayer that',
         body: 'The first ἵνα is what he prays. The love is the subject of the subjunctive inside it.',
         lines: [
-          { form: 'καὶ τοῦτο προσεύχομαι ἵνα ἡ ἀγάπη ὑμῶν ἔτι μᾶλλον καὶ μᾶλλον περισσεύῃ', sound: 'kye TOO-to pro-SEU-kho-mai HEE-na hay a-GA-pay hu-MOHN E-ti MAL-lon kye MAL-lon pe-ris-SEU-ay', gloss: 'And it is my prayer that your love may abound more and more', note: 'Content of the prayer. προσεύχομαι is the main verb. περισσεύῃ is inside ἵνα.', href: '/lexicon/G4336' },
+          { form: 'καὶ τοῦτο προσεύχομαι ἵνα ἡ ἀγάπη ὑμῶν ἔτι μᾶλλον καὶ μᾶλλον περισσεύῃ', sound: 'kahee TOO-to pro-SYOO-kho-mahee HEE-na hay a-GA-pay hoo-MON E-tee MAL-lon kahee MAL-lon pe-ris-SYOO-ay', gloss: 'And it is my prayer that your love may abound more and more', note: 'Content of the prayer. προσεύχομαι is the main verb. περισσεύῃ is inside ἵνα.', href: '/lexicon/G4336' },
         ],
       },
       {
         title: 'So that you may be pure',
         body: 'After the infinitive of approving, the second ἵνα is purpose.',
         lines: [
-          { form: 'εἰς τὸ δοκιμάζειν ὑμᾶς τὰ διαφέροντα, ἵνα ἦτε εἰλικρινεῖς καὶ ἀπρόσκοποι', sound: 'ays to do-ki-MA-zayn hu-MAS ta di-a-PHE-ron-ta HEE-na AY-te ay-lik-ri-NAYS kye ap-ROS-ko-poi', gloss: 'so that you may approve what is excellent, and so be pure and blameless', note: 'The second ἵνα is purpose. δοκιμάζειν is an infinitive.', href: '/lexicon/G2443' },
+          { form: 'εἰς τὸ δοκιμάζειν ὑμᾶς τὰ διαφέροντα, ἵνα ἦτε εἰλικρινεῖς καὶ ἀπρόσκοποι', sound: 'ice to do-kee-MA-dzin hoo-MAS ta dee-a-FE-ron-ta HEE-na AY-te ee-lik-ree-NICE kahee ap-ROS-ko-poy', gloss: 'so that you may approve what is excellent, and so be pure and blameless', note: 'The second ἵνα is purpose. δοκιμάζειν is an infinitive.', href: '/lexicon/G2443' },
         ],
       },
     ],
@@ -2110,21 +2110,21 @@ function heDidNotConsider(): CourseLesson {
         title: 'Have this mind',
         body: 'The command is short. The relative that follows is the pattern, not a new command.',
         lines: [
-          { form: 'τοῦτο φρονεῖτε ἐν ὑμῖν ὃ καὶ ἐν Χριστῷ Ἰησοῦ', sound: 'TOO-to phro-NAY-te en hu-MEEN ho kye en khris-TOH i-ay-SOO', gloss: 'Have this mind among yourselves, which is yours in Christ Jesus', note: 'φρονεῖτε is the main verb.', href: '/lexicon/G5426' },
+          { form: 'τοῦτο φρονεῖτε ἐν ὑμῖν ὃ καὶ ἐν Χριστῷ Ἰησοῦ', sound: 'TOO-to fro-NEE-te en hoo-MIN ho kahee en khris-TO ee-ay-SOO', gloss: 'Have this mind among yourselves, which is yours in Christ Jesus', note: 'φρονεῖτε is the main verb.', href: '/lexicon/G5426' },
         ],
       },
       {
         title: 'Who, existing in the form of God',
         body: 'ὑπάρχων sets the circumstance. ἡγήσατο is the finite verb, and it sits inside ὃς. τὸ εἶναι is an infinitive: to be equal with God. ἴσα θεῷ is dative: equal with God.',
         lines: [
-          { form: 'ὃς ἐν μορφῇ θεοῦ ὑπάρχων οὐχ ἁρπαγμὸν ἡγήσατο τὸ εἶναι ἴσα θεῷ', sound: 'HOS en mor-PHAY the-OO hu-PAR-khohn ookh har-pag-MON hay-GAY-sa-to to AY-nai EE-sa the-OH', gloss: 'who, though he was in the form of God, did not count equality with God a thing to be grasped', note: 'ὑπάρχων is a participle. ἡγήσατο is inside ὃς. εἶναι is an infinitive.', href: '/lexicon/G2233' },
+          { form: 'ὃς ἐν μορφῇ θεοῦ ὑπάρχων οὐχ ἁρπαγμὸν ἡγήσατο τὸ εἶναι ἴσα θεῷ', sound: 'HOS en mor-FAY the-OO hoo-PAR-khon ookh har-pag-MON hay-GHAY-sa-to to EE-nahee EE-sa the-O', gloss: 'who, though he was in the form of God, did not count equality with God a thing to be grasped', note: 'ὑπάρχων is a participle. ἡγήσατο is inside ὃς. εἶναι is an infinitive.', href: '/lexicon/G2233' },
         ],
       },
       {
         title: 'He emptied himself',
         body: 'ἐκένωσεν is the finite verb of this line, still the story inside ὃς. λαβών is a participle: taking the form of a servant.',
         lines: [
-          { form: 'ἀλλὰ ἑαυτὸν ἐκένωσεν μορφὴν δούλου λαβών', sound: 'al-LA he-ow-TON e-KE-noh-sen mor-PHAYN DOO-loo la-BOHN', gloss: 'but emptied himself, by taking the form of a servant', note: 'ἐκένωσεν is the finite verb. λαβών is a participle.', href: '/lexicon/G2758' },
+          { form: 'ἀλλὰ ἑαυτὸν ἐκένωσεν μορφὴν δούλου λαβών', sound: 'al-LA he-ow-TON e-KE-no-sen mor-FAYN DOO-loo la-BON', gloss: 'but emptied himself, by taking the form of a servant', note: 'ἐκένωσεν is the finite verb. λαβών is a participle.', href: '/lexicon/G2758' },
         ],
       },
     ],
@@ -2156,15 +2156,15 @@ function soThatEveryKnee(): CourseLesson {
         title: 'God highly exalted him',
         body: 'διό draws the result of the humiliation. Two finite verbs carry what God did.',
         lines: [
-          { form: 'διὸ καὶ ὁ θεὸς αὐτὸν ὑπερύψωσεν, καὶ ἐχαρίσατο αὐτῷ τὸ ὄνομα τὸ ὑπὲρ πᾶν ὄνομα', sound: 'di-O kye ho the-OS ow-TON hu-pe-RU-psoh-sen kye e-kha-REE-sa-to ow-TOH to O-no-ma to hu-PER PAN O-no-ma', gloss: 'Therefore God has highly exalted him and bestowed on him the name that is above every name', note: 'These are the main verbs.', href: '/lexicon/G5251' },
+          { form: 'διὸ καὶ ὁ θεὸς αὐτὸν ὑπερύψωσεν, καὶ ἐχαρίσατο αὐτῷ τὸ ὄνομα τὸ ὑπὲρ πᾶν ὄνομα', sound: 'dee-O kahee ho the-OS ow-TON hoo-pe-ROO-pso-sen kahee e-kha-REE-sa-to ow-TO to O-no-ma to hoo-PER PAN O-no-ma', gloss: 'Therefore God has highly exalted him and bestowed on him the name that is above every name', note: 'These are the main verbs.', href: '/lexicon/G5251' },
         ],
       },
       {
         title: 'So that every knee should bow',
         body: 'The purpose runs through both the knee and the tongue. The ὅτι tells what is confessed.',
         lines: [
-          { form: 'ἵνα ἐν τῷ ὀνόματι Ἰησοῦ πᾶν γόνυ κάμψῃ', sound: 'HEE-na en toh o-NO-ma-ti i-ay-SOO PAN GO-nu KAM-psay', gloss: 'so that at the name of Jesus every knee should bow', note: 'Purpose. κάμψῃ is inside ἵνα.', href: '/lexicon/G2443' },
-          { form: 'καὶ πᾶσα γλῶσσα ἐξομολογήσηται ὅτι κύριος Ἰησοῦς Χριστὸς', sound: 'kye PA-sa GLOHS-sa e-xo-mo-lo-GAY-say-tai HO-ti KU-ri-os ee-ay-SOOS khris-TOS', gloss: 'and every tongue confess that Jesus Christ is Lord', note: 'ἐξομολογήσηται is inside the same ἵνα. The ὅτι gives the content of the confession.', href: '/lexicon/G1843' },
+          { form: 'ἵνα ἐν τῷ ὀνόματι Ἰησοῦ πᾶν γόνυ κάμψῃ', sound: 'HEE-na en to o-NO-ma-tee ee-ay-SOO PAN GO-noo KAM-psay', gloss: 'so that at the name of Jesus every knee should bow', note: 'Purpose. κάμψῃ is inside ἵνα.', href: '/lexicon/G2443' },
+          { form: 'καὶ πᾶσα γλῶσσα ἐξομολογήσηται ὅτι κύριος Ἰησοῦς Χριστὸς', sound: 'kahee PA-sa GLOS-sa e-xo-mo-lo-GHAY-say-tahee HO-tee KOO-ree-os ee-ay-SOOS khris-TOS', gloss: 'and every tongue confess that Jesus Christ is Lord', note: 'ἐξομολογήσηται is inside the same ἵνα. The ὅτι gives the content of the confession.', href: '/lexicon/G1843' },
         ],
       },
     ],
@@ -2196,14 +2196,14 @@ function theOneWhoWorks(): CourseLesson {
         title: 'Work out your own salvation',
         body: 'The imperative is the main verb. καθὼς πάντοτε ὑπηκούσατε is a comparison: as you have always obeyed. ὑπηκούσατε is the verb of that comparison.',
         lines: [
-          { form: 'μετὰ φόβου καὶ τρόμου τὴν ἑαυτῶν σωτηρίαν κατεργάζεσθε', sound: 'me-TA PHO-boo kye TRO-moo tayn he-ow-TOHN soh-tay-REE-an ka-ter-GA-zes-the', gloss: 'work out your own salvation with fear and trembling', note: 'κατεργάζεσθε is the main verb.', href: '/lexicon/G2716' },
+          { form: 'μετὰ φόβου καὶ τρόμου τὴν ἑαυτῶν σωτηρίαν κατεργάζεσθε', sound: 'me-TA FO-boo kahee TRO-moo tayn he-ow-TON so-tay-REE-an ka-ter-GA-dzes-the', gloss: 'work out your own salvation with fear and trembling', note: 'κατεργάζεσθε is the main verb.', href: '/lexicon/G2716' },
         ],
       },
       {
         title: 'For God is the one who works',
         body: 'The participle with the article tells who God is in this clause. The two infinitives are what he works.',
         lines: [
-          { form: 'θεὸς γάρ ἐστιν ὁ ἐνεργῶν ἐν ὑμῖν καὶ τὸ θέλειν καὶ τὸ ἐνεργεῖν', sound: 'the-OS gar es-tin ho e-ner-GOHN en hu-MEEN kye to THE-layn kye to e-ner-GAYN', gloss: 'for it is God who works in you, both to will and to work', note: 'ἐστιν is the main verb. ὁ ἐνεργῶν is a participle. The infinitives are not the main verb.', href: '/lexicon/G1754' },
+          { form: 'θεὸς γάρ ἐστιν ὁ ἐνεργῶν ἐν ὑμῖν καὶ τὸ θέλειν καὶ τὸ ἐνεργεῖν', sound: 'the-OS gar es-tin ho e-ner-GON en hoo-MIN kahee to THE-lin kahee to e-ner-GHIN', gloss: 'for it is God who works in you, both to will and to work', note: 'ἐστιν is the main verb. ὁ ἐνεργῶν is a participle. The infinitives are not the main verb.', href: '/lexicon/G1754' },
         ],
       },
     ],
@@ -2235,14 +2235,14 @@ function thatIMayGainChrist(): CourseLesson {
         title: 'I count them as rubbish',
         body: 'The counting is the main verb. The purpose follows.',
         lines: [
-          { form: 'καὶ ἡγοῦμαι σκύβαλα ἵνα Χριστὸν κερδήσω', sound: 'kye hay-GOO-mai SKU-ba-la HEE-na khris-TON ker-DAY-soh', gloss: 'and count them as rubbish, in order that I may gain Christ', note: 'Purpose. ἡγοῦμαι is the main verb. κερδήσω is inside ἵνα.', href: '/lexicon/G2770' },
+          { form: 'καὶ ἡγοῦμαι σκύβαλα ἵνα Χριστὸν κερδήσω', sound: 'kahee hay-GOO-mahee SKOO-ba-la HEE-na khris-TON ker-DAY-so', gloss: 'and count them as rubbish, in order that I may gain Christ', note: 'Purpose. ἡγοῦμαι is the main verb. κερδήσω is inside ἵνα.', href: '/lexicon/G2770' },
         ],
       },
       {
         title: 'And be found in him',
         body: 'εὑρεθῶ is a second subjunctive of the same purpose. The participle tells the righteousness he does not hold.',
         lines: [
-          { form: 'καὶ εὑρεθῶ ἐν αὐτῷ, μὴ ἔχων ἐμὴν δικαιοσύνην τὴν ἐκ νόμου', sound: 'kye heu-re-THOH en ow-TOH may E-khohn e-MAYN di-kai-o-SU-nayn tayn ek NO-moo', gloss: 'and be found in him, not having a righteousness of my own that comes from the law', note: 'εὑρεθῶ continues the ἵνα. ἔχων is a participle.', href: '/lexicon/G2147' },
+          { form: 'καὶ εὑρεθῶ ἐν αὐτῷ, μὴ ἔχων ἐμὴν δικαιοσύνην τὴν ἐκ νόμου', sound: 'kahee hyoo-re-THO en ow-TO may E-khon e-MAYN dee-kahee-o-SOO-nayn tayn ek NO-moo', gloss: 'and be found in him, not having a righteousness of my own that comes from the law', note: 'εὑρεθῶ continues the ἵνα. ἔχων is a participle.', href: '/lexicon/G2147' },
         ],
       },
     ],
@@ -2274,14 +2274,14 @@ function toKnowHim(): CourseLesson {
         title: 'That I may know him',
         body: 'The article and the genitive turn the infinitive into the purpose. The objects that follow are still inside that infinitive phrase.',
         lines: [
-          { form: 'τοῦ γνῶναι αὐτὸν καὶ τὴν δύναμιν τῆς ἀναστάσεως αὐτοῦ καὶ κοινωνίαν παθημάτων αὐτοῦ', sound: 'too GNOH-nai ow-TON kye tayn DU-na-min tays a-nas-TA-se-ohs ow-TOO kye koi-noh-NEE-an pa-thay-MA-tohn ow-TOO', gloss: 'that I may know him and the power of his resurrection, and may share his sufferings', note: 'An infinitive of purpose. Not a main verb.', href: '/lexicon/G1097' },
+          { form: 'τοῦ γνῶναι αὐτὸν καὶ τὴν δύναμιν τῆς ἀναστάσεως αὐτοῦ καὶ κοινωνίαν παθημάτων αὐτοῦ', sound: 'too GNO-nahee ow-TON kahee tayn DOO-na-min tays a-nas-TA-se-oce ow-TOO kahee koy-no-NEE-an pa-thay-MA-ton ow-TOO', gloss: 'that I may know him and the power of his resurrection, and may share his sufferings', note: 'An infinitive of purpose. Not a main verb.', href: '/lexicon/G1097' },
         ],
       },
       {
         title: 'Becoming like him',
         body: 'The participle continues the manner. It does not become a finite verb.',
         lines: [
-          { form: 'συμμορφιζόμενος τῷ θανάτῳ αὐτοῦ', sound: 'sum-mor-phi-ZO-me-nos toh tha-NA-toh ow-TOO', gloss: 'becoming like him in his death', note: 'A participle.', href: '/lexicon/G4833' },
+          { form: 'συμμορφιζόμενος τῷ θανάτῳ αὐτοῦ', sound: 'soom-mor-fee-DZO-me-nos to tha-NA-to ow-TOO', gloss: 'becoming like him in his death', note: 'A participle.', href: '/lexicon/G4833' },
         ],
       },
     ],
@@ -2313,7 +2313,7 @@ function thePeaceOfGod(): CourseLesson {
         title: 'Rejoice, and do not be anxious',
         body: 'The imperatives are present: keep rejoicing, and stop being anxious. They are the main verbs of those sentences.',
         lines: [
-          { form: 'Χαίρετε ἐν κυρίῳ πάντοτε· πάλιν ἐρῶ, χαίρετε', sound: 'KHAI-re-te en ku-REE-oh PAN-to-te PA-lin e-ROH KHAI-re-te', gloss: 'Rejoice in the Lord always; again I will say, rejoice', note: 'χαίρετε is a command.', href: '/lexicon/G5463' },
+          { form: 'Χαίρετε ἐν κυρίῳ πάντοτε· πάλιν ἐρῶ, χαίρετε', sound: 'KHAHEE-re-te en koo-REE-o PAN-to-te PA-lin e-RO KHAHEE-re-te', gloss: 'Rejoice in the Lord always; again I will say, rejoice', note: 'χαίρετε is a command.', href: '/lexicon/G5463' },
           { form: 'μηδὲν μεριμνᾶτε', sound: 'may-DEN me-rim-NA-te', gloss: 'do not be anxious about anything', note: 'A command.', href: '/lexicon/G3309' },
         ],
       },
@@ -2321,7 +2321,7 @@ function thePeaceOfGod(): CourseLesson {
         title: 'The peace of God will guard',
         body: 'The participle describes the peace. The future verb is what the peace will do.',
         lines: [
-          { form: 'καὶ ἡ εἰρήνη τοῦ θεοῦ ἡ ὑπερέχουσα πάντα νοῦν φρουρήσει τὰς καρδίας ὑμῶν', sound: 'kye hay ay-RAY-nay too the-OO hay hu-pe-RE-khoo-sa PAN-ta NOON phroo-RAY-say tas kar-DEE-as hu-MOHN', gloss: 'And the peace of God, which surpasses all understanding, will guard your hearts', note: 'φρουρήσει is the main verb. ἡ ὑπερέχουσα is a participle.', href: '/lexicon/G5432' },
+          { form: 'καὶ ἡ εἰρήνη τοῦ θεοῦ ἡ ὑπερέχουσα πάντα νοῦν φρουρήσει τὰς καρδίας ὑμῶν', sound: 'kahee hay ee-RAY-nay too the-OO hay hoo-pe-RE-khoo-sa PAN-ta NOON froo-RAY-see tas kar-DEE-as hoo-MON', gloss: 'And the peace of God, which surpasses all understanding, will guard your hearts', note: 'φρουρήσει is the main verb. ἡ ὑπερέχουσα is a participle.', href: '/lexicon/G5432' },
         ],
       },
     ],
@@ -2353,21 +2353,21 @@ function notThatISpeak(): CourseLesson {
         title: 'Not that I am speaking of need',
         body: 'The ὅτι holds the speaking. The learning is the main clause, with γάρ.',
         lines: [
-          { form: 'οὐχ ὅτι καθ’ ὑστέρησιν λέγω, ἐγὼ γὰρ ἔμαθον ἐν οἷς εἰμι αὐτάρκης εἶναι', sound: 'ookh HO-ti kath hus-TE-ray-sin LE-goh e-GOH gar E-ma-thon en HOIS ay-mi ow-TAR-kays AY-nai', gloss: 'Not that I am speaking of being in need, for I have learned in whatever situation I am to be content', note: 'λέγω is inside ὅτι. ἔμαθον is the main verb. εἶναι is an infinitive.', href: '/lexicon/G3129' },
+          { form: 'οὐχ ὅτι καθ’ ὑστέρησιν λέγω, ἐγὼ γὰρ ἔμαθον ἐν οἷς εἰμι αὐτάρκης εἶναι', sound: 'ookh HO-tee kath hoos-TE-ray-sin LE-go e-GO gar E-ma-thon en HOYS ee-mee ow-TAR-kace EE-nahee', gloss: 'Not that I am speaking of being in need, for I have learned in whatever situation I am to be content', note: 'λέγω is inside ὅτι. ἔμαθον is the main verb. εἶναι is an infinitive.', href: '/lexicon/G3129' },
         ],
       },
       {
         title: 'I know how to be brought low',
         body: 'οἶδα governs the infinitives. They name what he knows how to do.',
         lines: [
-          { form: 'οἶδα καὶ ταπεινοῦσθαι, οἶδα καὶ περισσεύειν', sound: 'OI-da kye ta-pay-NOOS-thai OI-da kye pe-ris-SEU-ayn', gloss: 'I know how to be brought low, and I know how to abound', note: 'οἶδα is the main verb. The infinitives are not.', href: '/lexicon/G1492' },
+          { form: 'οἶδα καὶ ταπεινοῦσθαι, οἶδα καὶ περισσεύειν', sound: 'OY-da kahee ta-pee-NOOS-thahee OY-da kahee pe-ris-SYOO-in', gloss: 'I know how to be brought low, and I know how to abound', note: 'οἶδα is the main verb. The infinitives are not.', href: '/lexicon/G1492' },
         ],
       },
       {
         title: 'In the one who strengthens me',
         body: 'The participle with the article is the person in whom he is strong. The finite verb is ἰσχύω.',
         lines: [
-          { form: 'πάντα ἰσχύω ἐν τῷ ἐνδυναμοῦντί με', sound: 'PAN-ta is-KHU-oh en toh en-du-na-MOON-TEE me', gloss: 'I can do all things through him who strengthens me', note: 'ἰσχύω is the main verb. ἐνδυναμοῦντι is a participle.', href: '/lexicon/G2480' },
+          { form: 'πάντα ἰσχύω ἐν τῷ ἐνδυναμοῦντί με', sound: 'PAN-ta is-KHOO-o en to en-doo-na-MOON-TEE me', gloss: 'I can do all things through him who strengthens me', note: 'ἰσχύω is the main verb. ἐνδυναμοῦντι is a participle.', href: '/lexicon/G2480' },
         ],
       },
     ],

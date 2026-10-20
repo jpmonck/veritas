@@ -52,8 +52,8 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'He was with God, and he was God',
         body: 'The next two clauses use the same verb. Each one names a state. The grave on θεὸς is an acute that softened because ἦν follows.',
         lines: [
-          { form: 'καὶ ὁ λόγος ἦν πρὸς τὸν θεόν', sound: 'kye ho LO-gos AYN pros ton the-ON', gloss: 'and the Word was with God', note: 'ἦν is the verb of this clause.', href: '/lexicon/G1510' },
-          { form: 'καὶ θεὸς ἦν ὁ λόγος', sound: 'kye the-OS AYN ho LO-gos', gloss: 'and the Word was God', note: 'ἦν is the verb. The grave on θεὸς softened because this verb follows.', href: '/lexicon/G1510' },
+          { form: 'καὶ ὁ λόγος ἦν πρὸς τὸν θεόν', sound: 'kahee ho LO-gos AYN pros ton the-ON', gloss: 'and the Word was with God', note: 'ἦν is the verb of this clause.', href: '/lexicon/G1510' },
+          { form: 'καὶ θεὸς ἦν ὁ λόγος', sound: 'kahee the-OS AYN ho LO-gos', gloss: 'and the Word was God', note: 'ἦν is the verb. The grave on θεὸς softened because this verb follows.', href: '/lexicon/G1510' },
         ],
       },
     ],
@@ -77,14 +77,14 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'Life was in him',
         body: 'ἦν is the verb. The clause names where life was. It does not name a start.',
         lines: [
-          { form: 'ἐν αὐτῷ ζωὴ ἦν', sound: 'en ow-TOH zo-AY AYN', gloss: 'in him was life', note: 'The grave on ζωὴ softened because ἦν follows.', href: '/lexicon/G1510' },
+          { form: 'ἐν αὐτῷ ζωὴ ἦν', sound: 'en ow-TO dzo-AY AYN', gloss: 'in him was life', note: 'The grave on ζωὴ softened because ἦν follows.', href: '/lexicon/G1510' },
         ],
       },
       {
         title: 'The life was the light',
         body: 'The second ἦν is the same verb. It names what the life was. ζωὴ has the same grave, softened because the verb follows.',
         lines: [
-          { form: 'καὶ ἡ ζωὴ ἦν τὸ φῶς τῶν ἀνθρώπων', sound: 'kye hay zo-AY AYN to FOHS tohn an-THROH-pohn', gloss: 'and the life was the light of men', note: 'ἦν is the verb of this clause.', href: '/lexicon/G1510' },
+          { form: 'καὶ ἡ ζωὴ ἦν τὸ φῶς τῶν ἀνθρώπων', sound: 'kahee hay dzo-AY AYN to FOS ton an-THRO-pon', gloss: 'and the life was the light of men', note: 'ἦν is the verb of this clause.', href: '/lexicon/G1510' },
         ],
       },
     ],
@@ -108,14 +108,14 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'He was not the light',
         body: 'ἦν is the verb. ἐκεῖνος is that man. The clause names a state and then denies it.',
         lines: [
-          { form: 'οὐκ ἦν ἐκεῖνος τὸ φῶς', sound: 'ook AYN e-KAY-nos to FOHS', gloss: 'he was not the light', note: 'ἦν is the verb. The headword is εἰμί.', href: '/lexicon/G1510' },
+          { form: 'οὐκ ἦν ἐκεῖνος τὸ φῶς', sound: 'ook AYN e-KEE-nos to FOS', gloss: 'he was not the light', note: 'ἦν is the verb. The headword is εἰμί.', href: '/lexicon/G1510' },
         ],
       },
       {
         title: 'The purpose is not the main verb',
         body: 'ἵνα opens the purpose. μαρτυρήσῃ sits inside it. A verb inside ἵνα is not the main verb of the sentence.',
         lines: [
-          { form: 'ἀλλ᾽ ἵνα μαρτυρήσῃ περὶ τοῦ φωτός', sound: 'al HI-na mar-tu-RAY-say pe-REE too foh-TOS', gloss: 'but in order that he might bear witness about the light', note: 'μαρτυρήσῃ is inside ἵνα. Upsilon is the French u.' },
+          { form: 'ἀλλ᾽ ἵνα μαρτυρήσῃ περὶ τοῦ φωτός', sound: 'all HEE-na mar-too-RAY-say pe-REE too fo-TOS', gloss: 'but in order that he might bear witness about the light', note: 'μαρτυρήσῃ is inside ἵνα. Upsilon is the French u.' },
         ],
       },
     ],
@@ -139,14 +139,14 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'Jesus spoke',
         body: 'ἐλάλησεν is the narrative verb of the verse. λέγων introduces the saying. Neither one is the evidence. The evidence is the verb inside the saying.',
         lines: [
-          { form: 'ἐλάλησεν ὁ Ἰησοῦς λέγων', sound: 'e-LA-lay-sen ho ee-ay-SOOS LE-gohn', gloss: 'Jesus spoke, saying', note: 'ἐλάλησεν is the narrative verb. λέγων is a participle.' },
+          { form: 'ἐλάλησεν ὁ Ἰησοῦς λέγων', sound: 'e-LA-lay-sen ho ee-ay-SOOS LE-gon', gloss: 'Jesus spoke, saying', note: 'ἐλάλησεν is the narrative verb. λέγων is a participle.' },
         ],
       },
       {
         title: 'I am the light of the world',
         body: 'εἰμι names a state: what he is. The line does not say he became the light. εἰμι has no accent in the reader.',
         lines: [
-          { form: 'ἐγώ εἰμι τὸ φῶς τοῦ κόσμου', sound: 'e-GOH AY-mee to FOHS too KOS-moo', gloss: 'I am the light of the world', note: 'εἰμι is unaccented. The headword is εἰμί.', href: '/lexicon/G1510' },
+          { form: 'ἐγώ εἰμι τὸ φῶς τοῦ κόσμου', sound: 'e-GO EE-mee to FOS too KOS-moo', gloss: 'I am the light of the world', note: 'εἰμι is unaccented. The headword is εἰμί.', href: '/lexicon/G1510' },
         ],
       },
     ],
@@ -170,15 +170,15 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'All things came to be through him',
         body: 'ἐγένετο is the verb of the clause. The line uses γίνομαι, not εἰμί.',
         lines: [
-          { form: 'πάντα δι᾽ αὐτοῦ ἐγένετο', sound: 'PAN-ta di ow-TOO e-GE-ne-to', gloss: 'all things came to be through him', note: 'ἐγένετο is the verb. The headword is γίνομαι.', href: '/lexicon/G1096' },
+          { form: 'πάντα δι᾽ αὐτοῦ ἐγένετο', sound: 'PAN-ta dee ow-TOO e-GHE-ne-to', gloss: 'all things came to be through him', note: 'ἐγένετο is the verb. The headword is γίνομαι.', href: '/lexicon/G1096' },
         ],
       },
       {
         title: 'Not even one thing, apart from the relative',
         body: 'The second ἐγένετο is the same verb. γέγονεν sits inside ὃ. A verb inside a relative is not the main verb.',
         lines: [
-          { form: 'καὶ χωρὶς αὐτοῦ ἐγένετο οὐδὲ ἓν', sound: 'kye kho-REES ow-TOO e-GE-ne-to oo-DE HEN', gloss: 'and without him not even one thing came to be', note: 'ἐγένετο is the verb of this clause.', href: '/lexicon/G1096' },
-          { form: 'ὃ γέγονεν', sound: 'ho GE-go-nen', gloss: 'that which has come to be', note: 'γέγονεν is inside the relative ὃ.', href: '/lexicon/G1096' },
+          { form: 'καὶ χωρὶς αὐτοῦ ἐγένετο οὐδὲ ἓν', sound: 'kahee kho-RIS ow-TOO e-GHE-ne-to oo-DE HEN', gloss: 'and without him not even one thing came to be', note: 'ἐγένετο is the verb of this clause.', href: '/lexicon/G1096' },
+          { form: 'ὃ γέγονεν', sound: 'ho GHE-go-nen', gloss: 'that which has come to be', note: 'γέγονεν is inside the relative ὃ.', href: '/lexicon/G1096' },
         ],
       },
     ],
@@ -202,14 +202,14 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'A man came to be',
         body: 'Ἐγένετο is the main verb. The clause does not use ἦν.',
         lines: [
-          { form: 'Ἐγένετο ἄνθρωπος ἀπεσταλμένος παρὰ θεοῦ', sound: 'e-GE-ne-to AN-throh-pos a-pe-stal-ME-nos pa-RA the-OO', gloss: 'a man came to be, sent from God', note: 'Ἐγένετο is the main verb. ἀπεσταλμένος is a participle.', href: '/lexicon/G1096' },
+          { form: 'Ἐγένετο ἄνθρωπος ἀπεσταλμένος παρὰ θεοῦ', sound: 'e-GHE-ne-to AN-thro-pos a-pe-stal-ME-nos pa-RA the-OO', gloss: 'a man came to be, sent from God', note: 'Ἐγένετο is the main verb. ἀπεσταλμένος is a participle.', href: '/lexicon/G1096' },
         ],
       },
       {
         title: 'His name',
         body: 'The rest of the line names him. It does not add a second finite verb.',
         lines: [
-          { form: 'ὄνομα αὐτῷ Ἰωάννης', sound: 'O-no-ma ow-TOH ee-oh-AN-nays', gloss: 'his name, John', note: 'No second finite verb. Ἐγένετο remains the main verb.' },
+          { form: 'ὄνομα αὐτῷ Ἰωάννης', sound: 'O-no-ma ow-TO ee-o-AN-nace', gloss: 'his name, John', note: 'No second finite verb. Ἐγένετο remains the main verb.' },
         ],
       },
     ],
@@ -233,14 +233,14 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'The Word became flesh',
         body: 'ἐγένετο is the verb. σὰρξ is what he became. The headword is γίνομαι.',
         lines: [
-          { form: 'καὶ ὁ λόγος σὰρξ ἐγένετο', sound: 'kye ho LO-gos SARX e-GE-ne-to', gloss: 'and the Word became flesh', note: 'The grave on σὰρξ softened because ἐγένετο follows.', href: '/lexicon/G1096' },
+          { form: 'καὶ ὁ λόγος σὰρξ ἐγένετο', sound: 'kahee ho LO-gos SARX e-GHE-ne-to', gloss: 'and the Word became flesh', note: 'The grave on σὰρξ softened because ἐγένετο follows.', href: '/lexicon/G1096' },
         ],
       },
       {
         title: 'This clause only',
         body: 'The verse goes on. Those later verbs are not the evidence in this lesson. The evidence is the change named by ἐγένετο.',
         lines: [
-          { form: 'σὰρξ ἐγένετο', sound: 'SARX e-GE-ne-to', gloss: 'became flesh', note: 'ἐγένετο is the verb of the clause.', href: '/lexicon/G1096' },
+          { form: 'σὰρξ ἐγένετο', sound: 'SARX e-GHE-ne-to', gloss: 'became flesh', note: 'ἐγένετο is the verb of the clause.', href: '/lexicon/G1096' },
         ],
       },
     ],
@@ -271,7 +271,7 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'The water will become a spring',
         body: 'γενήσεται is the verb after ἀλλὰ. δώσω sits inside ὃ, so the giving is not this verb. The grave on πηγὴ is an acute that softened because ὕδατος follows.',
         lines: [
-          { form: 'ἀλλὰ τὸ ὕδωρ ὃ δώσω αὐτῷ γενήσεται ἐν αὐτῷ πηγὴ ὕδατος', sound: 'al-LA to HU-dohr ho DOH-soh ow-TOH ge-NAY-se-tai en ow-TOH pay-GAY HU-da-tos', gloss: 'but the water I will give him will become in him a spring of water', note: 'γενήσεται is the verb. δώσω is inside ὃ. Upsilon is the French u.', href: '/lexicon/G1096' },
+          { form: 'ἀλλὰ τὸ ὕδωρ ὃ δώσω αὐτῷ γενήσεται ἐν αὐτῷ πηγὴ ὕδατος', sound: 'al-LA to HOO-dor ho DO-so ow-TO ghe-NAY-se-tahee en ow-TO pay-GHAY HOO-da-tos', gloss: 'but the water I will give him will become in him a spring of water', note: 'γενήσεται is the verb. δώσω is inside ὃ. Upsilon is the French u.', href: '/lexicon/G1096' },
         ],
       },
     ],
@@ -295,14 +295,14 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'He says to Thomas',
         body: 'λέγει is the narrative verb. Θωμᾷ is the one addressed. The iota under the omega is silent.',
         lines: [
-          { form: 'λέγει τῷ Θωμᾷ', sound: 'LE-gay toh tho-MA', gloss: 'he says to Thomas', note: 'λέγει is the narrative verb.' },
+          { form: 'λέγει τῷ Θωμᾷ', sound: 'LE-ghee to tho-MA', gloss: 'he says to Thomas', note: 'λέγει is the narrative verb.' },
         ],
       },
       {
         title: 'Do not become unbelieving',
         body: 'γίνου names the change. The upsilon is the French u. The grave on μὴ softened because the verb follows. The grave on ἀλλὰ softened because πιστός follows.',
         lines: [
-          { form: 'μὴ γίνου ἄπιστος ἀλλὰ πιστός', sound: 'may GI-nu A-pis-tos al-LA pis-TOS', gloss: 'do not become unbelieving, but believing', note: 'γίνου is an imperative of γίνομαι.', href: '/lexicon/G1096' },
+          { form: 'μὴ γίνου ἄπιστος ἀλλὰ πιστός', sound: 'may GHEE-noo A-pis-tos al-LA pis-TOS', gloss: 'do not become unbelieving, but believing', note: 'γίνου is an imperative of γίνομαι.', href: '/lexicon/G1096' },
         ],
       },
     ],
@@ -326,14 +326,14 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'He was in the world',
         body: 'ἦν names a state. The clause does not say he came to be in the world.',
         lines: [
-          { form: 'ἐν τῷ κόσμῳ ἦν', sound: 'en toh KOS-moh AYN', gloss: 'he was in the world', note: 'ἦν is the verb. The headword is εἰμί.', href: '/lexicon/G1510' },
+          { form: 'ἐν τῷ κόσμῳ ἦν', sound: 'en to KOS-mo AYN', gloss: 'he was in the world', note: 'ἦν is the verb. The headword is εἰμί.', href: '/lexicon/G1510' },
         ],
       },
       {
         title: 'The world came to be through him',
         body: 'ἐγένετο names a coming to be. The two verbs stand in one line, and they do not do the same work.',
         lines: [
-          { form: 'καὶ ὁ κόσμος δι᾽ αὐτοῦ ἐγένετο', sound: 'kye ho KOS-mos di ow-TOO e-GE-ne-to', gloss: 'and the world came to be through him', note: 'ἐγένετο is the verb. The headword is γίνομαι.', href: '/lexicon/G1096' },
+          { form: 'καὶ ὁ κόσμος δι᾽ αὐτοῦ ἐγένετο', sound: 'kahee ho KOS-mos dee ow-TOO e-GHE-ne-to', gloss: 'and the world came to be through him', note: 'ἐγένετο is the verb. The headword is γίνομαι.', href: '/lexicon/G1096' },
         ],
       },
     ],
@@ -357,14 +357,14 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'He has come to be before me',
         body: 'ἐρχόμενος is a participle with the article, the one coming. γέγονεν is the verb. A second accent sits on ἔμπροσθέν because μου follows.',
         lines: [
-          { form: 'ὁ ὀπίσω μου ἐρχόμενος ἔμπροσθέν μου γέγονεν', sound: 'ho o-PEE-soh moo er-KHO-me-nos em-pros-THEN moo GE-go-nen', gloss: 'the one coming after me has come to be before me', note: 'γέγονεν is the verb of this clause.', href: '/lexicon/G1096' },
+          { form: 'ὁ ὀπίσω μου ἐρχόμενος ἔμπροσθέν μου γέγονεν', sound: 'ho o-PEE-so moo er-KHO-me-nos em-pros-THEN moo GHE-go-nen', gloss: 'the one coming after me has come to be before me', note: 'γέγονεν is the verb of this clause.', href: '/lexicon/G1096' },
         ],
       },
       {
         title: 'Because he was before me',
         body: 'ἦν is inside ὅτι. A verb inside ὅτι is not the main verb of the sentence. Inside that subordinate clause it names the state: he was. A second accent sits on πρῶτός because μου follows.',
         lines: [
-          { form: 'ὅτι πρῶτός μου ἦν', sound: 'HO-tee PROH-tos moo AYN', gloss: 'because he was before me', note: 'ἦν is inside ὅτι. The headword is εἰμί.', href: '/lexicon/G1510' },
+          { form: 'ὅτι πρῶτός μου ἦν', sound: 'HO-tee PRO-tos moo AYN', gloss: 'because he was before me', note: 'ἦν is inside ὅτι. The headword is εἰμί.', href: '/lexicon/G1510' },
         ],
       },
     ],
@@ -388,14 +388,14 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'A wedding came to be',
         body: 'ἐγένετο is the verb. The clause does not use εἰμί.',
         lines: [
-          { form: 'γάμος ἐγένετο ἐν Κανὰ τῆς Γαλιλαίας', sound: 'GA-mos e-GE-ne-to en ka-NA tays ga-li-LAI-as', gloss: 'a wedding came to be in Cana of Galilee', note: 'The grave on Κανὰ softened because τῆς follows.', href: '/lexicon/G1096' },
+          { form: 'γάμος ἐγένετο ἐν Κανὰ τῆς Γαλιλαίας', sound: 'GA-mos e-GHE-ne-to en ka-NA tays ga-lee-LAHEE-as', gloss: 'a wedding came to be in Cana of Galilee', note: 'The grave on Κανὰ softened because τῆς follows.', href: '/lexicon/G1096' },
         ],
       },
       {
         title: 'His mother was there',
         body: 'ἦν is the verb of this clause. It names a state: she was there. It does not say she came to be there.',
         lines: [
-          { form: 'καὶ ἦν ἡ μήτηρ τοῦ Ἰησοῦ ἐκεῖ', sound: 'kye AYN hay MAY-tayr too ee-ay-SOO e-KAY', gloss: 'and the mother of Jesus was there', note: 'ἦν is the verb. The headword is εἰμί.', href: '/lexicon/G1510' },
+          { form: 'καὶ ἦν ἡ μήτηρ τοῦ Ἰησοῦ ἐκεῖ', sound: 'kahee AYN hay MAY-tayr too ee-ay-SOO e-KEE', gloss: 'and the mother of Jesus was there', note: 'ἦν is the verb. The headword is εἰμί.', href: '/lexicon/G1510' },
         ],
       },
     ],
@@ -419,14 +419,14 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'The man became well',
         body: 'ἐγένετο names the change. ἄνθρωπος is the one who became well. ὑγιὴς is what he became.',
         lines: [
-          { form: 'εὐθέως ἐγένετο ὑγιὴς ὁ ἄνθρωπος', sound: 'eu-THE-ohs e-GE-ne-to hu-gee-AYS ho AN-throh-pos', gloss: 'at once the man became well', note: 'The grave on ὑγιὴς softened because ὁ follows. Upsilon is the French u.', href: '/lexicon/G1096' },
+          { form: 'εὐθέως ἐγένετο ὑγιὴς ὁ ἄνθρωπος', sound: 'yoo-THE-oce e-GHE-ne-to hoo-ghee-ACE ho AN-thro-pos', gloss: 'at once the man became well', note: 'The grave on ὑγιὴς softened because ὁ follows. Upsilon is the French u.', href: '/lexicon/G1096' },
         ],
       },
       {
         title: 'It was the Sabbath',
         body: 'ἦν names the state of the day. The clause does not say the Sabbath came to be.',
         lines: [
-          { form: 'ἦν δὲ σάββατον ἐν ἐκείνῃ τῇ ἡμέρᾳ', sound: 'AYN de SAB-ba-ton en e-KAY-nay tay hay-ME-ra', gloss: 'and it was the Sabbath on that day', note: 'ἦν is the verb. The iota under τῇ and ἡμέρᾳ is silent.', href: '/lexicon/G1510' },
+          { form: 'ἦν δὲ σάββατον ἐν ἐκείνῃ τῇ ἡμέρᾳ', sound: 'AYN de SAB-ba-ton en e-KEE-nay tay hay-ME-ra', gloss: 'and it was the Sabbath on that day', note: 'ἦν is the verb. The iota under τῇ and ἡμέρᾳ is silent.', href: '/lexicon/G1510' },
         ],
       },
     ],
@@ -450,14 +450,14 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'The Dedication came to be',
         body: 'Ἐγένετο names the coming to be of the feast. ἐγκαίνια is the Dedication.',
         lines: [
-          { form: 'Ἐγένετο τότε τὰ ἐγκαίνια ἐν τοῖς Ἱεροσολύμοις', sound: 'e-GE-ne-to TO-te ta eng-KAI-nee-a en toys hee-e-ro-so-LU-mois', gloss: 'the Dedication came to be then in Jerusalem', note: 'Ἐγένετο is the verb. Gamma before kappa is ng.', href: '/lexicon/G1096' },
+          { form: 'Ἐγένετο τότε τὰ ἐγκαίνια ἐν τοῖς Ἱεροσολύμοις', sound: 'e-GHE-ne-to TO-te ta eng-KAHEE-nee-a en toice hee-e-ro-so-LOO-moice', gloss: 'the Dedication came to be then in Jerusalem', note: 'Ἐγένετο is the verb. Gamma before kappa is ng.', href: '/lexicon/G1096' },
         ],
       },
       {
         title: 'It was winter',
         body: 'ἦν names the season as a state. The grave on χειμὼν softened because this verb follows.',
         lines: [
-          { form: 'χειμὼν ἦν', sound: 'khay-MOHN AYN', gloss: 'it was winter', note: 'ἦν is the verb. The headword is εἰμί.', href: '/lexicon/G1510' },
+          { form: 'χειμὼν ἦν', sound: 'khee-MON AYN', gloss: 'it was winter', note: 'ἦν is the verb. The headword is εἰμί.', href: '/lexicon/G1510' },
         ],
       },
     ],
@@ -481,14 +481,14 @@ export const greekResearchLessons: CourseLesson[] = [
         title: 'Before Abraham came to be',
         body: 'γενέσθαι is the infinitive. It is not the main verb. The headword is γίνομαι.',
         lines: [
-          { form: 'πρὶν Ἀβραὰμ γενέσθαι', sound: 'prin a-bra-AM ge-NES-thai', gloss: 'before Abraham came to be', note: 'γενέσθαι is an infinitive. The grave on πρὶν and on Ἀβραὰμ softened because the next word follows.', href: '/lexicon/G1096' },
+          { form: 'πρὶν Ἀβραὰμ γενέσθαι', sound: 'prin a-bra-AM ghe-NES-thahee', gloss: 'before Abraham came to be', note: 'γενέσθαι is an infinitive. The grave on πρὶν and on Ἀβραὰμ softened because the next word follows.', href: '/lexicon/G1096' },
         ],
       },
       {
         title: 'I am',
         body: 'εἰμί is the verb. The reader prints the accent on this form. The grave on ἐγὼ softened because εἰμί follows.',
         lines: [
-          { form: 'ἐγὼ εἰμί', sound: 'e-GOH ay-MEE', gloss: 'I am', note: 'εἰμί is the verb. The headword is εἰμί.', href: '/lexicon/G1510' },
+          { form: 'ἐγὼ εἰμί', sound: 'e-GO ee-MEE', gloss: 'I am', note: 'εἰμί is the verb. The headword is εἰμί.', href: '/lexicon/G1510' },
         ],
       },
     ],
@@ -513,17 +513,17 @@ export const greekResearchLessons: CourseLesson[] = [
         body: 'The forms of εἰμί in this set name what was or is. ἦν says the Word was. εἰμι says he is the light. εἰμί says I am.',
         lines: [
           { form: 'Ἐν ἀρχῇ ἦν ὁ λόγος', sound: 'en ar-KHAY AYN ho LO-gos', gloss: 'the Word was', note: 'A state. The headword is εἰμί.', href: '/lexicon/G1510' },
-          { form: 'ἐγώ εἰμι τὸ φῶς τοῦ κόσμου', sound: 'e-GOH AY-mee to FOHS too KOS-moo', gloss: 'I am the light', note: 'A state. εἰμι has no accent in the reader.', href: '/lexicon/G1510' },
-          { form: 'ἐγὼ εἰμί', sound: 'e-GOH ay-MEE', gloss: 'I am', note: 'A state. The headword is εἰμί.', href: '/lexicon/G1510' },
+          { form: 'ἐγώ εἰμι τὸ φῶς τοῦ κόσμου', sound: 'e-GO EE-mee to FOS too KOS-moo', gloss: 'I am the light', note: 'A state. εἰμι has no accent in the reader.', href: '/lexicon/G1510' },
+          { form: 'ἐγὼ εἰμί', sound: 'e-GO ee-MEE', gloss: 'I am', note: 'A state. The headword is εἰμί.', href: '/lexicon/G1510' },
         ],
       },
       {
         title: 'The coming or the change',
         body: 'The forms of γίνομαι in this set name a coming or a change. ἐγένετο is all things. γενέσθαι is Abraham coming to be. γίνου is the command not to become unbelieving.',
         lines: [
-          { form: 'πάντα δι᾽ αὐτοῦ ἐγένετο', sound: 'PAN-ta di ow-TOO e-GE-ne-to', gloss: 'all things came to be', note: 'A coming to be. The headword is γίνομαι.', href: '/lexicon/G1096' },
-          { form: 'πρὶν Ἀβραὰμ γενέσθαι', sound: 'prin a-bra-AM ge-NES-thai', gloss: 'before Abraham came to be', note: 'An infinitive of coming to be.', href: '/lexicon/G1096' },
-          { form: 'μὴ γίνου ἄπιστος ἀλλὰ πιστός', sound: 'may GI-nu A-pis-tos al-LA pis-TOS', gloss: 'do not become unbelieving', note: 'An imperative of becoming.', href: '/lexicon/G1096' },
+          { form: 'πάντα δι᾽ αὐτοῦ ἐγένετο', sound: 'PAN-ta dee ow-TOO e-GHE-ne-to', gloss: 'all things came to be', note: 'A coming to be. The headword is γίνομαι.', href: '/lexicon/G1096' },
+          { form: 'πρὶν Ἀβραὰμ γενέσθαι', sound: 'prin a-bra-AM ghe-NES-thahee', gloss: 'before Abraham came to be', note: 'An infinitive of coming to be.', href: '/lexicon/G1096' },
+          { form: 'μὴ γίνου ἄπιστος ἀλλὰ πιστός', sound: 'may GHEE-noo A-pis-tos al-LA pis-TOS', gloss: 'do not become unbelieving', note: 'An imperative of becoming.', href: '/lexicon/G1096' },
         ],
       },
     ],

@@ -26,7 +26,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὅρα μηδενὶ μηδὲν εἴπῃς",
-            sound: "HO-ra may-de-NEE may-DEN AY-pays",
+            sound: "HO-ra may-de-NEE may-DEN EE-pace",
             gloss: "See that you say nothing to anyone",
             note: "εἴπῃς is aorist subjunctive. ὅρα is the imperative.",
             href: "/lexicon/G2036",
@@ -39,7 +39,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀλλ᾽ ὕπαγε σεαυτὸν δεῖξον τῷ ἱερεῖ καὶ προσένεγκε",
-            sound: "al HU-pa-ge se-ow-TON DAYK-son toh hi-e-RAY kye pro-SEN-en-ke",
+            sound: "all HOO-pa-ghe se-ow-TON DIX-on to hee-e-REE kahee pro-SEN-eng-ke",
             gloss: "but go, show yourself to the priest and offer",
             note: "Imperatives. εἴπῃς is not one of them.",
             href: "/lexicon/G5217",
@@ -74,7 +74,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὁ δὲ ἐξελθὼν ἤρξατο κηρύσσειν πολλὰ καὶ διαφημίζειν τὸν λόγον",
-            sound: "ho de e-xel-THOHN AYR-xa-to kay-RUS-sayn pol-LA kye di-a-fay-MI-zayn ton LO-gon",
+            sound: "ho de e-xel-THON AYR-xa-to kay-ROOS-sin pol-LA kahee dee-a-fay-MEE-dzin ton LO-gon",
             gloss: "But he went out and began to talk freely about it and to spread the news",
             note: "ἤρξατο is the main verb. ἐξελθών is a participle.",
             href: "/lexicon/G757",
@@ -87,7 +87,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὥστε μηκέτι αὐτὸν δύνασθαι φανερῶς εἰς πόλιν εἰσελθεῖν",
-            sound: "HOHS-te may-KE-ti ow-TON DU-nas-thai pha-ne-ROHS ays PO-lin ay-sel-THAYN",
+            sound: "HOS-te may-KE-tee ow-TON DOO-nas-thahee fa-ne-ROCE ice PO-lin ee-sel-THIN",
             gloss: "so that he could no longer openly enter a town",
             note: "Infinitives of result. αὐτὸν is their subject.",
             href: "/lexicon/G5620",
@@ -122,7 +122,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀπεστέγασαν τὴν στέγην ὅπου ἦν",
-            sound: "a-pe-STE-ga-san tayn STE-gayn HO-poo ayn",
+            sound: "a-pe-STE-ga-san tayn STE-ghayn HO-poo ayn",
             gloss: "they removed the roof where he was",
             note: "ἦν is inside ὅπου. ἀπεστέγασαν is the main verb.",
             href: "/lexicon/G3699",
@@ -135,7 +135,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "χαλῶσιν τὸν κράβαττον ὅπου ὁ παραλυτικὸς κατέκειτο",
-            sound: "kha-LOH-sin ton KRA-bat-ton HO-poo ho pa-ra-lu-ti-KOS ka-TE-kay-to",
+            sound: "kha-LO-sin ton KRA-bat-ton HO-poo ho pa-ra-loo-tee-KOS ka-TE-kee-to",
             gloss: "they let down the bed on which the paralytic lay",
             note: "κατέκειτο is inside ὅπου. χαλῶσιν is the narrative verb.",
             href: "/lexicon/G5465",
@@ -170,7 +170,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "μὴ δύνανται οἱ υἱοὶ τοῦ νυμφῶνος ἐν ᾧ ὁ νυμφίος μετ᾽ αὐτῶν ἐστιν νηστεύειν",
-            sound: "may DU-nan-tai hoy hwee-OY too noom-FOH-nos en hoh ho noom-FEE-os met ow-TOHN es-TIN nays-TEU-ayn",
+            sound: "may DOO-nan-tahee hoy hwee-OY too noom-FO-nos en ho ho noom-FEE-os met ow-TON es-TIN nays-TYOO-in",
             gloss: "Can the wedding guests fast while the bridegroom is with them?",
             note: "μή expects no. ἐστιν is inside ἐν ᾧ.",
             href: "/lexicon/G1410",
@@ -183,7 +183,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὅσον χρόνον ἔχουσιν τὸν νυμφίον μετ᾽ αὐτῶν οὐ δύνανται νηστεύειν",
-            sound: "HO-son KHRO-non E-khoo-sin ton noom-FEE-on met ow-TOHN oo DU-nan-tai nays-TEU-ayn",
+            sound: "HO-son KHRO-non E-khoo-sin ton noom-FEE-on met ow-TON oo DOO-nan-tahee nays-TYOO-in",
             gloss: "As long as they have the bridegroom with them, they cannot fast",
             note: "A statement. ὅσον χρόνον is accusative of time.",
             href: "/lexicon/G3745",
@@ -218,7 +218,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἔξεστιν τοῖς σάββασιν ἀγαθὸν ποιῆσαι ἢ κακοποιῆσαι",
-            sound: "EX-es-tin toys SAB-ba-sin a-ga-THON poy-AY-sai ay ka-ko-poy-AY-sai",
+            sound: "EX-es-tin toice SAB-ba-sin a-ga-THON poy-AY-sahee ay ka-ko-poy-AY-sahee",
             gloss: "Is it lawful on the Sabbath to do good or to do harm",
             note: "ἔξεστιν is the verb. The infinitives are not.",
             href: "/lexicon/G1832",
@@ -231,7 +231,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ψυχὴν σῶσαι ἢ ἀποκτεῖναι οἱ δὲ ἐσιώπων",
-            sound: "psu-KHAYN SOH-sai ay a-pok-TAY-nai hoy de e-si-OH-pohn",
+            sound: "psoo-KHAYN SO-sahee ay a-pok-TEE-nahee hoy de e-see-O-pon",
             gloss: "to save life or to kill? But they were silent",
             note: "σῶσαι and ἀποκτεῖναι are infinitives. ἐσιώπων is imperfect.",
             href: "/lexicon/G4982",
@@ -266,7 +266,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "τὰ πνεύματα τὰ ἀκάθαρτα ὅταν αὐτὸν ἐθεώρουν",
-            sound: "ta PNEU-ma-ta ta a-KA-thar-ta HO-tan ow-TON e-the-OH-roon",
+            sound: "ta PNYOO-ma-ta ta a-KA-thar-ta HO-tan ow-TON e-the-O-roon",
             gloss: "the unclean spirits, whenever they saw him",
             note: "ἐθεώρουν is inside ὅταν.",
             href: "/lexicon/G3752",
@@ -279,7 +279,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "προσέπιπτον αὐτῷ καὶ ἔκραζον",
-            sound: "pro-SE-pip-ton ow-TOH kye E-kra-zon",
+            sound: "pro-SE-pip-ton ow-TO kahee E-kra-dzon",
             gloss: "they fell down before him and cried out",
             note: "Main verbs. Imperfect, in a past scene.",
             href: "/lexicon/G4363",
@@ -327,7 +327,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "οὐκ ἔχει ἄφεσιν εἰς τὸν αἰῶνα",
-            sound: "ook E-khay A-fe-sin ays ton ai-OH-na",
+            sound: "ook E-khee A-fe-sin ice ton ahee-O-na",
             gloss: "never has forgiveness",
             note: "ἔχει is the main verb.",
             href: "/lexicon/G2192",
@@ -362,7 +362,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "καὶ αὐτὸς ἦν ἐν τῇ πρύμνῃ ἐπὶ τὸ προσκεφάλαιον καθεύδων",
-            sound: "kye ow-TOS ayn en tay PRUM-nay e-PEE to pros-ke-FA-lai-on ka-THEU-dohn",
+            sound: "kahee ow-TOS ayn en tay PROOM-nay e-PEE to pros-ke-FA-lahee-on ka-THYOO-don",
             gloss: "And he was in the stern, asleep on the cushion",
             note: "ἦν is the finite verb. καθεύδων is a participle.",
             href: "/lexicon/G2518",
@@ -375,7 +375,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "καὶ ἐγείρουσιν αὐτὸν καὶ λέγουσιν αὐτῷ",
-            sound: "kye e-GAY-roo-sin ow-TON kye LE-goo-sin ow-TOH",
+            sound: "kahee e-GHEE-roo-sin ow-TON kahee LE-goo-sin ow-TO",
             gloss: "And they woke him and said to him",
             note: "Finite verbs of the next clause, present in a past scene.",
             href: "/lexicon/G1453",
@@ -410,7 +410,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἔλεγεν γὰρ ὅτι ἐὰν ἅψωμαι",
-            sound: "E-le-gen gar HO-ti e-AN HAP-soh-mai",
+            sound: "E-le-ghen gar HO-tee e-AN HAPS-o-mahee",
             gloss: "For she said, If I touch",
             note: "ἔλεγεν is the narrative verb. ἅψωμαι is inside ἐάν.",
             href: "/lexicon/G3004",
@@ -423,7 +423,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "κἂν τῶν ἱματίων αὐτοῦ σωθήσομαι",
-            sound: "kan tohn hi-ma-TEE-ohn ow-TOO soh-THAY-so-mai",
+            sound: "kan ton hee-ma-TEE-on ow-TOO so-THAY-so-mahee",
             gloss: "even his garments, I will be made well",
             note: "σωθήσομαι is the verb of the saying. κἄν means even.",
             href: "/lexicon/G4982",
@@ -458,7 +458,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "εἰσελθὼν λέγει αὐτοῖς",
-            sound: "ay-sel-THOHN LE-gay ow-TOYS",
+            sound: "ee-sel-THON LE-ghee ow-TOICE",
             gloss: "when he had entered, he said to them",
             note: "λέγει is present. εἰσελθών is a participle.",
             href: "/lexicon/G3004",
@@ -471,7 +471,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "τὸ παιδίον οὐκ ἀπέθανεν ἀλλὰ καθεύδει",
-            sound: "to pai-DEE-on ook a-PE-tha-nen al-LA ka-THEU-day",
+            sound: "to pahee-DEE-on ook a-PE-tha-nen al-LA ka-THYOO-dee",
             gloss: "The child is not dead but sleeping",
             note: "ἀπέθανεν is aorist. καθεύδει is present.",
             href: "/lexicon/G599",
@@ -506,7 +506,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἰδόντες αὐτὸν ἐπὶ τῆς θαλάσσης περιπατοῦντα",
-            sound: "i-DON-tes ow-TON e-PEE tays tha-LAS-says pe-ri-pa-TOON-ta",
+            sound: "ee-DON-tes ow-TON e-PEE tays tha-LAS-sace pe-ree-pa-TOON-ta",
             gloss: "when they saw him walking on the sea",
             note: "Both words are participles.",
             href: "/lexicon/G1492",
@@ -519,7 +519,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἔδοξαν ὅτι φάντασμά ἐστιν",
-            sound: "E-dox-an HO-ti PHAN-tas-ma ES-tin",
+            sound: "E-dox-an HO-tee FAN-tas-ma ES-tin",
             gloss: "they thought it was a ghost",
             note: "ἐστιν is present, inside ὅτι. ἔδοξαν is the main verb.",
             href: "/lexicon/G1380",
@@ -567,7 +567,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "κρατεῖτε τὴν παράδοσιν τῶν ἀνθρώπων",
-            sound: "kra-TAY-te tayn pa-RA-do-sin tohn an-THROH-pohn",
+            sound: "kra-TEE-te tayn pa-RA-do-sin ton an-THRO-pon",
             gloss: "and hold to the tradition of men",
             note: "κρατεῖτε is present imperative.",
             href: "/lexicon/G2902",
@@ -602,7 +602,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἡ δὲ ἀπεκρίθη καὶ λέγει",
-            sound: "hay de a-pe-KRI-thay kye LE-gay",
+            sound: "hay de a-pe-KREE-thay kahee LE-ghee",
             gloss: "But she answered and said",
             note: "ἀπεκρίθη is aorist. λέγει is present. This καί means and.",
             href: "/lexicon/G611",
@@ -615,7 +615,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "κύριε καὶ τὰ κυνάρια ὑποκάτω τῆς τραπέζης ἐσθίουσιν",
-            sound: "KU-ri-e kye ta ku-NA-ri-a hu-po-KA-toh tays tra-PE-zays es-THEE-oo-sin",
+            sound: "KOO-ree-e kahee ta koo-NA-ree-a hoo-po-KA-to tays tra-PE-dzace es-THEE-oo-sin",
             gloss: "Yes, Lord; yet even the dogs under the table eat",
             note: "This καί means even. ἐσθίουσιν is the main verb.",
             href: "/lexicon/G2068",
@@ -650,7 +650,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀναστενάξας τῷ πνεύματι αὐτοῦ λέγει",
-            sound: "a-na-ste-NAX-as toh PNEU-ma-ti ow-TOO LE-gay",
+            sound: "a-na-ste-NAX-as to PNYOO-ma-tee ow-TOO LE-ghee",
             gloss: "he sighed deeply in his spirit and said",
             note: "λέγει is the narrative verb. ἀναστενάξας is a participle.",
             href: "/lexicon/G3004",
@@ -663,7 +663,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "εἰ δοθήσεται τῇ γενεᾷ ταύτῃ σημεῖον",
-            sound: "ay do-THAY-se-tai tay ge-ne-A TOW-tay say-MAY-on",
+            sound: "ee do-THAY-se-tahee tay ghe-ne-A TOW-tay say-MEE-on",
             gloss: "no sign will be given to this generation",
             note: "Future passive inside εἰ. No second clause.",
             href: "/lexicon/G1325",
@@ -698,7 +698,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "εἴ τις θέλει ὀπίσω μου ἀκολουθεῖν",
-            sound: "ay tis THE-lay o-PEE-soh moo a-ko-loo-THAYN",
+            sound: "ee tis THE-lee o-PEE-so moo a-ko-loo-THIN",
             gloss: "If anyone would come after me",
             note: "θέλει is inside εἰ. ἀκολουθεῖν is an infinitive.",
             href: "/lexicon/G2309",
@@ -711,7 +711,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀπαρνησάσθω ἑαυτὸν καὶ ἀράτω τὸν σταυρὸν αὐτοῦ καὶ ἀκολουθείτω μοι",
-            sound: "a-par-nay-SAS-thoh he-ow-TON kye a-RA-toh ton stow-RON ow-TOO kye a-ko-loo-THAY-toh moi",
+            sound: "a-par-nay-SAS-tho he-ow-TON kahee a-RA-to ton stow-RON ow-TOO kahee a-ko-loo-THEE-to moy",
             gloss: "let him deny himself and take up his cross and follow me",
             note: "Three imperatives. These are the main verbs of the command.",
             href: "/lexicon/G533",
@@ -746,7 +746,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "τί γὰρ ὠφελεῖ ἄνθρωπον κερδῆσαι τὸν κόσμον ὅλον",
-            sound: "tee gar o-fe-LAY AN-throh-pon ker-DAY-sai ton KOS-mon HO-lon",
+            sound: "tee gar o-fe-LEE AN-thro-pon ker-DAY-sahee ton KOS-mon HO-lon",
             gloss: "For what does it profit a man to gain the whole world",
             note: "ὠφελεῖ is the main verb. κερδῆσαι is an infinitive.",
             href: "/lexicon/G5623",
@@ -759,7 +759,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "καὶ ζημιωθῆναι τὴν ψυχὴν αὐτοῦ",
-            sound: "kye zay-mi-oh-THAY-nai tayn psu-KHAYN ow-TOO",
+            sound: "kahee dzay-mee-o-THAY-nahee tayn psoo-KHAYN ow-TOO",
             gloss: "and forfeit his soul",
             note: "ζημιωθῆναι is an infinitive.",
             href: "/lexicon/G2210",
@@ -794,7 +794,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἔλεγεν αὐτοῖς ἀμὴν λέγω ὑμῖν ὅτι εἰσίν τινες ὧδε τῶν ἑστηκότων",
-            sound: "E-le-gen ow-TOYS a-MAYN LE-goh hu-MEEN HO-ti ay-SIN ti-nes HOH-de tohn he-stay-KO-tohn",
+            sound: "E-le-ghen ow-TOICE a-MAYN LE-go hoo-MIN HO-tee ee-SIN tee-nes HO-de ton he-stay-KO-ton",
             gloss: "And he said to them, Truly, I say to you, there are some standing here",
             note: "εἰσίν is inside ὅτι. τῶν ἑστηκότων is a participle.",
             href: "/lexicon/G1510",
@@ -807,7 +807,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "οἵτινες οὐ μὴ γεύσωνται θανάτου",
-            sound: "HOY-ti-nes oo may GEU-sohn-tai tha-NA-too",
+            sound: "HOY-tee-nes oo may GHYOO-son-tahee tha-NA-too",
             gloss: "who will not taste death",
             note: "γεύσωνται is inside οἵτινες. οὐ μή with the aorist subjunctive.",
             href: "/lexicon/G1089",
@@ -842,7 +842,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "εἶπεν αὐτῷ τὸ εἰ δύνῃ",
-            sound: "AY-pen ow-TOH to ay DU-nay",
+            sound: "EE-pen ow-TO to ee DOO-nay",
             gloss: "he said to him, If you can",
             note: "δύνῃ is inside εἰ. εἶπεν is the narrative verb.",
             href: "/lexicon/G1410",
@@ -855,7 +855,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "πάντα δυνατὰ τῷ πιστεύοντι",
-            sound: "PAN-ta du-na-TA toh pis-TEU-on-ti",
+            sound: "PAN-ta doo-na-TA to pis-TYOO-on-tee",
             gloss: "All things are possible for one who believes",
             note: "No finite verb. τῷ πιστεύοντι is a participle.",
             href: "/lexicon/G4100",
@@ -890,7 +890,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἄφετε τὰ παιδία ἔρχεσθαι πρός με",
-            sound: "A-fe-te ta pai-DEE-a ER-khes-thai pros me",
+            sound: "A-fe-te ta pahee-DEE-a ER-khes-thahee pros me",
             gloss: "Let the children come to me",
             note: "Content of allow. τὰ παιδία is the subject of the infinitive.",
             href: "/lexicon/G863",
@@ -903,7 +903,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "μὴ κωλύετε αὐτά",
-            sound: "may koh-LU-e-te ow-TA",
+            sound: "may ko-LOO-e-te ow-TA",
             gloss: "do not hinder them",
             note: "Present imperative with μή.",
             href: "/lexicon/G2967",
@@ -938,7 +938,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "λέγει παρὰ ἀνθρώποις ἀδύνατον ἀλλ᾽ οὐ παρὰ θεῷ",
-            sound: "LE-gay pa-RA an-THROH-pois a-DU-na-ton all oo pa-RA the-OH",
+            sound: "LE-ghee pa-RA an-THRO-poice a-DOO-na-ton all oo pa-RA the-O",
             gloss: "he said, With man it is impossible, but not with God",
             note: "No finite verb in the saying. παρά takes the dative.",
             href: "/lexicon/G3844",
@@ -951,7 +951,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "πάντα γὰρ δυνατὰ παρὰ τῷ θεῷ",
-            sound: "PAN-ta gar du-na-TA pa-RA toh the-OH",
+            sound: "PAN-ta gar doo-na-TA pa-RA to the-O",
             gloss: "For all things are possible with God",
             note: "No finite verb. παρὰ τῷ θεῷ is dative.",
             href: "/lexicon/G1415",
@@ -986,7 +986,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὁ υἱὸς τοῦ ἀνθρώπου οὐκ ἦλθεν διακονηθῆναι ἀλλὰ διακονῆσαι",
-            sound: "ho hwee-OS too an-THROH-poo ook AYL-then di-a-ko-nay-THAY-nai al-LA di-a-ko-NAY-sai",
+            sound: "ho hwee-OS too an-THRO-poo ook AYL-then dee-a-ko-nay-THAY-nahee al-LA dee-a-ko-NAY-sahee",
             gloss: "the Son of Man came not to be served but to serve",
             note: "ἦλθεν is the main verb. The infinitives are purpose.",
             href: "/lexicon/G2064",
@@ -999,7 +999,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "καὶ δοῦναι τὴν ψυχὴν αὐτοῦ λύτρον ἀντὶ πολλῶν",
-            sound: "kye DOO-nai tayn psu-KHAYN ow-TOO LU-tron an-TEE pol-LOHN",
+            sound: "kahee DOO-nahee tayn psoo-KHAYN ow-TOO LOO-tron an-TEE pol-LON",
             gloss: "and to give his life as a ransom for many",
             note: "δοῦναι is an infinitive of purpose. λύτρον is in apposition to the life.",
             href: "/lexicon/G1325",
@@ -1034,7 +1034,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "τί σοι θέλεις ποιήσω",
-            sound: "tee soi THE-lays poy-AY-soh",
+            sound: "tee soy THE-lice poy-AY-so",
             gloss: "What do you want me to do for you?",
             note: "θέλεις is the verb. ποιήσω is deliberative subjunctive.",
             href: "/lexicon/G2309",
@@ -1047,7 +1047,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ραββουνι ἵνα ἀναβλέψω",
-            sound: "rhab-boo-NEE HEE-na a-na-BLEP-soh",
+            sound: "rab-boo-NEE HEE-na a-na-BLEPS-o",
             gloss: "Rabbi, let me recover my sight",
             note: "Content of the wish. ἀναβλέψω is inside ἵνα.",
             href: "/lexicon/G2443",
@@ -1082,7 +1082,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "μηκέτι εἰς τὸν αἰῶνα ἐκ σοῦ μηδεὶς καρπὸν φάγοι",
-            sound: "may-KE-ti ays ton ai-OH-na ek soo may-DAYS kar-PON FA-goi",
+            sound: "may-KE-tee ice ton ahee-O-na ek soo may-DICE kar-PON FA-goy",
             gloss: "May no one ever eat fruit from you again",
             note: "φάγοι is aorist optative of wish.",
             href: "/lexicon/G5315",
@@ -1095,7 +1095,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "καὶ ἤκουον οἱ μαθηταὶ αὐτοῦ",
-            sound: "kye AY-koo-on hoy ma-thay-TAI ow-TOO",
+            sound: "kahee AY-koo-on hoy ma-thay-TAHEE ow-TOO",
             gloss: "And his disciples heard it",
             note: "ἤκουον is imperfect. It is not part of the wish.",
             href: "/lexicon/G191",
@@ -1130,7 +1130,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "πάντα ὅσα προσεύχεσθε καὶ αἰτεῖσθε",
-            sound: "PAN-ta HO-sa pro-SEU-khes-the kye ai-TAYS-the",
+            sound: "PAN-ta HO-sa pro-SYOO-khes-the kahee ahee-TIS-the",
             gloss: "whatever you ask in prayer",
             note: "προσεύχεσθε and αἰτεῖσθε are inside ὅσα.",
             href: "/lexicon/G3745",
@@ -1143,7 +1143,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "πιστεύετε ὅτι ἐλάβετε καὶ ἔσται ὑμῖν",
-            sound: "pis-TEU-e-te HO-ti e-LA-be-te kye ES-tai hu-MEEN",
+            sound: "pis-TYOO-e-te HO-tee e-LA-be-te kahee ES-tahee hoo-MIN",
             gloss: "believe that you have received it, and it will be yours",
             note: "ἐλάβετε is aorist, inside ὅτι. πιστεύετε is the imperative.",
             href: "/lexicon/G4100",
@@ -1178,7 +1178,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "τὰ Καίσαρος ἀπόδοτε Καίσαρι",
-            sound: "ta KAI-sa-ros a-PO-do-te KAI-sa-ri",
+            sound: "ta KAHEE-sa-ros a-PO-do-te KAHEE-sa-ree",
             gloss: "Render to Caesar the things that are Caesar’s",
             note: "τὰ Καίσαρος is article plus genitive. ἀπόδοτε is the imperative.",
             href: "/lexicon/G591",
@@ -1191,7 +1191,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "καὶ τὰ τοῦ θεοῦ τῷ θεῷ",
-            sound: "kye ta too the-OO toh the-OH",
+            sound: "kahee ta too the-OO to the-O",
             gloss: "and to God the things that are God’s",
             note: "τὰ τοῦ θεοῦ, the things of God. τῷ θεῷ is dative.",
             href: "/lexicon/G2316",
@@ -1226,7 +1226,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "οὐ μὴ ἀφεθῇ ὧδε λίθος ἐπὶ λίθον",
-            sound: "oo may a-fe-THAY HOH-de LI-thos e-PEE LI-thon",
+            sound: "oo may a-fe-THAY HO-de LEE-thos e-PEE LEE-thon",
             gloss: "There will not be left here one stone upon another",
             note: "ἀφεθῇ is the main verb of the prediction.",
             href: "/lexicon/G863",
@@ -1239,7 +1239,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὃς οὐ μὴ καταλυθῇ",
-            sound: "hos oo may ka-ta-lu-THAY",
+            sound: "hos oo may ka-ta-loo-THAY",
             gloss: "that will not be thrown down",
             note: "καταλυθῇ is inside ὅς.",
             href: "/lexicon/G2647",
@@ -1274,7 +1274,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "πρὶν ἢ δὶς ἀλέκτορα φωνῆσαι",
-            sound: "prin ay dis a-LEK-to-ra foh-NAY-sai",
+            sound: "prin ay dis a-LEK-to-ra fo-NAY-sahee",
             gloss: "before the rooster crows twice",
             note: "φωνῆσαι is infinitive. ἀλέκτορα is its subject.",
             href: "/lexicon/G5455",
@@ -1287,7 +1287,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "λέγω σοι ὅτι",
-            sound: "LE-goh soi HO-ti",
+            sound: "LE-go soy HO-tee",
             gloss: "I tell you that",
             note: "ὅτι introduces the warning. λέγει, earlier in the verse, is the narrative verb.",
             href: "/lexicon/G3754",
@@ -1329,7 +1329,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἰδὼν δὲ ὁ κεντυρίων ὁ παρεστηκὼς ἐξ ἐναντίας αὐτοῦ ὅτι οὕτως ἐξέπνευσεν",
-            sound: "i-DOHN de ho ken-tu-REE-ohn ho pa-re-stay-KOHS ex e-nan-TEE-as ow-TOO HO-ti HOO-tohs ex-EP-nyoo-sen",
+            sound: "ee-DON de ho ken-too-REE-on ho pa-re-stay-KOCE ex e-nan-TEE-as ow-TOO HO-tee HOO-toce ex-EP-nyoo-sen",
             gloss: "when the centurion, who stood facing him, saw that in this way he breathed his last",
             note: "ἐξέπνευσεν is inside ὅτι. The two -ων words are participles.",
             href: "/lexicon/G1606",
@@ -1342,7 +1342,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀληθῶς οὗτος ὁ ἄνθρωπος υἱὸς θεοῦ ἦν",
-            sound: "a-lay-THOHS HOO-tos ho AN-throh-pos hwee-OS the-OO ayn",
+            sound: "a-lay-THOCE HOO-tos ho AN-thro-pos hwee-OS the-OO ayn",
             gloss: "Truly this man was the Son of God",
             note: "οὗτος ὁ ἄνθρωπος is the subject. υἱὸς θεοῦ is the predicate. ἦν is the verb.",
             href: "/lexicon/G1510",
@@ -1377,7 +1377,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἠγέρθη οὐκ ἔστιν ὧδε",
-            sound: "ay-GER-thay ook ES-tin HOH-de",
+            sound: "ay-GHER-thay ook ES-tin HO-de",
             gloss: "He has risen; he is not here",
             note: "ἠγέρθη is aorist. ἔστιν is present.",
             href: "/lexicon/G1453",
@@ -1390,7 +1390,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἴδε ὁ τόπος ὅπου ἔθηκαν αὐτόν",
-            sound: "I-de ho TO-pos HO-poo E-thay-kan ow-TON",
+            sound: "EE-de ho TO-pos HO-poo E-thay-kan ow-TON",
             gloss: "See the place where they laid him",
             note: "ἔθηκαν is inside ὅπου.",
             href: "/lexicon/G5087",
@@ -1425,14 +1425,14 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "καὶ ἐξελθοῦσαι ἔφυγον ἀπὸ τοῦ μνημείου",
-            sound: "kye e-xel-THOO-sai E-phu-gon a-PO too mnay-MAY-oo",
+            sound: "kahee e-xel-THOO-sahee E-foo-gon a-PO too mnay-MEE-oo",
             gloss: "And they went out and fled from the tomb",
             note: "ἔφυγον is the main verb. ἐξελθοῦσαι is a participle.",
             href: "/lexicon/G5343",
           },
           {
             form: "εἶχεν γὰρ αὐτὰς τρόμος καὶ ἔκστασις",
-            sound: "AY-khen gar ow-TAS TRO-mos kye EK-sta-sis",
+            sound: "EE-khen gar ow-TAS TRO-mos kahee EK-sta-sis",
             gloss: "for trembling and astonishment had seized them",
             note: "εἶχεν is the verb of this reason. γάρ is second.",
             href: "/lexicon/G2192",
@@ -1480,7 +1480,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἐὰν εἴπωμεν ὅτι κοινωνίαν ἔχομεν μετ᾽ αὐτοῦ καὶ ἐν τῷ σκότει περιπατῶμεν ψευδόμεθα καὶ οὐ ποιοῦμεν τὴν ἀλήθειαν",
-            sound: "e-AN AY-poh-men HO-ti koy-noh-NEE-an E-kho-men met ow-TOO kye en toh SKO-tay pe-ri-pa-TOH-men pseu-DO-me-tha kye oo poy-OO-men tayn a-LAY-thay-an",
+            sound: "e-AN EE-po-men HO-tee koy-no-NEE-an E-kho-men met ow-TOO kahee en to SKO-tee pe-ree-pa-TO-men psyoo-DO-me-tha kahee oo poy-OO-men tayn a-LAY-thee-an",
             gloss: "If we say we have fellowship with him while we walk in darkness, we lie and do not practice the truth",
             note: "The verbs before ψευδόμεθα sit inside ἐάν. ψευδόμεθα and ποιοῦμεν are the main verbs.",
             href: "/lexicon/G5574",
@@ -1493,7 +1493,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἐὰν δὲ ἐν τῷ φωτὶ περιπατῶμεν ὡς αὐτός ἐστιν ἐν τῷ φωτί κοινωνίαν ἔχομεν",
-            sound: "e-AN de en toh foh-TEE pe-ri-pa-TOH-men hohs ow-TOS es-TIN en toh foh-TEE koy-noh-NEE-an E-kho-men",
+            sound: "e-AN de en to fo-TEE pe-ree-pa-TO-men hos ow-TOS es-TIN en to fo-TEE koy-no-NEE-an E-kho-men",
             gloss: "But if we walk in the light, as he is in the light, we have fellowship",
             note: "περιπατῶμεν is inside ἐάν. ἐστιν is inside ὡς. ἔχομεν is a main verb.",
             href: "/lexicon/G4043",
@@ -1528,7 +1528,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὁ λέγων ἐν τῷ φωτὶ εἶναι καὶ τὸν ἀδελφὸν αὐτοῦ μισῶν",
-            sound: "ho LE-gohn en toh foh-TEE AY-nai kye ton a-del-FON ow-TOO mi-SOHN",
+            sound: "ho LE-gon en to fo-TEE EE-nahee kahee ton a-del-FON ow-TOO mee-SON",
             gloss: "Whoever says he is in the light and hates his brother",
             note: "ὁ λέγων and μισῶν are participles, the subject. εἶναι is an infinitive.",
             href: "/lexicon/G3004",
@@ -1541,7 +1541,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἐν τῇ σκοτίᾳ ἐστὶν ἕως ἄρτι",
-            sound: "en tay sko-TEE-a es-TIN HE-ohs AR-ti",
+            sound: "en tay sko-TEE-a es-TIN HE-os AR-tee",
             gloss: "is still in darkness",
             note: "ἐστίν is the main verb.",
             href: "/lexicon/G1510",
@@ -1576,7 +1576,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "Γράφω ὑμῖν τεκνία",
-            sound: "GRA-phoh hu-MEEN tek-NEE-a",
+            sound: "GRA-fo hoo-MIN tek-NEE-a",
             gloss: "I am writing to you, little children",
             note: "γράφω is present, the main verb.",
             href: "/lexicon/G1125",
@@ -1589,7 +1589,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὅτι ἀφέωνται ὑμῖν αἱ ἁμαρτίαι",
-            sound: "HO-ti a-FE-ohn-tai hu-MEEN hai ha-mar-TEE-ai",
+            sound: "HO-tee a-FE-on-tahee hoo-MIN hahee ha-mar-TEE-ahee",
             gloss: "because your sins are forgiven",
             note: "ἀφέωνται is perfect, inside ὅτι.",
             href: "/lexicon/G863",
@@ -1624,7 +1624,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "τὸ χρῖσμα ὃ ἐλάβετε ἀπ᾽ αὐτοῦ μένει ἐν ὑμῖν",
-            sound: "to KHREES-ma ho e-LA-be-te ap ow-TOO ME-nay en hu-MEEN",
+            sound: "to KHRIS-ma ho e-LA-be-te ap ow-TOO ME-nee en hoo-MIN",
             gloss: "the anointing that you received from him abides in you",
             note: "μένει is the verb. ἐλάβετε is inside ὅ.",
             href: "/lexicon/G3306",
@@ -1637,7 +1637,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "οὐ χρείαν ἔχετε ἵνα τις διδάσκῃ ὑμᾶς",
-            sound: "oo KHRAY-an E-khe-te HEE-na tis di-DAS-kay hu-MAS",
+            sound: "oo KHREE-an E-khe-te HEE-na tis dee-DAS-kay hoo-MAS",
             gloss: "you have no need that anyone should teach you",
             note: "Content of the need. διδάσκῃ is inside ἵνα.",
             href: "/lexicon/G2443",
@@ -1672,7 +1672,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "εἰς τοῦτο ἐφανερώθη ὁ υἱὸς τοῦ θεοῦ",
-            sound: "ays TOO-to e-fa-ne-ROH-thay ho hwee-OS too the-OO",
+            sound: "ice TOO-to e-fa-ne-RO-thay ho hwee-OS too the-OO",
             gloss: "The reason the Son of God appeared",
             note: "ἐφανερώθη is the main verb.",
             href: "/lexicon/G5319",
@@ -1685,7 +1685,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἵνα λύσῃ τὰ ἔργα τοῦ διαβόλου",
-            sound: "HEE-na LU-say ta ER-ga too di-A-bo-loo",
+            sound: "HEE-na LOO-say ta ER-ga too dee-A-bo-loo",
             gloss: "was to destroy the works of the devil",
             note: "Purpose. λύσῃ is inside ἵνα.",
             href: "/lexicon/G2443",
@@ -1720,7 +1720,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "πᾶς ὁ γεγεννημένος ἐκ τοῦ θεοῦ ἁμαρτίαν οὐ ποιεῖ",
-            sound: "pas ho ge-gen-nay-ME-nos ek too the-OO ha-mar-TEE-an oo poy-AY",
+            sound: "pas ho ghe-ghen-nay-ME-nos ek too the-OO ha-mar-TEE-an oo poy-EE",
             gloss: "No one born of God makes a practice of sinning",
             note: "ποιεῖ is the main verb. ὁ γεγεννημένος is a participle.",
             href: "/lexicon/G4160",
@@ -1733,7 +1733,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "οὐ δύναται ἁμαρτάνειν",
-            sound: "oo DU-na-tai ha-mar-TA-nayn",
+            sound: "oo DOO-na-tahee ha-mar-TA-nin",
             gloss: "and he cannot keep on sinning",
             note: "ἁμαρτάνειν is a complementary infinitive, not purpose.",
             href: "/lexicon/G1410",
@@ -1768,7 +1768,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὁ μὴ ἀγαπῶν οὐκ ἔγνω τὸν θεόν",
-            sound: "ho may a-ga-POHN ook EG-noh ton the-ON",
+            sound: "ho may a-ga-PON ook EG-no ton the-ON",
             gloss: "Anyone who does not love does not know God",
             note: "ἔγνω is aorist, the main verb. ὁ μὴ ἀγαπῶν is a participle.",
             href: "/lexicon/G1097",
@@ -1781,7 +1781,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὅτι ὁ θεὸς ἀγάπη ἐστίν",
-            sound: "HO-ti ho the-OS a-GA-pay es-TIN",
+            sound: "HO-tee ho the-OS a-GA-pay es-TIN",
             gloss: "because God is love",
             note: "ὁ θεός is the subject. ἀγάπη is the predicate. ἐστίν is inside ὅτι.",
             href: "/lexicon/G2316",
@@ -1829,7 +1829,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἵνα τὰς ἐντολὰς αὐτοῦ τηρῶμεν",
-            sound: "HEE-na tas en-to-LAS ow-TOO tay-ROH-men",
+            sound: "HEE-na tas en-to-LAS ow-TOO tay-RO-men",
             gloss: "that we keep his commandments",
             note: "Content. τηρῶμεν is inside ἵνα.",
             href: "/lexicon/G2443",
@@ -1877,7 +1877,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὅτι ἐάν τι αἰτώμεθα κατὰ τὸ θέλημα αὐτοῦ ἀκούει ἡμῶν",
-            sound: "HO-ti e-AN ti ai-TOH-me-tha ka-TA to THE-lay-ma ow-TOO a-KOO-ay hay-MOHN",
+            sound: "HO-tee e-AN tee ahee-TO-me-tha ka-TA to THE-lay-ma ow-TOO a-KOO-ee hay-MON",
             gloss: "that if we ask anything according to his will he hears us",
             note: "αἰτώμεθα is inside ἐάν. ἀκούει is inside ὅτι.",
             href: "/lexicon/G191",
@@ -1912,7 +1912,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "οἴδαμεν δὲ ὅτι ὁ υἱὸς τοῦ θεοῦ ἥκει καὶ δέδωκεν ἡμῖν διάνοιαν",
-            sound: "OY-da-men de HO-ti ho hwee-OS too the-OO HAY-kay kye DE-doh-ken hay-MEEN di-A-noy-an",
+            sound: "OY-da-men de HO-tee ho hwee-OS too the-OO HAY-kee kahee DE-do-ken hay-MIN dee-A-noy-an",
             gloss: "And we know that the Son of God has come and has given us understanding",
             note: "οἴδαμεν is the main verb. ἥκει and δέδωκεν are inside ὅτι.",
             href: "/lexicon/G1492",
@@ -1925,7 +1925,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἵνα γινώσκωμεν τὸν ἀληθινόν",
-            sound: "HEE-na gi-NOHS-koh-men ton a-lay-thi-NON",
+            sound: "HEE-na ghee-NOS-ko-men ton a-lay-thee-NON",
             gloss: "so that we may know him who is true",
             note: "Purpose. γινώσκωμεν is inside ἵνα.",
             href: "/lexicon/G2443",
@@ -1960,7 +1960,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "καθώς ἐστιν δίκαιον ἐμοὶ τοῦτο φρονεῖν",
-            sound: "ka-THOHS es-TIN DI-kai-on e-MOI TOO-to fro-NAYN",
+            sound: "ka-THOCE es-TIN DEE-kahee-on e-MOY TOO-to fro-NIN",
             gloss: "It is right for me to feel this way",
             note: "ἐστιν is the main verb. φρονεῖν is an infinitive.",
             href: "/lexicon/G1510",
@@ -1973,7 +1973,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "διὰ τὸ ἔχειν με ἐν τῇ καρδίᾳ ὑμᾶς",
-            sound: "di-A to E-khayn me en tay kar-DEE-a hu-MAS",
+            sound: "dee-A to E-khin me en tay kar-DEE-a hoo-MAS",
             gloss: "because I hold you in my heart",
             note: "τὸ ἔχειν is an articular infinitive. με is its subject.",
             href: "/lexicon/G2192",
@@ -2008,7 +2008,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "Ἐμοὶ γὰρ τὸ ζῆν Χριστὸς",
-            sound: "e-MOI gar to ZAYN khris-TOS",
+            sound: "e-MOY gar to DZAYN khris-TOS",
             gloss: "For to me to live is Christ",
             note: "No finite verb. τὸ ζῆν is the subject.",
             href: "/lexicon/G2198",
@@ -2021,7 +2021,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "καὶ τὸ ἀποθανεῖν κέρδος",
-            sound: "kye to a-po-tha-NAYN KER-dos",
+            sound: "kahee to a-po-tha-NIN KER-dos",
             gloss: "and to die is gain",
             note: "τὸ ἀποθανεῖν is the subject. κέρδος is the predicate.",
             href: "/lexicon/G599",
@@ -2056,7 +2056,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "μόνον ἀξίως τοῦ εὐαγγελίου τοῦ Χριστοῦ πολιτεύεσθε",
-            sound: "MO-non ax-EE-ohs too eu-an-ge-LEE-oo too khris-TOO po-li-TEU-es-the",
+            sound: "MO-non ax-EE-oce too yoo-ang-ghe-LEE-oo too khris-TOO po-lee-TYOO-es-the",
             gloss: "Only let your manner of life be worthy of the gospel of Christ",
             note: "πολιτεύεσθε is the main verb.",
             href: "/lexicon/G4176",
@@ -2069,14 +2069,14 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἵνα εἴτε ἐλθὼν καὶ ἰδὼν ὑμᾶς εἴτε ἀπὼν ἀκούω",
-            sound: "HEE-na AY-te el-THOHN kye i-DOHN hu-MAS AY-te a-POHN a-KOO-oh",
+            sound: "HEE-na EE-te el-THON kahee ee-DON hoo-MAS EE-te a-PON a-KOO-o",
             gloss: "so that whether I come and see you or am absent, I may hear",
             note: "Purpose. ἀκούω is the verb inside ἵνα. The -ων words are participles.",
             href: "/lexicon/G2443",
           },
           {
             form: "ὅτι στήκετε ἐν ἑνὶ πνεύματι",
-            sound: "HO-ti STAY-ke-te en he-NEE PNEU-ma-ti",
+            sound: "HO-tee STAY-ke-te en he-NEE PNYOO-ma-tee",
             gloss: "that you are standing firm in one spirit",
             note: "στήκετε is inside ὅτι, the content of the hearing.",
             href: "/lexicon/G3754",
@@ -2111,7 +2111,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὅτι ὑμῖν ἐχαρίσθη",
-            sound: "HO-ti hu-MEEN e-kha-RIS-thay",
+            sound: "HO-tee hoo-MIN e-kha-RIS-thay",
             gloss: "For it has been granted to you",
             note: "ἐχαρίσθη is aorist passive, inside ὅτι.",
             href: "/lexicon/G5483",
@@ -2124,7 +2124,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "οὐ μόνον τὸ εἰς αὐτὸν πιστεύειν ἀλλὰ καὶ τὸ ὑπὲρ αὐτοῦ πάσχειν",
-            sound: "oo MO-non to ays ow-TON pis-TEU-ayn al-LA kye to hu-PER ow-TOO PAS-khayn",
+            sound: "oo MO-non to ice ow-TON pis-TYOO-in al-LA kahee to hoo-PER ow-TOO PAS-khin",
             gloss: "not only to believe in him but also to suffer for his sake",
             note: "Articular infinitives. Not ἵνα, and not finite verbs.",
             href: "/lexicon/G4100",
@@ -2159,7 +2159,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "πάντα ποιεῖτε χωρὶς γογγυσμῶν καὶ διαλογισμῶν",
-            sound: "PAN-ta poy-AY-te kho-RIS gon-gus-MOHN kye di-a-lo-gis-MOHN",
+            sound: "PAN-ta poy-EE-te kho-RIS gong-goos-MON kahee dee-a-lo-ghis-MON",
             gloss: "Do all things without grumbling or disputing",
             note: "ποιεῖτε is the main verb.",
             href: "/lexicon/G4160",
@@ -2172,7 +2172,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἵνα γένησθε ἄμεμπτοι καὶ ἀκέραιοι τέκνα θεοῦ",
-            sound: "HEE-na GE-nays-the A-memp-toi kye a-KE-rai-oi TEK-na the-OO",
+            sound: "HEE-na GHE-nays-the A-memp-toy kahee a-KE-rahee-oy TEK-na the-OO",
             gloss: "that you may be blameless and innocent",
             note: "Purpose. γένησθε is inside ἵνα.",
             href: "/lexicon/G2443",
@@ -2207,7 +2207,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀλλ᾽ ὁ θεὸς ἠλέησεν αὐτόν οὐκ αὐτὸν δὲ μόνον ἀλλὰ καὶ ἐμέ",
-            sound: "all ho the-OS ay-LE-ay-sen ow-TON ook ow-TON de MO-non al-LA kye e-ME",
+            sound: "all ho the-OS ay-LE-ay-sen ow-TON ook ow-TON de MO-non al-LA kahee e-ME",
             gloss: "But God had mercy on him, and not only on him but on me also",
             note: "ἠλέησεν is the main verb.",
             href: "/lexicon/G1653",
@@ -2220,7 +2220,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἵνα μὴ λύπην ἐπὶ λύπην σχῶ",
-            sound: "HEE-na may LU-payn e-PEE LU-payn skhoh",
+            sound: "HEE-na may LOO-payn e-PEE LOO-payn skho",
             gloss: "lest I should have sorrow upon sorrow",
             note: "Negative purpose. σχῶ is inside ἵνα.",
             href: "/lexicon/G2443",
@@ -2255,7 +2255,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἅτινα ἦν μοι κέρδη",
-            sound: "HA-ti-na ayn moi KER-day",
+            sound: "HA-tee-na ayn moy KER-day",
             gloss: "whatever gain I had",
             note: "ἦν is inside ἅτινα.",
             href: "/lexicon/G3748",
@@ -2268,7 +2268,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ταῦτα ἥγημαι διὰ τὸν Χριστὸν ζημίαν",
-            sound: "TOW-ta HAY-gay-mai di-A ton khris-TON zay-MEE-an",
+            sound: "TOW-ta HAY-ghay-mahee dee-A ton khris-TON dzay-MEE-an",
             gloss: "I counted as loss for the sake of Christ",
             note: "ἥγημαι is perfect, the main verb.",
             href: "/lexicon/G2233",
@@ -2303,7 +2303,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "οὐχ ὅτι ἤδη ἔλαβον ἢ ἤδη τετελείωμαι",
-            sound: "ookh HO-ti AY-day E-la-bon ay AY-day te-te-LAY-oh-mai",
+            sound: "ookh HO-tee AY-day E-la-bon ay AY-day te-te-LEE-o-mahee",
             gloss: "Not that I have already obtained this or am already perfect",
             note: "Both verbs sit inside οὐχ ὅτι.",
             href: "/lexicon/G3754",
@@ -2316,7 +2316,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "διώκω δὲ εἰ καὶ καταλάβω ἐφ᾽ ᾧ καὶ κατελήμφθην",
-            sound: "dee-OH-koh de ay kye ka-ta-LA-boh eph hoh kye ka-te-LAYMPH-thayn",
+            sound: "dee-O-ko de ee kahee ka-ta-LA-bo ef ho kahee ka-te-LAYMF-thayn",
             gloss: "but I press on to make it my own, because I was made his own",
             note: "διώκω is the main verb. καταλάβω is inside εἰ. κατελήμφθην is inside ᾧ.",
             href: "/lexicon/G1377",
@@ -2351,7 +2351,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "Ὥστε ἀδελφοί μου ἀγαπητοὶ καὶ ἐπιπόθητοι χαρὰ καὶ στέφανός μου",
-            sound: "HOHS-te a-del-FOI moo a-ga-pay-TOI kye e-pi-PO-thay-toi kha-RA kye STE-fa-nos moo",
+            sound: "HOS-te a-del-FOY moo a-ga-pay-TOY kahee e-pee-PO-thay-toy kha-RA kahee STE-fa-nos moo",
             gloss: "Therefore, my brothers, whom I love and long for, my joy and crown",
             note: "ὥστε with a command, not with an infinitive. The nouns are vocative.",
             href: "/lexicon/G5620",
@@ -2364,7 +2364,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "οὕτως στήκετε ἐν κυρίῳ",
-            sound: "HOO-tohs STAY-ke-te en ku-REE-oh",
+            sound: "HOO-toce STAY-ke-te en koo-REE-o",
             gloss: "stand firm thus in the Lord",
             note: "στήκετε is the main verb.",
             href: "/lexicon/G4739",
@@ -2399,7 +2399,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὅσα ἐστὶν ἀληθῆ ὅσα σεμνά ὅσα δίκαια ὅσα ἁγνά ὅσα προσφιλῆ ὅσα εὔφημα",
-            sound: "HO-sa es-TIN a-lay-THAY HO-sa sem-NA HO-sa DI-kai-a HO-sa hag-NA HO-sa pros-phi-LAY HO-sa EU-phay-ma",
+            sound: "HO-sa es-TIN a-lay-THAY HO-sa sem-NA HO-sa DEE-kahee-a HO-sa hag-NA HO-sa pros-fee-LAY HO-sa YOO-fay-ma",
             gloss: "whatever is true, whatever is honorable, whatever is just, whatever is pure, whatever is lovely, whatever is commendable",
             note: "ἐστίν is inside the first ὅσα. The later clauses do not write it again.",
             href: "/lexicon/G3745",
@@ -2412,7 +2412,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "εἴ τις ἀρετὴ καὶ εἴ τις ἔπαινος ταῦτα λογίζεσθε",
-            sound: "ay tis a-re-TAY kye ay tis E-pai-nos TOW-ta lo-GI-zes-the",
+            sound: "ee tis a-re-TAY kahee ee tis E-pahee-nos TOW-ta lo-GHEE-dzes-the",
             gloss: "if there is any excellence, if there is anything worthy of praise, think about these things",
             note: "λογίζεσθε is the main verb. The εἰ clauses write no finite verb.",
             href: "/lexicon/G3049",
@@ -2447,7 +2447,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "οὐχ ὅτι ἐπιζητῶ τὸ δόμα",
-            sound: "ookh HO-ti e-pi-zay-TOH to DO-ma",
+            sound: "ookh HO-tee e-pee-dzay-TO to DO-ma",
             gloss: "Not that I seek the gift",
             note: "This ἐπιζητῶ is inside οὐχ ὅτι.",
             href: "/lexicon/G3754",
@@ -2460,7 +2460,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἀλλ᾽ ἐπιζητῶ τὸν καρπὸν τὸν πλεονάζοντα εἰς λόγον ὑμῶν",
-            sound: "all e-pi-zay-TOH ton kar-PON ton ple-o-NA-zon-ta ays LO-gon hu-MOHN",
+            sound: "all e-pee-dzay-TO ton kar-PON ton ple-o-NA-dzon-ta ice LO-gon hoo-MON",
             gloss: "but I seek the fruit that increases to your credit",
             note: "This ἐπιζητῶ is the main verb. πλεονάζοντα is a participle.",
             href: "/lexicon/G1934",
