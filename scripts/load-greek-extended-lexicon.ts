@@ -137,14 +137,20 @@ const POS: Record<string, string> = {
   ADV: 'adverb',
   PREP: 'preposition',
   CONJ: 'conjunction',
+  COND: 'conjunction',
   PRT: 'particle',
+  INJ: 'interjection',
   T: 'article',
   P: 'pronoun',
-  D: 'demonstrative pronoun',
-  R: 'relative pronoun',
-  F: 'foreign word',
-  I: 'interjection',
-  X: 'particle',
+  D: 'pronoun',
+  R: 'pronoun',
+  C: 'pronoun',
+  F: 'pronoun',
+  I: 'pronoun',
+  K: 'pronoun',
+  Q: 'pronoun',
+  S: 'pronoun',
+  X: 'pronoun',
 }
 
 interface TagntEntry {
@@ -156,6 +162,10 @@ interface TagntEntry {
 
 function parseTagnt(): Map<string, TagntEntry> {
   const entries = new Map<string, TagntEntry>()
+  // TAGNT gives a parsing code for every occurrence, not for the lemma. A headword
+  // can appear as more than one class (e.g. a participle beside a finite verb), so
+  // collect the codes and take the class that dominates the occurrences.
+  const posCounts = new Map<string, Map<string, number>>()
   for (const name of FILES) {
     const text = readFileSync(`${DATA_DIR}${name}`, 'utf8')
     for (const line of text.split('\n')) {
@@ -175,17 +185,28 @@ function parseTagnt(): Map<string, TagntEntry> {
       const translitMatch = form.match(/\(([^)]+)\)\s*$/)
       const morph = grammar.includes('=') ? grammar.slice(grammar.indexOf('=') + 1) : ''
       const posCode = morph.split('-')[0]
+      if (posCode) {
+        const counter = posCounts.get(number) ?? new Map<string, number>()
+        counter.set(posCode, (counter.get(posCode) ?? 0) + 1)
+        posCounts.set(number, counter)
+      }
       const entry: TagntEntry = {
         lemma,
         transliteration: translitMatch ? translitMatch[1].trim() : null,
         gloss,
-        partOfSpeech: POS[posCode] || null,
+        partOfSpeech: null,
       }
       const existing = entries.get(number)
       // Keep the first complete entry; prefer one with a longer gloss if the first is a bare function word.
       if (!existing) entries.set(number, entry)
       else if (!existing.transliteration && entry.transliteration) entries.set(number, entry)
     }
+  }
+  for (const [number, entry] of entries) {
+    const counter = posCounts.get(number)
+    if (!counter) continue
+    const [dominant] = [...counter.entries()].sort((left, right) => right[1] - left[1])
+    entry.partOfSpeech = POS[dominant[0]] ?? null
   }
   return entries
 }

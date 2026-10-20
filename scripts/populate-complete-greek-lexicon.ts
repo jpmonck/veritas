@@ -44,6 +44,16 @@ function normalizeWhitespace(text: string | undefined | null) {
   return (text ?? '').replace(/\s+/g, ' ').trim();
 }
 
+// House transliteration style: keep the macron that distinguishes η/ω and the
+// diaeresis, but drop the acute/grave/circumflex and breathing marks. The
+// source dictionary ships "tís"/"Aígyptos"; the lexicon stores "tis"/"Aigyptos".
+function normalizeTransliteration(text: string | undefined | null) {
+  return normalizeWhitespace(text)
+    .normalize('NFD')
+    .replace(/[\u0300-\u0303\u0313\u0314\u0342]/g, '')
+    .normalize('NFC');
+}
+
 function buildDefinition(entry: any) {
   const parts: string[] = [];
   const strongs = normalizeWhitespace(entry.strongs_def);
@@ -95,7 +105,7 @@ async function fetchOpenScripturesGreekLexicon(): Promise<GreekWord[]> {
     words.push({
       strongs_number: strongsNumber,
       lemma,
-      transliteration: normalizeWhitespace(entry.translit),
+      transliteration: normalizeTransliteration(entry.translit),
       phonetic: normalizeWhitespace(entry.translit),
       definition,
       part_of_speech: normalizeWhitespace(entry.pos),
