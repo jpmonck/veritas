@@ -1,8 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { BibleDataService } from '@/lib/services/bible-data-service'
-import { isUsableVerse, referenceMatchesCanonical } from '@/lib/bible/verse-text'
+import { BibleDataService, type VerseFetchOutcome } from '@/lib/services/bible-data-service'
+import { canonicalBookKey, isUsableVerse, referenceMatchesCanonical } from '@/lib/bible/verse-text'
+import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts'
 
 const bibleService = new BibleDataService()
+
+const MAX_CHAPTER_VERSES = 200
+/**
+ * Bounded retry policy for chapter assembly: one retry (two attempts total),
+ * only for transient provider failures (429/5xx/timeout), never for a
+ * definitive 404. Normal chapters retry nothing and are exactly as fast as
+ * before; a transient failure adds 150 ms plus one extra request (bounded by
+ * the provider fetch timeout: 10 s for bible-api/Biblia, 15 s for ESV).
+ */
+const CHAPTER_VERSE_RETRY_DELAYS_MS = [150]
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
 
 /**
  * API route to fetch Bible verses
@@ -231,47 +246,127 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // Try to load verses one by one
+      // Load verses one by one. A provider miss only ends the chapter when it
+      // is a *definitive* absence (404/400/422). A transient failure (429,
+      // 5xx, timeout) is retried a bounded number of times and then reported
+      // as an incomplete chapter. It is never mistaken for "end of chapter".
+      const canonicalBook = canonicalBookKey(book)
+      const expectedCount = expectedVerseCount(canonicalBook, chapter)
+      // The count map describes WEB-style English versification. Only use it
+      // to judge short chapters for translations it describes; ESV/licensed
+      // fallbacks have their own versification and must not be flagged for
+      // legitimate differences (e.g. 3 John 14 vs 15).
+      const canonicalCountApplies = ['WEB', 'KJV'].includes(versionCode)
+
       const servedVersions = new Set<string>()
-      for (let verse = 1; verse <= 200; verse++) {
-        try {
-          const verseRef = `${book} ${chapter}:${verse}`
-          const verseData = await bibleService.getVerse(verseRef, version)
-          
-          if (isUsableVerse(verseData)) {
-            // Extract verse number from text if present
-            let verseText = verseData.text.trim()
-            const verseMatch = verseText.match(/^\[?(\d+)\]?\s+(.+)$/)
-            
-            if (verseMatch) {
-              verseText = verseMatch[2].trim()
-            }
-            
-            verses.push({
-              verse: verse,
-              text: verseText,
-            })
-            servedVersions.add(String(verseData.version || version).toUpperCase())
-          } else {
-            break // End of chapter
+      const missing: number[] = []
+      let incompleteReason: 'transient' | 'unusable' | 'provider-mismatch' | null = null
+      let lastOutcome: VerseFetchOutcome | null = null
+
+      for (let verse = 1; verse <= MAX_CHAPTER_VERSES; verse++) {
+        const verseRef = `${book} ${chapter}:${verse}`
+        let outcome = await bibleService.getVerseResult(verseRef, version)
+
+        for (
+          let retry = 0;
+          !outcome.ok && outcome.reason === 'transient' && retry < CHAPTER_VERSE_RETRY_DELAYS_MS.length;
+          retry++
+        ) {
+          await sleep(CHAPTER_VERSE_RETRY_DELAYS_MS[retry])
+          outcome = await bibleService.getVerseResult(verseRef, version)
+        }
+
+        lastOutcome = outcome
+
+        if (outcome.ok && isUsableVerse(outcome.verse)) {
+          // Extract verse number from text if present
+          let verseText = outcome.verse.text.trim()
+          const verseMatch = verseText.match(/^\[?(\d+)\]?\s+(.+)$/)
+
+          if (verseMatch) {
+            verseText = verseMatch[2].trim()
           }
-        } catch (error: any) {
-          // If we've loaded some verses, stop here
-          if (verses.length > 0) {
-            break
-          }
-          // If first verse fails, throw
-          if (verse === 1) {
-            throw error
+
+          verses.push({
+            verse: verse,
+            text: verseText,
+          })
+          servedVersions.add(String(outcome.verse.version || version).toUpperCase())
+          continue
+        }
+
+        // Failure beyond the last verse we know the chapter should contain
+        // means we already have the whole canon chapter. (A transient failure
+        // on the end-of-chapter probe must not turn a complete chapter into a
+        // false "incomplete".)
+        if (expectedCount !== null && verses.length >= expectedCount) {
+          // The count map is WEB's. If the text served so far came from a
+          // different edition (KJV can add Luke 17:36; ESV can add Romans
+          // 16:26-27), the WEB count is only a lower bound, so a failed probe
+          // beyond it must not be reported as complete.
+          const servedFromWebCounts =
+            servedVersions.size > 0 &&
+            Array.from(servedVersions).every((served) => served === 'WEB' || served.endsWith('*'))
+
+          if (!servedFromWebCounts && (outcome.ok || outcome.reason === 'transient')) {
+            incompleteReason = outcome.ok ? 'unusable' : 'transient'
+            missing.push(verse)
           }
           break
         }
+
+        const expectedEnd = canonicalCountApplies ? expectedCount : null
+
+        if (outcome.ok) {
+          // Provider returned text that the shared guard rejects (placeholder
+          // or empty). Never emit it and never treat it as end-of-chapter.
+          incompleteReason = 'unusable'
+          if (expectedEnd !== null && verse <= expectedEnd) {
+            for (let v = verse; v <= expectedEnd; v++) missing.push(v)
+          } else {
+            missing.push(verse)
+          }
+          break
+        }
+
+        if (outcome.reason === 'transient') {
+          incompleteReason = 'transient'
+          if (expectedEnd !== null && verse <= expectedEnd) {
+            for (let v = verse; v <= expectedEnd; v++) missing.push(v)
+          } else {
+            missing.push(verse)
+          }
+          break
+        }
+
+        // Definitive absence. If the canon says this verse should exist, the
+        // chapter is short; report the gap instead of calling it complete.
+        if (expectedEnd !== null && verse <= expectedEnd) {
+          incompleteReason = 'provider-mismatch'
+          for (let v = verse; v <= expectedEnd; v++) missing.push(v)
+          break
+        }
+
+        // Genuine end of chapter.
+        break
       }
 
       if (verses.length === 0) {
+        const transient = lastOutcome !== null && !lastOutcome.ok && lastOutcome.reason === 'transient'
         return NextResponse.json(
-          { success: false, error: 'No verses found for this chapter' },
-          { status: 404 }
+          {
+            success: false,
+            error: transient
+              ? `${String(version).toUpperCase()} text is temporarily unavailable for ${reference}.`
+              : 'No verses found for this chapter',
+          },
+          { status: transient ? 503 : 404 }
+        )
+      }
+
+      if (incompleteReason) {
+        console.warn(
+          `Chapter ${reference} (${String(version).toUpperCase()}) is incomplete (${incompleteReason}); missing verses: ${missing.join(', ') || 'unknown'}`
         )
       }
 
@@ -280,11 +375,18 @@ export async function POST(request: NextRequest) {
       const servedVersion =
         servedVersions.size > 0 ? Array.from(servedVersions).join('+') : String(version).toUpperCase()
 
+      const complete = incompleteReason === null
+
       return NextResponse.json({
         success: true,
         verses,
         reference,
         version: servedVersion,
+        complete,
+        missing,
+        ...(canonicalCountApplies && expectedCount !== null
+          ? { expectedVerses: expectedCount }
+          : {}),
       })
     } else {
       // Single verse

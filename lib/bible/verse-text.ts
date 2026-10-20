@@ -88,7 +88,7 @@ const SINGLE_CHAPTER_BOOKS = new Set(['obadiah', 'philemon', '2 john', '3 john',
  * numerals, and traditional names compare equal (Jn/John, I Corinthians/
  * 1 Corinthians, Canticles/Song of Solomon, Psalm/Psalms).
  */
-function canonicalBookKey(value: string): string {
+export function canonicalBookKey(value: string): string {
   let name = normalizeBookName(value)
     .toLowerCase()
     .replace(/\./g, '')

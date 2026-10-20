@@ -8,6 +8,20 @@ import { englishToHebrewVerse } from '@/lib/bible/hebrew-versification';
 import { normalizeBookName } from '@/utils/book-helpers';
 import { referenceMatchesCanonical } from '@/lib/bible/verse-text';
 
+export type VerseFetchFailureReason = 'absent' | 'transient'
+
+export type VerseFetchOutcome =
+  | { ok: true; verse: { reference: string; text: string; version: string } }
+  | { ok: false; reason: VerseFetchFailureReason }
+
+/**
+ * Provider failures worth retrying. A 404/400/422 is a definitive answer
+ * ("no such verse"); a 429 or 5xx is the provider declining to answer.
+ */
+function isTransientStatus(status: number): boolean {
+  return status === 408 || status === 425 || status === 429 || status >= 500
+}
+
 export class VerseOutOfRangeError extends Error {
   constructor(
     public readonly book: string,
@@ -188,59 +202,77 @@ export class BibleDataService {
     }
   }
 
-  async getVerse(reference: string, version: string = 'ESV'): Promise<{ reference: string; text: string; version: string } | null> {
+  /**
+   * Fetch one verse while preserving *why* it was unavailable.
+   *
+   * Chapter assembly must distinguish a provider saying "this verse does not
+   * exist" (a definitive absence, which ends the chapter) from a provider
+   * failing to answer at all (429/5xx/timeout). The latter is transient and
+   * must never be mistaken for the end of a chapter.
+   */
+  async getVerseResult(
+    reference: string,
+    version: string = 'ESV',
+  ): Promise<VerseFetchOutcome> {
     const normalizedVersion = version.toUpperCase()
 
     if (normalizedVersion === 'ESV') {
-      const esvVerse = await this.fetchEsVerse(reference)
-      if (esvVerse) {
+      const esvVerse = await this.fetchEsVerseResult(reference)
+      if (esvVerse.ok) {
         return {
-          reference,
-          text: esvVerse,
-          version: 'ESV',
+          ok: true,
+          verse: {
+            reference,
+            text: esvVerse.text,
+            version: 'ESV',
+          },
         }
       }
-      const fallback = await this.fetchFromBibleApi(reference, 'WEB')
-      if (fallback) {
+      const fallback = await this.fetchFromBibleApiResult(reference, 'WEB')
+      if (fallback.ok) {
         return fallback
       }
-      return this.noVerseAvailable(reference)
+      return this.combineFailedOutcomes(esvVerse, fallback)
     }
 
     if (normalizedVersion === 'NASB') {
-      const nasbVerse = await this.fetchFromBibleApi(reference, 'NASB')
-      if (nasbVerse) {
+      const nasbVerse = await this.fetchFromBibleApiResult(reference, 'NASB')
+      if (nasbVerse.ok) {
         return nasbVerse
       }
-      const fallback = await this.fetchFromBibleApi(reference, 'WEB')
-      if (fallback) {
-        return { ...fallback, version: 'NASB*' }
+      const fallback = await this.fetchFromBibleApiResult(reference, 'WEB')
+      if (fallback.ok) {
+        return { ok: true, verse: { ...fallback.verse, version: 'NASB*' } }
       }
-      return this.noVerseAvailable(reference)
+      return this.combineFailedOutcomes(nasbVerse, fallback)
     }
 
     if (normalizedVersion === 'KJV') {
-      const kjv = await this.fetchFromBibleApi(reference, 'KJV')
-      if (kjv) {
+      const kjv = await this.fetchFromBibleApiResult(reference, 'KJV')
+      if (kjv.ok) {
         return kjv
       }
-      const fallback = await this.fetchFromOpenLb(reference, 'kjv')
-      if (fallback) {
+      const fallback = await this.fetchFromOpenLbResult(reference, 'kjv')
+      if (fallback.ok) {
         return fallback
       }
-      const web = await this.fetchFromBibleApi(reference, 'WEB')
-      if (web) {
-        return { ...web, version: 'KJV*' }
+      const web = await this.fetchFromBibleApiResult(reference, 'WEB')
+      if (web.ok) {
+        return { ok: true, verse: { ...web.verse, version: 'KJV*' } }
       }
-      return this.noVerseAvailable(reference)
+      return this.combineFailedOutcomes(kjv, fallback, web)
     }
 
     if (normalizedVersion === 'CSB') {
-      const web = await this.fetchFromBibleApi(reference, 'WEB')
-      if (web) {
-        return { ...web, version: 'CSB*' }
+      const web = await this.fetchFromBibleApiResult(reference, 'WEB')
+      if (web.ok) {
+        return { ok: true, verse: { ...web.verse, version: 'CSB*' } }
       }
-      return this.fetchFromBibleApi(reference, 'NASB')
+      const nasb = await this.fetchFromBibleApiResult(reference, 'NASB')
+      if (nasb.ok) {
+        return nasb
+      }
+      return this.combineFailedOutcomes(web, nasb)
     }
 
     if (normalizedVersion === 'NLT' || normalizedVersion === 'NIV' || normalizedVersion === 'NRSVUE') {
@@ -248,26 +280,44 @@ export class BibleDataService {
       const label = normalizedVersion === 'NRSVUE' ? 'NRSVue' : normalizedVersion
       const licensed = await fetchLicensedVerse(label, reference)
       if (licensed.ok) {
-        return { reference, text: licensed.data, version: label }
+        return { ok: true, verse: { reference, text: licensed.data, version: label } }
       }
-      return null
+      // A missing API key is definitive; a provider miss may be temporary.
+      return { ok: false, reason: licensed.reason === 'missing-key' ? 'absent' : 'transient' }
     }
 
     if (normalizedVersion === 'AIV') {
-      return this.fetchAivVerse(reference)
+      const verse = await this.fetchAivVerse(reference)
+      return verse ? { ok: true, verse } : { ok: false, reason: 'absent' }
     }
 
     if (normalizedVersion === 'VUL' || normalizedVersion === 'VULGATE' || normalizedVersion === 'CLEMENTINE') {
       const { fetchVulgateVerse } = await import('@/lib/services/vulgate')
-      return fetchVulgateVerse(reference)
+      const verse = await fetchVulgateVerse(reference)
+      return verse ? { ok: true, verse } : { ok: false, reason: 'absent' }
     }
 
-    const defaultVerse = await this.fetchFromBibleApi(reference, normalizedVersion)
-    if (defaultVerse) {
-      return defaultVerse
-    }
+    return this.fetchFromBibleApiResult(reference, normalizedVersion)
+  }
 
+  async getVerse(reference: string, version: string = 'ESV'): Promise<{ reference: string; text: string; version: string } | null> {
+    const result = await this.getVerseResult(reference, version)
+    if (result.ok) {
+      return result.verse
+    }
     return this.noVerseAvailable(reference)
+  }
+
+  /**
+   * Combine provider misses: any transient failure outranks a definitive
+   * absence, because the verse may still exist.
+   */
+  private combineFailedOutcomes(
+    ...outcomes: Array<{ ok: false; reason: VerseFetchFailureReason }>
+  ): VerseFetchOutcome {
+    return outcomes.some((outcome) => outcome.reason === 'transient')
+      ? { ok: false, reason: 'transient' }
+      : { ok: false, reason: 'absent' }
   }
 
   async getCrossReferences(reference: string): Promise<z.infer<typeof CrossReferenceSchema>[]> {
@@ -3453,24 +3503,31 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
     return { reference, text, version: 'AIV' }
   }
 
-  private async fetchEsVerse(reference: string): Promise<string | null> {
+  private async fetchEsVerseResult(
+    reference: string,
+  ): Promise<{ ok: true; text: string } | { ok: false; reason: VerseFetchFailureReason }> {
+    if (!process.env.ESV_API_KEY) {
+      return { ok: false, reason: 'absent' };
+    }
+
     try {
       const url = `https://api.esv.org/v3/passage/text/?q=${encodeURIComponent(reference)}&include-headings=false&include-footnotes=false&include-verse-numbers=true&include-short-copyright=false&include-passage-references=false`;
       const response = await fetch(url, {
         headers: {
           'Authorization': `Token ${process.env.ESV_API_KEY}`,
         },
+        signal: AbortSignal.timeout(15000),
       });
 
       if (!response.ok) {
         logger.warn(`ESV API returned ${response.status} for ${reference}; no text returned.`);
-        return null;
+        return { ok: false, reason: isTransientStatus(response.status) ? 'transient' : 'absent' };
       }
 
       const data = await response.json();
       const text = data.passages?.[0]?.trim() || '';
       if (!text) {
-        return null;
+        return { ok: false, reason: 'absent' };
       }
 
       // The ESV API silently clamps out-of-range references (John 19:999
@@ -3478,62 +3535,84 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
       const canonical = typeof data.canonical === 'string' ? data.canonical.trim() : '';
       if (canonical && !referenceMatchesCanonical(reference, canonical)) {
         logger.warn(`ESV API resolved ${reference} to ${canonical}; refusing to return a different verse.`);
-        return null;
+        return { ok: false, reason: 'absent' };
       }
 
-      return text;
+      return { ok: true, text };
     } catch (error) {
       logger.warn('ESV API error:', error);
-      return null;
+      return { ok: false, reason: 'transient' };
     }
   }
 
-  private async fetchFromBibleApi(reference: string, translation: string = 'KJV'): Promise<{ reference: string; text: string; version: string } | null> {
+  private async fetchFromBibleApiResult(
+    reference: string,
+    translation: string = 'KJV',
+  ): Promise<VerseFetchOutcome> {
     try {
       const url = `https://bible-api.com/${encodeURIComponent(reference)}?translation=${translation.toLowerCase()}`
       const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
       if (!response.ok) {
-        return null
+        const reason: VerseFetchFailureReason = isTransientStatus(response.status)
+          ? 'transient'
+          : 'absent'
+        if (reason === 'transient') {
+          logger.warn(`Bible API (${translation}) returned ${response.status} for ${reference}; will retry.`)
+        }
+        return { ok: false, reason }
       }
 
       const data = await response.json()
       if (!data?.text) {
-        return null
+        return { ok: false, reason: 'absent' }
       }
 
       return {
-        reference: data.reference || reference,
-        text: data.text.trim(),
-        version: translation.toUpperCase(),
+        ok: true,
+        verse: {
+          reference: data.reference || reference,
+          text: data.text.trim(),
+          version: translation.toUpperCase(),
+        },
       }
     } catch (error) {
       logger.warn(`Bible API (${translation}) failed for ${reference}:`, error)
-      return null
+      return { ok: false, reason: 'transient' }
     }
   }
 
-  private async fetchFromOpenLb(reference: string, translation: string): Promise<{ reference: string; text: string; version: string } | null> {
+  private async fetchFromOpenLbResult(
+    reference: string,
+    translation: string,
+  ): Promise<VerseFetchOutcome> {
+    if (!process.env.BIBLIA_API_KEY) {
+      return { ok: false, reason: 'absent' }
+    }
+
     try {
       const url = `https://api.biblia.com/v1/bible/content/${translation}.txt?passage=${encodeURIComponent(reference)}&style=oneVersePerLine&key=${process.env.BIBLIA_API_KEY}`
-      if (!process.env.BIBLIA_API_KEY) {
-        return null
-      }
       const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
       if (!response.ok) {
-        return null
+        return {
+          ok: false,
+          reason: isTransientStatus(response.status) ? 'transient' : 'absent',
+        }
       }
       const text = await response.text()
       if (!text.trim()) {
-        return null
+        return { ok: false, reason: 'absent' }
       }
       return {
-        reference,
-        text: text.trim(),
-        version: translation.toUpperCase(),
+        ok: true,
+        verse: {
+          reference,
+          text: text.trim(),
+          version: translation.toUpperCase(),
+        },
       }
     } catch (error) {
       logger.warn(`Biblia API (${translation}) failed for ${reference}:`, error)
-      return null
+      return { ok: false, reason: 'transient' }
     }
   }
 

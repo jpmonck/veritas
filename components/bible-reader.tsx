@@ -315,6 +315,14 @@ interface BibleReaderProps {
 
 const BOOKS = BIBLE_BOOKS
 
+function formatMissingVerses(missing: number[]): string {
+  if (missing.length === 0) return 'some verses'
+  if (missing.length === 1) return `verse ${missing[0]}`
+  const contiguous = missing.every((verse, index) => index === 0 || verse === missing[index - 1]! + 1)
+  if (contiguous) return `verses ${missing[0]}–${missing[missing.length - 1]}`
+  return `verses ${missing.join(', ')}`
+}
+
 export function BibleReader({ translation: initialTranslation, initialBook = 'John', initialChapter = 1 }: BibleReaderProps) {
   const [selectedBook, setSelectedBook] = useState(initialBook)
   const [selectedChapter, setSelectedChapter] = useState(initialChapter)
@@ -322,6 +330,7 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
   const [verses, setVerses] = useState<VerseDisplay[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [chapterNotice, setChapterNotice] = useState<string | null>(null)
   const [aiMode, setAiMode] = useState<'auto' | 'lexicon'>('auto')
   const [qualityMap, setQualityMap] = useState<Record<number, QualityStateEntry>>({})
   const { language: uiLanguage, loading: uiLanguageLoading } = usePreferredUiLanguage()
@@ -352,6 +361,7 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
       return
     }
     setVerses([]) // Clear previous verses when changing
+    setChapterNotice(null)
     loadChapter()
   }, [selectedBook, selectedChapter, translation, aiMode, uiLanguage, uiLanguageLoading])
 
@@ -721,6 +731,7 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
 
   const loadTraditionalTranslation = async (controller: AbortController) => {
     if (controller.signal.aborted) return
+    setChapterNotice(null)
 
     const requestController = new AbortController()
     const timeoutId = setTimeout(() => requestController.abort(), 30000)
@@ -760,6 +771,16 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
               .sort((a: any, b: any) => a.verse - b.verse)
               .map((entry: any) => ({ verse: entry.verse, text: entry.text }))
           )
+          // The API distinguishes a complete chapter from one where a verse
+          // could not be loaded. Never present a short chapter as complete.
+          if (data.complete === false) {
+            const missing = Array.isArray(data.missing) ? data.missing : []
+            setChapterNotice(
+              `This chapter is incomplete: ${formatMissingVerses(missing)} could not be loaded from ${data.version || translation}. The verses shown are genuine; missing text has not been invented.`
+            )
+          } else {
+            setChapterNotice(null)
+          }
         }
       } else if (data.success && data.verse) {
         if (abortControllerRef.current === controller) {
@@ -1022,8 +1043,15 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
               <p className="text-red-800">{error}</p>
             </div>
           ) : (
-            <ScrollArea className="h-[600px] pr-4">
-              <TooltipProvider delayDuration={150}>
+            <div>
+              {chapterNotice && (
+                <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p>{chapterNotice}</p>
+                </div>
+              )}
+              <ScrollArea className="h-[600px] pr-4">
+                <TooltipProvider delayDuration={150}>
                 <div className="space-y-4">
                   {verses.map((verseData, index) => {
                     const hasInsights = verseData.insights && verseData.insights.length > 0
@@ -1087,8 +1115,9 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                     )
                   })}
                 </div>
-              </TooltipProvider>
-            </ScrollArea>
+                </TooltipProvider>
+              </ScrollArea>
+            </div>
           )}
         </CardContent>
       </Card>
