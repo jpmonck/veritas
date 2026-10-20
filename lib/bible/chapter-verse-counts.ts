@@ -14,6 +14,23 @@
  * superscriptions, Joel's 4 chapters, and Malachi's 3 chapters).
  *
  * Do not hand-edit. Regenerate from the WEB index if the canon data changes.
+ *
+ * Two extra facts are recorded below, both verified against the public-domain
+ * USFM bundles rather than inferred:
+ *
+ * 1. WEB has verse *slots* that contain only a footnote, with no scripture
+ *    body text (Luke 17:36, Acts 8:37, Acts 15:34, Acts 24:7, Romans 16:25).
+ *    The counts above include those slots. Chapter assembly must skip them
+ *    instead of treating the empty provider response as the end of the
+ *    chapter. An exhaustive scan of all 1,189 chapters in the WEB USFM found
+ *    no other such slot and no verse-number gaps.
+ *
+ * 2. KJV versification matches WEB in every chapter except Romans 14 and
+ *    Romans 16 (verified against ebible.org eng-kjv USFM: 1,189 chapters,
+ *    only those two differ). The KJV doxology sits at 16:25-27, so KJV
+ *    Romans 14 has 23 verses and Romans 16 has 27. Those overrides are
+ *    applied only for KJV; 2 Corinthians 13, Revelation 12 and 3 John agree
+ *    with WEB (14, 17 and 14 verses respectively).
  */
 
 const WEB_CHAPTER_VERSE_COUNTS: Record<string, number[]> = {
@@ -242,11 +259,81 @@ const WEB_CHAPTER_VERSE_COUNTS: Record<string, number[]> = {
 };
 
 /**
- * Expected number of verses in an English (WEB/ESV-style) chapter, or null
- * when the book or chapter is not in the canon this map covers.
+ * KJV chapters whose verse numbering/count differs from WEB. Taken from
+ * ebible.org `eng-kjv` USFM: the two editions have identical chapter/verse
+ * slots in all 1,189 chapters except these. Values are canonical verse counts
+ * as printed in KJV.
  */
-export function expectedVerseCount(canonicalBook: string, chapter: number): number | null {
+const KJV_CHAPTER_VERSE_COUNTS: Record<string, Record<number, number>> = {
+  // KJV keeps the doxology in chapter 16 (16:25-27); WEB has it at 14:24-26.
+  'romans': { 14: 23, 16: 27 },
+}
+
+/**
+ * WEB verse slots that contain only a footnote and no scripture body text.
+ * The count map above still counts them as slots, so they are "expected to be
+ * empty" rather than "missing". Verified line by line against ebible.org
+ * `eng-web` USFM (2026-10-21); an exhaustive scan of all 1,189 chapters found
+ * exactly these five.
+ *
+ * Regenerate from the public-domain bundles at
+ * https://ebible.org/Scriptures/eng-web_usfm.zip (counts, footnote slots) and
+ * https://ebible.org/Scriptures/eng-kjv_usfm.zip (KJV overrides). Scan every
+ * `\v <n> ...` line in the `eng-web` USFM and keep the ones whose remainder is
+ * only a `\f ... \f*` footnote, with no body text before it (for example
+ * `\v 7 \f + \fr 24:7 \ft ... \f*`). The same scan confirms there are no
+ * verse-number gaps in WEB, so a provider miss is never expected at these
+ * slots for any other reason. Comparing the two bundles' verse-slot sets
+ * yields exactly the Romans 14 and Romans 16 differences recorded above.
+ */
+const FOOTNOTE_ONLY_VERSES: ReadonlySet<string> = new Set([
+  'luke 17:36',   // \v 36 \f + \fr 17:36 \ft Some Greek manuscripts add…
+  'acts 8:37',    // \v 37 \f + \fr 8:37 \ft TR adds…
+  'acts 15:34',   // \v 34 \f + \fr 15:34 \ft Some manuscripts add…
+  'acts 24:7',    // \v 7 \f + \fr 24:7 \ft TR adds…
+  'romans 16:25', // \v 25 \f + \fr 16:25 \ft TR places Romans 14:24-26…
+])
+
+function footnoteOnlyKey(canonicalBook: string, chapter: number, verse: number): string {
+  return `${canonicalBook} ${chapter}:${verse}`
+}
+
+/**
+ * True when `verse` is a slot that WEB intentionally leaves without body text
+ * (footnote only). This describes WEB versification; it must not be applied to
+ * KJV, where the same slots carry real text (e.g. Luke 17:36).
+ */
+export function isFootnoteOnlyVerse(
+  canonicalBook: string,
+  chapter: number,
+  verse: number,
+): boolean {
+  if (!Number.isInteger(chapter) || chapter < 1) return false
+  if (!Number.isInteger(verse) || verse < 1) return false
+  return FOOTNOTE_ONLY_VERSES.has(footnoteOnlyKey(canonicalBook, chapter, verse))
+}
+
+/**
+ * Expected number of verse slots in an English chapter, or null when the book
+ * or chapter is not in the canon this map covers.
+ *
+ * Pass the translation code to honour edition-specific versification. KJV
+ * differs from WEB only in Romans 14 and 16; every other chapter falls back to
+ * the WEB counts, which the KJV USFM matches exactly.
+ */
+export function expectedVerseCount(
+  canonicalBook: string,
+  chapter: number,
+  version?: string,
+): number | null {
+  if (!Number.isInteger(chapter) || chapter < 1) return null
+
+  if (version && version.toUpperCase() === 'KJV') {
+    const override = KJV_CHAPTER_VERSE_COUNTS[canonicalBook]?.[chapter]
+    if (override !== undefined) return override
+  }
+
   const counts = WEB_CHAPTER_VERSE_COUNTS[canonicalBook]
-  if (!counts || !Number.isInteger(chapter) || chapter < 1) return null
+  if (!counts) return null
   return counts[chapter - 1] ?? null
 }

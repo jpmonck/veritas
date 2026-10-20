@@ -16,10 +16,19 @@ export type VerseFetchOutcome =
 
 /**
  * Provider failures worth retrying. A 404/400/422 is a definitive answer
- * ("no such verse"); a 429 or 5xx is the provider declining to answer.
+ * ("no such verse"); 401/403 (missing or exhausted credentials, quota),
+ * 408/425/429 and 5xx are the provider declining to answer, which says
+ * nothing about whether the verse exists.
  */
 function isTransientStatus(status: number): boolean {
-  return status === 408 || status === 425 || status === 429 || status >= 500
+  return (
+    status === 401 ||
+    status === 403 ||
+    status === 408 ||
+    status === 425 ||
+    status === 429 ||
+    status >= 500
+  )
 }
 
 export class VerseOutOfRangeError extends Error {

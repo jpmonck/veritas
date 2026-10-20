@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { BibleDataService, type VerseFetchOutcome } from '@/lib/services/bible-data-service'
 import { canonicalBookKey, isUsableVerse, referenceMatchesCanonical } from '@/lib/bible/verse-text'
-import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts'
+import { expectedVerseCount, isFootnoteOnlyVerse } from '@/lib/bible/chapter-verse-counts'
 
 const bibleService = new BibleDataService()
 
@@ -251,22 +251,41 @@ export async function POST(request: NextRequest) {
       // 5xx, timeout) is retried a bounded number of times and then reported
       // as an incomplete chapter. It is never mistaken for "end of chapter".
       const canonicalBook = canonicalBookKey(book)
-      const expectedCount = expectedVerseCount(canonicalBook, chapter)
-      // The count map describes WEB-style English versification. Only use it
-      // to judge short chapters for translations it describes; ESV/licensed
-      // fallbacks have their own versification and must not be flagged for
-      // legitimate differences (e.g. 3 John 14 vs 15).
+      // The count map is per edition (KJV moves the Romans doxology to
+      // chapter 16). Only judge short chapters for translations whose
+      // versification it describes; ESV/licensed fallbacks have their own
+      // versification and must not be flagged for legitimate differences
+      // (e.g. 3 John 14 vs 15).
       const canonicalCountApplies = ['WEB', 'KJV'].includes(versionCode)
+      const expectedCount = expectedVerseCount(canonicalBook, chapter, versionCode)
+      const expectedEnd = canonicalCountApplies ? expectedCount : null
+      // Footnote-only slots are a WEB phenomenon: the same verse numbers carry
+      // real scripture in KJV (Luke 17:36, Acts 8:37/15:34/24:7, Romans 16:25).
+      const webVersification = versionCode === 'WEB'
+
+      // One predicate shared by the fetch loop and the `missing` ranges, so the
+      // two passes can never disagree about which slots are intentionally empty.
+      const isSkippedSlot = (v: number): boolean =>
+        webVersification && isFootnoteOnlyVerse(canonicalBook, chapter, v)
+
+      const expectedMissing = (from: number, to: number): number[] => {
+        const result: number[] = []
+        for (let v = from; v <= to; v++) {
+          // A slot that is intentionally empty in WEB can never be "missing".
+          if (isSkippedSlot(v)) continue
+          result.push(v)
+        }
+        return result
+      }
 
       const servedVersions = new Set<string>()
       const missing: number[] = []
       let incompleteReason: 'transient' | 'unusable' | 'provider-mismatch' | null = null
       let lastOutcome: VerseFetchOutcome | null = null
 
-      for (let verse = 1; verse <= MAX_CHAPTER_VERSES; verse++) {
-        const verseRef = `${book} ${chapter}:${verse}`
+      async function fetchVerseOutcome(verseNumber: number): Promise<VerseFetchOutcome> {
+        const verseRef = `${book} ${chapter}:${verseNumber}`
         let outcome = await bibleService.getVerseResult(verseRef, version)
-
         for (
           let retry = 0;
           !outcome.ok && outcome.reason === 'transient' && retry < CHAPTER_VERSE_RETRY_DELAYS_MS.length;
@@ -275,76 +294,96 @@ export async function POST(request: NextRequest) {
           await sleep(CHAPTER_VERSE_RETRY_DELAYS_MS[retry])
           outcome = await bibleService.getVerseResult(verseRef, version)
         }
+        return outcome
+      }
 
-        lastOutcome = outcome
-
-        if (outcome.ok && isUsableVerse(outcome.verse)) {
-          // Extract verse number from text if present
-          let verseText = outcome.verse.text.trim()
-          const verseMatch = verseText.match(/^\[?(\d+)\]?\s+(.+)$/)
-
-          if (verseMatch) {
-            verseText = verseMatch[2].trim()
-          }
-
-          verses.push({
-            verse: verse,
-            text: verseText,
-          })
-          servedVersions.add(String(outcome.verse.version || version).toUpperCase())
-          continue
+      function appendVerse(verseNumber: number, served: { text: string; version?: string }): void {
+        let verseText = served.text.trim()
+        const verseMatch = verseText.match(/^\[?(\d+)\]?\s+(.+)$/)
+        if (verseMatch) {
+          verseText = verseMatch[2].trim()
         }
+        verses.push({ verse: verseNumber, text: verseText })
+        servedVersions.add(String(served.version || version).toUpperCase())
+      }
 
-        // Failure beyond the last verse we know the chapter should contain
-        // means we already have the whole canon chapter. (A transient failure
-        // on the end-of-chapter probe must not turn a complete chapter into a
-        // false "incomplete".)
-        if (expectedCount !== null && verses.length >= expectedCount) {
-          // The count map is WEB's. If the text served so far came from a
-          // different edition (KJV can add Luke 17:36; ESV can add Romans
-          // 16:26-27), the WEB count is only a lower bound, so a failed probe
-          // beyond it must not be reported as complete.
-          const servedFromWebCounts =
-            servedVersions.size > 0 &&
-            Array.from(servedVersions).every((served) => served === 'WEB' || served.endsWith('*'))
-
-          if (!servedFromWebCounts && (outcome.ok || outcome.reason === 'transient')) {
-            incompleteReason = outcome.ok ? 'unusable' : 'transient'
-            missing.push(verse)
-          }
+      let verse = 1
+      while (verse <= MAX_CHAPTER_VERSES) {
+        // Past this edition's known last verse the chapter is over. Stop before
+        // requesting: a probe here can only be discarded, and it must never add
+        // a verse, a missing entry, or an incompleteReason — a fallback edition
+        // may even answer past this canon (e.g. WEB Romans 14:24-26 for KJV).
+        if (expectedEnd !== null && verse > expectedEnd) {
           break
         }
 
-        const expectedEnd = canonicalCountApplies ? expectedCount : null
+        // This slot is intentionally empty in WEB (footnote only, no body
+        // text). It is not a failed fetch and not a missing verse, so skip it
+        // and keep loading the genuine verses that follow it. Never request
+        // it: the USFM source proves there is no scripture text to fetch.
+        if (isSkippedSlot(verse)) {
+          verse++
+          continue
+        }
+
+        const outcome = await fetchVerseOutcome(verse)
+        lastOutcome = outcome
+
+        if (outcome.ok && isUsableVerse(outcome.verse)) {
+          appendVerse(verse, outcome.verse)
+          verse++
+          continue
+        }
 
         if (outcome.ok) {
           // Provider returned text that the shared guard rejects (placeholder
           // or empty). Never emit it and never treat it as end-of-chapter.
           incompleteReason = 'unusable'
-          if (expectedEnd !== null && verse <= expectedEnd) {
-            for (let v = verse; v <= expectedEnd; v++) missing.push(v)
-          } else {
-            missing.push(verse)
-          }
+          missing.push(...(expectedEnd !== null ? expectedMissing(verse, expectedEnd) : [verse]))
           break
         }
 
         if (outcome.reason === 'transient') {
           incompleteReason = 'transient'
-          if (expectedEnd !== null && verse <= expectedEnd) {
-            for (let v = verse; v <= expectedEnd; v++) missing.push(v)
-          } else {
-            missing.push(verse)
-          }
+          missing.push(...(expectedEnd !== null ? expectedMissing(verse, expectedEnd) : [verse]))
           break
         }
 
         // Definitive absence. If the canon says this verse should exist, the
         // chapter is short; report the gap instead of calling it complete.
-        if (expectedEnd !== null && verse <= expectedEnd) {
+        if (expectedEnd !== null) {
           incompleteReason = 'provider-mismatch'
-          for (let v = verse; v <= expectedEnd; v++) missing.push(v)
+          missing.push(...expectedMissing(verse, expectedEnd))
           break
+        }
+
+        // Definitive absence and no versification map for this edition: the
+        // provider may have said "no such verse" at the true end of the
+        // chapter, or it may have withheld a verse in the middle (401/403
+        // quota used to be classified as definitive). Without a known last
+        // verse the two are indistinguishable from this one response, so
+        // probe the next slot once. Scripture there proves a mid-chapter gap;
+        // a second definitive absence is the end of the chapter.
+        if (verse < MAX_CHAPTER_VERSES) {
+          const probeOutcome = await fetchVerseOutcome(verse + 1)
+          if (probeOutcome.ok && isUsableVerse(probeOutcome.verse)) {
+            incompleteReason = 'provider-mismatch'
+            missing.push(verse)
+            appendVerse(verse + 1, probeOutcome.verse)
+            verse += 2
+            continue
+          }
+          lastOutcome = probeOutcome
+          if (!probeOutcome.ok && probeOutcome.reason === 'transient') {
+            incompleteReason = 'transient'
+            missing.push(verse)
+            break
+          }
+          if (probeOutcome.ok) {
+            incompleteReason = 'unusable'
+            missing.push(verse)
+            break
+          }
         }
 
         // Genuine end of chapter.
