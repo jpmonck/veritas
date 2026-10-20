@@ -160,7 +160,11 @@ function parseTagnt(): Map<string, TagntEntry> {
     const text = readFileSync(`${DATA_DIR}${name}`, 'utf8')
     for (const line of text.split('\n')) {
       const parts = line.split('\t')
-      if (!/^[1-3]?[A-Za-z]+\.\d+\.\d+#\d+=/.test(parts[0] || '')) continue
+      // Tolerate the alternate-versification suffixes STEPBible appends, e.g.
+      // `Act.19.41(19.40)`, `2Co.13.13[13.14]` and `Rom.16.25{14.24}`. The
+      // leading chapter.verse is the primary reference; the suffix is only
+      // another edition's numbering and is ignored here.
+      if (!/^[1-3]?[A-Za-z]+\.\d+\.\d+(?:\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\})*#\d+=/.test(parts[0] || '')) continue
       const grammar = parts[3] || ''
       const number = simpleStrongs(parts[11] || '') || simpleStrongs(grammar.split('=')[0] || '')
       if (!number) continue

@@ -12,7 +12,7 @@ import { createWriteStream } from 'node:fs'
 import { mkdir, readFile, stat } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { readFileSync } from 'node:fs'
 
@@ -32,7 +32,7 @@ const BOOKS: Record<string, string> = {
   '3Jn': '3 John', Jud: 'Jude', Rev: 'Revelation',
 }
 
-interface Token {
+export interface Token {
   book: string
   chapter: number
   verse: number
@@ -70,16 +70,45 @@ function greekForm(cell: string): string {
   return cell.split(' (')[0].replace(/[.,;:··]+$/u, '').trim()
 }
 
-function parseFile(text: string): { tokens: Token[]; skipped: number; unknownBooks: string[] } {
+/**
+ * A TAGNT word line is `<Book>.<Chapter>.<Verse>[<alternates>]#<Position>=<type>`,
+ * where `<alternates>` is zero or more bracketed references for other editions'
+ * versification: `[ ]` for the KJV, `( )` for the NA editions, `{ }` for others
+ * (see the "Reference:" header line in each TAGNT file). For example
+ * `Act.19.41(19.40)` is Acts 19:41 in STEPBible's primary (NRSV-based)
+ * numbering, and NRSV itself prints it as 19:40.
+ *
+ * The LEADING chapter.verse is always the primary reference and is the only
+ * number this corpus keys on. The parenthesised/bracketed number is the
+ * alternate versification of another edition; it is metadata, never a key.
+ * Keying on it would file Acts 19:41 as Acts 19:40 and collide with the real
+ * 19:40, which is why the loader strips the suffix and keeps the leading pair.
+ */
+const WORD_LINE = /^([1-3]?[A-Za-z]+)\.(\d+)\.(\d+)((?:\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\})*)#(\d+)=(.+)$/
+const ALTERNATE = /^(?:\((\d+)\.(\d+)\)|\[(\d+)\.(\d+)\]|\{(\d+)\.(\d+)\})$/
+const SUFFIX = /[(\[{][^)\]}]*[)\]}]/g
+
+export function parseFile(text: string): { tokens: Token[]; skipped: number; unknownBooks: string[]; unparsed: string[] } {
   const tokens: Token[] = []
   const unknown = new Set<string>()
+  const unparsed: string[] = []
   let skipped = 0
   for (const line of text.split('\n')) {
     const parts = line.split('\t')
     const head = parts[0] || ''
-    const match = head.match(/^([1-3]?[A-Za-z]+)\.(\d+)\.(\d+)#(\d+)=(.+)$/)
-    if (!match) continue
-    const [, code, chapter, verse, position, type] = match
+    const match = head.match(WORD_LINE)
+    // Every TAGNT word line carries `#<position>=`. A line shaped like one that
+    // does not parse must not be skipped silently: that is how the Acts 19:41
+    // tokens disappeared. Collect it and fail loudly below.
+    if (!match) {
+      if (/#\d+=/.test(head)) unparsed.push(head)
+      continue
+    }
+    const [, code, chapter, verse, suffixes, position, type] = match
+    if (suffixes && !(suffixes.match(SUFFIX) || []).every((alternate) => ALTERNATE.test(alternate))) {
+      unparsed.push(head)
+      continue
+    }
     const nestle = inNestle(type)
     if (!nestle && !inNA28(parts[5] || '')) {
       skipped += 1
@@ -109,10 +138,10 @@ function parseFile(text: string): { tokens: Token[]; skipped: number; unknownBoo
       nestle,
     })
   }
-  return { tokens, skipped, unknownBooks: [...unknown] }
+  return { tokens, skipped, unknownBooks: [...unknown], unparsed }
 }
 
-function resolveCollisions(tokens: Token[]): Token[] {
+export function resolveCollisions(tokens: Token[]): Token[] {
   const kept = new Map<string, Token>()
   for (const token of tokens) {
     const key = `${token.book}|${token.chapter}|${token.verse}|${token.position}`
@@ -157,7 +186,7 @@ async function execSql(projectRef: string, token: string, query: string) {
   if (!response.ok) throw new Error(`SQL ${response.status}: ${body.slice(0, 500)}`)
 }
 
-async function wordIds(db: SupabaseClient): Promise<{ ids: Map<string, string>; lemmas: Map<string, Array<{ id: string; strongs: string }>> }> {
+export async function wordIds(db: SupabaseClient): Promise<{ ids: Map<string, string>; lemmas: Map<string, Array<{ id: string; strongs: string }>> }> {
   const ids = new Map<string, string>()
   const lemmas = new Map<string, Array<{ id: string; strongs: string }>>()
   for (let from = 0; from < 20000; from += 1000) {
@@ -179,7 +208,7 @@ async function wordIds(db: SupabaseClient): Promise<{ ids: Map<string, string>; 
   return { ids, lemmas }
 }
 
-function linkToken(token: Token, ids: Map<string, string>, lemmas: Map<string, Array<{ id: string; strongs: string }>>): { id: string | null; strongs: string } {
+export function linkToken(token: Token, ids: Map<string, string>, lemmas: Map<string, Array<{ id: string; strongs: string }>>): { id: string | null; strongs: string } {
   const direct = ids.get(token.strongs)
   if (direct) return { id: direct, strongs: token.strongs }
   const matches = lemmas.get(foldLemma(token.lemma)) || []
@@ -228,6 +257,15 @@ async function main() {
   for (const path of paths) parsed.push(parseFile(await readFile(path, 'utf8')))
   const skipped = parsed.reduce((sum, file) => sum + file.skipped, 0)
   const unknown = [...new Set(parsed.flatMap((file) => file.unknownBooks))]
+  const unparsed = [...new Set(parsed.flatMap((file) => file.unparsed))]
+  if (unparsed.length > 0) {
+    throw new Error(
+      `Unparsed TAGNT reference${unparsed.length === 1 ? '' : 's'} (${unparsed.length}). ` +
+        `Every word line must be accounted for; refusing to continue so no token disappears silently:\n  ${unparsed
+          .slice(0, 25)
+          .join('\n  ')}${unparsed.length > 25 ? `\n  … and ${unparsed.length - 25} more` : ''}`,
+    )
+  }
   const tokens = resolveCollisions(parsed.flatMap((file) => file.tokens))
   const dropped = parsed.reduce((sum, file) => sum + file.tokens.length, 0) - tokens.length
 
@@ -353,7 +391,11 @@ async function main() {
   console.log(`G3588 rows ${count}, G3801 rows ${wrong}`)
 }
 
-main().then(() => process.exit(0)).catch((error) => {
-  console.error(error instanceof Error ? error.message : error)
-  process.exit(1)
-})
+// Keep the parsing helpers importable (the repair script reuses parseFile) while
+// still running the loader when this file is executed directly.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().then(() => process.exit(0)).catch((error) => {
+    console.error(error instanceof Error ? error.message : error)
+    process.exit(1)
+  })
+}
