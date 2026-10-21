@@ -17,6 +17,10 @@ import { greekExegesisLessons } from './greek-exegesis'
 import { greekCorpusLessons } from './greek-corpus'
 import { greekResearchLessons } from './greek-research'
 import { greekWorkbenchLessons } from './greek-workbench'
+import { greekSyntaxExpansionLessons } from './greek-syntax-expansion'
+import { greekExegesisExpansionLessons } from './greek-exegesis-expansion'
+import { greekResearchExpansionLessons } from './greek-research-expansion'
+import { greekWorkbenchExpansionLessons } from './greek-workbench-expansion'
 import { languageStages } from './stages'
 import type { CourseLesson, LanguageCourse } from './types'
 
@@ -122,6 +126,10 @@ export const greekCourse: LanguageCourse = {
     ...greekCorpusLessons,
     ...greekResearchLessons,
     ...greekWorkbenchLessons,
+    ...greekSyntaxExpansionLessons,
+    ...greekExegesisExpansionLessons,
+    ...greekResearchExpansionLessons,
+    ...greekWorkbenchExpansionLessons,
   ],
 }
 
