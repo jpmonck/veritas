@@ -1,0 +1,195 @@
+/**
+ * Source-text loaders for the scripture fidelity checks.
+ *
+ * These read the same local corpora the importers use, never a derived index:
+ *  - WLC / morphhb OSIS XML (`data/hebrew-raw/wlc`, or a caller-supplied dir)
+ *    is the authority for Hebrew and Aramaic. Parsing goes through
+ *    `loadOrderedVerseReadings`, so letters nested in `<seg>` are preserved and
+ *    a quoted qere is not mistaken for a word absent from scripture.
+ *  - STEPBible TAGNT (`data/stepbible`) is the authority for Greek. The
+ *    importer's own `parseFile` is reused so position handling cannot drift.
+ *  - The Vulgate stays in `audit-latin-forms.py`; the runner shells out to it.
+ *
+ * Why the derived lexicon JSON files are not used: they only contain forms that
+ * were linked to a lemma, so they cannot prove that a word is absent from the
+ * source. That mistake caused a previous round of course regressions.
+ */
+import { readFileSync, readdirSync } from 'node:fs'
+
+import { parseFile, resolveCollisions, type Token } from '../load-stepbible-greek'
+import { loadOrderedVerseReadings } from './wlc-word-forms'
+import { normalizeGreek, normalizeHebrew } from './scripture-normalize'
+import type { VerseRef } from './scripture-reference'
+
+export interface VerseText {
+  book: string
+  chapter: number
+  verse: number
+  /** Written (ketiv) words, "/" morpheme separators removed. */
+  words: string[]
+  /** The same words with their pointing and maqef-separated morphemes intact. */
+  rawWords: string[]
+  /** Margin reading in verse order, when the verse has a ketiv/qere pair. */
+  qere: string[] | null
+  /** Pointed margin reading, parallel to `qere`. */
+  rawQere: string[] | null
+  /** TAGNT positions, for the Greek source-contiguity check. */
+  positions?: number[]
+}
+
+export interface Corpus {
+  label: string
+  verses: Map<string, VerseText>
+  /** `${book}|${chapter}` for every chapter the source actually contains. */
+  chapters: Set<string>
+  /** `${book}|${chapter}` -> highest verse number present. */
+  chapterLastVerse: Map<string, number>
+  /**
+   * KJV/English verse -> the source's own numbering, where they differ.
+   * WLC ships this as VerseMap.xml; a corpus without one leaves it empty.
+   */
+  englishToSource: Map<string, VerseRef>
+}
+
+export function verseKey(book: string, chapter: number, verse: number): string {
+  return `${book}|${chapter}|${verse}`
+}
+
+export function chapterKey(book: string, chapter: number): string {
+  return `${book}|${chapter}`
+}
+
+export const WLC_BOOKS: Record<string, string> = {
+  Gen: 'Genesis', Exod: 'Exodus', Lev: 'Leviticus', Num: 'Numbers', Deut: 'Deuteronomy',
+  Josh: 'Joshua', Judg: 'Judges', Ruth: 'Ruth', '1Sam': '1 Samuel', '2Sam': '2 Samuel',
+  '1Kgs': '1 Kings', '2Kgs': '2 Kings', '1Chr': '1 Chronicles', '2Chr': '2 Chronicles',
+  Ezra: 'Ezra', Neh: 'Nehemiah', Esth: 'Esther', Job: 'Job', Ps: 'Psalms',
+  Prov: 'Proverbs', Eccl: 'Ecclesiastes', Song: 'Song of Songs', Isa: 'Isaiah',
+  Jer: 'Jeremiah', Lam: 'Lamentations', Ezek: 'Ezekiel', Dan: 'Daniel',
+  Hos: 'Hosea', Joel: 'Joel', Amos: 'Amos', Obad: 'Obadiah', Jonah: 'Jonah',
+  Mic: 'Micah', Nah: 'Nahum', Hab: 'Habakkuk', Zeph: 'Zephaniah', Hag: 'Haggai',
+  Zech: 'Zechariah', Mal: 'Malachi',
+}
+
+function buildCorpus(
+  label: string,
+  verses: Map<string, VerseText>,
+  englishToSource: Map<string, VerseRef> = new Map(),
+): Corpus {
+  const chapters = new Set<string>()
+  const chapterLastVerse = new Map<string, number>()
+  for (const verse of verses.values()) {
+    const key = chapterKey(verse.book, verse.chapter)
+    chapters.add(key)
+    const last = chapterLastVerse.get(key) ?? 0
+    if (verse.verse > last) chapterLastVerse.set(key, verse.verse)
+  }
+  return { label, verses, chapters, chapterLastVerse, englishToSource }
+}
+
+/**
+ * KJV -> WLC verse map from the codex's own VerseMap.xml. The courses and the
+ * reader UI cite English numbering, so Genesis 31:55 means WLC 32:1 and
+ * Exodus 8:25 means WLC 8:21. Without this the audit invents out-of-range
+ * references; with it, only a genuinely impossible reference is an error.
+ */
+function loadWlcVerseMap(dir: string): Map<string, VerseRef> {
+  const map = new Map<string, VerseRef>()
+  let xml: string
+  try {
+    xml = readFileSync(`${dir}/VerseMap.xml`, 'utf8')
+  } catch {
+    return map
+  }
+  for (const match of xml.matchAll(/<verse\s+wlc="([^"]+)"\s+kjv="([^"]+)"[^>]*\/>/g)) {
+    const wlcParts = match[1].split('.')
+    const kjvParts = match[2].split('.')
+    if (wlcParts.length < 3 || kjvParts.length < 3) continue
+    const book = WLC_BOOKS[kjvParts[0]] ?? WLC_BOOKS[wlcParts[0]]
+    const wlcBook = WLC_BOOKS[wlcParts[0]]
+    if (!book || !wlcBook) continue
+    const key = verseKey(book, Number(kjvParts[1]), Number(kjvParts[2]))
+    map.set(key, { book: wlcBook, chapter: Number(wlcParts[1]), verse: Number(wlcParts[2]) })
+  }
+  return map
+}
+
+/**
+ * Parse every WLC book in a directory. `VerseMap.xml` and any non-OSIS file is
+ * skipped. Throws when the directory has no books, so a missing corpus is a
+ * loud failure rather than an empty "pass".
+ */
+export function loadWlcCorpus(dir: string, onlyBooks?: Set<string>): Corpus {
+  const all = readdirSync(dir).filter((name) => name.endsWith('.xml') && name !== 'VerseMap.xml')
+  if (!all.length) throw new Error(`no WLC XML books found in ${dir}`)
+  const verses = new Map<string, VerseText>()
+  let books = 0
+  for (const name of all) {
+    const code = name.replace(/\.xml$/, '')
+    const book = WLC_BOOKS[code]
+    if (!book) continue
+    if (onlyBooks && !onlyBooks.has(book)) continue
+    const xml = readFileSync(`${dir}/${name}`, 'utf8')
+    for (const verse of loadOrderedVerseReadings(xml)) {
+      const parts = verse.osisID.split('.')
+      if (parts.length < 3) continue
+      const chapter = Number(parts[1])
+      const number = Number(parts[2])
+      if (!Number.isFinite(chapter) || !Number.isFinite(number)) continue
+      verses.set(verseKey(book, chapter, number), {
+        book,
+        chapter,
+        verse: number,
+        words: verse.ketiv.map(normalizeHebrew).filter(Boolean),
+        rawWords: verse.ketiv.map((word) => word.replace(/\//g, '')),
+        qere: verse.qere ? verse.qere.map(normalizeHebrew).filter(Boolean) : null,
+        rawQere: verse.qere ? verse.qere.map((word) => word.replace(/\//g, '')) : null,
+      })
+    }
+    books += 1
+  }
+  if (!books) throw new Error(`no recognised WLC books in ${dir}`)
+  return buildCorpus(`WLC (${books} books, ${dir})`, verses, loadWlcVerseMap(dir))
+}
+
+/**
+ * Parse the two TAGNT files with the loader's own parser. Tokens are grouped by
+ * verse and ordered by the `#position` the source assigns, so the audit sees
+ * one slot per position even where editions differ.
+ */
+export function loadGreekCorpus(paths: string[]): Corpus {
+  const tokens: Token[] = []
+  for (const path of paths) {
+    const parsed = parseFile(readFileSync(path, 'utf8'))
+    if (parsed.unparsed.length || parsed.unusable.length) {
+      throw new Error(
+        `${path}: ${parsed.unparsed.length} unparsed and ${parsed.unusable.length} unusable TAGNT lines`,
+      )
+    }
+    tokens.push(...parsed.tokens)
+  }
+  if (!tokens.length) throw new Error('no TAGNT tokens parsed')
+  const byVerse = new Map<string, Token[]>()
+  for (const token of resolveCollisions(tokens)) {
+    const key = verseKey(token.book, token.chapter, token.verse)
+    const list = byVerse.get(key) ?? []
+    list.push(token)
+    byVerse.set(key, list)
+  }
+  const verses = new Map<string, VerseText>()
+  for (const [key, list] of byVerse) {
+    list.sort((a, b) => a.position - b.position)
+    const first = list[0]
+    verses.set(key, {
+      book: first.book,
+      chapter: first.chapter,
+      verse: first.verse,
+      words: list.map((token) => normalizeGreek(token.form)).filter(Boolean),
+      rawWords: list.map((token) => token.form),
+      qere: null,
+      rawQere: null,
+      positions: list.map((token) => token.position),
+    })
+  }
+  return buildCorpus(`TAGNT (${paths.length} files)`, verses)
+}

@@ -1,0 +1,505 @@
+/**
+ * The shared fidelity audit: is every quoted `form` really in the source text,
+ * in the order the source has it, with no interior word silently dropped?
+ *
+ * The Latin audit (scripts/audit-latin-forms.py) established the behaviour this
+ * follows: normalise both sides, look for a contiguous run, and only when that
+ * fails look for an in-order subsequence to name the words that were skipped.
+ * Anything else is "outside the cited passage" and is classified rather than
+ * assumed to be an error (cross-reference, vocabulary, grammar drill, or a
+ * deliberate spelling example).
+ *
+ * An explicit ellipsis ("…") is meaningful in this repo: the Hebrew course
+ * already uses it for spans it means to skip ("וַיָּקָם … וַיֵּרֶד"). Such a form
+ * is audited as several runs, and every run must still be contiguous and in
+ * order, so an ellipsis can shorten a quote but can never hide a dropped word.
+ *
+ * What this does NOT check: vowel pointing and cantillation. Hebrew/Aramaic
+ * identity here is consonantal, which is the level at which a dropped or
+ * truncated word shows up. Pointing defects need a separate check.
+ */
+import type { Corpus, VerseText } from './scripture-text'
+import { verseKey } from './scripture-text'
+import { normalizeGreek, normalizeHebrew, tokensFor, type ScriptKind } from './scripture-normalize'
+import {
+  englishToHebrew,
+  parseReference,
+  type ReferencePart,
+  type VerseRef,
+} from './scripture-reference'
+
+export type { ScriptKind }
+export { greekTokens, hebrewTokens, normalizeGreek, normalizeHebrew, tokensFor } from './scripture-normalize'
+
+export interface CourseLineRecord {
+  slug: string
+  title: string
+  reference: string | null
+  stepIndex: number
+  stepTitle: string
+  lineIndex: number
+  form: string
+  sound: string
+  note: string | null
+}
+
+export type OutsideClass =
+  | 'cross-reference'
+  | 'vocabulary'
+  | 'morphology-drill'
+  | 'spelling-example'
+  | 'partial-citation'
+  | 'unclassified'
+
+export interface LineResult {
+  line: CourseLineRecord
+  status: 'contiguous' | 'noncontiguous' | 'outside-passage' | 'no-tokens' | 'unresolved-reference'
+  unit?: string
+  offset?: number
+  needle?: string[]
+  dropped?: string[]
+  outsideClass?: OutsideClass
+  elsewhere?: string
+  missing?: string[]
+}
+
+export interface ReferenceError {
+  slug: string
+  reference: string
+  problem: 'unparsed-reference' | 'chapter-out-of-range' | 'verse-out-of-range'
+  detail: string
+}
+
+export interface AuditCounts {
+  total: number
+  contiguous: number
+  noncontiguous: number
+  outside: number
+  outsideByClass: Record<OutsideClass, number>
+  noTokens: number
+  unresolvedReferences: number
+  ellipsisForms: number
+  referenceErrors: number
+}
+
+export interface AuditResult {
+  language: string
+  counts: AuditCounts
+  lines: LineResult[]
+  referenceErrors: ReferenceError[]
+}
+
+/**
+ * Split a form at its explicit ellipses before tokenising. Normalisation drops
+ * punctuation, so an ellipsis token would disappear and the omitted span would
+ * silently look like a contiguous quote again.
+ */
+function splitFormRuns(script: ScriptKind, form: string): string[][] {
+  return form
+    .split(/…|\.\.\./)
+    .map((run) => tokensFor(script, run))
+    .filter((run) => run.length > 0)
+}
+
+function indexOfRun(haystack: string[], run: string[], from: number): number | null {
+  for (let start = from; start + run.length <= haystack.length; start += 1) {
+    let ok = true
+    for (let i = 0; i < run.length; i += 1) {
+      if (haystack[start + i] !== run[i]) {
+        ok = false
+        break
+      }
+    }
+    if (ok) return start
+  }
+  return null
+}
+
+/** First offset at which `needle` occurs contiguously in `hay`. */
+export function contiguousOffset(haystack: string[], needle: string[]): number | null {
+  if (!needle.length) return null
+  return indexOfRun(haystack, needle, 0)
+}
+
+/**
+ * Every run of the (possibly ellipsis-separated) quote must be contiguous and
+ * appear in order. Returns the offset of the first run, or null.
+ */
+export function matchRuns(haystack: string[], runs: string[][]): number | null {
+  let from = 0
+  let first: number | null = null
+  for (const run of runs) {
+    const found = indexOfRun(haystack, run, from)
+    if (found === null) return null
+    if (first === null) first = found
+    from = found + run.length
+  }
+  return first
+}
+
+/**
+ * Greedy in-order match starting at each real occurrence of the first token.
+ * Returns the fewest words skipped inside the match, so the diagnostic names
+ * the word that was actually dropped instead of the first plausible one.
+ */
+export function minimalInteriorGaps(
+  haystack: string[],
+  needle: string[],
+): { index: number; dropped: string[] } | null {
+  if (!needle.length) return null
+  let best: { index: number; dropped: string[] } | null = null
+  for (let start = 0; start < haystack.length; start += 1) {
+    if (haystack[start] !== needle[0]) continue
+    let matched = 1
+    let last = start
+    for (let i = start + 1; i < haystack.length && matched < needle.length; i += 1) {
+      if (haystack[i] === needle[matched]) {
+        matched += 1
+        last = i
+      }
+    }
+    if (matched < needle.length) continue
+    const dropped: string[] = []
+    let cursor = 1
+    for (let i = start + 1; i <= last; i += 1) {
+      if (cursor < needle.length && haystack[i] === needle[cursor]) cursor += 1
+      else dropped.push(haystack[i])
+    }
+    if (!best || dropped.length < best.dropped.length) best = { index: start, dropped }
+  }
+  return best
+}
+
+/** Aramaic/Hebrew one-letter conjunctions and prepositions. */
+const CLITIC_PREFIXES = new Set(['ו', 'ה', 'ב', 'ל', 'כ', 'מ', 'ש'])
+
+/**
+ * Offset of `needle` where the first source word carries a one-letter clitic
+ * the quote drops because it starts mid-clause ("עתיק יומין יתב" against
+ * וְעָתִיק יוֹמִין יְתִב). Classification only: such a form never counts as
+ * contiguous, and this is never used to accept a dropped interior word.
+ */
+function prefixStrippedOffset(haystack: string[], needle: string[]): number | null {
+  if (!needle.length) return null
+  for (let start = 0; start + needle.length <= haystack.length; start += 1) {
+    const source = haystack[start]
+    if (source === needle[0] || !source.endsWith(needle[0])) continue
+    if (!CLITIC_PREFIXES.has(source.slice(0, source.length - needle[0].length))) continue
+    let ok = true
+    for (let i = 1; i < needle.length; i += 1) {
+      if (haystack[start + i] !== needle[i]) {
+        ok = false
+        break
+      }
+    }
+    if (ok) return start
+  }
+  return null
+}
+
+interface Unit {
+  label: string
+  kind: 'ketiv' | 'qere'
+  words: string[]
+}
+
+/** Prefer the reference as written; fall back to the corpus' English->source map. */
+export function resolveVerseRef(corpus: Corpus, book: string, chapter: number, verse: number): VerseRef {
+  if (corpus.verses.has(verseKey(book, chapter, verse))) return { book, chapter, verse }
+  const mapped = corpus.englishToSource.get(verseKey(book, chapter, verse))
+  if (mapped && corpus.verses.has(verseKey(mapped.book, mapped.chapter, mapped.verse))) return mapped
+  return { book, chapter, verse }
+}
+
+/** Expand a parsed citation to verse references using the corpus' own bounds. */
+function expandPart(part: ReferencePart, corpus: Corpus): VerseRef[] {
+  const refs: VerseRef[] = []
+  if (part.verses === null) {
+    for (const verse of corpus.verses.values()) {
+      if (verse.book === part.book && verse.chapter === part.chapter) {
+        refs.push({ book: part.book, chapter: part.chapter, verse: verse.verse })
+      }
+    }
+    return refs.sort((a, b) => a.verse - b.verse)
+  }
+  if (!part.through) {
+    return part.verses.map((verse) => resolveVerseRef(corpus, part.book, part.chapter, verse))
+  }
+  let chapter = part.chapter
+  let number = part.verses[0]
+  const last = part.through
+  for (;;) {
+    refs.push(resolveVerseRef(corpus, part.book, chapter, number))
+    if (chapter === last.chapter && number >= last.verse) break
+    number += 1
+    const chapterLast = corpus.chapterLastVerse.get(`${part.book}|${chapter}`) ?? 0
+    if (number > chapterLast) {
+      chapter += 1
+      number = 1
+    }
+    if (chapter > last.chapter) break
+  }
+  return refs
+}
+
+function unitsForRefs(refs: VerseRef[], corpus: Corpus): Unit[] {
+  const verses: VerseText[] = []
+  for (const ref of refs) {
+    const verse = corpus.verses.get(verseKey(ref.book, ref.chapter, ref.verse))
+    if (verse) verses.push(verse)
+  }
+  if (!verses.length) return []
+  const first = verses[0]
+  const last = verses[verses.length - 1]
+  const label =
+    first.chapter === last.chapter && first.verse === last.verse
+      ? `${first.book} ${first.chapter}:${first.verse}`
+      : `${first.book} ${first.chapter}:${first.verse}-${last.chapter}:${last.verse}`
+  const ketiv: string[] = []
+  const qere: string[] = []
+  for (const verse of verses) {
+    ketiv.push(...verse.words)
+    qere.push(...(verse.qere ?? verse.words))
+  }
+  const units: Unit[] = [{ label, kind: 'ketiv', words: ketiv }]
+  if (verses.some((verse) => verse.qere)) units.push({ label, kind: 'qere', words: qere })
+  return units
+}
+
+/** Build the ketiv/qere units for one citation string. */
+function resolveCitation(reference: string, corpus: Corpus): Unit[] {
+  const parts = parseReference(reference)
+  const units: Unit[] = []
+  for (const part of parts) {
+    units.push(...unitsForRefs(expandPart(part, corpus), corpus))
+    // Where the corpus' own numbering differs from the reference (Daniel,
+    // Jonah, Psalms), also offer the converted reading. A course may cite
+    // either scheme; the quote chooses which one it matches.
+    if (!part.verses) continue
+    const mappedRefs = part.verses
+      .map((verse) => corpus.englishToSource.get(verseKey(part.book, part.chapter, verse)))
+      .filter((ref): ref is VerseRef => !!ref)
+    for (const unit of unitsForRefs(mappedRefs, corpus)) {
+      if (units.some((existing) => existing.kind === unit.kind && existing.words.join(' ') === unit.words.join(' '))) continue
+      units.push({ ...unit, label: `${unit.label} (source numbering)` })
+    }
+  }
+  return units
+}
+
+/** Scripture references named in a lesson note, used to explain a cross-reference. */
+function noteCitations(note: string): string[] {
+  const found = note.match(/(?:[1-3]\s*)?[A-Z][a-z]+(?:\s+of\s+[A-Z][a-z]+)?\s+\d+:\d+/g) ?? []
+  return [...new Set(found)]
+}
+
+/**
+ * Problems with a citation as written: unparsable, missing chapter, or a verse
+ * past the end of its chapter in this corpus. The caller supplies the slug.
+ */
+export function referenceErrorsFor(reference: string, corpus: Corpus): ReferenceError[] {
+  const errors: ReferenceError[] = []
+  const parts = parseReference(reference)
+  if (!parts.length) {
+    return [{ slug: '', reference, problem: 'unparsed-reference', detail: 'not a scripture citation' }]
+  }
+  for (const part of parts) {
+    if (!corpus.chapters.has(`${part.book}|${part.chapter}`)) {
+      const mappedChapter = [...corpus.englishToSource.entries()].find(
+        ([key, ref]) =>
+          key.startsWith(`${part.book}|${part.chapter}|`) &&
+          corpus.chapters.has(`${ref.book}|${ref.chapter}`),
+      )
+      const daniel = englishToHebrew(part.book, part.chapter, part.verses?.[0] ?? 1)
+      if (!mappedChapter && !corpus.chapters.has(`${daniel.book}|${daniel.chapter}`)) {
+        errors.push({
+          slug: '',
+          reference,
+          problem: 'chapter-out-of-range',
+          detail: `${part.book} ${part.chapter} is not in ${corpus.label}`,
+        })
+      }
+      continue
+    }
+    const last = corpus.chapterLastVerse.get(`${part.book}|${part.chapter}`) ?? 0
+    for (const verseNumber of part.verses ?? []) {
+      const resolved = resolveVerseRef(corpus, part.book, part.chapter, verseNumber)
+      if (!corpus.verses.has(verseKey(resolved.book, resolved.chapter, resolved.verse))) {
+        errors.push({
+          slug: '',
+          reference,
+          problem: 'verse-out-of-range',
+          detail: `${part.book} ${part.chapter}:${verseNumber} not found (chapter ends at ${last})`,
+        })
+      }
+    }
+  }
+  return errors
+}
+
+export function auditLines(
+  language: string,
+  script: ScriptKind,
+  lines: CourseLineRecord[],
+  corpus: Corpus,
+): AuditResult {
+  const references = [...new Set(lines.map((line) => line.reference).filter((ref): ref is string => !!ref))]
+  const referenceErrors: ReferenceError[] = []
+  const resolved = new Map<string, Unit[]>()
+
+  for (const reference of references) {
+    const errors = referenceErrorsFor(reference, corpus)
+    if (errors.length) {
+      referenceErrors.push(...errors)
+      continue
+    }
+    resolved.set(reference, resolveCitation(reference, corpus))
+  }
+
+  const wholeCorpus = [...corpus.verses.values()]
+  const corpusWords = new Set(wholeCorpus.flatMap((verse) => verse.words))
+
+  const counts: AuditCounts = {
+    total: 0,
+    contiguous: 0,
+    noncontiguous: 0,
+    outside: 0,
+    outsideByClass: {
+      'cross-reference': 0,
+      vocabulary: 0,
+      'morphology-drill': 0,
+      'spelling-example': 0,
+      'partial-citation': 0,
+      unclassified: 0,
+    },
+    noTokens: 0,
+    unresolvedReferences: 0,
+    ellipsisForms: 0,
+    referenceErrors: referenceErrors.length,
+  }
+
+  const results: LineResult[] = []
+  for (const line of lines) {
+    counts.total += 1
+    const runs = splitFormRuns(script, line.form)
+    if (runs.length > 1) counts.ellipsisForms += 1
+    const tokens = runs.flat()
+    if (!tokens.length) {
+      counts.noTokens += 1
+      results.push({ line, status: 'no-tokens' })
+      continue
+    }
+    const units = line.reference ? resolved.get(line.reference) ?? [] : []
+    if (!units.length) {
+      counts.unresolvedReferences += 1
+      results.push({ line, status: 'unresolved-reference', needle: tokens })
+      continue
+    }
+
+    let match: { unit: Unit; offset: number } | null = null
+    for (const unit of units) {
+      const offset = matchRuns(unit.words, runs)
+      if (offset !== null) {
+        match = { unit, offset }
+        break
+      }
+    }
+    if (match) {
+      counts.contiguous += 1
+      results.push({ line, status: 'contiguous', unit: match.unit.label, offset: match.offset, needle: tokens })
+      continue
+    }
+
+    // In-order subsequence: names the interior words that were skipped.
+    let best: { unit: Unit; index: number; dropped: string[] } | null = null
+    for (const unit of units) {
+      const gaps = minimalInteriorGaps(unit.words, tokens)
+      if (gaps && (!best || gaps.dropped.length < best.dropped.length)) {
+        best = { unit, ...gaps }
+      }
+    }
+    if (best) {
+      counts.noncontiguous += 1
+      results.push({
+        line,
+        status: 'noncontiguous',
+        unit: best.unit.label,
+        offset: best.index,
+        needle: tokens,
+        dropped: best.dropped,
+      })
+      continue
+    }
+
+    counts.outside += 1
+    // Is this an exact quotation of scripture somewhere else? Only a
+    // multi-word outside form pays for this scan; a single word is a lexical
+    // item (it occurs in hundreds of verses) and that is not a cross-reference.
+    let elsewhere: string | null = null
+    let abridgedNote: string | null = null
+    if (tokens.length > 1) {
+      for (const verse of wholeCorpus) {
+        if (matchRuns(verse.words, runs) !== null) {
+          elsewhere = `${verse.book} ${verse.chapter}:${verse.verse}`
+          break
+        }
+      }
+      // Cross-references that paraphrase rather than quote verbatim are still
+      // cross-references: the lesson note names where the line came from.
+      if (!elsewhere && line.note) {
+        for (const citation of noteCitations(line.note)) {
+          const cited = resolveCitation(citation, corpus)
+          if (cited.some((unit) => matchRuns(unit.words, runs) !== null)) {
+            elsewhere = `${citation} (named in note)`
+            break
+          }
+          // The note says where the line comes from but the quotation is
+          // abridged, so it matches only in order. Still a cross-reference.
+          if (
+            !abridgedNote &&
+            cited.some(
+              (unit) =>
+                minimalInteriorGaps(unit.words, tokens) !== null ||
+                prefixStrippedOffset(unit.words, tokens) !== null,
+            )
+          ) {
+            abridgedNote = citation
+          }
+        }
+        if (abridgedNote) elsewhere = `${abridgedNote} (abridged; named in note)`
+      }
+    }
+    const citedWords = new Set(units.flatMap((unit) => unit.words))
+    const missing = [...new Set(tokens)].filter((token) => !citedWords.has(token))
+    // A spelling example is a form that is not scripture here at all: every one
+    // of its tokens is absent from the whole corpus (a Hebrew look-alike, an
+    // absolute form, a deliberately wrong pointing exercise).
+    const absentEverywhere = tokens.every((token) => !corpusWords.has(token))
+    const partialCitation = tokens.length > 1 && units.some((unit) => prefixStrippedOffset(unit.words, tokens) !== null)
+    const outsideClass: OutsideClass =
+      tokens.length === 1
+        ? absentEverywhere
+          ? 'spelling-example'
+          : 'vocabulary'
+        : elsewhere
+          ? 'cross-reference'
+          : missing.length === 0
+            ? 'morphology-drill'
+            : absentEverywhere
+              ? 'spelling-example'
+              : partialCitation
+                ? 'partial-citation'
+                : 'unclassified'
+    counts.outsideByClass[outsideClass] += 1
+    results.push({
+      line,
+      status: 'outside-passage',
+      needle: tokens,
+      outsideClass,
+      elsewhere: elsewhere ?? undefined,
+      missing,
+    })
+  }
+
+  return { language, counts, lines: results, referenceErrors }
+}
