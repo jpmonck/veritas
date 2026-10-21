@@ -1,0 +1,12 @@
+{
+ "greek": [
+  "luke-more6-22-39: epsilon-upsilon is eh-oo: ἐπορεύθη (steps.0.lines.1)",
+  "luke-more6-23-1: epsilon-upsilon is eh-oo: σὺ εἶ ὁ βασιλεὺς τῶν Ἰουδαίων (steps.1.lines.0)"
+ ],
+ "latin": [
+  "luke-more6-22-39: sc before e/i must be sh: Secuti sunt autem illum et discipuli (steps.1.lines.0)",
+  "luke-more6-23-35: c before e/i must be ch: et deridebant eum principes cum eis (steps.0.lines.0)",
+  "luke-more6-23-50: cc before e/i must be t-ch: hic accessit ad Pilatum et petiit corpus Jesu (steps.0.lines.0)",
+  "luke-more6-24-44: c before e/i must be ch: necesse est impleri omnia (steps.0.lines.0)"
+ ]
+}

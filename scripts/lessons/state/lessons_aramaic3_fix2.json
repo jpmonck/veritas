@@ -1,0 +1,78 @@
+[
+ {
+  "slug": "syn-more2-killed-and-given",
+  "title": "Passive verbs with the agent left out",
+  "aim": "See how the verse reports what happened to the beast with passive verb forms and no named agent.",
+  "practices": [
+   "Read the clause from עַד דִּי to the end and mark each passive verb.",
+   "Say which noun the feminine forms agree with."
+  ],
+  "passage": {
+   "reference": "Daniel 7:11",
+   "href": "/word/read?book=Daniel&chapter=7&translation=ESV"
+  },
+  "status": "ready",
+  "stageId": "syntax",
+  "notes": [
+   {
+    "title": "Passives without an agent",
+    "body": "The verbs קְטִילַת and וִיהִיבַת are passive perfect forms. The one who kills and the one who gives are not named. The feminine ending matches חֵיוְתָא, the beast, which is the subject acted upon. Kautzsch notes that the passive stem often leaves the agent unexpressed."
+   }
+  ],
+  "steps": [
+   {
+    "title": "The beast is slain",
+    "body": "קְטִילַת is a passive perfect, third feminine singular, agreeing with חֵיוְתָא. No killer is named.",
+    "lines": [
+     {
+      "form": "קְטִילַת",
+      "sound": "ket-eel-at",
+      "gloss": "she was slain",
+      "note": "passive perfect, third feminine singular"
+     },
+     {
+      "form": "חֵיוְתָא",
+      "sound": "khay-ve-ta",
+      "gloss": "the beast",
+      "note": "feminine noun, the one acted upon",
+      "href": "/lexicon/H2423?language=aramaic"
+     }
+    ]
+   },
+   {
+    "title": "Body destroyed, given to fire",
+    "body": "Two more passive perfects follow. וְהוּבַד goes with גִּשְׁמַהּ, the body, and וִיהִיבַת is again feminine, matching the beast.",
+    "lines": [
+     {
+      "form": "וְהוּבַד",
+      "sound": "veh-hoo-vad",
+      "gloss": "and it was destroyed",
+      "note": "passive perfect with conjunction"
+     },
+     {
+      "form": "גִּשְׁמַהּ",
+      "sound": "gish-mah",
+      "gloss": "its body"
+     },
+     {
+      "form": "וִיהִיבַת",
+      "sound": "vih-hee-vat",
+      "gloss": "and she was given",
+      "note": "passive perfect, third feminine singular",
+      "href": "/lexicon/H3052?language=aramaic"
+     }
+    ]
+   }
+  ],
+  "checks": [
+   {
+    "prompt": "Who kills the beast in this verse?",
+    "answer": "No one is named; the passive verb קְטִילַת simply reports that it was slain."
+   },
+   {
+    "prompt": "Why is וִיהִיבַת feminine?",
+    "answer": "It agrees with the feminine subject חֵיוְתָא, the beast that was given to the burning fire."
+   }
+  ]
+ }
+]

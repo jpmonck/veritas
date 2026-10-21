@@ -1,0 +1,42 @@
+hebrew: draft 1-4 of 32
+  repair 73 problems
+  review
+  applied 25 review fixes
+  repair after review: 1 problems
+hebrew: draft 5-8 of 32
+  repair 30 problems
+  review
+  applied 6 review fixes
+hebrew: draft 9-12 of 32
+  repair 36 problems
+  review
+  applied 5 review fixes
+  repair after review: 1 problems
+hebrew: draft 13-16 of 32
+  repair 43 problems
+  repair 1 problems
+  review
+  applied 8 review fixes
+hebrew: draft 17-20 of 32
+  repair 32 problems
+  review
+  applied 6 review fixes
+  repair after review: 1 problems
+hebrew: draft 21-24 of 32
+  repair 39 problems
+  repair 1 problems
+  residual: gen-more5-34-18: form not in passage: וְהָיִינוּ (steps.1.lines.0)
+  review
+  applied 6 review fixes
+  repair after review: 2 problems
+  residual after review: gen-more5-34-18: form not in passage: וְהָיִינוּ (steps.1.lines.0)
+hebrew: draft 25-28 of 32
+  repair 34 problems
+  review
+  applied 16 review fixes
+hebrew: draft 29-32 of 32
+  repair 40 problems
+  review
+  applied 5 review fixes
+residue written: 1 problems
+DeepSeek calls this run: 30

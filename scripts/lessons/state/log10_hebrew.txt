@@ -1,0 +1,44 @@
+hebrew: draft 1-4 of 32
+  repair 36 problems
+  review
+  applied 4 review fixes
+hebrew: draft 5-8 of 32
+  repair 36 problems
+  review
+  applied 7 review fixes
+hebrew: draft 9-12 of 32
+  repair 16 problems
+  review
+  applied 5 review fixes
+hebrew: draft 13-16 of 32
+  repair 18 problems
+  review
+  applied 9 review fixes
+hebrew: draft 17-20 of 32
+  repair 46 problems
+  review
+  applied 7 review fixes
+hebrew: draft 21-24 of 32
+  repair 24 problems
+  review
+  applied 1 review fixes
+hebrew: draft 25-28 of 32
+  repair 33 problems
+  repair 3 problems
+  repair 2 problems
+  residual: exod-18-1: form not in passage: לִדְרֹשׁ (steps.0.lines.0); exod-18-13: form not in passage: עֲלוֹת (steps.1.lines.0)
+  review
+  applied 5 review fixes
+  repair after review: 2 problems
+  residual after review: exod-18-1: form not in passage: לִדְרֹשׁ (steps.0.lines.0)
+hebrew: draft 29-32 of 32
+  repair 36 problems
+  repair 1 problems
+  repair 1 problems
+  residual: exod-20-1: form not in passage: לֹא תַחְמֹד (steps.1.lines.0)
+  review
+  applied 12 review fixes
+  repair after review: 1 problems
+  residual after review: exod-20-1: form not in passage: לֹא תַחְמֹד (steps.1.lines.0)
+residue written: 2 problems
+DeepSeek calls this run: 38

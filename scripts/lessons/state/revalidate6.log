@@ -1,0 +1,55 @@
+
+== greek 34
+  batch 9 problems 1
+    luke-more6-22-39: epsilon-upsilon is eh-oo: ἐπορεύθη (steps.0.lines.1)
+  residual 1
+  batch 13 problems 2
+    luke-more6-23-1: phi must be f: τοῦτον εὕραμεν διαστρέφοντα (steps.0.lines.0)
+    luke-more6-23-1: epsilon-upsilon is eh-oo: σὺ εἶ ὁ βασιλεὺς τῶν Ἰουδαίων (steps.1.lines.0)
+  residual 1
+  remaining: 2
+    luke-more6-22-39: epsilon-upsilon is eh-oo: ἐπορεύθη (steps.0.lines.1)
+    luke-more6-23-1: epsilon-upsilon is eh-oo: σὺ εἶ ὁ βασιλεὺς τῶν Ἰουδαίων (steps.1.lines.0)
+
+== latin 34
+  batch 9 problems 1
+    luke-more6-22-39: sc before e/i must be sh: Secuti sunt autem illum et discipuli (steps.1.lines.0)
+  residual 1
+  batch 13 problems 7
+    luke-more6-22-54: autem appears in the passage but is skipped
+    luke-more6-22-63: autem appears in the passage but is skipped
+    luke-more6-22-63: enim appears in the passage but is skipped
+    luke-more6-23-1: autem appears in the passage but is skipped
+    luke-more6-23-6: need 2-3 steps
+    luke-more6-23-6: autem appears in the passage but is skipped
+    luke-more6-23-6: enim appears in the passage but is skipped
+  batch 21 problems 3
+    luke-more6-23-35: c before e/i must be ch: deridebant eum principes (steps.0.lines.0)
+    luke-more6-23-50: cc before e/i must be t-ch: hic accessit ad Pilatum et petiit corpus Jesu (steps.0.lines.0)
+    luke-more6-23-50: c before e/i must be ch: posuit eum in monumento exciso (steps.0.lines.2)
+  residual 2
+  batch 33 problems 2
+    luke-more6-24-44: c before e/i must be ch: necesse est impleri omnia (steps.0.lines.0)
+    luke-more6-24-44: g before e/i must be j: resurgere a mortuis tertia die (steps.1.lines.1)
+  residual 1
+  remaining: 4
+    luke-more6-22-39: sc before e/i must be sh: Secuti sunt autem illum et discipuli (steps.1.lines.0)
+    luke-more6-23-35: c before e/i must be ch: et deridebant eum principes cum eis (steps.0.lines.0)
+    luke-more6-23-50: cc before e/i must be t-ch: hic accessit ad Pilatum et petiit corpus Jesu (steps.0.lines.0)
+    luke-more6-24-44: c before e/i must be ch: necesse est impleri omnia (steps.0.lines.0)
+
+== hebrew 32
+  batch 17 problems 1
+    gen-more5-33-12: hireq without yod is i, not ee: נִסְעָה (steps.0.lines.0)
+  remaining: 0
+
+== aramaic 15
+  batch 1 problems 1
+    cor-more2-daniel-2-16: hireq without yod is i, not ee: יִנְתֵּן (steps.1.lines.0)
+  batch 5 problems 1
+    cor-more2-daniel-4-9: need 2-3 steps
+  batch 9 problems 1
+    cor-more2-daniel-6-8: need 2-3 steps
+  remaining: 1
+    cor-more2-daniel-4-9: need 2-3 steps
+DeepSeek calls this run: 16

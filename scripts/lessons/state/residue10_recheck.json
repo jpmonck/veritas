@@ -1,0 +1,14 @@
+{
+ "greek": [
+  "acts-26-12: same note title as acts-25-23: genitive absolute",
+  "acts-26-12: check 1 asks about a form absent from its steps: πάντων",
+  "acts-26-19: same note title as acts-25-23: genitive absolute",
+  "acts-26-19: check 1 asks about a form absent from its steps: θεοῦ",
+  "acts-27-9: check 0 asks about a form absent from its steps: εἰμί"
+ ],
+ "latin": [
+  "acts-21-15: check 0 asks about a Latin form absent from its steps: quatuor",
+  "acts-25-13: check 0 asks about a Latin form absent from its steps: Festus",
+  "acts-25-23: check 1 asks about a Latin form absent from its steps: Festus"
+ ]
+}

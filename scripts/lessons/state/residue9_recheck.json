@@ -1,0 +1,20 @@
+{
+ "greek": [
+  "acts-17-1: epsilon-upsilon is eh-oo: εὑρόντες (steps.1.lines.0)",
+  "acts-17-16: epsilon-upsilon is eh-oo: τὸ πνεῦμα αὐτοῦ (steps.1.lines.1)"
+ ],
+ "latin": [
+  "acts-16-11: c before e/i must be ch: recto cursu venimus Samothraciam (steps.0.lines.1)",
+  "acts-16-16: c before e/i must be ch: Isti homines servi Dei excelsi sunt (steps.0.lines.2)",
+  "acts-18-18: c before e/i must be ch: qui sibi totonderat in Cenchris caput (steps.0.lines.2)",
+  "acts-19-21: form not in passage: ut iret in Macedoniam (steps.0.lines.0)",
+  "acts-19-21: form not in passage: profectus est (steps.1.lines.0)",
+  "acts-19-21: form not in passage: Postquam autem cessavit tumultus (steps.2.lines.0)",
+  "acts-19-21: enim appears in the passage but is skipped",
+  "acts-19-30: need 2-3 steps",
+  "acts-20-7: need 2-3 steps",
+  "acts-20-13: autem appears in the passage but is skipped",
+  "acts-20-25: autem appears in the passage but is skipped",
+  "acts-20-25: enim appears in the passage but is skipped"
+ ]
+}

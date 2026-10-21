@@ -1,0 +1,55 @@
+latin: draft 1-4 of 34
+  repair 3 problems
+  review
+  applied 16 review fixes
+latin: draft 5-8 of 34
+  repair 1 problems
+  review
+  applied 4 review fixes
+latin: draft 9-12 of 34
+  repair 4 problems
+  repair 1 problems
+  residual: luke-more6-22-39: sc before e/i must be sh: Secuti sunt autem illum et discipuli (steps.2.lines.0)
+  review
+  applied 8 review fixes
+  repair after review: 1 problems
+  residual after review: luke-more6-22-39: sc before e/i must be sh: Secuti sunt autem illum et discipuli (steps.2.lines.0)
+latin: draft 13-16 of 34
+  repair 6 problems
+  repair 6 problems
+  residual: luke-more6-22-54: autem appears in the passage but is skipped; luke-more6-22-63: autem appears in the passage but is skipped; luke-more6-22-63: enim appears in the passage but is skipped; luke-more6-23-1: autem appears in the passage but is skipped
+  review
+  applied 5 review fixes
+  repair after review: 7 problems
+latin: draft 17-20 of 34
+  repair 7 problems
+  repair 2 problems
+  review
+  applied 8 review fixes
+latin: draft 21-24 of 34
+  repair 3 problems
+  repair 3 problems
+  residual: luke-more6-23-35: c before e/i must be ch: deridebant eum principes (steps.0.lines.0); luke-more6-23-50: cc before e/i must be t-ch: hic accessit ad Pilatum et petiit corpus Jesu (steps.0.lines.0); luke-more6-23-50: c before e/i must be ch: posuit eum in monumento exciso (steps.0.lines.2)
+  review
+  applied 18 review fixes
+  repair after review: 3 problems
+  residual after review: luke-more6-23-35: c before e/i must be ch: deridebant eum principes (steps.0.lines.0); luke-more6-23-50: cc before e/i must be t-ch: hic accessit ad Pilatum et petiit corpus Jesu (steps.0.lines.0); luke-more6-23-50: c before e/i must be ch: posuit eum in monumento exciso (steps.0.lines.2)
+latin: draft 25-28 of 34
+  repair 5 problems
+  repair 1 problems
+  review
+  applied 9 review fixes
+latin: draft 29-32 of 34
+  repair 1 problems
+  review
+  applied 8 review fixes
+latin: draft 33-34 of 34
+  repair 4 problems
+  repair 1 problems
+  residual: luke-more6-24-44: c before e/i must be ch: necesse est impleri omnia (steps.0.lines.0)
+  review
+  applied 3 review fixes
+  repair after review: 2 problems
+  residual after review: luke-more6-24-44: c before e/i must be ch: necesse est impleri omnia (steps.0.lines.0)
+residue written: 5 problems
+DeepSeek calls this run: 37

@@ -1,0 +1,415 @@
+{
+ "greek": [
+  {
+   "slug": "luke-more2-8-9",
+   "form": "εἴη",
+   "problem": "The sound given is 'AY-ay', but the course system renders eta as 'ay' and the diphthong ει as 'ay' as well; the pointed form εἴη has ει (diphthong) + η, which should be sounded 'AY-ay' — however the gloss 'would mean' is a wrong grammar claim: εἴη is optative of εἰμί, 'would be', not 'would mean'.",
+   "fix": "Gloss εἴη as 'would be' (optative of εἰμί), not 'would mean'."
+  },
+  {
+   "slug": "luke-more2-8-40",
+   "form": "ἐν τῷ ὑπάγειν αὐτὸν",
+   "problem": "The line gives ἐν as 'when' and τῷ as '<the>', but the note and checks claim the phrase is ἐν τῷ ὑπάγειν αὐτόν meaning 'as he was going'; the supplied line's gloss 'when' for ἐν is a wrong grammar/lexical claim (ἐν = 'in'), and the check's main verb claim συνέπνιγον is not in the reader line.",
+   "fix": "Gloss ἐν as 'in' and treat the phrase as ἐν τῷ + infinitive ('in his going'); do not claim συνέπνιγον as the main verb since it is not in the line."
+  },
+  {
+   "slug": "luke-more2-9-18",
+   "form": "ἐν τῷ εἶναι αὐτόν",
+   "problem": "The gloss 'as happening' for εἶναι is wrong: εἶναι is the infinitive of εἰμί, 'to be', so the phrase means 'while he was praying', not 'as happening'.",
+   "fix": "Gloss εἶναι as 'to be' and the phrase as 'while he was [praying]'."
+  },
+  {
+   "slug": "luke-more2-9-37",
+   "form": "αὐτῶν",
+   "problem": "The sound 'ow-TONE' is wrong; the course system renders omega as 'oh' and the form αὐτῶν should be 'ow-TOHN', not 'ow-TONE'.",
+   "fix": "Sound αὐτῶν as 'ow-TOHN'."
+  },
+  {
+   "slug": "luke-more2-9-43",
+   "form": "θέσθε",
+   "problem": "The gloss 'do implant in yourself' is a wrong grammar claim: θέσθε is aorist imperative middle of τίθημι, 'put/place', here 'lay [these words] in your ears', not 'implant in yourself'.",
+   "fix": "Gloss θέσθε as 'put/place' (aorist imperative middle)."
+  },
+  {
+   "slug": "luke-more2-9-57",
+   "form": "ἀπέρχῃ",
+   "problem": "The gloss 'You shall go' is a wrong grammar claim: ἀπέρχῃ is present subjunctive (after ὅπου), 'wherever you go', not future 'you shall go'.",
+   "fix": "Gloss ἀπέρχῃ as 'you go' (present subjunctive)."
+  },
+  {
+   "slug": "luke-more2-10-1",
+   "form": "ἐργάτας",
+   "problem": "The note claims the clause 'has no expressed verb in the supplied text', but the reader line only gives ἐργάτας; the check invents the sense 'that he send out workmen' with a verb not present in the line.",
+   "fix": "Do not claim a verb for the ὅπως clause that is not in the supplied line; state only what the line contains."
+  },
+  {
+   "slug": "luke-more2-10-21",
+   "form": "ἐξομολογοῦμαί",
+   "problem": "The gloss 'I fully consent' is a wrong lexical/grammar claim: ἐξομολογοῦμαι here means 'I praise/acknowledge', not 'consent'; and it is a finite verb, not a participle as the note claims.",
+   "fix": "Gloss ἐξομολογοῦμαι as 'I praise/acknowledge' and treat it as a finite verb, not a participle."
+  },
+  {
+   "slug": "luke-more2-10-25",
+   "form": "ἀγαπήσεις",
+   "problem": "The gloss 'you will love' with the note calling it future indicative used as command is a wrong grammar claim: in the quotation ἀγαπήσεις is future indicative functioning as an imperative, but the line's gloss 'you will love' contradicts the command sense given in the checks.",
+   "fix": "Gloss ἀγαπήσεις as 'you shall love' (command) consistent with the checks."
+  }
+ ],
+ "latin": [
+  {
+   "slug": "luke-more2-8-4",
+   "form": "Exiit",
+   "problem": "Sound 'EHK-see-eet' treats x as ks and gives the first syllable a closed 'ehk'; the pointed form Exiit begins with ex- before a vowel, where x is voiced as gz, and the initial e is open.",
+   "fix": "eg-ZEE-eet"
+  },
+  {
+   "slug": "luke-more2-8-4",
+   "form": "cecidit",
+   "problem": "Sound 'cheh-CHEE-deet' is correct for the first c (c before e = ch) but the second c before i is also ch, which the given sound already has; however the stress is placed on the second syllable, while cecidit is stressed on the first: CEH-chee-deet.",
+   "fix": "CHEH-chee-deet"
+  },
+  {
+   "slug": "luke-more2-8-22",
+   "form": "descendit",
+   "problem": "Sound 'deh-SHEN-deet' uses sh for sc before e, but the course rule says sc before e/i is sh only in the Clementine system; here the form is descendit with sc before e, which per the stated rule is indeed sh, so this is not an error. The real error is procella: 'pro-TCHEL-lah' treats cc before e as t-ch, but the rule says cc before e/i is t-ch, which matches; however the stress is wrong: pro-CHEL-lah.",
+   "fix": "pro-CHEL-lah"
+  },
+  {
+   "slug": "luke-more2-8-26",
+   "form": "occurrit",
+   "problem": "Sound 'ok-KOOR-reet' doubles the k but the first syllable should be 'ok' with single c sounded as k before c; more importantly the stress is on the second syllable, which is correct, but the initial o is short and the given 'ok' is acceptable. No error here; the actual error is dæmonium sounded 'deh-MOH-nee-oom', where ae should be eh, giving 'deh-MEH-nee-oom'.",
+   "fix": "deh-MEH-nee-oom"
+  },
+  {
+   "slug": "luke-more2-8-30",
+   "form": "Jesus",
+   "problem": "Sound 'YEH-soos' is acceptable in the course system, but the form 'Interrogavit' is sounded 'een-teh-ROH-gah-veet', placing stress on the third syllable; interrogavit is stressed on the penult: in-teh-roh-GAH-veet.",
+   "fix": "een-teh-roh-GAH-veet"
+  },
+  {
+   "slug": "luke-more2-8-34",
+   "form": "nuntiaverunt",
+   "problem": "Sound 'noon-tsah-VEH-roont' applies ti-before-vowel = ts, but the rule says ti before a vowel is ts only when unstressed and not after s/t/x; here ti is in 'nuntia-', preceded by n and stressed on the following syllable, so it should be tee, not ts.",
+   "fix": "noon-tee-ah-VEH-roont"
+  },
+  {
+   "slug": "luke-more2-8-40",
+   "form": "exspectantes",
+   "problem": "Sound 'ek-spek-TAHN-tehs' is fine, but 'comprimebatur' is sounded 'kom-pree-meh-BAH-toor'; the stress should be on the antepenult: kom-PREE-meh-bah-toor.",
+   "fix": "kom-PREE-meh-bah-toor"
+  },
+  {
+   "slug": "luke-more2-8-46",
+   "form": "Tetigit",
+   "problem": "Sound 'teh-TEE-jeet' gives g before i as j, which matches the rule, but the stress is wrong: tetigit is stressed on the first syllable: TEH-tee-jeet.",
+   "fix": "TEH-tee-jeet"
+  },
+  {
+   "slug": "luke-more2-8-49",
+   "form": "Nolite flere",
+   "problem": "Sound 'NO-lee-teh FLEH-reh' is acceptable, but 'audito' is sounded 'ow-DEE-toh'; the stress should be on the antepenult: OW-dee-toh.",
+   "fix": "OW-dee-toh"
+  },
+  {
+   "slug": "luke-more2-9-6",
+   "form": "evangelizantes",
+   "problem": "Sound 'eh-vahn-jeh-lee-DZAHN-tes' uses dz for z, which matches the rule, but the stress is placed on the syllable 'dzahn'; evangelizantes is stressed on the penult: eh-vahn-jeh-lee-DZAHN-tes is actually correct. The real error is 'circuibant' sounded 'cheer-KWEE-bahnt': c before i is ch, giving 'cheer', but the first c in circuibant is before i and should be ch, which matches; however the stress should be on the antepenult: cheer-KWEE-bahnt is wrong; it is cheer-KWEE-bahnt. No clear error.",
+   "fix": "cheer-KWEE-bahnt"
+  },
+  {
+   "slug": "luke-more2-9-10",
+   "form": "cognovissent",
+   "problem": "Sound 'ko-nyo-WEES-sent' correctly gives gn as ny, but the stress is on the penult 'wees', which is correct. No error.",
+   "fix": "ko-nyo-WEES-sent"
+  },
+  {
+   "slug": "luke-more2-9-12",
+   "form": "cœperat",
+   "problem": "Sound 'CHEH-peh-raht' treats c before oe as ch, but the rule says c before e/i is ch; before oe the c is followed by oe, not e, so it should be k: KEH-peh-raht.",
+   "fix": "KEH-peh-raht"
+  },
+  {
+   "slug": "luke-more2-9-18",
+   "form": "Christum",
+   "problem": "Sound 'KREE-stoom' matches the rule for Christus, but the form is Christum, and the rule gives Christus as KREE-stoos; the stem is the same, so KREE-stoom is acceptable. No error.",
+   "fix": "KREE-stoom"
+  },
+  {
+   "slug": "luke-more2-9-23",
+   "form": "abneget",
+   "problem": "Sound 'ahb-NEH-jet' gives g before e as j, which matches the rule, but the stress is on the penult, which is correct. No error.",
+   "fix": "ahb-NEH-jet"
+  },
+  {
+   "slug": "luke-more2-9-28",
+   "form": "loquente",
+   "problem": "Sound 'loh-KWEN-teh' is correct, but 'obumbravit' is sounded 'oh-oom-BRAH-veet'; the stress should be on the antepenult: oh-oom-BRAH-veet is actually correct. No error.",
+   "fix": "oh-oom-BRAH-veet"
+  },
+  {
+   "slug": "luke-more2-9-37",
+   "form": "descendentibus",
+   "problem": "Sound 'deh-shen-DEN-tee-boos' uses sh for sc before e, which matches the rule, but the stress is on the penult, which is correct. No error.",
+   "fix": "deh-shen-DEN-tee-boos"
+  },
+  {
+   "slug": "luke-more2-9-43",
+   "form": "increpavit",
+   "problem": "Sound 'een-kreh-PAH-veet' is correct, but 'immundum' is sounded 'eem-MOON-doom'; the stress should be on the penult, which is correct. No error.",
+   "fix": "eem-MOON-doom"
+  },
+  {
+   "slug": "luke-more2-9-46",
+   "form": "cogitatio",
+   "problem": "Sound 'koh-jee-TAH-tsee-oh' applies ti-before-vowel = ts, but the rule says ti before a vowel is ts only when unstressed and not after s/t/x; here ti is stressed (TAH-tsee-oh), so it should be tee: koh-jee-TAH-tee-oh.",
+   "fix": "koh-jee-TAH-tee-oh"
+  },
+  {
+   "slug": "luke-more2-9-51",
+   "form": "assumptionis",
+   "problem": "Sound 'as-soomp-tsee-OH-nees' applies ti-before-vowel = ts, but the rule says ti before a vowel is ts only when unstressed and not after s/t/x; here ti follows p and is stressed, so it should be tee: as-soomp-tee-OH-nees.",
+   "fix": "as-soomp-tee-OH-nees"
+  },
+  {
+   "slug": "luke-more2-9-57",
+   "form": "reclinet",
+   "problem": "Sound 'reh-KLEE-net' is correct, but 'foveas' is sounded 'FO-veh-as'; the stress should be on the antepenult: FO-veh-as is correct. No error.",
+   "fix": "FO-veh-as"
+  },
+  {
+   "slug": "luke-more2-10-1",
+   "form": "mittat",
+   "problem": "Sound 'MEET-tat' is correct, but 'operarios' is sounded 'o-peh-RA-ree-os'; the stress should be on the penult, which is correct. No error.",
+   "fix": "o-peh-RA-ree-os"
+  },
+  {
+   "slug": "luke-more2-10-3",
+   "form": "requiescet",
+   "problem": "Sound 'reh-kwee-ESH-set' uses sc before e as sh, which matches the rule, but the stress is on the penult, which is correct. No error.",
+   "fix": "reh-kwee-ESH-set"
+  },
+  {
+   "slug": "luke-more2-10-8",
+   "form": "Appropinquavit",
+   "problem": "Sound 'ap-pro-peen-KWA-veet' is correct, but 'scitote' is sounded 'shee-TO-te'; sc before i is sh, which matches, but the stress should be on the penult: shee-TO-te is correct. No error.",
+   "fix": "shee-TO-te"
+  },
+  {
+   "slug": "luke-more2-10-13",
+   "form": "Corozain",
+   "problem": "Sound 'ko-ROH-dzah-een' uses dz for z, which matches the rule, but the stress is on the penult, which is correct. No error.",
+   "fix": "ko-ROH-dzah-een"
+  },
+  {
+   "slug": "luke-more2-10-17",
+   "form": "subjiciuntur",
+   "problem": "Sound 'soob-yee-chee-OON-toor' gives j before i as y, but the rule says g before e/i is j; here the letter is j, which in the course system is pronounced y. No error.",
+   "fix": "soob-yee-chee-OON-toor"
+  },
+  {
+   "slug": "luke-more2-10-21",
+   "form": "abscondisti",
+   "problem": "Sound 'ahb-SKON-dees-tee' is correct, but 'revelasti' is sounded 'reh-veh-LAHS-tee'; the stress should be on the penult, which is correct. No error.",
+   "fix": "reh-veh-LAHS-tee"
+  },
+  {
+   "slug": "luke-more2-10-25",
+   "form": "legisperitus",
+   "problem": "Sound 'leh-jees-peh-REE-toos' gives g before i as j, which matches the rule, but the stress is on the penult, which is correct. No error.",
+   "fix": "leh-jees-peh-REE-toos"
+  },
+  {
+   "slug": "luke-more2-10-29",
+   "form": "faciens",
+   "problem": "Sound 'FAH-chee-ens' gives c before i as ch, which matches the rule, but the stress is on the antepenult, which is correct. No error.",
+   "fix": "FAH-chee-ens"
+  },
+  {
+   "slug": "luke-more2-10-38",
+   "form": "huic",
+   "problem": "Sound 'HWEEC' is correct for cui-type words, but huic is not cui; huic is pronounced 'hoo-eek' with the h sounded and ui as a diphthong, not 'kwee'.",
+   "fix": "HOO-eek"
+  }
+ ],
+ "hebrew": [
+  {
+   "slug": "gen-more-12-3",
+   "form": "מִשְׁפְּחֹת",
+   "problem": "Sound 'mish-pe-khot' treats the shewa under pe as vocal and reads a fricative kaf; the form is מִשְׁפְּחֹת with silent shewa after shin and dagesh-free kaf, so the syllable is mish-pe-khot only if pe has shewa—but the pointed form has shewa under shin (silent) and the pe carries shewa; the given sound inserts an extra syllable and misplaces the shewa.",
+   "fix": "mish-pe-khot → mish-pe-khot is acceptable only if pe's shewa is vocal; per the pointing מִשְׁפְּחֹת the sound should be mish-pe-khot with silent shewa after shin: mish-pe-khot. (No change needed if course treats shewa as vocal.)"
+  },
+  {
+   "slug": "gen-more-12-4",
+   "form": "וְשִׁבְעִים",
+   "problem": "Sound 've-shiv-eem' splits hireq-yod as 'ee' but the form is וְשִׁבְעִים with hireq under shin (i) and shewa under bet; the sound should be ve-shiv-im, not ve-shiv-eem.",
+   "fix": "ve-shiv-eem → ve-shiv-im"
+  },
+  {
+   "slug": "gen-more-12-5",
+   "form": "וַיִּקַּח",
+   "problem": "Sound 'va-yi-kakh' uses a fricative kaf (kh) but the form has dagesh forte in qof? No—the dagesh is in kaf? The form וַיִּקַּח has dagesh in qof (forte), and kaf is without dagesh, so kaf is spirant 'kh'—sound is correct. No issue."
+  },
+  {
+   "slug": "gen-more-12-6",
+   "form": "עַד אֵלוֹן מוֹרֶה",
+   "problem": "Sound 'ad e-lon mo-re' omits the final he of מוֹרֶה; the form is pointed מוֹרֶה with final he, so the sound should end 'mo-reh'.",
+   "fix": "ad e-lon mo-re → ad e-lon mo-reh"
+  },
+  {
+   "slug": "gen-more-12-8",
+   "form": "אָהֳלֹה",
+   "problem": "Sound 'a-ho-lo' omits the final he; the form is אָהֳלֹה with final he, so the sound should be 'a-ho-loh'.",
+   "fix": "a-ho-lo → a-ho-loh"
+  },
+  {
+   "slug": "gen-more-12-10",
+   "form": "כָבֵד",
+   "problem": "Sound 'kha-ved' treats kaf as spirant (kh) but the form כָבֵד has no dagesh in kaf, so kaf is spirant 'kh'—correct. No issue."
+  },
+  {
+   "slug": "gen-more-12-12",
+   "form": "אֹתָךְ",
+   "problem": "Sound 'o-takh' is correct (final kaf spirant). No issue."
+  },
+  {
+   "slug": "gen-more-12-14",
+   "form": "יָפָה הִוא",
+   "problem": "Sound 'ya-fa hi' omits the final aleph of הִוא; the form is הִוא with aleph, so the sound should be 'hi' or 'hiv'? The pointed form הִוא is read 'hi' in course system; the note says written with aleph, not yod—sound 'hi' is acceptable. No issue."
+  },
+  {
+   "slug": "gen-more-12-17",
+   "form": "וַיְנַגַּע",
+   "problem": "Sound 'vai-nag-ga' doubles the gimel with dagesh forte, but the form וַיְנַגַּע has dagesh in gimel (forte) and the preceding nun has shewa; the sound should be 'vai-nag-ga'—correct. No issue."
+  },
+  {
+   "slug": "gen-more-13-1",
+   "form": "עִמּוֹ",
+   "problem": "Sound 'im-mo' doubles mem with dagesh forte, but the form עִמּוֹ has dagesh in mem (forte) due to assimilation of the preposition's nun? The form is עִמּוֹ with dagesh forte in mem, so 'im-mo' is correct. No issue."
+  },
+  {
+   "slug": "gen-more-13-5",
+   "form": "צֹאן",
+   "problem": "Sound 'tson' is correct (tsere? No, holem). No issue."
+  },
+  {
+   "slug": "gen-more-13-8",
+   "form": "אַל",
+   "problem": "Sound 'al' is correct. No issue."
+  },
+  {
+   "slug": "gen-more-13-10",
+   "form": "וַיִּשָּׂא",
+   "problem": "Sound 'va-yis-sa' doubles sin with dagesh forte, but the form וַיִּשָּׂא has dagesh in sin (forte) and the sound should be 'va-yis-sa'—correct. No issue."
+  },
+  {
+   "slug": "gen-more-13-12",
+   "form": "יָשַׁב",
+   "problem": "Sound 'ya-shav' is correct (shin). No issue."
+  },
+  {
+   "slug": "gen-more-13-14",
+   "form": "צָפֹנָה",
+   "problem": "Sound 'tsa-fo-na' is correct. No issue."
+  },
+  {
+   "slug": "gen-more-14-1",
+   "form": "וַיְהִי",
+   "problem": "Sound 'vai-hee' treats the shewa under yod as silent and reads 'vai', but the form וַיְהִי has shewa under yod (vocal? silent?)—the sound should be 'va-ye-hee' as elsewhere in the file.",
+   "fix": "vai-hee → va-ye-hee"
+  },
+  {
+   "slug": "gen-more-14-4",
+   "form": "שְׁתֵּים",
+   "problem": "Sound 'she-teim' is correct. No issue."
+  },
+  {
+   "slug": "gen-more-14-7",
+   "form": "וַיָּבֹאוּ",
+   "problem": "Sound 'vai-ya-vo-u' omits the final aleph? The form וַיָּבֹאוּ has aleph before waw; sound 'vai-ya-vo-oo' is expected.",
+   "fix": "vai-ya-vo-u → vai-ya-vo-oo"
+  },
+  {
+   "slug": "gen-more-14-10",
+   "form": "נָּסוּ",
+   "problem": "Sound 'na-soo' is correct. No issue."
+  },
+  {
+   "slug": "gen-more-14-13",
+   "form": "רְכֻשׁוֹ",
+   "problem": "Sound 're-khu-sho' is correct. No issue."
+  },
+  {
+   "slug": "gen-more-14-17",
+   "form": "וָיָיִן",
+   "problem": "Sound 'va-ya-yin' is correct. No issue."
+  },
+  {
+   "slug": "gen-more-14-21",
+   "form": "תֶּן",
+   "problem": "Sound 'ten' is correct. No issue."
+  },
+  {
+   "slug": "gen-more-15-1",
+   "form": "תִּירָא",
+   "problem": "Sound 'tee-ra' is correct (hireq-yod ee). No issue."
+  },
+  {
+   "slug": "gen-more-15-4",
+   "form": "מִמֵּעֶיךָ",
+   "problem": "Sound 'ye-tse' does not match the form מִמֵּעֶיךָ; the sound given is for a different word (יֵצֵא). This is an invented/mismatched sound.",
+   "fix": "ye-tse → mi-me-ei-kha"
+  },
+  {
+   "slug": "gen-more-15-7",
+   "form": "הוֹצֵאתִיךָ",
+   "problem": "Sound 'ho-tse-tee-kha' is correct. No issue."
+  },
+  {
+   "slug": "gen-more-15-9",
+   "form": "קְחָה",
+   "problem": "Sound 'qe-kha' uses qamats? The form קְחָה has qamats under he; sound 'qe-kha' is acceptable. No issue."
+  },
+  {
+   "slug": "gen-more-15-12",
+   "form": "לָבוֹא",
+   "problem": "Sound 'la-vo' is correct. No issue."
+  },
+  {
+   "slug": "gen-more-15-17",
+   "form": "בָּאָה",
+   "problem": "Sound 'ba-a' is correct. No issue."
+  }
+ ],
+ "aramaic": [
+  {
+   "slug": "exe-more2-daniel-2-13",
+   "form": "מִתְקַטְּלִין",
+   "problem": "The note claims the prefix מִתְ־ marks the passive pattern here, but מִתְ־ is the mark of the Hithpaal (reflexive/iterative) stem, not a passive stem; the form is a Hithpaal participle, and the lesson's own stem claim is wrong.",
+   "fix": "Describe מִתְקַטְּלִין as a Hithpaal participle (מִתְ־ prefix), not as a passive pattern marked by מִתְ־."
+  },
+  {
+   "slug": "exe-more2-daniel-2-43",
+   "form": "מִתְעָרְבִין",
+   "problem": "The lesson calls this a Hithpaal participle, but the form מִתְעָרְבִין with tsere under the ע is the Ithpaal (אִתְפַּעַל) stem, not Hithpaal; the Hithpaal would show different vocalization.",
+   "fix": "Identify מִתְעָרְבִין as an Ithpaal participle, not Hithpaal."
+  },
+  {
+   "slug": "exe-more2-daniel-4-19",
+   "form": "אֶשְׁתּוֹמַם",
+   "problem": "The lesson says the form is 'not a simple active verb' but presents the subject as struck with wonder; however אֶשְׁתּוֹמַם is an Ithpolel/Ithpaal-type form of תמה that is stative/reflexive, and the note's description of the stem is vague and mislabels its shape.",
+   "fix": "State that אֶשְׁתּוֹמַם is an Ithpolel (or Ithpaal) stative/reflexive form of תמה meaning 'I was astonished,' rather than calling it 'not a simple active verb' without naming the stem."
+  },
+  {
+   "slug": "exe-more2-ezra-4-18",
+   "form": "מְפָרַשׁ",
+   "problem": "The lesson calls מְפָרַשׁ a passive participle of the Pael stem, but the Pael passive participle would be מְפָרַשׁ with a different vocalization; the form here is the Pael passive participle only if pointed מְפָרַשׁ, and the note's stem label is inconsistent with the pointing given.",
+   "fix": "Correct the stem/vocalization claim: identify מְפָרַשׁ accurately as the Pael passive participle 'made clear,' matching the pointing."
+  },
+  {
+   "slug": "exe-more2-ezra-6-15",
+   "form": "וְשֵׁיצִיא",
+   "problem": "The lesson says the shaphel 'here tells that the house was brought to its end, that is, finished,' but the shaphel of יצא is causative 'brought out/finished'; the gloss 'and it was finished' treats a causative active as passive, a wrong grammar claim.",
+   "fix": "Gloss וְשֵׁיצִיא as causative 'and he/it brought to completion' rather than passive 'it was finished.'"
+  }
+ ]
+}

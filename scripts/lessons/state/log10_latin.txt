@@ -1,0 +1,47 @@
+latin: draft 5-8 of 30
+  repair 6 problems
+  repair 2 problems
+  repair 2 problems
+  review
+  applied 6 review fixes
+latin: draft 9-12 of 30
+  repair 7 problems
+  review
+  applied 12 review fixes
+latin: draft 13-16 of 30
+  repair 8 problems
+  repair 3 problems
+  repair 3 problems
+  residual: acts-24-22: form not in passage: Post annos autem plures (steps.1.lines.0); acts-24-22: form not in passage: eleemosynas facturus in gentem meam (steps.1.lines.1); acts-25-13: check 0 asks about a Latin form absent from its steps: Festus
+  review
+  applied 10 review fixes
+  repair after review: 3 problems
+  residual after review: acts-25-13: check 0 asks about a Latin form absent from its steps: Festus
+latin: draft 17-20 of 30
+  repair 5 problems
+  repair 3 problems
+  repair 3 problems
+  residual: acts-25-23: autem appears in the passage but is skipped; acts-25-23: check 1 asks about a Latin form absent from its steps: Festus; acts-26-1: check 0 asks about a Latin form absent from its steps: Agrippa
+  review
+  applied 4 review fixes
+  repair after review: 3 problems
+  residual after review: acts-25-23: check 1 asks about a Latin form absent from its steps: Festus
+latin: draft 21-24 of 30
+  repair 4 problems
+  repair 4 problems
+  repair 1 problems
+  residual: acts-26-24: autem appears in the passage but is skipped
+  review
+  applied 1 review fixes
+  repair after review: 2 problems
+  residual after review: acts-26-24: autem appears in the passage but is skipped
+latin: draft 25-28 of 30
+  repair 4 problems
+  review
+  applied 19 review fixes
+latin: draft 29-30 of 30
+  repair 2 problems
+  review
+  applied 6 review fixes
+residue written: 3 problems
+DeepSeek calls this run: 39

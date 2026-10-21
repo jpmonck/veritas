@@ -1,0 +1,19 @@
+aramaic: draft 1-4 of 15
+  repair 21 problems
+  repair 20 problems
+  review
+  applied 10 review fixes
+  repair after review: 1 problems
+aramaic: draft 5-8 of 15
+  repair 22 problems
+  review
+  applied 4 review fixes
+aramaic: draft 9-12 of 15
+  repair 1 problems
+  review
+  applied 5 review fixes
+aramaic: draft 13-15 of 15
+  repair 1 problems
+  review
+  applied 4 review fixes
+DeepSeek calls this run: 14

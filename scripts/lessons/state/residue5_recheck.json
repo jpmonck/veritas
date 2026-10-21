@@ -1,0 +1,20 @@
+{
+ "greek": [
+  "luke-more5-19-28: epsilon-upsilon is eh-oo: εἰπὼν ταῦτα ἐπορεύετο (steps.0.lines.0)",
+  "luke-more5-19-41: form not in passage: ποιήσει (steps.1.lines.0)",
+  "luke-more5-19-41: greek href shape: /lexicon/G4160G",
+  "luke-more5-21-25: chi must be kh: ἀποψυχόντων ἀνθρώπων (steps.0.lines.0)",
+  "luke-more5-21-20: epsilon-upsilon is eh-oo: φευγέτωσαν (steps.0.lines.0)",
+  "luke-more5-21-25: epsilon-upsilon is eh-oo: σαλευθήσονται (steps.1.lines.0)"
+ ],
+ "latin": [
+  "luke-more5-18-31: sc before e/i must be sh: Ecce ascendimus Jerosolymam (steps.0.lines.1)",
+  "luke-more5-20-27: cc before e/i must be t-ch: Accesserunt autem quidam sadducæorum (steps.2.lines.0)"
+ ],
+ "hebrew": [
+  "gen-more4-26-7: hireq without yod is i, not ee: הִוא (steps.1.lines.1)",
+  "gen-more4-27-5: hireq without yod is i, not ee: וְרִבְקָה (steps.0.lines.0)",
+  "gen-more4-27-5: hireq without yod is i, not ee: יִצְחָק (steps.1.lines.1)",
+  "gen-more4-29-9: hireq without yod is i, not ee: הִוא (steps.1.lines.2)"
+ ]
+}

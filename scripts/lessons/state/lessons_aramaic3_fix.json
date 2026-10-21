@@ -1,0 +1,198 @@
+[
+ {
+  "slug": "syn-more2-come-out-and-come",
+  "title": "Two plural imperatives and the participle that follows",
+  "aim": "Read the command to the servants and the participle that reports what happened next.",
+  "practices": [
+   "Find the two plural imperatives in the verse.",
+   "Notice how the participle after בֵּאדַיִן reports the result."
+  ],
+  "passage": {
+   "reference": "Daniel 3:26",
+   "href": "/word/read?book=Daniel&chapter=3&translation=ESV"
+  },
+  "status": "ready",
+  "stageId": "syntax",
+  "notes": [
+   {
+    "title": "Command, then result",
+    "body": "The king's servants are addressed with two plural imperatives, פֻּקוּ and וֶאֱתוֹ. After בֵּאדַיִן the same root appears again as the participle נָפְקִין, which reports what the servants did. The command and its outcome use the same verb, so the narrative closes the loop."
+   }
+  ],
+  "steps": [
+   {
+    "title": "The two imperatives",
+    "body": "Both forms are plural, addressed to the servants of the Most High.",
+    "lines": [
+     {
+      "form": "פֻּקוּ",
+      "sound": "puk-oo",
+      "gloss": "go out (plural imperative)",
+      "href": "/lexicon/H5312?language=aramaic"
+     },
+     {
+      "form": "וֶאֱתוֹ",
+      "sound": "ve-e-to",
+      "gloss": "and come (plural imperative)",
+      "href": "/lexicon/H858?language=aramaic"
+     }
+    ]
+   },
+   {
+    "title": "The participle of result",
+    "body": "After בֵּאדַיִן the participle נָפְקִין names the action that followed the command.",
+    "lines": [
+     {
+      "form": "נָפְקִין",
+      "sound": "naf-keen",
+      "gloss": "going out (plural participle)",
+      "href": "/lexicon/H5312?language=aramaic"
+     },
+     {
+      "form": "מִן גּוֹא נוּרָא",
+      "sound": "min go noo-ra",
+      "gloss": "from the midst of the fire"
+     }
+    ]
+   }
+  ],
+  "checks": [
+   {
+    "prompt": "What form is פֻּקוּ?",
+    "answer": "It is a plural imperative meaning go out."
+   },
+   {
+    "prompt": "What does the participle נָפְקִין report?",
+    "answer": "It reports that the servants came out of the fire."
+   }
+  ]
+ },
+ {
+  "slug": "syn-more2-a-decree-for-all-peoples",
+  "title": "A decree with a jussive and a predicate participle",
+  "aim": "See how the decree formula works with a jussive verb and a following participle.",
+  "practices": [
+   "Locate the decree formula at the start of the verse.",
+   "Identify the jussive and the participle that follows it."
+  ],
+  "passage": {
+   "reference": "Daniel 6:26",
+   "href": "/word/read?book=Daniel&chapter=6&translation=ESV"
+  },
+  "status": "ready",
+  "stageId": "syntax",
+  "notes": [
+   {
+    "title": "Setting a decree",
+    "body": "The formula שִׂים טְעֵם introduces an official order. The verb לֶהֱוֺן is a jussive, expressing what is to be. The participle וְדָחֲלִין then supplies the predicate: the peoples are to be fearing. A jussive plus a participle is a common way to state what a decree requires."
+   }
+  ],
+  "steps": [
+   {
+    "title": "The decree formula",
+    "body": "The order is set before the king and applies to the whole kingdom.",
+    "lines": [
+     {
+      "form": "שִׂים טְעֵם",
+      "sound": "seem tem",
+      "gloss": "a decree is set"
+     },
+     {
+      "form": "מִן קֳדָמַי",
+      "sound": "min ko-da-mai",
+      "gloss": "from before me"
+     }
+    ]
+   },
+   {
+    "title": "Jussive and participle",
+    "body": "The jussive states what is to be; the participle states what the subjects are to be doing.",
+    "lines": [
+     {
+      "form": "לֶהֱוֺן",
+      "sound": "le-he-von",
+      "gloss": "let them be (jussive)",
+      "href": "/lexicon/H1934?language=aramaic"
+     },
+     {
+      "form": "וְדָחֲלִין",
+      "sound": "ve-da-kha-leen",
+      "gloss": "and fearing (plural participle)",
+      "href": "/lexicon/H1763?language=aramaic"
+     }
+    ]
+   }
+  ],
+  "checks": [
+   {
+    "prompt": "What does the jussive לֶהֱוֺן express?",
+    "answer": "It expresses what is to be, namely that the peoples are to be fearing."
+   },
+   {
+    "prompt": "What role does וְדָחֲלִין play after the jussive?",
+    "answer": "It is the predicate participle telling what the subjects are to be doing."
+   }
+  ]
+ },
+ {
+  "slug": "syn-more2-thrones-were-set",
+  "title": "A passive perfect before an active one",
+  "aim": "Contrast the passive perfect רְמִיו with the active perfect יְתִב in the same scene.",
+  "practices": [
+   "Find the passive perfect and the active perfect in the verse.",
+   "Note who acts and what is acted upon."
+  ],
+  "passage": {
+   "reference": "Daniel 7:9",
+   "href": "/word/read?book=Daniel&chapter=7&translation=ESV"
+  },
+  "status": "ready",
+  "stageId": "syntax",
+  "notes": [
+   {
+    "title": "Passive then active",
+    "body": "The thrones are the subject of the passive perfect רְמִיו, so the scene opens with what was done to them. The next verb, יְתִב, is active and names the one who sat. The switch from passive to active moves the reader from the furniture to the figure."
+   }
+  ],
+  "steps": [
+   {
+    "title": "What was done to the thrones",
+    "body": "The passive perfect reports the placing of the thrones without naming an agent.",
+    "lines": [
+     {
+      "form": "כָרְסָוָן רְמִיו",
+      "sound": "khar-sa-von re-meev",
+      "gloss": "thrones were set"
+     }
+    ]
+   },
+   {
+    "title": "Who sat",
+    "body": "The active perfect names the Ancient of Days as the one who took his seat.",
+    "lines": [
+     {
+      "form": "וְעַתִּיק יוֹמִין",
+      "sound": "ve-a-teek yo-meen",
+      "gloss": "and the Ancient of Days"
+     },
+     {
+      "form": "יְתִב",
+      "sound": "ye-tiv",
+      "gloss": "he sat (active perfect)",
+      "href": "/lexicon/H3488?language=aramaic"
+     }
+    ]
+   }
+  ],
+  "checks": [
+   {
+    "prompt": "What is the force of רְמִיו?",
+    "answer": "It is a passive perfect meaning the thrones were set."
+   },
+   {
+    "prompt": "How does יְתִב differ from רְמִיו?",
+    "answer": "יְתִב is active and names the one who sat."
+   }
+  ]
+ }
+]

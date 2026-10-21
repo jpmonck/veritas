@@ -1,0 +1,27 @@
+greek redraft ['acts-22-1', 'acts-22-22', 'acts-23-23', 'acts-25-13']
+  repair 33 ['acts-22-1: odd href G1446', 'acts-22-1: odd href G4377']
+greek redraft ['acts-25-23', 'acts-26-12', 'acts-26-19', 'acts-27-1']
+greek redraft ['acts-27-9', 'acts-28-1', 'acts-28-17', 'acts-28-29']
+  repair 32 ['acts-27-9: odd href /word/read?book=Acts&chapter=27', 'acts-27-9: odd href /word/read?book=Acts&chapter=27']
+acts-22-1 | The dative of means | Dative of means | Learn to recognize a dative that names the means by which an action is done, without a preposition.
+acts-22-22 | The genitive of price | Genitive of price | Learn to recognize a genitive that names the price paid for something.
+acts-23-23 | The future middle indicative | Future middle indicative | Learn to recognize a future middle indicative form and its meaning.
+acts-25-13 | The accusative of extent of time | Accusative of extent of time | Learn to recognize an accusative that tells how long an action lasted.
+acts-25-23 | With much pomp | Genitive of manner | Learn to read a genitive of manner with μετά.
+acts-26-12 | At midday | Genitive of time | Learn to read a genitive of time.
+acts-26-19 | Not disobedient | Predicate adjective with γίνομαι | Learn to read a predicate adjective with γίνομαι.
+acts-27-1 | It was decided to sail | Articular infinitive in the genitive | Learn to read an articular infinitive in the genitive.
+acts-27-9 | The dative of time in the voyage narrative | Dative of time | Learn how a dative noun marks the time when something happens.
+acts-28-1 | An attributive participle with a negative | Article, negative, participle | See how a participle with the article and οὐ describes a noun.
+acts-28-17 | An adverbial accusative of respect | Accusative of respect | Learn how an accusative can state the respect in which a statement holds.
+acts-28-29 | The dative of place | Dative of place | Learn how a dative with ἐν names the place where something happens.
+latin redraft ['acts-22-12', 'acts-25-1', 'acts-26-1', 'acts-28-23']
+  repair 6 ['acts-22-12: autem appears in the passage but is skipped', 'acts-25-1: autem appears in the passage but is skipped']
+latin redraft ['acts-28-29']
+  repair 1 ['acts-28-29: autem appears in the passage but is skipped']
+acts-22-12 | Passive imperative baptizare | Passive imperative | Recognize the passive imperative form baptizare and contrast it with the active imperative ablue.
+acts-25-1 | Accusative of extent of time | Extent of time | Use the accusative to express how long an action lasts.
+acts-26-1 | Future active participle with sim | Future participle with sim | Recognize the future active participle defensurus with sim to express intention.
+acts-28-23 | Time phrase with usque ad | Usque ad with the accusative | Use usque ad with the accusative to mark the end point of a time span.
+acts-28-29 | Ablative of manner with sine | Manner with sine | Recognise an ablative of manner introduced by sine and read it as a description of how an action is 
+DeepSeek calls this run: 9

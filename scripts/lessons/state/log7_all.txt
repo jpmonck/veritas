@@ -1,0 +1,145 @@
+greek: draft 1-4 of 32
+  repair 37 problems
+  review
+  applied 8 review fixes
+greek: draft 5-8 of 32
+greek: draft 5-8 of 32
+  repair 38 problems
+  review
+  applied 9 review fixes
+greek: draft 9-12 of 32
+  repair 19 problems
+  repair 1 problems
+  residual: acts-2-1: epsilon-upsilon is eh-oo: ἐπλήσθησαν πάντες πνεύματος ἁγίου (steps.0.lines.0)
+  review
+  applied 3 review fixes
+  repair after review: 1 problems
+  residual after review: acts-2-1: epsilon-upsilon is eh-oo: ἐπλήσθησαν πάντες πνεύματος ἁγίου (steps.0.lines.0)
+greek: draft 13-16 of 32
+  repair 31 problems
+  repair 1 problems
+  review
+  applied 13 review fixes
+  repair after review: 4 problems
+greek: draft 17-20 of 32
+  repair 38 problems
+  repair 2 problems
+  residual: acts-3-1: epsilon-upsilon is eh-oo: τῆς προσευχῆς (steps.1.lines.1); acts-3-22: epsilon-upsilon is eh-oo: ἐξολεθρευθήσεται (steps.1.lines.1)
+  review
+  applied 7 review fixes
+  repair after review: 2 problems
+  residual after review: acts-3-1: epsilon-upsilon is eh-oo: τῆς προσευχῆς (steps.1.lines.1); acts-3-22: epsilon-upsilon is eh-oo: ἐξολεθρευθήσεται (steps.1.lines.1)
+greek: draft 21-24 of 32
+  repair 26 problems
+  review
+  applied 7 review fixes
+greek: draft 25-28 of 32
+  repair 34 problems
+  repair 2 problems
+  residual: acts-5-1: epsilon-upsilon is eh-oo: ψεύσασθαί σε (steps.0.lines.0); acts-5-1: epsilon-upsilon is eh-oo: τὸ πνεῦμα τὸ ἅγιον (steps.0.lines.1)
+  review
+  applied 11 review fixes
+  repair after review: 1 problems
+  residual after review: acts-5-1: epsilon-upsilon is eh-oo: τὸ πνεῦμα τὸ ἅγιον (steps.0.lines.1)
+greek: draft 29-32 of 32
+  repair 50 problems
+  repair 1 problems
+  review
+  applied 13 review fixes
+latin: draft 1-4 of 32
+  repair 2 problems
+  review
+  applied 5 review fixes
+latin: draft 5-8 of 32
+  repair 2 problems
+  review
+  applied 10 review fixes
+latin: draft 9-12 of 32
+  repair 4 problems
+  repair 3 problems
+  review
+  applied 4 review fixes
+latin: draft 13-16 of 32
+  repair 8 problems
+  repair 5 problems
+  review
+  applied 20 review fixes
+latin: draft 17-20 of 32
+  repair 7 problems
+  repair 7 problems
+  residual: acts-3-17: g before e/i must be j: Pœnitemini igitur et convertimini (steps.0.lines.0); acts-3-22: sc before e/i must be sh: prophetam suscitabit vobis Dominus Deus vester (steps.0.lines.0)
+  review
+  applied 10 review fixes
+  repair after review: 2 problems
+  residual after review: acts-3-17: g before e/i must be j: Pœnitemini igitur et convertimini (steps.0.lines.0); acts-3-22: sc before e/i must be sh: prophetam suscitabit vobis Dominus Deus vester (steps.0.lines.0)
+latin: draft 21-24 of 32
+  repair 7 problems
+  review
+  applied 8 review fixes
+latin: draft 25-28 of 32
+  repair 6 problems
+  repair 2 problems
+  review
+  applied 8 review fixes
+latin: draft 29-32 of 32
+  repair 6 problems
+  repair 6 problems
+  residual: acts-5-17: autem appears in the passage but is skipped; acts-5-24: g before e/i must be j: Deo magis quam hominibus (steps.1.lines.0); acts-5-24: autem appears in the passage but is skipped; acts-5-24: enim appears in the passage but is skipped
+  review
+  applied 5 review fixes
+  repair after review: 6 problems
+  residual after review: acts-5-17: autem appears in the passage but is skipped; acts-5-24: g before e/i must be j: Deo magis quam hominibus (steps.1.lines.0); acts-5-24: autem appears in the passage but is skipped; acts-5-24: enim appears in the passage but is skipped
+hebrew: draft 1-4 of 32
+  repair 40 problems
+  review
+  applied 18 review fixes
+hebrew: draft 5-8 of 32
+  repair 32 problems
+  review
+  applied 7 review fixes
+  repair after review: 3 problems
+hebrew: draft 9-12 of 32
+  repair 37 problems
+  repair 1 problems
+  residual: gen-more6-38-6: hireq without yod is i, not ee: וַיִּקַּח (steps.0.lines.0)
+  review
+  applied 8 review fixes
+  repair after review: 1 problems
+  residual after review: gen-more6-38-6: hireq without yod is i, not ee: וַיִּקַּח (steps.0.lines.0)
+hebrew: draft 13-16 of 32
+  repair 48 problems
+  review
+  applied 5 review fixes
+hebrew: draft 17-20 of 32
+  repair 25 problems
+  review
+  applied 9 review fixes
+hebrew: draft 21-24 of 32
+  repair 25 problems
+  repair 1 problems
+  residual: gen-more6-40-20: hireq without yod is i, not ee: וַיִּשָּׂא (steps.0.lines.0)
+  review
+  applied 6 review fixes
+hebrew: draft 25-28 of 32
+  repair 26 problems
+  review
+  applied 6 review fixes
+hebrew: draft 29-32 of 32
+  repair 18 problems
+  review
+  applied 5 review fixes
+aramaic: draft 1-4 of 16
+  review
+  applied 5 review fixes
+aramaic: draft 5-8 of 16
+  review
+  applied 5 review fixes
+aramaic: draft 9-12 of 16
+  repair 24 problems
+  review
+  applied 5 review fixes
+aramaic: draft 13-16 of 16
+  review
+  applied 6 review fixes
+residue written: 13 problems
+DeepSeek calls this run: 98

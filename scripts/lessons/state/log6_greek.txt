@@ -1,0 +1,50 @@
+greek: draft 1-4 of 34
+  repair 32 problems
+  review
+  applied 13 review fixes
+greek: draft 5-8 of 34
+  repair 25 problems
+  repair 1 problems
+  review
+  applied 5 review fixes
+greek: draft 9-12 of 34
+  repair 34 problems
+  repair 2 problems
+  residual: luke-more6-22-39: epsilon-upsilon is eh-oo: ἐπορεύθη (steps.0.lines.1)
+  review
+  applied 12 review fixes
+  repair after review: 1 problems
+  residual after review: luke-more6-22-39: epsilon-upsilon is eh-oo: ἐπορεύθη (steps.0.lines.1)
+greek: draft 13-16 of 34
+  repair 41 problems
+  repair 3 problems
+  residual: luke-more6-23-1: epsilon-upsilon is eh-oo: σὺ εἶ ὁ βασιλεὺς τῶν Ἰουδαίων (steps.1.lines.0)
+  review
+  applied 3 review fixes
+  repair after review: 2 problems
+  residual after review: luke-more6-23-1: epsilon-upsilon is eh-oo: σὺ εἶ ὁ βασιλεὺς τῶν Ἰουδαίων (steps.1.lines.0)
+greek: draft 17-20 of 34
+  repair 49 problems
+  review
+  applied 9 review fixes
+  repair after review: 1 problems
+greek: draft 21-24 of 34
+  repair 35 problems
+  review
+  applied 6 review fixes
+greek: draft 25-28 of 34
+  repair 33 problems
+  repair 1 problems
+  review
+  applied 8 review fixes
+greek: draft 29-32 of 34
+  repair 9 problems
+  repair 1 problems
+  review
+  applied 10 review fixes
+greek: draft 33-34 of 34
+  repair 20 problems
+  review
+  applied 5 review fixes
+residue written: 2 problems
+DeepSeek calls this run: 35

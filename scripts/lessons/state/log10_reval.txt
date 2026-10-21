@@ -1,0 +1,80 @@
+
+== greek 30
+  batch 17 problems 4 content 0
+    acts-26-12: same note title as acts-25-23: genitive absolute
+    acts-26-12: check 1 asks about a form absent from its steps: πάντων
+    acts-26-19: same note title as acts-25-23: genitive absolute
+    acts-26-19: check 1 asks about a form absent from its steps: θεοῦ
+  still 4
+  still 4
+  still 4
+  residual 4
+  batch 21 problems 1 content 0
+    acts-27-9: check 0 asks about a form absent from its steps: εἰμί
+  still 1
+  still 1
+  still 1
+  residual 1
+  remaining: 10
+    acts-25-23: same note title as acts-25-13: genitive absolute
+    acts-26-12: same note title as acts-25-13: genitive absolute
+    acts-26-12: check 1 asks about a form absent from its steps: πάντων
+    acts-26-19: same note title as acts-25-13: genitive absolute
+    acts-26-19: check 1 asks about a form absent from its steps: θεοῦ
+    acts-27-1: same note title as acts-25-13: genitive absolute
+    acts-27-9: same note title as acts-24-1: accusative and infinitive
+    acts-27-9: check 0 asks about a form absent from its steps: εἰμί
+    acts-28-1: same note title as acts-25-13: genitive absolute
+    acts-28-29: same note title as acts-25-13: genitive absolute
+
+== latin 30
+  batch 1 problems 7 content 0
+    acts-21-1: enim appears in the passage but is skipped
+    acts-21-7: autem appears in the passage but is skipped
+    acts-21-7: enim appears in the passage but is skipped
+    acts-21-15: autem appears in the passage but is skipped
+    acts-21-15: enim appears in the passage but is skipped
+    acts-21-26: enim appears in the passage but is skipped
+  still 1
+  still 1
+  still 1
+  residual 1
+  batch 13 problems 1 content 0
+    acts-25-13: check 0 asks about a Latin form absent from its steps: Festus
+  still 1
+  still 1
+  still 1
+  residual 1
+  batch 17 problems 1 content 0
+    acts-25-23: check 1 asks about a Latin form absent from its steps: Festus
+  still 1
+  still 1
+  still 1
+  residual 1
+  batch 21 problems 1 content 0
+    acts-26-24: autem appears in the passage but is skipped
+  remaining: 9
+    acts-21-1: enim appears in the passage but is skipped
+    acts-21-15: autem appears in the passage but is skipped
+    acts-21-15: enim appears in the passage but is skipped
+    acts-21-26: enim appears in the passage but is skipped
+    acts-21-15: check 0 asks about a Latin form absent from its steps: quatuor
+    acts-25-13: check 0 asks about a Latin form absent from its steps: Festus
+    acts-25-23: check 1 asks about a Latin form absent from its steps: Festus
+    acts-26-1: same note title as acts-21-7: ut with the subjunctive
+    acts-28-23: same note title as acts-27-33: cum and the pluperfect subjunctive
+
+== hebrew 32
+  batch 17 problems 1 content 0
+    exod-16-1: check 0 asks about a form absent from its steps: הַשֵּׁנִי
+  still 1
+  batch 25 problems 1 content 0
+    exod-18-1: check 0 asks about a form absent from its steps: לִדְרֹשׁ
+  batch 29 problems 1 content 0
+    exod-20-1: check 1 asks about a form absent from its steps: תַחְמֹד
+  remaining: 1
+    exod-16-1: check 0 asks about a form absent from its steps: הַשֵּׁנִי
+
+== aramaic 16
+  remaining: 0
+DeepSeek calls this run: 48

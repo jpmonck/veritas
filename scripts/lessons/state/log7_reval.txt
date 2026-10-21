@@ -1,0 +1,67 @@
+
+== greek 32
+  batch 9 problems 1
+    acts-2-1: epsilon-upsilon is eh-oo: ἐπλήσθησαν πάντες πνεύματος ἁγίου (steps.0.lines.0)
+  residual 1
+  batch 13 problems 1
+    acts-2-29: need 2-3 steps
+  residual 3
+  batch 17 problems 2
+    acts-3-1: epsilon-upsilon is eh-oo: τῆς προσευχῆς (steps.1.lines.1)
+    acts-3-22: epsilon-upsilon is eh-oo: ἐξολεθρευθήσεται (steps.1.lines.1)
+  residual 2
+  batch 25 problems 1
+    acts-5-1: epsilon-upsilon is eh-oo: τὸ πνεῦμα τὸ ἅγιον (steps.0.lines.1)
+  remaining: 6
+    acts-2-29: chi must be kh: ὅτι οὔτε ἐγκατελείφθη ἡ ψυχὴ αὐτοῦ εἰς ᾅδην (steps.1.lines.0)
+    acts-2-29: theta must be th: οὔτε ἡ σὰρξ αὐτοῦ εἶδεν διαφθοράν (steps.1.lines.1)
+    acts-2-29: phi must be f: οὔτε ἡ σὰρξ αὐτοῦ εἶδεν διαφθοράν (steps.1.lines.1)
+    acts-2-1: epsilon-upsilon is eh-oo: ἐπλήσθησαν πάντες πνεύματος ἁγίου (steps.0.lines.0)
+    acts-3-1: epsilon-upsilon is eh-oo: τῆς προσευχῆς (steps.1.lines.1)
+    acts-3-22: epsilon-upsilon is eh-oo: ἐξολεθρευθήσεται (steps.1.lines.1)
+
+== latin 32
+  batch 17 problems 2
+    acts-3-17: g before e/i must be j: Pœnitemini igitur et convertimini (steps.0.lines.0)
+    acts-3-22: sc before e/i must be sh: prophetam suscitabit vobis Dominus Deus vester (steps.0.lines.0)
+  residual 2
+  batch 21 problems 7
+    acts-4-1: autem appears in the passage but is skipped
+    acts-4-1: enim appears in the passage but is skipped
+    acts-4-5: need 2-3 steps
+    acts-4-5: autem appears in the passage but is skipped
+    acts-4-5: enim appears in the passage but is skipped
+    acts-4-13: autem appears in the passage but is skipped
+    acts-4-19: enim appears in the passage but is skipped
+  batch 29 problems 6
+    acts-5-17: autem appears in the passage but is skipped
+    acts-5-24: g before e/i must be j: Deo magis quam hominibus (steps.1.lines.0)
+    acts-5-24: autem appears in the passage but is skipped
+    acts-5-24: enim appears in the passage but is skipped
+    acts-5-33: autem appears in the passage but is skipped
+    acts-5-33: enim appears in the passage but is skipped
+  residual 2
+  remaining: 10
+    acts-3-17: g before e/i must be j: Pœnitemini igitur et convertimini (steps.0.lines.0)
+    acts-3-22: sc before e/i must be sh: prophetam suscitabit vobis Dominus Deus vester (steps.0.lines.0)
+    acts-4-1: autem appears in the passage but is skipped
+    acts-4-1: enim appears in the passage but is skipped
+    acts-4-5: autem appears in the passage but is skipped
+    acts-4-5: enim appears in the passage but is skipped
+    acts-4-13: autem appears in the passage but is skipped
+    acts-4-19: enim appears in the passage but is skipped
+    acts-5-17: c before e/i must be ch: Exsurgens autem princeps sacerdotum (steps.0.lines.0)
+    acts-5-24: g before e/i must be j: Deo magis quam hominibus (steps.1.lines.0)
+
+== hebrew 32
+  batch 5 problems 3
+    gen-more6-37-18: hireq without yod is i, not ee: וַיִּרְאוּ (steps.0.lines.0)
+    gen-more6-37-18: hireq without yod is i, not ee: וַיִּתְנַכְּלוּ (steps.0.lines.1)
+    gen-more6-37-23: hireq without yod is i, not ee: וַיַּשְׁלִכוּ אֹתוֹ (steps.1.lines.0)
+  batch 9 problems 1
+    gen-more6-38-6: hireq without yod is i, not ee: וַיִּקַּח (steps.0.lines.0)
+  remaining: 0
+
+== aramaic 16
+  remaining: 0
+DeepSeek calls this run: 15

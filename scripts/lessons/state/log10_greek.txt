@@ -1,0 +1,40 @@
+greek: draft 5-8 of 30
+  repair 38 problems
+  review
+  applied 8 review fixes
+greek: draft 9-12 of 30
+  repair 14 problems
+  review
+  applied 9 review fixes
+greek: draft 13-16 of 30
+  repair 33 problems
+  review
+  applied 6 review fixes
+greek: draft 17-20 of 30
+  repair 39 problems
+  repair 4 problems
+  repair 4 problems
+  residual: acts-26-12: same note title as acts-25-23: genitive absolute; acts-26-12: check 1 asks about a form absent from its steps: πάντων; acts-26-19: same note title as acts-25-23: genitive absolute; acts-26-19: check 1 asks about a form absent from its steps: ἀπὸ
+  review
+  applied 13 review fixes
+  repair after review: 5 problems
+  residual after review: acts-26-12: same note title as acts-25-23: genitive absolute; acts-26-12: check 1 asks about a form absent from its steps: πάντων; acts-26-19: same note title as acts-25-23: genitive absolute; acts-26-19: check 1 asks about a form absent from its steps: ἀπὸ
+greek: draft 21-24 of 30
+  repair 33 problems
+  repair 1 problems
+  repair 1 problems
+  residual: acts-27-9: check 0 asks about a form absent from its steps: εἰμί
+  review
+  applied 11 review fixes
+  repair after review: 1 problems
+  residual after review: acts-27-9: check 0 asks about a form absent from its steps: εἰμί
+greek: draft 25-28 of 30
+  repair 25 problems
+  review
+  applied 6 review fixes
+greek: draft 29-30 of 30
+  repair 12 problems
+  review
+  applied 5 review fixes
+residue written: 5 problems
+DeepSeek calls this run: 34

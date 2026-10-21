@@ -1,0 +1,24 @@
+{
+ "greek": [
+  "acts-8-1: epsilon-upsilon is eh-oo: ἦν συνευδοκῶν (steps.0.lines.0)",
+  "acts-9-36: form not in passage: νυκτὸς (steps.1.lines.0)",
+  "acts-9-36: form not in passage: καθῆκαν αὐτὸν (steps.1.lines.1)"
+ ],
+ "latin": [
+  "acts-7-37: sc before e/i must be sh: Prophetam suscitabit vobis Deus de fratribus vestris (steps.0.lines.0)",
+  "acts-9-20: sc before e/i must be sh: convalescebat (steps.1.lines.1)",
+  "acts-9-20: autem appears in the passage but is skipped",
+  "acts-9-32: autem appears in the passage but is skipped",
+  "acts-9-36: gn must be ny: assignavit eam vivam (steps.1.lines.1)",
+  "acts-10-1: autem appears in the passage but is skipped",
+  "acts-10-9: autem appears in the passage but is skipped",
+  "acts-10-24: autem appears in the passage but is skipped",
+  "acts-11-25: sc before e/i must be sh: primum Antiochiæ discipuli, christiani (steps.1.lines.1)"
+ ],
+ "hebrew": [
+  "gen-more7-44-24: form not in passage: יֵרֵד (steps.0.lines.2)",
+  "gen-more7-44-24: form not in passage: אֲחִיכֶם (steps.1.lines.0)",
+  "gen-more7-44-24: form not in passage: אִתְּכֶם (steps.1.lines.2)",
+  "gen-more7-46-8: hireq without yod is i, not ee: בְּנֵי יִשְׂרָאֵל (steps.0.lines.0)"
+ ]
+}
