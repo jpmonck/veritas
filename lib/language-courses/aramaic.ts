@@ -2,6 +2,7 @@ import { aramaicCorpusLessons } from './aramaic-corpus'
 import { aramaicCorpusMoreLessons } from './aramaic-corpus-more'
 import { aramaicCorpusMore2Lessons } from './aramaic-corpus-more2'
 import { aramaicCorpusMore3Lessons } from './aramaic-corpus-more3'
+import { aramaicCorpusMore4Lessons } from './aramaic-corpus-more4'
 import { aramaicExegesisLessons } from './aramaic-exegesis'
 import { aramaicExegesisMoreLessons } from './aramaic-exegesis-more'
 import { aramaicExegesisMore2Lessons } from './aramaic-exegesis-more2'
@@ -9,8 +10,10 @@ import { aramaicExegesisMore3Lessons } from './aramaic-exegesis-more3'
 import { aramaicExegesisMore4Lessons } from './aramaic-exegesis-more4'
 import { aramaicResearchLessons } from './aramaic-research'
 import { aramaicResearchMoreLessons } from './aramaic-research-more'
+import { aramaicResearchMore2Lessons } from './aramaic-research-more2'
 import { aramaicWorkbenchLessons } from './aramaic-workbench'
 import { aramaicWorkbenchMoreLessons } from './aramaic-workbench-more'
+import { aramaicWorkbenchMore2Lessons } from './aramaic-workbench-more2'
 import { aramaicEzraLessons } from './aramaic-ezra'
 import { aramaicSceneLessons } from './aramaic-readings'
 import { aramaicSyntaxLessons } from './aramaic-syntax'
@@ -321,9 +324,12 @@ export const aramaicCourse: LanguageCourse = {
     ...aramaicCorpusMoreLessons,
     ...aramaicCorpusMore2Lessons,
     ...aramaicCorpusMore3Lessons,
+    ...aramaicCorpusMore4Lessons,
     ...aramaicResearchLessons,
     ...aramaicResearchMoreLessons,
+    ...aramaicResearchMore2Lessons,
     ...aramaicWorkbenchLessons,
     ...aramaicWorkbenchMoreLessons,
+    ...aramaicWorkbenchMore2Lessons,
   ],
 }
