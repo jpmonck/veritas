@@ -15,7 +15,10 @@
  *
  * No credentials are required. The course checks run entirely offline. The
  * stored greek_occurrences/hebrew_occurrences indexes are checked against the
- * local corpora offline, and against the database when DATABASE_URL is set.
+ * local corpora offline, and against the database when a connection string is
+ * exported into the environment: DATABASE_URL, SUPABASE_DB_URL,
+ * POSTGRES_URL_NON_POOLING or POSTGRES_URL (see databaseUrl below). dotenv is
+ * deliberately not loaded, so .env alone never turns this into a network call.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -245,29 +248,106 @@ function positionProblems(corpus: Corpus): string[] {
   return problems
 }
 
-async function databaseProblems(): Promise<{ checked: string[]; problems: string[] }> {
-  const url = process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL
-  if (!url) return { checked: [], problems: [] }
+/**
+ * The position column each occurrence table actually has.
+ *
+ * greek_occurrences has no word_index: it stores token order in `position`
+ * (20250101000000 creates the table, 20250105000000 adds position, and
+ * 20261018090000 indexes (book, chapter, verse, position)). Hebrew uses
+ * word_index. A single query naming word_index for both tables made the whole
+ * database branch error out the moment a connection string was set, which is
+ * worse than skipping: the gate reported a failure it never checked.
+ */
+const OCCURRENCE_POSITION_CHECKS = [
+  { table: 'greek_occurrences', column: 'position' },
+  { table: 'hebrew_occurrences', column: 'word_index' },
+] as const
+
+/**
+ * The optional database half of the gate, read-only.
+ *
+ * The repository's .env carries POSTGRES_URL_NON_POOLING and the POSTGRES_*
+ * fields, but this script deliberately does not load dotenv. `npm run
+ * check:fidelity` is an offline gate, and picking .env up automatically would
+ * silently make every local run dial whatever database that file points at
+ * (here, the hosted one). Export the URL into the process environment instead:
+ *
+ *   set -a; source .env; set +a; npm run check:fidelity
+ *
+ * A non-pooling URL is preferred because the transaction pooler makes no
+ * session-affinity promise; POSTGRES_URL is accepted last because that is the
+ * name most tooling uses today.
+ */
+function databaseUrl(): string | undefined {
+  return (
+    process.env.DATABASE_URL ??
+    process.env.SUPABASE_DB_URL ??
+    process.env.POSTGRES_URL_NON_POOLING ??
+    process.env.POSTGRES_URL
+  )
+}
+
+interface DatabaseReport {
+  skipped: boolean
+  checked: string[]
+  problems: string[]
+}
+
+async function databaseProblems(): Promise<DatabaseReport> {
+  const url = databaseUrl()
+  if (!url) return { skipped: true, checked: [], problems: [] }
   const { Client } = await import('pg')
   const client = new Client({ connectionString: url })
   await client.connect()
   const problems: string[] = []
   const checked: string[] = []
   try {
-    for (const table of ['greek_occurrences', 'hebrew_occurrences']) {
+    for (const { table, column } of OCCURRENCE_POSITION_CHECKS) {
+      // A missing table or column must be a reported failure, not an exception
+      // and not a silent pass: "0 bad verses" for a query that never ran is
+      // exactly the false green this gate exists to prevent.
+      const { rows: shape } = await client.query(
+        `select
+           exists (
+             select 1 from information_schema.tables
+              where table_schema = 'public' and table_name = $1
+           ) as table_present,
+           exists (
+             select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = $1 and column_name = $2
+           ) as column_present`,
+        [table, column],
+      )
+      if (!shape[0]?.table_present) {
+        problems.push(`database table ${table} is missing; stored word runs were NOT checked`)
+        continue
+      }
+      if (!shape[0]?.column_present) {
+        problems.push(
+          `database column ${table}.${column} is missing; stored ${table} word runs were NOT checked`,
+        )
+        continue
+      }
+
+      // One row per verse where stored positions are not a contiguous 1..N run
+      // with no repeats. `is not null` is load-bearing: min/max ignore NULLs
+      // while count(*) does not, so the ten legacy unpositioned Hebrew rows
+      // that survive 20261021150000 would otherwise look like a missing word in
+      // every verse that holds one.
       const { rows } = await client.query(
         `select book, chapter, verse,
                 count(*)::int as n,
-                min(word_index)::int as lo,
-                max(word_index)::int as hi,
-                count(distinct word_index)::int as distinct_n
+                min(${column})::int as lo,
+                max(${column})::int as hi,
+                count(distinct ${column})::int as distinct_n
            from ${table}
+          where ${column} is not null
           group by book, chapter, verse
-         having min(word_index) <> 1
-             or max(word_index) <> count(*)
-             or count(distinct word_index) <> count(*)`,
+         having min(${column}) <> 1
+             or max(${column}) <> count(*)
+             or count(distinct ${column}) <> count(*)`,
       )
-      checked.push(`${table}: ${rows.length} bad verses`)
+      checked.push(`${table}.${column}: ${rows.length} bad verses`)
       for (const row of rows) {
         problems.push(
           `${table} ${row.book} ${row.chapter}:${row.verse} indexes ${row.lo}..${row.hi}, ${row.n} rows, ${row.distinct_n} distinct`,
@@ -277,7 +357,7 @@ async function databaseProblems(): Promise<{ checked: string[]; problems: string
   } finally {
     await client.end()
   }
-  return { checked, problems }
+  return { skipped: false, checked, problems }
 }
 
 function summarize(): void {
@@ -429,11 +509,14 @@ async function main(): Promise<void> {
     failures.push(`latin: audit failed to run (${(error as Error).message.split('\n')[0]})`)
   }
 
-  let db: { checked: string[]; problems: string[] } = { checked: [], problems: [] }
+  let db: DatabaseReport = { skipped: true, checked: [], problems: [] }
   try {
     db = await databaseProblems()
   } catch (error) {
     failures.push(`database occurrence check failed (${(error as Error).message.split('\n')[0]})`)
+    // The DB pass was attempted and did not complete; do not let the summary
+    // line describe that as "skipped".
+    db = { skipped: false, checked: [], problems: [] }
   }
   for (const problem of db.problems) failures.push(problem)
 
@@ -460,8 +543,18 @@ async function main(): Promise<void> {
     )
     printNoncontiguous(greekResult, 5)
   }
-  if (db.checked.length) console.log(`database: ${db.checked.join(', ')}`)
-  else console.log('database: skipped (set DATABASE_URL to check stored word_index runs)')
+  if (db.skipped) {
+    console.log(
+      'database: skipped (export DATABASE_URL, SUPABASE_DB_URL or POSTGRES_URL_NON_POOLING to check stored position runs)',
+    )
+  } else if (db.checked.length) {
+    console.log(`database: ${db.checked.join(', ')}`)
+  } else {
+    // A connection was made but no table/column could be checked. Saying
+    // "skipped" here would imply the operator never asked for the DB pass;
+    // the failures above are the real report.
+    console.log('database: connected, but no stored word run was checkable (see failures)')
+  }
 
   summarize()
 }
