@@ -2885,7 +2885,7 @@ function sinNoMore(): CourseLesson {
         title: 'The woman in the midst',
         body: 'The scribes and Pharisees set a woman in the middle and state the charge. The participle κατειλημμένην describes her as caught. Their question to Jesus ends the scene\'s setup.',
         lines: [
-          { form: 'γυναῖκα μοιχείᾳ κατειλημμένην', sound: 'goo-NAHEE-ka moy-KHEE-a ka-tee-laym-ME-nayn', gloss: 'a woman caught in adultery', href: '/lexicon/G2638' },
+          { form: 'γυναῖκα ἐπὶ μοιχείᾳ κατειλημμένην', sound: 'goo-NAHEE-ka e-PEE moy-KHEE-a ka-tee-laym-ME-nayn', gloss: 'a woman caught in adultery', href: '/lexicon/G2638' },
           { form: 'ἐν μέσῳ', sound: 'en ME-so', gloss: 'in the midst', href: '/lexicon/G3319' },
         ],
       },

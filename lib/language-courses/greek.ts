@@ -212,7 +212,7 @@ function wordsLesson(href: string): CourseLesson {
         body: 'καί joins clauses. δέ also means and or but, and it never stands first: the word before it is the one δέ leans on. ἐν means in, and the noun after it takes the dative ending.',
         lines: [
           { form: 'καί', sound: 'kahee', gloss: 'and' },
-          { form: 'ὁ δέ', sound: 'ho de', gloss: 'and he, but he', note: 'δέ is the second word, not the first.' },
+          { form: 'οἱ δέ', sound: 'hoy de', gloss: 'and they, but they', note: 'John 1:38. δέ is the second word, not the first.' },
           { form: 'ἐν', sound: 'en', gloss: 'in', note: 'Followed by a dative: ἐν ἀρχῇ, in the beginning.' },
         ],
       },
@@ -228,7 +228,7 @@ function wordsLesson(href: string): CourseLesson {
     ],
     checks: [
       { prompt: 'Which form of the article marks the object?', answer: 'τόν. In John 1:1, τὸν θεόν is the object of πρός.' },
-      { prompt: 'Where is δέ allowed to stand?', answer: 'Second, never first. ὁ δέ means and he, or but he.' },
+      { prompt: 'Where is δέ allowed to stand?', answer: 'Second, never first. οἱ δέ means and they, or but they.' },
       { prompt: 'What case follows ἐν?', answer: 'The dative. ἐν ἀρχῇ is in the beginning.' },
     ],
   }
@@ -261,9 +261,9 @@ function sentenceLesson(href: string): CourseLesson {
       },
       {
         title: 'The same pattern on θεός',
-        body: 'θεός follows λόγος. John 1:1 uses two of these forms, and the article tells you which job each one has.',
+        body: 'θεός follows λόγος. John 1:1 has both forms: τὸν θεόν with the article, and θεός without it in the last clause, where it is the predicate — θεὸς ἦν ὁ λόγος, the Word was God.',
         lines: [
-          { form: 'ὁ θεός', sound: 'ho the-OS', gloss: 'God, subject' },
+          { form: 'θεός', sound: 'the-OS', gloss: 'God, predicate', note: 'No article: θεὸς ἦν ὁ λόγος. The article belongs to ὁ λόγος, the subject.' },
           { form: 'τὸν θεόν', sound: 'ton the-ON', gloss: 'God, object', note: 'This is the form in πρὸς τὸν θεόν, with God.' },
         ],
       },
