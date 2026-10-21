@@ -19,6 +19,11 @@ import { latinExegesisLessons } from './latin-exegesis'
 import { latinCorpusLessons } from './latin-corpus'
 import { latinResearchLessons } from './latin-research'
 import { latinWorkbenchLessons } from './latin-workbench'
+import { latinExpansionSyntaxLessons } from './latin-expansion-syntax'
+import { latinExpansionExegesisLessons } from './latin-expansion-exegesis'
+import { latinExpansionCorpusLessons } from './latin-expansion-corpus'
+import { latinExpansionResearchLessons } from './latin-expansion-research'
+import { latinExpansionWorkbenchLessons } from './latin-expansion-workbench'
 import { languageStages } from './stages'
 import type { CourseLesson, LanguageCourse } from './types'
 
@@ -125,6 +130,11 @@ export const latinCourse: LanguageCourse = {
     ...latinCorpusLessons,
     ...latinResearchLessons,
     ...latinWorkbenchLessons,
+    ...latinExpansionSyntaxLessons,
+    ...latinExpansionExegesisLessons,
+    ...latinExpansionCorpusLessons,
+    ...latinExpansionResearchLessons,
+    ...latinExpansionWorkbenchLessons,
   ],
 }
 
