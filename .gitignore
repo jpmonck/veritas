@@ -37,3 +37,6 @@ next-env.d.ts
 # Python bytecode (audit scripts)
 __pycache__/
 *.pyc
+
+# Supabase CLI local cache (per-machine)
+supabase/.temp/
