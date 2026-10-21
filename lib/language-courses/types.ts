@@ -78,6 +78,13 @@ export interface CourseLesson {
   /** Which ladder stage this lesson belongs to. Omitted lessons are Reader. */
   stageId?: string
   letters?: CourseLetter[]
+  /**
+   * Why this lesson argues from the lessons before it instead of citing one
+   * passage. A lesson carrying this may omit `passage` and `steps[].lines`;
+   * the reason is required so the exemption is always an argument, never a
+   * silent skip past `npm run check:fidelity`.
+   */
+  synthesis?: string
   notes?: { title: string; body: string }[]
   steps?: LessonStep[]
   checks?: LessonCheck[]

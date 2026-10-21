@@ -10,6 +10,8 @@ function research(spec: {
   aim: string
   practices: string[]
   passage?: { reference: string; href: string }
+  /** Set when the lesson argues from the lessons above instead of one passage. */
+  synthesis?: string
   noteTitle: string
   note: string
   steps: LessonStep[]
@@ -21,6 +23,7 @@ function research(spec: {
     aim: spec.aim,
     practices: spec.practices,
     passage: spec.passage,
+    synthesis: spec.synthesis,
     status: 'ready',
     stageId: 'research',
     notes: [{ title: spec.noteTitle, body: spec.note }],
@@ -443,6 +446,7 @@ export const aramaicResearchLessons: CourseLesson[] = [
     title: 'What the pairs show',
     aim: 'Answer, from these lines only, when a noun is determined and when the absolute names a class or a new thing.',
     practices: ['Determined: the one already in view', 'Absolute: a class, or a new thing'],
+    synthesis: 'The answer to the whole Research unit, drawn from the pairs above. It cites no single passage, so it holds no forms for check:fidelity to audit.',
     noteTitle: 'The answer',
     note: 'In these lines a noun is determined when the line treats it as the one already in view: the king addressed, the kingdom given to him, these men, the stone, the dream, the tree, the mysteries, the enchanters called in, the beasts already there, the horns, and this horn. The absolute names a class, any king, any man, any people, nation, and tongue, mysteries, and enchanters as a class, or a new thing, a man just introduced, men not yet these men, another kingdom, a stone, a dream, a tree, a beast just appearing, ten horns, and another horn. אֲנָשָׁא, determined, is what Daniel 7:8 stores for eyes like a man’s eyes.',
     steps: [

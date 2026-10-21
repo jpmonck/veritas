@@ -38,6 +38,7 @@
     "generate:embeddings": "tsx scripts/generate-embeddings.ts",
     "check:embeddings": "tsx scripts/check-embedding-coverage.ts",
     "check:fidelity": "tsx scripts/check-scripture-fidelity.ts",
+    "check:lessons": "tsx scripts/check-lessons.ts",
     "migrations:ledger-sql": "tsx scripts/reconcile-migration-ledger.ts --sql --out=migration-ledger.sql",
     "migrations:ledger-report": "tsx scripts/reconcile-migration-ledger.ts --report",
     "populate:bible": "tsx scripts/populate-biblical-texts.ts",
