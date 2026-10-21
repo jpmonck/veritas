@@ -88,11 +88,28 @@ const WORD_LINE = /^([1-3]?[A-Za-z]+)\.(\d+)\.(\d+)((?:\([^()]*\)|\[[^\[\]]*\]|\
 const ALTERNATE = /^(?:\((\d+)\.(\d+)\)|\[(\d+)\.(\d+)\]|\{(\d+)\.(\d+)\})$/
 const SUFFIX = /[(\[{][^)\]}]*[)\]}]/g
 
-export function parseFile(text: string): { tokens: Token[]; skipped: number; unknownBooks: string[]; unparsed: string[] } {
+/**
+ * Every TAGNT word line becomes a token. The `#<position>` numbering is shared
+ * across the editions TAGNT amalgamates, so a position attested only by TR/Byz
+ * still occupies a slot in the verse's sequence. Dropping those lines (the old
+ * `!nestle && !inNA28` filter) left permanent holes in `greek_occurrences`:
+ * Acts 10:1 lost ἦν at position 4, Acts 19:30 lost Τοῦ at position 1, Acts 2:31
+ * lost ἡ ψυχὴ αὐτοῦ at 11-13, and 3,862 tokens went missing in all. Keep one
+ * token per position and let `resolveCollisions` pick the reading when editions
+ * share a slot.
+ */
+export function parseFile(text: string): {
+  tokens: Token[]
+  editionOnly: number
+  unknownBooks: string[]
+  unparsed: string[]
+  unusable: string[]
+} {
   const tokens: Token[] = []
   const unknown = new Set<string>()
   const unparsed: string[] = []
-  let skipped = 0
+  const unusable: string[] = []
+  let editionOnly = 0
   for (const line of text.split('\n')) {
     const parts = line.split('\t')
     const head = parts[0] || ''
@@ -109,11 +126,11 @@ export function parseFile(text: string): { tokens: Token[]; skipped: number; unk
       unparsed.push(head)
       continue
     }
-    const nestle = inNestle(type)
-    if (!nestle && !inNA28(parts[5] || '')) {
-      skipped += 1
-      continue
-    }
+    // Nestle/NA28 is the preferred reading when two editions share a position.
+    // `inNestle` reads the type column (`N`, `N(k)O`, …); `inNA28` reads the
+    // editions column, where a variant is tagged only by the NA editions.
+    const nestle = inNestle(type) || inNA28(parts[5] || '')
+    if (!nestle) editionOnly += 1
     const book = BOOKS[code]
     if (!book) {
       unknown.add(code)
@@ -125,7 +142,12 @@ export function parseFile(text: string): { tokens: Token[]; skipped: number; unk
     const strongs = simpleStrongs(parts[11] || '') || simpleStrongs(grammar.split('=')[0] || '')
     const morph = grammar.includes('=') ? grammar.slice(grammar.indexOf('=') + 1) : ''
     const lemma = dictionary.split('=')[0]?.split(',')[0]?.trim() || ''
-    if (!form || !strongs) continue
+    // A line with no form or no Strong's number would leave the same kind of
+    // hole, so it is collected and fails loudly instead of being dropped.
+    if (!form || !strongs) {
+      unusable.push(head)
+      continue
+    }
     tokens.push({
       book,
       chapter: Number(chapter),
@@ -138,7 +160,7 @@ export function parseFile(text: string): { tokens: Token[]; skipped: number; unk
       nestle,
     })
   }
-  return { tokens, skipped, unknownBooks: [...unknown], unparsed }
+  return { tokens, editionOnly, unknownBooks: [...unknown], unparsed, unusable }
 }
 
 export function resolveCollisions(tokens: Token[]): Token[] {
@@ -255,7 +277,7 @@ async function main() {
   const paths = await download()
   const parsed = []
   for (const path of paths) parsed.push(parseFile(await readFile(path, 'utf8')))
-  const skipped = parsed.reduce((sum, file) => sum + file.skipped, 0)
+  const editionOnly = parsed.reduce((sum, file) => sum + file.editionOnly, 0)
   const unknown = [...new Set(parsed.flatMap((file) => file.unknownBooks))]
   const unparsed = [...new Set(parsed.flatMap((file) => file.unparsed))]
   if (unparsed.length > 0) {
@@ -264,6 +286,13 @@ async function main() {
         `Every word line must be accounted for; refusing to continue so no token disappears silently:\n  ${unparsed
           .slice(0, 25)
           .join('\n  ')}${unparsed.length > 25 ? `\n  … and ${unparsed.length - 25} more` : ''}`,
+    )
+  }
+  const unusable = [...new Set(parsed.flatMap((file) => file.unusable))]
+  if (unusable.length > 0) {
+    throw new Error(
+      `TAGNT word line${unusable.length === 1 ? '' : 's'} without a form or Strong's number (${unusable.length}). ` +
+        `Skipping one would leave a hole in the verse's position sequence:\n  ${unusable.slice(0, 25).join('\n  ')}`,
     )
   }
   const tokens = resolveCollisions(parsed.flatMap((file) => file.tokens))
@@ -279,7 +308,9 @@ async function main() {
     const chapters = new Set(rows.map((token) => token.chapter))
     return `${book} chapters ${[...chapters].sort((a, b) => a - b).length} tokens ${rows.length}`
   })
-  console.log(`Tokens ${tokens.length}, variants left out ${skipped}, position collisions kept first ${dropped}`)
+  console.log(
+    `Tokens ${tokens.length} (${editionOnly} attested only by a non-Nestle edition, kept), position collisions kept Nestle ${dropped}`,
+  )
   console.log(coverage.join('\n'))
   const mark16 = tokens.filter((token) => token.book === 'Mark' && token.chapter === 16).map((token) => token.verse)
   console.log(`Mark 16 verses ${mark16.length ? Math.min(...mark16) : 0}-${mark16.length ? Math.max(...mark16) : 0}`)

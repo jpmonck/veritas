@@ -50,6 +50,8 @@
     "import:hebrew-curated": "tsx scripts/import-hebrew-curated.ts",
     "import:aramaic-curated": "tsx scripts/import-hebrew-curated.ts --only=aramaic",
     "populate:hebrew-occurrences": "tsx scripts/populate-hebrew-occurrences.ts",
+    "repair:hebrew-gaps": "tsx scripts/repair-hebrew-occurrence-gaps.ts",
+    "repair:hebrew-forms": "tsx scripts/fix-hebrew-truncated-forms.ts",
     "populate:aramaic-lexicon": "tsx scripts/populate-aramaic-lexicon.ts",
     "populate:aramaic-occurrences": "tsx scripts/populate-aramaic-occurrences.ts",
     "enrich:hebrew-bhsa": "tsx scripts/enrich-hebrew-with-bhsa.ts",

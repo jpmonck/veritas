@@ -2,6 +2,12 @@
  * Repair greek_occurrences verses that STEPBible's alternate-versification
  * suffixes knocked out of the loader.
  *
+ * Superseded by `scripts/repair-greek-occurrence-gaps.ts`, which also fills the
+ * positions that only a TR/Byz edition attests. The loader no longer filters on
+ * edition, so this script's "expected" set now equals TAGNT and it will treat a
+ * wholly absent TR/Byz-only verse (e.g. John 5:4) as fully missing. Prefer the
+ * newer script.
+ *
  * A TAGNT word line can carry bracketed alternates after the primary
  * reference — `( )` for the NA editions, `[ ]` for the KJV, `{ }` for others.
  * The old loader required a bare `Book.Chapter.Verse#Position=` and dropped
