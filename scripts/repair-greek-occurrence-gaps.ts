@@ -61,7 +61,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { linkToken, wordIds } from './load-stepbible-greek'
+import { editionNames, linkToken, parseVariants, wordIds, type TokenVariant } from './load-stepbible-greek'
 
 const FILES = [
   'TAGNT Mat-Jhn - Translators Amalgamated Greek NT - STEPBible.org CC-BY.txt',
@@ -93,6 +93,8 @@ interface Token {
   lemma: string
   morph: string
   nestle: boolean
+  editions: string[]
+  variants: TokenVariant[]
 }
 
 interface Verse {
@@ -180,6 +182,8 @@ export function parseComplete(): { verses: Map<string, Verse>; lines: number; un
         lemma: dictionary.split('=')[0]?.split(',')[0]?.trim() || '',
         morph: grammar.includes('=') ? grammar.slice(grammar.indexOf('=') + 1) : '',
         nestle: inNestle(type) || inNA28(parts[5] || ''),
+        editions: editionNames(parts[5] || ''),
+        variants: parseVariants(parts[6] || ''),
       }
       lines += 1
       const key = `${book}|${token.chapter}|${token.verse}`

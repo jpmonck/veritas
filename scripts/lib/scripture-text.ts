@@ -35,6 +35,14 @@ export interface VerseText {
   rawQere: string[] | null
   /** TAGNT positions, for the Greek source-contiguity check. */
   positions?: number[]
+  /**
+   * Greek only: the Nestle-Aland text of this verse, rebuilt from TAGNT's
+   * editions and variants columns. The amalgamated `words` stream is a union of
+   * every edition's positions, so a Nestle quotation legitimately skips the
+   * TR/Byz-only slots. Checking the quotation against this stream as well is
+   * what keeps an edition difference from looking like a dropped word.
+   */
+  nestleWords?: string[]
 }
 
 export interface Corpus {
@@ -156,6 +164,13 @@ export function loadWlcCorpus(dir: string, onlyBooks?: Set<string>): Corpus {
  * Parse the two TAGNT files with the loader's own parser. Tokens are grouped by
  * verse and ordered by the `#position` the source assigns, so the audit sees
  * one slot per position even where editions differ.
+ *
+ * Each Greek verse also carries `nestleWords`, the Nestle-Aland reading rebuilt
+ * from the `editions` and variants columns. The amalgamated stream is a union:
+ * a TR/Byz-only word still owns a position. Without the second stream every
+ * quote of the critical text would look non-contiguous whenever the traditional
+ * text has a plus in the middle of it, which is how the 153-entry allowance in
+ * scripts/fidelity-baseline.json came to exist.
  */
 export function loadGreekCorpus(paths: string[]): Corpus {
   const tokens: Token[] = []
@@ -170,6 +185,27 @@ export function loadGreekCorpus(paths: string[]): Corpus {
   }
   if (!tokens.length) throw new Error('no TAGNT tokens parsed')
   const byVerse = new Map<string, Token[]>()
+  const nestleByVerse = new Map<string, Map<number, string>>()
+  // The Nestle stream needs every raw token: at a shared position the Nestle
+  // reading can be a variant of the headword that resolveCollisions discards.
+  for (const token of tokens) {
+    const form = nestleForm(token)
+    if (!form) continue
+    const key = verseKey(token.book, token.chapter, token.verse)
+    const positions = nestleByVerse.get(key) ?? new Map<number, string>()
+    // TAGNT prints one headword per position per edition group. Two different
+    // Nestle readings at one position would mean the variant column changed
+    // shape; fail loudly rather than silently choosing one and shrinking the
+    // stream the audit trusts.
+    const existing = positions.get(token.position)
+    if (existing !== undefined && existing !== form) {
+      throw new Error(
+        `TAGNT ${key} position ${token.position}: two Nestle readings (${existing}, ${form})`,
+      )
+    }
+    if (existing === undefined) positions.set(token.position, form)
+    nestleByVerse.set(key, positions)
+  }
   for (const token of resolveCollisions(tokens)) {
     const key = verseKey(token.book, token.chapter, token.verse)
     const list = byVerse.get(key) ?? []
@@ -180,6 +216,7 @@ export function loadGreekCorpus(paths: string[]): Corpus {
   for (const [key, list] of byVerse) {
     list.sort((a, b) => a.position - b.position)
     const first = list[0]
+    const nestle = nestleByVerse.get(key)
     verses.set(key, {
       book: first.book,
       chapter: first.chapter,
@@ -189,7 +226,25 @@ export function loadGreekCorpus(paths: string[]): Corpus {
       qere: null,
       rawQere: null,
       positions: list.map((token) => token.position),
+      nestleWords: nestle
+        ? [...nestle.keys()].sort((a, b) => a - b).map((position) => nestle.get(position) as string)
+        : [],
     })
   }
   return buildCorpus(`TAGNT (${paths.length} files)`, verses)
+}
+
+/**
+ * The Nestle-Aland form at this token's position, preferring NA28 and falling
+ * back to NA27 where TAGNT records the two differently. A token may carry the
+ * Nestle reading as a variant of another edition's headword (John 8:3 reads
+ * ἐπί where TR prints ἐν), so the variants column is consulted too.
+ */
+function nestleForm(token: Token): string | null {
+  for (const edition of ['NA28', 'NA27']) {
+    if (token.editions.includes(edition)) return normalizeGreek(token.form)
+    const variant = token.variants.find((candidate) => candidate.editions.includes(edition))
+    if (variant) return normalizeGreek(variant.form)
+  }
+  return null
 }

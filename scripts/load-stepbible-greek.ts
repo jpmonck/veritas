@@ -32,6 +32,13 @@ const BOOKS: Record<string, string> = {
   '3Jn': '3 John', Jud: 'Jude', Rev: 'Revelation',
 }
 
+/** An alternative reading printed at the same `#position`, with its editions. */
+export interface TokenVariant {
+  form: string
+  /** Edition names from the variant's `in:` column, e.g. NA28, TR, Byz. */
+  editions: string[]
+}
+
 export interface Token {
   book: string
   chapter: number
@@ -42,6 +49,47 @@ export interface Token {
   lemma: string
   morph: string
   nestle: boolean
+  /**
+   * Editions that print this headword at this position (`NA28+NA27+TR+Byz`…).
+   * TAGNT's amalgamated `#position` stream is a union: a position may be filled
+   * only by TR/Byz. This column is what lets the fidelity gate rebuild a single
+   * edition's text instead of treating the union as one manuscript.
+   */
+  editions: string[]
+  /** Readings other editions print at this position, from the variants column. */
+  variants: TokenVariant[]
+}
+
+/**
+ * TAGNT marks edition variants with `«n`/`»n` (a reading number within that
+ * edition). The edition name is the part before the marker.
+ */
+function editionName(raw: string): string {
+  return raw.replace(/[«»].*$/, '').trim()
+}
+
+export function editionNames(cell: string): string[] {
+  return cell.split('+').map(editionName).filter(Boolean)
+}
+
+/**
+ * The variants column lists one or more readings separated by `¦`, each shaped
+ * `Greek (marker=translit) gloss - G####=grammar in: EDITION+EDITION`. Only the
+ * Greek and the edition list matter here: they say which edition reads what.
+ */
+export function parseVariants(cell: string): TokenVariant[] {
+  const variants: TokenVariant[] = []
+  for (const chunk of cell.split('¦')) {
+    const text = chunk.trim()
+    if (!text) continue
+    const at = text.lastIndexOf('in:')
+    if (at < 0) continue
+    const form = greekForm(text.split(' (')[0])
+    if (!form) continue
+    const editions = editionNames(text.slice(at + 3))
+    if (editions.length) variants.push({ form, editions })
+  }
+  return variants
 }
 
 function loadEnv() {
@@ -158,6 +206,8 @@ export function parseFile(text: string): {
       lemma,
       morph,
       nestle,
+      editions: editionNames(parts[5] || ''),
+      variants: parseVariants(parts[6] || ''),
     })
   }
   return { tokens, editionOnly, unknownBooks: [...unknown], unparsed, unusable }

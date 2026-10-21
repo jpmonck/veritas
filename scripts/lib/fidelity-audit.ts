@@ -199,7 +199,7 @@ function prefixStrippedOffset(haystack: string[], needle: string[]): number | nu
 
 interface Unit {
   label: string
-  kind: 'ketiv' | 'qere'
+  kind: 'ketiv' | 'qere' | 'nestle'
   words: string[]
 }
 
@@ -263,6 +263,24 @@ function unitsForRefs(refs: VerseRef[], corpus: Corpus): Unit[] {
   }
   const units: Unit[] = [{ label, kind: 'ketiv', words: ketiv }]
   if (verses.some((verse) => verse.qere)) units.push({ label, kind: 'qere', words: qere })
+  // Greek carries a second, edition-specific reading. The amalgamated `words`
+  // stream is a union of every edition's positions, so a Nestle quotation can
+  // look non-contiguous when a TR/Byz-only word occupies a slot inside it. A
+  // quotation is faithful when it is contiguous in the Nestle text too; a word
+  // genuinely dropped from Nestle is still caught, because the same word is
+  // missing from this stream.
+  //
+  // A verse absent from Nestle entirely (Acts 8:37, Matthew 17:21, and 14 other
+  // TR/Byz-only verses) disables the Nestle unit for that citation: joining the
+  // verses on either side would let a quotation span the omitted verse and look
+  // contiguous. Those citations stay checked against the amalgamated stream.
+  if (verses.every((verse) => (verse.nestleWords?.length ?? 0) > 0)) {
+    units.push({
+      label: `${label} (Nestle-Aland)`,
+      kind: 'nestle',
+      words: verses.flatMap((verse) => verse.nestleWords ?? []),
+    })
+  }
   return units
 }
 
