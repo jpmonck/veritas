@@ -18,6 +18,12 @@ import { hebrewExegesisLessons } from './hebrew-exegesis'
 import { hebrewResearchLessons } from './hebrew-research'
 import { hebrewSyntaxLessons } from './hebrew-syntax'
 import { hebrewWorkbenchLessons } from './hebrew-workbench'
+import { hebrewReaderMoreLessons } from './hebrew-reader-more'
+import { hebrewCorpusMoreLessons } from './hebrew-corpus-more'
+import { hebrewResearchMoreLessons } from './hebrew-research-more'
+import { hebrewExegesisMoreLessons } from './hebrew-exegesis-more'
+import { hebrewWorkbenchMoreLessons } from './hebrew-workbench-more'
+import { hebrewSyntaxMoreLessons } from './hebrew-syntax-more'
 import { languageStages } from './stages'
 import type { CourseLesson, LanguageCourse } from './types'
 
@@ -125,11 +131,17 @@ export const hebrewCourse: LanguageCourse = {
     ...hebrewGenesisMore7Lessons,
     ...hebrewExodusLessons,
     ...hebrewExodusMoreLessons,
+    ...hebrewReaderMoreLessons,
     ...hebrewSyntaxLessons,
+    ...hebrewSyntaxMoreLessons,
     ...hebrewExegesisLessons,
+    ...hebrewExegesisMoreLessons,
     ...hebrewCorpusLessons,
+    ...hebrewCorpusMoreLessons,
     ...hebrewResearchLessons,
+    ...hebrewResearchMoreLessons,
     ...hebrewWorkbenchLessons,
+    ...hebrewWorkbenchMoreLessons,
   ],
 }
 
