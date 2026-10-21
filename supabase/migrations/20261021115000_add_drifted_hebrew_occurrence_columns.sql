@@ -1,0 +1,52 @@
+-- Restore the two hebrew_occurrences columns that code depends on but that no
+-- migration ever created.
+--
+-- WHY THIS MIGRATION IS NUMBERED BEFORE 20261021120000, NOT AFTER
+--
+-- 20261021120000_hebrew_occurrence_keys.sql builds
+--   hebrew_occurrences_word_verse_wlc_key
+--     on (hebrew_word_id, book, chapter, verse, wlc_id)
+-- and both Hebrew importers write wlc_id. Neither column existed in any
+-- migration, so a database built from supabase/migrations/ alone aborts inside
+-- 20261021120000 with 42703 ("column wlc_id does not exist") and never reaches
+-- the end of the set. The hosted database has both columns, which is why the
+-- drift went unnoticed for so long.
+--
+-- A forward migration numbered after 20261021120000 cannot repair that. The
+-- Supabase CLI applies migrations in filename order, so the index migration
+-- still runs first and still aborts; the column has to exist by then. Hence
+-- 20261021115000, immediately before the migration that assumes it. This is a
+-- new migration, not an edit: the applied one is untouched. On the hosted
+-- database it is a no-op because both columns already exist, and IF NOT EXISTS
+-- makes that explicit rather than accidental.
+--
+-- WHAT IS ADDED
+--
+--   wlc_id            text  - the WLC word id, written by
+--                             scripts/populate-hebrew-occurrences.ts and used
+--                             as the last column of the de-duplication index in
+--                             20261021120000. Nullable on purpose: the 74
+--                             legacy import_hebrew_occurrences rows have NULL
+--                             here, and a unique index treats those as distinct
+--                             (see the TRAP note in 20261021120000).
+--   morphological_code text - the WLC morphological tag, written by the same
+--                             importer and selected by the Hebrew branch of
+--                             app/api/translation/ai/route.ts. On an
+--                             environment without it that select fails with
+--                             42703, which surfaces as a 500 from a route that
+--                             works against production.
+--
+-- WHAT IS DELIBERATELY NOT ADDED
+--
+-- significance_score and verse_text are mapped in TypeScript
+-- (lib/services/bible-data-service.ts and app/api/translation/ai/route.ts) but
+-- they are never in a select list and never written by the Hebrew importer:
+-- every read produces undefined. Only greek_occurrences and
+-- aramaic_occurrences have those columns. Adding them here would make the
+-- schema claim a dependency that does not exist, and would hide the next
+-- reader's real problem (a read that never returns the value) behind columns
+-- that are always NULL. If a future read needs them, that change adds the
+-- columns in its own migration and fails loudly until it does.
+alter table hebrew_occurrences
+  add column if not exists wlc_id text,
+  add column if not exists morphological_code text;
