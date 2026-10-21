@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import {
   chapterForLesson,
   courseLesson,
+  firstOpenStage,
   LANGUAGE_COURSES,
   lessonChapters,
   lessonsForStage,
@@ -22,7 +23,7 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
   if (!lesson) return null
   const stage =
     course.stages.find((item) => item.id === lessonStageId(lesson)) ??
-    course.stages.find((item) => item.status === 'open') ??
+    firstOpenStage(course.stages, course.lessons) ??
     course.stages[0]
   const stageLessons = lessonsForStage(course.lessons, stage.id)
   const index = stageLessons.findIndex((item) => item.slug === lesson.slug)

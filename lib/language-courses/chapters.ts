@@ -58,6 +58,21 @@ export function lessonsForStage(lessons: CourseLesson[], stageId: string): Cours
   return lessons.filter((lesson) => lessonStageId(lesson) === stageId)
 }
 
+/**
+ * The one definition of an "open" stage: a stage is open exactly when the
+ * course has at least one ready lesson in it. Every surface (course home,
+ * stage strip, lesson breadcrumb) imports this, so availability is always the
+ * data's answer and cannot drift from a hand-maintained flag.
+ */
+export function stageHasReadyLessons(lessons: CourseLesson[], stageId: string): boolean {
+  return lessonsForStage(lessons, stageId).some((lesson) => lesson.status === 'ready')
+}
+
+/** First stage in ladder order that has ready lessons. */
+export function firstOpenStage<T extends { id: string }>(stages: T[], lessons: CourseLesson[]): T | undefined {
+  return stages.find((stage) => stageHasReadyLessons(lessons, stage.id))
+}
+
 function chapterOf(lesson: CourseLesson): { id: string; title: string } | null {
   return fromReference(lesson.passage?.reference) ?? fromHref(lesson.passage?.href)
 }

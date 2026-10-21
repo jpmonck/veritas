@@ -47,6 +47,5 @@ export function languageStages(corpus: string[], gate?: string): CourseStage[] {
     promise: stage.promise,
     corpus: corpus[index] || '',
     gate: index === 0 ? gate : undefined,
-    status: index === 0 ? 'open' : 'later',
   }))
 }

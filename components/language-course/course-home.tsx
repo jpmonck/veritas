@@ -1,14 +1,16 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import {
+  firstOpenStage,
   LANGUAGE_COURSES,
   lessonChapters,
   lessonsForStage,
   lessonPath,
+  stageHasReadyLessons,
   stagePath,
   type LanguageCourse,
 } from '@/lib/language-courses'
-import { lessonCountLabel, stageHasReadyLessons, StageStrip } from './course-nav'
+import { lessonCountLabel, StageStrip } from './course-nav'
 import { scriptClass } from './script'
 
 export function CourseHome({ course, stageId }: { course: LanguageCourse; stageId?: string }) {
@@ -75,13 +77,15 @@ export function CourseHome({ course, stageId }: { course: LanguageCourse; stageI
                       )}
                     </h2>
                   </div>
-                  <span className="shrink-0 text-xs text-accent">{stage.status === 'open' ? 'Open' : 'Later'}</span>
+                  <span className={`shrink-0 text-xs ${linked ? 'text-accent' : 'text-muted-foreground'}`}>
+                    {linked ? 'Open' : 'In preparation'}
+                  </span>
                 </div>
                 <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{stage.promise}</p>
                 <p className="mt-1 max-w-2xl text-sm text-foreground">{stage.corpus}</p>
                 {linked && selected ? (
                   <>
-                    {stage.status === 'open' && stage.gate ? <p className="mt-2 max-w-2xl text-sm text-foreground">Gate: {stage.gate}</p> : null}
+                    {stage.gate ? <p className="mt-2 max-w-2xl text-sm text-foreground">Gate: {stage.gate}</p> : null}
                     <ol className="mt-4 border-t border-border">
                       {chapters.map((chapter) => (
                         <li key={chapter.id} className="border-b border-border">
@@ -110,8 +114,5 @@ export function CourseHome({ course, stageId }: { course: LanguageCourse; stageI
 function selectedStageId(course: LanguageCourse, stageId?: string): string {
   const known = stageId ? course.stages.some((stage) => stage.id === stageId) : false
   if (stageId && known && stageHasReadyLessons(course.lessons, stageId)) return stageId
-  const open = course.stages.find((stage) => stage.status === 'open')
-  if (open && stageHasReadyLessons(course.lessons, open.id)) return open.id
-  const first = course.stages.find((stage) => stageHasReadyLessons(course.lessons, stage.id))
-  return first?.id ?? course.stages[0]?.id ?? 'reader'
+  return firstOpenStage(course.stages, course.lessons)?.id ?? course.stages[0]?.id ?? 'reader'
 }

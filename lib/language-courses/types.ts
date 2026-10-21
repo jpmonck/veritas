@@ -56,8 +56,11 @@ export interface LessonCheck {
   answer: string
 }
 
-export type StageStatus = 'open' | 'later'
-
+/**
+ * A stage of the curriculum ladder. Whether a stage is open is never stored
+ * here: it is derived from the lessons (`stageHasReadyLessons`), so a stage
+ * cannot claim to be available while its lessons are missing, or vice versa.
+ */
 export interface CourseStage {
   id: string
   title: string
@@ -65,7 +68,6 @@ export interface CourseStage {
   promise: string
   corpus: string
   gate?: string
-  status: StageStatus
 }
 
 export interface CourseLesson {

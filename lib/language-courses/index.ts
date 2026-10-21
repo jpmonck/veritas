@@ -4,7 +4,15 @@ import { hebrewCourse } from './hebrew'
 import { latinCourse } from './latin'
 import type { CourseId, CourseLesson, LanguageCourse } from './types'
 
-export { chapterForLesson, lessonChapters, lessonsForStage, lessonStageId, type LessonChapter } from './chapters'
+export {
+  chapterForLesson,
+  firstOpenStage,
+  lessonChapters,
+  lessonsForStage,
+  lessonStageId,
+  stageHasReadyLessons,
+  type LessonChapter,
+} from './chapters'
 
 export const LANGUAGE_COURSES: LanguageCourse[] = [greekCourse, hebrewCourse, aramaicCourse, latinCourse]
 

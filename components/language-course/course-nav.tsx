@@ -1,17 +1,13 @@
 import Link from 'next/link'
 import {
-  lessonsForStage,
   lessonPath,
+  stageHasReadyLessons,
   stagePath,
   type CourseId,
   type CourseLesson,
   type CourseStage,
   type LessonChapter,
 } from '@/lib/language-courses'
-
-export function stageHasReadyLessons(lessons: CourseLesson[], stageId: string): boolean {
-  return lessonsForStage(lessons, stageId).some((lesson) => lesson.status === 'ready')
-}
 
 export function StageStrip({
   courseId,
