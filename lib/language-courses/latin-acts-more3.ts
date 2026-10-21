@@ -743,13 +743,13 @@ export const latinActsMore3Lessons: CourseLesson[] = [
   },
   {
     slug: 'acts-26-19',
-    title: 'Saying what was done with a present participle',
-    aim: 'See how a present participle in the ablative names the means by which something happens.',
+    title: 'Saying what was done with a perfect participle',
+    aim: 'See how a perfect passive participle and an ablative of means work together.',
     practices: ['Find the participle and the noun it agrees with.', 'Give the sense of the ablative phrase.'],
     passage: { reference: 'Acts 26:19–23', href: '/word/read?book=Acts&chapter=26&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'An ablative of means', body: 'In auxilio adjutus Dei the participle adjutus agrees with auxilio, and the phrase names the help by which Paul stands firm. The ablative here expresses means. Allen and Greenough sets out the ablative of means as a bare ablative without a preposition. The adverb autem means however and marks a contrast.' },
+      { title: 'An ablative of means', body: 'In auxilio adjutus Dei the perfect passive participle adjutus agrees with the subject Paul, and auxilio names the help by which he stands firm. The ablative here expresses means. Allen and Greenough sets out the ablative of means as a bare ablative without a preposition. The adverb autem means however and marks a contrast.' },
     ],
     steps: [
       {
@@ -831,7 +831,7 @@ export const latinActsMore3Lessons: CourseLesson[] = [
         title: 'The decision',
         body: 'The main clause reports a judgment, and the infinitive states what was decided.',
         lines: [
-          { form: 'judicatum est navigare eum in Italiam', sound: 'yoo-dee-KAH-toom est nah-vee-GAH-reh ehoom een ee-TAH-lee-ahm', gloss: 'it was judged that he should sail to Italy', note: 'navigare here states the purpose of the judgment.' },
+          { form: 'judicatum est navigare eum in Italiam', sound: 'yoo-dee-KAH-toom est nah-vee-GAH-reh ehoom een ee-TAH-lee-ahm', gloss: 'it was judged that he should sail to Italy', note: 'navigare here states what was decided.' },
         ],
       },
       {

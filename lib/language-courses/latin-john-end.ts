@@ -920,7 +920,7 @@ function unlessYouEat(): CourseLesson {
     title: 'Unless you eat',
     aim: 'Hear nisi manducaveritis as unless you eat.',
     practices: ['manducaveritis, you eat', 'non habebitis vitam, you will not have life'],
-    passage: { reference: 'John 6:53–55', href: john6 },
+    passage: { reference: 'John 6:53–56 (English 6:52–55)', href: john6 },
     status: 'ready',
     notes: [
       {
@@ -977,7 +977,7 @@ function abidesInMe(): CourseLesson {
     title: 'He abides in me',
     aim: 'Hear propter Patrem as because of the Father.',
     practices: ['in me manet, he remains in me', 'propter Patrem, because of the Father'],
-    passage: { reference: 'John 6:56–59', href: john6 },
+    passage: { reference: 'John 6:57–60 (English 6:56–59)', href: john6 },
     status: 'ready',
     notes: [
       {
@@ -1034,7 +1034,7 @@ function aHardSaying(): CourseLesson {
     title: 'A hard saying',
     aim: 'Hear caro non prodest quidquam as the flesh profits nothing.',
     practices: ['Durus est hic sermo, this saying is hard', 'Spiritus est qui vivificat, it is the Spirit who gives life'],
-    passage: { reference: 'John 6:60–63', href: john6 },
+    passage: { reference: 'John 6:61–64 (English 6:60–63)', href: john6 },
     status: 'ready',
     notes: [
       {
@@ -1090,7 +1090,7 @@ function manyWentBack(): CourseLesson {
     title: 'Many went back',
     aim: 'Hear traditurus esset as he was going to betray.',
     practices: ['traditurus esset, he was going to betray', 'abierunt retro, they went back'],
-    passage: { reference: 'John 6:64–67', href: john6 },
+    passage: { reference: 'John 6:65–68 (English 6:64–67)', href: john6 },
     status: 'ready',
     notes: [
       {
@@ -1147,7 +1147,7 @@ function toWhomShallWeGo(): CourseLesson {
     title: 'To whom shall we go?',
     aim: 'Hear ad quem ibimus as to whom shall we go.',
     practices: ['ad quem ibimus, to whom shall we go', 'verba vitæ æternæ habes, you have the words of eternal life'],
-    passage: { reference: 'John 6:68–72', href: john6 },
+    passage: { reference: 'John 6:69–72 (English 6:68–71)', href: john6 },
     status: 'ready',
     notes: [
       {

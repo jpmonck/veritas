@@ -514,7 +514,7 @@ function thatScriptureWouldBeFulfilled(): CourseLesson {
     title: 'That the Scripture would be fulfilled',
     aim: 'Hear the purpose formula ut ... impleretur in John 12, John 18, and John 19.',
     practices: ['impleretur is imperfect subjunctive', 'The formula is purpose'],
-    passage: { reference: 'John 12:38', href: read(12) },
+    passage: { reference: 'John 12:37–38', href: read(12) },
     status: 'ready',
     stageId: 'corpus',
     notes: [
@@ -769,7 +769,7 @@ function sheSupposedHeWas(): CourseLesson {
         title: 'John 4',
         body: 'Keep autem. The servants’ announcement uses viveret, imperfect subjunctive. c before e in dicentes is ch. sc before e in descendente is sh.',
         lines: [
-          { form: 'Jam autem eo descendente, servi occurrerunt ei, et nuntiaverunt dicentes, quia filius ejus viveret.', sound: 'yahm OW-tem EH-oh deh-shen-DEN-teh, SER-vee ok-koor-REH-roont EH-ee, et noon-tsee-ah-VEH-roont dee-CHEN-tehs, KWEE-ah FEE-lee-oos EH-yoos vee-VEH-ret', gloss: 'And now, as he was going down, the servants met him and reported, saying that his son was living.', note: 'viveret is subjunctive, the content of the report. cc before u stays k.', href: '/lexicon/L0032' },
+          { form: 'Jam autem eo descendente, servi occurrerunt ei, et nuntiaverunt dicentes, quia filius ejus viveret.', sound: 'yahm OW-tem EH-oh deh-shen-DEN-teh, SER-vee ok-koor-REH-roont EH-ee, et noon-tsee-ah-VEH-roont dee-CHEN-tehs, KWEE-ah FEE-lee-oos EH-yoos vee-VEH-ret', gloss: 'And now, as he was going down, the servants met him and reported, saying that his son was living.', note: 'John 4:51. viveret is subjunctive, the content of the report. cc before u stays k.', href: '/lexicon/L0032' },
         ],
       },
     ],

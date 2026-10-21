@@ -408,12 +408,12 @@ export const latinLukeMore3Lessons: CourseLesson[] = [
   {
     slug: 'luke-more3-12-1',
     title: 'Fear and hidden things',
-    aim: 'Learn the ablative of separation with a and the passive subjunctive in a purpose clause.',
+    aim: 'Learn the ablative of separation with a and the passive subjunctive in a relative clause of characteristic.',
     practices: ['Say the phrase \'a fermento\' aloud, noting the ablative ending.', 'Identify the passive subjunctive \'reveletur\' and its meaning.'],
     passage: { reference: 'Luke 12:1–3', href: '/word/read?book=Luke&chapter=12&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'Ablative with a', body: 'The preposition a (ab before a vowel) with the ablative marks separation or source. Here \'a fermento\' means \'from the leaven\'. The passive subjunctive \'reveletur\' is in a relative clause of purpose: \'that it may be revealed\'.' },
+      { title: 'Ablative with a', body: 'The preposition a (ab before a vowel) with the ablative marks separation or source. Here \'a fermento\' means \'from the leaven\'. The passive subjunctive \'reveletur\' stands in a relative clause of characteristic: \'that will not be revealed\'.' },
     ],
     steps: [
       {
@@ -426,15 +426,15 @@ export const latinLukeMore3Lessons: CourseLesson[] = [
       },
       {
         title: 'Hidden and revealed',
-        body: 'The passive subjunctive expresses what will happen.',
+        body: 'The passive subjunctive states what will not happen.',
         lines: [
-          { form: 'quod non reveletur', sound: 'kwod non reh-veh-LEH-toor', gloss: 'that it may not be revealed' },
+          { form: 'quod non reveletur', sound: 'kwod non reh-veh-LEH-toor', gloss: 'that will not be revealed' },
         ],
       },
     ],
     checks: [
       { prompt: 'What case does \'a\' take in \'a fermento\'?', answer: 'The ablative.' },
-      { prompt: 'What does the passive subjunctive \'reveletur\' express here?', answer: 'A relative clause of purpose: \'that it may be revealed\'.' },
+      { prompt: 'What does the passive subjunctive \'reveletur\' express here?', answer: 'A relative clause of characteristic: \'that will not be revealed\'.' },
     ],
   },
   {
@@ -642,12 +642,12 @@ export const latinLukeMore3Lessons: CourseLesson[] = [
   {
     slug: 'luke-more3-12-29',
     title: 'Seek first the kingdom',
-    aim: 'Read a purpose clause with ut and a command with nolite in the same passage.',
-    practices: ['Find the word that introduces the purpose in date eleemosynam.', 'Say quærite primum aloud and mark the stress.'],
+    aim: 'Read a command with a relative clause and a prohibition with nolite in the same passage.',
+    practices: ['Find the relative pronoun in facite vobis sacculos, qui non veterascunt.', 'Say quærite primum aloud and mark the stress.'],
     passage: { reference: 'Luke 12:29–34', href: '/word/read?book=Luke&chapter=12&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'Purpose and prohibition side by side', body: 'The passage gives positive commands such as quærite and vendite, and negative ones with nolite. It also shows a purpose expressed with ut: facite vobis sacculos, qui non veterascunt. The relative qui simply describes the purses; the purpose lies in the whole command to make them. Read each command as addressed to the plural hearers.' },
+      { title: 'Commands and prohibition side by side', body: 'The passage gives positive commands such as quærite and vendite, and negative ones with nolite. It also joins a direct command to a relative clause: facite vobis sacculos, qui non veterascunt. The relative qui describes the purses; the command itself is the main verb. Read each command as addressed to the plural hearers.' },
     ],
     steps: [
       {

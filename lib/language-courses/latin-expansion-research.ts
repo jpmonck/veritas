@@ -868,7 +868,7 @@ export const latinExpansionResearchLessons: CourseLesson[] = [
     notes: [
       {
         title: "A feminine pronoun with two nouns",
-        body: "In this verse the psalmist names two things that comfort him: virga tua, a feminine first-declension noun, and baculus tuus, a masculine second-declension noun. The pronoun ipsa is not feminine singular here. It is the neuter plural of ipse, and the verb consolata sunt is neuter plural, agreeing with the two implements taken together. A feminine singular ipsa would require consolata est. The Vulgate therefore treats rod and staff as a pair, and the plural verb, not the noun nearest the pronoun, fixes the reading."
+        body: "The Vulgate numbers this psalm 22 where the English Bible numbers it 23. In this verse the psalmist names two things that comfort him: virga tua, a feminine first-declension noun, and baculus tuus, a masculine second-declension noun. The pronoun ipsa is not feminine singular here. It is the neuter plural of ipse, and the verb consolata sunt is neuter plural, agreeing with the two implements taken together. A feminine singular ipsa would require consolata est. The Vulgate therefore treats rod and staff as a pair, and the plural verb, not the noun nearest the pronoun, fixes the reading."
       }
     ],
     steps: [

@@ -4,7 +4,7 @@ export const latinLukeMore5Lessons: CourseLesson[] = [
   {
     slug: 'luke-more5-18-1',
     title: 'Persistent prayer in a Latin clause',
-    aim: 'Read a purpose clause with quoniam and recognize the infinitive orare after oportet.',
+    aim: 'Read a content clause with quoniam and recognize the infinitive orare after oportet.',
     practices: ['Say oportet semper orare aloud and give its sense.', 'Find the two verbs joined by et non in verse 1.'],
     passage: { reference: 'Luke 18:1–8', href: '/word/read?book=Luke&chapter=18&translation=VUL' },
     status: 'ready',
@@ -428,17 +428,17 @@ export const latinLukeMore5Lessons: CourseLesson[] = [
   {
     slug: 'luke-more5-19-20',
     title: 'The servant\'s fear and the master\'s hardness',
-    aim: 'Read the servant\'s excuse and meet the accusative with an infinitive after a verb of saying.',
+    aim: 'Read the servant\'s excuse and meet a quia clause after a verb of fearing.',
     practices: ['Say the phrase timui enim te aloud, giving enim its gloss \'for\'.', 'Point out the two relative clauses quod non posuisti and quod non seminasti.'],
     passage: { reference: 'Luke 19:20–23', href: '/word/read?book=Luke&chapter=19&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'Accusative with the infinitive', body: 'After a verb of saying or thinking, Latin puts the subject in the accusative and the verb in the infinitive. Here te is the accusative subject and the infinitive is understood from the sense \'you to be a hard man\'. Bennett calls this the accusative with the infinitive.' },
+      { title: 'Quia with the indicative', body: 'After timui the object is te, and the reason is given with quia and the indicative: quia homo austerus es, \'because you are a hard man\'. There is no accusative with the infinitive here. Bennett treats quia clauses of this kind as stating a fact.' },
     ],
     steps: [
       {
         title: 'Hear the servant\'s words',
-        body: 'The servant names his fear, then gives the reason with enim.',
+        body: 'The servant names his fear, then gives the reason with quia.',
         lines: [
           { form: 'timui enim te', sound: 'TEE-moo-ee EH-neem teh', gloss: 'for I feared you', note: 'enim is a postpositive particle, \'for\'.' },
           { form: 'quia homo austerus es', sound: 'KWEE-ah OH-moh ow-STEH-roos es', gloss: 'because you are a hard man' },
@@ -978,7 +978,7 @@ export const latinLukeMore5Lessons: CourseLesson[] = [
   {
     slug: 'luke-more5-21-12',
     title: 'Hands laid on you for the name',
-    aim: 'Read the promise that opposition becomes testimony, and meet the future passive in injicient and tradentes.',
+    aim: 'Read the promise that opposition becomes testimony, and meet the future active injicient and the participle tradentes.',
     practices: ['Say injicient and persequentur aloud, keeping the stress on the penult.', 'Find the phrase propter nomen meum and give its gloss.'],
     passage: { reference: 'Luke 21:12–15', href: '/word/read?book=Luke&chapter=21&translation=VUL' },
     status: 'ready',

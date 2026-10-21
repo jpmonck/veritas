@@ -224,12 +224,12 @@ export const latinActsMore2Lessons: CourseLesson[] = [
   {
     slug: 'acts-14-1',
     title: 'The imperfect loquerentur',
-    aim: 'Recognize an imperfect passive form and its clause.',
+    aim: 'Recognize an imperfect deponent verb and its clause.',
     practices: ['Find loquerentur and say what tense it is.', 'Read the result clause with ita ut.'],
     passage: { reference: 'Acts 14:1–7', href: '/word/read?book=Acts&chapter=14&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'Imperfect passive in -rentur', body: 'The ending -rentur marks a third-person plural imperfect passive. In loquerentur the subject is the same people who entered. The clause ita ut crederet gives the result. Bennett treats these endings in his syntax.' },
+      { title: 'Imperfect deponent in -rentur', body: 'The ending -rentur marks a third-person plural imperfect passive form. loquerentur is deponent: passive in form but active in meaning, \'they were speaking\'. The clause ita ut crederet gives the result. Bennett treats these endings in his syntax.' },
     ],
     steps: [
       {

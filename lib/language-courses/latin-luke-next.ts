@@ -1133,9 +1133,9 @@ export const latinLukeNextLessons: CourseLesson[] = [
   {
     slug: "luke3-baptized",
     title: "Ablative absolute",
-    aim: "Learn the ablative absolute in baptizato omni populo and orante Jesu.",
+    aim: "Learn the ablative absolute in Jesu baptizato and orante Jesu, and the cum clause in cum baptizaretur omnis populus.",
     practices: [
-      "Say baptizato omni populo and notice the ablative pair.",
+      "Say Jesu baptizato and notice the ablative pair.",
       "Say orante Jesu and notice the same construction."
     ],
     passage: {
@@ -1146,13 +1146,13 @@ export const latinLukeNextLessons: CourseLesson[] = [
     notes: [
       {
         title: "Setting the scene",
-        body: "An ablative absolute gives circumstances apart from the main clause. Here the baptism and prayer frame the opening of heaven."
+        body: "An ablative absolute gives circumstances apart from the main clause. Here Jesu baptizato and orante Jesu are ablative absolutes; cum baptizaretur omnis populus is a cum clause. Together they frame the opening of heaven."
       }
     ],
     steps: [
       {
         title: "The people baptized",
-        body: "The participle with its noun stands in the ablative, marking time. The main clause follows.",
+        body: "The cum clause with the imperfect passive subjunctive sets the time. The main clause follows.",
         lines: [
           {
             form: "cum",
@@ -1178,7 +1178,7 @@ export const latinLukeNextLessons: CourseLesson[] = [
       },
       {
         title: "Jesus praying",
-        body: "A second ablative absolute joins Jesus to the prayer. Then the heaven is opened.",
+        body: "An ablative absolute joins Jesus to the prayer. Then the heaven is opened.",
         lines: [
           {
             form: "Jesu",
@@ -1210,7 +1210,7 @@ export const latinLukeNextLessons: CourseLesson[] = [
     ],
     checks: [
       {
-        prompt: "What construction is baptizato omni populo?",
+        prompt: "What construction is Jesu baptizato?",
         answer: "ablative absolute"
       },
       {
@@ -2228,7 +2228,7 @@ export const latinLukeNextLessons: CourseLesson[] = [
   {
     slug: "luke4-eyes-fixed",
     title: "All Eyes on Him",
-    aim: "Notice the imperfect mirabantur, 'they kept marveling,' beside the simple pasts plicuit and reddidit.",
+    aim: "Notice the imperfect mirabantur, 'they kept marveling,' beside the perfect reddit and the pluperfect subjunctive plicuisset.",
     practices: [
       "Say mirabantur, then dicebant.",
       "Notice erant intendentes: eyes 'were fixed.'"
@@ -2241,13 +2241,13 @@ export const latinLukeNextLessons: CourseLesson[] = [
     notes: [
       {
         title: "Ongoing action",
-        body: "The imperfect mirabantur and dicebant describe what the crowd kept doing. The perfects plicuit, reddidit, and sedit report single completed acts. Keep autem in your reading."
+        body: "The imperfect mirabantur and dicebant describe what the crowd kept doing. The perfects reddit and sedit, and the pluperfect subjunctive plicuisset, report single completed acts. Keep autem in your reading."
       }
     ],
     steps: [
       {
         title: "Rolled, returned, sat",
-        body: "Three perfect verbs mark the finished actions. cum plicuisset sets the time; reddit and sedit follow.",
+        body: "Three verbs mark the finished actions. cum plicuisset is pluperfect subjunctive and sets the time; reddit and sedit are perfect.",
         lines: [
           {
             form: "Et cum plicuisset librum",

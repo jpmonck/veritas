@@ -117,8 +117,8 @@ export const latinLukeMore4Lessons: CourseLesson[] = [
   {
     slug: 'luke-more4-14-15',
     title: 'Excuses at the great supper',
-    aim: 'Read a future indicative inside a relative clause and a purpose clause with ut.',
-    practices: ['Find the relative clause that begins with qui and give its verb.', 'Read the ut clause after misit and name the verb of going.'],
+    aim: 'Read a future indicative inside a relative clause and an indirect command with ut.',
+    practices: ['Find the relative clause that begins with qui and give its verb.', 'Read the ut clause after dicere and name the verb of going.'],
     passage: { reference: 'Luke 14:15–20', href: '/word/read?book=Luke&chapter=14&translation=VUL' },
     status: 'ready',
     notes: [
@@ -134,7 +134,7 @@ export const latinLukeMore4Lessons: CourseLesson[] = [
       },
       {
         title: 'Sending to invite',
-        body: 'The ut clause states the purpose of sending the servant.',
+        body: 'The ut clause gives the content of the servant\'s message.',
         lines: [
           { form: 'misit servum suum hora cœnæ', sound: 'MEE-seet SEHR-voom SOO-oom OH-rah CHEH-neh', gloss: 'he sent his servant at the hour of the supper' },
           { form: 'dicere invitatis ut venirent', sound: 'DEE-cheh-reh een-vee-TAH-tees oot veh-NEE-rent', gloss: 'to say to those invited that they should come', note: 'venirent is subjunctive after ut' },
@@ -215,12 +215,12 @@ export const latinLukeMore4Lessons: CourseLesson[] = [
   {
     slug: 'luke-more4-14-28',
     title: 'Counting the cost with purpose and result',
-    aim: 'Recognize the supine with ad and the ne clause of result in the parables of the tower and the king.',
+    aim: 'Recognize the gerund with ad and the ne clause in the parables of the tower and the king.',
     practices: ['Say ad perficiendum and ne incipiant aloud.', 'Find the two purpose expressions with ad and the two ne clauses.'],
     passage: { reference: 'Luke 14:28–33', href: '/word/read?book=Luke&chapter=14&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'Ad with the supine', body: 'Ad perficiendum uses the supine after ad to express purpose: \'to finish\'. The same form appears in ad perficiendum after habeat. Allen and Greenough explains the supine with ad.' },
+      { title: 'Ad with the gerund', body: 'Ad perficiendum uses the gerund after ad to express purpose: \'to finish\'. The same form appears in ad perficiendum after habeat. Allen and Greenough explains the gerund with ad.' },
     ],
     steps: [
       {
@@ -232,8 +232,8 @@ export const latinLukeMore4Lessons: CourseLesson[] = [
         ],
       },
       {
-        title: 'Result with ne',
-        body: 'The negative purpose or result clause uses ne with the subjunctive: ne incipiant illudere ei.',
+        title: 'Negative purpose with ne',
+        body: 'The negative purpose clause uses ne with the subjunctive: ne incipiant illudere ei.',
         lines: [
           { form: 'incipiant illudere ei', sound: 'een-CHEE-pee-ahnt eel-LOO-deh-reh EH-ee', gloss: 'they begin to mock him' },
           { form: 'posuerit fundamentum', sound: 'poh-soo-EH-reet foon-dah-MEHN-toom', gloss: 'he has laid the foundation' },
@@ -248,12 +248,12 @@ export const latinLukeMore4Lessons: CourseLesson[] = [
   {
     slug: 'luke-more4-14-34',
     title: 'Salt and hearing',
-    aim: 'Read a conditional sentence about salt and the call to hear, noting the future passive and the gerundive.',
-    practices: ['Say si autem sal evanuerit and audiat aloud.', 'Notice the gerundive audiendi after aures.'],
+    aim: 'Read a conditional sentence about salt and the call to hear, noting the future passive and the gerund.',
+    practices: ['Say si autem sal evanuerit and audiat aloud.', 'Notice the gerund audiendi after aures.'],
     passage: { reference: 'Luke 14:34–35', href: '/word/read?book=Luke&chapter=14&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'Gerundive with aures', body: 'Aures audiendi uses the gerundive audiendi, \'of hearing\', to describe the ears\' purpose. The form is a verbal adjective in -ndus. Bennett covers the gerundive.' },
+      { title: 'Gerund with aures', body: 'Aures audiendi uses the gerund audiendi, \'of hearing\', to describe the ears\' purpose. The form is a verbal noun in -ndi. Bennett covers the gerund.' },
     ],
     steps: [
       {
@@ -266,7 +266,7 @@ export const latinLukeMore4Lessons: CourseLesson[] = [
       },
       {
         title: 'The call to hear',
-        body: 'The sentence ends with a jussive subjunctive audiat and the gerundive audiendi.',
+        body: 'The sentence ends with a jussive subjunctive audiat and the gerund audiendi.',
         lines: [
           { form: 'Qui habet aures audiendi, audiat', sound: 'kwee HAH-beht OW-rehs ow-dee-EHN-dee OW-dee-aht', gloss: 'whoever has ears to hear, let him hear' },
           { form: 'foras mittetur', sound: 'FOH-rahs meet-TEH-toor', gloss: 'it will be thrown outside' },
@@ -274,7 +274,7 @@ export const latinLukeMore4Lessons: CourseLesson[] = [
       },
     ],
     checks: [
-      { prompt: 'What does audiendi mean in aures audiendi?', answer: 'It is a gerundive meaning \'of hearing\' or \'for hearing\'.' },
+      { prompt: 'What does audiendi mean in aures audiendi?', answer: 'It is a gerund meaning \'of hearing\' or \'for hearing\'.' },
       { prompt: 'What mood is audiat?', answer: 'It is subjunctive, used here as a command: \'let him hear\'.' },
     ],
   },
@@ -959,16 +959,16 @@ export const latinLukeMore4Lessons: CourseLesson[] = [
         ],
       },
       {
-        title: 'The purpose clause before it',
+        title: 'The result clause before it',
         body: 'The earlier clause uses a subjunctive after ut non.',
         lines: [
-          { form: 'ut non veniant scandala', sound: 'oot non VEH-nee-ahnt SKAHN-dah-lah', gloss: 'that scandals should not come', note: 'Variant spelling of scandalum; here plural.' },
+          { form: 'ut non veniant scandala', sound: 'oot non VEH-nee-ahnt SKAHN-dah-lah', gloss: 'that scandals do not come', note: 'Variant spelling of scandalum; here plural.' },
         ],
       },
     ],
     checks: [
       { prompt: 'What does per quem refer back to?', answer: 'Illi, the person on whom the woe is pronounced.' },
-      { prompt: 'Why is veniant subjunctive while veniunt is indicative?', answer: 'Veniant follows ut non in a purpose clause, while veniunt states a fact.' },
+      { prompt: 'Why is veniant subjunctive while veniunt is indicative?', answer: 'Veniant follows ut non in a result clause after impossibile est, while veniunt states a fact.' },
     ],
   },
   {
@@ -1014,17 +1014,17 @@ export const latinLukeMore4Lessons: CourseLesson[] = [
   {
     slug: 'luke-more4-17-7',
     title: 'A servant\'s duty',
-    aim: 'Learn to recognize the dative of possession with the verb sum and the dative of indirect object.',
+    aim: 'Learn to recognize the partitive genitive and the dative of indirect object.',
     practices: ['Find the dative forms in the verse.', 'Explain the difference between the dative of possession and the dative of indirect object.'],
     passage: { reference: 'Luke 17:7–10', href: '/word/read?book=Luke&chapter=17&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'Dative with sum', body: 'The dative case often marks the person who has something when used with the verb sum. In \'Quis autem vestrum habens servum arantem aut pascentem\' the verb habens already expresses possession, but the dative vestrum shows the possessor. In \'non puto. Sic et vos cum feceritis omnia quæ præcepta sunt vobis\' the dative vobis is an indirect object with præcepta sunt. Allen and Greenough notes that the dative is used with verbs meaning to be, to give, and to command.' },
+      { title: 'Partitive genitive and dative', body: 'In \'Quis autem vestrum habens servum arantem aut pascentem\' vestrum is a partitive genitive, \'who of you\', not a dative. The dative appears in \'dicat illi\' and in \'præcepta sunt vobis\', where vobis is an indirect object. Allen and Greenough notes the partitive genitive with quis and the dative of the indirect object.' },
     ],
     steps: [
       {
         title: 'Identify the dative forms',
-        body: 'Look for words in the dative case. In this passage, vestrum, illi, ei, servo, vobis are dative forms.',
+        body: 'Look for the case of each form. In this passage, illi, ei, servo, vobis are dative forms; vestrum is genitive.',
         lines: [
           { form: 'Quis autem vestrum', sound: 'kwees OW-tem VES-troom', gloss: 'who indeed of you', note: 'autem is a mild connective, here best given as \'indeed\' or \'however\'.' },
           { form: 'illi', sound: 'EEL-lee', gloss: 'to him (dative singular)' },
@@ -1053,7 +1053,7 @@ export const latinLukeMore4Lessons: CourseLesson[] = [
     passage: { reference: 'Luke 17:11–14', href: '/word/read?book=Luke&chapter=17&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'Ablative absolute', body: 'An ablative absolute consists of a noun and a participle in the ablative case, grammatically independent of the main clause. In \'Quos ut vidit\' there is no ablative absolute, but in \'dum iret\' the conjunction dum takes the subjunctive. The ablative absolute appears in \'cum magna voce\' (with a great voice) but that is an ablative of manner. Bennett notes that the ablative absolute is common in narrative.' },
+      { title: 'Ablative absolute', body: 'An ablative absolute consists of a noun and a participle in the ablative case, grammatically independent of the main clause. In \'Quos ut vidit\' there is no ablative absolute, but in \'dum iret\' the conjunction dum takes the subjunctive. The ablative of manner appears in \'cum magna voce\' (with a great voice), but that is not an ablative absolute. Bennett notes that the ablative absolute is common in narrative.' },
     ],
     steps: [
       {
@@ -1177,20 +1177,20 @@ export const latinLukeMore4Lessons: CourseLesson[] = [
   {
     slug: 'luke-more4-17-25',
     title: 'Impersonal oportet with an infinitive',
-    aim: 'Read oportet with an infinitive and a dative of the person who must act.',
+    aim: 'Read oportet with an infinitive and an accusative subject.',
     practices: ['Say oportet and pati aloud, then give the gloss of each.', 'Name the person who must suffer in verse 25.'],
     passage: { reference: 'Luke 17:25–27', href: '/word/read?book=Luke&chapter=17&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'Oportet and the one who must', body: 'Oportet is an impersonal verb: it has no personal subject and means it is necessary. The person who must do something stands in the dative, here illum, and the action is an infinitive, here pati. So the clause reads that he must suffer many things. Allen and Greenough treats impersonal verbs of this kind under the syntax of the verb.' },
+      { title: 'Oportet and the one who must', body: 'Oportet is an impersonal verb: it has no personal subject and means it is necessary. The person who must do something stands in the accusative as the subject of the infinitive, here illum, and the action is an infinitive, here pati. So the clause reads that he must suffer many things. Allen and Greenough treats impersonal verbs of this kind under the syntax of the verb.' },
     ],
     steps: [
       {
         title: 'The impersonal verb and its infinitive',
-        body: 'Oportet carries the sense of necessity by itself. The infinitive pati supplies what is necessary, and the dative illum names who undergoes it.',
+        body: 'Oportet carries the sense of necessity by itself. The infinitive pati supplies what is necessary, and the accusative illum is its subject.',
         lines: [
           { form: 'Primum autem oportet', sound: 'PREE-moom OW-tehm oh-POHR-teht', gloss: 'but first it is necessary', note: 'autem is a mild contrast, but or however' },
-          { form: 'illum multa pati', sound: 'EEL-loom MOOL-tah PAH-tee', gloss: 'that he suffer many things', note: 'dative with the infinitive pati' },
+          { form: 'illum multa pati', sound: 'EEL-loom MOOL-tah PAH-tee', gloss: 'that he suffer many things', note: 'accusative subject with the infinitive pati' },
         ],
       },
       {
@@ -1203,7 +1203,7 @@ export const latinLukeMore4Lessons: CourseLesson[] = [
       },
     ],
     checks: [
-      { prompt: 'What does oportet mean, and what case names the person who must act?', answer: 'Oportet means it is necessary, and the person who must act stands in the dative, as illum does.' },
+      { prompt: 'What does oportet mean, and what case names the person who must act?', answer: 'Oportet means it is necessary, and the person who must act stands in the accusative as the subject of the infinitive, as illum does.' },
       { prompt: 'What does the infinitive pati add to the clause?', answer: 'It names the action that is necessary, namely to suffer.' },
     ],
   },

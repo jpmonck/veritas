@@ -367,13 +367,13 @@ export const latinLukeMore6Lessons: CourseLesson[] = [
   },
   {
     slug: 'luke-more6-22-47',
-    title: 'Asking with an infinitive',
-    aim: 'See an infinitive used after ut to express purpose.',
+    title: 'Asking with a purpose clause',
+    aim: 'See a subjunctive used after ut to express purpose.',
     practices: ['Read 22:47 and find ut with the verb after it.', 'Note who is coming and what he intends to do.'],
     passage: { reference: 'Luke 22:47–53', href: '/word/read?book=Luke&chapter=22&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'Ut with an infinitive of purpose', body: 'In 22:47 the text reads appropinquavit Jesu ut oscularetur eum. Here ut introduces the purpose of drawing near, and the verb oscularetur is a form of the imperfect subjunctive. The sense is \'he came near to Jesus in order to kiss him\'. Lewis and Short list this use of ut with the subjunctive to express purpose.' },
+      { title: 'Ut with the subjunctive of purpose', body: 'In 22:47 the text reads appropinquavit Jesu ut oscularetur eum. Here ut introduces the purpose of drawing near, and the verb oscularetur is a form of the imperfect subjunctive. The sense is \'he came near to Jesus in order to kiss him\'. Lewis and Short list this use of ut with the subjunctive to express purpose.' },
     ],
     steps: [
       {

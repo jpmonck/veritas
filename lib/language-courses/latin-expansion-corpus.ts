@@ -987,7 +987,7 @@ export const latinExpansionCorpusLessons: CourseLesson[] = [
     notes: [
       {
         title: "Two ways to say before",
-        body: "Coram is a preposition governing the ablative: coram hominibus, before men; coram me, before me; coram te, before you. The pronoun forms me and te are ablatives here, not accusatives. The idiom in conspectu takes a genitive instead: in conspectu meo, in my sight. Both expressions may be glossed before, but the case governed differs, so the construction must be learned with each phrase. Note that Psalm 50 is Psalm 51 in the English numbering."
+        body: "Coram is a preposition governing the ablative: coram hominibus, before men; coram me, before me; coram te, before you. The pronoun forms me and te are ablatives here, not accusatives. The idiom in conspectu takes a genitive instead: in conspectu meo, in my sight. Both expressions may be glossed before, but the case governed differs, so the construction must be learned with each phrase. Note that Psalm 50 is Psalm 51, and Psalm 22 is Psalm 23, in the English numbering."
       }
     ],
     steps: [

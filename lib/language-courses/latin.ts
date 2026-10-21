@@ -204,7 +204,7 @@ function wordsLesson(href: string): CourseLesson {
   return {
     slug: 'words',
     title: 'Words the Church still says',
-    aim: 'Learn a short list you already meet in worship and in John 1.',
+    aim: 'Learn a short list you already meet in worship and in the Gospel of John.',
     practices: ['Deus, Verbum, spiritus, and pax', 'et, in, and non', 'The ending that marks a noun'],
     passage: { reference: 'John 1', href },
     status: 'ready',
@@ -217,7 +217,7 @@ function wordsLesson(href: string): CourseLesson {
     steps: [
       {
         title: 'Hear the words',
-        body: 'Say the four nouns you already meet in worship. Verbum is the Word of John 1:1. spiritus meets you later in the chapter. pax is the peace the Church still sings.',
+        body: 'Say the four nouns you already meet in worship. Verbum is the Word of John 1:1. spiritus meets you later in the Gospel. pax is the peace the Church still sings.',
         lines: [
           { form: 'Deus', sound: 'DEH-oos', gloss: 'God', href: '/lexicon/L0020' },
           { form: 'Verbum', sound: 'VER-boom', gloss: 'the Word', href: '/lexicon/L0001' },

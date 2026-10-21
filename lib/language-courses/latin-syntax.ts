@@ -946,7 +946,7 @@ function unlessYouEat(): CourseLesson {
     title: 'Unless you eat',
     aim: 'Hear a future perfect in the condition and a future in the main clause.',
     practices: ['manducaveritis and biberitis are future perfect', 'habebitis is future'],
-    passage: { reference: 'John 6:54', href: read(6) },
+    passage: { reference: 'John 6:54 (English 6:53)', href: read(6) },
     status: 'ready',
     stageId: 'syntax',
     notes: [
@@ -987,7 +987,7 @@ function spiritAndLife(): CourseLesson {
     title: 'Spirit and life',
     aim: 'Hear sunt agree with verba, not with the predicate nouns.',
     practices: ['sunt is plural with verba', 'spiritus and vita do not set the number'],
-    passage: { reference: 'John 6:64', href: read(6) },
+    passage: { reference: 'John 6:64 (English 6:63)', href: read(6) },
     status: 'ready',
     stageId: 'syntax',
     notes: [

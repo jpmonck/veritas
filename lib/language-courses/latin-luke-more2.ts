@@ -73,12 +73,12 @@ export const latinLukeMore2Lessons: CourseLesson[] = [
   {
     slug: 'luke-more2-8-9',
     title: 'Why Jesus taught in parables',
-    aim: 'Learn the passive periphrastic with \'datum est\' and how it expresses necessity or gift.',
-    practices: ['Identify the passive periphrastic construction.', 'Understand the dative of agent with \'datum est\'.'],
+    aim: 'Learn the perfect passive with \'datum est\' and how it names a gift.',
+    practices: ['Identify the perfect passive construction.', 'Understand the dative of the recipient with \'datum est\'.'],
     passage: { reference: 'Luke 8:9–10', href: '/word/read?book=Luke&chapter=8&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'The passive periphrastic', body: 'The phrase \'datum est\' is the neuter perfect passive participle \'datum\' with the form of \'esse\'. With the dative \'vobis\' it means \'it has been given to you\'. Allen and Greenough treats the dative as the case of the person to whom something is given.' },
+      { title: 'The perfect passive', body: 'The phrase \'datum est\' is the neuter perfect passive participle \'datum\' with the form of \'esse\'. With the dative \'vobis\' it means \'it has been given to you\'. Allen and Greenough treats the dative as the case of the person to whom something is given.' },
     ],
     steps: [
       {
@@ -994,12 +994,12 @@ export const latinLukeMore2Lessons: CourseLesson[] = [
   {
     slug: 'luke-more2-10-13',
     title: 'Woe to the proud cities',
-    aim: 'Read a woe saying and meet the Latin future perfect in a condition.',
-    practices: ['Say væ tibi aloud with a light v.', 'Find the two future perfect forms in the si clause.'],
+    aim: 'Read a woe saying and meet the Latin pluperfect subjunctive in a past condition.',
+    practices: ['Say væ tibi aloud with a light v.', 'Find the pluperfect subjunctive and the imperfect subjunctive in the si clause and its conclusion.'],
     passage: { reference: 'Luke 10:13–16', href: '/word/read?book=Luke&chapter=10&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'A condition about the past', body: 'Latin can set a condition in the past with the future perfect in both parts, as here: si in Tyro et Sidone factæ fuissent virtutes ... pœniterent. The first verb names what would have been done, the second what would then follow. English turns this into \'if the mighty works had been done ... they would have repented.\' The Latin keeps its own shape; do not force English tenses onto it.' },
+      { title: 'A condition about the past', body: 'Latin can set a condition in the past with the pluperfect subjunctive in the si clause and the imperfect subjunctive in the conclusion, as here: si in Tyro et Sidone factæ fuissent virtutes ... pœniterent. The first verb names what would have been done, the second what would then follow. English turns this into \'if the mighty works had been done ... they would have repented.\' The Latin keeps its own shape; do not force English tenses onto it.' },
     ],
     steps: [
       {
@@ -1015,7 +1015,7 @@ export const latinLukeMore2Lessons: CourseLesson[] = [
         title: 'The past condition',
         body: 'The si clause and its conclusion both look forward from a past point.',
         lines: [
-          { form: 'si in Tyro et Sidone factæ fuissent virtutes', sound: 'see een TEE-roh et see-DOH-neh FAHK-teh foo-EES-sent veer-TOO-tess', gloss: 'if the mighty works had been done in Tyre and Sidon', note: 'fuissent is future perfect, here in a past condition.' },
+          { form: 'si in Tyro et Sidone factæ fuissent virtutes', sound: 'see een TEE-roh et see-DOH-neh FAHK-teh foo-EES-sent veer-TOO-tess', gloss: 'if the mighty works had been done in Tyre and Sidon', note: 'fuissent is pluperfect subjunctive, here in a past condition.' },
           { form: 'olim in cilicio et cinere sedentes pœniterent', sound: 'OH-leem een chee-LEE-choh et CHEE-neh-reh seh-DEN-tess peh-nee-TEH-rent', gloss: 'long ago sitting in sackcloth and ashes they would have repented', note: 'pœniterent is imperfect subjunctive; olim means \'once, long ago\'.' },
         ],
       },
@@ -1029,7 +1029,7 @@ export const latinLukeMore2Lessons: CourseLesson[] = [
       },
     ],
     checks: [
-      { prompt: 'What tense is fuissent, and why does it suit a past condition?', answer: 'It is future perfect, used here for what would have been done before the imagined repentance.' },
+      { prompt: 'What tense is fuissent, and why does it suit a past condition?', answer: 'It is pluperfect subjunctive, used here for what would have been done before the imagined repentance.' },
       { prompt: 'What case follows væ?', answer: 'The dative, naming the person the woe is addressed to.' },
     ],
   },

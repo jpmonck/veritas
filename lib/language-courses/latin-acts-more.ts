@@ -619,12 +619,12 @@ export const latinActsMoreLessons: CourseLesson[] = [
   {
     slug: 'acts-9-26',
     title: 'Barnabas takes him to the apostles',
-    aim: 'Notice how the Latin uses cum with a past participle to set the time of an action.',
-    practices: ['Read the opening clause of verse 26 aloud.', 'Point to the participle that follows cum.'],
+    aim: 'Notice how the Latin uses cum with a pluperfect subjunctive to set the time of an action.',
+    practices: ['Read the opening clause of verse 26 aloud.', 'Point to the verb that follows cum.'],
     passage: { reference: 'Acts 9:26–31', href: '/word/read?book=Acts&chapter=9&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'Cum with a participle', body: 'In Cum autem venisset the word cum introduces a circumstance and venisset is a past form of the verb \'to come\'. The clause sets the time for what follows: when he had come. Bennett describes cum clauses of this kind as marking circumstance or time.' },
+      { title: 'Cum with a pluperfect subjunctive', body: 'In Cum autem venisset the word cum introduces a circumstance and venisset is the pluperfect subjunctive of the verb \'to come\'. The clause sets the time for what follows: when he had come. Bennett describes cum clauses of this kind as marking circumstance or time.' },
     ],
     steps: [
       {
@@ -637,7 +637,7 @@ export const latinActsMoreLessons: CourseLesson[] = [
       },
       {
         title: 'A second cum clause',
-        body: 'Verse 30 opens the same way, with cum and a past participle.',
+        body: 'Verse 30 opens the same way, with cum and a pluperfect subjunctive.',
         lines: [
           { form: 'Quod cum cognovissent', sound: 'kwod koom koh-nyoh-VEES-sehnt', gloss: 'and when the brothers had learned this' },
         ],
@@ -853,12 +853,12 @@ export const latinActsMoreLessons: CourseLesson[] = [
   {
     slug: 'acts-10-34',
     title: 'Peter opens his mouth and speaks',
-    aim: 'Recognize a present active participle in the ablative and see how it frames the speaker.',
+    aim: 'Recognize a present active participle in the nominative and see how it frames the speaker.',
     practices: ['Find the participle that opens the sentence and name its case.', 'Say what the main verb is and who performs it.'],
     passage: { reference: 'Acts 10:34–43', href: '/word/read?book=Acts&chapter=10&translation=VUL' },
     status: 'ready',
     notes: [
-      { title: 'An ablative participle setting the scene', body: 'Aperiens is a present active participle in the nominative, agreeing with Petrus, the subject. Latin often uses such a participle to set the circumstances before the main verb dixit. The participle names an action of the same person who then speaks. Allen and Greenough treats a present participle as describing action that accompanies the main verb.' },
+      { title: 'A nominative participle setting the scene', body: 'Aperiens is a present active participle in the nominative, agreeing with Petrus, the subject. Latin often uses such a participle to set the circumstances before the main verb dixit. The participle names an action of the same person who then speaks. Allen and Greenough treats a present participle as describing action that accompanies the main verb.' },
     ],
     steps: [
       {

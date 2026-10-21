@@ -596,7 +596,7 @@ function trulyIsFood(): CourseLesson {
     title: 'Truly is food',
     aim: 'Hear vere as an adverb, where English true food uses an adjective.',
     practices: ['vere modifies est', 'verus would agree with the noun'],
-    passage: { reference: 'John 6:55', href: read(6) },
+    passage: { reference: 'John 6:56 (English 6:55)', href: read(6) },
     status: 'ready',
     stageId: 'exegesis',
     notes: [
