@@ -2669,7 +2669,7 @@ export const hebrewFloodLessons: CourseLesson[] = [
             href: "/lexicon/H8317"
           },
           {
-            form: "בָּאָרֶץ",
+            form: "בָאָרֶץ",
             sound: "ba-a-rets",
             gloss: "on the earth",
             href: "/lexicon/H776"
@@ -3109,7 +3109,7 @@ export const hebrewFloodLessons: CourseLesson[] = [
             href: "/lexicon/H120"
           },
           {
-            form: "דָּמוֹ",
+            form: "דָּמוֹ",
             sound: "da-mo",
             gloss: "his blood",
             href: "/lexicon/H1818"

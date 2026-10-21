@@ -1380,7 +1380,7 @@ function asTheLordLives(): CourseLesson {
         title: 'Hear it',
         body: 'Say the oath. The English is As the LORD lives, I will redeem you.',
         lines: [
-          { form: 'חַי יְהוָה וּגְאַלְתִּיךְ אָנֹכִי', sound: 'khai a-do-nai u-ge-al-tikh a-no-khi', gloss: 'as the LORD lives, I will redeem you' },
+          { form: 'וּגְאַלְתִּיךְ אָנֹכִי חַי יְהוָה', sound: 'u-ge-al-tikh a-no-khi khai a-do-nai', gloss: 'I will redeem you, as the LORD lives' },
         ],
       },
       {
@@ -1813,7 +1813,7 @@ function likeRachelAndLeah(): CourseLesson {
         title: 'Hear it',
         body: 'Say the blessing. The English is May the LORD make the woman like Rachel and Leah.',
         lines: [
-          { form: 'יִתֵּן יְהוָה אֶת הָאִשָּׁה כְּרָחֵל וּכְלֵאָה', sound: 'yit-ten a-do-nai et ha-i-sha ke-ra-khel u-khe-le-a', gloss: 'May the LORD make the woman like Rachel and Leah' },
+          { form: 'יִתֵּן יְהוָה אֶת הָאִשָּׁה הַבָּאָה אֶל בֵּיתְךָ כְּרָחֵל וּכְלֵאָה', sound: 'yit-ten a-do-nai et ha-i-sha ha-ba-a el be-te-kha ke-ra-khel u-khe-le-a', gloss: 'May the LORD make the woman who is coming into your house like Rachel and Leah' },
         ],
       },
       {
@@ -1867,7 +1867,7 @@ function sheBoreASon(): CourseLesson {
         title: 'Hear it',
         body: 'Say the line. The English is So Boaz took Ruth, and she became his wife, and she bore a son.',
         lines: [
-          { form: 'וַיִּקַּח בֹּעַז אֶת רוּת וַתְּהִי לְאִשָּׁה וַתֵּלֶד בֵּן', sound: 'va-yik-kakh bo-az et rut va-te-hi le-i-sha va-te-led ben', gloss: 'Boaz took Ruth, and she became his wife, and she bore a son' },
+          { form: 'וַיִּקַּח בֹּעַז אֶת רוּת וַתְּהִי לוֹ לְאִשָּׁה וַיָּבֹא אֵלֶיהָ וַיִּתֵּן יְהוָה לָהּ הֵרָיוֹן וַתֵּלֶד בֵּן', sound: 'va-yik-kakh bo-az et rut va-te-hi lo le-i-sha va-ya-vo e-le-ha va-yit-ten a-do-nai la he-ra-yon va-te-led ben', gloss: 'Boaz took Ruth, and she became his wife, and he went in to her, and the LORD gave her conception, and she bore a son' },
         ],
       },
       {

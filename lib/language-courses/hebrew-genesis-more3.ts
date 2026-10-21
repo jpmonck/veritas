@@ -531,7 +531,7 @@ export const hebrewGenesisMore3Lessons: CourseLesson[] = [
         body: 'The audience is named with the ear phrase and the gate.',
         lines: [
           { form: 'בְּאָזְנֵי', sound: 'be-oz-nay', gloss: 'in the hearing of', href: '/lexicon/H241' },
-          { form: 'בְנֵי', sound: 've-nay', gloss: 'the sons of', href: '/lexicon/H1121' },
+          { form: 'בְּנֵי', sound: 'be-nay', gloss: 'the sons of', href: '/lexicon/H1121' },
           { form: 'שַׁעַר', sound: 'sha-ar', gloss: 'the gate of', href: '/lexicon/H8179' },
         ],
       },

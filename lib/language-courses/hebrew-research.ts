@@ -267,7 +267,7 @@ export const hebrewResearchLessons: CourseLesson[] = [
         title: 'The plea',
         body: 'אַל with a yiqtol is the plea. The perfects at the end are still the sailors speaking. Sin in עָשִׂיתָ is s.',
         lines: [
-          { form: 'אַל נֹאבְדָה', sound: 'al no-ve-da', gloss: 'let us not perish', note: 'Vocal shewa. Bet is v.', href: '/lexicon/H6' },
+          { form: 'אַל נָא נֹאבְדָה', sound: 'al na no-ve-da', gloss: 'let us not perish', note: 'Vocal shewa. Bet is v.', href: '/lexicon/H6' },
           { form: 'וְאַל תִּתֵּן', sound: 've-al tit-ten', gloss: 'and do not give', href: '/lexicon/H5414' },
           { form: 'חָפַצְתָּ', sound: 'kha-fats-ta', gloss: 'you have pleased', note: 'Chet is kh. Pe is f. Silent shewa.', href: '/lexicon/H2654' },
           { form: 'עָשִׂיתָ', sound: 'a-see-ta', gloss: 'you have done', note: 'Sin is s.', href: '/lexicon/H6213' },
@@ -595,7 +595,7 @@ export const hebrewResearchLessons: CourseLesson[] = [
           { form: 'קוּם לֵךְ', sound: 'koom lekh', gloss: 'Jonah 1:2, arise, go' },
           { form: 'קוּם קְרָא', sound: 'koom ke-ra', gloss: 'Jonah 1:6, arise, call' },
           { form: 'וַהֲטִילֻנִי', sound: 'va-ha-tee-lu-nee', gloss: 'Jonah 1:12, and hurl me, inside the speech' },
-          { form: 'אַל נֹאבְדָה', sound: 'al no-ve-da', gloss: 'Jonah 1:14, let us not perish' },
+          { form: 'אַל נָא נֹאבְדָה', sound: 'al na no-ve-da', gloss: 'Jonah 1:14, let us not perish' },
           { form: 'נֶהְפָּכֶת', sound: 'ne-he-pa-khet', gloss: 'Jonah 3:4, overthrown, after וַיֹּאמַר' },
           { form: 'אַל יִטְעֲמוּ', sound: 'al yit-a-moo', gloss: 'Jonah 3:7, let them not taste' },
         ],

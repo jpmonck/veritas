@@ -837,7 +837,7 @@ export const hebrewExodusLessons: CourseLesson[] = [
         body: 'The narrative opens with a waw-consecutive verb, then names the king and the two brothers.',
         lines: [
           { form: 'וַיִּקְרָא', sound: 'va-yiq-ra', gloss: 'and he called', href: '/lexicon/H7121' },
-          { form: 'פַרְעֹה', sound: 'par-o', gloss: 'Pharaoh', href: '/lexicon/H6547' },
+          { form: 'פַּרְעֹה', sound: 'par-o', gloss: 'Pharaoh', href: '/lexicon/H6547' },
           { form: 'אֶל', sound: 'el', gloss: 'to', href: '/lexicon/H413' },
         ],
       },
@@ -978,7 +978,7 @@ export const hebrewExodusLessons: CourseLesson[] = [
         lines: [
           { form: 'וַיַּמְטֵר', sound: 'va-yam-ter', gloss: 'and he caused to rain', href: '/lexicon/H4305' },
           { form: 'יְהוָה', sound: 'a-do-nai', gloss: 'the LORD', note: 'read a-do-nai', href: '/lexicon/H3068' },
-          { form: 'בָּרָד', sound: 'va-rad', gloss: 'hail', href: '/lexicon/H1259' },
+          { form: 'בָּרָד', sound: 'ba-rad', gloss: 'hail', href: '/lexicon/H1259' },
         ],
       },
       {

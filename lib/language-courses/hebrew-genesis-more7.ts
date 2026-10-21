@@ -153,8 +153,8 @@ export const hebrewGenesisMore7Lessons: CourseLesson[] = [
         ],
       },
       {
-        title: 'A qal perfect in the plural',
-        body: 'In verse 2 a qal perfect appears in the plural: כִּלּוּ, \'they finished.\'',
+        title: 'A pi\'el perfect in the plural',
+        body: 'In verse 2 a pi\'el perfect appears in the plural: כִּלּוּ, \'they finished.\'',
         lines: [
           { form: 'כִּלּוּ', sound: 'ki-loo', gloss: 'they finished' },
           { form: 'לֶאֱכֹל', sound: 'le-e-khol', gloss: 'to eat' },

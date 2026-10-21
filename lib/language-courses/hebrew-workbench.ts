@@ -474,7 +474,7 @@ export const hebrewWorkbenchLessons: CourseLesson[] = [
         title: 'The line',
         body: 'Say the line. Then answer the one question: what stem is הַעֲלֵהוּ?',
         lines: [
-          { form: 'וְהַעֲלֵהוּ לְעֹלָה', sound: 've-ha-a-le-hu le-o-la', gloss: 'and offer him up as a burnt offering' },
+          { form: 'וְהַעֲלֵהוּ שָׁם לְעֹלָה', sound: 've-ha-a-le-hu sham le-o-la', gloss: 'and offer him up there as a burnt offering' },
           { form: 'וְהַעֲלֵהוּ', sound: 've-ha-a-le-hu', gloss: 'and offer him up', href: '/lexicon/H5927' },
         ],
       },
@@ -546,7 +546,7 @@ export const hebrewWorkbenchLessons: CourseLesson[] = [
         title: 'The line',
         body: 'Say the line. Then answer the one question: is נֵלְכָה a wayyiqtol?',
         lines: [
-          { form: 'נֵלְכָה וְנִשְׁתַּחֲוֶה וְנָשׁוּבָה', sound: 'ne-le-kha ve-nish-ta-kha-ve ve-na-shu-va', gloss: 'we will go, and we will bow, and we will return' },
+          { form: 'נֵלְכָה עַד כֹּה וְנִשְׁתַּחֲוֶה וְנָשׁוּבָה', sound: 'ne-le-kha ad ko ve-nish-ta-kha-ve ve-na-shu-va', gloss: 'we will go as far as there, and we will bow, and we will return' },
           { form: 'נֵלְכָה', sound: 'ne-le-kha', gloss: 'we will go', href: '/lexicon/H3212' },
         ],
       },

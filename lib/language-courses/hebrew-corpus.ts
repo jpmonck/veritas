@@ -49,7 +49,7 @@ export const hebrewCorpusLessons: CourseLesson[] = [
         lines: [
           { form: 'וַיְהִי', sound: 'va-ye-hi', gloss: 'and it was', note: 'Jonah 1:1, Ruth 1:1, and Jonah 3:1.', href: '/lexicon/H1961' },
           { form: 'דְּבַר יְהוָה', sound: 'de-var a-do-nai', gloss: 'the word of the LORD', note: 'Jonah 1:1. Say a-do-nai.', href: '/lexicon/H1697' },
-          { form: 'דְבַר יְהוָה שֵׁנִית', sound: 'de-var a-do-nai she-nit', gloss: 'the word of the LORD a second time', note: 'Jonah 3:1. No dagesh in the dalet.', href: '/lexicon/H1697' },
+          { form: 'דְבַר יְהוָה אֶל יוֹנָה שֵׁנִית', sound: 'de-var a-do-nai el yo-na she-nit', gloss: 'the word of the LORD to Jonah a second time', note: 'Jonah 3:1. No dagesh in the dalet.', href: '/lexicon/H1697' },
         ],
       },
       {
@@ -396,7 +396,7 @@ export const hebrewCorpusLessons: CourseLesson[] = [
         body: 'Read the dalet. The sound does not change. שֵׁנִית is a second time. Tsere is e.',
         lines: [
           { form: 'דְּבַר יְהוָה', sound: 'de-var a-do-nai', gloss: 'the word of the LORD', note: 'Jonah 1:1. Dagesh in the dalet.', href: '/lexicon/H1697' },
-          { form: 'דְבַר יְהוָה שֵׁנִית', sound: 'de-var a-do-nai she-nit', gloss: 'the word of the LORD a second time', note: 'Jonah 3:1. No dagesh.', href: '/lexicon/H1697' },
+          { form: 'דְבַר יְהוָה אֶל יוֹנָה שֵׁנִית', sound: 'de-var a-do-nai el yo-na she-nit', gloss: 'the word of the LORD to Jonah a second time', note: 'Jonah 3:1. No dagesh.', href: '/lexicon/H1697' },
         ],
       },
       {

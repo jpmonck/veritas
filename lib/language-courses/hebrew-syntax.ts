@@ -368,7 +368,7 @@ export const hebrewSyntaxLessons: CourseLesson[] = [
         title: 'And he blessed',
         body: 'The stem is piel. God is the one who blesses.',
         lines: [
-          { form: 'וַיְבָרֶךְ אֱלֹהִים', sound: 'va-ye-va-rekh e-lo-heem', gloss: 'And God blessed', note: 'Piel of ברך.', href: '/lexicon/H1288' },
+          { form: 'וַיְבָרֶךְ אֹתָם אֱלֹהִים', sound: 'va-ye-va-rekh o-tam e-lo-heem', gloss: 'And God blessed them', note: 'Piel of ברך.', href: '/lexicon/H1288' },
         ],
       },
       {
@@ -880,7 +880,7 @@ export const hebrewSyntaxLessons: CourseLesson[] = [
         title: 'Appointed to swallow',
         body: 'The infinitive is the purpose. It is not a second story verb.',
         lines: [
-          { form: 'וַיְמַן לִבְלֹעַ', sound: 'va-ye-man liv-lo-a', gloss: 'appointed to swallow', note: 'לִבְלֹעַ is the infinitive.', href: '/lexicon/H1104' },
+          { form: 'וַיְמַן יְהוָה דָּג גָּדוֹל לִבְלֹעַ', sound: 'va-ye-man a-do-nai dag ga-dol liv-lo-a', gloss: 'the LORD appointed a great fish to swallow', note: 'לִבְלֹעַ is the infinitive.', href: '/lexicon/H1104' },
         ],
       },
       {
@@ -976,7 +976,7 @@ export const hebrewSyntaxLessons: CourseLesson[] = [
         title: 'You brought up',
         body: 'The tav of the prefix is you. The stem is hiphil, so the act reaches my life.',
         lines: [
-          { form: 'וַתַּעַל חַיַּי', sound: 'va-ta-al khay-yai', gloss: 'you brought up my life', note: 'Hiphil. Hebrew 2:7.', href: '/lexicon/H5927' },
+          { form: 'וַתַּעַל מִשַּׁחַת חַיַּי', sound: 'va-ta-al mi-shakh-at khay-yai', gloss: 'you brought up my life from the pit', note: 'Hiphil. Hebrew 2:7.', href: '/lexicon/H5927' },
         ],
       },
       {

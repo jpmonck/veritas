@@ -578,7 +578,7 @@ export const hebrewBabelLessons: CourseLesson[] = [
         title: 'A second count',
         body: 'The next verse counts with a different unit and a different noun form.',
         lines: [
-          { form: 'תְּשַׁע', sound: 'te-sha', gloss: 'nine', href: '/lexicon/H8672' },
+          { form: 'תֵּשַׁע', sound: 'te-sha', gloss: 'nine', href: '/lexicon/H8672' },
           { form: 'עֶשְׂרֵה', sound: 'es-ray', gloss: 'ten', note: 'Unit and ten stand side by side without waw here.', href: '/lexicon/H6240' },
         ],
       },

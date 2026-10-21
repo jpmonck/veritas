@@ -1486,7 +1486,7 @@ function aWorm(): CourseLesson {
         title: 'Hear it',
         body: 'Say the line. The English is God appointed a worm that attacked the plant, so that it withered.',
         lines: [
-          { form: 'וַיְמַן הָאֱלֹהִים תּוֹלַעַת וַתַּךְ אֶת הַקִּיקָיוֹן וַיִּיבָשׁ', sound: 'va-ye-man ha-e-lo-heem to-la-at va-takh et ha-ki-ka-yon va-yi-vash', gloss: 'God appointed a worm that attacked the plant, so that it withered' },
+          { form: 'וַיְמַן הָאֱלֹהִים תּוֹלַעַת בַּעֲלוֹת הַשַּׁחַר לַמָּחֳרָת וַתַּךְ אֶת הַקִּיקָיוֹן וַיִּיבָשׁ', sound: 'va-ye-man ha-e-lo-heem to-la-at ba-a-lot ha-sha-khar la-mo-kho-rat va-takh et ha-ki-ka-yon va-yi-vash', gloss: 'God appointed a worm when dawn came up the next day, and it attacked the plant, so that it withered' },
         ],
       },
       {

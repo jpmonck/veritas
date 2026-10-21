@@ -478,7 +478,7 @@ export const hebrewGenesisMore5Lessons: CourseLesson[] = [
     passage: { reference: 'Genesis 32:26–29', href: '/word/read?book=Genesis&chapter=32' },
     status: 'ready',
     notes: [
-      { title: 'Imperative with a pronoun suffix', body: 'The command שַׁלְּחֵנִי means send me away: the imperative שַׁלַּח carries a suffix for me. The answer uses לֹא ... כִּי אִם, not ... except, to state the one condition. Davidson notes that a suffix on an imperative marks the object.' },
+      { title: 'Imperative with a pronoun suffix', body: 'The command שַׁלְּחֵנִי means send me away: the piel imperative שַׁלְּחֵנִי carries a suffix for me. The answer uses לֹא ... כִּי אִם, not ... except, to state the one condition. Davidson notes that a suffix on an imperative marks the object.' },
     ],
     steps: [
       {

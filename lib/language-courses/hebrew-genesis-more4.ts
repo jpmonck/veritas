@@ -312,7 +312,7 @@ export const hebrewGenesisMore4Lessons: CourseLesson[] = [
     passage: { reference: 'Genesis 27:11–17', href: '/word/read?book=Genesis&chapter=27' },
     status: 'ready',
     notes: [
-      { title: 'Describing with a noun', body: 'Hebrew can describe a person by putting a noun and a describing word side by side with no verb between them. אִישׂ שָׂעִר means a hairy man, and אִישׂ חָלָק means a smooth man. The reader supplies the word is. Davidson notes this verbless way of describing.' },
+      { title: 'Describing with a noun', body: 'Hebrew can describe a person by putting a noun and a describing word side by side with no verb between them. אִישׁ שָׂעִר means a hairy man, and אִישׁ חָלָק means a smooth man. The reader supplies the word is. Davidson notes this verbless way of describing.' },
     ],
     steps: [
       {
@@ -334,7 +334,7 @@ export const hebrewGenesisMore4Lessons: CourseLesson[] = [
       },
     ],
     checks: [
-      { prompt: 'How does the verse say what kind of man Esau is?', answer: 'It sets אִישׂ next to שָׂעִר, a man hairy, with no verb between them.' },
+      { prompt: 'How does the verse say what kind of man Esau is?', answer: 'It sets אִישׁ next to שָׂעִר, a man hairy, with no verb between them.' },
       { prompt: 'Which word describes Jacob in the second clause?', answer: 'חָלָק, smooth.' },
     ],
   },

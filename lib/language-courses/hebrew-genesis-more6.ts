@@ -859,7 +859,7 @@ export const hebrewGenesisMore6Lessons: CourseLesson[] = [
     slug: 'gen-more6-41-17',
     title: 'Pharaoh recounts his dream',
     aim: 'Recognize a noun with a prefixed preposition and a pronominal suffix.',
-    practices: ['Read the infinitive construct forms aloud.', 'Note how the preposition בְּ is prefixed to the infinitive.'],
+    practices: ['Read the noun forms aloud.', 'Note how the preposition בְּ is prefixed to the noun.'],
     passage: { reference: 'Genesis 41:17–24', href: '/word/read?book=Genesis&chapter=41' },
     status: 'ready',
     notes: [
@@ -882,7 +882,7 @@ export const hebrewGenesisMore6Lessons: CourseLesson[] = [
       },
     ],
     checks: [
-      { prompt: 'What does the form לָרֹעַ express?', answer: 'It is an infinitive construct with לְ, expressing purpose or result.' },
+      { prompt: 'What does the form לָרֹעַ express?', answer: 'It is the noun רֹעַ with the preposition לְ, meaning \'for ugliness\'.' },
       { prompt: 'What is the function of the prefix בְּ in בַּחֲלֹמִי?', answer: 'It is a preposition meaning \'in\' attached to the noun for \'dream\' with a suffix.' },
     ],
   },
