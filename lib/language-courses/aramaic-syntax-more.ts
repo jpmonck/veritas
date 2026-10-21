@@ -156,7 +156,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
     notes: [
       {
         title: 'Subject, then the verbs',
-        body: 'מַלְכָּא נְפַל עַל אַנְפּוֹהִי סְגִד is the king fell on his face and paid homage. נְפַל is he fell. סְגִד is he paid homage. Both are finite. The subject stands once, before them. The reader’s English is the king fell upon his face and paid homage.',
+        body: 'מַלְכָּא נְבוּכַדְנֶצַּר נְפַל עַל אַנְפּוֹהִי וּלְדָנִיֵּאל סְגִד is King Nebuchadnezzar fell on his face and paid homage to Daniel. נְפַל is he fell. סְגִד is he paid homage. Both are finite. The subject stands once, before them. The reader’s English is the king fell upon his face and paid homage.',
       },
     ],
     steps: [
@@ -164,7 +164,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
         title: 'Fell, and paid homage',
         body: 'One subject, two finite verbs. עַל אַנְפּוֹהִי is on his face.',
         lines: [
-          { form: 'מַלְכָּא נְפַל עַל אַנְפּוֹהִי סְגִד', sound: 'mal-ka ne-fal al an-po-hi se-gid', gloss: 'the king fell on his face and paid homage', note: 'נְפַל and סְגִד are finite.' },
+          { form: 'מַלְכָּא נְבוּכַדְנֶצַּר נְפַל עַל אַנְפּוֹהִי וּלְדָנִיֵּאל סְגִד', sound: 'mal-ka ne-vu-khad-ne-tsar ne-fal al an-po-hi u-le-da-ni-yel se-gid', gloss: 'King Nebuchadnezzar fell on his face and paid homage to Daniel', note: 'נְפַל and סְגִד are finite.' },
         ],
       },
       {
@@ -577,7 +577,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
     notes: [
       {
         title: 'Distress, then striving',
-        body: 'שַׂגִּיא בְּאֵשׁ עֲלוֹהִי is he was greatly distressed over him. בְּאֵשׁ is was distressed. וְעַל שָׂם בָּל is and he set the mind upon. שָׂם is he set, finite. בָּל is the mind, the object, with no suffix stored on it. הֲוָא מִשְׁתַּדַּר is he was striving: הֲוָא is he was, and מִשְׁתַּדַּר is a participle. The reader’s verse is Daniel 6:14. The Hebrew text numbers it Daniel 6:15. The reader’s English is he was much distressed and set his mind to deliver him.',
+        body: 'שַׂגִּיא בְּאֵשׁ עֲלוֹהִי is he was greatly distressed over him. בְּאֵשׁ is was distressed. וְעַל דָּנִיֵּאל שָׂם בָּל is and he set his mind upon Daniel. שָׂם is he set, finite. בָּל is the mind, the object, with no suffix stored on it. הֲוָא מִשְׁתַּדַּר is he was striving: הֲוָא is he was, and מִשְׁתַּדַּר is a participle. The reader’s verse is Daniel 6:14. The Hebrew text numbers it Daniel 6:15. The reader’s English is he was much distressed and set his mind to deliver him.',
       },
     ],
     steps: [
@@ -585,7 +585,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
         title: 'He set the mind',
         body: 'עַל stands before the verb in the stored line. The object is בָּל.',
         lines: [
-          { form: 'וְעַל שָׂם בָּל', sound: 've-al sam bal', gloss: 'and he set the mind upon', note: 'שָׂם is finite. בָּל is the object.' },
+          { form: 'וְעַל דָּנִיֵּאל שָׂם בָּל', sound: 've-al da-ni-yel sam bal', gloss: 'and he set his mind upon Daniel', note: 'שָׂם is finite. בָּל is the object.' },
         ],
       },
       {
@@ -612,7 +612,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
     notes: [
       {
         title: 'The king commanded',
-        body: 'אֲמַר וְהַיְתִיו וּרְמוֹ is he said, And bring, and cast. אֲמַר is finite, he said. וְהַיְתִיו and וּרְמוֹ are the commands that follow. לְגֻבָּא דִּי אַרְיָוָתָא is into the den of lions. A word for you in the same verse is stored without vowels, so it is not pointed here. The reader’s verse is Daniel 6:16. The Hebrew text numbers it Daniel 6:17. The reader’s English is bring him and cast him into the den of lions.',
+        body: 'אֲמַר וְהַיְתִיו לְדָנִיֵּאל וּרְמוֹ is he said, Bring Daniel, and cast him. אֲמַר is finite, he said. וְהַיְתִיו and וּרְמוֹ are the commands that follow. לְגֻבָּא דִּי אַרְיָוָתָא is into the den of lions. A word for you in the same verse is stored without vowels, so it is not pointed here. The reader’s verse is Daniel 6:16. The Hebrew text numbers it Daniel 6:17. The reader’s English is bring him and cast him into the den of lions.',
       },
     ],
     steps: [
@@ -620,7 +620,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
         title: 'Two commands',
         body: 'The finite verb introduces the speech. The commands are what he said.',
         lines: [
-          { form: 'אֲמַר וְהַיְתִיו וּרְמוֹ', sound: 'a-mar ve-hay-tiv u-re-mo', gloss: 'he said, And bring, and cast', note: 'וְהַיְתִיו and וּרְמוֹ are commands.' },
+          { form: 'אֲמַר וְהַיְתִיו לְדָנִיֵּאל וּרְמוֹ', sound: 'a-mar ve-hay-tiv le-da-ni-yel u-re-mo', gloss: 'he said, Bring Daniel, and cast him', note: 'וְהַיְתִיו and וּרְמוֹ are commands.' },
         ],
       },
       {
@@ -647,7 +647,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
     notes: [
       {
         title: 'Taken up, and not found',
-        body: 'וְהֻסַּק מִן גֻּבָּא is and he was taken up from the den. וְהֻסַּק is passive. וְכָל חֲבָל לָא הִשְׁתְּכַח is and no harm was found. הִשְׁתְּכַח is the passive of find. לָא stands immediately before it. חֲבָל is harm, the subject. The reader’s verse is Daniel 6:23. The Hebrew text numbers it Daniel 6:24. The reader’s English is he was taken up out of the den, and no kind of harm was found on him.',
+        body: 'וְהֻסַּק דָּנִיֵּאל מִן גֻּבָּא is and Daniel was taken up from the den. וְהֻסַּק is passive. וְכָל חֲבָל לָא הִשְׁתְּכַח is and no harm was found. הִשְׁתְּכַח is the passive of find. לָא stands immediately before it. חֲבָל is harm, the subject. The reader’s verse is Daniel 6:23. The Hebrew text numbers it Daniel 6:24. The reader’s English is he was taken up out of the den, and no kind of harm was found on him.',
       },
     ],
     steps: [
@@ -655,7 +655,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
         title: 'Was taken up',
         body: 'The passive comes before the place. He is the subject.',
         lines: [
-          { form: 'וְהֻסַּק מִן גֻּבָּא', sound: 've-hus-sak min gub-ba', gloss: 'and he was taken up from the den', note: 'וְהֻסַּק is passive.' },
+          { form: 'וְהֻסַּק דָּנִיֵּאל מִן גֻּבָּא', sound: 've-hus-sak da-ni-yel min gub-ba', gloss: 'and Daniel was taken up from the den', note: 'וְהֻסַּק is passive.' },
         ],
       },
       {
@@ -892,7 +892,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
     notes: [
       {
         title: 'We are',
-        body: 'אֲנַחְנָא הִמּוֹ עַבְדוֹהִי is we are his servants. אֲנַחְנָא is we. הִמּוֹ is they, and here it does the work of are. עַבְדוֹהִי is his servants. There is no finite verb. דִי שְׁמַיָּא וְאַרְעָא is of heaven and earth. A separate word for God is not stored in the line. The reader’s English is we are the servants of the God of heaven and earth.',
+        body: 'אֲנַחְנָא הִמּוֹ עַבְדוֹהִי is we are his servants. אֲנַחְנָא is we. הִמּוֹ is they, and here it does the work of are. עַבְדוֹהִי is his servants. There is no finite verb. דִי אֱלָהּ שְׁמַיָּא וְאַרְעָא is of the God of heaven and earth. The reader’s English is we are the servants of the God of heaven and earth.',
       },
     ],
     steps: [
@@ -907,13 +907,13 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
         title: 'Of heaven and earth',
         body: 'דִי introduces what the servants belong to. Both nouns are determined.',
         lines: [
-          { form: 'דִי שְׁמַיָּא וְאַרְעָא', sound: 'dee she-mai-ya ve-ar-a', gloss: 'of heaven and earth', note: 'A separate word for God is not stored.' },
+          { form: 'דִי אֱלָהּ שְׁמַיָּא וְאַרְעָא', sound: 'dee e-la-ha she-mai-ya ve-ar-a', gloss: 'of the God of heaven and earth', note: 'The God of heaven and earth.' },
         ],
       },
     ],
     checks: [
       { prompt: 'What does הִמּוֹ do in אֲנַחְנָא הִמּוֹ עַבְדוֹהִי?', answer: 'It links we to his servants. There is no finite is.' },
-      { prompt: 'Is a word for God stored in the line?', answer: 'No. The stored phrase is of heaven and earth.' },
+      { prompt: 'Is a word for God stored in the line?', answer: 'Yes. אֱלָהּ, God, stands before שְׁמַיָּא.' },
     ],
   },
   {
@@ -927,7 +927,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
     notes: [
       {
         title: 'From me a decree is set',
-        body: 'וּמִנִּי שִׂים טְעֵם is and from me a decree is set. שִׂים is set, a passive participle. טְעֵם is the decree. There is no finite verb in that opening. לְמִבְנֵא בֵּית דֵךְ is to build that house. דֵךְ is that, masculine, with בֵּית, house. תֶּהֱוֵא מִתְיַהֲבָא is it shall be given: תֶּהֱוֵא is it shall be, and מִתְיַהֲבָא is a passive participle, being given. The reader’s English is a decree is made, the cost is to be paid to these men.',
+        body: 'וּמִנִּי שִׂים טְעֵם is and from me a decree is set. שִׂים is set, a passive participle. טְעֵם is the decree. There is no finite verb in that opening. לְמִבְנֵא בֵּית אֱלָהָא דֵךְ is to build this house of God. דֵךְ is that, masculine, with בֵּית, house. תֶּהֱוֵא מִתְיַהֲבָא is it shall be given: תֶּהֱוֵא is it shall be, and מִתְיַהֲבָא is a passive participle, being given. The reader’s English is a decree is made, the cost is to be paid to these men.',
       },
     ],
     steps: [
@@ -942,7 +942,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
         title: 'That house, and it shall be given',
         body: 'דֵךְ follows the house. The giving is verb be plus a passive participle.',
         lines: [
-          { form: 'לְמִבְנֵא בֵּית דֵךְ', sound: 'le-miv-ne bet dekh', gloss: 'to build that house', note: 'דֵךְ is that, masculine.' },
+          { form: 'לְמִבְנֵא בֵּית אֱלָהָא דֵךְ', sound: 'le-miv-ne bet e-la-ha dekh', gloss: 'to build this house of God', note: 'דֵךְ is that, masculine.' },
           { form: 'תֶּהֱוֵא מִתְיַהֲבָא', sound: 'te-he-ve mit-ya-ha-va', gloss: 'it shall be given', note: 'תֶּהֱוֵא is it shall be. מִתְיַהֲבָא is a passive participle.' },
         ],
       },

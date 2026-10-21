@@ -105,9 +105,9 @@ function mercies(): CourseLesson {
       },
       {
         title: 'From before heaven',
-        body: 'מִן קֳדָם שְׁמַיָּא sets the mercies before heaven, concerning this mystery, so that they not be destroyed.',
+        body: 'מִן קֳדָם אֱלָהּ שְׁמַיָּא sets the mercies before the God of heaven, concerning this mystery, so that they not be destroyed.',
         lines: [
-          { form: 'מִן קֳדָם שְׁמַיָּא עַל רָזָה דְּנָה', sound: 'min ko-dam she-ma-ya al ra-zah de-nah', gloss: 'from before heaven, concerning this mystery', note: 'The mercies are sought there.' },
+          { form: 'מִן קֳדָם אֱלָהּ שְׁמַיָּא עַל רָזָה דְּנָה', sound: 'min ko-dam e-la-ha she-ma-ya al ra-zah de-nah', gloss: 'from before the God of heaven, concerning this mystery', note: 'The mercies are sought there.' },
         ],
       },
     ],
@@ -258,9 +258,9 @@ function aWordOfNeglect(): CourseLesson {
       },
       {
         title: 'Why the penalty is this heavy',
-        body: 'כָּל קֳבֵל דִּי לָא אִיתַי אָחֳרָן דִּי יִכֻּל לְהַצָּלָה כִּדְנָה is because there is no other who is able to rescue like this. The neglect is weighed against that rescue.',
+        body: 'כָּל קֳבֵל דִּי לָא אִיתַי אֱלָהּ אָחֳרָן דִּי יִכֻּל לְהַצָּלָה כִּדְנָה is because there is no other god who is able to rescue like this. The neglect is weighed against that rescue.',
         lines: [
-          { form: 'לָא אִיתַי אָחֳרָן דִּי יִכֻּל לְהַצָּלָה כִּדְנָה', sound: 'la i-tai o-kho-ran dee yik-kul le-hats-tsa-lah kid-nah', gloss: 'there is no other who is able to rescue like this', note: 'The ground of the decree.' },
+          { form: 'לָא אִיתַי אֱלָהּ אָחֳרָן דִּי יִכֻּל לְהַצָּלָה כִּדְנָה', sound: 'la i-tai e-la-ha o-kho-ran dee yik-kul le-hats-tsa-lah kid-nah', gloss: 'there is no other god who is able to rescue like this', note: 'The ground of the decree.' },
         ],
       },
     ],
@@ -473,7 +473,7 @@ function heFinishedTheKingdom(): CourseLesson {
     notes: [
       {
         title: 'The kingdom is what is numbered',
-        body: 'מְנֵא מְנָה מַלְכוּתָךְ וְהַשְׁלְמַהּ is mina, he numbered your kingdom and finished it. מְנָה is he numbered, the verb taken from the inscription’s מְנֵא. The object is מַלְכוּתָךְ, your kingdom. וְהַשְׁלְמַהּ is and he finished it. The reader’s English is God has numbered the days of your kingdom and brought it to an end. Days is the English. The stored object is the kingdom, and the second verb finishes it.',
+        body: 'מְנֵא מְנָה אֱלָהָא מַלְכוּתָךְ וְהַשְׁלְמַהּ is mina, God numbered your kingdom and finished it. מְנָה is he numbered, the verb taken from the inscription’s מְנֵא. The object is מַלְכוּתָךְ, your kingdom. וְהַשְׁלְמַהּ is and he finished it. The reader’s English is God has numbered the days of your kingdom and brought it to an end. Days is the English. The stored object is the kingdom, and the second verb finishes it.',
       },
     ],
     steps: [
@@ -481,7 +481,7 @@ function heFinishedTheKingdom(): CourseLesson {
         title: 'Numbered, then finished',
         body: 'The inscription word is repeated, then read as a verb, then given its object.',
         lines: [
-          { form: 'מְנָה מַלְכוּתָךְ וְהַשְׁלְמַהּ', sound: 'me-nah mal-ku-takh ve-hash-le-mah', gloss: 'he numbered your kingdom and finished it', note: 'The object is the kingdom. English says the days of your kingdom.' },
+          { form: 'מְנָה אֱלָהָא מַלְכוּתָךְ וְהַשְׁלְמַהּ', sound: 'me-nah e-la-ha mal-ku-takh ve-hash-le-mah', gloss: 'God numbered your kingdom and finished it', note: 'The object is the kingdom. English says the days of your kingdom.' },
         ],
       },
       {

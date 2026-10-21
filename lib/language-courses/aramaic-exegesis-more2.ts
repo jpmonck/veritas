@@ -725,7 +725,7 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'Who may go',
         body: 'The willing ones are then named by their groups, and the verb of going closes the verse.',
         lines: [
-          { form: 'מִן עַמָּה וְכָהֲנוֹהִי וְלֵוָיֵא', sound: 'min a-ma ve-kha-ha-no-hee ve-le-va-ye', gloss: 'from the people and its priests and the Levites' },
+          { form: 'מִן עַמָּה יִשְׂרָאֵל וְכָהֲנוֹהִי וְלֵוָיֵא', sound: 'min a-ma yis-ra-el ve-kha-ha-no-hee ve-le-va-ye', gloss: 'from the people of Israel and its priests and the Levites' },
           { form: 'יְהָךְ', sound: 'ye-hakh', gloss: 'he may go', href: '/lexicon/H1946?language=aramaic' },
         ],
       },

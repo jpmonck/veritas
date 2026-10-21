@@ -1376,9 +1376,9 @@ export const aramaicExegesisMoreLessons: CourseLesson[] = [
         body: "The king's command brings Daniel up, and the search finds nothing. The passive הִשְׁתְּכַח carries the finding.",
         lines: [
           {
-            form: "וְהֻסַּק מִן גֻּבָּא",
-            sound: "ve-hus-saq min guv-va",
-            gloss: "and he was brought up from the den"
+            form: "וְהֻסַּק דָּנִיֵּאל מִן גֻּבָּא",
+            sound: "ve-hus-saq da-ni-yel min guv-va",
+            gloss: "and Daniel was brought up from the den"
           },
           {
             form: "וְכָל חֲבָל לָא הִשְׁתְּכַח",
@@ -1428,9 +1428,9 @@ export const aramaicExegesisMoreLessons: CourseLesson[] = [
   {
     slug: "exe-more-living-god",
     title: "He is the living God",
-    aim: "הוּא חַיָּא means he is the living God.",
+    aim: "הוּא אֱלָהָא חַיָּא means he is the living God.",
     practices: [
-      "Say הוּא חַיָּא and notice the predicate adjective after.",
+      "Say הוּא אֱלָהָא חַיָּא and notice the predicate adjective after.",
       "Point to חַיָּא and say the living one."
     ],
     passage: {
@@ -1441,7 +1441,7 @@ export const aramaicExegesisMoreLessons: CourseLesson[] = [
     notes: [
       {
         title: "Living and enduring",
-        body: "The decree calls all to fear before Daniel's God. The confession follows: הוּא חַיָּא, he is the living God, paired with וְקַיָּם, enduring. His kingdom is not destroyed."
+        body: "The decree calls all to fear before Daniel's God. The confession follows: הוּא אֱלָהָא חַיָּא, he is the living God, paired with וְקַיָּם, enduring. His kingdom is not destroyed."
       }
     ],
     steps: [
@@ -1461,8 +1461,8 @@ export const aramaicExegesisMoreLessons: CourseLesson[] = [
         body: "The reason is stated with the pronoun and adjective: he is the living God. The parallel וְקַיָּם adds enduring, and the kingdom is said never to be destroyed.",
         lines: [
           {
-            form: "הוּא חַיָּא",
-            sound: "hu khay-ya",
+            form: "הוּא אֱלָהָא חַיָּא",
+            sound: "hu e-la-ha khay-ya",
             gloss: "he is the living God"
           },
           {
@@ -1486,7 +1486,7 @@ export const aramaicExegesisMoreLessons: CourseLesson[] = [
     ],
     checks: [
       {
-        prompt: "What does הוּא חַיָּא mean?",
+        prompt: "What does הוּא אֱלָהָא חַיָּא mean?",
         answer: "he is the living God"
       },
       {

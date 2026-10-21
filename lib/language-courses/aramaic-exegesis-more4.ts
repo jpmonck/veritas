@@ -157,9 +157,9 @@ export const aramaicExegesisMore4Lessons: CourseLesson[] = [
       },
       {
         title: 'The full clause',
-        body: 'The clause אֲנָה שְׁלֵה הֲוֵית means \'I was at ease\'. The independent pronoun אֲנָה is the subject, but the verb also marks first person.',
+        body: 'The clause אֲנָה נְבוּכַדְנֶצַּר שְׁלֵה הֲוֵית means \'I, Nebuchadnezzar, was at ease\'. The independent pronoun אֲנָה is the subject, but the verb also marks first person.',
         lines: [
-          { form: 'אֲנָה שְׁלֵה הֲוֵית', sound: 'a-nah she-leh ha-veyt', gloss: 'I was at ease' },
+          { form: 'אֲנָה נְבוּכַדְנֶצַּר שְׁלֵה הֲוֵית', sound: 'a-nah ne-vu-khad-ne-tsar she-leh ha-veyt', gloss: 'I, Nebuchadnezzar, was at ease' },
         ],
       },
     ],
@@ -405,7 +405,7 @@ export const aramaicExegesisMore4Lessons: CourseLesson[] = [
     status: 'ready',
     stageId: 'exegesis',
     notes: [
-      { title: 'Passive of the Peal', body: 'יִתְבְּנֵא is the Hithpeel imperfect of בנה, the passive counterpart of the Peal. The house, בֵּית בַּיְתָא, is the subject that receives the building. The decree does not say who builds; it says the house is to be built.' },
+      { title: 'Passive of the Peal', body: 'יִתְבְּנֵא is the Hithpeel imperfect of בנה, the passive counterpart of the Peal. The house, בֵּית אֱלָהָא בִירוּשְׁלֶם בַּיְתָא, is the subject that receives the building. The decree does not say who builds; it says the house is to be built.' },
     ],
     steps: [
       {
@@ -417,15 +417,15 @@ export const aramaicExegesisMore4Lessons: CourseLesson[] = [
       },
       {
         title: 'The subject',
-        body: 'The phrase בֵּית בַּיְתָא stands before the verb as the thing to be built. The passive verb leaves the builder unstated.',
+        body: 'The phrase בֵּית אֱלָהָא בִירוּשְׁלֶם בַּיְתָא stands before the verb as the thing to be built. The passive verb leaves the builder unstated.',
         lines: [
-          { form: 'בֵּית בַּיְתָא', sound: 'beyt bay-ta', gloss: 'the house' },
+          { form: 'בֵּית אֱלָהָא בִירוּשְׁלֶם בַּיְתָא', sound: 'beyt e-la-ha vi-ru-sha-lem bay-ta', gloss: 'the house of God in Jerusalem, the house' },
         ],
       },
     ],
     checks: [
       { prompt: 'What does the Hithpeel of יִתְבְּנֵא add beside the Peal?', answer: 'It makes the verb passive, so the house is built rather than building.' },
-      { prompt: 'Who is named as the subject of יִתְבְּנֵא?', answer: 'The house, בֵּית בַּיְתָא.' },
+      { prompt: 'Who is named as the subject of יִתְבְּנֵא?', answer: 'The house of God in Jerusalem, בֵּית אֱלָהָא בִירוּשְׁלֶם בַּיְתָא.' },
     ],
   },
   {

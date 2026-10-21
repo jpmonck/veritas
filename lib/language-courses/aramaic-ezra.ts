@@ -800,7 +800,7 @@ export const aramaicEzraLessons: CourseLesson[] = [
         title: 'Hear it and say it',
         body: 'Say the line aloud. The reader’s English is But the eye ... was on the elders.',
         lines: [
-          { form: 'וְעֵין הֲוָת', sound: 've-ayn ha-vat', gloss: 'And the eye was' },
+          { form: 'וְעֵין אֱלָהֲהֹם הֲוָת', sound: 've-ayn e-la-ha-hom ha-vat', gloss: 'And the eye of their God was' },
         ],
       },
       {
@@ -815,13 +815,13 @@ export const aramaicEzraLessons: CourseLesson[] = [
       },
       {
         title: 'Was, feminine',
-        body: 'הֲוָת means was, feminine, from the verb be. The ending is ת. Hebrew הָיְתָה ends in ה. The feminine is there because עֵין, eye, is feminine. עֵין is the construct, the eye of, and it is the Hebrew look-alike. The reader’s English is But the eye of their God was on the elders of the Jews. The word God is not among the stored words of this verse. וְלָא בַטִּלוּ is and they did not stop them.',
+        body: 'הֲוָת means was, feminine, from the verb be. The ending is ת. Hebrew הָיְתָה ends in ה. The feminine is there because עֵין, eye, is feminine. עֵין is the construct, the eye of, and it is the Hebrew look-alike. The reader’s English is But the eye of their God was on the elders of the Jews. אֱלָהֲהֹם is their God, with the plural suffix ם. וְלָא בַטִּלוּ is and they did not stop them.',
       },
       {
         title: 'Say it again',
-        body: 'Say וְעֵין הֲוָת again.',
+        body: 'Say וְעֵין אֱלָהֲהֹם הֲוָת again.',
         lines: [
-          { form: 'וְעֵין הֲוָת', sound: 've-ayn ha-vat', gloss: 'And the eye was' },
+          { form: 'וְעֵין אֱלָהֲהֹם הֲוָת', sound: 've-ayn e-la-ha-hom ha-vat', gloss: 'And the eye of their God was' },
         ],
       },
     ],
@@ -929,7 +929,7 @@ export const aramaicEzraLessons: CourseLesson[] = [
         title: 'Hear it and say it',
         body: 'Say the line aloud. The reader’s English is We are the servants of the God of heaven and earth.',
         lines: [
-          { form: 'אֲנַחְנָא הִמּוֹ עַבְדוֹהִי דִּי שְׁמַיָּא וְאַרְעָא', sound: 'a-nakh-na him-mo av-do-hi dee she-ma-ya ve-ar-a', gloss: 'We are the servants of heaven and earth' },
+          { form: 'אֲנַחְנָא הִמּוֹ עַבְדוֹהִי דִּי אֱלָהּ שְׁמַיָּא וְאַרְעָא', sound: 'a-nakh-na him-mo av-do-hi dee e-la-ha she-ma-ya ve-ar-a', gloss: 'We are the servants of the God of heaven and earth' },
         ],
       },
       {
@@ -944,7 +944,7 @@ export const aramaicEzraLessons: CourseLesson[] = [
       },
       {
         title: 'Earth, with ayin',
-        body: 'Verses 9 and 10 ask again who gave the decree, and the names, with מַן and שְׁמָהָת. אַרְעָא means the earth, emphatic, and it is spelled with ayin. Hebrew אֶרֶץ is the look-alike in meaning. שְׁמַיָּא is heaven, emphatic. אֲנַחְנָא is we, the same pronoun as אֲנַחְנָה in Ezra 4:16, spelled here with aleph. Hebrew is אֲנַחְנוּ. הִמּוֹ means they, and in this sentence it does the work of are: we are his servants. The reader’s English says the God of heaven and earth. The word God is not among the stored words of this verse.',
+        body: 'Verses 9 and 10 ask again who gave the decree, and the names, with מַן and שְׁמָהָת. אַרְעָא means the earth, emphatic, and it is spelled with ayin. Hebrew אֶרֶץ is the look-alike in meaning. שְׁמַיָּא is heaven, emphatic. אֲנַחְנָא is we, the same pronoun as אֲנַחְנָה in Ezra 4:16, spelled here with aleph. Hebrew is אֲנַחְנוּ. הִמּוֹ means they, and in this sentence it does the work of are: we are his servants. The reader’s English says the God of heaven and earth. The word God is אֱלָהּ, the construct beside שְׁמַיָּא.',
       },
       {
         title: 'Say it again',
@@ -1316,7 +1316,7 @@ export const aramaicEzraLessons: CourseLesson[] = [
         title: 'Hear it and say it',
         body: 'Say the line aloud. The reader’s English is Let the work on this house of God alone.',
         lines: [
-          { form: 'שְׁבֻקוּ לַעֲבִידַת בֵּית דֵךְ', sound: 'she-vu-ku la-a-vi-dat bet dekh', gloss: 'Let the work on this house alone' },
+          { form: 'שְׁבֻקוּ לַעֲבִידַת בֵּית אֱלָהָא דֵךְ', sound: 'she-vu-ku la-a-vi-dat bet e-la-ha dekh', gloss: 'Let the work on this house of God alone' },
         ],
       },
       {
@@ -2037,7 +2037,7 @@ export const aramaicEzraLessons: CourseLesson[] = [
         title: 'Say it again',
         body: 'Say the stored line once more. Earth comes twice, once with qoph and once with ayin. עֲבַדוּ is they made.',
         lines: [
-          { form: 'כִּדְנָה תֵּאמְרוּן דִּי שְׁמַיָּא וְאַרְקָא לָא עֲבַדוּ יֵאבַדוּ מֵאַרְעָא וּמִן תְּחוֹת שְׁמַיָּא אֵלֶּה', sound: 'kid-na te-e-me-run di she-ma-ya ve-ar-ka la a-va-du ye-av-du me-ar-a u-min te-khot she-ma-ya el-le', gloss: 'Thus shall you say: who did not make the heavens and the earth shall perish from the earth and from under the heavens' },
+          { form: 'כִּדְנָה תֵּאמְרוּן אֱלָהַיָּא דִּי שְׁמַיָּא וְאַרְקָא לָא עֲבַדוּ יֵאבַדוּ מֵאַרְעָא וּמִן תְּחוֹת שְׁמַיָּא אֵלֶּה', sound: 'kid-na te-e-me-run e-la-hai-ya di she-ma-ya ve-ar-ka la a-va-du ye-av-du me-ar-a u-min te-khot she-ma-ya el-le', gloss: 'Thus shall you say: the gods who did not make the heavens and the earth shall perish from the earth and from under the heavens' },
         ],
       },
     ],

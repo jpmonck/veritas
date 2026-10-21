@@ -55,7 +55,7 @@ function heavenDetermined(): CourseLesson {
     notes: [
       {
         title: 'The plural is determined',
-        body: 'שְׁמַיָּא ends in the determined plural. Daniel seeks from before heaven, and later says that heaven rules. Ezra’s builders call themselves servants of heaven and earth, and the decree speaks of the house of heaven. The reader’s English of Daniel 4:26 is that Heaven rules. The Hebrew text numbers that line Daniel 4:23.',
+        body: 'שְׁמַיָּא ends in the determined plural. Daniel seeks from before the God of heaven, and later says that heaven rules. Ezra’s builders call themselves servants of the God of heaven and earth, and the decree speaks of the house of heaven. The reader’s English of Daniel 4:26 is that Heaven rules. The Hebrew text numbers that line Daniel 4:23.',
       },
     ],
     steps: [
@@ -63,7 +63,7 @@ function heavenDetermined(): CourseLesson {
         title: 'Daniel',
         body: 'The same determined plural stands in the request and in the interpretation.',
         lines: [
-          { form: 'מִן קֳדָם שְׁמַיָּא', sound: 'min ko-dam she-ma-ya', gloss: 'from before heaven', note: 'Daniel 2:18.' },
+          { form: 'מִן קֳדָם אֱלָהּ שְׁמַיָּא', sound: 'min ko-dam e-la-ha she-ma-ya', gloss: 'from before the God of heaven', note: 'Daniel 2:18.' },
           { form: 'דִּי שַׁלִּטִן שְׁמַיָּא', sound: 'dee shal-li-tin she-ma-ya', gloss: 'that heaven rules', note: 'Daniel 4:26. Hebrew numbering: Daniel 4:23.' },
         ],
       },
@@ -71,14 +71,14 @@ function heavenDetermined(): CourseLesson {
         title: 'Ezra',
         body: 'Heaven is determined again when the builders answer, and when the decree names the house of heaven.',
         lines: [
-          { form: 'עַבְדוֹהִי דִי שְׁמַיָּא וְאַרְעָא', sound: 'av-do-hee dee she-ma-ya ve-ar-a', gloss: 'servants of heaven and earth', note: 'Ezra 5:11.' },
+          { form: 'עַבְדוֹהִי דִי אֱלָהּ שְׁמַיָּא וְאַרְעָא', sound: 'av-do-hee dee e-la-ha she-ma-ya ve-ar-a', gloss: 'servants of the God of heaven and earth', note: 'Ezra 5:11.' },
           { form: 'לְבֵית שְׁמַיָּא', sound: 'le-vet she-ma-ya', gloss: 'for the house of heaven', note: 'Ezra 7:23.' },
         ],
       },
     ],
     checks: [
       { prompt: 'What state is שְׁמַיָּא?', answer: 'Determined plural. Heaven.' },
-      { prompt: 'Name one Daniel line and one Ezra line.', answer: 'Daniel 2:18, מִן קֳדָם שְׁמַיָּא. Ezra 5:11, עַבְדוֹהִי דִי שְׁמַיָּא, or Ezra 7:23, לְבֵית שְׁמַיָּא.' },
+      { prompt: 'Name one Daniel line and one Ezra line.', answer: 'Daniel 2:18, מִן קֳדָם אֱלָהּ שְׁמַיָּא. Ezra 5:11, עַבְדוֹהִי דִי אֱלָהּ שְׁמַיָּא, or Ezra 7:23, לְבֵית שְׁמַיָּא.' },
     ],
   }
 }

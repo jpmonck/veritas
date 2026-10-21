@@ -75,7 +75,7 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
     status: 'ready',
     stageId: 'syntax',
     notes: [
-      { title: 'Object before the infinitive', body: 'The noun רַחֲמִין, \'compassion\', is the object of the infinitive לְמִבְעֵא, \'to ask\'. It stands before the infinitive for emphasis. After the infinitive comes a prepositional complement, מִן קֳדָם שְׁמַיָּא, \'from before heaven\'.' },
+      { title: 'Object before the infinitive', body: 'The noun רַחֲמִין, \'compassion\', is the object of the infinitive לְמִבְעֵא, \'to ask\'. It stands before the infinitive for emphasis. After the infinitive comes a prepositional complement, מִן קֳדָם אֱלָהּ שְׁמַיָּא, \'from before the God of heaven\'.' },
     ],
     steps: [
       {
@@ -90,13 +90,13 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'The prepositional complement',
         body: 'The infinitive is completed by a prepositional phrase that names the source from which compassion is sought.',
         lines: [
-          { form: 'מִן קֳדָם שְׁמַיָּא', sound: 'min ko-dam she-ma-ya', gloss: 'from before heaven', note: 'Prepositional complement of the infinitive.' },
+          { form: 'מִן קֳדָם אֱלָהּ שְׁמַיָּא', sound: 'min ko-dam e-la-ha she-ma-ya', gloss: 'from before the God of heaven', note: 'Prepositional complement of the infinitive.' },
         ],
       },
     ],
     checks: [
       { prompt: 'What is the object of the infinitive לְמִבְעֵא, and where does it stand?', answer: 'The object is רַחֲמִין, and it stands before the infinitive.' },
-      { prompt: 'What phrase completes the infinitive after its object?', answer: 'The prepositional phrase מִן קֳדָם שְׁמַיָּא, \'from before heaven\'.' },
+      { prompt: 'What phrase completes the infinitive after its object?', answer: 'The prepositional phrase מִן קֳדָם אֱלָהּ שְׁמַיָּא, \'from before the God of heaven\'.' },
     ],
   },
   {
@@ -468,7 +468,7 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
     status: 'ready',
     stageId: 'syntax',
     notes: [
-      { title: 'Purpose after a participle', body: 'The one sent is described with the passive participle שְׁלִיחַ, \'sent\'. The purpose of the sending is given with the infinitive לְבַקָּרָא, \'to enquire\'. That infinitive is completed not by a direct object but by the prepositional phrase עַל בְּדָת, \'concerning the law\'. The preposition עַל carries the complement.' },
+      { title: 'Purpose after a participle', body: 'The one sent is described with the passive participle שְׁלִיחַ, \'sent\'. The purpose of the sending is given with the infinitive לְבַקָּרָא, \'to enquire\'. That infinitive is completed not by a direct object but by the prepositional phrase עַל יְהוּד וְלִירוּשְׁלֶם, \'concerning Judah and Jerusalem\'. The preposition עַל carries the complement.' },
     ],
     steps: [
       {
@@ -476,7 +476,7 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         body: 'The infinitive is followed by a phrase introduced by עַל.',
         lines: [
           { form: 'לְבַקָּרָא', sound: 'le-vak-ka-ra', gloss: 'to enquire', note: 'The ל marks purpose.', href: '/lexicon/H1240?language=aramaic' },
-          { form: 'עַל בְּדָת', sound: 'al be-dat', gloss: 'concerning the law', note: 'A prepositional complement.' },
+          { form: 'עַל יְהוּד וְלִירוּשְׁלֶם', sound: 'al ye-hud ve-li-ru-sha-lem', gloss: 'concerning Judah and Jerusalem', note: 'A prepositional complement.' },
         ],
       },
       {
@@ -488,7 +488,7 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
       },
     ],
     checks: [
-      { prompt: 'What completes the infinitive לְבַקָּרָא in this line?', answer: 'The prepositional phrase עַל בְּדָת, \'concerning the law\'.' },
+      { prompt: 'What completes the infinitive לְבַקָּרָא in this line?', answer: 'The prepositional phrase עַל יְהוּד וְלִירוּשְׁלֶם, \'concerning Judah and Jerusalem\'.' },
       { prompt: 'Which word does the infinitive depend on?', answer: 'It depends on the participle שְׁלִיחַ, \'sent\'.' },
     ],
   },

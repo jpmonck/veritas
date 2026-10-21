@@ -522,7 +522,7 @@ export const aramaicExegesisMore3Lessons: CourseLesson[] = [
         title: 'The noun and the verb',
         body: 'עֵין is the subject and הֲוָת supplies \'was\'.',
         lines: [
-          { form: 'וְעֵין הֲוָת', sound: 've-en ha-vat', gloss: 'and the eye was', note: 'noun with the verb \'to be\'' },
+          { form: 'וְעֵין אֱלָהֲהֹם הֲוָת', sound: 've-en e-la-ha-hom ha-vat', gloss: 'and the eye of their God was', note: 'noun with the verb \'to be\'' },
         ],
       },
       {

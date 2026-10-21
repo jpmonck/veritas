@@ -43,7 +43,7 @@ export const aramaicResearchLessons: CourseLesson[] = [
         title: 'The king they answer',
         body: 'The king is already the one in front of them. The noun is determined.',
         lines: [
-          { form: 'עֲנוֹ קֳדָם מַלְכָּא', sound: 'a-no ko-dam mal-ka', gloss: 'they answered before the king', note: 'Daniel 2:10. מַלְכָּא is determined.' },
+          { form: 'עֲנוֹ כַשְׂדָּיֵא קֳדָם מַלְכָּא', sound: 'a-no khas-da-ay ko-dam mal-ka', gloss: 'the Chaldeans answered before the king', note: 'Daniel 2:10. מַלְכָּא is determined.' },
         ],
       },
       {

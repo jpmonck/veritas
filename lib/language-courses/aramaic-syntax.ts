@@ -405,7 +405,7 @@ function youAppointedThem(): CourseLesson {
         title: 'Whom you appointed, them',
         body: 'The relative points back to the men. The marker plus suffix is the object inside that clause.',
         lines: [
-          { form: 'גֻּבְרִין דִּי מַנִּיתָ יָתְהוֹן', sound: 'guv-reen dee man-nee-ta yat-hon', gloss: 'men whom you appointed, them', note: 'יָת is the object marker. הוֹן is them.' },
+          { form: 'גֻּבְרִין יְהוּדָאִין דִּי מַנִּיתָ יָתְהוֹן', sound: 'guv-reen ye-hu-da-een dee man-nee-ta yat-hon', gloss: 'the Jewish men whom you appointed, them', note: 'יָת is the object marker. הוֹן is them.' },
         ],
       },
       {
@@ -671,7 +671,7 @@ function isThisNot(): CourseLesson {
         title: 'The question word first',
         body: 'הֲלָא opens the clause. The demonstrative and the pronoun follow before the predicate.',
         lines: [
-          { form: 'הֲלָא דָא הִיא רַבְּתָא', sound: 'ha-la da hee rav-ta', gloss: 'Is this not the great one', note: 'No finite verb of being.' },
+          { form: 'הֲלָא דָא הִיא בָּבֶל רַבְּתָא', sound: 'ha-la da hee ba-vel rav-ta', gloss: 'Is this not great Babylon', note: 'No finite verb of being.' },
         ],
       },
       {
@@ -701,7 +701,7 @@ function iPraise(): CourseLesson {
     notes: [
       {
         title: 'Now I am praising',
-        body: 'כְּעַן אֲנָה מְשַׁבַּח וּמְרוֹמֵם וּמְהַדַּר is now I praise and extol and honor. אֲנָה is the subject, and it stands first. The three words are participles, not finite past verbs. The reader’s English is now I praise and extol and honor the King of heaven. The reader’s verse is Daniel 4:37. The Hebrew text numbers it Daniel 4:34.',
+        body: 'כְּעַן אֲנָה נְבוּכַדְנֶצַּר מְשַׁבַּח וּמְרוֹמֵם וּמְהַדַּר is now I, Nebuchadnezzar, praise and extol and honor. אֲנָה is the subject, and it stands first. The three words are participles, not finite past verbs. The reader’s English is now I praise and extol and honor the King of heaven. The reader’s verse is Daniel 4:37. The Hebrew text numbers it Daniel 4:34.',
       },
     ],
     steps: [
@@ -709,7 +709,7 @@ function iPraise(): CourseLesson {
         title: 'Subject, then the participles',
         body: 'This is the opposite order from עָנֵה מַלְכָּא. Here the pronoun leads.',
         lines: [
-          { form: 'אֲנָה מְשַׁבַּח וּמְרוֹמֵם וּמְהַדַּר', sound: 'a-nah me-sha-bakh u-me-ro-mem u-me-had-dar', gloss: 'I praise and extol and honor', note: 'Three participles. אֲנָה is the subject.' },
+          { form: 'אֲנָה נְבוּכַדְנֶצַּר מְשַׁבַּח וּמְרוֹמֵם וּמְהַדַּר', sound: 'a-nah ne-vu-khad-ne-tsar me-sha-bakh u-me-ro-mem u-me-had-dar', gloss: 'I, Nebuchadnezzar, praise and extol and honor', note: 'Three participles. אֲנָה is the subject.' },
         ],
       },
       {
@@ -1395,7 +1395,7 @@ function aScrollWasFound(): CourseLesson {
         title: 'The passive, then the subject',
         body: 'The scroll is not the object of someone’s finding. It is what was found.',
         lines: [
-          { form: 'וְהִשְׁתְּכַח בְּבִירְתָא דִּי מְדִינְתָּה מְגִלָּה חֲדָה', sound: 've-hish-te-khakh be-vee-re-ta dee me-dee-ne-tah me-gil-la kha-da', gloss: 'and a scroll was found in the citadel of the province', note: 'Passive of find. מְגִלָּה חֲדָה is the subject, after the place.' },
+          { form: 'וְהִשְׁתְּכַח בְּאַחְמְתָא בְּבִירְתָא דִּי בְּמָדַי מְדִינְתָּה מְגִלָּה חֲדָה', sound: 've-hish-te-khakh be-akh-me-ta be-vee-re-ta dee be-ma-dai me-dee-ne-tah me-gil-la kha-da', gloss: 'and a scroll was found in Achmetha, in the citadel that is in the province of Media', note: 'Passive of find. מְגִלָּה חֲדָה is the subject, after the place.' },
         ],
       },
       {

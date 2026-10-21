@@ -58,9 +58,9 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
       },
       {
         title: 'The full clause',
-        body: 'The clause לֶהֱוֵא שְׁמֵהּ דִּי מְבָרַךְ means \'let the name of God be blessed\'. The particle דִּי introduces the genitive \'of God\'.',
+        body: 'The clause לֶהֱוֵא שְׁמֵהּ דִּי אֱלָהָא מְבָרַךְ means \'let the name of God be blessed\'. The particle דִּי introduces the genitive \'of God\'.',
         lines: [
-          { form: 'לֶהֱוֵא שְׁמֵהּ דִּי מְבָרַךְ', sound: 'le-he-ve she-meh di me-va-rakh', gloss: 'let the name of God be blessed' },
+          { form: 'לֶהֱוֵא שְׁמֵהּ דִּי אֱלָהָא מְבָרַךְ', sound: 'le-he-ve she-meh di e-la-ha me-va-rakh', gloss: 'let the name of God be blessed' },
         ],
       },
     ],
@@ -224,7 +224,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'Name the contrast',
         body: 'What follows is the positive side: there is a God in heaven who reveals mysteries.',
         lines: [
-          { form: 'אִיתַי בִּשְׁמַיָּא גָּלֵא רָזִין', sound: 'ee-tay bish-may-ya ga-le ra-zeen', gloss: 'there is in heaven a revealer of mysteries' },
+          { form: 'אִיתַי אֱלָהּ בִּשְׁמַיָּא גָּלֵא רָזִין', sound: 'ee-tay e-lah bish-may-ya ga-le ra-zeen', gloss: 'there is a God in heaven, a revealer of mysteries' },
         ],
       },
     ],

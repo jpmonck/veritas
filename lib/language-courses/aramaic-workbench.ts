@@ -55,9 +55,9 @@ export const aramaicWorkbenchLessons: CourseLesson[] = [
     noteTitle: 'They answer',
     note: 'The Chaldeans are answering. Daniel 2:10.',
     line: {
-      form: 'עֲנוֹ קֳדָם מַלְכָּא',
-      sound: 'a-no ko-dam mal-ka',
-      gloss: 'they answered before the king',
+      form: 'עֲנוֹ כַשְׂדָּיֵא קֳדָם מַלְכָּא',
+      sound: 'a-no khas-da-ay ko-dam mal-ka',
+      gloss: 'the Chaldeans answered before the king',
       ask: 'Is מַלְכָּא determined or absolute?',
     },
     checks: [
@@ -97,9 +97,9 @@ export const aramaicWorkbenchLessons: CourseLesson[] = [
     noteTitle: 'The night the mystery is shown',
     note: 'The mystery has been shown. Daniel 2:19.',
     line: {
-      form: 'אֱדַיִן בָּרִךְ שְׁמַיָּא',
-      sound: 'e-da-yin ba-rikh she-ma-ya',
-      gloss: 'then he blessed heaven',
+      form: 'אֱדַיִן דָּנִיֵּאל בָּרִךְ לֶאֱלָהּ שְׁמַיָּא',
+      sound: 'e-da-yin da-ni-yel ba-rikh le-e-la-h she-ma-ya',
+      gloss: 'then Daniel blessed the God of heaven',
       ask: 'Is בָּרִךְ a participle or a finite verb?',
     },
     checks: [
@@ -160,9 +160,9 @@ export const aramaicWorkbenchLessons: CourseLesson[] = [
     noteTitle: 'The king’s question',
     note: 'The king has told them what the furnace is for. Daniel 3:15.',
     line: {
-      form: 'וּמַן הוּא דֵּי יְשֵׁיזְבִנְכוֹן',
-      sound: 'u-man hu day ye-she-ziv-ne-khon',
-      gloss: 'and who is he that will rescue you',
+      form: 'וּמַן הוּא אֱלָהּ דֵּי יְשֵׁיזְבִנְכוֹן',
+      sound: 'u-man hu e-lah day ye-she-ziv-ne-khon',
+      gloss: 'and who is the god that will rescue you',
       ask: 'Is יְשֵׁיזְבִנְכוֹן a shaphel, or not?',
     },
     checks: [
@@ -517,9 +517,9 @@ export const aramaicWorkbenchLessons: CourseLesson[] = [
     noteTitle: 'The search',
     note: 'A search is made in the house of the archives. Ezra 6:2.',
     line: {
-      form: 'וְהִשְׁתְּכַח בְּבִירְתָא דִּי מְדִינְתָּה מְגִלָּה חֲדָה',
-      sound: 've-hish-te-khakh be-vee-re-ta dee me-dee-ne-tah me-gil-la kha-da',
-      gloss: 'and it was found in the citadel of the province',
+      form: 'וְהִשְׁתְּכַח בְּאַחְמְתָא בְּבִירְתָא דִּי בְּמָדַי מְדִינְתָּה מְגִלָּה חֲדָה',
+      sound: 've-hish-te-khakh be-akh-me-ta be-vee-re-ta dee be-ma-dai me-dee-ne-tah me-gil-la kha-da',
+      gloss: 'and it was found in Achmetha, in the citadel that is in the province of Media',
       ask: 'Who is the subject of וְהִשְׁתְּכַח?',
     },
     checks: [
@@ -538,9 +538,9 @@ export const aramaicWorkbenchLessons: CourseLesson[] = [
     noteTitle: 'The decree',
     note: 'The decree turns to the work on the house. Ezra 6:7.',
     line: {
-      form: 'שְׁבֻקוּ לַעֲבִידַת בֵּית דֵךְ',
-      sound: 'she-vu-ku la-a-vi-dat bet dekh',
-      gloss: 'let the work of the house alone',
+      form: 'שְׁבֻקוּ לַעֲבִידַת בֵּית אֱלָהָא דֵךְ',
+      sound: 'she-vu-ku la-a-vi-dat bet e-la-ha dekh',
+      gloss: 'let the work of the house of God alone',
       ask: 'What is דֵךְ?',
     },
     checks: [
@@ -580,9 +580,9 @@ export const aramaicWorkbenchLessons: CourseLesson[] = [
     noteTitle: 'The king’s letter',
     note: 'The letter opens with the king’s name and the scribe he is writing to. Ezra 7:12.',
     line: {
-      form: 'אַרְתַּחְשַׁסְתְּא מֶלֶךְ מַלְכַיָּא כָהֲנָא סָפַר דָּתָא דִּי שְׁמַיָּא גְּמִיר',
-      sound: 'ar-takh-shast me-lekh mal-ka-ya ka-ha-na sa-far da-ta dee she-ma-ya ge-meer',
-      gloss: 'Artaxerxes, king of kings, the priest, scribe of the law of heaven',
+      form: 'אַרְתַּחְשַׁסְתְּא מֶלֶךְ מַלְכַיָּא לְעֶזְרָא כָהֲנָא סָפַר דָּתָא דִּי אֱלָהּ שְׁמַיָּא גְּמִיר',
+      sound: 'ar-takh-shast me-lekh mal-ka-ya le-ez-ra ka-ha-na sa-far da-ta dee e-lah she-ma-ya ge-meer',
+      gloss: 'Artaxerxes, king of kings, to Ezra the priest, scribe of the law of the God of heaven',
       ask: 'What does גְּמִיר mean?',
     },
     checks: [
@@ -622,15 +622,15 @@ export const aramaicWorkbenchLessons: CourseLesson[] = [
     noteTitle: 'The builders answer',
     note: 'The elders answer the governor. Ezra 5:11.',
     line: {
-      form: 'אֲנַחְנָא הִמּוֹ עַבְדוֹהִי דִי שְׁמַיָּא וְאַרְעָא',
-      sound: 'a-nakh-na him-mo av-do-hee dee she-ma-ya ve-ar-a',
-      gloss: 'we are his servants, of heaven and earth',
+      form: 'אֲנַחְנָא הִמּוֹ עַבְדוֹהִי דִי אֱלָהּ שְׁמַיָּא וְאַרְעָא',
+      sound: 'a-nakh-na him-mo av-do-hee dee e-la-ha she-ma-ya ve-ar-a',
+      gloss: 'we are his servants, of the God of heaven and earth',
       ask: 'Teach this line as a Reader lesson. What do you have the beginner say, and what one thing do you ask them to notice?',
     },
     checks: [
       {
         prompt: 'What does the Reader lesson have the beginner do?',
-        answer: 'Say אֲנַחְנָא הִמּוֹ עַבְדוֹהִי דִי שְׁמַיָּא וְאַרְעָא, we are his servants, of heaven and earth. Do not add a word for God. The line does not store one. The one thing to notice is that שְׁמַיָּא and אַרְעָא are determined. A Reader lesson gives the line, a sound, and a gloss, then one thing to practice.',
+        answer: 'Say אֲנַחְנָא הִמּוֹ עַבְדוֹהִי דִי אֱלָהּ שְׁמַיָּא וְאַרְעָא, we are his servants, of the God of heaven and earth. The line names God, אֱלָהּ, before heaven and earth. The one thing to notice is that שְׁמַיָּא and אַרְעָא are determined. A Reader lesson gives the line, a sound, and a gloss, then one thing to practice.',
       },
     ],
   }),
