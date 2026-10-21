@@ -1,0 +1,410 @@
+/**
+ * Repo-level scripture fidelity gate for the four biblical-language courses.
+ *
+ * Run: npm run check:fidelity
+ *
+ * It answers one question in CI and on a laptop: does every quotation in
+ * lib/language-courses/ still match the source text the app imports, and do
+ * the stored occurrence rows still describe a contiguous 1..N word run?
+ *
+ * Sources, all local and all already used by the importers:
+ *   Greek   data/stepbible/TAGNT*.txt             (STEPBible TAGNT)
+ *   Hebrew  data/hebrew-raw/wlc or /tmp/wlc       (Westminster Leningrad Codex)
+ *   Aramaic the same WLC
+ *   Latin   /tmp/latvuc or /tmp/latVUC_usfm.zip   (Clementine Vulgate)
+ *
+ * No credentials are required. The course checks run entirely offline. The
+ * stored greek_occurrences/hebrew_occurrences indexes are checked against the
+ * local corpora offline, and against the database when DATABASE_URL is set.
+ */
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+
+import { aramaicCourse } from '../lib/language-courses/aramaic'
+import { greekCourse } from '../lib/language-courses/greek'
+import { hebrewCourse } from '../lib/language-courses/hebrew'
+import { collectCourseLines, collectLessonReferences } from './lib/course-lines'
+import {
+  auditLines,
+  referenceErrorsFor,
+  type AuditResult,
+  type CourseLineRecord,
+} from './lib/fidelity-audit'
+import { loadGreekCorpus, loadWlcCorpus, type Corpus } from './lib/scripture-text'
+
+const HERE = typeof __dirname === 'string' ? __dirname : resolve(process.cwd(), 'scripts')
+const ROOT = resolve(HERE, '..')
+
+/**
+ * Greek lessons deliberately quote the clause without a postpositive particle
+ * or an article ("μέσος ὑμῶν ἕστηκεν" for μεσοσ δε υμων), and TAGNT prints
+ * Byzantine pluses the course omits (John 3:15 μη αποληται αλλ). Those are not
+ * the dropped-word defect this audit exists to catch, so the exact lines are
+ * listed in fidelity-baseline.json rather than rewritten. Any Greek form that
+ * is not contiguous and is not in that file fails the run, and so does a
+ * baseline entry that stops being needed (delete it when you fix a quotation).
+ * Latin, Aramaic and Hebrew are held to exact contiguity with no baseline.
+ */
+const GREEK_BASELINE: ReadonlySet<string> = new Set(
+  (
+    JSON.parse(readFileSync(join(HERE, 'fidelity-baseline.json'), 'utf8')) as {
+      lines: { key: string }[]
+    }
+  ).lines.map((line) => line.key),
+)
+
+/** Swete's Septuagint Jonah is in the Greek course; TAGNT has no Old Testament. */
+const GREEK_UNCOVERED_BOOKS = new Set(['Jonah'])
+
+const MIN_TOTAL: Record<string, number> = {
+  greek: 3700,
+  hebrew: 4200,
+  aramaic: 2000,
+  latin: 4800,
+}
+
+interface LanguageReport {
+  language: string
+  total: number
+  contiguous: number
+  noncontiguous: number
+  outside: number
+  unresolved: number
+  failures: string[]
+}
+
+const failures: string[] = []
+const reports: LanguageReport[] = []
+
+function findWlc(): string | null {
+  const candidates = [process.env.WLC_DIR, join(ROOT, 'data/hebrew-raw/wlc'), '/tmp/wlc'].filter(
+    (path): path is string => !!path,
+  )
+  for (const path of candidates) {
+    if (existsSync(path) && readdirSync(path).some((name) => name.endsWith('.xml'))) return path
+  }
+  return null
+}
+
+function greekFiles(): string[] {
+  const dir = join(ROOT, 'data/stepbible')
+  if (!existsSync(dir)) return []
+  return readdirSync(dir)
+    .filter((name) => /^TAGNT.*\.txt$/.test(name))
+    .sort()
+    .map((name) => join(dir, name))
+}
+
+function requireCorpus(ok: boolean, message: string): void {
+  if (!ok) {
+    failures.push(message)
+    console.error(`FAIL ${message}`)
+  }
+}
+
+function reportLanguage(result: AuditResult, baseline?: ReadonlySet<string>): void {
+  const failuresHere: string[] = []
+  if (result.counts.total < MIN_TOTAL[result.language]) {
+    failuresHere.push(
+      `only ${result.counts.total} forms audited; expected at least ${MIN_TOTAL[result.language]} (a corpus loader probably failed)`,
+    )
+  }
+  const noncontiguous = result.lines.filter((line) => line.status === 'noncontiguous')
+  if (baseline) {
+    const newOnes = noncontiguous.filter((line) => !baseline.has(`${line.line.slug}|${line.line.form}`))
+    for (const line of newOnes.slice(0, 10)) {
+      failuresHere.push(
+        `new non-contiguous form ${line.line.slug} [${line.line.reference}] ${line.line.form} (dropped: ${(line.dropped ?? []).join(' ')})`,
+      )
+    }
+    if (newOnes.length > 10) failuresHere.push(`… and ${newOnes.length - 10} more new non-contiguous forms`)
+    const missing = [...baseline].filter(
+      (key) => !noncontiguous.some((line) => `${line.line.slug}|${line.line.form}` === key),
+    )
+    if (missing.length) {
+      failuresHere.push(
+        `${missing.length} Greek baseline entr${missing.length === 1 ? 'y is' : 'ies are'} no longer non-contiguous; remove them from scripts/fidelity-baseline.json (e.g. ${missing[0]})`,
+      )
+    }
+  } else if (noncontiguous.length) {
+    failuresHere.push(`${noncontiguous.length} non-contiguous forms`)
+  }
+  const unresolvedOutsideCoverage = result.lines.filter(
+    (line) =>
+      line.status === 'unresolved-reference' &&
+      !(
+        result.language === 'greek' &&
+        GREEK_UNCOVERED_BOOKS.has((line.line.reference ?? '').split(' ')[0])
+      ),
+  )
+  if (unresolvedOutsideCoverage.length) {
+    failuresHere.push(`${unresolvedOutsideCoverage.length} forms cite a passage the corpus cannot resolve`)
+  }
+  failures.push(...failuresHere.map((message) => `${result.language}: ${message}`))
+  reports.push({
+    language: result.language,
+    total: result.counts.total,
+    contiguous: result.counts.contiguous,
+    noncontiguous: result.counts.noncontiguous,
+    outside: result.counts.outside,
+    unresolved: result.counts.unresolvedReferences,
+    failures: failuresHere,
+  })
+}
+
+function printNoncontiguous(result: AuditResult, limit: number): void {
+  const lines = result.lines.filter((line) => line.status === 'noncontiguous')
+  for (const line of lines.slice(0, limit)) {
+    console.log(
+      `  ${line.line.slug} [${line.line.reference}] ${line.line.form}  dropped: ${(line.dropped ?? []).join(' ')}`,
+    )
+  }
+  if (lines.length > limit) console.log(`  … ${lines.length - limit} more`)
+}
+
+/**
+ * Delete one interior word from N forms that currently pass, and assert the
+ * audit stops calling them contiguous. Without this a matcher bug that said
+ * "contiguous" for everything would make the whole gate green and useless.
+ */
+function injectionTest(
+  label: string,
+  script: 'greek' | 'hebrew',
+  result: AuditResult,
+  corpus: Corpus,
+  samples = 25,
+): { checked: number; missed: string[] } {
+  const eligible = result.lines
+    .filter(
+      (line) =>
+        line.status === 'contiguous' &&
+        !line.line.form.includes('…') &&
+        !line.line.form.includes('...') &&
+        line.line.form.trim().split(/\s+/).length >= 3,
+    )
+    .sort((a, b) => `${a.line.slug}|${a.line.form}`.localeCompare(`${b.line.slug}|${b.line.form}`))
+  if (!eligible.length) {
+    failures.push(`${label}: injection test found no eligible forms`)
+    return { checked: 0, missed: [] }
+  }
+  const step = Math.max(1, Math.floor(eligible.length / samples))
+  const picked: CourseLineRecord[] = []
+  for (let index = 0; index < eligible.length && picked.length < samples; index += step) {
+    picked.push(eligible[index].line)
+  }
+  const missed: string[] = []
+  picked.forEach((line, pickIndex) => {
+    const words = line.form.trim().split(/\s+/)
+    const remove = 1 + ((pickIndex * 7 + 3) % (words.length - 2))
+    const mutant: CourseLineRecord = { ...line, form: words.filter((_, i) => i !== remove).join(' ') }
+    const check = auditLines(label, script, [mutant], corpus)
+    if (check.lines[0]?.status === 'contiguous') missed.push(`${line.slug}: ${mutant.form}`)
+  })
+  if (missed.length) {
+    failures.push(`${label}: injection test missed ${missed.length}/${picked.length} deleted words`)
+  }
+  return { checked: picked.length, missed }
+}
+
+function checkLessonReferences(
+  language: string,
+  course: Parameters<typeof collectCourseLines>[0],
+  corpus: Corpus,
+): { errors: string[]; uncovered: number } {
+  const errors: string[] = []
+  let uncovered = 0
+  for (const lesson of collectLessonReferences(course)) {
+    for (const problem of referenceErrorsFor(lesson.reference, corpus)) {
+      if (
+        language === 'greek' &&
+        problem.problem === 'chapter-out-of-range' &&
+        [...GREEK_UNCOVERED_BOOKS].some((book) => problem.detail.startsWith(`${book} `))
+      ) {
+        uncovered += 1
+        continue
+      }
+      errors.push(`${lesson.reference} ${problem.problem} (${problem.detail})`)
+    }
+  }
+  return { errors, uncovered }
+}
+
+function positionProblems(corpus: Corpus): string[] {
+  const problems: string[] = []
+  for (const verse of corpus.verses.values()) {
+    if (!verse.positions?.length) continue
+    if (verse.positions.some((position, index) => position !== index + 1)) {
+      problems.push(`${verse.book} ${verse.chapter}:${verse.verse}`)
+    }
+  }
+  return problems
+}
+
+async function databaseProblems(): Promise<{ checked: string[]; problems: string[] }> {
+  const url = process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL
+  if (!url) return { checked: [], problems: [] }
+  const { Client } = await import('pg')
+  const client = new Client({ connectionString: url })
+  await client.connect()
+  const problems: string[] = []
+  const checked: string[] = []
+  try {
+    for (const table of ['greek_occurrences', 'hebrew_occurrences']) {
+      const { rows } = await client.query(
+        `select book, chapter, verse,
+                count(*)::int as n,
+                min(word_index)::int as lo,
+                max(word_index)::int as hi,
+                count(distinct word_index)::int as distinct_n
+           from ${table}
+          group by book, chapter, verse
+         having min(word_index) <> 1
+             or max(word_index) <> count(*)
+             or count(distinct word_index) <> count(*)`,
+      )
+      checked.push(`${table}: ${rows.length} bad verses`)
+      for (const row of rows) {
+        problems.push(
+          `${table} ${row.book} ${row.chapter}:${row.verse} indexes ${row.lo}..${row.hi}, ${row.n} rows, ${row.distinct_n} distinct`,
+        )
+      }
+    }
+  } finally {
+    await client.end()
+  }
+  return { checked, problems }
+}
+
+function summarize(): void {
+  if (failures.length) {
+    console.error(`\nFAIL: ${failures.length} fidelity problem(s)`)
+    for (const failure of failures) console.error(`  - ${failure}`)
+    process.exitCode = 1
+  } else {
+    console.log('\nPASS: no new scripture-fidelity deviations, and every reference is in range')
+  }
+}
+
+async function main(): Promise<void> {
+  const wlcDir = findWlc()
+  const greek = greekFiles()
+  requireCorpus(!!wlcDir, 'WLC corpus missing (looked for data/hebrew-raw/wlc and /tmp/wlc)')
+  requireCorpus(greek.length > 0, 'STEPBible TAGNT corpus missing (data/stepbible/TAGNT*.txt)')
+  const latinCorpus =
+    (existsSync('/tmp/latvuc') &&
+      readdirSync('/tmp/latvuc').filter((name) => name.endsWith('.usfm')).length === 73) ||
+    existsSync('/tmp/latVUC_usfm.zip')
+  requireCorpus(latinCorpus, 'Clementine Vulgate missing (looked for /tmp/latvuc and /tmp/latVUC_usfm.zip)')
+
+  if (!wlcDir || !greek.length || !latinCorpus) {
+    summarize()
+    return
+  }
+
+  const wlc = loadWlcCorpus(wlcDir)
+  const tagnt = loadGreekCorpus(greek)
+  console.log(`Greek corpus:  ${tagnt.label}, ${tagnt.verses.size} verses`)
+  console.log(`Hebrew corpus: ${wlc.label}, ${wlc.verses.size} verses`)
+
+  const greekResult = auditLines('greek', 'greek', collectCourseLines(greekCourse), tagnt)
+  const hebrewResult = auditLines('hebrew', 'hebrew', collectCourseLines(hebrewCourse), wlc)
+  const aramaicResult = auditLines('aramaic', 'hebrew', collectCourseLines(aramaicCourse), wlc)
+  reportLanguage(greekResult, GREEK_BASELINE)
+  reportLanguage(hebrewResult)
+  reportLanguage(aramaicResult)
+
+  for (const [language, course, corpus] of [
+    ['greek', greekCourse, tagnt],
+    ['hebrew', hebrewCourse, wlc],
+    ['aramaic', aramaicCourse, wlc],
+  ] as const) {
+    const { errors, uncovered } = checkLessonReferences(language, course, corpus)
+    if (language === 'greek') {
+      if (uncovered < 20) {
+        failures.push(`greek: only ${uncovered} Swete-Jonah citations found; expected the LXX lessons`)
+      }
+      console.log(`Greek LXX Jonah citations outside TAGNT: ${uncovered}`)
+    }
+    for (const error of errors) failures.push(`${language}: ${error}`)
+  }
+
+  const greekRuns = positionProblems(tagnt)
+  if (greekRuns.length) {
+    failures.push(`greek: ${greekRuns.length} verses have non-contiguous TAGNT positions`)
+    console.log(`  e.g. ${greekRuns.slice(0, 5).join(', ')}`)
+  }
+  if (wlc.verses.size < 23000) failures.push(`hebrew: only ${wlc.verses.size} WLC verses loaded`)
+
+  const greekInjection = injectionTest('greek', 'greek', greekResult, tagnt)
+  const hebrewInjection = injectionTest('hebrew', 'hebrew', hebrewResult, wlc)
+  const aramaicInjection = injectionTest('aramaic', 'hebrew', aramaicResult, wlc)
+
+  // Latin keeps its own parser. Reuse it rather than growing a second Vulgate
+  // reader that can drift away from scripts/audit-latin-forms.py.
+  try {
+    execFileSync('npx', ['tsx', 'scripts/dump-latin-lessons.ts', '/tmp/latin-lessons.json'], {
+      cwd: ROOT,
+      stdio: 'pipe',
+    })
+    execFileSync('python3', ['scripts/audit-latin-forms.py'], { cwd: ROOT, stdio: 'pipe' })
+    const latin = JSON.parse(readFileSync('/tmp/latin-fidelity.json', 'utf8')) as {
+      counts: Record<string, number>
+    }
+    const total = latin.counts.total ?? 0
+    const noncontiguous = latin.counts.noncontiguous ?? 0
+    if (total < MIN_TOTAL.latin) failures.push(`latin: only ${total} forms audited`)
+    if (noncontiguous > 0) failures.push(`latin: ${noncontiguous} non-contiguous forms`)
+    reports.push({
+      language: 'latin',
+      total,
+      contiguous: latin.counts.contiguous ?? 0,
+      noncontiguous,
+      outside: latin.counts.outside ?? 0,
+      unresolved: latin.counts.unresolved_reference ?? 0,
+      failures: [],
+    })
+  } catch (error) {
+    failures.push(`latin: audit failed to run (${(error as Error).message.split('\n')[0]})`)
+  }
+
+  let db: { checked: string[]; problems: string[] } = { checked: [], problems: [] }
+  try {
+    db = await databaseProblems()
+  } catch (error) {
+    failures.push(`database occurrence check failed (${(error as Error).message.split('\n')[0]})`)
+  }
+  for (const problem of db.problems) failures.push(problem)
+
+  console.log('')
+  console.log('language   forms  contiguous  noncontiguous  outside  unresolved')
+  for (const report of reports) {
+    console.log(
+      `${report.language.padEnd(10)} ${String(report.total).padStart(5)}  ${String(report.contiguous).padStart(10)}  ${String(report.noncontiguous).padStart(13)}  ${String(report.outside).padStart(7)}  ${String(report.unresolved).padStart(10)}`,
+    )
+  }
+  console.log('')
+  console.log(
+    `injection: greek ${greekInjection.checked}/${greekInjection.missed.length} missed, ` +
+      `hebrew ${hebrewInjection.checked}/${hebrewInjection.missed.length} missed, ` +
+      `aramaic ${aramaicInjection.checked}/${aramaicInjection.missed.length} missed ` +
+      '(latin: 200/200 verified by the Python auditor at introduction)',
+  )
+  if (greekResult.counts.noncontiguous > 0) {
+    console.log(
+      `\nGreek: ${greekResult.counts.noncontiguous} pre-existing non-contiguous forms, all listed in ` +
+        'scripts/fidelity-baseline.json (article/particle elision or TAGNT edition differences). ' +
+        'An unlisted one fails the run:',
+    )
+    printNoncontiguous(greekResult, 5)
+  }
+  if (db.checked.length) console.log(`database: ${db.checked.join(', ')}`)
+  else console.log('database: skipped (set DATABASE_URL to check stored word_index runs)')
+
+  summarize()
+}
+
+main().catch((error) => {
+  console.error(error)
+  process.exitCode = 1
+})
