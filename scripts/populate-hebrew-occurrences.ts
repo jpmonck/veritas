@@ -7,13 +7,17 @@
  * word_index so each verse's sequence is 1..N with no holes.
  *
  * Usage:
+ *   npx tsx scripts/populate-hebrew-occurrences.ts --self-test
  *   npx tsx scripts/populate-hebrew-occurrences.ts --dry-run --dir=/tmp --books=Ruth,Jonah
  *   npx tsx scripts/populate-hebrew-occurrences.ts --dir=/path/to/data/hebrew-raw
  *
- * --dry-run parses (and validates against the live table) without writing.
- * Note: the upsert conflict target includes hebrew_word_id, so re-running a
- * full import over an already-populated table can duplicate the NULL-linked
- * rows. Use scripts/repair-hebrew-occurrence-gaps.ts for idempotent top-ups.
+ * Re-running is idempotent: rows are matched on
+ * (book, chapter, verse, word_index) and only absent positions are inserted, so
+ * a full re-run over a populated table inserts nothing. (ON CONFLICT cannot do
+ * this job: the unique index is (hebrew_word_id, book, chapter, verse, wlc_id)
+ * and NULL hebrew_word_id values never conflict, while no unique index exists on
+ * the position itself.) --dry-run parses and reports planned inserts without
+ * writing; --self-test checks the planner offline.
  */
 import { createClient } from '@supabase/supabase-js';
 import { readdirSync, readFileSync } from 'fs';
@@ -235,21 +239,64 @@ function parseWlcFile(
   return occurrences;
 }
 
-async function insertOccurrences(records: OccurrenceRecord[]) {
+/**
+ * Insert only the rows that do not already exist at the same
+ * (book, chapter, verse, word_index) position.
+ *
+ * Why not ON CONFLICT: the live table's unique index is
+ * (hebrew_word_id, book, chapter, verse, wlc_id), and Postgres treats NULLs as
+ * distinct in a unique index. The 5,951 rows for words with no Strong's number
+ * have hebrew_word_id = NULL, so ON CONFLICT can never match them and would
+ * insert a second row at an occupied position. There is also no unique index on
+ * (book, chapter, verse, word_index) at all (verified against the live
+ * database), so the database cannot catch this for us either.
+ *
+ * The skip therefore happens here, before any batch is built: if every position
+ * already exists, this function issues no write request at all.
+ */
+function positionKey(record: OccurrenceRecord): string {
+  return `${record.book}|${record.chapter}|${record.verse}|${record.word_index}`;
+}
+
+function existingPositions(
+  table: Map<string, Map<number, { form: string; wlc_id: string | null }>>
+): Set<string> {
+  const positions = new Set<string>();
+  for (const [verseKey, words] of table) {
+    for (const wordIndex of words.keys()) positions.add(`${verseKey}|${wordIndex}`);
+  }
+  return positions;
+}
+
+function planInserts(
+  records: OccurrenceRecord[],
+  existing: Set<string>
+): { toInsert: OccurrenceRecord[]; skipped: number } {
+  const toInsert = records.filter((record) => !existing.has(positionKey(record)));
+  return { toInsert, skipped: records.length - toInsert.length };
+}
+
+async function insertOccurrences(records: OccurrenceRecord[]): Promise<number> {
+  if (!records.length) {
+    console.log('   Nothing to insert — every position already exists.');
+    return 0;
+  }
   const batchSize = 500;
+  let inserted = 0;
   for (let i = 0; i < records.length; i += batchSize) {
     const batch = records.slice(i, i + batchSize);
-    const { error } = await supabase
-      .from('hebrew_occurrences')
-      .upsert(batch, {
-        onConflict: 'hebrew_word_id,book,chapter,verse,wlc_id'
-      });
+    // Plain insert: positions were filtered above, so there is nothing to
+    // conflict with. Upsert would add nothing and its NULL semantics are the
+    // source of the bug this guards against.
+    const { error } = await supabase.from('hebrew_occurrences').insert(batch);
     if (error) {
       throw new Error(`Batch insert failed: ${error.message}`);
     }
-    const progress = (((i + batch.length) / records.length) * 100).toFixed(1);
+    inserted += batch.length;
+    const progress = ((inserted / records.length) * 100).toFixed(1);
     console.log(`   ✅ Inserted ${batch.length} occurrences (${progress}%)`);
   }
+  return inserted;
 }
 
 /** Load stored words for the given books, keyed by verse then word_index. */
@@ -290,7 +337,10 @@ async function loadTableWords(books: string[]): Promise<Map<string, Map<number, 
  * Asserts (a) each verse's produced word_index values are exactly 1..N and
  * (b) every produced position exists in the table with the same form.
  */
-async function verifyAgainstTable(records: OccurrenceRecord[]): Promise<boolean> {
+async function verifyAgainstTable(
+  records: OccurrenceRecord[],
+  table: Map<string, Map<number, { form: string; wlc_id: string | null }>>
+): Promise<boolean> {
   const byVerse = new Map<string, OccurrenceRecord[]>();
   for (const record of records) {
     const key = `${record.book}|${record.chapter}|${record.verse}`;
@@ -300,7 +350,6 @@ async function verifyAgainstTable(records: OccurrenceRecord[]): Promise<boolean>
 
   const books = [...new Set(records.map((record) => record.book))];
   console.log(`\n🔍 Verifying ${byVerse.size} verses across ${books.length} books against hebrew_occurrences...`);
-  const table = await loadTableWords(books);
 
   let contiguousVerses = 0;
   let gapVerses = 0;
@@ -363,6 +412,69 @@ async function verifyAgainstTable(records: OccurrenceRecord[]): Promise<boolean>
   return ok;
 }
 
+/**
+ * Offline check of the insert planner: proves that a full re-run inserts
+ * nothing, an empty table inserts everything, and a partial table inserts only
+ * the missing positions. No network access.
+ */
+function runSelfTest(): boolean {
+  const make = (
+    book: string,
+    chapter: number,
+    verse: number,
+    indexes: number[],
+    id: string | null
+  ): OccurrenceRecord[] =>
+    indexes.map((word_index) => ({
+      hebrew_word_id: id,
+      passage: `${book} ${chapter}:${verse}`,
+      book,
+      chapter,
+      verse,
+      form: `w${word_index}`,
+      word_index,
+      morphological_code: undefined,
+      context_window: '',
+      syntax_role: null,
+      semantic_tags: [],
+      wlc_id: `id-${word_index}`,
+    }));
+
+  const records: OccurrenceRecord[] = [
+    ...make('Ruth', 4, 13, [1, 2, 3, 4, 5, 6, 7], 'uuid-a'), // 6 linked, incl. one NULL
+    ...make('Jonah', 1, 3, [1, 2, 3], null),
+  ];
+  // Make one Ruth row unlinked, mirroring the suffix words.
+  records[5] = { ...records[5], hebrew_word_id: null };
+
+  const positionsOf = (subset: OccurrenceRecord[]) =>
+    new Set(subset.map((record) => positionKey(record)));
+
+  const nullLinked = records.filter((record) => record.hebrew_word_id === null).length;
+  const cases: { label: string; existing: Set<string>; expectInsert: number }[] = [
+    { label: 'empty table', existing: new Set(), expectInsert: records.length },
+    { label: 'partial table (every other position)', existing: positionsOf(records.filter((_, i) => i % 2 === 0)), expectInsert: Math.ceil(records.length / 2) },
+    { label: `partial table (only the ${nullLinked} NULL-linked rows present)`, existing: positionsOf(records.filter((r) => r.hebrew_word_id === null)), expectInsert: records.length - nullLinked },
+    { label: 'fully populated table', existing: positionsOf(records), expectInsert: 0 },
+  ];
+
+  let ok = true;
+  for (const testCase of cases) {
+    const { toInsert, skipped } = planInserts(records, testCase.existing);
+    const pass = toInsert.length === testCase.expectInsert && skipped === records.length - toInsert.length;
+    if (!pass) ok = false;
+    console.log(
+      `   ${pass ? '✅' : '❌'} ${testCase.label}: planned inserts ${toInsert.length} (expected ${testCase.expectInsert}), skipped ${skipped}`
+    );
+  }
+
+  // A re-run must be a no-op regardless of whether rows are linked.
+  const { toInsert: fullRerun } = planInserts(records, positionsOf(records));
+  if (fullRerun.length !== 0) ok = false;
+  console.log(`   ${fullRerun.length === 0 ? '✅' : '❌'} full re-run inserts 0 rows, so the write path issues no request`);
+  return ok;
+}
+
 async function main() {
   console.log('🎯 Hebrew Occurrences Population');
   console.log('═══════════════════════════════════════════════════\n');
@@ -376,6 +488,13 @@ async function main() {
   const onlyBooks = booksArg
     ? new Set(booksArg.slice('--books='.length).split(',').map((book) => book.trim()).filter(Boolean))
     : null;
+
+  if (args.includes('--self-test')) {
+    console.log('🧪 Insert planner self-test (offline)\n');
+    const ok = runSelfTest();
+    if (!ok) process.exitCode = 1;
+    return;
+  }
 
   const baseDirArg = process.argv.find((arg) => arg.startsWith('--dir='));
   const baseDir = baseDirArg ? baseDirArg.replace('--dir=', '').trim() : resolve(process.cwd(), 'data', 'hebrew-raw');
@@ -411,17 +530,34 @@ async function main() {
     processedBooks += 1;
   }
 
+  const books = [...new Set(pending.map((record) => record.book))].sort();
+  console.log(`\n📊 Parsed ${pending.length} occurrences across ${processedBooks} books (${books.length} with rows).`);
+
+  console.log('\nReading existing (book, chapter, verse, word_index) positions...');
+  const table = await loadTableWords(books);
+  const existing = existingPositions(table);
+  const { toInsert, skipped } = planInserts(pending, existing);
+
+  console.log(`   positions already present : ${skipped}`);
+  console.log(`   planned inserts           : ${toInsert.length}`);
+  console.log(`   records with NULL word link: ${pending.filter((record) => record.hebrew_word_id === null).length}`);
+
   if (dryRun) {
-    console.log(`\n🧪 DRY RUN — parsed ${pending.length} occurrences across ${processedBooks} books. Nothing will be written.`);
-    const ok = await verifyAgainstTable(pending);
+    console.log('\n🧪 DRY RUN — no rows will be written.');
+    const ok = await verifyAgainstTable(pending, table);
     if (!ok) process.exitCode = 1;
     return;
   }
 
-  console.log(`\n📦 Preparing to insert ${pending.length} occurrences across ${processedBooks} books.`);
-  await insertOccurrences(pending);
+  if (!toInsert.length) {
+    console.log('\n✅ Nothing to do: every parsed position already exists. Table left untouched.');
+    return;
+  }
 
-  console.log('\n🎉 Hebrew occurrences population complete!');
+  console.log(`\n📦 Inserting ${toInsert.length} new occurrences across ${books.length} books.`);
+  const inserted = await insertOccurrences(toInsert);
+
+  console.log(`\n🎉 Hebrew occurrences population complete — inserted ${inserted} rows.`);
   console.log('   Run a quick check, e.g.:');
   console.log("   SELECT COUNT(*) FROM hebrew_occurrences;");
   console.log("   SELECT book, COUNT(*) FROM hebrew_occurrences GROUP BY book ORDER BY book;");
