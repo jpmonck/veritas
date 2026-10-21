@@ -328,7 +328,7 @@ export const aramaicResearchMore2Lessons: CourseLesson[] = [
     title: 'Clay and Iron in the Feet',
     aim: 'You will be able to read the mixed materials of the feet and explain the correlative מִנְּהוֹן ... וּמִנְּהוֹן.',
     practices: ['Identify the two absolute nouns for materials', 'Trace the correlative pair across the verse'],
-    passage: { reference: 'Daniel 2:41', href: '/word/read?book=DAN&chapter=2&translation=ESV' },
+    passage: { reference: 'Daniel 2:41', href: '/word/read?book=Daniel&chapter=2&translation=ESV' },
     status: 'ready',
     stageId: 'research',
     notes: [
@@ -367,7 +367,7 @@ export const aramaicResearchMore2Lessons: CourseLesson[] = [
     title: 'Partly Strong, Partly Broken',
     aim: 'You will be able to read the partitive מִן קְצָת and the two feminine predicates that describe the kingdom.',
     practices: ['Recognise the partitive use of מִן', 'Match the predicates to the feminine subject'],
-    passage: { reference: 'Daniel 2:42', href: '/word/read?book=DAN&chapter=2&translation=ESV' },
+    passage: { reference: 'Daniel 2:42', href: '/word/read?book=Daniel&chapter=2&translation=ESV' },
     status: 'ready',
     stageId: 'research',
     notes: [
@@ -405,7 +405,7 @@ export const aramaicResearchMore2Lessons: CourseLesson[] = [
     title: 'Four Beasts, Four Kings',
     aim: 'You will be able to read the demonstrative אִלֵּין and the attributive adjective on a determined plural noun.',
     practices: ['Identify the demonstrative pronoun', 'Match the attributive adjective to its noun'],
-    passage: { reference: 'Daniel 7:17', href: '/word/read?book=DAN&chapter=7&translation=ESV' },
+    passage: { reference: 'Daniel 7:17', href: '/word/read?book=Daniel&chapter=7&translation=ESV' },
     status: 'ready',
     stageId: 'research',
     notes: [
@@ -770,7 +770,7 @@ export const aramaicResearchMore2Lessons: CourseLesson[] = [
     title: 'The Relative Clause with לָא',
     aim: 'Recognize the relative clause דִּי לָא שָׁלוּ and the Ithpeel participle מִתְיְהֵב in Ezra 6:9.',
     practices: ['Find the relative clause introduced by דִּי.', 'Identify the participle מִתְיְהֵב and its stem.'],
-    passage: { reference: 'Ezra 6:9', href: '/word/read?book=EZR&chapter=6&translation=ESV' },
+    passage: { reference: 'Ezra 6:9', href: '/word/read?book=Ezra&chapter=6&translation=ESV' },
     status: 'ready',
     stageId: 'research',
     notes: [
@@ -804,7 +804,7 @@ export const aramaicResearchMore2Lessons: CourseLesson[] = [
     title: 'Relative Clause and Freewill Offering',
     aim: 'Recognize the relative clause דִּי תְהַשְׁכַּח and the participle מִתְנַדְּבִין in Ezra 7:16.',
     practices: ['Locate the relative clause introduced by דִּי.', 'Identify the participle מִתְנַדְּבִין and its stem.'],
-    passage: { reference: 'Ezra 7:16', href: '/word/read?book=EZR&chapter=7&translation=ESV' },
+    passage: { reference: 'Ezra 7:16', href: '/word/read?book=Ezra&chapter=7&translation=ESV' },
     status: 'ready',
     stageId: 'research',
     notes: [
@@ -838,7 +838,7 @@ export const aramaicResearchMore2Lessons: CourseLesson[] = [
     title: 'The Vessels That Are Given',
     aim: 'Recognize the Ithpeel participle מִתְיַהֲבִין and the relative clause מָאנַיָּא דִּי in Ezra 7:19.',
     practices: ['Identify the determined noun מָאנַיָּא.', 'Identify the participle מִתְיַהֲבִין and its stem.'],
-    passage: { reference: 'Ezra 7:19', href: '/word/read?book=EZR&chapter=7&translation=ESV' },
+    passage: { reference: 'Ezra 7:19', href: '/word/read?book=Ezra&chapter=7&translation=ESV' },
     status: 'ready',
     stageId: 'research',
     notes: [

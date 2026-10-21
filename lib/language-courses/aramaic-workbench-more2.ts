@@ -6,7 +6,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'O King, Live Forever',
     aim: 'You will be able to read the opening address of Daniel 3:9 and say what the speakers ask for.',
     practices: ['Read the participle that introduces the speech', 'Identify the absolute noun in the address'],
-    passage: { reference: 'Daniel 3:9', href: '/word/read?book=DAN&chapter=3&translation=ESV' },
+    passage: { reference: 'Daniel 3:9', href: '/word/read?book=Daniel&chapter=3&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [
@@ -481,7 +481,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'The Wise Men Cannot Read',
     aim: 'Read the report of the failed wise men and say what they could not do.',
     practices: ['Identify the two Haphel infinitives and their function', 'Explain why the wise men fail'],
-    passage: { reference: 'Daniel 5:15', href: '/word/read?book=DAN&chapter=5&translation=ESV' },
+    passage: { reference: 'Daniel 5:15', href: '/word/read?book=Daniel&chapter=5&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [
@@ -516,7 +516,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'The King\'s Promise to Daniel',
     aim: 'Read the king\'s address to Daniel and say what he promises.',
     practices: ['Identify the Peal infinitives in the king\'s speech', 'List the rewards the king promises'],
-    passage: { reference: 'Daniel 5:16', href: '/word/read?book=DAN&chapter=5&translation=ESV' },
+    passage: { reference: 'Daniel 5:16', href: '/word/read?book=Daniel&chapter=5&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [
@@ -552,7 +552,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'The Men Seek a Charge',
     aim: 'Read the plot and say what the men hope to find against Daniel.',
     practices: ['Identify the negative clause with לָא', 'Explain the exception introduced by לָהֵן'],
-    passage: { reference: 'Daniel 6:6', href: '/word/read?book=DAN&chapter=6&translation=ESV' },
+    passage: { reference: 'Daniel 6:6', href: '/word/read?book=Daniel&chapter=6&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [
@@ -586,7 +586,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'The King\'s Decree to Fall Down',
     aim: 'You will be able to read the king\'s decree in Daniel 3:10 and list the actions it commands the hearers to perform.',
     practices: ['Identify the two verbs of the decree and their subjects', 'List the musical instruments named before the command'],
-    passage: { reference: 'Daniel 3:10', href: '/word/read?book=DAN&chapter=3&translation=ESV' },
+    passage: { reference: 'Daniel 3:10', href: '/word/read?book=Daniel&chapter=3&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [
@@ -621,7 +621,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'The Penalty for Not Bowing',
     aim: 'You will be able to read the penalty clause in Daniel 3:11 and say who it applies to.',
     practices: ['Identify the relative clause that names the person liable', 'Name the verb that states the penalty'],
-    passage: { reference: 'Daniel 3:11', href: '/word/read?book=DAN&chapter=3&translation=ESV' },
+    passage: { reference: 'Daniel 3:11', href: '/word/read?book=Daniel&chapter=3&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [
@@ -654,7 +654,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'The Order to Bind the Men',
     aim: 'You will be able to read the order in Daniel 3:20 to bind the men and say who carries it out.',
     practices: ['Identify the two infinitive constructs and their stems', 'Name the men who receive the order'],
-    passage: { reference: 'Daniel 3:20', href: '/word/read?book=DAN&chapter=3&translation=ESV' },
+    passage: { reference: 'Daniel 3:20', href: '/word/read?book=Daniel&chapter=3&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [
@@ -688,7 +688,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'The Men Find Daniel Praying',
     aim: 'Read the clause in which the men find Daniel petitioning before his God.',
     practices: ['Identify the Haphel perfect and its subject', 'Recognise the Hithpaal participle of prayer'],
-    passage: { reference: 'Daniel 6:12', href: '/word/read?book=DAN&chapter=6&translation=ESV' },
+    passage: { reference: 'Daniel 6:12', href: '/word/read?book=Daniel&chapter=6&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [
@@ -724,7 +724,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'The King Rises at Dawn',
     aim: 'Read the opening of the verse and say when and where the king goes.',
     practices: ['Read three determined nouns in a row', 'Trace the prepositional phrases to the verb'],
-    passage: { reference: 'Daniel 6:20', href: '/word/read?book=DAN&chapter=6&translation=ESV' },
+    passage: { reference: 'Daniel 6:20', href: '/word/read?book=Daniel&chapter=6&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [
@@ -761,7 +761,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'The King Calls to Daniel',
     aim: 'Read the king\'s cry at the pit and the title he gives Daniel.',
     practices: ['Read a Peal participle of speech', 'Identify the infinitive construct with its suffix'],
-    passage: { reference: 'Daniel 6:21', href: '/word/read?book=DAN&chapter=6&translation=ESV' },
+    passage: { reference: 'Daniel 6:21', href: '/word/read?book=Daniel&chapter=6&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [

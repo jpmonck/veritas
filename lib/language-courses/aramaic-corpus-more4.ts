@@ -109,7 +109,7 @@ export const aramaicCorpusMore4Lessons: CourseLesson[] = [
     title: 'Silver and Gold in the Province',
     aim: 'You will be able to read the absolute nouns of Ezra 7:16 and the relative clause that follows them.',
     practices: ['Identify the two absolute nouns in the verse', 'Read the relative clause that begins with דִּי'],
-    passage: { reference: 'Ezra 7:16', href: '/word/read?book=EZR&chapter=7&translation=ESV' },
+    passage: { reference: 'Ezra 7:16', href: '/word/read?book=Ezra&chapter=7&translation=ESV' },
     status: 'ready',
     stageId: 'corpus',
     notes: [
@@ -144,7 +144,7 @@ export const aramaicCorpusMore4Lessons: CourseLesson[] = [
     title: 'A Tree in the Earth',
     aim: 'You will be able to read the absolute noun אִילָן and the determined noun אַרְעָא in Daniel 4:7.',
     practices: ['Distinguish the absolute noun from the determined noun', 'Read the construct phrase that names the height of the tree'],
-    passage: { reference: 'Daniel 4:7', href: '/word/read?book=DAN&chapter=4&translation=ESV' },
+    passage: { reference: 'Daniel 4:7', href: '/word/read?book=Daniel&chapter=4&translation=ESV' },
     status: 'ready',
     stageId: 'corpus',
     notes: [
@@ -461,7 +461,7 @@ export const aramaicCorpusMore4Lessons: CourseLesson[] = [
     title: 'Two Haphel Verbs in Daniel 6',
     aim: 'You will be able to identify the Haphel perfect forms הַרְגִּשׁוּ and הַשְׁכַּחוּ and explain what the Haphel stem does to their meaning.',
     practices: ['Find the two Haphel perfect verbs in the verse and read them aloud.', 'Explain why the Haphel prefix is ה and not א.'],
-    passage: { reference: 'Daniel 6:12', href: '/word/read?book=DAN&chapter=6&translation=ESV' },
+    passage: { reference: 'Daniel 6:12', href: '/word/read?book=Daniel&chapter=6&translation=ESV' },
     status: 'ready',
     stageId: 'corpus',
     notes: [
@@ -498,7 +498,7 @@ export const aramaicCorpusMore4Lessons: CourseLesson[] = [
     title: 'The Determined Participle in Daniel 7',
     aim: 'You will be able to recognise the determined participle קָאֲמַיָּא and explain how the emphatic ending works on a participle.',
     practices: ['Read קָאֲמַיָּא and name its stem and state.', 'Point out the two perfect verbs in the verse.'],
-    passage: { reference: 'Daniel 7:16', href: '/word/read?book=DAN&chapter=7&translation=ESV' },
+    passage: { reference: 'Daniel 7:16', href: '/word/read?book=Daniel&chapter=7&translation=ESV' },
     status: 'ready',
     stageId: 'corpus',
     notes: [
@@ -538,7 +538,7 @@ export const aramaicCorpusMore4Lessons: CourseLesson[] = [
     title: 'Offerings and the Peal Imperfect',
     aim: 'You will be able to read the absolute plural offering nouns ending in ין and the Peal imperfect לֶהֱוֵא.',
     practices: ['List the absolute plural nouns that end in ין.', 'Explain what לֶהֱוֵא means and how it is formed.'],
-    passage: { reference: 'Ezra 6:9', href: '/word/read?book=EZR&chapter=6&translation=ESV' },
+    passage: { reference: 'Ezra 6:9', href: '/word/read?book=Ezra&chapter=6&translation=ESV' },
     status: 'ready',
     stageId: 'corpus',
     notes: [
