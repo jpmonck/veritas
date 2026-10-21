@@ -1,0 +1,62 @@
+-- Add the two columns that `create table if not exists` silently skipped.
+--
+-- WHY THEY ARE MISSING
+--
+-- public.sermon_runs and public.commentary_feedback already existed in the
+-- hosted database when their migrations ran, so the `create table if not
+-- exists` at the top of each file was a no-op. In Postgres that skips the
+-- ENTIRE statement, column list included - it does not reconcile the existing
+-- table against the definition. Everything after the CREATE TABLE in those
+-- files (the indexes, the commentary_feedback_summary view) did run, which is
+-- why the catalog looks applied except for these two columns:
+--
+--   20250210000002_sermon_runs.sql            public.sermon_runs
+--     audio_url text                           nullable, no default, no index
+--
+--   20250212000000_commentary_feedback.sql    public.commentary_feedback
+--     generation_date date                     nullable, no default, no index
+--
+-- Recording those two migrations as PARTIAL in the ledger is correct and this
+-- migration does not contradict it. The migrations did run; only the columns
+-- declared inside the skipped CREATE TABLE were lost. The ledger says what
+-- happened, and this file adds what the no-op did not. Nothing here rewrites
+-- either ledger row.
+--
+-- WHY THE COLUMNS MATTER NOW
+--
+--   sermon_runs.audio_url
+--     Written by app/api/voice/generate/route.ts after synthesis (the update
+--     that stores audio_content_hash, audio_size, audio_format and audio_url),
+--     and selected by app/api/sermons/recent/route.ts. Both go through
+--     supabase-js, so without the column PostgREST rejects the write and the
+--     select with PGRST204 ("column not found in the schema cache"), the
+--     synthesized audio is never linked, and the recent-sermons list cannot
+--     return it.
+--
+--   commentary_feedback.generation_date
+--     Inserted by app/api/commentary/feedback/route.ts. The column is in the
+--     insert payload unconditionally, so EVERY feedback insert is rejected the
+--     same way - not only the ones that carry a date.
+--
+-- WHAT IS ADDED, AND WHAT IS NOT
+--
+-- Exactly the definitions from the original migrations: nullable, no default,
+-- no constraint. Both are nullable on purpose:
+--   audio_url        is set only after a successful synthesis, so the row
+--                    exists before the URL does;
+--   generation_date  is optional caller input; the route sends null when it is
+--                    omitted or unparseable.
+-- No index is added: neither original migration indexed these columns. No
+-- backfill is attempted: there is nothing to recover - the values would have
+-- been written by the routes, which have been failing instead.
+--
+-- IDEMPOTENCE
+--
+-- `add column if not exists` makes both statements no-ops on a database built
+-- from the migration set (where the CREATE TABLE did run) and on every
+-- re-execution. Re-running adds nothing and touches no row.
+alter table public.sermon_runs
+  add column if not exists audio_url text;
+
+alter table public.commentary_feedback
+  add column if not exists generation_date date;
