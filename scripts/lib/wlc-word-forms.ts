@@ -26,6 +26,16 @@ export interface OrderedVerse {
   words: OrderedWord[];
 }
 
+/** A word with the WLC `lemma` attribute the importer turns into a Strong's number. */
+export interface OrderedWordWithLemma extends OrderedWord {
+  lemma: string;
+}
+
+export interface OrderedVerseWithLemma {
+  osisID: string;
+  words: OrderedWordWithLemma[];
+}
+
 const textOf = (nodes: any[]): string =>
   nodes
     .map((node) =>
@@ -79,6 +89,50 @@ export function loadOrderedVerses(xml: string): OrderedVerse[] {
         }
 
         walk(children as any[]);
+      }
+    }
+  };
+
+  walk(tree);
+  return verses;
+}
+
+/**
+ * The same walk as `loadOrderedVerses`, but keeps each word's `lemma`
+ * attribute. The annotation-recovery tools need the lemma to compare a curated
+ * Strong's number with the Strong's number of the positioned token that the
+ * pointed form selected. `loadOrderedVerses` cannot gain the field without
+ * changing a type four callers already depend on.
+ */
+export function loadOrderedVerseWords(xml: string): OrderedVerseWithLemma[] {
+  const tree = parseOrdered(xml);
+  const verses: OrderedVerseWithLemma[] = [];
+
+  const walk = (nodes: any[]) => {
+    for (const node of nodes) {
+      for (const key of Object.keys(node)) {
+        if (key === ':@' || key === '#text') continue;
+        const children = node[key];
+        if (!Array.isArray(children)) continue;
+
+        if (key === 'verse') {
+          const attrs = node[':@'] || {};
+          const words: OrderedWordWithLemma[] = [];
+          for (const child of children) {
+            if (!Object.keys(child).includes('w')) continue;
+            const wordAttrs = child[':@'] || {};
+            const wlcId = wordAttrs.id;
+            if (!wlcId) continue;
+            words.push({
+              wlcId: String(wlcId),
+              form: textOf(child.w as any[]),
+              lemma: String(wordAttrs.lemma ?? ''),
+            });
+          }
+          verses.push({ osisID: String(attrs.osisID ?? ''), words });
+        }
+
+        walk(children);
       }
     }
   };
