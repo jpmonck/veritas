@@ -42,6 +42,9 @@ export async function fetchBhsaDiscourseByStrongs(
       )
       .eq('hebrew_words.strongs_number', strongsNumber)
       .neq('bhsa_clause_domains', null)
+      // Legacy phase-1 rows are unpositioned duplicates; they carry no BHSA
+      // data today, but filtering makes that an invariant rather than luck.
+      .not('word_index', 'is', null)
       .order('book', { ascending: true })
       .order('chapter', { ascending: true })
       .order('verse', { ascending: true })

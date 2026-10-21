@@ -992,6 +992,10 @@ export class BibleDataService {
             .eq('book', bookVar)
             .eq('chapter', storedVerse.chapter)
             .eq('verse', storedVerse.verse)
+            // Legacy phase-1 rows carry no word_index and duplicate a word that
+            // already has a positioned row; rendering them would show the word
+            // twice (Genesis 1:1, 2:7, Deuteronomy 6:18).
+            .not('word_index', 'is', null)
             .order('word_index', { ascending: true });
 
           if (hebrewError) {

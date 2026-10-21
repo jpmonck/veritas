@@ -864,7 +864,7 @@ async function fetchWordsFromSupabase(
       const { data, error } = await supabase
         .from('hebrew_occurrences')
         .select(
-          `form, position, context_window,
+          `form, position, word_index, context_window,
            morphological_code,
            syntax_role,
            semantic_tags,
@@ -896,7 +896,12 @@ async function fetchWordsFromSupabase(
         .eq('book', variant)
         .eq('chapter', chapter)
         .eq('verse', verse)
-        .order('position', { ascending: true })
+        // Legacy phase-1 rows are unpositioned duplicates of a real word. They
+        // are excluded so the prompt never contains the same word twice;
+        // word_index is also the only reliable order here (position is null on
+        // the imported rows).
+        .not('word_index', 'is', null)
+        .order('word_index', { ascending: true })
 
       if (error) {
         logger.warn(`Supabase Hebrew query error for book="${variant}": ${error.message}`)
@@ -921,7 +926,7 @@ async function fetchWordsFromSupabase(
             stem: item.hebrew_words?.stem || undefined,
             mood: item.hebrew_words?.conjugation || undefined,
           },
-          position: item.position ?? index,
+          position: item.word_index ?? item.position ?? index,
           contextWindow: item.context_window || '',
           morphologicalCode: item.morphological_code || undefined,
           syntaxRole: item.syntax_role || undefined,

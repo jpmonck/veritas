@@ -121,10 +121,19 @@ async function fetchOccurrencesForLanguage(
     return {}
   }
 
-  const { data, error } = await supabase
+  let query = supabase
     .from(config.occurrenceTable)
     .select(config.occurrenceSelect)
     .in(config.wordIdColumn, wordIds)
+
+  // Legacy phase-1 Hebrew rows have word_index IS NULL and duplicate an
+  // occurrence that already has a positioned row. Counting or showing them
+  // would report the same occurrence twice.
+  if (config.language === 'hebrew') {
+    query = query.not('word_index', 'is', null)
+  }
+
+  const { data, error } = await query
     .order('chapter', { ascending: true })
     .order('verse', { ascending: true })
     .limit(Math.min(MAX_OCCURRENCES_PER_LANGUAGE, wordIds.length * MAX_OCCURRENCES_PER_WORD * 3))

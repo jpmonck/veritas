@@ -107,12 +107,18 @@ async function loadRows(
     let data: Record<string, unknown>[] | null = null
     let errorMessage = ''
     for (const candidate of from === 0 ? indexColumns : [indexColumn]) {
-      const response = await client
+      let request = client
         .from(table)
         .select(`verse, form, context_window, ${candidate}, ${wordTable}(lemma, transliteration, phonetic, strongs_number, definition)`)
         .eq('book', book)
         .eq('chapter', chapter)
-        .range(from, from + 999)
+      // Legacy phase-1 Hebrew rows have word_index IS NULL and duplicate a
+      // word that already has a positioned row; the chapter would show it
+      // twice in the unindexed fallback path.
+      if (language === 'hebrew' && candidate === 'word_index') {
+        request = request.not(candidate, 'is', null)
+      }
+      const response = await request.range(from, from + 999)
       if (!response.error) {
         indexColumn = candidate
         data = (response.data || []) as Record<string, unknown>[]

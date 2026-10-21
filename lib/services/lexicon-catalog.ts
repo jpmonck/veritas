@@ -67,7 +67,10 @@ export interface LexiconEntryDetail extends LexiconEntry {
 export const OCCURRENCE_CARD_LIMIT = 49
 
 const TABLES: Partial<
-  Record<LexiconLanguage, { words: string; occurrences: string; wordId: string; select: string }>
+  Record<
+    LexiconLanguage,
+    { words: string; occurrences: string; wordId: string; select: string; positionedBy?: string }
+  >
 > = {
   greek: {
     words: 'greek_words',
@@ -80,6 +83,10 @@ const TABLES: Partial<
     words: 'hebrew_words',
     occurrences: 'hebrew_occurrences',
     wordId: 'hebrew_word_id',
+    // Legacy phase-1 rows have word_index IS NULL and duplicate a word that
+    // already has a positioned row. Counting them or listing them adds the
+    // same occurrence twice, and a verse reading can show the word twice.
+    positionedBy: 'word_index',
     select:
       'id, strongs_number, lemma, transliteration, phonetic, definition, part_of_speech, frequency, semantic_domain, gender, grammatical_number, state, stem, conjugation, cognates',
   },
@@ -89,6 +96,13 @@ const TABLES: Partial<
     wordId: 'aramaic_word_id',
     select: 'id, strongs_number, lemma, transliteration, phonetic, definition, part_of_speech, frequency, usage_context',
   },
+}
+
+// Legacy phase-1 rows (word_index IS NULL) are unpositioned duplicates of a
+// word that already has a positioned row. Every occurrence query drops them so
+// counts, lists and verse readings never contain the same token twice.
+function positioned(query: any, table: { positionedBy?: string }): any {
+  return table.positionedBy ? query.not(table.positionedBy, 'is', null) : query
 }
 
 const BASIC_SELECT = 'id, strongs_number, lemma, transliteration, definition, part_of_speech, frequency'
@@ -409,21 +423,26 @@ async function loadOccurrenceLines(
   const table = TABLES[language]
   if (!table) return []
   if (total <= OCCURRENCE_CARD_LIMIT) {
-    const { data } = await client
-      .from(table.occurrences)
-      .select('passage, book, chapter, verse, form, context_window')
-      .eq(table.wordId, wordId)
-      .limit(OCCURRENCE_CARD_LIMIT)
+    const { data } = await positioned(
+      client
+        .from(table.occurrences)
+        .select('passage, book, chapter, verse, form, context_window')
+        .eq(table.wordId, wordId),
+      table,
+    ).limit(OCCURRENCE_CARD_LIMIT)
     return ((data || []) as Record<string, unknown>[]).map(occurrenceLine)
   }
 
   const lines: LexiconOccurrence[] = []
   const page = 1000
   for (let from = 0; from < total; from += page) {
-    const { data, error } = await client
-      .from(table.occurrences)
-      .select('book, chapter, verse, form')
-      .eq(table.wordId, wordId)
+    const { data, error } = await positioned(
+      client
+        .from(table.occurrences)
+        .select('book, chapter, verse, form')
+        .eq(table.wordId, wordId),
+      table,
+    )
       .order('id', { ascending: true })
       .range(from, from + page - 1)
     if (error || !data?.length) break
@@ -470,10 +489,13 @@ export async function getLexiconEntry(strongs: string, hint?: string | null): Pr
       .filter((item) => item.value && item.label !== 'Part of speech')
       .filter((item) => !(noun && hiddenForNoun.has(item.label.toLowerCase())))
 
-    const counted = await client
-      .from(table.occurrences)
-      .select('id', { count: 'exact', head: true })
-      .eq(table.wordId, row.id as string)
+    const counted = await positioned(
+      client
+        .from(table.occurrences)
+        .select('id', { count: 'exact', head: true })
+        .eq(table.wordId, row.id as string),
+      table,
+    )
     const total = counted.count ?? OCCURRENCE_CARD_LIMIT
     const lines = await loadOccurrenceLines(client, language, row.id as string, total)
     const presented = await presentOccurrences(client, language, lines)
@@ -532,13 +554,16 @@ export async function getLexiconOccurrenceVerse(
     if (error || !row) continue
 
     const stored = language === 'hebrew' ? englishToHebrewVerse(place, chapter, verse) : { chapter, verse }
-    const { data: rows } = await client
-      .from(table.occurrences)
-      .select('passage, book, chapter, verse, form, context_window')
-      .eq(table.wordId, row.id as string)
-      .eq('book', place)
-      .eq('chapter', stored.chapter)
-      .eq('verse', stored.verse)
+    const { data: rows } = await positioned(
+      client
+        .from(table.occurrences)
+        .select('passage, book, chapter, verse, form, context_window')
+        .eq(table.wordId, row.id as string)
+        .eq('book', place)
+        .eq('chapter', stored.chapter)
+        .eq('verse', stored.verse),
+      table,
+    )
     const matches = ((rows || []) as Record<string, unknown>[]).map(occurrenceLine)
     if (matches.length === 0) continue
     const context = matches.reduce((best, line) => (line.contextWindow.length > best.length ? line.contextWindow : best), '')
@@ -586,11 +611,13 @@ async function addSounds(
 
   for (let index = 0; index < passages.length; index += 15) {
     const chunk = passages.slice(index, index + 15)
-    const { data } = await client
-      .from(table.occurrences)
-      .select(`passage, form, ${table.words}(phonetic, transliteration)`)
-      .in('passage', chunk)
-      .limit(2000)
+    const { data } = await positioned(
+      client
+        .from(table.occurrences)
+        .select(`passage, form, ${table.words}(phonetic, transliteration)`)
+        .in('passage', chunk),
+      table,
+    ).limit(2000)
     for (const row of (data || []) as unknown as Record<string, unknown>[]) {
       const passage = asText(row.passage)
       const linked = row[table.words]
