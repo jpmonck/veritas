@@ -59,13 +59,18 @@
  *
  * USAGE
  * -----
- *   npm run migrations:ledger-sql > /tmp/migration-ledger.sql
- *     Paste the file into the Supabase SQL editor and run it.
+ *   npm run migrations:ledger-sql
+ *     Writes ./migration-ledger.sql (gitignored). Paste that file into the
+ *     Supabase SQL editor and run it. For stdout instead:
+ *       npx tsx scripts/reconcile-migration-ledger.ts --sql > migration-ledger.sql
+ *     (Use the direct tsx form when redirecting: `npm run` prints its own banner
+ *     to stdout, which would put non-SQL lines at the top of the file.)
  *
  *   npm run migrations:ledger-report -- --actual=/path/to/result.json
  *     Accepts the JSON export, or the TSV/CSV clipboard copy of the result.
  *     Prints the classification table and a ready-to-run backfill INSERT that
- *     covers exactly the APPLIED migrations.
+ *     covers exactly the APPLIED migrations. Without --actual it reads
+ *     ./migration-ledger-actual.json (gitignored).
  *
  *   npx tsx scripts/reconcile-migration-ledger.ts --json
  *     Dumps the parsed inventory (objects + warnings) without touching a DB.
@@ -1789,10 +1794,12 @@ function main(): void {
   const args = process.argv.slice(2)
   const has = (flag: string) => args.includes(flag)
   const valueOf = (name: string): string | undefined => {
-    const withEquals = args.find((a) => a.startsWith(`${name}=`))
-    if (withEquals) return withEquals.slice(name.length + 1)
-    const index = args.indexOf(name)
-    if (index !== -1) return args[index + 1]
+    // Last occurrence wins, so a caller can override a default appended by npm.
+    for (let i = args.length - 1; i >= 0; i--) {
+      const arg = args[i]
+      if (arg.startsWith(`${name}=`)) return arg.slice(name.length + 1)
+      if (arg === name) return args[i + 1]
+    }
     return undefined
   }
 
