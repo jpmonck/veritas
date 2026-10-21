@@ -772,7 +772,7 @@ export const hebrewGenesisNextLessons: CourseLesson[] = [
         body: 'Say her permission, then the lest.',
         lines: [
           { form: 'מִפְּרִי עֵץ הַגָּן נֹאכֵל', sound: 'mi-pe-ree ets ha-gan no-khel', gloss: 'We may eat of the fruit of the trees of the garden' },
-          { form: 'וְלֹא תִגְּעוּ פֶּן תְּמֻתוּן', sound: 've-lo ti-ge-oo pen te-mu-toon', gloss: 'neither shall you touch it, lest you die' },
+          { form: 'וְלֹא תִגְּעוּ בּוֹ פֶּן תְּמֻתוּן', sound: 've-lo ti-ge-oo bo pen te-mu-toon', gloss: 'neither shall you touch it, lest you die' },
         ],
       },
     ],
@@ -1895,7 +1895,7 @@ export const hebrewGenesisNextLessons: CourseLesson[] = [
         title: 'Hear it',
         body: 'Say the line. The English is God has appointed for me another offspring.',
         lines: [
-          { form: 'שָׁת אֱלֹהִים זֶרַע אַחֵר', sound: 'shat e-lo-heem ze-ra a-kher', gloss: 'God has appointed for me another offspring' },
+          { form: 'שָׁת לִי אֱלֹהִים זֶרַע אַחֵר', sound: 'shat li e-lo-heem ze-ra a-kher', gloss: 'God has appointed for me another offspring' },
         ],
       },
       {
@@ -1922,7 +1922,7 @@ export const hebrewGenesisNextLessons: CourseLesson[] = [
         title: 'Say it again',
         body: 'Say her reason once more.',
         lines: [
-          { form: 'שָׁת אֱלֹהִים זֶרַע אַחֵר תַּחַת הֶבֶל', sound: 'shat e-lo-heem ze-ra a-kher ta-khat he-vel', gloss: 'God has appointed for me another offspring instead of Abel' },
+          { form: 'שָׁת לִי אֱלֹהִים זֶרַע אַחֵר תַּחַת הֶבֶל', sound: 'shat li e-lo-heem ze-ra a-kher ta-khat he-vel', gloss: 'God has appointed for me another offspring instead of Abel' },
         ],
       },
     ],

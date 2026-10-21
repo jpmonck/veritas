@@ -47,7 +47,7 @@ export const hebrewExegesisLessons: CourseLesson[] = [
         title: 'Lifted wives',
         body: 'Read the verb, then the object. The act is a lifting.',
         lines: [
-          { form: 'וַיִּשְׂאוּ נָשִׁים', sound: 'va-yis-oo na-shim', gloss: 'they lifted wives', note: 'The ESV says took.', href: '/lexicon/H5375' },
+          { form: 'וַיִּשְׂאוּ לָהֶם נָשִׁים', sound: 'va-yis-oo la-hem na-shim', gloss: 'they lifted wives', note: 'The ESV says took.', href: '/lexicon/H5375' },
         ],
       },
       {
@@ -79,7 +79,7 @@ export const hebrewExegesisLessons: CourseLesson[] = [
         title: 'He gave bread',
         body: 'The gift is bread. The English says food.',
         lines: [
-          { form: 'לָתֵת לָחֶם', sound: 'la-tet la-khem', gloss: 'to give food', note: 'לָחֶם is bread.', href: '/lexicon/H3899' },
+          { form: 'לָתֵת לָהֶם לָחֶם', sound: 'la-tet la-hem la-khem', gloss: 'to give food', note: 'לָחֶם is bread.', href: '/lexicon/H3899' },
         ],
       },
       {
@@ -239,7 +239,7 @@ export const hebrewExegesisLessons: CourseLesson[] = [
         title: 'Call me Mara',
         body: 'The name she wants is the adjective bitter, said as a woman’s name.',
         lines: [
-          { form: 'קְרֶאןָ מָרָא', sound: 'ke-re-na ma-ra', gloss: 'call me Mara', note: 'מָרָא is Bitter.', href: '/lexicon/H4755' },
+          { form: 'קְרֶאןָ לִי מָרָא', sound: 'ke-re-na li ma-ra', gloss: 'call me Mara', note: 'מָרָא is Bitter.', href: '/lexicon/H4755' },
         ],
       },
       {
@@ -559,7 +559,7 @@ export const hebrewExegesisLessons: CourseLesson[] = [
         title: 'Good, from seven sons',
         body: 'The comparison is a from. She is good from seven sons, that is, better than they are.',
         lines: [
-          { form: 'טוֹבָה מִשִּׁבְעָה בָּנִים', sound: 'to-va mi-shiv-a ba-nim', gloss: 'better than seven sons', note: 'מִן is than.', href: '/lexicon/H7651' },
+          { form: 'טוֹבָה לָךְ מִשִּׁבְעָה בָּנִים', sound: 'to-va le-kha mi-shiv-a ba-nim', gloss: 'better than seven sons', note: 'מִן is than.', href: '/lexicon/H7651' },
         ],
       },
       {

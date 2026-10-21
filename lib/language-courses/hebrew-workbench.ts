@@ -594,7 +594,7 @@ export const hebrewWorkbenchLessons: CourseLesson[] = [
         title: 'The line',
         body: 'Say the line. Then answer the one question: what stem is יִרְאֶה?',
         lines: [
-          { form: 'אֱלֹהִים יִרְאֶה הַשֶּׂה', sound: 'e-lo-heem yir-e ha-se', gloss: 'God will see to the lamb' },
+          { form: 'אֱלֹהִים יִרְאֶה לּוֹ הַשֶּׂה', sound: 'e-lo-heem yir-e lo ha-se', gloss: 'God will see to the lamb' },
           { form: 'יִרְאֶה', sound: 'yir-e', gloss: 'he will see', href: '/lexicon/H7200' },
         ],
       },
@@ -764,7 +764,7 @@ export const hebrewWorkbenchLessons: CourseLesson[] = [
         title: 'The line',
         body: 'Teach this line as a Reader lesson. Say it. Name the words. Stop.',
         lines: [
-          { form: 'אֱלֹהִים יִרְאֶה הַשֶּׂה לְעֹלָה', sound: 'e-lo-heem yir-e ha-se le-o-la', gloss: 'God will see to the lamb for a burnt offering' },
+          { form: 'אֱלֹהִים יִרְאֶה לּוֹ הַשֶּׂה לְעֹלָה', sound: 'e-lo-heem yir-e lo ha-se le-o-la', gloss: 'God will see to the lamb for a burnt offering' },
         ],
       },
     ],

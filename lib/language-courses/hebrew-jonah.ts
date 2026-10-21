@@ -19,7 +19,7 @@ function whatDoYouMean(): CourseLesson {
         body: 'Say the line from the right. The English is So the captain came and said to him, What do you mean, you sleeper?',
         lines: [
           { form: 'וַיִּקְרַב אֵלָיו רַב הַחֹבֵל', sound: 'va-yik-rav e-lav rav ha-kho-vel', gloss: 'the captain came to him' },
-          { form: 'מַה נִרְדָּם', sound: 'ma nir-dam', gloss: 'What do you mean, you sleeper?' },
+          { form: 'מַה לְּךָ נִרְדָּם', sound: 'ma le-kha nir-dam', gloss: 'What do you mean, you sleeper?' },
         ],
       },
       {
@@ -45,7 +45,7 @@ function whatDoYouMean(): CourseLesson {
         title: 'Say it again',
         body: 'Say the question once more.',
         lines: [
-          { form: 'מַה נִרְדָּם', sound: 'ma nir-dam', gloss: 'What do you mean, you sleeper?' },
+          { form: 'מַה לְּךָ נִרְדָּם', sound: 'ma le-kha nir-dam', gloss: 'What do you mean, you sleeper?' },
         ],
       },
     ],
@@ -70,7 +70,7 @@ function tellUs(): CourseLesson {
         title: 'Hear it',
         body: 'Say the request. The English is Tell us on whose account this evil has come upon us.',
         lines: [
-          { form: 'הַגִּידָה נָּא בַּאֲשֶׁר לְמִי הָרָעָה הַזֹּאת', sound: 'ha-gi-da na ba-a-sher le-mi ha-ra-a ha-zot', gloss: 'Tell us on whose account this evil' },
+          { form: 'הַגִּידָה נָּא לָנוּ בַּאֲשֶׁר לְמִי הָרָעָה הַזֹּאת', sound: 'ha-gi-da na la-nu ba-a-sher le-mi ha-ra-a ha-zot', gloss: 'Tell us on whose account this evil' },
         ],
       },
       {
@@ -335,7 +335,7 @@ function iCalled(): CourseLesson {
         title: 'Hear it',
         body: 'Say the line. The English is I called out to the LORD, out of my distress, and he answered me.',
         lines: [
-          { form: 'קָרָאתִי מִצָּרָה אֶל יְהוָה וַיַּעֲנֵנִי', sound: 'ka-ra-ti mi-tsa-ra el a-do-nai va-ya-a-ne-ni', gloss: 'I called out to the LORD, out of my distress, and he answered me' },
+          { form: 'קָרָאתִי מִצָּרָה לִי אֶל יְהוָה וַיַּעֲנֵנִי', sound: 'ka-ra-ti mi-tsa-ra li el a-do-nai va-ya-a-ne-ni', gloss: 'I called out to the LORD, out of my distress, and he answered me' },
         ],
       },
       {
@@ -361,7 +361,7 @@ function iCalled(): CourseLesson {
         title: 'Say it again',
         body: 'Say the calling line once more.',
         lines: [
-          { form: 'קָרָאתִי מִצָּרָה אֶל יְהוָה', sound: 'ka-ra-ti mi-tsa-ra el a-do-nai', gloss: 'I called out to the LORD, out of my distress' },
+          { form: 'קָרָאתִי מִצָּרָה לִי אֶל יְהוָה', sound: 'ka-ra-ti mi-tsa-ra li el a-do-nai', gloss: 'I called out to the LORD, out of my distress' },
         ],
       },
     ],
@@ -1392,7 +1392,7 @@ function aBooth(): CourseLesson {
         title: 'The words',
         body: 'He sat under it in the shade, till he should see what would become of the city.',
         lines: [
-          { form: 'וַיַּעַשׂ שָׁם סֻכָּה', sound: 'va-ya-as sham su-ka', gloss: 'and made a booth there' },
+          { form: 'וַיַּעַשׂ לוֹ שָׁם סֻכָּה', sound: 'va-ya-as lo sham su-ka', gloss: 'and made a booth there' },
           { form: 'תַּחְתֶּיהָ', sound: 'takh-te-ha', gloss: 'under it' },
           { form: 'בַּצֵּל', sound: 'ba-tsel', gloss: 'in the shade' },
           { form: 'מַה יִּהְיֶה בָּעִיר', sound: 'ma yih-ye ba-ir', gloss: 'what would become of the city' },
@@ -1410,7 +1410,7 @@ function aBooth(): CourseLesson {
         title: 'Say it again',
         body: 'Say the booth line once more.',
         lines: [
-          { form: 'וַיַּעַשׂ שָׁם סֻכָּה', sound: 'va-ya-as sham su-ka', gloss: 'and made a booth there' },
+          { form: 'וַיַּעַשׂ לוֹ שָׁם סֻכָּה', sound: 'va-ya-as lo sham su-ka', gloss: 'and made a booth there' },
         ],
       },
     ],
@@ -1444,7 +1444,7 @@ function aPlant(): CourseLesson {
         lines: [
           { form: 'קִיקָיוֹן', sound: 'ki-ka-yon', gloss: 'a plant', href: '/lexicon/H7021' },
           { form: 'צֵל עַל רֹאשׁוֹ', sound: 'tsel al ro-sho', gloss: 'a shade over his head' },
-          { form: 'לְהַצִּיל מֵרָעָתוֹ', sound: 'le-ha-tsil me-ra-a-to', gloss: 'to save him from his discomfort' },
+          { form: 'לְהַצִּיל לוֹ מֵרָעָתוֹ', sound: 'le-ha-tsil lo me-ra-a-to', gloss: 'to save him from his discomfort' },
           { form: 'וַיִּשְׂמַח', sound: 'va-yis-makh', gloss: 'was glad', note: 'Sin, so s.' },
           { form: 'שִׂמְחָה גְדוֹלָה', sound: 'sim-kha ge-do-la', gloss: 'exceedingly glad' },
         ],
@@ -1589,7 +1589,7 @@ function angryEnoughToDie(): CourseLesson {
         title: 'Hear it',
         body: 'Say the question. The English is Do you do well to be angry for the plant?',
         lines: [
-          { form: 'הַהֵיטֵב חָרָה עַל הַקִּיקָיוֹן', sound: 'ha-he-tev kha-ra al ha-ki-ka-yon', gloss: 'Do you do well to be angry for the plant' },
+          { form: 'הַהֵיטֵב חָרָה לְךָ עַל הַקִּיקָיוֹן', sound: 'ha-he-tev kha-ra le-kha al ha-ki-ka-yon', gloss: 'Do you do well to be angry for the plant' },
         ],
       },
       {
@@ -1612,7 +1612,7 @@ function angryEnoughToDie(): CourseLesson {
         title: 'Say it again',
         body: 'Say his answer once more.',
         lines: [
-          { form: 'הֵיטֵב חָרָה עַד מָוֶת', sound: 'he-tev kha-ra ad ma-vet', gloss: 'I do well to be angry, angry enough to die' },
+          { form: 'הֵיטֵב חָרָה לִי עַד מָוֶת', sound: 'he-tev kha-ra li ad ma-vet', gloss: 'I do well to be angry, angry enough to die' },
         ],
       },
     ],

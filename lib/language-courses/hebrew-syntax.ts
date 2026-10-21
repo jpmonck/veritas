@@ -1616,7 +1616,7 @@ export const hebrewSyntaxLessons: CourseLesson[] = [
         title: 'The LORD gave',
         body: 'The noun after וַיִּתֵּן is the subject. Conception is what he gave.',
         lines: [
-          { form: 'וַיִּתֵּן יְהוָה הֵרָיוֹן', sound: 'va-yit-ten a-do-nai he-ra-yon', gloss: 'the LORD gave conception', note: 'יְהוָה is the subject. Say a-do-nai.', href: '/lexicon/H3068' },
+          { form: 'וַיִּתֵּן יְהוָה לָהּ הֵרָיוֹן', sound: 'va-yit-ten a-do-nai lah he-ra-yon', gloss: 'the LORD gave conception', note: 'יְהוָה is the subject. Say a-do-nai.', href: '/lexicon/H3068' },
         ],
       },
       {

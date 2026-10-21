@@ -121,7 +121,7 @@ function theLordVisited(): CourseLesson {
         title: 'Hear it',
         body: 'Say the line. The English is The LORD had visited his people and given them food.',
         lines: [
-          { form: 'כִּי פָקַד יְהוָה אֶת עַמּוֹ לָתֵת לָחֶם', sound: 'ki fa-kad a-do-nai et am-mo la-tet la-khem', gloss: 'the LORD had visited his people and given them food' },
+          { form: 'כִּי פָקַד יְהוָה אֶת עַמּוֹ לָתֵת לָהֶם לָחֶם', sound: 'ki fa-kad a-do-nai et am-mo la-tet la-hem la-khem', gloss: 'the LORD had visited his people and given them food' },
         ],
       },
       {
@@ -282,7 +282,7 @@ function exceedinglyBitter(): CourseLesson {
         title: 'Hear it',
         body: 'Say the refusal. The English is No, my daughters, for it is exceedingly bitter to me for your sake.',
         lines: [
-          { form: 'אַל בְּנֹתַי כִּי מַר מְאֹד מִכֶּם', sound: 'al be-no-tai ki mar me-od mi-kem', gloss: 'No, my daughters, for it is exceedingly bitter to me for your sake' },
+          { form: 'אַל בְּנֹתַי כִּי מַר לִי מְאֹד מִכֶּם', sound: 'al be-no-tai ki mar li me-od mi-kem', gloss: 'No, my daughters, for it is exceedingly bitter to me for your sake' },
         ],
       },
       {
@@ -292,14 +292,14 @@ function exceedinglyBitter(): CourseLesson {
           { form: 'הֲלָהֵן', sound: 'ha-la-hen', gloss: 'would you therefore' },
           { form: 'תְּשַׂבֵּרְנָה', sound: 'te-sa-ber-na', gloss: 'wait' },
           { form: 'לְבִלְתִּי הֱיוֹת לְאִישׁ', sound: 'le-vil-ti he-yot le-ish', gloss: 'refrain from marrying' },
-          { form: 'יָצְאָה יַד יְהוָה', sound: 'ya-tse-a yad a-do-nai', gloss: 'the hand of the LORD has gone out', note: 'The reader line ends here.' },
+          { form: 'יָצְאָה בִי יַד יְהוָה', sound: 'ya-tse-a bi yad a-do-nai', gloss: 'the hand of the LORD has gone out', note: 'The reader line ends here.' },
         ],
       },
       {
         title: 'מַר is bitter',
         body: 'מַר is bitter. מְאֹד is exceedingly. אַל בְּנֹתַי is No, my daughters. The same אַל you heard as a plea and as a decree is her No.',
         lines: [
-          { form: 'מַר מְאֹד', sound: 'mar me-od', gloss: 'exceedingly bitter' },
+          { form: 'מַר לִי מְאֹד', sound: 'mar li me-od', gloss: 'exceedingly bitter' },
           { form: 'אַל בְּנֹתַי', sound: 'al be-no-tai', gloss: 'No, my daughters' },
         ],
       },
@@ -307,7 +307,7 @@ function exceedinglyBitter(): CourseLesson {
         title: 'Say it again',
         body: 'Say the bitter line once more.',
         lines: [
-          { form: 'מַר מְאֹד', sound: 'mar me-od', gloss: 'exceedingly bitter' },
+          { form: 'מַר לִי מְאֹד', sound: 'mar li me-od', gloss: 'exceedingly bitter' },
         ],
       },
     ],
@@ -486,7 +486,7 @@ function callMeMara(): CourseLesson {
         title: 'Hear it',
         body: 'Say the line. The English is Do not call me Naomi; call me Mara.',
         lines: [
-          { form: 'אַל תִּקְרֶאנָה נָעֳמִי קְרֶאןָ מָרָא', sound: 'al tik-re-na na-o-mi ke-re-na ma-ra', gloss: 'Do not call me Naomi; call me Mara' },
+          { form: 'אַל תִּקְרֶאנָה לִי נָעֳמִי קְרֶאןָ לִי מָרָא', sound: 'al tik-re-na li na-o-mi ke-re-na li ma-ra', gloss: 'Do not call me Naomi; call me Mara' },
         ],
       },
       {
@@ -513,7 +513,7 @@ function callMeMara(): CourseLesson {
         title: 'Say it again',
         body: 'Say the name once more.',
         lines: [
-          { form: 'קְרֶאןָ מָרָא', sound: 'ke-re-na ma-ra', gloss: 'call me Mara' },
+          { form: 'קְרֶאןָ לִי מָרָא', sound: 'ke-re-na li ma-ra', gloss: 'call me Mara' },
         ],
       },
     ],
@@ -852,7 +852,7 @@ function fullyTold(): CourseLesson {
         title: 'Hear it',
         body: 'Say the line. The English is All that you have done for your mother-in-law has been fully told to me.',
         lines: [
-          { form: 'הֻגֵּד הֻגַּד כֹּל אֲשֶׁר עָשִׂית אֶת חֲמוֹתֵךְ', sound: 'hug-gad hug-gad kol a-sher a-sit et kha-mo-tekh', gloss: 'All that you have done for your mother-in-law has been fully told' },
+          { form: 'הֻגֵּד הֻגַּד לִי כֹּל אֲשֶׁר עָשִׂית אֶת חֲמוֹתֵךְ', sound: 'hug-gad hug-gad li kol a-sher a-sit et kha-mo-tekh', gloss: 'All that you have done for your mother-in-law has been fully told' },
         ],
       },
       {
@@ -1032,7 +1032,7 @@ function oneOfOurRedeemers(): CourseLesson {
         title: 'Say it again',
         body: 'Say the redeemer line once more.',
         lines: [
-          { form: 'קָרוֹב הָאִישׁ מִגֹּאֲלֵנוּ הוּא', sound: 'ka-rov ha-ish mi-go-a-le-nu hu', gloss: 'The man is a close relative of ours, one of our redeemers' },
+          { form: 'קָרוֹב לָנוּ הָאִישׁ מִגֹּאֲלֵנוּ הוּא', sound: 'ka-rov la-nu ha-ish mi-go-a-le-nu hu', gloss: 'The man is a close relative of ours, one of our redeemers' },
         ],
       },
     ],
@@ -1108,7 +1108,7 @@ function theThreshingFloor(): CourseLesson {
         title: 'Hear it',
         body: 'Say the question. The English is My daughter, should I not seek rest for you, that it may be well.',
         lines: [
-          { form: 'בִּתִּי הֲלֹא אֲבַקֶּשׁ מָנוֹחַ אֲשֶׁר יִיטַב', sound: 'bit-ti ha-lo a-va-kesh ma-no-akh a-sher yi-tav', gloss: 'My daughter, should I not seek rest for you, that it may be well' },
+          { form: 'בִּתִּי הֲלֹא אֲבַקֶּשׁ לָךְ מָנוֹחַ אֲשֶׁר יִיטַב', sound: 'bit-ti ha-lo a-va-kesh le-kha ma-no-akh a-sher yi-tav', gloss: 'My daughter, should I not seek rest for you, that it may be well' },
         ],
       },
       {
@@ -1668,7 +1668,7 @@ function theNameOfTheDead(): CourseLesson {
           { form: 'לֹא אוּכַל', sound: 'lo u-khal', gloss: 'I cannot' },
           { form: 'פֶּן אַשְׁחִית', sound: 'pen ash-khit', gloss: 'lest I impair' },
           { form: 'נַחֲלָתִי', sound: 'na-kha-la-ti', gloss: 'my own inheritance' },
-          { form: 'גְּאַל אַתָּה', sound: 'ge-al at-ta', gloss: 'Take my right of redemption yourself' },
+          { form: 'גְּאַל לְךָ אַתָּה', sound: 'ge-al le-kha at-ta', gloss: 'Take my right of redemption yourself' },
           { form: 'לִגְאֹל', sound: 'lig-ol', gloss: 'to redeem' },
         ],
       },
@@ -1876,7 +1876,7 @@ function sheBoreASon(): CourseLesson {
         lines: [
           { form: 'הֵרָיוֹן', sound: 'he-ra-yon', gloss: 'conception' },
           { form: 'בָּרוּךְ יְהוָה', sound: 'ba-rukh a-do-nai', gloss: 'Blessed be the LORD' },
-          { form: 'לֹא הִשְׁבִּית גֹּאֵל', sound: 'lo hish-bit go-el', gloss: 'has not left you without a redeemer' },
+          { form: 'לֹא הִשְׁבִּית לָךְ גֹּאֵל', sound: 'lo hish-bit le-kha go-el', gloss: 'has not left you without a redeemer' },
           { form: 'לְמֵשִׁיב נֶפֶשׁ', sound: 'le-me-shiv ne-fesh', gloss: 'a restorer of life' },
           { form: 'שֵׂיבָתֵךְ', sound: 'se-va-tekh', gloss: 'your old age', note: 'Sin, so s.' },
           { form: 'מִשִּׁבְעָה בָּנִים', sound: 'mi-shiv-a ba-nim', gloss: 'than seven sons' },
@@ -1886,7 +1886,7 @@ function sheBoreASon(): CourseLesson {
         title: 'Better than seven',
         body: 'טוֹבָה is she is good, better. מִשִּׁבְעָה is than seven. The מִ is than, as in better to die than to live. She is better to you than seven sons, and she has given birth to him.',
         lines: [
-          { form: 'טוֹבָה מִשִּׁבְעָה בָּנִים', sound: 'to-va mi-shiv-a ba-nim', gloss: 'better than seven sons' },
+          { form: 'טוֹבָה לָךְ מִשִּׁבְעָה בָּנִים', sound: 'to-va le-kha mi-shiv-a ba-nim', gloss: 'better than seven sons' },
         ],
       },
       {

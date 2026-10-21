@@ -887,7 +887,7 @@ export const hebrewGenesisMore4Lessons: CourseLesson[] = [
         title: 'Rachel\'s demand',
         body: 'She speaks to Jacob with an imperative and a threat.',
         lines: [
-          { form: 'הָבָה בָנִים', sound: 'ha-va va-neem', gloss: 'Give me children' },
+          { form: 'הָבָה לִּי בָנִים', sound: 'ha-va li va-neem', gloss: 'Give me children' },
           { form: 'מֵתָה אָנֹכִי', sound: 'me-ta a-no-khee', gloss: 'I am dead' },
         ],
       },
