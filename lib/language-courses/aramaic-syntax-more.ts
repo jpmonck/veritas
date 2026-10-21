@@ -507,7 +507,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
     notes: [
       {
         title: 'A wish, then a command',
-        body: 'מַתְּנָתָךְ לֶהֶוְיָן is let your gifts be. לֶהֶוְיָן is the verb be, plural: let them be. מַתְּנָתָךְ is your gifts, the subject. לְאָחֳרָן הַב is give them to another. הַב is a command, give. The reader’s English is let your gifts be for yourself, and give your rewards to another.',
+        body: 'מַתְּנָתָךְ לָךְ לֶהֶוְיָן is let your gifts be yours. לֶהֶוְיָן is the verb be, plural: let them be. לָךְ is to you, for yourself. מַתְּנָתָךְ is your gifts, the subject. לְאָחֳרָן הַב is give them to another. הַב is a command, give. The reader’s English is let your gifts be for yourself, and give your rewards to another.',
       },
     ],
     steps: [
@@ -515,7 +515,7 @@ export const aramaicSyntaxMoreLessons: CourseLesson[] = [
         title: 'Let them be',
         body: 'The gifts stand first. The wish follows.',
         lines: [
-          { form: 'מַתְּנָתָךְ לֶהֶוְיָן', sound: 'mat-te-na-takh le-hev-yan', gloss: 'let your gifts be', note: 'לֶהֶוְיָן is let them be.' },
+          { form: 'מַתְּנָתָךְ לָךְ לֶהֶוְיָן', sound: 'mat-te-na-takh lakh le-hev-yan', gloss: 'let your gifts be yours', note: 'לֶהֶוְיָן is let them be.' },
         ],
       },
       {

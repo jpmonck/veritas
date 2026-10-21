@@ -816,7 +816,7 @@ function theyShallServeHim(): CourseLesson {
     notes: [
       {
         title: 'Service that is worship',
-        body: 'וְכֹל עַמְמַיָּא אֻמַיָּא וְלִשָּׁנַיָּא יִפְלְחוּן is and all peoples, nations, and tongues shall serve him. יִפְלְחוּן is the verb serve, worship, the verb the three refused when they would not serve the image. Here every people does that verb toward him. The reader’s English is should serve him. The Aramaic verb is the worship of the earlier court.',
+        body: 'וְכֹל עַמְמַיָּא אֻמַיָּא וְלִשָּׁנַיָּא לֵהּ יִפְלְחוּן is and all peoples, nations, and tongues shall serve him. יִפְלְחוּן is the verb serve, worship, the verb the three refused when they would not serve the image. Here every people does that verb toward him. The reader’s English is should serve him. The Aramaic verb is the worship of the earlier court.',
       },
     ],
     steps: [
@@ -824,7 +824,7 @@ function theyShallServeHim(): CourseLesson {
         title: 'Peoples, nations, tongues',
         body: 'Three groups are the subject. One verb takes all of them.',
         lines: [
-          { form: 'עַמְמַיָּא אֻמַיָּא וְלִשָּׁנַיָּא יִפְלְחוּן', sound: 'a-ma-ma-ya um-ma-ya ve-lish-sha-na-ya yif-le-khun', gloss: 'peoples, nations, and tongues shall serve', note: 'יִפְלְחוּן is serve, worship.' },
+          { form: 'עַמְמַיָּא אֻמַיָּא וְלִשָּׁנַיָּא לֵהּ יִפְלְחוּן', sound: 'a-ma-ma-ya um-ma-ya ve-lish-sha-na-ya leh yif-le-khun', gloss: 'peoples, nations, and tongues shall serve him', note: 'יִפְלְחוּן is serve, worship. לֵהּ is him.' },
         ],
       },
       {
@@ -969,7 +969,7 @@ function theKingsNakedness(): CourseLesson {
     notes: [
       {
         title: 'Nakedness, called dishonor',
-        body: 'וְעַרְוַת מַלְכָּא לָא אֲרִיךְ לְמֶחֱזֵא is and the king’s nakedness is not fitting for us to see. עַרְוָה is nakedness, and the reader’s gloss also gives dishonor. They salt the salt of the palace, מְלַח הֵיכְלָא מְלַחְנָא, so that nakedness is not theirs to watch. The reader’s English is it is not fitting for us to witness the king’s dishonor. Dishonor is this nakedness.',
+        body: 'וְעַרְוַת מַלְכָּא לָא אֲרִיךְ לַנָא לְמֶחֱזֵא is and the king’s nakedness is not fitting for us to see. עַרְוָה is nakedness, and the reader’s gloss also gives dishonor. They salt the salt of the palace, מְלַח הֵיכְלָא מְלַחְנָא, so that nakedness is not theirs to watch. The reader’s English is it is not fitting for us to witness the king’s dishonor. Dishonor is this nakedness.',
       },
     ],
     steps: [
@@ -977,7 +977,7 @@ function theKingsNakedness(): CourseLesson {
         title: 'Not fitting to see',
         body: 'The object of the seeing is the king’s nakedness. אֲרִיךְ is be fitting. The verb of seeing is לְמֶחֱזֵא.',
         lines: [
-          { form: 'וְעַרְוַת מַלְכָּא לָא אֲרִיךְ לְמֶחֱזֵא', sound: 've-ar-vat mal-ka la a-reekh le-me-khe-ze', gloss: 'and the king’s nakedness is not fitting to see', note: 'עַרְוָה is nakedness. English says dishonor.' },
+          { form: 'וְעַרְוַת מַלְכָּא לָא אֲרִיךְ לַנָא לְמֶחֱזֵא', sound: 've-ar-vat mal-ka la a-reekh la-na le-me-khe-ze', gloss: 'and the king’s nakedness is not fitting for us to see', note: 'עַרְוָה is nakedness. English says dishonor.' },
         ],
       },
       {

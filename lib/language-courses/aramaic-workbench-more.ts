@@ -417,7 +417,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'The indirect question',
         body: 'After דִּי the second הֵן introduces a question embedded in the sentence.',
         lines: [
-          { form: 'דִּי הֵן אִיתַי', sound: 'dee hen ee-tai', gloss: 'whether there is', note: 'A question, not a condition.' },
+          { form: 'דִּי … הֵן אִיתַי', sound: 'dee … hen ee-tai', gloss: 'whether there is', note: 'A question, not a condition. The words between דִּי and הֵן are omitted here.' },
         ],
       },
     ],

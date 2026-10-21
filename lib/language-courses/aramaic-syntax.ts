@@ -1387,7 +1387,7 @@ function aScrollWasFound(): CourseLesson {
     notes: [
       {
         title: 'Found, not he found',
-        body: 'וְהִשְׁתְּכַח מְגִלָּה חֲדָה is and a scroll was found. וְהִשְׁתְּכַח is the passive of the verb that means find. The root already begins with shin, so that shin stands before the tav. מְגִלָּה חֲדָה, one scroll, is the subject and it follows the verb. The reader’s English is a scroll was found. The place names in that English are not all stored. The stored place is בְּבִירְתָא דִּי מְדִינְתָּה, in the citadel of the province.',
+        body: 'וְהִשְׁתְּכַח … מְגִלָּה חֲדָה is and a scroll was found. וְהִשְׁתְּכַח is the passive of the verb that means find. The root already begins with shin, so that shin stands before the tav. מְגִלָּה חֲדָה, one scroll, is the subject and it follows the verb. The reader’s English is a scroll was found. The place names in that English are not all stored. The stored place is בְּבִירְתָא דִּי מְדִינְתָּה, in the citadel of the province.',
       },
     ],
     steps: [

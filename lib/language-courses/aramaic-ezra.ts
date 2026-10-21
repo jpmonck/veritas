@@ -714,7 +714,7 @@ export const aramaicEzraLessons: CourseLesson[] = [
         title: 'Hear it and say it',
         body: 'Say the line aloud. The reader’s English is Who gave you a decree to build this house.',
         lines: [
-          { form: 'מַן שָׂם טְעֵם בַּיְתָא דְנָה לִבְּנֵא', sound: 'man sam te-em bay-ta de-na lib-be-ne', gloss: 'Who gave you a decree to build this house' },
+          { form: 'מַן שָׂם לְכֹם טְעֵם בַּיְתָא דְנָה לִבְּנֵא', sound: 'man sam le-khom te-em bay-ta de-na lib-be-ne', gloss: 'Who gave you a decree to build this house' },
         ],
       },
       {
@@ -733,9 +733,9 @@ export const aramaicEzraLessons: CourseLesson[] = [
       },
       {
         title: 'Say it again',
-        body: 'Say מַן שָׂם טְעֵם again: Who gave a decree.',
+        body: 'Say מַן שָׂם לְכֹם טְעֵם again: Who gave you a decree.',
         lines: [
-          { form: 'מַן שָׂם טְעֵם', sound: 'man sam te-em', gloss: 'Who gave a decree' },
+          { form: 'מַן שָׂם לְכֹם טְעֵם', sound: 'man sam le-khom te-em', gloss: 'Who gave you a decree' },
         ],
       },
     ],
@@ -1187,7 +1187,7 @@ export const aramaicEzraLessons: CourseLesson[] = [
         title: 'Hear it and say it',
         body: 'Say the line aloud. The reader’s English is a scroll was found.',
         lines: [
-          { form: 'וְהִשְׁתְּכַח מְגִלָּה חֲדָה', sound: 've-hish-te-khakh me-gil-la kha-da', gloss: 'and a scroll was found' },
+          { form: 'וְהִשְׁתְּכַח … מְגִלָּה חֲדָה', sound: 've-hish-te-khakh … me-gil-la kha-da', gloss: 'and a scroll was found' },
         ],
       },
       {
@@ -1206,9 +1206,9 @@ export const aramaicEzraLessons: CourseLesson[] = [
       },
       {
         title: 'Say it again',
-        body: 'Say וְהִשְׁתְּכַח מְגִלָּה חֲדָה again.',
+        body: 'Say וְהִשְׁתְּכַח … מְגִלָּה חֲדָה again.',
         lines: [
-          { form: 'וְהִשְׁתְּכַח מְגִלָּה חֲדָה', sound: 've-hish-te-khakh me-gil-la kha-da', gloss: 'and a scroll was found' },
+          { form: 'וְהִשְׁתְּכַח … מְגִלָּה חֲדָה', sound: 've-hish-te-khakh … me-gil-la kha-da', gloss: 'and a scroll was found' },
         ],
       },
     ],
@@ -2037,7 +2037,7 @@ export const aramaicEzraLessons: CourseLesson[] = [
         title: 'Say it again',
         body: 'Say the stored line once more. Earth comes twice, once with qoph and once with ayin. עֲבַדוּ is they made.',
         lines: [
-          { form: 'כִּדְנָה תֵּאמְרוּן אֱלָהַיָּא דִּי שְׁמַיָּא וְאַרְקָא לָא עֲבַדוּ יֵאבַדוּ מֵאַרְעָא וּמִן תְּחוֹת שְׁמַיָּא אֵלֶּה', sound: 'kid-na te-e-me-run e-la-hai-ya di she-ma-ya ve-ar-ka la a-va-du ye-av-du me-ar-a u-min te-khot she-ma-ya el-le', gloss: 'Thus shall you say: the gods who did not make the heavens and the earth shall perish from the earth and from under the heavens' },
+          { form: 'כִּדְנָה תֵּאמְרוּן לְהוֹם אֱלָהַיָּא דִּי שְׁמַיָּא וְאַרְקָא לָא עֲבַדוּ יֵאבַדוּ מֵאַרְעָא וּמִן תְּחוֹת שְׁמַיָּא אֵלֶּה', sound: 'kid-na te-e-me-run le-hom e-la-hai-ya di she-ma-ya ve-ar-ka la a-va-du ye-av-du me-ar-a u-min te-khot she-ma-ya el-le', gloss: 'Thus shall you say to them: the gods who did not make the heavens and the earth shall perish from the earth and from under the heavens' },
         ],
       },
     ],

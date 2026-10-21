@@ -349,7 +349,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
         title: 'What the king must know',
         body: 'The verse turns to the king\'s kingdom and to what he must learn. The verb after דִּי is a Peal imperfect, and the last words name the ruler.',
         lines: [
-          { form: 'מַלְכוּתָךְ קַיָּמָה', sound: 'mal-khu-takh qai-ya-ma', gloss: 'your kingdom is enduring', note: 'noun with suffix and adjective' },
+          { form: 'מַלְכוּתָךְ לָךְ קַיָּמָה', sound: 'mal-khu-takh lakh qai-ya-ma', gloss: 'your kingdom is enduring for you', note: 'noun with suffix, then לָךְ, then the adjective' },
           { form: 'מִן דִּי תִנְדַּע', sound: 'min dee tin-da', gloss: 'until you know', note: 'preposition with relative particle and Peal imperfect' },
           { form: 'דִּי שַׁלִּטִן שְׁמַיָּא', sound: 'dee shal-li-tin she-mai-ya', gloss: 'that the heavens rule', note: 'relative particle with adjective absolute plural' },
         ],
@@ -779,10 +779,10 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
       },
       {
         title: 'The title and the wish',
-        body: 'The king addresses Daniel as servant of the living God. The Peal perfect פָּלַח names his continual service, and the following clause asks whether that service could save him.',
+        body: 'The king addresses Daniel as servant of the living God. The Peal perfect פָּלַח with לֵהּ names his continual service of him, and the following clause asks whether that service could save him.',
         lines: [
           { form: 'עֲבֵד אֱלָהָא חַיָּא', sound: 'a-ved e-la-ha khai-ya', gloss: 'servant of the living God', note: 'construct chain with the adjective חַיָּא' },
-          { form: 'פָּלַח בִּתְדִירָא', sound: 'pa-lakh bit-di-ra', gloss: 'you serve continually', note: 'Peal perfect with determined noun' },
+          { form: 'פָּלַח לֵהּ בִּתְדִירָא', sound: 'pa-lakh leh bit-di-ra', gloss: 'you serve him continually', note: 'Peal perfect with לֵהּ and determined noun' },
           { form: 'הַיְכִל לְשֵׁיזָבוּתָךְ מִן אַרְיָוָתָא', sound: 'hay-khil le-she-za-vu-takh min ar-ya-va-ta', gloss: 'was he able to save you from the lions', note: 'Peal perfect 3ms with infinitive construct and 2ms suffix' },
         ],
       },
