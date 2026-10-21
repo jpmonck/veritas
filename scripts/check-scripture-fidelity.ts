@@ -37,12 +37,14 @@ const HERE = typeof __dirname === 'string' ? __dirname : resolve(process.cwd(), 
 const ROOT = resolve(HERE, '..')
 
 /**
- * Greek lessons deliberately quote the clause without a postpositive particle
- * or an article ("μέσος ὑμῶν ἕστηκεν" for μεσοσ δε υμων), and TAGNT prints
- * Byzantine pluses the course omits (John 3:15 μη αποληται αλλ). Those are not
- * the dropped-word defect this audit exists to catch, so the exact lines are
- * listed in fidelity-baseline.json rather than rewritten. Any Greek form that
- * is not contiguous and is not in that file fails the run, and so does a
+ * Greek lessons quote the Nestle-Aland text. TAGNT's `#<position>` numbering is
+ * shared across the editions it amalgamates, so the corpus' `words` stream is a
+ * union: a TR/Byz-only plus still occupies a slot and a Nestle quotation
+ * legitimately skips it. The audit therefore also matches against the Nestle
+ * stream rebuilt from TAGNT's editions and variants columns (see
+ * loadGreekCorpus). That closed the old 153-entry allowance rather than moving
+ * it. The baseline is kept as an explicit escape hatch but is empty; any Greek
+ * form that is non-contiguous in both streams fails the run, and so does a
  * baseline entry that stops being needed (delete it when you fix a quotation).
  * Latin, Aramaic and Hebrew are held to exact contiguity with no baseline.
  */
@@ -174,6 +176,7 @@ function injectionTest(
   result: AuditResult,
   corpus: Corpus,
   samples = 25,
+  filter?: (line: AuditResult['lines'][number]) => boolean,
 ): { checked: number; missed: string[] } {
   const eligible = result.lines
     .filter(
@@ -181,7 +184,8 @@ function injectionTest(
         line.status === 'contiguous' &&
         !line.line.form.includes('…') &&
         !line.line.form.includes('...') &&
-        line.line.form.trim().split(/\s+/).length >= 3,
+        line.line.form.trim().split(/\s+/).length >= 3 &&
+        (!filter || filter(line)),
     )
     .sort((a, b) => `${a.line.slug}|${a.line.form}`.localeCompare(`${b.line.slug}|${b.line.form}`))
   if (!eligible.length) {
@@ -307,6 +311,30 @@ async function main(): Promise<void> {
   console.log(`Greek corpus:  ${tagnt.label}, ${tagnt.verses.size} verses`)
   console.log(`Hebrew corpus: ${wlc.label}, ${wlc.verses.size} verses`)
 
+  // The Nestle stream the audit matches quotations against is rebuilt from
+  // TAGNT's editions/variants columns. If that reconstruction regressed (a
+  // renamed edition, a changed variant separator), the stream would lose words
+  // and dropped-word defects would start passing silently. Assert the shape.
+  let nestleWords = 0
+  let nestleVerses = 0
+  for (const verse of tagnt.verses.values()) {
+    const count = verse.nestleWords?.length ?? 0
+    if (count) {
+      nestleVerses += 1
+      nestleWords += count
+    }
+  }
+  console.log(
+    `Greek Nestle-Aland stream: ${nestleWords} words in ${nestleVerses} verses ` +
+      `(${tagnt.verses.size - nestleVerses} TR/Byz-only verses have no Nestle text)`,
+  )
+  if (nestleVerses < 7900 || nestleWords < 135_000) {
+    failures.push(
+      `greek: Nestle-Aland stream has only ${nestleWords} words in ${nestleVerses} verses; ` +
+        'the editions/variants reconstruction in loadGreekCorpus is broken',
+    )
+  }
+
   const greekResult = auditLines('greek', 'greek', collectCourseLines(greekCourse), tagnt)
   const hebrewResult = auditLines('hebrew', 'hebrew', collectCourseLines(hebrewCourse), wlc)
   const aramaicResult = auditLines('aramaic', 'hebrew', collectCourseLines(aramaicCourse), wlc)
@@ -337,6 +365,28 @@ async function main(): Promise<void> {
   if (wlc.verses.size < 23000) failures.push(`hebrew: only ${wlc.verses.size} WLC verses loaded`)
 
   const greekInjection = injectionTest('greek', 'greek', greekResult, tagnt)
+  // The Nestle stream is a second way for a Greek line to pass. Test that path
+  // directly: every sampled mutant here was contiguous only because the Nestle
+  // stream supplied it, so a bug there could silently accept a dropped word.
+  const greekNestleInjection = injectionTest(
+    'greek (Nestle stream)',
+    'greek',
+    greekResult,
+    tagnt,
+    25,
+    (line) => line.unit?.includes('(Nestle-Aland)') ?? false,
+  )
+  if (greekNestleInjection.checked < 20) {
+    failures.push(
+      `greek: Nestle-stream injection test checked only ${greekNestleInjection.checked} forms; ` +
+        'the edition-aware path is not being exercised',
+    )
+  }
+  if (greekNestleInjection.missed.length) {
+    failures.push(
+      `greek: Nestle-stream injection test missed ${greekNestleInjection.missed.length}/${greekNestleInjection.checked} deleted words`,
+    )
+  }
   const hebrewInjection = injectionTest('hebrew', 'hebrew', hebrewResult, wlc)
   const aramaicInjection = injectionTest('aramaic', 'hebrew', aramaicResult, wlc)
 
@@ -397,15 +447,16 @@ async function main(): Promise<void> {
   console.log('')
   console.log(
     `injection: greek ${greekInjection.checked}/${greekInjection.missed.length} missed, ` +
+      `greek Nestle stream ${greekNestleInjection.checked}/${greekNestleInjection.missed.length} missed, ` +
       `hebrew ${hebrewInjection.checked}/${hebrewInjection.missed.length} missed, ` +
       `aramaic ${aramaicInjection.checked}/${aramaicInjection.missed.length} missed, ` +
       `latin ${latinInjection.checked}/${latinInjection.missed.length} missed`,
   )
   if (greekResult.counts.noncontiguous > 0) {
     console.log(
-      `\nGreek: ${greekResult.counts.noncontiguous} pre-existing non-contiguous forms, all listed in ` +
-        'scripts/fidelity-baseline.json (article/particle elision or TAGNT edition differences). ' +
-        'An unlisted one fails the run:',
+      `\nGreek: ${greekResult.counts.noncontiguous} non-contiguous form(s) not explained by the ` +
+        'Nestle-Aland stream. These fail unless a genuinely justified entry exists in ' +
+        'scripts/fidelity-baseline.json:',
     )
     printNoncontiguous(greekResult, 5)
   }
