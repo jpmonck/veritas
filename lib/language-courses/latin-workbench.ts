@@ -11,6 +11,8 @@ function workbench(spec: {
   practices: string[]
   chapter: number
   verse: number
+  /** Overrides the single-verse reference when the quoted line runs past the verse. */
+  reference?: string
   say: string
   line: LessonLine
   ask: string
@@ -21,7 +23,7 @@ function workbench(spec: {
     title: spec.title,
     aim: spec.aim,
     practices: spec.practices,
-    passage: { reference: `Mark ${spec.chapter}:${spec.verse}`, href: read(spec.chapter) },
+    passage: { reference: spec.reference ?? `Mark ${spec.chapter}:${spec.verse}`, href: read(spec.chapter) },
     status: 'ready',
     stageId: 'workbench',
     notes: [{ title: 'Clementine Mark', body: 'Latin is a bridge, not the original of Mark.' }],
@@ -241,9 +243,10 @@ export const latinWorkbenchLessons: CourseLesson[] = [
     slug: 'wb-mark-2-that-you-know',
     title: 'That you know',
     aim: 'Ask whether Ut autem sciatis is purpose or content.',
-    practices: ['Mark 2:10', 'Keep autem'],
+    practices: ['Mark 2:10–11', 'Keep autem'],
     chapter: 2,
     verse: 10,
+    reference: 'Mark 2:10–11',
     say: 'Say the line, and keep autem. The sentence continues in the next verse.',
     line: {
       form: 'Ut autem sciatis quia Filius hominis habet potestatem in terra dimittendi peccata (ait paralytico), tibi dico: Surge, tolle grabatum tuum, et vade in domum tuam.',

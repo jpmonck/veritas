@@ -344,7 +344,7 @@ export const latinActsMore2Lessons: CourseLesson[] = [
     title: 'The cum clause with the pluperfect subjunctive',
     aim: 'Recognize a cum clause whose verb is pluperfect subjunctive.',
     practices: ['Locate cum in verse 26 and name the verb that follows.', 'Say what the pluperfect subjunctive adds to the clause.'],
-    passage: { reference: 'Acts 14:24–28', href: '/word/read?book=Acts&chapter=14&translation=VUL' },
+    passage: { reference: 'Acts 14:24–27', href: '/word/read?book=Acts&chapter=14&translation=VUL' },
     status: 'ready',
     notes: [
       { title: 'Cum with the pluperfect subjunctive', body: 'In verse 26 the clause cum autem venissent, et congregassent ecclesiam tells what happened before the main verb retulerunt. The verbs venissent and congregassent are pluperfect subjunctive. Allen and Greenough treats cum with the subjunctive as a common way to mark circumstance or time.' },

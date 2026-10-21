@@ -283,7 +283,7 @@ export const latinActsMoreLessons: CourseLesson[] = [
     title: 'Present resistance with the dative',
     aim: 'Read a present-tense verb with its dative object and the paired et ... et.',
     practices: ['Find the dative noun that the present verb governs.', 'Notice how et ... et links two subjects.'],
-    passage: { reference: 'Acts 7:51–60', href: '/word/read?book=Acts&chapter=7&translation=VUL' },
+    passage: { reference: 'Acts 7:51–59', href: '/word/read?book=Acts&chapter=7&translation=VUL' },
     status: 'ready',
     notes: [
       { title: 'Dative with resistitis', body: 'Spiritui Sancto resistitis puts the person resisted in the dative. The form Spiritui is dative singular; resistitis is present active. The same verse pairs patres vestri and vos with ita et vos, so the comparison is explicit in the wording.' },
