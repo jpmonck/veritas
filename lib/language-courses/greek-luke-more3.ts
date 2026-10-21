@@ -124,7 +124,7 @@ export const greekLukeMore3Lessons: CourseLesson[] = [
         title: 'The main clause',
         body: 'ἐλάλησεν is the main verb, spoke. Its subject is ὁ κωφός, the mute man, now able to speak.',
         lines: [
-          { form: 'ἐλάλησεν', sound: 'e-la-LAY-sen', gloss: 'spoke', href: '/lexicon/G2980' },
+          { form: 'ἐλάλησεν', sound: 'e-LA-lay-sen', gloss: 'spoke', href: '/lexicon/G2980' },
           { form: 'ὁ κωφός', sound: 'ho ko-FOS', gloss: 'the mute man' },
         ],
       },
@@ -321,11 +321,11 @@ export const greekLukeMore3Lessons: CourseLesson[] = [
     steps: [
       {
         title: 'Why the lamp is set on the stand',
-        body: 'The main verb is τίθησιν, sets. The ἵνα clause tells the purpose of setting the lamp: οἱ εἰσπορευόμενοι τὸ βλέπωσιν.',
+        body: 'The main verb is τίθησιν, sets. The ἵνα clause tells the purpose of setting the lamp: οἱ εἰσπορευόμενοι τὸ φῶς βλέπωσιν.',
         lines: [
           { form: 'λύχνον', sound: 'LOO-khnon', gloss: 'a lamp', href: '/lexicon/G3088' },
           { form: 'τίθησιν', sound: 'TEE-thay-sin', gloss: 'sets it', href: '/lexicon/G5087' },
-          { form: 'ἵνα οἱ εἰσπορευόμενοι τὸ βλέπωσιν', sound: 'HEE-na hoy is-po-ryoo-O-me-noy to BLE-po-sin', gloss: 'that those entering in may see' },
+          { form: 'ἵνα οἱ εἰσπορευόμενοι τὸ φῶς βλέπωσιν', sound: 'HEE-na hoy is-po-ryoo-O-me-noy to FOS BLE-po-sin', gloss: 'that those entering may see the light' },
         ],
       },
       {
@@ -494,7 +494,7 @@ export const greekLukeMore3Lessons: CourseLesson[] = [
         body: 'The subject is ὁ ἀρνησάμενός με, the one who denies. The verb ἀπαρνηθήσεται is future passive.',
         lines: [
           { form: 'ἀπαρνηθήσεται', sound: 'a-par-nay-THAY-se-tahee', gloss: 'will be denied', href: '/lexicon/G533' },
-          { form: 'ἀρνησάμενός με', sound: 'ar-nay-SA-me-NOS me', gloss: 'having denied Me' },
+          { form: 'ἀρνησάμενός με', sound: 'ar-nay-SA-me-nos me', gloss: 'having denied Me' },
         ],
       },
       {
@@ -519,7 +519,7 @@ export const greekLukeMore3Lessons: CourseLesson[] = [
     passage: { reference: 'Luke 12:11–12', href: '/word/read?book=Luke&chapter=12' },
     status: 'ready',
     notes: [
-      { title: 'Indirect questions', body: 'After Ὅταν the clause sets the time. Inside it, μὴ πῶς ἢ τί introduces the matters the disciples should not worry about: how or what to answer. The question words πῶς and τί keep their interrogative sense.' },
+      { title: 'Indirect questions', body: 'After Ὅταν the clause sets the time. Inside it, μὴ μεριμνήσητε πῶς ἢ τί introduces the matters the disciples should not worry about: how or what to answer. The question words πῶς and τί keep their interrogative sense.' },
     ],
     steps: [
       {
@@ -532,10 +532,10 @@ export const greekLukeMore3Lessons: CourseLesson[] = [
       },
       {
         title: 'The question words',
-        body: 'πῶς asks how, and τί asks what. Both stand after μὴ in the clause.',
+        body: 'πῶς asks how, and τί asks what. Both stand in the clause after μή.',
         lines: [
-          { form: 'μὴ πῶς', sound: 'may pos', gloss: 'not how' },
-          { form: 'τί εἴπητε', sound: 'AY-pay-te', gloss: 'what you may say' },
+          { form: 'μὴ μεριμνήσητε πῶς', sound: 'may me-ree-MNAY-say-te pos', gloss: 'do not worry how' },
+          { form: 'τί εἴπητε', sound: 'tee EE-pay-te', gloss: 'what you may say' },
         ],
       },
     ],
@@ -885,7 +885,7 @@ export const greekLukeMore3Lessons: CourseLesson[] = [
         body: 'ἔκκοψον is an aorist imperative. The following ἱνατί is a single interrogative form meaning why, and καταργεῖ is its indicative verb.',
         lines: [
           { form: 'ἔκκοψον', sound: 'EK-kops-on', gloss: 'cut it down', note: 'Aorist imperative.', href: '/lexicon/G1581' },
-          { form: 'ἱνατί', sound: 'hee-na-TEE', gloss: 'why', note: 'One written form, an interrogative.', href: '/lexicon/G2443' },
+          { form: 'ἱνατί', sound: 'hee-na-TEE', gloss: 'why', note: 'One written form, an interrogative.', href: '/lexicon/G2444' },
           { form: 'καταργεῖ', sound: 'ka-tar-GHEE', gloss: 'should it use up', href: '/lexicon/G2673' },
         ],
       },
@@ -921,7 +921,7 @@ export const greekLukeMore3Lessons: CourseLesson[] = [
         lines: [
           { form: 'ἦν', sound: 'ayn', gloss: 'he was', note: 'Imperfect of εἰμί, first word of the periphrastic construction.', href: '/lexicon/G1510' },
           { form: 'διδάσκων', sound: 'dee-DAS-kon', gloss: 'teaching', note: 'Present participle with ἦν.', href: '/lexicon/G1321' },
-          { form: 'ἦν συγκύπτουσα', sound: 'sin-GU-p-too-sa', gloss: 'she was bent over' },
+          { form: 'ἦν συγκύπτουσα', sound: 'soong-GOOP-too-sa', gloss: 'she was bent over' },
         ],
       },
       {
@@ -962,7 +962,7 @@ export const greekLukeMore3Lessons: CourseLesson[] = [
         title: 'The command to the crowd',
         body: 'The ruler tells the crowd to come on the six days and be healed. The imperative θεραπεύεσθε carries the command; ἐρχόμενοι describes them as coming.',
         lines: [
-          { form: 'ἐν οὖν ἐρχόμενοι θεραπεύεσθε', sound: 'en oon er-KHO-me-noy the-ra-PYOO-es-the', gloss: 'so coming, do be healed', note: 'present imperative passive' },
+          { form: 'ἐν αὐταῖς οὖν ἐρχόμενοι θεραπεύεσθε', sound: 'en ow-TAHEECE oon er-KHO-me-noy the-ra-PYOO-es-the', gloss: 'so coming on them, do be healed', note: 'present imperative passive' },
           { form: 'καὶ μὴ τῇ ἡμέρᾳ τοῦ σαββάτου', sound: 'kahee may TAY hay-ME-ra too sa-BBA-too', gloss: 'and not on the day of the Sabbath', note: 'the day he excludes' },
         ],
       },
@@ -1053,7 +1053,7 @@ export const greekLukeMore3Lessons: CourseLesson[] = [
         title: 'What they say they did',
         body: 'The crowd begins with τότε ἄρξεσθε λέγειν, "then you will begin to say." The first two verbs are first person plural aorists, and the third is second person singular.',
         lines: [
-          { form: 'ἐφάγομεν ἐνώπιόν σου', sound: 'e-FA-go-men e-NO-pee-ON soo', gloss: 'we ate in your presence', note: 'aorist active' },
+          { form: 'ἐφάγομεν ἐνώπιόν σου', sound: 'e-FA-go-men e-NO-pee-on soo', gloss: 'we ate in your presence', note: 'aorist active' },
           { form: 'καὶ ἐπίομεν', sound: 'kahee e-PEE-o-men', gloss: 'and we drank', note: 'aorist active' },
         ],
       },

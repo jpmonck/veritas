@@ -47,7 +47,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'διὰ Ἰησοῦ Χριστοῦ καὶ θεοῦ πατρὸς',
-            sound: 'dee-a ee-ay-SOO khris-TOO kahee the-OO pa-tros',
+            sound: 'dee-A ee-ay-SOO khris-TOO kahee the-OO pa-TROS',
             gloss: 'through Jesus Christ and God the Father',
             note: 'Both names are genitive after διά.',
             href: '/lexicon/G1223',
@@ -60,7 +60,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'πατρὸς τοῦ ἐγείραντος αὐτὸν ἐκ νεκρῶν',
-            sound: 'pa-tros too e-GHEE-ran-tos ow-ton ek ne-KRON',
+            sound: 'pa-TROS too e-GHEE-ran-tos ow-TON ek ne-KRON',
             gloss: 'the Father who raised him from the dead',
             note: 'Aorist participle. The verse has no finite verb.',
             href: '/lexicon/G1453',
@@ -316,7 +316,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ἀλλὰ δι᾽ ἀποκαλύψεως Ἰησοῦ Χριστοῦ',
-            sound: 'al-la dee a-po-ka-LOOPS-e-oce ee-ay-SOO khris-TOO',
+            sound: 'al-LA dee a-po-ka-LOOPS-e-oce ee-ay-SOO khris-TOO',
             gloss: 'but through a revelation of Jesus Christ',
             note: 'No new finite verb. Genitive on the revelation.',
             href: '/lexicon/G602',
@@ -359,7 +359,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'εὐθέως οὐ προσανεθέμην σαρκὶ καὶ αἵματι',
-            sound: 'yoo-THE-oce oo pro-sa-ne-THE-mayn sar-kee kahee HAHEE-ma-tee',
+            sound: 'yoo-THE-oce oo pro-sa-ne-THE-mayn sar-KEE kahee HAHEE-ma-tee',
             gloss: 'immediately I did not consult flesh and blood',
             note: 'προσανεθέμην is the main verb. Datives, no preposition.',
             href: '/lexicon/G4323',
@@ -402,7 +402,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ὁ διώκων ἡμᾶς ποτε νῦν εὐαγγελίζεται τὴν πίστιν ἥν ποτε ἐπόρθει',
-            sound: 'ho dee-O-kon hay-MAS po-te noon yoo-ang-ghe-LEE-dze-tahee tayn PIS-tin hayn po-te e-POR-thee',
+            sound: 'ho dee-O-kon hay-MAS PO-te noon yoo-ang-ghe-LEE-dze-tahee tayn PIS-tin hayn PO-te e-POR-thee',
             gloss: 'the one who once persecutes us is now preaching the faith he once was destroying',
             note: 'Both report-verbs sit inside the ὅτι clause or the relative.',
             href: '/lexicon/G1377',
@@ -431,9 +431,9 @@ export const greekExegesisLessons: CourseLesson[] = [
         body: 'These aorists carry the verse. The gospel he preaches is named inside the relative ὃ, and that preaching verb is present.',
         lines: [
           {
-            form: 'ἀνέβην ἀνεθέμην',
-            sound: 'a-NE-bayn a-ne-THE-mayn',
-            gloss: 'I went up, I laid before',
+            form: 'ἀνέβην δὲ κατὰ ἀποκάλυψιν καὶ ἀνεθέμην',
+            sound: 'a-NE-bayn de ka-TA a-po-KA-loo-psin kahee a-ne-THE-mayn',
+            gloss: 'I went up by revelation and laid before them',
             note: 'The verse’s aorist verbs.',
             href: '/lexicon/G305',
           },
@@ -517,7 +517,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ὁποῖοί ποτε ἦσαν',
-            sound: 'ho-POY-oy po-te AY-san',
+            sound: 'ho-POY-oy PO-te AY-san',
             gloss: 'whatever they were',
             note: 'ἦσαν is inside the ὁποῖοί clause.',
             href: '/lexicon/G3697',
@@ -530,7 +530,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'πρόσωπον ὁ θεὸς ἀνθρώπου οὐ λαμβάνει',
-            sound: 'PRO-so-pon ho the-os an-THRO-poo oo lam-BA-nee',
+            sound: 'PRO-so-pon ho the-OS an-THRO-poo oo lam-BA-nee',
             gloss: 'a face, God does not take, of a person',
             note: 'λαμβάνει is the main verb. Subject θεὸς.',
             href: '/lexicon/G2983',
@@ -549,7 +549,7 @@ export const greekExegesisLessons: CourseLesson[] = [
     title: 'I stand entrusted',
     aim: 'Hear πεπίστευμαι as perfect passive: the entrusting stands, and the verb sits inside the ὅτι clause.',
     practices: ['Perfect passive πεπίστευμαι', 'The participle waits for ἔδωκαν'],
-    reference: 'Galatians 2:7',
+    reference: 'Galatians 2:7–9',
     chapter: 2,
     noteTitle: 'A completed trust that remains',
     note: 'πεπίστευμαι is perfect passive: I have been entrusted, and that entrusting stands. English “I had been entrusted” is the sense. The Greek perfect keeps the trust in force. The genitive τῆς ἀκροβυστίας names the sphere, the uncircumcision. Peter’s side is the genitive τῆς περιτομῆς, with no new verb written. πεπίστευμαι is inside the ὅτι clause, so it is not the main verb. ἰδόντες is a participle. The finite verb those participles lead to is ἔδωκαν in 2:9.',
@@ -644,7 +644,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'διὰ πίστεως Ἰησοῦ Χριστοῦ',
-            sound: 'dee-a PIS-te-oce ee-ay-SOO khris-TOO',
+            sound: 'dee-A PIS-te-oce ee-ay-SOO khris-TOO',
             gloss: 'through faith of Jesus Christ',
             note: 'Genitive. No εἰς in this phrase.',
             href: '/lexicon/G4102',
@@ -687,7 +687,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'διὰ νόμου νόμῳ ἀπέθανον',
-            sound: 'dee-a NO-moo NO-mo a-PE-tha-non',
+            sound: 'dee-A NO-moo NO-mo a-PE-tha-non',
             gloss: 'through law I died to law',
             note: 'Genitive, then dative. No article. ἀπέθανον is the main verb.',
             href: '/lexicon/G3551',
@@ -771,7 +771,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'εἰ γὰρ διὰ νόμου δικαιοσύνη',
-            sound: 'ee gar dee-a NO-moo dee-kahee-o-SOO-nay',
+            sound: 'ee gar dee-A NO-moo dee-kahee-o-SOO-nay',
             gloss: 'for if righteousness is through law',
             note: 'No finite verb in the if-clause. English supplies one.',
             href: '/lexicon/G1343',
@@ -784,7 +784,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Χριστὸς δωρεὰν ἀπέθανεν',
-            sound: 'khris-TOS do-re-an a-PE-tha-nen',
+            sound: 'khris-TOS do-re-AN a-PE-tha-nen',
             gloss: 'Christ died for nothing',
             note: 'ἀπέθανεν is the main verb of the conclusion. Adverb δωρεὰν.',
             href: '/lexicon/G1432',
@@ -1109,7 +1109,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ὁ νόμος παιδαγωγὸς ἡμῶν γέγονεν',
-            sound: 'ho NO-mos pahee-da-go-gos hay-MON GHE-go-nen',
+            sound: 'ho NO-mos pahee-da-go-GOS hay-MON GHE-go-nen',
             gloss: 'the law has become our guardian',
             note: 'Perfect. γέγονεν is the main verb.',
             href: '/lexicon/G1096',
@@ -1165,7 +1165,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'πάντες γὰρ ὑμεῖς εἷς ἐστε',
-            sound: 'PAN-tes gar hoo-MICE hice es-te',
+            sound: 'PAN-tes gar hoo-MICE hice ES-te',
             gloss: 'for you all are one',
             note: 'εἷς is masculine singular. ἐστε is the main verb of this clause.',
             href: '/lexicon/G1520',
@@ -1249,7 +1249,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'κρᾶζον αββα ὁ πατήρ',
-            sound: 'KRA-dzon ab-ba ho pa-TAYR',
+            sound: 'KRA-dzon AB-ba ho pa-TAYR',
             gloss: 'crying, Abba, the Father',
             note: 'Neuter participle with πνεῦμα. αββα is unaccented in this text.',
             href: '/lexicon/G2896',
@@ -2038,7 +2038,7 @@ export const greekExegesisLessons: CourseLesson[] = [
         lines: [
           {
             form: 'ὅσοι τῷ κανόνι τούτῳ στοιχήσουσιν',
-            sound: 'HO-soy to ka-NO-nee too-TO stoy-KHAY-soo-sin',
+            sound: 'HO-soy to ka-NO-nee TOO-to stoy-KHAY-soo-sin',
             gloss: 'as many as will keep in line with this rule',
             note: 'Future, inside the relative. Not the verb of the blessing.',
             href: '/lexicon/G4748',

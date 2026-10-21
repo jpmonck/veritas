@@ -22,9 +22,9 @@ export const greekLukeMore5Lessons: CourseLesson[] = [
       },
       {
         title: 'The two infinitives',
-        body: 'δεῖν means \'to need\' and προσεύχεσθαι means \'to pray.\' Both are present infinitives, showing ongoing or habitual action.',
+        body: 'δεῖν means \'it is necessary\' and προσεύχεσθαι means \'to pray.\' Both are present infinitives, showing ongoing or habitual action.',
         lines: [
-          { form: 'δεῖν', sound: 'DIN', gloss: 'to need', href: '/lexicon/G1163' },
+          { form: 'δεῖν', sound: 'DIN', gloss: 'it is necessary', href: '/lexicon/G1163' },
         ],
       },
     ],
@@ -48,7 +48,7 @@ export const greekLukeMore5Lessons: CourseLesson[] = [
         title: 'A perfect active participle',
         body: 'τοὺς πεποιθότας ἐφ᾽ ἑαυτοῖς describes people who had put their trust in themselves. The perfect participle shows a settled condition.',
         lines: [
-          { form: 'τοὺς πεποιθότας', sound: 'pe-POI-tho-tas', gloss: 'those having trusted', note: 'Perfect active participle, accusative plural.' },
+          { form: 'τοὺς πεποιθότας', sound: 'pe-poy-THO-tas', gloss: 'those having trusted', note: 'Perfect active participle, accusative plural.' },
           { form: 'ἐφ᾽ ἑαυτοῖς', sound: 'ef he-ow-TOICE', gloss: 'in themselves', note: 'ἐπί with the dative of the reflexive pronoun.' },
         ],
       },
@@ -152,7 +152,7 @@ export const greekLukeMore5Lessons: CourseLesson[] = [
         body: 'Jesus sets two phrases side by side with παρά. The verb ἐστιν comes at the end and serves both halves.',
         lines: [
           { form: 'τὰ ἀδύνατα παρὰ ἀνθρώποις', sound: 'ta a-DOO-na-ta pa-RA an-THRO-poice', gloss: 'the impossible things with men', note: 'The article with the adjective makes it a noun.' },
-          { form: 'δυνατὰ παρὰ τῷ θεῷ ἐστιν', sound: 'doo-na-TA pa-RA to THE-o es-tin', gloss: 'possible with God is', note: 'The dative τῷ θεῷ follows παρά.' },
+          { form: 'δυνατὰ παρὰ τῷ θεῷ ἐστιν', sound: 'doo-na-TA pa-RA to the-O ES-tin', gloss: 'possible with God is', note: 'The dative τῷ θεῷ follows παρά.' },
         ],
       },
     ],
@@ -243,7 +243,7 @@ export const greekLukeMore5Lessons: CourseLesson[] = [
         body: 'The main verb is ἐβόησεν, and λέγων introduces the words spoken. The imperative ἐλέησόν asks for mercy.',
         lines: [
           { form: 'ἐβόησεν λέγων', sound: 'e-BO-ay-sen LE-gon', gloss: 'he called out, saying' },
-          { form: 'υἱὲ Δαυίδ ἐλέησόν με', sound: 'hwee-E dow-ID e-LE-ay-SON me', gloss: 'Son of David, have mercy on me', note: 'υἱέ is vocative; ἐλέησόν is aorist imperative.' },
+          { form: 'υἱὲ Δαυίδ ἐλέησόν με', sound: 'hwee-E dow-ID e-LE-ay-son me', gloss: 'Son of David, have mercy on me', note: 'υἱέ is vocative; ἐλέησόν is aorist imperative.' },
         ],
       },
       {
@@ -251,7 +251,7 @@ export const greekLukeMore5Lessons: CourseLesson[] = [
         body: 'Jesus answers with the imperative ἀνάβλεψον, and the same verb appears later as a past tense.',
         lines: [
           { form: 'ἀνάβλεψον', sound: 'a-NA-ble-pson', gloss: 'receive sight', note: 'Aorist imperative.', href: '/lexicon/G308' },
-          { form: 'ἡ πίστις σου σέσωκέν σε', sound: 'hay PIS-tis soo SE-so-KEN se', gloss: 'your faith has healed you', note: 'σέσωκεν is perfect.' },
+          { form: 'ἡ πίστις σου σέσωκέν σε', sound: 'hay PIS-tis soo SE-so-ken se', gloss: 'your faith has healed you', note: 'σέσωκεν is perfect.' },
         ],
       },
     ],
@@ -479,7 +479,7 @@ export const greekLukeMore5Lessons: CourseLesson[] = [
         title: 'The second participle',
         body: 'ἀναβαίνων describes the going. It agrees with the subject of ἐπορεύετο.',
         lines: [
-          { form: 'ἀναβαίνων εἰς Ἱεροσόλυμα', sound: 'a-na-BAI-non ees hee-ro-SO-lu-ma', gloss: 'going up to Jerusalem', note: 'The participle is nominative singular, matching the subject.' },
+          { form: 'ἀναβαίνων εἰς Ἱεροσόλυμα', sound: 'a-na-BAHEE-non ees hee-ro-SO-loo-ma', gloss: 'going up to Jerusalem', note: 'The participle is nominative singular, matching the subject.' },
         ],
       },
     ],
@@ -600,7 +600,7 @@ export const greekLukeMore5Lessons: CourseLesson[] = [
         body: 'The participle διδάσκοντος is present active, genitive singular, agreeing with αὐτοῦ.',
         lines: [
           { form: 'διδάσκοντος', sound: 'dee-DAS-kon-tos', gloss: 'when [he] is teaching', note: 'Present active participle, genitive singular masculine.', href: '/lexicon/G1321' },
-          { form: 'αὐτοῦ', sound: 'ow-TOO', gloss: 'he', note: 'Genitive pronoun, subject of the participle.', href: '/lexicon/G846' },
+          { form: 'αὐτοῦ', sound: 'ow-TOO', gloss: 'of him', note: 'Genitive pronoun, subject of the participle.', href: '/lexicon/G846' },
         ],
       },
       {
@@ -663,7 +663,7 @@ export const greekLukeMore5Lessons: CourseLesson[] = [
         title: 'The relative clause',
         body: 'The pronoun ὃν is accusative and refers back to λίθον. Its verb is ἀπεδοκίμασαν, so the clause is not the main clause.',
         lines: [
-          { form: 'λίθον ὃν ἀπεδοκίμασαν οἱ οἰκοδομοῦντες', sound: 'LEE-thon hon a-pe-DO-kee-ma-san hoy oy-ko-do-MOON-tes', gloss: 'the stone which the builders rejected', note: 'The relative clause sits inside the larger sentence.' },
+          { form: 'λίθον ὃν ἀπεδοκίμασαν οἱ οἰκοδομοῦντες', sound: 'LEE-thon hon a-pe-do-KEE-ma-san hoy oy-ko-do-MOON-tes', gloss: 'the stone which the builders rejected', note: 'The relative clause sits inside the larger sentence.' },
           { form: 'οὗτος ἐγενήθη', sound: 'HOO-tos e-ghe-NAY-thay', gloss: 'this one became', note: 'Main verb of the sentence.' },
         ],
       },
@@ -726,14 +726,14 @@ export const greekLukeMore5Lessons: CourseLesson[] = [
         title: 'The condition',
         body: 'The clause states a possible case and its verb is subjunctive.',
         lines: [
-          { form: 'ἐάν τινος ἀδελφὸς ἀποθάνῃ', sound: 'e-AN tee-nos a-del-FOS a-po-THA-nay', gloss: 'if anyone’s brother shall die', note: 'ἐάν with a subjunctive verb.' },
+          { form: 'ἐάν τινος ἀδελφὸς ἀποθάνῃ', sound: 'e-AN TEE-nos a-del-FOS a-po-THA-nay', gloss: 'if anyone’s brother shall die', note: 'ἐάν with a subjunctive verb.' },
         ],
       },
       {
         title: 'The rest of the clause',
         body: 'Two participles and an adjective describe the dead brother.',
         lines: [
-          { form: 'ἔχων γυναῖκα καὶ οὗτος ἄτεκνος', sound: 'E-khon gue-NAI-ka kai HOO-tos A-tek-nos', gloss: 'having a wife and he childless' },
+          { form: 'ἔχων γυναῖκα καὶ οὗτος ἄτεκνος', sound: 'E-khon goo-NAHEE-ka kahee HOO-tos A-tek-nos', gloss: 'having a wife and he childless' },
         ],
       },
     ],
@@ -764,7 +764,7 @@ export const greekLukeMore5Lessons: CourseLesson[] = [
         title: 'The contrast',
         body: 'The earlier verse names one group with a plain noun phrase.',
         lines: [
-          { form: 'οἱ υἱοὶ τοῦ αἰῶνος τούτου', sound: 'hoi hui-OI too ai-O-nos TOO-too', gloss: 'the sons of this age' },
+          { form: 'οἱ υἱοὶ τοῦ αἰῶνος τούτου', sound: 'hoy hwee-OY too ahee-O-nos TOO-too', gloss: 'the sons of this age' },
         ],
       },
     ],

@@ -328,8 +328,8 @@ export const lukeReaderLessons: CourseLesson[] = [
         title: 'I am Gabriel',
         body: 'Say the two I am lines. Each one names what someone is.',
         lines: [
-          { form: 'ἐγὼ γάρ εἰμι πρεσβύτης', sound: 'e-GO GAR ee-mee pres-BOO-tace', gloss: 'for I am an old man', note: 'εἰμι names a state.', href: '/lexicon/G1510' },
-          { form: 'ἐγώ εἰμι Γαβριὴλ', sound: 'e-GO ee-mee ga-bree-AYL', gloss: 'I am Gabriel', note: 'εἰμι names a state.', href: '/lexicon/G1510' },
+          { form: 'ἐγὼ γάρ εἰμι πρεσβύτης', sound: 'e-GO GAR ee-MEE pres-BOO-tace', gloss: 'for I am an old man', note: 'εἰμι names a state.', href: '/lexicon/G1510' },
+          { form: 'ἐγώ εἰμι Γαβριὴλ', sound: 'e-GO ee-MEE ga-bree-AYL', gloss: 'I am Gabriel', note: 'εἰμι names a state.', href: '/lexicon/G1510' },
           { form: 'ἀπεστάλην', sound: 'a-pe-STA-layn', gloss: 'I was sent', note: 'Aorist passive.', href: '/lexicon/G649' },
         ],
       },
@@ -835,7 +835,7 @@ export const lukeReaderLessons: CourseLesson[] = [
         lines: [
           { form: 'ἐκάλουν', sound: 'e-KA-loon', gloss: 'they were calling', note: 'Imperfect. The English is they would have called.', href: '/lexicon/G2564' },
           { form: 'κληθήσεται Ἰωάννης', sound: 'klay-THAY-se-tahee ee-o-AN-nace', gloss: 'he shall be called John', note: 'κληθήσεται is future passive, and it is the main verb of her answer.', href: '/lexicon/G2564' },
-          { form: 'ὅτι οὐδείς ἐστιν', sound: 'HO-tee oo-DICE e-stin', gloss: 'that no one is', note: 'ἐστιν stands inside ὅτι.', href: '/lexicon/G1510' },
+          { form: 'ὅτι οὐδείς ἐστιν', sound: 'HO-tee oo-DICE ES-tin', gloss: 'that no one is', note: 'ἐστιν stands inside ὅτι.', href: '/lexicon/G1510' },
           { form: 'ὃς καλεῖται', sound: 'hos ka-LEE-tahee', gloss: 'who is called', note: 'καλεῖται stands inside the relative ὃς.', href: '/lexicon/G2564' },
         ],
       },
@@ -1180,7 +1180,7 @@ export const lukeReaderLessons: CourseLesson[] = [
         body: 'The birth sits inside ὅτι. The finding is future.',
         lines: [
           { form: 'ὅτι ἐτέχθη ὑμῖν σήμερον σωτὴρ', sound: 'HO-tee e-TEKH-thay hoo-MIN SAY-me-ron so-TAYR', gloss: 'for unto you is born this day a Savior', note: 'ἐτέχθη is aorist, and it stands inside ὅτι. The English is is born.', href: '/lexicon/G5088' },
-          { form: 'ὅς ἐστιν χριστὸς κύριος', sound: 'HOS e-stin khree-STOS KOO-ree-os', gloss: 'who is Christ the Lord', note: 'ἐστιν stands inside the relative ὅς.', href: '/lexicon/G1510' },
+          { form: 'ὅς ἐστιν χριστὸς κύριος', sound: 'HOS ES-tin khree-STOS KOO-ree-os', gloss: 'who is Christ the Lord', note: 'ἐστιν stands inside the relative ὅς.', href: '/lexicon/G1510' },
           { form: 'εὑρήσετε βρέφος', sound: 'hyoo-RAY-se-te BRE-fos', gloss: 'you will find a baby', note: 'εὑρήσετε is future, and it is the main verb of the sign.', href: '/lexicon/G2147' },
         ],
       },

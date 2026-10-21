@@ -924,7 +924,7 @@ function fillTheJars(): CourseLesson {
         body: 'ὕδατος is genitive, of water. The reader’s English is with water. ἐγέμισαν is they filled. ἕως ἄνω is up to the brim.',
         lines: [
           { form: 'γεμίσατε τὰς ὑδρίας ὕδατος', sound: 'ghe-MEE-sa-te tas hoo-DREE-as HOO-da-tos', gloss: 'Fill the jars with water', note: 'ὕδατος is of water. The English is with water.', href: '/lexicon/G1072' },
-          { form: 'ἐγέμισαν αὐτὰς ἕως ἄνω', sound: 'e-GHE-mee-san ow-TAS HE-os A-no', gloss: 'they filled them up to the brim', note: 'ἕως has a rough breathing.', href: '/lexicon/G5201' },
+          { form: 'ἐγέμισαν αὐτὰς ἕως ἄνω', sound: 'e-GHE-mee-san ow-TAS HE-os A-no', gloss: 'they filled them up to the brim', note: 'ἕως has a rough breathing.', href: '/lexicon/G1072' },
         ],
       },
       {
@@ -1524,7 +1524,7 @@ function giveMeADrink(): CourseLesson {
         title: 'Never thirsty',
         body: 'Jesus contrasts the water of this well with the water he gives. The one who drinks his water will not thirst into the age; it becomes a spring of water leaping up to eternal life. The woman then asks for that water with the same command, δός.',
         lines: [
-          { form: 'ὃς δ᾽ ἂν πίῃ ἐκ τοῦ ὕδατος οὗ ἐγὼ δώσω αὐτῷ', sound: 'HOS d an PEE-ay ek too HU-da-tos HOO e-GOH DOH-soh ow-TOH', gloss: 'whoever drinks of the water that I will give him', href: '/lexicon/G1325' },
+          { form: 'ὃς δ᾽ ἂν πίῃ ἐκ τοῦ ὕδατος οὗ ἐγὼ δώσω αὐτῷ', sound: 'HOS d an PEE-ay ek too HOO-da-tos HOO e-GOH DOH-soh ow-TOH', gloss: 'whoever drinks of the water that I will give him', href: '/lexicon/G1325' },
           { form: 'οὐ μὴ διψήσει εἰς τὸν αἰῶνα', sound: 'oo may dips-AY-see ice ton ahee-O-na', gloss: 'will never be thirsty again', note: 'A strong not. εἰς τὸν αἰῶνα is into the age.', href: '/lexicon/G1372' },
           { form: 'γενήσεται ἐν αὐτῷ πηγὴ ὕδατος', sound: 'ghe-NAY-se-tahee en ow-TO pay-GHAY HOO-da-tos', gloss: 'it will become in him a spring of water', href: '/lexicon/G1096' },
         ],
@@ -1574,7 +1574,7 @@ function iWhoSpeakToYou(): CourseLesson {
         body: 'The woman says she knows Messiah is coming. Jesus answers with the line of this lesson. The article and participle identify him as the one speaking; εἰμί carries the sentence.',
         lines: [
           { form: 'οἶδα ὅτι Μεσσίας ἔρχεται', sound: 'OY-da HO-tee mes-SEE-as ER-khe-tahee', gloss: 'I know that Messiah is coming', href: '/lexicon/G2064' },
-          { form: 'ἐγώ εἰμι ὁ λαλῶν σοι', sound: 'e-GO ee-mee ho la-LON soy', gloss: 'I who speak to you am he', href: '/lexicon/G2980' },
+          { form: 'ἐγώ εἰμι ὁ λαλῶν σοι', sound: 'e-GO ee-MEE ho la-LON soy', gloss: 'I who speak to you am he', href: '/lexicon/G2980' },
         ],
       },
     ],
@@ -1671,7 +1671,7 @@ function myFood(): CourseLesson {
         body: 'He points to the harvest. The fields are already white for harvest, and the reaper gathers fruit for eternal life. The saying holds: one sows and another reaps.',
         lines: [
           { form: 'ἐπάρατε τοὺς ὀφθαλμοὺς ὑμῶν', sound: 'e-PA-ra-te tooce o-fthal-MOOCE hoo-MON', gloss: 'lift up your eyes', href: '/lexicon/G1869' },
-          { form: 'λευκαί εἰσιν πρὸς θερισμόν', sound: 'lyoo-KAHEE ee-sin pros the-ris-MON', gloss: 'they are white for harvest', href: '/lexicon/G2326' },
+          { form: 'λευκαί εἰσιν πρὸς θερισμόν', sound: 'lyoo-KAHEE ee-SIN pros the-ris-MON', gloss: 'they are white for harvest', href: '/lexicon/G2326' },
         ],
       },
     ],
@@ -2092,7 +2092,7 @@ function youSearchTheScriptures(): CourseLesson {
         lines: [
           { form: 'ἐραυνᾶτε τὰς γραφάς', sound: 'e-row-NA-te tas gra-FAS', gloss: 'you search the Scriptures', note: 'statement, not a command', href: '/lexicon/G2045' },
           { form: 'ὅτι ὑμεῖς δοκεῖτε', sound: 'HO-tee hoo-MICE do-KEE-te', gloss: 'because you think', note: 'δοκεῖτε is inside ὅτι', href: '/lexicon/G1380' },
-          { form: 'ἐκεῖναί εἰσιν αἱ μαρτυροῦσαι περὶ ἐμοῦ', sound: 'e-KEE-nahee ee-sin hahee mar-too-ROO-sahee pe-REE e-MOO', gloss: 'it is they that bear witness about me', href: '/lexicon/G3140' },
+          { form: 'ἐκεῖναί εἰσιν αἱ μαρτυροῦσαι περὶ ἐμοῦ', sound: 'e-KEE-nahee ee-SIN hahee mar-too-ROO-sahee pe-REE e-MOO', gloss: 'it is they that bear witness about me', href: '/lexicon/G3140' },
         ],
       },
       {
@@ -2209,7 +2209,7 @@ function doNotBeAfraid(): CourseLesson {
         title: 'It is I',
         body: 'Jesus speaks at once. ἐγώ εἰμι means It is I, and μὴ φοβεῖσθε is the command do not be afraid, marked by μή. They are glad to take him into the boat, and at once the boat is at the land.',
         lines: [
-          { form: 'ἐγώ εἰμι μὴ φοβεῖσθε', sound: 'e-GO ee-mee may fo-BIS-the', gloss: 'It is I; do not be afraid', note: 'μή with a command: do not', href: '/lexicon/G5399' },
+          { form: 'ἐγώ εἰμι μὴ φοβεῖσθε', sound: 'e-GO ee-MEE may fo-BIS-the', gloss: 'It is I; do not be afraid', note: 'μή with a command: do not', href: '/lexicon/G5399' },
           { form: 'ἤθελον οὖν λαβεῖν αὐτὸν εἰς τὸ πλοῖον', sound: 'AY-the-lon oon la-BIN ow-TON ice to PLOY-on', gloss: 'then they were glad to take him into the boat', href: '/lexicon/G2983' },
           { form: 'εὐθέως ἐγένετο τὸ πλοῖον ἐπὶ τῆς γῆς', sound: 'yoo-THE-oce e-GHE-ne-to to PLOY-on e-PEE tays GHAYS', gloss: 'immediately the boat was at the land', href: '/lexicon/G1096' },
         ],
@@ -2309,7 +2309,7 @@ function iAmTheBread(): CourseLesson {
         title: 'I am the bread of life',
         body: 'Jesus answers with the I am line. ὁ ἄρτος carries the article and tells what he is; τῆς ζωῆς is genitive, of life. Then he adds that the one who comes will not hunger, a strong negation with οὐ μή.',
         lines: [
-          { form: 'ἐγώ εἰμι ὁ ἄρτος τῆς ζωῆς', sound: 'e-GO ee-mee ho AR-tos tays dzo-ACE', gloss: 'I am the bread of life', note: 'article on ὁ ἄρτος; τῆς ζωῆς is genitive', href: '/lexicon/G740' },
+          { form: 'ἐγώ εἰμι ὁ ἄρτος τῆς ζωῆς', sound: 'e-GO ee-MEE ho AR-tos tays dzo-ACE', gloss: 'I am the bread of life', note: 'article on ὁ ἄρτος; τῆς ζωῆς is genitive', href: '/lexicon/G740' },
           { form: 'ὁ ἐρχόμενος πρὸς ἐμὲ οὐ μὴ πεινάσῃ', sound: 'ho er-KHO-me-nos pros e-ME oo may pee-NA-say', gloss: 'whoever comes to me shall not hunger', note: 'οὐ μή: a strong not', href: '/lexicon/G3983' },
         ],
       },
@@ -2390,7 +2390,7 @@ function theBreadFromHeaven(): CourseLesson {
         title: 'The Jews grumble',
         body: 'The Jews grumble because he said, I am the bread that came down from heaven. They know his father and mother, so they ask how he can say this. The participle ὁ καταβάς describes the bread; εἰμί is the main verb.',
         lines: [
-          { form: 'ἐγώ εἰμι ὁ ἄρτος ὁ καταβὰς ἐκ τοῦ οὐρανοῦ', sound: 'e-GO ee-mee ho AR-tos ho ka-ta-BAS ek too oo-ra-NOO', gloss: 'I am the bread that came down from heaven', note: 'ὁ καταβάς describes the bread; εἰμί is the main verb', href: '/lexicon/G2597' },
+          { form: 'ἐγώ εἰμι ὁ ἄρτος ὁ καταβὰς ἐκ τοῦ οὐρανοῦ', sound: 'e-GO ee-MEE ho AR-tos ho ka-ta-BAS ek too oo-ra-NOO', gloss: 'I am the bread that came down from heaven', note: 'ὁ καταβάς describes the bread; εἰμί is the main verb', href: '/lexicon/G2597' },
           { form: 'οὐχ οὗτός ἐστιν Ἰησοῦς ὁ υἱὸς Ἰωσήφ', sound: 'ookh HOO-tos ES-tin ee-ay-SOOS ho hwee-OS ee-o-SAYF', gloss: 'Is not this Jesus, the son of Joseph?', href: '/lexicon/G2501' },
         ],
       },
@@ -2407,9 +2407,9 @@ function theBreadFromHeaven(): CourseLesson {
         title: 'The living bread',
         body: 'Jesus repeats the I am line and compares it with the manna: the fathers ate and died. Then he names himself the living bread that came down from heaven. The articular participle ὁ καταβάς returns, still describing, while εἰμί remains the main verb.',
         lines: [
-          { form: 'ἐγώ εἰμι ὁ ἄρτος τῆς ζωῆς', sound: 'e-GO ee-mee ho AR-tos tays dzo-ACE', gloss: 'I am the bread of life', href: '/lexicon/G2222' },
+          { form: 'ἐγώ εἰμι ὁ ἄρτος τῆς ζωῆς', sound: 'e-GO ee-MEE ho AR-tos tays dzo-ACE', gloss: 'I am the bread of life', href: '/lexicon/G2222' },
           { form: 'οἱ πατέρες ὑμῶν ἔφαγον ἐν τῇ ἐρήμῳ τὸ μάννα καὶ ἀπέθανον', sound: 'hoy pa-TE-res hoo-MON E-fa-gon en tay e-RAY-mo to MAN-na kahee a-PE-tha-non', gloss: 'your fathers ate the manna in the wilderness, and they died', href: '/lexicon/G599' },
-          { form: 'Ἐγώ εἰμι ὁ ἄρτος ὁ ζῶν ὁ ἐκ τοῦ οὐρανοῦ καταβάς', sound: 'e-GO ee-mee ho AR-tos ho DZON ho ek too oo-ra-NOO ka-ta-BAS', gloss: 'I am the living bread that came down from heaven', note: 'ὁ καταβάς describes the bread', href: '/lexicon/G2597' },
+          { form: 'Ἐγώ εἰμι ὁ ἄρτος ὁ ζῶν ὁ ἐκ τοῦ οὐρανοῦ καταβάς', sound: 'e-GO ee-MEE ho AR-tos ho DZON ho ek too oo-ra-NOO ka-ta-BAS', gloss: 'I am the living bread that came down from heaven', note: 'ὁ καταβάς describes the bread', href: '/lexicon/G2597' },
         ],
       },
     ],
@@ -2746,7 +2746,7 @@ function aLittleLonger(): CourseLesson {
         title: 'A little longer',
         body: 'Jesus says he is with them only a little more time, and then he goes to the one who sent him. ὑπάγω is present: I am going. The participle πέμψαντά, the one who sent me, names his destination.',
         lines: [
-          { form: 'ἔτι χρόνον μικρὸν μεθ᾽ ὑμῶν εἰμι', sound: 'E-tee KHRO-non mee-KRON meth hoo-MON ee-mee', gloss: 'I am with you a little longer', href: '/lexicon/G3326' },
+          { form: 'ἔτι χρόνον μικρὸν μεθ᾽ ὑμῶν εἰμι', sound: 'E-tee KHRO-non mee-KRON meth hoo-MON ee-MEE', gloss: 'I am with you a little longer', href: '/lexicon/G3326' },
           { form: 'ὑπάγω πρὸς τὸν πέμψαντά με', sound: 'hoo-PA-go pros ton PEM-psan-ta me', gloss: 'I am going to him who sent me', note: 'present', href: '/lexicon/G3992' },
         ],
       },
@@ -2933,7 +2933,7 @@ function lightOfTheWorld(): CourseLesson {
         title: 'The light and the follower',
         body: 'Jesus calls himself the light of the world. The participle ὁ ἀκολουθῶν names the one who follows. That follower is promised a strong negative about walking in darkness.',
         lines: [
-          { form: 'ἐγώ εἰμι τὸ φῶς τοῦ κόσμου', sound: 'e-GO ee-mee to FOS too KOS-moo', gloss: 'I am the light of the world', href: '/lexicon/G2889' },
+          { form: 'ἐγώ εἰμι τὸ φῶς τοῦ κόσμου', sound: 'e-GO ee-MEE to FOS too KOS-moo', gloss: 'I am the light of the world', href: '/lexicon/G2889' },
           { form: 'ὁ ἀκολουθῶν ἐμοὶ οὐ μὴ περιπατήσῃ ἐν τῇ σκοτίᾳ', sound: 'ho a-ko-loo-THON e-MOY oo may pe-ree-pa-TAY-say en tay sko-TEE-a', gloss: 'whoever follows me will not walk in darkness', note: 'οὐ μή with the subjunctive: a strong not. He will not walk in the darkness.', href: '/lexicon/G4043' },
         ],
       },
@@ -2989,7 +2989,7 @@ function dieInYourSins(): CourseLesson {
         title: 'From below and from above',
         body: 'Jesus contrasts their origin with his. They are from below and from this world; he is from above. The preposition ἐκ marks the source.',
         lines: [
-          { form: 'ὑμεῖς ἐκ τῶν κάτω ἐστέ', sound: 'hoo-MICE ek ton KA-to ES-te', gloss: 'you are from below', href: '/lexicon/G2736' },
+          { form: 'ὑμεῖς ἐκ τῶν κάτω ἐστέ', sound: 'hoo-MICE ek ton KA-to es-TE', gloss: 'you are from below', href: '/lexicon/G2736' },
           { form: 'ἐγὼ ἐκ τῶν ἄνω εἰμί', sound: 'e-GO ek ton A-no ee-MEE', gloss: 'I am from above', href: '/lexicon/G507' },
         ],
       },
@@ -3030,7 +3030,7 @@ function theTruthWillFreeYou(): CourseLesson {
         body: 'Jesus speaks to Jews who had believed him. The condition ἐὰν μείνητε names abiding in his word. Those who abide are truly his disciples.',
         lines: [
           { form: 'ἐὰν ὑμεῖς μείνητε ἐν τῷ λόγῳ τῷ ἐμῷ', sound: 'e-AN hoo-MICE MEE-nay-te en to LO-go to e-MO', gloss: 'if you abide in my word', href: '/lexicon/G3306' },
-          { form: 'ἀληθῶς μαθηταί μού ἐστε', sound: 'a-lay-THOCE ma-thay-TAHEE moo ES-te', gloss: 'you are truly my disciples', href: '/lexicon/G3101' },
+          { form: 'ἀληθῶς μαθηταί μού ἐστε', sound: 'a-lay-THOCE ma-thay-TAHEE moo es-TE', gloss: 'you are truly my disciples', href: '/lexicon/G3101' },
           { form: 'γνώσεσθε τὴν ἀλήθειαν καὶ ἡ ἀλήθεια ἐλευθερώσει ὑμᾶς', sound: 'GNO-ses-the tayn a-LAY-thee-an kahee hay a-LAY-thee-a e-lyoo-the-RO-see hoo-MAS', gloss: 'you will know the truth, and the truth will set you free', note: 'Both verbs are future. ἐλευθερώσει is will set free.', href: '/lexicon/G1659' },
         ],
       },
@@ -3078,7 +3078,7 @@ function ofYourFather(): CourseLesson {
         title: 'Abraham\'s offspring',
         body: 'Jesus grants that they are Abraham\'s offspring. Yet they seek to kill him because his word finds no place in them. He speaks what he has seen with the Father.',
         lines: [
-          { form: 'σπέρμα Ἀβραάμ ἐστε', sound: 'SPER-ma a-bra-AM ES-te', gloss: 'you are offspring of Abraham', href: '/lexicon/G11' },
+          { form: 'σπέρμα Ἀβραάμ ἐστε', sound: 'SPER-ma a-bra-AM es-TE', gloss: 'you are offspring of Abraham', href: '/lexicon/G11' },
           { form: 'ζητεῖτέ με ἀποκτεῖναι', sound: 'dzay-TEE-te me a-po-KTEE-nahee', gloss: 'you seek to kill me', href: '/lexicon/G615' },
         ],
       },
@@ -3094,7 +3094,7 @@ function ofYourFather(): CourseLesson {
         title: 'The father of lies',
         body: 'Jesus names their father as the devil, a murderer from the beginning. When he lies, he speaks from his own character. The contrast is with the one who is of God and hears his words.',
         lines: [
-          { form: 'ὑμεῖς ἐκ τοῦ πατρὸς τοῦ διαβόλου ἐστὲ', sound: 'hoo-MICE ek too pa-TROS too dee-a-BO-loo ES-te', gloss: 'you are of your father the devil', note: 'ἐκ with the genitive: of your father the devil. ἐστὲ is the main verb.', href: '/lexicon/G1228' },
+          { form: 'ὑμεῖς ἐκ τοῦ πατρὸς τοῦ διαβόλου ἐστὲ', sound: 'hoo-MICE ek too pa-TROS too dee-a-BO-loo es-TE', gloss: 'you are of your father the devil', note: 'ἐκ with the genitive: of your father the devil. ἐστὲ is the main verb.', href: '/lexicon/G1228' },
           { form: 'ὁ ὢν ἐκ τοῦ θεοῦ τὰ ῥήματα τοῦ θεοῦ ἀκούει', sound: 'ho ON ek too the-OO ta HRAY-ma-ta too the-OO a-KOO-ee', gloss: 'whoever is of God hears the words of God', href: '/lexicon/G191' },
         ],
       },
@@ -3231,7 +3231,7 @@ function iAmTheMan(): CourseLesson {
         body: 'Some say it is he; others say he is like him. The man keeps saying ἐγώ εἰμι, I am. The ὅτι before it only introduces his words.',
         lines: [
           { form: 'ἄλλοι ἔλεγον ὅτι οὗτός ἐστιν', sound: 'AL-loy E-le-gon HO-tee HOO-tos ES-tin', gloss: 'Some said, It is he', note: 'ἐστιν is inside ὅτι, not the main verb of the sentence.', href: '/lexicon/G3004' },
-          { form: 'ἐκεῖνος ἔλεγεν ὅτι ἐγώ εἰμι', sound: 'e-KEE-nos E-le-ghen HO-tee e-GO ee-mee', gloss: 'He kept saying, I am', note: 'ἐγώ εἰμι is inside ὅτι. The reader’s English adds the man: I am the man.', href: '/lexicon/G3004' },
+          { form: 'ἐκεῖνος ἔλεγεν ὅτι ἐγώ εἰμι', sound: 'e-KEE-nos E-le-ghen HO-tee e-GO ee-MEE', gloss: 'He kept saying, I am', note: 'ἐγώ εἰμι is inside ὅτι. The reader’s English adds the man: I am the man.', href: '/lexicon/G3004' },
         ],
       },
       {
@@ -3271,7 +3271,7 @@ function heIsAProphet(): CourseLesson {
         title: 'A Sabbath',
         body: 'They bring the formerly blind man to the Pharisees. The narrator notes it was a Sabbath. ἦν is the main verb; the relative clause ἐν ᾗ ἡμέρᾳ tells which day.',
         lines: [
-          { form: 'Ἄγουσιν αὐτὸν πρὸς τοὺς Φαρισαίους τόν ποτε τυφλόν', sound: 'A-goo-sin ow-TON pros tooce fa-ree-SAHEE-ooce ton po-te too-FLON', gloss: 'They brought to the Pharisees the man who had formerly been blind', note: 'Ἄγουσιν is present, they bring. The reader’s English is brought.', href: '/lexicon/G71' },
+          { form: 'Ἄγουσιν αὐτὸν πρὸς τοὺς Φαρισαίους τόν ποτε τυφλόν', sound: 'A-goo-sin ow-TON pros tooce fa-ree-SAHEE-ooce ton PO-te too-FLON', gloss: 'They brought to the Pharisees the man who had formerly been blind', note: 'Ἄγουσιν is present, they bring. The reader’s English is brought.', href: '/lexicon/G71' },
           { form: 'ἦν δὲ σάββατον ἐν ᾗ ἡμέρᾳ τὸν πηλὸν ἐποίησεν ὁ Ἰησοῦς', sound: 'ayn de SAB-ba-ton en HAY hay-ME-ra ton pay-LON e-POY-ay-sen ho ee-ay-SOOS', gloss: 'Now it was a Sabbath on the day when Jesus made the mud', note: 'ἦν is the main verb; ἐποίησεν is inside the relative.', href: '/lexicon/G4160' },
         ],
       },
@@ -3386,7 +3386,7 @@ function oneThingIKnow(): CourseLesson {
         body: 'They ask again how he was healed; he answers that he already told them. They revile him and claim Moses as their teacher. Their claim about God speaking to Moses is inside ὅτι.',
         lines: [
           { form: 'Ἀπεκρίθη αὐτοῖς εἶπον ὑμῖν ἤδη καὶ οὐκ ἠκούσατε', sound: 'a-pe-KREE-thay ow-TOICE EE-pon hoo-MIN AY-day kahee ook ay-KOO-sa-te', gloss: 'He answered them, I have told you already, and you would not listen', note: 'Ἀπεκρίθη, he answered.', href: '/lexicon/G611' },
-          { form: 'σὺ μαθητὴς εἶ ἐκείνου ἡμεῖς δὲ τοῦ Μωϋσέως ἐσμὲν μαθηταί', sound: 'soo ma-thay-TACE ee e-KEE-noo hay-MICE de too mo-oo-SE-oce ES-men ma-thay-TAHEE', gloss: 'You are his disciple, but we are disciples of Moses', note: 'εἶ and ἐσμὲν are the main verbs.', href: '/lexicon/G3101' },
+          { form: 'σὺ μαθητὴς εἶ ἐκείνου ἡμεῖς δὲ τοῦ Μωϋσέως ἐσμὲν μαθηταί', sound: 'soo ma-thay-TACE ee e-KEE-noo hay-MICE de too mo-oo-SE-oce es-MEN ma-thay-TAHEE', gloss: 'You are his disciple, but we are disciples of Moses', note: 'εἶ and ἐσμὲν are the main verbs.', href: '/lexicon/G3101' },
           { form: 'ἡμεῖς οἴδαμεν ὅτι Μωϋσεῖ λελάληκεν ὁ θεός', sound: 'hay-MICE OY-da-men HO-tee mo-oo-SEE le-LA-lay-ken ho the-OS', gloss: 'We know that God has spoken to Moses', note: 'λελάληκεν is perfect, inside ὅτι.', href: '/lexicon/G2980' },
         ],
       },
@@ -3565,14 +3565,14 @@ function iAmTheDoor(): CourseLesson {
         body: 'In 10:7 Jesus speaks with a ὅτι clause: ὅτι ἐγώ εἰμι ἡ θύρα τῶν προβάτων, that I am the door of the sheep. The verb εἰμι is inside ὅτι, so it is not the main verb of the sentence. The main verb is λέγω, I say.',
         lines: [
           { form: 'ἀμὴν ἀμὴν λέγω ὑμῖν', sound: 'a-MAYN a-MAYN LE-go hoo-MIN', gloss: 'Truly, truly, I say to you', note: 'λέγω is the main verb', href: '/lexicon/G3004' },
-          { form: 'ἐγώ εἰμι ἡ θύρα τῶν προβάτων', sound: 'e-GO ee-mee hay THOO-ra ton pro-BA-ton', gloss: 'I am the door of the sheep', note: 'εἰμι is inside ὅτι', href: '/lexicon/G4263' },
+          { form: 'ἐγώ εἰμι ἡ θύρα τῶν προβάτων', sound: 'e-GO ee-MEE hay THOO-ra ton pro-BA-ton', gloss: 'I am the door of the sheep', note: 'εἰμι is inside ὅτι', href: '/lexicon/G4263' },
         ],
       },
       {
         title: 'If anyone enters by me',
         body: 'In 10:9 the condition opens with ἐάν. The verb εἰσέλθῃ belongs to that condition. The main clause then gives the promise: σωθήσεται, he will be saved. Two more futures follow, εἰσελεύσεται and ἐξελεύσεται, he will go in and go out.',
         lines: [
-          { form: 'ἐγώ εἰμι ἡ θύρα', sound: 'e-GO ee-mee hay THOO-ra', gloss: 'I am the door', href: '/lexicon/G2374' },
+          { form: 'ἐγώ εἰμι ἡ θύρα', sound: 'e-GO ee-MEE hay THOO-ra', gloss: 'I am the door', href: '/lexicon/G2374' },
           { form: 'ἐάν τις εἰσέλθῃ', sound: 'e-AN tis ee-SEL-thay', gloss: 'if anyone enters', note: 'verb inside ἐάν', href: '/lexicon/G1437' },
           { form: 'σωθήσεται', sound: 'so-THAY-se-tahee', gloss: 'he will be saved', note: 'main verb', href: '/lexicon/G4982' },
         ],
@@ -3720,7 +3720,7 @@ function iAndTheFather(): CourseLesson {
         title: 'My sheep hear my voice',
         body: 'In 10:26 ἐστὲ stands inside ὅτι: ὅτι οὐκ ἐστὲ ἐκ τῶν προβάτων, because you are not among my sheep. In 10:27 the sheep hear his voice. τῆς φωνῆς μου is genitive with ἀκούουσιν, and ἀκούουσιν is the main verb.',
         lines: [
-          { form: 'ὅτι οὐκ ἐστὲ ἐκ τῶν προβάτων', sound: 'HO-tee ook ES-te ek ton pro-BA-ton', gloss: 'because you are not of the sheep', note: 'ἐστὲ is inside ὅτι, not the main verb. The next word is τῶν ἐμῶν, my. The reader’s English is you are not among my sheep.', href: '/lexicon/G4263' },
+          { form: 'ὅτι οὐκ ἐστὲ ἐκ τῶν προβάτων', sound: 'HO-tee ook es-TE ek ton pro-BA-ton', gloss: 'because you are not of the sheep', note: 'ἐστὲ is inside ὅτι, not the main verb. The next word is τῶν ἐμῶν, my. The reader’s English is you are not among my sheep.', href: '/lexicon/G4263' },
           { form: 'τὰ πρόβατα τὰ ἐμὰ τῆς φωνῆς μου ἀκούουσιν', sound: 'ta PRO-ba-ta ta e-MA tays fo-NACE moo a-KOO-oo-sin', gloss: 'my sheep hear my voice', note: 'genitive with ἀκούουσιν', href: '/lexicon/G191' },
         ],
       },
@@ -4015,7 +4015,7 @@ function iAmTheResurrection(): CourseLesson {
         title: 'I am the resurrection',
         body: 'Jesus answers, ἐγώ εἰμι ἡ ἀνάστασις καὶ ἡ ζωή, I am the resurrection and the life. Here εἰμί is the main verb. He then makes the claim with κἄν: even if he dies, he will live. The verb ἀποθάνῃ is inside κἄν; ζήσεται, will live, is the main verb. In 11:26, οὐ μὴ ἀποθάνῃ is a subjunctive after οὐ μή, will never die.',
         lines: [
-          { form: 'ἐγώ εἰμι ἡ ἀνάστασις καὶ ἡ ζωή', sound: 'e-GO ee-mee hay a-NA-sta-sis kahee hay dzo-AY', gloss: 'I am the resurrection and the life', note: 'εἰμί is the main verb', href: '/lexicon/G2222' },
+          { form: 'ἐγώ εἰμι ἡ ἀνάστασις καὶ ἡ ζωή', sound: 'e-GO ee-MEE hay a-NA-sta-sis kahee hay dzo-AY', gloss: 'I am the resurrection and the life', note: 'εἰμί is the main verb', href: '/lexicon/G2222' },
           { form: 'ὁ πιστεύων εἰς ἐμὲ κἂν ἀποθάνῃ ζήσεται', sound: 'ho pee-STYOO-on ice e-ME KAN a-po-THA-nay DZAY-se-tahee', gloss: 'the one who believes in me, even if he dies, will live', note: 'ἀποθάνῃ is inside κἄν; ζήσεται is the main verb', href: '/lexicon/G599' },
           { form: 'οὐ μὴ ἀποθάνῃ εἰς τὸν αἰῶνα', sound: 'oo may a-po-THA-nay ice ton ahee-O-na', gloss: 'he shall never die', note: 'subjunctive after οὐ μή', href: '/lexicon/G599' },
         ],
@@ -4917,14 +4917,14 @@ function beforeItTakesPlace(): CourseLesson {
           { form: 'Ἀπ᾽ ἄρτι λέγω ὑμῖν', sound: 'ap AR-tee LE-go hoo-MIN', gloss: 'I am telling you now', note: 'λέγω is main', href: '/lexicon/G3004' },
           { form: 'πρὸ τοῦ γενέσθαι', sound: 'PRO too ghe-NES-thahee', gloss: 'before it takes place', note: 'πρό with genitive infinitive', href: '/lexicon/G1096' },
           { form: 'ἵνα πιστεύσητε ὅταν γένηται', sound: 'HEE-na pee-STYOO-say-te HO-tan GHE-nay-tahee', gloss: 'that you may believe when it happens', note: 'purpose; γένηται inside ὅταν', href: '/lexicon/G3752' },
-          { form: 'ὅτι ἐγώ εἰμι', sound: 'HO-tee e-GO ee-mee', gloss: 'that I am', note: 'This is the content of believing. The reader’s English adds he: that I am he.' },
+          { form: 'ὅτι ἐγώ εἰμι', sound: 'HO-tee e-GO ee-MEE', gloss: 'that I am', note: 'This is the content of believing. The reader’s English adds he: that I am he.' },
         ],
       },
       {
         title: 'Whoever receives',
         body: 'Verse 20 has no ἵνα or πρό. The participles ὁ λαμβάνων and ὁ πέμψαντά με describe the people, and the main verbs are λαμβάνει, receives. The saying is symmetrical: receiving the sent one is receiving the sender.',
         lines: [
-          { form: 'ὁ λαμβάνων ἄν τινα πέμψω', sound: 'ho lam-BA-non an tee-na PEM-pso', gloss: 'whoever receives one I send', note: 'λαμβάνων is a participle, the one who receives. πέμψω is inside ἄν τινα, not the main verb. λαμβάνει is.', href: '/lexicon/G3992' },
+          { form: 'ὁ λαμβάνων ἄν τινα πέμψω', sound: 'ho lam-BA-non an TEE-na PEM-pso', gloss: 'whoever receives one I send', note: 'λαμβάνων is a participle, the one who receives. πέμψω is inside ἄν τινα, not the main verb. λαμβάνει is.', href: '/lexicon/G3992' },
           { form: 'ἐμὲ λαμβάνει', sound: 'e-ME lam-BA-nee', gloss: 'receives me', note: 'λαμβάνει is main', href: '/lexicon/G2983' },
           { form: 'ὁ δὲ ἐμὲ λαμβάνων', sound: 'ho de e-ME lam-BA-non', gloss: 'and whoever receives me', href: '/lexicon/G2983' },
           { form: 'λαμβάνει τὸν πέμψαντά με', sound: 'lam-BA-nee ton PEM-psan-ta me', gloss: 'receives the one who sent me', href: '/lexicon/G3992' },
@@ -5164,7 +5164,7 @@ function iAmTheWay(): CourseLesson {
         title: 'I am the way',
         body: 'Jesus answers with εἰμί as the main verb, followed by three nouns. Then he adds a sentence with ἔρχεται as its main verb. The phrase εἰ μὴ δι᾽ ἐμοῦ means except through me.',
         lines: [
-          { form: 'ἐγώ εἰμι ἡ ὁδὸς καὶ ἡ ἀλήθεια καὶ ἡ ζωή', sound: 'e-GO ee-mee hay ho-DOS kahee hay a-LAY-thee-a kahee hay dzo-AY', gloss: 'I am the way, and the truth, and the life', note: 'εἰμί is the main verb.', href: '/lexicon/G2222' },
+          { form: 'ἐγώ εἰμι ἡ ὁδὸς καὶ ἡ ἀλήθεια καὶ ἡ ζωή', sound: 'e-GO ee-MEE hay ho-DOS kahee hay a-LAY-thee-a kahee hay dzo-AY', gloss: 'I am the way, and the truth, and the life', note: 'εἰμί is the main verb.', href: '/lexicon/G2222' },
           { form: 'οὐδεὶς ἔρχεται πρὸς τὸν πατέρα εἰ μὴ δι᾽ ἐμοῦ', sound: 'oo-DICE ER-khe-tahee pros ton pa-TE-ra ee may dee e-MOO', gloss: 'no one comes to the Father except through me', note: 'εἰ μή means except.', href: '/lexicon/G1487' },
         ],
       },

@@ -187,7 +187,7 @@ export const greekActsMore3Lessons: CourseLesson[] = [
         title: 'Find the dative phrase',
         body: 'In Acts 22:2, the phrase τῇ Ἑβραΐδι διαλέκτῳ is dative. It names the language by which Paul spoke.',
         lines: [
-          { form: 'τῇ Ἑβραΐδι διαλέκτῳ', sound: 'tay he-BRA-ee-dee dee-a-LEK-to', gloss: 'in the Hebrew language', note: 'Dative of means: the language by which he spoke.' },
+          { form: 'τῇ Ἑβραΐδι διαλέκτῳ', sound: 'tay he-bra-EE-dee dee-a-LEK-to', gloss: 'in the Hebrew language', note: 'Dative of means: the language by which he spoke.' },
           { form: 'προσεφώνει', sound: 'pro-se-FO-nee', gloss: 'he was addressing', note: 'Main verb, imperfect.', href: '/lexicon/G4377' },
         ],
       },
@@ -254,7 +254,7 @@ export const greekActsMore3Lessons: CourseLesson[] = [
         body: 'In Acts 22:28, πολλοῦ κεφαλαίου is genitive. It names the price paid for τὴν πολιτείαν ταύτην.',
         lines: [
           { form: 'πολλοῦ κεφαλαίου', sound: 'pol-LOO ke-fa-LAHEE-oo', gloss: 'with a great sum', note: 'Genitive of price: the amount paid.' },
-          { form: 'ἐκτησάμην', sound: 'ek-TAY-sa-mayn', gloss: 'I bought', note: 'Aorist middle, first person singular.', href: '/lexicon/G2932' },
+          { form: 'ἐκτησάμην', sound: 'ek-tay-SA-mayn', gloss: 'I bought', note: 'Aorist middle, first person singular.', href: '/lexicon/G2932' },
         ],
       },
       {
@@ -669,8 +669,8 @@ export const greekActsMore3Lessons: CourseLesson[] = [
   {
     slug: 'acts-26-24',
     title: 'Festus calls Paul insane',
-    aim: 'Recognize the present optative with ἄν and the aorist infinitive after a verb of wishing.',
-    practices: ['Parse εὐξαίμην as a present optative middle.', 'Identify the infinitive γενέσθαι after εὐξαίμην.'],
+    aim: 'Recognize the aorist optative with ἄν and the aorist infinitive after a verb of wishing.',
+    practices: ['Parse εὐξαίμην as an aorist optative middle.', 'Identify the infinitive γενέσθαι after εὐξαίμην.'],
     passage: { reference: 'Acts 26:24–32', href: '/word/read?book=Acts&chapter=26' },
     status: 'ready',
     notes: [
@@ -681,7 +681,7 @@ export const greekActsMore3Lessons: CourseLesson[] = [
         title: 'The wish',
         body: 'Paul answers Agrippa with a wish introduced by the optative.',
         lines: [
-          { form: 'εὐξαίμην', sound: 'yoox-AHEE-mayn', gloss: 'I would wish', note: 'Present optative middle, first person singular.', href: '/lexicon/G2172' },
+          { form: 'εὐξαίμην', sound: 'yoox-AHEE-mayn', gloss: 'I would wish', note: 'Aorist optative middle, first person singular.', href: '/lexicon/G2172' },
           { form: 'ἂν', sound: 'AN', gloss: 'may', note: 'The particle that marks the optative as a wish or potential.', href: '/lexicon/G302' },
         ],
       },
@@ -695,7 +695,7 @@ export const greekActsMore3Lessons: CourseLesson[] = [
       },
     ],
     checks: [
-      { prompt: 'What mood is εὐξαίμην?', answer: 'It is a present optative, used here with ἄν to express a wish.' },
+      { prompt: 'What mood is εὐξαίμην?', answer: 'It is an aorist optative, used here with ἄν to express a wish.' },
       { prompt: 'What form is γενέσθαι?', answer: 'It is an aorist infinitive, the complement of the wish.' },
     ],
   },
@@ -723,7 +723,7 @@ export const greekActsMore3Lessons: CourseLesson[] = [
         body: 'The main clause names who was delivered and to whom.',
         lines: [
           { form: 'παρεδίδουν', sound: 'pa-re-DEE-doon', gloss: 'they were delivering', note: 'Imperfect indicative, the main verb of the clause.', href: '/lexicon/G3860' },
-          { form: 'ἑκατοντάρχῃ ὀνόματι Ἰουλίῳ', sound: 'he-ka-ton-TAR-khay o-NO-ma-tee ee-OO-lee-o', gloss: 'to a centurion named Julius', note: 'Dative of the person receiving.' },
+          { form: 'ἑκατοντάρχῃ ὀνόματι Ἰουλίῳ', sound: 'he-ka-ton-TAR-khay o-NO-ma-tee ee-oo-LEE-o', gloss: 'to a centurion named Julius', note: 'Dative of the person receiving.' },
         ],
       },
     ],
@@ -855,7 +855,7 @@ export const greekActsMore3Lessons: CourseLesson[] = [
         body: 'In the phrase τὸν ἐφεστῶτα the article and participle describe ὑετόν, \'the rain that was already coming on\'.',
         lines: [
           { form: 'τὸν ἐφεστῶτα', sound: 'ton e-fe-STO-ta', gloss: 'which was already coming on', note: 'Perfect active participle, accusative singular.' },
-          { form: 'διὰ τὸν ὑετὸν', sound: 'dee-a ton hoo-e-TON', gloss: 'because of the rain', note: 'διά with the accusative.' },
+          { form: 'διὰ τὸν ὑετὸν', sound: 'dee-A ton hoo-e-TON', gloss: 'because of the rain', note: 'διά with the accusative.' },
         ],
       },
     ],
@@ -945,7 +945,7 @@ export const greekActsMore3Lessons: CourseLesson[] = [
         title: 'The main verb',
         body: 'Locate the finite verb that carries the main statement.',
         lines: [
-          { form: 'ἐξετίθετο', sound: 'e-XE-tee-the-to', gloss: 'he was expounding', note: 'Imperfect middle, third singular.', href: '/lexicon/G1620' },
+          { form: 'ἐξετίθετο', sound: 'e-xe-TEE-the-to', gloss: 'he was expounding', note: 'Imperfect middle, third singular.', href: '/lexicon/G1620' },
         ],
       },
       {

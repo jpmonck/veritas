@@ -314,7 +314,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὃς δ᾽ ἂν βλασφημήσῃ εἰς τὸ πνεῦμα τὸ ἅγιον",
-            sound: "hos d an blas-fay-MAY-say ays to PNEU-ma to HA-gi-on",
+            sound: "hos d an blas-fay-MAY-say ays to PNYOO-ma to HA-gi-on",
             gloss: "but whoever blasphemes against the Holy Spirit",
             note: "βλασφημήσῃ is inside ὃς ἄν.",
             href: "/lexicon/G987",
@@ -794,7 +794,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἔλεγεν αὐτοῖς ἀμὴν λέγω ὑμῖν ὅτι εἰσίν τινες ὧδε τῶν ἑστηκότων",
-            sound: "E-le-ghen ow-TOICE a-MAYN LE-go hoo-MIN HO-tee ee-SIN tee-nes HO-de ton he-stay-KO-ton",
+            sound: "E-le-ghen ow-TOICE a-MAYN LE-go hoo-MIN HO-tee ee-SIN TEE-nes HO-de ton he-stay-KO-ton",
             gloss: "And he said to them, Truly, I say to you, there are some standing here",
             note: "εἰσίν is inside ὅτι. τῶν ἑστηκότων is a participle.",
             href: "/lexicon/G1510",
@@ -938,7 +938,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "λέγει παρὰ ἀνθρώποις ἀδύνατον ἀλλ᾽ οὐ παρὰ θεῷ",
-            sound: "LE-ghee pa-RA an-THRO-poice a-DOO-na-ton all oo pa-RA the-O",
+            sound: "LE-ghee pa-RA an-THRO-poice a-DOO-na-ton al oo pa-RA the-O",
             gloss: "he said, With man it is impossible, but not with God",
             note: "No finite verb in the saying. παρά takes the dative.",
             href: "/lexicon/G3844",
@@ -1685,7 +1685,7 @@ export const greekSyntaxMoreLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἵνα λύσῃ τὰ ἔργα τοῦ διαβόλου",
-            sound: "HEE-na LOO-say ta ER-ga too dee-A-bo-loo",
+            sound: "HEE-na LOO-say ta ER-ga too dee-a-BO-loo",
             gloss: "was to destroy the works of the devil",
             note: "Purpose. λύσῃ is inside ἵνα.",
             href: "/lexicon/G2443",

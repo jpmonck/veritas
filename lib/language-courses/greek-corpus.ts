@@ -266,7 +266,7 @@ export const greekCorpusLessons: CourseLesson[] = [
         lines: [
           {
             form: 'Δοῦλος Κυρίου ἐγώ εἰμι',
-            sound: 'DOO-los koo-REE-oo e-GO ee-mee',
+            sound: 'DOO-los koo-REE-oo e-GO ee-MEE',
             gloss: 'I am a servant of the Lord',
             note: 'Predicate noun. Genitive Κυρίου.',
             href: '/lexicon/G1401',

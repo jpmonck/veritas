@@ -358,7 +358,7 @@ export const greekWorkbenchLessons: CourseLesson[] = [
       },
     ],
     checks: [
-      { prompt: 'What is the main verb of the second question?', answer: 'δύναται is the main verb of the second question. σῶσαι is an infinitive, and πίστις is its subject. In the first question there is no finite verb: λέγῃ and ἔχῃ sit inside ἐὰν, and ἔχειν is an infinitive.' },
+      { prompt: 'What is the main verb of the second question?', answer: 'δύναται is the main verb of the second question. σῶσαι is an infinitive, and its subject is αὐτόν; πίστις is the subject of δύναται. In the first question there is no finite verb: λέγῃ and ἔχῃ sit inside ἐὰν, and ἔχειν is an infinitive.' },
     ],
   }),
   workbench({

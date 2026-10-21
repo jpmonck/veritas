@@ -183,7 +183,7 @@ export const greekLukeMore4Lessons: CourseLesson[] = [
         title: 'The condition',
         body: 'Jesus states a general condition about coming to him.',
         lines: [
-          { form: 'εἴ τις ἔρχεται', sound: 'ay ER-khe-tai', gloss: 'if anyone comes', note: 'Protasis of a present general condition.' },
+          { form: 'εἴ τις ἔρχεται', sound: 'ay ER-khe-tahee', gloss: 'if anyone comes', note: 'Protasis of a present general condition.' },
           { form: 'οὐ δύναται εἶναί μου μαθητής', sound: 'oo DOO-na-tahee EE-nahee moo ma-thay-TACE', gloss: 'he is not able to be my disciple', note: 'Apodosis, present indicative.' },
         ],
       },
@@ -191,8 +191,8 @@ export const greekLukeMore4Lessons: CourseLesson[] = [
         title: 'The requirement',
         body: 'The condition includes hating one\'s family and even one\'s own life.',
         lines: [
-          { form: 'οὐ μισεῖ τὸν πατέρα καὶ τὴν μητέρα', sound: 'oo mee-SEE ton pa-TE-ra kahee tayn may-TE-ra', gloss: 'he does not hate father and mother', note: 'Present indicative in the protasis.' },
-          { form: 'ἔτι καὶ τὴν ψυχὴν ἑαυτοῦ', sound: 'ET-ee kahee tayn psoo-KHAYN he-owt-OO', gloss: 'yes, even his own life', note: 'Accusative object of μισεῖ.' },
+          { form: 'οὐ μισεῖ τὸν πατέρα ἑαυτοῦ καὶ τὴν μητέρα', sound: 'oo mee-SEE ton pa-TE-ra he-ow-TOO kahee tayn may-TE-ra', gloss: 'he does not hate his own father and mother', note: 'Present indicative in the protasis.' },
+          { form: 'ἔτι τε καὶ τὴν ψυχὴν ἑαυτοῦ', sound: 'ET-ee te kahee tayn psoo-KHAYN he-owt-OO', gloss: 'yes, and even his own life', note: 'Accusative object of μισεῖ.' },
         ],
       },
     ],
@@ -224,7 +224,7 @@ export const greekLukeMore4Lessons: CourseLesson[] = [
         title: 'The purpose',
         body: 'The counting is to see if he has enough to finish.',
         lines: [
-          { form: 'εἰ ἔχει ἀπαρτισμόν', sound: 'ee EKH-ee a-par-tis-MON', gloss: 'whether he has completion', note: 'Indirect question with εἰ.' },
+          { form: 'εἰ ἔχει τὰ εἰς ἀπαρτισμόν', sound: 'ee EKH-ee ta ice a-par-tis-MON', gloss: 'whether he has enough to complete it', note: 'Indirect question with εἰ.' },
         ],
       },
     ],
@@ -380,7 +380,7 @@ export const greekLukeMore4Lessons: CourseLesson[] = [
         title: 'The opening phrase',
         body: 'The subject is introduced with an indefinite pronoun.',
         lines: [
-          { form: 'ἄνθρωπός τις', sound: 'AN-thro-POS tis', gloss: 'a certain man' },
+          { form: 'ἄνθρωπός τις', sound: 'AN-thro-pos tis', gloss: 'a certain man' },
           { form: 'εἶχεν', sound: 'EE-khen', gloss: 'had', note: 'Imperfect of ἔχω.', href: '/lexicon/G2192' },
         ],
       },
@@ -578,7 +578,7 @@ export const greekLukeMore4Lessons: CourseLesson[] = [
         title: 'The antecedent',
         body: 'First the man is named, then described.',
         lines: [
-          { form: 'ἄνθρωπός τις', sound: 'AN-thro-POS tis', gloss: 'a certain man' },
+          { form: 'ἄνθρωπός τις', sound: 'AN-thro-pos tis', gloss: 'a certain man' },
           { form: 'πλούσιος', sound: 'PLOO-see-os', gloss: 'rich', href: '/lexicon/G4145' },
         ],
       },
@@ -678,7 +678,7 @@ export const greekLukeMore4Lessons: CourseLesson[] = [
         body: 'The subject is ὁ πιστός, the faithful one. The verb ἐστιν stands at the end.',
         lines: [
           { form: 'Ὁ πιστὸς', sound: 'ho pis-TOS', gloss: 'the faithful [one]' },
-          { form: 'ἐν ἐλαχίστῳ', sound: 'en e-LAKHis-to', gloss: 'with very little' },
+          { form: 'ἐν ἐλαχίστῳ', sound: 'en e-la-KHIS-to', gloss: 'with very little' },
           { form: 'πιστός ἐστιν', sound: 'pis-TOS ES-tin', gloss: 'is faithful' },
         ],
       },
@@ -686,8 +686,8 @@ export const greekLukeMore4Lessons: CourseLesson[] = [
         title: 'Read the second half',
         body: 'The same frame returns with ἄδικος, unrighteous. The καί joins the two halves.',
         lines: [
-          { form: 'ὁ ἐν ἐλαχίστῳ ἄδικος', sound: 'ho en e-LAKHis-to A-di-kos', gloss: 'the one unrighteous with very little' },
-          { form: 'ἐν πολλῷ ἄδικός ἐστιν', sound: 'en pol-LO A-dee-KOS ES-tin', gloss: 'is unrighteous with much' },
+          { form: 'ὁ ἐν ἐλαχίστῳ ἄδικος', sound: 'ho en e-la-KHIS-to A-di-kos', gloss: 'the one unrighteous with very little' },
+          { form: 'ἐν πολλῷ ἄδικός ἐστιν', sound: 'en pol-LO A-dee-kos ES-tin', gloss: 'is unrighteous with much' },
         ],
       },
     ],
@@ -900,18 +900,18 @@ export const greekLukeMore4Lessons: CourseLesson[] = [
     slug: 'luke-more4-17-5',
     title: 'Faith like a mustard seed',
     aim: 'Learn to read an unreal condition with εἰ and the imperfect.',
-    practices: ['Recognize εἰ with the imperfect ἐλέγετε.', 'See the particle ἄν in the result.'],
+    practices: ['Recognize εἰ with the present ἔχετε.', 'See the particle ἄν with the imperfect ἐλέγετε in the result.'],
     passage: { reference: 'Luke 17:5–6', href: '/word/read?book=Luke&chapter=17' },
     status: 'ready',
     notes: [
-      { title: 'Unreal condition', body: 'εἰ with the imperfect ἐλέγετε presents a condition that is not true. The particle ἄν appears later with the verb ὑπήκουσεν to mark the unreal result. Smyth describes this pattern as a present unreal condition.' },
+      { title: 'Unreal condition', body: 'εἰ with the present ἔχετε states the condition; the imperfect ἐλέγετε with ἄν marks the unreal result, what you would say. Smyth describes this pattern as a present unreal condition.' },
     ],
     steps: [
       {
         title: 'If you had faith',
-        body: 'The imperfect in the condition shows the situation is contrary to fact.',
+        body: 'The present ἔχετε states the condition; the imperfect ἐλέγετε with ἄν shows the situation is contrary to fact.',
         lines: [
-          { form: 'εἰ πίστιν ὡς κόκκον σινάπεως ἐλέγετε', sound: 'ee PIS-tin hos KOK-kon see-NA-pe-oce e-LE-ghe-te', gloss: 'if you had faith like a grain of mustard' },
+          { form: 'εἰ ἔχετε πίστιν ὡς κόκκον σινάπεως ἐλέγετε ἄν', sound: 'ee EKHE-te PIS-tin hos KOK-kon see-NA-pe-oce e-LE-ghe-te an', gloss: 'if you had faith like a grain of mustard, you would say' },
         ],
       },
       {
@@ -923,7 +923,7 @@ export const greekLukeMore4Lessons: CourseLesson[] = [
       },
     ],
     checks: [
-      { prompt: 'What does εἰ with the imperfect ἐλέγετε show?', answer: 'It shows an unreal condition, contrary to fact.' },
+      { prompt: 'What does εἰ with ἔχετε, followed by ἐλέγετε ἄν, show?', answer: 'It shows an unreal condition, contrary to fact.' },
       { prompt: 'What is the function of ἄν in this sentence?', answer: 'It marks the unreal result, \'would have\'.' },
     ],
   },

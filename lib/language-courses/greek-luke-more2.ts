@@ -241,7 +241,7 @@ export const greekLukeMore2Lessons: CourseLesson[] = [
         title: 'The question',
         body: 'Jesus asks the man his name.',
         lines: [
-          { form: 'τί σοι ὄνομά ἐστιν', sound: 'tee soy O-no-MA ES-tin', gloss: 'what is your name', note: 'σοι is dative, to you.' },
+          { form: 'τί σοι ὄνομά ἐστιν', sound: 'tee soy O-no-ma ES-tin', gloss: 'what is your name', note: 'σοι is dative, to you.' },
           { form: 'ἐπηρώτησεν', sound: 'e-pay-RO-tay-sen', gloss: 'asked', href: '/lexicon/G1905' },
         ],
       },
@@ -293,22 +293,24 @@ export const greekLukeMore2Lessons: CourseLesson[] = [
   },
   {
     slug: 'luke-more2-8-40',
-    title: 'A genitive absolute sets the scene',
-    aim: 'Notice a genitive absolute and see how it gives the time or situation for the main verb.',
-    practices: ['Find the genitive absolute in verse 40 and name its main verb.', 'Find the genitive absolute in verse 42 and say what it describes.'],
+    title: 'A temporal clause with τῷ sets the scene',
+    aim: 'Notice a temporal clause with τῷ and the infinitive, and see how it gives the time for the main verb.',
+    practices: ['Find the temporal clause in verse 40 and name its main verb.', 'Find the temporal clause in verse 42 and say what it describes.'],
     passage: { reference: 'Luke 8:40–45', href: '/word/read?book=Luke&chapter=8' },
     status: 'ready',
     notes: [
-      { title: 'Genitive absolute', body: 'A genitive absolute is a phrase with a noun or pronoun in the genitive and a participle that agrees with it. It stands apart from the main sentence and gives the setting. In verse 40, τῷ τὸν Ἰησοῦν ἀπεδέξατο is not genitive absolute but a temporal clause with τῷ and an accusative subject. In verse 42, τῷ ὑπάγειν αὐτόν is a temporal clause with the infinitive. Robertson notes that such phrases set the time for the main verb.' },
+      { title: 'Temporal clause with τῷ', body: 'A temporal clause with τῷ and an infinitive gives the time for the main verb: ἐν τῷ with the infinitive means when or while. In verse 40, ἐν δὲ τῷ ὑποστρέφειν τὸν Ἰησοῦν uses the infinitive ὑποστρέφειν with its accusative subject τὸν Ἰησοῦν. In verse 42, ἐν τῷ ὑπάγειν αὐτόν uses the infinitive ὑπάγειν with the accusative αὐτὸν. Robertson notes that such phrases set the time for the main verb.' },
     ],
     steps: [
       {
-        title: 'When Jesus received him',
-        body: 'The phrase ἐν δὲ τῷ τὸν Ἰησοῦν ἀπεδέξατο αὐτὸν ὁ ὄχλος uses τῷ with an accusative subject and a verb to mean \'when the crowd received him\'. The main verb is ἦσαν.',
+        title: 'When Jesus returned',
+        body: 'The phrase ἐν δὲ τῷ ὑποστρέφειν τὸν Ἰησοῦν uses τῷ with the infinitive ὑποστρέφειν and its accusative subject τὸν Ἰησοῦν, meaning when Jesus returned. The main verb is ἀπεδέξατο, received.',
         lines: [
           { form: 'ἐν', sound: 'en', gloss: 'in', note: 'with τῷ + dative the phrase means when.', href: '/lexicon/G1722' },
           { form: 'τῷ', sound: 'to', gloss: '<the>', href: '/lexicon/G3588' },
-          { form: 'ἀπεδέξατο', sound: 'a-PE-dex-a-to', gloss: 'received', href: '/lexicon/G0588' },
+          { form: 'ὑποστρέφειν', sound: 'hoo-po-STRE-fin', gloss: 'to return', href: '/lexicon/G5290' },
+          { form: 'τὸν Ἰησοῦν', sound: 'ton ee-ay-SOON', gloss: 'Jesus', href: '/lexicon/G2424' },
+          { form: 'ἀπεδέξατο', sound: 'a-pe-DEX-a-to', gloss: 'received', href: '/lexicon/G0588' },
         ],
       },
       {
@@ -316,7 +318,7 @@ export const greekLukeMore2Lessons: CourseLesson[] = [
         body: 'The phrase ἐν δὲ τῷ ὑπάγειν αὐτὸν uses τῷ with the infinitive ὑπάγειν and the accusative αὐτὸν to mean \'as he went\'. The main verb is συνέπνιγον.',
         lines: [
           { form: 'ὑπάγειν', sound: 'hoo-PA-ghin', gloss: '[is] to go', href: '/lexicon/G5217' },
-          { form: 'αὐτὸν', sound: 'ow-TON', gloss: 'He', href: '/lexicon/G0846' },
+          { form: 'αὐτὸν', sound: 'ow-TON', gloss: 'him', href: '/lexicon/G0846' },
         ],
       },
     ],
@@ -348,7 +350,7 @@ export const greekLukeMore2Lessons: CourseLesson[] = [
         title: 'I knew',
         body: 'The verb ἔγνων is aorist and means \'I knew\'. It states the fact of knowing without stressing a continuing result.',
         lines: [
-          { form: 'ἔγνων', sound: 'EG-non', gloss: 'know', href: '/lexicon/G1097' },
+          { form: 'ἔγνων', sound: 'EG-non', gloss: 'knew', href: '/lexicon/G1097' },
         ],
       },
     ],
@@ -543,7 +545,7 @@ export const greekLukeMore2Lessons: CourseLesson[] = [
         lines: [
           { form: 'ἵνα', sound: 'HEE-na', gloss: 'that', note: 'introduces the purpose', href: '/lexicon/G2443' },
           { form: 'καταλύσωσιν', sound: 'ka-ta-LOO-so-sin', gloss: 'they may lodge', href: '/lexicon/G2647' },
-          { form: 'εὕρωσιν', sound: 'hyoo-ro-sin', gloss: 'they may find', href: '/lexicon/G2147' },
+          { form: 'εὕρωσιν', sound: 'HYOO-ro-sin', gloss: 'they may find', href: '/lexicon/G2147' },
         ],
       },
     ],
@@ -998,7 +1000,7 @@ export const greekLukeMore2Lessons: CourseLesson[] = [
         body: 'The hour and the Spirit frame the saying.',
         lines: [
           { form: 'Ἐν αὐτῇ τῇ ὥρᾳ', sound: 'en ow-TAY tay HO-ra', gloss: 'In that same hour' },
-          { form: 'ἠγαλλιάσατο τῷ πνεύματι', sound: 'ay-ga-llee-A-sa-to to PNYOO-ma-tee', gloss: 'he rejoiced in the Spirit' },
+          { form: 'ἠγαλλιάσατο ἐν τῷ πνεύματι', sound: 'ay-ga-llee-A-sa-to en to PNYOO-ma-tee', gloss: 'he rejoiced in the Spirit' },
         ],
       },
       {

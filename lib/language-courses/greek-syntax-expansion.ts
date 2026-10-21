@@ -553,7 +553,7 @@ export const greekSyntaxExpansionLessons: CourseLesson[] = [
         lines: [
           {
             form: "πιστός ἐστιν καὶ δίκαιος",
-            sound: "pee-STOS e-STEEN kahee DEE-kahee-os",
+            sound: "pee-STOS e-STIN kahee DEE-kahee-os",
             gloss: "he is faithful and just", note: "Two predicate adjectives; ἐστιν present indicative.", href: '/lexicon/G4103',
           },
           {
@@ -754,7 +754,7 @@ export const greekSyntaxExpansionLessons: CourseLesson[] = [
         lines: [
           {
             form: "εἰ ἐκ τοῦ θεοῦ ἐστιν",
-            sound: "ee ek too the-OO e-STEEN",
+            sound: "ee ek too the-OO e-STIN",
             gloss: "whether they are from God", note: "εἰ introduces an indirect question; ἐστιν present indicative.", href: '/lexicon/G1510',
           },
           {
@@ -809,7 +809,7 @@ export const greekSyntaxExpansionLessons: CourseLesson[] = [
           {
             form: "ἡ πίστις ἡμῶν",
             sound: "hay PEE-stis hay-MON",
-            gloss: "our faith", note: "Nominative, in apposition to ἡ νίκη.", href: '/lexicon/G4102',
+            gloss: "our faith", note: "Nominative, predicate nominative after ἐστίν.", href: '/lexicon/G4102',
           },
         ],
       },

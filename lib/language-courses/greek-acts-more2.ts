@@ -950,7 +950,7 @@ export const greekActsMore2Lessons: CourseLesson[] = [
         body: 'The phrase πορεύεσθαι εἰς Ἱεροσόλυμα depends on ἔθετο. The infinitive πορεύεσθαι states what Paul purposed to do.',
         lines: [
           { form: 'πορεύεσθαι', sound: 'po-RYOO-esth-ahee', gloss: 'to go', note: 'Present infinitive.', href: '/lexicon/G4198' },
-          { form: 'εἰς Ἱεροσόλυμα', sound: 'hee-e-ro-SO-lu-ma', gloss: 'to Jerusalem', note: 'Preposition with the accusative.' },
+          { form: 'εἰς Ἱεροσόλυμα', sound: 'hee-e-ro-SO-loo-ma', gloss: 'to Jerusalem', note: 'Preposition with the accusative.' },
         ],
       },
     ],
@@ -983,7 +983,7 @@ export const greekActsMore2Lessons: CourseLesson[] = [
         body: 'The main clause is οὐκ εἴων αὐτὸν οἱ μαθηταί. The verb εἴων is imperfect and the subject is οἱ μαθηταί.',
         lines: [
           { form: 'εἴων', sound: 'EE-on', gloss: 'were allowing', note: 'Imperfect indicative, third plural.', href: '/lexicon/G1439' },
-          { form: 'οἱ μαθηταί', sound: 'ma-thay-TAI', gloss: 'the disciples', note: 'Nominative plural, subject of εἴων.' },
+          { form: 'οἱ μαθηταί', sound: 'ma-thay-TAHEE', gloss: 'the disciples', note: 'Nominative plural, subject of εἴων.' },
         ],
       },
     ],
@@ -1123,7 +1123,7 @@ export const greekActsMore2Lessons: CourseLesson[] = [
         title: 'Find the main verb',
         body: 'The main verb of the clause is ἀνήχθημεν, \'we sailed\'. The participle προελθόντες precedes it in time.',
         lines: [
-          { form: 'ἀνήχθημεν', sound: 'a-naykh-THAY-men', gloss: 'we sailed', note: 'aorist passive indicative, first plural', href: '/lexicon/G321' },
+          { form: 'ἀνήχθημεν', sound: 'a-NAYKH-thay-men', gloss: 'we sailed', note: 'aorist passive indicative, first plural', href: '/lexicon/G321' },
         ],
       },
     ],
@@ -1154,7 +1154,7 @@ export const greekActsMore2Lessons: CourseLesson[] = [
         title: 'Find the main verb',
         body: 'The main verb outside the ὅτι clause is οἶδα, \'I know\'. It introduces the content of the prediction.',
         lines: [
-          { form: 'οἶδα', sound: 'OY-da', gloss: 'I know', note: 'perfect with present sense, first singular', href: '/lexicon/G6063' },
+          { form: 'οἶδα', sound: 'OY-da', gloss: 'I know', note: 'perfect with present sense, first singular', href: '/lexicon/G1492' },
         ],
       },
     ],

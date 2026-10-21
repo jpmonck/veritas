@@ -182,7 +182,7 @@ function iChoseYou(): CourseLesson {
         title: 'Greater love has no one',
         body: '15:13 ἵνα τις θῇ tells what the greater love is, that someone lay down his life. It is not purpose. ὑπὲρ τῶν φίλων is for his friends; τῶν φίλων is genitive after ὑπέρ.',
         lines: [
-          { form: 'μείζονα ταύτης ἀγάπην οὐδεὶς ἔχει', sound: 'mee-DZO-na TOW-tace a-GA-payn oo-DICE E-khee', gloss: 'Greater love has no one than this', note: 'ταύτης is genitive, than this.', href: '/lexicon/G2192' },
+          { form: 'μείζονα ταύτης ἀγάπην οὐδεὶς ἔχει', sound: 'MEE-dzo-na TOW-tace a-GA-payn oo-DICE E-khee', gloss: 'Greater love has no one than this', note: 'ταύτης is genitive, than this.', href: '/lexicon/G2192' },
           { form: 'ἵνα τις τὴν ψυχὴν αὐτοῦ θῇ ὑπὲρ τῶν φίλων αὐτοῦ', sound: 'HEE-na tis tayn psoo-KHAYN ow-TOO THAY hoo-PER ton FEE-lon ow-TOO', gloss: 'that someone lay down his life for his friends', note: 'ἵνα tells what the greater love is, not purpose.', href: '/lexicon/G5087' },
           { form: 'ὑμεῖς φίλοι μού ἐστε ἐὰν ποιῆτε ἃ ἐγὼ ἐντέλλομαι ὑμῖν', sound: 'hoo-MICE FEE-loy MOO ES-te e-AN poy-AY-te ha e-GO en-TEL-lo-mahee hoo-MIN', gloss: 'you are my friends if you do what I command you', note: 'ἐστε is the main verb; ποιῆτε is inside ἐάν; ἃ is relative.', href: '/lexicon/G5384' },
         ],
@@ -251,7 +251,7 @@ function ifTheWorldHates(): CourseLesson {
         title: 'On account of my name',
         body: '15:21 ποιήσουσιν is future, they will do, the main verb. οἴδασιν is inside ὅτι. τὸν πέμψαντα is accusative, the one who sent me.',
         lines: [
-          { form: 'ποιήσουσιν εἰς ὑμᾶς διὰ τὸ ὄνομά μου', sound: 'poy-AY-soo-sin ice hoo-MAS dee-A to O-no-MA moo', gloss: 'they will do to you on account of my name', note: 'ποιήσουσιν is future and is the main verb.', href: '/lexicon/G4160' },
+          { form: 'ποιήσουσιν εἰς ὑμᾶς διὰ τὸ ὄνομά μου', sound: 'poy-AY-soo-sin ice hoo-MAS dee-A to O-no-ma moo', gloss: 'they will do to you on account of my name', note: 'ποιήσουσιν is future and is the main verb.', href: '/lexicon/G4160' },
           { form: 'ὅτι οὐκ οἴδασιν τὸν πέμψαντά με', sound: 'HO-tee ook OY-da-sin ton PEM-psan-ta me', gloss: 'because they do not know him who sent me', note: 'οἴδασιν is inside ὅτι. τὸν πέμψαντα is accusative, the one who sent.', href: '/lexicon/G1492' },
         ],
       },
@@ -383,7 +383,7 @@ function ifIDoNotGo(): CourseLesson {
         title: 'Where are you going',
         body: 'ὑπάγω is the main verb. πέμψαντα is a participle, the one who sent. ἐρωτᾷ is the main verb. ὑπάγεις is inside ποῦ.',
         lines: [
-          { form: 'νῦν δὲ ὑπάγω πρὸς τὸν πέμψαντά με', sound: 'NOON DE hoo-PA-go PROS TON PEM-psan-TA ME', gloss: 'but now I am going to him who sent me', note: 'ὑπάγω is the main verb. πέμψαντα is a participle, the one who sent.', href: '/lexicon/G5217' },
+          { form: 'νῦν δὲ ὑπάγω πρὸς τὸν πέμψαντά με', sound: 'NOON DE hoo-PA-go PROS TON PEM-psan-ta ME', gloss: 'but now I am going to him who sent me', note: 'ὑπάγω is the main verb. πέμψαντα is a participle, the one who sent.', href: '/lexicon/G5217' },
           { form: 'καὶ οὐδεὶς ἐξ ὑμῶν ἐρωτᾷ με ποῦ ὑπάγεις;', sound: 'kahee oo-DICE EX hoo-MON e-ro-TA ME POO hoo-PA-ghis', gloss: 'and none of you asks me, Where are you going?', note: 'ἐρωτᾷ is the main verb. ὑπάγεις is inside ποῦ.', href: '/lexicon/G2065' },
         ],
       },
@@ -439,7 +439,7 @@ function heWillConvict(): CourseLesson {
         body: 'πιστεύουσιν is inside ὅτι. It is not the main verb. ὑπάγω and θεωρεῖτε are inside ὅτι. θεωρεῖτε is present. The reader’s English is you will see.',
         lines: [
           { form: 'περὶ ἁμαρτίας μέν ὅτι οὐ πιστεύουσιν εἰς ἐμέ', sound: 'pe-REE ha-mar-TEE-as MEN HO-tee OO pee-STYOO-oo-sin ICE e-ME', gloss: 'concerning sin, because they do not believe in me', note: 'πιστεύουσιν is inside ὅτι. It is not the main verb.', href: '/lexicon/G4100' },
-          { form: 'περὶ δικαιοσύνης δέ ὅτι πρὸς τὸν πατέρα ὑπάγω καὶ οὐκέτι θεωρεῖτέ με', sound: 'pe-REE dee-kahee-o-SOO-nace DE HO-tee PROS TON pa-TE-ra hoo-PA-go kahee oo-KE-tee the-o-REE-TE ME', gloss: 'concerning righteousness, because I go to the Father, and you will see me no longer', note: 'ὑπάγω and θεωρεῖτε are inside ὅτι. θεωρεῖτε is present. The reader’s English is you will see.', href: '/lexicon/G2334' },
+          { form: 'περὶ δικαιοσύνης δέ ὅτι πρὸς τὸν πατέρα ὑπάγω καὶ οὐκέτι θεωρεῖτέ με', sound: 'pe-REE dee-kahee-o-SOO-nace DE HO-tee PROS TON pa-TE-ra hoo-PA-go kahee oo-KE-tee the-o-REE-te ME', gloss: 'concerning righteousness, because I go to the Father, and you will see me no longer', note: 'ὑπάγω and θεωρεῖτε are inside ὅτι. θεωρεῖτε is present. The reader’s English is you will see.', href: '/lexicon/G2334' },
         ],
       },
       {
@@ -524,7 +524,7 @@ function aLittleWhile(): CourseLesson {
         title: 'A little while',
         body: 'θεωρεῖτε is present. The reader’s English is you will see me no longer. ὄψεσθε is future, you will see, and it is the main verb of the second clause.',
         lines: [
-          { form: 'μικρὸν καὶ οὐκέτι θεωρεῖτέ με καὶ πάλιν μικρὸν καὶ ὄψεσθέ με', sound: 'mee-KRON kahee oo-KE-tee the-o-REE-TE ME kahee PA-lin mee-KRON kahee O-pse-STHE ME', gloss: 'A little while, and you will see me no longer; and again a little while, and you will see me', note: 'θεωρεῖτε is present. The reader’s English is you will see me no longer. ὄψεσθε is future, you will see, and it is the main verb of the second clause.', href: '/lexicon/G3700' },
+          { form: 'μικρὸν καὶ οὐκέτι θεωρεῖτέ με καὶ πάλιν μικρὸν καὶ ὄψεσθέ με', sound: 'mee-KRON kahee oo-KE-tee the-o-REE-te ME kahee PA-lin mee-KRON kahee O-pse-sthe ME', gloss: 'A little while, and you will see me no longer; and again a little while, and you will see me', note: 'θεωρεῖτε is present. The reader’s English is you will see me no longer. ὄψεσθε is future, you will see, and it is the main verb of the second clause.', href: '/lexicon/G3700' },
         ],
       },
       {
@@ -588,8 +588,8 @@ function sorrowToJoy(): CourseLesson {
         body: 'αἴρει is present and is the main verb. The reader’s English is will take. τὴν χαρὰν is accusative. αἰτήσητε is inside ἄν. δώσει is future and is the main verb of the promise. ᾐτήσατε is aorist and is the main verb. αἰτεῖτε is a command. λήμψεσθε is future. This ἵνα is purpose. ᾖ is inside it. πεπληρωμένη is a perfect participle, full.',
         lines: [
           { form: 'καὶ τὴν χαρὰν ὑμῶν οὐδεὶς αἴρει ἀφ᾽ ὑμῶν', sound: 'kahee TAYN kha-RAN hoo-MON oo-DICE AHEE-ree AF hoo-MON', gloss: 'and no one will take your joy from you', note: 'αἴρει is present and is the main verb. The reader’s English is will take. τὴν χαρὰν is accusative.', href: '/lexicon/G142' },
-          { form: 'Ἀμὴν ἀμὴν λέγω ὑμῖν ἄν τι αἰτήσητε τὸν πατέρα ἐν τῷ ὀνόματί μου δώσει ὑμῖν', sound: 'a-MAYN a-MAYN LE-go hoo-MIN AN TEE ahee-TAY-say-te TON pa-TE-ra EN TO o-NO-ma-TEE MOO DO-see hoo-MIN', gloss: 'Truly, truly, I say to you, whatever you ask of the Father in my name, he will give it to you', note: 'αἰτήσητε is inside ἄν. δώσει is future and is the main verb of the promise.', href: '/lexicon/G1325' },
-          { form: 'ἕως ἄρτι οὐκ ᾐτήσατε οὐδὲν ἐν τῷ ὀνόματί μου αἰτεῖτε καὶ λήμψεσθε', sound: 'HE-os AR-tee OOK ay-TAY-sa-te oo-DEN EN TO o-NO-ma-TEE MOO ahee-TEE-te kahee LAYM-pse-sthe', gloss: 'Until now you have asked nothing in my name. Ask, and you will receive', note: 'ᾐτήσατε is aorist and is the main verb. αἰτεῖτε is a command. λήμψεσθε is future.', href: '/lexicon/G154' },
+          { form: 'Ἀμὴν ἀμὴν λέγω ὑμῖν ἄν τι αἰτήσητε τὸν πατέρα ἐν τῷ ὀνόματί μου δώσει ὑμῖν', sound: 'a-MAYN a-MAYN LE-go hoo-MIN AN TEE ahee-TAY-say-te TON pa-TE-ra EN TO o-NO-ma-tee MOO DO-see hoo-MIN', gloss: 'Truly, truly, I say to you, whatever you ask of the Father in my name, he will give it to you', note: 'αἰτήσητε is inside ἄν. δώσει is future and is the main verb of the promise.', href: '/lexicon/G1325' },
+          { form: 'ἕως ἄρτι οὐκ ᾐτήσατε οὐδὲν ἐν τῷ ὀνόματί μου αἰτεῖτε καὶ λήμψεσθε', sound: 'HE-os AR-tee OOK ay-TAY-sa-te oo-DEN EN TO o-NO-ma-tee MOO ahee-TEE-te kahee LAYM-pse-sthe', gloss: 'Until now you have asked nothing in my name. Ask, and you will receive', note: 'ᾐτήσατε is aorist and is the main verb. αἰτεῖτε is a command. λήμψεσθε is future.', href: '/lexicon/G154' },
           { form: 'ἵνα ἡ χαρὰ ὑμῶν ᾖ πεπληρωμένη', sound: 'HEE-na HAY kha-RA hoo-MON AY pe-play-ro-ME-nay', gloss: 'that your joy may be full', note: 'This ἵνα is purpose. ᾖ is inside it. πεπληρωμένη is a perfect participle, full.', href: '/lexicon/G1510' },
         ],
       },
@@ -629,7 +629,7 @@ function inFigures(): CourseLesson {
         title: 'In that day',
         body: 'αἰτήσεσθε is future and is the main verb of the first clause. λέγω is the main verb of the next. ἐρωτήσω is inside ὅτι. φιλεῖ is the main verb. πεφιλήκατε and πεπιστεύκατε are perfect inside ὅτι. ἐξῆλθον is inside the second ὅτι.',
         lines: [
-          { form: 'ἐν ἐκείνῃ τῇ ἡμέρᾳ ἐν τῷ ὀνόματί μου αἰτήσεσθε καὶ οὐ λέγω ὑμῖν ὅτι ἐγὼ ἐρωτήσω τὸν πατέρα περὶ ὑμῶν', sound: 'EN e-KEE-nay TAY hay-ME-ra EN TO o-NO-ma-TEE MOO ahee-TAY-se-sthe kahee OO LE-go hoo-MIN HO-tee e-GO e-ro-TAY-so TON pa-TE-ra pe-REE hoo-MON', gloss: 'In that day you will ask in my name, and I do not say to you that I will ask the Father on your behalf', note: 'αἰτήσεσθε is future and is the main verb of the first clause. λέγω is the main verb of the next. ἐρωτήσω is inside ὅτι.', href: '/lexicon/G154' },
+          { form: 'ἐν ἐκείνῃ τῇ ἡμέρᾳ ἐν τῷ ὀνόματί μου αἰτήσεσθε καὶ οὐ λέγω ὑμῖν ὅτι ἐγὼ ἐρωτήσω τὸν πατέρα περὶ ὑμῶν', sound: 'EN e-KEE-nay TAY hay-ME-ra EN TO o-NO-ma-tee MOO ahee-TAY-se-sthe kahee OO LE-go hoo-MIN HO-tee e-GO e-ro-TAY-so TON pa-TE-ra pe-REE hoo-MON', gloss: 'In that day you will ask in my name, and I do not say to you that I will ask the Father on your behalf', note: 'αἰτήσεσθε is future and is the main verb of the first clause. λέγω is the main verb of the next. ἐρωτήσω is inside ὅτι.', href: '/lexicon/G154' },
           { form: 'αὐτὸς γὰρ ὁ πατὴρ φιλεῖ ὑμᾶς ὅτι ὑμεῖς ἐμὲ πεφιλήκατε καὶ πεπιστεύκατε ὅτι ἐγὼ παρὰ τοῦ θεοῦ ἐξῆλθον', sound: 'ow-TOS GAR HO pa-TAYR fee-LEE hoo-MAS HO-tee hoo-MICE e-ME pe-fee-LAY-ka-te kahee pe-pee-STYOO-ka-te HO-tee e-GO pa-RA TOO the-OO e-XAYL-thon', gloss: 'for the Father himself loves you, because you have loved me and have believed that I came from God', note: 'φιλεῖ is the main verb. πεφιλήκατε and πεπιστεύκατε are perfect inside ὅτι. ἐξῆλθον is inside the second ὅτι.', href: '/lexicon/G5368' },
         ],
       },
@@ -719,7 +719,7 @@ function beforeTheWorld(): CourseLesson {
         body: 'Jesus lifts his eyes to heaven and speaks to the Father. He asks for glory, and the request has a purpose. The purpose is that the Son may glorify the Father.',
         lines: [
           { form: 'ἐπάρας τοὺς ὀφθαλμοὺς αὐτοῦ εἰς τὸν οὐρανὸν', sound: 'e-PA-ras TOOCE of-thal-MOOCE ow-TOO ICE TON oo-ra-NON', gloss: 'he lifted up his eyes to heaven', note: 'ἐπάρας is an aorist participle, having lifted. εἶπεν is the main verb.', href: '/lexicon/G1869' },
-          { form: 'εἶπεν πάτερ ἐλήλυθεν ἡ ὥρα δόξασόν σου τὸν υἱόν ἵνα ὁ υἱὸς δοξάσῃ σέ', sound: 'EE-pen PA-ter e-LAY-loo-then HAY HO-ra DO-xa-SON SOO TON hwee-ON HEE-na HO hwee-OS do-XA-say SE', gloss: 'Father, the hour has come; glorify your Son that the Son may glorify you', note: 'ἐλήλυθεν is perfect, has come. δόξασόν is an aorist imperative, glorify. This ἵνα is purpose. δοξάσῃ is inside it.', href: '/lexicon/G1392' },
+          { form: 'εἶπεν πάτερ ἐλήλυθεν ἡ ὥρα δόξασόν σου τὸν υἱόν ἵνα ὁ υἱὸς δοξάσῃ σέ', sound: 'EE-pen PA-ter e-LAY-loo-then HAY HO-ra DO-xa-son SOO TON hwee-ON HEE-na HO hwee-OS do-XA-say SE', gloss: 'Father, the hour has come; glorify your Son that the Son may glorify you', note: 'ἐλήλυθεν is perfect, has come. δόξασόν is an aorist imperative, glorify. This ἵνα is purpose. δοξάσῃ is inside it.', href: '/lexicon/G1392' },
         ],
       },
       {
@@ -734,7 +734,7 @@ function beforeTheWorld(): CourseLesson {
         title: 'Glory before the world',
         body: 'Jesus says he glorified the Father on earth by finishing the work given to him. He asks to be glorified with the glory he had before the world existed. The last line names that time with an articular infinitive.',
         lines: [
-          { form: 'ἐγώ σε ἐδόξασα ἐπὶ τῆς γῆς τὸ ἔργον τελειώσας ὃ δέδωκάς μοι ἵνα ποιήσω', sound: 'e-GO SE e-DO-xa-sa e-PEE TAYS GHAYS TO ER-gon te-lee-O-sas HO DE-do-KAS MOY HEE-na poy-AY-so', gloss: 'I glorified you on earth, having accomplished the work that you gave me to do', note: 'ἐδόξασα is the main verb. τελειώσας is an aorist participle. ὃ δέδωκας is relative. ποιήσω is inside ἵνα, purpose, to do.', href: '/lexicon/G1392' },
+          { form: 'ἐγώ σε ἐδόξασα ἐπὶ τῆς γῆς τὸ ἔργον τελειώσας ὃ δέδωκάς μοι ἵνα ποιήσω', sound: 'e-GO SE e-DO-xa-sa e-PEE TAYS GHAYS TO ER-gon te-lee-O-sas HO DE-do-kas MOY HEE-na poy-AY-so', gloss: 'I glorified you on earth, having accomplished the work that you gave me to do', note: 'ἐδόξασα is the main verb. τελειώσας is an aorist participle. ὃ δέδωκας is relative. ποιήσω is inside ἵνα, purpose, to do.', href: '/lexicon/G1392' },
           { form: 'πρὸ τοῦ τὸν κόσμον εἶναι', sound: 'PRO TOO TON KOS-mon EE-nahee', gloss: 'before the world existed', note: 'εἶναι is an infinitive with the article. It is not a main verb. τὸν κόσμον is accusative, the subject of the infinitive.', href: '/lexicon/G1511' },
           { form: 'παρὰ σεαυτῷ τῇ δόξῃ ᾗ εἶχον', sound: 'pa-RA se-ow-TO TAY DO-xay HAY EE-khon', gloss: 'with the glory that I had with you', note: 'ᾗ is a relative, dative. εἶχον is inside the relative, not the main verb.', href: '/lexicon/G3739' },
         ],
@@ -767,7 +767,7 @@ function theyHaveKept(): CourseLesson {
         title: 'Name manifested, word kept',
         body: 'Jesus says he manifested the Father\'s name to the people given to him. They belonged to the Father, and he gave them to Jesus. They have kept the Father\'s word.',
         lines: [
-          { form: 'Ἐφανέρωσά σου τὸ ὄνομα τοῖς ἀνθρώποις οὓς ἔδωκάς μοι ἐκ τοῦ κόσμου', sound: 'e-fa-NE-ro-SA SOO TO O-no-ma TOICE an-THRO-poice HOOS E-do-KAS MOY EK TOO KOS-moo', gloss: 'I have manifested your name to the people whom you gave me out of the world', note: 'ἐφανέρωσα is aorist and is the main verb. οὓς is relative. ἔδωκας is inside the relative.', href: '/lexicon/G5319' },
+          { form: 'Ἐφανέρωσά σου τὸ ὄνομα τοῖς ἀνθρώποις οὓς ἔδωκάς μοι ἐκ τοῦ κόσμου', sound: 'e-fa-NE-ro-sa SOO TO O-no-ma TOICE an-THRO-poice HOOS E-do-kas MOY EK TOO KOS-moo', gloss: 'I have manifested your name to the people whom you gave me out of the world', note: 'ἐφανέρωσα is aorist and is the main verb. οὓς is relative. ἔδωκας is inside the relative.', href: '/lexicon/G5319' },
           { form: 'σοὶ ἦσαν κἀμοὶ αὐτοὺς ἔδωκας καὶ τὸν λόγον σου τετήρηκαν', sound: 'SOY AY-san ka-MOY ow-TOOCE E-do-kas kahee TON LO-gon SOO te-TAY-ray-kan', gloss: 'Yours they were, and you gave them to me, and they have kept your word', note: 'ἦσαν, ἔδωκας, and τετήρηκαν are main verbs of their clauses. τετήρηκαν is perfect, they have kept.', href: '/lexicon/G5083' },
         ],
       },
@@ -775,14 +775,14 @@ function theyHaveKept(): CourseLesson {
         title: 'Knowing what is from the Father',
         body: 'Now they know that everything given to Jesus is from the Father. The main verb is perfect, and the clause after ὅτι holds εἰσιν.',
         lines: [
-          { form: 'νῦν ἔγνωκαν ὅτι πάντα ὅσα δέδωκάς μοι παρὰ σοῦ εἰσιν', sound: 'NOON E-gno-kan HO-tee PAN-ta HO-sa DE-do-KAS MOY pa-RA SOO EE-sin', gloss: 'Now they know that everything that you have given me is from you', note: 'ἔγνωκαν is perfect and is the main verb. εἰσιν is inside ὅτι. δέδωκας is inside ὅσα.', href: '/lexicon/G1097' },
+          { form: 'νῦν ἔγνωκαν ὅτι πάντα ὅσα δέδωκάς μοι παρὰ σοῦ εἰσιν', sound: 'NOON E-gno-kan HO-tee PAN-ta HO-sa DE-do-kas MOY pa-RA SOO EE-sin', gloss: 'Now they know that everything that you have given me is from you', note: 'ἔγνωκαν is perfect and is the main verb. εἰσιν is inside ὅτι. δέδωκας is inside ὅσα.', href: '/lexicon/G1097' },
         ],
       },
       {
         title: 'Words received and believed',
         body: 'The verse opens with ὅτι, for. Jesus says he gave them the words the Father gave him, and they received them. They came to know and believe that Jesus came from the Father and was sent by him.',
         lines: [
-          { form: 'ὅτι τὰ ῥήματα ἃ ἔδωκάς μοι δέδωκα αὐτοῖς', sound: 'HO-tee TA HRAY-ma-ta HA E-do-KAS MOY DE-do-ka ow-TOICE', gloss: 'For I have given them the words that you gave me', note: 'The verse opens with ὅτι, for. δέδωκα stands inside it. ἃ ἔδωκας is relative.', href: '/lexicon/G1325' },
+          { form: 'ὅτι τὰ ῥήματα ἃ ἔδωκάς μοι δέδωκα αὐτοῖς', sound: 'HO-tee TA HRAY-ma-ta HA E-do-kas MOY DE-do-ka ow-TOICE', gloss: 'For I have given them the words that you gave me', note: 'The verse opens with ὅτι, for. δέδωκα stands inside it. ἃ ἔδωκας is relative.', href: '/lexicon/G1325' },
           { form: 'καὶ αὐτοὶ ἔλαβον καὶ ἔγνωσαν ἀληθῶς ὅτι παρὰ σοῦ ἐξῆλθον καὶ ἐπίστευσαν ὅτι σύ με ἀπέστειλας', sound: 'kahee ow-TOY E-la-bon kahee E-gno-san a-lay-THOCE HO-tee pa-RA SOO e-XAYL-thon kahee e-PEE-styoo-san HO-tee SOO ME a-PE-stee-las', gloss: 'and they have received them and have come to know in truth that I came from you; and they have believed that you sent me', note: 'ἔλαβον and ἔγνωσαν continue inside that ὅτι. ἐξῆλθον and ἀπέστειλας stand inside the inner ὅτι clauses.', href: '/lexicon/G2983' },
         ],
       },
@@ -814,7 +814,7 @@ function keepThemInYourName(): CourseLesson {
         title: 'Praying for those given',
         body: 'Jesus prays for those whom the Father has given him. He does not pray for the world, because those given to him belong to the Father. Jesus says that he himself is glorified in them.',
         lines: [
-          { form: 'Ἐγὼ περὶ αὐτῶν ἐρωτῶ οὐ περὶ τοῦ κόσμου ἐρωτῶ ἀλλὰ περὶ ὧν δέδωκάς μοι ὅτι σοί εἰσιν', sound: 'e-GO pe-REE ow-TON e-ro-TO OO pe-REE TOO KOS-moo e-ro-TO al-LA pe-REE HON DE-do-KAS MOY HO-tee SOY EE-sin', gloss: 'I am praying for them. I am not praying for the world but for those whom you have given me, for they are yours', note: 'ἐρωτῶ is the main verb. ὧν is relative. δέδωκας is inside it. εἰσιν is inside ὅτι.', href: '/lexicon/G2065' },
+          { form: 'Ἐγὼ περὶ αὐτῶν ἐρωτῶ οὐ περὶ τοῦ κόσμου ἐρωτῶ ἀλλὰ περὶ ὧν δέδωκάς μοι ὅτι σοί εἰσιν', sound: 'e-GO pe-REE ow-TON e-ro-TO OO pe-REE TOO KOS-moo e-ro-TO al-LA pe-REE HON DE-do-kas MOY HO-tee SOY EE-sin', gloss: 'I am praying for them. I am not praying for the world but for those whom you have given me, for they are yours', note: 'ἐρωτῶ is the main verb. ὧν is relative. δέδωκας is inside it. εἰσιν is inside ὅτι.', href: '/lexicon/G2065' },
           { form: 'καὶ τὰ ἐμὰ πάντα σά ἐστιν καὶ τὰ σὰ ἐμά καὶ δεδόξασμαι ἐν αὐτοῖς', sound: 'kahee TA e-MA PAN-ta SA E-stin kahee TA SA e-MA kahee de-DO-xas-mahee EN ow-TOICE', gloss: 'All mine are yours, and yours are mine, and I am glorified in them', note: 'ἐστιν is the main verb of the first clause. δεδόξασμαι is perfect, I am glorified, and it is the main verb of the last clause.', href: '/lexicon/G1392' },
         ],
       },
@@ -822,14 +822,14 @@ function keepThemInYourName(): CourseLesson {
         title: 'Keep them in your name',
         body: 'Jesus asks the Holy Father to keep them in his name. The purpose is that they may be one, even as the Father and Son are one.',
         lines: [
-          { form: 'Πάτερ ἅγιε τήρησον αὐτοὺς ἐν τῷ ὀνόματί σου ᾧ δέδωκάς μοι ἵνα ὦσιν ἓν καθὼς ἡμεῖς', sound: 'PA-ter HA-ghee-e TAY-ray-son ow-TOOCE EN TO o-NO-ma-TEE SOO HO DE-do-KAS MOY HEE-na O-sin HEN ka-THOCE hay-MICE', gloss: 'Holy Father, keep them in your name, which you have given me, that they may be one, even as we are one', note: 'τήρησον is an aorist imperative, keep. ᾧ is relative. This ἵνα is purpose. ὦσιν is inside it.', href: '/lexicon/G5083' },
+          { form: 'Πάτερ ἅγιε τήρησον αὐτοὺς ἐν τῷ ὀνόματί σου ᾧ δέδωκάς μοι ἵνα ὦσιν ἓν καθὼς ἡμεῖς', sound: 'PA-ter HA-ghee-e TAY-ray-son ow-TOOCE EN TO o-NO-ma-tee SOO HO DE-do-kas MOY HEE-na O-sin HEN ka-THOCE hay-MICE', gloss: 'Holy Father, keep them in your name, which you have given me, that they may be one, even as we are one', note: 'τήρησον is an aorist imperative, keep. ᾧ is relative. This ἵνα is purpose. ὦσιν is inside it.', href: '/lexicon/G5083' },
         ],
       },
       {
         title: 'Guarded while present',
         body: 'While Jesus was with them, he kept them in the Father\'s name. He guarded them, and none was lost except the son of destruction. The purpose is that the Scripture might be fulfilled.',
         lines: [
-          { form: 'ὅτε ἤμην μετ᾽ αὐτῶν ἐγὼ ἐτήρουν αὐτοὺς ἐν τῷ ὀνόματί σου ᾧ δέδωκάς μοι', sound: 'HO-te AY-mayn MET ow-TON e-GO e-TAY-roon ow-TOOCE EN TO o-NO-ma-TEE SOO HO DE-do-KAS MOY', gloss: 'While I was with them, I kept them in your name, which you have given me', note: 'ἤμην is inside ὅτε. ἐτήρουν is the main verb. δέδωκας is inside ᾧ.', href: '/lexicon/G5083' },
+          { form: 'ὅτε ἤμην μετ᾽ αὐτῶν ἐγὼ ἐτήρουν αὐτοὺς ἐν τῷ ὀνόματί σου ᾧ δέδωκάς μοι', sound: 'HO-te AY-mayn MET ow-TON e-GO e-TAY-roon ow-TOOCE EN TO o-NO-ma-tee SOO HO DE-do-kas MOY', gloss: 'While I was with them, I kept them in your name, which you have given me', note: 'ἤμην is inside ὅτε. ἐτήρουν is the main verb. δέδωκας is inside ᾧ.', href: '/lexicon/G5083' },
           { form: 'καὶ ἐφύλαξα καὶ οὐδεὶς ἐξ αὐτῶν ἀπώλετο εἰ μὴ ὁ υἱὸς τῆς ἀπωλείας ἵνα ἡ γραφὴ πληρωθῇ', sound: 'kahee e-FOO-la-xa kahee oo-DICE EX ow-TON a-PO-le-to EE MAY HO hwee-OS TAYS a-po-LEE-as HEE-na HAY gra-FAY play-ro-THAY', gloss: 'I have guarded them, and not one of them has been lost except the son of destruction, that the Scripture might be fulfilled', note: 'ἐφύλαξα and ἀπώλετο are main verbs. εἰ μή means except. This ἵνα is purpose. πληρωθῇ is inside it.', href: '/lexicon/G622' },
         ],
       },
@@ -907,7 +907,7 @@ function sanctifyThem(): CourseLesson {
         title: 'Sanctify them in the truth',
         body: 'Jesus asks the Father to sanctify them in the truth. He then states that the Father\'s word is truth. The first verb is a command, and the second clause has its own main verb.',
         lines: [
-          { form: 'ἁγίασον αὐτοὺς ἐν τῇ ἀληθείᾳ ὁ λόγος ὁ σὸς ἀλήθειά ἐστιν', sound: 'ha-GHEE-a-son ow-TOOCE EN TAY a-lay-THEE-a HO LO-gos HO SOS a-LAY-thee-A E-stin', gloss: 'Sanctify them in the truth; your word is truth', note: 'ἁγίασον is an aorist imperative, sanctify. ἐστιν is the main verb of the next clause. τῇ ἀληθείᾳ is dative.', href: '/lexicon/G37' },
+          { form: 'ἁγίασον αὐτοὺς ἐν τῇ ἀληθείᾳ ὁ λόγος ὁ σὸς ἀλήθειά ἐστιν', sound: 'ha-GHEE-a-son ow-TOOCE EN TAY a-lay-THEE-a HO LO-gos HO SOS a-LAY-thee-a E-stin', gloss: 'Sanctify them in the truth; your word is truth', note: 'ἁγίασον is an aorist imperative, sanctify. ἐστιν is the main verb of the next clause. τῇ ἀληθείᾳ is dative.', href: '/lexicon/G37' },
         ],
       },
       {
@@ -967,7 +967,7 @@ function thatTheyMayBeOne(): CourseLesson {
         title: 'The glory you have given me',
         body: 'Jesus has given his disciples the glory the Father gave him. He states the purpose: that they may be one as he and the Father are one. He then adds a further purpose: that the world may know the Father sent him and loved them.',
         lines: [
-          { form: 'κἀγὼ τὴν δόξαν ἣν δέδωκάς μοι δέδωκα αὐτοῖς ἵνα ὦσιν ἓν καθὼς ἡμεῖς ἕν', sound: 'ka-GO TAYN DO-xan HAYN DE-do-KAS MOY DE-do-ka ow-TOICE HEE-na O-sin HEN ka-THOCE hay-MICE HEN', gloss: 'The glory that you have given me I have given to them, that they may be one even as we are one', note: 'δέδωκα is perfect and is the main verb. ἣν δέδωκας is relative. This ἵνα is purpose. ὦσιν is inside it.', href: '/lexicon/G1325' },
+          { form: 'κἀγὼ τὴν δόξαν ἣν δέδωκάς μοι δέδωκα αὐτοῖς ἵνα ὦσιν ἓν καθὼς ἡμεῖς ἕν', sound: 'ka-GO TAYN DO-xan HAYN DE-do-kas MOY DE-do-ka ow-TOICE HEE-na O-sin HEN ka-THOCE hay-MICE HEN', gloss: 'The glory that you have given me I have given to them, that they may be one even as we are one', note: 'δέδωκα is perfect and is the main verb. ἣν δέδωκας is relative. This ἵνα is purpose. ὦσιν is inside it.', href: '/lexicon/G1325' },
           { form: 'ἵνα ὦσιν τετελειωμένοι εἰς ἕν ἵνα γινώσκῃ ὁ κόσμος ὅτι σύ με ἀπέστειλας καὶ ἠγάπησας αὐτοὺς καθὼς ἐμὲ ἠγάπησας', sound: 'HEE-na O-sin te-te-lee-o-ME-noy ICE HEN HEE-na ghee-NO-skay HO KOS-mos HO-tee SOO ME a-PE-stee-las kahee ay-GA-pay-sas ow-TOOCE ka-THOCE e-ME ay-GA-pay-sas', gloss: 'that they may become perfectly one, so that the world may know that you sent me and loved them even as you loved me', note: 'Both ἵνα clauses are purpose. ὦσιν and γινώσκῃ are inside them. τετελειωμένοι is a perfect participle. ἀπέστειλας and ἠγάπησας are inside ὅτι.', href: '/lexicon/G1510' },
         ],
       },
@@ -999,14 +999,14 @@ function whereIAm(): CourseLesson {
         title: 'Father, I desire',
         body: 'Jesus expresses his desire that those the Father gave him may be with him where he is. The first ἵνα tells what he desires, not a purpose. The verb I am stands inside a relative clause.',
         lines: [
-          { form: 'Πάτερ ὃ δέδωκάς μοι θέλω ἵνα ὅπου εἰμὶ ἐγὼ κἀκεῖνοι ὦσιν μετ᾽ ἐμοῦ', sound: 'PA-ter HO DE-do-KAS MOY THE-lo HEE-na HO-poo ee-MEE e-GO ka-KEE-noy O-sin MET e-MOO', gloss: 'Father, I desire that they also, whom you have given me, may be with me where I am', note: 'θέλω is the main verb. ὃ δέδωκας is relative. This ἵνα tells what is desired. It is not purpose. εἰμί is inside ὅπου. ὦσιν is inside the ἵνα.', href: '/lexicon/G2309' },
+          { form: 'Πάτερ ὃ δέδωκάς μοι θέλω ἵνα ὅπου εἰμὶ ἐγὼ κἀκεῖνοι ὦσιν μετ᾽ ἐμοῦ', sound: 'PA-ter HO DE-do-kas MOY THE-lo HEE-na HO-poo ee-MEE e-GO ka-KEE-noy O-sin MET e-MOO', gloss: 'Father, I desire that they also, whom you have given me, may be with me where I am', note: 'θέλω is the main verb. ὃ δέδωκας is relative. This ἵνα tells what is desired. It is not purpose. εἰμί is inside ὅπου. ὦσιν is inside the ἵνα.', href: '/lexicon/G2309' },
         ],
       },
       {
         title: 'To see my glory',
         body: 'Jesus states the purpose of their being with him: to see his glory. That glory is the glory the Father gave him because he loved him before the world began. The purpose clause has its own verb.',
         lines: [
-          { form: 'ἵνα θεωρῶσιν τὴν δόξαν τὴν ἐμὴν ἣν δέδωκάς μοι ὅτι ἠγάπησάς με πρὸ καταβολῆς κόσμου', sound: 'HEE-na the-o-RO-sin TAYN DO-xan TAYN e-MAYN HAYN DE-do-KAS MOY HO-tee ay-GA-pay-SAS ME PRO ka-ta-bo-LACE KOS-moo', gloss: 'to see my glory that you have given me because you loved me before the foundation of the world', note: 'This ἵνα is purpose, to see. θεωρῶσιν is inside it. ἣν δέδωκας is relative. ἠγάπησας is inside ὅτι.', href: '/lexicon/G2334' },
+          { form: 'ἵνα θεωρῶσιν τὴν δόξαν τὴν ἐμὴν ἣν δέδωκάς μοι ὅτι ἠγάπησάς με πρὸ καταβολῆς κόσμου', sound: 'HEE-na the-o-RO-sin TAYN DO-xan TAYN e-MAYN HAYN DE-do-kas MOY HO-tee ay-GA-pay-sas ME PRO ka-ta-bo-LACE KOS-moo', gloss: 'to see my glory that you have given me because you loved me before the foundation of the world', note: 'This ἵνα is purpose, to see. θεωρῶσιν is inside it. ἣν δέδωκας is relative. ἠγάπησας is inside ὅτι.', href: '/lexicon/G2334' },
         ],
       },
       {
@@ -1014,7 +1014,7 @@ function whereIAm(): CourseLesson {
         body: 'Jesus calls the Father righteous and notes that the world does not know him. He says he knows the Father and that his disciples know the Father sent him. He has made the Father\'s name known and will continue to make it known, with the purpose that the Father\'s love may be in them.',
         lines: [
           { form: 'πάτερ δίκαιε καὶ ὁ κόσμος σε οὐκ ἔγνω ἐγὼ δέ σε ἔγνων καὶ οὗτοι ἔγνωσαν ὅτι σύ με ἀπέστειλας', sound: 'PA-ter DEE-kahee-e kahee HO KOS-mos SE OOK E-gno e-GO DE SE E-gnon kahee HOO-toy E-gno-san HO-tee SOO ME a-PE-stee-las', gloss: 'O righteous Father, even though the world does not know you, I know you, and these know that you have sent me', note: 'ἔγνω is aorist. The reader’s English is does not know. ἔγνων is aorist, I know. ἔγνωσαν is the main verb of the last clause. ἀπέστειλας is inside ὅτι.', href: '/lexicon/G1097' },
-          { form: 'καὶ ἐγνώρισα αὐτοῖς τὸ ὄνομά σου καὶ γνωρίσω ἵνα ἡ ἀγάπη ἣν ἠγάπησάς με ἐν αὐτοῖς ᾖ κἀγὼ ἐν αὐτοῖς', sound: 'kahee e-GNO-ree-sa ow-TOICE TO O-no-MA SOO kahee gno-REE-so HEE-na HAY a-GA-pay HAYN ay-GA-pay-SAS ME EN ow-TOICE AY ka-GO EN ow-TOICE', gloss: 'I made known to them your name, and I will continue to make it known, that the love with which you have loved me may be in them, and I in them', note: 'ἐγνώρισα is aorist and is a main verb. γνωρίσω is future, I will make it known. This ἵνα is purpose. ᾖ is inside it. ἣν ἠγάπησας is relative.', href: '/lexicon/G1107' },
+          { form: 'καὶ ἐγνώρισα αὐτοῖς τὸ ὄνομά σου καὶ γνωρίσω ἵνα ἡ ἀγάπη ἣν ἠγάπησάς με ἐν αὐτοῖς ᾖ κἀγὼ ἐν αὐτοῖς', sound: 'kahee e-GNO-ree-sa ow-TOICE TO O-no-ma SOO kahee gno-REE-so HEE-na HAY a-GA-pay HAYN ay-GA-pay-sas ME EN ow-TOICE AY ka-GO EN ow-TOICE', gloss: 'I made known to them your name, and I will continue to make it known, that the love with which you have loved me may be in them, and I in them', note: 'ἐγνώρισα is aorist and is a main verb. γνωρίσω is future, I will make it known. This ἵνα is purpose. ᾖ is inside it. ἣν ἠγάπησας is relative.', href: '/lexicon/G1107' },
         ],
       },
     ],
@@ -1110,7 +1110,7 @@ function iAmHe(): CourseLesson {
         lines: [
           { form: 'Πάλιν οὖν ἐπηρώτησεν αὐτούς τίνα ζητεῖτε; οἱ δὲ εἶπαν Ἰησοῦν τὸν Ναζωραῖον', sound: 'PA-lin OON e-pay-RO-tay-sen ow-TOOCE TEE-na dzay-TEE-te HOY DE EE-pan ee-ay-SOON TON na-dzo-RAHEE-on', gloss: 'So he asked them again, Whom do you seek? And they said, Jesus of Nazareth', note: 'ἐπηρώτησεν and εἶπαν are main verbs.', href: '/lexicon/G1905' },
           { form: 'ἀπεκρίθη Ἰησοῦς εἶπον ὑμῖν ὅτι ἐγώ εἰμι εἰ οὖν ἐμὲ ζητεῖτε ἄφετε τούτους ὑπάγειν', sound: 'a-pe-KREE-thay ee-ay-SOOS EE-pon hoo-MIN HO-tee e-GO EE-mee EE OON e-ME dzay-TEE-te A-fe-te TOO-tooce hoo-PA-ghin', gloss: 'Jesus answered, I told you that I am he. So, if you seek me, let these men go', note: 'εἰμί is inside ὅτι. ζητεῖτε is inside εἰ. ἄφετε is a command. ὑπάγειν is an infinitive.', href: '/lexicon/G863' },
-          { form: 'ἵνα πληρωθῇ ὁ λόγος ὃν εἶπεν ὅτι οὓς δέδωκάς μοι οὐκ ἀπώλεσα ἐξ αὐτῶν οὐδένα', sound: 'HEE-na play-ro-THAY HO LO-gos HON EE-pen HO-tee HOOS DE-do-KAS MOY OOK a-PO-le-sa EX ow-TON oo-DE-na', gloss: 'This was to fulfill the word that he had spoken: Of those whom you gave me I have lost not one', note: 'This ἵνα is purpose. πληρωθῇ is inside it. εἶπεν is inside ὃν. ἀπώλεσα is inside ὅτι.', href: '/lexicon/G4137' },
+          { form: 'ἵνα πληρωθῇ ὁ λόγος ὃν εἶπεν ὅτι οὓς δέδωκάς μοι οὐκ ἀπώλεσα ἐξ αὐτῶν οὐδένα', sound: 'HEE-na play-ro-THAY HO LO-gos HON EE-pen HO-tee HOOS DE-do-kas MOY OOK a-PO-le-sa EX ow-TON oo-DE-na', gloss: 'This was to fulfill the word that he had spoken: Of those whom you gave me I have lost not one', note: 'This ἵνα is purpose. πληρωθῇ is inside it. εἶπεν is inside ὃν. ἀπώλεσα is inside ὅτι.', href: '/lexicon/G4137' },
         ],
       },
     ],
@@ -1150,7 +1150,7 @@ function theCupHeGave(): CourseLesson {
         body: 'Jesus gives a command to put the sword away. Then he asks a question with οὐ μή and the subjunctive, which expects a strong answer. The cup is described by a relative clause, and the verb inside it is not the main verb.',
         lines: [
           { form: 'βάλε τὴν μάχαιραν εἰς τὴν θήκην', sound: 'BA-le TAYN MA-khahee-ran ICE TAYN THAY-kayn', gloss: 'Put your sword into its sheath', note: 'βάλε is an aorist imperative, put.', href: '/lexicon/G906' },
-          { form: 'τὸ ποτήριον ὃ δέδωκέν μοι ὁ πατὴρ οὐ μὴ πίω αὐτό;', sound: 'TO po-TAY-ree-on HO DE-do-KEN MOY HO pa-TAYR OO MAY PEE-o ow-TO', gloss: 'shall I not drink the cup that the Father has given me?', note: 'οὐ μή with πίω is the question. πίω is subjunctive. δέδωκεν is inside the relative ὃ.', href: '/lexicon/G4095' },
+          { form: 'τὸ ποτήριον ὃ δέδωκέν μοι ὁ πατὴρ οὐ μὴ πίω αὐτό;', sound: 'TO po-TAY-ree-on HO DE-do-ken MOY HO pa-TAYR OO MAY PEE-o ow-TO', gloss: 'shall I not drink the cup that the Father has given me?', note: 'οὐ μή with πίω is the question. πίω is subjunctive. δέδωκεν is inside the relative ὃ.', href: '/lexicon/G4095' },
         ],
       },
       {
@@ -1384,15 +1384,15 @@ function myKingdom(): CourseLesson {
         body: 'Pilate entered, called Jesus, and asked his question. Those three are main verbs. εἶ is only the verb of the question. Jesus answers with a question of his own.',
         lines: [
           { form: 'Εἰσῆλθεν οὖν πάλιν εἰς τὸ πραιτώριον ὁ Πιλᾶτος καὶ ἐφώνησεν τὸν Ἰησοῦν καὶ εἶπεν αὐτῷ σὺ εἶ ὁ βασιλεὺς τῶν Ἰουδαίων;', sound: 'ee-SAYL-then OON PA-lin ICE TO prahee-TO-ree-on HO pee-LA-tos kahee e-FO-nay-sen TON ee-ay-SOON kahee EE-pen ow-TO SOO EE HO ba-see-LYOOCE TON ee-oo-DAHEE-on', gloss: 'So Pilate entered his headquarters again and called Jesus and said to him, Are you the King of the Jews?', note: 'εἰσῆλθεν, ἐφώνησεν, and εἶπεν are main verbs. εἶ is the verb of the question. τῶν Ἰουδαίων is genitive.', href: '/lexicon/G1525' },
-          { form: 'ἀπεκρίθη Ἰησοῦς ἀπὸ σεαυτοῦ σὺ τοῦτο λέγεις ἢ ἄλλοι εἶπόν σοι περὶ ἐμοῦ;', sound: 'a-pe-KREE-thay ee-ay-SOOS a-PO se-ow-TOO SOO TOO-to LE-ghice AY AL-loy EE-PON SOY pe-REE e-MOO', gloss: 'Do you say this of your own accord, or did others say it to you about me?', note: 'λέγεις and εἶπον are the verbs of the two questions. ἐμοῦ is genitive after περί.', href: '/lexicon/G3004' },
+          { form: 'ἀπεκρίθη Ἰησοῦς ἀπὸ σεαυτοῦ σὺ τοῦτο λέγεις ἢ ἄλλοι εἶπόν σοι περὶ ἐμοῦ;', sound: 'a-pe-KREE-thay ee-ay-SOOS a-PO se-ow-TOO SOO TOO-to LE-ghice AY AL-loy EE-pon SOY pe-REE e-MOO', gloss: 'Do you say this of your own accord, or did others say it to you about me?', note: 'λέγεις and εἶπον are the verbs of the two questions. ἐμοῦ is genitive after περί.', href: '/lexicon/G3004' },
         ],
       },
       {
         title: 'Am I a Jew?',
         body: 'Pilate protests and points to the nation and chief priests. Jesus then says his kingdom is not of this world.',
         lines: [
-          { form: 'ἀπεκρίθη ὁ Πιλᾶτος μήτι ἐγὼ Ἰουδαῖός εἰμι;', sound: 'a-pe-KREE-thay HO pee-LA-tos MAY-tee e-GO ee-oo-DAHEE-OS EE-mee', gloss: 'Am I a Jew?', note: 'εἰμί is the verb of the question. μήτι expects the answer no.', href: '/lexicon/G1510' },
-          { form: 'τὸ ἔθνος τὸ σὸν καὶ οἱ ἀρχιερεῖς παρέδωκάν σε ἐμοί τί ἐποίησας;', sound: 'TO ETH-nos TO SON kahee HOY ar-khee-e-RICE pa-RE-do-KAN SE e-MOY TEE e-POY-ay-sas', gloss: 'Your own nation and the chief priests have delivered you over to me. What have you done?', note: 'παρέδωκαν is the main verb. ἐμοί is dative. ἐποίησας is the verb of the question.', href: '/lexicon/G3860' },
+          { form: 'ἀπεκρίθη ὁ Πιλᾶτος μήτι ἐγὼ Ἰουδαῖός εἰμι;', sound: 'a-pe-KREE-thay HO pee-LA-tos MAY-tee e-GO ee-oo-DAHEE-os EE-mee', gloss: 'Am I a Jew?', note: 'εἰμί is the verb of the question. μήτι expects the answer no.', href: '/lexicon/G1510' },
+          { form: 'τὸ ἔθνος τὸ σὸν καὶ οἱ ἀρχιερεῖς παρέδωκάν σε ἐμοί τί ἐποίησας;', sound: 'TO ETH-nos TO SON kahee HOY ar-khee-e-RICE pa-RE-do-kan SE e-MOY TEE e-POY-ay-sas', gloss: 'Your own nation and the chief priests have delivered you over to me. What have you done?', note: 'παρέδωκαν is the main verb. ἐμοί is dative. ἐποίησας is the verb of the question.', href: '/lexicon/G3860' },
           { form: 'Ἀπεκρίθη Ἰησοῦς ἡ βασιλεία ἡ ἐμὴ οὐκ ἔστιν ἐκ τοῦ κόσμου τούτου', sound: 'a-pe-KREE-thay ee-ay-SOOS HAY ba-see-LEE-a HAY e-MAY OOK E-stin EK TOO KOS-moo TOO-too', gloss: 'My kingdom is not of this world', note: 'ἔστιν is the main verb.', href: '/lexicon/G1510' },
         ],
       },
@@ -1547,7 +1547,7 @@ function noAuthority(): CourseLesson {
         title: 'Authority from above',
         body: 'Pilate asks two questions. λαλεῖς is present, and the reader says will not speak. ἔχω stands inside ὅτι. Jesus answers that Pilate had no authority unless it had been given from above. ἦν δεδομένον is εἰμί with a perfect participle, and it stands inside εἰ μή.',
         lines: [
-          { form: 'λέγει οὖν αὐτῷ ὁ Πιλᾶτος ἐμοὶ οὐ λαλεῖς; οὐκ οἶδας ὅτι ἐξουσίαν ἔχω ἀπολῦσαί σε καὶ ἐξουσίαν ἔχω σταυρῶσαί σε;', sound: 'LE-ghee OON ow-TO HO pee-LA-tos e-MOY OO la-LIS OOK OY-das HO-tee e-xoo-SEE-an E-kho a-po-LOO-SAHEE SE kahee e-xoo-SEE-an E-kho stow-RO-SAHEE SE', gloss: 'So Pilate said to him, You will not speak to me? Do you not know that I have authority to release you and authority to crucify you?', note: 'λέγει is present. The reader says said. λαλεῖς is present. The reader says will not speak. ἔχω is inside ὅτι. ἀπολῦσαι and σταυρῶσαι are infinitives.', href: '/lexicon/G1492' },
+          { form: 'λέγει οὖν αὐτῷ ὁ Πιλᾶτος ἐμοὶ οὐ λαλεῖς; οὐκ οἶδας ὅτι ἐξουσίαν ἔχω ἀπολῦσαί σε καὶ ἐξουσίαν ἔχω σταυρῶσαί σε;', sound: 'LE-ghee OON ow-TO HO pee-LA-tos e-MOY OO la-LIS OOK OY-das HO-tee e-xoo-SEE-an E-kho a-po-LOO-sahee SE kahee e-xoo-SEE-an E-kho stow-RO-sahee SE', gloss: 'So Pilate said to him, You will not speak to me? Do you not know that I have authority to release you and authority to crucify you?', note: 'λέγει is present. The reader says said. λαλεῖς is present. The reader says will not speak. ἔχω is inside ὅτι. ἀπολῦσαι and σταυρῶσαι are infinitives.', href: '/lexicon/G1492' },
           { form: 'ἀπεκρίθη αὐτῷ Ἰησοῦς οὐκ εἶχες ἐξουσίαν κατ᾽ ἐμοῦ οὐδεμίαν εἰ μὴ ἦν δεδομένον σοι ἄνωθεν', sound: 'a-pe-KREE-thay ow-TO ee-ay-SOOS OOK EE-khes e-xoo-SEE-an KAT e-MOO oo-de-MEE-an EE MAY AYN de-do-ME-non SOY A-no-then', gloss: 'You would have no authority over me at all unless it had been given you from above', note: 'εἶχες is imperfect. The reader says would have. ἦν δεδομένον is εἰμί with a perfect participle, it had been given. ἦν is inside εἰ μή. σοι is dative.', href: '/lexicon/G1325' },
           { form: 'διὰ τοῦτο ὁ παραδούς μέ σοι μείζονα ἁμαρτίαν ἔχει', sound: 'dee-A TOO-to HO pa-ra-DOOCE ME SOY MEE-dzo-na ha-mar-TEE-an E-khee', gloss: 'Therefore he who delivered me over to you has the greater sin', note: 'ὁ παραδούς is an aorist participle. ἔχει is the main verb. σοι is dative.', href: '/lexicon/G3860' },
         ],
@@ -1688,7 +1688,7 @@ function letUsNotTear(): CourseLesson {
         body: 'They said, Let us not tear it, but let us cast lots. μὴ σχίσωμεν and λάχωμεν are hortatory subjunctives. εἶπαν is the main verb. The ἵνα is purpose: that the Scripture might be fulfilled. Then the soldiers did these things.',
         lines: [
           { form: 'εἶπαν οὖν πρὸς ἀλλήλους μὴ σχίσωμεν αὐτόν ἀλλὰ λάχωμεν περὶ αὐτοῦ τίνος ἔσται', sound: 'EE-pan OON PROS al-LAY-looce MAY SKHEE-so-men ow-TON al-LA LA-kho-men pe-REE ow-TOO TEE-nos E-stahee', gloss: 'so they said to one another, Let us not tear it, but cast lots for it to see whose it shall be', note: 'εἶπαν is the main verb. μὴ σχίσωμεν and λάχωμεν are hortatory subjunctives, let us. ἔσται is future inside τίνος.', href: '/lexicon/G4977' },
-          { form: 'ἵνα ἡ γραφὴ πληρωθῇ ἡ λέγουσα διεμερίσαντο τὰ ἱμάτιά μου ἑαυτοῖς καὶ ἐπὶ τὸν ἱματισμόν μου ἔβαλον κλῆρον', sound: 'HEE-na HAY gra-FAY play-ro-THAY HAY LE-goo-sa dee-e-me-REE-san-to TA hee-MA-tee-A MOO he-ow-TOICE kahee e-PEE TON hee-ma-tis-MON MOO E-ba-lon KLAY-ron', gloss: 'This was to fulfill the Scripture which says, They divided my garments among them, and for my clothing they cast lots', note: 'This ἵνα is purpose. πληρωθῇ is inside it. λέγουσα is a participle. διεμερίσαντο and ἔβαλον are the verbs of the quotation.', href: '/lexicon/G4137' },
+          { form: 'ἵνα ἡ γραφὴ πληρωθῇ ἡ λέγουσα διεμερίσαντο τὰ ἱμάτιά μου ἑαυτοῖς καὶ ἐπὶ τὸν ἱματισμόν μου ἔβαλον κλῆρον', sound: 'HEE-na HAY gra-FAY play-ro-THAY HAY LE-goo-sa dee-e-me-REE-san-to TA hee-MA-tee-a MOO he-ow-TOICE kahee e-PEE TON hee-ma-tis-MON MOO E-ba-lon KLAY-ron', gloss: 'This was to fulfill the Scripture which says, They divided my garments among them, and for my clothing they cast lots', note: 'This ἵνα is purpose. πληρωθῇ is inside it. λέγουσα is a participle. διεμερίσαντο and ἔβαλον are the verbs of the quotation.', href: '/lexicon/G4137' },
           { form: 'Οἱ μὲν οὖν στρατιῶται ταῦτα ἐποίησαν', sound: 'HOY MEN OON stra-tee-O-tahee TOW-ta e-POY-ay-san', gloss: 'So the soldiers did these things', note: 'ἐποίησαν is the main verb.', href: '/lexicon/G4160' },
         ],
       },
@@ -2068,7 +2068,7 @@ function rabboni(): CourseLesson {
         body: 'She saw two angels sitting where the body had lain. θεωρεῖ is present, and the reader says saw. They spoke to her, and she answered. Then she turned and saw Jesus standing. ἐστράφη is the main verb. ἐστιν is inside ὅτι.',
         lines: [
           { form: 'καὶ θεωρεῖ δύο ἀγγέλους ἐν λευκοῖς καθεζομένους ἕνα πρὸς τῇ κεφαλῇ καὶ ἕνα πρὸς τοῖς ποσίν ὅπου ἔκειτο τὸ σῶμα τοῦ Ἰησοῦ', sound: 'kahee the-o-REE DOO-o ang-GHE-looce EN lyoo-KOICE ka-the-dzo-ME-nooce HE-na PROS TAY ke-fa-LAY kahee HE-na PROS TOICE po-SIN HO-poo E-kee-to TO SO-ma TOO ee-ay-SOO', gloss: 'And she saw two angels in white, sitting where the body of Jesus had lain, one at the head and one at the feet', note: 'θεωρεῖ is present. The reader says saw. καθεζομένους is a participle. ἔκειτο is inside ὅπου. τῇ κεφαλῇ is dative.', href: '/lexicon/G2334' },
-          { form: 'καὶ λέγουσιν αὐτῇ ἐκεῖνοι γύναι τί κλαίεις; λέγει αὐτοῖς ὅτι ἦραν τὸν κύριόν μου καὶ οὐκ οἶδα ποῦ ἔθηκαν αὐτόν', sound: 'kahee LE-goo-sin ow-TAY e-KEE-noy GOO-nahee TEE KLAHEE-is LE-ghee ow-TOICE HO-tee AY-ran TON KOO-ree-ON MOO kahee OOK OY-da POO E-thay-kan ow-TON', gloss: 'They said to her, Woman, why are you weeping? She said to them, They have taken away my Lord, and I do not know where they have laid him', note: 'λέγουσιν and λέγει are present. The reader says said. ἦραν and οἶδα are inside ὅτι. ἔθηκαν is inside ποῦ.', href: '/lexicon/G3004' },
+          { form: 'καὶ λέγουσιν αὐτῇ ἐκεῖνοι γύναι τί κλαίεις; λέγει αὐτοῖς ὅτι ἦραν τὸν κύριόν μου καὶ οὐκ οἶδα ποῦ ἔθηκαν αὐτόν', sound: 'kahee LE-goo-sin ow-TAY e-KEE-noy GOO-nahee TEE KLAHEE-is LE-ghee ow-TOICE HO-tee AY-ran TON KOO-ree-on MOO kahee OOK OY-da POO E-thay-kan ow-TON', gloss: 'They said to her, Woman, why are you weeping? She said to them, They have taken away my Lord, and I do not know where they have laid him', note: 'λέγουσιν and λέγει are present. The reader says said. ἦραν and οἶδα are inside ὅτι. ἔθηκαν is inside ποῦ.', href: '/lexicon/G3004' },
           { form: 'ταῦτα εἰποῦσα ἐστράφη εἰς τὰ ὀπίσω καὶ θεωρεῖ τὸν Ἰησοῦν ἑστῶτα καὶ οὐκ ᾔδει ὅτι Ἰησοῦς ἐστιν', sound: 'TOW-ta ee-POO-sa e-STRA-fay ICE TA o-PEE-so kahee the-o-REE TON ee-ay-SOON he-STO-ta kahee OOK AY-dee HO-tee ee-ay-SOOS E-stin', gloss: 'Having said this, she turned around and saw Jesus standing, but she did not know that it was Jesus', note: 'εἰποῦσα is an aorist participle. ἐστράφη is a main verb. θεωρεῖ is present. The reader says saw. ᾔδει is a main verb. ἐστιν is inside ὅτι.', href: '/lexicon/G4762' },
         ],
       },
@@ -2163,7 +2163,7 @@ function receiveTheSpirit(): CourseLesson {
         body: 'When he had said this, he showed them his hands and his side. ἔδειξεν and ἐχάρησαν are main verbs. He spoke peace again. ἀπέσταλκεν is perfect inside καθώς. πέμπω is present: I am sending you.',
         lines: [
           { form: 'καὶ τοῦτο εἰπὼν ἔδειξεν τὰς χεῖρας καὶ τὴν πλευρὰν αὐτοῖς ἐχάρησαν οὖν οἱ μαθηταὶ ἰδόντες τὸν κύριον', sound: 'kahee TOO-to ee-PON E-dee-xen TAS KHEE-ras kahee TAYN plyoo-RAN ow-TOICE e-KHA-ray-san OON HOY ma-thay-TAHEE ee-DON-tes TON KOO-ree-on', gloss: 'When he had said this, he showed them his hands and his side. Then the disciples were glad when they saw the Lord', note: 'εἰπών is a participle. ἔδειξεν and ἐχάρησαν are main verbs. ἰδόντες is an aorist participle.', href: '/lexicon/G1166' },
-          { form: 'Εἶπεν οὖν αὐτοῖς ὁ Ἰησοῦς πάλιν εἰρήνη ὑμῖν καθὼς ἀπέσταλκέν με ὁ πατὴρ κἀγὼ πέμπω ὑμᾶς', sound: 'EE-pen OON ow-TOICE HO ee-ay-SOOS PA-lin ee-RAY-nay hoo-MIN ka-THOCE a-PE-stal-KEN ME HO pa-TAYR ka-GO PEM-po hoo-MAS', gloss: 'Jesus said to them again, Peace be with you. As the Father has sent me, even so I am sending you', note: 'εἶπεν is the main verb. ἀπέσταλκεν is perfect inside καθώς. πέμπω is present and is a main verb, I am sending.', href: '/lexicon/G649' },
+          { form: 'Εἶπεν οὖν αὐτοῖς ὁ Ἰησοῦς πάλιν εἰρήνη ὑμῖν καθὼς ἀπέσταλκέν με ὁ πατὴρ κἀγὼ πέμπω ὑμᾶς', sound: 'EE-pen OON ow-TOICE HO ee-ay-SOOS PA-lin ee-RAY-nay hoo-MIN ka-THOCE a-PE-stal-ken ME HO pa-TAYR ka-GO PEM-po hoo-MAS', gloss: 'Jesus said to them again, Peace be with you. As the Father has sent me, even so I am sending you', note: 'εἶπεν is the main verb. ἀπέσταλκεν is perfect inside καθώς. πέμπω is present and is a main verb, I am sending.', href: '/lexicon/G649' },
         ],
       },
       {
@@ -2216,7 +2216,7 @@ function unlessISee(): CourseLesson {
         title: 'I will never believe',
         body: 'Thomas answers with a condition: unless he sees and touches, he will not believe. The denial is strong.',
         lines: [
-          { form: 'ὁ δὲ εἶπεν αὐτοῖς ἐὰν μὴ ἴδω ἐν ταῖς χερσὶν αὐτοῦ τὸν τύπον τῶν ἥλων καὶ βάλω τὸν δάκτυλόν μου εἰς τὸν τύπον τῶν ἥλων καὶ βάλω μου τὴν χεῖρα εἰς τὴν πλευρὰν αὐτοῦ οὐ μὴ πιστεύσω', sound: 'HO DE EE-pen ow-TOICE e-AN MAY EE-do EN TAHEECE kher-SIN ow-TOO TON TOO-pon TON HAY-lon kahee BA-lo TON DAK-too-LON MOO ICE TON TOO-pon TON HAY-lon kahee BA-lo MOO TAYN KHEE-ra ICE TAYN plyoo-RAN ow-TOO OO MAY pee-STYOO-so', gloss: 'But he said to them, Unless I see in his hands the mark of the nails, and place my finger into the mark of the nails, and place my hand into his side, I will never believe', note: 'εἶπεν is the main verb. ἴδω and both forms of βάλω are inside ἐὰν μή. οὐ μὴ πιστεύσω is the strong denial. πιστεύσω is subjunctive. τῶν ἥλων is genitive.', href: '/lexicon/G4100' },
+          { form: 'ὁ δὲ εἶπεν αὐτοῖς ἐὰν μὴ ἴδω ἐν ταῖς χερσὶν αὐτοῦ τὸν τύπον τῶν ἥλων καὶ βάλω τὸν δάκτυλόν μου εἰς τὸν τύπον τῶν ἥλων καὶ βάλω μου τὴν χεῖρα εἰς τὴν πλευρὰν αὐτοῦ οὐ μὴ πιστεύσω', sound: 'HO DE EE-pen ow-TOICE e-AN MAY EE-do EN TAHEECE kher-SIN ow-TOO TON TOO-pon TON HAY-lon kahee BA-lo TON DAK-too-lon MOO ICE TON TOO-pon TON HAY-lon kahee BA-lo MOO TAYN KHEE-ra ICE TAYN plyoo-RAN ow-TOO OO MAY pee-STYOO-so', gloss: 'But he said to them, Unless I see in his hands the mark of the nails, and place my finger into the mark of the nails, and place my hand into his side, I will never believe', note: 'εἶπεν is the main verb. ἴδω and both forms of βάλω are inside ἐὰν μή. οὐ μὴ πιστεύσω is the strong denial. πιστεύσω is subjunctive. τῶν ἥλων is genitive.', href: '/lexicon/G4100' },
         ],
       },
     ],
@@ -2254,15 +2254,15 @@ function myLordAndMyGod(): CourseLesson {
         title: 'Put your finger here',
         body: 'Jesus speaks to Thomas and gives several commands. He tells him to see and touch, and not to disbelieve.',
         lines: [
-          { form: 'εἶτα λέγει τῷ Θωμᾷ φέρε τὸν δάκτυλόν σου ὧδε καὶ ἴδε τὰς χεῖράς μου καὶ φέρε τὴν χεῖρά σου καὶ βάλε εἰς τὴν πλευράν μου καὶ μὴ γίνου ἄπιστος ἀλλὰ πιστός', sound: 'EE-ta LE-ghee TO tho-MA FE-re TON DAK-too-LON SOO HO-de kahee EE-de TAS KHEE-RAS MOO kahee FE-re TAYN KHEE-RA SOO kahee BA-le ICE TAYN plyoo-RAN MOO kahee MAY GHEE-noo A-pee-stos al-LA pee-STOS', gloss: 'Then he said to Thomas, Put your finger here, and see my hands; and put out your hand, and place it in my side. Do not disbelieve, but believe', note: 'λέγει is present. The reader says said. φέρε, ἴδε, and βάλε are imperatives. μὴ γίνου is a present imperative. τῷ Θωμᾷ is dative.', href: '/lexicon/G5342' },
+          { form: 'εἶτα λέγει τῷ Θωμᾷ φέρε τὸν δάκτυλόν σου ὧδε καὶ ἴδε τὰς χεῖράς μου καὶ φέρε τὴν χεῖρά σου καὶ βάλε εἰς τὴν πλευράν μου καὶ μὴ γίνου ἄπιστος ἀλλὰ πιστός', sound: 'EE-ta LE-ghee TO tho-MA FE-re TON DAK-too-lon SOO HO-de kahee EE-de TAS KHEE-ras MOO kahee FE-re TAYN KHEE-ra SOO kahee BA-le ICE TAYN plyoo-RAN MOO kahee MAY GHEE-noo A-pee-stos al-LA pee-STOS', gloss: 'Then he said to Thomas, Put your finger here, and see my hands; and put out your hand, and place it in my side. Do not disbelieve, but believe', note: 'λέγει is present. The reader says said. φέρε, ἴδε, and βάλε are imperatives. μὴ γίνου is a present imperative. τῷ Θωμᾷ is dative.', href: '/lexicon/G5342' },
         ],
       },
       {
         title: 'My Lord and my God',
         body: 'Thomas answers Jesus with a confession. Jesus then speaks about believing and about those who have not seen.',
         lines: [
-          { form: 'ἀπεκρίθη Θωμᾶς καὶ εἶπεν αὐτῷ ὁ κύριός μου καὶ ὁ θεός μου', sound: 'a-pe-KREE-thay tho-MAS kahee EE-pen ow-TO HO KOO-ree-OS MOO kahee HO the-OS MOO', gloss: 'Thomas answered him, My Lord and my God!', note: 'ἀπεκρίθη and εἶπεν are main verbs. μου is genitive.', href: '/lexicon/G611' },
-          { form: 'λέγει αὐτῷ ὁ Ἰησοῦς ὅτι ἑώρακάς με πεπίστευκας μακάριοι οἱ μὴ ἰδόντες καὶ πιστεύσαντες', sound: 'LE-ghee ow-TO HO ee-ay-SOOS HO-tee he-O-ra-KAS ME pe-PEE-styoo-kas ma-KA-ree-oy HOY MAY ee-DON-tes kahee pee-STYOO-san-tes', gloss: 'Jesus said to him, Have you believed because you have seen me? Blessed are those who have not seen and yet have believed', note: 'λέγει is present. The reader says said. ἑώρακας and πεπίστευκας are perfect inside ὅτι. ἰδόντες and πιστεύσαντες are aorist participles.', href: '/lexicon/G3708' },
+          { form: 'ἀπεκρίθη Θωμᾶς καὶ εἶπεν αὐτῷ ὁ κύριός μου καὶ ὁ θεός μου', sound: 'a-pe-KREE-thay tho-MAS kahee EE-pen ow-TO HO KOO-ree-os MOO kahee HO the-OS MOO', gloss: 'Thomas answered him, My Lord and my God!', note: 'ἀπεκρίθη and εἶπεν are main verbs. μου is genitive.', href: '/lexicon/G611' },
+          { form: 'λέγει αὐτῷ ὁ Ἰησοῦς ὅτι ἑώρακάς με πεπίστευκας μακάριοι οἱ μὴ ἰδόντες καὶ πιστεύσαντες', sound: 'LE-ghee ow-TO HO ee-ay-SOOS HO-tee he-O-ra-kas ME pe-PEE-styoo-kas ma-KA-ree-oy HOY MAY ee-DON-tes kahee pee-STYOO-san-tes', gloss: 'Jesus said to him, Have you believed because you have seen me? Blessed are those who have not seen and yet have believed', note: 'λέγει is present. The reader says said. ἑώρακας and πεπίστευκας are perfect inside ὅτι. ἰδόντες and πιστεύσαντες are aorist participles.', href: '/lexicon/G3708' },
         ],
       },
     ],
@@ -2390,14 +2390,14 @@ function itIsTheLord(): CourseLesson {
         title: 'It is the Lord',
         body: 'The disciple whom Jesus loved says to Peter that it is the Lord. The verb λέγει is present, but the reader says said. The statement ἐστιν is the verb of what is said.',
         lines: [
-          { form: 'λέγει οὖν ὁ μαθητὴς ἐκεῖνος ὃν ἠγάπα ὁ Ἰησοῦς τῷ Πέτρῳ ὁ κύριός ἐστιν', sound: 'LE-ghee OON HO ma-thay-TACE e-KEE-nos HON ay-GA-pa HO ee-ay-SOOS TO PET-ro HO KOO-ree-OS E-stin', gloss: 'That disciple whom Jesus loved therefore said to Peter, It is the Lord!', note: 'λέγει is present. The reader says said. ἠγάπα is inside ὃν. ἐστιν is the verb of the statement. τῷ Πέτρῳ is dative.', href: '/lexicon/G3004' },
+          { form: 'λέγει οὖν ὁ μαθητὴς ἐκεῖνος ὃν ἠγάπα ὁ Ἰησοῦς τῷ Πέτρῳ ὁ κύριός ἐστιν', sound: 'LE-ghee OON HO ma-thay-TACE e-KEE-nos HON ay-GA-pa HO ee-ay-SOOS TO PET-ro HO KOO-ree-os E-stin', gloss: 'That disciple whom Jesus loved therefore said to Peter, It is the Lord!', note: 'λέγει is present. The reader says said. ἠγάπα is inside ὃν. ἐστιν is the verb of the statement. τῷ Πέτρῳ is dative.', href: '/lexicon/G3004' },
         ],
       },
       {
         title: 'Peter throws himself into the sea',
         body: 'Simon Peter hears that it is the Lord. He puts on his outer garment and throws himself into the sea. διεζώσατο is aorist middle and is a main verb.',
         lines: [
-          { form: 'Σίμων οὖν Πέτρος ἀκούσας ὅτι ὁ κύριός ἐστιν τὸν ἐπενδύτην διεζώσατο ἦν γὰρ γυμνός καὶ ἔβαλεν ἑαυτὸν εἰς τὴν θάλασσαν', sound: 'SEE-mon OON PET-ros a-KOO-sas HO-tee HO KOO-ree-OS E-stin TON e-pen-DOO-tayn dee-e-DZO-sa-to AYN GAR goom-NOS kahee E-ba-len he-ow-TON ICE TAYN THA-las-san', gloss: 'When Simon Peter heard that it was the Lord, he put on his outer garment, for he was stripped for work, and threw himself into the sea', note: 'ἀκούσας is a participle. ἐστιν is inside ὅτι. διεζώσατο is aorist middle and is a main verb. The reader says put on. ἦν and ἔβαλεν are main verbs.', href: '/lexicon/G1241' },
+          { form: 'Σίμων οὖν Πέτρος ἀκούσας ὅτι ὁ κύριός ἐστιν τὸν ἐπενδύτην διεζώσατο ἦν γὰρ γυμνός καὶ ἔβαλεν ἑαυτὸν εἰς τὴν θάλασσαν', sound: 'SEE-mon OON PET-ros a-KOO-sas HO-tee HO KOO-ree-os E-stin TON e-pen-DOO-tayn dee-e-DZO-sa-to AYN GAR goom-NOS kahee E-ba-len he-ow-TON ICE TAYN THA-las-san', gloss: 'When Simon Peter heard that it was the Lord, he put on his outer garment, for he was stripped for work, and threw himself into the sea', note: 'ἀκούσας is a participle. ἐστιν is inside ὅτι. διεζώσατο is aorist middle and is a main verb. The reader says put on. ἦν and ἔβαλεν are main verbs.', href: '/lexicon/G1241' },
         ],
       },
       {
@@ -2451,7 +2451,7 @@ function comeAndHaveBreakfast(): CourseLesson {
         title: 'Come and have breakfast',
         body: 'Jesus invites them to come and have breakfast. None of the disciples dares ask who he is, because they know it is the Lord. Jesus comes, takes the bread, and gives it to them, and so with the fish.',
         lines: [
-          { form: 'Λέγει αὐτοῖς ὁ Ἰησοῦς δεῦτε ἀριστήσατε οὐδεὶς δὲ ἐτόλμα τῶν μαθητῶν ἐξετάσαι αὐτόν σὺ τίς εἶ; εἰδότες ὅτι ὁ κύριός ἐστιν', sound: 'LE-ghee ow-TOICE HO ee-ay-SOOS DYOO-te a-ree-STAY-sa-te oo-DICE DE e-TOL-ma TON ma-thay-TON e-xe-TA-sahee ow-TON SOO TIS EE ee-DO-tes HO-tee HO KOO-ree-OS E-stin', gloss: 'Jesus said to them, Come and have breakfast. Now none of the disciples dared ask him, Who are you? They knew it was the Lord', note: 'λέγει is present. The reader says said. δεῦτε and ἀριστήσατε are imperatives. ἐτόλμα is imperfect. ἐξετάσαι is an infinitive. εἰδότες is a perfect participle. ἐστιν is inside ὅτι.', href: '/lexicon/G1205' },
+          { form: 'Λέγει αὐτοῖς ὁ Ἰησοῦς δεῦτε ἀριστήσατε οὐδεὶς δὲ ἐτόλμα τῶν μαθητῶν ἐξετάσαι αὐτόν σὺ τίς εἶ; εἰδότες ὅτι ὁ κύριός ἐστιν', sound: 'LE-ghee ow-TOICE HO ee-ay-SOOS DYOO-te a-ree-STAY-sa-te oo-DICE DE e-TOL-ma TON ma-thay-TON e-xe-TA-sahee ow-TON SOO TIS EE ee-DO-tes HO-tee HO KOO-ree-os E-stin', gloss: 'Jesus said to them, Come and have breakfast. Now none of the disciples dared ask him, Who are you? They knew it was the Lord', note: 'λέγει is present. The reader says said. δεῦτε and ἀριστήσατε are imperatives. ἐτόλμα is imperfect. ἐξετάσαι is an infinitive. εἰδότες is a perfect participle. ἐστιν is inside ὅτι.', href: '/lexicon/G1205' },
           { form: 'Ἔρχεται Ἰησοῦς καὶ λαμβάνει τὸν ἄρτον καὶ δίδωσιν αὐτοῖς καὶ τὸ ὀψάριον ὁμοίως', sound: 'ER-khe-tahee ee-ay-SOOS kahee lam-BA-nee TON AR-ton kahee DEE-do-sin ow-TOICE kahee TO o-PSA-ree-on ho-MOY-oce', gloss: 'Jesus came and took the bread and gave it to them, and so with the fish', note: 'ἔρχεται, λαμβάνει, and δίδωσιν are present. The reader says came, took, and gave. αὐτοῖς is dative.', href: '/lexicon/G2064' },
           { form: 'τοῦτο ἤδη τρίτον ἐφανερώθη Ἰησοῦς τοῖς μαθηταῖς ἐγερθεὶς ἐκ νεκρῶν', sound: 'TOO-to AY-day TREE-ton e-fa-ne-RO-thay ee-ay-SOOS TOICE ma-thay-TAHEECE e-gher-THICE EK ne-KRON', gloss: 'This was now the third time that Jesus was revealed to the disciples after he was raised from the dead', note: 'ἐφανερώθη is aorist passive and is the main verb. ἐγερθείς is an aorist passive participle. νεκρῶν is genitive.', href: '/lexicon/G5319' },
         ],
@@ -2492,7 +2492,7 @@ function feedMySheep(): CourseLesson {
         title: 'Tend my sheep',
         body: 'Jesus asks a second time and gives a second command. The question again has ἀγαπᾷς, and Peter again answers with φιλῶ; both are love in the reader. The command ποίμαινε is an aorist imperative.',
         lines: [
-          { form: 'λέγει αὐτῷ πάλιν δεύτερον Σίμων Ἰωάννου ἀγαπᾷς με; λέγει αὐτῷ ναὶ κύριε σὺ οἶδας ὅτι φιλῶ σε λέγει αὐτῷ ποίμαινε τὰ πρόβατά μου', sound: 'LE-ghee ow-TO PA-lin DYOO-te-ron SEE-mon ee-o-AN-noo a-ga-PAS ME LE-ghee ow-TO NAHEE KOO-ree-e SOO OY-das HO-tee fee-LO SE LE-ghee ow-TO POY-mahee-ne TA PRO-ba-TA MOO', gloss: 'He said to him a second time, Simon, son of John, do you love me? He said to him, Yes, Lord; you know that I love you. He said to him, Tend my sheep', note: 'ἀγαπᾷς is the verb of the question. φιλῶ is inside ὅτι. Both are love in the reader. ποίμαινε is an aorist imperative, tend.', href: '/lexicon/G4165' },
+          { form: 'λέγει αὐτῷ πάλιν δεύτερον Σίμων Ἰωάννου ἀγαπᾷς με; λέγει αὐτῷ ναὶ κύριε σὺ οἶδας ὅτι φιλῶ σε λέγει αὐτῷ ποίμαινε τὰ πρόβατά μου', sound: 'LE-ghee ow-TO PA-lin DYOO-te-ron SEE-mon ee-o-AN-noo a-ga-PAS ME LE-ghee ow-TO NAHEE KOO-ree-e SOO OY-das HO-tee fee-LO SE LE-ghee ow-TO POY-mahee-ne TA PRO-ba-ta MOO', gloss: 'He said to him a second time, Simon, son of John, do you love me? He said to him, Yes, Lord; you know that I love you. He said to him, Tend my sheep', note: 'ἀγαπᾷς is the verb of the question. φιλῶ is inside ὅτι. Both are love in the reader. ποίμαινε is an aorist imperative, tend.', href: '/lexicon/G4165' },
         ],
       },
       {
@@ -2500,7 +2500,7 @@ function feedMySheep(): CourseLesson {
         body: 'A third time Jesus asks, and Peter is grieved. The question now uses φιλεῖς, which the reader also renders love. Jesus closes with βόσκε, an aorist imperative.',
         lines: [
           { form: 'λέγει αὐτῷ τὸ τρίτον Σίμων Ἰωάννου φιλεῖς με; ἐλυπήθη ὁ Πέτρος ὅτι εἶπεν αὐτῷ τὸ τρίτον φιλεῖς με;', sound: 'LE-ghee ow-TO TO TREE-ton SEE-mon ee-o-AN-noo fee-LICE ME e-loo-PAY-thay HO PET-ros HO-tee EE-pen ow-TO TO TREE-ton fee-LICE ME', gloss: 'He said to him the third time, Simon, son of John, do you love me? Peter was grieved because he said to him the third time, Do you love me?', note: 'φιλεῖς is the verb of the question. The reader says love. ἐλυπήθη is the main verb. εἶπεν and the second φιλεῖς are inside ὅτι.', href: '/lexicon/G3076' },
-          { form: 'καὶ λέγει αὐτῷ κύριε πάντα σὺ οἶδας σὺ γινώσκεις ὅτι φιλῶ σε λέγει αὐτῷ ὁ Ἰησοῦς βόσκε τὰ πρόβατά μου', sound: 'kahee LE-ghee ow-TO KOO-ree-e PAN-ta SOO OY-das SOO ghee-NO-skice HO-tee fee-LO SE LE-ghee ow-TO HO ee-ay-SOOS BO-ske TA PRO-ba-TA MOO', gloss: 'and he said to him, Lord, you know everything; you know that I love you. Jesus said to him, Feed my sheep', note: 'λέγει is present. The reader says said. οἶδας and γινώσκεις are main verbs. φιλῶ is inside ὅτι. βόσκε is an aorist imperative.', href: '/lexicon/G1006' },
+          { form: 'καὶ λέγει αὐτῷ κύριε πάντα σὺ οἶδας σὺ γινώσκεις ὅτι φιλῶ σε λέγει αὐτῷ ὁ Ἰησοῦς βόσκε τὰ πρόβατά μου', sound: 'kahee LE-ghee ow-TO KOO-ree-e PAN-ta SOO OY-das SOO ghee-NO-skice HO-tee fee-LO SE LE-ghee ow-TO HO ee-ay-SOOS BO-ske TA PRO-ba-ta MOO', gloss: 'and he said to him, Lord, you know everything; you know that I love you. Jesus said to him, Feed my sheep', note: 'λέγει is present. The reader says said. οἶδας and γινώσκεις are main verbs. φιλῶ is inside ὅτι. βόσκε is an aorist imperative.', href: '/lexicon/G1006' },
         ],
       },
     ],
@@ -2538,7 +2538,7 @@ function whenYouAreOld(): CourseLesson {
         title: 'Another will dress you',
         body: 'Jesus turns to Peter’s old age. The future verbs ἐκτενεῖς, ζώσει, and οἴσει are main verbs, and the reader says will stretch out, will dress, and will carry. θέλεις is inside ὅπου and is not the main verb.',
         lines: [
-          { form: 'ὅταν δὲ γηράσῃς ἐκτενεῖς τὰς χεῖράς σου καὶ ἄλλος σε ζώσει καὶ οἴσει ὅπου οὐ θέλεις', sound: 'HO-tan DE ghay-RA-sace ek-te-NICE TAS KHEE-RAS SOO kahee AL-los SE DZO-see kahee OY-see HO-poo OO THE-lice', gloss: 'but when you are old, you will stretch out your hands, and another will dress you and carry you where you do not want to go', note: 'γηράσῃς is inside ὅταν. ἐκτενεῖς, ζώσει, and οἴσει are future and are main verbs. θέλεις is inside ὅπου.', href: '/lexicon/G2224' },
+          { form: 'ὅταν δὲ γηράσῃς ἐκτενεῖς τὰς χεῖράς σου καὶ ἄλλος σε ζώσει καὶ οἴσει ὅπου οὐ θέλεις', sound: 'HO-tan DE ghay-RA-sace ek-te-NICE TAS KHEE-ras SOO kahee AL-los SE DZO-see kahee OY-see HO-poo OO THE-lice', gloss: 'but when you are old, you will stretch out your hands, and another will dress you and carry you where you do not want to go', note: 'γηράσῃς is inside ὅταν. ἐκτενεῖς, ζώσει, and οἴσει are future and are main verbs. θέλεις is inside ὅπου.', href: '/lexicon/G2224' },
         ],
       },
       {
@@ -2623,7 +2623,7 @@ function theWorldCouldNotContain(): CourseLesson {
         title: 'This is the disciple',
         body: 'The narrator identifies the disciple who bears witness and who has written these things. ὁ γράψας is an aorist participle, and the reader says who has written. We know that his testimony is true.',
         lines: [
-          { form: 'οὗτός ἐστιν ὁ μαθητὴς ὁ μαρτυρῶν περὶ τούτων καὶ ὁ γράψας ταῦτα καὶ οἴδαμεν ὅτι ἀληθὴς αὐτοῦ ἡ μαρτυρία ἐστίν', sound: 'HOO-TOS E-stin HO ma-thay-TACE HO mar-too-RON pe-REE TOO-ton kahee HO GRA-psas TOW-ta kahee OY-da-men HO-tee a-lay-THACE ow-TOO HAY mar-too-REE-a e-STIN', gloss: 'This is the disciple who is bearing witness about these things, and who has written these things, and we know that his testimony is true', note: 'ἐστιν is the main verb of the first clause. ὁ μαρτυρῶν is a present participle. ὁ γράψας is an aorist participle. οἴδαμεν is a main verb. ἐστίν is inside ὅτι.', href: '/lexicon/G1125' },
+          { form: 'οὗτός ἐστιν ὁ μαθητὴς ὁ μαρτυρῶν περὶ τούτων καὶ ὁ γράψας ταῦτα καὶ οἴδαμεν ὅτι ἀληθὴς αὐτοῦ ἡ μαρτυρία ἐστίν', sound: 'HOO-tos E-stin HO ma-thay-TACE HO mar-too-RON pe-REE TOO-ton kahee HO GRA-psas TOW-ta kahee OY-da-men HO-tee a-lay-THACE ow-TOO HAY mar-too-REE-a e-STIN', gloss: 'This is the disciple who is bearing witness about these things, and who has written these things, and we know that his testimony is true', note: 'ἐστιν is the main verb of the first clause. ὁ μαρτυρῶν is a present participle. ὁ γράψας is an aorist participle. οἴδαμεν is a main verb. ἐστίν is inside ὅτι.', href: '/lexicon/G1125' },
         ],
       },
       {

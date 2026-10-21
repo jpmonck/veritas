@@ -328,7 +328,7 @@ export const greekExegesisExpansionLessons: CourseLesson[] = [
         lines: [
           {
             form: "οἱ ἐκ πίστεως οὗτοι υἱοί εἰσιν Ἀβραάμ",
-            sound: "hoy ek PEE-ste-oce HOO-toy hwee-OY ee-SEEN a-bra-AM",
+            sound: "hoy ek PEE-ste-oce HOO-toy hwee-OY ee-SIN a-bra-AM",
             gloss: "those of faith, these are sons of Abraham", note: "υἱοί predicate nominative; εἰσιν present indicative.", href: '/lexicon/G5207',
           },
         ],
@@ -469,7 +469,7 @@ export const greekExegesisExpansionLessons: CourseLesson[] = [
         lines: [
           {
             form: "πάντες γὰρ υἱοὶ θεοῦ ἐστε",
-            sound: "PAN-tes gar hwee-OY the-OO e-STEH",
+            sound: "PAN-tes gar hwee-OY the-OO e-STE",
             gloss: "for you are all sons of God", note: "ἐστε present indicative, second plural; υἱοί predicate nominative.", href: '/lexicon/G1510',
           },
         ],
@@ -874,7 +874,7 @@ export const greekExegesisExpansionLessons: CourseLesson[] = [
         lines: [
           {
             form: "ὁ δὲ καρπὸς τοῦ πνεύματός ἐστιν",
-            sound: "ho de kar-POS too pnyoo-ma-TOS e-STEEN",
+            sound: "ho de kar-POS too pnyoo-ma-TOS e-STIN",
             gloss: "but the fruit of the Spirit is", note: "καρπός nominative singular; ἐστιν present indicative.", href: '/lexicon/G2590',
           },
         ],
@@ -1011,7 +1011,7 @@ export const greekExegesisExpansionLessons: CourseLesson[] = [
     notes: [
       {
         title: "What neither is",
-        body: "The sentence is οὔτε γὰρ περιτομή τι ἐστιν οὔτε ἀκροβυστία. Both nouns are nominative singular subjects, and the verb ἐστιν is third singular. τι is the predicate nominative of value: anything. The ἀλλά clause is verbless: ἀλλὰ καινὴ κτίσις, but a new creation. κτίσις is nominative, and the verb is supplied from ἐστιν. The verse denies that the rite is the measure.",
+        body: "The sentence is οὔτε γὰρ περιτομή τί ἐστιν οὔτε ἀκροβυστία. Both nouns are nominative singular subjects, and the verb ἐστιν is third singular. τί is the predicate nominative of value: anything. The ἀλλά clause is verbless: ἀλλὰ καινὴ κτίσις, but a new creation. κτίσις is nominative, and the verb is supplied from ἐστιν. The verse denies that the rite is the measure.",
       },
     ],
     steps: [
@@ -1020,8 +1020,8 @@ export const greekExegesisExpansionLessons: CourseLesson[] = [
         body: "Both subjects are nominative. τι is the predicate of value.",
         lines: [
           {
-            form: "οὔτε γὰρ περιτομή τι ἐστιν οὔτε ἀκροβυστία",
-            sound: "OO-te gar pe-ree-to-MAY tee e-STEEN OO-te a-kro-boo-STEE-a",
+            form: "οὔτε γὰρ περιτομή τί ἐστιν οὔτε ἀκροβυστία",
+            sound: "OO-te gar pe-ree-to-MAY tee e-STIN OO-te a-kro-boo-STEE-a",
             gloss: "for neither circumcision is anything nor uncircumcision", note: "ἐστιν present indicative, third singular; τι predicate nominative.", href: '/lexicon/G4061',
           },
         ],

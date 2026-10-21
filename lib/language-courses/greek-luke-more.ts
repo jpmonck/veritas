@@ -57,7 +57,7 @@ export const greekLukeMoreLessons: CourseLesson[] = [
         body: 'Simon answers with a future verb, not a command.',
         lines: [
           { form: 'χαλάσω', sound: 'kha-LA-so', gloss: 'I will let down', note: 'Future, first person singular.', href: '/lexicon/G5465' },
-          { form: 'ἐπὶ δὲ τῷ ῥήματί σου', sound: 'e-PEE de to HRAY-ma-TEE soo', gloss: 'but at your word' },
+          { form: 'ἐπὶ δὲ τῷ ῥήματί σου', sound: 'e-PEE de to HRAY-ma-tee soo', gloss: 'but at your word' },
         ],
       },
     ],
@@ -90,7 +90,7 @@ export const greekLukeMoreLessons: CourseLesson[] = [
         body: 'A second participle, λέγων, introduces the words Simon speaks.',
         lines: [
           { form: 'λέγων', sound: 'LE-gon', gloss: 'saying', href: '/lexicon/G3004' },
-          { form: 'ἀνὴρ ἁμαρτωλός εἰμι', sound: 'a-NAYR ha-mar-to-LOS ee-mee', gloss: 'I am a sinful man' },
+          { form: 'ἀνὴρ ἁμαρτωλός εἰμι', sound: 'a-NAYR ha-mar-to-LOS ee-MEE', gloss: 'I am a sinful man' },
         ],
       },
     ],
@@ -148,7 +148,7 @@ export const greekLukeMoreLessons: CourseLesson[] = [
         body: 'The main verb ἦν carries the time. The participle adds the activity.',
         lines: [
           { form: 'ἦν', sound: 'AYN', gloss: 'was', href: '/lexicon/G1510' },
-          { form: 'διδάσκων', sound: 'DEE-das-kon', gloss: 'teaching', note: 'describes what he was doing', href: '/lexicon/G1321' },
+          { form: 'διδάσκων', sound: 'dee-DAS-kon', gloss: 'teaching', note: 'describes what he was doing', href: '/lexicon/G1321' },
         ],
       },
       {
@@ -543,7 +543,7 @@ export const greekLukeMoreLessons: CourseLesson[] = [
         body: 'A participle with the article names the people the command concerns.',
         lines: [
           { form: 'τοῖς μισοῦσιν ὑμᾶς', sound: 'mi-SOO-sin ew-MAS', gloss: 'to those hating you' },
-          { form: 'τῷ τύπτοντί σε', sound: 'to TOO-pton-TEE se', gloss: 'to the one striking you' },
+          { form: 'τῷ τύπτοντί σε', sound: 'to TOO-pton-tee se', gloss: 'to the one striking you' },
           { form: 'Παντὶ αἰτοῦντί σε', sound: 'pan-TEE ahee-TOON-tee se', gloss: 'to everyone asking you' },
         ],
       },
@@ -679,7 +679,7 @@ export const greekLukeMoreLessons: CourseLesson[] = [
         title: 'The second clause',
         body: 'οὐδέ joins a matching clause with the adjectives reversed.',
         lines: [
-          { form: 'οὐδὲ δένδρον σαπρὸν', sound: 'oo-DE DEN-dron sa-PRON', gloss: 'nor a bad tree' },
+          { form: 'οὐδὲ πάλιν δένδρον σαπρὸν', sound: 'oo-DE PA-lin DEN-dron sa-PRON', gloss: 'nor again a bad tree' },
         ],
       },
     ],
@@ -1079,7 +1079,7 @@ export const greekLukeMoreLessons: CourseLesson[] = [
         body: 'Simon gave no water; the woman used what she had. The dative forms answer the question, with what?',
         lines: [
           { form: 'ὕδωρ μοι ἐπὶ πόδας οὐκ ἔδωκας', sound: 'HOO-dor moy e-PEE PO-das ook E-do-kas', gloss: 'you did not give me water for my feet', note: 'ἔδωκας is the main verb; μοι is the indirect object.' },
-          { form: 'ἔβρεξέν μου τοὺς πόδας', sound: 'E-bre-XEN moo tooce PO-das', gloss: 'she wet my feet' },
+          { form: 'ἔβρεξέν μου τοὺς πόδας', sound: 'E-bre-xen moo tooce PO-das', gloss: 'she wet my feet' },
         ],
       },
     ],
@@ -1103,7 +1103,7 @@ export const greekLukeMoreLessons: CourseLesson[] = [
         title: 'Forgiveness',
         body: 'The perfect states a result that stands.',
         lines: [
-          { form: 'ἀφέωνταί σου αἱ ἁμαρτίαι', sound: 'a-FE-on-TAHEE soo hahee ha-mar-TEE-ahee', gloss: 'your sins have been forgiven' },
+          { form: 'ἀφέωνταί σου αἱ ἁμαρτίαι', sound: 'a-FE-on-tahee soo hahee ha-mar-TEE-ahee', gloss: 'your sins have been forgiven' },
           { form: 'ἀφίησιν', sound: 'a-FEE-ay-sin', gloss: 'forgives', note: 'Present active, used in the question of 7:49.', href: '/lexicon/G0863' },
         ],
       },
@@ -1111,7 +1111,7 @@ export const greekLukeMoreLessons: CourseLesson[] = [
         title: 'Go in peace',
         body: 'The imperative πορεύου gives a command.',
         lines: [
-          { form: 'ἡ πίστις σου σέσωκέν σε', sound: 'hay PIS-tis soo SE-so-KEN se', gloss: 'your faith has saved you', note: 'σέσωκέν is perfect active.' },
+          { form: 'ἡ πίστις σου σέσωκέν σε', sound: 'hay PIS-tis soo SE-so-ken se', gloss: 'your faith has saved you', note: 'σέσωκέν is perfect active.' },
           { form: 'πορεύου εἰς εἰρήνην', sound: 'po-REH-oo ays ay-RAY-nayn', gloss: 'go in peace' },
         ],
       },

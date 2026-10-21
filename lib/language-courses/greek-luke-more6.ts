@@ -16,7 +16,7 @@ export const greekLukeMore6Lessons: CourseLesson[] = [
         title: 'Indirect question with πῶς',
         body: 'In verse 2, τὸ πῶς ἀνέλωσιν αὐτόν means \'how they might execute him.\' The subjunctive ἀνέλωσιν depends on the main verb ἐζήτουν.',
         lines: [
-          { form: 'ἐζήτουν', sound: 'e-dzay-TOON', gloss: 'they were seeking', href: '/lexicon/G2212' },
+          { form: 'ἐζήτουν', sound: 'e-DZAY-toon', gloss: 'they were seeking', href: '/lexicon/G2212' },
           { form: 'τὸ πῶς ἀνέλωσιν', sound: 'to pos a-NE-lo-sin', gloss: 'the how they might execute', note: 'πῶς introduces an indirect question; ἀνέλωσιν is aorist subjunctive.' },
         ],
       },
@@ -211,7 +211,7 @@ export const greekLukeMore6Lessons: CourseLesson[] = [
         title: 'Those who remained',
         body: 'The participle describes the disciples, and the main verb ἐστε says what they are.',
         lines: [
-          { form: 'ὑμεῖς δέ ἐστε οἱ διαμεμενηκότες μετ᾽ ἐμοῦ', sound: 'hoo-MICE de es-te hoy dee-a-me-me-NAY-ko-tes met e-MOO', gloss: 'You yourselves are those having remained with Me', note: 'ἐστε is the main verb; the participle describes them.' },
+          { form: 'ὑμεῖς δέ ἐστε οἱ διαμεμενηκότες μετ᾽ ἐμοῦ', sound: 'hoo-MICE de ES-te hoy dee-a-me-me-nay-KO-tes met e-MOO', gloss: 'You yourselves are those having remained with Me', note: 'ἐστε is the main verb; the participle describes them.' },
           { form: 'ἐν τοῖς πειρασμοῖς μου', sound: 'en toice pee-ras-MOICE moo', gloss: 'in My trials' },
         ],
       },
@@ -612,7 +612,7 @@ export const greekLukeMore6Lessons: CourseLesson[] = [
         title: 'Who is coming from the country',
         body: 'The phrase identifies Simon by origin and by what he was doing. The participle ἐρχόμενον is present and describes him as he arrives.',
         lines: [
-          { form: 'Σίμωνά τινα Κυρηναῖον', sound: 'SEE-mo-NA tee-na koo-ray-NAHEE-on', gloss: 'a certain Simon, a Cyrenian' },
+          { form: 'Σίμωνά τινα Κυρηναῖον', sound: 'SEE-mo-na TEE-na koo-ray-NAHEE-on', gloss: 'a certain Simon, a Cyrenian' },
           { form: 'ἀπ᾽ ἀγροῦ', sound: 'ap a-GROO', gloss: 'from the country' },
         ],
       },
@@ -920,7 +920,7 @@ export const greekLukeMore6Lessons: CourseLesson[] = [
         title: 'Participles and main verbs',
         body: 'In the same verse, the participle λέγουσαι is not the main verb. The main verb is ἦλθον. Participles like this one give background information and depend on the main verb.',
         lines: [
-          { form: 'ὀπτασίαν ἀγγέλων', sound: 'op-TA-see-an ANG-ghe-lon', gloss: 'a vision of angels' },
+          { form: 'ὀπτασίαν ἀγγέλων', sound: 'op-ta-SEE-an ang-GHE-lon', gloss: 'a vision of angels' },
           { form: 'ἑωρακέναι', sound: 'he-o-ra-KE-nahee', gloss: 'to have seen', note: 'perfect active infinitive', href: '/lexicon/G3708' },
         ],
       },
@@ -988,7 +988,7 @@ export const greekLukeMore6Lessons: CourseLesson[] = [
         title: 'Opened eyes',
         body: 'The passive verb and the adjective carry the moment of recognition.',
         lines: [
-          { form: 'διηνοίχθησαν οἱ ὀφθαλμοὶ', sound: 'dee-ay-NOIKH-thay-san hoy o-f-THAL-moy', gloss: 'the eyes were opened' },
+          { form: 'διηνοίχθησαν οἱ ὀφθαλμοὶ', sound: 'dee-ay-NEEKH-thay-san hoy o-f-THAL-moy', gloss: 'the eyes were opened' },
           { form: 'ἐπέγνωσαν αὐτόν', sound: 'e-PEG-no-san ow-TON', gloss: 'they knew Him' },
           { form: 'ἄφαντος ἐγένετο ἀπ᾽ αὐτῶν', sound: 'A-fan-tos e-GHE-ne-to ap ow-TON', gloss: 'He became invisible from them' },
         ],

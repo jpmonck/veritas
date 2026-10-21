@@ -51,7 +51,7 @@ export const greekActsLessons: CourseLesson[] = [
         body: 'τό with παθεῖν makes the infinitive a noun-like phrase, and μετά marks it as after. The accusative αὐτόν names who suffered.',
         lines: [
           { form: 'μετὰ τὸ παθεῖν αὐτὸν', sound: 'me-TA to pa-THIN ow-TON', gloss: 'after his suffering', note: 'article with infinitive after μετά' },
-          { form: 'τεκμηρίοις', sound: 'tek-MAY-ree-oice', gloss: 'proofs', href: '/lexicon/G5039' },
+          { form: 'τεκμηρίοις', sound: 'tek-may-REE-oice', gloss: 'proofs', href: '/lexicon/G5039' },
         ],
       },
       {
@@ -84,7 +84,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'Whose business it is not',
         body: 'οὐχ ὑμῶν ἐστιν γνῶναι puts the genitive ὑμῶν before ἐστιν to say the knowing does not belong to the hearers. γνῶναι is an infinitive serving as the subject.',
         lines: [
-          { form: 'οὐχ ὑμῶν ἐστιν γνῶναι', sound: 'ookh hoo-MON es-tin GNO-nahee', gloss: 'it is not yours to know', note: 'genitive of possession with infinitive as subject' },
+          { form: 'οὐχ ὑμῶν ἐστιν γνῶναι', sound: 'ookh hoo-MON ES-tin GNO-nahee', gloss: 'it is not yours to know', note: 'genitive of possession with infinitive as subject' },
           { form: 'ἐξουσίᾳ', sound: 'ex-oo-SEE-a', gloss: 'authority', href: '/lexicon/G1849' },
         ],
       },
@@ -193,7 +193,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The main verb and its subject',
         body: 'Πέτρος is the subject and εἶπεν is the main verb. The participle ἀναστάς comes before it in time.',
         lines: [
-          { form: 'ἀναστὰς Πέτρος', sound: 'a-NAS-tas PE-tros', gloss: 'Peter, having stood up' },
+          { form: 'ἀναστὰς Πέτρος', sound: 'a-na-STAS PE-tros', gloss: 'Peter, having stood up' },
           { form: 'ἐν μέσῳ τῶν ἀδελφῶν εἶπεν', sound: 'en ME-so ton a-del-FON EE-pen', gloss: 'said in the midst of the brothers' },
         ],
       },
@@ -234,7 +234,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'Result with ὥστε',
         body: 'ὥστε is followed by an infinitive, κληθῆναι, which states what came about.',
         lines: [
-          { form: 'ὥστε κληθῆναι τὸ χωρίον ἐκεῖνο', sound: 'HOS-te klay-THAY-nahee to KHO-ree-on e-KEE-no', gloss: 'so that that field was called' },
+          { form: 'ὥστε κληθῆναι τὸ χωρίον ἐκεῖνο', sound: 'HOS-te klay-THAY-nahee to kho-REE-on e-KEE-no', gloss: 'so that that field was called' },
         ],
       },
     ],
@@ -472,7 +472,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The content clause',
         body: 'The ὅτι clause holds a verb that is not the main verb.',
         lines: [
-          { form: 'ὅτι οὔτε ἐγκατελείφθη ἡ ψυχὴ αὐτοῦ', sound: 'HOT-ee OO-te eng-ka-te-LIF-thay hay psoo-KHAY ow-TOO', gloss: 'that neither was his soul left behind' },
+          { form: 'ὅτι οὔτε ἐγκατελείφθη ἡ ψυχὴ αὐτοῦ εἰς ᾅδην', sound: 'HOT-ee OO-te eng-ka-te-LIF-thay ice HA-dayn', gloss: 'that his soul was not abandoned to Hades' },
           { form: 'οὔτε ἡ σὰρξ αὐτοῦ εἶδεν διαφθοράν', sound: 'OO-te hay SARX ow-TOO EE-den dee-af-tho-RAN', gloss: 'nor did his flesh see decay' },
         ],
       },
@@ -706,7 +706,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'The setting',
         body: 'Λαλούντων δὲ αὐτῶν is a genitive absolute: the participle and pronoun are both genitive and depend on nothing in the main clause.',
         lines: [
-          { form: 'Λαλούντων', sound: 'la-loon-TON', gloss: 'while [they] were speaking', note: 'present participle, genitive plural', href: '/lexicon/G2980' },
+          { form: 'Λαλούντων', sound: 'la-LOON-ton', gloss: 'while [they] were speaking', note: 'present participle, genitive plural', href: '/lexicon/G2980' },
           { form: 'αὐτῶν', sound: 'ow-TON', gloss: 'of them', note: 'genitive plural pronoun', href: '/lexicon/G846' },
         ],
       },
@@ -942,7 +942,7 @@ export const greekActsLessons: CourseLesson[] = [
         title: 'Not knowing',
         body: 'The negated participle describes the wife as she came in.',
         lines: [
-          { form: 'μὴ εἰδυῖα', sound: 'may ee-dwee-A', gloss: 'not knowing', note: 'negated perfect participle' },
+          { form: 'μὴ εἰδυῖα', sound: 'may ee-DWEE-a', gloss: 'not knowing', note: 'negated perfect participle' },
           { form: 'εἰσῆλθεν', sound: 'is-AYL-then', gloss: 'she came in', note: 'main verb', href: '/lexicon/G1525' },
         ],
       },

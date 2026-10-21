@@ -169,7 +169,7 @@ export const greekResearchExpansionLessons: CourseLesson[] = [
         lines: [
           {
             form: "Τὸ γεγεννημένον ἐκ τῆς σαρκὸς σάρξ ἐστιν",
-            sound: "to ghe-ghen-nay-ME-non ek tays sar-KOS SARX e-STEEN",
+            sound: "to ghe-ghen-nay-ME-non ek tays sar-KOS SARX e-STIN",
             gloss: "that which is born of the flesh is flesh", note: "Perfect passive participle, nominative singular neuter.", href: '/lexicon/G1080',
           },
         ],
@@ -180,7 +180,7 @@ export const greekResearchExpansionLessons: CourseLesson[] = [
         lines: [
           {
             form: "τὸ γεγεννημένον ἐκ τοῦ πνεύματος πνεῦμά ἐστιν",
-            sound: "to ghe-ghen-nay-ME-non ek too PNYOO-ma-tos pnyoo-MA e-STEEN",
+            sound: "to ghe-ghen-nay-ME-non ek too PNYOO-ma-tos pnyoo-MA e-STIN",
             gloss: "that which is born of the Spirit is spirit", note: "Second perfect passive participle; ἐστιν present indicative.", href: '/lexicon/G4151',
           },
         ],
@@ -541,12 +541,12 @@ export const greekResearchExpansionLessons: CourseLesson[] = [
         lines: [
           {
             form: "ἄλλοι ἔλεγον ὅτι οὗτός ἐστιν",
-            sound: "AL-loy E-le-gon HO-tee hoo-TOS e-STEEN",
+            sound: "AL-loy E-le-gon HO-tee hoo-TOS e-STIN",
             gloss: "some were saying, this is he", note: "ἔλεγον imperfect; ἐστιν present indicative.", href: '/lexicon/G1510',
           },
           {
             form: "ἄλλοι ἔλεγον· οὐχί, ἀλλ᾽ ὅτι ὅμοιος αὐτῷ ἐστιν",
-            sound: "AL-loy E-le-gon oo-KHEE all HO-tee HO-moy-os ow-TO e-STEEN",
+            sound: "AL-loy E-le-gon oo-KHEE all HO-tee HO-moy-os ow-TO e-STIN",
             gloss: "others were saying, no, but he is like him", note: "ὅμοιος predicate adjective with ἐστιν.", href: '/lexicon/G3664',
           },
         ],
@@ -880,7 +880,7 @@ export const greekResearchExpansionLessons: CourseLesson[] = [
         lines: [
           {
             form: "καὶ οὐκ εἰμὶ μόνος, ὅτι ὁ πατὴρ μετ᾽ ἐμοῦ ἐστιν",
-            sound: "kahee ook ee-MEE MO-nos HO-tee ho pa-TAYR met e-MOO e-STEEN",
+            sound: "kahee ook ee-MEE MO-nos HO-tee ho pa-TAYR met e-MOO e-STIN",
             gloss: "and I am not alone, because the Father is with me", note: "εἰμί and ἐστιν present indicatives; μόνος predicate adjective.", href: '/lexicon/G1510',
           },
         ],
