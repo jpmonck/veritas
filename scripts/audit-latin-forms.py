@@ -10,6 +10,8 @@ Step 1: `npx tsx scripts/dump-latin-lessons.ts /tmp/latin-lessons.json`
 Step 2: `python3 scripts/audit-latin-forms.py`
 
 Outputs /tmp/latin-fidelity.json (machine readable) and a console summary.
+The summary includes an injection test: 200 passing quotations lose one interior
+word, and the audit must stop calling every one of them contiguous.
 """
 from __future__ import annotations
 
@@ -187,6 +189,33 @@ def parse_reference(reference: str):
                     yield book, int(chunk), None
 
 
+def units_for_reference(
+    reference: str,
+    verses: dict[tuple[str, int, int], list[str]],
+    chapters: dict[tuple[str, int], list[str]],
+    citation_gaps: set[tuple[str, int, int]] | None = None,
+) -> list[tuple[str, list[str]]]:
+    """The verse runs a citation points at, in corpus order."""
+    units: list[tuple[str, list[str]]] = []
+    for book, chapter, numbers in parse_reference(reference):
+        if numbers is None:
+            key = (book, chapter)
+            if key in chapters:
+                units.append((f"{book} {chapter}", chapters[key]))
+            continue
+        run: list[str] = []
+        for number in numbers:
+            if (book, chapter, number) not in verses:
+                if citation_gaps is not None:
+                    citation_gaps.add((book, chapter, number))
+                continue
+            run.extend(verses[(book, chapter, number)])
+        if run:
+            label = f"{book} {chapter}:{numbers[0]}" + (f"-{numbers[-1]}" if len(numbers) > 1 else "")
+            units.append((label, run))
+    return units
+
+
 def contiguous(haystack: list[str], needle: list[str]) -> int | None:
     if not needle:
         return None
@@ -210,6 +239,43 @@ def subsequence_gaps(haystack: list[str], needle: list[str]) -> tuple[bool, list
             gaps.append(token)
         # words skipped before the first lesson word are not interior drops
     return index == len(needle), gaps
+
+
+def injection_test(
+    lines: list[dict],
+    verses: dict[tuple[str, int, int], list[str]],
+    chapters: dict[tuple[str, int], list[str]],
+    samples: int = 200,
+) -> dict:
+    """Delete one interior word from passing forms; every mutant must fail.
+
+    Without this, a matcher that returned "contiguous" for everything would make
+    the audit green and worthless. The mutation is on the raw form so it behaves
+    like a real editing mistake, and the check is the same contiguous() call the
+    audit uses.
+    """
+    eligible = [line for line in lines if len(tokens(line["form"])) >= 3]
+    step = max(1, len(eligible) // samples)
+    picked: list[dict] = []
+    for index in range(0, len(eligible), step):
+        line = eligible[index]
+        units = units_for_reference(line["reference"], verses, chapters)
+        needle = tokens(line["form"])
+        if any(contiguous(unit, needle) is not None for _, unit in units):
+            picked.append(line)
+        if len(picked) >= samples:
+            break
+
+    missed: list[str] = []
+    for index, line in enumerate(picked):
+        words = line["form"].split()
+        remove = 1 + ((index * 7 + 3) % (len(words) - 2))
+        mutant = " ".join(word for position, word in enumerate(words) if position != remove)
+        units = units_for_reference(line["reference"], verses, chapters)
+        needle = tokens(mutant)
+        if any(contiguous(unit, needle) is not None for _, unit in units):
+            missed.append(f"{line.get('slug', '?')}: {mutant}")
+    return {"checked": len(picked), "missed": missed}
 
 
 def main() -> None:
@@ -243,22 +309,7 @@ def main() -> None:
             counts["no_tokens"] += 1
             results.append({**line, "status": "no-tokens"})
             continue
-        units: list[tuple[str, list[str]]] = []
-        for book, chapter, numbers in parse_reference(line["reference"]):
-            if numbers is None:
-                key = (book, chapter)
-                if key in chapters:
-                    units.append((f"{book} {chapter}", chapters[key]))
-                continue
-            run: list[str] = []
-            for number in numbers:
-                if (book, chapter, number) not in verses:
-                    citation_gaps.add((book, chapter, number))
-                    continue
-                run.extend(verses[(book, chapter, number)])
-            if run:
-                label = f"{book} {chapter}:{numbers[0]}" + (f"-{numbers[-1]}" if len(numbers) > 1 else "")
-                units.append((label, run))
+        units = units_for_reference(line["reference"], verses, chapters, citation_gaps)
         if not units:
             counts["unresolved_reference"] += 1
             results.append({**line, "status": "unresolved-reference", "needle": needle})
@@ -318,13 +369,15 @@ def main() -> None:
             "elsewhere": list(elsewhere) if elsewhere else None,
         })
 
+    injection = injection_test(data["lines"], verses, chapters)
     payload = {
         "counts": counts,
         "citation_gaps": sorted(citation_gaps),
+        "injection": injection,
         "results": results,
     }
     OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=1))
-    print(json.dumps({**counts, "citation_gaps": payload["citation_gaps"]}, indent=2))
+    print(json.dumps({**counts, "citation_gaps": payload["citation_gaps"], "injection": injection}, indent=2))
     print(f"wrote {OUT}")
 
 

@@ -340,6 +340,7 @@ async function main(): Promise<void> {
   const hebrewInjection = injectionTest('hebrew', 'hebrew', hebrewResult, wlc)
   const aramaicInjection = injectionTest('aramaic', 'hebrew', aramaicResult, wlc)
 
+  let latinInjection: { checked: number; missed: string[] } = { checked: 0, missed: [] }
   // Latin keeps its own parser. Reuse it rather than growing a second Vulgate
   // reader that can drift away from scripts/audit-latin-forms.py.
   try {
@@ -350,11 +351,21 @@ async function main(): Promise<void> {
     execFileSync('python3', ['scripts/audit-latin-forms.py'], { cwd: ROOT, stdio: 'pipe' })
     const latin = JSON.parse(readFileSync('/tmp/latin-fidelity.json', 'utf8')) as {
       counts: Record<string, number>
+      injection: { checked: number; missed: string[] }
     }
     const total = latin.counts.total ?? 0
     const noncontiguous = latin.counts.noncontiguous ?? 0
     if (total < MIN_TOTAL.latin) failures.push(`latin: only ${total} forms audited`)
     if (noncontiguous > 0) failures.push(`latin: ${noncontiguous} non-contiguous forms`)
+    latinInjection = latin.injection
+    if (latinInjection.checked < 200) {
+      failures.push(`latin: injection test checked only ${latinInjection.checked} forms`)
+    }
+    if (latinInjection.missed.length) {
+      failures.push(
+        `latin: injection test missed ${latinInjection.missed.length}/${latinInjection.checked} deleted words`,
+      )
+    }
     reports.push({
       language: 'latin',
       total,
@@ -387,8 +398,8 @@ async function main(): Promise<void> {
   console.log(
     `injection: greek ${greekInjection.checked}/${greekInjection.missed.length} missed, ` +
       `hebrew ${hebrewInjection.checked}/${hebrewInjection.missed.length} missed, ` +
-      `aramaic ${aramaicInjection.checked}/${aramaicInjection.missed.length} missed ` +
-      '(latin: 200/200 verified by the Python auditor at introduction)',
+      `aramaic ${aramaicInjection.checked}/${aramaicInjection.missed.length} missed, ` +
+      `latin ${latinInjection.checked}/${latinInjection.missed.length} missed`,
   )
   if (greekResult.counts.noncontiguous > 0) {
     console.log(
