@@ -524,9 +524,9 @@ export const latinActsMoreLessons: CourseLesson[] = [
       },
       {
         title: 'The participle agrees',
-        body: 'The participle apertis is ablative plural and agrees with oculis. The two words form the absolute phrase.',
+        body: 'The participle in apertisque is apertis, ablative plural, and agrees with oculis. The enclitic -que adds \'and\'. The two words form the absolute phrase.',
         lines: [
-          { form: 'apertis', sound: 'ah-PEHR-tees', gloss: 'having been opened' },
+          { form: 'apertisque', sound: 'ah-pehr-TEES-kweh', gloss: 'and having been opened' },
           { form: 'oculis', sound: 'OH-koo-lees', gloss: 'eyes' },
         ],
       },

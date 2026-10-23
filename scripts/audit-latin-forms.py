@@ -12,6 +12,16 @@ Step 2: `python3 scripts/audit-latin-forms.py`
 Outputs /tmp/latin-fidelity.json (machine readable) and a console summary.
 The summary includes an injection test: 200 passing quotations lose one interior
 word, and the audit must stop calling every one of them contiguous.
+
+Exit status mirrors the reference half of scripts/check-scripture-fidelity.ts:
+an unparsable citation, a chapter the corpus does not have, or a verse past the
+end of its chapter is a failure (as is a lesson line that resolves to no verse
+run at all). The old `citation_gaps` list is still reported, but every gap not
+listed in ALLOWED_CITATION_GAPS is now fatal too. A form absent from the whole
+verse text must appear in ALLOWED_ABSENT_FORMS with a reason; otherwise a typo
+would be counted merely as "outside" and pass. Outside forms that are quotations
+of another verse are classified instead of being called errors, the same way the
+TypeScript audit's OutsideClass works.
 """
 from __future__ import annotations
 
@@ -65,6 +75,36 @@ BOOK_ALIASES = {
 }
 
 TOKEN_RE = re.compile(r"[A-Za-z\u00c0-\u00ff\u0152\u0153]+")
+# A scripture citation inside a lesson note: "John 12:46", "1 John 2:3".
+NOTE_CITATION_RE = re.compile(
+    r"\b((?:[1-3]\s*)?[A-Z][A-Za-z]+(?:\s+of\s+[A-Z][A-Za-z]+)?)\s+(\d+):(\d+)"
+)
+
+# A missing verse that is a known, legitimate Vulgate divergence. Keys are the
+# corpus (book, chapter, verse) that the lesson cites. Empty today: all 889
+# Latin lesson references resolve in latVUC, including the Psalms, which the
+# course cites in Vulgate numbering (the numbering latVUC itself uses).
+# Add an entry here (with the reason) only when a citation is *correct* but its
+# verse does not exist in this edition; a wrong reference must fail.
+ALLOWED_CITATION_GAPS: dict[tuple[str, int, int], str] = {}
+
+# Forms the lessons present deliberately although the verse text has no such
+# token. Keyed by (lesson slug, form). A form absent from the whole verse text
+# and missing from this map fails the audit, so a typo cannot hide as "outside".
+ALLOWED_ABSENT_FORMS: dict[tuple[str, str], tuple[str, str]] = {
+    ("sounds", "cœlum"): (
+        "spelling-example",
+        "the lesson teaches the œ spelling and says this edition writes cælum; "
+        "the verse text uses cælum (e.g. John 1:32 de cælo), and cœlum survives "
+        "only in the commentary footnotes that parse_corpus strips",
+    ),
+    ("exe-i-will-not-condemn", "condemno"): (
+        "morphology-drill",
+        "the lesson's point is that the present condemno is NOT John 8:11's "
+        "future condemnabo; condemno survives only in the commentary footnote at "
+        "Luke 24:37, which parse_corpus strips",
+    ),
+}
 
 
 def norm(token: str) -> str:
@@ -189,6 +229,85 @@ def parse_reference(reference: str):
                     yield book, int(chunk), None
 
 
+def chapter_last_verses(verses: dict[tuple[str, int, int], list[str]]) -> dict[tuple[str, int], int]:
+    last: dict[tuple[str, int], int] = {}
+    for (book, chapter, verse) in verses:
+        key = (book, chapter)
+        if verse > last.get(key, 0):
+            last[key] = verse
+    return last
+
+
+def reference_errors(
+    reference: str,
+    verses: dict[tuple[str, int, int], list[str]],
+    chapters: dict[tuple[str, int], list[str]],
+    citation_gaps: set[tuple[str, int, int]] | None = None,
+    last_verse: dict[tuple[str, int], int] | None = None,
+) -> list[dict[str, str]]:
+    """Problems with a citation as written, mirroring referenceErrorsFor().
+
+    Unparsable, missing chapter, or a verse past the end of its chapter. Uses the
+    same parse_reference() as the matcher, so validation cannot drift away from
+    what the audit actually resolves.
+    """
+    errors: list[dict[str, str]] = []
+    parts = list(parse_reference(reference or ""))
+    # parse_reference() skips a segment it cannot read, which would let
+    # "John 1:1; nonsense" validate on the strength of its first half. Validate
+    # each semicolon segment as well, so no part of a citation can be dropped.
+    segments = [p.strip() for p in strip_parentheticals(reference or "").split(";") if p.strip()]
+    if not parts or any(not list(parse_reference(segment)) for segment in segments):
+        return [
+            {
+                "reference": reference,
+                "problem": "unparsed-reference",
+                "detail": "not a scripture citation",
+            }
+        ]
+    if last_verse is None:
+        last_verse = chapter_last_verses(verses)
+    for book, chapter, numbers in parts:
+        if (book, chapter) not in chapters:
+            errors.append(
+                {
+                    "reference": reference,
+                    "problem": "chapter-out-of-range",
+                    "detail": f"{book} {chapter} is not in latVUC",
+                }
+            )
+            continue
+        if numbers is None:
+            continue
+        end = last_verse.get((book, chapter), 0)
+        for number in numbers:
+            if (book, chapter, number) in verses:
+                continue
+            gap = (book, chapter, number)
+            if citation_gaps is not None:
+                citation_gaps.add(gap)
+            if gap in ALLOWED_CITATION_GAPS:
+                continue
+            errors.append(
+                {
+                    "reference": reference,
+                    "problem": "verse-out-of-range",
+                    "detail": f"{book} {chapter}:{number} not found (chapter ends at {end})",
+                }
+            )
+    return errors
+
+
+def note_cited_verses(note: str | None) -> list[tuple[str, int, int]]:
+    """Corpus keys for the citations a lesson note names, in note order."""
+    if not note:
+        return []
+    keys: list[tuple[str, int, int]] = []
+    for match in NOTE_CITATION_RE.finditer(note):
+        keys.append((book_of(match.group(1)), int(match.group(2)), int(match.group(3))))
+    return keys
+
+
 def units_for_reference(
     reference: str,
     verses: dict[tuple[str, int, int], list[str]],
@@ -290,6 +409,7 @@ def main() -> None:
     all_units: list[tuple[tuple[str, int, int], list[str]]] = list(verses.items())
 
     results = []
+    corpus_words = {token for unit in verses.values() for token in unit}
     counts = {
         "total": 0,
         "contiguous": 0,
@@ -297,10 +417,33 @@ def main() -> None:
         "outside": 0,
         "outside_exact_elsewhere": 0,
         "outside_absent_everywhere": 0,
+        "outside_absent_allowed": 0,
         "no_tokens": 0,
         "unresolved_reference": 0,
     }
+    outside_by_class: dict[str, int] = {
+        "cross-reference": 0,
+        "vocabulary": 0,
+        "morphology-drill": 0,
+        "spelling-example": 0,
+        "partial-citation": 0,
+        "unclassified": 0,
+    }
     citation_gaps: set[tuple[str, int, int]] = set()
+
+    # Validate every lesson citation, including lessons that quote no forms. This
+    # is the Latin counterpart of referenceErrorsFor() in fidelity-audit.ts.
+    reference_failures: list[dict[str, str]] = []
+    last_verses = chapter_last_verses(verses)
+    for lesson in data.get("lessons", []):
+        reference = lesson.get("reference")
+        if not reference:
+            continue
+        for problem in reference_errors(reference, verses, chapters, citation_gaps, last_verses):
+            reference_failures.append({"slug": lesson.get("slug", ""), **problem})
+
+    unallowed_absent: list[str] = []
+    used_absent_allowances: set[tuple[str, str]] = set()
     for line in data["lines"]:
         counts["total"] += 1
         form = line["form"]
@@ -309,7 +452,12 @@ def main() -> None:
             counts["no_tokens"] += 1
             results.append({**line, "status": "no-tokens"})
             continue
-        units = units_for_reference(line["reference"], verses, chapters, citation_gaps)
+        reference = line.get("reference")
+        if not reference:
+            counts["unresolved_reference"] += 1
+            results.append({**line, "status": "unresolved-reference", "needle": needle, "reason": "no reference"})
+            continue
+        units = units_for_reference(reference, verses, chapters, citation_gaps)
         if not units:
             counts["unresolved_reference"] += 1
             results.append({**line, "status": "unresolved-reference", "needle": needle})
@@ -346,7 +494,7 @@ def main() -> None:
             continue
 
         counts["outside"] += 1
-        # is the phrase an exact quotation found elsewhere in scripture?
+        # Is the phrase an exact quotation found elsewhere in scripture?
         elsewhere = None
         for key, unit in all_units:
             if contiguous(unit, needle) is not None:
@@ -354,8 +502,47 @@ def main() -> None:
                 break
         if elsewhere is not None:
             counts["outside_exact_elsewhere"] += 1
-        else:
+        absent_everywhere = all(token not in corpus_words for token in needle)
+        if absent_everywhere:
             counts["outside_absent_everywhere"] += 1
+
+        # A note such as "John 12:46." is a real citation of this line even when
+        # the lesson's passage field names the verse it is being compared with.
+        # Verify against it before calling the form unexplained.
+        note_match = None
+        for key in note_cited_verses(line.get("note")):
+            unit = verses.get(key)
+            if unit is not None and contiguous(unit, needle) is not None:
+                note_match = key
+                break
+
+        allowance = ALLOWED_ABSENT_FORMS.get((line["slug"], form))
+        allowance_reason = None
+        if absent_everywhere:
+            if allowance is not None:
+                counts["outside_absent_allowed"] += 1
+                outside_class, allowance_reason = allowance
+                used_absent_allowances.add((line["slug"], form))
+            else:
+                outside_class = "unclassified"
+                unallowed_absent.append(
+                    f"{line['slug']} [{reference}] {form!r} is absent from the whole latVUC verse text"
+                )
+        elif note_match is not None:
+            outside_class = "cross-reference"
+            elsewhere = note_match
+        elif len(needle) == 1:
+            outside_class = (
+                "morphology-drill"
+                if re.search(r"not the form", line.get("note") or "", re.I)
+                else "vocabulary"
+            )
+        elif elsewhere is not None:
+            outside_class = "cross-reference"
+        else:
+            outside_class = "partial-citation"
+        outside_by_class[outside_class] += 1
+
         missing = []
         available = {token for _, unit in units for token in unit}
         for token in needle:
@@ -367,18 +554,49 @@ def main() -> None:
             "needle": needle,
             "missing": missing,
             "elsewhere": list(elsewhere) if elsewhere else None,
+            "outsideClass": outside_class,
+            "allowance": allowance_reason,
         })
 
+    counts["outside_by_class"] = outside_by_class
     injection = injection_test(data["lines"], verses, chapters)
+    unallowed_gaps = sorted(gap for gap in citation_gaps if gap not in ALLOWED_CITATION_GAPS)
     payload = {
         "counts": counts,
         "citation_gaps": sorted(citation_gaps),
+        "reference_errors": reference_failures,
         "injection": injection,
         "results": results,
     }
     OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=1))
     print(json.dumps({**counts, "citation_gaps": payload["citation_gaps"], "injection": injection}, indent=2))
     print(f"wrote {OUT}")
+
+    failures: list[str] = []
+    for problem in reference_failures:
+        failures.append(
+            f"{problem['slug']} [{problem['reference']}] "
+            f"{problem['problem']} ({problem['detail']})"
+        )
+    if unallowed_gaps:
+        rendered = ", ".join(f"{book} {chapter}:{verse}" for book, chapter, verse in unallowed_gaps)
+        failures.append(f"{len(unallowed_gaps)} citation gap(s) absent from latVUC: {rendered}")
+    if counts["unresolved_reference"]:
+        failures.append(
+            f"{counts['unresolved_reference']} line(s) cite a passage the corpus cannot resolve"
+        )
+    failures.extend(unallowed_absent)
+    unused_allowances = sorted(set(ALLOWED_ABSENT_FORMS) - used_absent_allowances)
+    for slug, form in unused_allowances:
+        failures.append(
+            f"ALLOWED_ABSENT_FORMS entry {slug} {form!r} no longer matches an absent form; "
+            "remove it (an unused allowance hides nothing)"
+        )
+    if failures:
+        print(f"\nFAIL: {len(failures)} Latin fidelity problem(s)", file=sys.stderr)
+        for failure in failures:
+            print(f"  - {failure}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
