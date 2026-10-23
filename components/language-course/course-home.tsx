@@ -15,7 +15,9 @@ import { scriptClass } from './script'
 
 export function CourseHome({ course, stageId }: { course: LanguageCourse; stageId?: string }) {
   const face = scriptClass(course.script)
-  const alphabet = course.lessons[0]
+  // The alphabet lesson is the one carrying `letters`; it is not guaranteed to
+  // be the first lesson, and no gate requires a course to ship one at all.
+  const alphabet = course.lessons.find((lesson) => lesson.letters !== undefined)
   const activeId = selectedStageId(course, stageId)
 
   return (
@@ -45,9 +47,11 @@ export function CourseHome({ course, stageId }: { course: LanguageCourse; stageI
             <p className="mt-3 text-sm text-muted-foreground">{course.opening.sound}</p>
             <p className="mt-1 text-foreground">{course.opening.gloss}</p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Button asChild>
-                <Link href={lessonPath(course.id, alphabet.slug)}>Start with the alphabet</Link>
-              </Button>
+              {alphabet ? (
+                <Button asChild>
+                  <Link href={lessonPath(course.id, alphabet.slug)}>Start with the alphabet</Link>
+                </Button>
+              ) : null}
               <Button variant="outline" asChild>
                 <Link href={course.opening.href}>Open in the reader</Link>
               </Button>

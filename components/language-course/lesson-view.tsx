@@ -32,6 +32,10 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
   const face = scriptClass(course.script)
   const chapters = lessonChapters(stageLessons)
   const chapter = chapterForLesson(chapters, lesson.slug)
+  // The alphabet lesson is the only lesson in a course that renders
+  // LetterStudio, and it is not guaranteed to exist: no gate requires a course
+  // to ship one, so linking to it must not assume it is there.
+  const alphabet = course.lessons.find((item) => item.letters !== undefined)
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background pb-16">
@@ -69,8 +73,11 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
         <div className="pt-8">
           {lesson.notes ? (
             <div className="mb-8 grid gap-4 md:grid-cols-2">
-              {lesson.notes.map((note) => (
-                <section key={note.title} className="rounded-lg border border-accent/20 bg-accent/5 p-5">
+              {lesson.notes.map((note, noteIndex) => (
+                <section
+                  key={`${note.title}-${noteIndex}`}
+                  className="rounded-lg border border-accent/20 bg-accent/5 p-5"
+                >
                   <h2 className="font-serif text-xl text-foreground">{note.title}</h2>
                   <p className="mt-2 text-sm text-muted-foreground">{note.body}</p>
                 </section>
@@ -86,17 +93,19 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
             <section className="max-w-2xl">
               <h2 className="font-serif text-2xl text-foreground">What this lesson will practice</h2>
               <ul className="mt-4 space-y-2 text-muted-foreground">
-                {lesson.practices.map((practice) => (
-                  <li key={practice}>{practice}</li>
+                {(lesson.practices ?? []).map((practice, practiceIndex) => (
+                  <li key={`${practice}-${practiceIndex}`}>{practice}</li>
                 ))}
               </ul>
               <p className="mt-6 text-sm text-muted-foreground">
                 The alphabet is ready to practice. This lesson is mapped so the course has a place to grow.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
-                <Button asChild>
-                  <Link href={lessonPath(course.id, 'alphabet')}>Practice the alphabet</Link>
-                </Button>
+                {alphabet ? (
+                  <Button asChild>
+                    <Link href={lessonPath(course.id, alphabet.slug)}>Practice the alphabet</Link>
+                  </Button>
+                ) : null}
                 {lesson.passage ? (
                   <Button variant="outline" asChild>
                     <Link href={lesson.passage.href}>Open {lesson.passage.reference}</Link>
@@ -113,7 +122,7 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
           ) : null}
 
           {lesson.checks && lesson.checks.length > 0 ? (
-            <LessonChecks checks={lesson.checks} direction={course.direction} script={course.script} />
+            <LessonChecks checks={lesson.checks} script={course.script} />
           ) : null}
 
           {lesson.letters ? (
@@ -178,14 +187,16 @@ function LessonSteps({ course, steps }: { course: LanguageCourse; steps: LessonS
 
   return (
     <div className="max-w-3xl space-y-10">
-      {steps.map((step) => (
-        <section key={step.title}>
+      {steps.map((step, stepIndex) => (
+        <section key={`${step.title}-${stepIndex}`}>
           <h2 className="font-serif text-2xl text-foreground">{step.title}</h2>
           <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">{step.body}</p>
           {step.lines && step.lines.length > 0 ? (
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {step.lines.map((line) => (
-                <div key={`${step.title}-${line.form}`} className="rounded-lg border border-border px-4 py-4">
+              {step.lines.map((line, lineIndex) => (
+                // A step may quote the same form twice (e.g. the repeated `qui`
+                // of the Lucan genealogy), so the form is not a unique key.
+                <div key={`${step.title}-${lineIndex}`} className="rounded-lg border border-border px-4 py-4">
                   {line.href ? (
                     <Link href={line.href} className={`${face} text-2xl text-foreground hover:text-accent`} dir={course.direction}>
                       {line.form}

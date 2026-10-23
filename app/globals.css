@@ -3,13 +3,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@font-face {
-  font-family: "Cormorant";
-  font-style: normal;
-  font-weight: 300 700;
-  font-display: swap;
-  src: url("https://fonts.googleapis.com/css2?family=Cormorant:wght@300;400;500;600;700&display=swap");
-}
+/* Cormorant is supplied by next/font in app/layout.tsx, which emits the
+   @font-face rules for the real woff2 files. An earlier @font-face here pointed
+   `src` at a Google Fonts *stylesheet* rather than a font file, so the browser
+   downloaded CSS, failed to parse it as a font, and logged "Failed to decode
+   downloaded font" on every page. Same family name, so it also competed with
+   the generated faces. */
 
 :root {
   /* Sacred, scholarly color palette with deep charcoals, parchment, and gold accents */
