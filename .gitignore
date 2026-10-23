@@ -17,6 +17,7 @@
 /sblgnt.txt
 /sblgnt.sqlite
 /data/stepbible/
+/data/lxx-swete/
 
 # debug
 npm-debug.log*

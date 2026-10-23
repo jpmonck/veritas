@@ -68,6 +68,8 @@ jobs:
       #   TAGNT (CC BY 4.0)      github.com/STEPBible/STEPBible-Data
       #   WLC (morphhb)          github.com/openscriptures/morphhb
       #   latVUC (public domain) ebible.org/Scriptures/latVUC_usfm.zip
+      #   Swete LXX (1909, public domain; transcription CC BY-SA 4.0)
+      #                          github.com/sleeptillseven/LXX-Swete
       # Cached under an immutable key so runs are not at the mercy of upstream
       # edits; bump fidelity-corpora-v1 to refresh.
       - name: Restore scripture corpora
@@ -109,6 +111,33 @@ jobs:
           test "$(ls data/stepbible/TAGNT*.txt | wc -l)" -eq 2
           test "$(ls data/hebrew-raw/wlc/*.xml | wc -l)" -ge 39
           python3 -c "import sys, zipfile; n = len([x for x in zipfile.ZipFile('/tmp/latVUC_usfm.zip').namelist() if x.endswith('.usfm')]); print(f'{n} latVUC USFM files'); sys.exit(0 if n == 73 else 1)"
+
+      # The Greek LXX half of the gate (Swete's Jonah) needs one 13 KB text
+      # file. It is cached separately so a change here does not invalidate the
+      # ~100 MB TAGNT/WLC restore above. The URL is pinned to the commit that
+      # last touched the file (2019-12-14); retrieved 2026-10-24. The edition is
+      # Swete's public-domain text (the lessons cite the 1909 printing); the
+      # transcription is CC BY-NC-SA 4.0 and is not redistributed.
+      - name: Restore Swete LXX corpus
+        id: lxx
+        uses: actions/cache@v4
+        with:
+          path: data/lxx-swete
+          key: fidelity-lxx-swete-v1
+
+      - name: Fetch Swete LXX corpus
+        if: steps.lxx.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p data/lxx-swete
+          curl -fsSL --retry 3 \
+            https://raw.githubusercontent.com/sleeptillseven/LXX-Swete/622d6dad4978df730767dc93d4bdad06e8207290/texts/DONE/41.Jonas.txt \
+            -o data/lxx-swete/41.Jonas.txt
+
+          # Fail here, with a clear message, if the upstream shape changed.
+          # Swete's Jonah is 48 verses across 4 chapters.
+          test "$(wc -l < data/lxx-swete/41.Jonas.txt)" -eq 48
+          test "$(grep -oE '^41\.[0-9]+' data/lxx-swete/41.Jonas.txt | sort -u | wc -l)" -eq 4
 
       - name: Fidelity gate (forms vs corpora)
         run: npm run check:fidelity

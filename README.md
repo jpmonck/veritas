@@ -15,6 +15,7 @@ Two things stay under their own terms:
 - English Bible translations loaded through a publisher API, including the ESV, belong to their publishers. An API key lets your own install display the text. It does not let you republish that text.
 - Lexicons and datasets that are still under copyright stay under that copyright. Public-domain sources, including the Clementine Vulgate, may be included here.
 - Greek New Testament token and gloss data comes from STEPBible TAGNT (CC BY 4.0), [STEPBible-Data](https://github.com/STEPBible/STEPBible-Data).
+- Greek Old Testament quotations in the Corpus stage follow Swete's Septuagint (public domain; the lessons cite the 1909 printing), using the CC BY-NC-SA 4.0 transcription at [LXX-Swete](https://github.com/sleeptillseven/LXX-Swete). It is fetched for the fidelity gate, not redistributed here.
 
 ## Run it
 

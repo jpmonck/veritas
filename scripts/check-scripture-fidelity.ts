@@ -8,7 +8,9 @@
  * the stored occurrence rows still describe a contiguous 1..N word run?
  *
  * Sources, all local and all already used by the importers:
- *   Greek   data/stepbible/TAGNT*.txt             (STEPBible TAGNT)
+ *   Greek   data/stepbible/TAGNT*.txt             (STEPBible TAGNT, New Testament)
+ *   Greek LXX data/lxx-swete/41.Jonas.txt         (Swete 1909 Jonah, the Old
+ *                                                 Testament TAGNT omits)
  *   Hebrew  data/hebrew-raw/wlc or /tmp/wlc       (Westminster Leningrad Codex)
  *   Aramaic the same WLC
  *   Latin   /tmp/latvuc or /tmp/latVUC_usfm.zip   (Clementine Vulgate)
@@ -34,7 +36,8 @@ import {
   type AuditResult,
   type CourseLineRecord,
 } from './lib/fidelity-audit'
-import { loadGreekCorpus, loadWlcCorpus, type Corpus } from './lib/scripture-text'
+import { loadGreekCorpus, loadLxxCorpus, loadWlcCorpus, verseKey, type Corpus } from './lib/scripture-text'
+import { parseReference } from './lib/scripture-reference'
 
 const HERE = typeof __dirname === 'string' ? __dirname : resolve(process.cwd(), 'scripts')
 const ROOT = resolve(HERE, '..')
@@ -59,11 +62,34 @@ const GREEK_BASELINE: ReadonlySet<string> = new Set(
   ).lines.map((line) => line.key),
 )
 
-/** Swete's Septuagint Jonah is in the Greek course; TAGNT has no Old Testament. */
-const GREEK_UNCOVERED_BOOKS = new Set(['Jonah'])
+/**
+ * Greek books quoted from Swete's Septuagint rather than TAGNT. TAGNT is a New
+ * Testament corpus, so these lines are audited against the Swete text instead
+ * of being skipped: the `greek` row counts TAGNT-verified forms and the
+ * `greek-lxx` row counts Swete-verified ones. Neither is folded into the other,
+ * because "contiguous in the Nestle-Aland New Testament" and "contiguous in
+ * Swete's Jonah" are different claims about different editions.
+ */
+const GREEK_LXX_BOOKS = new Set(['Jonah'])
+
+/**
+ * Forms the LXX lessons quote from another edition on purpose, keyed by
+ * `slug|form`. They are absent from Swete by design, not by defect: the lesson
+ * prints Brenton beside Swete to show the difference. Every outside LXX form
+ * that is not a recorded cross-reference must appear here, and every entry here
+ * must still be found, so a typo cannot disappear into the outside bucket and a
+ * stale allowance cannot linger after the lesson changes.
+ */
+const GREEK_LXX_EDITION_VARIANTS: ReadonlyMap<string, string> = new Map([
+  [
+    'corpus-copies-at-the-fish|Καὶ προσετάγη ἀπὸ Κυρίου τῷ κήτει',
+    'Brenton’s reading: the lesson sets it beside Swete to show the added ἀπὸ Κυρίου; Swete prints Καὶ προσετάγη τῷ κήτει (Jonah 2:11).',
+  ],
+])
 
 const MIN_TOTAL: Record<string, number> = {
   greek: 3700,
+  'greek-lxx': 50,
   hebrew: 4200,
   aramaic: 2000,
   latin: 4800,
@@ -90,6 +116,33 @@ function findWlc(): string | null {
     if (existsSync(path) && readdirSync(path).some((name) => name.endsWith('.xml'))) return path
   }
   return null
+}
+
+/** The Swete Jonah file, fetched by CI into data/lxx-swete (gitignored). */
+function findLxx(): string | null {
+  const candidates = [process.env.LXX_DIR, join(ROOT, 'data/lxx-swete'), '/tmp/lxx-swete'].filter(
+    (path): path is string => !!path,
+  )
+  for (const path of candidates) {
+    if (!existsSync(path)) continue
+    const files = readdirSync(path)
+      .filter((name) => name.endsWith('.txt'))
+      .sort()
+    if (files.length) return join(path, files[0])
+  }
+  return null
+}
+
+/** The canonical book a lesson cites, or null when the reference does not parse. */
+function citedBook(reference: string | null): string | null {
+  if (!reference) return null
+  return parseReference(reference)[0]?.book ?? null
+}
+
+/** True when this line belongs to the Swete half of the Greek audit. */
+function isLxxLine(line: CourseLineRecord): boolean {
+  const book = citedBook(line.reference)
+  return book !== null && GREEK_LXX_BOOKS.has(book)
 }
 
 function greekFiles(): string[] {
@@ -148,16 +201,31 @@ function reportLanguage(result: AuditResult, baseline?: ReadonlySet<string>): vo
     )
   }
   if (abridged.length > 10) failuresHere.push(`… and ${abridged.length - 10} more abridged cross-references`)
-  const unresolvedOutsideCoverage = result.lines.filter(
-    (line) =>
-      line.status === 'unresolved-reference' &&
-      !(
-        result.language === 'greek' &&
-        GREEK_UNCOVERED_BOOKS.has((line.line.reference ?? '').split(' ')[0])
-      ),
-  )
-  if (unresolvedOutsideCoverage.length) {
-    failuresHere.push(`${unresolvedOutsideCoverage.length} forms cite a passage the corpus cannot resolve`)
+  const unresolved = result.lines.filter((line) => line.status === 'unresolved-reference')
+  if (unresolved.length) {
+    failuresHere.push(`${unresolved.length} forms cite a passage the corpus cannot resolve`)
+  }
+  // The LXX half has no external baseline. A form that is neither contiguous in
+  // Swete nor a cross-reference the note (or the corpus scan) locates is an
+  // unverified quotation, so it must be either fixed or named in the tiny
+  // edition-variant map above. Without this, an LXX typo would simply join the
+  // `outside` bucket and the gate would still pass.
+  if (result.language === 'greek-lxx') {
+    const outside = result.lines.filter((line) => line.status === 'outside-passage')
+    for (const line of outside) {
+      if (line.outsideClass === 'cross-reference') continue
+      const key = `${line.line.slug}|${line.line.form}`
+      if (!GREEK_LXX_EDITION_VARIANTS.has(key)) {
+        failuresHere.push(
+          `unverified Swete form ${line.line.slug} [${line.line.reference}] ${line.line.form} (${line.outsideClass ?? 'no class'})`,
+        )
+      }
+    }
+    for (const key of GREEK_LXX_EDITION_VARIANTS.keys()) {
+      if (!outside.some((line) => `${line.line.slug}|${line.line.form}` === key)) {
+        failuresHere.push(`Swete edition-variant allowance is no longer used: ${key}; remove it`)
+      }
+    }
   }
   failures.push(...failuresHere.map((message) => `${result.language}: ${message}`))
   reports.push({
@@ -277,27 +345,75 @@ function crossReferenceRegressionTest(corpus: Corpus): void {
   }
 }
 
+/**
+ * Two-way regression for the Swete half of the Greek audit (see GREEK_LXX_BOOKS).
+ *
+ * The 52 Jonah quotations had no witness before this corpus existed. The audit
+ * has no test framework, so the gate asserts the new path itself, in both
+ * directions: the same form must be contiguous when cited at Jonah 1:2, must not
+ * be contiguous when cited at a verse that lacks it (Jonah 1:10), and must stop
+ * matching when the witness itself loses the distinguishing word. A matcher
+ * that simply returned "contiguous" for every LXX line would fail the last two.
+ */
+function lxxRegressionTest(corpus: Corpus): void {
+  const form = 'ἀνέβη ἡ κραυγὴ τῆς κακίας αὐτῆς πρός με'
+  const line = (slug: string, reference: string): CourseLineRecord => ({
+    slug,
+    title: slug,
+    reference,
+    stepIndex: 0,
+    stepTitle: '',
+    lineIndex: 0,
+    form,
+    sound: '',
+    note: null,
+  })
+  const cited = auditLines('greek-lxx', 'greek', [line('lxx-regression-cited', 'Jonah 1:2')], corpus).lines[0]
+  const wrongVerse = auditLines('greek-lxx', 'greek', [line('lxx-regression-wrong', 'Jonah 1:10')], corpus)
+    .lines[0]
+  const corrupted: Corpus = { ...corpus, verses: new Map(corpus.verses) }
+  const verse = corrupted.verses.get(verseKey('Jonah', 1, 2))
+  if (!verse) {
+    failures.push('regression: Jonah 1:2 is missing from the Swete corpus')
+    return
+  }
+  corrupted.verses.set(verseKey('Jonah', 1, 2), {
+    ...verse,
+    words: verse.words.filter((word) => word !== 'κραυγη'),
+  })
+  const mutated = auditLines('greek-lxx', 'greek', [line('lxx-regression-mutated', 'Jonah 1:2')], corrupted)
+    .lines[0]
+  if (cited?.status !== 'contiguous') {
+    failures.push(
+      `regression: the Swete Jonah reproducer no longer matches Jonah 1:2 (got ${cited?.status ?? 'no result'})`,
+    )
+  }
+  if (wrongVerse?.status === 'contiguous') {
+    failures.push('regression: a Swete form cited against Jonah 1:10 (which lacks it) was called contiguous')
+  }
+  if (mutated?.status === 'contiguous') {
+    failures.push('regression: removing κραυγή from Swete Jonah 1:2 still matched the quotation')
+  }
+}
+
 function checkLessonReferences(
   language: string,
   course: Parameters<typeof collectCourseLines>[0],
   corpus: Corpus,
-): { errors: string[]; uncovered: number } {
+  lxx?: Corpus,
+): { errors: string[]; lxxLessons: number } {
   const errors: string[] = []
-  let uncovered = 0
+  let lxxLessons = 0
   for (const lesson of collectLessonReferences(course)) {
-    for (const problem of referenceErrorsFor(lesson.reference, corpus)) {
-      if (
-        language === 'greek' &&
-        problem.problem === 'chapter-out-of-range' &&
-        [...GREEK_UNCOVERED_BOOKS].some((book) => problem.detail.startsWith(`${book} `))
-      ) {
-        uncovered += 1
-        continue
-      }
+    const book = citedBook(lesson.reference)
+    const useLxx = language === 'greek' && !!lxx && book !== null && GREEK_LXX_BOOKS.has(book)
+    if (useLxx) lxxLessons += 1
+    const target = useLxx && lxx ? lxx : corpus
+    for (const problem of referenceErrorsFor(lesson.reference, target)) {
       errors.push(`${lesson.reference} ${problem.problem} (${problem.detail})`)
     }
   }
-  return { errors, uncovered }
+  return { errors, lxxLessons }
 }
 
 function positionProblems(corpus: Corpus): string[] {
@@ -436,28 +552,38 @@ function summarize(): void {
 async function main(): Promise<void> {
   const wlcDir = findWlc()
   const greek = greekFiles()
+  const lxxPath = findLxx()
   requireCorpus(!!wlcDir, 'WLC corpus missing (looked for data/hebrew-raw/wlc and /tmp/wlc)')
   requireCorpus(greek.length > 0, 'STEPBible TAGNT corpus missing (data/stepbible/TAGNT*.txt)')
+  requireCorpus(!!lxxPath, 'Swete LXX corpus missing (looked for data/lxx-swete and /tmp/lxx-swete)')
   const latinCorpus =
     (existsSync('/tmp/latvuc') &&
       readdirSync('/tmp/latvuc').filter((name) => name.endsWith('.usfm')).length === 73) ||
     existsSync('/tmp/latVUC_usfm.zip')
   requireCorpus(latinCorpus, 'Clementine Vulgate missing (looked for /tmp/latvuc and /tmp/latVUC_usfm.zip)')
 
-  if (!wlcDir || !greek.length || !latinCorpus) {
+  if (!wlcDir || !greek.length || !latinCorpus || !lxxPath) {
     summarize()
     return
   }
 
   const wlc = loadWlcCorpus(wlcDir)
   const tagnt = loadGreekCorpus(greek)
+  const lxx = loadLxxCorpus(lxxPath)
   console.log(`Greek corpus:  ${tagnt.label}, ${tagnt.verses.size} verses`)
+  console.log(`Greek LXX:     ${lxx.label}, ${lxx.verses.size} verses`)
   console.log(`Hebrew corpus: ${wlc.label}, ${wlc.verses.size} verses`)
+  // A loader that silently parsed one verse would let MIN_TOTAL.greek-lxx pass
+  // on stale forms. Swete's Jonah is 4 chapters and 48 verses.
+  if (lxx.verses.size < 48) failures.push(`greek-lxx: only ${lxx.verses.size} Swete Jonah verses loaded`)
 
   // The two-way reproducer for the cross-reference hole. It fails loudly if the
   // abridged path stops recording dropped words (or starts recording them when
   // the form is cited directly).
   crossReferenceRegressionTest(wlc)
+  // And the two-way reproducer for the Swete half, which only exists because
+  // these 52 forms used to have no witness at all.
+  lxxRegressionTest(lxx)
 
   // The Nestle stream the audit matches quotations against is rebuilt from
   // TAGNT's editions/variants columns. If that reconstruction regressed (a
@@ -483,10 +609,15 @@ async function main(): Promise<void> {
     )
   }
 
-  const greekResult = auditLines('greek', 'greek', collectCourseLines(greekCourse), tagnt)
+  const greekLines = collectCourseLines(greekCourse)
+  const greekTagntLines = greekLines.filter((line) => !isLxxLine(line))
+  const greekLxxLines = greekLines.filter(isLxxLine)
+  const greekResult = auditLines('greek', 'greek', greekTagntLines, tagnt)
+  const greekLxxResult = auditLines('greek-lxx', 'greek', greekLxxLines, lxx)
   const hebrewResult = auditLines('hebrew', 'hebrew', collectCourseLines(hebrewCourse), wlc)
   const aramaicResult = auditLines('aramaic', 'hebrew', collectCourseLines(aramaicCourse), wlc)
   reportLanguage(greekResult, GREEK_BASELINE)
+  reportLanguage(greekLxxResult)
   reportLanguage(hebrewResult)
   reportLanguage(aramaicResult)
 
@@ -495,12 +626,17 @@ async function main(): Promise<void> {
     ['hebrew', hebrewCourse, wlc],
     ['aramaic', aramaicCourse, wlc],
   ] as const) {
-    const { errors, uncovered } = checkLessonReferences(language, course, corpus)
+    const { errors, lxxLessons } = checkLessonReferences(
+      language,
+      course,
+      corpus,
+      language === 'greek' ? lxx : undefined,
+    )
     if (language === 'greek') {
-      if (uncovered < 20) {
-        failures.push(`greek: only ${uncovered} Swete-Jonah citations found; expected the LXX lessons`)
+      if (lxxLessons < 20) {
+        failures.push(`greek-lxx: only ${lxxLessons} Swete-Jonah lessons found; expected the LXX lessons`)
       }
-      console.log(`Greek LXX Jonah citations outside TAGNT: ${uncovered}`)
+      console.log(`Greek LXX Jonah lessons checked against Swete: ${lxxLessons}`)
     }
     for (const error of errors) failures.push(`${language}: ${error}`)
   }
@@ -513,6 +649,13 @@ async function main(): Promise<void> {
   if (wlc.verses.size < 23000) failures.push(`hebrew: only ${wlc.verses.size} WLC verses loaded`)
 
   const greekInjection = injectionTest('greek', 'greek', greekResult, tagnt)
+  const greekLxxInjection = injectionTest('greek-lxx', 'greek', greekLxxResult, lxx, 15)
+  if (greekLxxInjection.checked < 10) {
+    failures.push(
+      `greek-lxx: injection test checked only ${greekLxxInjection.checked} Swete forms; ` +
+        'the LXX path is not being exercised',
+    )
+  }
   // The Nestle stream is a second way for a Greek line to pass. Test that path
   // directly: every sampled mutant here was contiguous only because the Nestle
   // stream supplied it, so a bug there could silently accept a dropped word.
@@ -590,6 +733,7 @@ async function main(): Promise<void> {
 
   console.log('')
   console.log('language   forms  contiguous  noncontiguous  outside  unresolved')
+  console.log('           (greek = TAGNT, New Testament; greek-lxx = Swete Septuagint Jonah)')
   for (const report of reports) {
     console.log(
       `${report.language.padEnd(10)} ${String(report.total).padStart(5)}  ${String(report.contiguous).padStart(10)}  ${String(report.noncontiguous).padStart(13)}  ${String(report.outside).padStart(7)}  ${String(report.unresolved).padStart(10)}`,
@@ -598,6 +742,7 @@ async function main(): Promise<void> {
   console.log('')
   console.log(
     `injection: greek ${greekInjection.checked}/${greekInjection.missed.length} missed, ` +
+      `greek LXX ${greekLxxInjection.checked}/${greekLxxInjection.missed.length} missed, ` +
       `greek Nestle stream ${greekNestleInjection.checked}/${greekNestleInjection.missed.length} missed, ` +
       `hebrew ${hebrewInjection.checked}/${hebrewInjection.missed.length} missed, ` +
       `aramaic ${aramaicInjection.checked}/${aramaicInjection.missed.length} missed, ` +
@@ -610,6 +755,10 @@ async function main(): Promise<void> {
         'scripts/fidelity-baseline.json:',
     )
     printNoncontiguous(greekResult, 5)
+  }
+  if (greekLxxResult.counts.noncontiguous > 0) {
+    console.log(`\nGreek LXX: ${greekLxxResult.counts.noncontiguous} form(s) drop an interior word in Swete:`)
+    printNoncontiguous(greekLxxResult, 5)
   }
   if (db.skipped) {
     console.log(

@@ -1030,10 +1030,10 @@ export const greekCorpusLessons: CourseLesson[] = [
         body: 'συνκαίοντι is dative singular, so it belongs with πνεύματι. The reader’s describing word is חֲרִישִׁית.',
         lines: [
           {
-            form: 'πνεύματι συνκαίοντι',
-            sound: 'PNYOO-ma-tee soon-KAHEE-on-tee',
+            form: 'πνεύματι … συνκαίοντι',
+            sound: 'PNYOO-ma-tee … soon-KAHEE-on-tee',
             gloss: 'a wind, scorching',
-            note: 'The participle is dative, with πνεύματι.',
+            note: 'The participle is dative, with πνεύματι. The ellipsis marks καύσωνος, quoted in the line above.',
             href: '/lexicon/G4151',
           },
         ],

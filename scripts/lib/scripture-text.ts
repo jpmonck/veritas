@@ -18,7 +18,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 
 import { parseFile, resolveCollisions, type Token } from '../load-stepbible-greek'
 import { loadOrderedVerseReadings } from './wlc-word-forms'
-import { normalizeGreek, normalizeHebrew } from './scripture-normalize'
+import { greekTokens, normalizeGreek, normalizeHebrew } from './scripture-normalize'
 import type { VerseRef } from './scripture-reference'
 
 export interface VerseText {
@@ -232,6 +232,45 @@ export function loadGreekCorpus(paths: string[]): Corpus {
     })
   }
   return buildCorpus(`TAGNT (${paths.length} files)`, verses)
+}
+
+/**
+ * Swete's Septuagint, the Greek Old Testament the Corpus stage quotes.
+ *
+ * TAGNT is a New Testament corpus, so without this loader the Jonah lessons had
+ * no witness at all: their 52 quotations were parked as unresolved. The file is
+ * `texts/DONE/41.Jonas.txt` from github.com/sleeptillseven/LXX-Swete, a
+ * corrected transcription of Henry Barclay Swete, *The Old Testament in Greek*
+ * (Cambridge; the lessons cite the 1909 printing), vol. III. The transcription
+ * reads σκιᾷ at Jonah 4:5, which is what the lesson quotes. The edition is
+ * public domain; the transcription is CC BY-NC-SA 4.0 per the repository's
+ * license.md (its generated docs page mistakenly says CC BY-SA). Retrieved
+ * 2026-10-24 and fetched into `data/lxx-swete/` (gitignored) by CI, never
+ * committed.
+ *
+ * One verse per line, `41.<chapter>.<verse> <text>`; the file carries no
+ * apparatus, so there is no qere or edition stream to reconstruct.
+ */
+export function loadLxxCorpus(path: string): Corpus {
+  const verses = new Map<string, VerseText>()
+  for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
+    const match = line.match(/^41\.(\d+)\.(\d+)\s+(.+)$/)
+    if (!match) continue
+    const chapter = Number(match[1])
+    const verse = Number(match[2])
+    const text = match[3].trim()
+    verses.set(verseKey('Jonah', chapter, verse), {
+      book: 'Jonah',
+      chapter,
+      verse,
+      words: greekTokens(text),
+      rawWords: text.split(/\s+/).filter(Boolean),
+      qere: null,
+      rawQere: null,
+    })
+  }
+  if (!verses.size) throw new Error(`no Swete Jonah verses parsed from ${path}`)
+  return buildCorpus(`Swete LXX (Jonah, ${path})`, verses)
 }
 
 /**
