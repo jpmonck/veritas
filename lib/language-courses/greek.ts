@@ -15,6 +15,7 @@ import { greekSyntaxLessons } from './greek-syntax'
 import { greekSyntaxMoreLessons } from './greek-syntax-more'
 import { greekExegesisLessons } from './greek-exegesis'
 import { greekCorpusLessons } from './greek-corpus'
+import { greekCorpusRomansLessons } from './greek-corpus-romans'
 import { greekResearchLessons } from './greek-research'
 import { greekWorkbenchLessons } from './greek-workbench'
 import { greekSyntaxExpansionLessons } from './greek-syntax-expansion'
@@ -32,13 +33,13 @@ export const greekCourse: LanguageCourse = {
   description: 'Koine for reading the New Testament, using the classroom pronunciation most courses teach.',
   direction: 'ltr',
   script: 'greek',
-  pathNote: 'Six stages. Reader, Syntax, Exegesis, Corpus, Research, and Workbench have lessons. Workbench asks one question of a line in James, and the answer stays hidden. Research answers one question in the Gospel of John: the difference between εἰμί and γίνομαι. Corpus reads Jonah in Swete’s public-domain Septuagint, because the reader has no Greek Jonah.',
+  pathNote: 'Six stages. Reader, Syntax, Exegesis, Corpus, Research, and Workbench have lessons. Workbench asks one question of a line in James, and the answer stays hidden. Research answers one question in the Gospel of John: the difference between εἰμί and γίνομαι. Corpus reads Jonah in Swete’s public-domain Septuagint, because the reader has no Greek Jonah, then Romans, so the prophet’s narrative can be set beside an apostle’s argument.',
   stages: languageStages(
     [
       'The Gospel of John',
       'Mark, 1 John, and one short letter of Paul',
       'One New Testament book, read slowly',
-      'The Septuagint of a book you already know in Hebrew, and a look at how the copies differ',
+      'Jonah in the Septuagint, then Romans: a prophet’s narrative and an apostle’s argument, read for the difference',
       'In the Gospel of John, the difference between εἰμί and γίνομαι',
       'The Epistle of James, one question on a line, with the answer kept off the page',
     ],
@@ -124,6 +125,7 @@ export const greekCourse: LanguageCourse = {
     ...greekSyntaxMoreLessons,
     ...greekExegesisLessons,
     ...greekCorpusLessons,
+    ...greekCorpusRomansLessons,
     ...greekResearchLessons,
     ...greekWorkbenchLessons,
     ...greekSyntaxExpansionLessons,
