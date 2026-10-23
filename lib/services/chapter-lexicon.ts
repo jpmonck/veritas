@@ -118,7 +118,12 @@ async function loadRows(
       if (language === 'hebrew' && candidate === 'word_index') {
         request = request.not(candidate, 'is', null)
       }
-      const response = await request.range(from, from + 999)
+      // The interpolated select cannot be validated by PostgREST's type-level
+      // parser (it embeds a runtime column name plus a nested relation), so the
+      // row shape is declared here instead of casting the response.
+      const response = await request
+        .range(from, from + 999)
+        .returns<Record<string, unknown>[]>()
       if (!response.error) {
         indexColumn = candidate
         data = (response.data || []) as Record<string, unknown>[]

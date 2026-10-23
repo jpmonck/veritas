@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BiblicalTextSchema, CrossReferenceSchema, LexicalWordSchema, OriginalLanguageWordSchema } from '@/lib/schemas/theological';
+import type { OriginalLanguageWord } from '@/lib/schemas/theological';
 import { retryWithBackoff } from '@/lib/utils/retry-with-backoff';
 import { logger } from '@/lib/logger';
 import { responseCache } from '@/lib/cache';
@@ -10,8 +11,19 @@ import { referenceMatchesCanonical } from '@/lib/bible/verse-text';
 
 export type VerseFetchFailureReason = 'absent' | 'transient'
 
+/**
+ * The verse payload every provider path returns. It deliberately carries no
+ * `language` field: the language is implied by the requested version, and
+ * callers must not have to invent one to satisfy `BiblicalText`.
+ */
+export interface VerseText {
+  reference: string
+  text: string
+  version: string
+}
+
 export type VerseFetchOutcome =
-  | { ok: true; verse: { reference: string; text: string; version: string } }
+  | { ok: true; verse: VerseText }
   | { ok: false; reason: VerseFetchFailureReason }
 
 /**
@@ -309,7 +321,7 @@ export class BibleDataService {
     return this.fetchFromBibleApiResult(reference, normalizedVersion)
   }
 
-  async getVerse(reference: string, version: string = 'ESV'): Promise<{ reference: string; text: string; version: string } | null> {
+  async getVerse(reference: string, version: string = 'ESV'): Promise<VerseText | null> {
     const result = await this.getVerseResult(reference, version)
     if (result.ok) {
       return result.verse
@@ -731,6 +743,7 @@ export class BibleDataService {
 
           return {
             word: originalText,
+            lemma: w.lemma || undefined,
             originalLanguage: detectedLanguage,
             transliteration: transliteration,
             strongsNumber: strongs.toString(),
@@ -760,7 +773,7 @@ export class BibleDataService {
         return null;
       }
 
-      const parsedWords = words.map(w => OriginalLanguageWordSchema.parse(w));
+      const parsedWords = words.map((w: unknown) => OriginalLanguageWordSchema.parse(w));
       this.setCache(cacheKey, parsedWords, this.ORIGINAL_LANG_TTL);
       return parsedWords;
     } catch (error: any) {
@@ -925,6 +938,7 @@ export class BibleDataService {
               const semanticDomain = item.greek_words?.semantic_domain || [];
               return {
                 word: item.form || item.greek_words?.lemma || '',
+                lemma: item.greek_words?.lemma || undefined,
                 originalLanguage: 'greek' as const,
                 transliteration: item.greek_words?.transliteration || '',
                 strongsNumber: item.greek_words?.strongs_number || '',
@@ -1009,6 +1023,7 @@ export class BibleDataService {
               const semanticDomain = item.hebrew_words?.semantic_domain || [];
               return {
                 word: item.form || item.hebrew_words?.lemma || '',
+                lemma: item.hebrew_words?.lemma || undefined,
                 originalLanguage: 'hebrew' as const,
                 transliteration: item.hebrew_words?.transliteration || '',
                 strongsNumber: item.hebrew_words?.strongs_number || '',
@@ -1094,6 +1109,7 @@ export class BibleDataService {
             logger.info(`Found ${aramaicData.length} Aramaic words in database for ${reference} (using book="${bookVar}")`);
             words = aramaicData.map((item: any, index: number) => ({
               word: item.form || item.aramaic_words?.lemma || '',
+              lemma: item.aramaic_words?.lemma || undefined,
               originalLanguage: 'aramaic' as const,
               transliteration: item.aramaic_words?.transliteration || '',
               strongsNumber: item.aramaic_words?.strongs_number || '',
@@ -1276,7 +1292,7 @@ export class BibleDataService {
 
         if (lexiconFallback && lexiconFallback.words && lexiconFallback.words.length > 0) {
           const mapped = lexiconFallback.words
-            .map((word, index) => {
+            .map((word, index): z.infer<typeof OriginalLanguageWordSchema> | null => {
               const semanticDomains: string[] = Array.isArray(word.semanticDomain)
                 ? word.semanticDomain
                 : Array.isArray(word.semanticDomains)
@@ -1290,6 +1306,7 @@ export class BibleDataService {
 
               return {
                 word: form,
+                lemma: word.lemma || undefined,
                 originalLanguage: 'greek' as const,
                 transliteration: word.transliteration || word.lemma || form,
                 strongsNumber: word.strongsNumber || undefined,
@@ -1371,7 +1388,7 @@ export class BibleDataService {
    * Match English word to original language word by position (most accurate)
    * Position-based matching assumes English word order roughly matches original language order
    */
-  private matchWordByPosition(word: string, originalLangData: any[], position: number, verse: string): any | null {
+  private matchWordByPosition(word: string, originalLangData: OriginalLanguageWord[], position: number, verse: string): OriginalLanguageWord | null {
     if (!originalLangData || originalLangData.length === 0) return null;
     if (position < 0) return null;
     
@@ -1437,7 +1454,7 @@ export class BibleDataService {
   /**
    * Match English word to original language word using various strategies
    */
-  private matchWordToOriginalLanguage(word: string, originalLangData: any[]): any | null {
+  private matchWordToOriginalLanguage(word: string, originalLangData: OriginalLanguageWord[]): OriginalLanguageWord | null {
     if (!originalLangData || originalLangData.length === 0) return null;
     
     const wordLower = word.toLowerCase().trim();
@@ -2073,7 +2090,11 @@ export class BibleDataService {
         definition: 'God, gods, divine being. Plural form used with singular meaning for the one true God.',
         semanticRange: ['God', 'gods', 'divine', 'deity'],
       },
-      'heaven': {
+      // The Greek lexicon uses the `_hebrew` suffix elsewhere for Semitic
+      // entries appended to it (`covenant_hebrew`, `truth_hebrew`, ...). Without
+      // it, these two keys silently replaced the Greek `heaven`/`earth` entries
+      // above, so a Greek passage resolved those words to Hebrew.
+      'heaven_hebrew': {
         word: 'שָׁמַיִם',
         originalLanguage: 'hebrew',
         transliteration: 'shamayim',
@@ -2081,7 +2102,7 @@ export class BibleDataService {
         definition: 'heaven, heavens, sky. The abode of God and the expanse above.',
         semanticRange: ['heaven', 'heavens', 'sky', 'firmament'],
       },
-      'earth': {
+      'earth_hebrew': {
         word: 'אֶרֶץ',
         originalLanguage: 'hebrew',
         transliteration: 'erets',
@@ -2381,7 +2402,11 @@ export class BibleDataService {
    * Comprehensive cross-reference finder using multiple sources and AI
    * This generates MANY more cross-references than the basic version
    */
-  private async findComprehensiveCrossReferences(reference: string): Promise<any[]> {
+  /**
+   * Public: `EnhancedBibleService.getCrossReferencesWithSemantics` decorates the
+   * unfiltered list, which the cached public `getCrossReferences` does not expose.
+   */
+  async findComprehensiveCrossReferences(reference: string): Promise<any[]> {
     const allRefs: any[] = [];
     
     // 1. Get Open Bible API cross-references (limit removed, get all)
@@ -2632,7 +2657,7 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
             // Try to extract just the references from the text
             const refMatches = content.match(/"reference"\s*:\s*"([^"]+)"/g);
             if (refMatches && refMatches.length > 0) {
-              const partialRefs = refMatches.slice(0, 20).map(match => {
+              const partialRefs = refMatches.slice(0, 20).map((match: string) => {
                 const refMatch = match.match(/"reference"\s*:\s*"([^"]+)"/);
                 return {
                   reference: refMatch?.[1] || '',
@@ -2668,15 +2693,13 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
       // Extract key words (nouns, verbs, important terms)
       const keyWords = originalLang
         .filter(word => 
-          word.lexicalData && 
-          (word.lexicalData.partOfSpeech === 'noun' || 
-           word.lexicalData.partOfSpeech === 'verb' ||
-           word.lexicalData.importance === 'high')
+          word.partOfSpeech === 'noun' || 
+          word.partOfSpeech === 'verb'
         )
         .map(word => ({
-          original: word.originalWord,
-          strongs: word.lexicalData?.strongsNumber,
-          lemma: word.lexicalData?.lemma,
+          original: word.word,
+          strongs: word.strongsNumber,
+          lemma: word.lemma,
         }))
         .slice(0, 10); // Focus on top 10 key words
       
@@ -2763,7 +2786,7 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
             reference: contextRef,
             text: verse.text,
             connectionType: 'thematic' as const,
-            strength: (Math.abs(offset) <= 2 ? 'strong' : 'moderate') as const,
+            strength: Math.abs(offset) <= 2 ? 'strong' : 'moderate',
           });
         }
       } catch {

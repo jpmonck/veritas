@@ -37,6 +37,7 @@ export type BiblicalText = z.infer<typeof BiblicalTextSchema>;
 // Enhanced parsing schema with language-specific fields
 export const ParsingSchema = z.object({
   // Common fields (all languages)
+  partOfSpeech: z.string().optional(),
   tense: z.string().optional(),
   voice: z.string().optional(),
   mood: z.string().optional(),
@@ -56,6 +57,10 @@ export const ParsingSchema = z.object({
 // Original Language Word Schema (for arrays in exegesis)
 export const OriginalLanguageWordSchema = z.object({
   word: z.string(),
+  // Dictionary form. The database rows carry `lemma` next to the inflected
+  // `form`; mapping it into `word` alone lost it, so callers reading
+  // `word.lemma` always got undefined.
+  lemma: z.string().optional(),
   originalLanguage: z.enum(['greek', 'hebrew', 'aramaic']),
   transliteration: z.string(),
   strongsNumber: z.string().optional(),

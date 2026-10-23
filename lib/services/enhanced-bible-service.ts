@@ -1,6 +1,8 @@
 import { wordCrossReferenceService } from './word-cross-references'
-import { bibleDataService } from './bible-data-service'
+import { BibleDataService } from './bible-data-service'
 import { isUsableVerse } from '@/lib/bible/verse-text'
+
+const bibleDataService = new BibleDataService()
 
 export class EnhancedBibleService {
   async getPassageWithWordStudies(passage: string) {

@@ -78,7 +78,7 @@ export async function fetchBhsaDiscourseByStrongs(
     console.error('Failed to fetch BHSA discourse data (Hebrew):', hebrewResult.error)
   } else if (hebrewResult.data) {
     occurrences.push(
-      ...hebrewResult.data.map((item) => ({
+      ...hebrewResult.data.map((item): BHSADiscourseOccurrence => ({
         id: item.id as string,
         passage: item.passage as string,
         book: item.book as string,
@@ -98,7 +98,7 @@ export async function fetchBhsaDiscourseByStrongs(
     console.error('Failed to fetch BHSA discourse data (Aramaic):', aramaicResult.error)
   } else if (aramaicResult.data) {
     occurrences.push(
-      ...aramaicResult.data.map((item) => ({
+      ...aramaicResult.data.map((item): BHSADiscourseOccurrence => ({
         id: item.id as string,
         passage: item.passage as string,
         book: item.book as string,

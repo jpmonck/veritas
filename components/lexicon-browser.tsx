@@ -5,18 +5,11 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import type { LexiconEntry, LexiconLanguage } from '@/lib/services/lexicon-catalog'
 
-type Language = 'greek' | 'hebrew' | 'aramaic' | 'latin'
-
-interface LexiconEntry {
-  strongsNumber: string
-  lemma: string
-  transliteration: string
-  phonetic: string
-  definition: string
-  partOfSpeech: string
-  frequency: number
-}
+// `Language` mirrors the languages the catalogue knows about, including Latin,
+// which is served from the Vulgate corpus rather than a Strong's lexicon.
+type Language = LexiconLanguage
 
 const LANGUAGES: { id: Language; label: string }[] = [
   { id: 'greek', label: 'Greek' },

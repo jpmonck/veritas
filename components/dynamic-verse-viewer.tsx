@@ -5,8 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Loader2 } from 'lucide-react';
-import type { BiblicalText } from '@/lib/schemas/theological';
-import { BibleDataService } from '@/lib/services/bible-data-service';
+import { BibleDataService, type VerseText } from '@/lib/services/bible-data-service';
 import { isUsableVerse } from '@/lib/bible/verse-text';
 
 interface Props {
@@ -16,7 +15,7 @@ interface Props {
 }
 
 export function DynamicVerseViewer({ reference, onWordClick, highlightWords = [] }: Props) {
-  const [verse, setVerse] = useState<BiblicalText | null>(null);
+  const [verse, setVerse] = useState<VerseText | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState<'ESV' | 'KJV' | 'NIV' | 'NASB'>('ESV')
