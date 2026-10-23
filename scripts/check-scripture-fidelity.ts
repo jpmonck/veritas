@@ -3,9 +3,11 @@
  *
  * Run: npm run check:fidelity
  *
- * It answers one question in CI and on a laptop: does every quotation in
- * lib/language-courses/ still match the source text the app imports, and do
- * the stored occurrence rows still describe a contiguous 1..N word run?
+ * It answers two questions. Does every quotation in lib/language-courses/ still
+ * match the source text the app imports? That half is offline and runs in CI.
+ * Do the stored occurrence rows still describe a contiguous 1..N word run?
+ * That half runs only when a connection string is exported; CI never sets one,
+ * so CI verifies the first question alone.
  *
  * Sources, all local and all already used by the importers:
  *   Greek   data/stepbible/TAGNT*.txt             (STEPBible TAGNT, New Testament)
@@ -16,11 +18,11 @@
  *   Latin   /tmp/latvuc or /tmp/latVUC_usfm.zip   (Clementine Vulgate)
  *
  * No credentials are required. The course checks run entirely offline. The
- * stored greek_occurrences/hebrew_occurrences indexes are checked against the
- * local corpora offline, and against the database when a connection string is
- * exported into the environment: DATABASE_URL, SUPABASE_DB_URL,
- * POSTGRES_URL_NON_POOLING or POSTGRES_URL (see databaseUrl below). dotenv is
- * deliberately not loaded, so .env alone never turns this into a network call.
+ * stored greek_occurrences/hebrew_occurrences indexes get a separate, read-only
+ * check when a connection string is exported into the environment: DATABASE_URL,
+ * SUPABASE_DB_URL, POSTGRES_URL_NON_POOLING or POSTGRES_URL (see databaseUrl
+ * below). dotenv is deliberately not loaded, so .env alone never turns this
+ * into a network call.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -268,7 +270,7 @@ function injectionTest(
         line.status === 'contiguous' &&
         !line.line.form.includes('…') &&
         !line.line.form.includes('...') &&
-        line.line.form.trim().split(/\s+/).length >= 3 &&
+        line.line.form.trim().split(/\s+/).length >= 4 &&
         (!filter || filter(line)),
     )
     .sort((a, b) => `${a.line.slug}|${a.line.form}`.localeCompare(`${b.line.slug}|${b.line.form}`))
@@ -284,10 +286,22 @@ function injectionTest(
   const missed: string[] = []
   picked.forEach((line, pickIndex) => {
     const words = line.form.trim().split(/\s+/)
-    const remove = 1 + ((pickIndex * 7 + 3) % (words.length - 2))
-    const mutant: CourseLineRecord = { ...line, form: words.filter((_, i) => i !== remove).join(' ') }
-    const check = auditLines(label, script, [mutant], corpus)
-    if (check.lines[0]?.status === 'contiguous') missed.push(`${line.slug}: ${mutant.form}`)
+    const first = 1 + ((pickIndex * 7 + 3) % (words.length - 2))
+    // Test every interior position, not one arbitrary one. Deleting a word can
+    // leave a phrase that is itself a genuine quotation of the same passage, so
+    // no matcher can call it a gap: ᾗ δὲ ἡμέρᾳ (Luke 17:29) minus δέ is ᾗ ἡμέρᾳ,
+    // and Luke 17:30 has exactly that. Four words give at least two interior
+    // positions, so one degenerate deletion cannot carry the whole line; a miss
+    // now means the matcher accepted every deletion, which is still exactly what
+    // a "contiguous for everything" bug would do. Three-word forms are no longer
+    // sampled, because their single interior position can be degenerate and the
+    // test would have no honest verdict on them either way.
+    const rest = words.map((_, index) => index).filter((index) => index > 0 && index < words.length - 1 && index !== first)
+    const caught = [first, ...rest].some((remove) => {
+      const mutant: CourseLineRecord = { ...line, form: words.filter((_, i) => i !== remove).join(' ') }
+      return auditLines(label, script, [mutant], corpus).lines[0]?.status !== 'contiguous'
+    })
+    if (!caught) missed.push(`${line.slug}: ${line.form}`)
   })
   if (missed.length) {
     failures.push(`${label}: injection test missed ${missed.length}/${picked.length} deleted words`)
@@ -445,6 +459,14 @@ const OCCURRENCE_POSITION_CHECKS = [
 /**
  * The optional database half of the gate, read-only.
  *
+ * What it asserts: every verse that has positioned rows is a 1..N run with no
+ * repeats and no gaps. It does NOT re-derive a position from a corpus, so it can
+ * only catch an inconsistent index, never a stale one: a verse whose stored run
+ * is short but still contiguous (say, a corpus revision added a word and the
+ * index was never regenerated, renumbered 1..N-1) passes. The offline half
+ * cannot see the database; this half cannot see the corpus. Together they cover
+ * both, but neither alone does.
+ *
  * The repository's .env carries POSTGRES_URL_NON_POOLING and the POSTGRES_*
  * fields, but this script deliberately does not load dotenv. `npm run
  * check:fidelity` is an offline gate, and picking .env up automatically would
@@ -456,6 +478,14 @@ const OCCURRENCE_POSITION_CHECKS = [
  * A non-pooling URL is preferred because the transaction pooler makes no
  * session-affinity promise; POSTGRES_URL is accepted last because that is the
  * name most tooling uses today.
+ *
+ * Supabase's pooler serves a chain rooted in its own "Supabase Root 2021 CA",
+ * which Node does not trust, and pg 8 treats sslmode=require as "verify". Such
+ * a URL therefore fails with SELF_SIGNED_CERT_IN_CHAIN before authentication
+ * runs. Append uselibpqcompat=true (pg's documented way to get libpq's
+ * non-verifying "require") or sslmode=no-verify, or point PGSSLROOTCERT at
+ * Supabase's CA. The choice stays with the operator; this file does not disable
+ * certificate verification on anyone's behalf.
  */
 function databaseUrl(): string | undefined {
   return (
@@ -468,6 +498,8 @@ function databaseUrl(): string | undefined {
 
 interface DatabaseReport {
   skipped: boolean
+  /** True when the pass was attempted but the connection or a query threw. */
+  failed?: boolean
   checked: string[]
   problems: string[]
 }
@@ -508,6 +540,27 @@ async function databaseProblems(): Promise<DatabaseReport> {
         continue
       }
 
+      // "0 bad verses" from a query that read nothing is the false green this
+      // whole file exists to prevent, so the input is counted first. An empty
+      // or all-NULL table is a failure, not a clean bill of health: the same
+      // aggregate that reports "no gaps" over zero rows would also report it
+      // over a table that was never populated.
+      const { rows: coverage } = await client.query(
+        `select count(*)::int as positioned_rows,
+                count(distinct (book, chapter, verse))::int as positioned_verses
+           from ${table}
+          where ${column} is not null`,
+      )
+      const positionedRows = coverage[0]?.positioned_rows ?? 0
+      const positionedVerses = coverage[0]?.positioned_verses ?? 0
+      if (!positionedRows) {
+        problems.push(
+          `database table ${table} has no rows with a non-null ${column}; ` +
+            'stored word runs were NOT checked',
+        )
+        continue
+      }
+
       // One row per verse where stored positions are not a contiguous 1..N run
       // with no repeats. `is not null` is load-bearing: min/max ignore NULLs
       // while count(*) does not, so the ten legacy unpositioned Hebrew rows
@@ -526,7 +579,9 @@ async function databaseProblems(): Promise<DatabaseReport> {
              or max(${column}) <> count(*)
              or count(distinct ${column}) <> count(*)`,
       )
-      checked.push(`${table}.${column}: ${rows.length} bad verses`)
+      checked.push(
+        `${table}.${column}: ${positionedVerses} verses / ${positionedRows} rows, ${rows.length} bad verses`,
+      )
       for (const row of rows) {
         problems.push(
           `${table} ${row.book} ${row.chapter}:${row.verse} indexes ${row.lo}..${row.hi}, ${row.n} rows, ${row.distinct_n} distinct`,
@@ -726,8 +781,9 @@ async function main(): Promise<void> {
   } catch (error) {
     failures.push(`database occurrence check failed (${(error as Error).message.split('\n')[0]})`)
     // The DB pass was attempted and did not complete; do not let the summary
-    // line describe that as "skipped".
-    db = { skipped: false, checked: [], problems: [] }
+    // line describe that as "skipped", and do not call it "connected" either:
+    // no statement ran.
+    db = { skipped: false, failed: true, checked: [], problems: [] }
   }
   for (const problem of db.problems) failures.push(problem)
 
@@ -762,10 +818,14 @@ async function main(): Promise<void> {
   }
   if (db.skipped) {
     console.log(
-      'database: skipped (export DATABASE_URL, SUPABASE_DB_URL or POSTGRES_URL_NON_POOLING to check stored position runs)',
+      'database: skipped (stored position runs were NOT checked; export DATABASE_URL, SUPABASE_DB_URL, POSTGRES_URL_NON_POOLING or POSTGRES_URL to include them)',
     )
   } else if (db.checked.length) {
     console.log(`database: ${db.checked.join(', ')}`)
+  } else if (db.failed) {
+    // The connection or a query threw before any table could be read. Saying
+    // "connected" here would claim a check that never started.
+    console.log('database: connection or query failed; no stored word run was checked (see failures)')
   } else {
     // A connection was made but no table/column could be checked. Saying
     // "skipped" here would imply the operator never asked for the DB pass;
