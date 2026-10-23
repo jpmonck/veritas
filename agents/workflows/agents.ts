@@ -22,7 +22,7 @@ Rules:
 - Only include scholars that exist in the registry.
   `,
   model: 'deepseek/deepseek-chat',
-  temperature: 0.1,
+  defaultGenerateOptions: { temperature: 0.1 },
 })
 
 export const memoryLoaderAgent = defineAgent({
@@ -45,7 +45,7 @@ Rules:
 - Do not hallucinate detailed quotations yet; this agent currently provides placeholders for future memory integration.
   `,
   model: 'deepseek/deepseek-chat',
-  temperature: 0.1,
+  defaultGenerateOptions: { temperature: 0.1 },
 })
 
 export const devilsAdvocateAgent = defineAgent({
@@ -71,7 +71,7 @@ Rules:
 - When information is insufficient, note uncertainties rather than inventing data.
   `,
   model: 'deepseek/deepseek-chat',
-  temperature: 0.2,
+  defaultGenerateOptions: { temperature: 0.2 },
 })
 
 export const debateModeratorAgent = defineAgent({
@@ -90,7 +90,7 @@ Rules:
 - Incorporate critique findings and note where scholars concede or defend.
   `,
   model: 'deepseek/deepseek-chat',
-  temperature: 0.35,
+  defaultGenerateOptions: { temperature: 0.35 },
 })
 
 export const commentarySynthesizerAgent = defineAgent({
@@ -123,7 +123,7 @@ Guidelines:
 - When unavailable, return empty arrays instead of null.
   `,
   model: 'deepseek/deepseek-chat',
-  temperature: 0.3,
+  defaultGenerateOptions: { temperature: 0.3 },
 })
 
 export const qualityAssessorAgent = defineAgent({
@@ -149,6 +149,6 @@ Rules:
 - Highlight anachronisms, doctrinal biases, or gaps in application.
   `,
   model: 'deepseek/deepseek-chat',
-  temperature: 0.2,
+  defaultGenerateOptions: { temperature: 0.2 },
 })
 

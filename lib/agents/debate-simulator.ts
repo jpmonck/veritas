@@ -1,6 +1,6 @@
 import { Agent } from '@mastra/core';
 import { anthropic } from '@ai-sdk/anthropic';
-import { augustineAgent } from '../theologians/augustine-agent';
+import { augustineAgent } from '@/agents/theologians/augustine-agent';
 
 export interface DebateParticipant {
   id: string;

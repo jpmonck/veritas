@@ -1,4 +1,4 @@
-import { EmbeddingModel } from '@mastra/core';
+import { ModelRouterEmbeddingModel } from '@mastra/core/llm';
 import * as tf from '@tensorflow/tfjs'; // Or use t-SNE library
 
 export interface VersePosition {
@@ -19,17 +19,17 @@ export interface ThemeCluster {
 }
 
 export class SemanticBibleMap {
-  private embeddingModel: EmbeddingModel;
+  private embeddingModel: ModelRouterEmbeddingModel;
   private versePositions: Map<string, VersePosition> = new Map();
   private clusters: Map<string, ThemeCluster> = new Map();
   
   constructor() {
     // Initialize embedding model
     // Could use OpenAI embeddings, Cohere, or local model
-    this.embeddingModel = new EmbeddingModel({
-      provider: 'openai',
-      model: 'text-embedding-3-large', // 3072 dimensions
-    });
+    // Mastra 0.24 exposes embedding models through the router, addressed by a
+    // `provider/model` id; the old `new EmbeddingModel({ provider, model })`
+    // class no longer exists.
+    this.embeddingModel = new ModelRouterEmbeddingModel('openai/text-embedding-3-large');
   }
   
   async generateMap(focusVerses?: string[]): Promise<{
@@ -123,7 +123,9 @@ export class SemanticBibleMap {
       const batch = verses.slice(i, i + batchSize);
       const texts = await this.getVerseTexts(batch);
       
-      const batchEmbeddings = await this.embeddingModel.embedBatch(texts);
+      const { embeddings: batchEmbeddings } = await this.embeddingModel.doEmbed({
+        values: texts,
+      });
       
       batch.forEach((ref, idx) => {
         embeddings.set(ref, batchEmbeddings[idx]);

@@ -1,5 +1,5 @@
 import { defineAgent } from '@/agents/core'
-import { theologianTools } from '@/agents/utils/mastra-tools'
+import { theologianToolSet } from '@/agents/utils/mastra-tools'
 
 export const orchestratorAgent = defineAgent({
   id: 'research-orchestrator',
@@ -16,7 +16,8 @@ Responsibilities:
 When DeepSeek is unavailable, gracefully fall back to summarizing accessible data.
 `,
   model: 'deepseek/deepseek-chat',
-  temperature: 0.3,
+  // Mastra 0.24 takes sampling options per generate() call; the previous
+  // top-level `temperature` was silently dropped.
+  defaultGenerateOptions: { temperature: 0.3 },
+  tools: theologianToolSet,
 })
-
-orchestratorAgent.useTools?.(theologianTools)

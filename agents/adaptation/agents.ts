@@ -23,7 +23,7 @@ Rules:
 - Include relevant Scripture references for each movement.
   `,
   model: 'deepseek/deepseek-chat',
-  temperature: 0.35,
+  defaultGenerateOptions: { temperature: 0.35 },
 })
 
 export const devotionalAdapterAgent = defineAgent({
@@ -44,7 +44,7 @@ Output format (JSON only):
 Tone: warm, contemplative, gospel-centered. Keep under 400 words.
   `,
   model: 'deepseek/deepseek-chat',
-  temperature: 0.4,
+  defaultGenerateOptions: { temperature: 0.4 },
 })
 
 export const socialAdapterAgent = defineAgent({
@@ -70,7 +70,7 @@ Guidelines:
 - Instagram: engaging caption with devotional CTA and 5–8 hashtags.
   `,
   model: 'deepseek/deepseek-chat',
-  temperature: 0.45,
+  defaultGenerateOptions: { temperature: 0.45 },
 })
 
 export const newsletterAdapterAgent = defineAgent({
@@ -95,7 +95,7 @@ Output format (JSON only):
 Tone: informative, invitational, under 600 words.
   `,
   model: 'deepseek/deepseek-chat',
-  temperature: 0.35,
+  defaultGenerateOptions: { temperature: 0.35 },
 })
 
 export const adaptationAggregatorAgent = defineAgent({
@@ -121,6 +121,6 @@ Output (JSON only):
 If any adaptation failed, set that key to null and include a "warnings" array with explanations.
   `,
   model: 'deepseek/deepseek-chat',
-  temperature: 0.1,
+  defaultGenerateOptions: { temperature: 0.1 },
 })
 

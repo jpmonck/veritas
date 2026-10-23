@@ -49,5 +49,11 @@ export const getLexicalDataTool = createTool({
   },
 })
 
+export const theologianToolSet = {
+  getBibleVerse: getBibleVerseTool,
+  getCrossReferences: getCrossReferencesTool,
+  getLexicalData: getLexicalDataTool,
+}
+
 export const theologianTools = [getBibleVerseTool, getCrossReferencesTool, getLexicalDataTool]
 

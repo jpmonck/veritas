@@ -5,7 +5,15 @@ import { Agent } from '@mastra/core/agent'
 export const mastra = new Mastra({
   logger: createLogger({
     name: 'veritas-ex-omnia',
-    level: (process.env.LOG_LEVEL as 'DEBUG' | 'INFO' | 'WARN' | 'ERROR') || 'INFO',
+    // Mastra's LogLevel is lowercase; uppercase values were silently rejected
+    // and fell back to the default level.
+    level: (
+      ['debug', 'info', 'warn', 'error'].includes(
+        (process.env.LOG_LEVEL ?? '').toLowerCase(),
+      )
+        ? (process.env.LOG_LEVEL as string).toLowerCase()
+        : 'info'
+    ) as 'debug' | 'info' | 'warn' | 'error',
   }),
 })
 
@@ -104,7 +112,7 @@ class LegacyWorkflow {
   private async runForEachStage(stage: WorkflowStageConfig, scope: Record<string, any>) {
     const iterationConfig = stage.forEach!
     const items = this.resolveValue(iterationConfig.items, scope) ?? []
-    const results: Array<{ item: any; output: any; input: any }> = []
+    const results: Array<{ item: any; output: any; input: any; rawOutput: any }> = []
 
     if (!Array.isArray(items)) {
       throw new Error(
@@ -198,6 +206,19 @@ export function defineWorkflow(config: WorkflowConfig) {
   const workflow = new LegacyWorkflow(config)
   legacyWorkflows.set(config.id, workflow)
   return workflow
+}
+
+/**
+ * Typed accessor for the workflow registry above.
+ *
+ * `mastra.getWorkflow` is monkey-patched below to return these legacy workflows,
+ * but its *declared* type is Mastra's graph-execution `Workflow`, whose entry
+ * point is `createRun()`/`start()`, not `run({ input })`. Routes rely on the
+ * legacy `run({ input })` contract, so go through this accessor rather than
+ * casting at each call site.
+ */
+export function getLegacyWorkflow(id: string): LegacyWorkflow | undefined {
+  return legacyWorkflows.get(id)
 }
 
 const originalGetAgent = mastra.getAgent?.bind(mastra)

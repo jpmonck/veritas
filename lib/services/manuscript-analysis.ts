@@ -1,4 +1,5 @@
 import { openai } from '@ai-sdk/openai';
+import { Agent } from '@mastra/core/agent';
 import { z } from 'zod';
 
 const TranscriptionSchema = z.object({
@@ -27,7 +28,16 @@ const ManuscriptSchema = z.object({
 });
 
 export class ManuscriptAnalysisService {
-  private visionModel = openai('gpt-4-vision-preview');
+  // These calls used to be `visionModel.generate({ messages })`, which does not
+  // exist: a provider helper returns a raw language model whose entry point is
+  // `doGenerate` with the low-level prompt format. Mastra's `Agent` is the
+  // supported high-level wrapper and is already used for the text calls below.
+  private visionAgent = new Agent({
+    name: 'manuscript-vision',
+    instructions:
+      'You analyse photographs of biblical manuscripts. Reply with the JSON shape requested.',
+    model: openai('gpt-4-vision-preview'),
+  });
   
   async analyzeManuscript(image: File | string): Promise<{
     transcription: z.infer<typeof TranscriptionSchema>;
@@ -88,8 +98,8 @@ export class ManuscriptAnalysisService {
   
   private async transcribeImage(image: File | string): Promise<z.infer<typeof TranscriptionSchema>> {
     // Use vision model to transcribe
-    const response = await this.visionModel.generate({
-      messages: [{
+    const response = await this.visionAgent.generate([
+      {
         role: 'user',
         content: [
           {
@@ -106,8 +116,8 @@ Format as JSON.`,
             image: typeof image === 'string' ? image : await this.fileToBase64(image),
           },
         ],
-      }],
-    });
+      },
+    ]);
     
     // Parse and validate
     const parsed = JSON.parse(response.text);
@@ -129,8 +139,8 @@ Format as JSON.`,
       model: openai('gpt-4'),
     });
     
-    const identification = await identifier.generate({
-      messages: [{
+    const identification = await identifier.generate([
+      {
         role: 'user',
         content: `Identify this manuscript:
 
@@ -143,8 +153,8 @@ Identify:
 - Type (papyrus, uncial, minuscule)
 - Location (where it's held)
 - Contents (which book/chapter/verses)`,
-      }],
-    });
+      },
+    ]);
     
     // Parse structured response
     return ManuscriptSchema.parse(JSON.parse(identification.text));
@@ -166,8 +176,8 @@ Identify:
     
     const standardText = await this.getStandardText(identification.contents);
     
-    const analysis = await variantFinder.generate({
-      messages: [{
+    const analysis = await variantFinder.generate([
+      {
         role: 'user',
         content: `Compare this manuscript text with the standard text:
 
@@ -181,8 +191,8 @@ Find all variants:
 - Order changes
 
 For each, provide location, type, and significance.`,
-      }],
-    });
+      },
+    ]);
     
     // Parse variants
     const parsed = JSON.parse(analysis.text);
@@ -191,8 +201,8 @@ For each, provide location, type, and significance.`,
   
   private async analyzeAnnotations(image: File | string): Promise<any[]> {
     // Detect scribal notes, corrections, marginalia
-    const visionResponse = await this.visionModel.generate({
-      messages: [{
+    const visionResponse = await this.visionAgent.generate([
+      {
         role: 'user',
         content: [
           {
@@ -210,8 +220,8 @@ For each, provide location, type, and significance.`,
             image: typeof image === 'string' ? image : await this.fileToBase64(image),
           },
         ],
-      }],
-    });
+      },
+    ]);
     
     return JSON.parse(visionResponse.text).annotations || [];
   }
@@ -221,8 +231,8 @@ For each, provide location, type, and significance.`,
     identification: z.infer<typeof ManuscriptSchema>
   ): Promise<{ estimatedDate: string; confidence: number }> {
     // Use paleography, content, and known dating
-    const visionResponse = await this.visionModel.generate({
-      messages: [{
+    const visionResponse = await this.visionAgent.generate([
+      {
         role: 'user',
         content: [
           {
@@ -239,8 +249,8 @@ For each, provide location, type, and significance.`,
             image: typeof image === 'string' ? image : await this.fileToBase64(image),
           },
         ],
-      }],
-    });
+      },
+    ]);
     
     const parsed = JSON.parse(visionResponse.text);
     return {

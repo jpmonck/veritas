@@ -1,6 +1,6 @@
 import '@/agents/theologians'
 import '@/agents/workflows'
-import { mastra } from '@/agents'
+import { getLegacyWorkflow } from '@/agents/core'
 import { NextRequest, NextResponse } from 'next/server'
 import type { CommentaryDraft } from '@/lib/types/commentary'
 import type { CommentaryQualityReport } from '@/lib/types/commentary-quality'
@@ -33,7 +33,7 @@ export async function POST(
     const passage = decodeURIComponent(params.passage)
     const body = (await request.json().catch(() => ({}))) as CommentaryRequestBody
 
-    const workflow = mastra.getWorkflow?.('commentary-generation')
+    const workflow = getLegacyWorkflow('commentary-generation')
     if (!workflow) {
       return NextResponse.json(
         { success: false, error: 'Commentary workflow is not available.' },

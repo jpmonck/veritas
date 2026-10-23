@@ -1,7 +1,7 @@
 import '@/agents/theologians'
 import '@/agents/workflows'
 import '@/agents/adaptation'
-import { mastra } from '@/agents'
+import { getLegacyWorkflow } from '@/agents/core'
 import { NextRequest, NextResponse } from 'next/server'
 import type { CommentaryQualityReport } from '@/lib/types/commentary-quality'
 import type { ContentAdaptationResult } from '@/lib/types/content-adaptation'
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     let quality: CommentaryQualityReport | null = null
 
     if (!commentary && passage) {
-      const commentaryWorkflow = mastra.getWorkflow?.('commentary-generation')
+      const commentaryWorkflow = getLegacyWorkflow('commentary-generation')
       if (!commentaryWorkflow) {
         return NextResponse.json(
           {
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const adaptationWorkflow = mastra.getWorkflow?.('content-adaptation')
+    const adaptationWorkflow = getLegacyWorkflow('content-adaptation')
     if (!adaptationWorkflow) {
       return NextResponse.json(
         { success: false, error: 'Content adaptation workflow is unavailable.' },
