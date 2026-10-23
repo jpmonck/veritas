@@ -32,7 +32,7 @@ function theDeterminedKing(): CourseLesson {
         body: 'The reply goes out from the king, and later the king issues an order. Both lines store מַלְכָּא.',
         lines: [
           { form: 'פִּתְגָמָא שְׁלַח מַלְכָּא', sound: 'pit-ga-ma she-lakh mal-ka', gloss: 'the king sent a message', note: 'Ezra 4:17.' },
-          { form: 'בֵּאדַיִן מַלְכָּא שָׂם טְעֵם', sound: 'be-da-yin mal-ka sam te-em', gloss: 'then the king issued an order', note: 'Ezra 6:1.' },
+          { form: 'בֵּאדַיִן … מַלְכָּא שָׂם טְעֵם', sound: 'be-da-yin … mal-ka sam te-em', gloss: 'then the king issued an order', note: 'Ezra 6:1. The ellipsis marks the king’s name, omitted here.' },
         ],
       },
     ],
@@ -72,13 +72,13 @@ function heavenDetermined(): CourseLesson {
         body: 'Heaven is determined again when the builders answer, and when the decree names the house of heaven.',
         lines: [
           { form: 'עַבְדוֹהִי דִי אֱלָהּ שְׁמַיָּא וְאַרְעָא', sound: 'av-do-hee dee e-la-ha she-ma-ya ve-ar-a', gloss: 'servants of the God of heaven and earth', note: 'Ezra 5:11.' },
-          { form: 'לְבֵית שְׁמַיָּא', sound: 'le-vet she-ma-ya', gloss: 'for the house of heaven', note: 'Ezra 7:23.' },
+          { form: 'לְבֵית … שְׁמַיָּא', sound: 'le-vet … she-ma-ya', gloss: 'for the house of heaven', note: 'Ezra 7:23. The ellipsis marks the word for God, omitted here.' },
         ],
       },
     ],
     checks: [
       { prompt: 'What state is שְׁמַיָּא?', answer: 'Determined plural. Heaven.' },
-      { prompt: 'Name one Daniel line and one Ezra line.', answer: 'Daniel 2:18, מִן קֳדָם אֱלָהּ שְׁמַיָּא. Ezra 5:11, עַבְדוֹהִי דִי אֱלָהּ שְׁמַיָּא, or Ezra 7:23, לְבֵית שְׁמַיָּא.' },
+      { prompt: 'Name one Daniel line and one Ezra line.', answer: 'Daniel 2:18, מִן קֳדָם אֱלָהּ שְׁמַיָּא. Ezra 5:11, עַבְדוֹהִי דִי אֱלָהּ שְׁמַיָּא, or Ezra 7:23, לְבֵית … שְׁמַיָּא.' },
     ],
   }
 }
@@ -112,13 +112,13 @@ function theEarthDetermined(): CourseLesson {
         title: 'Ezra',
         body: 'The reply pairs the determined earth with the determined heaven.',
         lines: [
-          { form: 'דִי שְׁמַיָּא וְאַרְעָא', sound: 'dee she-ma-ya ve-ar-a', gloss: 'of heaven and earth', note: 'Ezra 5:11. אַרְעָא is determined.' },
+          { form: 'דִי … שְׁמַיָּא וְאַרְעָא', sound: 'dee … she-ma-ya ve-ar-a', gloss: 'of heaven and earth', note: 'Ezra 5:11. אַרְעָא is determined. The ellipsis marks the word for God, omitted here.' },
         ],
       },
     ],
     checks: [
       { prompt: 'What ending does אַרְעָא have?', answer: 'The final aleph of the determined state.' },
-      { prompt: 'Where does Ezra store it beside heaven?', answer: 'Ezra 5:11, דִי שְׁמַיָּא וְאַרְעָא.' },
+      { prompt: 'Where does Ezra store it beside heaven?', answer: 'Ezra 5:11, דִי … שְׁמַיָּא וְאַרְעָא.' },
     ],
   }
 }
@@ -229,7 +229,7 @@ function theLawDetermined(): CourseLesson {
         title: 'Ezra’s two laws',
         body: 'Both nouns carry the determined aleph.',
         lines: [
-          { form: 'דָּתָא דִי וְדָתָא דִּי מַלְכָּא', sound: 'da-ta dee ve-da-ta dee mal-ka', gloss: 'the law, and the law of the king', note: 'Ezra 7:26. Both are determined.' },
+          { form: 'דָּתָא דִי … וְדָתָא דִּי מַלְכָּא', sound: 'da-ta dee … ve-da-ta dee mal-ka', gloss: 'the law, and the law of the king', note: 'Ezra 7:26. Both are determined. The ellipsis marks the word for God, omitted in the first phrase.' },
         ],
       },
     ],

@@ -735,7 +735,7 @@ export const hebrewGenesisMoreLessons: CourseLesson[] = [
     title: 'The survivor brings word to Abram',
     aim: 'Notice the object marker אֶת before a definite direct object.',
     practices: ['Point to אֶת before each definite object in the verse.', 'Read the phrase with לוֹט aloud.'],
-    passage: { reference: 'Genesis 14:13–16', href: '/word/read?book=Genesis&chapter=14' },
+    passage: { reference: 'Genesis 14:12–16', href: '/word/read?book=Genesis&chapter=14' },
     status: 'ready',
     notes: [
       { title: 'Marking the object', body: 'Hebrew often puts אֶת before a direct object that is definite. In this verse it stands before the name Lot and before his property. Davidson describes this sign of the definite object in its treatment of the accusative.' },
