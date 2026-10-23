@@ -333,6 +333,7 @@ export async function createThread(
     .select('id')
     .single()
   fail(error)
+  if (!data) throw new Error('The discussion could not be created.')
   const threadId = data.id as string
   const post = await supabase.from('community_posts').insert({
     thread_id: threadId,
@@ -405,6 +406,7 @@ export async function createGroup(
     .select('id')
     .single()
   fail(error)
+  if (!data) throw new Error('The group could not be created.')
   return data.id as string
 }
 
@@ -470,6 +472,7 @@ export async function createEvent(
     .select('id')
     .single()
   fail(error)
+  if (!data) throw new Error('The event could not be created.')
   return data.id as string
 }
 

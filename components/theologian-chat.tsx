@@ -30,7 +30,7 @@ export default function TheologianChat({ passage }: Props) {
     const content = input.trim()
     if (!content) return
 
-    const next = [...messages, { role: 'user', content }]
+    const next: Message[] = [...messages, { role: 'user', content }]
     setMessages(next)
     setInput('')
     setLoading(true)

@@ -32,12 +32,17 @@ interface BiblicalPlace {
   source_language?: 'greek' | 'hebrew' | 'aramaic' // Which language the original name is in
 }
 
+// Mirrors the payload of /api/geography/boundaries, which returns these
+// three columns alongside the geometry.
 interface HistoricalBoundary {
   id: string
   name: string
   coordinates: [number, number][]
   color: string
   description?: string
+  empire?: string
+  kingdom?: string
+  biblical_period?: string
 }
 
 interface BiblicalEvent {

@@ -78,7 +78,7 @@ export class LiveResearchSession {
         this.updateParticipantCursor(message.userId, message.data);
         break;
       case 'annotation_add':
-        this.addAnnotation(message.data);
+        this.recordAnnotation(message.data);
         break;
       case 'context_update':
         this.updateSharedContext(message.data);
@@ -156,7 +156,14 @@ export class LiveResearchSession {
     }
   }
   
-  private addAnnotation(annotation: Annotation) {
+  /**
+   * Fold an annotation received from another participant into their record.
+   * Renamed from `addAnnotation`, which collided with the public
+   * `addAnnotation(reference, wordIndex, text)` above and, being declared later,
+   * silently shadowed it: sending an annotation over the socket was impossible
+   * and inbound ones overwrote the method instead.
+   */
+  private recordAnnotation(annotation: Annotation) {
     const participant = this.participants.get(annotation.author);
     if (participant) {
       participant.annotations.push(annotation);

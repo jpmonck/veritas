@@ -176,12 +176,12 @@ export class PerformanceMonitor {
       const supabase = createClient();
       
       if (supabase) {
-        await supabase
-          .from('performance_metrics')
-          .insert([metrics])
-          .catch(() => {
-            // Table might not exist yet - that's okay
-          });
+        // PostgrestFilterBuilder is only PromiseLike (`then`), so it has no
+        // `.catch`: calling one threw a TypeError that the outer catch swallowed,
+        // so no metric was ever inserted. Await inside this try instead; a
+        // missing table surfaces as an error response and is ignored the same
+        // way.
+        await supabase.from('performance_metrics').insert([metrics]);
       }
     } catch {
       // Supabase not configured - log locally

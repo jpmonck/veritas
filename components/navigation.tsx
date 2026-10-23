@@ -128,7 +128,9 @@ export function Navigation() {
               <div
                 key={category.name}
                 className="relative"
-                ref={(el) => (dropdownRefs.current[category.name] = el)}
+                ref={(el) => {
+                  dropdownRefs.current[category.name] = el
+                }}
                 onMouseEnter={() => {
                   if (hoverTimeoutRef.current) {
                     clearTimeout(hoverTimeoutRef.current)

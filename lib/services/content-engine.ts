@@ -289,21 +289,10 @@ Maintain theological accuracy and pastoral warmth across all formats.`;
     return data?.choices?.[0]?.message?.content ?? '';
   }
 
-  private extractSection(text: string, keywords: string[]): string {
-    // Look for sections with these keywords in headers
-    for (const keyword of keywords) {
-      const regex = new RegExp(`##?\\s*${keyword}[^#]*`, 'i');
-      const match = text.match(regex);
-      if (match) {
-        // Get content until next ## header or end
-        const start = match.index! + match[0].length;
-        const nextHeader = text.substring(start).match(/^##?\s/m);
-        const end = nextHeader ? start + nextHeader.index! : text.length;
-        return text.substring(start, end).trim();
-      }
-    }
-    return 'Section not found in response';
-  }
+  // NOTE: a second `extractSection` used to be declared here. Duplicate class
+  // methods are legal JavaScript and the later declaration wins, so this one was
+  // dead code and every caller already ran the implementation further down the
+  // class. It was removed rather than renamed to keep runtime behaviour identical.
 
   private extractSocialPosts(text: string): string[] {
     const posts: string[] = [];
