@@ -13,6 +13,12 @@ Outputs /tmp/latin-fidelity.json (machine readable) and a console summary.
 The summary includes an injection test: 200 passing quotations lose one interior
 word, and the audit must stop calling every one of them contiguous.
 
+The JSON payload carries the same `failures` list that is printed to stderr, and
+it is written *before* the exit status is chosen. A non-zero exit therefore means
+"the audit ran and found these problems", not "the audit could not run": the
+harness can format each finding instead of discarding it behind `Command failed`.
+A crash leaves no payload, so the caller can still tell the two apart.
+
 Exit status mirrors the reference half of scripts/check-scripture-fidelity.ts:
 an unparsable citation, a chapter the corpus does not have, or a verse past the
 end of its chapter is a failure (as is a lesson line that resolves to no verse
@@ -816,17 +822,6 @@ def main() -> None:
     counts["outside_by_class"] = outside_by_class
     injection = injection_test(data["lines"], verses, chapters)
     unallowed_gaps = sorted(gap for gap in citation_gaps if gap not in ALLOWED_CITATION_GAPS)
-    payload = {
-        "counts": counts,
-        "citation_gaps": sorted(citation_gaps),
-        "reference_errors": reference_failures,
-        "injection": injection,
-        "results": results,
-    }
-    OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=1))
-    print(json.dumps({**counts, "citation_gaps": payload["citation_gaps"], "injection": injection}, indent=2))
-    print(f"wrote {OUT}")
-
     failures: list[str] = []
     # Runs on every invocation, like crossReferenceRegressionTest() in
     # check-scripture-fidelity.ts: the pair must keep producing the documented
@@ -845,6 +840,17 @@ def main() -> None:
             f"{counts['unresolved_reference']} line(s) cite a passage the corpus cannot resolve"
         )
     failures.extend(unallowed_absent)
+    # A non-contiguous form used to be counted but never named, so the harness
+    # could only report "N non-contiguous forms". Name each one in the shape the
+    # Greek and Hebrew reports use: slug [reference] form (dropped: ...).
+    noncontiguous = [result for result in results if result.get("status") == "noncontiguous"]
+    for result in noncontiguous[:10]:
+        failures.append(
+            f"non-contiguous form {result['slug']} [{result['reference']}] {result['form']} "
+            f"(dropped: {' '.join(result.get('dropped') or []) or 'none'})"
+        )
+    if len(noncontiguous) > 10:
+        failures.append(f"… and {len(noncontiguous) - 10} more non-contiguous forms")
     abridged = [result for result in results if result.get("outsideClass") == "abridged-cross-reference"]
     for result in abridged[:10]:
         failures.append(
@@ -861,6 +867,22 @@ def main() -> None:
             f"ALLOWED_ABSENT_FORMS entry {slug} {form!r} no longer matches an absent form; "
             "remove it (an unused allowance hides nothing)"
         )
+
+    payload = {
+        "counts": counts,
+        "citation_gaps": sorted(citation_gaps),
+        "reference_errors": reference_failures,
+        "injection": injection,
+        "failures": failures,
+        "results": results,
+    }
+    # Written before the exit status is chosen, so a fidelity failure still hands
+    # the caller structured detail. A crash writes nothing at all, which is how
+    # the harness tells "ran and found problems" from "could not run".
+    OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=1))
+    print(json.dumps({**counts, "citation_gaps": payload["citation_gaps"], "injection": injection}, indent=2))
+    print(f"wrote {OUT}")
+
     if failures:
         print(f"\nFAIL: {len(failures)} Latin fidelity problem(s)", file=sys.stderr)
         for failure in failures:

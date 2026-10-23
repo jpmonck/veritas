@@ -25,7 +25,7 @@
  * into a network call.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { aramaicCourse } from '../lib/language-courses/aramaic'
@@ -107,6 +107,24 @@ interface LanguageReport {
   failures: string[]
 }
 
+/**
+ * The payload scripts/audit-latin-forms.py writes to /tmp/latin-fidelity.json.
+ *
+ * `failures` is the auditor's human failure list. It is written *before* the
+ * script decides its exit status, so a non-zero exit with a failure list means
+ * "the audit ran and found problems", while a non-zero exit with no payload
+ * means "the audit could not run". The old harness caught both as one crash and
+ * kept only `Command failed: python3 ...`, discarding the slug and the form.
+ */
+interface LatinAudit {
+  counts: Record<string, number>
+  injection: { checked: number; missed: string[] }
+  failures?: string[]
+}
+
+const LATIN_LESSONS = '/tmp/latin-lessons.json'
+const LATIN_FIDELITY = '/tmp/latin-fidelity.json'
+
 const failures: string[] = []
 const reports: LanguageReport[] = []
 
@@ -161,6 +179,37 @@ function requireCorpus(ok: boolean, message: string): void {
     failures.push(message)
     console.error(`FAIL ${message}`)
   }
+}
+
+/** Read the Latin auditor's payload, or explain why it cannot be read. */
+function readLatinAudit(): { audit?: LatinAudit; problem?: string } {
+  try {
+    return { audit: JSON.parse(readFileSync(LATIN_FIDELITY, 'utf8')) as LatinAudit }
+  } catch (error) {
+    return { problem: (error as Error).message.split('\n')[0] }
+  }
+}
+
+/**
+ * The most useful line from a failed subprocess or spawn.
+ *
+ * execFileSync's message is always the uninformative `Command failed: ...`, and
+ * the auditor's own stderr is what says why it died: a missing lesson dump, a
+ * raised exception, a missing python3. A traceback is summarised by its last
+ * line (the exception itself) rather than its first (`Traceback ...`).
+ */
+function commandFailureDetail(error: unknown): string {
+  const failure = error as Error & { stderr?: Buffer | string }
+  const lines = (failure.stderr?.toString() ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+  if (lines.length) {
+    if (lines[0].startsWith('Traceback (most recent call last):')) return lines[lines.length - 1]
+    const useful = lines.find((line) => !line.startsWith('Command failed'))
+    if (useful) return useful
+  }
+  return (failure.message ?? String(error)).split('\n')[0]
 }
 
 function reportLanguage(result: AuditResult, baseline?: ReadonlySet<string>): void {
@@ -756,27 +805,59 @@ async function main(): Promise<void> {
   let latinInjection: { checked: number; missed: string[] } = { checked: 0, missed: [] }
   // Latin keeps its own parser. Reuse it rather than growing a second Vulgate
   // reader that can drift away from scripts/audit-latin-forms.py.
+  //
+  // The auditor exits 1 for fidelity findings, not only for crashes, and it
+  // writes its failure list into the JSON before choosing that status. Deleting
+  // any previous payload first makes "wrote nothing" mean a genuine crash
+  // rather than reading yesterday's file as today's result.
+  const latinFailures: string[] = []
+  let latin: LatinAudit | null = null
+  let latinCrash: string | null = null
   try {
-    execFileSync('npx', ['tsx', 'scripts/dump-latin-lessons.ts', '/tmp/latin-lessons.json'], {
+    rmSync(LATIN_FIDELITY, { force: true })
+    execFileSync('npx', ['tsx', 'scripts/dump-latin-lessons.ts', LATIN_LESSONS], {
       cwd: ROOT,
       stdio: 'pipe',
     })
     execFileSync('python3', ['scripts/audit-latin-forms.py'], { cwd: ROOT, stdio: 'pipe' })
-    const latin = JSON.parse(readFileSync('/tmp/latin-fidelity.json', 'utf8')) as {
-      counts: Record<string, number>
-      injection: { checked: number; missed: string[] }
+  } catch (error) {
+    const { audit } = readLatinAudit()
+    if (audit && Array.isArray(audit.failures) && audit.failures.length > 0) {
+      // A payload with a failure list is the auditor reporting findings; its
+      // exit 1 is the gate working, not a crash.
+      latin = audit
+    } else {
+      latinCrash = commandFailureDetail(error)
     }
+  }
+  if (!latin && latinCrash === null) {
+    // Exit 0: a clean run, or a payload that cannot be parsed. Either way there
+    // is no subprocess error to quote, so name the payload problem itself.
+    const { audit, problem } = readLatinAudit()
+    if (audit) latin = audit
+    else latinCrash = `the audit wrote no parseable ${LATIN_FIDELITY} (${problem ?? 'unknown error'})`
+  }
+  if (latin) {
     const total = latin.counts.total ?? 0
     const noncontiguous = latin.counts.noncontiguous ?? 0
-    if (total < MIN_TOTAL.latin) failures.push(`latin: only ${total} forms audited`)
-    if (noncontiguous > 0) failures.push(`latin: ${noncontiguous} non-contiguous forms`)
+    if (total < MIN_TOTAL.latin) {
+      latinFailures.push(`only ${total} forms audited; expected at least ${MIN_TOTAL.latin}`)
+    }
+    // The auditor's own findings carry the slug, reference, form and dropped
+    // words. A count-only line is kept only as a fallback for a payload that
+    // somehow omits them, so a non-contiguous form is never merely counted.
+    const structured = latin.failures ?? []
+    latinFailures.push(...structured)
+    if (noncontiguous > 0 && !structured.some((failure) => failure.startsWith('non-contiguous'))) {
+      latinFailures.push(`${noncontiguous} non-contiguous forms`)
+    }
     latinInjection = latin.injection
     if (latinInjection.checked < 200) {
-      failures.push(`latin: injection test checked only ${latinInjection.checked} forms`)
+      latinFailures.push(`injection test checked only ${latinInjection.checked} forms`)
     }
     if (latinInjection.missed.length) {
-      failures.push(
-        `latin: injection test missed ${latinInjection.missed.length}/${latinInjection.checked} deleted words`,
+      latinFailures.push(
+        `injection test missed ${latinInjection.missed.length}/${latinInjection.checked} deleted words`,
       )
     }
     reports.push({
@@ -786,11 +867,23 @@ async function main(): Promise<void> {
       noncontiguous,
       outside: latin.counts.outside ?? 0,
       unresolved: latin.counts.unresolved_reference ?? 0,
-      failures: [],
+      failures: latinFailures,
     })
-  } catch (error) {
-    failures.push(`latin: audit failed to run (${(error as Error).message.split('\n')[0]})`)
+  } else {
+    // A crash still gets a report row: omitting Latin from the table would hide
+    // that the language was supposed to be audited at all.
+    latinFailures.push(`audit failed to run (${latinCrash ?? 'no result'})`)
+    reports.push({
+      language: 'latin',
+      total: 0,
+      contiguous: 0,
+      noncontiguous: 0,
+      outside: 0,
+      unresolved: 0,
+      failures: latinFailures,
+    })
   }
+  failures.push(...latinFailures.map((message) => `latin: ${message}`))
 
   let db: DatabaseReport = { skipped: true, checked: [], problems: [] }
   try {
