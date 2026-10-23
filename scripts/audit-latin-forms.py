@@ -22,6 +22,23 @@ verse text must appear in ALLOWED_ABSENT_FORMS with a reason; otherwise a typo
 would be counted merely as "outside" and pass. Outside forms that are quotations
 of another verse are classified instead of being called errors, the same way the
 TypeScript audit's OutsideClass works.
+
+An outside form whose note names its source verse is a cross-reference. When it
+matches that verse only in order, the skipped words are recorded in `dropped`;
+if any *interior* word was skipped the class becomes `abridged-cross-reference`
+and the run fails, exactly as the TypeScript gate does. A boundary trim (the
+quotation starts or ends later in the verse) records nothing and stays a plain
+cross-reference. The Latin course has no one-letter proclitics, so only that
+boundary case applies here; there is no prefix-stripping check to mirror. An
+explicit "…" splits the form into runs and every run is matched on its own, so
+an ellipsis can shorten a quotation but a word skipped inside a run still lands
+in `abridged-cross-reference`.
+
+A two-way regression runs on every invocation (cross_reference_regression_test):
+John 12:46's "Ego lux in mundum veni" with its interior "in" removed must be
+`noncontiguous` with dropped ["in"] when John 12:46 is the cited passage, and
+`abridged-cross-reference` with dropped ["in"] when John 1:7 is cited and the
+note names John 12:46.
 """
 from __future__ import annotations
 
@@ -75,6 +92,11 @@ BOOK_ALIASES = {
 }
 
 TOKEN_RE = re.compile(r"[A-Za-z\u00c0-\u00ff\u0152\u0153]+")
+# Explicit ellipsis: the repo convention for a span the quotation means to
+# skip ("veni … ut non maneat"). Splitting on it before tokenising matters
+# because norm()/tokens() drop punctuation, which would otherwise make the two
+# sides of the ellipsis look like one contiguous run.
+ELLIPSIS_RE = re.compile(r"…|\.\.\.")
 # A scripture citation inside a lesson note: "John 12:46", "1 John 2:3".
 NOTE_CITATION_RE = re.compile(
     r"\b((?:[1-3]\s*)?[A-Z][A-Za-z]+(?:\s+of\s+[A-Z][A-Za-z]+)?)\s+(\d+):(\d+)"
@@ -116,6 +138,18 @@ def norm(token: str) -> str:
 
 def tokens(text: str) -> list[str]:
     return [norm(match.group(0)) for match in TOKEN_RE.finditer(text)]
+
+
+def split_form_runs(form: str) -> list[list[str]]:
+    """Tokenise a form as runs split at explicit ellipses.
+
+    A form without an ellipsis is one run, so every existing lesson behaves
+    exactly as before. With an ellipsis, every run is still matched on its own:
+    the ellipsis may shorten a quote by skipping whole spans, but it cannot make
+    a word that was skipped *inside* a run disappear from the report.
+    """
+    runs = [tokens(part) for part in ELLIPSIS_RE.split(form)]
+    return [run for run in runs if run]
 
 
 def parse_corpus() -> dict[tuple[str, int, int], list[str]]:
@@ -345,19 +379,99 @@ def contiguous(haystack: list[str], needle: list[str]) -> int | None:
     return None
 
 
+def match_runs(haystack: list[str], runs: list[list[str]]) -> int | None:
+    """Offset of the first run when every ellipsis-separated run is contiguous.
+
+    The runs must appear in order, but words between runs may be skipped: that
+    is what an explicit ellipsis asks for. A run itself is never abridged here.
+    """
+    from_position = 0
+    first: int | None = None
+    for run in runs:
+        if not run:
+            continue
+        found = contiguous(haystack[from_position:], run)
+        if found is None:
+            return None
+        found += from_position
+        if first is None:
+            first = found
+        from_position = found + len(run)
+    return first
+
+
+def run_in_order(
+    haystack: list[str],
+    run: list[str],
+    start: int,
+) -> tuple[int, int, list[str]] | None:
+    """Best in-order match for one run at or after `start`.
+
+    Tries every occurrence of the run's first word and keeps the match that
+    skips the fewest verse words, so the diagnostic names the word that was
+    actually dropped rather than the first plausible one. Returns
+    (start_index, end_index, interior_words_skipped). Words before the match
+    and after it are boundary trims, not interior drops, and are not returned.
+    """
+    if not run:
+        return None
+    best: tuple[int, int, list[str]] | None = None
+    for position in range(start, len(haystack)):
+        if haystack[position] != run[0]:
+            continue
+        matched = 1
+        last = position
+        for index in range(position + 1, len(haystack)):
+            if matched >= len(run):
+                break
+            if haystack[index] == run[matched]:
+                matched += 1
+                last = index
+        if matched < len(run):
+            continue
+        dropped: list[str] = []
+        cursor = 1
+        for index in range(position + 1, last + 1):
+            if cursor < len(run) and haystack[index] == run[cursor]:
+                cursor += 1
+            else:
+                dropped.append(haystack[index])
+        if best is None or len(dropped) < len(best[2]):
+            best = (position, last, dropped)
+    return best
+
+
 def subsequence_gaps(haystack: list[str], needle: list[str]) -> tuple[bool, list[str]]:
-    """Greedy in-order match; returns (matched_all, verse words skipped inside the match)."""
-    index = 0
-    gaps: list[str] = []
-    for token in haystack:
-        if index >= len(needle):
-            break
-        if token == needle[index]:
-            index += 1
-        elif index > 0:
-            gaps.append(token)
-        # words skipped before the first lesson word are not interior drops
-    return index == len(needle), gaps
+    """In-order match of one run; returns (matched_all, interior words skipped)."""
+    if not needle:
+        return False, []
+    found = run_in_order(haystack, needle, 0)
+    if found is None:
+        return False, []
+    return True, found[2]
+
+
+def runs_in_order(haystack: list[str], runs: list[list[str]]) -> tuple[bool, list[str]]:
+    """In-order match of every run; returns (matched_all, interior drops).
+
+    Only words skipped inside a run are reported. Words skipped between runs are
+    the explicit ellipsis, and words before/after the whole quotation are its
+    boundary. This is the same stance as the TypeScript audit: an ellipsis may
+    shorten a quotation but may never hide a word inside one of its runs.
+    """
+    if len(runs) == 1:
+        return subsequence_gaps(haystack, runs[0])
+    from_position = 0
+    dropped: list[str] = []
+    for run in runs:
+        found = run_in_order(haystack, run, from_position)
+        if found is None:
+            return False, []
+        _, last, gaps = found
+        dropped.extend(gaps)
+        from_position = last + 1
+    return True, dropped
+
 
 
 def injection_test(
@@ -373,7 +487,11 @@ def injection_test(
     like a real editing mistake, and the check is the same contiguous() call the
     audit uses.
     """
-    eligible = [line for line in lines if len(tokens(line["form"])) >= 3]
+    eligible = [
+        line
+        for line in lines
+        if ELLIPSIS_RE.search(line["form"]) is None and len(tokens(line["form"])) >= 3
+    ]
     step = max(1, len(eligible) // samples)
     picked: list[dict] = []
     for index in range(0, len(eligible), step):
@@ -395,6 +513,224 @@ def injection_test(
         if any(contiguous(unit, needle) is not None for _, unit in units):
             missed.append(f"{line.get('slug', '?')}: {mutant}")
     return {"checked": len(picked), "missed": missed}
+
+
+def audit_line(
+    line: dict,
+    verses: dict[tuple[str, int, int], list[str]],
+    chapters: dict[tuple[str, int], list[str]],
+    all_units: list[tuple[tuple[str, int, int], list[str]]],
+    corpus_words: set[str],
+    citation_gaps: set[tuple[str, int, int]] | None = None,
+    unallowed_absent: list[str] | None = None,
+    used_absent_allowances: set[tuple[str, str]] | None = None,
+) -> dict:
+    """Audit one lesson line and return its result record.
+
+    `_`-prefixed keys are bookkeeping for the caller's counters and are removed
+    before the JSON is written.
+    """
+    form = line["form"]
+    runs = split_form_runs(form)
+    needle = [token for run in runs for token in run]
+    if not needle:
+        return {**line, "status": "no-tokens"}
+    reference = line.get("reference")
+    if not reference:
+        return {**line, "status": "unresolved-reference", "needle": needle, "reason": "no reference"}
+    units = units_for_reference(reference, verses, chapters, citation_gaps)
+    if not units:
+        return {**line, "status": "unresolved-reference", "needle": needle}
+
+    found = None
+    for label, unit in units:
+        position = match_runs(unit, runs)
+        if position is not None:
+            found = (label, position)
+            break
+    if found is not None:
+        return {
+            **line,
+            "status": "contiguous",
+            "unit": found[0],
+            "offset": found[1],
+            "needle": needle,
+        }
+
+    # Diagnostics: an in-order match names the interior words that were skipped.
+    best = None
+    for label, unit in units:
+        ok, gaps = runs_in_order(unit, runs)
+        if ok and (best is None or len(gaps) < len(best[1])):
+            best = (label, gaps)
+    if best is not None:
+        return {
+            **line,
+            "status": "noncontiguous",
+            "needle": needle,
+            "unit": best[0],
+            "dropped": best[1],
+        }
+
+    # Outside the cited passage. The note's own citation is the author's
+    # statement of provenance, so it is resolved first: scanning the whole
+    # corpus first labelled a form with the first coincidental verse in corpus
+    # order even when the note named a different, correct source.
+    exact_elsewhere = False
+    elsewhere = None
+    note_exact = None
+    note_abridged = None
+    abridged_dropped: list[str] = []
+    citations = note_cited_verses(line.get("note"))
+    for key in citations:
+        unit = verses.get(key)
+        if unit is not None and match_runs(unit, runs) is not None:
+            note_exact = key
+            break
+    if note_exact is not None:
+        elsewhere = note_exact
+        exact_elsewhere = True
+    else:
+        # The note may name the source verse while the quotation is abridged,
+        # so it matches only in order. Record what the ordering skipped instead
+        # of treating the line as unexplained.
+        best_note = None
+        for key in citations:
+            unit = verses.get(key)
+            if unit is None:
+                continue
+            ok, gaps = runs_in_order(unit, runs)
+            if ok and (best_note is None or len(gaps) < len(best_note[1])):
+                best_note = (key, gaps)
+        if best_note is not None:
+            note_abridged, abridged_dropped = best_note
+            elsewhere = note_abridged
+        else:
+            for key, unit in all_units:
+                if match_runs(unit, runs) is not None:
+                    elsewhere = key
+                    exact_elsewhere = True
+                    break
+
+    absent_everywhere = all(token not in corpus_words for token in needle)
+
+    # A note such as "John 12:46." is a real citation of this line even when
+    # the lesson's passage field names the verse it is being compared with.
+    allowance = ALLOWED_ABSENT_FORMS.get((line["slug"], form))
+    allowance_reason = None
+    allowed_absent = False
+    if absent_everywhere:
+        if allowance is not None:
+            allowed_absent = True
+            outside_class, allowance_reason = allowance
+            if used_absent_allowances is not None:
+                used_absent_allowances.add((line["slug"], form))
+        else:
+            outside_class = "unclassified"
+            if unallowed_absent is not None:
+                unallowed_absent.append(
+                    f"{line['slug']} [{reference}] {form!r} is absent from the whole latVUC verse text"
+                )
+    elif note_abridged is not None and abridged_dropped:
+        # Same stance as the TypeScript gate: this class has no baseline. An
+        # ellipsis form only reaches here when a *run* itself skipped a word;
+        # skipping whole spans between runs is legal and leaves this list empty.
+        outside_class = "abridged-cross-reference"
+    elif note_exact is not None or note_abridged is not None:
+        outside_class = "cross-reference"
+    elif len(needle) == 1:
+        outside_class = (
+            "morphology-drill"
+            if re.search(r"not the form", line.get("note") or "", re.I)
+            else "vocabulary"
+        )
+    elif elsewhere is not None:
+        outside_class = "cross-reference"
+    else:
+        outside_class = "partial-citation"
+
+    missing = []
+    available = {token for _, unit in units for token in unit}
+    for token in needle:
+        if token not in available and token not in missing:
+            missing.append(token)
+    record = {
+        **line,
+        "status": "outside-passage",
+        "needle": needle,
+        "missing": missing,
+        "elsewhere": list(elsewhere) if elsewhere else None,
+        "outsideClass": outside_class,
+        "allowance": allowance_reason,
+        "_exact_elsewhere": exact_elsewhere,
+        "_absent_everywhere": absent_everywhere,
+        "_allowed_absent": allowed_absent,
+    }
+    if note_abridged is not None:
+        record["abridged"] = True
+        record["dropped"] = abridged_dropped
+    return record
+
+
+def cross_reference_regression_test(
+    verses: dict[tuple[str, int, int], list[str]],
+    chapters: dict[tuple[str, int], list[str]],
+    all_units: list[tuple[tuple[str, int, int], list[str]]],
+    corpus_words: set[str],
+) -> list[str]:
+    """Two-way reproducer for the abridged-cross-reference hole.
+
+    John 12:46 reads "Ego lux in mundum veni ...". Dropping the interior "in"
+    is the same shape as the TypeScript regression: cited at its own verse the
+    shortened quotation must be `noncontiguous` with the dropped word named,
+    and cited at an unrelated verse with John 12:46 in the note it must become
+    `abridged-cross-reference` with that same word, not a silent cross-reference.
+    """
+    full = "Ego lux in mundum veni"
+    abridged = "Ego lux mundum veni"
+
+    def synthetic(slug: str, reference: str, note: str | None, form: str) -> dict:
+        return {
+            "slug": slug,
+            "title": slug,
+            "reference": reference,
+            "stepIndex": 0,
+            "stepTitle": "",
+            "lineIndex": 0,
+            "form": form,
+            "sound": "",
+            "note": note,
+        }
+
+    def check(line: dict) -> dict:
+        return audit_line(line, verses, chapters, all_units, corpus_words)
+
+    ground = check(synthetic("regression-ground", "John 12:46", None, full))
+    cited = check(synthetic("regression-cited", "John 12:46", None, abridged))
+    noted = check(synthetic("regression-noted", "John 1:7", "John 12:46.", abridged))
+
+    problems: list[str] = []
+    if ground["status"] != "contiguous":
+        problems.append(
+            "regression: the real John 12:46 quotation no longer matches its verse "
+            f"(got {ground['status']})"
+        )
+    if cited["status"] != "noncontiguous" or cited.get("dropped") != ["in"]:
+        problems.append(
+            "regression: the dropped-word reproducer no longer fails when John 12:46 is the cited passage "
+            f"(got {cited['status']}, dropped: {' '.join(cited.get('dropped') or []) or 'none'})"
+        )
+    if (
+        noted["status"] != "outside-passage"
+        or noted.get("outsideClass") != "abridged-cross-reference"
+        or noted.get("dropped") != ["in"]
+    ):
+        problems.append(
+            "regression: an abridged cross-reference no longer reports its dropped word "
+            f"(got {noted['status']}/{noted.get('outsideClass', 'no class')}, "
+            f"dropped: {' '.join(noted.get('dropped') or []) or 'none'})"
+        )
+    return problems
 
 
 def main() -> None:
@@ -423,6 +759,7 @@ def main() -> None:
     }
     outside_by_class: dict[str, int] = {
         "cross-reference": 0,
+        "abridged-cross-reference": 0,
         "vocabulary": 0,
         "morphology-drill": 0,
         "spelling-example": 0,
@@ -446,117 +783,35 @@ def main() -> None:
     used_absent_allowances: set[tuple[str, str]] = set()
     for line in data["lines"]:
         counts["total"] += 1
-        form = line["form"]
-        needle = tokens(form)
-        if not needle:
+        result = audit_line(
+            line,
+            verses,
+            chapters,
+            all_units,
+            corpus_words,
+            citation_gaps,
+            unallowed_absent,
+            used_absent_allowances,
+        )
+        status = result["status"]
+        if status == "no-tokens":
             counts["no_tokens"] += 1
-            results.append({**line, "status": "no-tokens"})
-            continue
-        reference = line.get("reference")
-        if not reference:
+        elif status == "unresolved-reference":
             counts["unresolved_reference"] += 1
-            results.append({**line, "status": "unresolved-reference", "needle": needle, "reason": "no reference"})
-            continue
-        units = units_for_reference(reference, verses, chapters, citation_gaps)
-        if not units:
-            counts["unresolved_reference"] += 1
-            results.append({**line, "status": "unresolved-reference", "needle": needle})
-            continue
-
-        found = None
-        for label, unit in units:
-            position = contiguous(unit, needle)
-            if position is not None:
-                found = (label, position, unit)
-                break
-        if found is not None:
+        elif status == "contiguous":
             counts["contiguous"] += 1
-            results.append({**line, "status": "contiguous", "unit": found[0], "offset": found[1]})
-            continue
-
-        # diagnostics: try in-order subsequence on each unit to spot dropped words
-        best = None
-        for label, unit in units:
-            ok, gaps = subsequence_gaps(unit, needle)
-            if ok:
-                score = len(gaps)
-                if best is None or score < best[2]:
-                    best = (label, gaps, score)
-        if best is not None:
+        elif status == "noncontiguous":
             counts["noncontiguous"] += 1
-            results.append({
-                **line,
-                "status": "noncontiguous",
-                "needle": needle,
-                "unit": best[0],
-                "dropped": best[1],
-            })
-            continue
-
-        counts["outside"] += 1
-        # Is the phrase an exact quotation found elsewhere in scripture?
-        elsewhere = None
-        for key, unit in all_units:
-            if contiguous(unit, needle) is not None:
-                elsewhere = key
-                break
-        if elsewhere is not None:
-            counts["outside_exact_elsewhere"] += 1
-        absent_everywhere = all(token not in corpus_words for token in needle)
-        if absent_everywhere:
-            counts["outside_absent_everywhere"] += 1
-
-        # A note such as "John 12:46." is a real citation of this line even when
-        # the lesson's passage field names the verse it is being compared with.
-        # Verify against it before calling the form unexplained.
-        note_match = None
-        for key in note_cited_verses(line.get("note")):
-            unit = verses.get(key)
-            if unit is not None and contiguous(unit, needle) is not None:
-                note_match = key
-                break
-
-        allowance = ALLOWED_ABSENT_FORMS.get((line["slug"], form))
-        allowance_reason = None
-        if absent_everywhere:
-            if allowance is not None:
-                counts["outside_absent_allowed"] += 1
-                outside_class, allowance_reason = allowance
-                used_absent_allowances.add((line["slug"], form))
-            else:
-                outside_class = "unclassified"
-                unallowed_absent.append(
-                    f"{line['slug']} [{reference}] {form!r} is absent from the whole latVUC verse text"
-                )
-        elif note_match is not None:
-            outside_class = "cross-reference"
-            elsewhere = note_match
-        elif len(needle) == 1:
-            outside_class = (
-                "morphology-drill"
-                if re.search(r"not the form", line.get("note") or "", re.I)
-                else "vocabulary"
-            )
-        elif elsewhere is not None:
-            outside_class = "cross-reference"
         else:
-            outside_class = "partial-citation"
-        outside_by_class[outside_class] += 1
-
-        missing = []
-        available = {token for _, unit in units for token in unit}
-        for token in needle:
-            if token not in available and token not in missing:
-                missing.append(token)
-        results.append({
-            **line,
-            "status": "outside-passage",
-            "needle": needle,
-            "missing": missing,
-            "elsewhere": list(elsewhere) if elsewhere else None,
-            "outsideClass": outside_class,
-            "allowance": allowance_reason,
-        })
+            counts["outside"] += 1
+            outside_by_class[result["outsideClass"]] += 1
+            if result["_exact_elsewhere"]:
+                counts["outside_exact_elsewhere"] += 1
+            if result["_absent_everywhere"]:
+                counts["outside_absent_everywhere"] += 1
+            if result["_allowed_absent"]:
+                counts["outside_absent_allowed"] += 1
+        results.append({key: value for key, value in result.items() if not key.startswith("_")})
 
     counts["outside_by_class"] = outside_by_class
     injection = injection_test(data["lines"], verses, chapters)
@@ -573,6 +828,10 @@ def main() -> None:
     print(f"wrote {OUT}")
 
     failures: list[str] = []
+    # Runs on every invocation, like crossReferenceRegressionTest() in
+    # check-scripture-fidelity.ts: the pair must keep producing the documented
+    # statuses, or the abridged path has stopped recording dropped words.
+    failures.extend(cross_reference_regression_test(verses, chapters, all_units, corpus_words))
     for problem in reference_failures:
         failures.append(
             f"{problem['slug']} [{problem['reference']}] "
@@ -586,6 +845,16 @@ def main() -> None:
             f"{counts['unresolved_reference']} line(s) cite a passage the corpus cannot resolve"
         )
     failures.extend(unallowed_absent)
+    abridged = [result for result in results if result.get("outsideClass") == "abridged-cross-reference"]
+    for result in abridged[:10]:
+        failures.append(
+            f"abridged cross-reference drops interior word(s) {result['slug']} "
+            f"[{result['reference']}] {result['form']} "
+            f"(dropped: {' '.join(result.get('dropped') or [])}; "
+            f"{' '.join(str(part) for part in (result.get('elsewhere') or []))})"
+        )
+    if len(abridged) > 10:
+        failures.append(f"… and {len(abridged) - 10} more abridged cross-references")
     unused_allowances = sorted(set(ALLOWED_ABSENT_FORMS) - used_absent_allowances)
     for slug, form in unused_allowances:
         failures.append(
