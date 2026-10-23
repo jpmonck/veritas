@@ -47,7 +47,7 @@ export interface TemporalAnalysis {
   theme: string;
   timeline: Array<{
     period: string;
-    texts: CosmicSearchResult[];
+    texts: UniversalSearchResult[];
     keyFigures: string[];
     developments: string[];
   }>;
@@ -108,7 +108,7 @@ export class UniversalSearch {
     try {
       logger.info(`🕰️ Temporal search: "${query}" from ${timeline.start} to ${timeline.end}`);
 
-      const queryEmbedding = await this.generateCosmicEmbedding(query);
+      const queryEmbedding = await this.generateEmbedding(query);
 
       if (!this.supabase) {
         throw new Error('Supabase not configured');
@@ -151,7 +151,7 @@ export class UniversalSearch {
       description: string;
     }>;
     keyFactors: string[];
-    historicalPrecedents: CosmicSearchResult[];
+    historicalPrecedents: UniversalSearchResult[];
   }> {
     try {
       logger.info(`🔮 Predictive analysis for "${theme}" (${years} years)`);
@@ -184,7 +184,7 @@ export class UniversalSearch {
       threshold: number;
       maxResults: number;
     }
-  ): Promise<CosmicSearchResult[]> {
+  ): Promise<UniversalSearchResult[]> {
     if (!this.supabase) {
       return [];
     }
@@ -219,7 +219,7 @@ export class UniversalSearch {
     query: string,
     embedding: number[],
     maxResults: number
-  ): Promise<CosmicSearchResult[]> {
+  ): Promise<UniversalSearchResult[]> {
     if (!this.supabase) {
       return [];
     }
@@ -246,7 +246,7 @@ export class UniversalSearch {
       .slice(0, 5);
 
     // For each theme, get key passages
-    const results: CosmicSearchResult[] = [];
+    const results: UniversalSearchResult[] = [];
     for (const theme of relatedThemes) {
       const { data: passages } = await this.supabase
         .from('cosmic_text_repository')
@@ -312,9 +312,9 @@ export class UniversalSearch {
   }
 
   private async addDivineInsights(
-    results: CosmicSearchResult[],
+    results: UniversalSearchResult[],
     query: string
-  ): Promise<CosmicSearchResult[]> {
+  ): Promise<UniversalSearchResult[]> {
     // Enhance results with AI-generated insights
     // In production, this would call DeepSeek API with context
     return results.map(result => ({
@@ -419,7 +419,7 @@ export class UniversalSearch {
     return embedding;
   }
 
-  private mapToCosmicResult(result: any): CosmicSearchResult {
+  private mapToCosmicResult(result: any): UniversalSearchResult {
     return {
       id: result.id,
       sourceName: result.source_name,

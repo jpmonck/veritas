@@ -20,7 +20,9 @@ interface WordScoreComponents {
   baseSignificance: number
   rarityScore: number
   clauseSignals: string[]
-  notes: string[]
+  // Optional because `PredictiveWordHighlightSchema.notes` is optional and the
+  // highlight builder omits the field when there is nothing to say.
+  notes?: string[]
 }
 
 const PRIORITY_CLAUSE_SIGNALS = ['Theme', 'Focus', 'Subject', 'Predicate', 'Topic', 'Frame']
@@ -107,7 +109,7 @@ export class PredictiveExegesisService {
 
     const highlights = originalLanguage
       .map((word) => this.buildWordHighlight(word))
-      .filter((highlight): highlight is PredictiveWordHighlight & { score: number } => highlight !== null)
+      .filter((highlight): highlight is PredictiveWordHighlight & WordScoreComponents => highlight !== null)
 
     if (highlights.length === 0) {
       return null

@@ -334,8 +334,10 @@ export class SemanticBibleSearch {
   private generateBasicInsight(result: SemanticSearchResult, query: string): string {
     if (result.passage) {
       return `This passage semantically relates to "${query}" with ${Math.round((result.similarity || 0) * 100)}% similarity. The connection may involve shared theological themes or conceptual relationships.`;
-    } else if (result.lemma || result.word) {
-      return `The ${result.language} word "${result.lemma || result.word}" (${result.strongsNumber}) semantically connects to "${query}" with ${Math.round((result.similarity || 0) * 100)}% similarity.`;
+    } else if (result.lemma) {
+      // `SemanticSearchResult` has no `word` field; word-level rows are keyed by
+      // `lemma`, so the old `result.word` branch was unreachable.
+      return `The ${result.language} word "${result.lemma}" (${result.strongsNumber}) semantically connects to "${query}" with ${Math.round((result.similarity || 0) * 100)}% similarity.`;
     }
     return `Semantically related to "${query}"`;
   }

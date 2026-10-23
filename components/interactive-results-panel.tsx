@@ -986,10 +986,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                 )}
 
                 {/* Scripture scope snippet */}
-                {sectionLoading['scripture' as any] && (
+                {sectionLoading.scripture && (
                   <div className="py-4 text-sm text-muted-foreground">Loading scripture connections…</div>
                 )}
-                {!sectionLoading['scripture' as any] && scriptureText && (
+                {!sectionLoading.scripture && scriptureText && (
                   <div className="space-y-3 mt-6">
                     <h4 className="text-sm font-semibold flex items-center gap-2">
                       <Book className="h-4 w-4 text-accent" />

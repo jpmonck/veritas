@@ -5,7 +5,29 @@ import { BookOpen, Clock, TrendingUp } from "lucide-react"
 import { AuthorialFingerprintExplorer } from "@/components/authorial-fingerprint-explorer"
 import { CommentaryPanel } from "@/components/commentary-panel"
 
-const guides = [
+interface ResearchGuide {
+  title: string
+  level: string
+  time: string
+  description: string
+  slug: string
+  /** Present only on guides that have a full write-up behind the slug. */
+  hasFullContent?: boolean
+  content?: {
+    introduction: string
+    steps: Array<{ title: string; content: string }>
+    example?: { passage: string; analysis: string }
+  }
+}
+
+interface ResearchGuideCategory {
+  category: string
+  guides: ResearchGuide[]
+}
+
+// Annotated so guides without a `content` body stay part of one shape; without
+// it the literal array becomes a union and `guide.content` is not accessible.
+const guides: ResearchGuideCategory[] = [
   {
     category: "Exegetical Methods",
     guides: [

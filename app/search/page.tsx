@@ -40,14 +40,17 @@ import { TheologianErrorBoundary } from '@/components/error-boundary-wrapper'
 import { OnboardingTour } from '@/components/onboarding-tour'
 import { searchOnboardingTour } from '@/lib/onboarding-tours'
 
-// Tab organization by navigation category
-const TAB_CATEGORIES = {
+type Category = 'study' | 'explore' | 'create'
+
+// Tab organization by navigation category. The values are deliberately widened
+// to `readonly string[]`: with `as const` the lookup below yields a union of
+// three different literal tuples, and `.includes(tabParam)` on that union
+// infers the argument type as `never`.
+const TAB_CATEGORIES: Record<Category, readonly string[]> = {
   study: ['results', 'exegesis', 'historical', 'systematic', 'crossrefs', 'concept', 'semantic-map', 'geography'],
   explore: ['systematic', 'concept', 'geography', 'results'],
   create: ['sermon', 'blog', 'podcast', 'email', 'social', 'devotional', 'weekly', 'crisis', 'email-series', 'calendar', 'newsletter', 'content', 'academic'],
-} as const
-
-type Category = keyof typeof TAB_CATEGORIES
+}
 
 const CATEGORY_ALIASES: Record<string, Category> = {
   research: 'study',

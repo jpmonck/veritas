@@ -333,7 +333,7 @@ export function AdvancedSemanticSearch() {
               {/* Passage/Word Header */}
               <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <h3 className="text-xl font-serif font-bold text-foreground">
-                  {result.passage || result.lemma || result.word || result.period || `Result ${index + 1}`}
+                  {result.passage || result.lemma || result.period || `Result ${index + 1}`}
                 </h3>
                 <div className="flex items-center gap-2 flex-wrap">
                   {result.similarity !== undefined && (

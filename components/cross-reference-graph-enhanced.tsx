@@ -15,6 +15,15 @@ interface CrossRef {
   strength: 'strong' | 'moderate' | 'weak'
 }
 
+interface GraphNode {
+  id: string
+  x: number
+  y: number
+  r: number
+  type: 'seed' | 'reference'
+  connectionType?: CrossRef['connectionType']
+}
+
 interface Props {
   seedReference?: string
 }
@@ -92,15 +101,15 @@ export default function CrossReferenceGraphEnhanced({ seedReference = '' }: Prop
     const radius = 150
     const nodeRadius = 20
 
-    const centerNode = {
+    const centerNode: GraphNode = {
       id: reference,
       x: centerX,
       y: centerY,
       r: nodeRadius,
-      type: 'seed' as const,
+      type: 'seed',
     }
 
-    const nodes = [centerNode]
+    const nodes: GraphNode[] = [centerNode]
     const edges: Array<{ from: string; to: string; x1: number; y1: number; x2: number; y2: number; type: string }> = []
 
     data.forEach((cr, idx) => {
@@ -113,7 +122,7 @@ export default function CrossReferenceGraphEnhanced({ seedReference = '' }: Prop
         x,
         y,
         r: 15,
-        type: 'reference' as const,
+        type: 'reference',
         connectionType: cr.connectionType,
       })
 

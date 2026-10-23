@@ -214,8 +214,8 @@ export function UniversalSearchInterface() {
         </div>
       </div>
 
-      {/* SOURCE FILTERS */}
-      {searchMode === 'cosmic' && (
+      {/* SOURCE FILTERS — same scope list the "universal" mode searches. */}
+      {searchMode === 'universal' && (
         <div className="max-w-4xl mx-auto px-4 mb-8">
           <div className="flex flex-wrap gap-2 justify-center">
             {[
