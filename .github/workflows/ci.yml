@@ -3,10 +3,8 @@
 # Blocking:
 #   npm run check:lessons   structural completeness of all 3,078 lessons
 #   npm run check:fidelity  every quoted form is contiguous in its cited corpus
+#   npm run typecheck       `tsc --noEmit`, errors zero on a fresh checkout
 #   npm run build           compile + prerender 3,186 pages (after the gates)
-#
-# Advisory:
-#   npm run typecheck       ~214 errors pre-exist on main (see the types job)
 #
 # No credentials are used anywhere in this workflow.
 # check:fidelity deliberately does not load .env: with no DATABASE_URL /
@@ -116,20 +114,16 @@ jobs:
         run: npm run check:fidelity
 
   types:
-    name: TypeScript (advisory)
+    name: TypeScript (blocking)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # ADVISORY, and deliberately not a required check.
-    # `npx tsc --noEmit` exits non-zero (2, measured) with 214 PRE-EXISTING errors across app/,
-    # lib/, agents/ and scripts/. None of them are introduced by CI, and they
-    # are tracked as separate work. Faking a pass (piping through `|| true`
-    # without saying so, or narrowing tsconfig just to go green) would hide new
-    # regressions, so the job stays honest and non-blocking.
-    # To make it blocking: (a) drive the baseline to zero, or (b) point it at a
-    # narrowed tsconfig that includes only the packages that are already clean.
-    # Also note: next-env.d.ts and .next/types are gitignored/generated, so the
-    # error set on a fresh runner is not byte-identical to a laptop's.
-    continue-on-error: true
+    # BLOCKING. `npm run typecheck` (tsc --noEmit) exits 0 with zero errors on a
+    # clean checkout, so any new type error fails the run. Do not add
+    # `continue-on-error` or pipe the command through `|| true`; the whole point
+    # of this job is to catch the regression at the pull request.
+    # next-env.d.ts and .next/types are gitignored/generated, so a fresh runner
+    # has neither. Verified by deleting both and re-running: still 0 errors, so
+    # the job needs no build step before the type check.
     steps:
       - uses: actions/checkout@v4
 
