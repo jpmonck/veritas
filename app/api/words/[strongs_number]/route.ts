@@ -6,10 +6,13 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PU
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { strongs_number: string } }
+  // Next.js 16 passes route params as a Promise; the old synchronous object
+  // shape is rejected by the generated route validator.
+  { params }: { params: Promise<{ strongs_number: string }> }
 ) {
   try {
-    const strongsNumber = params.strongs_number.toUpperCase().replace(/^G/, 'G')
+    const { strongs_number } = await params
+    const strongsNumber = strongs_number.toUpperCase().replace(/^G/, 'G')
     const supabase = createClient(supabaseUrl, supabaseKey)
 
     // Get word details

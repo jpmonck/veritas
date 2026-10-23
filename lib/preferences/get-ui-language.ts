@@ -11,25 +11,17 @@ function normalize(language: string | null | undefined): SupportedLocale {
 }
 
 async function detectFromHeaders(): Promise<SupportedLocale> {
-  const cookieResult = cookies()
-  const cookieStore =
-    typeof (cookieResult as any)?.then === 'function' ? await cookieResult : cookieResult
-
-  const cookieLocale = cookieStore?.get?.('locale')?.value
+  // Next.js 16 made `cookies()` and `headers()` asynchronous. They are awaited
+  // unconditionally: the old "maybe a promise" probe left the values typed as a
+  // union and silently accepted a Promise where a store was expected.
+  const cookieStore = await cookies()
+  const cookieLocale = cookieStore.get('locale')?.value
   if (cookieLocale && isSupportedLocale(cookieLocale)) {
     return cookieLocale
   }
 
-  const headersResult = headers()
-  const headersList =
-    typeof (headersResult as any)?.then === 'function' ? await headersResult : headersResult
-
-  const headerLocale =
-    typeof headersList?.get === 'function'
-      ? headersList.get('accept-language')
-      : Array.isArray((headersList as any)?.getAll?.('accept-language'))
-      ? (headersList as any).getAll('accept-language')?.[0]
-      : (headersList as Record<string, string | undefined>)?.['accept-language']
+  const headersList = await headers()
+  const headerLocale = headersList.get('accept-language')
 
   if (headerLocale) {
     const first = headerLocale.split(',')[0]?.split('-')[0]
@@ -73,4 +65,3 @@ export async function getServerPreferredUiLanguage(): Promise<SupportedLocale> {
     return fallback
   }
 }
-
