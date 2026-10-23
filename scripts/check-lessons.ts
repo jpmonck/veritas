@@ -23,7 +23,13 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 
 import { LANGUAGE_COURSES } from '../lib/language-courses'
-import { COURSE_IDS, type CourseLesson, type LanguageCourse } from '../lib/language-courses/types'
+import {
+  COURSE_IDS,
+  type CourseLesson,
+  type LanguageCourse,
+  type LessonCheck,
+  type ScriptFace,
+} from '../lib/language-courses/types'
 
 const HERE = typeof __dirname === 'string' ? __dirname : resolve(process.cwd(), 'scripts')
 const ROOT = resolve(HERE, '..')
@@ -44,6 +50,46 @@ const LEXICON_HREF = /^\/lexicon\/([GHL]\d+)(?:\?language=([a-z]+))?$/
 
 /** Required text on a CourseLetter, per lib/language-courses/types.ts. */
 const LETTER_FIELDS = ['glyph', 'forms', 'name', 'sound', 'example', 'exampleSound', 'exampleGloss'] as const
+
+/**
+ * One alphabet range per course script, tested character by character.
+ *
+ * The point is a negative one: an English (or Latin) example pasted into the
+ * Greek alphabet, or a Greek one into the Hebrew, is invisible to every other
+ * rule here — the field is non-empty, so the old gate called it complete. Only
+ * the four alphabet lessons use `letters`, and their examples are single words
+ * with no reference, so no corpus can settle this; the script can.
+ *
+ *   Greek   Basic + Greek Extended (polytonic: Ἐν, ἀρχῇ)
+ *   Hebrew  Hebrew block (niqqud are combining marks, so they are ignored);
+ *           Aramaic shares the square script, and its course.script is 'hebrew'
+ *   Latin   ASCII plus Latin-1/Latin Extended-A/Extended Additional (æ, œ, ō)
+ */
+const SCRIPT_ALPHABET: Record<ScriptFace, RegExp> = {
+  greek: /[\u0370-\u03FF\u1F00-\u1FFF]/u,
+  hebrew: /[\u0590-\u05FF\uFB1D-\uFB4F]/u,
+  latin: /[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]/u,
+}
+
+const SCRIPT_LABEL: Record<ScriptFace, string> = {
+  greek: 'Greek',
+  hebrew: 'Hebrew',
+  latin: 'Latin',
+}
+
+/**
+ * True when every letter in `text` belongs to `script`'s alphabet.
+ *
+ * Combining marks (Hebrew niqqud, Greek breathings written as separate code
+ * points) are not `\p{L}`, so they are skipped; accents precomposed per word
+ * (ἀ, ῆ) fall inside the ranges. An example with no letters at all is not in
+ * any script, which is what we want: a bare punctuation glyph proves nothing.
+ */
+function inScript(text: string, script: ScriptFace): boolean {
+  const letters = [...text].filter((character) => /\p{L}/u.test(character))
+  if (!letters.length) return false
+  return letters.every((character) => SCRIPT_ALPHABET[script].test(character))
+}
 
 interface SourceLocation {
   file: string
@@ -127,6 +173,8 @@ interface LanguageTally {
   total: number
   valid: number
   alphabet: number
+  /** Letters on this course's alphabet lesson(s); the alphabet column counts lessons. */
+  letters: number
   synthesis: number
   failing: number
   lines: number
@@ -139,6 +187,13 @@ const warnings: Warning[] = []
 const tallies: LanguageTally[] = []
 /** Lexicon links that carry `?language=...`; legitimate, but worth printing. */
 let queryHrefs = 0
+/** Alphabet letters seen, and how many carry an example in their own script. */
+let letterTotal = 0
+let letterInScript = 0
+/** Alphabet-shaped lessons seen, including any that fail a rule below. */
+let alphabetLessons = 0
+/** Warnings raised for two checks in one lesson sharing a prompt. */
+let duplicatePrompts = 0
 
 function fail(language: string, slug: string, detail: string, location?: string): void {
   defects.push({ language, slug, detail, location })
@@ -177,6 +232,7 @@ function checkCourse(course: LanguageCourse): void {
     total: course.lessons.length,
     valid: 0,
     alphabet: 0,
+    letters: 0,
     synthesis: 0,
     failing: 0,
     lines: 0,
@@ -236,13 +292,10 @@ function checkLesson(
   if (lesson.stageId !== undefined && !stageIds.has(lesson.stageId)) {
     fail(language, slug, `stageId '${lesson.stageId}' is not a stage of ${language}`)
   }
-  if (lesson.status !== 'ready') {
-    // `outlined` is a scaffold state (types.ts, outlinedLesson) and the nav hides
-    // it, so it is not a lesson the corpus can claim. Nothing in the corpus used
-    // it when this gate was written; a new one is a signal, not a pass.
-    fail(language, slug, `status is '${lesson.status}'; only 'ready' lessons belong in the corpus`)
-  }
-
+  // `status` is typed as the literal `'ready'` in types.ts, so the compiler
+  // refuses any other value at the point a lesson is written. The old runtime
+  // assertion guarded a union whose second member (`'outlined'`) had no
+  // producers and no callers; there is nothing left to assert.
   if (!nonEmpty(lesson.title)) fail(language, slug, 'title is empty')
   if (!nonEmpty(lesson.aim)) fail(language, slug, 'aim is empty')
   if (!(lesson.practices?.length > 0) || lesson.practices.some((practice) => !nonEmpty(practice))) {
@@ -251,13 +304,34 @@ function checkLesson(
 
   // (b) Alphabet lessons carry letters instead of steps.
   if (isAlphabet(lesson)) {
+    alphabetLessons += 1
     for (const letter of lesson.letters ?? []) {
+      letterTotal += 1
+      tally.letters += 1
       if (!nonEmpty(letter.id)) fail(language, slug, 'letter has no id')
       for (const field of LETTER_FIELDS) {
         if (!nonEmpty(letter[field])) fail(language, slug, `letter '${letter.id || '?'}' has an empty ${field}`)
       }
+      // The field being non-empty is not evidence that it is in the right
+      // alphabet: a Latin example in a Greek lesson reads as complete to every
+      // other rule here. These examples are single words with no reference, so
+      // the script is the one property a corpus cannot supply and a range test can.
+      if (nonEmpty(letter.example)) {
+        if (inScript(letter.example, course.script)) {
+          letterInScript += 1
+        } else {
+          fail(
+            language,
+            slug,
+            `letter '${letter.id || '?'}' example '${letter.example}' is not ${SCRIPT_LABEL[course.script]} script`,
+          )
+        }
+      }
     }
-    // Exempt from the passage/step/check rules; reported in the alphabet column.
+    // Alphabet lessons have no checks today; if one grows a check, its text is
+    // still held to the same rule rather than skipped with the passage rules.
+    checkChecks(language, slug, lesson.checks ?? [])
+    // Exempt from the passage/step/check-count rules; reported in the alphabet column.
     if (defects.length === defectsBefore) tally.alphabet += 1
     return
   }
@@ -307,10 +381,7 @@ function checkLesson(
   if (checks.length < requiredChecks) {
     fail(language, slug, `only ${checks.length} check(s); the ${stage} stage requires at least ${requiredChecks}`)
   }
-  for (const check of checks) {
-    if (!nonEmpty(check.prompt)) fail(language, slug, 'check has an empty prompt')
-    if (!nonEmpty(check.answer)) fail(language, slug, 'check has an empty answer')
-  }
+  checkChecks(language, slug, checks)
 
   // (c) Every line is readable: form, sound, gloss, and a live lexicon link.
   for (const [stepIndex, step] of (lesson.steps ?? []).entries()) {
@@ -346,6 +417,36 @@ function checkLesson(
   }
 }
 
+/**
+ * Prompt and answer text, for every lesson that has checks.
+ *
+ * An empty answer is a defect: the lesson asks a question it cannot resolve.
+ * A repeated prompt inside one lesson is not — a lesson may deliberately ask
+ * the same thing twice — so it is a warning. It is usually a copy-paste slip
+ * (two checks whose second prompt was never rewritten), and the warning costs
+ * nothing while a blocking rule would need evidence the corpus does not have.
+ */
+function checkChecks(language: string, slug: string, checks: readonly LessonCheck[]): void {
+  for (const check of checks) {
+    if (!nonEmpty(check.prompt)) fail(language, slug, 'check has an empty prompt')
+    if (!nonEmpty(check.answer)) fail(language, slug, 'check has an empty answer')
+  }
+
+  const prompts = new Map<string, number>()
+  for (const check of checks) {
+    if (!nonEmpty(check.prompt)) continue
+    // Whitespace-only differences are the same question to a reader.
+    const key = check.prompt.trim().replace(/\s+/g, ' ')
+    prompts.set(key, (prompts.get(key) ?? 0) + 1)
+  }
+  for (const [prompt, count] of prompts) {
+    if (count < 2) continue
+    duplicatePrompts += 1
+    const shown = prompt.length > 60 ? `${prompt.slice(0, 57)}...` : prompt
+    warn(language, slug, `${count} checks share the prompt '${shown}' (copy-paste slip?)`)
+  }
+}
+
 function checkRegistry(): void {
   const ids = LANGUAGE_COURSES.map((course) => course.id)
   for (const id of COURSE_IDS) {
@@ -358,23 +459,88 @@ function checkRegistry(): void {
       fail(course.id, '(course)', 'course is missing a name or description')
     }
     if (!(course.lessons?.length > 0)) fail(course.id, '(course)', 'course has no lessons')
-    if (!course.opening || !nonEmpty(course.opening.reference)) {
-      fail(course.id, '(course)', 'course opening has no reference')
+    checkOpening(course)
+  }
+}
+
+const OPENING_WORD_FIELDS = ['form', 'sound', 'gloss'] as const
+
+/**
+ * The course opening (the first screen of every course) was never audited: not
+ * its script, not its words, not even whether the words it itemises are the
+ * words it quotes.
+ *
+ * Its reference is a real passage, but resolving the words against the corpus
+ * would mean importing the corpus loaders that check-scripture-fidelity.ts
+ * owns. That would duplicate the fidelity machinery and make this gate pay the
+ * corpus load time on every run, so the corpus half is deliberately left to
+ * check:fidelity. What is cheap and still worth having is self-consistency:
+ * the quoted line is in the course's own alphabet, and every word the opening
+ * glosses actually occurs in the line it quotes.
+ */
+function checkOpening(course: LanguageCourse): void {
+  const opening = course.opening
+  if (!opening) {
+    fail(course.id, '(course)', 'course has no opening')
+    return
+  }
+  if (!nonEmpty(opening.reference)) fail(course.id, '(course)', 'course opening has no reference')
+  if (!nonEmpty(opening.script)) fail(course.id, '(course)', 'course opening has no script')
+  if (!nonEmpty(opening.sound)) fail(course.id, '(course)', 'course opening has no sound')
+  if (!nonEmpty(opening.gloss)) fail(course.id, '(course)', 'course opening has no gloss')
+  if (nonEmpty(opening.script) && !inScript(opening.script, course.script)) {
+    fail(
+      course.id,
+      '(course)',
+      `course opening script is not ${SCRIPT_LABEL[course.script]} script: '${opening.script}'`,
+    )
+  }
+
+  const words = opening.words ?? []
+  if (!words.length) {
+    warn(course.id, '(course)', 'course opening carries no words')
+    return
+  }
+
+  const quoted = opening.script.normalize('NFC')
+  for (const [index, word] of words.entries()) {
+    for (const field of OPENING_WORD_FIELDS) {
+      if (!nonEmpty(word[field])) {
+        fail(course.id, '(course)', `course opening word ${index + 1} has an empty ${field}`)
+      }
+    }
+    if (!nonEmpty(word.form)) continue
+    if (!inScript(word.form, course.script)) {
+      fail(
+        course.id,
+        '(course)',
+        `course opening word '${word.form}' is not ${SCRIPT_LABEL[course.script]} script`,
+      )
+    }
+    // Warning, not an error: a legitimately inflected or elided form could be
+    // described by a word that is not a literal substring of the quoted line.
+    // Today every opening word is a substring; a new miss is worth a look.
+    if (nonEmpty(quoted) && !quoted.includes(word.form.normalize('NFC'))) {
+      warn(
+        course.id,
+        '(course)',
+        `course opening word '${word.form}' does not appear in the quoted line '${opening.script}'`,
+      )
     }
   }
 }
 
 function printTable(): void {
   console.log('')
-  console.log('language   lessons  valid  alphabet  synthesis  failing  lines')
+  console.log('language   lessons  valid  alphabet  letters  synthesis  failing  lines')
   for (const tally of tallies) {
     console.log(
-      `${tally.language.padEnd(10)} ${String(tally.total).padStart(7)}  ${String(tally.valid).padStart(5)}  ${String(tally.alphabet).padStart(8)}  ${String(tally.synthesis).padStart(9)}  ${String(tally.failing).padStart(7)}  ${String(tally.lines).padStart(6)}`,
+      `${tally.language.padEnd(10)} ${String(tally.total).padStart(7)}  ${String(tally.valid).padStart(5)}  ${String(tally.alphabet).padStart(8)}  ${String(tally.letters).padStart(7)}  ${String(tally.synthesis).padStart(9)}  ${String(tally.failing).padStart(7)}  ${String(tally.lines).padStart(6)}`,
     )
   }
   const sum = (pick: (tally: LanguageTally) => number) => tallies.reduce((total, tally) => total + pick(tally), 0)
   console.log(
-    `${'total'.padEnd(10)} ${String(sum((tally) => tally.total)).padStart(7)}  ${String(sum((tally) => tally.valid)).padStart(5)}  ${String(sum((tally) => tally.alphabet)).padStart(8)}  ${String(sum((tally) => tally.synthesis)).padStart(9)}  ${String(sum((tally) => tally.failing)).padStart(7)}  ${String(sum((tally) => tally.lines)).padStart(6)}`,
+    `${'total'.padEnd(10)} ${String(sum((tally) => tally.total)).padStart(7)}  ${String(sum((tally) => tally.valid)).padStart(5)}  ${String(sum((tally) => tally.alphabet)).padStart(8)}  ${String(sum((tally) => tally.letters)).padStart(7)}  ${String(sum((tally) => tally.synthesis)).padStart(9)}  ${String(sum((tally) => tally.failing)).padStart(7)}  ${String(sum((tally) => tally.lines)).padStart(6)}`,
   )
 
   const stages = [...new Set(LANGUAGE_COURSES.flatMap((course) => course.stages.map((stage) => stage.id)))]
@@ -424,6 +590,7 @@ function main(): void {
   printDefects()
 
   const alphabet = tallies.reduce((count, tally) => count + tally.alphabet, 0)
+  const letters = tallies.reduce((count, tally) => count + tally.letters, 0)
   const synthesis = tallies.reduce((count, tally) => count + tally.synthesis, 0)
   const valid = tallies.reduce((count, tally) => count + tally.valid, 0)
   const failing = tallies.reduce((count, tally) => count + tally.failing, 0)
@@ -433,6 +600,12 @@ function main(): void {
   console.log(
     `${total} lessons: ${valid} structural-valid, ` +
       `${alphabet} alphabet-exempt, ${synthesis} synthesis-exempt, ${failing} failing`,
+  )
+  console.log(
+    `alphabet letters: ${letters} across ${alphabetLessons} lessons, ${letterInScript} in the expected script`,
+  )
+  console.log(
+    `warnings: ${warnings.length} (duplicate check prompts: ${duplicatePrompts}); warnings never fail this gate`,
   )
   console.log(
     `lexicon links: ${queryHrefs} carry ?language=... (the app/lexicon route reads it), the rest are bare /lexicon/[GHL]<id>`,

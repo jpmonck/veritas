@@ -3,7 +3,6 @@ export const COURSE_IDS = ['greek', 'hebrew', 'aramaic', 'latin'] as const
 export type CourseId = (typeof COURSE_IDS)[number]
 export type ScriptDirection = 'ltr' | 'rtl'
 export type ScriptFace = 'greek' | 'hebrew' | 'latin'
-export type LessonStatus = 'ready' | 'outlined'
 
 export interface CourseLetter {
   id: string
@@ -76,7 +75,14 @@ export interface CourseLesson {
   aim: string
   practices: string[]
   passage?: LessonPassage
-  status: LessonStatus
+  /**
+   * Literal `'ready'` on purpose, not a wider status union. An "outlined" state
+   * existed as scaffolding (`outlinedLesson()`) but was never used: every
+   * lesson in the corpus is ready, and a lesson that is not ready must not be
+   * shipped as one. Typing the field as the literal makes that invariant a
+   * compile error instead of a runtime assertion someone can forget to run.
+   */
+  status: 'ready'
   /** Which ladder stage this lesson belongs to. Omitted lessons are Reader. */
   stageId?: string
   letters?: CourseLetter[]
@@ -102,14 +108,4 @@ export interface LanguageCourse {
   pathNote?: string
   stages: CourseStage[]
   lessons: CourseLesson[]
-}
-
-export function outlinedLesson(
-  slug: string,
-  title: string,
-  aim: string,
-  practices: string[],
-  passage?: LessonPassage,
-): CourseLesson {
-  return { slug, title, aim, practices, passage, status: 'outlined' }
 }
