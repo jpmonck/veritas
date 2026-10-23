@@ -207,6 +207,23 @@ function reportLanguage(result: AuditResult, baseline?: ReadonlySet<string>): vo
   if (unresolved.length) {
     failuresHere.push(`${unresolved.length} forms cite a passage the corpus cannot resolve`)
   }
+  // Greek outside forms are tolerated only when the audit can say what they
+  // are: a cross-reference the note or the corpus locates, a vocabulary item, a
+  // spelling example, or a morphology drill. An `unclassified` form matches
+  // neither the cited passage nor any verse in the corpus, which is what a
+  // mistyped letter leaves behind. The row had none when this check was added;
+  // without it a one-letter corruption fell into the outside bucket and the run
+  // still passed.
+  if (result.language === 'greek') {
+    const unclassified = result.lines.filter(
+      (line) => line.status === 'outside-passage' && line.outsideClass === 'unclassified',
+    )
+    for (const line of unclassified.slice(0, 10)) {
+      failuresHere.push(
+        `unclassified outside-passage form ${line.line.slug} [${line.line.reference}] ${line.line.form}`,
+      )
+    }
+  }
   // The LXX half has no external baseline. A form that is neither contiguous in
   // Swete nor a cross-reference the note (or the corpus scan) locates is an
   // unverified quotation, so it must be either fixed or named in the tiny
