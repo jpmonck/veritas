@@ -14,6 +14,20 @@
  * is audited as several runs, and every run must still be contiguous and in
  * order, so an ellipsis can shorten a quote but can never hide a dropped word.
  *
+ * An out-of-passage form whose note names its source verse is a cross-reference.
+ * When the quoted form matches that verse only in order, the skipped words are
+ * recorded in `dropped`; if any interior word was skipped the class becomes
+ * `abridged-cross-reference` and the fidelity gate fails it. A boundary-trimmed
+ * clitic (וְעָתִיק -> עַתִּיק) records no dropped word and stays a plain
+ * cross-reference. Before this distinction existed the same form was
+ * `noncontiguous` when cited directly and a silent pass when cited against a
+ * different verse: auditLines for
+ *   { reference: 'Daniel 4:1', form: 'בֵּאדַיִן מַלְכָּא שָׂם טְעֵם', note: 'Ezra 6:1.' }
+ * must now return status 'outside-passage', outsideClass
+ * 'abridged-cross-reference', dropped ['דריוש'], elsewhere
+ * 'Ezra 6:1 (abridged; named in note)'. check-scripture-fidelity.ts asserts
+ * this pair of cases as a regression.
+ *
  * What this does NOT check: vowel pointing and cantillation. Hebrew/Aramaic
  * identity here is consonantal, which is the level at which a dropped or
  * truncated word shows up. Pointing defects need a separate check.
@@ -45,6 +59,15 @@ export interface CourseLineRecord {
 
 export type OutsideClass =
   | 'cross-reference'
+  /**
+   * A cross-reference the note names whose quotation is abridged in order and
+   * whose abridgement drops an interior word. It used to be indistinguishable
+   * from an exact cross-reference, so the dropped word was never reported:
+   * the same form was `noncontiguous` when cited directly and a silent pass
+   * when cited against a different verse and explained away by the note.
+   * `dropped` now carries the omitted words and the gate fails this class.
+   */
+  | 'abridged-cross-reference'
   | 'vocabulary'
   | 'morphology-drill'
   | 'spelling-example'
@@ -59,6 +82,8 @@ export interface LineResult {
   needle?: string[]
   dropped?: string[]
   outsideClass?: OutsideClass
+  /** True when the line is out of the cited passage but its note names the source verse. */
+  abridged?: boolean
   elsewhere?: string
   missing?: string[]
 }
@@ -384,6 +409,7 @@ export function auditLines(
     outside: 0,
     outsideByClass: {
       'cross-reference': 0,
+      'abridged-cross-reference': 0,
       vocabulary: 0,
       'morphology-drill': 0,
       'spelling-example': 0,
@@ -455,36 +481,62 @@ export function auditLines(
     // item (it occurs in hundreds of verses) and that is not a cross-reference.
     let elsewhere: string | null = null
     let abridgedNote: string | null = null
+    // Interior words an in-order ("abridged") cross-reference skipped. Recorded
+    // on this path as well as on the noncontiguous path: the four Aramaic forms
+    // fixed in dbd5a92 dropped דריוש / אלה / אלהך here and the audit said only
+    // "abridged; named in note", so a green gate hid them.
+    let abridgedDropped: string[] = []
+    let abridged = false
     if (tokens.length > 1) {
-      for (const verse of wholeCorpus) {
-        if (matchRuns(verse.words, runs) !== null) {
-          elsewhere = `${verse.book} ${verse.chapter}:${verse.verse}`
+      // The note is the author's own statement of provenance, so it outranks
+      // the corpus-wide scan. Scanning the corpus first used to label
+      // "בֵּית לָחֶם" as 1 Chronicles 2:51 even though the note cites Ruth 1:19,
+      // which is the verse the lesson is actually teaching.
+      const citations = line.note ? noteCitations(line.note) : []
+      for (const citation of citations) {
+        if (resolveCitation(citation, corpus).some((unit) => matchRuns(unit.words, runs) !== null)) {
+          elsewhere = `${citation} (named in note)`
           break
         }
       }
-      // Cross-references that paraphrase rather than quote verbatim are still
-      // cross-references: the lesson note names where the line came from.
-      if (!elsewhere && line.note) {
-        for (const citation of noteCitations(line.note)) {
+      // The note says where the line comes from but the quotation is abridged,
+      // so it matches only in order. Still a cross-reference, but the words it
+      // skipped must be visible to the caller.
+      if (!elsewhere) {
+        for (const citation of citations) {
           const cited = resolveCitation(citation, corpus)
-          if (cited.some((unit) => matchRuns(unit.words, runs) !== null)) {
-            elsewhere = `${citation} (named in note)`
+          let matched = false
+          for (const unit of cited) {
+            // A leading one-letter clitic the quote drops (וְעָתִיק -> עַתִּיק)
+            // is a boundary trim, not an interior drop: record no dropped word.
+            if (prefixStrippedOffset(unit.words, tokens) !== null) {
+              abridgedNote = citation
+              abridgedDropped = []
+              matched = true
+              break
+            }
+            const gaps = minimalInteriorGaps(unit.words, tokens)
+            if (gaps) {
+              abridgedNote = citation
+              abridgedDropped = gaps.dropped
+              matched = true
+              break
+            }
+          }
+          if (matched) break
+        }
+      }
+      if (!elsewhere && !abridgedNote) {
+        for (const verse of wholeCorpus) {
+          if (matchRuns(verse.words, runs) !== null) {
+            elsewhere = `${verse.book} ${verse.chapter}:${verse.verse}`
             break
           }
-          // The note says where the line comes from but the quotation is
-          // abridged, so it matches only in order. Still a cross-reference.
-          if (
-            !abridgedNote &&
-            cited.some(
-              (unit) =>
-                minimalInteriorGaps(unit.words, tokens) !== null ||
-                prefixStrippedOffset(unit.words, tokens) !== null,
-            )
-          ) {
-            abridgedNote = citation
-          }
         }
-        if (abridgedNote) elsewhere = `${abridgedNote} (abridged; named in note)`
+      }
+      if (abridgedNote) {
+        elsewhere = `${abridgedNote} (abridged; named in note)`
+        abridged = true
       }
     }
     const citedWords = new Set(units.flatMap((unit) => unit.words))
@@ -499,21 +551,24 @@ export function auditLines(
         ? absentEverywhere
           ? 'spelling-example'
           : 'vocabulary'
-        : elsewhere
-          ? 'cross-reference'
-          : missing.length === 0
-            ? 'morphology-drill'
-            : absentEverywhere
-              ? 'spelling-example'
-              : partialCitation
-                ? 'partial-citation'
-                : 'unclassified'
+        : abridged && abridgedDropped.length > 0
+          ? 'abridged-cross-reference'
+          : elsewhere
+            ? 'cross-reference'
+            : missing.length === 0
+              ? 'morphology-drill'
+              : absentEverywhere
+                ? 'spelling-example'
+                : partialCitation
+                  ? 'partial-citation'
+                  : 'unclassified'
     counts.outsideByClass[outsideClass] += 1
     results.push({
       line,
       status: 'outside-passage',
       needle: tokens,
       outsideClass,
+      ...(abridged ? { abridged: true, dropped: abridgedDropped } : {}),
       elsewhere: elsewhere ?? undefined,
       missing,
     })

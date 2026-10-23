@@ -135,6 +135,19 @@ function reportLanguage(result: AuditResult, baseline?: ReadonlySet<string>): vo
   } else if (noncontiguous.length) {
     failuresHere.push(`${noncontiguous.length} non-contiguous forms`)
   }
+  // An abridged cross-reference is a quotation whose note names the source
+  // verse, matched only in order. If the abridgement drops an interior word,
+  // that word used to vanish from the report: the same form was noncontiguous
+  // when cited directly and a silent pass when cited against another verse.
+  // There is no baseline for this class; the four Aramaic cases that motivated
+  // it are now marked with the repo's explicit ellipsis and stay allowed.
+  const abridged = result.lines.filter((line) => line.outsideClass === 'abridged-cross-reference')
+  for (const line of abridged.slice(0, 10)) {
+    failuresHere.push(
+      `abridged cross-reference drops interior word(s) ${line.line.slug} [${line.line.reference}] ${line.line.form} (dropped: ${(line.dropped ?? []).join(' ')}; ${line.elsewhere})`,
+    )
+  }
+  if (abridged.length > 10) failuresHere.push(`… and ${abridged.length - 10} more abridged cross-references`)
   const unresolvedOutsideCoverage = result.lines.filter(
     (line) =>
       line.status === 'unresolved-reference' &&
@@ -212,6 +225,56 @@ function injectionTest(
     failures.push(`${label}: injection test missed ${missed.length}/${picked.length} deleted words`)
   }
   return { checked: picked.length, missed }
+}
+
+/**
+ * Regression for the cross-reference hole (see fidelity-audit.ts header).
+ *
+ * One form is audited twice: once against the verse it is really from, once
+ * against an unrelated verse with the real verse named in the note. Before the
+ * `abridged-cross-reference` class existed the second audit reported
+ * `outside-passage / cross-reference` with no `dropped` at all, so the same
+ * dropped word was fatal in one lesson and a silent pass in another. The audit
+ * has no test framework to lean on, so the gate asserts the pair itself.
+ */
+function crossReferenceRegressionTest(corpus: Corpus): void {
+  const form = 'בֵּאדַיִן מַלְכָּא שָׂם טְעֵם'
+  const line = (slug: string, reference: string, note: string | null): CourseLineRecord => ({
+    slug,
+    title: slug,
+    reference,
+    stepIndex: 0,
+    stepTitle: '',
+    lineIndex: 0,
+    form,
+    sound: '',
+    note,
+  })
+  const expected = ['דריוש']
+  const cited = auditLines('aramaic', 'hebrew', [line('regression-cited', 'Ezra 6:1', null)], corpus).lines[0]
+  const noted = auditLines(
+    'aramaic',
+    'hebrew',
+    [line('regression-noted', 'Daniel 4:1', 'Ezra 6:1.')],
+    corpus,
+  ).lines[0]
+  if (cited?.status !== 'noncontiguous' || (cited.dropped ?? []).join(' ') !== expected.join(' ')) {
+    failures.push(
+      `regression: the dropped-word reproducer no longer fails when Ezra 6:1 is the cited passage ` +
+        `(got ${cited?.status ?? 'no result'}, dropped: ${(cited?.dropped ?? []).join(' ') || 'none'})`,
+    )
+  }
+  if (
+    noted?.status !== 'outside-passage' ||
+    noted.outsideClass !== 'abridged-cross-reference' ||
+    (noted.dropped ?? []).join(' ') !== expected.join(' ')
+  ) {
+    failures.push(
+      'regression: an abridged cross-reference no longer reports its dropped word ' +
+        `(got ${noted?.status ?? 'no result'}/${noted?.outsideClass ?? 'no class'}, ` +
+        `dropped: ${(noted?.dropped ?? []).join(' ') || 'none'})`,
+    )
+  }
 }
 
 function checkLessonReferences(
@@ -390,6 +453,11 @@ async function main(): Promise<void> {
   const tagnt = loadGreekCorpus(greek)
   console.log(`Greek corpus:  ${tagnt.label}, ${tagnt.verses.size} verses`)
   console.log(`Hebrew corpus: ${wlc.label}, ${wlc.verses.size} verses`)
+
+  // The two-way reproducer for the cross-reference hole. It fails loudly if the
+  // abridged path stops recording dropped words (or starts recording them when
+  // the form is cited directly).
+  crossReferenceRegressionTest(wlc)
 
   // The Nestle stream the audit matches quotations against is rebuilt from
   // TAGNT's editions/variants columns. If that reconstruction regressed (a
