@@ -1,5 +1,6 @@
 import { mkdir } from 'fs/promises';
 import { createWriteStream } from 'fs';
+import { Readable } from 'stream';
 import { basename, dirname, resolve } from 'path';
 import { pipeline } from 'stream/promises';
 
@@ -95,7 +96,11 @@ async function download(source: DataSource, destDir: string) {
     throw new Error(`Failed to download ${source.url}: ${response.status} ${response.statusText}`);
   }
 
-  await pipeline(response.body, createWriteStream(destination));
+  // `fetch` returns the DOM `ReadableStream`, which is structurally identical to
+  // Node's `stream/web` one but comes from a different lib declaration; the cast
+  // bridges the two so the stream can be piped to disk without buffering the file.
+  const body = Readable.fromWeb(response.body as unknown as import('stream/web').ReadableStream<Uint8Array>);
+  await pipeline(body, createWriteStream(destination));
   console.log(`   ✅ Saved to ${destination}`);
 }
 

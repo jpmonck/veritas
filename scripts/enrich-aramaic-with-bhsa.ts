@@ -367,7 +367,9 @@ async function main() {
     const chapter = chapterAssignments[slot]
     const verse = verseAssignments[slot]
 
-    if (!book || typeof chapter !== 'number' || typeof verse !== 'number') continue
+    // `book` must be a string: the guard used to only reject falsy values, so a
+    // numeric fallback would have been written into a text column.
+    if (typeof book !== 'string' || !book || typeof chapter !== 'number' || typeof verse !== 'number') continue
 
     const key = `${book}|${chapter}|${verse}`
     if (key !== lastKey) {

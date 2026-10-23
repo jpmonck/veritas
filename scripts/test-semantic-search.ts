@@ -10,7 +10,7 @@ interface TestCase {
   name: string;
   query: string;
   searchMode: 'semantic' | 'cross-linguistic' | 'thematic-trajectory';
-  expectedLanguages?: string[];
+  expectedLanguages?: ('greek' | 'hebrew' | 'aramaic')[];
   minResults?: number;
   minSimilarity?: number;
 }

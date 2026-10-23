@@ -29,7 +29,15 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 
 // Works with known good sources (prioritized: Gutenberg > Internet Archive > CCEL)
 // Sources: https://www.gutenberg.org, https://archive.org, https://www.ccel.org
-const CCEL_WORKS = [
+interface TheologianSource {
+  author: string
+  author_dates: string
+  century: number
+  era: HistoricalText['era']
+  works: WorkSource[]
+}
+
+const CCEL_WORKS: TheologianSource[] = [
   {
     author: 'Augustine of Hippo',
     author_dates: '354-430 AD',

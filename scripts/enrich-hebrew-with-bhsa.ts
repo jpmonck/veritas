@@ -456,9 +456,12 @@ async function main() {
     (value) => value !== 'NA'
   );
 
-  const bookAssigned = bookAssignments.reduce((count, value, index) => (index > 0 && value ? count + 1 : count), 0);
-  const chapterAssigned = chapterAssignments.reduce((count, value, index) => (index > 0 && value !== undefined ? count + 1 : count), 0);
-  const verseAssigned = verseAssignments.reduce((count, value, index) => (index > 0 && value !== undefined ? count + 1 : count), 0);
+  // Explicit `<number>`: an initial value of 0 also satisfies the element type
+  // (`string | number | undefined`), so TS picked the no-accumulator overload and
+  // typed `count` as that union, which made `count + 1` invalid.
+  const bookAssigned = bookAssignments.reduce<number>((count, value, index) => (index > 0 && value ? count + 1 : count), 0);
+  const chapterAssigned = chapterAssignments.reduce<number>((count, value, index) => (index > 0 && value !== undefined ? count + 1 : count), 0);
+  const verseAssigned = verseAssignments.reduce<number>((count, value, index) => (index > 0 && value !== undefined ? count + 1 : count), 0);
 
   console.log(
     `   ✅ Slot coverage → book: ${bookAssigned.toLocaleString()}, chapter: ${chapterAssigned.toLocaleString()}, verse: ${verseAssigned.toLocaleString()}`
@@ -489,7 +492,9 @@ async function main() {
     const chapter = chapterAssignments[slot];
     const verse = verseAssignments[slot];
 
-    if (!book || typeof chapter !== 'number' || typeof verse !== 'number') {
+    // `book` must be a string: the guard used to only reject falsy values, so a
+    // numeric fallback would have been written into a text column.
+    if (typeof book !== 'string' || !book || typeof chapter !== 'number' || typeof verse !== 'number') {
       continue;
     }
 

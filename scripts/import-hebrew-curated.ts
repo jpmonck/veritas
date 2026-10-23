@@ -308,25 +308,33 @@ function loadLexicalIndex(filePath: string): Map<string, string[]> {
   return mapping;
 }
 
-function collectBdbText(node: any): string[] {
+function collectBdbText(node: unknown): string[] {
   if (node === null || node === undefined) return [];
   if (typeof node === 'string') return [node];
   if (typeof node === 'number' || typeof node === 'boolean') return [String(node)];
   if (Array.isArray(node)) return node.flatMap(collectBdbText);
+  if (typeof node !== 'object') return [];
 
+  // Parsed XML nodes are untyped bags of child elements, so read them through a
+  // record and recurse into `unknown` values rather than assuming a shape.
+  const record = node as Record<string, unknown>;
   const pieces: string[] = [];
-  if (node.text) pieces.push(...collectBdbText(node.text));
-  for (const [key, value] of Object.entries(node)) {
+  if (record.text !== undefined) pieces.push(...collectBdbText(record.text));
+  for (const [key, value] of Object.entries(record)) {
     if (key === 'text' || key === 'id' || key.startsWith('xml')) continue;
     if (key === 'w') {
-      if (Array.isArray(value)) {
-        const forms = value
-          .map((item) => (typeof item === 'string' ? item : item?.text || ''))
-          .filter(Boolean);
-        if (forms.length) pieces.push(forms.join(', '));
-      } else if (typeof value === 'object' && value?.text) {
-        pieces.push(value.text);
-      }
+      const items = Array.isArray(value) ? value : [value];
+      const forms = items
+        .map((item) => {
+          if (typeof item === 'string') return item;
+          if (item && typeof item === 'object') {
+            const text = (item as Record<string, unknown>).text;
+            if (typeof text === 'string') return text;
+          }
+          return '';
+        })
+        .filter(Boolean);
+      if (forms.length) pieces.push(forms.join(', '));
       continue;
     }
     pieces.push(...collectBdbText(value));

@@ -96,6 +96,17 @@ const WORD_TAGS: Record<string, string[]> = {
   'ἀνάστασις': ['resurrection', 'eschatology'],
 }
 
+interface ParsedGreekWord {
+  book: string
+  chapter: number
+  verse: number
+  greekWord: string
+  morphCode: string
+  strongsNumber: string | null
+  /** Every lemma form probed for the word, retained for debug logging. */
+  candidates: string[]
+}
+
 class OccurrencePopulator {
   private strongsCache: Map<string, string> = new Map()
   private processedCount = 0
@@ -193,19 +204,12 @@ class OccurrencePopulator {
     console.log(`✅ Cached ${this.strongsCache.size} Strong's number mappings (with variations)`)
   }
 
-  /**
+/**
    * Parse a line from the MorphGNT file
    * Format: BOOKCHAPTERVERSE MORPH_CODE WORD_FORM LEMMA [additional forms...]
    * Example: "010101 N- ----NSF- Βίβλος Βίβλος βίβλος βίβλος"
    */
-  parseMorphGNTLine(line: string): {
-    book: string
-    chapter: number
-    verse: number
-    greekWord: string
-    morphCode: string
-    strongsNumber: string | null
-  } | null {
+  parseMorphGNTLine(line: string): ParsedGreekWord | null {
     const trimmed = line.trim()
     if (!trimmed || trimmed.length === 0) {
       return null
@@ -280,7 +284,9 @@ class OccurrencePopulator {
       candidates.push(greekWord)
     }
     
-    let strongsNumber: string | null = null
+    // `Map.get` returns `undefined` on a miss; the variable is only read behind
+    // truthiness checks and normalised to `null` on return.
+    let strongsNumber: string | null | undefined = null
     let matchedStrategy = ''
     
     // Try candidates in reverse order (lemma is usually last, so try it first)
@@ -406,7 +412,7 @@ class OccurrencePopulator {
       verse,
       greekWord,
       morphCode,
-      strongsNumber: strongsNumber || null,
+      strongsNumber: strongsNumber ?? null,
       candidates: allCandidates, // Include for debugging
     }
   }

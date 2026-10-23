@@ -29,7 +29,21 @@ if (!supabaseUrl || !supabaseKey) {
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 // Major theologians and their works with metadata
-const CCEL_WORKS = [
+interface WorkSource {
+  title: string
+  abbrev?: string
+  url: string
+}
+
+interface TheologianSource {
+  author: string
+  author_dates: string
+  century: number
+  era: HistoricalText['era']
+  works: WorkSource[]
+}
+
+const CCEL_WORKS: TheologianSource[] = [
   // Early Church Fathers
   {
     author: 'Augustine of Hippo',

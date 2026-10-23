@@ -105,9 +105,13 @@ async function upsertChunks(chunks: Chunk[]) {
     metadata: {},
   }))
 
+  // `defaultToNull` and `returning` were removed from postgrest-js: missing
+  // columns are now sent as DEFAULT (the old `defaultToNull: false`) and a
+  // chained `.select()` always requests the representation, so both options were
+  // already no-ops on this version.
   const { data, error } = await supabase
     .from('scholar_works')
-    .upsert(rows, { onConflict: 'scholar_id,work_id,chunk_index', ignoreDuplicates: false, defaultToNull: false, returning: 'representation' })
+    .upsert(rows, { onConflict: 'scholar_id,work_id,chunk_index', ignoreDuplicates: false })
     .select('id, scholar_id, work_id, chunk_index')
 
   if (error) {
