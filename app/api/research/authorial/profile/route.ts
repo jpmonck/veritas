@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import {
   AUTHOR_DEFINITIONS,
   getAuthorByBook,
@@ -189,7 +189,11 @@ const buildProfile = (definition: AuthorDefinition, rows: FingerprintRow[]): Aut
   }
 }
 
-const fetchFingerprint = async (supabase: ReturnType<typeof createClient>, books: string[]) => {
+// `ReturnType<typeof createClient>` resolves to the untyped legacy overload
+// whose schema parameter is `never`, so a client built with real credentials is
+// not assignable to it. `SupabaseClient<any>` is the instance type both forms
+// share, and it is what `.rpc(name, args)` on an untyped database expects.
+const fetchFingerprint = async (supabase: SupabaseClient<any>, books: string[]) => {
   if (!books.length) {
     return []
   }
@@ -221,11 +225,14 @@ export async function POST(req: NextRequest) {
     } else if (books.length > 0) {
       primaryBooks = books
       const inferred = getAuthorByBook(books[0])
+      // This branch only runs when `inferred` is undefined, so the tradition
+      // must default here; the old `inferred?.tradition` fallback was
+      // unreachable (TS narrowed it to `never`).
       primaryAuthor = inferred ?? {
         author: books[0],
         displayName: books[0],
         era: 'Unknown',
-        tradition: inferred?.tradition ?? 'OT',
+        tradition: 'OT',
         books,
       }
     }

@@ -3,7 +3,7 @@ import { logger } from '@/lib/logger'
 import { BibleDataService, VerseOutOfRangeError } from '@/lib/services/bible-data-service'
 import { fastGreekTranslation } from '@/lib/services/fast-greek-translation'
 import { contextAwareAIV } from '@/lib/services/context-aware-aiv'
-import { enhancedAIV } from '@/lib/services/enhanced-aiv-service'
+import { enhancedAIV, type TranslationContext } from '@/lib/services/enhanced-aiv-service'
 import { transliterate as generalTransliterate } from 'transliteration'
 import { transliterate as greekTransliterate } from 'greek-transliteration'
 import { transliterate as hebrewTransliterate } from 'hebrew-transliteration'
@@ -26,6 +26,18 @@ interface AITranslationRequest {
     uiLanguage?: string
   }
 }
+
+// The request's `context` is flat (book/author/date/genre/audience as a string),
+// while `EnhancedAIVService` models the same information as nested
+// temporal/authorial/audience sections. They are different types and must not be
+// merged blindly: keep the flat request context for the prompt and derive the
+// structured one from the service.
+type RequestTranslationContext = NonNullable<AITranslationRequest['context']> & {
+  // Internal-only: the route copies the passage into the derived context so
+  // downstream prompt builders can reference it. Not accepted from the client.
+  passage?: string
+}
+type TranslationGenre = NonNullable<RequestTranslationContext['genre']>
 
 const bibleService = new BibleDataService()
 
@@ -192,8 +204,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Build context from passage if not provided
-    let translationContext = context
-    if (!translationContext) {
+    let translationContext: RequestTranslationContext = context ?? {}
+    if (!context) {
       const match = passage.match(/^(.+?)\s+(\d+):(\d+)$/i)
       if (match) {
         const [, book] = match
@@ -210,7 +222,7 @@ export async function POST(request: NextRequest) {
           'jude': 'Jude', 'revelation': 'John',
         }
         
-        const genreMap: { [key: string]: string } = {
+        const genreMap: Record<string, TranslationGenre> = {
           'matthew': 'gospel', 'mark': 'gospel', 'luke': 'gospel', 'john': 'gospel',
           'acts': 'narrative', 'revelation': 'apocalypse',
         }
@@ -218,11 +230,9 @@ export async function POST(request: NextRequest) {
         translationContext = {
           book: book,
           author: authorMap[bookLower] || 'Unknown',
-          genre: genreMap[bookLower] || 'epistle',
+          genre: genreMap[bookLower] ?? 'epistle',
           passage: passage,
         }
-      } else {
-        translationContext = {}
       }
     }
 
@@ -251,22 +261,19 @@ export async function POST(request: NextRequest) {
         position: w.position ?? w.word_index ?? index,
       }))
 
-      // Reuse enhanced context if we built it earlier, otherwise build it
-      let mergedContext = translationContext
-      if (!translationContext.temporal || !translationContext.authorial) {
-        const match = passage.match(/^(.+?)\s+(\d+):(\d+)$/i)
-        const book = match ? match[1] : ''
-        const enhancedContext = await enhancedAIV.buildComprehensiveContext(
-          passage,
-          book,
-          translationContext.author || translationContext.book || book,
-          translationContext.date
-        )
-        mergedContext = {
-          ...translationContext,
-          ...enhancedContext,
-        }
-      }
+      // `calculateConfidence` consumes the structured temporal/authorial/political
+      // shape, not the flat request context, so derive it from the service. The
+      // previous `{ ...flatContext, ...enhancedContext }` spread produced an
+      // object that was not a valid TranslationContext (a string `audience` was
+      // grafted next to the structured one) and only type-checked by accident.
+      const match = passage.match(/^(.+?)\s+(\d+):(\d+)$/i)
+      const book = match ? match[1] : ''
+      const mergedContext: TranslationContext = await enhancedAIV.buildComprehensiveContext(
+        passage,
+        book,
+        translationContext.author || translationContext.book || book,
+        translationContext.date
+      )
 
       const confidence = await enhancedAIV.calculateConfidence(
         aiTranslation.translatedText,
@@ -599,14 +606,12 @@ async function generateAITranslation(
       context.date
     )
 
-    const mergedContext = {
-      ...context,
-      ...enhancedContext,
-    }
+    const mergedContext: TranslationContext = enhancedContext
 
     contextualIntelligence = await enhancedAIV.buildEnhancedContext(
       wordContexts,
-      mergedContext
+      mergedContext,
+      context
     )
   } else if (sourceLanguage === 'greek') {
     // Fallback: fetch lexical data if not in word data

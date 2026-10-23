@@ -11,7 +11,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
-import { contextAwareAIV } from './context-aware-aiv'
+import { contextAwareAIV, type TranslationContext as FlatPassageContext } from './context-aware-aiv'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseKey =
@@ -60,7 +60,7 @@ const BOOK_PERIOD_MAP: Record<string, string> = {
   philemon: 'Greco-Roman Household Codes',
 }
 
-interface TranslationContext {
+export interface TranslationContext {
   temporal?: {
     writing_date?: string
     historical_period?: string
@@ -499,10 +499,16 @@ export class EnhancedAIVService {
 
   /**
    * Build enhanced translation context for AI
+   *
+   * The structured context (temporal/authorial/political) and the flat passage
+   * context (book/date/genre/audience) are different shapes that share field
+   * names, so they are passed separately instead of being spread into one
+   * object: `audience` is a string in `FlatPassageContext` and an object here.
    */
   async buildEnhancedContext(
     words: any[],
-    passageContext: TranslationContext
+    passageContext: TranslationContext,
+    flatContext: FlatPassageContext = {}
   ): Promise<string> {
     let context = '\n\n=== ENHANCED CONTEXTUAL INTELLIGENCE ===\n\n'
 
@@ -565,7 +571,12 @@ export class EnhancedAIVService {
     context += '\n'
 
     // 6. Semantic Domain Analysis (from context-aware service)
-    const semanticContext = await contextAwareAIV.buildTranslationContext(words, passageContext)
+    const semanticContext = await contextAwareAIV.buildTranslationContext(words, {
+      ...flatContext,
+      author: flatContext.author ?? passageContext.authorial?.author,
+      date: flatContext.date ?? passageContext.temporal?.writing_date,
+      genre: flatContext.genre ?? passageContext.literary?.genre,
+    })
     context += semanticContext
 
     return context

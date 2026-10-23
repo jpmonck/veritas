@@ -180,7 +180,7 @@ export class FastGreekTranslationService {
         )
 
         const words: VerseWord[] = strongsNumbers
-          .map((strongs, index) => {
+          .map((strongs, index): VerseWord | null => {
             const lexicon = lexiconMap.get(strongs)
             if (!lexicon) return null
 
@@ -664,7 +664,7 @@ export class FastGreekTranslationService {
 
         // Build words array with lexicon data
         const enrichedWords: VerseWord[] = words
-          .map((w: any, index: number) => {
+          .map((w: any, index: number): VerseWord | null => {
             const strongs = w.strongs || w.strongsNumber || w.strongs_number || w.strong
             if (!strongs || !strongs.startsWith('G')) return null
 

@@ -16,6 +16,19 @@ const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || ''
 
 type SourceLanguage = 'greek' | 'hebrew' | 'aramaic'
 
+/**
+ * Heuristics every assessment path computes. `TranslationQualitySummary` keeps
+ * them optional because rows persisted by older versions may omit a field; the
+ * freshly computed values used inside this service are always present, and the
+ * score arithmetic below relies on that.
+ */
+type ComputedHeuristics = Required<
+  Pick<
+    NonNullable<TranslationQualitySummary['heuristics']>,
+    'lexicalCoverage' | 'readability' | 'connectorsDensity' | 'doctrinalSignals'
+  >
+> & { translationHash: string }
+
 interface CachedTranslationRow {
   id: string
   reference: string
@@ -338,7 +351,7 @@ export class TranslationQualityService {
     generationMode: string,
   ): Promise<CachedTranslationRow | null> {
     const { data, error } = await this.supabase
-      .from<CachedTranslationRow>('cached_translations')
+      .from('cached_translations')
       .select('*')
       .eq('reference', reference)
       .eq('source_language', sourceLanguage)
@@ -346,6 +359,9 @@ export class TranslationQualityService {
       .eq('translation_style', translationStyle)
       .eq('generation_mode', generationMode)
       .limit(1)
+      // The client is untyped (no generated `Database` schema), so state the row
+      // shape at the query instead of the removed one-argument `from<T>()` form.
+      .returns<CachedTranslationRow[]>()
       .maybeSingle()
 
     if (error) {
@@ -358,7 +374,7 @@ export class TranslationQualityService {
 
   async getExistingReport(lookup: ExistingReportLookup): Promise<TranslationQualityReport | null> {
     const { data, error } = await this.supabase
-      .from<TranslationQualityRow>('translation_quality_reports')
+      .from('translation_quality_reports')
       .select('*')
       .eq('reference', lookup.reference)
       .eq('source_language', lookup.sourceLanguage)
@@ -367,6 +383,7 @@ export class TranslationQualityService {
       .eq('generation_mode', lookup.generationMode)
       .order('created_at', { ascending: false })
       .limit(5)
+      .returns<TranslationQualityRow[]>()
 
     if (error) {
       logger.warn('Quality service: existing report lookup failed', error)
@@ -449,9 +466,10 @@ export class TranslationQualityService {
     }
 
     const { data, error } = await this.supabase
-      .from<TranslationQualityRow>('translation_quality_reports')
+      .from('translation_quality_reports')
       .insert(payload)
       .select('*')
+      .returns<TranslationQualityRow[]>()
       .single()
 
     if (error) {
@@ -482,7 +500,7 @@ export class TranslationQualityService {
   private computeHeuristics(
     translationText: string,
     lexicalData: OriginalLanguageWord[],
-  ): TranslationQualitySummary['heuristics'] & { translationHash: string } {
+  ): ComputedHeuristics {
     const translationHash = createHash('sha256').update(translationText).digest('hex')
     const readability = estimateReadability(translationText)
     const lexicalCoverage = estimateLexicalCoverage(translationText, lexicalData)
@@ -509,7 +527,7 @@ export class TranslationQualityService {
     lexicalData: OriginalLanguageWord[]
     insights?: string[]
     wordStudies?: any[]
-    heuristics: TranslationQualitySummary['heuristics'] & { translationHash: string }
+    heuristics: ComputedHeuristics
   }): Promise<{
     report: Partial<TranslationQualityReport>
     reviewerNotes?: string
@@ -736,7 +754,7 @@ Respond ONLY with valid JSON matching this TypeScript type:
 
   private mergeAssessmentWithHeuristics(
     assessment: { report: Partial<TranslationQualityReport> },
-    heuristics: TranslationQualitySummary['heuristics'] & { translationHash: string },
+    heuristics: ComputedHeuristics,
   ): QualityCore {
     const lexicalScore =
       toNumericScore(assessment.report.lexicalScore) ?? heuristics.lexicalCoverage ?? 65
@@ -793,7 +811,7 @@ Respond ONLY with valid JSON matching this TypeScript type:
 
   private enrichSummary(
     summary: TranslationQualitySummary,
-    heuristics: TranslationQualitySummary['heuristics'] & { translationHash: string },
+    heuristics: ComputedHeuristics,
     fromCache: boolean,
   ): TranslationQualitySummary {
     const headline = summary?.headline || buildSummaryHeadline(heuristics.lexicalCoverage ?? 65)
@@ -868,11 +886,11 @@ Respond ONLY with valid JSON matching this TypeScript type:
       reviewerNotes: row.reviewer_notes,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
-      translationHash:
-        heuristicsWithHash.translationHash ||
-        summary.hash ||
-        heuristicsWithHash.translation_hash ||
-        undefined,
+      // `translation_hash` was never written: `enrichSummary` persists the
+      // heuristics object with the camelCase `translationHash` key, so that
+      // snake_case fallback could never resolve. `summary.hash` is the legacy
+      // key kept for rows written before the heuristics payload existed.
+      translationHash: heuristicsWithHash.translationHash || summary.hash || undefined,
       cached,
     }
   }

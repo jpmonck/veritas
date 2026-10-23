@@ -11,12 +11,21 @@ import { logger } from '@/lib/logger'
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
-interface TranslationContext {
+/**
+ * The flat, prompt-oriented passage context this service reasons about
+ * (`audience` is a plain string here). `EnhancedAIVService` models the same
+ * information as nested temporal/authorial/political sections under the same
+ * type name; the two are distinct and are joined explicitly by callers.
+ */
+export interface TranslationContext {
   book?: string
   author?: string
   date?: string
   audience?: string
-  genre?: 'narrative' | 'epistle' | 'poetry' | 'prophecy' | 'gospel' | 'apocalypse'
+  // Free-form: this record is interpolated into prompts and forwarded to the
+  // contextual-translation RPC, so callers may supply e.g. 'gospel' or a more
+  // specific sub-genre. Constraining it to a union here only forced casts.
+  genre?: string
   purpose?: string
   passage?: string
   chapter?: number

@@ -253,7 +253,7 @@ ${responseFormat}`;
     }
 
     const data = await response.json();
-    const aiContent = data?.choices?.[0]?.message?.content ?? '';
+    const aiContent: string = data?.choices?.[0]?.message?.content ?? '';
 
     const parsed = safeParseSermonResponse(aiContent);
     const manuscript = parsed?.sermonManuscript ?? aiContent;

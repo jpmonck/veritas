@@ -24,9 +24,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
     }
 
-    const body = await request.json().catch(() => ({}))
-    const id = typeof body?.id === 'string' ? body.id : null
-    const ids = Array.isArray(body?.ids) ? body.ids.filter((value: unknown) => typeof value === 'string') : []
+    const body = (await request.json().catch(() => ({}))) as {
+      id?: unknown
+      ids?: unknown
+    }
+    const id = typeof body.id === 'string' ? body.id : null
+    const ids = Array.isArray(body.ids)
+      ? body.ids.filter((value: unknown): value is string => typeof value === 'string')
+      : []
 
     const targets = id ? [id, ...ids.filter((item) => item !== id)] : ids
 
