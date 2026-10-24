@@ -3,6 +3,10 @@ import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { englishChapterSources } from '@/lib/bible/hebrew-versification'
 import { spokenReading } from '@/lib/services/spoken-reading'
 import type { LexiconLanguage } from '@/lib/services/lexicon-catalog'
+import {
+  mergeAramaicVerseRows,
+  type OccurrenceRowOrigin,
+} from '@/lib/services/occurrence-merge'
 
 export interface ChapterLexiconWord {
   form: string
@@ -11,6 +15,13 @@ export interface ChapterLexiconWord {
   lemma: string
   gloss: string
   language: LexiconLanguage
+  /**
+   * `backfill` means the word is absent from `aramaic_occurrences` and was
+   * restored from `hebrew_occurrences`; its gloss and lemma therefore come
+   * from `hebrew_words`, not `aramaic_words`. The language stays the verse's
+   * language so the reader's script and screen-reader tag do not change.
+   */
+  origin: OccurrenceRowOrigin
 }
 
 export interface ChapterLexiconVerse {
@@ -42,6 +53,7 @@ interface RawWord {
   phonetic: string
   gloss: string
   language: LexiconLanguage
+  origin?: OccurrenceRowOrigin
 }
 
 function corpus(): SupabaseClient | null {
@@ -111,6 +123,7 @@ function toWord(form: string, row: RawWord | undefined, language: LexiconLanguag
     lemma: row?.lemma || '',
     gloss: row?.gloss || '',
     language,
+    origin: row?.origin ?? 'primary',
   }
 }
 
@@ -189,9 +202,12 @@ async function loadRows(
   return rows.filter((row) => row.verse > 0)
 }
 
-function buildVerse(verse: number, rows: RawWord[]): ChapterLexiconVerse | null {
+function buildVerse(
+  verse: number,
+  rows: RawWord[],
+  language: LexiconLanguage,
+): ChapterLexiconVerse | null {
   if (rows.length === 0) return null
-  const language = rows[0].language
   const indexed = rows
     .filter((row) => row.index !== null)
     .sort((a, b) => (a.index || 0) - (b.index || 0))
@@ -265,10 +281,29 @@ export async function getChapterLexicon(book: string, chapter: number): Promise<
   const verses = [...grouped.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([verse, rows]) => {
-      const preferred = rows.some((row) => row.language === 'aramaic')
-        ? rows.filter((row) => row.language === 'aramaic')
-        : rows
-      return buildVerse(verse, preferred.length > 0 ? preferred : rows)
+      // `aramaic_occurrences` is a partial derivative of
+      // `hebrew_occurrences`, so a chapter with any Aramaic row must be read
+      // as the union of both tables. The old code kept the Aramaic rows and
+      // dropped the Hebrew backfill (Ezra 4:9 showed 7 of its 17 words). The
+      // union still prevents the duplicate it was guarding against: the
+      // merge is keyed by `word_index`, and the Aramaic row wins wherever
+      // both tables have that position.
+      const aramaic = rows.filter((row) => row.language === 'aramaic')
+      if (aramaic.length === 0) {
+        return buildVerse(verse, rows, rows[0]?.language ?? 'hebrew')
+      }
+
+      const merged = mergeAramaicVerseRows(
+        aramaic.map((row) => ({ ...row, word_index: row.index })),
+        rows
+          .filter((row) => row.language === 'hebrew')
+          .map((row) => ({ ...row, word_index: row.index })),
+      ).map(({ row, origin }) => ({ ...row, origin }))
+
+      // The verse is Aramaic even when position 1 was backfilled; deriving
+      // the language from `merged[0]` would hand the whole verse to Hebrew
+      // pronunciation and the Hebrew screen-reader tag.
+      return buildVerse(verse, merged, 'aramaic')
     })
     .filter((verse): verse is ChapterLexiconVerse => verse !== null)
 

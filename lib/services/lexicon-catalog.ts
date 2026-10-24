@@ -7,6 +7,7 @@ import { isUsableVerse } from '@/lib/bible/verse-text'
 import { bestPhoneticDistance, soundKey } from '@/lib/services/phonetic-match'
 import { getLatinLexiconEntry, searchLatinLexicon } from '@/lib/services/latin-lexicon'
 import { spokenReading } from '@/lib/services/spoken-reading'
+import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge'
 import { normalizeStrongsId, strongsLookupKey } from '@/lib/services/strongs'
 
 export const LEXICON_LANGUAGES = ['greek', 'hebrew', 'aramaic', 'latin'] as const
@@ -27,6 +28,12 @@ export interface LexiconEntry {
 export interface LexiconOccurrenceWord {
   form: string
   phonetic: string
+  /**
+   * `backfill` marks a word restored from `hebrew_occurrences` for an Aramaic
+   * verse; its pronunciation comes from `hebrew_words`. Absent means the
+   * word came from the entry's own table.
+   */
+  origin?: 'primary' | 'backfill'
 }
 
 export interface LexiconOccurrence {
@@ -95,6 +102,10 @@ const TABLES: Partial<
     words: 'aramaic_words',
     occurrences: 'aramaic_occurrences',
     wordId: 'aramaic_word_id',
+    // The same legacy unpositioned duplicates exist in the Aramaic table
+    // (Daniel 2:4, 2:37, 3:25, 7:13; Ezra 4:8). Without this filter they are
+    // counted and listed twice, and verse readings repeat the word.
+    positionedBy: 'word_index',
     select: 'id, strongs_number, lemma, transliteration, phonetic, definition, part_of_speech, frequency, usage_context',
   },
 }
@@ -635,8 +646,30 @@ function alignSounds(context: string, verseWords: LexiconOccurrenceWord[]): Lexi
     const index = exact >= 0 ? exact : pool.findIndex((word) => shaped.length > 0 && consonantShape(word.form) === shaped)
     if (index < 0) return { form: token, phonetic: '' }
     const [match] = pool.splice(index, 1)
-    return { form: token, phonetic: match.phonetic }
+    return { form: token, phonetic: match.phonetic, origin: match.origin }
   })
+}
+
+function linkedPhonetic(row: Record<string, unknown>, wordsTable: string): string {
+  const linked = row[wordsTable]
+  const record = (Array.isArray(linked) ? linked[0] : linked) as Record<string, unknown> | null
+  return record ? asText(record.phonetic) || asText(record.transliteration) : ''
+}
+
+function groupSoundRows(data: unknown): Map<string, Record<string, unknown>[]> {
+  const grouped = new Map<string, Record<string, unknown>[]>()
+  for (const row of (data || []) as Record<string, unknown>[]) {
+    const passage = asText(row.passage)
+    if (!passage) continue
+    const list = grouped.get(passage) || []
+    list.push(row)
+    grouped.set(passage, list)
+  }
+  return grouped
+}
+
+function rowIndex(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) ? value : null
 }
 
 async function addSounds(
@@ -652,6 +685,54 @@ async function addSounds(
 
   for (let index = 0; index < passages.length; index += 15) {
     const chunk = passages.slice(index, index + 15)
+
+    if (language === 'aramaic') {
+      // The context window can contain words the Aramaic table never stored
+      // (Ezra 4:9 keeps 7 of its 17). Union the verse with the Hebrew
+      // companion so those words still get a pronunciation, and keep the
+      // origin on each word instead of dropping it.
+      const [aramaicResult, hebrewResult] = await Promise.all([
+        positioned(
+          client
+            .from(table.occurrences)
+            .select(`passage, word_index, form, ${table.words}(phonetic, transliteration)`)
+            .in('passage', chunk),
+          table,
+        ).limit(4000),
+        client
+          .from('hebrew_occurrences')
+          .select('passage, word_index, form, hebrew_words(phonetic, transliteration)')
+          .in('passage', chunk)
+          .not('word_index', 'is', null)
+          .limit(4000),
+      ])
+
+      const aramaicByPassage = groupSoundRows(aramaicResult.data)
+      const hebrewByPassage = groupSoundRows(hebrewResult.data)
+
+      for (const passage of chunk) {
+        const merged = mergeAramaicVerseRows(
+          (aramaicByPassage.get(passage) || []).map((row) => ({ ...row, word_index: rowIndex(row.word_index) })),
+          (hebrewByPassage.get(passage) || []).map((row) => ({ ...row, word_index: rowIndex(row.word_index) })),
+        )
+        if (merged.length === 0) continue
+        byPassage.set(
+          passage,
+          merged.map(({ row, origin }) => {
+            const source = row as Record<string, unknown>
+            return {
+              form: asText(source.form),
+              // A backfilled word has no `aramaic_words` row; its phonetic is
+              // the Hebrew lexicon's, which is the lexicon that supplied it.
+              phonetic: linkedPhonetic(source, origin === 'backfill' ? 'hebrew_words' : table.words),
+              origin,
+            }
+          }),
+        )
+      }
+      continue
+    }
+
     const { data } = await positioned(
       client
         .from(table.occurrences)
@@ -661,11 +742,8 @@ async function addSounds(
     ).limit(2000)
     for (const row of (data || []) as unknown as Record<string, unknown>[]) {
       const passage = asText(row.passage)
-      const linked = row[table.words]
-      const record = (Array.isArray(linked) ? linked[0] : linked) as Record<string, unknown> | null
-      const phonetic = record ? asText(record.phonetic) || asText(record.transliteration) : ''
       const list = byPassage.get(passage) || []
-      list.push({ form: asText(row.form), phonetic })
+      list.push({ form: asText(row.form), phonetic: linkedPhonetic(row, table.words) })
       byPassage.set(passage, list)
     }
   }
@@ -679,20 +757,31 @@ async function addSounds(
 
   const missing = [...new Set(drafted.flatMap((line) => line.words.filter((word) => !word.phonetic).map((word) => word.form)))]
   const fallback = new Map<string, string>()
-  for (let index = 0; index < missing.length; index += 20) {
-    const chunk = missing.slice(index, index + 20)
-    const { data } = await client
-      .from(table.occurrences)
-      .select(`form, ${table.words}(phonetic, transliteration)`)
-      .in('form', chunk)
-      .limit(400)
-    for (const row of (data || []) as unknown as Record<string, unknown>[]) {
-      const form = asText(row.form)
-      if (!form || fallback.has(form)) continue
-      const linked = row[table.words]
-      const record = (Array.isArray(linked) ? linked[0] : linked) as Record<string, unknown> | null
-      const phonetic = record ? asText(record.phonetic) || asText(record.transliteration) : ''
-      if (phonetic) fallback.set(form, phonetic)
+  const sources = [
+    { occurrences: table.occurrences, words: table.words },
+    ...(language === 'aramaic'
+      ? [{ occurrences: 'hebrew_occurrences', words: 'hebrew_words' }]
+      : []),
+  ]
+  for (const source of sources) {
+    for (let index = 0; index < missing.length; index += 20) {
+      const chunk = missing.slice(index, index + 20)
+      let query = client
+        .from(source.occurrences)
+        .select(`form, ${source.words}(phonetic, transliteration)`)
+        .in('form', chunk)
+      // Greek stores its position in `position`; Hebrew and Aramaic legacy
+      // rows without a position duplicate a form that is already positioned.
+      if (source.occurrences !== 'greek_occurrences') {
+        query = query.not('word_index', 'is', null)
+      }
+      const { data } = await query.limit(400)
+      for (const row of (data || []) as unknown as Record<string, unknown>[]) {
+        const form = asText(row.form)
+        if (!form || fallback.has(form)) continue
+        const phonetic = linkedPhonetic(row, source.words)
+        if (phonetic) fallback.set(form, phonetic)
+      }
     }
   }
 

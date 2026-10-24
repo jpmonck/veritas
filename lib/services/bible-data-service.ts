@@ -1,15 +1,14 @@
 import { z } from 'zod';
 import { BiblicalTextSchema, CrossReferenceSchema, LexicalWordSchema, OriginalLanguageWordSchema } from '@/lib/schemas/theological';
 import type { OriginalLanguageWord } from '@/lib/schemas/theological';
-import { retryWithBackoff } from '@/lib/utils/retry-with-backoff';
 import { logger } from '@/lib/logger';
-import { responseCache } from '@/lib/cache';
 import { fastGreekTranslation } from '@/lib/services/fast-greek-translation';
 import { englishToHebrewVerse } from '@/lib/bible/hebrew-versification';
 import { englishToGreekVerse } from '@/lib/bible/greek-versification';
 import { normalizeBookName } from '@/utils/book-helpers';
 import { canonicalBookKey, referenceMatchesCanonical } from '@/lib/bible/verse-text';
 import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts';
+import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge';
 import {
   orderCrossReferences,
   type CrossReferenceProvenance,
@@ -1197,53 +1196,112 @@ export class BibleDataService {
             .eq('book', bookVar)
             .eq('chapter', storedVerse.chapter)
             .eq('verse', storedVerse.verse)
-            .order('word_index', { ascending: true, nullsFirst: false })
-            .order('created_at', { ascending: true });
+            // The union drops unpositioned rows; do not fetch the legacy
+            // duplicates only to discard them (or, worse, order them by array
+            // index as this branch used to do).
+            .not('word_index', 'is', null);
 
           if (aramaicError) {
             logger.warn(`Database query error for Aramaic (book="${bookVar}"): ${aramaicError.message}`);
             continue;
           }
 
-          if (aramaicData && aramaicData.length > 0) {
-            logger.info(`Found ${aramaicData.length} Aramaic words in database for ${reference} (using book="${bookVar}")`);
-            words = aramaicData.map((item: any, index: number) => ({
-              word: item.form || item.aramaic_words?.lemma || '',
-              lemma: item.aramaic_words?.lemma || undefined,
-              originalLanguage: 'aramaic' as const,
-              transliteration: item.aramaic_words?.transliteration || '',
-              strongsNumber: item.aramaic_words?.strongs_number || '',
-              definition: item.aramaic_words?.definition || '',
-              partOfSpeech: item.aramaic_words?.part_of_speech || undefined,
-              parsing: {
-                partOfSpeech: item.aramaic_words?.part_of_speech || undefined,
-                gender: item.aramaic_words?.gender || undefined,
-                number: item.aramaic_words?.grammatical_number || undefined,
-                state: item.aramaic_words?.state || undefined,
-                stem: item.aramaic_words?.stem || undefined,
-                mood: item.aramaic_words?.conjugation || undefined,
-              },
-              frequency: item.aramaic_words?.frequency || undefined,
-              position: item.word_index ?? index,
-              contextWindow: item.context_window || undefined,
-              semanticDomains: item.aramaic_words?.semantic_domain || [],
-              morphologicalCode: item.morphological_code || undefined,
-              syntaxRole: item.syntax_role || undefined,
-              semanticTags: item.semantic_tags || [],
-              significanceScore: typeof item.significance_score === 'number' ? item.significance_score : undefined,
-              verseText: item.verse_text || undefined,
-              cognates: item.aramaic_words?.cognates || [],
-              wlcId: item.wlc_id || undefined,
-              bhsaClauseDomains: item.bhsa_clause_domains || [],
-              bhsaClauseRelations: item.bhsa_clause_relations || [],
-              bhsaPhraseFunctions: item.bhsa_phrase_functions || [],
-              bhsaSlot: typeof item.bhsa_slot === 'number' ? item.bhsa_slot : undefined,
-              bhsaLexeme: item.bhsa_lexeme || undefined,
-              bhsaLexemeConsonantal: item.bhsa_lexeme_cons || undefined,
-              bhsaSp: item.bhsa_sp || undefined,
-              bhsaPdp: item.bhsa_pdp || undefined,
-              bhsaFrequency: typeof item.bhsa_frequency === 'number' ? item.bhsa_frequency : undefined,
-            })).filter((w: any) => w.word && w.word.trim().length > 0);
+          // `aramaic_occurrences` is a partial derivative of
+          // `hebrew_occurrences`: 200 of its 268 verses are missing at least
+          // one word. Read the verse as the union by `word_index` or the
+          // reader gets 7 of Ezra 4:9's 17 words. The companion rows carry the
+          // Hebrew lexicon, which is where those backfilled words resolve.
+          const { data: hebrewCompanion, error: hebrewCompanionError } = await supabase
+            .from('hebrew_occurrences')
+            .select(`
+              form,
+              word_index,
+              context_window,
+              syntax_role,
+              semantic_tags,
+              hebrew_word_id,
+              hebrew_words (
+                lemma,
+                transliteration,
+                strongs_number,
+                definition,
+                part_of_speech,
+                gender,
+                grammatical_number,
+                state,
+                stem,
+                conjugation,
+                semantic_domain,
+                frequency,
+                cognates
+              )
+            `)
+            .eq('book', bookVar)
+            .eq('chapter', storedVerse.chapter)
+            .eq('verse', storedVerse.verse)
+            .not('word_index', 'is', null);
+
+          if (hebrewCompanionError) {
+            logger.warn(
+              `Aramaic companion query error for Hebrew (book="${bookVar}"): ${hebrewCompanionError.message}`,
+            );
+          }
+
+          const merged = mergeAramaicVerseRows(
+            (aramaicData || []) as Array<Record<string, any>>,
+            (hebrewCompanion || []) as Array<Record<string, any>>,
+          );
+
+          if (merged.length > 0) {
+            const backfilled = merged.filter((entry) => entry.origin === 'backfill').length;
+            logger.info(
+              `Found ${merged.length} Aramaic verse words in database for ${reference} ` +
+                `(${merged.length - backfilled} Aramaic, ${backfilled} backfilled from Hebrew, using book="${bookVar}")`,
+            );
+            words = merged.map(({ row, position, origin }) => {
+              // A backfilled row came from `hebrew_occurrences`, so its lemma,
+              // gloss and morphology resolve against `hebrew_words`, not
+              // `aramaic_words`. `originalLanguage` stays Aramaic because the
+              // verse and the text are Aramaic; the origin is the lexicon's.
+              const lexicon = origin === 'backfill' ? row.hebrew_words : row.aramaic_words;
+              return {
+                word: row.form || lexicon?.lemma || '',
+                lemma: lexicon?.lemma || undefined,
+                originalLanguage: 'aramaic' as const,
+                transliteration: lexicon?.transliteration || '',
+                strongsNumber: lexicon?.strongs_number || '',
+                definition: lexicon?.definition || '',
+                partOfSpeech: lexicon?.part_of_speech || undefined,
+                parsing: {
+                  partOfSpeech: lexicon?.part_of_speech || undefined,
+                  gender: lexicon?.gender || undefined,
+                  number: lexicon?.grammatical_number || undefined,
+                  state: lexicon?.state || undefined,
+                  stem: lexicon?.stem || undefined,
+                  mood: lexicon?.conjugation || undefined,
+                },
+                frequency: lexicon?.frequency || undefined,
+                position,
+                contextWindow: row.context_window || undefined,
+                semanticDomains: lexicon?.semantic_domain || [],
+                morphologicalCode: row.morphological_code || undefined,
+                syntaxRole: row.syntax_role || undefined,
+                semanticTags: row.semantic_tags || [],
+                significanceScore: typeof row.significance_score === 'number' ? row.significance_score : undefined,
+                verseText: row.verse_text || undefined,
+                cognates: lexicon?.cognates || [],
+                wlcId: row.wlc_id || undefined,
+                bhsaClauseDomains: row.bhsa_clause_domains || [],
+                bhsaClauseRelations: row.bhsa_clause_relations || [],
+                bhsaPhraseFunctions: row.bhsa_phrase_functions || [],
+                bhsaSlot: typeof row.bhsa_slot === 'number' ? row.bhsa_slot : undefined,
+                bhsaLexeme: row.bhsa_lexeme || undefined,
+                bhsaLexemeConsonantal: row.bhsa_lexeme_cons || undefined,
+                bhsaSp: row.bhsa_sp || undefined,
+                bhsaPdp: row.bhsa_pdp || undefined,
+                bhsaFrequency: typeof row.bhsa_frequency === 'number' ? row.bhsa_frequency : undefined,
+              };
+            }).filter((w: any) => w.word && w.word.trim().length > 0);
             break;
           }
         }
@@ -1261,29 +1319,40 @@ export class BibleDataService {
             ? 'hebrew_occurrences'
             : 'aramaic_occurrences';
 
+        // The Aramaic table is a partial derivative of the Hebrew table. Its
+        // verse keys happen to be complete today, but the bound is read from
+        // the union so a future short chapter cannot admit or reject a verse
+        // on the strength of the derivative alone.
+        const tableNames =
+          tableName === 'aramaic_occurrences'
+            ? ['aramaic_occurrences', 'hebrew_occurrences']
+            : [tableName];
+
         let maxVerseFound: number | null = null;
 
         for (const bookVar of uniqueBookVariations) {
           if (!bookVar) continue;
-          const { data: maxVerseRows, error: maxVerseError } = await supabase
-            .from(tableName)
-            .select('verse')
-            .eq('book', bookVar)
-            .eq('chapter', storedVerse.chapter)
-            .order('verse', { ascending: false })
-            .limit(1);
+          for (const table of tableNames) {
+            const { data: maxVerseRows, error: maxVerseError } = await supabase
+              .from(table)
+              .select('verse')
+              .eq('book', bookVar)
+              .eq('chapter', storedVerse.chapter)
+              .order('verse', { ascending: false })
+              .limit(1);
 
-          if (maxVerseError) {
-            continue;
-          }
+            if (maxVerseError) {
+              continue;
+            }
 
-          if (maxVerseRows && maxVerseRows.length > 0) {
-            const verseValue = parseVerseNumber(maxVerseRows[0]?.verse);
-            if (verseValue !== null) {
-              maxVerseFound = verseValue;
-              break;
+            if (maxVerseRows && maxVerseRows.length > 0) {
+              const verseValue = parseVerseNumber(maxVerseRows[0]?.verse);
+              if (verseValue !== null) {
+                maxVerseFound = Math.max(maxVerseFound ?? 0, verseValue);
+              }
             }
           }
+          if (maxVerseFound !== null) break;
         }
 
         // The query above reports the stored chapter's last verse, which is in

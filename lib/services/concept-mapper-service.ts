@@ -126,10 +126,12 @@ async function fetchOccurrencesForLanguage(
     .select(config.occurrenceSelect)
     .in(config.wordIdColumn, wordIds)
 
-  // Legacy phase-1 Hebrew rows have word_index IS NULL and duplicate an
-  // occurrence that already has a positioned row. Counting or showing them
-  // would report the same occurrence twice.
-  if (config.language === 'hebrew') {
+  // Legacy phase-1 rows have word_index IS NULL and duplicate an occurrence
+  // that already has a positioned row. Counting or showing them would report
+  // the same occurrence twice. This applies to the Aramaic table as well
+  // (Daniel 2:4, 2:37, 3:25, 7:13; Ezra 4:8), which is why the filter is not
+  // Hebrew-only.
+  if (config.language === 'hebrew' || config.language === 'aramaic') {
     query = query.not('word_index', 'is', null)
   }
 
