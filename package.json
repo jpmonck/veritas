@@ -47,6 +47,8 @@
     "audit:psalms": "tsx scripts/audit-psalm-superscriptions.ts",
     "audit:daniel": "tsx scripts/audit-daniel-versification.ts",
     "audit:versification": "tsx scripts/audit-ot-versification.ts",
+    "audit:greek": "tsx scripts/audit-greek-versification.ts",
+    "audit:occurrences": "tsx scripts/audit-occurrence-counts.ts",
     "migrations:ledger-sql": "tsx scripts/reconcile-migration-ledger.ts --sql --out=migration-ledger.sql",
     "migrations:ledger-report": "tsx scripts/reconcile-migration-ledger.ts --report",
     "populate:bible": "tsx scripts/populate-biblical-texts.ts",

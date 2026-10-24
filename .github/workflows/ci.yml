@@ -3,6 +3,9 @@
 # Blocking:
 #   npm run check:lessons   structural completeness of all 3,096 lessons
 #   npm run check:fidelity  every quoted form is contiguous in its cited corpus
+#   npm run audit:occurrences  every derived verse's word run is contiguous,
+#                           starts at 1 and has the source text's word count
+#                           (Aramaic judged on the union with Hebrew)
 #   npm run check:glosses   every gloss/transliteration is non-empty, script-
 #                           correct, consonant-aligned with its form, and every
 #                           Strong's link agrees with the matched source tokens
@@ -183,6 +186,30 @@ jobs:
       # verse with no Hebrew text (Nehemiah 7:68). Exits 1 on disagreement.
       - name: Historical-book versification gate (map vs morphhb)
         run: npm run audit:versification
+
+      # Greek has the same failure mode in the other direction: TAGNT stores
+      # the NRSV numbering and the loader drops the KJV brackets beside it, so
+      # the map decides which row an English citation reads. Getting it wrong
+      # is silent — 2 Corinthians 13:13 was served the benediction English
+      # prints at 13:14 — and the oracle agrees because it reads the same map.
+      # Re-derive every coordinate from the TAGNT files already restored by the
+      # fidelity steps above, in both directions and at chapter level, and fail
+      # here instead of in production. Exits 1 on any disagreement.
+      - name: Greek versification gate (map vs TAGNT)
+        run: npm run audit:greek
+
+      # The other way a verse silently loses words: the occurrence table itself
+      # stores a run that is contiguous and starts at 1 but stops early. Daniel
+      # 2:12 stored 1..12 of 15 and Ezra 4:9 stored 7 of 17; contiguity cannot
+      # see either. The tables need credentials CI does not have, so this gate
+      # re-derives the rows the importers write from the TAGNT and WLC corpora
+      # restored above and fails on any verse whose positioned run is short,
+      # gapped, duplicated or misplaced. Aramaic is judged on the union with
+      # Hebrew because its table is deliberately a partial derivative of it.
+      # Exits 1 on any disagreement; the database half is skipped without a
+      # connection string, exactly like check:fidelity.
+      - name: Occurrence coverage gate (rows vs corpora)
+        run: npm run audit:occurrences
 
   types:
     name: TypeScript (blocking)

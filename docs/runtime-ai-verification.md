@@ -21,7 +21,7 @@ unfalsifiable. The value is in the 10, not in a general "faithfulness score".
 
 | Surface | Entry point | Model | Output contract | Persisted | Visible hedge |
 |---|---|---|---|---|---|
-| AIV translation | `app/api/translation/ai/route.ts:673-740` | `deepseek-chat` | JSON by prompt only; no Zod on `wordStudies` | `cached_translations` | Confidence % only (`components/bible-reader.tsx:1074`) |
+| AIV translation | `app/api/translation/ai/route.ts` | `deepseek-chat` | JSON by prompt only; no Zod on `wordStudies` | `cached_translations` | Verified-claim ledger (`lib/verification/ledger.ts`, `components/verification-ledger.tsx`). The old confidence percentage was removed: it averaged unrelated `translation_memory` rows. |
 | Commentary (pipeline) | `app/api/commentary/generate/route.ts:33-48` | `deepseek-reasoner` | Zod-validated draft (`lib/services/commentary-pipeline-service.ts:24-55`) | `commentary_runs` | QA coverage warnings |
 | Commentary (Mastra) | `app/api/commentary/[passage]/route.ts:36-68` | 6 `deepseek/deepseek-chat` agents | JSON for some stages, Markdown for debate | none | LLM quality scores (`agents/workflows/agents.ts:130-153`) |
 | Exegesis | `app/api/research/exegesis/route.ts:14-20` | `deepseek-chat` | Prose sections scraped by regex (`lib/services/deepseek-exegesis.ts:420-432`) | none | none |
@@ -29,7 +29,7 @@ unfalsifiable. The value is in the 10, not in a general "faithfulness score".
 | Research orchestrator | `app/api/research/route.ts:75-89` | `deepseek/deepseek-chat` | Free prose | none | none |
 | Theologian chat | `app/api/theologian/_shared.ts:78-105` | `deepseek/deepseek-chat` (`agents/theologians/mastra-helper.ts:20`) | Free prose | none | none |
 | Sermon | `app/api/sermon/generate/route.ts:81-145` | `deepseek-reasoner` (30 min+), else `deepseek-chat` | JSON, parsed without validation (`app/api/sermon/generate/route.ts:598-614`) | `sermon_runs` | none |
-| Devotional | `app/api/devotional/generate/route.ts:99`; cron `app/api/cron/daily-devotional/route.ts:285` | `deepseek-chat` | Free prose | `devotional_sent_log` | none |
+| Devotional | `app/api/devotional/generate/route.ts`; cron `app/api/cron/daily-devotional/route.ts` | `deepseek-chat` | Free prose | `devotional_sent_log` | Served-edition notice and `Scripture (<edition>)` label in the email (`lib/services/devotional-scripture.ts`); the prompt forbids naming an edition that did not serve the text |
 | Study chat | `app/api/chat/route.ts:151-201` | `deepseek-chat` | Free prose, packet recorded | `study_messages` | none |
 | Content engine | `app/api/content/*`, `lib/services/content-engine.ts:274` | `deepseek-chat` | Free prose / per-format JSON | mostly none | none |
 | AI cross-references | `lib/services/bible-data-service.ts:2523-2650` | `deepseek-chat` | JSON array `{reference, text, connectionType, strength, reason}` | `cross_references` | "Unverified lead" badge (exegesis panel); prompts label leads |
@@ -373,7 +373,13 @@ version bump, or the check becomes a tax on hot passages.
   (`scripts/lib/fidelity-audit.ts:31-32`), so a wrong vowel passes. Runtime inherits this.
 - **Edition and versification differences** are a false-positive source: Nestle/TR, ketiv/qere,
   Hebrew numbering, and `strength` sorting. Normalise both sides, use the repo's versification maps,
-  and prefer annotate over block where the oracle cannot distinguish.
+  and prefer annotate over block where the oracle cannot distinguish. Both maps are now measured
+  rather than assumed: `lib/bible/hebrew-versification.ts` (58 differing English chapters across 23
+  books, Psalms included) and `lib/bible/greek-versification.ts` (38 differing NT chapters, 109
+  segments). Each is re-derived from morphhb/TAGNT in CI by `audit:versification`, `audit:psalms`,
+  `audit:daniel` and `audit:greek`. A verse boundary that falls inside a stored verse has no
+  sub-verse evidence, so claims on it grade `unresolved` rather than confirmed — a deliberate
+  reduction in coverage, not an oversight.
 - **No patristic corpus.** `data/scholars/raw` is empty and `scholar_works` has no ingestion in the
   repo. Attribution is unverifiable; the policy should forbid verbatim quotation rather than invent
   a check.
@@ -414,3 +420,43 @@ the database and into other prompts. The second is verifying AIV word-study fiel
 form or Strong's number is the error a learner cannot detect. Do not build a general theological
 faithfulness checker, a translation scorer, or a confidence model. Those produce numbers that look
 like verification and are not — the exact failure this repo already paid to remove from its gates.
+
+## 10. Addendum, 2026-10-25: silent-incompleteness closures
+
+Five defect classes were found and closed after phases 0-2 landed. Each was silent: no error, no
+blank screen, no failing gate. They are recorded here because each one had a gate-shaped cause.
+
+1. **A partial occurrence run was translated as a whole verse.** `fetchWordsFromSupabase` accepted
+   any non-empty token array, and the verifier then checked claims against those same short tokens,
+   so it could not notice a missing word. `lib/bible/occurrence-coverage.ts` now requires positions
+   to start at 1 and be contiguous, with a whole-verse floor from Greek `context_window`. A provably
+   partial verse returns 404 rather than a fragment.
+2. **`aramaic_occurrences` is a partial derivative of `hebrew_occurrences`.** 193 of 268 Aramaic
+   verses were short; 525 words were missing. Ezra 4:9 held 7 of 17. Seven verses were contiguous
+   but truncated at the end, which contiguity cannot detect. The route and the oracle now merge both
+   tables by `word_index` (Aramaic row wins) and read each word's own lexicon. `chapterLastVerse`
+   was affected too: three chapters end in Hebrew, so their citations had been stripped as out of
+   range.
+3. **A withheld chapter tail was reported `complete: true`.** Only WEB and KJV had an expected
+   verse count; ESV/NASB/CSB had none, so a definitive absence at the start of a withheld tail read
+   as end-of-chapter. All five now use `expectedVerseCount` plus `omittedVerseNumbers`, and the
+   reader shows an incomplete-chapter notice instead of a shorter chapter.
+4. **A served edition was labelled as the requested one.** `BibleDataService` marks a WEB stand-in
+   `NASB*`/`CSB*`/`KJV*`; the chapter path disclosed it, the single-verse path discarded
+   `verse.version`, and both devotional generators discarded it while handing the text to a model
+   that would happily print "NASB". `components/edition-notice.ts` owns the decoding; the pickers
+   declare the stand-in before any read; `lib/services/devotional-scripture.ts` tells the model which
+   edition it actually has and forbids naming another.
+5. **Generated references named verses that do not exist.** The devotional reading plan asked for
+   `Psalm 6:26-30` and `Philippians 6:1-15`, so on those days every provider missed and the model
+   wrote the Scripture section from memory. Now clamped via `expectedVerseCount`, with a 366-day
+   test that every reference resolves.
+
+**Lesson citations** were swept against both maps: 15 wrong-chapter links in 3,096 lessons (5 Jonah
+in MT/LXX numbering pointing at ESV chapter 2, 10 Daniel) now open the English chapter that contains
+the text, with the numbering disclosed in the label. `tests/language-courses/versification-labels.test.ts`
+fails if an href's chapter disagrees with its reference.
+
+**Editorial decisions left open, deliberately:** whether to licence CSB/NASB (neither has a source;
+both are served as WEB and labelled as such), and whether to relabel `Genesis 32:1-5`, whose MT range
+straddles the chapter boundary while the taught forms do not.
