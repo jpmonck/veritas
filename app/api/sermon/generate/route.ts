@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { BibleDataService } from '@/lib/services/bible-data-service';
+import {
+  BibleDataService,
+  formatCrossReferenceContext,
+  orderCrossReferences,
+  UNVERIFIED_CROSS_REFERENCE_INSTRUCTION,
+} from '@/lib/services/bible-data-service';
 import { isUsableVerse } from '@/lib/bible/verse-text';
 import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser';
 import { buildConceptMap } from '@/lib/services/concept-mapper-service';
@@ -143,7 +148,7 @@ ${verseText ? `PASSAGE TEXT (${verseRef?.formatted || passage}):\n${verseText}` 
 
 ${originalLangData.length > 0 ? `ORIGINAL LANGUAGE INSIGHTS:\n${JSON.stringify(originalLangData.slice(0, 10), null, 2)}` : ''}
 
-${crossRefs.length > 0 ? `CROSS-REFERENCES:\n${crossRefs.slice(0, 5).map(ref => `- ${ref.reference}: ${ref.text}`).join('\n')}` : ''}
+${crossRefs.length > 0 ? `${formatCrossReferenceContext(orderCrossReferences(crossRefs).slice(0, 5))}\n\n${UNVERIFIED_CROSS_REFERENCE_INSTRUCTION}` : ''}
 
 ${personalAnecdotes && personalAnecdotes.trim() ? `PERSONAL ANECDOTES TO WEAVE IN:\n${personalAnecdotes}\n\nPlease naturally incorporate these personal stories, experiences, or illustrations throughout the sermon where they enhance the message. Make them feel authentic and seamlessly integrated, not forced.` : ''}
 

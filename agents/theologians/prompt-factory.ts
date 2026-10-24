@@ -4,9 +4,14 @@ import {
   getTheologianPersona,
   type TheologianPersona,
 } from './persona-registry'
-import { BibleDataService } from '@/lib/services/bible-data-service'
+import {
+  BibleDataService,
+  formatCrossReferenceContext,
+  orderCrossReferences,
+  UNVERIFIED_CROSS_REFERENCE_INSTRUCTION,
+} from '@/lib/services/bible-data-service'
+import type { CrossReferenceEvidence } from '@/lib/services/bible-data-service'
 import { isUsableVerse } from '@/lib/bible/verse-text'
-import type { CrossReference } from '@/lib/schemas/theological'
 
 const bibleService = new BibleDataService()
 
@@ -32,18 +37,15 @@ function formatVerseContext(verse: { reference: string; text: string; version?: 
   return `${verse.reference}${verse.version ? ` (${verse.version})` : ''}\n${verse.text}`
 }
 
-function formatCrossReferences(refs: CrossReference[], limit: number): string {
-  const selected = refs.slice(0, limit)
+function formatCrossReferences(refs: CrossReferenceEvidence[], limit: number): string {
+  // Rank before capping, so a verified row late in the list is never dropped
+  // for an unverified lead.
+  const selected = orderCrossReferences(refs).slice(0, limit)
   if (selected.length === 0) {
     return 'No cross references available.'
   }
 
-  return selected
-    .map(
-      (ref) =>
-        `• ${ref.reference} — ${ref.connectionType.replace('-', ' ')} (${ref.strength})\n  ${ref.text}`,
-    )
-    .join('\n')
+  return `${formatCrossReferenceContext(selected)}\n\n${UNVERIFIED_CROSS_REFERENCE_INSTRUCTION}`
 }
 
 export async function buildPersonaPrompt(

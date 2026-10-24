@@ -12,6 +12,12 @@ const bibleService = new BibleDataService()
 
 interface AnalyzeOptions {
   originalLanguage?: OriginalLanguageWord[]
+  /**
+   * Accepted for call-site compatibility. Cross-references deliberately do not
+   * enter `overallConfidence`: every row is `verified = false` today, so using
+   * them would let machine-generated leads raise a score that presents itself
+   * as lexical evidence. The score is built from word-level signals only.
+   */
   crossReferences?: Array<{ reference: string; text: string }>
 }
 

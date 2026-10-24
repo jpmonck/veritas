@@ -7,7 +7,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Loader2, X, Globe, Box, Boxes } from 'lucide-react'
-import { BibleDataService } from '@/lib/services/bible-data-service'
+import {
+  crossReferenceMapEntries,
+  splitCrossReferences,
+} from '@/lib/bible/cross-reference-context'
+
+type CrossReferenceProvenance = 'verified' | 'unverified' | 'curated'
 
 interface VerseNode {
   reference: string
@@ -15,6 +20,16 @@ interface VerseNode {
   position: [number, number, number]
   cluster: string
   color: string
+  provenance: CrossReferenceProvenance
+}
+
+interface CrossReferenceRow {
+  reference?: string
+  text?: string
+  target_reference?: string
+  target_text?: string
+  source_text?: string
+  verified?: boolean
 }
 
 interface SemanticMapIntegratedProps {
@@ -85,6 +100,7 @@ function generateThemeVerses(theme: string, passage?: string): VerseNode[] {
       ] as [number, number, number],
       cluster: theme,
       color: getThemeColor(theme),
+      provenance: 'curated' as const,
     }
   })
 }
@@ -121,17 +137,27 @@ export function SemanticMapIntegrated({
   const [loading, setLoading] = useState(true)
   const [verses, setVerses] = useState<VerseNode[]>([])
   const [clusters, setClusters] = useState<any[]>([])
-  const bibleService = new BibleDataService()
+  const [unverifiedCount, setUnverifiedCount] = useState(0)
 
   useEffect(() => {
     const loadMapData = async () => {
       setLoading(true)
       try {
-        // Try to get real cross-references if we have a passage
-        let crossRefs: any[] = []
+        // Cross references are read through the API route rather than by
+        // importing BibleDataService: this is a client component, and that
+        // module carries the database client and every verse provider.
+        let crossRefs: CrossReferenceRow[] = []
         if (passage) {
           try {
-            crossRefs = await bibleService.getCrossReferences(passage)
+            const response = await fetch('/api/research/crossrefs', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ reference: passage }),
+            })
+            const payload = await response.json().catch(() => null)
+            if (payload?.success && Array.isArray(payload.crossReferences)) {
+              crossRefs = payload.crossReferences as CrossReferenceRow[]
+            }
           } catch (error) {
             console.warn('Could not fetch cross-references, using theme data:', error)
           }
@@ -139,33 +165,47 @@ export function SemanticMapIntegrated({
 
         // If we have cross-references, use them; otherwise use theme data
         if (crossRefs && crossRefs.length > 0) {
-          // Generate positions from cross-references
-          const verseNodes: VerseNode[] = crossRefs.slice(0, 15).map((ref, idx) => {
-            const angle = (idx / crossRefs.length) * Math.PI * 2
-            const radius = 8 + (idx % 3) * 2
-            return {
-              reference: ref.reference || ref.target_reference || `Verse ${idx + 1}`,
-              text: ref.text || ref.target_text || ref.source_text || '',
-              position: [
-                Math.cos(angle) * radius,
-                Math.sin(angle * 2) * 3,
-                Math.sin(angle) * radius,
-              ] as [number, number, number],
-              cluster: selectedTheme,
-              color: getThemeColor(selectedTheme),
-            }
-          })
+          // Generate positions from cross-references. Provenance rides on the
+          // node: `verified` is evidence, anything else (including a missing
+          // flag) is a machine-generated lead and is drawn muted.
+          const { unverified } = splitCrossReferences(crossRefs)
+          const verseNodes: VerseNode[] = crossReferenceMapEntries(crossRefs)
+            .slice(0, 15)
+            .map((entry, idx, entries) => {
+              const angle = (idx / entries.length) * Math.PI * 2
+              const radius = 8 + (idx % 3) * 2
+              return {
+                reference: entry.reference,
+                text: entry.text,
+                position: [
+                  Math.cos(angle) * radius,
+                  Math.sin(angle * 2) * 3,
+                  Math.sin(angle) * radius,
+                ] as [number, number, number],
+                cluster: selectedTheme,
+                color: entry.verified ? getThemeColor(selectedTheme) : '#9ca3af',
+                provenance: entry.verified ? 'verified' : 'unverified',
+              }
+            })
+          setUnverifiedCount(verseNodes.filter((node) => node.provenance === 'unverified').length)
           setVerses(verseNodes)
           setClusters(generateClusters(selectedTheme))
+          if (unverified.length > 0) {
+            console.warn(
+              `${unverified.length} of ${crossRefs.length} cross-references for ${passage} are unverified leads`,
+            )
+          }
         } else {
           // Fallback to theme-based data
           const themeVerses = generateThemeVerses(selectedTheme, passage)
+          setUnverifiedCount(0)
           setVerses(themeVerses)
           setClusters(generateClusters(selectedTheme))
         }
       } catch (error) {
         console.error('Error loading map data:', error)
         // Fallback to theme data
+        setUnverifiedCount(0)
         setVerses(generateThemeVerses(selectedTheme, passage))
         setClusters(generateClusters(selectedTheme))
       } finally {
@@ -293,15 +333,22 @@ export function SemanticMapIntegrated({
             <ul className="text-muted-foreground space-y-1 text-xs">
               <li>• Colors indicate thematic clusters</li>
               <li>• Connected nodes share themes</li>
+              <li>• Grey nodes are unverified leads, not evidence</li>
               <li>• {passage && `Based on: ${passage}`}</li>
             </ul>
           </div>
           <div>
-            <h4 className="font-semibold text-foreground mb-2">Data Sources</h4>
+            <h4 className="font-semibold text-foreground mb-2">Provenance</h4>
             <ul className="text-muted-foreground space-y-1 text-xs">
-              <li>• Cross-reference data</li>
-              <li>• Thematic analysis</li>
-              <li>• Semantic relationships</li>
+              {unverifiedCount > 0 ? (
+                <>
+                  <li>• {verses.length - unverifiedCount} verified or curated nodes</li>
+                  <li>• {unverifiedCount} unverified machine-generated leads</li>
+                  <li>• An unverified lead is a hypothesis, not established support</li>
+                </>
+              ) : (
+                <li>• {verses.length} curated or verified nodes</li>
+              )}
             </ul>
           </div>
         </div>

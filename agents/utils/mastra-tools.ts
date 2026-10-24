@@ -1,6 +1,10 @@
 import { z } from 'zod'
 import { createTool } from '@mastra/core/tools'
-import { BibleDataService } from '@/lib/services/bible-data-service'
+import {
+  BibleDataService,
+  UNVERIFIED_CROSS_REFERENCE_INSTRUCTION,
+  splitCrossReferences,
+} from '@/lib/services/bible-data-service'
 import { isUsableVerse } from '@/lib/bible/verse-text'
 
 const bibleService = new BibleDataService()
@@ -23,12 +27,22 @@ export const getBibleVerseTool = createTool({
 
 export const getCrossReferencesTool = createTool({
   id: 'get_cross_references',
-  description: 'Fetch cross references for a passage.',
+  description: 'Fetch cross references for a passage, split into verified evidence and unverified leads.',
   inputSchema: z.object({
     reference: z.string().min(1),
   }),
   execute: async ({ context }) => {
-    return await bibleService.getCrossReferences(context.reference)
+    const crossReferences = await bibleService.getCrossReferences(context.reference)
+    // `getCrossReferences` carries `verified` per row. Return the two buckets
+    // and the policy explicitly rather than a bare array, so a consumer (the
+    // model) cannot read an unverified lead as established evidence.
+    const { verified, unverified } = splitCrossReferences(crossReferences)
+    return {
+      reference: context.reference,
+      verified,
+      unverifiedLeads: unverified,
+      policy: UNVERIFIED_CROSS_REFERENCE_INSTRUCTION,
+    }
   },
 })
 
