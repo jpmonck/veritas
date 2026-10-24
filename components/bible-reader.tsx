@@ -10,6 +10,9 @@ import { logger } from '@/lib/logger'
 import { usePreferredUiLanguage } from '@/hooks/use-preferred-ui-language'
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { CommentaryPanel } from '@/components/commentary-panel'
+import { VerificationLedgerNote } from '@/components/verification-ledger'
+import { parseVerificationLedger } from '@/lib/verification/ledger'
+import type { VerificationLedger } from '@/lib/verification/types'
 import type { TranslationQualityReport } from '@/lib/types/translation-quality'
 import { BIBLE_BOOKS } from '@/lib/constants/books'
 
@@ -33,7 +36,11 @@ interface VerseDisplay {
   text: string
   insights?: string[]
   wordStudies?: WordStudyNote[]
-  confidence?: number
+  /**
+   * What the verifier actually settled. There is no confidence percentage: a
+   * number would imply calibration the project cannot support.
+   */
+  verification?: VerificationLedger
 }
 
 type QualityStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -314,27 +321,13 @@ function normalizeAiPayload(raw: any) {
     data.translation = data.text
   }
 
-  let confidence: number | undefined
-  if (typeof data.confidence === 'number') {
-    confidence = data.confidence
-  } else if (Array.isArray(data.confidence) && typeof data.confidence[0] === 'number') {
-    confidence = data.confidence[0]
-  } else if (typeof data.confidence === 'string') {
-    const parsedConf = Number(data.confidence)
-    if (Number.isFinite(parsedConf)) {
-      confidence = parsedConf
-    }
-  }
-
-  if (confidence !== undefined && (!Number.isFinite(confidence) || confidence <= 0 || confidence > 1 || Math.abs(confidence - 0.7) < 0.05)) {
-    confidence = undefined
-  }
+  const verification = parseVerificationLedger(data.verification) ?? undefined
 
   return {
     translationText: typeof data.translation === 'string' ? data.translation : '',
     insights: Array.isArray(data.insights) ? data.insights : undefined,
     wordStudies: Array.isArray(data.wordStudies) ? data.wordStudies : undefined,
-    confidence,
+    verification,
   }
 }
 
@@ -677,7 +670,7 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
           text: normalizedPayload.translationText || data.translation || data.text || '',
           insights: normalizedPayload.insights,
           wordStudies: normalizedPayload.wordStudies,
-          confidence: normalizedPayload.confidence,
+          verification: normalizedPayload.verification,
         }
 
         if (data.success && normalizedPayload.translationText) {
@@ -1086,7 +1079,6 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                 <div className="space-y-4">
                   {verses.map((verseData, index) => {
                     const hasInsights = verseData.insights && verseData.insights.length > 0
-                    const hasConfidence = typeof verseData.confidence === 'number' && verseData.confidence > 0 && verseData.confidence <= 1
                     const verseNumber = (
                       <span
                         className="font-semibold text-burgundy text-sm min-w-[3rem] inline-flex items-center justify-end"
@@ -1097,14 +1089,9 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
 
                     const tooltipContent = (
                       <div className="max-w-md space-y-2">
-                        {(hasInsights || hasConfidence) && (
+                        {hasInsights && (
                           <div className="flex items-center justify-between">
                             <p className="font-semibold text-accent">Insights</p>
-                            {hasConfidence && (
-                              <span className="text-xs text-muted-foreground">
-                                Confidence: {Math.round((verseData.confidence ?? 0) * 100)}%
-                              </span>
-                            )}
                           </div>
                         )}
                         {hasInsights ? (
@@ -1115,10 +1102,6 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                               </li>
                             ))}
                           </ul>
-                        ) : hasConfidence ? (
-                          <p className="text-sm text-muted-foreground">
-                            Confidence: {Math.round((verseData.confidence ?? 0) * 100)}%
-                          </p>
                         ) : (
                           <p className="text-sm text-muted-foreground">
                             No additional insights provided for this verse.
@@ -1129,7 +1112,7 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
 
                     return (
                       <div key={index} className="flex gap-3">
-                        {(hasInsights || hasConfidence) ? (
+                        {hasInsights ? (
                           <Tooltip>
                             <TooltipTrigger asChild>{verseNumber}</TooltipTrigger>
                             <TooltipContent>{tooltipContent}</TooltipContent>
@@ -1145,6 +1128,9 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                           <div lang={translation === 'VUL' ? 'la' : 'en'}>
                             {renderWordStudies(verseData.text, verseData.wordStudies)}
                           </div>
+                          {translation === 'AIV' && (
+                            <VerificationLedgerNote ledger={verseData.verification} />
+                          )}
                           {renderQualityWidget(verseData)}
                         </div>
                       </div>

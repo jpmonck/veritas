@@ -22,6 +22,7 @@ import {
 import {
   createSupabaseOracle,
   reportIsCurrent,
+  reportWithLedger,
   tokensFromRouteWords,
   verifyAivTranslation,
   type NormalizedAivPayload,
@@ -234,7 +235,11 @@ async function verifyAivPayload(input: {
   origin: 'generated' | 'cache'
 }): Promise<VerifiedAivPayload> {
   if (input.origin === 'cache' && reportIsCurrent(input.storedReport)) {
-    return { payload: input.payload, report: input.storedReport, blocked: !!input.storedReport.blocked }
+    // A cached row written before the ledger existed still has the same
+    // verifier version and byClass counts. Derive its ledger from those stored
+    // fields instead of re-running verification or inventing a percentage.
+    const report = reportWithLedger(input.storedReport, input.payload)
+    return { payload: input.payload, report, blocked: !!report.blocked }
   }
   try {
     const evidence = await loadVerificationEvidence(input.reference, input.language, input.words)
@@ -292,6 +297,11 @@ async function persistVerifiedCache(
       translation: payload.translation,
       insights: payload.insights ?? [],
       word_studies: withStudyLanguage(payload.wordStudies ?? [], language),
+      // Retired field: the verifier's ledger replaces the old data-availability
+      // percentage, and clearing it here keeps a re-verified row from serving
+      // both a misleading number and an honest ledger.
+      confidence: null,
+      confidence_breakdown: null,
       metadata,
       updated_at: new Date().toISOString(),
     })
@@ -356,7 +366,6 @@ export async function POST(request: NextRequest) {
         translation: cachedRow.translation,
         insights: cachedRow.insights,
         wordStudies: cachedRow.word_studies,
-        confidence: cachedRow.confidence,
       })
 
       // Pre-display on the cached path: `cached_translations` is served before
@@ -392,8 +401,14 @@ export async function POST(request: NextRequest) {
           verified.payload.wordStudies ?? cachedRow.word_studies ?? [],
           studyLanguage,
         ),
-        confidence: verified.payload.confidence ?? cachedRow.confidence ?? null,
-        confidenceBreakdown: cachedRow.confidence_breakdown ?? null,
+        // The ledger is the reader-facing replacement for the old percentage.
+        // It is stored in metadata.verification and reused on a cache hit, so
+        // a cached verse and a fresh generation show the same grade.
+        verification: verified.report?.ledger ?? null,
+        // Retired: the old data-availability percentage. Kept in the response
+        // shape as null so a client upgrade cannot resurrect a stored value.
+        confidence: null,
+        confidenceBreakdown: null,
         cached: true,
       })
     }
@@ -473,54 +488,15 @@ export async function POST(request: NextRequest) {
       translationContext
     )
 
-    // Calculate confidence score (reuse context if available)
-    let confidenceScore = aiTranslation.confidence
-    let confidenceBreakdown: any = undefined
-    
-    if (originalText.words && Array.isArray(originalText.words)) {
-      const wordContexts = originalText.words.map((w: any, index: number) => ({
-        word: w.form || w.word || w.lemma,
-        lemma: w.lemma,
-        strongsNumber: w.strongsNumber,
-        definition: w.definition,
-        semanticDomains: w.semanticDomains || w.semanticDomain || w.semanticRange || [],
-        partOfSpeech: w.partOfSpeech || w.parsing?.partOfSpeech || '',
-        frequency: w.frequency || 0,
-        position: w.position ?? w.word_index ?? index,
-      }))
-
-      // `calculateConfidence` consumes the structured temporal/authorial/political
-      // shape, not the flat request context, so derive it from the service. The
-      // previous `{ ...flatContext, ...enhancedContext }` spread produced an
-      // object that was not a valid TranslationContext (a string `audience` was
-      // grafted next to the structured one) and only type-checked by accident.
-      const match = passage.match(/^(.+?)\s+(\d+):(\d+)$/i)
-      const book = match ? match[1] : ''
-      const mergedContext: TranslationContext = await enhancedAIV.buildComprehensiveContext(
-        passage,
-        book,
-        translationContext.author || translationContext.book || book,
-        translationContext.date
-      )
-
-      const confidence = await enhancedAIV.calculateConfidence(
-        aiTranslation.translatedText,
-        wordContexts,
-        mergedContext
-      )
-
-      confidenceScore = confidence.overall
-      confidenceBreakdown = {
-        factors: confidence.factors,
-        breakdown: confidence.breakdown,
-      }
-    }
-
+    // The old `calculateConfidence` weighted data availability (word frequency,
+    // whether context rows existed, semantic-domain presence) and a global
+    // `translation_memory` query. It is retired: the verification ledger below
+    // reports what was actually checked, and the English rendering is recorded
+    // as unverifiable rather than scored.
     const normalizedPayload = normalizeTranslationPayload({
       translation: aiTranslation.translatedText,
       insights: aiTranslation.insights,
       wordStudies: aiTranslation.wordStudies,
-      confidence: confidenceScore,
     })
 
     // Post-generation, pre-display: a contradicted identity claim is stripped
@@ -541,7 +517,6 @@ export async function POST(request: NextRequest) {
       (verified.payload.wordStudies as any[] | undefined) ?? aiTranslation.wordStudies ?? [],
       studyLanguage
     )
-    const confidence = verified.payload.confidence ?? (typeof confidenceScore === 'number' && Math.abs(confidenceScore - 0.7) >= 0.05 ? confidenceScore : undefined)
 
     try {
       await saveCachedTranslation({
@@ -555,8 +530,6 @@ export async function POST(request: NextRequest) {
         translation: verified.payload.translation,
         insights: (verified.payload.insights as any[] | undefined) ?? aiTranslation.insights ?? [],
         wordStudies,
-        confidence,
-        confidenceBreakdown,
         metadata: {
           // A fallback row is no longer writable: an unparseable response now
           // fails closed before this point. The key stays so rows written
@@ -579,8 +552,11 @@ export async function POST(request: NextRequest) {
       transliteration: originalText.transliteration,
       insights: verified.payload.insights ?? aiTranslation.insights ?? [],
       wordStudies,
-      confidence,
-      confidenceBreakdown: confidenceBreakdown,
+      verification: verified.report?.ledger ?? null,
+      // Retired: the old data-availability percentage. Kept as null so the
+      // response shape is stable for any client still reading it.
+      confidence: null,
+      confidenceBreakdown: null,
       cached: false,
     })
   } catch (error) {
@@ -803,7 +779,6 @@ async function generateAITranslation(
   translatedText: string
   insights: string[]
   wordStudies: Array<{ word: string; definition: string }>
-  confidence?: number
   rawContent?: string
 }> {
   const deepseekApiKey = process.env.DEEPSEEK_API_KEY
@@ -958,8 +933,7 @@ Transliteration: ${originalText.transliteration}${contextualIntelligence}${lexic
       "semanticDomains": ["domain1", "domain2"],
       "significance": "Why this word matters theologically/historically"
     }
-  ],
-  "confidence": 0.95
+  ]
 }`
 
   try {
@@ -1019,13 +993,11 @@ Transliteration: ${originalText.transliteration}${contextualIntelligence}${lexic
     const translationText = interpretation.translation
     const insights = Array.isArray(parsed.insights) ? parsed.insights : []
     const wordStudies = Array.isArray(parsed.wordStudies) ? parsed.wordStudies : []
-    const initialConfidence = typeof parsed.confidence === 'number' ? parsed.confidence : undefined
 
     return {
       translatedText: translationText,
       insights,
       wordStudies,
-      confidence: initialConfidence,
       rawContent: content,
     }
   } catch (error) {
@@ -1502,27 +1474,13 @@ function normalizeTranslationPayload(payload: any) {
   const insights = Array.isArray(data.insights) ? data.insights : undefined
   const wordStudies = Array.isArray(data.wordStudies) ? data.wordStudies : undefined
 
-  let confidence: number | undefined
-  if (typeof data.confidence === 'number') {
-    confidence = data.confidence
-  } else if (Array.isArray(data.confidence) && typeof data.confidence[0] === 'number') {
-    confidence = data.confidence[0]
-  } else if (typeof data.confidence === 'string') {
-    const parsedConfidence = Number(data.confidence)
-    if (Number.isFinite(parsedConfidence)) {
-      confidence = parsedConfidence
-    }
-  }
-
-  if (confidence !== undefined && (!Number.isFinite(confidence) || confidence <= 0 || confidence > 1 || Math.abs(confidence - 0.7) < 0.05)) {
-    confidence = undefined
-  }
-
+  // The model's own `confidence` field is deliberately dropped: it is a
+  // self-report with no calibration, and the verification ledger is the only
+  // reader-facing statement about what was checked.
   return {
     translation,
     insights,
     wordStudies,
-    confidence,
   }
 }
 

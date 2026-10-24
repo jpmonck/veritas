@@ -6,7 +6,6 @@
  * - Political context awareness
  * - Cultural concept mapping
  * - Temporal translation layers
- * - Confidence scoring
  */
 
 import { createClient } from '@supabase/supabase-js'
@@ -87,14 +86,6 @@ export interface TranslationContext {
     local_governance?: any
     religious_tensions?: any
   }
-}
-
-interface ConfidenceFactors {
-  lexical_clarity: number
-  contextual_alignment: number
-  scholarly_consensus: number
-  semantic_precision: number
-  translational_precedent: number
 }
 
 export class EnhancedAIVService {
@@ -348,104 +339,6 @@ export class EnhancedAIVService {
     }
 
     return context
-  }
-
-  /**
-   * Calculate translation confidence
-   */
-  async calculateConfidence(
-    translation: string,
-    words: any[],
-    context: TranslationContext
-  ): Promise<{
-    overall: number
-    factors: ConfidenceFactors
-    breakdown: any
-  }> {
-    const factors: ConfidenceFactors = {
-      lexical_clarity: 0.5,
-      contextual_alignment: 0.5,
-      scholarly_consensus: 0.5,
-      semantic_precision: 0.5,
-      translational_precedent: 0.5,
-    }
-
-    // 1. Lexical Clarity (word frequency and definition clarity)
-    const avgFrequency = words.reduce((sum, w) => sum + (w.frequency || 0), 0) / words.length
-    const hasDefinitions = words.filter(w => w.definition && w.definition.length > 0).length / words.length
-    factors.lexical_clarity = Math.min(1.0, (avgFrequency / 100) * 0.5 + hasDefinitions * 0.5)
-
-    // 2. Contextual Alignment (historical/cultural fit)
-    let contextualScore = 0.5
-    if (context.temporal && context.authorial) {
-      contextualScore = 0.7 // Good context available
-    }
-    if (context.political) {
-      contextualScore = Math.min(1.0, contextualScore + 0.1)
-    }
-    factors.contextual_alignment = contextualScore
-
-    // 3. Scholarly Consensus (check translation memory)
-    try {
-      const { data: memory } = await this.supabase
-        .from('translation_memory')
-        .select('average_rating, usage_count')
-        .limit(10)
-
-      if (memory && memory.length > 0) {
-        const avgRating = memory.reduce((sum, m) => sum + (m.average_rating || 0), 0) / memory.length
-        factors.scholarly_consensus = Math.min(1.0, avgRating / 5.0)
-      }
-    } catch (error) {
-      // Ignore
-    }
-
-    // 4. Semantic Precision (semantic domain specificity)
-    const hasSemanticDomains = words.filter(w => 
-      w.semanticDomains && w.semanticDomains.length > 0
-    ).length / words.length
-    factors.semantic_precision = hasSemanticDomains
-
-    // 5. Translational Precedent (previous quality translations)
-    try {
-      const { data: precedents } = await this.supabase
-        .from('translation_memory')
-        .select('confidence_score')
-        .order('confidence_score', { ascending: false })
-        .limit(5)
-
-      if (precedents && precedents.length > 0) {
-        const avgPrecedent = precedents.reduce((sum, p) => sum + (p.confidence_score || 0), 0) / precedents.length
-        factors.translational_precedent = avgPrecedent
-      }
-    } catch (error) {
-      // Ignore
-    }
-
-    // Weighted sum
-    const weights = {
-      lexical_clarity: 0.25,
-      contextual_alignment: 0.30,
-      scholarly_consensus: 0.20,
-      semantic_precision: 0.15,
-      translational_precedent: 0.10,
-    }
-
-    const overall = 
-      factors.lexical_clarity * weights.lexical_clarity +
-      factors.contextual_alignment * weights.contextual_alignment +
-      factors.scholarly_consensus * weights.scholarly_consensus +
-      factors.semantic_precision * weights.semantic_precision +
-      factors.translational_precedent * weights.translational_precedent
-
-    return {
-      overall: Math.round(overall * 100) / 100,
-      factors,
-      breakdown: {
-        weights,
-        calculation: 'weighted_sum',
-      },
-    }
   }
 
   /**

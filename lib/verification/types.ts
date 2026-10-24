@@ -237,6 +237,74 @@ export interface VerificationReport {
   blocked?: { claimId: string; reason: string; evidence: string }
   /** Infrastructure problems (oracle unavailable), never claim verdicts. */
   warnings: string[]
+  /**
+   * The reader-facing decomposition of what the verifier actually settled.
+   * Optional because reports written before this ledger existed are still in
+   * `cached_translations.metadata.verification`; `ledgerFromReport` derives a
+   * grade from the fields such a report does contain rather than inventing
+   * counts.
+   */
+  ledger?: VerificationLedger
+}
+
+/**
+ * The honest replacement for a "confidence percentage".
+ *
+ * `verified` means every assertion the oracle could settle matched, and there
+ * were enough of them to be meaningful. It does NOT mean the English rendering
+ * or the theological notes are correct; those remain `unverifiable`.
+ * `unverified` means nothing was checked, which is a different (and weaker)
+ * claim than `partially_verified`; never merge the two.
+ */
+export type VerificationGrade = 'verified' | 'partially_verified' | 'unverified' | 'contradicted'
+
+/**
+ * The ledger's categories are coarser than `ClaimClass` on purpose: a reader
+ * needs to know what kind of fact was checked, not the verifier's field paths.
+ * Original text and quotations share one category because both assert that a
+ * written form is present in the source.
+ */
+export type LedgerCategory = 'originalText' | 'strongs' | 'lemma' | 'morphology' | 'transliteration'
+
+export interface LedgerCount {
+  /**
+   * Assertions the oracle actually settled (supported or contradicted). An
+   * `unresolved` claim is counted separately: the oracle had no evidence, so
+   * calling it "checked" would overstate the denominator.
+   */
+  checked: number
+  /** Assertions the oracle confirmed. `checked - matched` failed or was weak. */
+  matched: number
+  /**
+   * `weak` checks (transliteration, morphology attribution) annotate but never
+   * strip; they cannot carry a `verified` grade on their own.
+   */
+  strength: 'sound' | 'weak'
+}
+
+export interface VerificationLedger {
+  version: 1
+  grade: VerificationGrade
+  categories: Record<LedgerCategory, LedgerCount>
+  checked: number
+  matched: number
+  /** Claims the oracle could not settle; never counted as matched. */
+  unresolved: number
+  /**
+   * Assertions with no oracle at all. `rendering` is the English translation
+   * (0 or 1); `insights` counts insight prose items; `senses` counts word-study
+   * glosses and semantic domains. These are human judgement, not machine fact.
+   */
+  unverifiable: {
+    rendering: number
+    insights: number
+    senses: number
+    total: number
+  }
+  /** Token rows the oracle returned for the verse under study. */
+  oracleRows: number
+  /** The denominator below which a payload cannot grade `verified`. */
+  minimumChecked: number
 }
 
 export interface VerseToken {
@@ -272,7 +340,6 @@ export interface NormalizedAivPayload {
   translation: string
   insights?: unknown
   wordStudies?: unknown
-  confidence?: number
 }
 
 /** What `verifyAivTranslation` hands back to the route. */

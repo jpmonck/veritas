@@ -225,7 +225,6 @@ export function applyPolicy(source: NormalizedAivPayload, results: ClaimResult[]
     ...(source.wordStudies !== undefined
       ? { wordStudies: editedStudies.filter((_, index) => !dropStudy.has(index)) }
       : {}),
-    ...(source.confidence !== undefined ? { confidence: source.confidence } : {}),
   }
 
   return { payload, stripped, annotations, ...(blocked ? { blocked } : {}) }

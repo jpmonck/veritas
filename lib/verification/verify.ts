@@ -558,8 +558,36 @@ export class ClaimVerifier {
       if (!asserted) {
         return { claim, verdict: 'unresolved', check: 'sound', oracle: 'lexicon', action: 'keep', evidence: 'no Strong’s number asserted' }
       }
-      const scope = form ? this.tokensFor(evidence, script, form) : evidence.tokens.map((token, index) => ({ token, index }))
-      if (form && !scope.length) {
+      // A study that names no form binds its number to no word, so the number
+      // must not be credited to a token just because that token carries it.
+      // Existence is still a fact about this verse, though: a number that
+      // occurs nowhere here is settled false and corrected, while one that does
+      // occur is real but unattributable to this study, so it stays unresolved
+      // and the ledger does not count it as evidence.
+      if (!form) {
+        const inVerse = [...new Set(evidence.tokens.map((token) => strongsBase(token.strongs)).filter(Boolean))]
+        if (!inVerse.includes(asserted)) {
+          return {
+            claim,
+            verdict: 'contradicted',
+            check: 'sound',
+            oracle: isCurrent ? 'supplied' : 'occurrences',
+            action: inVerse.length === 1 ? 'replace' : 'strip',
+            ...(inVerse.length === 1 ? { replacement: inVerse[0] } : {}),
+            evidence: `${claim.strongs} is not the number of any token in ${claim.verse}`,
+          }
+        }
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'sound',
+          oracle: isCurrent ? 'supplied' : 'occurrences',
+          action: 'keep',
+          evidence: `${claim.strongs} occurs in ${claim.verse}, but no form was named so it cannot be attributed to this study's word`,
+        }
+      }
+      const scope = this.tokensFor(evidence, script, form)
+      if (!scope.length) {
         const weak = weakSegmentMatch(script, form, evidence.tokens.map((token) => token.form))
         if (weak) {
           return {
@@ -607,9 +635,47 @@ export class ClaimVerifier {
 
     if (claim.asserted === 'lemma') {
       const asserted = claim.lemma ?? ''
-      const scope = form ? this.tokensFor(evidence, script, form) : evidence.tokens.map((token, index) => ({ token, index }))
-      if (form && !scope.length) {
-        const weak = weakSegmentMatch(script, form, evidence.tokens.map((token) => token.form))
+      if (!asserted) {
+        return { claim, verdict: 'unresolved', check: 'sound', oracle: 'lexicon', action: 'keep', evidence: 'no lemma asserted' }
+      }
+      // `form` above falls back to the asserted lemma, which is what makes an
+      // absent lemma checkable at all. Only a form the study actually named can
+      // bind that lemma to a word, though, so attribution is decided on
+      // `claim.form`: a lemma that occurs in the verse but names no word is
+      // real evidence about the verse, not about this study's word.
+      if (!claim.form) {
+        const present = evidence.tokens.some(
+          (token) =>
+            formsMatch(script, token.form, asserted) ||
+            (!!token.lemma && formsMatch(script, token.lemma, asserted)),
+        )
+        if (!present) {
+          // The lemma path had no replacement step before attribution was
+          // tightened, and a study that names no word is no better a target for
+          // a substituted lemma, so an absent lemma is stripped rather than
+          // replaced.
+          return {
+            claim,
+            verdict: 'contradicted',
+            check: 'sound',
+            oracle: isCurrent ? 'supplied' : 'occurrences',
+            action: 'strip',
+            evidence: `no token in ${claim.verse} has the lemma ${asserted}`,
+          }
+        }
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'sound',
+          oracle: isCurrent ? 'supplied' : 'occurrences',
+          action: 'keep',
+          evidence: `the lemma ${asserted} occurs in ${claim.verse}, but no form was named so it cannot be attributed to this study's word`,
+        }
+      }
+      const boundForm = claim.form
+      const scope = this.tokensFor(evidence, script, boundForm)
+      if (!scope.length) {
+        const weak = weakSegmentMatch(script, boundForm, evidence.tokens.map((token) => token.form))
         if (weak) {
           return {
             claim,

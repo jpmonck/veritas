@@ -15,6 +15,7 @@
  *    readers actually see (design §1.2).
  */
 import { extractAivClaims, extractCommentaryClaims } from './extract'
+import { buildVerificationLedger, parseVerificationLedger, reportWithLedger } from './ledger'
 import { createSupabaseOracle, defaultSupabaseClient, tokensFromRouteWords } from './oracle'
 import { applyCommentaryPolicy, applyPolicy } from './policy'
 import { ClaimVerifier } from './verify'
@@ -30,6 +31,8 @@ import type {
   NormalizedAivPayload,
   NormalizedCommentaryPayload,
   Oracle,
+  VerificationGrade,
+  VerificationLedger,
   VerificationReport,
   VerseToken,
 } from './types'
@@ -39,12 +42,21 @@ export const VERIFIER_VERSION = 'aiv-1'
 /** Commentary reports are versioned separately: the extractor is different. */
 export const COMMENTARY_VERIFIER_VERSION = 'commentary-1'
 
-export { tokensFromRouteWords, createSupabaseOracle, defaultSupabaseClient }
+export {
+  tokensFromRouteWords,
+  createSupabaseOracle,
+  defaultSupabaseClient,
+  buildVerificationLedger,
+  parseVerificationLedger,
+  reportWithLedger,
+}
 export type {
   Oracle,
   VerseToken,
   NormalizedAivPayload,
   NormalizedCommentaryPayload,
+  VerificationGrade,
+  VerificationLedger,
   VerificationReport,
 }
 
@@ -158,6 +170,15 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
     annotations: policy.annotations,
     ...(policy.blocked ? { blocked: policy.blocked } : {}),
     warnings: [...extraction.warnings, ...verifier.warningList],
+    ledger: buildVerificationLedger({
+      results,
+      // The ledger describes what the reader sees, so the sanitized payload is
+      // the right source for the prose counts.
+      payload: policy.payload,
+      oracleRows: input.tokens.length,
+      blocked: !!policy.blocked,
+      stripped: policy.stripped.length,
+    }),
   }
 
   return { report, payload: policy.payload, results }
