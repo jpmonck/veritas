@@ -8,6 +8,15 @@ import {
   orderCrossReferences,
 } from './bible-data-service'
 import { logger } from '@/lib/logger'
+import { verseLanguage } from '@/lib/bible/verse-language'
+import { parseVerseReference } from '@/lib/utils/verse-parser'
+import {
+  commentaryReportIsCurrent,
+  createSupabaseOracle,
+  tokensFromRouteWords,
+  verifyCommentary,
+} from '@/lib/verification'
+import type { VerificationReport, VerseToken } from '@/lib/verification'
 import type {
   CommentaryContext,
   CommentaryDraft,
@@ -26,6 +35,14 @@ if (!supabaseUrl || !supabaseServiceKey) {
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey)
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || ''
+
+/**
+ * Read-only occurrence oracle for the pre-display verifier. Built from the same
+ * client/key the pipeline already holds; `null` when construction fails, in
+ * which case verification degrades to the study-verse tokens rather than
+ * failing the request.
+ */
+const verificationOracle = createSupabaseOracle(supabase)
 
 const CommentaryDraftSchema = z.object({
   pastoralCommentary: z.string().min(50),
@@ -68,10 +85,95 @@ interface GenerateCommentaryOptions {
 interface CommentaryPipelineResult {
   commentary: CommentaryDraft
   qaReport: CommentaryQaReport
+  verification: VerificationReport | null
   runId: string
   cached: boolean
   contextHash: string
   generatedAt: string
+}
+
+/** A stored row plus the verifier report kept in its `model_metadata` JSONB. */
+type StoredCommentaryRun = CommentaryRunRecord & { verification?: unknown }
+
+/**
+ * Put a sanitized verifier payload back into the public draft shape. The
+ * verifier drops nothing structurally — it only edits strings and drops whole
+ * citations — so the missing fields are the ones the source did not have.
+ */
+function toDraft(
+  payload: NormalizedCommentaryPayloadLike,
+  source: CommentaryDraft,
+): CommentaryDraft {
+  return {
+    pastoralCommentary: payload.pastoralCommentary,
+    scholarlyNotes: {
+      lexical: payload.scholarlyNotes?.lexical ?? [],
+      discourse: payload.scholarlyNotes?.discourse ?? [],
+      theological: payload.scholarlyNotes?.theological ?? [],
+      historical: payload.scholarlyNotes?.historical ?? [],
+    },
+    applications: (payload.applications ?? []) as CommentaryDraft['applications'],
+    citations: (payload.citations ?? []) as CommentaryDraft['citations'],
+    risks: payload.risks ?? source.risks ?? [],
+  }
+}
+
+type NormalizedCommentaryPayloadLike = Parameters<typeof verifyCommentary>[0]['payload']
+
+/**
+ * The verse references the generation prompt printed as passage text. Ranges
+ * within one chapter expand one verse at a time; a chapter-spanning range is
+ * registered only at its first verse, which under-counts echoes rather than
+ * over-counting them (the conservative direction for "independent evidence").
+ */
+function passageVerseRefs(parsed: ReturnType<typeof parseVerseReference>): string[] {
+  if (!parsed) return []
+  const refs = [`${parsed.book} ${parsed.chapter}:${parsed.verse}`]
+  const last = parsed.endChapter ? null : parsed.endVerse
+  if (last && last > parsed.verse) {
+    for (let verse = parsed.verse + 1; verse <= last; verse += 1) {
+      refs.push(`${parsed.book} ${parsed.chapter}:${verse}`)
+    }
+  }
+  return refs
+}
+
+/**
+ * Log a verification report the way the AIV route does: every strip carries
+ * class, field, claim, reason and evidence, so "the model did not say it" stays
+ * distinguishable from "the verifier deleted it" (design §3.5).
+ */
+function logCommentaryVerification(
+  reference: string,
+  origin: 'generated' | 'cache' | 'cache-recheck',
+  report: VerificationReport,
+): void {
+  const counts = Object.entries(report.byClass)
+    .map(([cls, value]) => `${cls}:${value.checked}`)
+    .join(' ')
+  const summary =
+    `Commentary verification (${origin}) ${reference}: ${report.status}, ` +
+    `${report.claimsEvaluated} claims (${report.independent} independent, ${report.echo} echo), ` +
+    `${report.stripped.length} stripped, ${report.annotations.length} annotated (${counts})`
+  if (report.status === 'unverifiable') logger.warn(`${summary} — no checkable claim`)
+  else if (report.stripped.length || report.annotations.length) logger.warn(summary)
+  else logger.info(summary)
+
+  for (const record of report.stripped) {
+    logger.warn(
+      `Commentary verifier stripped ${record.class} at ${record.field} (${record.claimId}): ` +
+        `${record.reason} — ${record.evidence}`,
+      { removed: record.removed },
+    )
+  }
+  for (const record of report.annotations) {
+    logger.info(
+      `Commentary verifier annotated ${record.class} at ${record.field} (${record.claimId}): ${record.note}`,
+    )
+  }
+  for (const warning of report.warnings) {
+    logger.warn(`Commentary verifier warning for ${reference}: ${warning}`)
+  }
 }
 
 /**
@@ -168,9 +270,32 @@ export class CommentaryPipelineService {
     if (!options.force) {
       const existing = await this.fetchExistingRun(reference, scope, contextHash, options.userId)
       if (existing) {
+        // A cached row is what readers actually see, so it is verified too.
+        // When the stored report is current the sanitized payload is already
+        // the one the report describes; otherwise (a row written before this
+        // feature, or by an older verifier) re-check and write the result back.
+        if (commentaryReportIsCurrent(existing.verification)) {
+          return {
+            commentary: existing.output,
+            qaReport: existing.qaReport ?? this.buildFallbackQa(existing.output),
+            verification: existing.verification,
+            runId: existing.id,
+            cached: true,
+            contextHash,
+            generatedAt: existing.createdAt,
+          }
+        }
+        const rechecked = await this.verifyDraft(existing.output, reference, 'cache-recheck', envelope)
+        const qaReport = this.evaluateDraft(
+          rechecked.draft,
+          envelope.context.lexicalHighlights,
+          envelope.context.crossReferences,
+        )
+        await this.updateRun(existing.id, rechecked.draft, qaReport, rechecked.report)
         return {
-          commentary: existing.output,
-          qaReport: existing.qaReport ?? this.buildFallbackQa(existing.output),
+          commentary: rechecked.draft,
+          qaReport,
+          verification: rechecked.report,
           runId: existing.id,
           cached: true,
           contextHash,
@@ -180,25 +305,102 @@ export class CommentaryPipelineService {
     }
 
     const draft = await this.requestCommentaryDraft(envelope)
-    const qaReport = this.evaluateDraft(draft, envelope.context.lexicalHighlights, envelope.context.crossReferences)
+    // Post-generation, pre-persist, pre-display: contradicted facts are removed
+    // before the row is written, and the report travels with the payload so a
+    // later read does not have to re-check it.
+    const verified = await this.verifyDraft(draft, reference, 'generated', envelope)
+    const qaReport = this.evaluateDraft(
+      verified.draft,
+      envelope.context.lexicalHighlights,
+      envelope.context.crossReferences,
+    )
 
     const runId = await this.persistRun({
       reference,
       scope,
       contextHash,
       envelope,
-      draft,
+      draft: verified.draft,
       qaReport,
+      verification: verified.report,
       userId: options.userId ?? null,
     })
 
     return {
-      commentary: draft,
+      commentary: verified.draft,
       qaReport,
+      verification: verified.report,
       runId,
       cached: false,
       contextHash,
       generatedAt: new Date().toISOString(),
+    }
+  }
+
+  /**
+   * Verify a draft with the shared commentary verifier. Fail open: the status
+   * quo before this feature was an unverified draft, and a verifier bug must
+   * not take down commentary. The failure is logged at error level so it is
+   * not silent.
+   */
+  private async verifyDraft(
+    draft: CommentaryDraft,
+    reference: string,
+    origin: 'generated' | 'cache-recheck',
+    envelope: Awaited<ReturnType<CommentaryContextBuilder['build']>>,
+  ): Promise<{ draft: CommentaryDraft; report: VerificationReport | null }> {
+    try {
+      // The study verse is the *first* verse of the passage: quote claims are
+      // checked against a single verse, and `parseReferenceParts`
+      // (`lib/verification/verify.ts:73`) does not parse a range. Without this a
+      // pericope commentary ("John 1:1-18") would silently abstain on every
+      // unnamed quotation.
+      const parsed = parseVerseReference(reference)
+      const studyRef = parsed ? `${parsed.book} ${parsed.chapter}:${parsed.verse}` : reference
+      const language = verseLanguage(studyRef)
+      let tokens: VerseToken[] = []
+      let chapterLastVerse: number | null = null
+      if (verificationOracle && parsed) {
+        const evidence = await verificationOracle.verse(parsed.book, parsed.chapter, parsed.verse, language)
+        if (evidence) {
+          tokens = evidence.tokens
+          chapterLastVerse = await verificationOracle.chapterLastVerse(parsed.book, parsed.chapter, language)
+        } else {
+          logger.warn(`Commentary verifier found no occurrence rows for ${studyRef} (${language})`)
+        }
+      }
+      if (tokens.length === 0 && Array.isArray(envelope.context.originalLanguage)) {
+        tokens = tokensFromRouteWords(envelope.context.originalLanguage)
+      }
+
+      const suppliedRefs = [
+        // Every verse of the passage was printed in the prompt, so a match
+        // against any of them is an echo, not independent evidence.
+        ...passageVerseRefs(parsed),
+        // The prompt prints at most ten cross-references (`buildCommentaryPrompt`).
+        ...orderCrossReferences(envelope.context.crossReferences ?? [])
+          .slice(0, 10)
+          .map((crossReference) => crossReference.reference),
+      ]
+
+      const outcome = await verifyCommentary({
+        payload: draft,
+        reference: studyRef,
+        language,
+        tokens,
+        chapterLastVerse,
+        oracle: verificationOracle,
+        origin,
+        suppliedRefs,
+      })
+      logCommentaryVerification(reference, origin, outcome.report)
+      return { draft: toDraft(outcome.payload, draft), report: outcome.report }
+    } catch (error) {
+      logger.error(
+        `Commentary verification failed for ${reference}; serving unverified draft`,
+        error,
+      )
+      return { draft, report: null }
     }
   }
 
@@ -207,7 +409,7 @@ export class CommentaryPipelineService {
     scope: CommentaryScope,
     contextHash: string,
     userId?: string | null,
-  ): Promise<CommentaryRunRecord | null> {
+  ): Promise<StoredCommentaryRun | null> {
     const query = supabase
       .from('commentary_runs')
       .select('*')
@@ -232,6 +434,14 @@ export class CommentaryPipelineService {
       return null
     }
 
+    // The report lives in `model_metadata` because `commentary_runs` has no
+    // dedicated column and migrations are owned elsewhere. The unique index on
+    // (reference, scope, context_hash) means one row carries one report.
+    const metadata =
+      data.model_metadata && typeof data.model_metadata === 'object'
+        ? (data.model_metadata as Record<string, unknown>)
+        : null
+
     return {
       id: data.id,
       contextHash: data.context_hash,
@@ -239,10 +449,31 @@ export class CommentaryPipelineService {
       scope: data.scope,
       output: data.output as CommentaryDraft,
       qaReport: data.qa_report as CommentaryQaReport | null,
+      verification: metadata?.verification,
       cached: true,
       createdAt: data.created_at,
       updatedAt: data.updated_at,
     }
+  }
+
+  /** Write a re-verified cached payload and its report back to the row. */
+  private async updateRun(
+    id: string,
+    draft: CommentaryDraft,
+    qaReport: CommentaryQaReport,
+    report: VerificationReport | null,
+  ): Promise<void> {
+    if (!report) return
+    const { error } = await supabase
+      .from('commentary_runs')
+      .update({
+        output: draft,
+        qa_report: qaReport,
+        model_metadata: { verification: report },
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+    if (error) logger.warn('Failed to persist re-verified commentary run', error)
   }
 
   private async persistRun(input: {
@@ -252,6 +483,7 @@ export class CommentaryPipelineService {
     envelope: Awaited<ReturnType<CommentaryContextBuilder['build']>>
     draft: CommentaryDraft
     qaReport: CommentaryQaReport
+    verification: VerificationReport | null
     userId: string | null
   }): Promise<string> {
     const { data, error } = await supabase
@@ -268,6 +500,7 @@ export class CommentaryPipelineService {
         },
         output: input.draft,
         qa_report: input.qaReport,
+        model_metadata: input.verification ? { verification: input.verification } : {},
         status: 'completed',
       })
       .select('id')

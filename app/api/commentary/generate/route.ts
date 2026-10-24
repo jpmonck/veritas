@@ -44,6 +44,10 @@ export async function POST(request: NextRequest) {
       contextHash: result.contextHash,
       commentary: result.commentary,
       qaReport: result.qaReport,
+      // The verifier ran before this payload left the service; the report says
+      // what was settled, what was removed, and whether the draft is
+      // `unverifiable` because it made no checkable claim (design §4.1).
+      verification: result.verification,
       generatedAt: result.generatedAt,
     })
   } catch (error) {
