@@ -42,8 +42,14 @@ export function parseVerseReference(query: string): ParsedVerse | null {
   // - "1 Corinthians 13:4"
   
   // Try chapter range pattern first: "Book Chapter:Verse - EndChapter"
-  // e.g., "Malachi 3:16 - 4" means Malachi 3:16 through all of chapter 4
-  const chapterRangePattern = /^([1-3]?\s?[A-Za-z]+)\s+(\d+):(\d+)\s*-\s*(\d+)$/i;
+  // e.g., "Malachi 3:16 - 4" means Malachi 3:16 through all of chapter 4.
+  //
+  // The whitespace around the dash is required. Without it this pattern also
+  // matched an ordinary verse range: "John 1:14-18" became chapter 1, verse 14
+  // through chapter 18 (endChapter 18, no endVerse), so every consumer that
+  // reads `endVerse` — the commentary pericope expansion among them — silently
+  // saw a single verse. The unspaced form is handled by the pattern below.
+  const chapterRangePattern = /^([1-3]?\s?[A-Za-z]+)\s+(\d+):(\d+)\s+-\s+(\d+)$/i;
   const chapterRangeMatch = cleanQuery.match(chapterRangePattern);
   if (chapterRangeMatch) {
     const [, bookPart, chapterStr, verseStr, endChapterStr] = chapterRangeMatch;

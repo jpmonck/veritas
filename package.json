@@ -8,6 +8,8 @@
     "dev": "next dev",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "start": "next start",
     "ingest:greek": "tsx scripts/ingest-greek-data.ts",
     "ingest:hebrew": "tsx scripts/ingest-hebrew-data.ts",
@@ -157,6 +159,8 @@
     "tailwindcss": "^4.1.9",
     "tsx": "^4.20.6",
     "tw-animate-css": "1.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite-tsconfig-paths": "^5.1.4",
+    "vitest": "^3.2.4"
   }
 }
