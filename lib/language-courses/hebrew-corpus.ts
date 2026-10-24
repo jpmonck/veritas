@@ -210,11 +210,11 @@ export const hebrewCorpusLessons: CourseLesson[] = [
     title: 'The same verb, four times',
     aim: 'Follow וַיְמַן through fish, plant, worm, and east wind, and watch the subject word change.',
     practices: ['Hebrew 2:1 is the fish', '4:6 adds אֱלֹהִים', '4:7 and 4:8 drop the name'],
-    reference: 'Jonah 2:1',
+    reference: 'Jonah 2:1 (MT; English 1:17)',
     book: 'Jonah',
-    chapter: 2,
+    chapter: 1,
     noteTitle: 'Four lines, one story form',
-    note: 'Hebrew 2:1 is the fish. The story form וַיְמַן returns in Jonah 4:6, 4:7, and 4:8. The verb does not change. The word in the subject slot does: the name, then the name and God, then the God, then God. The thing appointed changes with it: fish, plant, worm, east wind. Genesis 1 and Ruth never use this verb. BDB gives count and appoint for מנה. In these four lines the sense is appointed.',
+    note: 'Hebrew 2:1 is the fish. In the English of the ESV it is Jonah 1:17, so the reader link opens Jonah 1. The story form וַיְמַן returns in Jonah 4:6, 4:7, and 4:8. The verb does not change. The word in the subject slot does: the name, then the name and God, then the God, then God. The thing appointed changes with it: fish, plant, worm, east wind. Genesis 1 and Ruth never use this verb. BDB gives count and appoint for מנה. In these four lines the sense is appointed.',
     steps: [
       {
         title: 'The name, then the name and God',

@@ -838,9 +838,9 @@ export const hebrewSyntaxLessons: CourseLesson[] = [
     title: 'The LORD appointed a fish',
     aim: 'Hear וַיְמַן as piel of מנה: he appointed.',
     practices: ['וַיְמַן is piel', 'יְהוָה is the one who appoints'],
-    reference: 'Jonah 2:1',
+    reference: 'Jonah 2:1 (MT; English 1:17)',
     book: 'Jonah',
-    chapter: 2,
+    chapter: 1,
     noteTitle: 'Piel',
     note: 'This is Hebrew 2:1, the fish. מָנָה in the qal is to count. The piel is to appoint. וַיְמַן is that piel in the story past. The ESV, at English 1:17, is the LORD appointed a great fish.',
     steps: [
@@ -870,11 +870,11 @@ export const hebrewSyntaxLessons: CourseLesson[] = [
     title: 'To swallow Jonah',
     aim: 'Hear לִבְלֹעַ as an infinitive of purpose after appointed.',
     practices: ['לִבְלֹעַ is an infinitive', 'וַיְמַן is the main verb'],
-    reference: 'Jonah 2:1',
+    reference: 'Jonah 2:1 (MT; English 1:17)',
     book: 'Jonah',
-    chapter: 2,
+    chapter: 1,
     noteTitle: 'Infinitive',
-    note: 'לִבְלֹעַ is the infinitive of בלע, to swallow. It tells why the fish was appointed. וַיְמַן is the main verb. The ESV is to swallow up Jonah.',
+    note: 'לִבְלֹעַ is the infinitive of בלע, to swallow. It tells why the fish was appointed. וַיְמַן is the main verb. The ESV, at English 1:17, is to swallow up Jonah.',
     steps: [
       {
         title: 'Appointed to swallow',

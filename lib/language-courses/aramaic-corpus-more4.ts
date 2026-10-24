@@ -40,7 +40,7 @@ export const aramaicCorpusMore4Lessons: CourseLesson[] = [
     title: 'Determined Peoples in the Royal Address',
     aim: 'You will be able to recognise the determined plural gentilics in the opening of the royal letter.',
     practices: ['Locate the emphatic ending on each plural noun of people.', 'Read the greeting clause with its plural subject.'],
-    passage: { reference: 'Daniel 3:31', href: '/word/read?book=Daniel&chapter=3&translation=ESV' },
+    passage: { reference: 'Daniel 3:31 (MT; English 4:1)', href: '/word/read?book=Daniel&chapter=4&translation=ESV' },
     status: 'ready',
     stageId: 'corpus',
     notes: [
@@ -75,7 +75,7 @@ export const aramaicCorpusMore4Lessons: CourseLesson[] = [
     title: 'Signs and Wonders Declared',
     aim: 'You will be able to identify the determined plurals אָתַיָּא and תִמְהַיָּא and the Haphel infinitive that follows.',
     practices: ['Find the emphatic ending on both plural nouns.', 'Read the infinitive clause that states the purpose.'],
-    passage: { reference: 'Daniel 3:32', href: '/word/read?book=Daniel&chapter=3&translation=ESV' },
+    passage: { reference: 'Daniel 3:32 (MT; English 4:2)', href: '/word/read?book=Daniel&chapter=4&translation=ESV' },
     status: 'ready',
     stageId: 'corpus',
     notes: [
@@ -248,7 +248,7 @@ export const aramaicCorpusMore4Lessons: CourseLesson[] = [
     title: 'Construct Nouns with His Suffix',
     aim: 'Recognize construct-state nouns carrying the third-person masculine singular suffix in the doxology of Daniel 3.',
     practices: ['Find the nouns that end in the third-person suffix', 'Distinguish construct nouns from absolute nouns in the verse'],
-    passage: { reference: 'Daniel 3:33', href: '/word/read?book=Daniel&chapter=3&translation=ESV' },
+    passage: { reference: 'Daniel 3:33 (MT; English 4:3)', href: '/word/read?book=Daniel&chapter=4&translation=ESV' },
     status: 'ready',
     stageId: 'corpus',
     notes: [

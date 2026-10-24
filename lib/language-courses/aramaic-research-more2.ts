@@ -114,7 +114,7 @@ export const aramaicResearchMore2Lessons: CourseLesson[] = [
     title: 'A Wish for Peace',
     aim: 'Read the greeting of Daniel 3:31 and identify the wish clause and the three determined plural peoples.',
     practices: ['Find the three plural nouns that end in the emphatic aleph', 'Identify the verb that carries the wish'],
-    passage: { reference: 'Daniel 3:31', href: '/word/read?book=Daniel&chapter=3&translation=ESV' },
+    passage: { reference: 'Daniel 3:31 (MT; English 4:1)', href: '/word/read?book=Daniel&chapter=4&translation=ESV' },
     status: 'ready',
     stageId: 'research',
     notes: [
@@ -150,7 +150,7 @@ export const aramaicResearchMore2Lessons: CourseLesson[] = [
     title: 'How Great Are His Signs',
     aim: 'Read the doxology of Daniel 3:33 and identify the two exclamations with כְּמָה and the paired nouns.',
     practices: ['Locate the two occurrences of כְּמָה', 'Match each noun with its suffix or construct partner'],
-    passage: { reference: 'Daniel 3:33', href: '/word/read?book=Daniel&chapter=3&translation=ESV' },
+    passage: { reference: 'Daniel 3:33 (MT; English 4:3)', href: '/word/read?book=Daniel&chapter=4&translation=ESV' },
     status: 'ready',
     stageId: 'research',
     notes: [

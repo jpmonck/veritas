@@ -781,8 +781,8 @@ export const aramaicExegesisMoreLessons: CourseLesson[] = [
       "Notice that יִשְׂגֵּא is an imperfect, expressing a wish."
     ],
     passage: {
-      reference: "Daniel 4:1–3",
-      href: "/word/read?book=Daniel&chapter=3&translation=ESV"
+      reference: "Daniel 4:1–3 (English; MT 3:31–33)",
+      href: "/word/read?book=Daniel&chapter=4&translation=ESV"
     },
     status: "ready",
     notes: [

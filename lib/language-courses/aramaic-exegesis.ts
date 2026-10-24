@@ -581,7 +581,7 @@ function aSonOfYears(): CourseLesson {
     title: 'A son of sixty-two years',
     aim: 'Hear the age as a son of years, sixty and two.',
     practices: ['כְּבַר שְׁנִין, a son of years', 'שִׁתִּין וְתַרְתֵּין, sixty and two'],
-    passage: { reference: 'Daniel 5:31', href: read('Daniel', 6) },
+    passage: { reference: 'Daniel 5:31 (English; MT 6:1)', href: read('Daniel', 5) },
     status: 'ready',
     stageId: 'exegesis',
     notes: [

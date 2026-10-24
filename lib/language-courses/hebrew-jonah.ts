@@ -211,12 +211,12 @@ function aGreatFish(): CourseLesson {
     title: 'A great fish',
     aim: 'Hear the LORD appoint the fish. This is Hebrew Jonah 2:1, English Jonah 1:17.',
     practices: ['וַיְמַן, appointed', 'שְׁלֹשָׁה יָמִים וּשְׁלֹשָׁה לֵילוֹת, three days and three nights'],
-    passage: { reference: 'Jonah 2:1', href: jonah2 },
+    passage: { reference: 'Jonah 2:1 (MT; English 1:17)', href: jonah1 },
     status: 'ready',
     notes: [
       {
         title: 'Hebrew 2:1',
-        body: 'The fish is Hebrew Jonah 2:1. In the English of the ESV it is Jonah 1:17. The reader chapter is Jonah 2.',
+        body: 'The fish is Hebrew Jonah 2:1. In the English of the ESV it is Jonah 1:17. The reader link opens ESV Jonah 1, where the ESV prints the fish.',
       },
     ],
     steps: [

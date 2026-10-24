@@ -40,7 +40,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'A Royal Greeting to All Peoples',
     aim: 'Read the royal greeting of Daniel 3:31 and identify the three groups addressed and the wish spoken over them.',
     practices: ['Name the three groups the greeting addresses.', 'Find the wish that closes the verse.'],
-    passage: { reference: 'Daniel 3:31', href: '/word/read?book=Daniel&chapter=3&translation=ESV' },
+    passage: { reference: 'Daniel 3:31 (MT; English 4:1)', href: '/word/read?book=Daniel&chapter=4&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [
@@ -77,7 +77,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'Signs and Wonders Worked With Me',
     aim: 'Read the report of signs and wonders in Daniel 3:32 and say who worked them and why the report is given.',
     practices: ['Identify the two things reported.', 'Say who performed them.'],
-    passage: { reference: 'Daniel 3:32', href: '/word/read?book=Daniel&chapter=3&translation=ESV' },
+    passage: { reference: 'Daniel 3:32 (MT; English 4:2)', href: '/word/read?book=Daniel&chapter=4&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [
@@ -111,7 +111,7 @@ export const aramaicWorkbenchMore2Lessons: CourseLesson[] = [
     title: 'How Great Are His Signs',
     aim: 'Read the doxology of Daniel 3:33 and say what it claims about the king\'s kingdom and dominion.',
     practices: ['Find the two exclamations introduced by כְּמָה.', 'State what the verse says about the kingdom.'],
-    passage: { reference: 'Daniel 3:33', href: '/word/read?book=Daniel&chapter=3&translation=ESV' },
+    passage: { reference: 'Daniel 3:33 (MT; English 4:3)', href: '/word/read?book=Daniel&chapter=4&translation=ESV' },
     status: 'ready',
     stageId: 'workbench',
     notes: [

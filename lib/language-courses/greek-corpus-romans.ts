@@ -13,6 +13,8 @@ function romans(spec: {
   chapter: number
   noteTitle: string
   note: string
+  /** Additional notes after the main one, for a numbered-textual caveat. */
+  extraNotes?: { title: string; body: string }[]
   steps: LessonStep[]
   checks: LessonCheck[]
 }): CourseLesson {
@@ -24,7 +26,7 @@ function romans(spec: {
     passage: { reference: spec.reference, href: read(spec.chapter) },
     status: 'ready',
     stageId: 'corpus',
-    notes: [{ title: spec.noteTitle, body: spec.note }],
+    notes: [{ title: spec.noteTitle, body: spec.note }, ...(spec.extraNotes ?? [])],
     steps: spec.steps,
     checks: spec.checks,
   }
@@ -988,10 +990,23 @@ export const greekCorpusRomansLessons: CourseLesson[] = [
     title: 'Glory, where Jonah ends with a question',
     aim: 'Read the letter’s closing doxology, and compare the two bodies’ last lines.',
     practices: ['τῷ δυναμένῳ ὑμᾶς στηρίξαι', 'ᾧ ἡ δόξα εἰς τοὺς αἰῶνας'],
-    reference: 'Romans 16:25–27',
+    // The doxology's placement is edition-dependent: WEB prints it at
+    // 14:24–26, while KJV/ESV/NRSV print it at 16:25–27. The citation leads
+    // with the traditional number because `check:fidelity` resolves Greek
+    // references against TAGNT, which stores the doxology at 16:25–27 and has
+    // no Romans 14:24–26; the parenthetical keeps a WEB reader from reading
+    // the label as WEB's own numbering. The chapter and the reader link follow
+    // the traditional number, which is where ESV prints it; the note says so.
+    reference: 'Romans 16:25–27 (WEB: 14:24–26)',
     chapter: 16,
     noteTitle: 'Two endings',
     note: 'Jonah ends with God’s question: ἐγὼ δὲ οὐ φείσομαι ὑπὲρ Νινευὴ τῆς πόλεως τῆς μεγάλης …; Shall I not pity Nineveh? Romans ends with a doxology: μόνῳ σοφῷ θεῷ διὰ Ἰησοῦ Χριστοῦ, ᾧ ἡ δόξα εἰς τοὺς αἰῶνας. The dative ᾧ is the relative pronoun: to whom be glory. The letter’s last sentence is one long participial frame — τῷ δυναμένῳ ὑμᾶς στηρίξαι … φανερωθέντος δὲ νῦν — and it lands on the doxology. The two endings are a fair summary of the two bodies: a narrative that ends in a question, and an argument that ends in praise.',
+    extraNotes: [
+      {
+        title: 'Where the doxology sits',
+        body: 'The doxology is not in the same place in every edition. WEB, the app’s English text, prints it at Romans 14:24–26; KJV, ESV, and NRSV print it at 16:25–27, and the reader link opens ESV. The Greek words are the same; the editions differ over where to place them, so the citation names its numbering rather than pretending there is one answer. Read the passage in the edition you have open, and let the number tell you which ending you are seeing.',
+      },
+    ],
     steps: [
       {
         title: 'The one who is able',
@@ -1036,7 +1051,7 @@ export const greekCorpusRomansLessons: CourseLesson[] = [
     ],
     checks: [
       { prompt: 'How does Jonah end?', answer: 'With God’s question about pity for Nineveh: οὐ φείσομαι ὑπὲρ Νινευή;' },
-      { prompt: 'How does Romans end?', answer: 'With a doxology: to the only wise God, through Jesus Christ, be glory forever.' },
+      { prompt: 'How does Romans end?', answer: 'In KJV/ESV/NRSV it ends with a doxology at 16:25–27: to the only wise God, through Jesus Christ, be glory forever. WEB prints that doxology at 14:24–26 and ends Romans 16 at 16:24 with the grace benediction; WEB 16:25 is only a footnote slot.' },
       { prompt: 'What does ᾧ refer to?', answer: 'God, the only wise God, to whom the glory is given.' },
     ],
   }),

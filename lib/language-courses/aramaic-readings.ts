@@ -1632,7 +1632,7 @@ export const aramaicSceneLessons: CourseLesson[] = [
     title: "The law of the Medes and Persians",
     aim: "Hear a decree that cannot be changed.",
     practices: ["אֱסָרָא, the injunction", "לָא לְהַשְׁנָיָה, that it not be changed"],
-    passage: { reference: "Daniel 6:1–9", href: "/word/read?book=Daniel&chapter=6&translation=ESV" },
+    passage: { reference: "Daniel 6:1–9 (English; MT 6:2–10)", href: "/word/read?book=Daniel&chapter=6&translation=ESV" },
     status: 'ready',
     steps: [
       {
