@@ -584,19 +584,42 @@ export function ExegeticalAnalysisPanel({ passage: initialPassage = '', onAnalys
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">
-                  {analysis.crossReferences.map((ref, idx) => (
-                    <div
-                      key={idx}
-                      className="bg-muted/50 p-3 rounded-lg border hover:border-accent cursor-pointer transition-colors"
-                    >
-                      <p className="font-medium text-accent">{ref.reference}</p>
-                      <p className="text-sm text-muted-foreground mt-1">{ref.text}</p>
-                      <span className="text-xs text-muted-foreground mt-1 inline-block">
-                        {ref.connectionType}
-                      </span>
-                    </div>
-                  ))}
+                  {analysis.crossReferences.map((ref, idx) => {
+                    // `verified === true` is evidence; anything else, including
+                    // a missing flag, is a machine-generated lead. Same rule
+                    // the semantic map uses for its nodes.
+                    const isVerified = ref.verified === true;
+                    return (
+                      <div
+                        key={idx}
+                        className="bg-muted/50 p-3 rounded-lg border hover:border-accent cursor-pointer transition-colors"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="font-medium text-accent">{ref.reference}</p>
+                          <Badge
+                            variant="outline"
+                            className={
+                              isVerified
+                                ? 'border-emerald-300 text-emerald-800'
+                                : 'border-slate-300 text-slate-600'
+                            }
+                          >
+                            {isVerified ? 'Verified' : 'Unverified lead'}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">{ref.text}</p>
+                        <span className="text-xs text-muted-foreground mt-1 inline-block">
+                          {ref.connectionType}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
+                {analysis.crossReferences.some((ref) => ref.verified !== true) && (
+                  <p className="pt-3 text-xs text-muted-foreground">
+                    Unverified leads are machine-generated hypotheses, not established support.
+                  </p>
+                )}
               </CardContent>
             </Card>
           )}

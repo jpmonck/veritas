@@ -193,6 +193,11 @@ export const CrossReferenceSchema = z.object({
     'fulfillment',
   ]),
   strength: z.enum(['strong', 'moderate', 'weak']),
+  // Provenance travels with the row so a reader can tell evidence from a
+  // machine-generated lead. Optional because rows written before the column
+  // existed, and rows generated in-request, carry no flag; only `true` is
+  // evidence (see `lib/bible/cross-reference-context.ts`).
+  verified: z.boolean().optional(),
 });
 
 export type CrossReference = z.infer<typeof CrossReferenceSchema>;

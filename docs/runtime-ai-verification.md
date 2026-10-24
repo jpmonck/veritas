@@ -1,6 +1,11 @@
 # Runtime AI verification
 
-Status: design only, 2026-10-24. Nothing here is implemented.
+Status: implemented for the AIV and commentary surfaces, 2026-10-24. `lib/verification/` (types,
+extract, oracle, verify, policy, metrics) runs before display on both
+`app/api/translation/ai/route.ts` and the commentary pipeline
+(`lib/services/commentary-pipeline-service.ts`), with an offline eval harness in
+`tests/verification/`. The sections below keep the original design record; §8 lists what each phase
+still needs.
 Scope: every AI output that reaches a reader at request time in this repo.
 Offline counterpart: `scripts/check-scripture-fidelity.ts`, `scripts/check-glosses.ts`, `scripts/audit-latin-forms.py`.
 
@@ -27,7 +32,7 @@ unfalsifiable. The value is in the 10, not in a general "faithfulness score".
 | Devotional | `app/api/devotional/generate/route.ts:99`; cron `app/api/cron/daily-devotional/route.ts:285` | `deepseek-chat` | Free prose | `devotional_sent_log` | none |
 | Study chat | `app/api/chat/route.ts:151-201` | `deepseek-chat` | Free prose, packet recorded | `study_messages` | none |
 | Content engine | `app/api/content/*`, `lib/services/content-engine.ts:274` | `deepseek-chat` | Free prose / per-format JSON | mostly none | none |
-| AI cross-references | `lib/services/bible-data-service.ts:2523-2650` | `deepseek-chat` | JSON array `{reference, text, connectionType, strength, reason}` | `cross_references` | none |
+| AI cross-references | `lib/services/bible-data-service.ts:2523-2650` | `deepseek-chat` | JSON array `{reference, text, connectionType, strength, reason}` | `cross_references` | "Unverified lead" badge (exegesis panel); prompts label leads |
 | Translation quality | `app/api/translation/quality/route.ts`; service `:595-653` | `deepseek-chat` | JSON scores | quality tables | scores presented as assessment |
 
 `lib/services/predictive-exegesis-service.ts` is **not** AI: it scores DB fields and emits
@@ -36,26 +41,31 @@ unfalsifiable. The value is in the 10, not in a general "faithfulness score".
 
 ### 1.2 Three concrete failure paths
 
-1. **AI cross-references become trusted context.** `findAICrossReferences` asks for 50-100
+Recorded as they stood when this document was written; each entry now names what changed.
+
+1. **AI cross-references become trusted context.** *(Fixed on the read and prompt paths; the write
+   path still stores every AI row unverified.)* `findAICrossReferences` asks for 50-100
    references and persists them with `source: 'api_generated'`, `verified: false`
-   (`lib/services/bible-data-service.ts:3472-3482`). The read path ignores both columns, and orders by the
-   `strength` text column descending (`:3421-3427`), which sorts `weak` before `strong`. Those rows
-   are then loaded as `CROSS REFERENCES` into the commentary prompt
-   (`lib/services/commentary-pipeline-service.ts:245-248`), the exegesis prompt (`lib/services/deepseek-exegesis.ts:387-390`)
-   and the study packet (`lib/services/study-context.ts:282-303`). A fabricated reference is not shown once; it
-   becomes evidence for the next model. The schema already has the right columns
-   (`supabase/migrations/20250107000000_cross_references.sql:11-15`); nothing uses them.
+   (`lib/services/bible-data-service.ts:3472-3482`). The read path now carries both columns
+   (`crossReferencesFromRows`), ranks verified rows first (`orderCrossReferences`), and the
+   commentary, exegesis, sermon and theologian prompts render verified evidence and unverified
+   leads as separate blocks with an instruction not to present a lead as established support
+   (`formatCrossReferenceContext`). The schema's columns are in use; what remains is the write
+   path, which still labels every source `api_generated` and saves before any connection check.
 
 2. **Malformed JSON becomes displayed scripture.** If the AIV model ignores the JSON instruction,
    `interpretAiResponse` returns the cleaned whole response as `translation`
-   (`app/api/translation/ai/route.ts:1285-1301`). That string is cached and rendered as the verse.
+   (`app/api/translation/ai/route.ts:1285-1301`). *(Fixed: the verifier treats a JSON-object
+   translation as a contradicted display claim and blocks the response before it is cached or
+   rendered.)*
 
 3. **The cache makes one bad generation permanent.** `cached_translations` is keyed by
    reference/language/style/mode (`supabase/migrations/20250204000000_cached_translations.sql:25-26`)
-   and is served before any check (`app/api/translation/ai/route.ts:141-171`). Seven hot passages are
-   pre-warmed
-   (`lib/constants/hot-passages.ts`); the normal path is a cache hit, so a verifier that runs only
-   on fresh generation misses the rows readers see.
+   and was served before any check (`app/api/translation/ai/route.ts:141-171`). *(Fixed: a cache
+   hit reuses the stored report only when its `verifierVersion` matches; otherwise the stored
+   payload is re-verified and the sanitized payload plus report are written back.)* Seven hot
+   passages are pre-warmed (`lib/constants/hot-passages.ts`); without that re-check a verifier that
+   runs only on fresh generation would miss the rows readers see.
 
 ### 1.3 What "structured" buys
 
@@ -239,15 +249,20 @@ a loose dynamic paraphrase is a translation choice. Block identity claims; annot
 
 ### 3.5 Cache and provenance
 
-- Persist `verification` (JSONB), `verified_at`, `verifier_version` on `cached_translations`,
-  `commentary_runs`, `sermon_runs`, and `cross_references`.
+- Persist the report as JSONB in the metadata columns that already exist:
+  `cached_translations.metadata.verification` and `commentary_runs.model_metadata.verification`.
+  There are no `verification`, `verified_at` or `verifier_version` columns; the version travels
+  inside the report (`VERIFIER_VERSION`, `COMMENTARY_VERIFIER_VERSION`). `sermon_runs` and
+  `cross_references` do not carry a report yet.
 - Verify **before** `saveCachedTranslation` and before the response; a cache hit re-verifies only if
-  `verifier_version` differs. Until existing rows are backfilled, a hit with no report is
-  "unverified", not "passed".
+  the stored report's `verifierVersion` differs. A hit with no report is re-verified before display,
+  not treated as passed.
 - Crossrefs: write the true `source` (`ai_generated`, `openbible`, `word-based`, …), keep
-  `verified = false` until the sound checks pass, and stop feeding unverified rows into prompts.
-  The write path labels every source `api_generated` (`lib/services/bible-data-service.ts:3478`), so provenance
-  must be fixed before the DB can even be sampled for evaluation.
+  `verified = false` until the sound checks pass, and label unverified rows as leads wherever they
+  are used. The read path and every prompt now do that labelling, and the exegesis panel shows an
+  "Unverified lead" badge instead of evidence; the write path still labels every row
+  `api_generated` (`lib/services/bible-data-service.ts:3478`), so the DB cannot yet be sampled by
+  source.
 - Never cache a stripped payload without recording what was removed; a later run must distinguish
   "the model did not say it" from "the verifier deleted it".
 
@@ -374,8 +389,9 @@ errors". Do not build UI that implies otherwise.
 
 ## 8. Phases
 
-**Phase 0 — fixtures and provenance (2 days).** Fix the cross-reference `source` label and stop
-treating unverified rows as context. Capture and hand-label 200 real claims; build the mutation set.
+**Phase 0 — fixtures and provenance (2 days).** Fix the cross-reference `source` label (still open)
+and stop treating unverified rows as context (done on the read path and in prompts: they are
+labelled leads). Capture and hand-label 200 real claims; build the mutation set.
 Exit: kappa ≥ 0.8; every rule has a failing fixture.
 
 **Phase 1 — smallest real increment (1 week).** Verify AIV word studies and citations, and gate AI
