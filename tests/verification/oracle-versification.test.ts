@@ -1,0 +1,313 @@
+/**
+ * Coordinate translation at the oracle boundary.
+ *
+ * `hebrew_occurrences`/`aramaic_occurrences` are keyed by Leningrad/MT
+ * numbering, while every caller (the reader's passage, the generation prompt,
+ * citation extraction) speaks English numbering. Before the oracle mapped,
+ * English Joel 2:28 and Malachi 4:1 returned zero rows, the route logged a
+ * warning, and the AIV payload was served unverified. These tests pin the
+ * mapping in both directions, the unmapped fallback, and the cache key.
+ *
+ * The client is a recording fake, so the suite stays offline (`tests/setup.ts`
+ * disables fetch) and the assertions can see the exact coordinates the oracle
+ * queried rather than only the rows it happened to return.
+ */
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { describe, expect, it } from 'vitest'
+
+import { SupabaseClaimOracle } from '@/lib/verification/oracle'
+import type { Language } from '@/lib/verification/types'
+
+type Table = 'greek_occurrences' | 'hebrew_occurrences' | 'aramaic_occurrences'
+
+interface StoredRow {
+  book: string
+  chapter: number
+  verse: number
+  word_index?: number
+  position?: number
+  form: string
+  greek_words?: Record<string, unknown>
+  hebrew_words?: Record<string, unknown>
+  aramaic_words?: Record<string, unknown>
+}
+
+interface RecordedQuery {
+  table: Table
+  book: string
+  chapter: number
+  verse?: number
+  kind: 'verse' | 'chapter-last'
+}
+
+interface QueryResult {
+  data: unknown[] | null
+  error: { message: string } | null
+}
+
+/**
+ * The subset of the PostgREST builder the oracle uses, resolved as a thenable
+ * so `await` behaves like it does against Supabase. Filters are recorded, not
+ * interpreted by name, which keeps the fake honest if the oracle adds one.
+ */
+class FakeQuery implements PromiseLike<QueryResult> {
+  private readonly filters = new Map<string, unknown>()
+  private orderBy = 'position'
+  private ascending = true
+  private limitCount: number | null = null
+  private recordedOnce = false
+
+  constructor(
+    private readonly table: Table,
+    private readonly rows: StoredRow[],
+    private readonly recorded: RecordedQuery[],
+  ) {}
+
+  select(_columns: string): this {
+    return this
+  }
+
+  eq(column: string, value: unknown): this {
+    this.filters.set(column, value)
+    return this
+  }
+
+  not(_column: string, _operator: string, _value: unknown): this {
+    return this
+  }
+
+  order(column: string, options?: { ascending?: boolean }): this {
+    this.orderBy = column
+    this.ascending = options?.ascending ?? true
+    return this
+  }
+
+  limit(count: number): this {
+    this.limitCount = count
+    return this
+  }
+
+  private resolve(): QueryResult {
+    const book = this.filters.get('book') as string
+    const chapter = this.filters.get('chapter') as number
+    const verse = this.filters.get('verse') as number | undefined
+    if (!this.recordedOnce) {
+      this.recordedOnce = true
+      this.recorded.push({
+        table: this.table,
+        book,
+        chapter,
+        ...(typeof verse === 'number' ? { verse } : {}),
+        kind: typeof verse === 'number' ? 'verse' : 'chapter-last',
+      })
+    }
+    const matches = this.rows.filter((row) =>
+      [...this.filters].every(
+        ([column, value]) => (row as unknown as Record<string, unknown>)[column] === value,
+      ),
+    )
+    const sorted = [...matches].sort((left, right) => {
+      const a = Number((left as unknown as Record<string, unknown>)[this.orderBy] ?? 0)
+      const b = Number((right as unknown as Record<string, unknown>)[this.orderBy] ?? 0)
+      return this.ascending ? a - b : b - a
+    })
+    const data = this.limitCount === null ? sorted : sorted.slice(0, this.limitCount)
+    return { data, error: null }
+  }
+
+  then<TResult1 = QueryResult, TResult2 = never>(
+    onfulfilled?: ((value: QueryResult) => TResult1 | PromiseLike<TResult1>) | null,
+    onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+  ): Promise<TResult1 | TResult2> {
+    return Promise.resolve(this.resolve()).then(onfulfilled, onrejected)
+  }
+}
+
+function createFakeSupabase(tables: Partial<Record<Table, StoredRow[]>>) {
+  const recorded: RecordedQuery[] = []
+  const client = {
+    from(table: Table) {
+      return {
+        select(_columns: string) {
+          return new FakeQuery(table, tables[table] ?? [], recorded)
+        },
+      }
+    },
+  }
+  return { client: client as unknown as SupabaseClient, recorded }
+}
+
+function row(book: string, chapter: number, verse: number, form: string, language: Language): StoredRow {
+  const lexicon =
+    language === 'greek'
+      ? { greek_words: { lemma: form, strongs_number: 'G1' } }
+      : language === 'hebrew'
+        ? { hebrew_words: { lemma: form, strongs_number: 'H1' } }
+        : { aramaic_words: { lemma: form, strongs_number: 'A1' } }
+  return { book, chapter, verse, word_index: 1, position: 1, form, ...lexicon }
+}
+
+/** The four Hebrew chapters the English book of Joel spans (English 1-3). */
+const JOEL_HEBREW = [
+  row('Joel', 2, 1, 'joel-2-1', 'hebrew'),
+  row('Joel', 2, 27, 'joel-2-27', 'hebrew'),
+  row('Joel', 3, 1, 'joel-3-1', 'hebrew'),
+  row('Joel', 3, 5, 'joel-3-5', 'hebrew'),
+  row('Joel', 4, 1, 'joel-4-1', 'hebrew'),
+  row('Joel', 4, 21, 'joel-4-21', 'hebrew'),
+]
+
+const MALACHI_HEBREW = [
+  row('Malachi', 3, 1, 'malachi-3-1', 'hebrew'),
+  row('Malachi', 3, 18, 'malachi-3-18', 'hebrew'),
+  row('Malachi', 3, 19, 'malachi-3-19', 'hebrew'),
+  row('Malachi', 3, 24, 'malachi-3-24', 'hebrew'),
+]
+
+describe('SupabaseClaimOracle versification', () => {
+  it('maps English Joel 2:28 to Hebrew Joel 3:1', async () => {
+    const { client, recorded } = createFakeSupabase({ hebrew_occurrences: JOEL_HEBREW })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Joel', 2, 28, 'hebrew')
+
+    expect(recorded).toEqual([
+      { table: 'hebrew_occurrences', book: 'Joel', chapter: 3, verse: 1, kind: 'verse' },
+    ])
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['joel-3-1'])
+    // The evidence and its logs speak the reader's numbering, not the stored one.
+    expect(evidence?.reference).toBe('Joel 2:28')
+    expect(evidence?.chapter).toBe(2)
+    expect(evidence?.verse).toBe(28)
+  })
+
+  it('leaves a Hebrew-numbered Joel 4:1 on chapter 4', async () => {
+    const { client, recorded } = createFakeSupabase({ hebrew_occurrences: JOEL_HEBREW })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Joel', 4, 1, 'hebrew')
+
+    expect(recorded).toEqual([
+      { table: 'hebrew_occurrences', book: 'Joel', chapter: 4, verse: 1, kind: 'verse' },
+    ])
+    expect(evidence?.reference).toBe('Joel 4:1')
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['joel-4-1'])
+  })
+
+  it('maps English Malachi 4:1 to Hebrew Malachi 3:19', async () => {
+    const { client, recorded } = createFakeSupabase({ hebrew_occurrences: MALACHI_HEBREW })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Malachi', 4, 1, 'hebrew')
+
+    expect(recorded).toEqual([
+      { table: 'hebrew_occurrences', book: 'Malachi', chapter: 3, verse: 19, kind: 'verse' },
+    ])
+    expect(evidence?.reference).toBe('Malachi 4:1')
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['malachi-3-19'])
+  })
+
+  it('never maps Greek, whose tables already follow English numbering', async () => {
+    const { client, recorded } = createFakeSupabase({
+      greek_occurrences: [row('John', 3, 16, 'john-3-16', 'greek')],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('John', 3, 16, 'greek')
+
+    expect(recorded).toEqual([
+      { table: 'greek_occurrences', book: 'John', chapter: 3, verse: 16, kind: 'verse' },
+    ])
+    expect(evidence?.reference).toBe('John 3:16')
+  })
+
+  it('falls back to the unmapped coordinate when the mapped lookup is empty', async () => {
+    // A caller that already passed Hebrew numbering: Malachi 4:1 does not
+    // exist in the Leningrad table, so only the unmapped row can answer.
+    const { client, recorded } = createFakeSupabase({
+      hebrew_occurrences: [row('Malachi', 4, 1, 'malachi-4-1', 'hebrew')],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Malachi', 4, 1, 'hebrew')
+
+    const coordinates = recorded.map((query) => `${query.chapter}:${query.verse}`)
+    // Mapped first, then unmapped. Repeated book spellings are expected: the
+    // mapped coordinate is tried for every variant before the fallback.
+    expect([...new Set(coordinates)]).toEqual(['3:19', '4:1'])
+    expect(coordinates[coordinates.length - 1]).toBe('4:1')
+    expect(evidence?.reference).toBe('Malachi 4:1')
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['malachi-4-1'])
+  })
+
+  it('does not apply the fallback when the mapping did not move the verse', async () => {
+    const { client, recorded } = createFakeSupabase({
+      hebrew_occurrences: [row('Joel', 2, 10, 'joel-2-10', 'hebrew')],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Joel', 2, 10, 'hebrew')
+
+    expect(recorded).toEqual([
+      { table: 'hebrew_occurrences', book: 'Joel', chapter: 2, verse: 10, kind: 'verse' },
+    ])
+    expect(evidence?.reference).toBe('Joel 2:10')
+  })
+
+  it('keeps English Joel 2:28 and Hebrew-style Joel 3:1 in separate cache entries', async () => {
+    const { client } = createFakeSupabase({ hebrew_occurrences: JOEL_HEBREW })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const english = await oracle.verse('Joel', 2, 28, 'hebrew')
+    const hebrew = await oracle.verse('Joel', 3, 1, 'hebrew')
+
+    // Joel 2:28 -> Hebrew 3:1; Joel 3:1 -> Hebrew 4:1. A cache keyed by the
+    // stored coordinate would return the first result (and its reference) for
+    // the second call.
+    expect(english?.reference).toBe('Joel 2:28')
+    expect(english?.tokens.map((token) => token.form)).toEqual(['joel-3-1'])
+    expect(hebrew?.reference).toBe('Joel 3:1')
+    expect(hebrew?.tokens.map((token) => token.form)).toEqual(['joel-4-1'])
+  })
+
+  it('reports English Joel 2 as ending at verse 32, across both Hebrew chapters', async () => {
+    const { client, recorded } = createFakeSupabase({ hebrew_occurrences: JOEL_HEBREW })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const last = await oracle.chapterLastVerse('Joel', 2, 'hebrew')
+
+    // Hebrew Joel 2:1-27 stays, Hebrew Joel 3:1-5 is displayed as 2:28-32.
+    expect(last).toBe(32)
+    expect(recorded.map((query) => query.chapter)).toEqual([2, 3])
+    expect(recorded.every((query) => query.kind === 'chapter-last')).toBe(true)
+  })
+
+  it('reports English Malachi 4 as ending at verse 6', async () => {
+    const { client, recorded } = createFakeSupabase({ hebrew_occurrences: MALACHI_HEBREW })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const last = await oracle.chapterLastVerse('Malachi', 4, 'hebrew')
+
+    expect(last).toBe(6)
+    expect(recorded).toEqual([
+      { table: 'hebrew_occurrences', book: 'Malachi', chapter: 3, kind: 'chapter-last' },
+    ])
+  })
+
+  it('leaves Greek chapter lengths on the queried chapter', async () => {
+    const { client, recorded } = createFakeSupabase({
+      greek_occurrences: [
+        row('John', 3, 16, 'john-3-16', 'greek'),
+        row('John', 3, 36, 'john-3-36', 'greek'),
+      ],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const last = await oracle.chapterLastVerse('John', 3, 'greek')
+
+    expect(last).toBe(36)
+    expect(recorded).toEqual([
+      { table: 'greek_occurrences', book: 'John', chapter: 3, kind: 'chapter-last' },
+    ])
+  })
+})

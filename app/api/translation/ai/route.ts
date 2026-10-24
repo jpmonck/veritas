@@ -12,6 +12,14 @@ import * as bookHelpers from '@/utils/book-helpers'
 import { verseLanguage, withStudyLanguage, type StudyLanguage } from '@/lib/bible/verse-language'
 import { ensureHotPassagesWarm } from '@/lib/services/hot-passages-manager'
 import {
+  AiResponseFormatError,
+  interpretAiResponse,
+} from '@/lib/services/ai-response-interpretation'
+import {
+  englishVerseRangeViolation,
+  storedOccurrenceCoordinates,
+} from '@/lib/bible/occurrence-coordinates'
+import {
   createSupabaseOracle,
   reportIsCurrent,
   tokensFromRouteWords,
@@ -92,6 +100,19 @@ interface CachedTranslationRow {
   metadata: any
   usage_count: number | null
   last_accessed: string | null
+}
+
+/**
+ * Rows written by the old unparseable-JSON fallback carry the model's raw prose
+ * in `translation` and `metadata.fallback: true`. The verifier's display check
+ * catches JSON echoes and source-script text, not an English essay, so the flag
+ * is the only durable evidence that this row was never a verse translation.
+ * Such a row is treated as a cache miss rather than served: a fresh generation
+ * replaces it on success, and a failed generation leaves it unserved.
+ */
+function isStoredFallbackRow(row: CachedTranslationRow): boolean {
+  const metadata = row.metadata
+  return !!metadata && typeof metadata === 'object' && metadata.fallback === true
 }
 
 function canonicalizeReference(passage: string): string {
@@ -324,7 +345,13 @@ export async function POST(request: NextRequest) {
       mode
     )
 
-    if (cachedRow) {
+    if (cachedRow && isStoredFallbackRow(cachedRow)) {
+      logger.warn(
+        `Ignoring cached translation for ${canonicalReference}: it was stored from an unparseable model response and is not Scripture`,
+      )
+    }
+
+    if (cachedRow && !isStoredFallbackRow(cachedRow)) {
       const normalized = normalizeTranslationPayload({
         translation: cachedRow.translation,
         insights: cachedRow.insights,
@@ -531,7 +558,11 @@ export async function POST(request: NextRequest) {
         confidence,
         confidenceBreakdown,
         metadata: {
-          fallback: aiTranslation.usedFallback ?? false,
+          // A fallback row is no longer writable: an unparseable response now
+          // fails closed before this point. The key stays so rows written
+          // before that change keep the same shape (and can be recognised by
+          // `isStoredFallbackRow`), and the admin cache table keeps its column.
+          fallback: false,
           model: 'deepseek-chat',
           verification: verified.report,
         },
@@ -553,6 +584,22 @@ export async function POST(request: NextRequest) {
       cached: false,
     })
   } catch (error) {
+    if (error instanceof AiResponseFormatError) {
+      // Same envelope as `verificationBlockedResponse`: the model broke the
+      // response contract, the request can be retried, and nothing was cached
+      // (the throw happens before the cache write). 502 rather than 500 keeps
+      // "the upstream model misbehaved" distinct from a bug in this route.
+      logger.error('AI response was not a usable translation; nothing cached', error)
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'AI response was not a usable translation',
+          message:
+            'The translation service returned a response that could not be read as a verse translation. Please try again.',
+        },
+        { status: 502 },
+      )
+    }
     logger.error('AI translation error', error)
     return NextResponse.json(
       { error: 'Failed to generate AI translation' },
@@ -757,7 +804,6 @@ async function generateAITranslation(
   insights: string[]
   wordStudies: Array<{ word: string; definition: string }>
   confidence?: number
-  usedFallback?: boolean
   rawContent?: string
 }> {
   const deepseekApiKey = process.env.DEEPSEEK_API_KEY
@@ -955,14 +1001,22 @@ Transliteration: ${originalText.transliteration}${contextualIntelligence}${lexic
 
     const interpretation = interpretAiResponse(content)
 
-    if (interpretation.usedFallback && interpretation.error) {
-      logger.warn('DeepSeek returned non-JSON response; using fallback interpretation', {
-        message: interpretation.error.message,
-      })
+    if (!interpretation.translation) {
+      // Fail closed on the one field a reader sees as Scripture. The old
+      // fallback substituted the cleaned whole response, which cached and
+      // displayed a JSON echo or an English essay as a verse. There is no
+      // partial answer to salvage: `insights` and `wordStudies` describe the
+      // verse, they are not it, and synthesizing a translation from them would
+      // be fabrication. Nothing is cached here, so a retry can succeed.
+      logger.error(
+        'DeepSeek response had no usable translation field; refusing to display or cache it',
+        { message: interpretation.error?.message },
+      )
+      throw interpretation.error ?? new AiResponseFormatError()
     }
 
-    const parsed = interpretation.parsed || {}
-    const translationText = parsed.translation || content.trim()
+    const parsed = interpretation.parsed ?? {}
+    const translationText = interpretation.translation
     const insights = Array.isArray(parsed.insights) ? parsed.insights : []
     const wordStudies = Array.isArray(parsed.wordStudies) ? parsed.wordStudies : []
     const initialConfidence = typeof parsed.confidence === 'number' ? parsed.confidence : undefined
@@ -972,11 +1026,14 @@ Transliteration: ${originalText.transliteration}${contextualIntelligence}${lexic
       insights,
       wordStudies,
       confidence: initialConfidence,
-      usedFallback: interpretation.usedFallback,
       rawContent: content,
     }
   } catch (error) {
-    logger.error('Error generating AI translation', error)
+    // A contract failure is already logged where it is detected, and POST logs
+    // it again with the response it returns; anything else is a real fault.
+    if (!(error instanceof AiResponseFormatError)) {
+      logger.error('Error generating AI translation', error)
+    }
     throw error
   }
 }
@@ -1013,19 +1070,20 @@ async function fetchWordsFromSupabase(
   language: 'greek' | 'hebrew' | 'aramaic'
 ): Promise<any[]> {
   const variants = bookHelpers.getAllPossibleBookNames(book)
+  const canonicalBook = canonicalizeBookName(book)
 
-  const parseVerseNumber = (value: unknown): number | null => {
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      return value
-    }
-    if (typeof value === 'string' && value.trim().length > 0) {
-      const parsed = parseInt(value, 10)
-      if (!Number.isNaN(parsed) && parsed > 0) {
-        return parsed
-      }
-    }
-    return null
-  }
+  // `hebrew_occurrences` and `aramaic_occurrences` are keyed by Leningrad/MT
+  // numbering while this route's caller is English-numbered, exactly like the
+  // verifier's oracle (`lib/verification/oracle.ts:60-73`). Greek is never
+  // remapped because `greek_occurrences` already follows English NT numbering.
+  //
+  // Only rows cross this boundary, never the stored coordinate: the caller's
+  // chapter/verse travel in the request's own `passage`, and `position` /
+  // `word_index` stay in stored order because they index the tokens — moving
+  // them into English numbering would detach a word from its place in the
+  // verse. Nothing here builds a human-facing reference, so there is no
+  // reference string to convert back.
+  const stored = storedOccurrenceCoordinates(canonicalBook, chapter, verse, language)
 
   for (const variant of variants) {
     if (language === 'greek') {
@@ -1108,8 +1166,8 @@ async function fetchWordsFromSupabase(
            )`
         )
         .eq('book', variant)
-        .eq('chapter', chapter)
-        .eq('verse', verse)
+        .eq('chapter', stored.chapter)
+        .eq('verse', stored.verse)
         // Legacy phase-1 rows are unpositioned duplicates of a real word. They
         // are excluded so the prompt never contains the same word twice;
         // word_index is also the only reliable order here (position is null on
@@ -1196,8 +1254,8 @@ async function fetchWordsFromSupabase(
            )`
         )
         .eq('book', variant)
-        .eq('chapter', chapter)
-        .eq('verse', verse)
+        .eq('chapter', stored.chapter)
+        .eq('verse', stored.verse)
         .order('word_index', { ascending: true, nullsFirst: false })
 
       if (error) {
@@ -1246,34 +1304,17 @@ async function fetchWordsFromSupabase(
     }
   }
 
-  // If we reach here, no words were found; check if the requested verse exceeds chapter length
-  const tableName =
-    language === 'greek'
-      ? 'greek_occurrences'
-      : language === 'hebrew'
-      ? 'hebrew_occurrences'
-      : 'aramaic_occurrences'
-
-  for (const variant of variants) {
-    const { data, error } = await supabase
-      .from(tableName)
-      .select('verse')
-      .eq('book', variant)
-      .eq('chapter', chapter)
-      .order('verse', { ascending: false })
-      .limit(1)
-
-    if (error) {
-      continue
-    }
-
-    if (data && data.length > 0) {
-      const maxVerse = parseVerseNumber(data[0]?.verse)
-      if (maxVerse !== null && verse > maxVerse) {
-        throw new VerseOutOfRangeError(variant || book, chapter, verse, maxVerse)
-      }
-      break
-    }
+  // No rows is not an error. After the conversion above it means the verse sits
+  // outside the occurrence corpus (a coverage gap, for example the Psalms and
+  // Daniel, which `lib/bible/hebrew-versification.ts` does not map yet), and the
+  // caller must fail open to its other sources rather than 404. Only a verse
+  // that exceeds the length of the ENGLISH chapter the reader asked for is out
+  // of range. The old check compared against the stored Hebrew chapter's last
+  // verse, so English Joel 2:28 was rejected against Hebrew Joel 2:27 even
+  // though English Joel 2 runs to verse 32.
+  const violation = englishVerseRangeViolation(canonicalBook, chapter, verse)
+  if (violation) {
+    throw new VerseOutOfRangeError(canonicalBook, chapter, verse, violation.maxVerse)
   }
 
   return []
@@ -1401,67 +1442,6 @@ async function saveCachedTranslation(input: SaveCachedTranslationInput): Promise
 
   if (error) {
     logger.warn('Failed to save cached translation', error)
-  }
-}
-
-interface AiInterpretation {
-  parsed: any
-  usedFallback: boolean
-  rawContent: string
-  error?: Error
-}
-
-function interpretAiResponse(content: string): AiInterpretation {
-  const attempts: string[] = []
-  attempts.push(content)
-
-  const codeBlockMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)
-  if (codeBlockMatch && codeBlockMatch[1]) {
-    attempts.push(codeBlockMatch[1])
-  }
-
-  const fenceStripped = content.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim()
-  if (fenceStripped.length > 0) {
-    attempts.push(fenceStripped)
-  }
-
-  for (const candidate of attempts) {
-    const parsed = tryJsonParse(candidate)
-    if (parsed && typeof parsed === 'object') {
-      return {
-        parsed,
-        usedFallback: false,
-        rawContent: content,
-      }
-    }
-  }
-
-  const cleaned = fenceStripped
-    .replace(/\r\n/g, '\n')
-    .replace(/\n+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-  const fallbackError = new Error('Unable to parse AI JSON response')
-
-  return {
-    parsed: {
-      translation: cleaned || content.trim(),
-      insights: [],
-      wordStudies: [],
-      confidence: undefined,
-    },
-    usedFallback: true,
-    rawContent: content,
-    error: fallbackError,
-  }
-}
-
-function tryJsonParse(value: string): any | null {
-  try {
-    return JSON.parse(value)
-  } catch {
-    return null
   }
 }
 

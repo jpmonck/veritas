@@ -15,6 +15,11 @@
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
+import {
+  englishChapterSources,
+  englishToHebrewVerse,
+  hebrewToEnglishVerse,
+} from '@/lib/bible/hebrew-versification'
 import * as bookHelpers from '@/utils/book-helpers'
 
 import type { Language, Oracle, VerseEvidence, VerseToken } from './types'
@@ -50,6 +55,19 @@ function lexiconOf(row: Row, language: Language): Row {
   const value = row[LEXICON_KEY[language]]
   if (Array.isArray(value)) return (value[0] as Row) ?? {}
   return (value as Row) ?? {}
+}
+
+/**
+ * `hebrew_occurrences` and `aramaic_occurrences` keep the Leningrad/MT chapter
+ * and verse numbers; `greek_occurrences` follows English/NT numbering (the two
+ * agree for 255/260 New Testament chapters, `lib/bible/chapter-verse-counts.ts:8-14`).
+ * Every caller here speaks English numbering: the reader builds the passage
+ * from English chapter/verse, the prompt prints it, and the citation extractor
+ * reads the model's English references. So only the Hebrew and Aramaic tables
+ * need a coordinate translation.
+ */
+function usesHebrewNumbering(language: Language): boolean {
+  return language === 'hebrew' || language === 'aramaic'
 }
 
 export function tokensFromRows(rows: Row[], language: Language): VerseToken[] {
@@ -118,6 +136,13 @@ export class SupabaseClaimOracle implements Oracle {
   constructor(private readonly client: SupabaseClient) {}
 
   async verse(book: string, chapter: number, verse: number, language: Language): Promise<VerseEvidence | null> {
+    // Key on the caller's coordinates, never on the mapped storage
+    // coordinates: English Joel 2:28 and Hebrew Joel 3:1 resolve to the same
+    // rows but must keep their own `reference` strings, and the mapped lookup
+    // is skipped for Greek anyway. Caller coordinates therefore cannot collide
+    // across the two numberings; the only irreducible case is a coordinate
+    // that is valid in both (English Joel 3:1 vs Hebrew Joel 3:1), where the
+    // mapped reading wins for both and cannot be told apart.
     const key = `${book}|${chapter}|${verse}|${language}`
     const cached = this.verseCache.get(key)
     if (cached) return cached
@@ -133,29 +158,67 @@ export class SupabaseClaimOracle implements Oracle {
     language: Language,
   ): Promise<VerseEvidence | null> {
     const variants = bookHelpers.getAllPossibleBookNames(book)
-    for (const variant of variants) {
-      let query = this.client
-        .from(TABLES[language])
-        .select(SELECTS[language])
-        .eq('book', variant)
-        .eq('chapter', chapter)
-        .eq('verse', verse)
-      if (language !== 'greek') query = query.not('word_index', 'is', null)
-      const ordered = language === 'greek' ? query.order('position', { ascending: true }) : query.order('word_index', { ascending: true })
-      const { data, error } = await ordered
-      if (error) throw new Error(`${TABLES[language]}: ${error.message}`)
-      const rows = (data ?? []) as unknown as Row[]
-      if (!rows.length) continue
-      return {
-        reference: `${book} ${chapter}:${verse}`,
-        book,
-        chapter,
-        verse,
-        language,
-        tokens: tokensFromRows(rows, language),
+    const canonicalBook = bookHelpers.normalizeBookName(book)
+    // The mapped coordinates are the primary lookup because the tables are
+    // numbered in Hebrew style. The unmapped coordinates are tried only when
+    // the mapping actually moved the verse and the mapped lookup returned
+    // nothing: the app has no single authoritative caller, so a caller that
+    // already passed Hebrew numbering must still resolve. Keeping the fallback
+    // behind the "mapping changed" check means the common case stays at one
+    // query. This is deliberately permissive: where the two numberings
+    // overlap (English Joel 3:1 and Hebrew Joel 3:1 are different verses) no
+    // oracle can tell them apart, so the mapped reading wins.
+    const mapped = usesHebrewNumbering(language)
+      ? englishToHebrewVerse(canonicalBook, chapter, verse)
+      : { chapter, verse }
+    const remapped = mapped.chapter !== chapter || mapped.verse !== verse
+    const candidates: Array<{ chapter: number; verse: number; mapped: boolean }> = [
+      { chapter: mapped.chapter, verse: mapped.verse, mapped: true },
+    ]
+    if (remapped) candidates.push({ chapter, verse, mapped: false })
+
+    for (const candidate of candidates) {
+      for (const variant of variants) {
+        const rows = await this.queryVerseRows(variant, candidate.chapter, candidate.verse, language)
+        if (!rows.length) continue
+        // Keep the reference and the coordinate fields in the caller's
+        // numbering so logs and evidence read like the citation the reader
+        // saw, not like the stored Leningrad coordinate. The stored chapter
+        // and verse are deliberately not exposed.
+        const shown =
+          candidate.mapped && remapped
+            ? hebrewToEnglishVerse(canonicalBook, candidate.chapter, candidate.verse)
+            : { chapter, verse }
+        return {
+          reference: `${book} ${shown.chapter}:${shown.verse}`,
+          book,
+          chapter: shown.chapter,
+          verse: shown.verse,
+          language,
+          tokens: tokensFromRows(rows, language),
+        }
       }
     }
     return null
+  }
+
+  private async queryVerseRows(
+    variant: string,
+    chapter: number,
+    verse: number,
+    language: Language,
+  ): Promise<Row[]> {
+    let query = this.client
+      .from(TABLES[language])
+      .select(SELECTS[language])
+      .eq('book', variant)
+      .eq('chapter', chapter)
+      .eq('verse', verse)
+    if (language !== 'greek') query = query.not('word_index', 'is', null)
+    const ordered = language === 'greek' ? query.order('position', { ascending: true }) : query.order('word_index', { ascending: true })
+    const { data, error } = await ordered
+    if (error) throw new Error(`${TABLES[language]}: ${error.message}`)
+    return (data ?? []) as unknown as Row[]
   }
 
   async chapterLastVerse(book: string, chapter: number, language: Language): Promise<number | null> {
@@ -168,6 +231,36 @@ export class SupabaseClaimOracle implements Oracle {
   }
 
   private async loadChapterLast(book: string, chapter: number, language: Language): Promise<number | null> {
+    if (!usesHebrewNumbering(language)) {
+      return this.queryChapterLast(book, chapter, language)
+    }
+    // An English chapter is not always one Hebrew chapter: English Joel 2 is
+    // Hebrew Joel 2:1-27 followed by Joel 3:1-5, and English Malachi 4 is
+    // Hebrew Malachi 3:19-24. A plain chapter query would report Joel 2 as
+    // ending at verse 27 and make the verifier strip `Joel 2:28` as
+    // out of range. `englishChapterSources` is the repo's established split;
+    // it also gives the display offset back to English numbering.
+    //
+    // Why the oracle never needs a whole-chapter *lookup*: citation
+    // extraction requires `chapter:verse` (`lib/verification/references.ts:36`)
+    // and `parseReferenceParts` rejects a chapter-only reference
+    // (`lib/verification/verify.ts:73-80`), so this method is only asked for a
+    // chapter's last verse, to range-check single verses and same-chapter
+    // ranges.
+    const canonicalBook = bookHelpers.normalizeBookName(book)
+    let last: number | null = null
+    for (const source of englishChapterSources(canonicalBook, chapter)) {
+      const stored = await this.queryChapterLast(book, source.chapter, language)
+      if (stored === null) continue
+      // Clamp to the slice this English chapter owns, then move the stored
+      // verse into English numbering.
+      const shown = Math.min(stored, source.verseTo) + source.displayOffset
+      if (last === null || shown > last) last = shown
+    }
+    return last
+  }
+
+  private async queryChapterLast(book: string, chapter: number, language: Language): Promise<number | null> {
     const variants = bookHelpers.getAllPossibleBookNames(book)
     for (const variant of variants) {
       const { data, error } = await this.client
