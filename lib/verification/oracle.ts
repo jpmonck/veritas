@@ -187,11 +187,115 @@ export function selectEvidenceTokens(
   return { tokens: oracleTokens, source: 'oracle' }
 }
 
-export class SupabaseClaimOracle implements Oracle {
-  private readonly verseCache = new Map<string, Promise<VerseEvidence | null>>()
-  private readonly chapterCache = new Map<string, Promise<number | null>>()
+/**
+ * Bounds for the oracle's per-process read-through caches.
+ *
+ * Sizing (`docs/runtime-ai-verification.md` §6): a Greek verse averages 17.9
+ * tokens, p95 30, max 60. A token's strings (form, lemma in Greek at two bytes
+ * per character, transliteration, morph, definition, Strong's, and the domains
+ * array) measure roughly 250 B, and the token object itself roughly 100 B, so
+ * an entry costs ~400 B per token: ~7 KB for the average verse and ~24 KB for
+ * the longest. 1,024 settled verses therefore bound token memory at about 7 MB
+ * typical and 25 MB worst case, instead of the ~220 MB a long-lived process
+ * could accumulate across all 30,808 distinct verses. A chapter entry is one
+ * number plus a short key (~200 B), so 512 of them are ~0.1 MB.
+ */
+export const VERSE_CACHE_LIMIT = 1_024
+export const CHAPTER_CACHE_LIMIT = 512
 
-  constructor(private readonly client: SupabaseClient) {}
+/** Optional overrides for the oracle's cache bounds (both default above). */
+export interface OracleCacheLimits {
+  verse?: number
+  chapter?: number
+}
+
+interface CacheEntry<V> {
+  promise: Promise<V>
+  /** Resolved or rejected. Only settled entries are evictable. */
+  isSettled: () => boolean
+}
+
+/**
+ * A bounded, least-recently-used cache of coalesced promise loads.
+ *
+ * The cached value is the *promise*, not the settled result, so two concurrent
+ * callers for the same key share one query. Eviction follows from that: an
+ * in-flight promise is never evicted, because a caller already waiting on it
+ * would otherwise be joined by a second query from the next caller. If every
+ * entry is in flight the map may briefly exceed `limit`; `trim` runs again as
+ * each load settles, so the bound is restored as soon as it can be.
+ *
+ * A rejected load removes its own entry before rethrowing, so a transient
+ * database error cannot poison the key for the process lifetime: the next call
+ * retries instead of replaying the failure. Successful results stay cached.
+ */
+class PromiseLruCache<K, V> {
+  /** Insertion order is recency order: first key is the eviction victim. */
+  private readonly entries = new Map<K, CacheEntry<V>>()
+
+  constructor(private readonly limit: number) {}
+
+  get(key: K): Promise<V> | undefined {
+    const entry = this.entries.get(key)
+    if (!entry) return undefined
+    // A hit is a use: re-insert so this entry becomes the most recent one.
+    this.entries.delete(key)
+    this.entries.set(key, entry)
+    return entry.promise
+  }
+
+  load(key: K, loader: () => Promise<V>): Promise<V> {
+    const cached = this.get(key)
+    if (cached) return cached
+
+    let settled = false
+    const promise = loader().then(
+      (value) => {
+        settled = true
+        // A batch of in-flight loads can overshoot the limit; settle-time
+        // trimming restores it without discarding the value we just produced.
+        this.trim(key)
+        return value
+      },
+      (error: unknown) => {
+        settled = true
+        // Only drop the entry this load installed. If a retry already replaced
+        // it, the replacement must keep its own chance to succeed.
+        if (this.entries.get(key)?.promise === promise) this.entries.delete(key)
+        throw error
+      },
+    )
+    this.entries.set(key, { promise, isSettled: () => settled })
+    this.trim()
+    return promise
+  }
+
+  private trim(protectedKey?: K): void {
+    if (this.entries.size <= this.limit) return
+    for (const [key, entry] of this.entries) {
+      if (this.entries.size <= this.limit) return
+      // Never evict an in-flight promise: concurrent callers would each issue
+      // their own query, which is the coalescing this cache exists to provide.
+      if (!entry.isSettled()) continue
+      // The value that just settled is the freshest; evict an older settled
+      // entry first.
+      if (key === protectedKey) continue
+      this.entries.delete(key)
+    }
+  }
+}
+
+export class SupabaseClaimOracle implements Oracle {
+  private readonly verseCache: PromiseLruCache<string, VerseEvidence | null>
+  private readonly chapterCache: PromiseLruCache<string, number | null>
+
+  constructor(
+    private readonly client: SupabaseClient,
+    limits: OracleCacheLimits = {},
+  ) {
+    this.verseCache = new PromiseLruCache(limits.verse ?? VERSE_CACHE_LIMIT)
+    this.chapterCache = new PromiseLruCache(limits.chapter ?? CHAPTER_CACHE_LIMIT)
+  }
 
   async verse(book: string, chapter: number, verse: number, language: Language): Promise<VerseEvidence | null> {
     // Key on the caller's coordinates, never on the mapped storage
@@ -203,11 +307,7 @@ export class SupabaseClaimOracle implements Oracle {
     // valid in both (English Joel 3:1 vs Hebrew Joel 3:1), where the mapped
     // reading wins for both and cannot be told apart.
     const key = `${book}|${chapter}|${verse}|${language}`
-    const cached = this.verseCache.get(key)
-    if (cached) return cached
-    const pending = this.loadVerse(book, chapter, verse, language)
-    this.verseCache.set(key, pending)
-    return pending
+    return this.verseCache.load(key, () => this.loadVerse(book, chapter, verse, language))
   }
 
   private async loadVerse(
@@ -352,11 +452,7 @@ export class SupabaseClaimOracle implements Oracle {
 
   async chapterLastVerse(book: string, chapter: number, language: Language): Promise<number | null> {
     const key = `${book}|${chapter}|${language}`
-    const cached = this.chapterCache.get(key)
-    if (cached) return cached
-    const pending = this.loadChapterLast(book, chapter, language)
-    this.chapterCache.set(key, pending)
-    return pending
+    return this.chapterCache.load(key, () => this.loadChapterLast(book, chapter, language))
   }
 
   private async loadChapterLast(book: string, chapter: number, language: Language): Promise<number | null> {

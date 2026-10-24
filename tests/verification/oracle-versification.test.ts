@@ -47,11 +47,14 @@ interface QueryResult {
 
 /**
  * The subset of the PostgREST builder the oracle uses, resolved as a thenable
- * so `await` behaves like it does against Supabase. Filters are recorded, not
- * interpreted by name, which keeps the fake honest if the oracle adds one.
+ * so `await` behaves like it does against Supabase. Equality filters are
+ * recorded, not interpreted by name, which keeps the fake honest if the oracle
+ * adds one. `not(column, 'is', null)` is enforced because the live tables carry
+ * legacy rows with a null `word_index`.
  */
 class FakeQuery implements PromiseLike<QueryResult> {
   private readonly filters = new Map<string, unknown>()
+  private readonly notNullColumns = new Set<string>()
   private orderBy = 'position'
   private ascending = true
   private limitCount: number | null = null
@@ -61,6 +64,7 @@ class FakeQuery implements PromiseLike<QueryResult> {
     private readonly table: Table,
     private readonly rows: StoredRow[],
     private readonly recorded: RecordedQuery[],
+    private readonly recordedNotNull: Array<{ table: Table; columns: string[] }>,
   ) {}
 
   select(_columns: string): this {
@@ -72,7 +76,8 @@ class FakeQuery implements PromiseLike<QueryResult> {
     return this
   }
 
-  not(_column: string, _operator: string, _value: unknown): this {
+  not(column: string, operator: string, value: unknown): this {
+    if (operator === 'is' && value === null) this.notNullColumns.add(column)
     return this
   }
 
@@ -100,11 +105,18 @@ class FakeQuery implements PromiseLike<QueryResult> {
         ...(typeof verse === 'number' ? { verse } : {}),
         kind: typeof verse === 'number' ? 'verse' : 'chapter-last',
       })
+      if (this.notNullColumns.size > 0) {
+        this.recordedNotNull.push({ table: this.table, columns: [...this.notNullColumns] })
+      }
     }
-    const matches = this.rows.filter((row) =>
-      [...this.filters].every(
-        ([column, value]) => (row as unknown as Record<string, unknown>)[column] === value,
-      ),
+    const matches = this.rows.filter(
+      (row) =>
+        [...this.filters].every(
+          ([column, value]) => (row as unknown as Record<string, unknown>)[column] === value,
+        ) &&
+        [...this.notNullColumns].every(
+          (column) => (row as unknown as Record<string, unknown>)[column] != null,
+        ),
     )
     const sorted = [...matches].sort((left, right) => {
       const a = Number((left as unknown as Record<string, unknown>)[this.orderBy] ?? 0)
@@ -125,16 +137,17 @@ class FakeQuery implements PromiseLike<QueryResult> {
 
 function createFakeSupabase(tables: Partial<Record<Table, StoredRow[]>>) {
   const recorded: RecordedQuery[] = []
+  const recordedNotNull: Array<{ table: Table; columns: string[] }> = []
   const client = {
     from(table: Table) {
       return {
         select(_columns: string) {
-          return new FakeQuery(table, tables[table] ?? [], recorded)
+          return new FakeQuery(table, tables[table] ?? [], recorded, recordedNotNull)
         },
       }
     },
   }
-  return { client: client as unknown as SupabaseClient, recorded }
+  return { client: client as unknown as SupabaseClient, recorded, recordedNotNull }
 }
 
 function row(book: string, chapter: number, verse: number, form: string, language: Language): StoredRow {
@@ -800,6 +813,40 @@ describe('SupabaseClaimOracle Aramaic union', () => {
         strongs: `H${position}`,
       })
     }
+  })
+
+  it('filters unpositioned legacy rows from both Aramaic tables before merging', async () => {
+    // The live database carries 7 unpositioned legacy Aramaic rows (Daniel
+    // 2:4, 2:37, 3:25, 7:13; Ezra 4:8) and 10 Hebrew ones. A null
+    // `word_index` is not a position, so the filter must be part of each
+    // source query, before the union; `mergeOccurrenceRows` would otherwise
+    // have to invent one from the row's array index.
+    const { client, recordedNotNull } = createFakeSupabase({
+      aramaic_occurrences: [
+        aramaicRow('Daniel', 2, 4, 1),
+        { book: 'Daniel', chapter: 2, verse: 4, form: 'aramaic-legacy', aramaic_words: { lemma: 'legacy' } },
+        aramaicRow('Daniel', 2, 4, 2),
+      ],
+      hebrew_occurrences: [
+        hebrewRow('Daniel', 2, 4, 1),
+        { book: 'Daniel', chapter: 2, verse: 4, form: 'hebrew-legacy', hebrew_words: { lemma: 'legacy' } },
+        hebrewRow('Daniel', 2, 4, 2),
+      ],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Daniel', 2, 4, 'aramaic')
+
+    // Both source queries carry the filter, and the fake applies it, so the
+    // legacy rows never reach the merge.
+    expect(recordedNotNull).toHaveLength(2)
+    expect(recordedNotNull.map((entry) => entry.table).sort()).toEqual([
+      'aramaic_occurrences',
+      'hebrew_occurrences',
+    ])
+    expect(recordedNotNull.every((entry) => entry.columns.includes('word_index'))).toBe(true)
+    expect(evidence?.tokens.map((token) => token.position)).toEqual([1, 2])
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['a1', 'a2'])
   })
 
   it('reports chapters whose Aramaic table ends in Hebrew at the English length', async () => {
