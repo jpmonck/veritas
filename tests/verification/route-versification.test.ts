@@ -10,7 +10,7 @@
  *
  * The sibling suite `tests/verification/oracle-versification.test.ts` pins the
  * verifier side. This one pins the route's resolution and its English-length
- * guard, including the books the map does not cover yet.
+ * guard, including Daniel, which the map does not cover yet.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -48,6 +48,21 @@ describe('occurrence query coordinates', () => {
       verse: 19,
     })
   })
+
+  it('resolves English Psalm 3:8 to the stored Hebrew Psalm 3:9', () => {
+    expect(storedOccurrenceCoordinates('Psalms', 3, 8, 'hebrew')).toEqual({ chapter: 3, verse: 9 })
+  })
+
+  it('resolves a two-verse psalm title, keeping the second shift', () => {
+    expect(storedOccurrenceCoordinates('Psalms', 51, 1, 'hebrew')).toEqual({ chapter: 51, verse: 3 })
+  })
+
+  it('leaves an untitled psalm and the split Psalm 13 verse alone', () => {
+    expect(storedOccurrenceCoordinates('Psalms', 1, 1, 'hebrew')).toEqual({ chapter: 1, verse: 1 })
+    // English 13:6 is the second half of Hebrew 13:6; a blanket +1 would ask
+    // for a verse 7 the MT does not have.
+    expect(storedOccurrenceCoordinates('Psalms', 13, 6, 'hebrew')).toEqual({ chapter: 13, verse: 6 })
+  })
 })
 
 describe('English chapter range guard', () => {
@@ -64,10 +79,12 @@ describe('English chapter range guard', () => {
     expect(englishVerseRangeViolation('Malachi', 4, 7)).toEqual({ maxVerse: 6 })
   })
 
-  it('accepts a Psalm verse the versification map does not cover', () => {
-    // Psalms is a known map gap, but its English chapter length is still known,
-    // so a readable verse must not be turned into an out-of-range 404.
+  it('accepts a Psalm verse within the English chapter length', () => {
+    // Psalms is now mapped for occurrence lookups, but the guard itself must
+    // keep using the English chapter length: rejecting a readable verse is
+    // worse than failing open.
     expect(englishVerseRangeViolation('Psalms', 3, 8)).toBeNull()
+    expect(englishVerseRangeViolation('Psalms', 3, 9)).toEqual({ maxVerse: 8 })
   })
 
   it('accepts English Daniel 4:37 although the Hebrew chapter ends at 34', () => {

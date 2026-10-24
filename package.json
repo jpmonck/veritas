@@ -44,6 +44,7 @@
     "check:glosses": "tsx scripts/check-glosses.ts",
     "check:lessons": "tsx scripts/check-lessons.ts",
     "report:prerequisites": "tsx scripts/report-prerequisites.ts",
+    "audit:psalms": "tsx scripts/audit-psalm-superscriptions.ts",
     "migrations:ledger-sql": "tsx scripts/reconcile-migration-ledger.ts --sql --out=migration-ledger.sql",
     "migrations:ledger-report": "tsx scripts/reconcile-migration-ledger.ts --report",
     "populate:bible": "tsx scripts/populate-biblical-texts.ts",

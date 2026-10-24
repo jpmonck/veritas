@@ -311,3 +311,85 @@ describe('SupabaseClaimOracle versification', () => {
     ])
   })
 })
+
+/** A stored psalm chapter, MT-numbered: the superscription is verse 1. */
+function psalmRows(chapter: number, verses: number): StoredRow[] {
+  return Array.from({ length: verses }, (_, index) =>
+    row('Psalms', chapter, index + 1, `psalm-${chapter}-${index + 1}`, 'hebrew'),
+  )
+}
+
+describe('SupabaseClaimOracle psalm versification', () => {
+  it('maps English Psalm 3:8 to the stored Hebrew Psalm 3:9', async () => {
+    const { client, recorded } = createFakeSupabase({ hebrew_occurrences: psalmRows(3, 9) })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Psalms', 3, 8, 'hebrew')
+
+    expect(recorded).toEqual([
+      { table: 'hebrew_occurrences', book: 'Psalms', chapter: 3, verse: 9, kind: 'verse' },
+    ])
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['psalm-3-9'])
+    // The evidence keeps the caller's English reference, not the stored one.
+    expect(evidence?.reference).toBe('Psalms 3:8')
+    expect(evidence?.chapter).toBe(3)
+    expect(evidence?.verse).toBe(8)
+  })
+
+  it('leaves an untitled psalm on the same verse', async () => {
+    const { client, recorded } = createFakeSupabase({ hebrew_occurrences: psalmRows(1, 6) })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Psalms', 1, 1, 'hebrew')
+
+    expect(recorded).toEqual([
+      { table: 'hebrew_occurrences', book: 'Psalms', chapter: 1, verse: 1, kind: 'verse' },
+    ])
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['psalm-1-1'])
+  })
+
+  it('reads English Psalm 13:5 from the split Hebrew 13:6', async () => {
+    const { client, recorded } = createFakeSupabase({ hebrew_occurrences: psalmRows(13, 6) })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Psalms', 13, 5, 'hebrew')
+
+    expect(recorded).toEqual([
+      { table: 'hebrew_occurrences', book: 'Psalms', chapter: 13, verse: 6, kind: 'verse' },
+    ])
+    expect(evidence?.reference).toBe('Psalms 13:5')
+  })
+
+  it('reports English Psalm 3 as ending at verse 8, not the stored verse 9', async () => {
+    const { client, recorded } = createFakeSupabase({ hebrew_occurrences: psalmRows(3, 9) })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const last = await oracle.chapterLastVerse('Psalms', 3, 'hebrew')
+
+    expect(last).toBe(8)
+    expect(recorded).toEqual([
+      { table: 'hebrew_occurrences', book: 'Psalms', chapter: 3, kind: 'chapter-last' },
+    ])
+  })
+
+  it('reports English Psalm 51 as ending at verse 19, not the stored verse 21', async () => {
+    const { client } = createFakeSupabase({ hebrew_occurrences: psalmRows(51, 21) })
+    const oracle = new SupabaseClaimOracle(client)
+
+    expect(await oracle.chapterLastVerse('Psalms', 51, 'hebrew')).toBe(19)
+  })
+
+  it('reports English Psalm 13 as ending at verse 6 despite the split verse', async () => {
+    const { client, recorded } = createFakeSupabase({ hebrew_occurrences: psalmRows(13, 6) })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const last = await oracle.chapterLastVerse('Psalms', 13, 'hebrew')
+
+    expect(last).toBe(6)
+    // Two sources read the same Hebrew chapter: verses 2-6, then the split 6.
+    expect(recorded).toEqual([
+      { table: 'hebrew_occurrences', book: 'Psalms', chapter: 13, kind: 'chapter-last' },
+      { table: 'hebrew_occurrences', book: 'Psalms', chapter: 13, kind: 'chapter-last' },
+    ])
+  })
+})

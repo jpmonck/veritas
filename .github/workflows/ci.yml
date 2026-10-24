@@ -159,6 +159,15 @@ jobs:
       - name: Gloss gate (glosses vs lexicon links)
         run: npm run check:glosses
 
+      # The psalm superscription shift is a hand-maintained map in
+      # lib/bible/hebrew-versification.ts, and getting it wrong is silent: the
+      # reader serves the adjacent verse and the verifier agrees, because the
+      # oracle is shifted too. Re-derive it from WLC's own KJV numbering notes
+      # (already restored above) so a wrong entry fails here instead of in
+      # production. Exits 1 on any disagreement with the corpus.
+      - name: Psalm versification gate (map vs morphhb)
+        run: npm run audit:psalms
+
   types:
     name: TypeScript (blocking)
     runs-on: ubuntu-latest

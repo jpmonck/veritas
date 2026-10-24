@@ -1305,9 +1305,9 @@ async function fetchWordsFromSupabase(
   }
 
   // No rows is not an error. After the conversion above it means the verse sits
-  // outside the occurrence corpus (a coverage gap, for example the Psalms and
-  // Daniel, which `lib/bible/hebrew-versification.ts` does not map yet), and the
-  // caller must fail open to its other sources rather than 404. Only a verse
+  // outside the occurrence corpus (a coverage gap, for example Daniel, which
+  // `lib/bible/hebrew-versification.ts` does not map yet), and the caller must
+  // fail open to its other sources rather than 404. Only a verse
   // that exceeds the length of the ENGLISH chapter the reader asked for is out
   // of range. The old check compared against the stored Hebrew chapter's last
   // verse, so English Joel 2:28 was rejected against Hebrew Joel 2:27 even
