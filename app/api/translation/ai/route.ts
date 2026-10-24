@@ -9,8 +9,17 @@ import { transliterate as greekTransliterate } from 'greek-transliteration'
 import { transliterate as hebrewTransliterate } from 'hebrew-transliteration'
 import { createClient } from '@supabase/supabase-js'
 import * as bookHelpers from '@/utils/book-helpers'
-import { verseLanguage, withStudyLanguage } from '@/lib/bible/verse-language'
+import { verseLanguage, withStudyLanguage, type StudyLanguage } from '@/lib/bible/verse-language'
 import { ensureHotPassagesWarm } from '@/lib/services/hot-passages-manager'
+import {
+  createSupabaseOracle,
+  reportIsCurrent,
+  tokensFromRouteWords,
+  verifyAivTranslation,
+  type NormalizedAivPayload,
+  type Oracle,
+  type VerificationReport,
+} from '@/lib/verification'
 
 interface AITranslationRequest {
   passage: string
@@ -55,6 +64,14 @@ if (!supabaseUrl || !supabaseKey) {
 
 const supabase = createClient(supabaseUrl, supabaseKey)
 const canonicalizeBookName = (book: string) => bookHelpers.normalizeBookName(book)
+
+/**
+ * Read-only occurrence oracle for the verifier. It is built from the same
+ * client/key the route already holds; `null` when credentials are absent (the
+ * build imports route modules with placeholders, so construction must not
+ * throw — `defaultSupabaseClient` catches that).
+ */
+const verificationOracle = createSupabaseOracle(supabase)
 
 type TranslationMode = 'auto' | 'lexicon'
 
@@ -103,6 +120,162 @@ function detectUiLanguage(request: NextRequest, preferred?: string): string {
   }
   const baseLang = primaryLocale.split(';')[0]?.split('-')[0]
   return baseLang ? baseLang.toLowerCase() : 'en'
+}
+
+type VerifiedAivPayload = {
+  payload: NormalizedAivPayload
+  report: VerificationReport | null
+  blocked: boolean
+}
+
+interface VerificationEvidence {
+  oracle: Oracle | null
+  tokens: ReturnType<typeof tokensFromRouteWords>
+  chapterLastVerse: number | null
+}
+
+/**
+ * The verse under study is the authority for its own claims. Prefer the oracle
+ * because the route's Greek word rows do not select `morphological_code`
+ * (`route.ts:837-856`), which would make every Greek morphology check
+ * unresolved. Fall back to the route's words when the oracle is unavailable, so
+ * a Supabase hiccup degrades to fewer checks rather than a failed request.
+ */
+async function loadVerificationEvidence(
+  reference: string,
+  language: StudyLanguage,
+  words: unknown[] | undefined,
+): Promise<VerificationEvidence> {
+  const match = reference.match(/^(.+?)\s+(\d+):(\d+)$/)
+  if (verificationOracle && match) {
+    const [, book, chapterText, verseText] = match
+    const chapter = parseInt(chapterText, 10)
+    const verseNumber = parseInt(verseText, 10)
+    try {
+      const evidence = await verificationOracle.verse(book, chapter, verseNumber, language)
+      if (evidence) {
+        return {
+          oracle: verificationOracle,
+          tokens: evidence.tokens,
+          chapterLastVerse: await verificationOracle.chapterLastVerse(book, chapter, language),
+        }
+      }
+      logger.warn(`AIV verifier found no occurrence rows for ${reference} (${language})`)
+    } catch (error) {
+      logger.warn(`AIV verifier oracle lookup failed for ${reference}; falling back to route words`, error)
+    }
+  }
+  return { oracle: null, tokens: tokensFromRouteWords(words ?? []), chapterLastVerse: null }
+}
+
+function logVerification(reference: string, origin: 'generated' | 'cache', report: VerificationReport): void {
+  const counts = Object.entries(report.byClass)
+    .map(([cls, value]) => `${cls}:${value.checked}`)
+    .join(' ')
+  if (report.stripped.length === 0 && report.annotations.length === 0) {
+    logger.info(
+      `🛡️ AIV verification (${origin}) ${reference}: ${report.claimsEvaluated} claims, no contradictions (${counts})`,
+    )
+    return
+  }
+  logger.warn(
+    `🛡️ AIV verification (${origin}) ${reference}: ${report.claimsEvaluated} claims, ` +
+      `${report.stripped.length} stripped, ${report.annotations.length} annotated (${counts})`,
+  )
+  // Never drop a claim silently: the removed text and the oracle's evidence are
+  // logged so a later reader can distinguish "the model did not say it" from
+  // "the verifier deleted it" (design §3.5).
+  for (const record of report.stripped) {
+    logger.warn(
+      `AIV verifier stripped ${record.class} at ${record.field} (${record.claimId}): ${record.reason} — ${record.evidence}`,
+      { removed: record.removed },
+    )
+  }
+  for (const record of report.annotations) {
+    logger.info(`AIV verifier annotated ${record.class} at ${record.field} (${record.claimId}): ${record.note}`)
+  }
+  for (const warning of report.warnings) logger.warn(`AIV verifier warning for ${reference}: ${warning}`)
+}
+
+/**
+ * Verify a payload before it is displayed, on both paths. A cached row carries
+ * the report that produced its sanitized payload; when the verifier version
+ * still matches, that report is reused instead of paying another check. A stale
+ * report (or a row written before this feature) is re-verified and written
+ * back, so the seven pre-warmed passages are not a blind spot (design §1.2).
+ */
+async function verifyAivPayload(input: {
+  payload: NormalizedAivPayload
+  reference: string
+  language: StudyLanguage
+  words?: unknown[]
+  storedReport?: unknown
+  origin: 'generated' | 'cache'
+}): Promise<VerifiedAivPayload> {
+  if (input.origin === 'cache' && reportIsCurrent(input.storedReport)) {
+    return { payload: input.payload, report: input.storedReport, blocked: !!input.storedReport.blocked }
+  }
+  try {
+    const evidence = await loadVerificationEvidence(input.reference, input.language, input.words)
+    const outcome = await verifyAivTranslation({
+      payload: input.payload,
+      reference: input.reference,
+      language: input.language,
+      tokens: evidence.tokens,
+      chapterLastVerse: evidence.chapterLastVerse,
+      oracle: evidence.oracle,
+      origin: input.origin,
+    })
+    logVerification(input.reference, input.origin, outcome.report)
+    return {
+      payload: outcome.payload,
+      report: outcome.report,
+      blocked: !!outcome.report.blocked,
+    }
+  } catch (error) {
+    // Fail open: a verifier bug must not take down translation. The status quo
+    // before phase 1 was an unverified payload, and this is logged loudly.
+    logger.error(`AIV verification failed for ${input.reference}; serving unverified payload`, error)
+    return { payload: input.payload, report: null, blocked: false }
+  }
+}
+
+function verificationBlockedResponse(reference: string, report: VerificationReport) {
+  logger.error(
+    `AIV response blocked for ${reference}: ${report.blocked?.reason ?? 'unknown'} — ${report.blocked?.evidence ?? ''}`,
+  )
+  return NextResponse.json(
+    {
+      success: false,
+      error: 'AI response failed verification',
+      message:
+        'The generated translation did not match the source text closely enough to display. Please try again.',
+    },
+    { status: 502 },
+  )
+}
+
+async function persistVerifiedCache(
+  row: CachedTranslationRow,
+  payload: NormalizedAivPayload,
+  report: VerificationReport,
+  language: StudyLanguage,
+): Promise<void> {
+  const metadata = {
+    ...(row.metadata && typeof row.metadata === 'object' ? row.metadata : {}),
+    verification: report,
+  }
+  const { error } = await supabase
+    .from('cached_translations')
+    .update({
+      translation: payload.translation,
+      insights: payload.insights ?? [],
+      word_studies: withStudyLanguage(payload.wordStudies ?? [], language),
+      metadata,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', row.id)
+  if (error) logger.warn('Failed to persist verified cache payload', error)
 }
 
 export async function POST(request: NextRequest) {
@@ -159,19 +332,40 @@ export async function POST(request: NextRequest) {
         confidence: cachedRow.confidence,
       })
 
+      // Pre-display on the cached path: `cached_translations` is served before
+      // any generation, and the seven hot passages are pre-warmed, so checking
+      // only fresh generations would miss most reads (design §1.2).
+      const verified = await verifyAivPayload({
+        payload: normalized,
+        reference: canonicalReference,
+        language: studyLanguage,
+        storedReport: cachedRow.metadata?.verification,
+        origin: 'cache',
+      })
+      if (verified.blocked) return verificationBlockedResponse(canonicalReference, verified.report!)
+      if (verified.report && verified.report !== cachedRow.metadata?.verification) {
+        // First read of a row written before this feature, or a row written by
+        // an older verifier: store the sanitized payload and the report so the
+        // next reader reuses it.
+        await persistVerifiedCache(cachedRow, verified.payload, verified.report, studyLanguage)
+      }
+
       logger.info(`⚡ Serving cached translation for ${canonicalReference} (${sourceLanguage} → ${uiLanguage})`)
       await touchCachedTranslation(cachedRow)
       return NextResponse.json({
         success: true,
         passage,
-        translation: normalized.translation,
+        translation: verified.payload.translation,
         originalText: cachedRow.original_text ?? '',
         transliteration: cachedRow.transliteration ?? '',
-        insights: normalized.insights ?? cachedRow.insights ?? [],
+        insights: verified.payload.insights ?? [],
         // Cached rows written before this field existed get tagged on the way
         // out, so the fix applies to the whole cache without a migration.
-        wordStudies: withStudyLanguage(normalized.wordStudies ?? cachedRow.word_studies ?? [], studyLanguage),
-        confidence: normalized.confidence ?? cachedRow.confidence ?? null,
+        wordStudies: withStudyLanguage(
+          verified.payload.wordStudies ?? cachedRow.word_studies ?? [],
+          studyLanguage,
+        ),
+        confidence: verified.payload.confidence ?? cachedRow.confidence ?? null,
         confidenceBreakdown: cachedRow.confidence_breakdown ?? null,
         cached: true,
       })
@@ -295,20 +489,34 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    try {
-      const normalizedPayload = normalizeTranslationPayload({
-        translation: aiTranslation.translatedText,
-        insights: aiTranslation.insights,
-        wordStudies: aiTranslation.wordStudies,
-        confidence: confidenceScore,
-      })
-      // Persist the language with the study so the cache carries the same
-      // contract the client now relies on.
-      const wordStudies = withStudyLanguage(
-        normalizedPayload.wordStudies ?? aiTranslation.wordStudies ?? [],
-        studyLanguage
-      )
+    const normalizedPayload = normalizeTranslationPayload({
+      translation: aiTranslation.translatedText,
+      insights: aiTranslation.insights,
+      wordStudies: aiTranslation.wordStudies,
+      confidence: confidenceScore,
+    })
 
+    // Post-generation, pre-display: a contradicted identity claim is stripped
+    // (or replaced) and a blocked response is never cached or shown (design
+    // §3.4). Verification is fail-open for availability; see verifyAivPayload.
+    const verified = await verifyAivPayload({
+      payload: normalizedPayload,
+      reference: canonicalReference,
+      language: studyLanguage,
+      words: originalText.words,
+      origin: 'generated',
+    })
+    if (verified.blocked) return verificationBlockedResponse(canonicalReference, verified.report!)
+
+    // Persist the language with the study so the cache carries the same
+    // contract the client now relies on.
+    const wordStudies = withStudyLanguage(
+      (verified.payload.wordStudies as any[] | undefined) ?? aiTranslation.wordStudies ?? [],
+      studyLanguage
+    )
+    const confidence = verified.payload.confidence ?? (typeof confidenceScore === 'number' && Math.abs(confidenceScore - 0.7) >= 0.05 ? confidenceScore : undefined)
+
+    try {
       await saveCachedTranslation({
         reference: canonicalReference,
         sourceLanguage,
@@ -317,28 +525,16 @@ export async function POST(request: NextRequest) {
         generationMode: mode,
         originalText: originalText.text,
         transliteration: originalText.transliteration,
-        translation: normalizedPayload.translation,
-        insights: normalizedPayload.insights ?? aiTranslation.insights ?? [],
+        translation: verified.payload.translation,
+        insights: (verified.payload.insights as any[] | undefined) ?? aiTranslation.insights ?? [],
         wordStudies,
-        confidence: normalizedPayload.confidence ?? (typeof confidenceScore === 'number' && Math.abs(confidenceScore - 0.7) >= 0.05 ? confidenceScore : undefined),
+        confidence,
         confidenceBreakdown,
         metadata: {
           fallback: aiTranslation.usedFallback ?? false,
           model: 'deepseek-chat',
+          verification: verified.report,
         },
-      })
-
-      return NextResponse.json({
-        success: true,
-        passage,
-        translation: normalizedPayload.translation,
-        originalText: originalText.text,
-        transliteration: originalText.transliteration,
-        insights: normalizedPayload.insights ?? aiTranslation.insights ?? [],
-        wordStudies,
-        confidence: normalizedPayload.confidence ?? (typeof confidenceScore === 'number' && Math.abs(confidenceScore - 0.7) >= 0.05 ? confidenceScore : undefined),
-        confidenceBreakdown: confidenceBreakdown,
-        cached: false,
       })
     } catch (cacheError) {
       logger.warn('Failed to cache translation', cacheError)
@@ -347,12 +543,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       passage,
-      translation: aiTranslation.translatedText,
+      translation: verified.payload.translation,
       originalText: originalText.text,
       transliteration: originalText.transliteration,
-      insights: aiTranslation.insights,
-      wordStudies: withStudyLanguage(aiTranslation.wordStudies, studyLanguage),
-      confidence: confidenceScore,
+      insights: verified.payload.insights ?? aiTranslation.insights ?? [],
+      wordStudies,
+      confidence,
       confidenceBreakdown: confidenceBreakdown,
       cached: false,
     })
