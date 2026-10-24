@@ -24,10 +24,14 @@
  * would be short, with both counts.
  *
  * Export DATABASE_URL / SUPABASE_DB_URL / POSTGRES_URL_NON_POOLING /
- * POSTGRES_URL to audit the tables themselves with the same judging code;
- * `--offline` (or `--scope=derived`) forces the derivation. No credential is
- * read from .env here, and CI exports none: the offline half is what CI
- * enforces.
+ * POSTGRES_URL to audit the tables themselves with the same judging code, or
+ * export NEXT_PUBLIC_SUPABASE_URL/SUPABASE_URL and
+ * SUPABASE_SERVICE_ROLE_KEY to audit them through the Supabase REST API. The
+ * two paths are interchangeable; Postgres is tried first and REST is used when
+ * the connection is rejected (this checkout's pooler password is stale and its
+ * private CA is not trusted). Neither credential is read from .env here, and CI
+ * exports none: the offline half is what CI enforces. `--offline` (or
+ * `--scope=derived`) forces the derivation.
  *
  * SOURCES (all local, the same files the importers and the other gates use)
  *   Greek        data/stepbible/TAGNT*.txt        (STEPBible TAGNT, New Testament)
@@ -69,6 +73,15 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { mergeOccurrenceRows } from '../lib/bible/occurrence-coverage'
+import {
+  createPgReader,
+  createRestReader,
+  judgeDatabaseOccurrences,
+  restPositionSelect,
+  type PgQuery,
+  type PositionRow,
+  type RestPageFetcher,
+} from './lib/occurrence-database'
 import {
   auditOccurrenceCounts,
   shapeFromAggregate,
@@ -153,6 +166,105 @@ function databaseUrl(): string | undefined {
     process.env.POSTGRES_URL_NON_POOLING ??
     process.env.POSTGRES_URL
   )
+}
+
+interface RestCredentials {
+  url: string
+  key: string
+}
+
+/**
+ * The service-role REST credentials.
+ *
+ * The service-role key is required rather than the anon key: the gate reads
+ * every row of the occurrence tables and must see unpositioned legacy rows and
+ * unlinked words, which row-level security is free to hide from anon.
+ */
+function restCredentials(): RestCredentials | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  return url && key ? { url, key } : null
+}
+
+interface OpenDatabase {
+  reader: ReturnType<typeof createPgReader> | ReturnType<typeof createRestReader>
+  path: 'pg' | 'rest'
+  close: () => Promise<void>
+  /** Non-fatal notes, e.g. Postgres was tried and rejected before the fallback. */
+  notes: string[]
+}
+
+/**
+ * Open whichever access path works.
+ *
+ * Postgres is tried first because one aggregate query per table is cheaper and
+ * exact. It is not trusted to be the only path: this checkout's pooler password
+ * is stale (28P01) on top of a chain (SELF_SIGNED_CERT_IN_CHAIN), while the
+ * service-role REST key works. When Postgres fails and REST credentials exist,
+ * the failure is reported as a warning and the audit runs over REST instead of
+ * ending as a credentials excuse.
+ */
+async function openDatabaseReader(): Promise<OpenDatabase | null> {
+  const url = databaseUrl()
+  const rest = restCredentials()
+  const notes: string[] = []
+
+  if (url) {
+    let client: import('pg').Client | null = null
+    try {
+      const { Client } = await import('pg')
+      client = new Client({ connectionString: url, connectionTimeoutMillis: 15000 })
+      await client.connect()
+      const connected = client
+      const query: PgQuery = async <T>(sql: string, values?: unknown[]) => {
+        const result = await connected.query(sql, values as unknown[] | undefined)
+        return { rows: result.rows as T[] }
+      }
+      return {
+        reader: createPgReader(query),
+        path: 'pg',
+        close: async () => {
+          await connected.end()
+        },
+        notes,
+      }
+    } catch (error) {
+      if (client) await client.end().catch(() => {})
+      notes.push(
+        `Postgres connection failed (${(error as Error).message.split('\n')[0]}); ` +
+          (rest ? 'falling back to the Supabase REST API' : 'no REST credentials were exported'),
+      )
+    }
+  }
+
+  if (!rest) return null
+
+  const { createClient } = await import('@supabase/supabase-js')
+  const client = createClient(rest.url, rest.key, { auth: { persistSession: false } })
+
+  const fetchPage: RestPageFetcher = async ({ table, positionColumn, from, to, books }) => {
+    // PostgREST returns the selected column under its own name. The reader
+    // keys on `word_index` for every table, so Greek's `position` must be
+    // aliased; without this every Greek row looks unpositioned.
+    const select = restPositionSelect(positionColumn)
+    let request = client.from(table).select(select)
+    if (books && books.length > 0) request = request.in('book', [...books])
+    // A stable total order is load-bearing: without `id` as the final
+    // tie-breaker, two rows sharing every ordered column can swap across page
+    // boundaries and the fold would count one twice and miss the other.
+    request = request
+      .order('book', { ascending: true })
+      .order('chapter', { ascending: true })
+      .order('verse', { ascending: true })
+      .order(positionColumn, { ascending: true, nullsFirst: true })
+      .order('id', { ascending: true })
+      .range(from, to)
+    const { data, error } = await request
+    if (error) throw new Error(`${table} rows ${from}-${to}: ${error.message}`)
+    return (data ?? []) as PositionRow[]
+  }
+
+  return { reader: createRestReader(fetchPage), path: 'rest', close: async () => {}, notes }
 }
 
 // ---------------------------------------------------------------------------
@@ -388,177 +500,6 @@ function derivedAramaicVerses(verses: WlcVerse[]): AramaicDerivation {
 }
 
 // ---------------------------------------------------------------------------
-// Database scope
-// ---------------------------------------------------------------------------
-
-interface AggregateRow {
-  book: string
-  chapter: number
-  verse: number
-  total: number
-  positioned: number
-  distinct_positions: number
-  first_position: number | null
-  last_position: number | null
-}
-
-/**
- * Read the tables when a connection string was exported.
- *
- * The judging code is the offline code: the aggregate is turned into the same
- * `VerseShape` a derived row list produces. `count(*)` is load-bearing — an
- * unpositioned row is a failure, and a `count(word_index)`-only query would not
- * see it.
- */
-async function databaseReports(sources: {
-  greek: Map<string, SourceVerse>
-  hebrew: Map<string, SourceVerse>
-  aramaic: Map<string, SourceVerse>
-}): Promise<OccurrenceAuditReport[]> {
-  const url = databaseUrl()
-  if (!url) return []
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: url })
-  await client.connect()
-
-  try {
-    const reports: OccurrenceAuditReport[] = []
-
-    for (const [table, language] of [
-      ['greek_occurrences', 'greek'],
-      ['hebrew_occurrences', 'hebrew'],
-    ] as const) {
-      const { rows } = await client.query<AggregateRow>(`
-        select book, chapter, verse,
-               count(*)::int as total,
-               count(word_index)::int as positioned,
-               count(distinct word_index)::int as distinct_positions,
-               min(word_index)::int as first_position,
-               max(word_index)::int as last_position
-          from ${table}
-         group by book, chapter, verse
-         order by book, chapter, verse`)
-
-      const source = language === 'greek' ? sources.greek : sources.hebrew
-      const verses: AuditVerse[] = rows.map((row) => {
-        const shape = shapeOfAggregate(row)
-        return {
-          book: row.book,
-          chapter: row.chapter,
-          verse: row.verse,
-          shape,
-          source: source.get(keyOf(row.book, row.chapter, row.verse)) ?? null,
-        }
-      })
-      const seen = new Set(rows.map((row) => keyOf(row.book, row.chapter, row.verse)))
-      const missing = [...source.keys()].filter((key) => !seen.has(key))
-      if (rows.length === 0) {
-        fail(`database table ${table} returned no verses; ${language} was NOT checked`)
-      }
-      if (missing.length > 0) {
-        warn(
-          `${table}: ${missing.length} source verse(s) have no rows at all (first: ${missing
-            .slice(0, 5)
-            .join(', ')}); an absent verse cannot be judged from an aggregate and is not counted as a pass`,
-        )
-      }
-      reports.push(auditOccurrenceCounts(verses, { language, scope: 'database' }))
-    }
-
-    reports.push(await databaseAramaic(client, sources.aramaic))
-    return reports
-  } finally {
-    await client.end()
-  }
-}
-
-function shapeOfAggregate(row: AggregateRow): VerseShape {
-  return shapeFromAggregate({
-    total: Number(row.total),
-    positioned: Number(row.positioned),
-    distinct: Number(row.distinct_positions),
-    first: row.first_position === null ? null : Number(row.first_position),
-    last: row.last_position === null ? null : Number(row.last_position),
-  })
-}
-
-interface PositionRow {
-  book: string
-  chapter: number
-  verse: number
-  word_index: number | null
-}
-
-/**
- * The Aramaic union, read from the two tables and merged with the same
- * `mergeOccurrenceRows` the runtime guard uses. Total rows include the
- * unpositioned legacy rows so they fail as `unpositioned` rather than vanish
- * when the merge drops them.
- */
-async function databaseAramaic(
-  client: {
-    query: <T>(sql: string, values?: unknown[]) => Promise<{ rows: T[] }>
-  },
-  source: Map<string, SourceVerse>,
-): Promise<OccurrenceAuditReport> {
-  const aramaic = await client.query<PositionRow>(
-    'select book, chapter, verse, word_index from aramaic_occurrences order by book, chapter, verse, word_index',
-  )
-  if (aramaic.rows.length === 0) {
-    fail('database table aramaic_occurrences returned no rows; aramaic was NOT checked')
-  }
-  const books = [...new Set(aramaic.rows.map((row) => row.book))]
-  const hebrew = books.length
-    ? await client.query<PositionRow>(
-        `select book, chapter, verse, word_index
-           from hebrew_occurrences
-          where word_index is not null and book = any($1::text[])`,
-        [books],
-      )
-    : { rows: [] as PositionRow[] }
-
-  const aramaicByVerse = new Map<string, PositionRow[]>()
-  for (const row of aramaic.rows) {
-    const key = keyOf(row.book, row.chapter, row.verse)
-    aramaicByVerse.set(key, [...(aramaicByVerse.get(key) ?? []), row])
-  }
-  const hebrewByVerse = new Map<string, PositionRow[]>()
-  for (const row of hebrew.rows) {
-    const key = keyOf(row.book, row.chapter, row.verse)
-    hebrewByVerse.set(key, [...(hebrewByVerse.get(key) ?? []), row])
-  }
-
-  const verses: AuditVerse[] = []
-  for (const [key, rows] of aramaicByVerse) {
-    const { book, chapter, verse } = splitKey(key)
-    const primary = rows.filter((row) => typeof row.word_index === 'number')
-    const companion = hebrewByVerse.get(key) ?? []
-    const merged = mergeOccurrenceRows(primary, companion)
-    const positions = merged.map((entry) => entry.position)
-    const unpositioned = rows.length - primary.length
-    verses.push({
-      book,
-      chapter,
-      verse,
-      shape: {
-        // Rows the union holds, plus the primary rows the merge had to drop
-        // because they have no position: those must fail as `unpositioned`
-        // rather than disappear into the merge.
-        total: merged.length + unpositioned,
-        positioned: merged.length,
-        distinct: new Set(positions).size,
-        first: positions.length ? Math.min(...positions) : null,
-        last: positions.length ? Math.max(...positions) : null,
-        backfilled: merged.filter((entry) => entry.origin === 'backfill').length,
-      },
-      source: source.get(key) ?? null,
-    })
-  }
-
-  return auditOccurrenceCounts(verses, { language: 'aramaic', scope: 'database' })
-}
-
-// ---------------------------------------------------------------------------
 // Report
 // ---------------------------------------------------------------------------
 
@@ -618,11 +559,15 @@ async function run(): Promise<void> {
   const scopeArgument = process.argv.find((argument) => argument.startsWith('--scope='))
   const wantsDatabase = scopeArgument === '--scope=database'
   const offline = process.argv.includes('--offline') || scopeArgument === '--scope=derived'
-  const url = offline ? undefined : databaseUrl()
-  if (wantsDatabase && !offline && !url) {
+  const pgUrl = offline ? undefined : databaseUrl()
+  const rest = offline ? null : restCredentials()
+  const databaseRequested = !offline && Boolean(pgUrl || rest)
+  if (wantsDatabase && !offline && !databaseRequested) {
     fail(
-      '--scope=database was requested but no connection string is exported ' +
-        '(DATABASE_URL, SUPABASE_DB_URL, POSTGRES_URL_NON_POOLING or POSTGRES_URL); the tables were NOT read',
+      '--scope=database was requested but no access path is exported: set a Postgres connection ' +
+        'string (DATABASE_URL, SUPABASE_DB_URL, POSTGRES_URL_NON_POOLING or POSTGRES_URL) or a ' +
+        'Supabase REST pair (NEXT_PUBLIC_SUPABASE_URL/SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY); ' +
+        'the tables were NOT read',
     )
   }
 
@@ -643,7 +588,8 @@ async function run(): Promise<void> {
 
   const reports: OccurrenceAuditReport[] = []
   const diagnostics: string[] = []
-  let databaseState: 'skipped' | 'failed' | 'read' = url ? 'failed' : 'skipped'
+  let databaseState: 'skipped' | 'failed' | 'read' = databaseRequested ? 'failed' : 'skipped'
+  let databasePath: 'pg' | 'rest' | null = null
 
   if (greekDir) {
     const greek = readGreekSource(greekDir)
@@ -718,13 +664,23 @@ async function run(): Promise<void> {
     )
   }
 
-  if (url) {
+  if (databaseRequested) {
+    let opened: OpenDatabase | null = null
     try {
-      reports.push(...(await databaseReports(source)))
+      opened = await openDatabaseReader()
+      if (!opened) throw new Error('no usable database access path')
+      for (const note of opened.notes) warn(note)
+      const result = await judgeDatabaseOccurrences(opened.reader, source)
+      reports.push(...result.reports)
+      for (const message of result.warnings) warn(message)
+      for (const message of result.failures) fail(message)
+      databasePath = opened.path
       databaseState = 'read'
     } catch (error) {
       databaseState = 'failed'
       fail(`database occurrence check failed (${(error as Error).message.split('\n')[0]})`)
+    } finally {
+      await opened?.close().catch(() => {})
     }
   }
 
@@ -732,7 +688,7 @@ async function run(): Promise<void> {
   console.log(
     `scope: ${
       databaseState === 'read'
-        ? 'derived rows AND the database tables'
+        ? `derived rows AND the database tables (${databasePath === 'rest' ? 'Supabase REST' : 'Postgres'})`
         : databaseState === 'failed'
           ? 'derived rows only (the database pass was attempted and failed; see failures)'
           : 'derived rows from the local corpora (no credentials)'
@@ -771,12 +727,16 @@ async function run(): Promise<void> {
   if (databaseState === 'skipped') {
     console.log(
       'database: skipped (the tables themselves were NOT read; export DATABASE_URL, SUPABASE_DB_URL, ' +
-        'POSTGRES_URL_NON_POOLING or POSTGRES_URL to audit the stored rows, or pass --offline to keep this scope)',
+        'POSTGRES_URL_NON_POOLING or POSTGRES_URL, or NEXT_PUBLIC_SUPABASE_URL/SUPABASE_URL + ' +
+        'SUPABASE_SERVICE_ROLE_KEY for the REST path, to audit the stored rows; pass --offline to keep this scope)',
     )
   } else if (databaseState === 'failed') {
     console.log('database: connection or query failed; no stored table was audited (see failures)')
   } else {
-    console.log('database: read with the same checks as the derived rows')
+    console.log(
+      `database: read ${databasePath === 'rest' ? 'through the Supabase REST API (paged at 1000 rows)' : 'through Postgres'} ` +
+        'with the same checks as the derived rows',
+    )
   }
 
   if (failures.length > 0) {
