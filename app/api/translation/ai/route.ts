@@ -19,6 +19,7 @@ import {
   englishVerseRangeViolation,
   storedOccurrenceCoordinates,
 } from '@/lib/bible/occurrence-coordinates'
+import { isPlaceholderVerseText } from '@/lib/bible/verse-text'
 import {
   createSupabaseOracle,
   reportIsCurrent,
@@ -113,7 +114,13 @@ interface CachedTranslationRow {
  */
 function isStoredFallbackRow(row: CachedTranslationRow): boolean {
   const metadata = row.metadata
-  return !!metadata && typeof metadata === 'object' && metadata.fallback === true
+  const flaggedFallback =
+    !!metadata && typeof metadata === 'object' && (metadata as { fallback?: unknown }).fallback === true
+  // Rows written by the retired mock translation service have neither the flag
+  // nor model prose: they carry a status string ("AI translation not yet
+  // available…", "Provisional … seed text") in the field a reader sees as the
+  // verse. Whatever wrote them, that string is not Scripture.
+  return flaggedFallback || isPlaceholderVerseText(row.translation)
 }
 
 function canonicalizeReference(passage: string): string {
@@ -357,7 +364,7 @@ export async function POST(request: NextRequest) {
 
     if (cachedRow && isStoredFallbackRow(cachedRow)) {
       logger.warn(
-        `Ignoring cached translation for ${canonicalReference}: it was stored from an unparseable model response and is not Scripture`,
+        `Ignoring cached translation for ${canonicalReference}: it is placeholder text or was stored from an unparseable model response and is not Scripture`,
       )
     }
 
@@ -392,8 +399,12 @@ export async function POST(request: NextRequest) {
         success: true,
         passage,
         translation: verified.payload.translation,
-        originalText: cachedRow.original_text ?? '',
-        transliteration: cachedRow.transliteration ?? '',
+        originalText: isPlaceholderVerseText(cachedRow.original_text)
+          ? ''
+          : cachedRow.original_text ?? '',
+        transliteration: isPlaceholderVerseText(cachedRow.transliteration)
+          ? ''
+          : cachedRow.transliteration ?? '',
         insights: verified.payload.insights ?? [],
         // Cached rows written before this field existed get tagged on the way
         // out, so the fix applies to the whole cache without a migration.
@@ -435,7 +446,7 @@ export async function POST(request: NextRequest) {
       throw error
     }
 
-    if (!originalText || !originalText.text) {
+    if (!originalText || !originalText.text || isPlaceholderVerseText(originalText.text)) {
       logger.warn(`No original language data found for ${passage} (${sourceLanguage})`)
       
       // Return error response - AIV requires original language, no English fallback
@@ -975,7 +986,7 @@ Transliteration: ${originalText.transliteration}${contextualIntelligence}${lexic
 
     const interpretation = interpretAiResponse(content)
 
-    if (!interpretation.translation) {
+    if (!interpretation.translation || isPlaceholderVerseText(interpretation.translation)) {
       // Fail closed on the one field a reader sees as Scripture. The old
       // fallback substituted the cleaned whole response, which cached and
       // displayed a JSON echo or an English essay as a verse. There is no

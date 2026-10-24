@@ -39,6 +39,21 @@ describe('isPlaceholderVerseText', () => {
     expect(isPlaceholderVerseText('No verse text available for this reference')).toBe(true)
     expect(isPlaceholderVerseText('Unable to retrieve verse text')).toBe(true)
     expect(isPlaceholderVerseText('Verse not found')).toBe(true)
+    expect(isPlaceholderVerseText('AI translation not yet available for this passage.')).toBe(true)
+    expect(isPlaceholderVerseText('Original text not available.')).toBe(true)
+    expect(isPlaceholderVerseText('Original language text not available.')).toBe(true)
+    expect(isPlaceholderVerseText('Transliteration not available.')).toBe(true)
+    expect(
+      isPlaceholderVerseText(
+        'Provisional theological rendering of Jonah 2:11: this seed text summarises the passage so downstream tools have something to work with.',
+      ),
+    ).toBe(true)
+    expect(isPlaceholderVerseText('⟪HEBREW source text placeholder for Jonah 2:11⟫')).toBe(true)
+    expect(
+      isPlaceholderVerseText(
+        'Transliteration scaffold for Jonah 2:11 (seeded for downstream tooling).',
+      ),
+    ).toBe(true)
     expect(isPlaceholderVerseText('   ')).toBe(true)
     expect(isPlaceholderVerseText(undefined)).toBe(false)
   })

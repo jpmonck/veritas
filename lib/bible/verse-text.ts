@@ -20,6 +20,14 @@ const PLACEHOLDER_PATTERNS = [
   /^no (?:verse|scripture) text (?:is )?available\b/i,
   /^unable to retrieve verse text\b/i,
   /^verse not found\b/i,
+  // The retired AITranslationService mock wrote these strings into the fields a
+  // reader sees as translation/source text. They are status copy, not a verse.
+  /^ai translation not yet available\b/i,
+  /^original (?:language )?text not available\b/i,
+  /^transliteration not available\b/i,
+  /^provisional .*rendering of .*: this seed text\b/i,
+  /^⟪.*(?:source text|placeholder).*⟫$/i,
+  /^transliteration scaffold for .*\(seeded for downstream tooling\)/i,
 ]
 
 export function verseText(value: VerseTextLike | null | undefined): string {

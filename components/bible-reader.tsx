@@ -15,6 +15,8 @@ import { parseVerificationLedger } from '@/lib/verification/ledger'
 import type { VerificationLedger } from '@/lib/verification/types'
 import type { TranslationQualityReport } from '@/lib/types/translation-quality'
 import { BIBLE_BOOKS } from '@/lib/constants/books'
+import { canonicalBookKey } from '@/lib/bible/verse-text'
+import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts'
 
 interface WordStudyNote {
   word?: string
@@ -598,13 +600,19 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
 
   const loadAITranslation = async (controller: AbortController) => {
     if (controller.signal.aborted) return
+    setChapterNotice(null)
 
     const loadedVerses: VerseDisplay[] = []
     const batchSize = 2 // Smaller batches for better UX
     let consecutiveErrors = 0
     const maxConsecutiveErrors = 3
+    // Stop at the English canon's last verse instead of probing one past it.
+    // The old `verse <= 200` loop always requested a non-existent verse at the
+    // end of every chapter (e.g. Jonah 2:11 in a 10-verse chapter).
+    const expectedVerses = expectedVerseCount(canonicalBookKey(selectedBook), selectedChapter, 'WEB')
+    const lastVerse = expectedVerses ?? 200
 
-    for (let verse = 1; verse <= 200; verse++) {
+    for (let verse = 1; verse <= lastVerse; verse++) {
       if (controller.signal.aborted) {
         break
       }
@@ -642,6 +650,23 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
           const errorData = await response.json().catch(() => ({}))
 
           if (response.status === 404) {
+            const errorMessage = typeof errorData.message === 'string' ? errorData.message : ''
+            const endOfChapter = /only has \d+ verses|does not exist/i.test(errorMessage)
+            if (
+              loadedVerses.length > 0 &&
+              abortControllerRef.current === controller &&
+              !endOfChapter
+            ) {
+              // A 404 at verse 1 is reported by the empty-chapter error below.
+              // A 404 after some verses loaded means original-language data is
+              // missing mid-chapter; say so instead of presenting a short
+              // chapter as the whole chapter.
+              setChapterNotice(
+                `This AIV chapter is incomplete: verse ${verse} could not be loaded (` +
+                  `${errorMessage || errorData.error || 'text unavailable'}). ` +
+                  `The verses shown are genuine; missing text has not been invented.`,
+              )
+            }
             if (loadedVerses.length === 0 && abortControllerRef.current === controller) {
               console.warn(`No verses found for ${passage}`)
             }
@@ -709,7 +734,7 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
           break
         }
 
-        if (verse % batchSize === 0 && verse < 200) {
+        if (verse % batchSize === 0 && verse < lastVerse) {
           await new Promise(resolve => setTimeout(resolve, 300))
         }
       } catch (error: any) {
@@ -803,7 +828,19 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
               `This chapter is incomplete: ${formatMissingVerses(missing)} could not be loaded from ${data.version || translation}. The verses shown are genuine; missing text has not been invented.`
             )
           } else {
-            setChapterNotice(null)
+            // A complete chapter can still contain a different translation:
+            // when ESV/NASB/KJV/CSB fails, the provider chain serves WEB.
+            // Naming the served edition keeps the selector's label honest.
+            const servedVersion = typeof data.version === 'string' ? data.version.toUpperCase() : ''
+            const requestedVersion = translation.toUpperCase()
+            if (servedVersion && servedVersion !== requestedVersion) {
+              setChapterNotice(
+                `The ${requestedVersion} provider did not serve this chapter. ` +
+                  `The verses shown are from ${servedVersion}; they are genuine Scripture, but not ${requestedVersion}.`
+              )
+            } else {
+              setChapterNotice(null)
+            }
           }
         }
       } else if (data.success && data.verse) {

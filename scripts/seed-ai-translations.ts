@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import { aiTranslationService } from '@/lib/services/ai-translation-service'
 import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { isPlaceholderVerseText } from '@/lib/bible/verse-text'
 
 type VerseIndex = Record<string, Record<string, number>>
 type TranslationStyle = 'theological' | 'literal' | 'dynamic'
@@ -105,6 +106,18 @@ function resolveSourceLanguage(testament: 'old' | 'new', book: string): 'hebrew'
 }
 
 async function upsertTranslation(reference: string, payload: Awaited<ReturnType<typeof aiTranslationService.translateFromSource>>, sourceLanguage: 'hebrew' | 'aramaic' | 'greek') {
+  // The service this script calls is still a mock for most passages: it answers
+  // with "Provisional … seed text" / "⟪… placeholder …⟫" instead of a
+  // translation. Writing that into `cached_translations` would make the reader
+  // serve it as a verse, so refuse the row rather than poison the cache.
+  if (
+    isPlaceholderVerseText(payload.translatedText) ||
+    isPlaceholderVerseText(payload.originalText) ||
+    isPlaceholderVerseText(payload.transliteration)
+  ) {
+    throw new Error('Refusing to seed placeholder text as Scripture')
+  }
+
   const { error } = await supabase
     .from('cached_translations')
     .upsert(
