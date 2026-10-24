@@ -175,6 +175,15 @@ jobs:
       - name: Daniel versification gate (map vs morphhb)
         run: npm run audit:daniel
 
+      # The same failure mode in the 23 remaining historical books: 887 Hebrew
+      # verses move across a chapter boundary, and a wrong entry serves the
+      # adjacent verse with the verifier's agreement. Re-derive both directions
+      # and every chapter source from VerseMap.xml and the KJV notes (already
+      # restored above), including combined and split verses and the one English
+      # verse with no Hebrew text (Nehemiah 7:68). Exits 1 on disagreement.
+      - name: Historical-book versification gate (map vs morphhb)
+        run: npm run audit:versification
+
   types:
     name: TypeScript (blocking)
     runs-on: ubuntu-latest

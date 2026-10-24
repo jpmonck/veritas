@@ -1067,6 +1067,15 @@ async function fetchWordsFromSupabase(
   // verse. Nothing here builds a human-facing reference, so there is no
   // reference string to convert back.
   const stored = storedOccurrenceCoordinates(canonicalBook, chapter, verse, language)
+  if (stored.unresolved) {
+    // The English verse has no Hebrew verse to look up. Querying the stored
+    // coordinate would return the following verse, so return no words and let
+    // the caller proceed without an original-language gloss.
+    logger.warn(
+      `No ${language} verse exists for ${book} ${chapter}:${verse}; skipping occurrence lookup`,
+    )
+    return []
+  }
 
   for (const variant of variants) {
     if (language === 'greek') {

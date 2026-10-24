@@ -990,7 +990,12 @@ export class BibleDataService {
         ? { chapter: parsed.chapter, verse: parsed.verse }
         : englishToHebrewVerse(canonicalBook, parsed.chapter, parsed.verse)
 
-      if (language === 'greek') {
+      if (language !== 'greek' && storedVerse.unresolved) {
+        // The English verse has no verse in the stored Hebrew text. Its
+        // coordinate belongs to the next verse, so returning words here would
+        // attach the wrong original-language text to the reference.
+        logger.warn(`No ${language} verse exists for ${reference}; skipping original-language lookup`);
+      } else if (language === 'greek') {
         // Try each book variation until we find data
         for (const bookVar of uniqueBookVariations) {
           logger.info(`Attempting Greek query with book variant "${bookVar}"`);

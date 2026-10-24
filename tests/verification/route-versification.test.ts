@@ -100,6 +100,62 @@ describe('occurrence query coordinates', () => {
     // for a verse 7 the MT does not have.
     expect(storedOccurrenceCoordinates('Psalms', 13, 6, 'hebrew')).toEqual({ chapter: 13, verse: 6 })
   })
+
+  it('moves a historical-book verse across the chapter boundary', () => {
+    // Genesis 31:55 is Hebrew 32:1, and English 32:1 is Hebrew 32:2.
+    expect(storedOccurrenceCoordinates('Genesis', 31, 55, 'hebrew')).toEqual({
+      chapter: 32,
+      verse: 1,
+    })
+    expect(storedOccurrenceCoordinates('Genesis', 32, 1, 'hebrew')).toEqual({
+      chapter: 32,
+      verse: 2,
+    })
+  })
+
+  it('reads 1 Chronicles 6 from the tail of Hebrew 5 and the start of Hebrew 6', () => {
+    expect(storedOccurrenceCoordinates('1 Chronicles', 6, 1, 'hebrew')).toEqual({
+      chapter: 5,
+      verse: 27,
+    })
+    expect(storedOccurrenceCoordinates('1 Chronicles', 6, 16, 'hebrew')).toEqual({
+      chapter: 6,
+      verse: 1,
+    })
+  })
+
+  it('reads a combined English verse from its first Hebrew verse', () => {
+    // English 1 Chronicles 12:4 prints Hebrew 12:4 and 12:5; the first is
+    // returned and flagged rather than silently choosing one half.
+    expect(storedOccurrenceCoordinates('1 Chronicles', 12, 4, 'hebrew')).toEqual({
+      chapter: 12,
+      verse: 4,
+      combined: true,
+    })
+  })
+
+  it('reads English Isaiah 64:1 from the split Hebrew 63:19', () => {
+    expect(storedOccurrenceCoordinates('Isaiah', 64, 1, 'hebrew')).toEqual({
+      chapter: 63,
+      verse: 19,
+      partial: true,
+    })
+  })
+
+  it('passes the unresolved Nehemiah 7:68 through instead of guessing', () => {
+    expect(storedOccurrenceCoordinates('Nehemiah', 7, 68, 'hebrew')).toEqual({
+      chapter: 7,
+      verse: 68,
+      unresolved: true,
+    })
+  })
+
+  it('accepts the BIBLE_BOOKS spelling for Song of Songs', () => {
+    expect(storedOccurrenceCoordinates('Song of Songs', 7, 1, 'hebrew')).toEqual({
+      chapter: 7,
+      verse: 2,
+    })
+  })
 })
 
 describe('English chapter range guard', () => {

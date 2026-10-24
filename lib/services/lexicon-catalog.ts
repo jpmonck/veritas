@@ -565,6 +565,11 @@ export async function getLexiconOccurrenceVerse(
     if (error || !row) continue
 
     const stored = usesStoredNumbering(language) ? englishToHebrewVerse(place, chapter, verse) : { chapter, verse }
+    if ('unresolved' in stored && stored.unresolved) {
+      // The English verse has no Hebrew verse; the stored coordinate names the
+      // following verse, so no occurrence for this language may be returned.
+      continue
+    }
     const { data: rows } = await positioned(
       client
         .from(table.occurrences)

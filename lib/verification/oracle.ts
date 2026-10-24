@@ -171,6 +171,13 @@ export class SupabaseClaimOracle implements Oracle {
     const mapped = usesHebrewNumbering(language)
       ? englishToHebrewVerse(canonicalBook, chapter, verse)
       : { chapter, verse }
+    if ('unresolved' in mapped && mapped.unresolved) {
+      // The English verse has no verse in the Hebrew text. Its coordinate is
+      // the caller's, not a storage key, so querying it would return the
+      // following verse and verify the claim against the wrong text. Returning
+      // no evidence leaves the claim unverified.
+      return null
+    }
     const remapped = mapped.chapter !== chapter || mapped.verse !== verse
     const candidates: Array<{ chapter: number; verse: number; mapped: boolean }> = [
       { chapter: mapped.chapter, verse: mapped.verse, mapped: true },

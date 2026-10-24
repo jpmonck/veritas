@@ -22,6 +22,17 @@ export type OccurrenceLanguage = 'greek' | 'hebrew' | 'aramaic'
 export interface StoredCoordinates {
   chapter: number
   verse: number
+  /** The English verse prints this Hebrew verse together with the next one. */
+  combined?: true
+  /** The Hebrew verse prints as more than one English verse. */
+  partial?: true
+  /**
+   * The English verse has no verse in the stored Hebrew text (Nehemiah 7:68).
+   * The coordinate is the caller's, not a storage key: querying it would fetch
+   * the next Hebrew verse, which English prints as the following verse. Callers
+   * must return no words rather than issue the query.
+   */
+  unresolved?: true
 }
 
 /**

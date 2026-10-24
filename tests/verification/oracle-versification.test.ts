@@ -207,6 +207,65 @@ describe('SupabaseClaimOracle versification', () => {
     expect(evidence?.tokens.map((token) => token.form)).toEqual(['malachi-3-19'])
   })
 
+  it('maps English Genesis 31:55 to Hebrew 32:1 and keeps the English reference', async () => {
+    const { client, recorded } = createFakeSupabase({
+      hebrew_occurrences: [row('Genesis', 32, 1, 'genesis-32-1', 'hebrew')],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Genesis', 31, 55, 'hebrew')
+
+    expect(recorded).toEqual([
+      { table: 'hebrew_occurrences', book: 'Genesis', chapter: 32, verse: 1, kind: 'verse' },
+    ])
+    expect(evidence?.reference).toBe('Genesis 31:55')
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['genesis-32-1'])
+  })
+
+  it('does not fall back to a neighbour for the unresolved Nehemiah 7:68', async () => {
+    // English prints a verse the Hebrew chapter lacks. The map passes 7:68
+    // through unchanged, the lookup returns nothing, and the claim stays
+    // unverified. The Hebrew 7:68 row is English 7:69 and must not be served.
+    const { client, recorded } = createFakeSupabase({
+      hebrew_occurrences: [row('Nehemiah', 7, 68, 'nehemiah-7-68', 'hebrew')],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Nehemiah', 7, 68, 'hebrew')
+
+    // The row exists under the Hebrew key 7:68 (English 7:69), but the map
+    // marks the English coordinate unresolved, so no query is issued at all.
+    expect(evidence).toBeNull()
+    expect(recorded).toEqual([])
+  })
+
+  it('includes the moved verse when reporting the English chapter length', async () => {
+    const genesis = [
+      row('Genesis', 31, 1, 'genesis-31-1', 'hebrew'),
+      row('Genesis', 31, 54, 'genesis-31-54', 'hebrew'),
+      row('Genesis', 32, 1, 'genesis-32-1', 'hebrew'),
+    ]
+    const { client } = createFakeSupabase({ hebrew_occurrences: genesis })
+    const oracle = new SupabaseClaimOracle(client)
+
+    // English 31 has 55 verses: Hebrew 31:1-54 plus Hebrew 32:1 as verse 55.
+    expect(await oracle.chapterLastVerse('Genesis', 31, 'hebrew')).toBe(55)
+  })
+
+  it('reports Nehemiah 7 as ending at 73 across the verse gap', async () => {
+    const nehemiah = [
+      row('Nehemiah', 7, 67, 'nehemiah-7-67', 'hebrew'),
+      row('Nehemiah', 7, 68, 'nehemiah-7-68', 'hebrew'),
+      row('Nehemiah', 7, 72, 'nehemiah-7-72', 'hebrew'),
+      row('Nehemiah', 8, 1, 'nehemiah-8-1', 'hebrew'),
+    ]
+    const { client } = createFakeSupabase({ hebrew_occurrences: nehemiah })
+    const oracle = new SupabaseClaimOracle(client)
+
+    // Hebrew 7:68-72 display as English 7:69-73; display 68 has no Hebrew row.
+    expect(await oracle.chapterLastVerse('Nehemiah', 7, 'hebrew')).toBe(73)
+  })
+
   it('never maps Greek, whose tables already follow English numbering', async () => {
     const { client, recorded } = createFakeSupabase({
       greek_occurrences: [row('John', 3, 16, 'john-3-16', 'greek')],
