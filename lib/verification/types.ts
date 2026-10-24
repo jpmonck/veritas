@@ -1,0 +1,269 @@
+/**
+ * Claim model for runtime AI output verification.
+ *
+ * The design is in `docs/runtime-ai-verification.md` §3.2. This file implements
+ * phase 1 for one surface only: the AIV translation route
+ * (`app/api/translation/ai/route.ts`).
+ *
+ * A claim is a *discrete, named fact* the model asserted. Prose judgements
+ * ("this word is theologically central") are deliberately not claims. The
+ * design's inventory found 82 response field types across the runtime layer, of
+ * which 10 are soundly checkable; this model encodes only those, and marks the
+ * rest `unverifiable` rather than inventing a score.
+ *
+ * The verifier is intentionally narrow. A noisy blocker is worse than no
+ * blocker: the repo already measured 0.97% precision on "is this gloss the
+ * right sense?" (`scripts/check-glosses.ts:37-43`) and that class must never
+ * block. `SENSE` below is therefore always `unverifiable`.
+ */
+
+export type Language = 'greek' | 'hebrew' | 'aramaic'
+
+export type Surface = 'aiv'
+
+/**
+ * The checkable classes on the AIV surface. `lexical` is split by what was
+ * asserted because the oracles differ: a form is settled by the occurrence
+ * rows, a Strong's number by the lexicon join, a transliteration only weakly
+ * (schemes vary), and a gloss not at all.
+ */
+export type ClaimClass =
+  | 'citation-existence'
+  | 'quote-occurrence'
+  | 'lexical-form'
+  | 'lexical-strongs'
+  | 'lexical-lemma'
+  | 'lexical-transliteration'
+  | 'morphology'
+  | 'sense'
+  | 'display'
+
+export type Verdict = 'supported' | 'contradicted' | 'unresolved' | 'unverifiable'
+
+/**
+ * `sound`  — an existing oracle settles the verdict; a contradiction may block.
+ * `weak`   — the check is real but the extraction or the oracle is ambiguous;
+ *            a contradiction is annotated, never stripped.
+ * `none`   — no oracle exists; the claim is recorded as unverifiable.
+ */
+export type CheckStrength = 'sound' | 'weak' | 'none'
+
+export type Action = 'keep' | 'annotate' | 'strip' | 'replace' | 'block'
+
+export interface ClaimBase {
+  /** Deterministic within a payload: `<field>#<class>:<n>`. */
+  id: string
+  surface: Surface
+  /** JSON path in the AIV payload, e.g. `wordStudies[2].significance`. */
+  field: string
+  /** The asserted text, kept for the log so a removal can be debugged. */
+  text: string
+  /** Character span in the field when the claim is rendered prose. */
+  span?: [number, number]
+}
+
+export interface CitationClaim extends ClaimBase {
+  kind: 'citation'
+  book: string
+  chapter: number
+  verse: number
+  endVerse?: number
+  /** True when the book name is a near miss of a canonical one. */
+  bookUnknown?: boolean
+  /** The book as written, before near-miss resolution. */
+  assertedBook?: string
+  /** The canonical book a near miss most likely meant. */
+  nearBook?: string
+  raw: string
+}
+
+export interface QuoteClaim extends ClaimBase {
+  kind: 'quote'
+  /** The original-language quotation. */
+  quote: string
+  /** The verse the quote is claimed to come from, or null when unbound. */
+  ref: string | null
+  /**
+   * True when `ref` is known: a citation, the verse under study (the default
+   * for an insight or a word-study field), or null when neither is available.
+   * An unbound quote is never contradicted; see `QuoteClaim.ref`.
+   */
+  bound: boolean
+  script: 'greek' | 'hebrew'
+}
+
+export interface LexicalClaim extends ClaimBase {
+  kind: 'lexical'
+  asserted: 'form' | 'strongs' | 'lemma' | 'transliteration'
+  verse: string
+  language: Language
+  /** The form/lemma the identity is asserted for, when one is named. */
+  form?: string
+  strongs?: string
+  lemma?: string
+  transliteration?: string
+}
+
+export interface MorphologyClaim extends ClaimBase {
+  kind: 'morphology'
+  verse: string
+  language: Language
+  form: string
+  strongs?: string
+  /** A construction id from the shared catalogue, e.g. `greek.tense.aorist`. */
+  construction: string
+  /** How the note phrased it, e.g. "aorist". */
+  assertedLabel: string
+}
+
+export interface SenseClaim extends ClaimBase {
+  kind: 'sense'
+  verse: string
+  form?: string
+  definition?: string
+  domains?: string[]
+}
+
+export interface DisplayClaim extends ClaimBase {
+  kind: 'display'
+  /** Present only when the displayed translation is not a translation. */
+  defect?: 'json-echo' | 'prompt-echo' | 'script-echo'
+}
+
+export type Claim =
+  | CitationClaim
+  | QuoteClaim
+  | LexicalClaim
+  | MorphologyClaim
+  | SenseClaim
+  | DisplayClaim
+
+export function claimClass(claim: Claim): ClaimClass {
+  switch (claim.kind) {
+    case 'lexical':
+      return `lexical-${claim.asserted}` as ClaimClass
+    default:
+      return claim.kind === 'citation'
+        ? 'citation-existence'
+        : claim.kind === 'quote'
+          ? 'quote-occurrence'
+          : claim.kind
+  }
+}
+
+/**
+ * The oracle that produced the verdict. `supplied` is the echo label from §3.2:
+ * the evidence was already in the generation prompt, so a correct answer only
+ * proves the model repeated its input. Headline precision excludes it.
+ */
+export type OracleKind = 'verse-counts' | 'occurrences' | 'lexicon' | 'supplied' | 'none'
+
+export interface ClaimResult {
+  claim: Claim
+  verdict: Verdict
+  check: CheckStrength
+  oracle: OracleKind
+  action: Action
+  /** One-line, human-readable reason. Stored in the report, never guessed. */
+  evidence: string
+  /**
+   * For a contradicted lexical claim: the oracle value that should replace the
+   * asserted one, when it is unambiguous.
+   */
+  replacement?: string
+}
+
+export interface ClassCounts {
+  checked: number
+  supported: number
+  contradicted: number
+  unresolved: number
+  unverifiable: number
+  /** Claims judged against evidence not present in the generation prompt. */
+  independent: number
+  /** Claims whose evidence was echoed from the prompt (`oracle: 'supplied'`). */
+  echo: number
+}
+
+export interface StrippedRecord {
+  claimId: string
+  field: string
+  class: ClaimClass
+  reason: string
+  evidence: string
+  /** What was removed, so "the model did not say it" is distinguishable later. */
+  removed: string
+}
+
+export interface AnnotationRecord {
+  claimId: string
+  field: string
+  class: ClaimClass
+  note: string
+}
+
+export interface VerificationReport {
+  verifierVersion: string
+  surface: Surface
+  origin: 'generated' | 'cache' | 'cache-recheck'
+  reference: string
+  language: Language
+  claimsEvaluated: number
+  independent: number
+  echo: number
+  byClass: Partial<Record<ClaimClass, ClassCounts>>
+  stripped: StrippedRecord[]
+  annotations: AnnotationRecord[]
+  /**
+   * Set when a claim class was contradicted with `action: 'block'`. The route
+   * turns this into a controlled failure response; it never displays the
+   * payload.
+   */
+  blocked?: { claimId: string; reason: string; evidence: string }
+  /** Infrastructure problems (oracle unavailable), never claim verdicts. */
+  warnings: string[]
+}
+
+export interface VerseToken {
+  /** 1-based order in the verse, when the source provides one. */
+  position?: number
+  form: string
+  lemma?: string | null
+  strongs?: string | null
+  transliteration?: string | null
+  /** Source morphology string: TAGNT `V-IAI-3S`, morphhb `HVqp3ms`. */
+  morph?: string | null
+  definition?: string | null
+  domains?: string[]
+}
+
+export interface VerseEvidence {
+  reference: string
+  book: string
+  chapter: number
+  verse: number
+  language: Language
+  tokens: VerseToken[]
+}
+
+/** The narrow read-only view the verifier needs. Implemented over Supabase at
+ *  runtime and over a recorded snapshot in tests. */
+export interface Oracle {
+  verse(book: string, chapter: number, verse: number, language: Language): Promise<VerseEvidence | null>
+  chapterLastVerse(book: string, chapter: number, language: Language): Promise<number | null>
+}
+
+export interface NormalizedAivPayload {
+  translation: string
+  insights?: unknown
+  wordStudies?: unknown
+  confidence?: number
+}
+
+/** What `verifyAivTranslation` hands back to the route. */
+export interface AivVerificationOutcome {
+  report: VerificationReport
+  payload: NormalizedAivPayload
+  /** Per-claim verdicts. The route logs contradictions; the harness scores them. */
+  results: ClaimResult[]
+}

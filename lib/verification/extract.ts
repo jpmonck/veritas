@@ -1,0 +1,461 @@
+/**
+ * Claim extraction for the AIV surface.
+ *
+ * Structured fields (`wordStudies`) are read mechanically. Prose (`insights`,
+ * `contextualMeaning`, `significance`) contributes two things only: citations,
+ * which are regex-safe because book names are finite, and original-language
+ * quotation spans. Grammar terms are extracted only from a sentence that also
+ * names the word being studied, because a note about "a perfect fit" is not a
+ * claim that the verb is perfect. Everything else in prose is not a claim.
+ *
+ * The prompt's `wordStudies` contract has six fields. Nothing validates them
+ * (`app/api/translation/ai/route.ts:673-740` is a prompt, not a schema), so the
+ * extractor accepts the fields the prompt asks for and the common extras a
+ * model volunteers (`strongs`, `lemma`); an absent field produces no claim.
+ */
+import type {
+  CitationClaim,
+  Claim,
+  ClaimClass,
+  DisplayClaim,
+  Language,
+  LexicalClaim,
+  MorphologyClaim,
+  NormalizedAivPayload,
+  QuoteClaim,
+  SenseClaim,
+} from './types'
+import { extractCitations } from './references'
+import { morphTerms } from './morphology'
+import { formsMatch, scriptSpans, tokensForScript, type Script } from './quote'
+
+export interface ExtractionContext {
+  reference: string
+  language: Language
+  /** Normalised forms and lemmas of the verse under study, for binding a word study. */
+  verseForms: string[]
+  /** How many lexical rows the AIV prompt shows the model (`:602-604`). */
+  promptLexicalLimit: number
+}
+
+export interface ExtractionOutcome {
+  claims: Claim[]
+  warnings: string[]
+}
+
+const STRONG_PATTERN = /\b([GHA])\s?(\d{1,5})([A-Z]?)\b/
+const PROSE_FIELDS = ['contextualMeaning', 'significance'] as const
+
+function idFactory() {
+  const counters = new Map<string, number>()
+  return (field: string, cls: ClaimClass): string => {
+    const key = `${field}#${cls}`
+    const next = counters.get(key) ?? 0
+    counters.set(key, next + 1)
+    return `${key}:${next}`
+  }
+}
+
+function scriptOfText(text: string): Script | null {
+  const span = scriptSpans(text)[0]
+  return span?.script ?? null
+}
+
+function nonEmptyString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null
+}
+
+/**
+ * Bind a quotation to a citation. A parenthetical citation that follows the
+ * quote wins ("… Ἐν ἀρχῇ …" (John 1:1)); otherwise the nearest preceding
+ * citation in the same field is used. Beyond 240 characters the association is
+ * too weak to call the quote a claim about that verse.
+ */
+function bindCitation(
+  span: { start: number; end: number },
+  citations: ReturnType<typeof extractCitations>,
+): ReturnType<typeof extractCitations>[number] | null {
+  const following = citations
+    .filter((citation) => citation.start >= span.end - 2)
+    .sort((a, b) => a.start - b.start)[0]
+  if (following && following.start - span.end <= 120) return following
+  const preceding = citations
+    .filter((citation) => citation.end <= span.start)
+    .sort((a, b) => b.end - a.end)[0]
+  if (preceding && span.start - preceding.end <= 240) return preceding
+  return null
+}
+
+function citationClaims(
+  text: string,
+  field: string,
+  nextId: (field: string, cls: ClaimClass) => string,
+): { claims: CitationClaim[]; citations: ReturnType<typeof extractCitations> } {
+  const citations = extractCitations(text)
+  const claims = citations.map((citation) => ({
+    id: nextId(field, 'citation-existence'),
+    surface: 'aiv' as const,
+    kind: 'citation' as const,
+    field,
+    text: citation.raw,
+    span: [citation.start, citation.end] as [number, number],
+    book: citation.book,
+    chapter: citation.chapter,
+    verse: citation.verse,
+    ...(citation.endVerse ? { endVerse: citation.endVerse } : {}),
+    raw: citation.raw,
+    ...(citation.assertedBook ? { assertedBook: citation.assertedBook } : {}),
+    ...(citation.knownBook ? {} : { bookUnknown: true }),
+  }))
+  return { claims, citations }
+}
+
+function quoteClaims(
+  text: string,
+  field: string,
+  citations: ReturnType<typeof extractCitations>,
+  defaultRef: string | null,
+  nextId: (field: string, cls: ClaimClass) => string,
+  options: {
+    skipSingleToken: boolean
+    singleTokenRef: string | null
+    /** The verse's language, for a single-token identity claim. */
+    singleTokenLanguage: Language
+    /** Normalised forms of the verse under study ("ἦν" resolves to εἰμί). */
+    studyForms: string[]
+  },
+): Array<QuoteClaim | LexicalClaim> {
+  const claims: Array<QuoteClaim | LexicalClaim> = []
+  for (const span of scriptSpans(text)) {
+    const tokens = tokensForScript(span.script, span.text)
+    if (!tokens.length) continue
+    const citation = bindCitation(span, citations)
+    const ref = citation ? `${citation.book} ${citation.chapter}:${citation.verse}` : defaultRef
+    if (tokens.length === 1) {
+      if (options.skipSingleToken) continue
+      // A single word that occurs in the verse under study is about that verse,
+      // even when a citation later in the sentence names another one. The July
+      // capture "The threefold repetition of ἦν … contrasting with the aorist
+      // ἐγένετο used later in John 1:3" otherwise checked ἦν against 1:3.
+      const inStudyVerse =
+        options.singleTokenRef !== null &&
+        options.studyForms.some((form) => formsMatch(span.script, form, span.text))
+      claims.push({
+        id: nextId(field, 'lexical-form'),
+        surface: 'aiv',
+        kind: 'lexical',
+        field,
+        text: span.text,
+        span: [span.start, span.end],
+        asserted: 'form',
+        verse: inStudyVerse ? options.singleTokenRef! : (ref ?? options.singleTokenRef ?? ''),
+        language: options.singleTokenLanguage,
+        form: span.text,
+      })
+      continue
+    }
+    claims.push({
+      id: nextId(field, 'quote-occurrence'),
+      surface: 'aiv',
+      kind: 'quote',
+      field,
+      text: span.text,
+      span: [span.start, span.end],
+      quote: span.text,
+      ref,
+      bound: ref !== null,
+      script: span.script,
+    })
+  }
+  return claims
+}
+
+/** Sentences of a prose field, with their offsets, split on terminal punctuation. */
+function sentences(text: string): Array<{ text: string; start: number }> {
+  const out: Array<{ text: string; start: number }> = []
+  let start = 0
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index]
+    if (char !== '.' && char !== '!' && char !== '?' && char !== ';' && char !== '\n') continue
+    // Do not split on a full stop inside an abbreviation or a number.
+    const next = text[index + 1]
+    if (next && /[A-Za-z0-9]/.test(next)) continue
+    out.push({ text: text.slice(start, index + 1), start })
+    start = index + 1
+  }
+  if (start < text.length) out.push({ text: text.slice(start), start })
+  return out.filter((sentence) => sentence.text.trim().length > 0)
+}
+
+function grammarClaims(
+  text: string,
+  field: string,
+  form: string,
+  ctx: ExtractionContext,
+  nextId: (field: string, cls: ClaimClass) => string,
+  study: Record<string, unknown>,
+): MorphologyClaim[] {
+  if (!text) return []
+  const transliteration = nonEmptyString(study.transliteration)
+  const strongs = nonEmptyString(study.strongs) ?? nonEmptyString(study.strongsNumber)
+  const script = scriptOfText(form)
+  if (!script) return []
+  const claims: MorphologyClaim[] = []
+  const seen = new Set<string>()
+  for (const sentence of sentences(text)) {
+    // Only a sentence that names the studied word can attribute a construction
+    // to it. Without this guard "a perfect example" becomes a grammar claim.
+    const namesWord =
+      (script && tokensForScript(script, sentence.text).some((token) => formsMatch(script, token, form))) ||
+      (transliteration ? sentence.text.toLowerCase().includes(transliteration.toLowerCase()) : false) ||
+      (strongs ? sentence.text.includes(strongs) : false)
+    if (!namesWord) continue
+    for (const term of morphTerms(ctx.language)) {
+      if (seen.has(term.id)) continue
+      if (!term.pattern.test(sentence.text)) continue
+      seen.add(term.id)
+      claims.push({
+        id: nextId(field, 'morphology'),
+        surface: 'aiv',
+        kind: 'morphology',
+        field,
+        text: sentence.text.trim(),
+        span: [sentence.start, sentence.start + sentence.text.length],
+        verse: ctx.reference,
+        language: ctx.language,
+        form,
+        ...(strongs ? { strongs } : {}),
+        construction: term.id,
+        assertedLabel: term.label,
+      })
+    }
+  }
+  return claims
+}
+
+function wordStudyClaims(
+  raw: unknown,
+  index: number,
+  ctx: ExtractionContext,
+  nextId: (field: string, cls: ClaimClass) => string,
+  warnings: string[],
+): Claim[] {
+  if (!raw || typeof raw !== 'object') {
+    warnings.push(`wordStudies[${index}] is not an object; no identity claim was extracted`)
+    return []
+  }
+  const study = raw as Record<string, unknown>
+  const field = `wordStudies[${index}]`
+  const claims: Claim[] = []
+
+  const rawWord = nonEmptyString(study.word) ?? nonEmptyString(study.form) ?? nonEmptyString(study.term)
+  let form: string | null = null
+  let inlineStrongs: string | null = null
+  if (rawWord) {
+    const strong = rawWord.match(STRONG_PATTERN)
+    if (strong) inlineStrongs = `${strong[1]}${strong[2]}${strong[3] ?? ''}`
+    const stripped = rawWord.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim()
+    form = nonEmptyString(stripped)
+    if (!form) form = null
+  }
+
+  if (form) {
+    const script = scriptOfText(form)
+    if (!script) {
+      warnings.push(`${field}.word is not in Greek/Hebrew/Aramaic script (${form}); identity not checked`)
+    } else if (tokensForScript(script, form).length > 1) {
+      // A multi-word "word" is a quotation, not a lexical identity.
+      claims.push({
+        id: nextId(field, 'quote-occurrence'),
+        surface: 'aiv',
+        kind: 'quote',
+        field: `${field}.word`,
+        text: form,
+        quote: form,
+        ref: ctx.reference,
+        bound: true,
+        script,
+      })
+    } else {
+      claims.push({
+        id: nextId(field, 'lexical-form'),
+        surface: 'aiv',
+        kind: 'lexical',
+        field: `${field}.word`,
+        text: form,
+        asserted: 'form',
+        verse: ctx.reference,
+        language: ctx.language,
+        form,
+      })
+    }
+  } else if (rawWord) {
+    warnings.push(`${field}.word has no original-language form (${rawWord}); identity not checked`)
+  }
+
+  const declaredStrongs =
+    inlineStrongs ??
+    nonEmptyString(study.strongs) ??
+    nonEmptyString(study.strongsNumber) ??
+    nonEmptyString(study.strongs_number)
+  if (declaredStrongs) {
+    claims.push({
+      id: nextId(field, 'lexical-strongs'),
+      surface: 'aiv',
+      kind: 'lexical',
+      field: `${field}.strongs`,
+      text: declaredStrongs,
+      asserted: 'strongs',
+      verse: ctx.reference,
+      language: ctx.language,
+      ...(form ? { form } : {}),
+      strongs: declaredStrongs,
+    })
+  }
+
+  const lemma = nonEmptyString(study.lemma)
+  if (lemma) {
+    claims.push({
+      id: nextId(field, 'lexical-lemma'),
+      surface: 'aiv',
+      kind: 'lexical',
+      field: `${field}.lemma`,
+      text: lemma,
+      asserted: 'lemma',
+      verse: ctx.reference,
+      language: ctx.language,
+      ...(form ? { form } : {}),
+      lemma,
+    })
+  }
+
+  const transliteration = nonEmptyString(study.transliteration)
+  if (transliteration && !scriptOfText(transliteration)) {
+    claims.push({
+      id: nextId(field, 'lexical-transliteration'),
+      surface: 'aiv',
+      kind: 'lexical',
+      field: `${field}.transliteration`,
+      text: transliteration,
+      asserted: 'transliteration',
+      verse: ctx.reference,
+      language: ctx.language,
+      ...(form ? { form } : {}),
+      transliteration,
+    })
+  }
+
+  const definition = nonEmptyString(study.definition)
+  const domains = Array.isArray(study.semanticDomains)
+    ? study.semanticDomains.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+    : []
+  if (definition || domains.length) {
+    claims.push({
+      id: nextId(field, 'sense'),
+      surface: 'aiv',
+      kind: 'sense',
+      field: `${field}.definition`,
+      text: definition ?? domains.join(', '),
+      verse: ctx.reference,
+      ...(form ? { form } : {}),
+      ...(definition ? { definition } : {}),
+      ...(domains.length ? { domains } : {}),
+    })
+  }
+
+  // Prose fields: citations and quotes, then grammar terms.
+  for (const proseField of PROSE_FIELDS) {
+    const text = nonEmptyString(study[proseField])
+    if (!text) continue
+    const path = `${field}.${proseField}`
+    const { claims: cites, citations } = citationClaims(text, path, nextId)
+    claims.push(...cites)
+    // A word study is about this verse, so an unbound quote in it is checked
+    // against the verse under study (and against a citation when one is given).
+    claims.push(...quoteClaims(text, path, citations, ctx.reference, nextId, {
+      skipSingleToken: true,
+      singleTokenRef: ctx.reference,
+      singleTokenLanguage: ctx.language,
+      studyForms: ctx.verseForms,
+    }))
+    if (form) {
+      claims.push(...grammarClaims(text, path, form, ctx, nextId, study))
+    }
+  }
+
+  return claims
+}
+
+function displayClaim(
+  translation: string,
+  nextId: (field: string, cls: ClaimClass) => string,
+): DisplayClaim | null {
+  const text = translation.trim()
+  if (!text) return null
+  let defect: DisplayClaim['defect'] | null = null
+  if (text.startsWith('{') || /"(wordStudies|contextualMeaning|semanticDomains)"\s*:/.test(text)) {
+    defect = 'json-echo'
+  } else if (/You are an expert biblical translator|Output Format \(JSON\)|Translation Instructions:/i.test(text)) {
+    defect = 'prompt-echo'
+  } else {
+    const spans = scriptSpans(text)
+    const scriptLetters = spans.reduce(
+      (total, span) => total + (span.text.match(/\p{L}/gu)?.length ?? 0),
+      0,
+    )
+    const latinLetters = text.match(/[A-Za-z]/g)?.length ?? 0
+    if (scriptLetters > 0 && scriptLetters > latinLetters) defect = 'script-echo'
+  }
+  if (!defect) {
+    return {
+      id: nextId('translation', 'display'),
+      surface: 'aiv',
+      kind: 'display',
+      field: 'translation',
+      text: text.slice(0, 240),
+    }
+  }
+  return {
+    id: nextId('translation', 'display'),
+    surface: 'aiv',
+    kind: 'display',
+    field: 'translation',
+    text: text.slice(0, 240),
+    defect,
+  }
+}
+
+export function extractAivClaims(payload: NormalizedAivPayload, ctx: ExtractionContext): ExtractionOutcome {
+  const nextId = idFactory()
+  const warnings: string[] = []
+  const claims: Claim[] = []
+
+  const display = displayClaim(payload.translation, nextId)
+  if (display) claims.push(display)
+
+  const insights = Array.isArray(payload.insights)
+    ? payload.insights.filter((item): item is string => typeof item === 'string')
+    : []
+  insights.forEach((text, index) => {
+    const field = `insights[${index}]`
+    const { claims: cites, citations } = citationClaims(text, field, nextId)
+    claims.push(...cites)
+    // An insight may discuss another verse, but a quotation that occurs in the
+    // verse under study is about it. Binding to the study verse is safe in both
+    // directions: a phrase that occurs is supported, and one that does not is
+    // unresolved (never stripped) because it may belong to an uncited passage.
+    claims.push(...quoteClaims(text, field, citations, ctx.reference, nextId, {
+      skipSingleToken: false,
+      singleTokenRef: ctx.reference,
+      singleTokenLanguage: ctx.language,
+      studyForms: ctx.verseForms,
+    }))
+  })
+
+  const studies = Array.isArray(payload.wordStudies) ? payload.wordStudies : []
+  studies.forEach((study, index) => {
+    claims.push(...wordStudyClaims(study, index, ctx, nextId, warnings))
+  })
+
+  return { claims, warnings }
+}

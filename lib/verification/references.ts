@@ -1,0 +1,147 @@
+/**
+ * Citation extraction from prose.
+ *
+ * §3.3 of the design allows regex extraction for citations only, "because book
+ * names are finite". It also warns that `lib/utils/verse-parser.ts:31` is fuzzy
+ * enough to accept non-books (`book.length >= 2` is the whole test), so this
+ * module uses `parseReference`'s canonical alias map instead and then checks
+ * the resolved name against the canon. A phrase that is not a book is not a
+ * claim; a phrase within two edits of a book is treated as a misspelled book
+ * and annotated, never stripped.
+ */
+import { BOOK_NAMES, canonicalBook } from '@/scripts/lib/scripture-reference'
+
+export interface CitationSpan {
+  /** The citation as written, e.g. "Isaiah 53:6". */
+  raw: string
+  start: number
+  end: number
+  book: string
+  chapter: number
+  verse: number
+  endVerse?: number
+  /** False when the book name is a near miss; `book` then names the closest. */
+  knownBook: boolean
+  /** The book as written (e.g. "Isiah"), before near-miss resolution. */
+  assertedBook: string
+  /** The resolved canonical book for a near miss, for the diagnostic. */
+  nearBook?: string
+}
+
+const CANONICAL_BOOKS = new Set(Object.values(BOOK_NAMES))
+
+/**
+ * A book-shaped phrase followed by chapter:verse. The phrase may be up to three
+ * capitalised words to admit "Song of Songs"; the leading words are trimmed
+ * until a real book is found, so "See Isaiah 53:5" resolves to Isaiah.
+ */
+const CITATION_PATTERN =
+  /((?:[1-3]\s*)?[A-Z][A-Za-z]+(?:\s+(?:of\s+)?[A-Z][A-Za-z]+){0,2})\s+(\d{1,3}):(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?/g
+
+function levenshtein(a: string, b: string): number {
+  const rows = a.length + 1
+  const cols = b.length + 1
+  const grid: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0))
+  for (let i = 0; i < rows; i += 1) grid[i][0] = i
+  for (let j = 0; j < cols; j += 1) grid[0][j] = j
+  for (let i = 1; i < rows; i += 1) {
+    for (let j = 1; j < cols; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      grid[i][j] = Math.min(grid[i - 1][j] + 1, grid[i][j - 1] + 1, grid[i - 1][j - 1] + cost)
+    }
+  }
+  return grid[rows - 1][cols - 1]
+}
+
+function nearBookName(candidate: string): string | null {
+  const text = candidate.trim().toLowerCase()
+  if (text.length < 4) return null
+  let best: { name: string; distance: number } | null = null
+  for (const name of CANONICAL_BOOKS) {
+    if (Math.abs(name.length - text.length) > 2) continue
+    const distance = levenshtein(text, name.toLowerCase())
+    if (distance <= 2 && (!best || distance < best.distance)) best = { name, distance }
+  }
+  return best?.name ?? null
+}
+
+/**
+ * Citations named in a prose field, in order. Resolution is deliberately
+ * conservative: an unknown book name is dropped unless it is a near miss,
+ * because "Session 2:4" must never become a fabricated-citation failure.
+ */
+export function extractCitations(text: string): CitationSpan[] {
+  const out: CitationSpan[] = []
+  for (const match of text.matchAll(CITATION_PATTERN)) {
+    const full = match[0]
+    const phrase = match[1]
+    const chapter = Number(match[2])
+    const verse = Number(match[3])
+    const endVerse = match[4] ? Number(match[4]) : undefined
+    if (!Number.isInteger(chapter) || !Number.isInteger(verse)) continue
+    if (chapter < 1 || verse < 1) continue
+    const phraseStart = match.index ?? 0
+    const words = phrase.split(/\s+/)
+    let resolved: { book: string; consumed: string } | null = null
+    // Trim leading words: "See Isaiah" -> "Isaiah"; "Song of Songs" stays whole.
+    for (let drop = 0; drop < words.length; drop += 1) {
+      const candidate = words.slice(drop).join(' ')
+      const canonical = canonicalBook(candidate)
+      if (CANONICAL_BOOKS.has(canonical)) {
+        resolved = { book: canonical, consumed: candidate }
+        break
+      }
+    }
+    if (!resolved) {
+      const near = nearBookName(words[words.length - 1])
+      if (!near) continue
+      const raw = full
+      out.push({
+        raw,
+        start: phraseStart,
+        end: phraseStart + full.length,
+        book: near,
+        assertedBook: words[words.length - 1],
+        chapter,
+        verse,
+        ...(endVerse ? { endVerse } : {}),
+        knownBook: false,
+        nearBook: near,
+      })
+      continue
+    }
+    const offset = phraseStart + (phrase.length - resolved.consumed.length)
+    out.push({
+      raw: full,
+      start: offset,
+      end: phraseStart + full.length,
+      book: resolved.book,
+      assertedBook: resolved.consumed,
+      chapter,
+      verse,
+      ...(endVerse ? { endVerse } : {}),
+      knownBook: true,
+    })
+  }
+  return out
+}
+
+const WORD_ORDINALS: Record<string, string> = {
+  '1st': '1',
+  '2nd': '2',
+  '3rd': '3',
+  first: '1',
+  second: '2',
+  third: '3',
+}
+
+/** "1 Corinthians" / "I Corinthians" / "First Corinthians" -> a canonical book. */
+export function resolveSpokenBook(name: string): string | null {
+  const trimmed = name.trim().replace(/\./g, '')
+  const ordinal = trimmed.match(/^(1st|2nd|3rd|first|second|third)\s+(.+)$/i)
+  const candidate = ordinal
+    ? `${WORD_ORDINALS[ordinal[1].toLowerCase()]} ${ordinal[2]}`
+    : trimmed
+  const canonical = canonicalBook(candidate)
+  return CANONICAL_BOOKS.has(canonical) ? canonical : null
+}
