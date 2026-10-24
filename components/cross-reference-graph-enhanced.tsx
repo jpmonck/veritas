@@ -13,6 +13,12 @@ interface CrossRef {
   text: string
   connectionType: 'direct-quote' | 'allusion' | 'thematic' | 'parallel' | 'fulfillment'
   strength: 'strong' | 'moderate' | 'weak'
+  /**
+   * True only when someone verified the connection. The crossrefs route marks
+   * generated rows false and older rows may omit the field, so a missing flag
+   * is a lead, matching `exegetical-analysis-panel.tsx`.
+   */
+  verified?: boolean | null
 }
 
 interface GraphNode {
@@ -319,6 +325,20 @@ export default function CrossReferenceGraphEnhanced({ seedReference = '' }: Prop
                             </Badge>
                             <Badge variant="secondary" className="text-xs">
                               {cr.strength}
+                            </Badge>
+                            {/* Same provenance convention as
+                                `exegetical-analysis-panel.tsx`: text, not
+                                colour alone, distinguishes evidence from a
+                                machine-generated lead. */}
+                            <Badge
+                              variant="outline"
+                              className={`text-xs ${
+                                cr.verified === true
+                                  ? 'border-emerald-300 text-emerald-800'
+                                  : 'border-slate-300 text-slate-600'
+                              }`}
+                            >
+                              {cr.verified === true ? 'Verified' : 'Unverified lead'}
                             </Badge>
                           </div>
                         </div>

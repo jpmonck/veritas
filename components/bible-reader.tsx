@@ -17,6 +17,7 @@ import type { TranslationQualityReport } from '@/lib/types/translation-quality'
 import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { canonicalBookKey } from '@/lib/bible/verse-text'
 import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts'
+import { servedEditionNotice, servedEditionName } from './edition-notice'
 
 interface WordStudyNote {
   word?: string
@@ -825,27 +826,24 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
           if (data.complete === false) {
             const missing = Array.isArray(data.missing) ? data.missing : []
             setChapterNotice(
-              `This chapter is incomplete: ${formatMissingVerses(missing)} could not be loaded from ${data.version || translation}. The verses shown are genuine; missing text has not been invented.`
+              `This chapter is incomplete: ${formatMissingVerses(missing)} could not be loaded from ${servedEditionName(data.version) || translation}. The verses shown are genuine; missing text has not been invented.`
             )
           } else {
             // A complete chapter can still contain a different translation:
             // when ESV/NASB/KJV/CSB fails, the provider chain serves WEB.
             // Naming the served edition keeps the selector's label honest.
-            const servedVersion = typeof data.version === 'string' ? data.version.toUpperCase() : ''
-            const requestedVersion = translation.toUpperCase()
-            if (servedVersion && servedVersion !== requestedVersion) {
-              setChapterNotice(
-                `The ${requestedVersion} provider did not serve this chapter. ` +
-                  `The verses shown are from ${servedVersion}; they are genuine Scripture, but not ${requestedVersion}.`
-              )
-            } else {
-              setChapterNotice(null)
-            }
+            // `servedEditionNotice` returns null when the requested edition was
+            // served, which clears any notice left by a previous chapter.
+            setChapterNotice(servedEditionNotice(data.version, translation))
           }
         }
       } else if (data.success && data.verse) {
         if (abortControllerRef.current === controller) {
           setVerses([{ verse: 1, text: data.verse.text }])
+          // The single-verse branch carries its provenance on `verse.version`
+          // (e.g. `CSB*`). Discarding it would show WEB text under a CSB label
+          // with none of the disclosure the chapter path gives.
+          setChapterNotice(servedEditionNotice(data.verse.version, translation, 'verse'))
         }
       } else {
         throw new Error(`No verses found in response: ${JSON.stringify(data).substring(0, 200)}`)
@@ -953,11 +951,12 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                 <optgroup label="Traditional Translations">
                   <option value="ESV">ESV - English Standard Version</option>
                   <option value="NIV">NIV - New International Version</option>
-                  <option value="NASB">NASB - New American Standard Bible</option>
+                  <option value="NASB">NASB - New American Standard Bible (no NASB source; served from WEB)</option>
                   <option value="KJV">KJV - King James Version</option>
                   <option value="NLT">NLT - New Living Translation</option>
                   <option value="NRSVue">NRSVue - New Revised Standard Version, Updated Edition</option>
-                  <option value="CSB">CSB - Christian Standard Bible</option>
+                  <option value="CSB">CSB - Christian Standard Bible (no CSB source; served from WEB)</option>
+                  <option value="WEB">WEB - World English Bible (public domain)</option>
                   <option value="VUL">VUL - Clementine Vulgate (Latin)</option>
                 </optgroup>
               </select>

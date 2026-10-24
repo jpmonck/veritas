@@ -4,9 +4,10 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { Loader2 } from 'lucide-react';
+import { Loader2, AlertTriangle } from 'lucide-react';
 import { BibleDataService, type VerseText } from '@/lib/services/bible-data-service';
 import { isUsableVerse } from '@/lib/bible/verse-text';
+import { servedEditionNotice } from '@/components/edition-notice';
 
 interface Props {
   reference: string;
@@ -84,6 +85,10 @@ export function DynamicVerseViewer({ reference, onWordClick, highlightWords = []
 
   // Simple word extraction and highlighting
   const words = verse.text.split(/\s+/);
+  // `verse.version` is the served edition, not the selected one. NASB (and an
+  // ESV without a key) can be served from WEB, so say so instead of leaving a
+  // bare `NASB*` badge to carry the whole disclosure.
+  const editionNotice = servedEditionNotice(verse.version, version, 'verse');
   const commonWords = new Set(['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'were', 'be', 'been', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'can', 'this', 'that', 'these', 'those', 'i', 'he', 'she', 'it', 'we', 'they', 'his', 'her', 'its', 'our', 'their']);
 
   return (
@@ -109,6 +114,12 @@ export function DynamicVerseViewer({ reference, onWordClick, highlightWords = []
         </div>
       </CardHeader>
       <CardContent>
+        {editionNotice && (
+          <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>{editionNotice}</p>
+          </div>
+        )}
         <ScrollArea className="h-[500px] pr-4">
           <div className="space-y-4 font-serif text-base leading-relaxed">
             <p className="whitespace-pre-wrap">

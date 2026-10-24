@@ -13,6 +13,12 @@ interface Translation {
   type: 'traditional' | 'dynamic' | 'literal' | 'ai'
   features: string[]
   isAITranslation?: boolean
+  /**
+   * The provider chain has no source for this edition, so reads are served
+   * from the public-domain WEB under this label. Shown before the reader
+   * selects it, not only after a chapter loads.
+   */
+  servedFromWeb?: boolean
 }
 
 export function TranslationSelector() {
@@ -57,7 +63,8 @@ export function TranslationSelector() {
       description: 'Most literally accurate modern English translation',
       year: 2020,
       type: 'literal',
-      features: ['Highly literal', 'Formal equivalence', 'Study-focused']
+      features: ['Highly literal', 'Formal equivalence', 'Study-focused'],
+      servedFromWeb: true
     },
     {
       id: 'NIV',
@@ -114,10 +121,11 @@ export function TranslationSelector() {
       name: 'Christian Standard Bible',
       abbreviation: 'CSB',
       language: 'English',
-      description: 'Optimal equivalence balancing accuracy and readability',
+      description: 'No CSB text source is configured. Choosing CSB reads the public-domain WEB (World English Bible); the reader discloses the substitution.',
       year: 2017,
       type: 'dynamic',
-      features: ['Balanced', 'Readable', 'Accurate']
+      features: ['Not available', 'Reads served from WEB'],
+      servedFromWeb: true
     }
   ]
 
@@ -214,6 +222,14 @@ export function TranslationSelector() {
               {translation.description}
             </p>
 
+            {translation.servedFromWeb && (
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1 mb-3">
+                No {translation.abbreviation} text is served. Selecting {translation.abbreviation} reads
+                WEB (World English Bible) text, and the reader discloses that. The text is genuine
+                Scripture, but it is not the {translation.name}.
+              </p>
+            )}
+
             <div className="flex flex-wrap gap-1 mb-3">
               {translation.features.slice(0, 2).map((feature, index) => (
                 <span
@@ -272,7 +288,7 @@ export function TranslationSelector() {
             {/* AI Translation */}
             <div>
               <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
-                AI Source Translation
+                AI Source Translation (Sample)
                 <span className="ml-2 bg-purple-100 text-purple-800 px-2 py-1 rounded text-xs">
                   NEW
                 </span>
@@ -285,7 +301,7 @@ export function TranslationSelector() {
               </div>
               <div className="mt-3 text-sm text-gray-600">
                 <p><strong>AI Insight:</strong> "Logos" conveys both divine speech and cosmic reason, connecting Jewish wisdom theology with Greek philosophical concepts.</p>
-                <p className="mt-2"><strong>Manuscript Note:</strong> Based on Codex Sinaiticus and Vaticanus variants.</p>
+                <p className="mt-2"><strong>Sample:</strong> Illustrative AI output only; it is not a verified translation and cites no manuscript evidence.</p>
               </div>
             </div>
           </div>
