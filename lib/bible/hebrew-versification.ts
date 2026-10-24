@@ -9,6 +9,16 @@ export interface HebrewVerse {
    * number) and this flag says it is not an English reference.
    */
   superscription?: true
+  /**
+   * Set only by `hebrewToEnglishVerse` for Daniel 6:1. English editions print
+   * that Hebrew verse as Daniel 5:31, the last verse of the previous chapter,
+   * while Hebrew 6:2 opens English Daniel 6. A same-chapter reverse would
+   * label the stored verse 6:1 — a real English verse, but the wrong one — so
+   * the returned chapter is deliberately not the stored chapter and this flag
+   * records the relocation. Callers that scope a reverse to one chapter must
+   * not read 5:31 as 6:1.
+   */
+  chapterBoundary?: true
 }
 
 export interface HebrewChapterSource {
@@ -39,6 +49,19 @@ export interface HebrewChapterSource {
 // untitled (1, 2, 10, 33, 43, 71, 91, 93–97, 99, 104–107, 111–119, 135, 136,
 // 137, 146–150). Psalm 13 is the one remaining absent chapter and is handled on
 // its own because English splits its last Hebrew verse rather than shifting it.
+//
+// Daniel. English chapters 4 and 5 are each split across two Hebrew chapters,
+// and English 6 is shifted by one. The measured shape, from morphhb's KJV
+// notes in Dan.xml:
+//   English 4:1–3   = Hebrew 3:31–33
+//   English 4:4–37  = Hebrew 4:1–34
+//   English 5:31    = Hebrew 6:1
+//   English 6:1–28  = Hebrew 6:2–29
+// Chapters 1–3:1–30 and 7–12 agree. `scripts/audit-daniel-versification.ts`
+// re-derives every one of those coordinates from the corpus. A rule cannot
+// produce the shape: the split sits three verses into Hebrew chapter 3 and one
+// verse into Hebrew chapter 6, and chapter 3 must stop at verse 30 or its last
+// three verses would appear in both English chapters 3 and 4.
 
 /**
  * How many leading Hebrew verses of a psalm are its superscription: 1 for most
@@ -80,11 +103,50 @@ function psalmEnglishToHebrew(chapter: number, verse: number): HebrewVerse {
   return { chapter, verse: verse + psalmSuperscriptionLength(chapter) }
 }
 
+/**
+ * English Daniel verse to the stored Hebrew verse.
+ *
+ * The three moved pieces are contiguous, which is why they read as rules here
+ * even though they are measured rather than inferred: English 4:1–3 are the
+ * three verses Hebrew appends to chapter 3, English 4:4–37 are Hebrew 4:1–34,
+ * English 5:31 is Hebrew 6:1, and English 6:1–28 are Hebrew 6:2–29. Chapters
+ * 1–3:1–30 and 7–12 pass through untouched.
+ */
+function danielEnglishToHebrew(chapter: number, verse: number): HebrewVerse {
+  if (chapter === 4) {
+    return verse <= 3 ? { chapter: 3, verse: verse + 30 } : { chapter: 4, verse: verse - 3 }
+  }
+  if (chapter === 5 && verse === 31) return { chapter: 6, verse: 1 }
+  if (chapter === 6) return { chapter: 6, verse: verse + 1 }
+  return { chapter, verse }
+}
+
+/**
+ * Stored Daniel verse to the English verse.
+ *
+ * Every stored verse has exactly one English verse, but Hebrew 6:1 needs
+ * special care: it is English 5:31, while English 6:1 is Hebrew 6:2. A
+ * same-chapter reverse would call Hebrew 6:1 "English 6:1", which is a real
+ * verse with different text, so this returns 5:31 and sets `chapterBoundary`.
+ * Hebrew 3:31–33 also change chapter, but English chapter 3 has no verse 31,
+ * so no plausible same-chapter reading competes with the correct one there.
+ */
+function danielHebrewToEnglish(chapter: number, verse: number): HebrewVerse {
+  if (chapter === 3 && verse >= 31) return { chapter: 4, verse: verse - 30 }
+  if (chapter === 4) return { chapter: 4, verse: verse + 3 }
+  if (chapter === 6 && verse === 1) {
+    return { chapter: 5, verse: 31, chapterBoundary: true }
+  }
+  if (chapter === 6) return { chapter: 6, verse: verse - 1 }
+  return { chapter, verse }
+}
+
 export function englishToHebrewVerse(book: string, chapter: number, verse: number): HebrewVerse {
   if (book === 'Joel' && chapter === 2 && verse >= 28) return { chapter: 3, verse: verse - 27 }
   if (book === 'Joel' && chapter === 3) return { chapter: 4, verse }
   if (book === 'Malachi' && chapter === 4) return { chapter: 3, verse: verse + 18 }
   if (book === 'Psalms') return psalmEnglishToHebrew(chapter, verse)
+  if (book === 'Daniel') return danielEnglishToHebrew(chapter, verse)
   return { chapter, verse }
 }
 
@@ -106,6 +168,7 @@ export function hebrewToEnglishVerse(book: string, chapter: number, verse: numbe
     if (offset > 0 && verse <= offset) return { chapter, verse, superscription: true }
     return { chapter, verse: verse - offset }
   }
+  if (book === 'Daniel') return danielHebrewToEnglish(chapter, verse)
   return { chapter, verse }
 }
 
@@ -144,6 +207,25 @@ export function englishChapterSources(book: string, chapter: number): HebrewChap
       // which is what the oracle's chapter-length clamp expects.
       return [{ chapter, verseFrom: offset + 1, verseTo: 999, displayOffset: -offset }]
     }
+  }
+  if (book === 'Daniel') {
+    // The three offsets are measured, not derived: see the Daniel paragraph at
+    // the top of this module. verseTo is a stored-verse bound, so chapter 3
+    // stops at 30 even though Hebrew 3 runs to 33.
+    if (chapter === 3) return [{ chapter: 3, verseFrom: 1, verseTo: 30, displayOffset: 0 }]
+    if (chapter === 4) {
+      return [
+        { chapter: 3, verseFrom: 31, verseTo: 33, displayOffset: -30 },
+        { chapter: 4, verseFrom: 1, verseTo: 34, displayOffset: 3 },
+      ]
+    }
+    if (chapter === 5) {
+      return [
+        { chapter: 5, verseFrom: 1, verseTo: 30, displayOffset: 0 },
+        { chapter: 6, verseFrom: 1, verseTo: 1, displayOffset: 30 },
+      ]
+    }
+    if (chapter === 6) return [{ chapter: 6, verseFrom: 2, verseTo: 29, displayOffset: -1 }]
   }
   return [{ chapter, verseFrom: 1, verseTo: 999, displayOffset: 0 }]
 }

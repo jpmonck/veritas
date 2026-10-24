@@ -168,6 +168,13 @@ jobs:
       - name: Psalm versification gate (map vs morphhb)
         run: npm run audit:psalms
 
+      # Daniel is the same failure mode with a split instead of a shift: English
+      # 4 spans Hebrew 3:31–4:34 and English 6 starts at Hebrew 6:2. The map is
+      # hand-maintained, so re-derive every coordinate from WLC's KJV notes and
+      # fail here rather than serving the adjacent verse in production.
+      - name: Daniel versification gate (map vs morphhb)
+        run: npm run audit:daniel
+
   types:
     name: TypeScript (blocking)
     runs-on: ubuntu-latest

@@ -243,9 +243,13 @@ export async function getChapterLexicon(book: string, chapter: number): Promise<
 
   const grouped = new Map<number, RawWord[]>()
   for (const language of languagesFor(book, chapter)) {
-    const sources = language === 'hebrew'
-      ? englishChapterSources(book, chapter)
-      : [{ chapter, verseFrom: 1, verseTo: 999, displayOffset: 0 }]
+    // `hebrew_occurrences` and `aramaic_occurrences` share the Leningrad/MT
+    // numbering, so both need the split. Greek does not move. Daniel is the
+    // first book where this matters for Aramaic: its Aramaic chapters 4–6 are
+    // the split ones.
+    const sources = language === 'greek'
+      ? [{ chapter, verseFrom: 1, verseTo: 999, displayOffset: 0 }]
+      : englishChapterSources(book, chapter)
     for (const source of sources) {
       const rows = await loadRows(client, language, book, source.chapter)
       for (const row of rows) {

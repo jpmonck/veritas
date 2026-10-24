@@ -982,6 +982,14 @@ export class BibleDataService {
 
       let words: any[] = [];
 
+      // `hebrew_occurrences` and `aramaic_occurrences` keep Leningrad/MT
+      // numbering; `greek_occurrences` already follows English numbering.
+      // Daniel is the book where the difference reaches the Aramaic table:
+      // English 4:4 is stored as Aramaic 4:1, and English 6:1 as Aramaic 6:2.
+      const storedVerse = language === 'greek'
+        ? { chapter: parsed.chapter, verse: parsed.verse }
+        : englishToHebrewVerse(canonicalBook, parsed.chapter, parsed.verse)
+
       if (language === 'greek') {
         // Try each book variation until we find data
         for (const bookVar of uniqueBookVariations) {
@@ -1059,7 +1067,6 @@ export class BibleDataService {
         }
       } else if (language === 'hebrew') {
         // Try each book variation until we find data
-        const storedVerse = englishToHebrewVerse(canonicalBook, parsed.chapter, parsed.verse)
         for (const bookVar of uniqueBookVariations) {
           const { data: hebrewData, error: hebrewError } = await supabase
             .from('hebrew_occurrences')
@@ -1178,8 +1185,8 @@ export class BibleDataService {
               )
             `)
             .eq('book', bookVar)
-            .eq('chapter', parsed.chapter)
-            .eq('verse', parsed.verse)
+            .eq('chapter', storedVerse.chapter)
+            .eq('verse', storedVerse.verse)
             .order('word_index', { ascending: true, nullsFirst: false })
             .order('created_at', { ascending: true });
 
@@ -1252,7 +1259,7 @@ export class BibleDataService {
             .from(tableName)
             .select('verse')
             .eq('book', bookVar)
-            .eq('chapter', parsed.chapter)
+            .eq('chapter', storedVerse.chapter)
             .order('verse', { ascending: false })
             .limit(1);
 
@@ -1269,8 +1276,15 @@ export class BibleDataService {
           }
         }
 
-        if (maxVerseFound !== null && parsed.verse > maxVerseFound) {
-          throw new VerseOutOfRangeError(parsed.book, parsed.chapter, parsed.verse, maxVerseFound);
+        // The query above reports the stored chapter's last verse, which is in
+        // Leningrad numbering. The caller's verse is English, so compare it to
+        // the English chapter length when the repo knows it: English Daniel 4
+        // ends at 37 while stored Hebrew 4 ends at 34, and the stored bound
+        // would reject a verse the reader can legitimately open.
+        const englishMax = expectedVerseCount(canonicalBook.toLowerCase(), parsed.chapter);
+        const bound = englishMax ?? maxVerseFound;
+        if (bound !== null && parsed.verse > bound) {
+          throw new VerseOutOfRangeError(parsed.book, parsed.chapter, parsed.verse, bound);
         }
       }
 

@@ -165,3 +165,112 @@ describe('psalm chapter sources', () => {
     ])
   })
 })
+
+describe('Daniel versification', () => {
+  it('moves English 4:1-3 to the tail of Hebrew chapter 3', () => {
+    expect(englishToHebrewVerse('Daniel', 4, 1)).toEqual({ chapter: 3, verse: 31 })
+    expect(englishToHebrewVerse('Daniel', 4, 2)).toEqual({ chapter: 3, verse: 32 })
+    expect(englishToHebrewVerse('Daniel', 4, 3)).toEqual({ chapter: 3, verse: 33 })
+  })
+
+  it('moves English 4:4-37 to Hebrew 4:1-34', () => {
+    // The live defect was here: the unmapped lookup asked for Hebrew 4:4, the
+    // seventh verse of the chapter, while the reader was on the fourth.
+    expect(englishToHebrewVerse('Daniel', 4, 4)).toEqual({ chapter: 4, verse: 1 })
+    expect(englishToHebrewVerse('Daniel', 4, 37)).toEqual({ chapter: 4, verse: 34 })
+  })
+
+  it('moves English 5:31 to Hebrew 6:1', () => {
+    expect(englishToHebrewVerse('Daniel', 5, 1)).toEqual({ chapter: 5, verse: 1 })
+    expect(englishToHebrewVerse('Daniel', 5, 30)).toEqual({ chapter: 5, verse: 30 })
+    expect(englishToHebrewVerse('Daniel', 5, 31)).toEqual({ chapter: 6, verse: 1 })
+  })
+
+  it('shifts English 6 by one into Hebrew 6:2-29', () => {
+    expect(englishToHebrewVerse('Daniel', 6, 1)).toEqual({ chapter: 6, verse: 2 })
+    expect(englishToHebrewVerse('Daniel', 6, 28)).toEqual({ chapter: 6, verse: 29 })
+  })
+
+  it('leaves chapters 1-3 within their English range and 7-12 alone', () => {
+    for (const chapter of [1, 2, 3, 7, 8, 9, 10, 11, 12]) {
+      const count = expectedVerseCount('daniel', chapter)
+      expect(count).not.toBeNull()
+      for (let verse = 1; verse <= (count ?? 0); verse += 1) {
+        expect(englishToHebrewVerse('Daniel', chapter, verse)).toEqual({ chapter, verse })
+      }
+    }
+  })
+
+  it('reverses every stored Daniel verse exactly', () => {
+    expect(hebrewToEnglishVerse('Daniel', 3, 31)).toEqual({ chapter: 4, verse: 1 })
+    expect(hebrewToEnglishVerse('Daniel', 3, 33)).toEqual({ chapter: 4, verse: 3 })
+    expect(hebrewToEnglishVerse('Daniel', 4, 1)).toEqual({ chapter: 4, verse: 4 })
+    expect(hebrewToEnglishVerse('Daniel', 4, 34)).toEqual({ chapter: 4, verse: 37 })
+    expect(hebrewToEnglishVerse('Daniel', 6, 2)).toEqual({ chapter: 6, verse: 1 })
+    expect(hebrewToEnglishVerse('Daniel', 6, 29)).toEqual({ chapter: 6, verse: 28 })
+  })
+
+  it('flags Hebrew 6:1 instead of silently calling it English 6:1', () => {
+    // English 6:1 is Hebrew 6:2. Calling Hebrew 6:1 "6:1" would return a real
+    // English verse with the wrong text, so the reverse moves back to 5:31 and
+    // marks the chapter boundary.
+    expect(hebrewToEnglishVerse('Daniel', 6, 1)).toEqual({
+      chapter: 5,
+      verse: 31,
+      chapterBoundary: true,
+    })
+    // Every other reverse is a plain coordinate, including the chapter moves
+    // into English 4 where no same-chapter English verse competes.
+    expect(hebrewToEnglishVerse('Daniel', 3, 31)).not.toHaveProperty('chapterBoundary')
+    expect(hebrewToEnglishVerse('Daniel', 4, 1)).not.toHaveProperty('chapterBoundary')
+    expect(hebrewToEnglishVerse('Daniel', 6, 2)).not.toHaveProperty('chapterBoundary')
+  })
+
+  it('round-trips every English Daniel verse, flagging only 5:31', () => {
+    for (let chapter = 1; chapter <= 12; chapter += 1) {
+      const count = expectedVerseCount('daniel', chapter)
+      expect(count).not.toBeNull()
+      for (let verse = 1; verse <= (count ?? 0); verse += 1) {
+        const stored = englishToHebrewVerse('Daniel', chapter, verse)
+        const shown = hebrewToEnglishVerse('Daniel', stored.chapter, stored.verse)
+        expect({ chapter: shown.chapter, verse: shown.verse }).toEqual({ chapter, verse })
+        const shouldFlag = chapter === 5 && verse === 31
+        expect(Boolean(shown.chapterBoundary)).toBe(shouldFlag)
+      }
+    }
+  })
+})
+
+describe('Daniel chapter sources', () => {
+  it('reads English 4 from Hebrew 3:31-33 and Hebrew 4:1-34', () => {
+    expect(englishChapterSources('Daniel', 4)).toEqual([
+      { chapter: 3, verseFrom: 31, verseTo: 33, displayOffset: -30 },
+      { chapter: 4, verseFrom: 1, verseTo: 34, displayOffset: 3 },
+    ])
+  })
+
+  it('stops English 3 at Hebrew 3:30, leaving 31-33 to English 4', () => {
+    expect(englishChapterSources('Daniel', 3)).toEqual([
+      { chapter: 3, verseFrom: 1, verseTo: 30, displayOffset: 0 },
+    ])
+  })
+
+  it('reads English 5 from Hebrew 5:1-30 plus Hebrew 6:1', () => {
+    expect(englishChapterSources('Daniel', 5)).toEqual([
+      { chapter: 5, verseFrom: 1, verseTo: 30, displayOffset: 0 },
+      { chapter: 6, verseFrom: 1, verseTo: 1, displayOffset: 30 },
+    ])
+  })
+
+  it('reads English 6 from Hebrew 6:2-29', () => {
+    expect(englishChapterSources('Daniel', 6)).toEqual([
+      { chapter: 6, verseFrom: 2, verseTo: 29, displayOffset: -1 },
+    ])
+  })
+
+  it('leaves an unmoved Daniel chapter on the whole Hebrew chapter', () => {
+    expect(englishChapterSources('Daniel', 7)).toEqual([
+      { chapter: 7, verseFrom: 1, verseTo: 999, displayOffset: 0 },
+    ])
+  })
+})

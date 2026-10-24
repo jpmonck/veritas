@@ -10,7 +10,7 @@
  *
  * The sibling suite `tests/verification/oracle-versification.test.ts` pins the
  * verifier side. This one pins the route's resolution and its English-length
- * guard, including Daniel, which the map does not cover yet.
+ * guard, including Daniel, whose English chapters 4-6 are split and shifted.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -57,6 +57,43 @@ describe('occurrence query coordinates', () => {
     expect(storedOccurrenceCoordinates('Psalms', 51, 1, 'hebrew')).toEqual({ chapter: 51, verse: 3 })
   })
 
+  it('resolves English Daniel 4:4 to the stored Hebrew 4:1', () => {
+    // The defect this map closes: the unmapped lookup asked for Hebrew 4:4, a
+    // real verse four places later, so the route and the verifier agreed on the
+    // wrong text.
+    expect(storedOccurrenceCoordinates('Daniel', 4, 4, 'hebrew')).toEqual({
+      chapter: 4,
+      verse: 1,
+    })
+    expect(storedOccurrenceCoordinates('Daniel', 4, 1, 'hebrew')).toEqual({
+      chapter: 3,
+      verse: 31,
+    })
+  })
+
+  it('resolves English Daniel 5:31 and 6:1 to the two sides of Hebrew 6', () => {
+    expect(storedOccurrenceCoordinates('Daniel', 5, 31, 'hebrew')).toEqual({
+      chapter: 6,
+      verse: 1,
+    })
+    expect(storedOccurrenceCoordinates('Daniel', 6, 1, 'hebrew')).toEqual({
+      chapter: 6,
+      verse: 2,
+    })
+  })
+
+  it('routes Daniel Aramaic through the same map as Daniel Hebrew', () => {
+    // Daniel 4-6 are Aramaic and the helpers key on the book, not a language.
+    expect(storedOccurrenceCoordinates('Daniel', 4, 4, 'aramaic')).toEqual({
+      chapter: 4,
+      verse: 1,
+    })
+    expect(storedOccurrenceCoordinates('Daniel', 6, 1, 'aramaic')).toEqual({
+      chapter: 6,
+      verse: 2,
+    })
+  })
+
   it('leaves an untitled psalm and the split Psalm 13 verse alone', () => {
     expect(storedOccurrenceCoordinates('Psalms', 1, 1, 'hebrew')).toEqual({ chapter: 1, verse: 1 })
     // English 13:6 is the second half of Hebrew 13:6; a blanket +1 would ask
@@ -88,9 +125,17 @@ describe('English chapter range guard', () => {
   })
 
   it('accepts English Daniel 4:37 although the Hebrew chapter ends at 34', () => {
-    // The map does not cover Daniel yet; the English count does, and the guard
-    // must not borrow the stored chapter's length.
+    // English 4 has 37 verses; Hebrew 4 has 34. The guard uses the English
+    // count and must not borrow the stored chapter's length.
     expect(englishVerseRangeViolation('Daniel', 4, 37)).toBeNull()
+    expect(englishVerseRangeViolation('Daniel', 4, 38)).toEqual({ maxVerse: 37 })
+  })
+
+  it('accepts Daniel 5:31 and 6:28 with their English chapter lengths', () => {
+    expect(englishVerseRangeViolation('Daniel', 5, 31)).toBeNull()
+    expect(englishVerseRangeViolation('Daniel', 5, 32)).toEqual({ maxVerse: 31 })
+    expect(englishVerseRangeViolation('Daniel', 6, 28)).toBeNull()
+    expect(englishVerseRangeViolation('Daniel', 6, 29)).toEqual({ maxVerse: 28 })
   })
 
   it('accepts Greek John 3:16 and rejects John 3:37', () => {

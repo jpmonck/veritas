@@ -5,7 +5,16 @@
  * "Psalms 22, 50, 129", "Genesis 7:24–8:2", "John 6:54 (English 6:53)"). This
  * module turns any of them into book/chapter/verse lists the corpora can key
  * on, and keeps the book alias map in one place so four audits cannot drift.
+ *
+ * The Daniel coordinate map is not kept here. It lives in
+ * `lib/bible/hebrew-versification.ts` with the Joel, Malachi and Psalm maps so
+ * the runtime and the offline audit read the same data; two copies could drift
+ * and one of them would silently verify the wrong verse.
  */
+import {
+  englishToHebrewVerse,
+  hebrewToEnglishVerse,
+} from '../../lib/bible/hebrew-versification'
 
 export interface ReferencePart {
   book: string
@@ -152,29 +161,25 @@ export function parseReference(reference: string): ReferencePart[] {
 
 /**
  * Daniel is cited in the courses with English numbering, while WLC (and so
- * hebrew_occurrences) stores Hebrew numbering. The overlap is:
- *   English 4:1-3   = Hebrew 3:31-33
- *   English 4:4-37  = Hebrew 4:1-34
- *   English 5:31    = Hebrew 6:1
- *   English 6:1-28  = Hebrew 6:2-29
- * Chapters 1-3:1-30 and 7-12 are identical. Convert both ways and let the
- * caller accept whichever versification actually contains the verse.
+ * hebrew_occurrences and aramaic_occurrences) stores Hebrew numbering. The map
+ * itself lives in `lib/bible/hebrew-versification.ts`; this wrapper only adds
+ * the canonical book name the audit's `VerseRef` carries.
+ *
+ * The Daniel guard is deliberate. `referenceErrorsFor` is the only caller, and
+ * widening this to Joel, Malachi and Psalms would change which citations the
+ * fidelity audit treats as out of range; those books are already handled by the
+ * corpora's own verse maps (`corpus.englishToSource`). Keeping the guard means
+ * the consolidation is behaviour-preserving.
  */
 export function englishToHebrew(book: string, chapter: number, verse: number): VerseRef {
   if (book !== 'Daniel') return { book, chapter, verse }
-  if (chapter === 4) {
-    return verse <= 3 ? { book, chapter: 3, verse: verse + 30 } : { book, chapter: 4, verse: verse - 3 }
-  }
-  if (chapter === 5 && verse === 31) return { book, chapter: 6, verse: 1 }
-  if (chapter === 6) return { book, chapter: 6, verse: verse + 1 }
-  return { book, chapter, verse }
+  const mapped = englishToHebrewVerse(book, chapter, verse)
+  return { book, chapter: mapped.chapter, verse: mapped.verse }
 }
 
+/** The reverse direction, with the same Daniel-only scope as `englishToHebrew`. */
 export function hebrewToEnglish(book: string, chapter: number, verse: number): VerseRef {
   if (book !== 'Daniel') return { book, chapter, verse }
-  if (chapter === 3 && verse >= 31) return { book, chapter: 4, verse: verse - 30 }
-  if (chapter === 4) return { book, chapter: 4, verse: verse + 3 }
-  if (chapter === 6 && verse === 1) return { book, chapter: 5, verse: 31 }
-  if (chapter === 6) return { book, chapter: 6, verse: verse - 1 }
-  return { book, chapter, verse }
+  const mapped = hebrewToEnglishVerse(book, chapter, verse)
+  return { book, chapter: mapped.chapter, verse: mapped.verse }
 }

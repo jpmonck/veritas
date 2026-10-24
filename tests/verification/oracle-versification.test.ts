@@ -393,3 +393,89 @@ describe('SupabaseClaimOracle psalm versification', () => {
     ])
   })
 })
+
+/** The Aramaic Daniel verses around the two split boundaries. */
+const DANIEL_ARAMAIC = [
+  row('Daniel', 3, 31, 'daniel-3-31', 'aramaic'),
+  row('Daniel', 3, 33, 'daniel-3-33', 'aramaic'),
+  row('Daniel', 4, 1, 'daniel-4-1', 'aramaic'),
+  row('Daniel', 4, 34, 'daniel-4-34', 'aramaic'),
+  row('Daniel', 5, 30, 'daniel-5-30', 'aramaic'),
+  row('Daniel', 6, 1, 'daniel-6-1', 'aramaic'),
+  row('Daniel', 6, 2, 'daniel-6-2', 'aramaic'),
+  row('Daniel', 6, 29, 'daniel-6-29', 'aramaic'),
+]
+
+describe('SupabaseClaimOracle Daniel versification', () => {
+  it('maps English Daniel 4:4 to the stored Aramaic 4:1', async () => {
+    const { client, recorded } = createFakeSupabase({ aramaic_occurrences: DANIEL_ARAMAIC })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Daniel', 4, 4, 'aramaic')
+
+    expect(recorded).toEqual([
+      { table: 'aramaic_occurrences', book: 'Daniel', chapter: 4, verse: 1, kind: 'verse' },
+    ])
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['daniel-4-1'])
+    expect(evidence?.reference).toBe('Daniel 4:4')
+    expect(evidence?.chapter).toBe(4)
+    expect(evidence?.verse).toBe(4)
+  })
+
+  it('maps English Daniel 4:1 to the stored Aramaic 3:31', async () => {
+    const { client, recorded } = createFakeSupabase({ aramaic_occurrences: DANIEL_ARAMAIC })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Daniel', 4, 1, 'aramaic')
+
+    expect(recorded).toEqual([
+      { table: 'aramaic_occurrences', book: 'Daniel', chapter: 3, verse: 31, kind: 'verse' },
+    ])
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['daniel-3-31'])
+    expect(evidence?.reference).toBe('Daniel 4:1')
+  })
+
+  it('maps English Daniel 5:31 and 6:1 across the Hebrew 6 boundary', async () => {
+    const { client } = createFakeSupabase({ aramaic_occurrences: DANIEL_ARAMAIC })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const endOfFive = await oracle.verse('Daniel', 5, 31, 'aramaic')
+    const startOfSix = await oracle.verse('Daniel', 6, 1, 'aramaic')
+
+    // Both are Aramaic and both live in Hebrew chapter 6, one verse apart.
+    expect(endOfFive?.tokens.map((token) => token.form)).toEqual(['daniel-6-1'])
+    expect(endOfFive?.reference).toBe('Daniel 5:31')
+    expect(startOfSix?.tokens.map((token) => token.form)).toEqual(['daniel-6-2'])
+    expect(startOfSix?.reference).toBe('Daniel 6:1')
+  })
+
+  it('uses the same map for the Hebrew table', async () => {
+    // The helpers take a book name, not a language: Daniel 4:4 is the same
+    // shift whether the occurrence row is filed as Hebrew or Aramaic.
+    const { client, recorded } = createFakeSupabase({
+      hebrew_occurrences: [row('Daniel', 4, 1, 'daniel-hebrew-4-1', 'hebrew')],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Daniel', 4, 4, 'hebrew')
+
+    expect(recorded).toEqual([
+      { table: 'hebrew_occurrences', book: 'Daniel', chapter: 4, verse: 1, kind: 'verse' },
+    ])
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['daniel-hebrew-4-1'])
+  })
+
+  it('reports English Daniel 4 and 5 with their English lengths', async () => {
+    const { client, recorded } = createFakeSupabase({ aramaic_occurrences: DANIEL_ARAMAIC })
+    const oracle = new SupabaseClaimOracle(client)
+
+    expect(await oracle.chapterLastVerse('Daniel', 4, 'aramaic')).toBe(37)
+    expect(await oracle.chapterLastVerse('Daniel', 5, 'aramaic')).toBe(31)
+    expect(await oracle.chapterLastVerse('Daniel', 6, 'aramaic')).toBe(28)
+
+    // English 4 spans Hebrew 3 and 4; English 5 spans Hebrew 5 and 6:1;
+    // English 6 is the tail of Hebrew 6.
+    expect(recorded.map((query) => query.chapter)).toEqual([3, 4, 5, 6, 6])
+    expect(recorded.every((query) => query.kind === 'chapter-last')).toBe(true)
+  })
+})
