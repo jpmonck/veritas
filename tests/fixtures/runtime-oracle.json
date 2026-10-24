@@ -1,0 +1,1193 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-24T05:34:02.272Z",
+  "source": "Production Supabase REST (greek_occurrences/hebrew_occurrences/aramaic_occurrences + lexicon join), read-only service key",
+  "tables": {
+    "greek": "greek_occurrences",
+    "hebrew": "hebrew_occurrences",
+    "aramaic": "aramaic_occurrences"
+  },
+  "note": "Snapshot recorded for offline replay. The runtime oracle reads the same tables; the offline corpora (TAGNT/WLC) remain the textual authority.",
+  "totals": {
+    "verses": 8,
+    "tokens": 107
+  },
+  "verses": {
+    "John 1:1": {
+      "book": "John",
+      "chapter": 1,
+      "verse": 1,
+      "language": "greek",
+      "tokens": [
+        {
+          "position": 1,
+          "form": "Ἐν",
+          "lemma": "ἐν",
+          "strongs": "G1722",
+          "transliteration": "en",
+          "morph": "PREP",
+          "definition": "\"in,\" at, (up-)on, by, etc. | KJV: about, after, against, + almost, X altogether, among, X as, at, before, between, (here-)by (+ all means), for (… sake of), + give self wholly to, (here-)in(-to, -wardly), X mightily, (because) of, (up-)on, (open-)ly, X outwardly, one, X quickly, X shortly, (speedi-)ly, X that, X there(-in, -on), through(-out), (un-)to(-ward), under, when, where(-with), while, with(-in) | Derivation: a primary preposition denoting (fixed) position (in place, time or state), and (by implication) instrumentality (medially or constructively), i.e. a relation of rest (intermediate between G1519 (εἰς) and G1537 (ἐκ));",
+          "domains": []
+        },
+        {
+          "position": 2,
+          "form": "ἀρχῇ",
+          "lemma": "ἀρχή",
+          "strongs": "G746",
+          "transliteration": "archē",
+          "morph": "N-DSF",
+          "definition": "(properly abstract) a commencement, or (concretely) chief (in various applications of order, time, place, or rank) | KJV: beginning, corner, (at the, the) first (estate), magistrate, power, principality, principle, rule | Derivation: from G756 (ἄρχομαι);",
+          "domains": []
+        },
+        {
+          "position": 3,
+          "form": "ἦν",
+          "lemma": "εἰμί",
+          "strongs": "G1510",
+          "transliteration": "eimi",
+          "morph": "V-IAI-3S",
+          "definition": "I exist (used only when emphatic) | KJV: am, have been, X it is I, was | Derivation: the first person singular present indicative; a prolonged form of a primary and defective verb;",
+          "domains": []
+        },
+        {
+          "position": 4,
+          "form": "ὁ",
+          "lemma": "ὁ",
+          "strongs": "G3588",
+          "transliteration": "ho",
+          "morph": "T-NSM",
+          "definition": "the (sometimes to be supplied, at others omitted, in English idiom) | KJV: the, this, that, one, he, she, it, etc | Derivation: the definite article;",
+          "domains": []
+        },
+        {
+          "position": 5,
+          "form": "λόγος",
+          "lemma": "λόγος",
+          "strongs": "G3056",
+          "transliteration": "logos",
+          "morph": "N-NSM",
+          "definition": "something said (including the thought); by implication, a topic (subject of discourse), also reasoning (the mental faculty) or motive; by extension, a computation; specially, (with the article in John) the Divine Expression (i.e. Christ) | KJV: account, cause, communication, X concerning, doctrine, fame, X have to do, intent, matter, mouth, preaching, question, reason, + reckon, remove, say(-ing), shew, X speaker, speech, talk, thing, + none of these things move me, tidings, treatise, utterance, word, work | Derivation: from G3004 (λέγω);",
+          "domains": []
+        },
+        {
+          "position": 6,
+          "form": "καὶ",
+          "lemma": "καί",
+          "strongs": "G2532",
+          "transliteration": "kai",
+          "morph": "CONJ",
+          "definition": "and, also, even, so then, too, etc.; often used in connection (or composition) with other particles or small words | KJV: and, also, both, but, even, for, if, or, so, that, then, therefore, when, yet | Derivation: apparently, a primary particle, having a copulative and sometimes also a cumulative force;",
+          "domains": []
+        },
+        {
+          "position": 7,
+          "form": "ὁ",
+          "lemma": "ὁ",
+          "strongs": "G3588",
+          "transliteration": "ho",
+          "morph": "T-NSM",
+          "definition": "the (sometimes to be supplied, at others omitted, in English idiom) | KJV: the, this, that, one, he, she, it, etc | Derivation: the definite article;",
+          "domains": []
+        },
+        {
+          "position": 8,
+          "form": "λόγος",
+          "lemma": "λόγος",
+          "strongs": "G3056",
+          "transliteration": "logos",
+          "morph": "N-NSM",
+          "definition": "something said (including the thought); by implication, a topic (subject of discourse), also reasoning (the mental faculty) or motive; by extension, a computation; specially, (with the article in John) the Divine Expression (i.e. Christ) | KJV: account, cause, communication, X concerning, doctrine, fame, X have to do, intent, matter, mouth, preaching, question, reason, + reckon, remove, say(-ing), shew, X speaker, speech, talk, thing, + none of these things move me, tidings, treatise, utterance, word, work | Derivation: from G3004 (λέγω);",
+          "domains": []
+        },
+        {
+          "position": 9,
+          "form": "ἦν",
+          "lemma": "εἰμί",
+          "strongs": "G1510",
+          "transliteration": "eimi",
+          "morph": "V-IAI-3S",
+          "definition": "I exist (used only when emphatic) | KJV: am, have been, X it is I, was | Derivation: the first person singular present indicative; a prolonged form of a primary and defective verb;",
+          "domains": []
+        },
+        {
+          "position": 10,
+          "form": "πρὸς",
+          "lemma": "πρός",
+          "strongs": "G4314",
+          "transliteration": "pros",
+          "morph": "PREP",
+          "definition": "a preposition of direction; forward to, i.e. toward (with the genitive case, the side of, i.e. pertaining to; with the dative case, by the side of, i.e. near to; usually with the accusative case, the place, time, occasion, or respect, which is the destination of the relation, i.e. whither or for which it is predicated) | KJV: about, according to , against, among, at, because of, before, between, (where-)by, for, X at thy house, in, for intent, nigh unto, of, which pertain to, that, to (the end that), X together, to (you) -ward, unto, with(-in) | Derivation: a strengthened form of G4253 (πρό);",
+          "domains": []
+        },
+        {
+          "position": 11,
+          "form": "τὸν",
+          "lemma": "ὁ",
+          "strongs": "G3588",
+          "transliteration": "ho",
+          "morph": "T-ASM",
+          "definition": "the (sometimes to be supplied, at others omitted, in English idiom) | KJV: the, this, that, one, he, she, it, etc | Derivation: the definite article;",
+          "domains": []
+        },
+        {
+          "position": 12,
+          "form": "θεόν",
+          "lemma": "θεός",
+          "strongs": "G2316",
+          "transliteration": "theos",
+          "morph": "N-ASM-T",
+          "definition": "figuratively, a magistrate; by Hebraism, very | KJV: X exceeding, God, god(-ly, -ward) | Derivation: of uncertain affinity; a deity, especially (with G3588 (ὁ)) the supreme Divinity;",
+          "domains": []
+        },
+        {
+          "position": 13,
+          "form": "καὶ",
+          "lemma": "καί",
+          "strongs": "G2532",
+          "transliteration": "kai",
+          "morph": "CONJ",
+          "definition": "and, also, even, so then, too, etc.; often used in connection (or composition) with other particles or small words | KJV: and, also, both, but, even, for, if, or, so, that, then, therefore, when, yet | Derivation: apparently, a primary particle, having a copulative and sometimes also a cumulative force;",
+          "domains": []
+        },
+        {
+          "position": 14,
+          "form": "θεὸς",
+          "lemma": "θεός",
+          "strongs": "G2316",
+          "transliteration": "theos",
+          "morph": "N-NSM-T",
+          "definition": "figuratively, a magistrate; by Hebraism, very | KJV: X exceeding, God, god(-ly, -ward) | Derivation: of uncertain affinity; a deity, especially (with G3588 (ὁ)) the supreme Divinity;",
+          "domains": []
+        },
+        {
+          "position": 15,
+          "form": "ἦν",
+          "lemma": "εἰμί",
+          "strongs": "G1510",
+          "transliteration": "eimi",
+          "morph": "V-IAI-3S",
+          "definition": "I exist (used only when emphatic) | KJV: am, have been, X it is I, was | Derivation: the first person singular present indicative; a prolonged form of a primary and defective verb;",
+          "domains": []
+        },
+        {
+          "position": 16,
+          "form": "ὁ",
+          "lemma": "ὁ",
+          "strongs": "G3588",
+          "transliteration": "ho",
+          "morph": "T-NSM",
+          "definition": "the (sometimes to be supplied, at others omitted, in English idiom) | KJV: the, this, that, one, he, she, it, etc | Derivation: the definite article;",
+          "domains": []
+        },
+        {
+          "position": 17,
+          "form": "λόγος",
+          "lemma": "λόγος",
+          "strongs": "G3056",
+          "transliteration": "logos",
+          "morph": "N-NSM",
+          "definition": "something said (including the thought); by implication, a topic (subject of discourse), also reasoning (the mental faculty) or motive; by extension, a computation; specially, (with the article in John) the Divine Expression (i.e. Christ) | KJV: account, cause, communication, X concerning, doctrine, fame, X have to do, intent, matter, mouth, preaching, question, reason, + reckon, remove, say(-ing), shew, X speaker, speech, talk, thing, + none of these things move me, tidings, treatise, utterance, word, work | Derivation: from G3004 (λέγω);",
+          "domains": []
+        }
+      ]
+    },
+    "John 1:2": {
+      "book": "John",
+      "chapter": 1,
+      "verse": 2,
+      "language": "greek",
+      "tokens": [
+        {
+          "position": 1,
+          "form": "οὗτος",
+          "lemma": "οὗτος",
+          "strongs": "G3778",
+          "transliteration": "houtos",
+          "morph": "D-NSM",
+          "definition": "the he (she or it), i.e. this or that (often with article repeated) | KJV: he (it was that), hereof, it, she, such as, the same, these, they, this (man, same, woman), which, who | Derivation: from the article G3588 (ὁ) and G846 (αὐτός);",
+          "domains": []
+        },
+        {
+          "position": 2,
+          "form": "ἦν",
+          "lemma": "εἰμί",
+          "strongs": "G1510",
+          "transliteration": "eimi",
+          "morph": "V-IAI-3S",
+          "definition": "I exist (used only when emphatic) | KJV: am, have been, X it is I, was | Derivation: the first person singular present indicative; a prolonged form of a primary and defective verb;",
+          "domains": []
+        },
+        {
+          "position": 3,
+          "form": "ἐν",
+          "lemma": "ἐν",
+          "strongs": "G1722",
+          "transliteration": "en",
+          "morph": "PREP",
+          "definition": "\"in,\" at, (up-)on, by, etc. | KJV: about, after, against, + almost, X altogether, among, X as, at, before, between, (here-)by (+ all means), for (… sake of), + give self wholly to, (here-)in(-to, -wardly), X mightily, (because) of, (up-)on, (open-)ly, X outwardly, one, X quickly, X shortly, (speedi-)ly, X that, X there(-in, -on), through(-out), (un-)to(-ward), under, when, where(-with), while, with(-in) | Derivation: a primary preposition denoting (fixed) position (in place, time or state), and (by implication) instrumentality (medially or constructively), i.e. a relation of rest (intermediate between G1519 (εἰς) and G1537 (ἐκ));",
+          "domains": []
+        },
+        {
+          "position": 4,
+          "form": "ἀρχῇ",
+          "lemma": "ἀρχή",
+          "strongs": "G746",
+          "transliteration": "archē",
+          "morph": "N-DSF",
+          "definition": "(properly abstract) a commencement, or (concretely) chief (in various applications of order, time, place, or rank) | KJV: beginning, corner, (at the, the) first (estate), magistrate, power, principality, principle, rule | Derivation: from G756 (ἄρχομαι);",
+          "domains": []
+        },
+        {
+          "position": 5,
+          "form": "πρὸς",
+          "lemma": "πρός",
+          "strongs": "G4314",
+          "transliteration": "pros",
+          "morph": "PREP",
+          "definition": "a preposition of direction; forward to, i.e. toward (with the genitive case, the side of, i.e. pertaining to; with the dative case, by the side of, i.e. near to; usually with the accusative case, the place, time, occasion, or respect, which is the destination of the relation, i.e. whither or for which it is predicated) | KJV: about, according to , against, among, at, because of, before, between, (where-)by, for, X at thy house, in, for intent, nigh unto, of, which pertain to, that, to (the end that), X together, to (you) -ward, unto, with(-in) | Derivation: a strengthened form of G4253 (πρό);",
+          "domains": []
+        },
+        {
+          "position": 6,
+          "form": "τὸν",
+          "lemma": "ὁ",
+          "strongs": "G3588",
+          "transliteration": "ho",
+          "morph": "T-ASM",
+          "definition": "the (sometimes to be supplied, at others omitted, in English idiom) | KJV: the, this, that, one, he, she, it, etc | Derivation: the definite article;",
+          "domains": []
+        },
+        {
+          "position": 7,
+          "form": "θεόν",
+          "lemma": "θεός",
+          "strongs": "G2316",
+          "transliteration": "theos",
+          "morph": "N-ASM-T",
+          "definition": "figuratively, a magistrate; by Hebraism, very | KJV: X exceeding, God, god(-ly, -ward) | Derivation: of uncertain affinity; a deity, especially (with G3588 (ὁ)) the supreme Divinity;",
+          "domains": []
+        }
+      ]
+    },
+    "John 1:14": {
+      "book": "John",
+      "chapter": 1,
+      "verse": 14,
+      "language": "greek",
+      "tokens": [
+        {
+          "position": 1,
+          "form": "καὶ",
+          "lemma": "καί",
+          "strongs": "G2532",
+          "transliteration": "kai",
+          "morph": "CONJ",
+          "definition": "and, also, even, so then, too, etc.; often used in connection (or composition) with other particles or small words | KJV: and, also, both, but, even, for, if, or, so, that, then, therefore, when, yet | Derivation: apparently, a primary particle, having a copulative and sometimes also a cumulative force;",
+          "domains": []
+        },
+        {
+          "position": 2,
+          "form": "ὁ",
+          "lemma": "ὁ",
+          "strongs": "G3588",
+          "transliteration": "ho",
+          "morph": "T-NSM",
+          "definition": "the (sometimes to be supplied, at others omitted, in English idiom) | KJV: the, this, that, one, he, she, it, etc | Derivation: the definite article;",
+          "domains": []
+        },
+        {
+          "position": 3,
+          "form": "λόγος",
+          "lemma": "λόγος",
+          "strongs": "G3056",
+          "transliteration": "logos",
+          "morph": "N-NSM",
+          "definition": "something said (including the thought); by implication, a topic (subject of discourse), also reasoning (the mental faculty) or motive; by extension, a computation; specially, (with the article in John) the Divine Expression (i.e. Christ) | KJV: account, cause, communication, X concerning, doctrine, fame, X have to do, intent, matter, mouth, preaching, question, reason, + reckon, remove, say(-ing), shew, X speaker, speech, talk, thing, + none of these things move me, tidings, treatise, utterance, word, work | Derivation: from G3004 (λέγω);",
+          "domains": []
+        },
+        {
+          "position": 4,
+          "form": "σὰρξ",
+          "lemma": "σάρξ",
+          "strongs": "G4561",
+          "transliteration": "sarx",
+          "morph": "N-NSF",
+          "definition": "flesh (as stripped of the skin), i.e. (strictly) the meat of an animal (as food), or (by extension) the body (as opposed to the soul (or spirit), or as the symbol of what is external, or as the means of kindred), or (by implication) human nature (with its frailties (physically or morally) and passions), or (specially), a human being (as such) | KJV: carnal(-ly, + -ly minded), flesh(-ly) | Derivation: probably from the base of G4563 (σαρόω);",
+          "domains": []
+        },
+        {
+          "position": 5,
+          "form": "ἐγένετο",
+          "lemma": "γίνομαι",
+          "strongs": "G1096",
+          "transliteration": "ginomai",
+          "morph": "V-2ADI-3S",
+          "definition": "to cause to be (\"gen\"-erate), i.e. (reflexively) to become (come into being), used with great latitude (literal, figurative, intensive, etc.) | KJV: arise, be assembled, be(-come, -fall, -have self), be brought (to pass), (be) come (to pass), continue, be divided, draw, be ended, fall, be finished, follow, be found, be fulfilled, + God forbid, grow, happen, have, be kept, be made, be married, be ordained to be, partake, pass, be performed, be published, require, seem, be showed, X soon as it was, sound, be taken, be turned, use, wax, will, would, be wrought | Derivation: a prolongation and middle voice form of a primary verb;",
+          "domains": []
+        },
+        {
+          "position": 6,
+          "form": "καὶ",
+          "lemma": "καί",
+          "strongs": "G2532",
+          "transliteration": "kai",
+          "morph": "CONJ",
+          "definition": "and, also, even, so then, too, etc.; often used in connection (or composition) with other particles or small words | KJV: and, also, both, but, even, for, if, or, so, that, then, therefore, when, yet | Derivation: apparently, a primary particle, having a copulative and sometimes also a cumulative force;",
+          "domains": []
+        },
+        {
+          "position": 7,
+          "form": "ἐσκήνωσεν",
+          "lemma": "σκηνόω",
+          "strongs": "G4637",
+          "transliteration": "skēnoō",
+          "morph": "V-AAI-3S",
+          "definition": "to tent or encamp, i.e. (figuratively) to occupy (as a mansion) or (specially), to reside (as God did in the Tabernacle of old, a symbol of protection and communion) | KJV: dwell | Derivation: from G4636 (σκῆνος);",
+          "domains": []
+        },
+        {
+          "position": 8,
+          "form": "ἐν",
+          "lemma": "ἐν",
+          "strongs": "G1722",
+          "transliteration": "en",
+          "morph": "PREP",
+          "definition": "\"in,\" at, (up-)on, by, etc. | KJV: about, after, against, + almost, X altogether, among, X as, at, before, between, (here-)by (+ all means), for (… sake of), + give self wholly to, (here-)in(-to, -wardly), X mightily, (because) of, (up-)on, (open-)ly, X outwardly, one, X quickly, X shortly, (speedi-)ly, X that, X there(-in, -on), through(-out), (un-)to(-ward), under, when, where(-with), while, with(-in) | Derivation: a primary preposition denoting (fixed) position (in place, time or state), and (by implication) instrumentality (medially or constructively), i.e. a relation of rest (intermediate between G1519 (εἰς) and G1537 (ἐκ));",
+          "domains": []
+        },
+        {
+          "position": 9,
+          "form": "ἡμῖν",
+          "lemma": "μέ",
+          "strongs": "G3165",
+          "transliteration": "me",
+          "morph": "P-1DP",
+          "definition": "me | KJV: I, me, my | Derivation: a shorter (and probably original) form of G1691 (ἐμέ);",
+          "domains": []
+        },
+        {
+          "position": 10,
+          "form": "καὶ",
+          "lemma": "καί",
+          "strongs": "G2532",
+          "transliteration": "kai",
+          "morph": "CONJ",
+          "definition": "and, also, even, so then, too, etc.; often used in connection (or composition) with other particles or small words | KJV: and, also, both, but, even, for, if, or, so, that, then, therefore, when, yet | Derivation: apparently, a primary particle, having a copulative and sometimes also a cumulative force;",
+          "domains": []
+        },
+        {
+          "position": 11,
+          "form": "ἐθεασάμεθα",
+          "lemma": "θεάομαι",
+          "strongs": "G2300",
+          "transliteration": "theaomai",
+          "morph": "V-ADI-1P",
+          "definition": "to look closely at, i.e. (by implication) perceive (literally or figuratively); by extension to visit | KJV: behold, look (upon), see | Derivation: a prolonged form of a primary verb;",
+          "domains": []
+        },
+        {
+          "position": 12,
+          "form": "τὴν",
+          "lemma": "ὁ",
+          "strongs": "G3588",
+          "transliteration": "ho",
+          "morph": "T-ASF",
+          "definition": "the (sometimes to be supplied, at others omitted, in English idiom) | KJV: the, this, that, one, he, she, it, etc | Derivation: the definite article;",
+          "domains": []
+        },
+        {
+          "position": 13,
+          "form": "δόξαν",
+          "lemma": "δόξα",
+          "strongs": "G1391",
+          "transliteration": "doxa",
+          "morph": "N-ASF",
+          "definition": "glory (as very apparent), in a wide application (literal or figurative, objective or subjective) | KJV: dignity, glory(-ious), honour, praise, worship | Derivation: from the base of G1380 (δοκέω);",
+          "domains": []
+        },
+        {
+          "position": 14,
+          "form": "αὐτοῦ",
+          "lemma": "αὐτός",
+          "strongs": "G846",
+          "transliteration": "autos",
+          "morph": "P-GSM",
+          "definition": "the reflexive pronoun self, used (alone or in the comparative G1438 (ἑαυτοῦ)) of the third person , and (with the proper personal pronoun) of the other persons | KJV: her, it(-self), one, the other, (mine) own, said, (self-), the) same, ((him-, my-, thy- )self, (your-)selves, she, that, their(-s), them(-selves), there(-at, - by, -in, -into, -of, -on, -with), they, (these) things, this (man), those, together, very, which | Derivation: from the particle (perhaps akin to the base of G109 (ἀήρ) through the idea of a baffling wind) (backward);",
+          "domains": []
+        },
+        {
+          "position": 15,
+          "form": "δόξαν",
+          "lemma": "δόξα",
+          "strongs": "G1391",
+          "transliteration": "doxa",
+          "morph": "N-ASF",
+          "definition": "glory (as very apparent), in a wide application (literal or figurative, objective or subjective) | KJV: dignity, glory(-ious), honour, praise, worship | Derivation: from the base of G1380 (δοκέω);",
+          "domains": []
+        },
+        {
+          "position": 16,
+          "form": "ὡς",
+          "lemma": "ὡς",
+          "strongs": "G5613",
+          "transliteration": "hōs",
+          "morph": "PRT",
+          "definition": "which how, i.e. in that manner (very variously used, as follows) | KJV: about, after (that), (according) as (it had been, it were), as soon (as), even as (like), for, how (greatly), like (as, unto), since, so (that), that, to wit, unto, when(-soever), while, X with all speed | Derivation: probably adverb of comparative from G3739 (ὅς);",
+          "domains": []
+        },
+        {
+          "position": 17,
+          "form": "μονογενοῦς",
+          "lemma": "μονογενής",
+          "strongs": "G3439",
+          "transliteration": "monogenēs",
+          "morph": "A-GSM",
+          "definition": "only-born, i.e. sole | KJV: only (begotten, child) | Derivation: from G3441 (μόνος) and G1096 (γίνομαι);",
+          "domains": []
+        },
+        {
+          "position": 18,
+          "form": "παρὰ",
+          "lemma": "παρά",
+          "strongs": "G3844",
+          "transliteration": "para",
+          "morph": "PREP",
+          "definition": "properly, near; i.e. (with genitive case) from beside (literally or figuratively), (with dative case) at (or in) the vicinity of (objectively or subjectively), (with accusative case) to the proximity with (local (especially beyond or opposed to) or causal (on account of) | KJV: above, against, among, at, before, by, contrary to, X friend, from, + give (such things as they), + that (she) had, X his, in, more than, nigh unto, (out) of, past, save, side…by, in the sight of, than, (there-)fore, with | Derivation: a primary preposition;",
+          "domains": []
+        },
+        {
+          "position": 19,
+          "form": "πατρός",
+          "lemma": "πατήρ",
+          "strongs": "G3962",
+          "transliteration": "patēr",
+          "morph": "N-GSM-T",
+          "definition": "a \"father\" (literally or figuratively, near or more remote) | KJV: father, parent | Derivation: apparently a primary word;",
+          "domains": []
+        },
+        {
+          "position": 20,
+          "form": "πλήρης",
+          "lemma": "πλήρης",
+          "strongs": "G4134",
+          "transliteration": "plērēs",
+          "morph": "A-NSM",
+          "definition": "replete, or covered over; by analogy, complete | KJV: full | Derivation: from G4130 (πλήθω);",
+          "domains": []
+        },
+        {
+          "position": 21,
+          "form": "χάριτος",
+          "lemma": "χάρις",
+          "strongs": "G5485",
+          "transliteration": "charis",
+          "morph": "N-GSF",
+          "definition": "graciousness (as gratifying), of manner or act (abstract or concrete; literal, figurative or spiritual; especially the divine influence upon the heart, and its reflection in the life; including gratitude) | KJV: acceptable, benefit, favour, gift, grace(- ious), joy, liberality, pleasure, thank(-s, -worthy) | Derivation: from G5463 (χαίρω);",
+          "domains": []
+        },
+        {
+          "position": 22,
+          "form": "καὶ",
+          "lemma": "καί",
+          "strongs": "G2532",
+          "transliteration": "kai",
+          "morph": "CONJ",
+          "definition": "and, also, even, so then, too, etc.; often used in connection (or composition) with other particles or small words | KJV: and, also, both, but, even, for, if, or, so, that, then, therefore, when, yet | Derivation: apparently, a primary particle, having a copulative and sometimes also a cumulative force;",
+          "domains": []
+        },
+        {
+          "position": 23,
+          "form": "ἀληθείας.¶",
+          "lemma": "ἀλήθεια",
+          "strongs": "G225",
+          "transliteration": "alētheia",
+          "morph": "N-GSF",
+          "definition": "truth | KJV: true, X truly, truth, verity | Derivation: from G227 (ἀληθής);",
+          "domains": []
+        }
+      ]
+    },
+    "Genesis 1:1": {
+      "book": "Genesis",
+      "chapter": 1,
+      "verse": 1,
+      "language": "hebrew",
+      "tokens": [
+        {
+          "position": 1,
+          "form": "בְּ/רֵאשִׁ֖ית",
+          "lemma": "רֵאשִׁית",
+          "strongs": "H7225",
+          "transliteration": "reshit",
+          "morph": "HR/Ncfsa",
+          "definition": "first: beginning; first: best\n\n: beginning 1) first, beginning, best, chief 1a) beginning 1b) first 1c) chief 1d) choice part Also means: re.shit (רֵאשִׁית \": best\" H7225H) : best 1) first, beginning, best, chief 1a) beginning 1b) first 1c) chief 1d) choice part Variants: - H7225G = ⇒ H7225G - H7225H = a Meaning of ⇒ H7225G Strong's Definition: first,firstfruit the, in place, time, order or rank (specifically, a) Source: [object Object] Usage: beginning, chief(-est), first(-fruits, part, time), principal thing. BDB: ., n.f beginning chief beginning a first b 1 , first chief 2 base 912 full",
+          "domains": []
+        },
+        {
+          "position": 2,
+          "form": "בָּרָ֣א",
+          "lemma": "בָּרָא",
+          "strongs": "H1254",
+          "transliteration": "bara",
+          "morph": "HVqp3ms",
+          "definition": "to create; to fatten\n\n1) to create, shape, form 1a) (Qal) to shape, fashion, create (always with God as subject) 1a1) of heaven and earth 1a2) of individual man 1a3) of new conditions and circumstances 1a4) of transformations 1b) (Niphal) to be created 1b1) of heaven and earth 1b2) of birth 1b3) of something new 1b4) of miracles 1c) (Piel) 1c1) to cut down 1c2) to cut out 1) to be fat 1a) (Hiphil) to make yourselves fat Variants: - H1254A = ⇒ H1254A - H1254B = ⇒ H1254B Strong's Definition: create,cut down,select,feed (absolutely) to; (qualified) to(a wood),,(as formative processes) Source: a primitive root; Usage: choose, create (creator), cut down, dispatch, do, make (fat). BDB: [].—.. vb be fat to make yourself fat Hiph 1 S 2:29 1Sam.2.29 ref 135 root full false II 53., vb shape create .—,, Qal Pf shape fashion create .—. Niph Pass be created 1 with reference to birth 2 of something new, astonishing 3 . Pi cut down 1 cut out 2 base 135 root full I",
+          "domains": []
+        },
+        {
+          "position": 3,
+          "form": "אֱלֹהִ֑ים",
+          "lemma": "אֱלֹהִים",
+          "strongs": "H430",
+          "transliteration": "elohim",
+          "morph": "HNcmpa",
+          "definition": "God, gods, divine beings, judges, mighty ones",
+          "domains": [
+            "theology",
+            "divinity",
+            "power"
+          ]
+        },
+        {
+          "position": 4,
+          "form": "אֵ֥ת",
+          "lemma": "אֵת",
+          "strongs": "H853",
+          "transliteration": "et",
+          "morph": "HTo",
+          "definition": "[Obj.]\n\nsign of the definite direct object, not translated in English but generally preceding and indicating the accusative Aramaic equivalent: yat (יָת \"whom\" H3487) Variants: - H0853 = ⇒ H0853 Strong's Definition: self,even,namely properly,(but generally used to point out more definitely the object of a verb or preposition,or) Source: [object Object] Usage: [as such unrepresented in English]. BDB: the, prefixed as a rule only to nouns that are mark of the accusative definite base 84 root I",
+          "domains": []
+        },
+        {
+          "position": 5,
+          "form": "הַ/שָּׁמַ֖יִם",
+          "lemma": "שָׁמַיִם",
+          "strongs": "H8064",
+          "transliteration": "shamayim",
+          "morph": "HTd/Ncmpa",
+          "definition": "heaven\n\n1) heaven, heavens, sky 1a) visible heavens, sky 1a1) as abode of the stars 1a2) as the visible universe, the sky, atmosphere, etc 1b) Heaven (as the abode of God) Aramaic equivalent: sha.ma.yin (שָׁמַ֫יִן \"heaven\" H8065) Variants: - H8064 = ⇒ H8064 Strong's Definition: sky,aloft the(as; the dual perhaps alluding to the visible arch in which the clouds move, as well as to the higher ether where the celestial bodies revolve) Source: [object Object] Usage: air, × astrologer, heaven(-s). BDB: []. only pl.421, שָׁמַי, שָׁמַיִם n.m heavens sky ,, where stars, etc., are visible heavens sky a phrases b 1 as abode of God a Elijah taken upin whirlwind b 2 personified in various relations 3 base 1029 false",
+          "domains": []
+        },
+        {
+          "position": 6,
+          "form": "וְ/אֵ֥ת",
+          "lemma": "אֵת",
+          "strongs": "H853",
+          "transliteration": "et",
+          "morph": "HC/To",
+          "definition": "[Obj.]\n\nsign of the definite direct object, not translated in English but generally preceding and indicating the accusative Aramaic equivalent: yat (יָת \"whom\" H3487) Variants: - H0853 = ⇒ H0853 Strong's Definition: self,even,namely properly,(but generally used to point out more definitely the object of a verb or preposition,or) Source: [object Object] Usage: [as such unrepresented in English]. BDB: the, prefixed as a rule only to nouns that are mark of the accusative definite base 84 root I",
+          "domains": []
+        },
+        {
+          "position": 7,
+          "form": "הָ/אָֽרֶץ",
+          "lemma": "אֶ֫רֶץ",
+          "strongs": "H776",
+          "transliteration": "erets",
+          "morph": "HTd/Ncbsa",
+          "definition": "land: country/planet; land: soil\n\n: country/field 1) land, earth 1a) earth 1a1) whole earth (as opposed to a part) 1a2) earth (as opposed to heaven) 1a3) earth (inhabitants) 1b) land 1b1) country, territory 1b2) district, region 1b3) tribal territory 1b4) piece of ground 1b5) land of Canaan, Israel 1b6) inhabitants of land 1b7) Sheol, land without return, (under) world 1b8) city (-state) 1c) ground, surface of the earth 1c1) ground 1c2) soil 1d) (in phrases) 1d1) people of the land 1d2) space or distance of country (in measurements of distance) 1d3) level or plain country 1d4) land of the living 1d5) end(s) of the earth 1e) (almost wholly late in usage) 1e1) lands, countries 1e1a) often in contrast to Canaan : soil 1) land, earth 1a) earth 1a1) whole earth (as opposed to a part) 1a2) earth (as opposed to heaven) 1a3) earth (inhabitants) 1b) land 1b1) country, territory 1b2) district, region 1b3) tribal territory 1b4) piece of ground 1b5) land of Canaan, Israel 1b6) inhabitants of land 1b7) Sheol, land without return, (under) world 1b8) city (-state) 1c) ground, surface of the earth 1c1) ground 1c2) soil 1d) (in phrases) 1d1) people of the land 1d2) space or distance of country (in measurements of distance) 1d3) level or plain country 1d4) land of the living 1d5) end(s) of the earth 1e) (almost wholly late in usage) 1e1) lands, countries 1e1a) often in contrast to Canaan Variants: - H0776G = in Hebrew of ⇒ H0776H - H0776H = ⇒ H0776H Strong's Definition: earth,land the(at large, or partitively a) Source: [object Object] Usage: × common, country, earth, field, ground, land, × natins, way, + wilderness, world. BDB: . & (seld.)., n. f m earth land , whole earth (opp. to a part) earth a , opp. to heaven, sky earth b = inhabitants of earth earth c 1 = land country, territory a district, region b trial territory c piece of ground d specif.of Canaan, or Israel land e = inhabitants of land f used even of Shᵉʼôl g 2 , surface of ground ground a , as productive soil b 3 in phrases people of the land a in measurements of distance b ,or the country of the plain level plain country c land of the living d end(s) of the earth e 4 pl.is almost wholly late; it denotes,, often in contrast to Canaan,, etc. lands countries lands of the nations 5 base 75 root",
+          "domains": []
+        }
+      ]
+    },
+    "Isaiah 53:5": {
+      "book": "Isaiah",
+      "chapter": 53,
+      "verse": 5,
+      "language": "hebrew",
+      "tokens": [
+        {
+          "position": 1,
+          "form": "וְ/הוּא֙",
+          "lemma": "הוּא",
+          "strongs": "H1931",
+          "transliteration": "hu",
+          "morph": "HC/Pp3ms",
+          "definition": "he/she/it\n\npron 3p s 1) he, she, it 1a) himself (with emphasis) 1b) resuming subj with emphasis 1c) (with minimum emphasis following predicate) 1d) (anticipating subj) 1e) (emphasising predicate) 1f) that, it (neuter) demons pron 2) that (with article) Variants: - H1931 = ⇒ H1931 Strong's Definition: he,she,it,self,same,this,that,as,are (or); only expressed when emphatic or without a verb; also (intensively), or (especially with the article) the; sometimes (as demonstrative)or; occasionally (instead of copula)or Source: [object Object] Usage: he, as for her, him(-self), it, the same, she (herself), such, that (...it), these, they, this, those, which (is), who. BDB: ..,.,, used also (in both genders) for the neuter הוּא, הִיא m f pron. of the 3rd ps. sing he she it an emph.(,,), sometimes equivalent to(,,), or (esp. with the art.)() he she it they himself herself itself themselves that those 1 It resumes the subj. with emph. 2 Where, however, the pron.the pred., its position gives it the minimum of emphasis, and it expresses (or resumes) the subject as unobtrusively as possible follows 3 It(as it seems) the subject anticipates 4 As an emph. predicate, of God 5 In a neuter sense,,(of an action, occurrence, matte, etc.) that it 6 With the art.: so regularly when joined to a subst. defined itself by the art. 7 base 214 root",
+          "domains": []
+        },
+        {
+          "position": 2,
+          "form": "מְחֹלָ֣ל",
+          "lemma": "חָלַל",
+          "strongs": "H2490",
+          "transliteration": "chalats",
+          "morph": "HVOsmsa",
+          "definition": "to bore; to play flute; to profane/begin: begin; to profane/begin: profane; to profane/begin: fruit\n\n1) to wound (fatally), bore through, pierce, bore 1a) (Qal) to pierce 1b) (Pual) to be slain 1c) (Poel) to wound, pierce 1d) (Poal) to be wounded (Piel) to play the flute or pipe : begin 1) to profane, defile, pollute, desecrate, begin 1a) (Niphal) 1a1) to profane oneself, defile oneself, pollute oneself 1a1a) ritually 1a1b) sexually 1a2) to be polluted, be defiled 1b) (Piel) 1b1) to profane, make common, defile, pollute 1b2) to violate the honour of, dishonour 1b3) to violate (a covenant) 1b4) to treat as common 1c) (Pual) to be profaned (of name of God) 1d) (Hiphil) 1d1) to let be profaned 1d2) to begin 1e) (Hophal) to be begun : profane 1) to profane, defile, pollute, desecrate, begin 1a) (Niphal) 1a1) to profane oneself, defile oneself, pollute oneself 1a1a) ritually 1a1b) sexually 1a2) to be polluted, be defiled 1b) (Piel) 1b1) to profane, make common, defile, pollute 1b2) to violate the honour of, dishonour 1b3) to violate (a covenant) 1b4) to treat as common 1c) (Pual) to be profaned (of name of God) 1d) (Hiphil) 1d1) to let be profaned 1d2) to begin 1e) (Hophal) to be begun : fruit 1) to profane, defile, pollute, desecrate, begin 1a) (Niphal) 1a1) to profane oneself, defile oneself, pollute oneself 1a1a) ritually 1a1b) sexually 1a2) to be polluted, be defiled 1b) (Piel) 1b1) to profane, make common, defile, pollute 1b2) to violate the honour of, dishonour 1b3) to violate (a covenant) 1b4) to treat as common 1c) (Pual) to be profaned (of name of God) 1d) (Hiphil) 1d1) to let be profaned 1d2) to begin 1e) (Hophal) to be begun Variants: - H2490A = ⇒ H2490A - H2490B = ⇒ H2490B - H2490C = ⇒ H2490C - H2490H = a Meaning of ⇒ H2490C - H2490I = a Meaning of ⇒ H2490C Strong's Definition: bore,wound,dissolve,profane,break,begin,play properly, to, i.e. (by implication) to, to; figuratively, to(a person, place or thing), to(one's word), to(as if by an 'opening wedge'); to(the flute) Source: [object Object] Usage: begin (× men began), defile, × break, defile, × eat (as common things), × first, × gather the grape thereof, × take inheritance, pipe, player on instruments, pollute, (cast as) profane (self), prostitute, slay (slain), sorrow, stain, wound. BDB: [].,, vb pollute defile profane . Niph reflex., pollute defile oneself 1 Pass.,, be polluted defiled 2 . Pi , defile pollute 1 , violate the honour of dishonour 2 a covenant violate 3 a vineyard treat as common 4 . Pu my great name which is profaned among the nations . Hiph . I will not let my holy name be profaned any more a he shall not violate his word b 1 begin 2 .(= men began) Hoph then it was begun to call on the name of base 320 root full false III []., vb. denom play the pipe pipe Qal as well the singers as the pipe-players Polel dancers . Pi and the people piped with pipes base 320 full false II ., vb bore pierce (wounded) Qal my heart is pierced within me . Pi in the hand of the ones wounding thee . Pu pierced by the sword Po‛el his hand pierced the fleeing serpent , Po‛al pierced wounded because of our transgressions base 319 root full I",
+          "domains": []
+        },
+        {
+          "position": 3,
+          "form": "מִ/פְּשָׁעֵ֔/נוּ",
+          "lemma": "פֶּ֫שַׁע",
+          "strongs": "H6588",
+          "transliteration": "pesha",
+          "morph": "HR/Ncmpc/Sp1cp",
+          "definition": "transgression\n\n1) transgression, rebellion 1a1) transgression (against individuals) 1a2) transgression (nation against nation) 1a3) transgression (against God) 1a3a) in general 1a3b) as recognised by sinner 1a3c) as God deals with it 1a3d) as God forgives 1a4) guilt of transgression 1a5) punishment for transgression 1a6) offering for transgression Variants: - H6588 = ⇒ H6588 Strong's Definition: revolt a(national, moral or religious) Source: [object Object] Usage: rebellion, sin, transgression, trespass. BDB: . n.m transgression base 833 full",
+          "domains": []
+        },
+        {
+          "position": 4,
+          "form": "מְדֻכָּ֖א",
+          "lemma": "דָּכָא",
+          "strongs": "H1792",
+          "transliteration": "da.kah",
+          "morph": "HVPsmsa",
+          "definition": "to crush\n\n1) to crush, be crushed, be contrite, be broken 1a) (Niphal) 1a1) to be crushed 1a2) to be contrite (fig.) 1b) (Piel) to crush 1c) (Pual) 1c1) to be crushed, be shattered 1c2) to be made contrite 1d) (Hithpael) to allow oneself to be crushed Variants: - H1792 = ⇒ H1792 Strong's Definition: crumble,bruise to; transitively, to(literally or figuratively) Source: [object Object] Usage: beat to pieces, break (in pieces), bruise, contrite, crush, destroy, humble, oppress, smite. BDB: []., poet. not in; vb crush Qal ., fig. = Niph crushed contrite ones . Pi crush ., broken in pieces, shattered Pu crushed . Hithp crushed base 193 root full false",
+          "domains": []
+        },
+        {
+          "position": 5,
+          "form": "מֵ/עֲוֺנֹתֵ֑י/נוּ",
+          "lemma": "עָוֹן",
+          "strongs": "H5771",
+          "transliteration": "avon",
+          "morph": "HR/Ncbpc/Sp1cp",
+          "definition": "iniquity, guilt, punishment, perversity, crookedness",
+          "domains": [
+            "sin",
+            "guilt",
+            "punishment"
+          ]
+        },
+        {
+          "position": 6,
+          "form": "מוּסַ֤ר",
+          "lemma": "מוּסָר",
+          "strongs": "H4148",
+          "transliteration": "mu.sar",
+          "morph": "HNcmsc",
+          "definition": "discipline; discipline: instruction; discipline: bonds\n\n: discipline/punishment 1) discipline, chastening, correction 1a) discipline, correction 1b) chastening : instruction 1) discipline, chastening, correction 1a) discipline, correction 1b) chastening : bonds/noose 1) discipline, chastening, correction 1a) discipline, correction 1b) chastening Variants: - H4148G = ⇒ H4148G - H4148H = a Meaning of ⇒ H4148G - H4148I = a Meaning of ⇒ H4148G Strong's Definition: chastisement,reproof,warning,instruction,restraint properly,; figuratively,,or; also Source: [object Object] Usage: bond, chastening(-eth), chastisement, check, correction, discipline, doctrine, instruction, rebuke. BDB: .(of the moral nature),, n.m discipline chastening correction base 416 full",
+          "domains": []
+        },
+        {
+          "position": 7,
+          "form": "שְׁלוֹמֵ֨/נוּ֙",
+          "lemma": "שָׁלוֹם",
+          "strongs": "H7965",
+          "transliteration": "sha.lom",
+          "morph": "HNcmsc/Sp1cp",
+          "definition": "peace; Peace; peace: well-being; peace: friendship; peace: greeting; peace: completely\n\n: peace 1) completeness, soundness, welfare, peace 1a) completeness (in number) 1b) safety, soundness (in body) 1c) welfare, health, prosperity 1d) peace, quiet, tranquillity, contentment 1e) peace, friendship 1e1) of human relationships 1e2) with God especially in covenant relationship 1f) peace (from war) 1g) peace (as adjective) This name means completeness, peace Another name of ye.ho.vah (יהוה \"LORD\" H3068G) : well-being 1) completeness, soundness, welfare, peace 1a) completeness (in number) 1b) safety, soundness (in body) 1c) welfare, health, prosperity 1d) peace, quiet, tranquillity, contentment 1e) peace, friendship 1e1) of human relationships 1e2) with God especially in covenant relationship 1f) peace (from war) 1g) peace (as adjective) : friendship 1) completeness, soundness, welfare, peace 1a) completeness (in number) 1b) safety, soundness (in body) 1c) welfare, health, prosperity 1d) peace, quiet, tranquillity, contentment 1e) peace, friendship 1e1) of human relationships 1e2) with God especially in covenant relationship 1f) peace (from war) 1g) peace (as adjective) : greeting 1) completeness, soundness, welfare, peace 1a) completeness (in number) 1b) safety, soundness (in body) 1c) welfare, health, prosperity 1d) peace, quiet, tranquillity, contentment 1e) peace, friendship 1e1) of human relationships 1e2) with God especially in covenant relationship 1f) peace (from war) 1g) peace (as adjective) : completely 1) completeness, soundness, welfare, peace 1a) completeness (in number) 1b) safety, soundness (in body) 1c) welfare, health, prosperity 1d) peace, quiet, tranquillity, contentment 1e) peace, friendship 1e1) of human relationships 1e2) with God especially in covenant relationship 1f) peace (from war) 1g) peace (as adjective) Variants: - H7965G = ⇒ H7965G - H7965H = a Name of ⇒ H3068G - H7965I = a Meaning of ⇒ H7965G - H7965J = a Meaning of ⇒ H7965G - H7965K = a Meaning of ⇒ H7965G - H7965L = a Meaning of ⇒ H7965G Strong's Definition: safe,well,happy,friendly,welfare , i.e. (figuratively),,; also (abstractly), i.e. health, prosperity, peace Source: [object Object] Usage: × do, familiar, × fare, favour, friend, × great, (good) health, (× perfect, such as be at) peace(-able, -ably), prosper(-ity, -ous), rest, safe(-ty), salute, welfare, (× all is, be) well, × wholly. BDB: 237.,,, n.m completeness soundness welfare peace in no. completeness 1 ,, in body safety soundness 2 ,, welfare health prosperity 3 ,,, peace quiet tranquility contentment 4 , peace friendship 5 from war peace 6 as adj. those at peace with him 7 base 1022",
+          "domains": []
+        },
+        {
+          "position": 8,
+          "form": "עָלָ֔י/ו",
+          "lemma": "עַל",
+          "strongs": "H5921",
+          "transliteration": "al",
+          "morph": "HR/Sp3ms",
+          "definition": "upon; as\n\nprep 1) upon, on the ground of, according to, on account of, on behalf of, concerning, beside, in addition to, together with, beyond, above, over, by, on to, towards, to, against 1a) upon, on the ground of, on the basis of, on account of, because of, therefore, on behalf of, for the sake of, for, with, in spite of, notwithstanding, concerning, in the matter of, as regards 1b) above, beyond, over (of excess) 1c) above, over (of elevation or pre-eminence) 1d) upon, to, over to, unto, in addition to, together with, with (of addition) 1e) over (of suspension or extension) 1f) by, adjoining, next, at, over, around (of contiguity or proximity) 1g) down upon, upon, on, from, up upon, up to, towards, over towards, to, against (with verbs of motion) 1h) to (as a dative) conj forasmuch as, because that, because, notwithstanding, although Variants: - H5921A = ⇒ H5921A - H5921B = a Meaning of ⇒ H3588A Strong's Definition: above,over,upon,against ,,, or(yet always in this last relation with a downward aspect) in a great variety of applications Source: [object Object] Usage: above, according to(-ly), after, (as) against, among, and, × as, at, because of, beside (the rest of), between, beyond the time, × both and, by (reason of), × had the charge of, concerning for, in (that), (forth, out) of, (from) (off), (up-) on, over, than, through(-out), to, touching, × with. BDB: forasmuch as base 475 full , עַל, עָ֑ל . subst height I As., and hence,,,,,,,,,,,,,,, prep upon on the ground of according to on account of on behalf of concerning beside in addition to together with beyond above over by on to towards to against , of the substratumwhich an object in any way rests, orwhich an action is performed Upon upon on — of, etc., which any one wears clothing (a) With verbs ofor, even though the cover or veil be notorthe thing covered, butorit covering protecting over above around before (b) a Of what rests heavilya person, or is a burden to him upon b Of a duty, payment, care, etc., imposeda person, or devolvinghim upon on c is used idiom. to give pathos to the expression of an emotion, by emphasizing the person who is its subject, and who, as it were, feels it actinghim upon d to live(as upon a foundation or support) upon e Of theor,which a thing is done ground basis on f 1 It expresses excess 2 It denotesor elevation pre-eminence 3 It expresses addition 4 It expresses the idea of being extended, or suspendedanything, without however being in contact with it,, over above over 5 From the sense ofor,comes to denoteor, Engl.(or sts.) inclining impending over contiguity proximity by on 6 In connection with verbs of(actual or fig.) motion 7 By writers of the silver age,is sts. used with the force of a dative 8 With other particles: 9 II As. conj because that a similar in meaning, but less frequent b alone: because (a) , notwithstanding that although (b) c III Compounds: with(rare and late) , as concerning as upon a their deeds is(that which) he will repay the like of the like of b 1 ,, from upon from over from by 2 IV base 752",
+          "domains": []
+        },
+        {
+          "position": 9,
+          "form": "וּ/בַ/חֲבֻרָת֖/וֹ",
+          "lemma": "חַבּוּרָה",
+          "strongs": "H2250",
+          "transliteration": "chab.bu.rah",
+          "morph": "HC/R/Ncfsc/Sp3ms",
+          "definition": "wound\n\nbruise, stripe, wound, blow Aramaic equivalent: cha.vu.lah (חֲבוּלָא \"crime\" H2248) Variants: - H2250 = ⇒ H2250 Strong's Definition: bound,weal properly,(with stripes), i.e. a(or black-and-blue mark itself) Source: [object Object] Usage: blueness, bruise, hurt, stripe, wound. BDB: , [,]., חַבּוּרָה, חַבֻּרָה, חַבֻרָה n.f stripe blow base 289 full",
+          "domains": []
+        },
+        {
+          "position": 10,
+          "form": "נִרְפָּא",
+          "lemma": "רָפָא",
+          "strongs": "H7495",
+          "transliteration": "ra.pah",
+          "morph": "HVNp3ms",
+          "definition": "to heal\n\n1) to heal, make healthful 1a) (Qal) to heal 1a1) of God 1a2) healer, physician (of men) 1a3) of hurts of nations involving restored favour (fig) 1a4) of individual distresses (fig) 1b) (Niphal) to be healed 1b1) literal (of persons) 1b2) of water, pottery 1b3) of national hurts (fig) 1b4) of personal distress (fig) 1c) (Piel) to heal 1c1) literal 1c2) of national defects or hurts (fig) 1d) (Hithpael) in order to get healed (infinitive) Variants: - H7495 = ⇒ H7495 Strong's Definition: mend,cure properly, to(by stitching), i.e. (figuratively) to Source: [object Object] Usage: [object Object] cure, (cause to) heal, physician, repair, × thoroughly, make whole. See. BDB: . vb heal Qal heal . Niph be healed ., Pi have healed heal . Hithp in order to get healed base 950 root full",
+          "domains": []
+        },
+        {
+          "position": 11,
+          "form": "לָֽ/נוּ",
+          "lemma": null,
+          "strongs": null,
+          "transliteration": null,
+          "morph": "HR/Sp1cp",
+          "definition": null,
+          "domains": []
+        }
+      ]
+    },
+    "Isaiah 53:6": {
+      "book": "Isaiah",
+      "chapter": 53,
+      "verse": 6,
+      "language": "hebrew",
+      "tokens": [
+        {
+          "position": 1,
+          "form": "כֻּלָּ֨/נוּ֙",
+          "lemma": "כֹּל",
+          "strongs": "H3605",
+          "transliteration": "kol",
+          "morph": "HNcmsc/Sp1cp",
+          "definition": "all\n\n1) all, the whole 1a) all, the whole of 1b) any, each, every, anything 1c) totality, everything Aramaic equivalent: kol (כֹּל \"all\" H3606) Variants: - H3605 = ⇒ H3605 Strong's Definition: whole,all,any,every properly, the; hence,,or(in the singular only, but often in a plural sense) Source: [object Object] Usage: (in) all (manner, (ye)), altogether, any (manner), enough, every (one, place, thing), howsoever, as many as, (no-) thing, ought, whatsoever, (the) whole, whoso(-ever). BDB: once., כֹּל, כּוֹל n.m the whole all with foll. gen. (as usually), to be rendered, however, often in our idiom, to avoid stiffness,or the whole of any every 1 Absolutely: without the art.,, all things all a with the art. where the sense is limited by the context to things (or persons) just mentioned (a) in a wider sense,, whether of all mankind or of all living things, the universe, or of all the circumstances of life (chiefly late) all (b) b 2 base 481",
+          "domains": []
+        },
+        {
+          "position": 2,
+          "form": "כַּ/צֹּ֣אן",
+          "lemma": "צֹאן",
+          "strongs": "H6629",
+          "transliteration": "tson",
+          "morph": "HRd/Ncbsa",
+          "definition": "flock; Sheep (Gate)\n\n1) small cattle, sheep, sheep and goats, flock, flocks 1a) small cattle (usually of sheep and goats) 1b) of multitude (simile) 1c) of multitude (metaphor) This name means sheep and goats Also named: probatikos (προβατικός \"Sheep Gate\" G4262) Variants: - H6629G = ⇒ H6629G - H6629H = ⇒ H6629H Strong's Definition: flock a collective name for a(of sheep or goats); also figuratively (of men) Source: [object Object] Usage: (small) cattle, flock ( -s), lamb ( -s), sheep(-cote, -fold, -shearer, -herds). BDB: 273.,,, n.coll.f small cattle sheep and goats flock flocks base 838",
+          "domains": []
+        },
+        {
+          "position": 3,
+          "form": "תָּעִ֔ינוּ",
+          "lemma": "תָּעָה",
+          "strongs": "H8582",
+          "transliteration": "ta.ah",
+          "morph": "HVqp1cp",
+          "definition": "to go astray\n\n1) to err, wander, go astray, stagger 1a) (Qal) to err 1a1) to wander about (physically) 1a2) of intoxication 1a3) of sin (ethically) 1a4) wandering (of the mind) 1b) (Niphal) 1b1) to be made to wander about, be made to stagger (drunkard) 1b2) to be led astray (ethically) 1c) (Hiphil) to cause to wander 1c1) to cause to wander about (physically) 1c2) to cause to wander (of intoxication) 1c3) to cause to err, mislead (mentally and morally) Variants: - H8582 = ⇒ H8582 Strong's Definition: vacillate,reel,stray to, i.e.or(literally or figuratively); also causative of both Source: a primitive root; Usage: (cause to) go astray, deceive, dissemble, (cause to, make to) err, pant, seduce, (make to) stagger, (cause to) wander, be out of the way. BDB: . vb err Qal physically wander about 1 of intoxication 2 ethically 3 . Niph , as a drunkard be made to wander about 1 ethically: be led astray 2 . Hiph physically cause to wander about 1 of intoxication 2 mentally and morally,, cause to err mislead 3 base 1073 root full",
+          "domains": []
+        },
+        {
+          "position": 4,
+          "form": "אִ֥ישׁ",
+          "lemma": "אִישׁ",
+          "strongs": "H376",
+          "transliteration": "ish",
+          "morph": "HNcmsa",
+          "definition": "man; man: husband; man: anyone\n\n: man 1) man 1a) man, male (in contrast to woman, female) 1b) husband 1c) human being, person (in contrast to God) 1d) servant 1e) mankind 1f) champion 1g) great man 2) whosoever 3) each (adjective) : husband 1) man 1a) man, male (in contrast to woman, female) 1b) husband 1c) human being, person (in contrast to God) 1d) servant 1e) mankind 1f) champion 1g) great man 2) whosoever 3) each (adjective) : anyone/someone 1) man 1a) man, male (in contrast to woman, female) 1b) husband 1c) human being, person (in contrast to God) 1d) servant 1e) mankind 1f) champion 1g) great man 2) whosoever 3) each (adjective) Variants: - H0376G = ⇒ H0376G - H0376H = a Meaning of ⇒ H0376G - H0376I = a Meaning of ⇒ H0376G Strong's Definition: man aas an individual or a male person; often used as an adjunct to a more definite term (and in such cases frequently not expressed in translation) Source: [object Object] Usage: [object Object] also, another, any (man), a certain, champion, consent, each, every (one), fellow, (foot-, husband-) man, (good-, great, mighty) man, he, high (degree), him (that is), husband, man(-kind), none, one, people, person, steward, what (man) soever, whoso(-ever), worthy. Compare. BDB: 2166.(=) n.m man vir base 35",
+          "domains": []
+        },
+        {
+          "position": 5,
+          "form": "לְ/דַרְכּ֖/וֹ",
+          "lemma": "דֶּרֶךְ",
+          "strongs": "H1870",
+          "transliteration": "derekh",
+          "morph": "HR/Ncbsc/Sp3ms",
+          "definition": "way, road, path, journey, manner, conduct",
+          "domains": [
+            "path",
+            "conduct",
+            "wisdom"
+          ]
+        },
+        {
+          "position": 6,
+          "form": "פָּנִ֑ינוּ",
+          "lemma": "פָּנָה",
+          "strongs": "H6437",
+          "transliteration": "pa.nah",
+          "morph": "HVqp1cp",
+          "definition": "to turn; Corner (Gate)\n\n1) to turn 1a) (Qal) 1a1) to turn toward or from or away 1a2) to turn and do 1a3) to turn, decline (of day) 1a4) to turn toward, approach (of evening) 1a5) to turn and look, look, look back or at or after or for 1b) (Piel) to turn away, put out of the way, make clear, clear away 1c) (Hiphil) 1c1) to turn 1c2) to make a turn, show signs of turning, turn back 1d) (Hophal) to be turned back This name means corner, to turn, to turn back Another spelling of pin.nah (פִּנָּה \"Corner( Gate)\" H6438) Variants: - H6437G = ⇒ H6437G - H6437H = a Spelling of ⇒ H6438G Strong's Definition: turn,face,appear,look to; by implication, to, i.e.,, etc. Source: a primitive root; Usage: appear, at (even-) tide, behold, cast out, come on, × corner, dawning, empty, go away, lie, look, mark, pass away, prepare, regard, (have) respect (to), (re-) turn (aside, away, back, face, self), × right (early). BDB: 135. vb turn 117 Qal toward turn a from turn b and do a thing turn c , turn decline d , turn toward approach e 1 , turn and look look a of inanimate things, face b esp. fig.at, look regard c for = expect look d fig.at = consider look e 2 . Hiph turn 1 ,(signs of) make a turn shew turning 2 . Hoph be ye turned back! base 815 root",
+          "domains": []
+        },
+        {
+          "position": 7,
+          "form": "וַֽ/יהוָה֙",
+          "lemma": "יְהֹוָה",
+          "strongs": "H3068",
+          "transliteration": "YHWH",
+          "morph": "HC/Np",
+          "definition": "LORD, Yahweh, the covenant name of God, I AM",
+          "domains": [
+            "theology",
+            "covenant",
+            "divine_name"
+          ]
+        },
+        {
+          "position": 8,
+          "form": "הִפְגִּ֣יעַ",
+          "lemma": "פָּגַע",
+          "strongs": "H6293",
+          "transliteration": "pa.ga",
+          "morph": "HVhp3ms",
+          "definition": "to fall on\n\n1) to encounter, meet, reach, entreat, make intercession 1a) (Qal) 1a1) to meet, light upon, join 1a2) to meet (of kindness) 1a3) to encounter, fall upon (of hostility) 1a4) to encounter, entreat (of request) 1a5) to strike, touch (of boundary) 1b) (Hiphil) 1b1) to cause to light upon 1b2) to cause to entreat 1b3) to make entreaty, interpose 1b4) to make attack 1b5) to reach the mark Variants: - H6293 = ⇒ H6293 Strong's Definition: impinge to, by accident or violence, or (figuratively) by importunity Source: a primitive root; Usage: come (betwixt), cause to entreat, fall (upon), make intercession, intercessor, intreat, lay, light (upon), meet (together), pray, reach, run. BDB: .,, vb meet encounter reach Qal , meet light upon 1 , with kindness meet 2 with hostility, encounter fall upon 3 with request, encounter entreat 4 ,, of boundary strike touch 5 . Hiph cause to light upon 1 (acc.) cause one to entreat 2 ; more gen. make entreaty interpose 3 with request, encounter entreat 4 make attack 5 base 803 root full",
+          "domains": []
+        },
+        {
+          "position": 9,
+          "form": "בּ֔/וֹ",
+          "lemma": null,
+          "strongs": null,
+          "transliteration": null,
+          "morph": "HR/Sp3ms",
+          "definition": null,
+          "domains": []
+        },
+        {
+          "position": 10,
+          "form": "אֵ֖ת",
+          "lemma": "אֵת",
+          "strongs": "H853",
+          "transliteration": "et",
+          "morph": "HTo",
+          "definition": "[Obj.]\n\nsign of the definite direct object, not translated in English but generally preceding and indicating the accusative Aramaic equivalent: yat (יָת \"whom\" H3487) Variants: - H0853 = ⇒ H0853 Strong's Definition: self,even,namely properly,(but generally used to point out more definitely the object of a verb or preposition,or) Source: [object Object] Usage: [as such unrepresented in English]. BDB: the, prefixed as a rule only to nouns that are mark of the accusative definite base 84 root I",
+          "domains": []
+        },
+        {
+          "position": 11,
+          "form": "עֲוֺ֥ן",
+          "lemma": "עָוֹן",
+          "strongs": "H5771",
+          "transliteration": "avon",
+          "morph": "HNcbsc",
+          "definition": "iniquity, guilt, punishment, perversity, crookedness",
+          "domains": [
+            "sin",
+            "guilt",
+            "punishment"
+          ]
+        },
+        {
+          "position": 12,
+          "form": "כֻּלָּֽ/נוּ",
+          "lemma": "כֹּל",
+          "strongs": "H3605",
+          "transliteration": "kol",
+          "morph": "HNcmsc/Sp1cp",
+          "definition": "all\n\n1) all, the whole 1a) all, the whole of 1b) any, each, every, anything 1c) totality, everything Aramaic equivalent: kol (כֹּל \"all\" H3606) Variants: - H3605 = ⇒ H3605 Strong's Definition: whole,all,any,every properly, the; hence,,or(in the singular only, but often in a plural sense) Source: [object Object] Usage: (in) all (manner, (ye)), altogether, any (manner), enough, every (one, place, thing), howsoever, as many as, (no-) thing, ought, whatsoever, (the) whole, whoso(-ever). BDB: once., כֹּל, כּוֹל n.m the whole all with foll. gen. (as usually), to be rendered, however, often in our idiom, to avoid stiffness,or the whole of any every 1 Absolutely: without the art.,, all things all a with the art. where the sense is limited by the context to things (or persons) just mentioned (a) in a wider sense,, whether of all mankind or of all living things, the universe, or of all the circumstances of life (chiefly late) all (b) b 2 base 481",
+          "domains": []
+        }
+      ]
+    },
+    "Daniel 7:13": {
+      "book": "Daniel",
+      "chapter": 7,
+      "verse": 13,
+      "language": "aramaic",
+      "tokens": [
+        {
+          "position": 1,
+          "form": "חָזֵ֤ה",
+          "lemma": "חֲזָה",
+          "strongs": "H2370",
+          "transliteration": "cha.zah",
+          "morph": "AVqrmsa",
+          "definition": "to see\n\n1) to see, behold 1a)(P'al) 1a1) to see 1a2) to see, behold, witness 1a3) to behold (in a dream or vision) 1a4) customary, seemly (passive) Variants: - H2370 = in Aramaic of ⇒ H2372 Strong's Definition: gaze upon,dream,be usual to; mentally to,(i.e. seem) Source: [object Object] Usage: behold, have (a dream), see, be wont. BDB: ., vb see behold base 1092 root full",
+          "domains": []
+        },
+        {
+          "position": 2,
+          "form": "הֲוֵית֙",
+          "lemma": "הֲוָא",
+          "strongs": "H1934",
+          "transliteration": "ha.va",
+          "morph": "AVqp1cs",
+          "definition": "to be\n\n1) to come to pass, become, be 1a) (P'al) 1a1) to come to pass 1a2) to come into being, arise, become, come to be 1a2a) to let become known (with participle of knowing) 1a3) to be Variants: - H1934 = in Aramaic of ⇒ H1933B Strong's Definition: exist to; used in a great variety of applications (especially in connection with other words) Source: [object Object] Usage: be, become, behold, came (to pass), cease, cleave, consider, do, give, have, judge, keep, labour, mingle (self), put, see, seek, set, slay, take heed, tremble, walk, would. BDB: ,71.,, הֲוָא, הֲוָה vb come to pass become be base 1089 root",
+          "domains": []
+        },
+        {
+          "position": 3,
+          "form": "בְּ/חֶזְוֵ֣י",
+          "lemma": "חֱזוּ",
+          "strongs": "H2376",
+          "transliteration": "che.zev",
+          "morph": "AR/Ncmpc",
+          "definition": "vision\n\n1) vision, appearance 1a) vision 1b) appearance Variants: - H2376 = in Aramaic of ⇒ H2377 Strong's Definition: sight a Source: [object Object] Usage: look, vision. BDB: []., n.m vision appearance base 1092 full false",
+          "domains": []
+        },
+        {
+          "position": 4,
+          "form": "לֵֽילְיָ֔/א",
+          "lemma": "לֵילָא",
+          "strongs": "H3916",
+          "transliteration": "le.le.ya",
+          "morph": "ANcmsd/Td",
+          "definition": "night\n\nnight Variants: - H3916 = ⇒ H3916 Strong's Definition: Source: [object Object] Usage: night. BDB: [] n.[m.] night base 1099 full false",
+          "domains": []
+        },
+        {
+          "position": 5,
+          "form": "וַ/אֲרוּ֙",
+          "lemma": "אֲרוּ",
+          "strongs": "H718",
+          "transliteration": "a.ru",
+          "morph": "AC/Tm",
+          "definition": "behold!\n\nbehold, lo Aramaic of al.lay (אַלְלַי \"woe!\" H0480) Variants: - H0718 = in Aramaic of ⇒ H0480 Strong's Definition: lo! Source: [object Object] Usage: behold, lo. BDB: . interj lo base 1082 root full",
+          "domains": []
+        },
+        {
+          "position": 6,
+          "form": "עִם",
+          "lemma": "עִם",
+          "strongs": "H5974",
+          "transliteration": "im",
+          "morph": "AR",
+          "definition": "with\n\n1) with 1a) together with, with 1b) with, during Variants: - H5974 = in Aramaic of ⇒ H5973A Strong's Definition: Source: [object Object] Usage: by, from, like, to(-ward), with. BDB: 22. prep with base 1107 root",
+          "domains": []
+        },
+        {
+          "position": 7,
+          "form": "עֲנָנֵ֣י",
+          "lemma": "עֲנָן",
+          "strongs": "H6050",
+          "transliteration": "a.nan",
+          "morph": "ANcmpc",
+          "definition": "cloud\n\ncloud Aramaic of a.nan (עָנָן \"cloud\" H6051) Variants: - H6050 = in Aramaic of ⇒ H6051 Strong's Definition: Source: [object Object] Usage: cloud. BDB: [];—pl. cstr.. n.[m.] cloud Dn 7:13 Dan.7.13 ref 1107 full false",
+          "domains": []
+        },
+        {
+          "position": 8,
+          "form": "שְׁמַיָּ֔/א",
+          "lemma": "שָׁמַ֫יִן",
+          "strongs": "H8065",
+          "transliteration": "sha.ma.yin",
+          "morph": "ANcmpd/Td",
+          "definition": "heaven\n\n1) heaven, heavens, sky 1a) visible sky 1b) Heaven (as abode of God) Variants: - H8065 = in Aramaic of ⇒ H8064 Strong's Definition: Source: [object Object] Usage: heaven. BDB: []. n.m.pl heavens base 1116 full false",
+          "domains": []
+        },
+        {
+          "position": 9,
+          "form": "כְּ/בַ֥ר",
+          "lemma": "בַּר",
+          "strongs": "H1247",
+          "transliteration": "bar",
+          "morph": "AR/Ncmsc",
+          "definition": "son\n\nson Aramaic of ben (בֵּן \": child\" H1121) Variants: - H1247 = in Aramaic of ⇒ H1121A Strong's Definition: son,grandson a,, etc. Source: [object Object] Usage: × old, son. BDB: . n.m son base 1085 full I",
+          "domains": []
+        },
+        {
+          "position": 10,
+          "form": "אֱנָ֖שׁ",
+          "lemma": "אֱנָשׁ",
+          "strongs": "H606",
+          "transliteration": "e.nash",
+          "morph": "ANcmsa",
+          "definition": "man\n\n1) man, human being 2) mankind (collective) Aramaic of e.nosh (אֱנוֹשׁ \"human\" H0582) Variants: - H0606 = in Aramaic of ⇒ H0582 Strong's Definition: man a Source: [object Object] Usage: man, whosoever. BDB: ., n.m man mankind base 1081 full",
+          "domains": []
+        },
+        {
+          "position": 11,
+          "form": "אָתֵ֣ה",
+          "lemma": "אֲתָה",
+          "strongs": "H858",
+          "transliteration": "a.tah",
+          "morph": "AVqrmsa",
+          "definition": "to come\n\n1) to come, arrive 1a) (P'al) to come 1b) (Aphel) to bring 1c) (Hophal) to be brought 2) used in the NT in the phrase \"maranatha\" -\"Lord come\" Aramaic of a.tah (אָתָה \"to come\" H0857) Variants: - H0858 = in Aramaic of ⇒ H0857 Strong's Definition: Source: [object Object] Usage: (be-) come, bring. BDB: ,. אֲתָה, אֲתָא vb come . Pe come . Haph bring Hêphal be brought base 1083 root full",
+          "domains": []
+        },
+        {
+          "position": 12,
+          "form": "הֲוָ֑ה",
+          "lemma": "הֲוָא",
+          "strongs": "H1934",
+          "transliteration": "ha.va",
+          "morph": "AVqp3ms",
+          "definition": "to be\n\n1) to come to pass, become, be 1a) (P'al) 1a1) to come to pass 1a2) to come into being, arise, become, come to be 1a2a) to let become known (with participle of knowing) 1a3) to be Variants: - H1934 = in Aramaic of ⇒ H1933B Strong's Definition: exist to; used in a great variety of applications (especially in connection with other words) Source: [object Object] Usage: be, become, behold, came (to pass), cease, cleave, consider, do, give, have, judge, keep, labour, mingle (self), put, see, seek, set, slay, take heed, tremble, walk, would. BDB: ,71.,, הֲוָא, הֲוָה vb come to pass become be base 1089 root",
+          "domains": []
+        },
+        {
+          "position": 13,
+          "form": "וְ/עַד",
+          "lemma": "עַד",
+          "strongs": "H5705",
+          "transliteration": "ad",
+          "morph": "AC/R",
+          "definition": "till\n\nprep 1) even to, until, up to, during conj 2) until, up to the time that, ere that Variants: - H5705 = in Aramaic of ⇒ H5704 Strong's Definition: Source: [object Object] Usage: × and, at, for, (hither-) to, on till, (un-) to, until, within. BDB: 36. and., prep conj even to until base 1105 root full",
+          "domains": []
+        },
+        {
+          "position": 14,
+          "form": "עַתִּ֤יק",
+          "lemma": "עַתִּיק",
+          "strongs": "H6268",
+          "transliteration": "at.tiq",
+          "morph": "AAamsc",
+          "definition": "ancient\n\nancient, advanced, aged, old, taken away Aramaic of at.tiq (עַתִּיק \"ancient/taken\" H6267) Variants: - H6268 = in Aramaic of ⇒ H6267 Strong's Definition: venerable Source: [object Object] Usage: ancient. BDB: ., adj advanced aged base 1108 full",
+          "domains": []
+        },
+        {
+          "position": 15,
+          "form": "יֽוֹמַיָּ/א֙",
+          "lemma": "יוֹם",
+          "strongs": "H3118",
+          "transliteration": "yom",
+          "morph": "ANcmpd/Td",
+          "definition": "day\n\n1) day 2) day always refers to a twenty-four hour period when the word is modified by a definite or cardinal number Variants: - H3118 = in Aramaic of ⇒ H3117G Strong's Definition: day a Source: [object Object] Usage: day (by day), time. BDB: . n.m day base 1095 full",
+          "domains": []
+        },
+        {
+          "position": 16,
+          "form": "מְטָ֔ה",
+          "lemma": "מְטָא",
+          "strongs": "H4291",
+          "transliteration": "me.ta",
+          "morph": "AVqp3ms",
+          "definition": "to reach\n\n1) to reach, come upon, attain 1a) (P'al) 1a1) to reach, come to 1a2) to reach, extend 1a3) to come upon Variants: - H4291 = ⇒ H4291 Strong's Definition: arrive,extend,happen to,or Source: [object Object] Usage: come, reach. BDB: ,., מְטָא, מְטָה vb reach attain base 1100 root full",
+          "domains": []
+        },
+        {
+          "position": 17,
+          "form": "וּ/קְדָמ֖וֹ/הִי",
+          "lemma": "קֳדָם",
+          "strongs": "H6925",
+          "transliteration": "qo.dam",
+          "morph": "AC/R/Sp3ms",
+          "definition": "before\n\n1) before, in front of 1a) before 1b) from before Variants: - H6925 = ⇒ H6925 Strong's Definition: before Source: [object Object] Usage: before, × from, × I (thought), × me, of, × it pleased, presence. BDB: [] 42 prep. before base 1110",
+          "domains": []
+        },
+        {
+          "position": 18,
+          "form": "הַקְרְבֽוּ/הִי",
+          "lemma": "קְרֵב",
+          "strongs": "H7127",
+          "transliteration": "qe.rev",
+          "morph": "AVhp3mp/Sp3ms",
+          "definition": "to approach\n\n1) to approach, come near 1a) (P'al) to approach 1b) (Pael) to offer, draw near 1c) (Aphel) to be summoned Variants: - H7127 = in Aramaic of ⇒ H7126G Strong's Definition: Source: [object Object] Usage: approach, come (near, nigh), draw near. BDB: . vb approach . Pe when he approached .sacrifice Pa offer . Haph =. Pa 1 bring near 2 base 1111 root full",
+          "domains": []
+        }
+      ]
+    },
+    "Romans 3:24": {
+      "book": "Romans",
+      "chapter": 3,
+      "verse": 24,
+      "language": "greek",
+      "tokens": [
+        {
+          "position": 1,
+          "form": "δικαιούμενοι",
+          "lemma": "δικαιόω",
+          "strongs": "G1344",
+          "transliteration": "dikaioō",
+          "morph": "V-PPP-NPM",
+          "definition": "to render (i.e. show or regard as) just or innocent | KJV: free, justify(-ier), be righteous | Derivation: from G1342 (δίκαιος);",
+          "domains": []
+        },
+        {
+          "position": 2,
+          "form": "δωρεὰν",
+          "lemma": "δωρεάν",
+          "strongs": "G1432",
+          "transliteration": "dōrean",
+          "morph": "ADV",
+          "definition": "gratuitously (literally or figuratively) | KJV: without a cause, freely, for naught, in vain | Derivation: accusative case of G1431 (δωρεά) as adverb;",
+          "domains": []
+        },
+        {
+          "position": 3,
+          "form": "τῇ",
+          "lemma": "ὁ",
+          "strongs": "G3588",
+          "transliteration": "ho",
+          "morph": "T-DSF",
+          "definition": "the (sometimes to be supplied, at others omitted, in English idiom) | KJV: the, this, that, one, he, she, it, etc | Derivation: the definite article;",
+          "domains": []
+        },
+        {
+          "position": 4,
+          "form": "αὐτοῦ",
+          "lemma": "αὐτός",
+          "strongs": "G846",
+          "transliteration": "autos",
+          "morph": "P-GSM",
+          "definition": "the reflexive pronoun self, used (alone or in the comparative G1438 (ἑαυτοῦ)) of the third person , and (with the proper personal pronoun) of the other persons | KJV: her, it(-self), one, the other, (mine) own, said, (self-), the) same, ((him-, my-, thy- )self, (your-)selves, she, that, their(-s), them(-selves), there(-at, - by, -in, -into, -of, -on, -with), they, (these) things, this (man), those, together, very, which | Derivation: from the particle (perhaps akin to the base of G109 (ἀήρ) through the idea of a baffling wind) (backward);",
+          "domains": []
+        },
+        {
+          "position": 5,
+          "form": "χάριτι",
+          "lemma": "χάρις",
+          "strongs": "G5485",
+          "transliteration": "charis",
+          "morph": "N-DSF",
+          "definition": "graciousness (as gratifying), of manner or act (abstract or concrete; literal, figurative or spiritual; especially the divine influence upon the heart, and its reflection in the life; including gratitude) | KJV: acceptable, benefit, favour, gift, grace(- ious), joy, liberality, pleasure, thank(-s, -worthy) | Derivation: from G5463 (χαίρω);",
+          "domains": []
+        },
+        {
+          "position": 6,
+          "form": "διὰ",
+          "lemma": "διά",
+          "strongs": "G1223",
+          "transliteration": "dia",
+          "morph": "PREP",
+          "definition": "through (in very wide applications, local, causal, or occasional) | KJV: after, always, among, at, to avoid, because of (that), briefly, by, for (cause) … fore, from, in, by occasion of, of, by reason of, for sake, that, thereby, therefore, X though, through(-out), to, wherefore, with (-in) | Derivation: a primary preposition denoting the channel of an act;",
+          "domains": []
+        },
+        {
+          "position": 7,
+          "form": "τῆς",
+          "lemma": "ὁ",
+          "strongs": "G3588",
+          "transliteration": "ho",
+          "morph": "T-GSF",
+          "definition": "the (sometimes to be supplied, at others omitted, in English idiom) | KJV: the, this, that, one, he, she, it, etc | Derivation: the definite article;",
+          "domains": []
+        },
+        {
+          "position": 8,
+          "form": "ἀπολυτρώσεως",
+          "lemma": "ἀπολύτρωσις",
+          "strongs": "G629",
+          "transliteration": "apolytrōsis",
+          "morph": "N-GSF",
+          "definition": "(the act) ransom in full, i.e. (figuratively) riddance, or (specially) Christian salvation | KJV: deliverance, redemption | Derivation: from a compound of G575 (ἀπό) and G3083 (λύτρον);",
+          "domains": []
+        },
+        {
+          "position": 9,
+          "form": "τῆς",
+          "lemma": "ὁ",
+          "strongs": "G3588",
+          "transliteration": "ho",
+          "morph": "T-GSF",
+          "definition": "the (sometimes to be supplied, at others omitted, in English idiom) | KJV: the, this, that, one, he, she, it, etc | Derivation: the definite article;",
+          "domains": []
+        },
+        {
+          "position": 10,
+          "form": "ἐν",
+          "lemma": "ἐν",
+          "strongs": "G1722",
+          "transliteration": "en",
+          "morph": "PREP",
+          "definition": "\"in,\" at, (up-)on, by, etc. | KJV: about, after, against, + almost, X altogether, among, X as, at, before, between, (here-)by (+ all means), for (… sake of), + give self wholly to, (here-)in(-to, -wardly), X mightily, (because) of, (up-)on, (open-)ly, X outwardly, one, X quickly, X shortly, (speedi-)ly, X that, X there(-in, -on), through(-out), (un-)to(-ward), under, when, where(-with), while, with(-in) | Derivation: a primary preposition denoting (fixed) position (in place, time or state), and (by implication) instrumentality (medially or constructively), i.e. a relation of rest (intermediate between G1519 (εἰς) and G1537 (ἐκ));",
+          "domains": []
+        },
+        {
+          "position": 11,
+          "form": "Χριστῷ",
+          "lemma": "Χριστός",
+          "strongs": "G5547",
+          "transliteration": "Christos",
+          "morph": "N-DSM-T",
+          "definition": "anointed, i.e. the Messiah, an epithet of Jesus | KJV: Christ | Derivation: from G5548 (χρίω);",
+          "domains": []
+        },
+        {
+          "position": 12,
+          "form": "Ἰησοῦ",
+          "lemma": "Ἰησοῦς",
+          "strongs": "G2424",
+          "transliteration": "Iēsous",
+          "morph": "N-DSM-P",
+          "definition": "Jesus (i.e. Jehoshua), the name of our Lord and two (three) other Israelites | KJV: Jesus | Derivation: of Hebrew origin (H03091);",
+          "domains": []
+        }
+      ]
+    }
+  },
+  "chapters": {
+    "John 1": {
+      "language": "greek",
+      "lastVerse": 51
+    },
+    "Genesis 1": {
+      "language": "hebrew",
+      "lastVerse": 31
+    },
+    "Isaiah 53": {
+      "language": "hebrew",
+      "lastVerse": 12
+    },
+    "Daniel 7": {
+      "language": "aramaic",
+      "lastVerse": 28
+    },
+    "Romans 3": {
+      "language": "greek",
+      "lastVerse": 31
+    }
+  }
+}
