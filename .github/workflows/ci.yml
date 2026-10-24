@@ -1,16 +1,20 @@
 # Continuous integration for the quality gates that define "done" here.
 #
 # Blocking:
-#   npm run check:lessons   structural completeness of all 3,078 lessons
+#   npm run check:lessons   structural completeness of all 3,096 lessons
 #   npm run check:fidelity  every quoted form is contiguous in its cited corpus
+#   npm test                behaviour suite (Vitest): mappers, pure helpers,
+#                           course data invariants and agent/tool wiring
 #   npm run typecheck       `tsc --noEmit`, errors zero on a fresh checkout
-#   npm run build           compile + prerender 3,186 pages (after the gates)
+#   npm run build           compile + prerender 3,204 pages (after the gates)
 #
 # No credentials are used anywhere in this workflow.
 # check:fidelity deliberately does not load .env: with no DATABASE_URL /
 # SUPABASE_DB_URL / POSTGRES_URL_NON_POOLING exported it skips its optional
 # database half, prints "database: skipped", and still exits 0. Do not add
 # database secrets here; the offline gate is the contract CI enforces.
+# The test job is offline too: vitest.config.mts supplies unreachable
+# placeholder Supabase values and tests/setup.ts throws on any fetch.
 
 name: CI
 
@@ -167,13 +171,38 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+  tests:
+    name: Unit tests (blocking)
+    runs-on: ubuntu-latest
+    # BLOCKING. `npm test` is `vitest run` over tests/**. It needs no network,
+    # no database and no corpus download: the Supabase values in
+    # vitest.config.mts point at a refused port and are only there so modules
+    # that read them at import time can load, and tests/setup.ts replaces fetch
+    # with a throwing stub. Do not add `continue-on-error`; a suite that is
+    # allowed to fail is the same mistake the typecheck job just undid.
+    # Locally the whole suite is ~4s after npm ci.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
   build:
     name: Production build (blocking)
     runs-on: ubuntu-latest
-    # Only after the two contract gates pass, so a broken lesson or a
-    # non-contiguous form never costs a 3,186-page build.
+    # Only after the contract gates pass, so a broken lesson or a
+    # non-contiguous form never costs a 3,204-page build.
     needs: [gates]
-    # Local reference: `npm run build` succeeds and emits 3,186 static pages.
+    # Local reference: `npm run build` succeeds and emits 3,204 static pages.
     # This is the most expensive job, so it is the first thing to disable
     # (`if: github.event_name == 'pull_request'`) if CI minutes become a problem.
     timeout-minutes: 30
@@ -205,7 +234,7 @@ jobs:
         # build: 127.0.0.1:1 refuses instantly, and every one of these routes is
         # dynamic because the root layout calls cookies(). Verified locally in a
         # copy of the repo with no .env: without these values the build dies in
-        # page-data collection; with them it emits all 3,186 static pages.
+        # page-data collection; with them it emits all 3,204 static pages.
         # They are baked into NEXT_PUBLIC_* at build time, so the artifact is
         # only a smoke test and must not be deployed.
         env:
