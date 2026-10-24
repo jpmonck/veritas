@@ -165,10 +165,97 @@ short list:
 | `lib/services/lexicon-catalog.ts:85-105`, `:459-476`, `:525-529` | occurrence counts/books by `aramaic_word_id`; `aramaic` has no `positionedBy` filter | Undercounts 525 occurrences and includes the 7 unpositioned legacy rows |
 | `lib/services/concept-mapper-service.ts:78-80`, `:117-140` | concept occurrence counts by word ID; only Hebrew filters `word_index IS NULL` | Undercounts Aramaic occurrences and counts the 7 legacy rows |
 | `lib/services/bhsa-discourse-service.ts:29-71` | Strong's discourse lookup reads both tables but does not merge verse words; Aramaic branch has no `word_index IS NULL` filter | Missing 525 discourse hits; the 7 unpositioned rows have no BHSA data today, so the null-filter impact is latent |
+| `supabase/migrations/20261021170000_fingerprint_hebrew_positioned_only.sql:200-334` | SQL `get_authorial_fingerprints`: `aramaic_base` and all four annotation subqueries read `aramaic_occurrences` alone | High: the Aramaic authorial profile reports 4,312 tokens instead of 4,830. Fixed by `20261025090000_fingerprint_aramaic_union.sql`; see 4.5 |
 
 Writers (`scripts/populate-aramaic-occurrences.ts:230`,
 `scripts/enrich-aramaic-with-bhsa.ts:277`) are not read consumers and were not
 changed.
+
+### 4.5 The SQL consumer: `get_authorial_fingerprints`
+
+`supabase/migrations/20261021170000_fingerprint_hebrew_positioned_only.sql` was
+the last single-table Aramaic consumer and the only one outside the TypeScript
+gates. Its `aramaic_base` (:200-211) selected from `aramaic_occurrences` alone,
+and its `clauseDomains` / `clauseDomainDistribution` (:227-267, :294-334),
+`phraseFunctions` and `semanticTags` subqueries read the same table directly.
+It already applied `word_index is not null` to Hebrew; Aramaic never got the
+equivalent.
+
+`supabase/migrations/20261025090000_fingerprint_aramaic_union.sql` replaces the
+Aramaic branch with the union the runtime uses:
+
+- positioned `aramaic_occurrences` rows are primary and keep their
+  `aramaic_words` join;
+- positioned `hebrew_occurrences` rows fill only positions the Aramaic table
+  lacks, resolving their lexeme through `hebrew_words`;
+- `word_index is not null` is applied to both sides, dropping the 7
+  unpositioned legacy rows;
+- the union is restricted to verses that already have a positioned Aramaic row,
+  so the Hebrew portions of Daniel and Ezra are not pulled in;
+- all four annotation subqueries now unnest the union CTE instead of the table.
+
+The existing migration was not edited: it is applied. `20261021170000` is not
+in `supabase_migrations.schema_migrations` (the ledger has only the two CLI
+rows), so the evidence is behavioral: the live RPC returns Genesis
+`tokenCount` 20,612, which is the positioned count, not the 20,616 unfiltered
+count.
+
+Measured before apply over the service-role REST API, and computed in
+TypeScript with the same union rule (stable `order=id` pagination; an earlier
+unordered probe was discarded because PostgREST page boundaries duplicated and
+skipped rows):
+
+| book | tokenCount | uniqueLemmas | hapaxCount | lexicalDensity |
+| --- | ---: | ---: | ---: | ---: |
+| Daniel before | 3,271 | 530 | 184 | 0.1620 |
+| Daniel after | 3,603 | 607 | 229 | 0.1685 |
+| Ezra before | 1,028 | 258 | 114 | 0.2510 |
+| Ezra after | 1,212 | 309 | 141 | 0.2550 |
+| Jeremiah before | 13 | 12 | 11 | 0.9231 |
+| Jeremiah after | 15 | 14 | 13 | 0.9333 |
+| `__combined__` before | 4,312 | 641 | 294 | 0.1487 |
+| `__combined__` after | 4,830 | 757 | 366 | 0.1567 |
+
+The combined delta decomposes exactly: +338 backfilled positions in Daniel and
++185 in Ezra and +2 in Jeremiah (= 525), minus 6, 1 and 0 unpositioned legacy
+rows (= 7), for 4,312 - 7 + 525 = 4,830. Four of the 525 are Hebrew-morphology
+words at Daniel 2:4:1-4, the Hebrew lead-in of that mixed verse; the runtime
+union includes them too, so the SQL is consistent with the reader.
+
+Genesis 31:47 is **excluded** from the Aramaic profile. It has two
+Aramaic-morphology words among its nine (`hebrew_occurrences` indices 4 and 5)
+but zero `aramaic_occurrences` rows, and `lib/bible/verse-language.ts`
+classifies the verse as Hebrew. Including it would add 9 Hebrew words to a
+verse the Aramaic route does not serve; the union restriction is what keeps the
+expected total at 4,830 rather than 4,839.
+
+The annotation half of the fix is latent on current data: every
+`bhsa_clause_domains`, `bhsa_phrase_functions` and `semantic_tags` array in
+these three books is empty on both tables, so those fields are unchanged today.
+Routing them through the union means a future BHSA enrichment cannot silently
+drop the 525 backfilled words from the profile.
+
+**Status: unapplied and not tested against the hosted database.** The pooler
+credential fails at TLS (`SELF_SIGNED_CERT_IN_CHAIN`) and then at password
+authentication; the service-role REST key cannot run DDL. The file was executed
+against a throwaway local PostgreSQL 14.20 cluster with a fixture that covers a
+mixed verse, a shared position, an unpositioned legacy row on each side, a pure
+Hebrew verse in Daniel, and a Genesis 31:47-shaped verse. It compiled and
+returned the expected tokenCount, hapax and union annotation distributions. To
+apply it, run the file in the Supabase SQL editor (or with a working
+`POSTGRES_URL_NON_POOLING`), then call
+`select * from get_authorial_fingerprints(array['Daniel','Ezra','Jeremiah']);`
+and expect 3,603 / 1,212 / 15 / 4,830.
+
+**Guard.** `tests/migrations/authorial-fingerprints-aramaic.test.ts` reads the
+highest-version migration that defines the function and asserts that aramaic
+tokens come from a union of both tables, each side joins its own lexicon, both
+sides filter `word_index is not null`, the Aramaic row wins at a shared
+position, the backfill is restricted to Aramaic-covered verses, and no
+`from aramaic_occurrences` remains outside the union. It cannot execute SQL (the
+suite is offline by design), so it protects the shape rather than the output;
+the local fixture execution above is the one-time semantic check.
+
 
 ## 5. Gap C: the cached AIV rows
 
@@ -322,6 +409,7 @@ to finish the audit; one is needed only to apply a repair.
 ```
 npx tsc --noEmit
 npx vitest run tests/bible/occurrence-database-audit.test.ts
+npx vitest run tests/migrations/authorial-fingerprints-aramaic.test.ts
 node --env-file=.env node_modules/tsx/dist/cli.mjs \
   scripts/audit-occurrence-counts.ts --scope=database
 npm run audit:occurrences
