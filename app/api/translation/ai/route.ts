@@ -28,6 +28,9 @@ import {
 } from '@/lib/bible/occurrence-coverage'
 import {
   createSupabaseOracle,
+  originalTextDerivationIsCurrent,
+  originalTextDerivationMarker,
+  rederiveOriginalText,
   reportIsCurrent,
   reportWithLedger,
   selectEvidenceTokens,
@@ -35,6 +38,7 @@ import {
   verifyAivTranslation,
   type NormalizedAivPayload,
   type Oracle,
+  type OriginalTextDerivation,
   type VerificationReport,
 } from '@/lib/verification'
 
@@ -316,30 +320,139 @@ function verificationBlockedResponse(reference: string, report: VerificationRepo
   )
 }
 
+/**
+ * The cached source-text audit for one row.
+ *
+ * `marker` is null when there is nothing to write: either the row already
+ * carries a current marker, or the oracle could not be reached (a transient
+ * failure must be retried on the next read, not frozen into metadata).
+ */
+interface CachedOriginalTextAudit {
+  originalText: string
+  transliteration: string
+  changed: boolean
+  marker: OriginalTextDerivation | null
+  detail?: string
+}
+
+/**
+ * Re-derive the stored source text from the occurrence oracle, once per
+ * derivation version.
+ *
+ * The marker is what keeps this off the hot path: a row audited by the current
+ * rules never pays another oracle lookup. The first read after a version bump
+ * pays exactly one verse lookup per row (the oracle merges Aramaic and maps
+ * Greek/Hebrew coordinates exactly as generation does), and only rows whose
+ * text actually differs pay an UPDATE. Nothing here touches the translation,
+ * the insights or the word studies.
+ */
+async function rederiveCachedOriginalText(
+  row: CachedTranslationRow,
+  reference: string,
+  language: StudyLanguage,
+): Promise<CachedOriginalTextAudit> {
+  const stored: CachedOriginalTextAudit = {
+    originalText: row.original_text ?? '',
+    transliteration: row.transliteration ?? '',
+    changed: false,
+    marker: null,
+  }
+  if (originalTextDerivationIsCurrent(row.metadata)) return stored
+  if (!verificationOracle) return stored
+
+  const match = reference.match(/^(.+?)\s+(\d+):(\d+)$/)
+  if (!match) return stored
+  const [, book, chapterText, verseText] = match
+  const chapter = parseInt(chapterText, 10)
+  const verse = parseInt(verseText, 10)
+
+  try {
+    // This is the same oracle instance the verifier uses, so a stale report's
+    // evidence fetch reuses this result instead of issuing a second query.
+    const evidence = await verificationOracle.verse(book, chapter, verse, language)
+    const outcome = rederiveOriginalText({
+      storedText: row.original_text,
+      storedTransliteration: row.transliteration,
+      evidence,
+      language,
+      transliterate: (text: string) => transliterateText(text, language),
+    })
+    return {
+      originalText: outcome.originalText,
+      transliteration: outcome.transliteration,
+      changed: outcome.changed,
+      marker: outcome.marker,
+      detail: outcome.detail,
+    }
+  } catch (error) {
+    logger.warn(
+      `AIV source-text audit could not read the oracle for ${reference}; serving the stored text and retrying on the next read`,
+      error,
+    )
+    return stored
+  }
+}
+
+/**
+ * Persist a source-text correction on its own, leaving the translation,
+ * insights, word studies and trust fields untouched. Used when the stored
+ * verification report is still current: the only thing that changed is the
+ * source field and its audit marker.
+ */
+async function persistSourceTextAudit(
+  row: CachedTranslationRow,
+  audit: CachedOriginalTextAudit,
+): Promise<void> {
+  if (!audit.marker) return
+  const metadata = {
+    ...(row.metadata && typeof row.metadata === 'object' ? row.metadata : {}),
+    originalTextDerivation: audit.marker,
+  }
+  const update: Record<string, unknown> = {
+    metadata,
+    updated_at: new Date().toISOString(),
+  }
+  if (audit.changed) {
+    update.original_text = audit.originalText
+    update.transliteration = audit.transliteration
+  }
+  const { error } = await supabase.from('cached_translations').update(update).eq('id', row.id)
+  if (error) logger.warn('Failed to persist the re-derived original text', error)
+}
+
 async function persistVerifiedCache(
   row: CachedTranslationRow,
   payload: NormalizedAivPayload,
   report: VerificationReport,
   language: StudyLanguage,
+  source?: CachedOriginalTextAudit,
 ): Promise<void> {
   const metadata = {
     ...(row.metadata && typeof row.metadata === 'object' ? row.metadata : {}),
     verification: report,
+    ...(source?.marker ? { originalTextDerivation: source.marker } : {}),
+  }
+  const update: Record<string, unknown> = {
+    translation: payload.translation,
+    insights: payload.insights ?? [],
+    word_studies: withStudyLanguage(payload.wordStudies ?? [], language),
+    // Retired field: the verifier's ledger replaces the old data-availability
+    // percentage, and clearing it here keeps a re-verified row from serving
+    // both a misleading number and an honest ledger.
+    confidence: null,
+    confidence_breakdown: null,
+    metadata,
+    updated_at: new Date().toISOString(),
+  }
+  // Only write the source when the audit actually improved it: an unverifiable
+  // or matching row must keep the bytes it had.
+  if (source?.changed) {
+    update.original_text = source.originalText
+    update.transliteration = source.transliteration
   }
   const { error } = await supabase
     .from('cached_translations')
-    .update({
-      translation: payload.translation,
-      insights: payload.insights ?? [],
-      word_studies: withStudyLanguage(payload.wordStudies ?? [], language),
-      // Retired field: the verifier's ledger replaces the old data-availability
-      // percentage, and clearing it here keeps a re-verified row from serving
-      // both a misleading number and an honest ledger.
-      confidence: null,
-      confidence_breakdown: null,
-      metadata,
-      updated_at: new Date().toISOString(),
-    })
+    .update(update)
     .eq('id', row.id)
   if (error) logger.warn('Failed to persist verified cache payload', error)
 }
@@ -403,6 +516,16 @@ export async function POST(request: NextRequest) {
         wordStudies: cachedRow.word_studies,
       })
 
+      // The source field is re-derived before it is served. This must run
+      // before `verifyAivPayload` so a stale report's evidence lookup reuses
+      // the oracle result instead of paying for it twice; it is free while the
+      // row's derivation marker is current.
+      const sourceAudit = await rederiveCachedOriginalText(
+        cachedRow,
+        canonicalReference,
+        studyLanguage,
+      )
+
       // Pre-display on the cached path: `cached_translations` is served before
       // any generation, and the seven hot passages are pre-warmed, so checking
       // only fresh generations would miss most reads (design §1.2).
@@ -414,25 +537,57 @@ export async function POST(request: NextRequest) {
         origin: 'cache',
       })
       if (verified.blocked) return verificationBlockedResponse(canonicalReference, verified.report!)
-      if (verified.report && verified.report !== cachedRow.metadata?.verification) {
+
+      if (sourceAudit.marker) {
+        const verdict = sourceAudit.marker.verdict
+        if (sourceAudit.changed) {
+          logger.warn(
+            `✳️ AIV source text corrected for ${canonicalReference} (${studyLanguage}): ` +
+              `${verdict} — ${sourceAudit.detail ?? ''}; the stored translation and insights are unchanged`,
+          )
+        } else if (verdict === 'unverifiable') {
+          // Never replace a row the oracle cannot prove wrong: log it and skip.
+          logger.info(
+            `AIV source text left unchanged for ${canonicalReference} (${studyLanguage}): ` +
+              `${sourceAudit.detail ?? 'not classifiable'}`,
+          )
+        }
+      }
+
+      const freshReport =
+        verified.report && verified.report !== cachedRow.metadata?.verification
+          ? verified.report
+          : null
+      if (freshReport) {
         // First read of a row written before this feature, or a row written by
         // an older verifier: store the sanitized payload and the report so the
-        // next reader reuses it.
-        await persistVerifiedCache(cachedRow, verified.payload, verified.report, studyLanguage)
+        // next reader reuses it. The source audit rides the same UPDATE.
+        await persistVerifiedCache(cachedRow, verified.payload, freshReport, studyLanguage, sourceAudit)
+      } else if (sourceAudit.changed) {
+        // The report is current; only the source field and its marker change.
+        // Translation, insights, word studies and trust fields are untouched.
+        await persistSourceTextAudit(cachedRow, sourceAudit)
       }
 
       logger.info(`⚡ Serving cached translation for ${canonicalReference} (${sourceLanguage} → ${uiLanguage})`)
-      await touchCachedTranslation(cachedRow)
+      // A row that needed no correction still records its marker, so the next
+      // read skips the oracle. Folding it into the usage UPDATE that already
+      // runs on every cache hit means the first pass over the table costs no
+      // extra write for the 19,874 rows whose stored text needed no change.
+      await touchCachedTranslation(
+        cachedRow,
+        freshReport || sourceAudit.changed ? undefined : sourceAudit.marker ?? undefined,
+      )
       return NextResponse.json({
         success: true,
         passage,
         translation: verified.payload.translation,
-        originalText: isPlaceholderVerseText(cachedRow.original_text)
+        originalText: isPlaceholderVerseText(sourceAudit.originalText)
           ? ''
-          : cachedRow.original_text ?? '',
-        transliteration: isPlaceholderVerseText(cachedRow.transliteration)
+          : sourceAudit.originalText,
+        transliteration: isPlaceholderVerseText(sourceAudit.transliteration)
           ? ''
-          : cachedRow.transliteration ?? '',
+          : sourceAudit.transliteration,
         insights: verified.payload.insights ?? [],
         // Cached rows written before this field existed get tagged on the way
         // out, so the fix applies to the whole cache without a migration.
@@ -594,6 +749,14 @@ export async function POST(request: NextRequest) {
           fallback: false,
           model: 'deepseek-chat',
           verification: verified.report,
+          // The text written here came from a coverage-complete occurrence
+          // read, so it needs no oracle audit on its first cache hit. Without
+          // this marker every freshly written row would pay one extra lookup.
+          originalTextDerivation: originalTextDerivationMarker(
+            'generated',
+            originalTextTokenCount(originalText.text),
+            originalTextTokenCount(originalText.text),
+          ),
         },
       })
     } catch (cacheError) {
@@ -840,6 +1003,11 @@ async function tryAlternativeSource(
   }
   
   return null
+}
+
+function originalTextTokenCount(text: string): number {
+  const trimmed = text.trim()
+  return trimmed.length === 0 ? 0 : trimmed.split(/\s+/).filter(Boolean).length
 }
 
 /**
@@ -1668,13 +1836,21 @@ async function getCachedTranslation(
   return data ?? null
 }
 
-async function touchCachedTranslation(row: CachedTranslationRow): Promise<void> {
+async function touchCachedTranslation(
+  row: CachedTranslationRow,
+  metadata?: OriginalTextDerivation,
+): Promise<void> {
+  const storedMetadata =
+    row.metadata && typeof row.metadata === 'object' ? (row.metadata as Record<string, unknown>) : {}
   const { error } = await supabase
     .from('cached_translations')
     .update({
       usage_count: (row.usage_count ?? 0) + 1,
       last_accessed: new Date().toISOString(),
       updated_at: new Date().toISOString(),
+      // Carried here so an audited row whose text was already correct needs no
+      // second UPDATE just to record the derivation marker.
+      ...(metadata ? { metadata: { ...storedMetadata, originalTextDerivation: metadata } } : {}),
     })
     .eq('id', row.id)
 

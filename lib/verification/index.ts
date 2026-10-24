@@ -51,6 +51,19 @@ export {
   parseVerificationLedger,
   reportWithLedger,
 }
+export {
+  ORIGINAL_TEXT_DERIVATION_VERSION,
+  foldOriginalTextToken,
+  originalTextDerivationIsCurrent,
+  originalTextDerivationMarker,
+  readOriginalTextDerivation,
+  rederiveOriginalText,
+} from './original-text'
+export type {
+  OriginalTextDerivation,
+  OriginalTextDerivationVerdict,
+  OriginalTextReconciliation,
+} from './original-text'
 export type {
   Oracle,
   VerseToken,

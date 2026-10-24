@@ -671,6 +671,186 @@ describe('POST /api/translation/ai success path', () => {
 })
 
 /**
+ * `cached_translations.original_text` was written before the occurrence tables
+ * stored one row per token, so a cached verse can serve a short — often
+ * deduplicated and reordered — source text forever. The cached branch now
+ * re-derives the source field from the oracle once per derivation version,
+ * persists the correction, and never touches the translation or insights.
+ */
+describe('POST /api/translation/ai cached source text', () => {
+  const JOHN_REQUEST = {
+    passage: 'John 3:16',
+    sourceLanguage: 'greek',
+    translationStyle: 'theological',
+    mode: 'auto',
+  }
+
+  const LEDGER = {
+    version: 1,
+    grade: 'unverified',
+    categories: {
+      originalText: { checked: 0, matched: 0, strength: 'sound' },
+      strongs: { checked: 0, matched: 0, strength: 'sound' },
+      lemma: { checked: 0, matched: 0, strength: 'sound' },
+      morphology: { checked: 0, matched: 0, strength: 'weak' },
+      transliteration: { checked: 0, matched: 0, strength: 'weak' },
+    },
+    checked: 0,
+    matched: 0,
+    unresolved: 0,
+    unverifiable: { rendering: 1, insights: 0, senses: 0, total: 1 },
+    oracleRows: 0,
+    minimumChecked: 4,
+  }
+
+  /** A stored report the verifier considers current, so it is reused as-is. */
+  const CURRENT_REPORT = {
+    verifierVersion: 'aiv-1',
+    surface: 'aiv',
+    origin: 'cache',
+    reference: 'John 3:16',
+    language: 'greek',
+    status: 'unverifiable',
+    claimsEvaluated: 0,
+    independent: 0,
+    echo: 0,
+    byClass: {},
+    stripped: [],
+    annotations: [],
+    warnings: [],
+    ledger: LEDGER,
+  }
+
+  function verseRows(): Row[] {
+    return [
+      greekOccurrenceRow('οὕτως', 1),
+      greekOccurrenceRow('γὰρ', 2),
+      greekOccurrenceRow('ἠγάπησεν', 3),
+    ]
+  }
+
+  function cachedRow(overrides: Row = {}): Row {
+    return {
+      id: 'row-source',
+      reference: 'John 3:16',
+      source_language: 'greek',
+      ui_language: 'en',
+      translation_style: 'theological',
+      generation_mode: 'auto',
+      original_text: 'ἠγάπησεν οὕτως',
+      transliteration: 'ēgapēsen houtōs',
+      translation: 'For God so loved the world.',
+      insights: ['God initiates the love.'],
+      word_studies: [],
+      confidence: null,
+      confidence_breakdown: null,
+      metadata: { fallback: false, verification: CURRENT_REPORT },
+      usage_count: 3,
+      last_accessed: null,
+      ...overrides,
+    }
+  }
+
+  it('serves and persists the re-derived source text without touching the translation', async () => {
+    state.cacheHit = cachedRow()
+    state.rows.greek_occurrences = verseRows()
+    const fetchMock = mockDeepSeek('unused')
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.cached).toBe(true)
+    expect(body.originalText).toBe('οὕτως γὰρ ἠγάπησεν')
+    expect(body.translation).toBe('For God so loved the world.')
+
+    const write = state.updates.find((entry) => entry.table === 'cached_translations')
+    expect(write).toBeDefined()
+    expect(write!.payload.original_text).toBe('οὕτως γὰρ ἠγάπησεν')
+    expect(write!.payload.transliteration).toBe('x x x')
+    expect((write!.payload.metadata as Row).originalTextDerivation).toMatchObject({
+      version: 1,
+      verdict: 'reordered',
+      storedTokens: 2,
+      oracleTokens: 3,
+    })
+    // A source-only repair must not rewrite the fields the reader already has.
+    expect(write!.payload.translation).toBeUndefined()
+    expect(write!.payload.insights).toBeUndefined()
+    expect(write!.payload.word_studies).toBeUndefined()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('skips the oracle entirely when the row carries a current derivation marker', async () => {
+    state.cacheHit = cachedRow({
+      metadata: {
+        fallback: false,
+        verification: CURRENT_REPORT,
+        originalTextDerivation: {
+          version: 1,
+          verdict: 'reordered',
+          storedTokens: 2,
+          oracleTokens: 3,
+          at: '2026-10-25T00:00:00.000Z',
+        },
+      },
+    })
+    state.rows.greek_occurrences = verseRows()
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    // The stale stored value is served, because the marker says it was already
+    // audited by these rules; no lookup and no write happen on the hot path.
+    expect(body.originalText).toBe('ἠγάπησεν οὕτως')
+    expect(state.queries.filter((query) => query.table === 'greek_occurrences')).toEqual([])
+    expect(state.updates.filter((entry) => 'original_text' in entry.payload)).toEqual([])
+  })
+
+  it('leaves an unclassifiable row alone and records why', async () => {
+    state.cacheHit = cachedRow({ original_text: 'ἀλλότριον ῥῆμα' })
+    state.rows.greek_occurrences = verseRows()
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.originalText).toBe('ἀλλότριον ῥῆμα')
+
+    const write = state.updates.find((entry) => entry.table === 'cached_translations')
+    expect(write).toBeDefined()
+    expect(write!.payload.original_text).toBeUndefined()
+    // The marker rides the usage UPDATE that already runs on every cache hit,
+    // so an unchanged row costs no extra write on the first pass.
+    expect(write!.payload.usage_count).toBe(4)
+    expect((write!.payload.metadata as Row).originalTextDerivation).toMatchObject({
+      verdict: 'unverifiable',
+      storedTokens: 2,
+      oracleTokens: 3,
+    })
+  })
+
+  it('marks a freshly generated row so its first cache hit pays no audit lookup', async () => {
+    state.rows.greek_occurrences = verseRows()
+    mockDeepSeek(JSON.stringify({ translation: 'For God so loved the world.' }))
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+
+    expect(response.status).toBe(200)
+    expect(state.upserts).toHaveLength(1)
+    expect(state.upserts[0].payload.metadata).toMatchObject({
+      fallback: false,
+      originalTextDerivation: { version: 1, verdict: 'generated', storedTokens: 3, oracleTokens: 3 },
+    })
+  })
+})
+
+/**
  * `aramaic_occurrences` is a partial derivative of `hebrew_occurrences`. The
  * guard used to read the Aramaic table alone, so 194 of the 268 Aramaic verses
  * 404'd even though every one of them is complete in the Hebrew table. These
