@@ -12,6 +12,7 @@ This folder contains one-off utilities, data importers, and operational runbooks
 | Load corpora / occurrences | `ingest-hebrew-data.ts`, `ingest-greek-data.ts`, `import-hebrew-phase.ts`, `import-phase1-data.ts` |
 | Embeddings & semantic search | `generate-embeddings.ts`, `reset-embeddings.ts`, `systematic-import.ts`, `test-semantic-search.ts` |
 | Geography & boundaries | `import-biblical-places.ts`, `import-boundaries*.sql`, `update-biblical-place-coordinates.ts` |
+| Curriculum prerequisite report | `report-prerequisites.ts` (`npm run report:prerequisites`) |
 
 > ⚙️ When you add a new production script, list it here so infra and ops know where to look.
 

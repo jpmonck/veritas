@@ -29,6 +29,8 @@ export interface OrderedVerse {
 /** A word with the WLC `lemma` attribute the importer turns into a Strong's number. */
 export interface OrderedWordWithLemma extends OrderedWord {
   lemma: string;
+  /** The morphhb parsing string on the same `<w>` node, e.g. `HVqp3ms`. */
+  morph: string;
 }
 
 export interface OrderedVerseWithLemma {
@@ -127,6 +129,7 @@ export function loadOrderedVerseWords(xml: string): OrderedVerseWithLemma[] {
               wlcId: String(wlcId),
               form: textOf(child.w as any[]),
               lemma: String(wordAttrs.lemma ?? ''),
+              morph: String(wordAttrs.morph ?? ''),
             });
           }
           verses.push({ osisID: String(attrs.osisID ?? ''), words });

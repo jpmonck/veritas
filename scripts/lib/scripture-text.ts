@@ -44,6 +44,14 @@ export interface VerseText {
   strongs?: (string | null)[]
   lemmas?: (string | null)[]
   /**
+   * The source's own morphology string for each word, parallel to `words`.
+   * Greek reads TAGNT's `V-PAI-3S`/`N-ASF` codes; Hebrew and Aramaic read
+   * morphhb's `HVqp3ms`/`ANcmsd` codes. `report:prerequisites` derives
+   * constructions from this column rather than from lesson prose. Optional
+   * because Swete's Jonah transcription carries no annotation.
+   */
+  morph?: (string | null)[]
+  /**
    * Greek only: the Nestle-Aland text of this verse, rebuilt from TAGNT's
    * editions and variants columns. The amalgamated `words` stream is a union of
    * every edition's positions, so a Nestle quotation legitimately skips the
@@ -51,6 +59,8 @@ export interface VerseText {
    * what keeps an edition difference from looking like a dropped word.
    */
   nestleWords?: string[]
+  /** Morphology for `nestleWords`, parallel to it; the position owns the code. */
+  nestleMorph?: (string | null)[]
 }
 
 export interface Corpus {
@@ -151,7 +161,10 @@ export function loadWlcCorpus(dir: string, onlyBooks?: Set<string>): Corpus {
     // whose return type four annotation tools depend on. Only ketiv words are
     // annotated; a qere quotation leaves `strongs` empty and the gloss gate
     // skips it rather than guessing at a margin reading's number.
-    const lexicalByOsis = new Map<string, { strongs: (string | null)[]; lemmas: (string | null)[] }>()
+    const lexicalByOsis = new Map<
+      string,
+      { strongs: (string | null)[]; lemmas: (string | null)[]; morphs: (string | null)[] }
+    >()
     for (const verse of loadOrderedVerseWords(xml)) {
       const numbers = verse.words.map((word) => {
         const match = word.lemma.match(/(\d+)(?:\s*[a-z])?\s*$/)
@@ -163,6 +176,7 @@ export function loadWlcCorpus(dir: string, onlyBooks?: Set<string>): Corpus {
           const match = word.lemma.match(/^[a-z]+\/(.+)$/)
           return match ? match[1] : word.lemma
         }),
+        morphs: verse.words.map((word) => word.morph || null),
       })
     }
     for (const verse of loadOrderedVerseReadings(xml)) {
@@ -172,16 +186,27 @@ export function loadWlcCorpus(dir: string, onlyBooks?: Set<string>): Corpus {
       const number = Number(parts[2])
       if (!Number.isFinite(chapter) || !Number.isFinite(number)) continue
       const lexical = lexicalByOsis.get(verse.osisID)
+      // `words` drops a morpheme that normalises to nothing, while the
+      // morphology column stays aligned to the written `<w>` nodes. Keep the
+      // surviving written indices so `words`, `morph` and the Strong's column
+      // cannot drift apart.
+      const kept = verse.ketiv
+        .map((word, index) => ({ norm: normalizeHebrew(word), index }))
+        .filter((entry) => entry.norm.length > 0)
+      const morphs = lexical && lexical.morphs.length === verse.ketiv.length
+        ? kept.map((entry) => lexical.morphs[entry.index])
+        : []
       verses.set(verseKey(book, chapter, number), {
         book,
         chapter,
         verse: number,
-        words: verse.ketiv.map(normalizeHebrew).filter(Boolean),
+        words: kept.map((entry) => entry.norm),
         rawWords: verse.ketiv.map((word) => word.replace(/\//g, '')),
         qere: verse.qere ? verse.qere.map(normalizeHebrew).filter(Boolean) : null,
         rawQere: verse.qere ? verse.qere.map((word) => word.replace(/\//g, '')) : null,
         strongs: lexical?.strongs ?? [],
         lemmas: lexical?.lemmas ?? [],
+        morph: morphs.length === kept.length ? morphs : [],
       })
     }
     books += 1
@@ -216,12 +241,22 @@ export function loadGreekCorpus(paths: string[]): Corpus {
   if (!tokens.length) throw new Error('no TAGNT tokens parsed')
   const byVerse = new Map<string, Token[]>()
   const nestleByVerse = new Map<string, Map<number, string>>()
+  // Morphology belongs to the position, not the edition: a variant reading at a
+  // shared position carries the same parse. Keeping it beside the Nestle form
+  // lets report:prerequisites read constructions from lines that only match the
+  // edition stream (a Nestle quotation skipping a TR/Byz-only slot).
+  const nestleMorphByVerse = new Map<string, Map<number, string>>()
   // The Nestle stream needs every raw token: at a shared position the Nestle
   // reading can be a variant of the headword that resolveCollisions discards.
   for (const token of tokens) {
     const form = nestleForm(token)
     if (!form) continue
     const key = verseKey(token.book, token.chapter, token.verse)
+    if (token.morph) {
+      const morphs = nestleMorphByVerse.get(key) ?? new Map<number, string>()
+      if (!morphs.has(token.position)) morphs.set(token.position, token.morph)
+      nestleMorphByVerse.set(key, morphs)
+    }
     const positions = nestleByVerse.get(key) ?? new Map<number, string>()
     // TAGNT prints one headword per position per edition group. Two different
     // Nestle readings at one position would mean the variant column changed
@@ -254,6 +289,7 @@ export function loadGreekCorpus(paths: string[]): Corpus {
         word: normalizeGreek(token.form),
         strongs: token.strongs || null,
         lemma: token.lemma || null,
+        morph: token.morph || null,
       }))
       .filter((entry) => entry.word.length > 0)
     verses.set(key, {
@@ -267,8 +303,14 @@ export function loadGreekCorpus(paths: string[]): Corpus {
       positions: list.map((token) => token.position),
       strongs: kept.map((entry) => entry.strongs),
       lemmas: kept.map((entry) => entry.lemma),
+      morph: kept.map((entry) => entry.morph),
       nestleWords: nestle
         ? [...nestle.keys()].sort((a, b) => a - b).map((position) => nestle.get(position) as string)
+        : [],
+      nestleMorph: nestle
+        ? [...nestle.keys()]
+            .sort((a, b) => a - b)
+            .map((position) => nestleMorphByVerse.get(key)?.get(position) ?? null)
         : [],
     })
   }

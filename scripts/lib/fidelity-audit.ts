@@ -99,6 +99,14 @@ export interface LineResult {
   matchedStrongs?: (string | null)[]
   /** The matched source words with pointing intact, parallel to `matchedStrongs`. */
   matchedRaw?: string[]
+  /**
+   * Morphology of the words the form matched, parallel to `matchedStrongs`.
+   * Present only for a contiguous single-run match against an annotated corpus;
+   * `report:prerequisites` reads constructions from it. Empty for the margin
+   * (qere) reading and for Swete's unannotated transcription, so callers can
+   * tell "no morphology" from "no feature".
+   */
+  matchedMorph?: (string | null)[]
 }
 
 export interface ReferenceError {
@@ -247,6 +255,8 @@ interface Unit {
    * can tell "no number" from "wrong number".
    */
   strongs: (string | null)[]
+  /** Morphology parallel to `words`; empty when the unit carries none. */
+  morphs: (string | null)[]
 }
 
 /** Prefer the reference as written; fall back to the corpus' English->source map. */
@@ -304,7 +314,9 @@ function unitsForRefs(refs: VerseRef[], corpus: Corpus): Unit[] {
   const ketiv: string[] = []
   const qere: string[] = []
   const ketivStrongs: (string | null)[] = []
+  const ketivMorphs: (string | null)[] = []
   let annotated = true
+  let morphAnnotated = true
   for (const verse of verses) {
     ketiv.push(...verse.words)
     qere.push(...(verse.qere ?? verse.words))
@@ -312,6 +324,11 @@ function unitsForRefs(refs: VerseRef[], corpus: Corpus): Unit[] {
       ketivStrongs.push(...verse.strongs)
     } else {
       annotated = false
+    }
+    if (verse.morph && verse.morph.length === verse.words.length) {
+      ketivMorphs.push(...verse.morph)
+    } else {
+      morphAnnotated = false
     }
   }
   const units: Unit[] = [
@@ -321,6 +338,7 @@ function unitsForRefs(refs: VerseRef[], corpus: Corpus): Unit[] {
       words: ketiv,
       rawWords: verses.flatMap((verse) => verse.rawWords),
       strongs: annotated ? ketivStrongs : [],
+      morphs: morphAnnotated ? ketivMorphs : [],
     },
   ]
   if (verses.some((verse) => verse.qere)) {
@@ -330,6 +348,8 @@ function unitsForRefs(refs: VerseRef[], corpus: Corpus): Unit[] {
       words: qere,
       rawWords: verses.flatMap((verse) => verse.rawQere ?? verse.rawWords),
       strongs: [],
+      // The margin reading carries no Strong's numbers or parsing in WLC.
+      morphs: [],
     })
   }
   // Greek carries a second, edition-specific reading. The amalgamated `words`
@@ -350,6 +370,9 @@ function unitsForRefs(refs: VerseRef[], corpus: Corpus): Unit[] {
       words: verses.flatMap((verse) => verse.nestleWords ?? []),
       rawWords: [],
       strongs: [],
+      morphs: verses.every((verse) => (verse.nestleMorph?.length ?? 0) === (verse.nestleWords?.length ?? 0))
+        ? verses.flatMap((verse) => verse.nestleMorph ?? [])
+        : [],
     })
   }
   return units
@@ -504,6 +527,10 @@ export function auditLines(
         runs.length === 1 && match.unit.rawWords.length === match.unit.words.length
           ? match.unit.rawWords.slice(match.offset, match.offset + tokens.length)
           : []
+      const matchedMorph =
+        runs.length === 1 && match.unit.morphs.length === match.unit.words.length
+          ? match.unit.morphs.slice(match.offset, match.offset + tokens.length)
+          : []
       results.push({
         line,
         status: 'contiguous',
@@ -512,6 +539,7 @@ export function auditLines(
         needle: tokens,
         ...(matchedStrongs.length ? { matchedStrongs } : {}),
         ...(matchedRaw.length ? { matchedRaw } : {}),
+        ...(matchedMorph.length ? { matchedMorph } : {}),
       })
       continue
     }
