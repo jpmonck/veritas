@@ -7,9 +7,144 @@ import { responseCache } from '@/lib/cache';
 import { fastGreekTranslation } from '@/lib/services/fast-greek-translation';
 import { englishToHebrewVerse } from '@/lib/bible/hebrew-versification';
 import { normalizeBookName } from '@/utils/book-helpers';
-import { referenceMatchesCanonical } from '@/lib/bible/verse-text';
+import { canonicalBookKey, referenceMatchesCanonical } from '@/lib/bible/verse-text';
+import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts';
 
 export type VerseFetchFailureReason = 'absent' | 'transient'
+
+/**
+ * Provenance for a cross-reference. A row is evidence only when
+ * `verified === true`. Everything else — including `verified` NULL, which is
+ * what a schema that predates the column leaves on old rows — is a hypothesis.
+ */
+export interface CrossReferenceProvenance {
+  verified: boolean
+  source: string | null
+}
+
+export type CrossReferenceEvidence = z.infer<typeof CrossReferenceSchema> & CrossReferenceProvenance
+
+/**
+ * `strength` is a TEXT column holding 'strong' | 'moderate' | 'weak'. Ordering
+ * it in SQL sorts by collation ('weak' > 'strong' > 'moderate' ascending), so
+ * the ranking has to be explicit. Keep this the only definition of the order.
+ */
+export const CROSS_REFERENCE_STRENGTH_RANK: Record<'strong' | 'moderate' | 'weak', number> = {
+  strong: 0,
+  moderate: 1,
+  weak: 2,
+}
+
+/**
+ * Semantic order for cross-references: verified evidence first, then
+ * strong > moderate > weak, then a stable reference tie-break. Missing or
+ * unknown provenance and strength sort last rather than being promoted.
+ */
+export function orderCrossReferences<
+  T extends {
+    strength?: string | null
+    verified?: boolean | null
+    reference?: string | null
+    target_reference?: string | null
+  },
+>(refs: readonly T[]): T[] {
+  return [...refs].sort((a, b) => {
+    const verifiedDelta = Number(b.verified === true) - Number(a.verified === true)
+    if (verifiedDelta !== 0) return verifiedDelta
+
+    const rankA = CROSS_REFERENCE_STRENGTH_RANK[a.strength as keyof typeof CROSS_REFERENCE_STRENGTH_RANK] ?? 3
+    const rankB = CROSS_REFERENCE_STRENGTH_RANK[b.strength as keyof typeof CROSS_REFERENCE_STRENGTH_RANK] ?? 3
+    if (rankA !== rankB) return rankA - rankB
+
+    return (a.reference ?? a.target_reference ?? '').localeCompare(b.reference ?? b.target_reference ?? '')
+  })
+}
+
+/**
+ * Convert database rows into evidence. The database names the target column
+ * `target_reference`; callers use `reference`. Anything that is not exactly
+ * `true` becomes unverified, so a NULL from an older row cannot become evidence.
+ */
+export interface CrossReferenceRowLike {
+  target_reference?: unknown
+  target_text?: unknown
+  connection_type?: unknown
+  strength?: unknown
+  source?: unknown
+  verified?: unknown
+}
+
+export function crossReferencesFromRows(
+  rows: readonly CrossReferenceRowLike[],
+): CrossReferenceEvidence[] {
+  const mapped: CrossReferenceEvidence[] = rows.map((row) => ({
+    reference: String(row.target_reference ?? ''),
+    text: String(row.target_text ?? ''),
+    connectionType: String(row.connection_type ?? 'thematic') as CrossReferenceEvidence['connectionType'],
+    strength: String(row.strength ?? 'moderate') as CrossReferenceEvidence['strength'],
+    verified: row.verified === true,
+    source: typeof row.source === 'string' ? row.source : null,
+  }))
+  return orderCrossReferences(mapped)
+}
+
+/**
+ * Does `reference` name a verse, or a contiguous verse range, inside one
+ * chapter of the Protestant canon? This is an existence check only: it says
+ * the target can be read, not that the claimed connection is true, so it must
+ * never be used to set `verified = true`. Free text ("My Lord") and
+ * out-of-range chapters or verses are rejected.
+ */
+export function isResolvableVerseReference(reference: unknown): boolean {
+  if (typeof reference !== 'string') return false
+  // "Book 3:16" or "Book 3:16-21"; en/em dashes appear in generated output.
+  const match = reference.trim().match(/^(.+?)\s+(\d+):(\d+)(?:\s*[-\u2013\u2014]\s*(\d+))?$/)
+  if (!match) return false
+
+  const book = canonicalBookKey(match[1] ?? '')
+  const chapter = Number(match[2])
+  const verse = Number(match[3])
+  const endVerse = match[4] === undefined ? verse : Number(match[4])
+  if (!Number.isInteger(chapter) || chapter < 1) return false
+  if (!Number.isInteger(verse) || verse < 1) return false
+  if (!Number.isInteger(endVerse) || endVerse < verse) return false
+
+  const count = expectedVerseCount(book, chapter)
+  return count !== null && endVerse <= count
+}
+
+export const UNVERIFIED_CROSS_REFERENCE_INSTRUCTION =
+  'Cross references marked unverified are machine-generated hypotheses, not established evidence. If you rely on one, say that it is unverified.'
+
+/**
+ * Render cross-reference context for a model: verified evidence and unverified
+ * leads are separate blocks, so a fabricated reference cannot be read as
+ * established support. Rows without provenance are treated as unverified.
+ */
+export function formatCrossReferenceContext(
+  refs: readonly {
+    reference: string
+    text?: string | null
+    strength?: string | null
+    verified?: boolean
+    source?: string | null
+  }[],
+): string {
+  const ordered = orderCrossReferences(refs)
+  const established = ordered.filter((ref) => ref.verified === true)
+  const leads = ordered.filter((ref) => ref.verified !== true)
+
+  const line = (ref: (typeof ordered)[number], unverified: boolean) =>
+    `- ${unverified ? '[unverified] ' : ''}${ref.reference}: ${ref.text || '(no text)'}`
+
+  return [
+    'CROSS REFERENCES (verified):',
+    established.length > 0 ? established.map((ref) => line(ref, false)).join('\n') : '(none)',
+    '',
+    'UNVERIFIED CROSS-REFERENCE LEADS (hypotheses, not evidence):',
+    leads.length > 0 ? leads.map((ref) => line(ref, true)).join('\n') : '(none)',
+  ].join('\n')
+}
 
 /**
  * The verse payload every provider path returns. It deliberately carries no
@@ -341,9 +476,9 @@ export class BibleDataService {
       : { ok: false, reason: 'absent' }
   }
 
-  async getCrossReferences(reference: string): Promise<z.infer<typeof CrossReferenceSchema>[]> {
+  async getCrossReferences(reference: string): Promise<CrossReferenceEvidence[]> {
     const cacheKey = `crossref-${reference}`;
-    const cached = this.getCached<z.infer<typeof CrossReferenceSchema>[]>(cacheKey);
+    const cached = this.getCached<CrossReferenceEvidence[]>(cacheKey);
     if (cached) {
       return cached;
     }
@@ -352,13 +487,19 @@ export class BibleDataService {
       // 1. Check database first for existing cross-references
       const dbRefs = await this.getCrossReferencesFromDatabase(reference);
       
-      // 2. Fetch from APIs to get comprehensive set
+      // 2. Fetch from APIs to get comprehensive set. Nothing generated in this
+      //    request has been checked by anyone, so it is unverified evidence.
       const allCrossRefs = await this.findComprehensiveCrossReferences(reference);
-      const parsed = allCrossRefs.map(ref => CrossReferenceSchema.parse(ref));
+      const parsed: CrossReferenceEvidence[] = allCrossRefs.map(ref => ({
+        ...CrossReferenceSchema.parse(ref),
+        verified: false,
+        source: null,
+      }));
       
-      // 3. Combine database and API results, deduplicate
+      // 3. Combine database and API results, deduplicate, and order by
+      //    provenance and semantic strength.
       const combined = [...dbRefs, ...parsed];
-      const uniqueRefs = this.deduplicateCrossReferences(combined);
+      const uniqueRefs = orderCrossReferences(this.deduplicateCrossReferences(combined));
       
       // 4. Save new cross-references to database (async, don't wait)
       this.saveCrossReferencesToDatabase(reference, parsed).catch(err => {
@@ -2467,17 +2608,19 @@ export class BibleDataService {
   /**
    * Deduplicate cross-references by reference, keeping strongest connection
    */
-  private deduplicateCrossReferences(refs: z.infer<typeof CrossReferenceSchema>[]): z.infer<typeof CrossReferenceSchema>[] {
-    const refMap = new Map<string, z.infer<typeof CrossReferenceSchema>>();
-    const strengthOrder = { 'strong': 3, 'moderate': 2, 'weak': 1 };
-    
+  private deduplicateCrossReferences(refs: CrossReferenceEvidence[]): CrossReferenceEvidence[] {
+    const refMap = new Map<string, CrossReferenceEvidence>();
+
     for (const ref of refs) {
       const existing = refMap.get(ref.reference);
-      if (!existing || (strengthOrder[ref.strength] > strengthOrder[existing.strength])) {
+      if (!existing) {
         refMap.set(ref.reference, ref);
+        continue;
       }
+      // Keep the better row: verified beats unverified, then stronger beats weaker.
+      refMap.set(ref.reference, orderCrossReferences([existing, ref])[0] ?? existing);
     }
-    
+
     return Array.from(refMap.values());
   }
 
@@ -3406,7 +3549,7 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
   /**
    * Get cross-references from database
    */
-  private async getCrossReferencesFromDatabase(reference: string): Promise<z.infer<typeof CrossReferenceSchema>[]> {
+  private async getCrossReferencesFromDatabase(reference: string): Promise<CrossReferenceEvidence[]> {
     try {
       const { createClient } = await import('@supabase/supabase-js');
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -3418,12 +3561,12 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
 
       const supabase = createClient(supabaseUrl, supabaseKey);
       
-      // Query cross_references table
+      // `strength` is TEXT, so a database ORDER BY cannot express
+      // strong > moderate > weak; ordering happens in `orderCrossReferences`.
       const { data, error } = await supabase
         .from('cross_references')
-        .select('*')
-        .eq('source_reference', reference)
-        .order('strength', { ascending: false }); // Strong connections first
+        .select('target_reference, target_text, connection_type, strength, source, verified')
+        .eq('source_reference', reference);
 
       if (error) {
         logger.warn('Error fetching cross-references from database:', error);
@@ -3434,13 +3577,7 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
         return [];
       }
 
-      // Convert database format to CrossReferenceSchema format
-      return data.map((row: any) => ({
-        reference: row.target_reference,
-        text: row.target_text || '',
-        connectionType: row.connection_type as 'thematic' | 'direct-quote' | 'allusion' | 'parallel' | 'fulfillment',
-        strength: row.strength as 'strong' | 'moderate' | 'weak',
-      }));
+      return crossReferencesFromRows(data as unknown as CrossReferenceRowLike[]);
     } catch (error) {
       logger.warn('Failed to fetch cross-references from database:', error);
       return [];
@@ -3469,8 +3606,18 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
       const sourceVerse = await this.getVerse(sourceReference).catch(() => null);
       const sourceText = sourceVerse?.text || '';
 
+      // Only persist targets that name one real verse. This is an existence
+      // check, not a check that the connection is true, so `verified` stays
+      // false. Ranges and free text cannot be read back as a verse.
+      const resolvable = crossRefs.filter(ref => isResolvableVerseReference(ref.reference));
+      if (resolvable.length !== crossRefs.length) {
+        logger.warn(
+          `Dropped ${crossRefs.length - resolvable.length} cross-reference(s) for ${sourceReference} whose target is not a resolvable verse`,
+        );
+      }
+
       // Prepare inserts (upsert to avoid duplicates)
-      const inserts = crossRefs.map(ref => ({
+      const inserts = resolvable.map(ref => ({
         source_reference: sourceReference,
         target_reference: ref.reference,
         connection_type: ref.connectionType,

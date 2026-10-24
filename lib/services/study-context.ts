@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { STUDY_VERSIONS, type StudyVersion } from '@/lib/bible/versions'
 import { BIBLE_BOOKS, type BibleBook } from '@/lib/constants/books'
-import { BibleDataService } from '@/lib/services/bible-data-service'
+import { BibleDataService, orderCrossReferences } from '@/lib/services/bible-data-service'
 import { isUsableVerse } from '@/lib/bible/verse-text'
 import { getChapterLexicon } from '@/lib/services/chapter-lexicon'
 import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser'
@@ -26,6 +26,9 @@ export interface StudyCrossReference {
   reference: string
   text: string
   connectionType: string
+  /** True only when someone verified the connection; false for AI hypotheses. */
+  verified: boolean
+  source: string | null
 }
 
 export interface StudyPacket {
@@ -279,28 +282,57 @@ async function searchLexicon(question: string): Promise<LexiconRow[]> {
   return dedupeLexicon(ranked)
 }
 
-async function loadCrossReferences(reference: string): Promise<StudyCrossReference[]> {
-  const client = corpusClient()
-  if (!client) return []
+export interface CrossReferenceRow {
+  target_reference?: unknown
+  target_text?: unknown
+  connection_type?: unknown
+  strength?: unknown
+  source?: unknown
+  verified?: unknown
+}
 
-  const { data, error } = await client
-    .from('cross_references')
-    .select('target_reference, target_text, connection_type, strength')
-    .eq('source_reference', reference)
-    .limit(CROSS_REF_CAP)
-
-  if (error || !data) return []
-
-  const rank: Record<string, number> = { strong: 0, moderate: 1, weak: 2 }
-  return [...data]
-    .sort((a, b) => (rank[a.strength] ?? 3) - (rank[b.strength] ?? 3))
-    .slice(0, CROSS_REF_CAP)
+/**
+ * Convert stored rows into study-packet references. Rows arrive in insertion
+ * order, so the semantic order is applied here; the cap is applied after the
+ * sort, not in SQL, or the strongest rows could be dropped before ranking.
+ * `verified` is true only for an explicit `true`; NULL is a hypothesis.
+ */
+export function toStudyCrossReferences(rows: readonly CrossReferenceRow[]): StudyCrossReference[] {
+  const scored = rows
     .map((row) => ({
       reference: String(row.target_reference || ''),
       text: clip(String(row.target_text || ''), 280),
       connectionType: String(row.connection_type || 'thematic'),
+      strength: typeof row.strength === 'string' ? row.strength : '',
+      verified: row.verified === true,
+      source: typeof row.source === 'string' ? row.source : null,
     }))
     .filter((row) => row.reference)
+
+  return orderCrossReferences(scored)
+    .slice(0, CROSS_REF_CAP)
+    .map(({ reference, text, connectionType, verified, source }) => ({
+      reference,
+      text,
+      connectionType,
+      verified,
+      source,
+    }))
+}
+
+async function loadCrossReferences(reference: string): Promise<StudyCrossReference[]> {
+  const client = corpusClient()
+  if (!client) return []
+
+  // No SQL LIMIT: ordering is semantic and happens after the rows are read.
+  const { data, error } = await client
+    .from('cross_references')
+    .select('target_reference, target_text, connection_type, strength, source, verified')
+    .eq('source_reference', reference)
+
+  if (error || !data) return []
+
+  return toStudyCrossReferences(data as CrossReferenceRow[])
 }
 
 interface BibleHit {
@@ -829,6 +861,8 @@ export function renderPacketForModel(packet: StudyPacket): string {
         frequency: row.frequency ?? null,
       })),
       crossReferences: packet.crossReferences,
+      crossReferencePolicy:
+        'verified=false marks a machine-generated lead, not established evidence. Do not present it as support without saying it is unverified.',
       note: packet.note,
     },
     null,

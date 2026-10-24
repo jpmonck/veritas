@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { ExegeticalAnalysisSchema, PredictiveExegesisResult } from '@/lib/schemas/theological';
 import type { ExegeticalAnalysis } from '@/lib/schemas/theological';
-import { BibleDataService } from './bible-data-service';
+import {
+  BibleDataService,
+  UNVERIFIED_CROSS_REFERENCE_INSTRUCTION,
+  formatCrossReferenceContext,
+} from './bible-data-service';
 import { isUsableVerse } from '@/lib/bible/verse-text';
 import { PredictiveExegesisService } from './predictive-exegesis-service';
 
@@ -341,7 +345,7 @@ ${this.getLanguageSpecificGuide(language)}`;
     return basePrompt;
   }
   
-  private buildExegesisPrompt(
+  buildExegesisPrompt(
     passage: string,
     context: { verse?: string; originalLanguage?: any[]; crossReferences?: any[]; historicalCommentary?: string },
     primaryLanguage: 'greek' | 'hebrew' | 'aramaic'
@@ -384,8 +388,9 @@ ${JSON.stringify(context.originalLanguage, null, 2)}
 ` : ''}
 
 ${context.crossReferences && context.crossReferences.length > 0 ? `
-CROSS-REFERENCES:
-${context.crossReferences.map((ref: any) => `- ${ref.reference}: ${ref.text}`).join('\n')}
+${formatCrossReferenceContext(context.crossReferences)}
+
+${UNVERIFIED_CROSS_REFERENCE_INSTRUCTION}
 ` : ''}
 
 ${context.historicalCommentary ? context.historicalCommentary : ''}

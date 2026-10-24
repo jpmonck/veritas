@@ -2,8 +2,14 @@ import { z } from 'zod'
 import { createClient } from '@supabase/supabase-js'
 import { createHash } from 'crypto'
 import { CommentaryContextBuilder } from './commentary-context-builder'
+import {
+  UNVERIFIED_CROSS_REFERENCE_INSTRUCTION,
+  formatCrossReferenceContext,
+  orderCrossReferences,
+} from './bible-data-service'
 import { logger } from '@/lib/logger'
 import type {
+  CommentaryContext,
   CommentaryDraft,
   CommentaryQaReport,
   CommentaryRunRecord,
@@ -66,6 +72,85 @@ interface CommentaryPipelineResult {
   cached: boolean
   contextHash: string
   generatedAt: string
+}
+
+/**
+ * Build the model prompt. Cross-references are split into verified evidence
+ * and unverified leads so a machine-generated reference cannot arrive as
+ * established support. Exported so the policy is testable without a model call.
+ */
+export function buildCommentaryPrompt(context: CommentaryContext): string {
+  const lexicalSummary = context.lexicalHighlights
+    .slice(0, 8)
+    .map((highlight) => {
+      const domains =
+        highlight.semanticDomains && highlight.semanticDomains.length
+          ? `Domains: ${highlight.semanticDomains.join(', ')}`
+          : ''
+      const clause =
+        highlight.clauseDomains && highlight.clauseDomains.length
+          ? `Clause Roles: ${highlight.clauseDomains.join(', ')}`
+          : ''
+      return `- ${highlight.word}${highlight.transliteration ? ` (${highlight.transliteration})` : ''} [${highlight.language.toUpperCase()}] ${
+        highlight.definition ? `= ${highlight.definition}` : ''
+      } ${domains} ${clause}`.trim()
+    })
+    .join('\n')
+
+  const predictiveBlock = context.predictiveInsights
+    ? `PREDICTIVE FOCUS AREAS:\n${context.predictiveInsights.focusAreas
+        .map((area) => `- ${area.label}: ${area.summary}`)
+        .join('\n')}`
+    : ''
+
+  const authorBlock = context.authorProfile
+    ? `AUTHORIAL PROFILE:
+- Author: ${context.authorProfile.displayName}
+- Era: ${context.authorProfile.era || 'n/a'}
+- Dominant Clause Domains: ${(context.authorProfile.summary?.topClauseDomains ?? []).slice(0, 4).join(', ')}
+- Lexical Density: ${context.authorProfile.summary?.lexicalDensity ?? 'n/a'}`
+    : ''
+
+  const culturalBlock =
+    context.culturalInsights && context.culturalInsights.length
+      ? `CULTURAL CONCEPTS:\n${context.culturalInsights
+          .map((hit) => `- ${hit.concept}: ${hit.indicators.join(', ')}`)
+          .join('\n')}`
+      : ''
+
+  // Rank before capping, or a verified row late in the list is dropped.
+  const crossRefBlock = formatCrossReferenceContext(
+    orderCrossReferences(context.crossReferences).slice(0, 10),
+  )
+
+  return `
+REFERENCE: ${context.reference}
+SCOPE: ${context.scope}
+PASSAGE TEXT:
+${context.passageText}
+
+LEXICAL HIGHLIGHTS:
+${lexicalSummary || '(none)'}
+
+${predictiveBlock}
+
+${authorBlock}
+
+${culturalBlock}
+
+${crossRefBlock}
+
+REQUIREMENTS:
+- Produce a theologically faithful commentary in JSON following the schema provided.
+- Pastoral section ≈ 450-600 words weaving lexical, discourse, and historical insights.
+- Scholarly notes must provide bullet lists for lexical, discourse, theological, historical observations.
+- Applications: 2-3 targeted audiences with actionable guidance.
+- Citations: reference list drawn from cross references or canonical theology; include note when applicable.
+- ${UNVERIFIED_CROSS_REFERENCE_INSTRUCTION}
+- Call out any risks, tensions, or interpretive cautions in "risks".
+
+Return JSON only, no prose outside the JSON payload.
+`
 }
 
 export class CommentaryPipelineService {
@@ -203,78 +288,7 @@ export class CommentaryPipelineService {
     }
 
     try {
-      const context = envelope.context
-      const lexicalSummary = context.lexicalHighlights
-        .slice(0, 8)
-        .map((highlight) => {
-          const domains =
-            highlight.semanticDomains && highlight.semanticDomains.length
-              ? `Domains: ${highlight.semanticDomains.join(', ')}`
-              : ''
-          const clause =
-            highlight.clauseDomains && highlight.clauseDomains.length
-              ? `Clause Roles: ${highlight.clauseDomains.join(', ')}`
-              : ''
-          return `- ${highlight.word}${highlight.transliteration ? ` (${highlight.transliteration})` : ''} [${highlight.language.toUpperCase()}] ${
-            highlight.definition ? `= ${highlight.definition}` : ''
-          } ${domains} ${clause}`.trim()
-        })
-        .join('\n')
-
-      const predictiveBlock = context.predictiveInsights
-        ? `PREDICTIVE FOCUS AREAS:\n${context.predictiveInsights.focusAreas
-            .map((area) => `- ${area.label}: ${area.summary}`)
-            .join('\n')}`
-        : ''
-
-      const authorBlock = context.authorProfile
-        ? `AUTHORIAL PROFILE:
-- Author: ${context.authorProfile.displayName}
-- Era: ${context.authorProfile.era || 'n/a'}
-- Dominant Clause Domains: ${(context.authorProfile.summary?.topClauseDomains ?? []).slice(0, 4).join(', ')}
-- Lexical Density: ${context.authorProfile.summary?.lexicalDensity ?? 'n/a'}`
-        : ''
-
-      const culturalBlock =
-        context.culturalInsights && context.culturalInsights.length
-          ? `CULTURAL CONCEPTS:\n${context.culturalInsights
-              .map((hit) => `- ${hit.concept}: ${hit.indicators.join(', ')}`)
-              .join('\n')}`
-          : ''
-
-      const crossRefBlock = context.crossReferences
-        .slice(0, 10)
-        .map((ref) => `- ${ref.reference}: ${ref.text}`)
-        .join('\n')
-
-      const prompt = `
-REFERENCE: ${context.reference}
-SCOPE: ${context.scope}
-PASSAGE TEXT:
-${context.passageText}
-
-LEXICAL HIGHLIGHTS:
-${lexicalSummary || '(none)'}
-
-${predictiveBlock}
-
-${authorBlock}
-
-${culturalBlock}
-
-CROSS REFERENCES:
-${crossRefBlock || '(none)'}
-
-REQUIREMENTS:
-- Produce a theologically faithful commentary in JSON following the schema provided.
-- Pastoral section ≈ 450-600 words weaving lexical, discourse, and historical insights.
-- Scholarly notes must provide bullet lists for lexical, discourse, theological, historical observations.
-- Applications: 2-3 targeted audiences with actionable guidance.
-- Citations: reference list drawn from cross references or canonical theology; include note when applicable.
-- Call out any risks, tensions, or interpretive cautions in "risks".
-
-Return JSON only, no prose outside the JSON payload.
-`
+      const prompt = buildCommentaryPrompt(envelope.context)
 
       const body = {
         model: 'deepseek-reasoner',
