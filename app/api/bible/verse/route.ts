@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { BibleDataService, type VerseFetchOutcome } from '@/lib/services/bible-data-service'
 import { canonicalBookKey, isUsableVerse, referenceMatchesCanonical } from '@/lib/bible/verse-text'
-import { expectedVerseCount, isFootnoteOnlyVerse } from '@/lib/bible/chapter-verse-counts'
+import { expectedVerseCount, omittedVerseNumbers } from '@/lib/bible/chapter-verse-counts'
 
 const bibleService = new BibleDataService()
 
@@ -184,11 +184,34 @@ export async function POST(request: NextRequest) {
                 verses.sort((a, b) => a.verse - b.verse)
 
                 if (verses.length > 0) {
+                  // A truncated provider response would otherwise be served as
+                  // a complete short chapter. Compare the returned numbers with
+                  // the ESV's expected slots; verses the ESV does not print
+                  // (e.g. Matthew 17:21) are skipped, not reported missing.
+                  const refMatch = reference.match(/^(.+?)\s+(\d+)$/)
+                  const chapterBook = refMatch ? canonicalBookKey(refMatch[1]) : ''
+                  const chapterNumber = refMatch ? parseInt(refMatch[2], 10) : NaN
+                  const expected = chapterBook
+                    ? expectedVerseCount(chapterBook, chapterNumber, 'ESV')
+                    : null
+                  const omitted = chapterBook
+                    ? omittedVerseNumbers(chapterBook, chapterNumber, 'ESV')
+                    : new Set<number>()
+                  const returned = new Set(verses.map((entry) => entry.verse))
+                  const missing: number[] = []
+                  if (expected !== null) {
+                    for (let v = 1; v <= expected; v++) {
+                      if (!omitted.has(v) && !returned.has(v)) missing.push(v)
+                    }
+                  }
                   return NextResponse.json({
                     success: true,
                     verses,
                     reference,
                     version,
+                    ...(expected !== null
+                      ? { complete: missing.length === 0, missing, expectedVerses: expected }
+                      : {}),
                   })
                 }
               }
@@ -251,22 +274,22 @@ export async function POST(request: NextRequest) {
       // 5xx, timeout) is retried a bounded number of times and then reported
       // as an incomplete chapter. It is never mistaken for "end of chapter".
       const canonicalBook = canonicalBookKey(book)
-      // The count map is per edition (KJV moves the Romans doxology to
-      // chapter 16). Only judge short chapters for translations whose
-      // versification it describes; ESV/licensed fallbacks have their own
-      // versification and must not be flagged for legitimate differences
-      // (e.g. 3 John 14 vs 15).
-      const canonicalCountApplies = ['WEB', 'KJV'].includes(versionCode)
+      // ESV, NASB and CSB follow English Protestant numbering. ESV has known
+      // deltas (the Romans doxology, 3 John) recorded in the count map; the
+      // NASB/CSB provider chain serves WEB text, so the WEB counts describe
+      // what the reader receives. Licensed editions (NLT/NIV/NRSVUE) have
+      // their own versification and are not judged against this map.
+      const canonicalCountApplies = ['WEB', 'KJV', 'ESV', 'NASB', 'CSB'].includes(versionCode)
       const expectedCount = expectedVerseCount(canonicalBook, chapter, versionCode)
       const expectedEnd = canonicalCountApplies ? expectedCount : null
-      // Footnote-only slots are a WEB phenomenon: the same verse numbers carry
-      // real scripture in KJV (Luke 17:36, Acts 8:37/15:34/24:7, Romans 16:25).
-      const webVersification = versionCode === 'WEB'
+      // Slots this edition intentionally leaves empty: WEB footnote-only
+      // verses, the ESV's critical-text omissions, and none in KJV. They are
+      // skipped, never requested and never reported as missing.
+      const omitted = omittedVerseNumbers(canonicalBook, chapter, versionCode)
 
       // One predicate shared by the fetch loop and the `missing` ranges, so the
       // two passes can never disagree about which slots are intentionally empty.
-      const isSkippedSlot = (v: number): boolean =>
-        webVersification && isFootnoteOnlyVerse(canonicalBook, chapter, v)
+      const isSkippedSlot = (v: number): boolean => omitted.has(v)
 
       const expectedMissing = (from: number, to: number): number[] => {
         const result: number[] = []

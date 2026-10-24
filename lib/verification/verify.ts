@@ -16,6 +16,7 @@
  * See docs/runtime-ai-verification.md §3.2-§3.4.
  */
 import { verseLanguage } from '@/lib/bible/verse-language'
+import { englishToGreekVerse } from '@/lib/bible/greek-versification'
 import { canonicalBook } from '@/scripts/lib/scripture-reference'
 import { normaliseStrongs } from './strongs'
 
@@ -125,6 +126,11 @@ export class ClaimVerifier {
   private async getVerse(book: string, chapter: number, verse: number, language: Language): Promise<VerseEvidence | null> {
     const key = `${book}|${chapter}|${verse}|${language}`
     if (this.current && this.current.book === book && this.current.chapter === chapter && this.current.verse === verse) {
+      // The route fetched the current verse through the same coordinate map,
+      // so its tokens can be a combined or split row without carrying a flag.
+      // Re-derive the shape here: the verifier must not confirm a quotation
+      // from the neighbour just because this is the verse under study.
+      const mapped = language === 'greek' ? englishToGreekVerse(book, chapter, verse) : null
       return {
         reference: this.options.reference,
         book,
@@ -132,6 +138,8 @@ export class ClaimVerifier {
         verse,
         language: this.options.language,
         tokens: this.options.tokens,
+        ...(mapped?.combined ? { combined: true as const } : {}),
+        ...(mapped?.partial ? { partial: true as const } : {}),
       }
     }
     const cached = this.verseCache.get(key)
@@ -292,6 +300,35 @@ export class ClaimVerifier {
     }
   }
 
+  /**
+   * A Greek verse whose boundary moved cannot settle a claim soundly: the
+   * oracle row contains the cited words plus text English places next door
+   * (2 Corinthians 13:13 is the tail of stored 13:12), or only part of the
+   * cited verse (3 John 1:14 is stored 1:14 + 1:15). Confirming a quote from
+   * the neighbour, or contradicting one from the missing half, would both be
+   * wrong, so the honest verdict is unresolved. The existence of the citation
+   * is still checked separately by `checkCitation`.
+   */
+  private incompleteGreekEvidence(
+    claim: Claim,
+    evidence: VerseEvidence,
+    check: 'sound' | 'weak' = 'sound',
+  ): ClaimResult | null {
+    if (evidence.language !== 'greek') return null
+    if (!evidence.partial && !evidence.combined) return null
+    const shape = evidence.partial
+      ? 'a verse boundary falls inside the stored Greek verse'
+      : 'the English verse prints more than one stored Greek verse'
+    return {
+      claim,
+      verdict: 'unresolved',
+      check,
+      oracle: 'occurrences',
+      action: 'keep',
+      evidence: `${shape}; the row is not a one-to-one coordinate for this citation`,
+    }
+  }
+
   private async quoteMatches(
     quote: QuoteClaim,
     book: string,
@@ -350,6 +387,8 @@ export class ClaimVerifier {
         evidence: `no occurrence rows for ${claim.ref}`,
       }
     }
+    const incomplete = this.incompleteGreekEvidence(claim, evidence)
+    if (incomplete) return incomplete
     const script = claim.script
     const verseTokens = evidence.tokens.map((token) => normaliseForm(script, token.form))
     const analysis = analyseQuote(claim.quote, script, verseTokens)
@@ -512,6 +551,8 @@ export class ClaimVerifier {
         evidence: `no occurrence rows for ${claim.verse}`,
       }
     }
+    const incomplete = this.incompleteGreekEvidence(claim, evidence)
+    if (incomplete) return incomplete
     const isCurrent = !!this.current && this.current.book === parts.book && this.current.chapter === parts.chapter && this.current.verse === parts.verse
 
     if (claim.asserted === 'form') {
@@ -801,6 +842,8 @@ export class ClaimVerifier {
         evidence: `no occurrence rows for ${claim.verse}`,
       }
     }
+    const incomplete = this.incompleteGreekEvidence(claim, evidence, 'weak')
+    if (incomplete) return incomplete
     const matches = this.tokensFor(evidence, script, claim.form)
     if (!matches.length) {
       return {

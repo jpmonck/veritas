@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { englishToHebrewVerse, hebrewToEnglishVerse } from '@/lib/bible/hebrew-versification'
+import { englishToGreekVerse, greekToEnglishVerse } from '@/lib/bible/greek-versification'
 import { BibleDataService } from '@/lib/services/bible-data-service'
 import { isUsableVerse } from '@/lib/bible/verse-text'
 import { bestPhoneticDistance, soundKey } from '@/lib/services/phonetic-match'
@@ -337,19 +338,40 @@ function locateLine(line: LexiconOccurrence): LexiconOccurrence {
 }
 
 /**
- * The occurrence tables that keep Leningrad/MT numbering. Greek already speaks
- * English/NT numbering and the Latin corpus has no versification, so neither
- * moves. Daniel's Aramaic chapters are split exactly like its Hebrew ones,
- * which is why Aramaic must use the same map rather than being treated as
- * "not Hebrew".
+ * The occurrence tables that keep corpus numbering instead of the English
+ * numbering every caller speaks. Hebrew and Aramaic keep Leningrad/MT
+ * numbering; Greek keeps TAGNT's NRSV numbering, which differs in 38 NT
+ * chapters. Latin has no versification and never moves.
  */
 function usesStoredNumbering(language: LexiconLanguage): boolean {
-  return language === 'hebrew' || language === 'aramaic'
+  return language === 'hebrew' || language === 'aramaic' || language === 'greek'
+}
+
+function toStoredVerse(
+  language: LexiconLanguage,
+  book: string,
+  chapter: number,
+  verse: number,
+): { chapter: number; verse: number; unresolved?: true } {
+  return language === 'greek'
+    ? englishToGreekVerse(book, chapter, verse)
+    : englishToHebrewVerse(book, chapter, verse)
+}
+
+function toEnglishVerse(
+  language: LexiconLanguage,
+  book: string,
+  chapter: number,
+  verse: number,
+): { chapter: number; verse: number } {
+  return language === 'greek'
+    ? greekToEnglishVerse(book, chapter, verse)
+    : hebrewToEnglishVerse(book, chapter, verse)
 }
 
 function englishPassage(language: LexiconLanguage, line: LexiconOccurrence): LexiconOccurrence {
   if (!usesStoredNumbering(language) || !line.book || line.chapter == null || line.verse == null) return line
-  const shown = hebrewToEnglishVerse(line.book, line.chapter, line.verse)
+  const shown = toEnglishVerse(language, line.book, line.chapter, line.verse)
   if (shown.chapter === line.chapter && shown.verse === line.verse) return line
   return { ...line, chapter: shown.chapter, verse: shown.verse, passage: `${line.book} ${shown.chapter}:${shown.verse}` }
 }
@@ -364,7 +386,7 @@ function groupOccurrenceBooks(language: LexiconLanguage, lines: LexiconOccurrenc
   const books = new Map<string, Map<string, LexiconOccurrenceRef>>()
   for (const line of lines) {
     if (!line.book || line.chapter == null || line.verse == null) continue
-    const shown = usesStoredNumbering(language) ? hebrewToEnglishVerse(line.book, line.chapter, line.verse) : { chapter: line.chapter, verse: line.verse }
+    const shown = usesStoredNumbering(language) ? toEnglishVerse(language, line.book, line.chapter, line.verse) : { chapter: line.chapter, verse: line.verse }
     const passage = `${line.book} ${shown.chapter}:${shown.verse}`
     const key = `${shown.chapter}:${shown.verse}`
     let verses = books.get(line.book)
@@ -564,10 +586,13 @@ export async function getLexiconOccurrenceVerse(
     const row = ((data || []) as Record<string, unknown>[])[0]
     if (error || !row) continue
 
-    const stored = usesStoredNumbering(language) ? englishToHebrewVerse(place, chapter, verse) : { chapter, verse }
+    const stored = usesStoredNumbering(language)
+      ? toStoredVerse(language, place, chapter, verse)
+      : { chapter, verse }
     if ('unresolved' in stored && stored.unresolved) {
-      // The English verse has no Hebrew verse; the stored coordinate names the
-      // following verse, so no occurrence for this language may be returned.
+      // The English verse has no verse in the stored text; the stored
+      // coordinate names the following verse, so no occurrence for this
+      // language may be returned.
       continue
     }
     const { data: rows } = await positioned(

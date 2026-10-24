@@ -10,21 +10,46 @@
  *
  * What this is NOT: an independent textual authority. It is the derived
  * `greek_occurrences`/`hebrew_occurrences` index, the same data the generation
- * prompt was built from. A wrong row that the model repeats will pass (design
- * §7, "echo blind spot"). The corpora remain the offline authority.
+ * prompt was built from. Aramaic is read as the union of `aramaic_occurrences`
+ * and the Hebrew table, because the Aramaic table is a partial derivative and
+ * a verse can switch language mid-verse. A wrong row that the model repeats
+ * will pass (design §7, "echo blind spot"). The corpora remain the offline
+ * authority.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
+import { mergeOccurrenceRows } from '@/lib/bible/occurrence-coverage'
 import {
   englishChapterSources,
   englishToHebrewVerse,
-  hebrewToEnglishVerse,
 } from '@/lib/bible/hebrew-versification'
+import {
+  englishToGreekVerse,
+  greekChapterSources,
+} from '@/lib/bible/greek-versification'
 import * as bookHelpers from '@/utils/book-helpers'
 
 import type { Language, Oracle, VerseEvidence, VerseToken } from './types'
 
 type Row = Record<string, unknown>
+
+/** A stored row plus the lexicon table its columns belong to. */
+export type LexiconTable = 'greek_words' | 'hebrew_words' | 'aramaic_words'
+
+interface FetchedRows {
+  rows: Row[]
+  /**
+   * One lexicon table per row. This is not `LEXICON_KEY[language]`: an Aramaic
+   * verse is the union of `aramaic_occurrences` and `hebrew_occurrences`, and a
+   * word restored from the Hebrew index must be looked up in `hebrew_words`,
+   * the table its H-numbered lexicon link actually points at.
+   */
+  lexicons: LexiconTable[]
+}
+
+interface OccurrenceRow extends Row {
+  word_index?: number | null
+}
 
 const SELECTS: Record<Language, string> = {
   greek:
@@ -41,7 +66,7 @@ const TABLES: Record<Language, string> = {
   aramaic: 'aramaic_occurrences',
 }
 
-const LEXICON_KEY: Record<Language, string> = {
+const LEXICON_KEY: Record<Language, LexiconTable> = {
   greek: 'greek_words',
   hebrew: 'hebrew_words',
   aramaic: 'aramaic_words',
@@ -51,28 +76,37 @@ function asString(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null
 }
 
-function lexiconOf(row: Row, language: Language): Row {
-  const value = row[LEXICON_KEY[language]]
+function lexiconOf(row: Row, table: LexiconTable): Row {
+  const value = row[table]
   if (Array.isArray(value)) return (value[0] as Row) ?? {}
   return (value as Row) ?? {}
 }
 
 /**
- * `hebrew_occurrences` and `aramaic_occurrences` keep the Leningrad/MT chapter
- * and verse numbers; `greek_occurrences` follows English/NT numbering (the two
- * agree for 255/260 New Testament chapters, `lib/bible/chapter-verse-counts.ts:8-14`).
- * Every caller here speaks English numbering: the reader builds the passage
- * from English chapter/verse, the prompt prints it, and the citation extractor
- * reads the model's English references. So only the Hebrew and Aramaic tables
- * need a coordinate translation.
+ * Every occurrence table is keyed by its corpus' numbering: the Hebrew and
+ * Aramaic tables keep Leningrad/MT numbering, and the Greek table keeps
+ * TAGNT's primary NRSV numbering. Every caller here speaks English/WEB
+ * numbering: the reader builds the passage from English chapter/verse, the
+ * prompt prints it, and the citation extractor reads the model's English
+ * references. So all three languages need a coordinate translation.
  */
-function usesHebrewNumbering(language: Language): boolean {
-  return language === 'hebrew' || language === 'aramaic'
+function mappedVerse(language: Language, book: string, chapter: number, verse: number) {
+  return language === 'greek'
+    ? englishToGreekVerse(book, chapter, verse)
+    : englishToHebrewVerse(book, chapter, verse)
 }
 
-export function tokensFromRows(rows: Row[], language: Language): VerseToken[] {
+function chapterSources(language: Language, book: string, chapter: number) {
+  return language === 'greek' ? greekChapterSources(book, chapter) : englishChapterSources(book, chapter)
+}
+
+export function tokensFromRows(
+  rows: Row[],
+  language: Language,
+  lexicons?: ReadonlyArray<LexiconTable>,
+): VerseToken[] {
   return rows.map((row, index) => {
-    const lexicon = lexiconOf(row, language)
+    const lexicon = lexiconOf(row, lexicons?.[index] ?? LEXICON_KEY[language])
     const strongs = asString(row.strongs_number) ?? asString(lexicon.strongs_number)
     const domains = Array.isArray(lexicon.semantic_domain)
       ? lexicon.semantic_domain.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
@@ -129,6 +163,30 @@ export function tokensFromRouteWords(words: unknown[]): VerseToken[] {
     .filter((token) => token.form.length > 0)
 }
 
+export type EvidenceTokenSource = 'oracle' | 'route'
+
+/**
+ * Decide which token list verifies the verse under study.
+ *
+ * Both lists describe the same verse, so a disagreement means one path lost
+ * rows. The longer list wins: a word that only one path saw must not be
+ * reported absent, which is exactly what a short Aramaic oracle result did to
+ * words backfilled from `hebrew_occurrences`. Ties go to the oracle because it
+ * carries the stored morphology the route does not select (Greek especially).
+ *
+ * This is deliberately a named function rather than a branch at the call site:
+ * the precedence is a contract, not an accident of control flow.
+ */
+export function selectEvidenceTokens(
+  oracleTokens: VerseToken[] | null,
+  routeTokens: VerseToken[],
+): { tokens: VerseToken[]; source: EvidenceTokenSource } {
+  if (!oracleTokens || routeTokens.length > oracleTokens.length) {
+    return { tokens: routeTokens, source: 'route' }
+  }
+  return { tokens: oracleTokens, source: 'oracle' }
+}
+
 export class SupabaseClaimOracle implements Oracle {
   private readonly verseCache = new Map<string, Promise<VerseEvidence | null>>()
   private readonly chapterCache = new Map<string, Promise<number | null>>()
@@ -138,11 +196,12 @@ export class SupabaseClaimOracle implements Oracle {
   async verse(book: string, chapter: number, verse: number, language: Language): Promise<VerseEvidence | null> {
     // Key on the caller's coordinates, never on the mapped storage
     // coordinates: English Joel 2:28 and Hebrew Joel 3:1 resolve to the same
-    // rows but must keep their own `reference` strings, and the mapped lookup
-    // is skipped for Greek anyway. Caller coordinates therefore cannot collide
-    // across the two numberings; the only irreducible case is a coordinate
-    // that is valid in both (English Joel 3:1 vs Hebrew Joel 3:1), where the
-    // mapped reading wins for both and cannot be told apart.
+    // rows but must keep their own `reference` strings, and English 2
+    // Corinthians 13:13 and 13:14 both resolve from stored 13:12/13:13 but are
+    // different citations. Caller coordinates therefore cannot collide across
+    // the two numberings; the only irreducible case is a coordinate that is
+    // valid in both (English Joel 3:1 vs Hebrew Joel 3:1), where the mapped
+    // reading wins for both and cannot be told apart.
     const key = `${book}|${chapter}|${verse}|${language}`
     const cached = this.verseCache.get(key)
     if (cached) return cached
@@ -160,19 +219,18 @@ export class SupabaseClaimOracle implements Oracle {
     const variants = bookHelpers.getAllPossibleBookNames(book)
     const canonicalBook = bookHelpers.normalizeBookName(book)
     // The mapped coordinates are the primary lookup because the tables are
-    // numbered in Hebrew style. The unmapped coordinates are tried only when
-    // the mapping actually moved the verse and the mapped lookup returned
-    // nothing: the app has no single authoritative caller, so a caller that
-    // already passed Hebrew numbering must still resolve. Keeping the fallback
-    // behind the "mapping changed" check means the common case stays at one
-    // query. This is deliberately permissive: where the two numberings
-    // overlap (English Joel 3:1 and Hebrew Joel 3:1 are different verses) no
-    // oracle can tell them apart, so the mapped reading wins.
-    const mapped = usesHebrewNumbering(language)
-      ? englishToHebrewVerse(canonicalBook, chapter, verse)
-      : { chapter, verse }
+    // numbered in Hebrew style. For Hebrew and Aramaic the unmapped
+    // coordinates are tried only when the mapping actually moved the verse and
+    // the mapped lookup returned nothing: the app has no single authoritative
+    // caller, so a caller that already passed Leningrad numbering must still
+    // resolve. Keeping the fallback behind the "mapping changed" check means
+    // the common case stays at one query. This is deliberately permissive for
+    // Hebrew: where the two numberings overlap (English Joel 3:1 and Hebrew
+    // Joel 3:1 are different verses) no oracle can tell them apart, so the
+    // mapped reading wins. Greek has no such caller and never falls back.
+    const mapped = mappedVerse(language, canonicalBook, chapter, verse)
     if ('unresolved' in mapped && mapped.unresolved) {
-      // The English verse has no verse in the Hebrew text. Its coordinate is
+      // The English verse has no verse in the stored text. Its coordinate is
       // the caller's, not a storage key, so querying it would return the
       // following verse and verify the claim against the wrong text. Returning
       // no evidence leaves the claim unverified.
@@ -182,27 +240,34 @@ export class SupabaseClaimOracle implements Oracle {
     const candidates: Array<{ chapter: number; verse: number; mapped: boolean }> = [
       { chapter: mapped.chapter, verse: mapped.verse, mapped: true },
     ]
-    if (remapped) candidates.push({ chapter, verse, mapped: false })
+    // The unmapped fallback exists for a caller that already passed storage
+    // numbering, which is a real possibility for Hebrew (some callers speak
+    // Leningrad numbering). Greek callers always speak English numbering, and
+    // the unmapped Greek coordinate is TAGNT's primary coordinate: for a moved
+    // verse that is a different verse (2 Corinthians 13:13 unmapped is the
+    // benediction English prints as 13:14). Falling back there would serve the
+    // exact wrong verse this map exists to prevent, so Greek never falls back.
+    if (remapped && language !== 'greek') candidates.push({ chapter, verse, mapped: false })
 
     for (const candidate of candidates) {
       for (const variant of variants) {
-        const rows = await this.queryVerseRows(variant, candidate.chapter, candidate.verse, language)
-        if (!rows.length) continue
+        const fetched = await this.queryVerseRows(variant, candidate.chapter, candidate.verse, language)
+        if (!fetched.rows.length) continue
         // Keep the reference and the coordinate fields in the caller's
         // numbering so logs and evidence read like the citation the reader
-        // saw, not like the stored Leningrad coordinate. The stored chapter
-        // and verse are deliberately not exposed.
-        const shown =
-          candidate.mapped && remapped
-            ? hebrewToEnglishVerse(canonicalBook, candidate.chapter, candidate.verse)
-            : { chapter, verse }
+        // saw, not like the stored corpus coordinate. The stored chapter and
+        // verse are deliberately not exposed, and a combined display resolves
+        // to the caller's verse even though the first row is the previous one
+        // (2 Corinthians 13:13 is stored 13:12's tail).
         return {
-          reference: `${book} ${shown.chapter}:${shown.verse}`,
+          reference: `${book} ${chapter}:${verse}`,
           book,
-          chapter: shown.chapter,
-          verse: shown.verse,
+          chapter,
+          verse,
           language,
-          tokens: tokensFromRows(rows, language),
+          ...(candidate.mapped && mapped.combined ? { combined: true as const } : {}),
+          ...(candidate.mapped && mapped.partial ? { partial: true as const } : {}),
+          tokens: tokensFromRows(fetched.rows, language, fetched.lexicons),
         }
       }
     }
@@ -214,7 +279,14 @@ export class SupabaseClaimOracle implements Oracle {
     chapter: number,
     verse: number,
     language: Language,
-  ): Promise<Row[]> {
+  ): Promise<FetchedRows> {
+    // Aramaic is the one language where one table is not the verse: the
+    // Aramaic table is a partial derivative of the Hebrew one (525 of 4,830
+    // words are missing, including the opening words of verses that switch
+    // language mid-verse). Reading both and merging by `word_index` is the same
+    // contract the route uses (`mergeOccurrenceRows`), and each row keeps the
+    // lexicon table it actually points at.
+    if (language === 'aramaic') return this.queryAramaicVerseRows(variant, chapter, verse)
     let query = this.client
       .from(TABLES[language])
       .select(SELECTS[language])
@@ -222,10 +294,60 @@ export class SupabaseClaimOracle implements Oracle {
       .eq('chapter', chapter)
       .eq('verse', verse)
     if (language !== 'greek') query = query.not('word_index', 'is', null)
-    const ordered = language === 'greek' ? query.order('position', { ascending: true }) : query.order('word_index', { ascending: true })
+    const ordered =
+      language === 'greek'
+        ? query.order('position', { ascending: true })
+        : query.order('word_index', { ascending: true })
     const { data, error } = await ordered
     if (error) throw new Error(`${TABLES[language]}: ${error.message}`)
-    return (data ?? []) as unknown as Row[]
+    const rows = (data ?? []) as unknown as Row[]
+    return { rows, lexicons: rows.map(() => LEXICON_KEY[language]) }
+  }
+
+  private async queryAramaicVerseRows(
+    variant: string,
+    chapter: number,
+    verse: number,
+  ): Promise<FetchedRows> {
+    const [aramaic, hebrew] = await Promise.all([
+      this.queryPositionedRows(TABLES.aramaic, SELECTS.aramaic, variant, chapter, verse),
+      this.queryPositionedRows(TABLES.hebrew, SELECTS.hebrew, variant, chapter, verse),
+    ])
+    // A failing companion must not erase the table we do have. Only a verse
+    // that both tables failed to read is an infrastructure error; the caller
+    // then falls back to the route's words rather than verifies against none.
+    if (aramaic.error && hebrew.error) {
+      throw new Error(`${TABLES.aramaic}: ${aramaic.error.message}; ${TABLES.hebrew}: ${hebrew.error.message}`)
+    }
+    const merged = mergeOccurrenceRows<OccurrenceRow>(
+      aramaic.error ? [] : aramaic.rows,
+      hebrew.error ? [] : hebrew.rows,
+    )
+    return {
+      rows: merged.map((entry) => entry.row),
+      // The Aramaic row's lexicon is `aramaic_words`; a word restored from the
+      // Hebrew index is H-numbered and must be looked up in `hebrew_words`.
+      lexicons: merged.map((entry) => (entry.origin === 'primary' ? 'aramaic_words' : 'hebrew_words')),
+    }
+  }
+
+  private async queryPositionedRows(
+    table: string,
+    select: string,
+    variant: string,
+    chapter: number,
+    verse: number,
+  ): Promise<{ rows: OccurrenceRow[]; error: Error | null }> {
+    const { data, error } = await this.client
+      .from(table)
+      .select(select)
+      .eq('book', variant)
+      .eq('chapter', chapter)
+      .eq('verse', verse)
+      .not('word_index', 'is', null)
+      .order('word_index', { ascending: true })
+    if (error) return { rows: [], error: new Error(error.message) }
+    return { rows: (data ?? []) as unknown as OccurrenceRow[], error: null }
   }
 
   async chapterLastVerse(book: string, chapter: number, language: Language): Promise<number | null> {
@@ -238,15 +360,14 @@ export class SupabaseClaimOracle implements Oracle {
   }
 
   private async loadChapterLast(book: string, chapter: number, language: Language): Promise<number | null> {
-    if (!usesHebrewNumbering(language)) {
-      return this.queryChapterLast(book, chapter, language)
-    }
-    // An English chapter is not always one Hebrew chapter: English Joel 2 is
-    // Hebrew Joel 2:1-27 followed by Joel 3:1-5, and English Malachi 4 is
-    // Hebrew Malachi 3:19-24. A plain chapter query would report Joel 2 as
-    // ending at verse 27 and make the verifier strip `Joel 2:28` as
-    // out of range. `englishChapterSources` is the repo's established split;
-    // it also gives the display offset back to English numbering.
+    // An English chapter is not always one stored chapter: English Joel 2 is
+    // Hebrew Joel 2:1-27 followed by Joel 3:1-5, English Malachi 4 is Hebrew
+    // Malachi 3:19-24, and English Revelation 13:1 begins at stored 12:18. A
+    // plain chapter query would report Joel 2 as ending at verse 27 and make
+    // the verifier strip `Joel 2:28` as out of range, and would report
+    // Revelation 12 as ending at 18 when English prints 17. The chapter-sources
+    // functions are the repo's established split; they also give the display
+    // offset back to English numbering.
     //
     // Why the oracle never needs a whole-chapter *lookup*: citation
     // extraction requires `chapter:verse` (`lib/verification/references.ts:36`)
@@ -256,7 +377,7 @@ export class SupabaseClaimOracle implements Oracle {
     // ranges.
     const canonicalBook = bookHelpers.normalizeBookName(book)
     let last: number | null = null
-    for (const source of englishChapterSources(canonicalBook, chapter)) {
+    for (const source of chapterSources(language, canonicalBook, chapter)) {
       const stored = await this.queryChapterLast(book, source.chapter, language)
       if (stored === null) continue
       // Clamp to the slice this English chapter owns, then move the stored
@@ -270,20 +391,45 @@ export class SupabaseClaimOracle implements Oracle {
   private async queryChapterLast(book: string, chapter: number, language: Language): Promise<number | null> {
     const variants = bookHelpers.getAllPossibleBookNames(book)
     for (const variant of variants) {
-      const { data, error } = await this.client
-        .from(TABLES[language])
-        .select('verse')
-        .eq('book', variant)
-        .eq('chapter', chapter)
-        .order('verse', { ascending: false })
-        .limit(1)
-      if (error) throw new Error(`${TABLES[language]}: ${error.message}`)
-      const row = ((data ?? []) as Row[])[0]
-      const value = row?.verse
-      const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN
-      if (Number.isFinite(parsed) && parsed > 0) return parsed
+      if (language === 'aramaic') {
+        // The Aramaic table is verse-granular, but not chapter-granular: a
+        // chapter can end in Hebrew (Ezra 6 is Aramaic through v18 and Hebrew
+        // from v19; Jeremiah 10 is Hebrew except v11; Ezra 7 ends in Hebrew).
+        // Reading only `aramaic_occurrences` reported Ezra 6 as ending at 18
+        // and made the verifier strip a real Ezra 6:22. The chapter's last
+        // verse is the later of the two tables, exactly as the verse lookup is
+        // their union.
+        const [aramaic, hebrew] = await Promise.all([
+          this.queryLastVerseInTable(TABLES.aramaic, variant, chapter),
+          this.queryLastVerseInTable(TABLES.hebrew, variant, chapter),
+        ])
+        const latest = Math.max(aramaic ?? 0, hebrew ?? 0)
+        if (latest > 0) return latest
+        continue
+      }
+      const parsed = await this.queryLastVerseInTable(TABLES[language], variant, chapter)
+      if (parsed !== null) return parsed
     }
     return null
+  }
+
+  private async queryLastVerseInTable(
+    table: string,
+    variant: string,
+    chapter: number,
+  ): Promise<number | null> {
+    const { data, error } = await this.client
+      .from(table)
+      .select('verse')
+      .eq('book', variant)
+      .eq('chapter', chapter)
+      .order('verse', { ascending: false })
+      .limit(1)
+    if (error) throw new Error(`${table}: ${error.message}`)
+    const row = ((data ?? []) as Row[])[0]
+    const value = row?.verse
+    const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null
   }
 }
 

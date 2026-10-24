@@ -326,6 +326,16 @@ export interface VerseEvidence {
   chapter: number
   verse: number
   language: Language
+  /**
+   * The evidence is not exactly the cited English verse. `partial` means a
+   * verse boundary falls inside the stored verse (2 Corinthians 13:13 is the
+   * tail of stored 13:12); `combined` means the English verse prints more than
+   * one stored verse (3 John 1:14 is stored 1:14 + 1:15). Verification must not
+   * treat either as a complete one-to-one coordinate, or a quote from the
+   * neighbour would be confirmed against text the citation does not name.
+   */
+  combined?: true
+  partial?: true
   tokens: VerseToken[]
 }
 

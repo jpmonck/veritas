@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger';
 import { responseCache } from '@/lib/cache';
 import { fastGreekTranslation } from '@/lib/services/fast-greek-translation';
 import { englishToHebrewVerse } from '@/lib/bible/hebrew-versification';
+import { englishToGreekVerse } from '@/lib/bible/greek-versification';
 import { normalizeBookName } from '@/utils/book-helpers';
 import { canonicalBookKey, referenceMatchesCanonical } from '@/lib/bible/verse-text';
 import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts';
@@ -983,17 +984,21 @@ export class BibleDataService {
       let words: any[] = [];
 
       // `hebrew_occurrences` and `aramaic_occurrences` keep Leningrad/MT
-      // numbering; `greek_occurrences` already follows English numbering.
+      // numbering; `greek_occurrences` keeps TAGNT's NRSV numbering, which
+      // differs from the English verses the reader opens in 38 NT chapters.
       // Daniel is the book where the difference reaches the Aramaic table:
       // English 4:4 is stored as Aramaic 4:1, and English 6:1 as Aramaic 6:2.
+      // 2 Corinthians 13:13 is the Greek equivalent: the stored 13:12 row is
+      // the only one that contains its words, and unmapped 13:13 is the
+      // benediction English prints as 13:14.
       const storedVerse = language === 'greek'
-        ? { chapter: parsed.chapter, verse: parsed.verse }
+        ? englishToGreekVerse(canonicalBook, parsed.chapter, parsed.verse)
         : englishToHebrewVerse(canonicalBook, parsed.chapter, parsed.verse)
 
-      if (language !== 'greek' && storedVerse.unresolved) {
-        // The English verse has no verse in the stored Hebrew text. Its
-        // coordinate belongs to the next verse, so returning words here would
-        // attach the wrong original-language text to the reference.
+      if ('unresolved' in storedVerse && storedVerse.unresolved) {
+        // The English verse has no verse in the stored text. Its coordinate
+        // belongs to the next verse, so returning words here would attach the
+        // wrong original-language text to the reference.
         logger.warn(`No ${language} verse exists for ${reference}; skipping original-language lookup`);
       } else if (language === 'greek') {
         // Try each book variation until we find data
@@ -1019,8 +1024,8 @@ export class BibleDataService {
               )
             `)
             .eq('book', bookVar)
-            .eq('chapter', parsed.chapter)
-            .eq('verse', parsed.verse)
+            .eq('chapter', storedVerse.chapter)
+            .eq('verse', storedVerse.verse)
             .order('position', { ascending: true });
 
           if (greekError) {
@@ -1061,11 +1066,11 @@ export class BibleDataService {
           const { data: sampleBooks } = await supabase
             .from('greek_occurrences')
             .select('book, chapter, verse')
-            .eq('chapter', parsed.chapter)
-            .eq('verse', parsed.verse)
+            .eq('chapter', storedVerse.chapter)
+            .eq('verse', storedVerse.verse)
             .limit(5);
           if (sampleBooks && sampleBooks.length > 0) {
-            logger.info(`Sample book values for chapter ${parsed.chapter} verse ${parsed.verse}: ${sampleBooks.map((row: any) => row.book).join(', ')}`);
+            logger.info(`Sample book values for chapter ${storedVerse.chapter} verse ${storedVerse.verse}: ${sampleBooks.map((row: any) => row.book).join(', ')}`);
           } else {
             logger.info('No sample rows returned for the given chapter/verse.');
           }

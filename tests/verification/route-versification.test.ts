@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest'
 import {
   englishVerseRangeViolation,
   storedOccurrenceCoordinates,
+  storedOccurrenceVerses,
 } from '@/lib/bible/occurrence-coordinates'
 
 describe('occurrence query coordinates', () => {
@@ -35,8 +36,55 @@ describe('occurrence query coordinates', () => {
     })
   })
 
-  it('does not remap Greek, whose table already follows English numbering', () => {
+  it('leaves an unmoved Greek verse on its own coordinate', () => {
     expect(storedOccurrenceCoordinates('John', 3, 16, 'greek')).toEqual({ chapter: 3, verse: 16 })
+    expect(storedOccurrenceCoordinates('Romans', 8, 1, 'greek')).toEqual({ chapter: 8, verse: 1 })
+  })
+
+  it('reads English 2 Corinthians 13:13 from stored 13:12, flagged', () => {
+    // The stored 13:13 row is the benediction English prints as 13:14. The
+    // route must not serve it for a reader studying English 13:13.
+    expect(storedOccurrenceCoordinates('2 Corinthians', 13, 13, 'greek')).toEqual({
+      chapter: 13,
+      verse: 12,
+      partial: true,
+    })
+    expect(storedOccurrenceCoordinates('2 Corinthians', 13, 14, 'greek')).toEqual({
+      chapter: 13,
+      verse: 13,
+    })
+  })
+
+  it('joins 3 John 1:15 to English 1:14 and moves Revelation 12:18 to 13:1', () => {
+    expect(storedOccurrenceCoordinates('3 John', 1, 14, 'greek')).toEqual({
+      chapter: 1,
+      verse: 14,
+      combined: true,
+    })
+    expect(storedOccurrenceCoordinates('Revelation', 13, 1, 'greek')).toEqual({
+      chapter: 12,
+      verse: 18,
+      combined: true,
+    })
+  })
+
+  it('resolves the Roman doxology for both editions without a wrong verse', () => {
+    // WEB prints it at 14:24-26, KJV at 16:25-27, and the stored text keeps the
+    // KJV placement. The map serves WEB's placement and leaves KJV's identity.
+    expect(storedOccurrenceCoordinates('Romans', 14, 24, 'greek')).toEqual({
+      chapter: 16,
+      verse: 25,
+      partial: true,
+    })
+    expect(storedOccurrenceCoordinates('Romans', 16, 25, 'greek')).toEqual({
+      chapter: 16,
+      verse: 25,
+      partial: true,
+    })
+    expect(storedOccurrenceCoordinates('Romans', 16, 27, 'greek')).toEqual({
+      chapter: 16,
+      verse: 27,
+    })
   })
 
   it('routes Aramaic through the Hebrew map, like the oracle does', () => {
@@ -158,6 +206,36 @@ describe('occurrence query coordinates', () => {
   })
 })
 
+describe('stored verse expansion', () => {
+  it('expands a combined Greek verse into every stored verse in stored order', () => {
+    // 3 John 1:14 prints stored 1:14 + 1:15. Reading only the first coordinate
+    // silently dropped the second half of the verse.
+    expect(storedOccurrenceVerses('3 John', 1, 14, 'greek')).toEqual([
+      { chapter: 1, verse: 14 },
+      { chapter: 1, verse: 15 },
+    ])
+    // Revelation 13:1 begins at stored 12:18, the last verse of the previous
+    // chapter, and continues at 13:1.
+    expect(storedOccurrenceVerses('Revelation', 13, 1, 'greek')).toEqual([
+      { chapter: 12, verse: 18 },
+      { chapter: 13, verse: 1 },
+    ])
+  })
+
+  it('returns one stored verse for a partial or ordinary Greek verse', () => {
+    // English 13:13 is the tail of stored 13:12; the stored verse is
+    // over-inclusive, never a different verse.
+    expect(storedOccurrenceVerses('2 Corinthians', 13, 13, 'greek')).toEqual([
+      { chapter: 13, verse: 12 },
+    ])
+    expect(storedOccurrenceVerses('John', 3, 16, 'greek')).toEqual([{ chapter: 3, verse: 16 }])
+  })
+
+  it('returns no coordinate for an unresolved English verse', () => {
+    expect(storedOccurrenceVerses('Nehemiah', 7, 68, 'hebrew')).toEqual([])
+  })
+})
+
 describe('English chapter range guard', () => {
   it('accepts English Joel 2:28 even though the stored chapter ends at verse 27', () => {
     expect(englishVerseRangeViolation('Joel', 2, 28)).toBeNull()
@@ -197,6 +275,30 @@ describe('English chapter range guard', () => {
   it('accepts Greek John 3:16 and rejects John 3:37', () => {
     expect(englishVerseRangeViolation('John', 3, 16)).toBeNull()
     expect(englishVerseRangeViolation('John', 3, 37)).toEqual({ maxVerse: 36 })
+  })
+
+  it('guards the Greek chapters whose English count differs from storage', () => {
+    // 2 Corinthians 13 has 14 English verses from 13 stored; 3 John 1 has 14
+    // from 15; Revelation 12 has 17 from 18 and Revelation 13 picks up 12:18.
+    expect(englishVerseRangeViolation('2 Corinthians', 13, 14)).toBeNull()
+    expect(englishVerseRangeViolation('2 Corinthians', 13, 15)).toEqual({ maxVerse: 14 })
+    expect(englishVerseRangeViolation('3 John', 1, 14)).toBeNull()
+    expect(englishVerseRangeViolation('3 John', 1, 15)).toEqual({ maxVerse: 14 })
+    expect(englishVerseRangeViolation('Revelation', 12, 17)).toBeNull()
+    expect(englishVerseRangeViolation('Revelation', 12, 18)).toEqual({ maxVerse: 17 })
+    expect(englishVerseRangeViolation('Revelation', 13, 18)).toBeNull()
+    expect(englishVerseRangeViolation('Revelation', 13, 19)).toEqual({ maxVerse: 18 })
+  })
+
+  it('uses the WEB chapter length for the Roman doxology', () => {
+    // The default guard speaks WEB: 14:24-26 are real verses and 16:25 is the
+    // footnote slot, while 16:26-27 are KJV-only. Callers that pass KJV get
+    // the KJV counts from expectedVerseCount.
+    expect(englishVerseRangeViolation('Romans', 14, 26)).toBeNull()
+    expect(englishVerseRangeViolation('Romans', 14, 27)).toEqual({ maxVerse: 26 })
+    expect(englishVerseRangeViolation('Romans', 16, 25)).toBeNull()
+    expect(englishVerseRangeViolation('Romans', 16, 26)).toEqual({ maxVerse: 25 })
+    expect(englishVerseRangeViolation('Romans', 16, 27, 'KJV')).toBeNull()
   })
 
   it('fails open when the book has no canonical chapter map', () => {

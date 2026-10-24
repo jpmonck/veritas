@@ -16,7 +16,7 @@
  */
 import { extractAivClaims, extractCommentaryClaims } from './extract'
 import { buildVerificationLedger, parseVerificationLedger, reportWithLedger } from './ledger'
-import { createSupabaseOracle, defaultSupabaseClient, tokensFromRouteWords } from './oracle'
+import { createSupabaseOracle, defaultSupabaseClient, selectEvidenceTokens, tokensFromRouteWords } from './oracle'
 import { applyCommentaryPolicy, applyPolicy } from './policy'
 import { ClaimVerifier } from './verify'
 import { parseVerseReference } from '@/lib/utils/verse-parser'
@@ -44,6 +44,7 @@ export const COMMENTARY_VERIFIER_VERSION = 'commentary-1'
 
 export {
   tokensFromRouteWords,
+  selectEvidenceTokens,
   createSupabaseOracle,
   defaultSupabaseClient,
   buildVerificationLedger,

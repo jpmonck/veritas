@@ -18,12 +18,19 @@ import {
 import {
   englishVerseRangeViolation,
   storedOccurrenceCoordinates,
+  storedOccurrenceVerses,
 } from '@/lib/bible/occurrence-coordinates'
 import { isPlaceholderVerseText } from '@/lib/bible/verse-text'
+import {
+  assessOccurrenceCoverage,
+  mergeOccurrenceRows,
+  type OccurrenceCoverage,
+} from '@/lib/bible/occurrence-coverage'
 import {
   createSupabaseOracle,
   reportIsCurrent,
   reportWithLedger,
+  selectEvidenceTokens,
   tokensFromRouteWords,
   verifyAivTranslation,
   type NormalizedAivPayload,
@@ -161,20 +168,32 @@ interface VerificationEvidence {
   oracle: Oracle | null
   tokens: ReturnType<typeof tokensFromRouteWords>
   chapterLastVerse: number | null
+  /** Which path supplied `tokens` when the oracle and the route disagreed. */
+  tokenSource: 'oracle' | 'route'
 }
 
 /**
- * The verse under study is the authority for its own claims. Prefer the oracle
- * because the route's Greek word rows do not select `morphological_code`
- * (`route.ts:837-856`), which would make every Greek morphology check
- * unresolved. Fall back to the route's words when the oracle is unavailable, so
- * a Supabase hiccup degrades to fewer checks rather than a failed request.
+ * The verse under study is the authority for its own claims. This function
+ * chooses the token list explicitly rather than letting the first available
+ * source win:
+ *
+ * - The oracle is preferred on a tie because it carries the stored
+ *   morphology the route does not select (Greek especially).
+ * - If the route's merged word list is longer, the route wins. Both lists
+ *   describe the same verse, so the extra words are evidence the oracle lost,
+ *   not noise. This is what keeps an Aramaic word backfilled from
+ *   `hebrew_occurrences` from being reported absent by a short oracle result.
+ *
+ * `selectEvidenceTokens` owns that precedence so it is a stated contract.
+ * The oracle is still returned when it supplied `chapterLastVerse`, so
+ * citations to other verses keep their own evidence.
  */
 async function loadVerificationEvidence(
   reference: string,
   language: StudyLanguage,
   words: unknown[] | undefined,
 ): Promise<VerificationEvidence> {
+  const routeTokens = tokensFromRouteWords(words ?? [])
   const match = reference.match(/^(.+?)\s+(\d+):(\d+)$/)
   if (verificationOracle && match) {
     const [, book, chapterText, verseText] = match
@@ -183,10 +202,19 @@ async function loadVerificationEvidence(
     try {
       const evidence = await verificationOracle.verse(book, chapter, verseNumber, language)
       if (evidence) {
+        const chapterLastVerse = await verificationOracle.chapterLastVerse(book, chapter, language)
+        const chosen = selectEvidenceTokens(evidence.tokens, routeTokens)
+        if (chosen.source === 'route' && routeTokens.length > evidence.tokens.length) {
+          logger.warn(
+            `AIV verifier oracle returned ${evidence.tokens.length} tokens for ${reference} ` +
+              `but the route merged ${routeTokens.length}; verifying against the longer route list`,
+          )
+        }
         return {
           oracle: verificationOracle,
-          tokens: evidence.tokens,
-          chapterLastVerse: await verificationOracle.chapterLastVerse(book, chapter, language),
+          tokens: chosen.tokens,
+          chapterLastVerse,
+          tokenSource: chosen.source,
         }
       }
       logger.warn(`AIV verifier found no occurrence rows for ${reference} (${language})`)
@@ -194,7 +222,7 @@ async function loadVerificationEvidence(
       logger.warn(`AIV verifier oracle lookup failed for ${reference}; falling back to route words`, error)
     }
   }
-  return { oracle: null, tokens: tokensFromRouteWords(words ?? []), chapterLastVerse: null }
+  return { oracle: null, tokens: routeTokens, chapterLastVerse: null, tokenSource: 'route' }
 }
 
 function logVerification(reference: string, origin: 'generated' | 'cache', report: VerificationReport): void {
@@ -457,6 +485,23 @@ export async function POST(request: NextRequest) {
       }, { status: 404 })
     }
 
+    // The verifier checks claims against the same token list it is given, so it
+    // cannot notice that the list is short. Refuse before generation instead of
+    // translating a fragment and presenting it as the verse. 404 is the status
+    // the reader already handles: it shows the message and never a blank verse.
+    if (originalText.coverage && !originalText.coverage.complete) {
+      const message = partialCoverageMessage(passage, sourceLanguage, originalText.coverage)
+      logger.warn(message)
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Original language text is incomplete',
+          message,
+        },
+        { status: 404 },
+      )
+    }
+
     // Build context from passage if not provided
     let translationContext: RequestTranslationContext = context ?? {}
     if (!context) {
@@ -561,6 +606,9 @@ export async function POST(request: NextRequest) {
       translation: verified.payload.translation,
       originalText: originalText.text,
       transliteration: originalText.transliteration,
+      // A joined or partially overlapping stored verse is not a one-to-one
+      // coordinate; say so instead of letting a client present it as exact.
+      ...(originalText.mapping ? { mapping: originalText.mapping } : {}),
       insights: verified.payload.insights ?? aiTranslation.insights ?? [],
       wordStudies,
       verification: verified.report?.ledger ?? null,
@@ -595,11 +643,68 @@ export async function POST(request: NextRequest) {
   }
 }
 
+interface OriginalTextResult {
+  text: string
+  transliteration: string
+  words?: any[]
+  /**
+   * Present only when the words came from an occurrence table. The fallback
+   * sources do not expose a per-verse position sequence, so their coverage is
+   * unknown rather than claimed complete.
+   */
+  coverage?: OccurrenceCoverage
+  /**
+   * Present only when the occurrence rows were remapped to a shape that is not
+   * a one-to-one coordinate (a joined or partially overlapping stored verse).
+   */
+  mapping?: { combined?: true; partial?: true }
+}
+
+function partialCoverageMessage(
+  passage: string,
+  language: 'greek' | 'hebrew' | 'aramaic',
+  coverage: OccurrenceCoverage,
+): string {
+  const words = `${coverage.stored} ${language} word${coverage.stored === 1 ? '' : 's'}`
+  let detail: string
+  switch (coverage.reason) {
+    case 'truncated':
+      detail =
+        `the source text contains at least ${coverage.sourceTokenFloor} words, ` +
+        `but only ${words} are stored.`
+      break
+    case 'not-first':
+      detail = `the stored rows do not begin at the verse's first word (${words} stored).`
+      break
+    case 'gap':
+      detail =
+        `the stored word positions are not contiguous (${words} stored, ` +
+        `highest position ${coverage.lastPosition}).`
+      break
+    case 'duplicate':
+      detail = `more than one stored row claims the same word position (${words} stored).`
+      break
+    case 'unpositioned':
+      detail = `some stored rows have no word position, so their place in the verse is unknown (${words} positioned).`
+      break
+    default:
+      detail = `only ${words} could be placed in the verse.`
+  }
+  return (
+    `The stored ${language} text for ${passage} is incomplete: ${detail} ` +
+    (coverage.backfilled > 0
+      ? `${coverage.backfilled} of those words were already restored from the Hebrew index, ` +
+        `so the shortfall is real. `
+      : '') +
+    `AIV will not translate a fragment as if it were the whole verse.`
+  )
+}
+
 async function fetchOriginalText(
   passage: string,
   requestedLanguage: 'greek' | 'hebrew' | 'aramaic',
   mode: 'auto' | 'lexicon'
-) {
+): Promise<OriginalTextResult | null> {
   try {
     const match = passage.match(/^(.+?)\s+(\d+):(\d+)$/i)
     if (!match) {
@@ -630,13 +735,13 @@ async function fetchOriginalText(
 
     const wordsFromDb = await fetchWordsFromSupabase(normalizedBook, chapter, verse, inferredLanguage)
 
-    if (wordsFromDb.length > 0) {
+    if (wordsFromDb.words.length > 0) {
       logger.info(
-        `✅ Found ${wordsFromDb.length} ${inferredLanguage} occurrences for ${normalizedBook} ${chapter}:${verse}`
+        `✅ Found ${wordsFromDb.words.length} ${inferredLanguage} occurrences for ${normalizedBook} ${chapter}:${verse}`
       )
 
-      const text = wordsFromDb.map((word) => word.form || word.word || '').filter(Boolean).join(' ')
-      const transliteration = wordsFromDb
+      const text = wordsFromDb.words.map((word) => word.form || word.word || '').filter(Boolean).join(' ')
+      const transliteration = wordsFromDb.words
         .map((word) => word.transliteration || '')
         .filter(Boolean)
         .join(' ')
@@ -644,7 +749,9 @@ async function fetchOriginalText(
       return {
         text,
         transliteration,
-        words: wordsFromDb,
+        words: wordsFromDb.words,
+        coverage: wordsFromDb.coverage,
+        ...(wordsFromDb.mapping ? { mapping: wordsFromDb.mapping } : {}),
       }
     }
 
@@ -1046,89 +1153,63 @@ function inferLanguage(
   return 'greek'
 }
 
-async function fetchWordsFromSupabase(
-  book: string,
-  chapter: number,
-  verse: number,
-  language: 'greek' | 'hebrew' | 'aramaic'
-): Promise<any[]> {
-  const variants = bookHelpers.getAllPossibleBookNames(book)
-  const canonicalBook = canonicalizeBookName(book)
+interface OccurrenceWords {
+  words: any[]
+  coverage: OccurrenceCoverage
+  /**
+   * How the English verse maps onto storage. `combined` means the words are a
+   * join of more than one stored verse; `partial` means the stored verse also
+   * contains text English prints in a neighbouring verse. Neither is a
+   * one-to-one coordinate, and callers must not present it as one.
+   */
+  mapping?: { combined?: true; partial?: true }
+}
 
-  // `hebrew_occurrences` and `aramaic_occurrences` are keyed by Leningrad/MT
-  // numbering while this route's caller is English-numbered, exactly like the
-  // verifier's oracle (`lib/verification/oracle.ts:60-73`). Greek is never
-  // remapped because `greek_occurrences` already follows English NT numbering.
-  //
-  // Only rows cross this boundary, never the stored coordinate: the caller's
-  // chapter/verse travel in the request's own `passage`, and `position` /
-  // `word_index` stay in stored order because they index the tokens — moving
-  // them into English numbering would detach a word from its place in the
-  // verse. Nothing here builds a human-facing reference, so there is no
-  // reference string to convert back.
-  const stored = storedOccurrenceCoordinates(canonicalBook, chapter, verse, language)
-  if (stored.unresolved) {
-    // The English verse has no Hebrew verse to look up. Querying the stored
-    // coordinate would return the following verse, so return no words and let
-    // the caller proceed without an original-language gloss.
-    logger.warn(
-      `No ${language} verse exists for ${book} ${chapter}:${verse}; skipping occurrence lookup`,
-    )
-    return []
+function emptyOccurrenceWords(language: 'greek' | 'hebrew' | 'aramaic'): OccurrenceWords {
+  return {
+    words: [],
+    coverage: assessOccurrenceCoverage({ language, positions: [] }),
   }
+}
 
-  for (const variant of variants) {
-    if (language === 'greek') {
-      const { data, error } = await supabase
-        .from('greek_occurrences')
-        .select(
-          `strongs_number, form, verse_text, position, context_window,
-           syntax_role,
-           semantic_tags,
-           greek_words (
-             lemma,
-             transliteration,
-             strongs_number,
-             definition,
-             part_of_speech,
-             semantic_domain,
-             frequency
-           )`
-        )
-        .eq('book', variant)
-        .eq('chapter', chapter)
-        .eq('verse', verse)
-        .order('position', { ascending: true })
+/**
+ * Coverage for an English verse assembled from more than one stored verse.
+ * Each stored verse is assessed on its own positions (they restart at 1), then
+ * the totals are summed. Assessing the joined, renumbered sequence instead
+ * would lose the Greek context-window floor: two short verses can total more
+ * than either floor while one of them is still truncated.
+ */
+function combineVerseCoverage(coverages: ReadonlyArray<OccurrenceCoverage>): OccurrenceCoverage {
+  if (coverages.length === 0) return assessOccurrenceCoverage({ language: 'greek', positions: [] })
+  const incomplete = coverages.find((coverage) => !coverage.complete)
+  const floors = coverages
+    .map((coverage) => coverage.sourceTokenFloor)
+    .filter((floor): floor is number => typeof floor === 'number')
+  return {
+    complete: !incomplete,
+    stored: coverages.reduce((total, coverage) => total + coverage.stored, 0),
+    lastPosition: coverages.reduce<number | null>(
+      (highest, coverage) =>
+        coverage.lastPosition === null
+          ? highest
+          : highest === null
+            ? coverage.lastPosition
+            : Math.max(highest, coverage.lastPosition),
+      null,
+    ),
+    sourceTokenFloor: floors.length > 0 ? floors.reduce((total, floor) => total + floor, 0) : null,
+    reason: incomplete?.reason ?? 'complete',
+    backfilled: coverages.reduce((total, coverage) => total + coverage.backfilled, 0),
+  }
+}
 
-      if (error) {
-        logger.warn(`Supabase Greek query error for book="${variant}": ${error.message}`)
-        continue
-      }
-
-      if (data && data.length > 0) {
-        return data.map((item: any, index: number) => ({
-          form: item.form || item.verse_text || '',
-          lemma: item.greek_words?.lemma || '',
-          strongsNumber: item.strongs_number || item.greek_words?.strongs_number || '',
-          transliteration: item.greek_words?.transliteration || '',
-          definition: item.greek_words?.definition || '',
-          semanticDomains: item.greek_words?.semantic_domain || [],
-          frequency: item.greek_words?.frequency || 0,
-          partOfSpeech: item.greek_words?.part_of_speech || '',
-          parsing: {
-            partOfSpeech: item.greek_words?.part_of_speech || undefined,
-          },
-          position: item.position ?? index,
-          contextWindow: item.context_window || '',
-          syntaxRole: item.syntax_role || undefined,
-          semanticTags: item.semantic_tags || [],
-        }))
-      }
-    } else if (language === 'hebrew') {
-      const { data, error } = await supabase
-        .from('hebrew_occurrences')
-        .select(
-          `form, position, word_index, context_window,
+/**
+ * The Hebrew and Aramaic branches read the same row shape (the Aramaic table is
+ * a derivative of the Hebrew one), so the selects live here instead of inside a
+ * branch: the Aramaic merge has to query the Hebrew table with exactly the
+ * columns the Hebrew branch maps.
+ */
+const HEBREW_OCCURRENCE_SELECT = `form, position, word_index, context_window,
            morphological_code,
            syntax_role,
            semantic_tags,
@@ -1156,64 +1237,8 @@ async function fetchWordsFromSupabase(
              frequency,
              cognates
            )`
-        )
-        .eq('book', variant)
-        .eq('chapter', stored.chapter)
-        .eq('verse', stored.verse)
-        // Legacy phase-1 rows are unpositioned duplicates of a real word. They
-        // are excluded so the prompt never contains the same word twice;
-        // word_index is also the only reliable order here (position is null on
-        // the imported rows).
-        .not('word_index', 'is', null)
-        .order('word_index', { ascending: true })
 
-      if (error) {
-        logger.warn(`Supabase Hebrew query error for book="${variant}": ${error.message}`)
-        continue
-      }
-
-      if (data && data.length > 0) {
-        return data.map((item: any, index: number) => ({
-          form: item.form || item.hebrew_words?.lemma || '',
-          lemma: item.hebrew_words?.lemma || '',
-          strongsNumber: item.hebrew_words?.strongs_number || '',
-          transliteration: item.hebrew_words?.transliteration || '',
-          definition: item.hebrew_words?.definition || '',
-          semanticDomains: item.hebrew_words?.semantic_domain || [],
-          frequency: item.hebrew_words?.frequency || 0,
-          partOfSpeech: item.hebrew_words?.part_of_speech || '',
-          parsing: {
-            partOfSpeech: item.hebrew_words?.part_of_speech || undefined,
-            gender: item.hebrew_words?.gender || undefined,
-            number: item.hebrew_words?.grammatical_number || undefined,
-            state: item.hebrew_words?.state || undefined,
-            stem: item.hebrew_words?.stem || undefined,
-            mood: item.hebrew_words?.conjugation || undefined,
-          },
-          position: item.word_index ?? item.position ?? index,
-          contextWindow: item.context_window || '',
-          morphologicalCode: item.morphological_code || undefined,
-          syntaxRole: item.syntax_role || undefined,
-          semanticTags: item.semantic_tags || [],
-          significanceScore: typeof item.significance_score === 'number' ? item.significance_score : undefined,
-          verseText: item.verse_text || undefined,
-          cognates: item.hebrew_words?.cognates || [],
-          bhsaClauseDomains: item.bhsa_clause_domains || [],
-          bhsaClauseRelations: item.bhsa_clause_relations || [],
-          bhsaPhraseFunctions: item.bhsa_phrase_functions || [],
-          bhsaSlot: typeof item.bhsa_slot === 'number' ? item.bhsa_slot : undefined,
-          bhsaLexeme: item.bhsa_lexeme || undefined,
-          bhsaLexemeConsonantal: item.bhsa_lexeme_cons || undefined,
-          bhsaSp: item.bhsa_sp || undefined,
-          bhsaPdp: item.bhsa_pdp || undefined,
-          bhsaFrequency: typeof item.bhsa_frequency === 'number' ? item.bhsa_frequency : undefined,
-        }))
-      }
-    } else if (language === 'aramaic') {
-      const { data, error } = await supabase
-        .from('aramaic_occurrences')
-        .select(
-          `form, word_index, context_window,
+const ARAMAIC_OCCURRENCE_SELECT = `form, word_index, context_window,
            verse_text,
            morphological_code,
            syntax_role,
@@ -1244,54 +1269,323 @@ async function fetchWordsFromSupabase(
              conjugation,
              cognates
            )`
+
+function hebrewOccurrenceWord(item: any, position: number) {
+  return {
+    form: item.form || item.hebrew_words?.lemma || '',
+    lemma: item.hebrew_words?.lemma || '',
+    strongsNumber: item.hebrew_words?.strongs_number || '',
+    transliteration: item.hebrew_words?.transliteration || '',
+    definition: item.hebrew_words?.definition || '',
+    semanticDomains: item.hebrew_words?.semantic_domain || [],
+    frequency: item.hebrew_words?.frequency || 0,
+    partOfSpeech: item.hebrew_words?.part_of_speech || '',
+    parsing: {
+      partOfSpeech: item.hebrew_words?.part_of_speech || undefined,
+      gender: item.hebrew_words?.gender || undefined,
+      number: item.hebrew_words?.grammatical_number || undefined,
+      state: item.hebrew_words?.state || undefined,
+      stem: item.hebrew_words?.stem || undefined,
+      mood: item.hebrew_words?.conjugation || undefined,
+    },
+    position,
+    contextWindow: item.context_window || '',
+    morphologicalCode: item.morphological_code || undefined,
+    syntaxRole: item.syntax_role || undefined,
+    semanticTags: item.semantic_tags || [],
+    significanceScore: typeof item.significance_score === 'number' ? item.significance_score : undefined,
+    verseText: item.verse_text || undefined,
+    cognates: item.hebrew_words?.cognates || [],
+    bhsaClauseDomains: item.bhsa_clause_domains || [],
+    bhsaClauseRelations: item.bhsa_clause_relations || [],
+    bhsaPhraseFunctions: item.bhsa_phrase_functions || [],
+    bhsaSlot: typeof item.bhsa_slot === 'number' ? item.bhsa_slot : undefined,
+    bhsaLexeme: item.bhsa_lexeme || undefined,
+    bhsaLexemeConsonantal: item.bhsa_lexeme_cons || undefined,
+    bhsaSp: item.bhsa_sp || undefined,
+    bhsaPdp: item.bhsa_pdp || undefined,
+    bhsaFrequency: typeof item.bhsa_frequency === 'number' ? item.bhsa_frequency : undefined,
+  }
+}
+
+function aramaicOccurrenceWord(item: any, position: number) {
+  return {
+    form: item.form || item.aramaic_words?.lemma || '',
+    lemma: item.aramaic_words?.lemma || '',
+    strongsNumber: item.aramaic_words?.strongs_number || '',
+    transliteration: item.aramaic_words?.transliteration || '',
+    definition: item.aramaic_words?.definition || '',
+    semanticDomains: item.aramaic_words?.semantic_domain || [],
+    frequency: item.aramaic_words?.frequency || 0,
+    partOfSpeech: item.aramaic_words?.part_of_speech || '',
+    position,
+    contextWindow: item.context_window || '',
+    morphologicalCode: item.morphological_code || undefined,
+    syntaxRole: item.syntax_role || undefined,
+    semanticTags: item.semantic_tags || [],
+    significanceScore: typeof item.significance_score === 'number' ? item.significance_score : undefined,
+    verseText: item.verse_text || undefined,
+    cognates: item.aramaic_words?.cognates || [],
+    wlcId: item.wlc_id || undefined,
+    bhsaClauseDomains: item.bhsa_clause_domains || [],
+    bhsaClauseRelations: item.bhsa_clause_relations || [],
+    bhsaPhraseFunctions: item.bhsa_phrase_functions || [],
+    bhsaSlot: typeof item.bhsa_slot === 'number' ? item.bhsa_slot : undefined,
+    bhsaLexeme: item.bhsa_lexeme || undefined,
+    bhsaLexemeConsonantal: item.bhsa_lexeme_cons || undefined,
+    bhsaSp: item.bhsa_sp || undefined,
+    bhsaPdp: item.bhsa_pdp || undefined,
+    bhsaFrequency: typeof item.bhsa_frequency === 'number' ? item.bhsa_frequency : undefined,
+    parsing: {
+      partOfSpeech: item.aramaic_words?.part_of_speech || undefined,
+      gender: item.aramaic_words?.gender || undefined,
+      number: item.aramaic_words?.grammatical_number || undefined,
+      state: item.aramaic_words?.state || undefined,
+      stem: item.aramaic_words?.stem || undefined,
+      mood: item.aramaic_words?.conjugation || undefined,
+    },
+  }
+}
+
+async function fetchWordsFromSupabase(
+  book: string,
+  chapter: number,
+  verse: number,
+  language: 'greek' | 'hebrew' | 'aramaic'
+): Promise<OccurrenceWords> {
+  const variants = bookHelpers.getAllPossibleBookNames(book)
+  const canonicalBook = canonicalizeBookName(book)
+
+  // Every occurrence table is keyed by the numbering its corpus was imported
+  // with: `hebrew_occurrences` and `aramaic_occurrences` keep Leningrad/MT
+  // numbering, and `greek_occurrences` keeps TAGNT's primary NRSV numbering,
+  // which differs from WEB/KJV in 38 chapters. All three therefore map the
+  // caller's English coordinate through `storedOccurrenceCoordinates`; the
+  // route-side and verifier-side maps must agree, exactly as they do for
+  // Hebrew (`lib/verification/oracle.ts`).
+  //
+  // Only rows cross this boundary, never the stored coordinate: the caller's
+  // chapter/verse travel in the request's own `passage`, and `position` /
+  // `word_index` stay in stored order because they index the tokens — moving
+  // them into English numbering would detach a word from its place in the
+  // verse. Nothing here builds a human-facing reference, so there is no
+  // reference string to convert back.
+  const stored = storedOccurrenceCoordinates(canonicalBook, chapter, verse, language)
+  if (stored.unresolved) {
+    // The English verse has no stored verse to look up. Querying the coordinate
+    // would return the following verse, so return no words and let the caller
+    // proceed without an original-language gloss.
+    logger.warn(
+      `No ${language} verse exists for ${book} ${chapter}:${verse}; skipping occurrence lookup`,
+    )
+    return emptyOccurrenceWords(language)
+  }
+
+  for (const variant of variants) {
+    if (language === 'greek') {
+      // An English verse can print more than one stored Greek verse (3 John
+      // 1:14 is stored 1:14 + 1:15; Revelation 13:1 is stored 12:18 + 13:1).
+      // Reading only the first coordinate dropped the second half, so fetch
+      // every stored verse the English verse prints and join them in stored
+      // order.
+      const coordinates = storedOccurrenceVerses(canonicalBook, chapter, verse, language)
+      const parts: Array<{ rows: any[]; coverage: OccurrenceCoverage }> = []
+      let missing = false
+      for (const coordinate of coordinates) {
+        const { data, error } = await supabase
+          .from('greek_occurrences')
+          .select(
+            `strongs_number, form, verse_text, position, context_window,
+             syntax_role,
+             semantic_tags,
+             greek_words (
+               lemma,
+               transliteration,
+               strongs_number,
+               definition,
+               part_of_speech,
+               semantic_domain,
+               frequency
+             )`
+          )
+          .eq('book', variant)
+          .eq('chapter', coordinate.chapter)
+          .eq('verse', coordinate.verse)
+          .order('position', { ascending: true })
+
+        if (error) {
+          logger.warn(`Supabase Greek query error for book="${variant}": ${error.message}`)
+          missing = true
+          break
+        }
+        if (!data || data.length === 0) {
+          missing = true
+          break
+        }
+        // Coverage is judged on each stored verse's raw rows: the mapping below
+        // fills a missing position with the array index, which would hide a
+        // hole, and positions restart at 1 in every stored verse.
+        parts.push({
+          rows: data,
+          coverage: assessOccurrenceCoverage({
+            language: 'greek',
+            positions: data.map((item: any) => item.position),
+            contextWindows: data.map((item: any) => item.context_window),
+          }),
+        })
+      }
+      if (missing || parts.length === 0) continue
+
+      if (coordinates.length > 1) {
+        logger.info(
+          `ℹ️ Greek ${book} ${chapter}:${verse}: joining ${coordinates.length} stored verses ` +
+            `(${coordinates.map((item) => `${item.chapter}:${item.verse}`).join(' + ')})`,
         )
+      }
+      if (stored.partial) {
+        // The stored verse contains this English verse plus text English prints
+        // next door. Keeping the neighbour is honest (no text is lost), but the
+        // read is not one-to-one and must not be described as such.
+        logger.info(
+          `ℹ️ Greek ${book} ${chapter}:${verse}: stored ${stored.chapter}:${stored.verse} ` +
+            `also contains text English prints in an adjacent verse (partial overlap)`,
+        )
+      }
+
+      let offset = 0
+      const words = parts.flatMap(({ rows }) => {
+        const mapped = rows.map((item: any, index: number) => {
+          const localPosition = typeof item.position === 'number' ? item.position : index + 1
+          return {
+            form: item.form || item.verse_text || '',
+            lemma: item.greek_words?.lemma || '',
+            strongsNumber: item.strongs_number || item.greek_words?.strongs_number || '',
+            transliteration: item.greek_words?.transliteration || '',
+            definition: item.greek_words?.definition || '',
+            semanticDomains: item.greek_words?.semantic_domain || [],
+            frequency: item.greek_words?.frequency || 0,
+            partOfSpeech: item.greek_words?.part_of_speech || '',
+            parsing: {
+              partOfSpeech: item.greek_words?.part_of_speech || undefined,
+            },
+            // A joined verse numbers its words continuously so a position is
+            // unique and still indexes the joined sequence.
+            position: offset + localPosition,
+            contextWindow: item.context_window || '',
+            syntaxRole: item.syntax_role || undefined,
+            semanticTags: item.semantic_tags || [],
+          }
+        })
+        offset += rows.length
+        return mapped
+      })
+      return {
+        words,
+        coverage: combineVerseCoverage(parts.map((part) => part.coverage)),
+        ...(stored.combined || stored.partial
+          ? { mapping: { ...(stored.combined ? { combined: true as const } : {}), ...(stored.partial ? { partial: true as const } : {}) } }
+          : {}),
+      }
+    } else if (language === 'hebrew') {
+      const { data, error } = await supabase
+        .from('hebrew_occurrences')
+        .select(HEBREW_OCCURRENCE_SELECT)
         .eq('book', variant)
         .eq('chapter', stored.chapter)
         .eq('verse', stored.verse)
-        .order('word_index', { ascending: true, nullsFirst: false })
+        // Legacy phase-1 rows are unpositioned duplicates of a real word. They
+        // are excluded so the prompt never contains the same word twice;
+        // word_index is also the only reliable order here (position is null on
+        // the imported rows).
+        .not('word_index', 'is', null)
+        .order('word_index', { ascending: true })
 
       if (error) {
-        logger.warn(`Supabase Aramaic query error for book="${variant}": ${error.message}`)
+        logger.warn(`Supabase Hebrew query error for book="${variant}": ${error.message}`)
         continue
       }
 
       if (data && data.length > 0) {
-        return data.map((item: any, index: number) => ({
-          form: item.form || item.aramaic_words?.lemma || '',
-          lemma: item.aramaic_words?.lemma || '',
-          strongsNumber: item.aramaic_words?.strongs_number || '',
-          transliteration: item.aramaic_words?.transliteration || '',
-          definition: item.aramaic_words?.definition || '',
-          semanticDomains: item.aramaic_words?.semantic_domain || [],
-          frequency: item.aramaic_words?.frequency || 0,
-          partOfSpeech: item.aramaic_words?.part_of_speech || '',
-          position: item.word_index ?? index,
-          contextWindow: item.context_window || '',
-          morphologicalCode: item.morphological_code || undefined,
-          syntaxRole: item.syntax_role || undefined,
-          semanticTags: item.semantic_tags || [],
-          significanceScore: typeof item.significance_score === 'number' ? item.significance_score : undefined,
-          verseText: item.verse_text || undefined,
-          cognates: item.aramaic_words?.cognates || [],
-          wlcId: item.wlc_id || undefined,
-          bhsaClauseDomains: item.bhsa_clause_domains || [],
-          bhsaClauseRelations: item.bhsa_clause_relations || [],
-          bhsaPhraseFunctions: item.bhsa_phrase_functions || [],
-          bhsaSlot: typeof item.bhsa_slot === 'number' ? item.bhsa_slot : undefined,
-          bhsaLexeme: item.bhsa_lexeme || undefined,
-          bhsaLexemeConsonantal: item.bhsa_lexeme_cons || undefined,
-          bhsaSp: item.bhsa_sp || undefined,
-          bhsaPdp: item.bhsa_pdp || undefined,
-          bhsaFrequency: typeof item.bhsa_frequency === 'number' ? item.bhsa_frequency : undefined,
-          parsing: {
-            partOfSpeech: item.aramaic_words?.part_of_speech || undefined,
-            gender: item.aramaic_words?.gender || undefined,
-            number: item.aramaic_words?.grammatical_number || undefined,
-            state: item.aramaic_words?.state || undefined,
-            stem: item.aramaic_words?.stem || undefined,
-            mood: item.aramaic_words?.conjugation || undefined,
-          },
+        const coverage = assessOccurrenceCoverage({
+          language: 'hebrew',
+          positions: data.map((item: any) => item.word_index),
+        })
+        const words = data.map((item: any, index: number) =>
+          hebrewOccurrenceWord(item, item.word_index ?? item.position ?? index),
+        )
+        return { words, coverage }
+      }
+    } else if (language === 'aramaic') {
+      // `aramaic_occurrences` is a partial derivative of `hebrew_occurrences`:
+      // 525 of the 4,830 words in the 268 Aramaic verses exist only in the
+      // Hebrew table, and a verse can legitimately open in Hebrew and switch to
+      // Aramaic mid-verse (Daniel 2:4 stores only positions 5..12). Reading one
+      // table therefore 404'd 194 of the 268 Aramaic verses. The verse is
+      // assembled from the union, and coverage is assessed on that union; the
+      // Aramaic row still wins wherever it exists because it carries the
+      // Aramaic lexicon links.
+      const [aramaicResult, hebrewResult] = await Promise.all([
+        supabase
+          .from('aramaic_occurrences')
+          .select(ARAMAIC_OCCURRENCE_SELECT)
+          .eq('book', variant)
+          .eq('chapter', stored.chapter)
+          .eq('verse', stored.verse)
+          // Legacy rows with no `word_index` come from a coarser tokenisation
+          // and overlap words a positioned row already carries. They cannot be
+          // merged by position, and ordering them by array index would both
+          // fabricate a sequence and duplicate text in the prompt.
+          .not('word_index', 'is', null)
+          .order('word_index', { ascending: true }),
+        supabase
+          .from('hebrew_occurrences')
+          .select(HEBREW_OCCURRENCE_SELECT)
+          .eq('book', variant)
+          .eq('chapter', stored.chapter)
+          .eq('verse', stored.verse)
+          .not('word_index', 'is', null)
+          .order('word_index', { ascending: true }),
+      ])
+
+      if (aramaicResult.error) {
+        logger.warn(`Supabase Aramaic query error for book="${variant}": ${aramaicResult.error.message}`)
+      }
+      if (hebrewResult.error) {
+        logger.warn(
+          `Supabase Hebrew backfill query error for book="${variant}": ${hebrewResult.error.message}`,
+        )
+      }
+
+      const merged = mergeOccurrenceRows<any>(
+        aramaicResult.error ? [] : aramaicResult.data ?? [],
+        hebrewResult.error ? [] : hebrewResult.data ?? [],
+      )
+
+      if (merged.length > 0) {
+        const backfilled = merged.filter((entry) => entry.origin === 'backfill').length
+        if (backfilled > 0) {
+          logger.info(
+            `ℹ️ Aramaic ${book} ${stored.chapter}:${stored.verse}: ` +
+              `${merged.length - backfilled} words from aramaic_occurrences, ` +
+              `${backfilled} restored from hebrew_occurrences`,
+          )
+        }
+        const coverage = assessOccurrenceCoverage({
+          language: 'aramaic',
+          positions: merged.map((entry) => entry.position),
+          backfilled,
+        })
+        const words = merged.map((entry) => ({
+          ...(entry.origin === 'primary'
+            ? aramaicOccurrenceWord(entry.row, entry.position)
+            : hebrewOccurrenceWord(entry.row, entry.position)),
+          // A restored word's lexicon links are H-numbered `hebrew_words`
+          // entries. Keep that visible instead of passing the row off as an
+          // `aramaic_occurrences` row.
+          occurrenceSource:
+            entry.origin === 'primary' ? 'aramaic_occurrences' : 'hebrew_occurrences',
         }))
+        return { words, coverage }
       }
     }
   }
@@ -1309,7 +1603,7 @@ async function fetchWordsFromSupabase(
     throw new VerseOutOfRangeError(canonicalBook, chapter, verse, violation.maxVerse)
   }
 
-  return []
+  return emptyOccurrenceWords(language)
 }
 
 async function fetchLexiconOnly(

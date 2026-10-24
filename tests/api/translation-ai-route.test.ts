@@ -194,6 +194,84 @@ function occurrenceRow(form: string): Row {
   }
 }
 
+function greekOccurrenceRow(
+  form: string,
+  position: number,
+  contextWindow = '',
+  chapter = 3,
+  verse = 16,
+  book = 'John',
+): Row {
+  return {
+    book,
+    chapter,
+    verse,
+    form,
+    position,
+    context_window: contextWindow,
+    greek_words: {
+      lemma: form,
+      transliteration: 'x',
+      strongs_number: 'G0000',
+      definition: 'test',
+      part_of_speech: 'verb',
+      semantic_domain: ['Test'],
+    },
+  }
+}
+
+function aramaicOccurrenceRow(
+  form: string,
+  wordIndex: number | null,
+  chapter = 2,
+  verse = 5,
+  book = 'Daniel',
+): Row {
+  return {
+    book,
+    chapter,
+    verse,
+    form,
+    word_index: wordIndex,
+    verse_text: '',
+    context_window: '',
+    aramaic_words: {
+      lemma: form,
+      transliteration: 'x',
+      strongs_number: 'H0000',
+      definition: 'Aramaic test word',
+      part_of_speech: 'noun',
+      semantic_domain: ['Test'],
+    },
+  }
+}
+
+function hebrewBackfillRow(
+  form: string,
+  wordIndex: number,
+  chapter = 2,
+  verse = 5,
+  book = 'Daniel',
+): Row {
+  return {
+    book,
+    chapter,
+    verse,
+    form,
+    word_index: wordIndex,
+    position: null,
+    context_window: '',
+    hebrew_words: {
+      lemma: form,
+      transliteration: 'x',
+      strongs_number: 'H0000',
+      definition: 'Hebrew-index test word',
+      part_of_speech: 'noun',
+      semantic_domain: ['Test'],
+    },
+  }
+}
+
 function mockDeepSeek(content: string) {
   const fetchMock = vi.fn(async () =>
     new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
@@ -282,6 +360,167 @@ describe('POST /api/translation/ai versification', () => {
 
     // The old guard compared against Hebrew Joel 2's last verse (27) and
     // answered 404 for a verse that exists in English numbering.
+    expect(response.status).toBe(200)
+  })
+})
+
+describe('POST /api/translation/ai Greek versification', () => {
+  const CORINTHIANS_REQUEST = {
+    passage: '2 Corinthians 13:13',
+    sourceLanguage: 'greek',
+    translationStyle: 'theological',
+    mode: 'auto',
+  }
+
+  function verseQueries(table: string) {
+    return state.queries.filter(
+      (query) => query.table === table && typeof query.filters.verse === 'number',
+    )
+  }
+
+  it('reads English 2 Corinthians 13:13 from stored 13:12, never the benediction at 13:13', async () => {
+    // Stored 13:12 holds English 13:12 ("Greet one another…") plus English
+    // 13:13 ("All the saints greet you"); stored 13:13 is the benediction
+    // English prints as 13:14. The old lookup used the unmapped coordinate and
+    // served the benediction's vocabulary under 13:13.
+    state.rows.greek_occurrences = [
+      greekOccurrenceRow('Ἀσπάσασθε', 1, 'Ἀσπάσασθε ἀλλήλους', 13, 12, '2 Corinthians'),
+      greekOccurrenceRow('ἀλλήλους', 2, 'Ἀσπάσασθε ἀλλήλους', 13, 12, '2 Corinthians'),
+    ]
+    mockDeepSeek(JSON.stringify({ translation: 'All the saints greet you.' }))
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(CORINTHIANS_REQUEST))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.originalText).toBe('Ἀσπάσασθε ἀλλήλους')
+    const queries = verseQueries('greek_occurrences')
+    expect(queries.length).toBeGreaterThan(0)
+    for (const query of queries) {
+      expect(query.filters).toMatchObject({ chapter: 13, verse: 12 })
+    }
+    expect(queries.some((query) => query.filters.verse === 13)).toBe(false)
+  })
+
+  it('joins stored 3 John 1:14 and 1:15 for English 1:14', async () => {
+    state.rows.greek_occurrences = [
+      greekOccurrenceRow('ἐλπίζω', 1, 'ἐλπίζω δὲ', 1, 14, '3 John'),
+      greekOccurrenceRow('δὲ', 2, 'ἐλπίζω δὲ', 1, 14, '3 John'),
+      greekOccurrenceRow('εἰρήνη', 1, 'εἰρήνη σοι', 1, 15, '3 John'),
+      greekOccurrenceRow('σοι', 2, 'εἰρήνη σοι', 1, 15, '3 John'),
+    ]
+    mockDeepSeek(JSON.stringify({ translation: 'I hope to see you soon. Peace to you.' }))
+
+    const { POST } = await loadRoute()
+    const response = await POST(
+      request({ ...CORINTHIANS_REQUEST, passage: '3 John 1:14' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.originalText).toBe('ἐλπίζω δὲ εἰρήνη σοι')
+    const coordinates = new Set(
+      verseQueries('greek_occurrences')
+        .filter((query) => query.filters.chapter === 1)
+        .map((query) => query.filters.verse),
+    )
+    expect(coordinates).toEqual(new Set([14, 15]))
+  })
+
+  it('joins stored Revelation 12:18 and 13:1 for English 13:1', async () => {
+    state.rows.greek_occurrences = [
+      greekOccurrenceRow('καὶ', 1, 'καὶ ἐστάθη', 12, 18, 'Revelation'),
+      greekOccurrenceRow('ἐστάθη', 2, 'καὶ ἐστάθη', 12, 18, 'Revelation'),
+      greekOccurrenceRow('Καὶ', 1, 'Καὶ εἶδον', 13, 1, 'Revelation'),
+      greekOccurrenceRow('εἶδον', 2, 'Καὶ εἶδον', 13, 1, 'Revelation'),
+    ]
+    mockDeepSeek(JSON.stringify({ translation: 'And the dragon stood on the sand of the sea.' }))
+
+    const { POST } = await loadRoute()
+    const response = await POST(
+      request({ ...CORINTHIANS_REQUEST, passage: 'Revelation 13:1' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.originalText).toBe('καὶ ἐστάθη Καὶ εἶδον')
+    const coordinates = new Set(
+      verseQueries('greek_occurrences').map(
+        (query) => `${query.filters.chapter}:${query.filters.verse}`,
+      ),
+    )
+    expect(coordinates).toEqual(new Set(['12:18', '13:1']))
+  })
+})
+
+describe('POST /api/translation/ai partial source text', () => {
+  const JOHN_REQUEST = {
+    passage: 'John 3:16',
+    sourceLanguage: 'greek',
+    translationStyle: 'theological',
+    mode: 'auto',
+  }
+
+  it('refuses a fragment whose stored word positions have a hole', async () => {
+    // Position 2 is missing. The old route translated the two remaining forms
+    // and the verifier could not notice, because it checks claims against the
+    // same short token list.
+    state.rows.greek_occurrences = [
+      greekOccurrenceRow('οὕτως', 1),
+      greekOccurrenceRow('ἠγάπησεν', 3),
+    ]
+    const fetchMock = mockDeepSeek(
+      JSON.stringify({ translation: 'For God so loved the world.' }),
+    )
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+
+    expect(response.status).toBe(404)
+    const body = await response.json()
+    expect(body.error).toBe('Original language text is incomplete')
+    expect(body.message).toContain('positions are not contiguous')
+    expect(body.message).toContain('will not translate a fragment')
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(state.upserts).toEqual([])
+  })
+
+  it('refuses a contiguous run shorter than the verse text the rows carry', async () => {
+    // Positions 1-2 look complete on their own, but every row carries the whole
+    // verse as its context window, and that window has eleven tokens.
+    const verse = 'οὕτως γὰρ ἠγάπησεν ὁ θεὸς τὸν κόσμον ὥστε τὸν υἱὸν ἔδωκεν'
+    state.rows.greek_occurrences = [
+      greekOccurrenceRow('οὕτως', 1, verse),
+      greekOccurrenceRow('γὰρ', 2, verse),
+    ]
+    const fetchMock = mockDeepSeek(
+      JSON.stringify({ translation: 'For God so loved the world.' }),
+    )
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+
+    expect(response.status).toBe(404)
+    const body = await response.json()
+    expect(body.message).toContain('contains at least 11 words')
+    expect(body.message).toContain('only 2 greek words are stored')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('accepts a genuine short verse whose live rows cover it', async () => {
+    // John 11:35 has three Greek tokens. A length threshold would reject it;
+    // contiguity plus the context-window floor must not.
+    state.rows.greek_occurrences = [
+      greekOccurrenceRow('ἐδάκρυσεν', 1, 'ἐδάκρυσεν ὁ Ἰησοῦς', 11, 35),
+      greekOccurrenceRow('ὁ', 2, 'ἐδάκρυσεν ὁ Ἰησοῦς', 11, 35),
+      greekOccurrenceRow('Ἰησοῦς', 3, 'ἐδάκρυσεν ὁ Ἰησοῦς', 11, 35),
+    ]
+    mockDeepSeek(JSON.stringify({ translation: 'Jesus wept.' }))
+
+    const { POST } = await loadRoute()
+    const response = await POST(request({ ...JOHN_REQUEST, passage: 'John 11:35' }))
+
     expect(response.status).toBe(200)
   })
 })
@@ -428,5 +667,132 @@ describe('POST /api/translation/ai success path', () => {
     expect(body.cached).toBe(true)
     expect(body.translation).toBe('And it shall come to pass afterward.')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * `aramaic_occurrences` is a partial derivative of `hebrew_occurrences`. The
+ * guard used to read the Aramaic table alone, so 194 of the 268 Aramaic verses
+ * 404'd even though every one of them is complete in the Hebrew table. These
+ * tests pin the union read and the origin of each word.
+ */
+describe('POST /api/translation/ai Aramaic source union', () => {
+  const DANIEL_REQUEST = {
+    passage: 'Daniel 2:5',
+    sourceLanguage: 'aramaic',
+    translationStyle: 'theological',
+    mode: 'auto',
+  }
+
+  function indices(first: number, last: number): number[] {
+    return Array.from({ length: last - first + 1 }, (_, index) => first + index)
+  }
+
+  it('fills the one missing Aramaic word from the Hebrew index', async () => {
+    // Daniel 2:5 live: Aramaic has 16 of 17 positions (4 is missing); Hebrew has
+    // all 17. The old guard reported a gap and 404'd.
+    state.rows.aramaic_occurrences = [1, 2, 3, ...indices(5, 17)].map((position) =>
+      aramaicOccurrenceRow(`a${position}`, position),
+    )
+    state.rows.hebrew_occurrences = indices(1, 17).map((position) =>
+      hebrewBackfillRow(`h${position}`, position),
+    )
+    mockDeepSeek(JSON.stringify({ translation: 'The king answered the Chaldeans.' }))
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(DANIEL_REQUEST))
+
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    // Aramaic rows win where they exist; only position 4 comes from Hebrew, and
+    // it keeps its place in the verse.
+    expect(body.originalText.split(' ')).toEqual([
+      'a1', 'a2', 'a3', 'h4', 'a5', 'a6', 'a7', 'a8', 'a9',
+      'a10', 'a11', 'a12', 'a13', 'a14', 'a15', 'a16', 'a17',
+    ])
+  })
+
+  it('accepts a mid-verse Aramaic start when Hebrew supplies the earlier words', async () => {
+    // Daniel 2:4 begins in Hebrew; the Aramaic table starts at word 5. The two
+    // unpositioned rows are legacy duplicates from a coarser tokenisation and
+    // must not enter the verse.
+    state.rows.aramaic_occurrences = [
+      ...indices(5, 12).map((position) => aramaicOccurrenceRow(`a${position}`, position, 2, 4)),
+      aramaicOccurrenceRow('legacy-one', null, 2, 4),
+      aramaicOccurrenceRow('legacy-two', null, 2, 4),
+    ]
+    state.rows.hebrew_occurrences = indices(1, 12).map((position) =>
+      hebrewBackfillRow(`h${position}`, position, 2, 4),
+    )
+    mockDeepSeek(JSON.stringify({ translation: 'O king, live forever.' }))
+
+    const { POST } = await loadRoute()
+    const response = await POST(request({ ...DANIEL_REQUEST, passage: 'Daniel 2:4' }))
+
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(body.originalText.split(' ')).toEqual([
+      'h1', 'h2', 'h3', 'h4',
+      'a5', 'a6', 'a7', 'a8', 'a9', 'a10', 'a11', 'a12',
+    ])
+    expect(body.originalText).not.toContain('legacy')
+  })
+
+  it('restores the ten missing words of Ezra 4:9 instead of translating the fragment', async () => {
+    const aramaicPositions = [1, 3, 4, 6, 7, 8, 16]
+    state.rows.aramaic_occurrences = aramaicPositions.map((position) =>
+      aramaicOccurrenceRow(`a${position}`, position, 4, 9, 'Ezra'),
+    )
+    state.rows.hebrew_occurrences = indices(1, 17).map((position) =>
+      hebrewBackfillRow(`h${position}`, position, 4, 9, 'Ezra'),
+    )
+    mockDeepSeek(JSON.stringify({ translation: 'Then Rehum and Shimshai wrote.' }))
+
+    const { POST } = await loadRoute()
+    const response = await POST(request({ ...DANIEL_REQUEST, passage: 'Ezra 4:9' }))
+
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    const words = body.originalText.split(' ')
+    expect(words).toHaveLength(17)
+    for (const position of aramaicPositions) expect(words[position - 1]).toBe(`a${position}`)
+  })
+
+  it('still refuses a start above 1 that neither table supplies', async () => {
+    // Both tables lose words 1 and 5: the merge cannot invent them.
+    state.rows.aramaic_occurrences = [2, 3, 4].map((position) =>
+      aramaicOccurrenceRow(`a${position}`, position),
+    )
+    state.rows.hebrew_occurrences = [2, 3, 4].map((position) =>
+      hebrewBackfillRow(`h${position}`, position),
+    )
+    const fetchMock = mockDeepSeek(JSON.stringify({ translation: 'Unused.' }))
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(DANIEL_REQUEST))
+
+    expect(response.status).toBe(404)
+    const body = await response.json()
+    expect(body.error).toBe('Original language text is incomplete')
+    expect(body.message).toContain('do not begin at')
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(state.upserts).toEqual([])
+  })
+
+  it('still refuses a hole that neither table supplies', async () => {
+    state.rows.aramaic_occurrences = [1, 2, 4].map((position) =>
+      aramaicOccurrenceRow(`a${position}`, position),
+    )
+    state.rows.hebrew_occurrences = [1, 2, 4].map((position) =>
+      hebrewBackfillRow(`h${position}`, position),
+    )
+    mockDeepSeek(JSON.stringify({ translation: 'Unused.' }))
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(DANIEL_REQUEST))
+
+    expect(response.status).toBe(404)
+    const body = await response.json()
+    expect(body.message).toContain('not contiguous')
   })
 })

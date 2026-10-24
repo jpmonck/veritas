@@ -1,21 +1,25 @@
 /**
  * Coordinate translation for the occurrence tables.
  *
- * `greek_occurrences` follows English/NT numbering, but `hebrew_occurrences`
- * and `aramaic_occurrences` keep the Leningrad/MT chapter and verse numbers the
- * corpus was imported with (`lib/bible/chapter-verse-counts.ts:5-19`). Every
- * caller in the app speaks English numbering: the reader requests an English
- * passage, the generation prompt prints it, and the verifier extracts English
- * references. The query therefore has to be moved into storage numbering and
- * the guard checked against English numbering, or English Joel 2:28 is looked
- * up in a chapter that ends at verse 27 and rejected as "out of range".
+ * The occurrence tables are keyed by the numbering their corpus was imported
+ * with, not by the English numbering every caller speaks. `hebrew_occurrences`
+ * and `aramaic_occurrences` keep Leningrad/MT numbering
+ * (`lib/bible/chapter-verse-counts.ts:5-19`), and `greek_occurrences` keeps
+ * TAGNT's primary NRSV numbering, which differs from WEB/KJV in 38 New
+ * Testament chapters (`lib/bible/greek-versification.ts`). The reader requests
+ * an English passage, the generation prompt prints it, and the verifier
+ * extracts English references, so the query has to be moved into storage
+ * numbering and the range guard checked against English numbering. Otherwise
+ * English Joel 2:28 is looked up in a chapter that ends at verse 27, and
+ * English 2 Corinthians 13:13 is served the benediction stored at 13:13 when
+ * English prints it as 13:14.
  *
- * The verifier fixed the same bug in `lib/verification/oracle.ts:60-73`; this
- * module is the route-side counterpart so both surfaces agree on which books
- * move. Greek is never remapped.
+ * The verifier fixed the same bug in `lib/verification/oracle.ts`; this module
+ * is the route-side counterpart so both surfaces agree on which verses move.
  */
 import { expectedVerseCount } from './chapter-verse-counts'
-import { englishToHebrewVerse } from './hebrew-versification'
+import { englishToGreekVerse, greekChapterSources } from './greek-versification'
+import { englishChapterSources, englishToHebrewVerse } from './hebrew-versification'
 
 export type OccurrenceLanguage = 'greek' | 'hebrew' | 'aramaic'
 
@@ -47,12 +51,62 @@ export function storedOccurrenceCoordinates(
   language: OccurrenceLanguage,
 ): StoredCoordinates {
   if (language === 'greek') {
-    // `greek_occurrences` already speaks the caller's numbering; remapping a
-    // Greek coordinate would move a New Testament verse into a chapter that
-    // does not exist.
-    return { chapter, verse }
+    // TAGNT's primary reference is the NRSV's numbering; WEB and KJV print the
+    // KJV brackets TAGNT records beside it, and the loader drops them. Map the
+    // English coordinate back, with the same `combined` / `partial` flags the
+    // Hebrew map uses so a caller never treats a split verse as exact.
+    return englishToGreekVerse(canonicalBook, chapter, verse)
   }
   return englishToHebrewVerse(canonicalBook, chapter, verse)
+}
+
+export interface StoredVerseCoordinate {
+  chapter: number
+  verse: number
+}
+
+/**
+ * Every stored verse an English verse prints, in stored (canon) order.
+ *
+ * `storedOccurrenceCoordinates` returns one coordinate because that is all a
+ * one-to-one read needs, but a `combined` English verse prints more than one
+ * stored verse (3 John 1:14 is stored 1:14 + 1:15; Revelation 13:1 is stored
+ * 12:18 + 13:1). Callers that build a word panel for the whole English verse
+ * must read every coordinate and join them, otherwise the second half is
+ * silently missing. The Greek chapter sources are the measured table, so the
+ * expansion uses the same data as the forward map rather than re-deriving a
+ * boundary.
+ *
+ * The result is empty only for an `unresolved` English coordinate (no stored
+ * verse exists). The Hebrew and Aramaic maps have the same shape, so the same
+ * expansion applies; the AIV route only joins the Greek branch today.
+ */
+export function storedOccurrenceVerses(
+  canonicalBook: string,
+  chapter: number,
+  verse: number,
+  language: OccurrenceLanguage,
+): StoredVerseCoordinate[] {
+  const mapped = storedOccurrenceCoordinates(canonicalBook, chapter, verse, language)
+  if (mapped.unresolved) return []
+
+  const sources =
+    language === 'greek'
+      ? greekChapterSources(canonicalBook, chapter)
+      : englishChapterSources(canonicalBook, chapter)
+  const coordinates: StoredVerseCoordinate[] = []
+  for (const source of sources) {
+    // A source displays stored verse `v` at `v + displayOffset`, so invert the
+    // offset to find the stored verse printed as this English verse.
+    const storedVerse = verse - source.displayOffset
+    if (storedVerse < source.verseFrom || storedVerse > source.verseTo) continue
+    if (coordinates.some((item) => item.chapter === source.chapter && item.verse === storedVerse)) {
+      continue
+    }
+    coordinates.push({ chapter: source.chapter, verse: storedVerse })
+  }
+  coordinates.sort((left, right) => left.chapter - right.chapter || left.verse - right.verse)
+  return coordinates.length > 0 ? coordinates : [{ chapter: mapped.chapter, verse: mapped.verse }]
 }
 
 export interface VerseRangeViolation {

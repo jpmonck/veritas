@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   expectedVerseCount,
   isFootnoteOnlyVerse,
+  omittedVerseNumbers,
 } from '@/lib/bible/chapter-verse-counts'
 
 describe('expectedVerseCount', () => {
@@ -38,9 +39,40 @@ describe('expectedVerseCount', () => {
     expect(expectedVerseCount('3 john', 1, 'KJV')).toBe(14)
   })
 
-  it('ignores every other version code', () => {
-    expect(expectedVerseCount('romans', 14, 'ESV')).toBe(26)
+  it('applies the ESV versification overrides and ignores unknown codes', () => {
+    // The ESV follows the KJV/RSV placement of the Romans doxology, and prints
+    // 3 John 1:15, which WEB does not.
+    expect(expectedVerseCount('romans', 14, 'ESV')).toBe(23)
+    expect(expectedVerseCount('romans', 16, 'ESV')).toBe(27)
+    expect(expectedVerseCount('3 john', 1, 'ESV')).toBe(15)
     expect(expectedVerseCount('romans', 16, 'NIV')).toBe(25)
+  })
+
+  it('treats NASB and CSB as WEB because that is the text the reader receives', () => {
+    // The provider chain serves WEB labelled NASB*/CSB*, so the WEB counts are
+    // the correct completeness bound for those requests today.
+    expect(expectedVerseCount('romans', 14, 'NASB')).toBe(26)
+    expect(expectedVerseCount('romans', 14, 'CSB')).toBe(26)
+    expect(expectedVerseCount('3 john', 1, 'CSB')).toBe(14)
+  })
+})
+
+describe('omittedVerseNumbers', () => {
+  it('returns the ESV critical-text omissions for the requested chapter only', () => {
+    expect([...omittedVerseNumbers('matthew', 17, 'ESV')]).toEqual([21])
+    expect([...omittedVerseNumbers('matthew', 18, 'esv')]).toEqual([11])
+    expect([...omittedVerseNumbers('matthew', 17)]).toEqual([])
+  })
+
+  it('returns the WEB footnote-only slots for WEB and its NASB/CSB stand-ins', () => {
+    expect([...omittedVerseNumbers('luke', 17, 'WEB')]).toEqual([36])
+    expect([...omittedVerseNumbers('acts', 24, 'NASB')]).toEqual([7])
+    expect([...omittedVerseNumbers('romans', 16, 'CSB')]).toEqual([25])
+  })
+
+  it('omits nothing from KJV, which prints every slot', () => {
+    expect([...omittedVerseNumbers('luke', 17, 'KJV')]).toEqual([])
+    expect([...omittedVerseNumbers('matthew', 17, 'KJV')]).toEqual([])
   })
 })
 

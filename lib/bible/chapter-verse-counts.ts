@@ -270,6 +270,47 @@ const KJV_CHAPTER_VERSE_COUNTS: Record<string, Record<number, number>> = {
 }
 
 /**
+ * ESV chapters whose last verse number differs from WEB. Checked against the
+ * ESV API (`api.esv.org/v3/passage/text`, 2026-10-24), one chapter per request.
+ *
+ * - Romans 14 ends at 23 and Romans 16 at 27: the ESV follows the KJV/RSV
+ *   placement of the doxology, not WEB's 14:24-26.
+ * - 3 John has 15 verses. WEB and KJV print 14, so the WEB count would stop
+ *   the chapter one verse early and drop the peace greeting.
+ *
+ * NASB and CSB are deliberately absent. The provider chain does not serve
+ * those editions today: a NASB request falls back to WEB labelled `NASB*`, and
+ * a CSB request serves WEB labelled `CSB*` (`lib/services/bible-data-service.ts`
+ * `getVerseResult`). Their WEB counts are therefore correct for the text the
+ * reader actually receives. A real NASB/CSB provider would need its own map.
+ */
+const ESV_CHAPTER_VERSE_COUNTS: Record<string, Record<number, number>> = {
+  'romans': { 14: 23, 16: 27 },
+  '3 john': { 1: 15 },
+}
+
+/**
+ * Whole verses the ESV does not print. Verified chapter by chapter against the
+ * ESV API on 2026-10-24: the numbers below are the gaps in each chapter's
+ * `[n]` sequence. These are the critical-text omissions (the ESV prints them
+ * as footnotes, not as numbered verses). Every other chapter in the canon was
+ * checked against the WEB count and its `[n]` sequence was complete.
+ *
+ * They are "expected to be empty" slots, not missing verses. Treating them as
+ * missing would truncate the chapter at the first omission (Matthew 17:21).
+ */
+const ESV_OMITTED_VERSES: Record<string, Record<number, readonly number[]>> = {
+  'matthew': { 17: [21], 18: [11], 23: [14] },
+  'mark': { 7: [16], 9: [44, 46], 11: [26], 15: [28] },
+  'luke': { 17: [36], 23: [17] },
+  'john': { 5: [4] },
+  'acts': { 8: [37], 15: [34], 24: [7] },
+  'romans': { 16: [24] },
+}
+
+const NO_OMISSIONS: ReadonlySet<number> = new Set<number>()
+
+/**
  * WEB verse slots that contain only a footnote and no scripture body text.
  * The count map above still counts them as slots, so they are "expected to be
  * empty" rather than "missing". Verified line by line against ebible.org
@@ -319,7 +360,11 @@ export function isFootnoteOnlyVerse(
  *
  * Pass the translation code to honour edition-specific versification. KJV
  * differs from WEB only in Romans 14 and 16; every other chapter falls back to
- * the WEB counts, which the KJV USFM matches exactly.
+ * the WEB counts, which the KJV USFM matches exactly. ESV follows WEB except
+ * where `ESV_CHAPTER_VERSE_COUNTS` records a different last verse. The value
+ * is the highest verse number, so a chapter with an omitted verse (ESV
+ * Romans 16:24) has more numbered slots than printed verses; use
+ * `omittedVerseNumbers` to tell the two apart.
  */
 export function expectedVerseCount(
   canonicalBook: string,
@@ -328,12 +373,59 @@ export function expectedVerseCount(
 ): number | null {
   if (!Number.isInteger(chapter) || chapter < 1) return null
 
-  if (version && version.toUpperCase() === 'KJV') {
+  const code = version?.toUpperCase()
+
+  if (code === 'KJV') {
     const override = KJV_CHAPTER_VERSE_COUNTS[canonicalBook]?.[chapter]
     if (override !== undefined) return override
+  }
+
+  if (code === 'ESV') {
+    const override = ESV_CHAPTER_VERSE_COUNTS[canonicalBook]?.[chapter]
+    if (override !== undefined) return override
+    // The ESV shares the KJV's Romans doxology placement, so the only KJV
+    // overrides that exist (Romans 14 and 16) also apply to it.
+    const kjvOverride = KJV_CHAPTER_VERSE_COUNTS[canonicalBook]?.[chapter]
+    if (kjvOverride !== undefined) return kjvOverride
   }
 
   const counts = WEB_CHAPTER_VERSE_COUNTS[canonicalBook]
   if (!counts) return null
   return counts[chapter - 1] ?? null
+}
+
+/**
+ * Verse numbers an edition leaves intentionally empty within a chapter.
+ *
+ * These slots must be skipped, not reported missing: a definitive provider
+ * absence there is expected. KJV prints every slot, so it has none. WEB (and
+ * NASB/CSB, which the provider chain serves from WEB text) has the five
+ * footnote-only slots. ESV has the critical-text omissions; it prints Romans
+ * 16:25-27 but not 16:24.
+ */
+export function omittedVerseNumbers(
+  canonicalBook: string,
+  chapter: number,
+  version?: string,
+): ReadonlySet<number> {
+  if (!Number.isInteger(chapter) || chapter < 1) return NO_OMISSIONS
+
+  const code = version?.toUpperCase()
+  if (code === 'KJV') return NO_OMISSIONS
+
+  if (code === 'ESV') {
+    const listed = ESV_OMITTED_VERSES[canonicalBook]?.[chapter]
+    return listed ? new Set(listed) : NO_OMISSIONS
+  }
+
+  if (code === 'WEB' || code === 'NASB' || code === 'CSB') {
+    const result = new Set<number>()
+    const prefix = `${canonicalBook} ${chapter}:`
+    for (const key of FOOTNOTE_ONLY_VERSES) {
+      if (key.startsWith(prefix)) result.add(Number(key.slice(prefix.length)))
+    }
+    return result.size > 0 ? result : NO_OMISSIONS
+  }
+
+  return NO_OMISSIONS
 }

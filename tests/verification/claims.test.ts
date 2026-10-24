@@ -253,6 +253,37 @@ describe('severity policy', () => {
     expect(outcome.report.stripped).toEqual([])
     expect(outcome.report.annotations).toEqual([])
   })
+
+  it('does not verify a Greek quotation at a combined coordinate', async () => {
+    // 2 Corinthians 13:13 is the tail of stored 13:12. The route's own tokens
+    // for the verse under study are therefore the whole combined row, without
+    // a flag. Re-deriving the shape must leave the claim unresolved instead of
+    // confirming words English places in 13:12 against a citation to 13:13.
+    const tokens = [
+      { position: 6, form: 'Ἀσπάζονται' },
+      { position: 7, form: 'ὑμᾶς' },
+      { position: 8, form: 'οἱ' },
+      { position: 9, form: 'ἅγιοι' },
+      { position: 10, form: 'πάντες' },
+    ]
+    const outcome = await verifyAivTranslation({
+      payload: {
+        translation: 'Paul closes with a greeting.',
+        insights: ['He writes, "Ἀσπάζονται ὑμᾶς οἱ ἅγιοι πάντες" (2 Corinthians 13:13).'],
+        wordStudies: [],
+      },
+      reference: '2 Corinthians 13:13',
+      language: 'greek',
+      tokens,
+      chapterLastVerse: 14,
+      oracle: null,
+      origin: 'cache-recheck',
+    })
+    const quote = outcome.results.find((result) => result.claim.kind === 'quote')
+    expect(quote?.verdict).toBe('unresolved')
+    expect(quote?.evidence).toContain('not a one-to-one coordinate')
+    expect(outcome.report.stripped).toEqual([])
+  })
 })
 
 describe('policy application is order-independent', () => {

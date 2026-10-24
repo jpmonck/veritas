@@ -15,8 +15,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it } from 'vitest'
 
-import { SupabaseClaimOracle } from '@/lib/verification/oracle'
-import type { Language } from '@/lib/verification/types'
+import { SupabaseClaimOracle, selectEvidenceTokens } from '@/lib/verification/oracle'
+import type { Language, VerseToken } from '@/lib/verification/types'
 
 type Table = 'greek_occurrences' | 'hebrew_occurrences' | 'aramaic_occurrences'
 
@@ -147,6 +147,44 @@ function row(book: string, chapter: number, verse: number, form: string, languag
   return { book, chapter, verse, word_index: 1, position: 1, form, ...lexicon }
 }
 
+function aramaicRow(book: string, chapter: number, verse: number, wordIndex: number) {
+  return {
+    book,
+    chapter,
+    verse,
+    word_index: wordIndex,
+    form: `a${wordIndex}`,
+    aramaic_words: {
+      lemma: `aramaic-lemma-${wordIndex}`,
+      transliteration: `a${wordIndex}`,
+      strongs_number: `A${wordIndex}`,
+      definition: `aramaic definition ${wordIndex}`,
+      semantic_domain: ['Aramaic'],
+    },
+  }
+}
+
+function hebrewRow(book: string, chapter: number, verse: number, wordIndex: number) {
+  return {
+    book,
+    chapter,
+    verse,
+    word_index: wordIndex,
+    form: `h${wordIndex}`,
+    hebrew_words: {
+      lemma: `hebrew-lemma-${wordIndex}`,
+      transliteration: `h${wordIndex}`,
+      strongs_number: `H${wordIndex}`,
+      definition: `hebrew definition ${wordIndex}`,
+      semantic_domain: ['Hebrew'],
+    },
+  }
+}
+
+function positions(first: number, last: number): number[] {
+  return Array.from({ length: last - first + 1 }, (_, index) => first + index)
+}
+
 /** The four Hebrew chapters the English book of Joel spans (English 1-3). */
 const JOEL_HEBREW = [
   row('Joel', 2, 1, 'joel-2-1', 'hebrew'),
@@ -266,7 +304,7 @@ describe('SupabaseClaimOracle versification', () => {
     expect(await oracle.chapterLastVerse('Nehemiah', 7, 'hebrew')).toBe(73)
   })
 
-  it('never maps Greek, whose tables already follow English numbering', async () => {
+  it('leaves an unmoved Greek verse on its own coordinate', async () => {
     const { client, recorded } = createFakeSupabase({
       greek_occurrences: [row('John', 3, 16, 'john-3-16', 'greek')],
     })
@@ -278,6 +316,8 @@ describe('SupabaseClaimOracle versification', () => {
       { table: 'greek_occurrences', book: 'John', chapter: 3, verse: 16, kind: 'verse' },
     ])
     expect(evidence?.reference).toBe('John 3:16')
+    expect(evidence?.partial).toBeUndefined()
+    expect(evidence?.combined).toBeUndefined()
   })
 
   it('falls back to the unmapped coordinate when the mapped lookup is empty', async () => {
@@ -368,6 +408,148 @@ describe('SupabaseClaimOracle versification', () => {
     expect(recorded).toEqual([
       { table: 'greek_occurrences', book: 'John', chapter: 3, kind: 'chapter-last' },
     ])
+  })
+})
+
+describe('SupabaseClaimOracle Greek versification', () => {
+  const CORINTHIANS = [
+    row('2 Corinthians', 13, 12, 'corinthians-13-12', 'greek'),
+    row('2 Corinthians', 13, 13, 'corinthians-13-13', 'greek'),
+  ]
+
+  it('reads English 2 Corinthians 13:13 from stored 13:12 and flags it', async () => {
+    const { client, recorded } = createFakeSupabase({ greek_occurrences: CORINTHIANS })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('2 Corinthians', 13, 13, 'greek')
+
+    expect(recorded).toEqual([
+      { table: 'greek_occurrences', book: '2 Corinthians', chapter: 13, verse: 12, kind: 'verse' },
+    ])
+    // The row holds English 13:12 and 13:13; the evidence is over-inclusive,
+    // never the benediction, and the caller's citation is preserved.
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['corinthians-13-12'])
+    expect(evidence?.reference).toBe('2 Corinthians 13:13')
+    expect(evidence?.partial).toBe(true)
+    expect(evidence?.combined).toBeUndefined()
+  })
+
+  it('reads English 2 Corinthians 13:14 from the benediction at stored 13:13', async () => {
+    const { client, recorded } = createFakeSupabase({ greek_occurrences: CORINTHIANS })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('2 Corinthians', 13, 14, 'greek')
+
+    expect(recorded).toEqual([
+      { table: 'greek_occurrences', book: '2 Corinthians', chapter: 13, verse: 13, kind: 'verse' },
+    ])
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['corinthians-13-13'])
+    expect(evidence?.reference).toBe('2 Corinthians 13:14')
+    expect(evidence?.partial).toBeUndefined()
+  })
+
+  it('never falls back to the unmapped Greek coordinate', async () => {
+    // Only the benediction row exists. English 13:13 maps to stored 13:12; if
+    // the fallback ran, it would query stored 13:13 and verify the claim
+    // against the benediction, the exact silent wrong verse this map fixes.
+    const { client, recorded } = createFakeSupabase({
+      greek_occurrences: [row('2 Corinthians', 13, 13, 'corinthians-13-13', 'greek')],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('2 Corinthians', 13, 13, 'greek')
+
+    expect(evidence).toBeNull()
+    const coordinates = new Set(recorded.map((query) => `${query.chapter}:${query.verse}`))
+    expect(coordinates).toEqual(new Set(['13:12']))
+  })
+
+  it('joins 3 John 1:14 and 1:15 at English 1:14 and flags the gap', async () => {
+    const { client, recorded } = createFakeSupabase({
+      greek_occurrences: [
+        row('3 John', 1, 14, 'third-john-14', 'greek'),
+        row('3 John', 1, 15, 'third-john-15', 'greek'),
+      ],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('3 John', 1, 14, 'greek')
+
+    // A single coordinate cannot fetch both halves; the combined flag stops
+    // the verifier from treating the first half as the whole verse.
+    expect(recorded).toEqual([
+      { table: 'greek_occurrences', book: '3 John', chapter: 1, verse: 14, kind: 'verse' },
+    ])
+    expect(evidence?.combined).toBe(true)
+    expect(evidence?.reference).toBe('3 John 1:14')
+  })
+
+  it('reads Revelation 13:1 from stored 12:18 without losing the citation', async () => {
+    const { client, recorded } = createFakeSupabase({
+      greek_occurrences: [
+        row('Revelation', 12, 18, 'revelation-12-18', 'greek'),
+        row('Revelation', 13, 1, 'revelation-13-1', 'greek'),
+      ],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Revelation', 13, 1, 'greek')
+
+    expect(recorded).toEqual([
+      { table: 'greek_occurrences', book: 'Revelation', chapter: 12, verse: 18, kind: 'verse' },
+    ])
+    expect(evidence?.reference).toBe('Revelation 13:1')
+    expect(evidence?.chapter).toBe(13)
+    expect(evidence?.verse).toBe(1)
+    expect(evidence?.combined).toBe(true)
+  })
+
+  it('reports the English chapter lengths across the moved verses', async () => {
+    const { client } = createFakeSupabase({
+      greek_occurrences: [
+        row('2 Corinthians', 13, 12, 'corinthians-13-12', 'greek'),
+        row('2 Corinthians', 13, 13, 'corinthians-13-13', 'greek'),
+        row('3 John', 1, 15, 'third-john-15', 'greek'),
+        row('Revelation', 12, 18, 'revelation-12-18', 'greek'),
+        row('Revelation', 13, 18, 'revelation-13-18', 'greek'),
+      ],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    expect(await oracle.chapterLastVerse('2 Corinthians', 13, 'greek')).toBe(14)
+    expect(await oracle.chapterLastVerse('3 John', 1, 'greek')).toBe(14)
+    expect(await oracle.chapterLastVerse('Revelation', 12, 'greek')).toBe(17)
+    expect(await oracle.chapterLastVerse('Revelation', 13, 'greek')).toBe(18)
+  })
+
+  it('serves WEB Romans 14:24-26 from stored 16:25-27', async () => {
+    const { client, recorded } = createFakeSupabase({
+      greek_occurrences: [
+        row('Romans', 14, 23, 'romans-14-23', 'greek'),
+        row('Romans', 16, 25, 'romans-16-25', 'greek'),
+        row('Romans', 16, 27, 'romans-16-27', 'greek'),
+      ],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Romans', 14, 24, 'greek')
+
+    expect(recorded).toEqual([
+      { table: 'greek_occurrences', book: 'Romans', chapter: 16, verse: 25, kind: 'verse' },
+    ])
+    expect(evidence?.tokens.map((token) => token.form)).toEqual(['romans-16-25'])
+    expect(evidence?.reference).toBe('Romans 14:24')
+    expect(evidence?.partial).toBe(true)
+    expect(await oracle.chapterLastVerse('Romans', 14, 'greek')).toBe(26)
+  })
+
+  it('reports WEB Romans 16 as ending at 25, not the stored 27', async () => {
+    const { client } = createFakeSupabase({
+      greek_occurrences: [row('Romans', 16, 27, 'romans-16-27', 'greek')],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    expect(await oracle.chapterLastVerse('Romans', 16, 'greek')).toBe(25)
   })
 })
 
@@ -474,6 +656,7 @@ describe('SupabaseClaimOracle Daniel versification', () => {
 
     expect(recorded).toEqual([
       { table: 'aramaic_occurrences', book: 'Daniel', chapter: 4, verse: 1, kind: 'verse' },
+      { table: 'hebrew_occurrences', book: 'Daniel', chapter: 4, verse: 1, kind: 'verse' },
     ])
     expect(evidence?.tokens.map((token) => token.form)).toEqual(['daniel-4-1'])
     expect(evidence?.reference).toBe('Daniel 4:4')
@@ -489,6 +672,7 @@ describe('SupabaseClaimOracle Daniel versification', () => {
 
     expect(recorded).toEqual([
       { table: 'aramaic_occurrences', book: 'Daniel', chapter: 3, verse: 31, kind: 'verse' },
+      { table: 'hebrew_occurrences', book: 'Daniel', chapter: 3, verse: 31, kind: 'verse' },
     ])
     expect(evidence?.tokens.map((token) => token.form)).toEqual(['daniel-3-31'])
     expect(evidence?.reference).toBe('Daniel 4:1')
@@ -533,8 +717,138 @@ describe('SupabaseClaimOracle Daniel versification', () => {
     expect(await oracle.chapterLastVerse('Daniel', 6, 'aramaic')).toBe(28)
 
     // English 4 spans Hebrew 3 and 4; English 5 spans Hebrew 5 and 6:1;
-    // English 6 is the tail of Hebrew 6.
-    expect(recorded.map((query) => query.chapter)).toEqual([3, 4, 5, 6, 6])
+    // English 6 is the tail of Hebrew 6. Each stored chapter is read from both
+    // tables: the Aramaic table is verse-granular but a chapter's tail can be
+    // Hebrew (Ezra 6), so the last verse is the later of the two.
+    expect(recorded.map((query) => query.chapter)).toEqual([3, 3, 4, 4, 5, 5, 6, 6, 6, 6])
     expect(recorded.every((query) => query.kind === 'chapter-last')).toBe(true)
+  })
+})
+
+/**
+ * `aramaic_occurrences` is a partial derivative of `hebrew_occurrences`: it
+ * omits 525 of the 4,830 words in the Aramaic verses. The oracle used to read
+ * one table per language, so Daniel 2:5 came back with 16 tokens instead of 17
+ * and a legitimate quote containing the backfilled word was reported absent.
+ */
+describe('SupabaseClaimOracle Aramaic union', () => {
+  it('reads 17 Daniel 2:5 tokens from both tables, word 4 from the Hebrew index', async () => {
+    const aramaicPositions = [1, 2, 3, ...positions(5, 17)]
+    const { client, recorded } = createFakeSupabase({
+      aramaic_occurrences: aramaicPositions.map((position) =>
+        aramaicRow('Daniel', 2, 5, position),
+      ),
+      hebrew_occurrences: positions(1, 17).map((position) =>
+        hebrewRow('Daniel', 2, 5, position),
+      ),
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Daniel', 2, 5, 'aramaic')
+
+    expect(recorded.filter((query) => query.kind === 'verse')).toEqual([
+      { table: 'aramaic_occurrences', book: 'Daniel', chapter: 2, verse: 5, kind: 'verse' },
+      { table: 'hebrew_occurrences', book: 'Daniel', chapter: 2, verse: 5, kind: 'verse' },
+    ])
+    expect(evidence?.tokens).toHaveLength(17)
+    expect(evidence?.tokens.map((token) => token.position)).toEqual(positions(1, 17))
+    // Positions 1-3 and 5-17 are the Aramaic rows; only word 4 is backfilled.
+    expect(evidence?.tokens.map((token) => token.form)).toEqual([
+      'a1', 'a2', 'a3', 'h4', 'a5', 'a6', 'a7', 'a8', 'a9',
+      'a10', 'a11', 'a12', 'a13', 'a14', 'a15', 'a16', 'a17',
+    ])
+    // The source table follows the word: an Aramaic row reads `aramaic_words`,
+    // a restored word reads `hebrew_words`. Looking the latter up in
+    // `aramaic_words` would lose its lemma and Strong's number.
+    expect(evidence?.tokens[0]).toMatchObject({
+      lemma: 'aramaic-lemma-1',
+      strongs: 'A1',
+      definition: 'aramaic definition 1',
+    })
+    expect(evidence?.tokens[3]).toMatchObject({
+      lemma: 'hebrew-lemma-4',
+      strongs: 'H4',
+      definition: 'hebrew definition 4',
+    })
+  })
+
+  it('restores the ten missing words of Ezra 4:9 instead of verifying a fragment', async () => {
+    const aramaicPositions = [1, 3, 4, 6, 7, 8, 16]
+    const { client } = createFakeSupabase({
+      aramaic_occurrences: aramaicPositions.map((position) =>
+        aramaicRow('Ezra', 4, 9, position),
+      ),
+      hebrew_occurrences: positions(1, 17).map((position) =>
+        hebrewRow('Ezra', 4, 9, position),
+      ),
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    const evidence = await oracle.verse('Ezra', 4, 9, 'aramaic')
+    const tokens = evidence?.tokens ?? []
+
+    expect(tokens).toHaveLength(17)
+    for (const position of aramaicPositions) {
+      expect(tokens[position - 1]).toMatchObject({
+        form: `a${position}`,
+        strongs: `A${position}`,
+      })
+    }
+    for (const position of positions(1, 17).filter((p) => !aramaicPositions.includes(p))) {
+      expect(tokens[position - 1]).toMatchObject({
+        form: `h${position}`,
+        strongs: `H${position}`,
+      })
+    }
+  })
+
+  it('reports chapters whose Aramaic table ends in Hebrew at the English length', async () => {
+    // Ezra 6:1-18 is Aramaic and 6:19-22 is Hebrew; Ezra 7 ends the same way
+    // (26 -> 28), and Jeremiah 10 is Hebrew except the Aramaic v11 (11 -> 25).
+    // Reading the Aramaic table alone would strip a real citation to any of
+    // those tail verses.
+    const { client } = createFakeSupabase({
+      aramaic_occurrences: [
+        row('Ezra', 6, 18, 'ezra-6-18', 'aramaic'),
+        row('Ezra', 7, 26, 'ezra-7-26', 'aramaic'),
+        row('Jeremiah', 10, 11, 'jeremiah-10-11', 'aramaic'),
+      ],
+      hebrew_occurrences: [
+        row('Ezra', 6, 22, 'ezra-6-22', 'hebrew'),
+        row('Ezra', 7, 28, 'ezra-7-28', 'hebrew'),
+        row('Jeremiah', 10, 25, 'jeremiah-10-25', 'hebrew'),
+      ],
+    })
+    const oracle = new SupabaseClaimOracle(client)
+
+    expect(await oracle.chapterLastVerse('Ezra', 6, 'aramaic')).toBe(22)
+    expect(await oracle.chapterLastVerse('Ezra', 7, 'aramaic')).toBe(28)
+    expect(await oracle.chapterLastVerse('Jeremiah', 10, 'aramaic')).toBe(25)
+  })
+})
+
+describe('selectEvidenceTokens', () => {
+  function token(form: string): VerseToken {
+    return { form }
+  }
+
+  it('prefers a longer route list so a backfilled word is never reported absent', () => {
+    const oracle = [token('a'), token('b')]
+    const route = [token('a'), token('b'), token('backfilled')]
+
+    expect(selectEvidenceTokens(oracle, route)).toEqual({ tokens: route, source: 'route' })
+  })
+
+  it('prefers the oracle on a tie because it carries stored morphology', () => {
+    const oracle = [token('a'), token('b')]
+    const route = [token('a'), token('b')]
+
+    expect(selectEvidenceTokens(oracle, route)).toEqual({ tokens: oracle, source: 'oracle' })
+  })
+
+  it('falls back to the route when the oracle has no evidence', () => {
+    const route = [token('a')]
+
+    expect(selectEvidenceTokens(null, route)).toEqual({ tokens: route, source: 'route' })
   })
 })
