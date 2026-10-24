@@ -1108,7 +1108,12 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                         )}
 
                         <div className="flex-1 space-y-2">
-                          <div>{renderWordStudies(verseData.text, verseData.wordStudies)}</div>
+                          {/* The verse line is the translation's language,
+                              not the page's: VUL is Latin and must not be
+                              announced with an English voice. */}
+                          <div lang={translation === 'VUL' ? 'la' : 'en'}>
+                            {renderWordStudies(verseData.text, verseData.wordStudies)}
+                          </div>
                           {renderQualityWidget(verseData)}
                         </div>
                       </div>

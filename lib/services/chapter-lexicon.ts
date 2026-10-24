@@ -60,9 +60,39 @@ function asIndex(value: unknown): number | null {
 }
 
 function shortGloss(definition: string): string {
-  const head = (definition.split('|')[0] || '').split(';')[0].replace(/\s+/g, ' ').trim()
+  // The stored definition opens with the headword gloss on a line of its own;
+  // the lines under it hold cognate and grammar apparatus ("king Aramaic of
+  // me.lekh (…)", "Variants: - H4430 = …", "Usage: king, royal"). Collapsing
+  // the whole value to one line before slicing it by word count joined those
+  // lines into "king king Aramaic of me.lekh (מֶ֫לֶךְ" and cut inside a
+  // parenthesis. Read the head line only.
+  const lines = definition
+    .split('\n')
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+  // A bracketed grammar note ("[Obj.]", "[?]", "[emph.?]") is not a gloss; the
+  // sense follows on the next line.
+  const line = lines.find((line) => !/^\[[^\]]*\]$/.test(line)) ?? lines[0] ?? ''
+  // Greek rows open with an etymology clause that ends in ");" ("compare G5316
+  // (φαίνω)); luminousness …"). That clause is not a gloss; take the sense
+  // that follows it before the ";" and "|" cuts below.
+  const etymology = line.indexOf(');')
+  const head = (etymology >= 0 && etymology < 160 ? line.slice(etymology + 2) : line)
+    .split('|')[0]
+    .split(';')[0]
+    .trim()
   const words = head.split(' ').filter(Boolean).slice(0, 6).join(' ')
-  return words.length > 48 ? `${words.slice(0, 48).trim()}…` : words
+  let gloss = words
+  // A cut after six words can still stop inside a parenthesis ("used (alone").
+  // Never publish half a bracket, and never slice a word in half.
+  const open = gloss.lastIndexOf('(')
+  if (open >= 0 && !gloss.slice(open).includes(')')) gloss = gloss.slice(0, open)
+  // The opposite cut: the etymology clause's own ")" closed a bracket this
+  // line no longer carries.
+  if ((gloss.match(/\)/g) || []).length > (gloss.match(/\(/g) || []).length) {
+    gloss = gloss.replace(/\)+$/, '')
+  }
+  return gloss.replace(/[\s,;:]+$/, '').trim()
 }
 
 function bare(value: string): string {
