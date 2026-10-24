@@ -29,7 +29,11 @@ export function SemanticBibleMap3D({ verses, clusters, onVerseClick, onNavigateT
   const [selectedVerse, setSelectedVerse] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    // Capture the node once: the cleanup must remove listeners and the canvas
+    // from the element this effect actually mounted into, even if the ref has
+    // been reassigned or nulled by the time teardown runs.
+    const container = containerRef.current;
+    if (!container) return;
 
     // Scene setup
     const scene = new THREE.Scene();
@@ -39,7 +43,7 @@ export function SemanticBibleMap3D({ verses, clusters, onVerseClick, onNavigateT
     // Camera
     const camera = new THREE.PerspectiveCamera(
       75,
-      containerRef.current.clientWidth / containerRef.current.clientHeight,
+      container.clientWidth / container.clientHeight,
       0.1,
       1000
     );
@@ -48,8 +52,8 @@ export function SemanticBibleMap3D({ verses, clusters, onVerseClick, onNavigateT
 
     // Renderer
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(containerRef.current.clientWidth, containerRef.current.clientHeight);
-    containerRef.current.appendChild(renderer.domElement);
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
     // Controls
@@ -193,12 +197,13 @@ export function SemanticBibleMap3D({ verses, clusters, onVerseClick, onNavigateT
       }
     };
 
-    containerRef.current?.addEventListener('mousemove', onMouseMove);
-    containerRef.current?.addEventListener('click', onClick);
+    container.addEventListener('mousemove', onMouseMove);
+    container.addEventListener('click', onClick);
 
     // Animation loop
+    let frameId = 0;
     const animate = () => {
-      requestAnimationFrame(animate);
+      frameId = requestAnimationFrame(animate);
       controls.update();
       renderer.render(scene, camera);
     };
@@ -220,8 +225,9 @@ export function SemanticBibleMap3D({ verses, clusters, onVerseClick, onNavigateT
 
     // Cleanup
     return () => {
-      containerRef.current?.removeEventListener('mousemove', onMouseMove);
-      containerRef.current?.removeEventListener('click', onClick);
+      cancelAnimationFrame(frameId);
+      container.removeEventListener('mousemove', onMouseMove);
+      container.removeEventListener('click', onClick);
       window.removeEventListener('resize', handleResize);
       
       // Dispose of geometries and materials
@@ -233,8 +239,8 @@ export function SemanticBibleMap3D({ verses, clusters, onVerseClick, onNavigateT
       });
       
       renderer.dispose();
-      if (containerRef.current && renderer.domElement.parentNode) {
-        containerRef.current.removeChild(renderer.domElement);
+      if (renderer.domElement.parentNode) {
+        renderer.domElement.parentNode.removeChild(renderer.domElement);
       }
     };
   }, [verses, clusters, onVerseClick]);

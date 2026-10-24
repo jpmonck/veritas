@@ -36,13 +36,6 @@ export default function CrossReferenceGraphEnhanced({ seedReference = '' }: Prop
   const [selectedRef, setSelectedRef] = useState<string | null>(null)
   const [expanded, setExpanded] = useState(false)
 
-  useEffect(() => {
-    if (seedReference) {
-      setReference(seedReference)
-      fetchRefs(seedReference)
-    }
-  }, [seedReference])
-
   const fetchRefs = async (ref: string) => {
     setLoading(true)
     setError(null)
@@ -64,6 +57,13 @@ export default function CrossReferenceGraphEnhanced({ seedReference = '' }: Prop
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (seedReference) {
+      setReference(seedReference)
+      fetchRefs(seedReference)
+    }
+  }, [seedReference])
 
   const connectionTypeColors: Record<string, { text: string; bg: string; border: string }> = {
     'direct-quote': {

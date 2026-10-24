@@ -31,16 +31,21 @@ export function OnboardingTour({ tourId, steps, onComplete }: OnboardingTourProp
     if (typeof window === 'undefined') return
 
     const completed = localStorage.getItem('completed-tours')
+    // Check the set parsed here, not the `completedTours` state: on the first
+    // run that state is still the initial empty Set, so testing it would
+    // auto-start a tour the visitor has already completed.
+    let completedFromStorage = new Set<string>()
     if (completed) {
       try {
-        setCompletedTours(new Set(JSON.parse(completed)))
+        completedFromStorage = new Set(JSON.parse(completed))
+        setCompletedTours(completedFromStorage)
       } catch (e) {
         // Invalid JSON, ignore
       }
     }
 
     // Auto-start tour if not completed (with delay)
-    if (!completedTours.has(tourId)) {
+    if (!completedFromStorage.has(tourId)) {
       const timer = setTimeout(() => {
         setIsActive(true)
         updateTargetPosition()

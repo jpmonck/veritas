@@ -225,6 +225,43 @@ jobs:
       - name: Unit tests
         run: npm test
 
+  lint:
+    name: ESLint (advisory)
+    runs-on: ubuntu-latest
+    # ADVISORY, NOT A GATE. Next.js 16 removed the linter from `next build`, so
+    # `npm run lint` is the only thing enforcing eslint-config-next's rules now.
+    # It was landed onto 44 pre-existing errors and 220 warnings, most of them
+    # concentrated in scripts and services that predate the config. Making this
+    # blocking today would fail every pull request for reasons unrelated to its
+    # diff, and the reliable outcome of that is somebody deleting the job.
+    #
+    # So the step is continue-on-error: a red result is visible per pull request
+    # and the delta stays reviewable, but it cannot block the merge. The exit
+    # code is still reported, which is the point: this is a burn-down target,
+    # not decoration. When the error count reaches zero, remove
+    # `continue-on-error` and make the job blocking like `types` and `tests`.
+    # Do NOT fix a red run by deleting this job, and do NOT copy this
+    # continue-on-error pattern onto a blocking job.
+    #
+    # eslint.config.mjs deliberately keeps every react-hooks/* rule (including
+    # the React Compiler rules that produce most of the remaining errors) and
+    # only turns off the high-noise style rules documented there.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (advisory)
+        continue-on-error: true
+        run: npm run lint
+
   build:
     name: Production build (blocking)
     runs-on: ubuntu-latest

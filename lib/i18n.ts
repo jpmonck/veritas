@@ -19,14 +19,14 @@ export async function loadMessages(
   }
 
   try {
-    const module = await localeMap[locale]?.() ?? localeMap.en()
-    return module.default
+    const translationModule = await localeMap[locale]?.() ?? localeMap.en()
+    return translationModule.default
   } catch {
     // Fallback to English if translation file doesn't exist
     if (locale !== 'en') {
       try {
-        const module = await localeMap.en()
-        return module.default
+        const fallbackModule = await localeMap.en()
+        return fallbackModule.default
       } catch {
         return {}
       }

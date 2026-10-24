@@ -21,14 +21,6 @@ export default function CrossReferenceGraph({ seedReference = '' }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (seedReference) {
-      setReference(seedReference)
-      fetchRefs(seedReference)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seedReference])
-
   const fetchRefs = async (ref: string) => {
     setLoading(true)
     setError(null)
@@ -49,6 +41,13 @@ export default function CrossReferenceGraph({ seedReference = '' }: Props) {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (seedReference) {
+      setReference(seedReference)
+      fetchRefs(seedReference)
+    }
+  }, [seedReference])
 
   const graph = useMemo(() => {
     // Build a simple node/edge list for visualization

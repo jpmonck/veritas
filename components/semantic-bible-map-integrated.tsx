@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { SemanticBibleMap3D } from './semantic-bible-map-3d'
 import { SemanticBibleMap2D } from './semantic-bible-map-2d'
 import { Button } from '@/components/ui/button'
@@ -132,6 +133,7 @@ export function SemanticMapIntegrated({
   passage = 'John 1:1-14',
   theme = 'logos'
 }: SemanticMapIntegratedProps) {
+  const router = useRouter()
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d')
   const [selectedTheme, setSelectedTheme] = useState(theme)
   const [loading, setLoading] = useState(true)
@@ -230,7 +232,8 @@ export function SemanticMapIntegrated({
   }
 
   const handleNavigateTo = (reference: string) => {
-    window.location.href = `/search?q=${encodeURIComponent(reference)}`
+    // Internal route: client navigation avoids a full document reload.
+    router.push(`/search?q=${encodeURIComponent(reference)}`)
   }
 
   return (

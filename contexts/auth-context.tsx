@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { User } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
@@ -26,32 +26,15 @@ function readableAuthError(error: { message?: string } | null | undefined, fallb
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
-  const supabaseRef = useRef(createClient())
-  const supabase = supabaseRef.current
+  // Lazy state initialiser: creates the client once for the lifetime of the
+  // provider instead of on every render (and keeps `.current` out of render).
+  const [supabase] = useState(() => createClient())
+  // Without Supabase configured there is nothing to wait for, so start settled.
+  const [loading, setLoading] = useState(() => supabase !== null)
 
-  useEffect(() => {
-    if (!supabase) {
-      setLoading(false)
-      return
-    }
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      setUser(session?.user ?? null)
-      setLoading(false)
-
-      if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session?.user) {
-        logger.info('Auth state changed', { event, userId: session.user.id })
-        await ensureUserProfile(session.user)
-      }
-    })
-
-    return () => subscription.unsubscribe()
-  }, [supabase])
-
-  const ensureUserProfile = async (user: User) => {
+  // Memoised so the subscription effect below can list it as a dependency
+  // without resubscribing on every render.
+  const ensureUserProfile = useCallback(async (user: User) => {
     if (!supabase) return
 
     try {
@@ -95,7 +78,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         logger.error('Error ensuring user profile', error)
       }
     }
-  }
+  }, [supabase])
+
+  useEffect(() => {
+    if (!supabase) {
+      return
+    }
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      setUser(session?.user ?? null)
+      setLoading(false)
+
+      if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session?.user) {
+        logger.info('Auth state changed', { event, userId: session.user.id })
+        await ensureUserProfile(session.user)
+      }
+    })
+
+    return () => subscription.unsubscribe()
+  }, [supabase, ensureUserProfile])
 
   const signIn = async (email: string) => {
     if (!supabase) {

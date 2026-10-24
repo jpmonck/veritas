@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -19,6 +19,22 @@ interface GreekWord {
   part_of_speech: string
   semantic_domain: string[]
   frequency: number
+}
+
+interface WordSearchCriteria {
+  query: string
+  domain: string
+  minFrequency: string
+  partOfSpeech: string
+}
+
+function buildSearchParams({ query, domain, minFrequency, partOfSpeech }: WordSearchCriteria) {
+  const params = new URLSearchParams()
+  if (query) params.set('q', query)
+  if (domain) params.set('domain', domain)
+  if (minFrequency) params.set('minFrequency', minFrequency)
+  if (partOfSpeech) params.set('partOfSpeech', partOfSpeech)
+  return params
 }
 
 export default function WordsSearchPage() {
@@ -54,6 +70,16 @@ function WordsSearchPageContent() {
   const [loading, setLoading] = useState(false)
   const [domainsLoading, setDomainsLoading] = useState(true)
 
+  // Read the URL as strings: the `searchParams` object itself can get a new
+  // identity on every render, so depending on it would loop the effect below.
+  const qParam = searchParams.get('q') || ''
+  const domainParam = searchParams.get('domain') || ''
+  const minFrequencyParam = searchParams.get('minFrequency') || ''
+  const partOfSpeechParam = searchParams.get('partOfSpeech') || ''
+  // Key of the last request, so a URL update pushed by the form does not fetch
+  // the same results a second time.
+  const lastSearchKey = useRef<string | null>(null)
+
   // Fetch semantic domains on mount
   useEffect(() => {
     const fetchDomains = async () => {
@@ -74,27 +100,33 @@ function WordsSearchPageContent() {
   }, [])
 
   // Search words
-  const searchWords = async () => {
+  const loadWords = useCallback(async (criteria: WordSearchCriteria) => {
+    const params = buildSearchParams(criteria)
+    const key = params.toString()
+    lastSearchKey.current = key
     setLoading(true)
     try {
-      const params = new URLSearchParams()
-      if (query) params.set('q', query)
-      if (domain) params.set('domain', domain)
-      if (minFrequency) params.set('minFrequency', minFrequency)
-      if (partOfSpeech) params.set('partOfSpeech', partOfSpeech)
-
-      const response = await fetch(`/api/words/search?${params.toString()}`)
+      const response = await fetch(`/api/words/search?${key}`)
       const data = await response.json()
 
       if (data.words) {
         setWords(data.words)
-        // Update URL
-        router.push(`/words?${params.toString()}`)
+        return key
       }
+      return null
     } catch (error) {
       console.error('Error searching words:', error)
+      return null
     } finally {
       setLoading(false)
+    }
+  }, [])
+
+  const searchWords = async () => {
+    const key = await loadWords({ query, domain, minFrequency, partOfSpeech })
+    if (key !== null) {
+      // Update URL
+      router.push(`/words?${key}`)
     }
   }
 
@@ -105,12 +137,24 @@ function WordsSearchPageContent() {
     }
   }
 
-  // Auto-search if params exist
+  // Auto-search when the URL's search parameters change (including client-side
+  // navigations such as `?q=one` -> `?q=two`, which re-render without
+  // remounting this component).
   useEffect(() => {
-    if (searchParams.get('q') || searchParams.get('domain') || searchParams.get('partOfSpeech')) {
-      searchWords()
+    const criteria = {
+      query: qParam,
+      domain: domainParam,
+      minFrequency: minFrequencyParam,
+      partOfSpeech: partOfSpeechParam,
     }
-  }, [])
+    if (!criteria.query && !criteria.domain && !criteria.partOfSpeech) return
+
+    const key = buildSearchParams(criteria).toString()
+    // The form already fetched these results before pushing the URL.
+    if (lastSearchKey.current === key) return
+
+    void loadWords(criteria)
+  }, [qParam, domainParam, minFrequencyParam, partOfSpeechParam, loadWords])
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
