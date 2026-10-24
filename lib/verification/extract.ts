@@ -22,8 +22,10 @@ import type {
   LexicalClaim,
   MorphologyClaim,
   NormalizedAivPayload,
+  NormalizedCommentaryPayload,
   QuoteClaim,
   SenseClaim,
+  Surface,
 } from './types'
 import { extractCitations } from './references'
 import { morphTerms } from './morphology'
@@ -36,6 +38,8 @@ export interface ExtractionContext {
   verseForms: string[]
   /** How many lexical rows the AIV prompt shows the model (`:602-604`). */
   promptLexicalLimit: number
+  /** Defaults to `aiv` so the phase-1 call sites are unchanged. */
+  surface?: Surface
 }
 
 export interface ExtractionOutcome {
@@ -86,15 +90,16 @@ function bindCitation(
   return null
 }
 
-function citationClaims(
+export function citationClaims(
   text: string,
   field: string,
   nextId: (field: string, cls: ClaimClass) => string,
+  surface: Surface = 'aiv',
 ): { claims: CitationClaim[]; citations: ReturnType<typeof extractCitations> } {
   const citations = extractCitations(text)
   const claims = citations.map((citation) => ({
     id: nextId(field, 'citation-existence'),
-    surface: 'aiv' as const,
+    surface,
     kind: 'citation' as const,
     field,
     text: citation.raw,
@@ -110,7 +115,7 @@ function citationClaims(
   return { claims, citations }
 }
 
-function quoteClaims(
+export function quoteClaims(
   text: string,
   field: string,
   citations: ReturnType<typeof extractCitations>,
@@ -123,8 +128,10 @@ function quoteClaims(
     singleTokenLanguage: Language
     /** Normalised forms of the verse under study ("ἦν" resolves to εἰμί). */
     studyForms: string[]
+    surface?: Surface
   },
 ): Array<QuoteClaim | LexicalClaim> {
+  const surface = options.surface ?? 'aiv'
   const claims: Array<QuoteClaim | LexicalClaim> = []
   for (const span of scriptSpans(text)) {
     const tokens = tokensForScript(span.script, span.text)
@@ -142,7 +149,7 @@ function quoteClaims(
         options.studyForms.some((form) => formsMatch(span.script, form, span.text))
       claims.push({
         id: nextId(field, 'lexical-form'),
-        surface: 'aiv',
+        surface,
         kind: 'lexical',
         field,
         text: span.text,
@@ -156,7 +163,7 @@ function quoteClaims(
     }
     claims.push({
       id: nextId(field, 'quote-occurrence'),
-      surface: 'aiv',
+      surface,
       kind: 'quote',
       field,
       text: span.text,
@@ -455,6 +462,184 @@ export function extractAivClaims(payload: NormalizedAivPayload, ctx: ExtractionC
   const studies = Array.isArray(payload.wordStudies) ? payload.wordStudies : []
   studies.forEach((study, index) => {
     claims.push(...wordStudyClaims(study, index, ctx, nextId, warnings))
+  })
+
+  return { claims, warnings }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Commentary surface (phase 2)                                               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The commentary draft has exactly one structured claim-bearing field —
+ * `citations[].reference` (`lib/services/commentary-pipeline-service.ts:48-55`)
+ * — and no word-study array. So the sound slice is narrower than AIV's:
+ *
+ *  - every citation, structured or inline in prose, is checked for existence;
+ *  - every original-language run of two or more tokens is checked as a quote,
+ *    bound to a nearby citation or to the verse under study;
+ *  - in `scholarlyNotes.lexical` only, a single token is a lexical identity and
+ *    a token immediately followed by a Strong's number is a `lexical-strongs`
+ *    claim. Other prose fields skip single tokens: "the λόγος" in a pastoral
+ *    sentence is not reliably a claim that λόγος occurs in the study verse.
+ *
+ * Grammar terms are NOT extracted. Attribution needs a structured word field
+ * ("this note is about form X"), which the commentary contract lacks; regexing
+ * "the aorist" out of a sentence and assuming it names the verse's verb is the
+ * heuristic design §3.3 forbids. Sense and theological judgement are likewise
+ * not claims — they stay in the report as prose the verifier cannot see.
+ */
+export interface CommentaryExtractionContext {
+  reference: string
+  language: Language
+  /** Written forms and lemmas of the verse under study. */
+  verseForms: string[]
+}
+
+const COMMENTARY_STRONGS = /\b([GHA])\s?(\d{1,5})([A-Z]?)\b/g
+/** How far before a Strong's number a form may sit and still be bound to it. */
+const STRONGS_LOOKBEHIND = 48
+
+/**
+ * `λόγος (G3056)` and `λόγος, G3056` are identity claims; `from G756` after a
+ * definition, or a number whose nearest preceding original-language run is a
+ * phrase, are not. Conservative on purpose: a missed claim is cheaper than a
+ * wrong one, and the Strong's class blocks.
+ */
+function commentaryStrongsClaims(
+  text: string,
+  field: string,
+  ctx: CommentaryExtractionContext,
+  nextId: (field: string, cls: ClaimClass) => string,
+): LexicalClaim[] {
+  const claims: LexicalClaim[] = []
+  for (const match of text.matchAll(COMMENTARY_STRONGS)) {
+    const start = match.index ?? 0
+    const prefix = text.slice(Math.max(0, start - STRONGS_LOOKBEHIND), start)
+    const span = scriptSpans(prefix).at(-1)
+    if (!span) continue
+    // No sentence boundary may separate the form from the number; a
+    // transliteration or an English gloss in between is normal
+    // ("λόγος (logos) is G3056"), but a new sentence means a new referent.
+    if (/[.;:!?]/.test(prefix.slice(span.end))) continue
+    if (tokensForScript(span.script, span.text).length !== 1) continue
+    claims.push({
+      id: nextId(field, 'lexical-strongs'),
+      surface: 'commentary',
+      kind: 'lexical',
+      field,
+      text: match[0],
+      span: [start, start + match[0].length],
+      asserted: 'strongs',
+      verse: ctx.reference,
+      language: ctx.language,
+      form: span.text,
+      strongs: `${match[1]}${match[2]}${match[3] ?? ''}`,
+    })
+  }
+  return claims
+}
+
+function commentaryProseClaims(
+  text: string,
+  field: string,
+  ctx: CommentaryExtractionContext,
+  nextId: (field: string, cls: ClaimClass) => string,
+  options: { lexical: boolean },
+): Claim[] {
+  const { claims: cites, citations } = citationClaims(text, field, nextId, 'commentary')
+  const claims: Claim[] = [...cites]
+  claims.push(
+    ...quoteClaims(text, field, citations, ctx.reference, nextId, {
+      skipSingleToken: !options.lexical,
+      singleTokenRef: ctx.reference,
+      singleTokenLanguage: ctx.language,
+      studyForms: ctx.verseForms,
+      surface: 'commentary',
+    }),
+  )
+  if (options.lexical) claims.push(...commentaryStrongsClaims(text, field, ctx, nextId))
+  return claims
+}
+
+export function extractCommentaryClaims(
+  payload: NormalizedCommentaryPayload,
+  ctx: CommentaryExtractionContext,
+): ExtractionOutcome {
+  const nextId = idFactory()
+  const warnings: string[] = []
+  const claims: Claim[] = []
+
+  const citations = Array.isArray(payload.citations) ? payload.citations : []
+  citations.forEach((entry, index) => {
+    if (!entry || typeof entry !== 'object') {
+      warnings.push(`citations[${index}] is not an object; no claim was extracted`)
+      return
+    }
+    const reference = nonEmptyString(entry.reference)
+    const field = `citations[${index}].reference`
+    if (!reference) {
+      warnings.push(`${field} is empty; no claim was extracted`)
+    } else {
+      const extracted = citationClaims(reference, field, nextId, 'commentary')
+      if (extracted.claims.length === 0) {
+        warnings.push(`${field} ("${reference}") is not a parseable verse reference`)
+      }
+      claims.push(...extracted.claims)
+    }
+    const note = nonEmptyString(entry.note)
+    if (note) {
+      claims.push(
+        ...commentaryProseClaims(note, `citations[${index}].note`, ctx, nextId, { lexical: false }),
+      )
+    }
+  })
+
+  const pastoral = nonEmptyString(payload.pastoralCommentary)
+  if (pastoral) {
+    claims.push(...commentaryProseClaims(pastoral, 'pastoralCommentary', ctx, nextId, { lexical: false }))
+  }
+
+  const notes = payload.scholarlyNotes
+  if (notes && typeof notes === 'object') {
+    for (const section of ['lexical', 'discourse', 'theological', 'historical'] as const) {
+      const items = Array.isArray(notes[section]) ? notes[section] : []
+      items.forEach((item, index) => {
+        const text = nonEmptyString(item)
+        if (!text) return
+        claims.push(
+          ...commentaryProseClaims(text, `scholarlyNotes.${section}[${index}]`, ctx, nextId, {
+            lexical: section === 'lexical',
+          }),
+        )
+      })
+    }
+  }
+
+  const applications = Array.isArray(payload.applications) ? payload.applications : []
+  applications.forEach((application, index) => {
+    if (!application || typeof application !== 'object') return
+    for (const property of ['focus', 'guidance'] as const) {
+      const text = nonEmptyString(application[property])
+      if (!text) continue
+      claims.push(
+        ...commentaryProseClaims(
+          text,
+          `applications[${index}].${property}`,
+          ctx,
+          nextId,
+          { lexical: false },
+        ),
+      )
+    }
+  })
+
+  const risks = Array.isArray(payload.risks) ? payload.risks : []
+  risks.forEach((risk, index) => {
+    const text = nonEmptyString(risk)
+    if (!text) return
+    claims.push(...commentaryProseClaims(text, `risks[${index}]`, ctx, nextId, { lexical: false }))
   })
 
   return { claims, warnings }

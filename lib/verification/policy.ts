@@ -19,7 +19,13 @@
  * it" (design §3.5).
  */
 import { claimClass } from './types'
-import type { AnnotationRecord, ClaimResult, NormalizedAivPayload, StrippedRecord } from './types'
+import type {
+  AnnotationRecord,
+  ClaimResult,
+  NormalizedAivPayload,
+  NormalizedCommentaryPayload,
+  StrippedRecord,
+} from './types'
 
 export interface PolicyOutcome {
   payload: NormalizedAivPayload
@@ -220,6 +226,228 @@ export function applyPolicy(source: NormalizedAivPayload, results: ClaimResult[]
       ? { wordStudies: editedStudies.filter((_, index) => !dropStudy.has(index)) }
       : {}),
     ...(source.confidence !== undefined ? { confidence: source.confidence } : {}),
+  }
+
+  return { payload, stripped, annotations, ...(blocked ? { blocked } : {}) }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Commentary surface (phase 2)                                               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Severity for the commentary surface. Same rule as phase 1: a contradicted
+ * discrete fact is removed; a weak check is annotated; sense, theology and
+ * application are never touched. The difference is the unit of removal —
+ * commentary claims live in prose, so a strip removes the character span from
+ * the sentence instead of deleting an array entry, except for a structured
+ * `citations[i]`, which is dropped whole.
+ *
+ * | claim                                   | verdict      | action            |
+ * |-----------------------------------------|--------------|-------------------|
+ * | citation out of range / book absent     | contradicted | strip (drop entry)|
+ * | quote not in the cited/under-study verse| contradicted | strip the span    |
+ * | form/Strong's absent or wrong           | contradicted | strip/replace span|
+ * | transliteration / morphology            | contradicted | annotate (no extractor yet) |
+ * | sense / theological judgement           | unverifiable | keep              |
+ */
+export interface CommentaryPolicyOutcome {
+  payload: NormalizedCommentaryPayload
+  stripped: StrippedRecord[]
+  annotations: AnnotationRecord[]
+  blocked?: { claimId: string; reason: string; evidence: string }
+}
+
+type CommentaryTarget =
+  | { kind: 'pastoral' }
+  | { kind: 'note'; section: 'lexical' | 'discourse' | 'theological' | 'historical'; index: number }
+  | { kind: 'application'; index: number; property: 'focus' | 'guidance' }
+  | { kind: 'citationRef'; index: number }
+  | { kind: 'citationNote'; index: number }
+  | { kind: 'risk'; index: number }
+  | { kind: 'other' }
+
+function parseCommentaryField(field: string): CommentaryTarget {
+  if (field === 'pastoralCommentary') return { kind: 'pastoral' }
+  let match = field.match(/^scholarlyNotes\.(lexical|discourse|theological|historical)\[(\d+)\]$/)
+  if (match) {
+    return {
+      kind: 'note',
+      section: match[1] as 'lexical' | 'discourse' | 'theological' | 'historical',
+      index: Number(match[2]),
+    }
+  }
+  match = field.match(/^applications\[(\d+)\]\.(focus|guidance)$/)
+  if (match) return { kind: 'application', index: Number(match[1]), property: match[2] as 'focus' | 'guidance' }
+  match = field.match(/^citations\[(\d+)\]\.reference$/)
+  if (match) return { kind: 'citationRef', index: Number(match[1]) }
+  match = field.match(/^citations\[(\d+)\]\.note$/)
+  if (match) return { kind: 'citationNote', index: Number(match[1]) }
+  match = field.match(/^risks\[(\d+)\]$/)
+  if (match) return { kind: 'risk', index: Number(match[1]) }
+  return { kind: 'other' }
+}
+
+interface TextEdit extends SpanEdit {
+  /** `null` deletes the span; a string substitutes it. */
+  value: string | null
+}
+
+/**
+ * Apply strips and replacements in one pass, largest offset first, so every
+ * offset stays valid against the *original* text. Applying strips and then
+ * replacements sequentially would shift the replacement spans.
+ */
+function applyTextEdits(text: string, edits: TextEdit[]): string {
+  if (!edits.length) return text
+  let out = text
+  for (const edit of [...edits].sort((a, b) => b.start - a.start)) {
+    out = `${out.slice(0, edit.start)}${edit.value ?? ''}${out.slice(edit.end)}`
+  }
+  return tidy(out)
+}
+
+function cloneCommentary(payload: NormalizedCommentaryPayload): NormalizedCommentaryPayload {
+  return JSON.parse(JSON.stringify(payload)) as NormalizedCommentaryPayload
+}
+
+export function applyCommentaryPolicy(
+  source: NormalizedCommentaryPayload,
+  results: ClaimResult[],
+): CommentaryPolicyOutcome {
+  const payload = cloneCommentary(source)
+  const stripped: StrippedRecord[] = []
+  const annotations: AnnotationRecord[] = []
+  let blocked: CommentaryPolicyOutcome['blocked']
+
+  const spanEdits = new Map<string, TextEdit[]>()
+  const dropCitation = new Set<number>()
+
+  const record = (result: ClaimResult, reason: string, removed: string) => {
+    stripped.push({
+      claimId: result.claim.id,
+      field: result.claim.field,
+      class: claimClass(result.claim),
+      reason,
+      evidence: result.evidence,
+      removed,
+    })
+  }
+
+  for (const result of results) {
+    const { claim, action, verdict } = result
+    if (action === 'block') {
+      blocked ??= { claimId: claim.id, reason: verdict, evidence: result.evidence }
+      record(result, 'blocked', claim.text.slice(0, 500))
+      continue
+    }
+    if (action === 'annotate') {
+      annotations.push({
+        claimId: claim.id,
+        field: claim.field,
+        class: claimClass(claim),
+        note: result.evidence,
+      })
+      continue
+    }
+    if (action === 'replace' && result.replacement) {
+      if (claim.span) {
+        const list = spanEdits.get(claim.field) ?? []
+        list.push({ start: claim.span[0], end: claim.span[1], value: result.replacement })
+        spanEdits.set(claim.field, list)
+        record(result, verdict, `${claim.text} → ${result.replacement}`)
+      }
+      continue
+    }
+    if (action !== 'strip') continue
+
+    const target = parseCommentaryField(claim.field)
+    if (target.kind === 'citationRef') {
+      dropCitation.add(target.index)
+      record(result, verdict, claim.text)
+      continue
+    }
+    if (target.kind === 'other') {
+      record(result, verdict, claim.text.slice(0, 500))
+      continue
+    }
+    if (claim.span) {
+      const list = spanEdits.get(claim.field) ?? []
+      list.push({ start: claim.span[0], end: claim.span[1], value: null })
+      spanEdits.set(claim.field, list)
+      record(result, verdict, claim.text)
+      continue
+    }
+    record(result, verdict, claim.text.slice(0, 500))
+  }
+
+  const editField = (field: string, text: string): string => {
+    const edits = (spanEdits.get(field) ?? [])
+      .map((edit) => {
+        const clamped = clampSpan(text, [edit.start, edit.end])
+        return clamped ? { ...clamped, value: edit.value } : null
+      })
+      .filter((edit): edit is TextEdit => edit !== null)
+    return applyTextEdits(text, edits)
+  }
+
+  if (typeof payload.pastoralCommentary === 'string') {
+    payload.pastoralCommentary = editField('pastoralCommentary', payload.pastoralCommentary)
+  }
+
+  if (payload.scholarlyNotes && typeof payload.scholarlyNotes === 'object') {
+    for (const section of ['lexical', 'discourse', 'theological', 'historical'] as const) {
+      const items = payload.scholarlyNotes[section]
+      if (!Array.isArray(items)) continue
+      payload.scholarlyNotes[section] = items
+        .map((item, index) =>
+          typeof item === 'string'
+            ? editField(`scholarlyNotes.${section}[${index}]`, item)
+            : item,
+        )
+        .filter((item) => typeof item !== 'string' || item.trim().length > 0)
+    }
+  }
+
+  if (Array.isArray(payload.applications)) {
+    payload.applications = payload.applications
+      .map((application, index) => {
+        if (!application || typeof application !== 'object') return application
+        const copy = { ...application }
+        for (const property of ['focus', 'guidance'] as const) {
+          const value = copy[property]
+          if (typeof value === 'string') {
+            copy[property] = editField(`applications[${index}].${property}`, value)
+          }
+        }
+        return copy
+      })
+      .filter(
+        (application) =>
+          !application ||
+          typeof application !== 'object' ||
+          `${application.focus ?? ''}${application.guidance ?? ''}`.trim().length > 0,
+      )
+  }
+
+  if (Array.isArray(payload.citations)) {
+    payload.citations = payload.citations
+      .map((citation, index) => {
+        if (!citation || typeof citation !== 'object') return { citation, index }
+        const copy = { ...citation }
+        if (typeof copy.note === 'string') {
+          copy.note = editField(`citations[${index}].note`, copy.note)
+        }
+        return { citation: copy, index }
+      })
+      .filter((entry) => !dropCitation.has(entry.index))
+      .map((entry) => entry.citation)
+  }
+
+  if (Array.isArray(payload.risks)) {
+    payload.risks = payload.risks
+      .map((risk, index) => (typeof risk === 'string' ? editField(`risks[${index}]`, risk) : risk))
+      .filter((risk) => typeof risk !== 'string' || risk.trim().length > 0)
   }
 
   return { payload, stripped, annotations, ...(blocked ? { blocked } : {}) }

@@ -19,7 +19,12 @@
 
 export type Language = 'greek' | 'hebrew' | 'aramaic'
 
-export type Surface = 'aiv'
+/**
+ * Phase 1 covered `aiv`; phase 2 adds `commentary`. Both routes return a
+ * `CommentaryDraft`-shaped payload, and the same claim model and oracles apply;
+ * only the field paths differ.
+ */
+export type Surface = 'aiv' | 'commentary'
 
 /**
  * The checkable classes on the AIV surface. `lexical` is split by what was
@@ -202,12 +207,22 @@ export interface AnnotationRecord {
   note: string
 }
 
+/**
+ * Whether anything was actually settled. A commentary is mostly persuasive
+ * prose; one with no citations and no original-language text must be reported
+ * `unverifiable`, never `verified` (design §4.1, §7). `verified` means at least
+ * one claim was settled (supported or contradicted) against an oracle — it does
+ * not mean the prose is true.
+ */
+export type VerificationStatus = 'verified' | 'unverifiable' | 'blocked'
+
 export interface VerificationReport {
   verifierVersion: string
   surface: Surface
   origin: 'generated' | 'cache' | 'cache-recheck'
   reference: string
   language: Language
+  status: VerificationStatus
   claimsEvaluated: number
   independent: number
   echo: number
@@ -265,5 +280,29 @@ export interface AivVerificationOutcome {
   report: VerificationReport
   payload: NormalizedAivPayload
   /** Per-claim verdicts. The route logs contradictions; the harness scores them. */
+  results: ClaimResult[]
+}
+
+/**
+ * The narrow view of `CommentaryDraft` (`lib/types/commentary.ts:49-56`) the
+ * verifier needs. It is structural, so both commentary routes can pass their
+ * draft without a cast, and the verifier does not import the service layer.
+ */
+export interface NormalizedCommentaryPayload {
+  pastoralCommentary: string
+  scholarlyNotes?: {
+    lexical?: string[]
+    discourse?: string[]
+    theological?: string[]
+    historical?: string[]
+  }
+  applications?: Array<{ audience?: string; focus?: string; guidance?: string }>
+  citations?: Array<{ reference?: string; category?: string; note?: string }>
+  risks?: string[]
+}
+
+export interface CommentaryVerificationOutcome {
+  report: VerificationReport
+  payload: NormalizedCommentaryPayload
   results: ClaimResult[]
 }

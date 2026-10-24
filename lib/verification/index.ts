@@ -14,18 +14,21 @@
  *    pre-warmed, so a verifier that only saw fresh generations would miss what
  *    readers actually see (design §1.2).
  */
-import { extractAivClaims } from './extract'
+import { extractAivClaims, extractCommentaryClaims } from './extract'
 import { createSupabaseOracle, defaultSupabaseClient, tokensFromRouteWords } from './oracle'
-import { applyPolicy } from './policy'
+import { applyCommentaryPolicy, applyPolicy } from './policy'
 import { ClaimVerifier } from './verify'
+import { parseVerseReference } from '@/lib/utils/verse-parser'
 
 import type {
   AivVerificationOutcome,
   ClassCounts,
   ClaimClass,
   ClaimResult,
+  CommentaryVerificationOutcome,
   Language,
   NormalizedAivPayload,
+  NormalizedCommentaryPayload,
   Oracle,
   VerificationReport,
   VerseToken,
@@ -33,9 +36,17 @@ import type {
 import { claimClass } from './types'
 
 export const VERIFIER_VERSION = 'aiv-1'
+/** Commentary reports are versioned separately: the extractor is different. */
+export const COMMENTARY_VERIFIER_VERSION = 'commentary-1'
 
 export { tokensFromRouteWords, createSupabaseOracle, defaultSupabaseClient }
-export type { Oracle, VerseToken, NormalizedAivPayload, VerificationReport }
+export type {
+  Oracle,
+  VerseToken,
+  NormalizedAivPayload,
+  NormalizedCommentaryPayload,
+  VerificationReport,
+}
 
 export interface AivVerificationInput {
   payload: NormalizedAivPayload
@@ -79,6 +90,27 @@ export function reportIsCurrent(report: unknown): report is VerificationReport {
   return candidate.verifierVersion === VERIFIER_VERSION && candidate.surface === 'aiv'
 }
 
+/** The commentary equivalent, used by the pipeline's cached path. */
+export function commentaryReportIsCurrent(report: unknown): report is VerificationReport {
+  if (!report || typeof report !== 'object') return false
+  const candidate = report as Partial<VerificationReport>
+  return candidate.verifierVersion === COMMENTARY_VERIFIER_VERSION && candidate.surface === 'commentary'
+}
+
+function reportStatus(
+  results: ClaimResult[],
+  blocked: boolean,
+): VerificationReport['status'] {
+  if (blocked) return 'blocked'
+  // "Verified" means at least one claim was settled, not that the prose is
+  // true. A surface with no citation and no original-language text is
+  // unverifiable, and saying so is the point (design §4.1).
+  const settled = results.some(
+    (result) => result.verdict === 'supported' || result.verdict === 'contradicted',
+  )
+  return settled ? 'verified' : 'unverifiable'
+}
+
 export async function verifyAivTranslation(input: AivVerificationInput): Promise<AivVerificationOutcome> {
   const extraction = extractAivClaims(input.payload, {
     reference: input.reference,
@@ -117,6 +149,100 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
     origin: input.origin,
     reference: input.reference,
     language: input.language,
+    status: reportStatus(results, !!policy.blocked),
+    claimsEvaluated: results.length,
+    independent,
+    echo,
+    byClass,
+    stripped: policy.stripped,
+    annotations: policy.annotations,
+    ...(policy.blocked ? { blocked: policy.blocked } : {}),
+    warnings: [...extraction.warnings, ...verifier.warningList],
+  }
+
+  return { report, payload: policy.payload, results }
+}
+
+/**
+ * The single verse unnamed quotations are checked against. A verse reference is
+ * returned unchanged; a range or chapter range collapses to its first verse.
+ */
+function studyReference(reference: string): string {
+  const match = reference.match(/^(.+?)\s+(\d+):(\d+)$/)
+  if (match) return reference
+  const parsed = parseVerseReference(reference)
+  return parsed ? `${parsed.book} ${parsed.chapter}:${parsed.verse}` : reference
+}
+
+export interface CommentaryVerificationInput {
+  payload: NormalizedCommentaryPayload
+  /** The verse (or the first verse of the passage) under study. */
+  reference: string
+  language: Language
+  tokens: VerseToken[]
+  chapterLastVerse?: number | null
+  oracle?: Oracle | null
+  origin: 'generated' | 'cache' | 'cache-recheck'
+  /** The prompt prints up to 8 lexical highlights (`commentary-pipeline-service.ts:86`). */
+  promptLexicalLimit?: number
+  /** The passage plus the 10 cross-references the prompt printed. */
+  suppliedRefs?: string[]
+}
+
+/**
+ * Phase 2: the commentary surface. Both commentary routes return the same
+ * `CommentaryDraft`, so one function serves the pipeline
+ * (`app/api/commentary/generate/route.ts`) and the Mastra workflow
+ * (`app/api/commentary/[passage]/route.ts`). The extractor is in
+ * `extract.ts`; this function only assembles the report so the two routes and
+ * the eval harness run identical code.
+ */
+export async function verifyCommentary(
+  input: CommentaryVerificationInput,
+): Promise<CommentaryVerificationOutcome> {
+  // A pericope reference ("John 1:1-18") cannot be checked against one verse,
+  // and `parseReferenceParts` (`verify.ts:73`) rejects a range. Unnamed
+  // quotations in a commentary are checked against the passage's first verse,
+  // which is what the generation prompt shows as the study text.
+  const study = studyReference(input.reference)
+  const extraction = extractCommentaryClaims(input.payload, {
+    reference: study,
+    language: input.language,
+    // Forms alone cannot resolve a lemma the model names instead of the
+    // inflected form, so the identity set includes lemmas (same as AIV).
+    verseForms: input.tokens.flatMap((token) =>
+      token.lemma ? [token.form, token.lemma] : [token.form],
+    ),
+  })
+
+  const verifier = new ClaimVerifier({
+    reference: study,
+    language: input.language,
+    tokens: input.tokens,
+    chapterLastVerse: input.chapterLastVerse ?? null,
+    oracle: input.oracle ?? null,
+    promptLexicalLimit: input.promptLexicalLimit ?? 8,
+    suppliedRefs: input.suppliedRefs ?? [],
+  })
+  const results = await verifier.verify(extraction.claims)
+  const policy = applyCommentaryPolicy(input.payload, results)
+
+  const byClass: Partial<Record<ClaimClass, ClassCounts>> = {}
+  let independent = 0
+  let echo = 0
+  for (const result of results) {
+    accumulate(byClass, result)
+    if (result.oracle === 'supplied') echo += 1
+    else if (result.oracle !== 'none') independent += 1
+  }
+
+  const report: VerificationReport = {
+    verifierVersion: COMMENTARY_VERIFIER_VERSION,
+    surface: 'commentary',
+    origin: input.origin,
+    reference: input.reference,
+    language: input.language,
+    status: reportStatus(results, !!policy.blocked),
     claimsEvaluated: results.length,
     independent,
     echo,

@@ -16,6 +16,7 @@
  * See docs/runtime-ai-verification.md §3.2-§3.4.
  */
 import { verseLanguage } from '@/lib/bible/verse-language'
+import { canonicalBook } from '@/scripts/lib/scripture-reference'
 import { normaliseStrongs } from './strongs'
 
 import type {
@@ -53,6 +54,12 @@ export interface VerifyOptions {
   oracle?: Oracle | null
   /** How many lexical rows the prompt supplied (`route.ts:602-604`). */
   promptLexicalLimit?: number
+  /**
+   * Verses whose text the generation prompt already contained (the passage and
+   * any cross-reference block). A check against one of these is an echo check,
+   * not independent evidence; the report labels it `oracle: 'supplied'`.
+   */
+  suppliedRefs?: string[]
 }
 
 interface CurrentVerse {
@@ -92,12 +99,23 @@ function strongsBase(value: string | null | undefined): string {
 
 export class ClaimVerifier {
   private readonly current: CurrentVerse | null
+  private readonly supplied: Set<string>
   private readonly verseCache = new Map<string, Promise<VerseEvidence | null>>()
   private readonly chapterCache = new Map<string, Promise<number | null>>()
   private readonly warnings = new Set<string>()
 
   constructor(private readonly options: VerifyOptions) {
     this.current = parseReferenceParts(options.reference)
+    this.supplied = new Set()
+    for (const raw of options.suppliedRefs ?? []) {
+      const parts = parseReferenceParts(raw)
+      if (parts) this.supplied.add(`${canonicalBook(parts.book)}|${parts.chapter}|${parts.verse}`)
+    }
+  }
+
+  /** True when the prompt already showed this verse's text. */
+  private isSupplied(book: string, chapter: number, verse: number): boolean {
+    return this.supplied.has(`${canonicalBook(book)}|${chapter}|${verse}`)
   }
 
   get warningList(): string[] {
@@ -228,7 +246,7 @@ export class ClaimVerifier {
         claim,
         verdict: 'supported',
         check: 'sound',
-        oracle: 'occurrences',
+        oracle: this.isSupplied(claim.book, claim.chapter, claim.verse) ? 'supplied' : 'occurrences',
         action: 'keep',
         evidence: `${claim.book} ${claim.chapter}:${claim.verse} has ${evidence.tokens.length} indexed tokens`,
       }
@@ -342,7 +360,10 @@ export class ClaimVerifier {
         claim,
         verdict: 'supported',
         check: 'sound',
-        oracle: isCurrent ? 'supplied' : 'occurrences',
+        oracle:
+          isCurrent || this.isSupplied(parts.book, parts.chapter, parts.verse)
+            ? 'supplied'
+            : 'occurrences',
         action: 'keep',
         evidence: `contiguous at token ${(analysis.offset ?? 0) + 1} of ${claim.ref}`,
       }
@@ -519,7 +540,9 @@ export class ClaimVerifier {
           evidence: `${form} is not a form or lemma in ${claim.verse}`,
         }
       }
-      const echo = isCurrent && matches.some(({ index }) => index < (this.options.promptLexicalLimit ?? 12))
+      const echo =
+        (isCurrent && matches.some(({ index }) => index < (this.options.promptLexicalLimit ?? 12))) ||
+        this.isSupplied(parts.book, parts.chapter, parts.verse)
       return {
         claim,
         verdict: 'supported',
@@ -563,7 +586,7 @@ export class ClaimVerifier {
           claim,
           verdict: 'supported',
           check: 'sound',
-          oracle: isCurrent ? 'supplied' : 'occurrences',
+          oracle: isCurrent || this.isSupplied(parts.book, parts.chapter, parts.verse) ? 'supplied' : 'occurrences',
           action: 'keep',
           evidence: `${asserted} is the number of ${form ?? 'a token'} in ${claim.verse}`,
         }
@@ -611,7 +634,7 @@ export class ClaimVerifier {
           claim,
           verdict: 'supported',
           check: 'sound',
-          oracle: isCurrent ? 'supplied' : 'occurrences',
+          oracle: isCurrent || this.isSupplied(parts.book, parts.chapter, parts.verse) ? 'supplied' : 'occurrences',
           action: 'keep',
           evidence: `${asserted} is the indexed lemma of ${form ?? 'the token'} in ${claim.verse}`,
         }
@@ -672,7 +695,7 @@ export class ClaimVerifier {
         claim,
         verdict: 'supported',
         check: 'weak',
-        oracle: isCurrent ? 'supplied' : 'lexicon',
+        oracle: isCurrent || this.isSupplied(parts.book, parts.chapter, parts.verse) ? 'supplied' : 'lexicon',
         action: 'keep',
         evidence: `${claim.transliteration} matches the indexed transliteration of ${form} (${candidates.join(', ')})`,
       }
