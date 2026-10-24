@@ -39,6 +39,17 @@ export interface SocialContentOptions {
   topic?: string;
 }
 
+/**
+ * The email generators below take a topic, not a passage, and no Scripture text
+ * is fetched for them. A model asked for a "Scripture-focused" devotional will
+ * otherwise reproduce a verse from memory and let a reader assume it is the
+ * wording of a real edition. This clause states the constraint plainly: with no
+ * text supplied, references only, no quotations, no edition attributed.
+ */
+const SCRIPTURE_HANDLING = `SCRIPTURE HANDLING:
+- No Scripture text has been retrieved for this request. Do not print verse quotations and do not attribute wording to any named translation (ESV, NIV, NASB, KJV, CSB, NLT).
+- Name passages by reference only. If you paraphrase a passage, mark it as a paraphrase rather than a quotation.`;
+
 export class TheologicalContentEngine {
   /**
    * Generate a comprehensive blog post
@@ -181,6 +192,8 @@ ${type === 'newsletter' ? '- Church update format\n- Multiple sections (announce
 ${type === 'devotional' ? '- Personal, encouraging tone\n- Scripture-focused\n- Brief reflection and application\n- Prayer included' : ''}
 ${type === 'announcement' ? '- Clear, direct information\n- Important details highlighted\n- Action items clear' : ''}
 ${type === 'follow-up' ? '- Reference previous sermon/event\n- Deepen engagement\n- Encourage next steps' : ''}
+
+${SCRIPTURE_HANDLING}
 
 ${personalization ? `PERSONALIZATION TOKENS:\n${Object.entries(personalization).map(([key, value]) => `- ${key}: ${value}`).join('\n')}` : ''}`;
 
@@ -479,7 +492,9 @@ TYPE-SPECIFIC GUIDELINES:
 ${seriesType === 'devotional' ? '- Each email: Scripture, reflection, application, prayer\n- Spiritual growth focus\n- Personal and encouraging' : ''}
 ${seriesType === 'welcome' ? '- Warm introductions\n- Church information\n- Getting started guides\n- Community building\n- Progressive engagement' : ''}
 ${seriesType === 'teaching' ? '- Educational progression\n- Theological depth building\n- Each email adds new concepts\n- Practical applications\n- Study questions' : ''}
-${seriesType === 'seasonal' ? '- Aligned with church calendar (Advent, Lent, etc.)\n- Thematic consistency\n- Appropriate tone for season\n- Historical and theological depth' : ''}`;
+${seriesType === 'seasonal' ? '- Aligned with church calendar (Advent, Lent, etc.)\n- Thematic consistency\n- Appropriate tone for season\n- Historical and theological depth' : ''}
+
+${SCRIPTURE_HANDLING}`;
 
     const userPrompt = `Create a complete ${numberOfEmails}-email ${seriesType} series about "${topic}".
 

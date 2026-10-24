@@ -8,13 +8,25 @@
  * local hour matches the time stored on their subscription.
  * 
  * Security: Protected by CRON_SECRET environment variable
+ *
+ * Translation provenance: `preferred_translation` is a request, not a promise.
+ * The edition the provider actually served is recorded next to the devotional
+ * (`devotional_sent_log.devotional_content.scripture`), named in the model
+ * prompt, and labelled in the email. NASB/CSB/KJV requests that fall back to
+ * the public-domain WEB are disclosed rather than silently relabelled.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { EmailService } from '@/lib/services/email-service'
 import { BibleDataService } from '@/lib/services/bible-data-service'
-import { isUsableVerse } from '@/lib/bible/verse-text'
+import {
+  devotionalScripturePrompt,
+  devotionalScriptureSummary,
+  fetchDevotionalScripture,
+  type DevotionalScriptureSummary,
+} from '@/lib/services/devotional-scripture'
+import { getDailyPassage } from './reading-plan'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -145,7 +157,10 @@ async function handleCron(request: NextRequest) {
       })
     }
 
-    const generated = new Map<string, { title: string; passage: string; content: string }>()
+    const generated = new Map<
+      string,
+      { title: string; passage: string; content: string; scripture: DevotionalScriptureSummary | null }
+    >()
     for (const item of ready) {
       if (generated.has(item.key)) continue
       const [passage, length, style, version] = item.key.split('|')
@@ -169,6 +184,9 @@ async function handleCron(request: NextRequest) {
           passage: devotional.passage || item.passage,
           content: devotional.content || '',
           date: item.localDate,
+          // The edition the provider actually served, so the email can label
+          // its Scripture honestly (and disclose a WEB stand-in).
+          scripture: devotional.scripture,
         })
 
         if (!emailResult.success) {
@@ -220,25 +238,34 @@ async function generateDevotional(
   length: 'short' | 'medium' | 'long',
   style: 'reflective' | 'practical' | 'devotional' | 'scholarly',
   version = 'ESV',
-): Promise<{ title: string; passage: string; content: string }> {
+): Promise<{
+  title: string
+  passage: string
+  content: string
+  scripture: DevotionalScriptureSummary | null
+}> {
   const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY
   if (!DEEPSEEK_API_KEY) {
     throw new Error('DeepSeek API key not configured')
   }
 
   const bibleService = new BibleDataService()
-  let verseText = ''
-  
-  try {
-    const { extractVerseFromQuery, formatVerseForApi } = await import('@/lib/utils/verse-parser')
-    const verseRef = extractVerseFromQuery(passage)
-    if (verseRef) {
-      const apiFormattedRef = formatVerseForApi(verseRef)
-      const verse = await bibleService.getVerse(apiFormattedRef, version)
-      verseText = isUsableVerse(verse) ? verse.text : ''
-    }
-  } catch (error) {
-    console.warn('Could not fetch verse:', error)
+
+  // `version` is the subscriber's preference, not a promise. The provider chain
+  // may answer with the WEB stand-in (`NASB*`, `CSB*`, `KJV*`) or with nothing
+  // at all; record what was actually served and let the prompt carry that.
+  const scripture = await fetchDevotionalScripture(bibleService, passage, version)
+  if (!scripture.ok) {
+    console.warn(
+      `[Cron] No Scripture text for ${passage} (requested ${version}): ${scripture.reason}` +
+        `${scripture.detail ? ` - ${scripture.detail}` : ''}. ` +
+        'Continuing without Scripture; the prompt forbids quoting verse text.'
+    )
+  } else if (scripture.scripture.notice) {
+    console.warn(
+      `[Cron] ${passage}: requested ${scripture.scripture.requestedVersion} but the provider ` +
+        `served ${scripture.scripture.servedVersion} (${scripture.scripture.servedEdition}).`
+    )
   }
 
   const systemPrompt = `You are a spiritual formation expert creating ${length} ${style} daily devotional content.
@@ -256,6 +283,11 @@ ${style === 'practical' ? '- Action-oriented and concrete\n- Specific steps for 
 ${style === 'devotional' ? '- Warm and personal\n- Emphasize God\'s character and promises\n- Encouraging and uplifting' : ''}
 ${style === 'scholarly' ? '- More theological depth\n- Historical context included\n- Deeper biblical connections' : ''}
 
+SCRIPTURE HANDLING:
+- The only Scripture text available to you is the text supplied in the user message. Print no other verse text.
+- Never attribute wording to a translation that is not named in the supplied text.
+- Never invent, reconstruct, or "recall" a verse quotation to fill a gap.
+
 Keep it:
 - Accessible yet profound
 - Rooted in Scripture
@@ -264,7 +296,7 @@ Keep it:
 
   const userPrompt = `Create a ${length} daily devotional on ${passage}.
 
-${verseText ? `SCRIPTURE:\n${verseText}\n` : ''}
+${devotionalScripturePrompt(scripture)}
 
 Please provide:
 1. A clear Scripture reference or passage
@@ -302,46 +334,6 @@ Format as a complete, ready-to-use devotional.`
     title: `Daily Devotional - ${passage}`,
     passage,
     content,
+    scripture: scripture.ok ? devotionalScriptureSummary(scripture.scripture) : null,
   }
 }
-
-/**
- * Get daily passage based on date
- * This implements a simple reading plan (you can enhance this)
- */
-function getDailyPassage(date: Date): string {
-  // Simple plan: cycle through Psalms, Proverbs, Gospels, Epistles
-  const dayOfYear = Math.floor((date.getTime() - new Date(date.getFullYear(), 0, 0).getTime()) / 86400000)
-  
-  const plans = [
-    // Psalms (150 days)
-    () => {
-      const psalm = (dayOfYear % 150) + 1
-      const verse = ((dayOfYear % 7) * 5) + 1
-      return `Psalm ${psalm}:${verse}-${verse + 4}`
-    },
-    // Proverbs (31 days)
-    () => {
-      const chapter = (dayOfYear % 31) + 1
-      return `Proverbs ${chapter}:1-10`
-    },
-    // Gospels (rotating)
-    () => {
-      const gospels = ['Matthew', 'Mark', 'Luke', 'John']
-      const gospel = gospels[Math.floor(dayOfYear / 90) % 4]
-      const chapter = (dayOfYear % 28) + 1
-      return `${gospel} ${chapter}:1-20`
-    },
-    // Epistles
-    () => {
-      const epistles = ['Romans', '1 Corinthians', '2 Corinthians', 'Galatians', 'Ephesians', 'Philippians', 'Colossians']
-      const epistle = epistles[dayOfYear % epistles.length]
-      const chapter = (Math.floor(dayOfYear / 7) % 6) + 1
-      return `${epistle} ${chapter}:1-15`
-    },
-  ]
-
-  const planIndex = Math.floor(dayOfYear / 31) % plans.length
-  return plans[planIndex]()
-}
-

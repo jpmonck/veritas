@@ -1,21 +1,53 @@
+/**
+ * `POST /api/devotional/generate` — generate a daily devotional from a passage
+ * or a topic.
+ *
+ * Translation policy for this surface:
+ * - Callers may name an edition with `version`; `ESV` is the default when they
+ *   do not, and the same default applies to this app's devotional UI, which
+ *   sends no version field.
+ * - The edition actually served is read from `verse.version` (never assumed
+ *   from the request) and returned as `devotional.scripture`. When the ESV
+ *   provider has no key or no text, the WEB is served and the response says so.
+ * - If no Scripture can be fetched at all, generation continues without it —
+ *   an absent verse is better than an invented one — and the prompt forbids the
+ *   model from quoting or reconstructing text.
+ */
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { BibleDataService } from '@/lib/services/bible-data-service';
-import { isUsableVerse } from '@/lib/bible/verse-text';
+import {
+  devotionalScripturePrompt,
+  devotionalScriptureSummary,
+  fetchDevotionalScripture,
+} from '@/lib/services/devotional-scripture';
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
+
+/**
+ * Editions `BibleDataService` can answer. ESV is the default when the caller
+ * does not ask for one: there is no request field for a translation on this
+ * surface's UI, so the default has to be stated rather than implied. If the ESV
+ * provider has no text (no `ESV_API_KEY`, or the verse is missing), the service
+ * serves the WEB and the response says so — the reader is never told they are
+ * reading ESV.
+ */
+const DEVOTIONAL_VERSIONS = ['ESV', 'KJV', 'NIV', 'NASB', 'CSB', 'NLT', 'NRSVUE'] as const;
+const DEFAULT_VERSION = 'ESV';
 
 const DevotionalRequestSchema = z.object({
   passage: z.string().optional(),
   topic: z.string().optional(),
   length: z.enum(['short', 'medium', 'long']).optional().default('medium'),
   style: z.enum(['reflective', 'practical', 'devotional', 'scholarly']).optional().default('reflective'),
+  // Optional so existing callers keep working; ESV is the documented default.
+  version: z.enum(DEVOTIONAL_VERSIONS).optional().default(DEFAULT_VERSION),
 });
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { passage, topic, length, style } = DevotionalRequestSchema.parse(body);
+    const { passage, topic, length, style, version } = DevotionalRequestSchema.parse(body);
 
     if (!passage && !topic) {
       return NextResponse.json(
@@ -32,27 +64,18 @@ export async function POST(req: NextRequest) {
     }
 
     const bibleService = new BibleDataService();
-    let verseText = '';
-    let verseRef = null;
 
-    if (passage) {
-      const { extractVerseFromQuery, formatVerseForApi } = await import('@/lib/utils/verse-parser');
-      verseRef = extractVerseFromQuery(passage);
-      
-      if (verseRef) {
-        try {
-          const { formatVerseForApi } = await import('@/lib/utils/verse-parser');
-          const apiFormattedRef = formatVerseForApi(verseRef);
-          const verse = await bibleService.getVerse(apiFormattedRef);
-          if (isUsableVerse(verse)) {
-            verseText = verse.text;
-          } else {
-            console.warn(`No usable verse text for ${apiFormattedRef}; continuing without scripture context.`);
-          }
-        } catch (error) {
-          console.warn('Could not fetch verse:', error);
-        }
-      }
+    // Record the edition the provider actually served, not the one requested.
+    // A miss is not fatal: the devotional continues without Scripture and the
+    // prompt forbids the model from supplying a quotation from memory.
+    const scripture = await fetchDevotionalScripture(bibleService, passage, version);
+    if (!scripture.ok && passage) {
+      console.warn(
+        `[Devotional] No Scripture text for ${passage} ` +
+          `(requested ${version}): ${scripture.reason}` +
+          `${scripture.detail ? ` - ${scripture.detail}` : ''}. ` +
+          'Continuing without Scripture; the prompt forbids quoting verse text.'
+      );
     }
 
     const systemPrompt = `You are a spiritual formation expert creating ${length} ${style} daily devotional content.
@@ -70,6 +93,11 @@ ${style === 'practical' ? '- Action-oriented and concrete\n- Specific steps for 
 ${style === 'devotional' ? '- Warm and personal\n- Emphasize God\'s character and promises\n- Encouraging and uplifting' : ''}
 ${style === 'scholarly' ? '- More theological depth\n- Historical context included\n- Deeper biblical connections' : ''}
 
+SCRIPTURE HANDLING:
+- The only Scripture text available to you is the text supplied in the user message. Print no other verse text.
+- Never attribute wording to a translation that is not named in the supplied text.
+- Never invent, reconstruct, or "recall" a verse quotation to fill a gap.
+
 Keep it:
 - Accessible yet profound
 - Rooted in Scripture
@@ -78,7 +106,7 @@ Keep it:
 
     const userPrompt = `${passage ? `Create a ${length} daily devotional on ${passage}.` : `Create a ${length} daily devotional on the topic: ${topic}.`}
 
-${verseText ? `SCRIPTURE:\n${verseText}\n` : ''}
+${devotionalScripturePrompt(scripture)}
 
 Please provide:
 1. A clear Scripture reference or passage
@@ -124,11 +152,14 @@ Format as a complete, ready-to-use devotional.`;
         style,
         content: devotionalContent,
         date: new Date().toISOString().split('T')[0],
+        // Provenance for the text the model was given. `null` means no Scripture
+        // was available at all, so nothing in `content` should be a quotation.
+        scripture: scripture.ok ? devotionalScriptureSummary(scripture.scripture) : null,
       },
     });
   } catch (error) {
     console.error('Devotional generation error:', error);
-    
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         { success: false, error: 'Invalid request', details: error.errors },
@@ -142,4 +173,3 @@ Format as a complete, ready-to-use devotional.`;
     );
   }
 }
-

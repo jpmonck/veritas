@@ -4,6 +4,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import type { DevotionalScriptureSummary } from '@/lib/services/devotional-scripture'
 
 interface EmailOptions {
   to: string
@@ -100,6 +101,8 @@ export class EmailService {
       passage: string
       content: string
       date: string
+      /** Edition the provider actually served; omitted when nothing was fetched. */
+      scripture?: DevotionalScriptureSummary | null
     }
   ): Promise<{ success: boolean; error?: string }> {
     const html = this.generateDevotionalEmailHTML(devotional)
@@ -119,7 +122,20 @@ export class EmailService {
     passage: string
     content: string
     date: string
+    scripture?: DevotionalScriptureSummary | null
   }): string {
+    // The body's Scripture came from whatever edition the provider chain served.
+    // Name it next to the passage heading so a WEB stand-in is never read as the
+    // subscriber's chosen edition, and repeat the disclosure when they differ.
+    const editionLabel = devotional.scripture?.label || ''
+    const editionNotice = devotional.scripture?.notice || ''
+    const scriptureMeta = editionLabel
+      ? `<p style="margin: 10px 0 0 0; color: #666; font-size: 13px;">Scripture (${editionLabel})</p>` +
+        (editionNotice
+          ? `<p style="margin: 6px 0 0 0; color: #666; font-size: 12px;">${editionNotice}</p>`
+          : '')
+      : ''
+
     return `
 <!DOCTYPE html>
 <html>
@@ -160,6 +176,7 @@ export class EmailService {
               <h2 style="margin: 0 0 15px 0; color: #8B2635; font-size: 22px; font-weight: 600;">
                 ${devotional.passage}
               </h2>
+              ${scriptureMeta}
             </td>
           </tr>
           
