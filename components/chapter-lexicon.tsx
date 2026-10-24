@@ -75,7 +75,7 @@ export function readerGloss(value: string): string {
   return text.replace(/[\s,;:]+$/, '')
 }
 
-function scriptFor(language: ChapterLexiconWord['language']) {
+export function scriptFor(language: ChapterLexiconWord['language']) {
   if (language === 'hebrew') {
     return { className: 'font-[family-name:var(--font-hebrew)]', lang: 'he', dir: 'rtl' as const }
   }

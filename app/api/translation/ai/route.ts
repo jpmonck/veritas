@@ -9,6 +9,7 @@ import { transliterate as greekTransliterate } from 'greek-transliteration'
 import { transliterate as hebrewTransliterate } from 'hebrew-transliteration'
 import { createClient } from '@supabase/supabase-js'
 import * as bookHelpers from '@/utils/book-helpers'
+import { verseLanguage, withStudyLanguage } from '@/lib/bible/verse-language'
 import { ensureHotPassagesWarm } from '@/lib/services/hot-passages-manager'
 
 interface AITranslationRequest {
@@ -136,6 +137,10 @@ export async function POST(request: NextRequest) {
     }
 
     const canonicalReference = canonicalizeReference(passage)
+    // The language of the verse itself, not of the client's request: the
+    // reader asks for `hebrew` for the whole Old Testament, so Daniel 2 and
+    // Ezra 4 would otherwise be handed back as Hebrew.
+    const studyLanguage = verseLanguage(canonicalReference)
     const uiLanguage = detectUiLanguage(request, context?.uiLanguage as string | undefined)
 
     const cachedRow = await getCachedTranslation(
@@ -163,7 +168,9 @@ export async function POST(request: NextRequest) {
         originalText: cachedRow.original_text ?? '',
         transliteration: cachedRow.transliteration ?? '',
         insights: normalized.insights ?? cachedRow.insights ?? [],
-        wordStudies: normalized.wordStudies ?? cachedRow.word_studies ?? [],
+        // Cached rows written before this field existed get tagged on the way
+        // out, so the fix applies to the whole cache without a migration.
+        wordStudies: withStudyLanguage(normalized.wordStudies ?? cachedRow.word_studies ?? [], studyLanguage),
         confidence: normalized.confidence ?? cachedRow.confidence ?? null,
         confidenceBreakdown: cachedRow.confidence_breakdown ?? null,
         cached: true,
@@ -295,6 +302,12 @@ export async function POST(request: NextRequest) {
         wordStudies: aiTranslation.wordStudies,
         confidence: confidenceScore,
       })
+      // Persist the language with the study so the cache carries the same
+      // contract the client now relies on.
+      const wordStudies = withStudyLanguage(
+        normalizedPayload.wordStudies ?? aiTranslation.wordStudies ?? [],
+        studyLanguage
+      )
 
       await saveCachedTranslation({
         reference: canonicalReference,
@@ -306,7 +319,7 @@ export async function POST(request: NextRequest) {
         transliteration: originalText.transliteration,
         translation: normalizedPayload.translation,
         insights: normalizedPayload.insights ?? aiTranslation.insights ?? [],
-        wordStudies: normalizedPayload.wordStudies ?? aiTranslation.wordStudies ?? [],
+        wordStudies,
         confidence: normalizedPayload.confidence ?? (typeof confidenceScore === 'number' && Math.abs(confidenceScore - 0.7) >= 0.05 ? confidenceScore : undefined),
         confidenceBreakdown,
         metadata: {
@@ -322,7 +335,7 @@ export async function POST(request: NextRequest) {
         originalText: originalText.text,
         transliteration: originalText.transliteration,
         insights: normalizedPayload.insights ?? aiTranslation.insights ?? [],
-        wordStudies: normalizedPayload.wordStudies ?? aiTranslation.wordStudies ?? [],
+        wordStudies,
         confidence: normalizedPayload.confidence ?? (typeof confidenceScore === 'number' && Math.abs(confidenceScore - 0.7) >= 0.05 ? confidenceScore : undefined),
         confidenceBreakdown: confidenceBreakdown,
         cached: false,
@@ -338,7 +351,7 @@ export async function POST(request: NextRequest) {
       originalText: originalText.text,
       transliteration: originalText.transliteration,
       insights: aiTranslation.insights,
-      wordStudies: aiTranslation.wordStudies,
+      wordStudies: withStudyLanguage(aiTranslation.wordStudies, studyLanguage),
       confidence: confidenceScore,
       confidenceBreakdown: confidenceBreakdown,
       cached: false,

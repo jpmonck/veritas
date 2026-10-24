@@ -5,7 +5,7 @@ import { AlertTriangle, Book, ChevronLeft, ChevronRight, Loader2, RefreshCcw, Sh
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { ChapterLexicon } from './chapter-lexicon'
+import { ChapterLexicon, scriptFor } from './chapter-lexicon'
 import { logger } from '@/lib/logger'
 import { usePreferredUiLanguage } from '@/hooks/use-preferred-ui-language'
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -20,6 +20,12 @@ interface WordStudyNote {
   contextualMeaning?: string
   semanticDomains?: string[]
   significance?: string
+  // The verse's own language, supplied by /api/translation/ai. The `word`
+  // field is named "original_greek_word" in the prompt but holds Hebrew,
+  // Aramaic or Greek, and the string alone cannot tell Aramaic from Hebrew.
+  // Older cached payloads have no language, so the renderer leaves them
+  // unadorned rather than guessing from the code points.
+  language?: 'greek' | 'hebrew' | 'aramaic'
 }
 
 interface VerseDisplay {
@@ -134,6 +140,22 @@ function renderWordStudies(text: string, studies?: WordStudyNote[]) {
       segments.push(<Fragment key={`text-${idx}`}>{text.slice(cursor, highlight.start)}</Fragment>)
     }
 
+    // The API tags the study with the verse's own language. `word` can be
+    // Hebrew, Aramaic or Greek despite its "original_greek_word" field name,
+    // so the face, direction and BCP-47 tag all come from scriptFor(); the
+    // same helper the lexicon uses. An untagged study (an older cached
+    // payload) is left as it is rather than guessed from the code points.
+    const headword =
+      highlight.study.word || highlight.study.transliteration || highlight.display
+    // Only the word and the matched verse text are original-language runs;
+    // the transliteration fallback is Latin and stays in the body face.
+    const headwordIsTransliteration =
+      !highlight.study.word && Boolean(highlight.study.transliteration)
+    const script =
+      !headwordIsTransliteration && highlight.study.language
+        ? scriptFor(highlight.study.language)
+        : null
+
     segments.push(
       <Tooltip key={`highlight-${idx}`}>
         <TooltipTrigger asChild>
@@ -144,34 +166,43 @@ function renderWordStudies(text: string, studies?: WordStudyNote[]) {
             {highlight.display}
           </span>
         </TooltipTrigger>
-        <TooltipContent className="max-w-md space-y-2">
+        <TooltipContent className="max-w-[calc(100vw-2rem)] space-y-2 md:max-w-md">
           <div>
-            <p className="font-semibold text-accent">
-              {highlight.study.word || highlight.study.transliteration || highlight.display}
+            <p
+              className={`font-semibold text-accent${script ? ` ${script.className}` : ''}`}
+              lang={script?.lang}
+              dir={script?.dir ?? (headwordIsTransliteration ? 'ltr' : undefined)}
+            >
+              {headword}
             </p>
             {highlight.study.transliteration && highlight.study.word && (
-              <p className="text-xs text-muted-foreground">
+              // A transliteration is Latin script and must not inherit the
+              // direction of the original-language run above it.
+              <p className="text-xs text-muted-foreground" dir="ltr">
                 Transliteration: {highlight.study.transliteration}
               </p>
             )}
           </div>
           {highlight.study.definition && (
-            <p className="text-sm">
+            // `auto` takes the direction from the field's own first strong
+            // character, so the English prose cannot be reordered by a
+            // neighbouring RTL run. Same reason as the lexicon glosses.
+            <p className="text-sm" dir="auto" lang="en">
               <span className="font-medium">Definition:</span> {highlight.study.definition}
             </p>
           )}
           {highlight.study.contextualMeaning && (
-            <p className="text-sm">
+            <p className="text-sm" dir="auto" lang="en">
               <span className="font-medium">Context:</span> {highlight.study.contextualMeaning}
             </p>
           )}
           {highlight.study.semanticDomains && highlight.study.semanticDomains.length > 0 && (
-            <p className="text-sm">
+            <p className="text-sm" dir="auto" lang="en">
               <span className="font-medium">Domains:</span> {highlight.study.semanticDomains.join(', ')}
             </p>
           )}
           {highlight.study.significance && (
-            <p className="text-sm">
+            <p className="text-sm" dir="auto" lang="en">
               <span className="font-medium">Significance:</span> {highlight.study.significance}
             </p>
           )}
