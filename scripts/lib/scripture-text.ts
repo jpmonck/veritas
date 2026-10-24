@@ -17,7 +17,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 
 import { parseFile, resolveCollisions, type Token } from '../load-stepbible-greek'
-import { loadOrderedVerseReadings } from './wlc-word-forms'
+import { loadOrderedVerseReadings, loadOrderedVerseWords } from './wlc-word-forms'
 import { greekTokens, normalizeGreek, normalizeHebrew } from './scripture-normalize'
 import type { VerseRef } from './scripture-reference'
 
@@ -35,6 +35,14 @@ export interface VerseText {
   rawQere: string[] | null
   /** TAGNT positions, for the Greek source-contiguity check. */
   positions?: number[]
+  /**
+   * Strong's numbers and lexicon lemmas for the ketiv words, parallel to
+   * `words`. The fidelity audit ignores these; `check:glosses` uses them to
+   * prove that an `href` points at a word that is actually in the quotation.
+   * Optional so a corpus without lexical annotation (Swete) simply has none.
+   */
+  strongs?: (string | null)[]
+  lemmas?: (string | null)[]
   /**
    * Greek only: the Nestle-Aland text of this verse, rebuilt from TAGNT's
    * editions and variants columns. The amalgamated `words` stream is a union of
@@ -138,12 +146,32 @@ export function loadWlcCorpus(dir: string, onlyBooks?: Set<string>): Corpus {
     if (!book) continue
     if (onlyBooks && !onlyBooks.has(book)) continue
     const xml = readFileSync(`${dir}/${name}`, 'utf8')
+    // The lemma attribute lives on the same `<w>` nodes as the written form.
+    // Read it in a second pass rather than changing `loadOrderedVerseReadings`,
+    // whose return type four annotation tools depend on. Only ketiv words are
+    // annotated; a qere quotation leaves `strongs` empty and the gloss gate
+    // skips it rather than guessing at a margin reading's number.
+    const lexicalByOsis = new Map<string, { strongs: (string | null)[]; lemmas: (string | null)[] }>()
+    for (const verse of loadOrderedVerseWords(xml)) {
+      const numbers = verse.words.map((word) => {
+        const match = word.lemma.match(/(\d+)(?:\s*[a-z])?\s*$/)
+        return match ? `H${Number(match[1])}` : null
+      })
+      lexicalByOsis.set(verse.osisID, {
+        strongs: numbers,
+        lemmas: verse.words.map((word) => {
+          const match = word.lemma.match(/^[a-z]+\/(.+)$/)
+          return match ? match[1] : word.lemma
+        }),
+      })
+    }
     for (const verse of loadOrderedVerseReadings(xml)) {
       const parts = verse.osisID.split('.')
       if (parts.length < 3) continue
       const chapter = Number(parts[1])
       const number = Number(parts[2])
       if (!Number.isFinite(chapter) || !Number.isFinite(number)) continue
+      const lexical = lexicalByOsis.get(verse.osisID)
       verses.set(verseKey(book, chapter, number), {
         book,
         chapter,
@@ -152,6 +180,8 @@ export function loadWlcCorpus(dir: string, onlyBooks?: Set<string>): Corpus {
         rawWords: verse.ketiv.map((word) => word.replace(/\//g, '')),
         qere: verse.qere ? verse.qere.map(normalizeHebrew).filter(Boolean) : null,
         rawQere: verse.qere ? verse.qere.map((word) => word.replace(/\//g, '')) : null,
+        strongs: lexical?.strongs ?? [],
+        lemmas: lexical?.lemmas ?? [],
       })
     }
     books += 1
@@ -217,15 +247,26 @@ export function loadGreekCorpus(paths: string[]): Corpus {
     list.sort((a, b) => a.position - b.position)
     const first = list[0]
     const nestle = nestleByVerse.get(key)
+    // One filtered pass keeps `words`, `strongs` and `lemmas` index-aligned:
+    // `auditLines` slices them by the same offset.
+    const kept = list
+      .map((token) => ({
+        word: normalizeGreek(token.form),
+        strongs: token.strongs || null,
+        lemma: token.lemma || null,
+      }))
+      .filter((entry) => entry.word.length > 0)
     verses.set(key, {
       book: first.book,
       chapter: first.chapter,
       verse: first.verse,
-      words: list.map((token) => normalizeGreek(token.form)).filter(Boolean),
+      words: kept.map((entry) => entry.word),
       rawWords: list.map((token) => token.form),
       qere: null,
       rawQere: null,
       positions: list.map((token) => token.position),
+      strongs: kept.map((entry) => entry.strongs),
+      lemmas: kept.map((entry) => entry.lemma),
       nestleWords: nestle
         ? [...nestle.keys()].sort((a, b) => a - b).map((position) => nestle.get(position) as string)
         : [],

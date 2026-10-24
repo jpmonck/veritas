@@ -3,6 +3,9 @@
 # Blocking:
 #   npm run check:lessons   structural completeness of all 3,096 lessons
 #   npm run check:fidelity  every quoted form is contiguous in its cited corpus
+#   npm run check:glosses   every gloss/transliteration is non-empty, script-
+#                           correct, consonant-aligned with its form, and every
+#                           Strong's link agrees with the matched source tokens
 #   npm test                behaviour suite (Vitest): mappers, pure helpers,
 #                           course data invariants and agent/tool wiring
 #   npm run typecheck       `tsc --noEmit`, errors zero on a fresh checkout
@@ -145,6 +148,16 @@ jobs:
 
       - name: Fidelity gate (forms vs corpora)
         run: npm run check:fidelity
+
+      # Semantic gate. Reuses the corpora restored above: it aligns each quoted
+      # form with the source token that carries it, then checks the `gloss` and
+      # `sound` fields the fidelity gate never reads. Every rule is falsifiable
+      # with no legitimate corpus line failing it (verified over all 15,010
+      # lines before it was made blocking). The one measured-but-noisy class —
+      # whether the English sense is attested for the matched lemma — stays out
+      # of the gate: only 1 of 103 suspects was a real defect.
+      - name: Gloss gate (glosses vs lexicon links)
+        run: npm run check:glosses
 
   types:
     name: TypeScript (blocking)

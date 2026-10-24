@@ -396,7 +396,9 @@ function crossReferenceRegressionTest(corpus: Corpus): void {
     lineIndex: 0,
     form,
     sound: '',
+    gloss: '',
     note,
+    href: null,
   })
   const expected = ['דריוש']
   const cited = auditLines('aramaic', 'hebrew', [line('regression-cited', 'Ezra 6:1', null)], corpus).lines[0]
@@ -446,7 +448,9 @@ function lxxRegressionTest(corpus: Corpus): void {
     lineIndex: 0,
     form,
     sound: '',
+    gloss: '',
     note: null,
+    href: null,
   })
   const cited = auditLines('greek-lxx', 'greek', [line('lxx-regression-cited', 'Jonah 1:2')], corpus).lines[0]
   const wrongVerse = auditLines('greek-lxx', 'greek', [line('lxx-regression-wrong', 'Jonah 1:10')], corpus)

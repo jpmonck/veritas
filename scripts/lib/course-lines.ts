@@ -23,7 +23,9 @@ export function collectCourseLines(course: LanguageCourse): CourseLineRecord[] {
           lineIndex,
           form: line.form,
           sound: line.sound,
+          gloss: line.gloss,
           note: line.note ?? null,
+          href: line.href ?? null,
         })
       })
     })

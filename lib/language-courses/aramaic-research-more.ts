@@ -349,7 +349,7 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The finite verb',
         body: 'This passive form is finite. It carries the main report about Daniel.',
         lines: [
-          { form: 'הִשְׁתְּכַחַת', sound: 'me-fa-shar', gloss: 'was found', href: '/lexicon/H7912?language=aramaic' },
+          { form: 'הִשְׁתְּכַחַת', sound: 'hish-te-kha-khat', gloss: 'was found', href: '/lexicon/H7912?language=aramaic' },
           { form: 'רוּחַ', sound: 'roo-akh', gloss: 'spirit', href: '/lexicon/H7308?language=aramaic' },
         ],
       },

@@ -54,7 +54,11 @@ export interface CourseLineRecord {
   lineIndex: number
   form: string
   sound: string
+  /** The English rendering the semantic gate reads; '' in structural fixtures. */
+  gloss: string
   note: string | null
+  /** `/lexicon/<number>` when the line links a lexicon entry, else null. */
+  href: string | null
 }
 
 export type OutsideClass =
@@ -82,10 +86,19 @@ export interface LineResult {
   needle?: string[]
   dropped?: string[]
   outsideClass?: OutsideClass
+  another?: string
   /** True when the line is out of the cited passage but its note names the source verse. */
   abridged?: boolean
   elsewhere?: string
   missing?: string[]
+  /**
+   * Strong's numbers of the words the form matched, in source order. Present
+   * only for a contiguous single-run match against a corpus that annotates
+   * lemmas; `check:glosses` uses it to test the line's lexicon link.
+   */
+  matchedStrongs?: (string | null)[]
+  /** The matched source words with pointing intact, parallel to `matchedStrongs`. */
+  matchedRaw?: string[]
 }
 
 export interface ReferenceError {
@@ -226,6 +239,14 @@ interface Unit {
   label: string
   kind: 'ketiv' | 'qere' | 'nestle'
   words: string[]
+  /** The same words with pointing intact, parallel to `words`. */
+  rawWords: string[]
+  /**
+   * Strong's numbers parallel to `words`, where the corpus carries them. Empty
+   * when the unit is a margin reading or a rebuilt edition stream, so a caller
+   * can tell "no number" from "wrong number".
+   */
+  strongs: (string | null)[]
 }
 
 /** Prefer the reference as written; fall back to the corpus' English->source map. */
@@ -282,12 +303,35 @@ function unitsForRefs(refs: VerseRef[], corpus: Corpus): Unit[] {
       : `${first.book} ${first.chapter}:${first.verse}-${last.chapter}:${last.verse}`
   const ketiv: string[] = []
   const qere: string[] = []
+  const ketivStrongs: (string | null)[] = []
+  let annotated = true
   for (const verse of verses) {
     ketiv.push(...verse.words)
     qere.push(...(verse.qere ?? verse.words))
+    if (verse.strongs && verse.strongs.length === verse.words.length) {
+      ketivStrongs.push(...verse.strongs)
+    } else {
+      annotated = false
+    }
   }
-  const units: Unit[] = [{ label, kind: 'ketiv', words: ketiv }]
-  if (verses.some((verse) => verse.qere)) units.push({ label, kind: 'qere', words: qere })
+  const units: Unit[] = [
+    {
+      label,
+      kind: 'ketiv',
+      words: ketiv,
+      rawWords: verses.flatMap((verse) => verse.rawWords),
+      strongs: annotated ? ketivStrongs : [],
+    },
+  ]
+  if (verses.some((verse) => verse.qere)) {
+    units.push({
+      label,
+      kind: 'qere',
+      words: qere,
+      rawWords: verses.flatMap((verse) => verse.rawQere ?? verse.rawWords),
+      strongs: [],
+    })
+  }
   // Greek carries a second, edition-specific reading. The amalgamated `words`
   // stream is a union of every edition's positions, so a Nestle quotation can
   // look non-contiguous when a TR/Byz-only word occupies a slot inside it. A
@@ -304,6 +348,8 @@ function unitsForRefs(refs: VerseRef[], corpus: Corpus): Unit[] {
       label: `${label} (Nestle-Aland)`,
       kind: 'nestle',
       words: verses.flatMap((verse) => verse.nestleWords ?? []),
+      rawWords: [],
+      strongs: [],
     })
   }
   return units
@@ -450,7 +496,23 @@ export function auditLines(
     }
     if (match) {
       counts.contiguous += 1
-      results.push({ line, status: 'contiguous', unit: match.unit.label, offset: match.offset, needle: tokens })
+      const matchedStrongs =
+        runs.length === 1 && match.unit.strongs.length === match.unit.words.length
+          ? match.unit.strongs.slice(match.offset, match.offset + tokens.length)
+          : []
+      const matchedRaw =
+        runs.length === 1 && match.unit.rawWords.length === match.unit.words.length
+          ? match.unit.rawWords.slice(match.offset, match.offset + tokens.length)
+          : []
+      results.push({
+        line,
+        status: 'contiguous',
+        unit: match.unit.label,
+        offset: match.offset,
+        needle: tokens,
+        ...(matchedStrongs.length ? { matchedStrongs } : {}),
+        ...(matchedRaw.length ? { matchedRaw } : {}),
+      })
       continue
     }
 

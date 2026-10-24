@@ -1433,7 +1433,7 @@ export const aramaicSceneLessons: CourseLesson[] = [
           { form: "לְחֶם", sound: "le-khem", gloss: "a feast", note: "The Hebrew look-alike לֶחֶם is bread." },
           { form: "לְמָאנֵי דַּהֲבָא", sound: "le-ma-nei da-ha-va", gloss: "the vessels of gold" },
           { form: "בִירוּשְׁלֶם", sound: "vee-ru-sha-lem", gloss: "Jerusalem" },
-          { form: "חַמְרָא", sound: "sha-teh", gloss: "drank" },
+          { form: "חַמְרָא", sound: "kham-ra", gloss: "wine" },
         ],
       },
       {
@@ -1474,7 +1474,7 @@ export const aramaicSceneLessons: CourseLesson[] = [
         body: "Say each word with its classroom sound, then the English. A note names the Hebrew look-alike when there is one.",
         lines: [
           { form: "אֶצְבְּעָן", sound: "ets-be-an", gloss: "fingers" },
-          { form: "יַד", sound: "e-nash", gloss: "a man, a human" },
+          { form: "יַד", sound: "yad", gloss: "hand" },
           { form: "כָתְבָה", sound: "ka-te-va", gloss: "writing", note: "The form in the verse is כָתְבָה." },
           { form: "הֵיכְלָא", sound: "hay-khe-la", gloss: "the palace", note: "The Hebrew look-alike is הֵיכָל." },
         ],
