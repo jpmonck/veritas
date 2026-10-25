@@ -14,6 +14,7 @@ import {
   blockedTextBaseNotice,
   isMissingTextBaseColumn,
   selectTextBase,
+  textBaseNotice,
   type TextBase,
   type TextBaseRequest,
 } from '@/lib/bible/text-base';
@@ -1619,7 +1620,13 @@ export class BibleDataService {
         reference,
         requested,
         blocked,
-        notice: blockedTextBaseNotice(reference, dbData.availableBases, requested),
+        // A refused read explains why it is empty; a served TR verse discloses
+        // its tradition. Without the second arm the KJV path returns the
+        // Scrivener tokens with `notice: null`, and the research API loses the
+        // provenance it exists to carry.
+        notice:
+          blockedTextBaseNotice(reference, dbData.availableBases, requested) ??
+          textBaseNotice(dbData.servedBase),
         ...dbData,
       };
     }

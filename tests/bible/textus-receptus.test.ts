@@ -17,7 +17,20 @@ const MIGRATION = new URL(
   ROOT,
 )
 
-function tagntTokens() {
+type TagntTokens = ReturnType<typeof resolveCollisions>
+
+let cachedTagntTokens: TagntTokens | null = null
+
+/**
+ * Parse the ~100 MB TAGNT corpus once per file.
+ *
+ * Parsing takes several seconds. It used to run again inside each test that
+ * needed the tokens, which put the second parse over vitest's 5 s default and
+ * failed this file intermittently (a timeout, not a payload mismatch). The
+ * corpus is read-only for the whole run, so one parse serves every caller.
+ */
+function tagntTokens(): TagntTokens {
+  if (cachedTagntTokens) return cachedTagntTokens
   const missing = TR_SOURCE.files.filter(
     (name) => !existsSync(new URL(`data/stepbible/${name}`, ROOT)),
   )
@@ -27,12 +40,19 @@ function tagntTokens() {
         'CI restores it before the gates; locally run `npx tsx scripts/extract-textus-receptus.ts --check`, which downloads it.',
     )
   }
-  return resolveCollisions(
+  cachedTagntTokens = resolveCollisions(
     TR_SOURCE.files.flatMap((name) =>
       parseFile(readFileSync(new URL(`data/stepbible/${name}`, ROOT), 'utf8')).tokens,
     ),
   )
+  return cachedTagntTokens
 }
+
+/**
+ * Budget for a test whose first act may be that one parse. Generous on purpose:
+ * this measures corpus I/O, not the code under test.
+ */
+const CORPUS_TIMEOUT_MS = 60_000
 
 describe('the sixteen KJV-only verses, derived from TAGNT', () => {
   const tokens = tagntTokens()
@@ -87,7 +107,7 @@ describe('the committed migration payload', () => {
     const tokens = tagntTokens()
     const verses = extractTextusReceptusVerses(tokens)
     expect(readFileSync(MIGRATION, 'utf8')).toBe(migrationSql(verses))
-  })
+  }, CORPUS_TIMEOUT_MS)
 
   it('carries the provenance column and the guarded payload', () => {
     const sql = readFileSync(MIGRATION, 'utf8')
@@ -99,5 +119,5 @@ describe('the committed migration payload', () => {
     const rows = sql.split('\n').filter((line) => line.trimStart().startsWith('((select id from greek_words'))
     expect(rows).toHaveLength(TR_TOTAL_TOKENS)
     expect(trInsertSql(extractTextusReceptusVerses(tagntTokens()))).toContain(rows[0].trim())
-  })
+  }, CORPUS_TIMEOUT_MS)
 })

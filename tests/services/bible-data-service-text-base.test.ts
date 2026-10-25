@@ -126,6 +126,10 @@ describe('readOriginalLanguage with two Greek traditions', () => {
     expect(reading.servedBase).toBe('tr')
     expect(reading.blocked).toBe(false)
     expect(reading.words.map((word) => word.word)).toEqual(TR_WORDS)
+    // The words travel with their provenance: a KJV read must be told the
+    // Greek is the Textus Receptus, not silently presented as the critical text.
+    expect(reading.notice).toMatch(/Textus Receptus \(Scrivener 1894\)/)
+    expect(reading.notice).toMatch(/not in the critical text/)
   })
 
   it('keeps the critical text for a KJV read where it exists', async () => {
@@ -134,6 +138,7 @@ describe('readOriginalLanguage with two Greek traditions', () => {
     })
     expect(reading.servedBase).toBe('na')
     expect(reading.words.map((word) => word.word)).toEqual(['καὶ'])
+    expect(reading.notice).toBeNull()
   })
 
   it('does not fall through to a provider when the base blocks the read', async () => {
