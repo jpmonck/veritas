@@ -110,11 +110,12 @@ describe('getOriginalLanguageData Aramaic union', () => {
 
     const { BibleDataService } = await import('@/lib/services/bible-data-service')
     const service = Object.create(BibleDataService.prototype) as InstanceType<typeof BibleDataService>
-    const words = await (
+    const reading = await (
       service as unknown as {
-        fetchFromDatabase: (reference: string) => Promise<Array<Record<string, unknown>> | null>
+        fetchFromDatabase: (reference: string) => Promise<{ words: Array<Record<string, unknown>> } | null>
       }
     ).fetchFromDatabase('Ezra 4:9')
+    const words = reading?.words ?? null
 
     expect(words).not.toBeNull()
     expect(words).toHaveLength(17)
@@ -132,11 +133,12 @@ describe('getOriginalLanguageData Aramaic union', () => {
 
     const { BibleDataService } = await import('@/lib/services/bible-data-service')
     const service = Object.create(BibleDataService.prototype) as InstanceType<typeof BibleDataService>
-    const words = await (
+    const reading = await (
       service as unknown as {
-        fetchFromDatabase: (reference: string) => Promise<Array<Record<string, unknown>> | null>
+        fetchFromDatabase: (reference: string) => Promise<{ words: Array<Record<string, unknown>> } | null>
       }
     ).fetchFromDatabase('Ezra 4:9')
+    const words = reading?.words ?? null
 
     expect(words?.[1]).toMatchObject({
       word: HEBREW_FORMS[1],

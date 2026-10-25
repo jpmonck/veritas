@@ -19,6 +19,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 import { mergeOccurrenceRows } from '@/lib/bible/occurrence-coverage'
+import { isMissingTextBaseColumn } from '@/lib/bible/text-base'
 import {
   englishChapterSources,
   englishToHebrewVerse,
@@ -53,12 +54,21 @@ interface OccurrenceRow extends Row {
 
 const SELECTS: Record<Language, string> = {
   greek:
-    'form, position, strongs_number, morphological_code, greek_words(lemma, transliteration, definition, part_of_speech, semantic_domain)',
+    'form, position, strongs_number, morphological_code, text_base, greek_words(lemma, transliteration, definition, part_of_speech, semantic_domain)',
   hebrew:
     'form, word_index, morphological_code, hebrew_words(lemma, transliteration, strongs_number, definition, semantic_domain)',
   aramaic:
     'form, word_index, morphological_code, aramaic_words(lemma, transliteration, strongs_number, definition, semantic_domain)',
 }
+
+/**
+ * The Greek select for a database where the TR migration has not been applied.
+ * Rows there are pre-migration `na`, so omitting the column is not a different
+ * reading — it is exactly the reading the oracle served before the column
+ * existed.
+ */
+const GREEK_SELECT_WITHOUT_TEXT_BASE =
+  'form, position, strongs_number, morphological_code, greek_words(lemma, transliteration, definition, part_of_speech, semantic_domain)'
 
 const TABLES: Record<Language, string> = {
   greek: 'greek_occurrences',
@@ -288,6 +298,13 @@ class PromiseLruCache<K, V> {
 export class SupabaseClaimOracle implements Oracle {
   private readonly verseCache: PromiseLruCache<string, VerseEvidence | null>
   private readonly chapterCache: PromiseLruCache<string, number | null>
+  /**
+   * Set when a Greek query failed because `greek_occurrences.text_base` does
+   * not exist yet. The client then reads the pre-migration corpus (every row
+   * `na`) instead of throwing, so an un-migrated database is not mistaken for
+   * an empty one.
+   */
+  private textBaseColumnMissing = false
 
   constructor(
     private readonly client: SupabaseClient,
@@ -387,21 +404,43 @@ export class SupabaseClaimOracle implements Oracle {
     // contract the route uses (`mergeOccurrenceRows`), and each row keeps the
     // lexicon table it actually points at.
     if (language === 'aramaic') return this.queryAramaicVerseRows(variant, chapter, verse)
-    let query = this.client
-      .from(TABLES[language])
-      .select(SELECTS[language])
-      .eq('book', variant)
-      .eq('chapter', chapter)
-      .eq('verse', verse)
-    if (language !== 'greek') query = query.not('word_index', 'is', null)
-    const ordered =
-      language === 'greek'
+    const run = (select: string) => {
+      let query = this.client
+        .from(TABLES[language])
+        .select(select)
+        .eq('book', variant)
+        .eq('chapter', chapter)
+        .eq('verse', verse)
+      if (language !== 'greek') query = query.not('word_index', 'is', null)
+      return language === 'greek'
         ? query.order('position', { ascending: true })
         : query.order('word_index', { ascending: true })
-    const { data, error } = await ordered
+    }
+    let { data, error } = await run(
+      language === 'greek' && this.textBaseColumnMissing
+        ? GREEK_SELECT_WITHOUT_TEXT_BASE
+        : SELECTS[language],
+    )
+    if (error && language === 'greek' && !this.textBaseColumnMissing && isMissingTextBaseColumn(error)) {
+      // The TR migration has not been applied. Every row is the pre-migration
+      // default `na`; dropping `text_base` from the select keeps the oracle
+      // reading those rows instead of failing the verification.
+      this.textBaseColumnMissing = true
+      ;({ data, error } = await run(GREEK_SELECT_WITHOUT_TEXT_BASE))
+    }
     if (error) throw new Error(`${TABLES[language]}: ${error.message}`)
     const rows = (data ?? []) as unknown as Row[]
-    return { rows, lexicons: rows.map(() => LEXICON_KEY[language]) }
+    // A verifier answers one question: does the cited text match the critical
+    // text? `greek_occurrences` now also carries Textus Receptus rows for the
+    // sixteen verses the critical text omits, with `text_base = 'tr'`. Reading
+    // those here would confirm an NA claim against TR text, so they are
+    // dropped and the claim stays unverified (the oracle returns no evidence,
+    // it does not call the claim false).
+    const served =
+      language === 'greek'
+        ? rows.filter((row) => (row.text_base ?? 'na') === 'na')
+        : rows
+    return { rows: served, lexicons: served.map(() => LEXICON_KEY[language]) }
   }
 
   private async queryAramaicVerseRows(
@@ -503,7 +542,15 @@ export class SupabaseClaimOracle implements Oracle {
         if (latest > 0) return latest
         continue
       }
-      const parsed = await this.queryLastVerseInTable(TABLES[language], variant, chapter)
+      const parsed = await this.queryLastVerseInTable(
+        TABLES[language],
+        variant,
+        chapter,
+        // An NA verifier must not let a TR-only verse inflate the chapter's
+        // last verse. None of the sixteen is currently last in its chapter,
+        // but the bound must follow the base, not today's data.
+        language === 'greek' ? 'na' : undefined,
+      )
       if (parsed !== null) return parsed
     }
     return null
@@ -513,14 +560,25 @@ export class SupabaseClaimOracle implements Oracle {
     table: string,
     variant: string,
     chapter: number,
+    textBase?: string,
   ): Promise<number | null> {
-    const { data, error } = await this.client
-      .from(table)
-      .select('verse')
-      .eq('book', variant)
-      .eq('chapter', chapter)
-      .order('verse', { ascending: false })
-      .limit(1)
+    const run = (filterByBase: boolean) => {
+      let query = this.client
+        .from(table)
+        .select('verse')
+        .eq('book', variant)
+        .eq('chapter', chapter)
+      if (textBase && filterByBase) query = query.eq('text_base', textBase)
+      return query.order('verse', { ascending: false }).limit(1)
+    }
+    let { data, error } = await run(Boolean(textBase) && !this.textBaseColumnMissing)
+    if (error && textBase && !this.textBaseColumnMissing && isMissingTextBaseColumn(error)) {
+      // Un-migrated database: every verse is `na`, so the unfiltered maximum is
+      // the critical-text maximum. The bound must not fail just because the
+      // provenance column has not been added yet.
+      this.textBaseColumnMissing = true
+      ;({ data, error } = await run(false))
+    }
     if (error) throw new Error(`${table}: ${error.message}`)
     const row = ((data ?? []) as Row[])[0]
     const value = row?.verse

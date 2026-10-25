@@ -14,8 +14,24 @@
  * Scripture of a different edition rather than invented or corrupt.
  */
 
+import { textBaseNotice, type TextBase } from '@/lib/bible/text-base'
+
 /** How the public-domain stand-in is named to readers. */
 export const WEB_EDITION_NAME = 'the WEB (World English Bible)'
+
+/**
+ * Original-language provenance.
+ *
+ * The reader's "Original language" panel and the research API both describe a
+ * verse whose Greek is the Textus Receptus rather than the critical text. The
+ * wording lives in `lib/bible/text-base.ts` so the serving layer and the reader
+ * cannot drift apart; this is the reader-facing entry point for it.
+ */
+export { TEXTUS_RECEPTUS_BADGE } from '@/lib/bible/text-base'
+
+export function originalLanguageNotice(textBase: TextBase | null): string | null {
+  return textBaseNotice(textBase)
+}
 
 /** Raw served codes, e.g. `['ESV', 'WEB']` for a per-verse mixed chapter. */
 function servedCodes(servedVersion: unknown): string[] {

@@ -27,6 +27,7 @@ interface StoredRow {
   word_index?: number
   position?: number
   form: string
+  text_base?: 'na' | 'tr'
   greek_words?: Record<string, unknown>
   hebrew_words?: Record<string, unknown>
   aramaic_words?: Record<string, unknown>
@@ -157,7 +158,7 @@ function row(book: string, chapter: number, verse: number, form: string, languag
       : language === 'hebrew'
         ? { hebrew_words: { lemma: form, strongs_number: 'H1' } }
         : { aramaic_words: { lemma: form, strongs_number: 'A1' } }
-  return { book, chapter, verse, word_index: 1, position: 1, form, ...lexicon }
+  return { book, chapter, verse, word_index: 1, position: 1, form, text_base: 'na', ...lexicon }
 }
 
 function aramaicRow(book: string, chapter: number, verse: number, wordIndex: number) {
@@ -167,6 +168,7 @@ function aramaicRow(book: string, chapter: number, verse: number, wordIndex: num
     verse,
     word_index: wordIndex,
     form: `a${wordIndex}`,
+    text_base: 'na' as const,
     aramaic_words: {
       lemma: `aramaic-lemma-${wordIndex}`,
       transliteration: `a${wordIndex}`,
@@ -184,6 +186,7 @@ function hebrewRow(book: string, chapter: number, verse: number, wordIndex: numb
     verse,
     word_index: wordIndex,
     form: `h${wordIndex}`,
+    text_base: 'na' as const,
     hebrew_words: {
       lemma: `hebrew-lemma-${wordIndex}`,
       transliteration: `h${wordIndex}`,

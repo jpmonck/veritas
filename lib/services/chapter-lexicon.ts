@@ -7,6 +7,11 @@ import {
   mergeAramaicVerseRows,
   type OccurrenceRowOrigin,
 } from '@/lib/services/occurrence-merge'
+import {
+  asTextBase,
+  isMissingTextBaseColumn,
+  type TextBase,
+} from '@/lib/bible/text-base'
 
 export interface ChapterLexiconWord {
   form: string
@@ -22,12 +27,20 @@ export interface ChapterLexiconWord {
    * language so the reader's script and screen-reader tag do not change.
    */
   origin: OccurrenceRowOrigin
+  /**
+   * Which Greek tradition the word's verse belongs to. `null` for Hebrew and
+   * Aramaic (the distinction is Greek-only), and for a verse whose rows
+   * disagree, which the importer never writes.
+   */
+  textBase: TextBase | null
 }
 
 export interface ChapterLexiconVerse {
   verse: number
   language: LexiconLanguage
   ordered: boolean
+  /** Set when every word in the verse shares one Greek base. */
+  textBase: TextBase | null
   words: ChapterLexiconWord[]
 }
 
@@ -53,14 +66,32 @@ interface RawWord {
   phonetic: string
   gloss: string
   language: LexiconLanguage
+  textBase: TextBase | null
   origin?: OccurrenceRowOrigin
 }
+
+// One client per database, so the knowledge that `text_base` is absent can be
+// cached for the client's lifetime instead of every chapter paying for a
+// failed round-trip.
+const corpusClients = new Map<string, SupabaseClient>()
+
+/**
+ * Clients already seen to lack `greek_occurrences.text_base`, i.e. ones talking
+ * to a database where the TR migration has not been applied. This is only set
+ * from an actual unknown-column response; once the column exists the flag is
+ * never consulted, so TR rows are not silently served as NA.
+ */
+const clientsWithoutTextBase = new WeakSet<SupabaseClient>()
 
 function corpus(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key) return null
-  return createClient(url, key, { auth: { persistSession: false } })
+  const cached = corpusClients.get(url)
+  if (cached) return cached
+  const client = createClient(url, key, { auth: { persistSession: false } })
+  corpusClients.set(url, client)
+  return client
 }
 
 function asText(value: unknown): string {
@@ -124,6 +155,7 @@ function toWord(form: string, row: RawWord | undefined, language: LexiconLanguag
     gloss: row?.gloss || '',
     language,
     origin: row?.origin ?? 'primary',
+    textBase: row?.textBase ?? null,
   }
 }
 
@@ -145,28 +177,45 @@ async function loadRows(
   const indexColumns = language === 'greek' ? ['position'] : ['word_index', 'position']
   let indexColumn = indexColumns[0]
   const rows: RawWord[] = []
+  // An un-migrated database has no `text_base`. Probe once, retry without it,
+  // and remember the answer on the client: every later chapter then skips the
+  // failed round-trip. The fallback is only for a missing column; once it
+  // exists, `asTextBase` reads the real value and TR rows are never relabelled.
+  let includeBase = language === 'greek' && !clientsWithoutTextBase.has(client)
 
   for (let from = 0; from < 8000; from += 1000) {
     let data: Record<string, unknown>[] | null = null
     let errorMessage = ''
     for (const candidate of from === 0 ? indexColumns : [indexColumn]) {
-      let request = client
-        .from(table)
-        .select(`verse, form, context_window, ${candidate}, ${wordTable}(lemma, transliteration, phonetic, strongs_number, definition)`)
-        .eq('book', book)
-        .eq('chapter', chapter)
-      // Legacy phase-1 Hebrew rows have word_index IS NULL and duplicate a
-      // word that already has a positioned row; the chapter would show it
-      // twice in the unindexed fallback path.
-      if (language === 'hebrew' && candidate === 'word_index') {
-        request = request.not(candidate, 'is', null)
+      const runQuery = () => {
+        // `text_base` exists only on `greek_occurrences`; selecting it from the
+        // Hebrew or Aramaic tables would fail the whole chapter query.
+        const baseColumn = includeBase ? ', text_base' : ''
+        let request = client
+          .from(table)
+          .select(`verse, form, context_window${baseColumn}, ${candidate}, ${wordTable}(lemma, transliteration, phonetic, strongs_number, definition)`)
+          .eq('book', book)
+          .eq('chapter', chapter)
+        // Legacy phase-1 Hebrew rows have word_index IS NULL and duplicate a
+        // word that already has a positioned row; the chapter would show it
+        // twice in the unindexed fallback path.
+        if (language === 'hebrew' && candidate === 'word_index') {
+          request = request.not(candidate, 'is', null)
+        }
+        // The interpolated select cannot be validated by PostgREST's type-level
+        // parser (it embeds a runtime column name plus a nested relation), so
+        // the row shape is declared here instead of casting the response.
+        return request
+          .range(from, from + 999)
+          .returns<Record<string, unknown>[]>()
       }
-      // The interpolated select cannot be validated by PostgREST's type-level
-      // parser (it embeds a runtime column name plus a nested relation), so the
-      // row shape is declared here instead of casting the response.
-      const response = await request
-        .range(from, from + 999)
-        .returns<Record<string, unknown>[]>()
+
+      let response = await runQuery()
+      if (response.error && includeBase && isMissingTextBaseColumn(response.error)) {
+        clientsWithoutTextBase.add(client)
+        includeBase = false
+        response = await runQuery()
+      }
       if (!response.error) {
         indexColumn = candidate
         data = (response.data || []) as Record<string, unknown>[]
@@ -194,12 +243,19 @@ async function loadRows(
         phonetic: asText(record?.phonetic) || asText(record?.transliteration),
         gloss: shortGloss(asText(record?.definition)),
         language,
+        textBase: language === 'greek' ? asTextBase(item.text_base) : null,
       })
     }
     if (data.length < 1000) break
   }
 
   return rows.filter((row) => row.verse > 0)
+}
+
+function verseTextBase(rows: readonly RawWord[]): TextBase | null {
+  const bases = new Set(rows.map((row) => row.textBase))
+  if (bases.size !== 1) return null
+  return [...bases][0] ?? null
 }
 
 function buildVerse(
@@ -222,6 +278,7 @@ function buildVerse(
       verse,
       language,
       ordered: true,
+      textBase: verseTextBase(rows),
       words: indexed.map((row) => toWord(row.form, row, language)),
     }
   }
@@ -237,7 +294,7 @@ function buildVerse(
         const match = index >= 0 ? pool.splice(index, 1)[0] : undefined
         return toWord(token, match, language)
       })
-    if (words.length > 0) return { verse, language, ordered: true, words }
+    if (words.length > 0) return { verse, language, ordered: true, textBase: verseTextBase(rows), words }
   }
 
   const seen = new Set<string>()
@@ -248,7 +305,9 @@ function buildVerse(
     seen.add(key)
     words.push(toWord(row.form, row, language))
   }
-  return words.length > 0 ? { verse, language, ordered: false, words } : null
+  return words.length > 0
+    ? { verse, language, ordered: false, textBase: verseTextBase(rows), words }
+    : null
 }
 
 export async function getChapterLexicon(book: string, chapter: number): Promise<ChapterLexicon | null> {

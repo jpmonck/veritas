@@ -30,6 +30,7 @@ interface StoredRow {
   position?: number
   word_index?: number | null
   form: string
+  text_base?: 'na' | 'tr'
   greek_words?: Record<string, unknown>
 }
 
@@ -188,6 +189,7 @@ function greekRow(book: string, chapter: number, verse: number, position: number
     verse,
     position,
     form,
+    text_base: 'na',
     greek_words: { lemma: form, strongs_number: `G${position}` },
   }
 }

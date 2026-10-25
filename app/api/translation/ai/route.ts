@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { logger } from '@/lib/logger'
 import { BibleDataService, VerseOutOfRangeError } from '@/lib/services/bible-data-service'
+import { NoCriticalTextGreekError, isMissingTextBaseColumn } from '@/lib/bible/text-base'
 import { fastGreekTranslation } from '@/lib/services/fast-greek-translation'
 import { contextAwareAIV } from '@/lib/services/context-aware-aiv'
 import { enhancedAIV, type TranslationContext } from '@/lib/services/enhanced-aiv-service'
@@ -84,6 +85,14 @@ if (!supabaseUrl || !supabaseKey) {
 }
 
 const supabase = createClient(supabaseUrl, supabaseKey)
+
+/**
+ * Set when `greek_occurrences.text_base` does not exist yet (the TR migration
+ * has not been applied). Greek word queries then omit the `.eq('text_base')`
+ * filter, which is exactly the pre-migration reading: every row is `na`.
+ * Module-scoped because the Supabase client above is too.
+ */
+let greekTextBaseColumnMissing = false
 const canonicalizeBookName = (book: string) => bookHelpers.normalizeBookName(book)
 
 /**
@@ -626,6 +635,25 @@ export async function POST(request: NextRequest) {
           { status: 404 },
         )
       }
+      if (error instanceof NoCriticalTextGreekError) {
+        // The verse exists only in the Textus Receptus. AIV translates the
+        // critical text, so translating this would present TR prose as NA.
+        // Refuse with the provenance instead of falling back silently.
+        const message =
+          `${error.reference} is not in the critical text (NA27/28). ` +
+          'Its Greek is the Textus Receptus (Scrivener 1894), which AIV does not translate as critical text. ' +
+          'The reader\'s original-language panel shows the Textus Receptus Greek with that provenance.'
+        logger.warn(message)
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Not in the critical text',
+            message,
+            textBase: 'tr',
+          },
+          { status: 404 },
+        )
+      }
       throw error
     }
 
@@ -882,6 +910,25 @@ async function fetchOriginalText(
 
   const inferredLanguage = inferLanguage(normalizedBook, chapter, verse, requestedLanguage)
 
+  // AIV translates the critical text. If this verse exists only in the
+  // Textus Receptus, refuse before any word source is read: every later
+  // fallback (lexicon, STEP Bible, external corpus) would otherwise be free
+  // to fill in text from another tradition.
+  if (inferredLanguage === 'greek') {
+    const availability = await bibleService.getGreekTextAvailability(
+      normalizedBook,
+      chapter,
+      verse,
+      'na',
+    )
+    if (availability.blocked) {
+      throw new NoCriticalTextGreekError(
+        `${normalizedBook} ${chapter}:${verse}`,
+        availability.available,
+      )
+    }
+  }
+
     if (mode === 'lexicon') {
       const lexiconOnly = await fetchLexiconOnly(normalizedBook, chapter, verse, inferredLanguage)
       if (lexiconOnly) {
@@ -959,6 +1006,9 @@ async function fetchOriginalText(
     }
   } catch (error) {
     if (error instanceof VerseOutOfRangeError) {
+      throw error
+    }
+    if (error instanceof NoCriticalTextGreekError) {
       throw error
     }
     logger.error('Error fetching original text', error)
@@ -1560,26 +1610,44 @@ async function fetchWordsFromSupabase(
       const parts: Array<{ rows: any[]; coverage: OccurrenceCoverage }> = []
       let missing = false
       for (const coordinate of coordinates) {
-        const { data, error } = await supabase
-          .from('greek_occurrences')
-          .select(
-            `strongs_number, form, verse_text, position, context_window,
-             syntax_role,
-             semantic_tags,
-             greek_words (
-               lemma,
-               transliteration,
-               strongs_number,
-               definition,
-               part_of_speech,
-               semantic_domain,
-               frequency
-             )`
-          )
-          .eq('book', variant)
-          .eq('chapter', coordinate.chapter)
-          .eq('verse', coordinate.verse)
-          .order('position', { ascending: true })
+        const runGreekQuery = () => {
+          const request = supabase
+            .from('greek_occurrences')
+            .select(
+              `strongs_number, form, verse_text, position, context_window,
+               syntax_role,
+               semantic_tags,
+               greek_words (
+                 lemma,
+                 transliteration,
+                 strongs_number,
+                 definition,
+                 part_of_speech,
+                 semantic_domain,
+                 frequency
+               )`
+            )
+            .eq('book', variant)
+            .eq('chapter', coordinate.chapter)
+            .eq('verse', coordinate.verse)
+          // AIV translates the critical text. A verse the critical text omits
+          // has TR rows only; reading them here would translate the Textus
+          // Receptus as if it were NA. The route refuses such a verse before
+          // generation (getGreekTextAvailability); this keeps the word query
+          // from ever returning the wrong tradition if that probe failed.
+          //
+          // On a database without the TR migration there is no `text_base`
+          // column and every row is pre-migration `na`, so the filter is
+          // dropped rather than failing the read.
+          return (greekTextBaseColumnMissing ? request : request.eq('text_base', 'na'))
+            .order('position', { ascending: true })
+        }
+
+        let { data, error } = await runGreekQuery()
+        if (error && !greekTextBaseColumnMissing && isMissingTextBaseColumn(error)) {
+          greekTextBaseColumnMissing = true
+          ;({ data, error } = await runGreekQuery())
+        }
 
         if (error) {
           logger.warn(`Supabase Greek query error for book="${variant}": ${error.message}`)

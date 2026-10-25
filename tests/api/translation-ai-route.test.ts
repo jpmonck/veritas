@@ -209,6 +209,7 @@ function greekOccurrenceRow(
     form,
     position,
     context_window: contextWindow,
+    text_base: 'na',
     greek_words: {
       lemma: form,
       transliteration: 'x',
@@ -320,6 +321,7 @@ describe('POST /api/translation/ai versification', () => {
         verse: 16,
         form: 'οὕτως',
         position: 1,
+        text_base: 'na',
         greek_words: {
           lemma: 'οὕτω',
           transliteration: 'houtōs',

@@ -10,6 +10,14 @@ import { canonicalBookKey, referenceMatchesCanonical } from '@/lib/bible/verse-t
 import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts';
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge';
 import {
+  availableTextBases,
+  blockedTextBaseNotice,
+  isMissingTextBaseColumn,
+  selectTextBase,
+  type TextBase,
+  type TextBaseRequest,
+} from '@/lib/bible/text-base';
+import {
   orderCrossReferences,
   type CrossReferenceProvenance,
 } from '@/lib/bible/cross-reference-context';
@@ -32,6 +40,35 @@ export type {
 } from '@/lib/bible/cross-reference-context';
 
 export type VerseFetchFailureReason = 'absent' | 'transient'
+
+/**
+ * Which Greek tradition a caller will read. `na` (the default) never receives
+ * Textus Receptus text; `na-or-tr` is the KJV/traditional opt-in and still
+ * prefers the critical text wherever it exists.
+ */
+export interface OriginalLanguageReadOptions {
+  textBase?: TextBaseRequest
+}
+
+/** The database half of a reading, before external fallbacks. */
+export interface OriginalLanguageDatabaseReading {
+  words: OriginalLanguageWord[]
+  language: 'greek' | 'hebrew' | 'aramaic'
+  availableBases: TextBase[]
+  servedBase: TextBase | null
+}
+
+/**
+ * One original-language read with its provenance. `blocked` means the verse has
+ * rows, but none in the requested tradition: `words` is empty on purpose, and
+ * no fallback provider may fill it.
+ */
+export interface OriginalLanguageReading extends OriginalLanguageDatabaseReading {
+  reference: string
+  requested: TextBaseRequest
+  blocked: boolean
+  notice: string | null
+}
 
 export type CrossReferenceEvidence = z.infer<typeof CrossReferenceSchema> & CrossReferenceProvenance
 
@@ -140,6 +177,13 @@ interface CacheEntry {
 
 export class BibleDataService {
   private cache = new Map<string, CacheEntry>();
+  /**
+   * Set when the database has no `greek_occurrences.text_base` (the TR
+   * migration has not been applied). Greek reads then query without the column
+   * and treat every row as pre-migration `na`; the flag is never used to
+   * relabel rows once the column exists.
+   */
+  private greekTextBaseColumnMissing = false;
   private readonly DEFAULT_TTL = 1000 * 60 * 60; // 1 hour for verses
   private readonly ORIGINAL_LANG_TTL = 1000 * 60 * 60 * 24; // 24 hours for original language (rarely changes)
   private readonly CROSSREF_TTL = 1000 * 60 * 60 * 24; // 24 hours for cross-references
@@ -903,7 +947,10 @@ export class BibleDataService {
    * Fetch original language data from our Supabase database
    * This is the PRIMARY source - most reliable and authoritative
    */
-  private async fetchFromDatabase(reference: string): Promise<z.infer<typeof OriginalLanguageWordSchema>[] | null> {
+  private async fetchFromDatabase(
+    reference: string,
+    options: OriginalLanguageReadOptions = {},
+  ): Promise<OriginalLanguageDatabaseReading | null> {
     try {
       // Only run on server side (database access)
       if (typeof window !== 'undefined') {
@@ -912,6 +959,8 @@ export class BibleDataService {
 
       const parsed = this.parseReference(reference);
       if (!parsed) return null;
+
+      const requestedTextBase: TextBaseRequest = options.textBase ?? 'na';
 
       // Determine language from book
       const otBooks = ['gen', 'exo', 'lev', 'num', 'deu', 'jos', 'jdg', 'rut', '1sa', '2sa', '1ki', '2ki', '1ch', '2ch', 'ezr', 'neh', 'est', 'job', 'psa', 'pro', 'ecc', 'sng', 'isa', 'jer', 'lam', 'ezk', 'dan', 'hos', 'jol', 'amo', 'oba', 'jnh', 'mic', 'nam', 'hab', 'zep', 'hag', 'zec', 'mal'];
@@ -981,6 +1030,11 @@ export class BibleDataService {
       logger.info(`Database lookup for ${reference}: book="${normalizedBook}", chapter=${parsed.chapter}, verse=${parsed.verse}, language=${language}`);
 
       let words: any[] = [];
+      // Greek is the only table with a textual-tradition column. Hebrew and
+      // Aramaic rows have no `text_base`: `availableBases` stays empty and the
+      // request is not applied to them.
+      let availableBases: TextBase[] = [];
+      let servedBase: TextBase | null = null;
 
       // `hebrew_occurrences` and `aramaic_occurrences` keep Leningrad/MT
       // numbering; `greek_occurrences` keeps TAGNT's NRSV numbering, which
@@ -1003,15 +1057,19 @@ export class BibleDataService {
         // Try each book variation until we find data
         for (const bookVar of uniqueBookVariations) {
           logger.info(`Attempting Greek query with book variant "${bookVar}"`);
-          const { data: greekData, error: greekError } = await supabase
-            .from('greek_occurrences')
-            .select(`
+          // `text_base` may not exist yet on a database where the Textus
+          // Receptus migration has not been applied. Probe with it, then retry
+          // without it and treat every row as the pre-migration default `na`:
+          // that is exactly how these rows were served before the column
+          // existed. A missing column is not a reason to drop the database
+          // reading and fall through to the external providers.
+          const greekSelect = (withBase: boolean) => `
               form,
               position,
               context_window,
               syntax_role,
               semantic_tags,
-              greek_word_id,
+              greek_word_id,${withBase ? '\n              text_base,' : ''}
               greek_words (
                 lemma,
                 transliteration,
@@ -1021,11 +1079,23 @@ export class BibleDataService {
                 semantic_domain,
                 frequency
               )
-            `)
-            .eq('book', bookVar)
-            .eq('chapter', storedVerse.chapter)
-            .eq('verse', storedVerse.verse)
-            .order('position', { ascending: true });
+            `;
+          const runGreekQuery = (withBase: boolean) =>
+            supabase
+              .from('greek_occurrences')
+              .select(greekSelect(withBase))
+              .eq('book', bookVar)
+              .eq('chapter', storedVerse.chapter)
+              .eq('verse', storedVerse.verse)
+              .order('position', { ascending: true });
+
+          let { data: greekData, error: greekError } = await runGreekQuery(
+            !this.greekTextBaseColumnMissing,
+          );
+          if (greekError && isMissingTextBaseColumn(greekError)) {
+            this.greekTextBaseColumnMissing = true;
+            ({ data: greekData, error: greekError } = await runGreekQuery(false));
+          }
 
           if (greekError) {
             logger.warn(`Database query error for Greek (book="${bookVar}"): ${greekError.message}`);
@@ -1033,8 +1103,22 @@ export class BibleDataService {
           }
           
           if (greekData && greekData.length > 0) {
-            logger.info(`Found ${greekData.length} Greek words in database for ${reference} (using book="${bookVar}")`);
-            words = greekData.map((item: any, index: number) => {
+            // The verse's own tradition decides what may be served. A verse
+            // that exists only in the Textus Receptus has `tr` rows, and a
+            // request for the critical text must then serve nothing: filtering
+            // rather than falling through to the external providers is what
+            // stops TR text being presented as NA text.
+            availableBases = availableTextBases(greekData.map((item: any) => item.text_base));
+            servedBase = selectTextBase(availableBases, requestedTextBase);
+            const serveable =
+              servedBase === null
+                ? []
+                : greekData.filter((item: any) => (item.text_base ?? 'na') === servedBase);
+            logger.info(
+              `Found ${serveable.length} Greek words in database for ${reference} (using book="${bookVar}", ` +
+                `available bases: ${availableBases.join('+') || 'none'}, served: ${servedBase ?? 'none'})`,
+            );
+            words = serveable.map((item: any, index: number) => {
               const semanticDomain = item.greek_words?.semantic_domain || [];
               return {
                 word: item.form || item.greek_words?.lemma || '',
@@ -1073,6 +1157,13 @@ export class BibleDataService {
           } else {
             logger.info('No sample rows returned for the given chapter/verse.');
           }
+        }
+        // Rows exist but none in the requested base: the verse is outside this
+        // tradition. Return the empty reading here so the caller does not fall
+        // through to the external providers, which would serve or invent
+        // another edition's text.
+        if (availableBases.length > 0) {
+          return { words, language, availableBases, servedBase };
         }
       } else if (language === 'hebrew') {
         // Try each book variation until we find data
@@ -1368,7 +1459,7 @@ export class BibleDataService {
       }
 
       if (words.length > 0) {
-        return words;
+        return { words, language, availableBases, servedBase };
       }
 
       return null;
@@ -1408,27 +1499,158 @@ export class BibleDataService {
     return bookMap[normalized] || normalized;
   }
 
-  async getOriginalLanguageData(reference: string): Promise<z.infer<typeof OriginalLanguageWordSchema>[]> {
+  /**
+   * Which Greek tradition one verse has, for callers that must refuse before
+   * reading it (AIV). One narrow query: `text_base` only, no joins.
+   *
+   * Returns `available: []` when the verse has no rows at all (the caller then
+   * falls through to the legacy path) and when the probe itself fails. A
+   * failure must not turn into a refusal of every Greek verse.
+   */
+  async getGreekTextAvailability(
+    book: string,
+    chapter: number,
+    verse: number,
+    request: TextBaseRequest = 'na',
+  ): Promise<{ available: TextBase[]; served: TextBase | null; blocked: boolean }> {
+    const absent = { available: [] as TextBase[], served: null, blocked: false };
+    try {
+      // An un-migrated database has no `text_base`. Every verse is `na` there
+      // (the column default is not applied because the column does not exist),
+      // so there is nothing to probe and the caller must not be refused.
+      if (this.greekTextBaseColumnMissing) return absent;
+
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (!supabaseUrl || !supabaseKey) return absent;
+
+      const canonical = normalizeBookName(book);
+      const stored = englishToGreekVerse(canonical, chapter, verse);
+      if ('unresolved' in stored && stored.unresolved) return absent;
+
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      const variants = Array.from(
+        new Set([book, canonical, this.normalizeBookForDatabase(canonical)]),
+      );
+
+      for (const variant of variants) {
+        const { data, error } = await supabase
+          .from('greek_occurrences')
+          .select('text_base')
+          .eq('book', variant)
+          .eq('chapter', stored.chapter)
+          .eq('verse', stored.verse);
+        if (error) {
+          // Not a query failure: the column is absent, so the verse has no
+          // tradition to refuse and the caller keeps today's behaviour.
+          if (isMissingTextBaseColumn(error)) {
+            this.greekTextBaseColumnMissing = true;
+            return absent;
+          }
+          throw new Error(error.message);
+        }
+        if (!data || data.length === 0) continue;
+        const available = availableTextBases(data.map((row: any) => row.text_base));
+        const served = selectTextBase(available, request);
+        return { available, served, blocked: available.length > 0 && served === null };
+      }
+      return absent;
+    } catch (error) {
+      logger.warn(
+        `Could not determine the Greek text base for ${book} ${chapter}:${verse}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return absent;
+    }
+  }
+
+  async getOriginalLanguageData(
+    reference: string,
+    options: OriginalLanguageReadOptions = {},
+  ): Promise<z.infer<typeof OriginalLanguageWordSchema>[]> {
+    return (await this.readOriginalLanguage(reference, options)).words;
+  }
+
+  /**
+   * The same read as `getOriginalLanguageData`, with the provenance that
+   * decided it. `blocked` is true when the verse has rows in another tradition
+   * only: the words are empty, and no external provider is consulted.
+   */
+  async readOriginalLanguage(
+    reference: string,
+    options: OriginalLanguageReadOptions = {},
+  ): Promise<OriginalLanguageReading> {
+    const requested: TextBaseRequest = options.textBase ?? 'na';
+
     // PRIORITY 1: Check our database first - this is the most reliable source
     // We have greek_occurrences and hebrew_occurrences tables with actual original language text
-    let dbData: z.infer<typeof OriginalLanguageWordSchema>[] | null = null;
+    let dbData: OriginalLanguageDatabaseReading | null = null;
 
     try {
-      dbData = await this.fetchFromDatabase(reference);
+      dbData = await this.fetchFromDatabase(reference, options);
     } catch (error) {
       if (error instanceof VerseOutOfRangeError) {
         logger.warn(
           `Requested verse exceeds canonical range: ${reference} (max verse ${error.maxVerse} for chapter ${error.chapter})`,
         );
-        return [];
+        const parsed = this.parseReference(reference);
+        return {
+          reference,
+          language: this.languageForReference(parsed),
+          words: [],
+          availableBases: [],
+          servedBase: null,
+          requested,
+          blocked: false,
+          notice: null,
+        };
       }
       throw error;
     }
 
-    if (dbData && dbData.length > 0) {
-      logger.info(`Found original language data in database for ${reference}`);
-      return dbData;
+    if (dbData) {
+      logger.info(
+        `Found original language data in database for ${reference} (requested ${requested}, served ${dbData.servedBase ?? 'none'})`,
+      );
+      const blocked = dbData.availableBases.length > 0 && dbData.servedBase === null;
+      return {
+        reference,
+        requested,
+        blocked,
+        notice: blockedTextBaseNotice(reference, dbData.availableBases, requested),
+        ...dbData,
+      };
     }
+
+    // No rows in the database. The external providers are critical-text
+    // corpora, so they are only consulted for a request that accepts the
+    // critical text; a TR-only read never reaches them.
+    const words = await this.fallbackOriginalLanguageData(reference);
+    const parsed = this.parseReference(reference);
+    return {
+      reference,
+      language: this.languageForReference(parsed),
+      words,
+      availableBases: [],
+      servedBase: null,
+      requested,
+      blocked: false,
+      notice: null,
+    };
+  }
+
+  private languageForReference(parsed: { book: string; chapter: number; verse: number } | null): 'greek' | 'hebrew' | 'aramaic' {
+    if (!parsed) return 'greek';
+    const otBooks = ['gen', 'exo', 'lev', 'num', 'deu', 'jos', 'jdg', 'rut', '1sa', '2sa', '1ki', '2ki', '1ch', '2ch', 'ezr', 'neh', 'est', 'job', 'psa', 'pro', 'ecc', 'sng', 'isa', 'jer', 'lam', 'ezk', 'dan', 'hos', 'jol', 'amo', 'oba', 'jnh', 'mic', 'nam', 'hab', 'zep', 'hag', 'zec', 'mal'];
+    if (this.isAramaicVerse(parsed.book, parsed.chapter, parsed.verse)) return 'aramaic';
+    return otBooks.includes(this.mapBookToUWFormat(parsed.book)) ? 'hebrew' : 'greek';
+  }
+
+  private async fallbackOriginalLanguageData(
+    reference: string,
+  ): Promise<z.infer<typeof OriginalLanguageWordSchema>[]> {
 
     // PRIORITY 2: Try Unfolding Word API (free, reliable, supports Greek, Hebrew, Aramaic)
     const uwData = await this.fetchFromUnfoldingWord(reference);

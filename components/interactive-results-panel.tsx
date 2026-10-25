@@ -34,6 +34,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
   const [historicalText, setHistoricalText] = useState<string | null>(null)
   const [systematicText, setSystematicText] = useState<string | null>(null)
   const [originalWords, setOriginalWords] = useState<any[] | null>(null)
+  // Empty words can be a refusal, not an absence: a verse the critical text
+  // omits has Greek, but only of another tradition. The API sends the reason;
+  // without it the panel would show nothing and say nothing.
+  const [originalNotice, setOriginalNotice] = useState<string | null>(null)
   const [scriptureText, setScriptureText] = useState<string | null>(null)
   const [sectionLoading, setSectionLoading] = useState<{ historical?: boolean; systematic?: boolean; original?: boolean; scripture?: boolean }>({})
   
@@ -448,6 +452,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                         onClick={async () => {
                           setSectionLoading(s => ({ ...s, original: true }))
                           setOriginalWords(null)
+                          setOriginalNotice(null)
                           try {
                             const response = await fetch('/api/research/original-language', {
                               method: 'POST',
@@ -455,7 +460,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                               body: JSON.stringify({ reference: verseReference || initialQuery || '', language: 'hebrew' }),
                             })
                             const data = await response.json()
-                            if (response.ok && data.success) setOriginalWords(data.words)
+                            if (response.ok && data.success) {
+                              setOriginalWords(data.words)
+                              setOriginalNotice(data.textBase?.notice ?? null)
+                            }
                           } finally {
                             setSectionLoading(s => ({ ...s, original: false }))
                           }
@@ -468,6 +476,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                         onClick={async () => {
                           setSectionLoading(s => ({ ...s, original: true }))
                           setOriginalWords(null)
+                          setOriginalNotice(null)
                           try {
                             const response = await fetch('/api/research/original-language', {
                               method: 'POST',
@@ -475,7 +484,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                               body: JSON.stringify({ reference: verseReference || initialQuery || '', language: 'greek' }),
                             })
                             const data = await response.json()
-                            if (response.ok && data.success) setOriginalWords(data.words)
+                            if (response.ok && data.success) {
+                              setOriginalWords(data.words)
+                              setOriginalNotice(data.textBase?.notice ?? null)
+                            }
                           } finally {
                             setSectionLoading(s => ({ ...s, original: false }))
                           }
@@ -488,6 +500,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                         onClick={async () => {
                           setSectionLoading(s => ({ ...s, original: true }))
                           setOriginalWords(null)
+                          setOriginalNotice(null)
                           try {
                             const response = await fetch('/api/research/original-language', {
                               method: 'POST',
@@ -495,7 +508,10 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                               body: JSON.stringify({ reference: verseReference || initialQuery || '', language: 'aramaic' }),
                             })
                             const data = await response.json()
-                            if (response.ok && data.success) setOriginalWords(data.words)
+                            if (response.ok && data.success) {
+                              setOriginalWords(data.words)
+                              setOriginalNotice(data.textBase?.notice ?? null)
+                            }
                           } finally {
                             setSectionLoading(s => ({ ...s, original: false }))
                           }
@@ -796,6 +812,11 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                 {/* Original language words from Source Explorer */}
                 {sectionLoading.original && (
                   <div className="py-4 text-sm text-muted-foreground">Loading original language data…</div>
+                )}
+                {!sectionLoading.original && originalNotice && (
+                  <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                    {originalNotice}
+                  </p>
                 )}
                 {!sectionLoading.original && originalWords && originalWords.length > 0 && (
                   <div className="space-y-3 mt-6">

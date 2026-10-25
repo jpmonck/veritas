@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { ChapterLexiconVerse, ChapterLexiconWord } from '@/lib/services/chapter-lexicon'
+import { TEXTUS_RECEPTUS_BADGE, originalLanguageNotice } from './edition-notice'
 
 interface EnglishVerse {
   verse: number
@@ -200,7 +201,17 @@ export function ChapterLexicon({
                   <span className="font-medium" lang="en">
                     {book} {chapter}:{verse.verse}
                   </span>
+                  {verse.textBase === 'tr' ? (
+                    <span className="ml-2 rounded-full border border-border/70 bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      {TEXTUS_RECEPTUS_BADGE}
+                    </span>
+                  ) : null}
                 </p>
+                {verse.textBase === 'tr' ? (
+                  <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground" dir="ltr" lang="en">
+                    {originalLanguageNotice(verse.textBase)}
+                  </p>
+                ) : null}
                 {englishText ? (
                   <p className="mt-1 max-w-3xl text-sm leading-relaxed" dir="ltr" lang="en">
                     {englishText}
