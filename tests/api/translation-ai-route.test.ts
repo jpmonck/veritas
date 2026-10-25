@@ -12,7 +12,7 @@
  * coordinates were queried and whether anything was written to the cache.
  */
 import type { NextRequest } from 'next/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type Row = Record<string, unknown>
 
@@ -158,6 +158,22 @@ async function loadRoute(): Promise<RouteModule> {
   vi.resetModules()
   return import('@/app/api/translation/ai/route')
 }
+
+/**
+ * The first `loadRoute()` in this file compiles the route's whole module graph
+ * (`next/server`, the Supabase client, the verifier). Measured locally, that
+ * one import is ~1.4 s on its own and ~2 s while the rest of the suite's
+ * workers are compiling — transform cost, not the code under test — which put
+ * the first assertion over vitest's 5 s default. Warm the graph once outside
+ * any test's budget. Every test still calls `loadRoute()` (which resets the
+ * module registry), so isolation is unchanged and a slow *route* still has to
+ * fit in the default 5 s.
+ */
+const ROUTE_LOAD_TIMEOUT_MS = 30_000
+
+beforeAll(async () => {
+  await loadRoute()
+}, ROUTE_LOAD_TIMEOUT_MS)
 
 /** The route reads only `json()`, `nextUrl` and `headers` from the request. */
 function request(body: Record<string, unknown>): NextRequest {

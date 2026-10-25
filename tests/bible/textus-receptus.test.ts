@@ -22,7 +22,7 @@ type TagntTokens = ReturnType<typeof resolveCollisions>
 let cachedTagntTokens: TagntTokens | null = null
 
 /**
- * Parse the ~100 MB TAGNT corpus once per file.
+ * Parse the 29 MiB TAGNT corpus once per file.
  *
  * Parsing takes several seconds. It used to run again inside each test that
  * needed the tokens, which put the second parse over vitest's 5 s default and

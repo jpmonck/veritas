@@ -19,8 +19,10 @@
 # SUPABASE_DB_URL / POSTGRES_URL_NON_POOLING exported it skips its optional
 # database half, prints "database: skipped", and still exits 0. Do not add
 # database secrets here; the offline gate is the contract CI enforces.
-# The test job is offline too: vitest.config.mts supplies unreachable
-# placeholder Supabase values and tests/setup.ts throws on any fetch.
+# The test job makes no runtime network calls either: vitest.config.mts
+# supplies unreachable placeholder Supabase values, tests/setup.ts throws on
+# any fetch, and the one corpus the suite reads (TAGNT) is restored before the
+# run, from the same pinned source the gates job uses.
 
 name: CI
 
@@ -249,13 +251,18 @@ jobs:
   tests:
     name: Unit tests (blocking)
     runs-on: ubuntu-latest
-    # BLOCKING. `npm test` is `vitest run` over tests/**. It needs no network,
-    # no database and no corpus download: the Supabase values in
-    # vitest.config.mts point at a refused port and are only there so modules
-    # that read them at import time can load, and tests/setup.ts replaces fetch
-    # with a throwing stub. Do not add `continue-on-error`; a suite that is
-    # allowed to fail is the same mistake the typecheck job just undid.
-    # Locally the whole suite is ~4s after npm ci.
+    # BLOCKING. `npm test` is `vitest run` over tests/**. It needs no network
+    # and no database: the Supabase values in vitest.config.mts point at a
+    # refused port and are only there so modules that read them at import time
+    # can load, and tests/setup.ts replaces fetch with a throwing stub.
+    # It does read one corpus: tests/bible/textus-receptus.test.ts re-derives
+    # the sixteen Textus Receptus verses from TAGNT and throws when the files
+    # are absent — by design, because a silently skipped provenance check is a
+    # green run that verified nothing. So this job restores the same TAGNT
+    # source the `gates` job uses; see the steps below.
+    # Do not add `continue-on-error`; a suite that is allowed to fail is the
+    # same mistake the typecheck job just undid.
+    # Locally the whole suite is ~14s after npm ci, TAGNT parse included.
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -267,6 +274,50 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # The Textus Receptus test above reads only the two TAGNT files (~30 MB),
+      # which are gitignored (/data/stepbible/ in .gitignore) and absent on a
+      # fresh runner. Cache just that directory under its own immutable key:
+      # the `gates` job's fidelity-corpora-v1 bundle also carries WLC and the
+      # latVUC zip, which no test reads, and separate keys mean a change to
+      # either bundle cannot invalidate or race the other's save.
+      # Bump tagnt-corpus-v1 to refresh.
+      - name: Restore TAGNT corpus
+        id: tagnt
+        uses: actions/cache@v4
+        with:
+          path: data/stepbible
+          key: tagnt-corpus-v1
+
+      - name: Fetch TAGNT corpus
+        if: steps.tagnt.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          # Same pinned URL and byte-identical filenames as the "Fetch
+          # scripture corpora" step in `gates`. TR_SOURCE.files in
+          # scripts/lib/textus-receptus.ts names these exact paths; a
+          # renamed file would make the test fail here with a corpus message
+          # for no real reason.
+          TAGNT_BASE='https://raw.githubusercontent.com/STEPBible/STEPBible-Data/master/Translators%20Amalgamated%20OT%2BNT'
+          mkdir -p data/stepbible
+
+          curl -fsSL --retry 3 \
+            "$TAGNT_BASE/TAGNT%20Mat-Jhn%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt" \
+            -o "data/stepbible/TAGNT Mat-Jhn - Translators Amalgamated Greek NT - STEPBible.org CC-BY.txt"
+          curl -fsSL --retry 3 \
+            "$TAGNT_BASE/TAGNT%20Act-Rev%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt" \
+            -o "data/stepbible/TAGNT Act-Rev - Translators Amalgamated Greek NT - STEPBible.org CC-BY.txt"
+
+          # Fail here, with a corpus message, if an upstream moved or changed
+          # shape, instead of deep inside `npm test`. Mirrors the gates check
+          # and adds a size floor: each file is ~15 MB, so a truncated or
+          # error-page response cannot look like a corpus.
+          test "$(ls data/stepbible/TAGNT*.txt | wc -l)" -eq 2
+          for file in \
+            "data/stepbible/TAGNT Mat-Jhn - Translators Amalgamated Greek NT - STEPBible.org CC-BY.txt" \
+            "data/stepbible/TAGNT Act-Rev - Translators Amalgamated Greek NT - STEPBible.org CC-BY.txt"; do
+            test "$(wc -c < "$file")" -gt 1000000
+          done
 
       - name: Unit tests
         run: npm test
