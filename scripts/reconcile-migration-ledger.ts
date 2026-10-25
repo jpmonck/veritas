@@ -78,6 +78,7 @@
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -87,6 +88,7 @@ type ObjectKind =
   | 'table'
   | 'column'
   | 'index'
+  | 'constraint'
   | 'view'
   | 'function'
   | 'type'
@@ -108,7 +110,7 @@ interface SchemaObject {
   note?: string
 }
 
-interface MigrationModel {
+export interface MigrationModel {
   version: string
   name: string
   file: string
@@ -579,7 +581,14 @@ function splitQualifiedName(raw: string): { schema: string | null; name: string 
 
 function objectKey(o: SchemaObject): string {
   const schema = o.schema ?? 'public'
-  if (o.kind === 'column' || o.kind === 'trigger' || o.kind === 'policy') {
+  // Constraints are named per relation, not per schema: the same name can
+  // legitimately exist on two tables. The relation therefore belongs in the key.
+  if (
+    o.kind === 'column' ||
+    o.kind === 'constraint' ||
+    o.kind === 'trigger' ||
+    o.kind === 'policy'
+  ) {
     return `${o.kind}|${schema}|${o.table ?? ''}|${o.name}`
   }
   if (o.kind === 'extension') return `${o.kind}||${o.name}`
@@ -588,7 +597,12 @@ function objectKey(o: SchemaObject): string {
 
 function displayName(o: SchemaObject): string {
   const schema = o.schema ?? 'public'
-  if (o.kind === 'column' || o.kind === 'trigger' || o.kind === 'policy') {
+  if (
+    o.kind === 'column' ||
+    o.kind === 'constraint' ||
+    o.kind === 'trigger' ||
+    o.kind === 'policy'
+  ) {
     return `${schema}.${o.table ?? ''}.${o.name}`
   }
   if (o.kind === 'extension') return o.name
@@ -599,7 +613,7 @@ function displayName(o: SchemaObject): string {
 // Migration parser
 // ---------------------------------------------------------------------------
 
-class MigrationParser {
+export class MigrationParser {
   readonly objects = new Map<string, SchemaObject>()
   readonly warnings: string[] = []
   readonly unrecognized: string[] = []
@@ -622,6 +636,30 @@ class MigrationParser {
     // Drops of temporary tables are cleanup, not durable schema changes.
     if (o.kind === 'table' && !o.expected && this.tempTables.has(o.name.toLowerCase())) return
     this.objects.set(objectKey(o), o)
+  }
+
+  /**
+   * Forget an object row that a later statement in the same migration replaces
+   * under a different kind.
+   *
+   * The map is keyed by kind + name, so a named UNIQUE/PRIMARY KEY constraint is
+   * an `index` row while a `drop constraint` is a `constraint` row: the two do
+   * not overwrite each other. `drop constraint x; add constraint x unique (...)`
+   * would otherwise keep a row demanding x be absent next to the add row, and
+   * `add constraint x unique (...); drop constraint x` would keep an index row
+   * that the DROP also removed. Only the opposite expectation is deleted, so a
+   * create the file still makes can never be erased here.
+   */
+  private forgetSuperseded(
+    kind: ObjectKind,
+    schema: string | null,
+    table: string | undefined,
+    name: string,
+    expected: boolean,
+  ): void {
+    const key = objectKey({ kind, schema, table, name, expected })
+    const existing = this.objects.get(key)
+    if (existing && existing.expected !== expected) this.objects.delete(key)
   }
 
   /** Remove drop rows that predate the CREATE TEMPORARY TABLE they clean up. */
@@ -924,16 +962,47 @@ class MigrationParser {
           'i',
         ).exec(action)
         if (cm) {
+          const name = unquoteIdent(cm[1])
           // A named UNIQUE/PRIMARY KEY constraint owns an index of the same name.
+          // This branch has always recorded that index because it is what the
+          // catalog query could prove; keep that shape. If the same file dropped
+          // the constraint first, the drop is a `constraint` row with a different
+          // key, so remove it explicitly: the add reinstates the object.
+          this.forgetSuperseded('constraint', table.schema, table.name, name, true)
           this.add({
             kind: 'index',
             schema: table.schema,
-            name: unquoteIdent(cm[1]),
-            note: `index backing constraint ${unquoteIdent(cm[1])}`,
+            name,
+            note: `index backing constraint ${name}`,
             expected: true,
           })
         } else {
-          this.warn(`line ${line}: constraint without an existence check was skipped: ${snippet(action)}`)
+          const check = new RegExp(
+            `^add\\s+constraint\\s+(${IDENT})\\s+check\\b`,
+            'i',
+          ).exec(action)
+          if (check) {
+            // A named CHECK constraint is a row in pg_constraint identified by
+            // its relation and name, and it owns no index. The index probe used
+            // for UNIQUE/PRIMARY KEY therefore cannot see it, so dropping the
+            // statement from the model (the old behaviour) left the query with
+            // nothing to ask about the constraint. Record it as a `constraint`
+            // object; `add` overwrites an earlier drop row because both share
+            // this key, which is the last-write-wins order the DDL itself has.
+            this.add({
+              kind: 'constraint',
+              schema: table.schema,
+              table: table.name,
+              name: unquoteIdent(check[1]),
+              note: 'check constraint',
+              expected: true,
+            })
+          } else {
+            // FOREIGN KEY, EXCLUDE and any other named constraint stay
+            // unmodelled. Guessing at their catalog representation would be
+            // worse than saying so: the report must not silently omit them.
+            this.warn(`line ${line}: constraint without an existence check was skipped: ${snippet(action)}`)
+          }
         }
         continue
       }
@@ -995,12 +1064,22 @@ class MigrationParser {
           'i',
         ).exec(action)
         if (cm) {
+          const name = unquoteIdent(cm[1])
+          // DROP CONSTRAINT names the constraint, not its type, so model it as a
+          // constraint row in pg_constraint. That answers the only question the
+          // report needs: is this name still attached to this relation? It also
+          // covers CHECK constraints, which have no backing index at all. If an
+          // earlier statement in this file added a UNIQUE/PRIMARY KEY under this
+          // name, that add is an `index` row; DROP CONSTRAINT removes the index
+          // too, so forget the now-superseded create.
+          this.forgetSuperseded('index', table.schema, undefined, name, false)
           this.add({
-            kind: 'index',
+            kind: 'constraint',
             schema: table.schema,
-            name: unquoteIdent(cm[1]),
+            table: table.name,
+            name,
             expected: false,
-            note: 'index backing a dropped constraint',
+            note: 'constraint dropped by this migration',
           })
         }
         continue
@@ -1236,7 +1315,7 @@ function sqlLiteral(value: string): string {
   return `'${value.replace(/'/g, "''")}'`
 }
 
-function generateSql(models: MigrationModel[]): string {
+export function generateSql(models: MigrationModel[]): string {
   const lines: string[] = []
   lines.push('-- Migration ledger reconciliation query.')
   lines.push('-- Generated by scripts/reconcile-migration-ledger.ts')
@@ -1328,6 +1407,7 @@ function generateSql(models: MigrationModel[]): string {
   lines.push(`    when 'table' then ${existenceExpressionByColumns('table')}`)
   lines.push(`    when 'column' then ${existenceExpressionByColumns('column')}`)
   lines.push(`    when 'index' then ${existenceExpressionByColumns('index')}`)
+  lines.push(`    when 'constraint' then ${existenceExpressionByColumns('constraint')}`)
   lines.push(`    when 'view' then ${existenceExpressionByColumns('view')}`)
   lines.push(`    when 'function' then ${existenceExpressionByColumns('function')}`)
   lines.push(`    when 'type' then ${existenceExpressionByColumns('type')}`)
@@ -1350,7 +1430,12 @@ interface InventoryFields {
 
 function inventoryFields(o: SchemaObject): InventoryFields {
   const schema = o.schema ?? 'public'
-  if (o.kind === 'column' || o.kind === 'trigger' || o.kind === 'policy') {
+  if (
+    o.kind === 'column' ||
+    o.kind === 'constraint' ||
+    o.kind === 'trigger' ||
+    o.kind === 'policy'
+  ) {
     return { schema, table: o.table ?? '', name: o.name }
   }
   if (o.kind === 'extension') return { schema: '', table: '', name: o.name }
@@ -1366,6 +1451,14 @@ function existenceExpressionByColumns(kind: ObjectKind): string {
       return `exists (select 1 from pg_catalog.pg_attribute a join pg_catalog.pg_class c on c.oid = a.attrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace where n.nspname = schema_name and c.relname = table_name and a.attname = bare_name and a.attnum > 0 and not a.attisdropped)`
     case 'index':
       return `exists (select 1 from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where n.nspname = schema_name and c.relname = bare_name and c.relkind = 'i')`
+    case 'constraint':
+      // Constraint names are unique per relation, not per schema, so the probe
+      // must join through the owning table as well as the namespace. contype is
+      // deliberately not filtered: this kind is also used for DROP CONSTRAINT,
+      // whose statement does not say whether the constraint was CHECK, UNIQUE
+      // or PRIMARY KEY. Filtering to 'c' would make a surviving UNIQUE
+      // constraint look absent and turn a failed drop into a false APPLIED.
+      return `exists (select 1 from pg_catalog.pg_constraint c join pg_catalog.pg_class r on r.oid = c.conrelid join pg_catalog.pg_namespace n on n.oid = r.relnamespace where n.nspname = schema_name and r.relname = table_name and c.conname = bare_name)`
     case 'view':
       return `exists (select 1 from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where n.nspname = schema_name and c.relname = bare_name and c.relkind in ('v','m'))`
     case 'function':
@@ -1849,10 +1942,22 @@ function main(): void {
   }
 }
 
-try {
-  main()
-} catch (error) {
-  const message = error instanceof Error ? error.message : String(error)
-  process.stderr.write(`reconcile-migration-ledger: ${message}\n`)
-  process.exit(1)
+/**
+ * True when this file was started by Node (or tsx), false when a test or another
+ * module imports it. Parsing the migration directory must stay a side effect of
+ * the CLI only.
+ */
+function isDirectExecution(): boolean {
+  const entry = process.argv[1]
+  return entry !== undefined && import.meta.url === pathToFileURL(entry).href
+}
+
+if (isDirectExecution()) {
+  try {
+    main()
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    process.stderr.write(`reconcile-migration-ledger: ${message}\n`)
+    process.exit(1)
+  }
 }
