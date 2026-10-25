@@ -11,6 +11,7 @@ import { usePreferredUiLanguage } from '@/hooks/use-preferred-ui-language'
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { CommentaryPanel } from '@/components/commentary-panel'
 import { VerificationLedgerNote } from '@/components/verification-ledger'
+import { TranslationQualityReportNote } from '@/components/translation-quality-report'
 import { parseVerificationLedger } from '@/lib/verification/ledger'
 import type { VerificationLedger } from '@/lib/verification/types'
 import type { TranslationQualityReport } from '@/lib/types/translation-quality'
@@ -542,15 +543,13 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
 
     if (entry.status === 'ready' && entry.report) {
       const report = entry.report
-      const formatScore = (value?: number) =>
-        typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : '—'
 
       return (
         <div className="rounded-lg border border-purple-200 bg-purple-50/80 p-3 shadow-inner">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-purple-900">
-              <ShieldCheck className="h-4 w-4" />
-              <span>Quality Score {formatScore(report.overallScore)}</span>
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              <span>Translation quality</span>
               {entry.cached && (
                 <span className="text-xs font-medium text-purple-600">cached</span>
               )}
@@ -559,39 +558,14 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
               onClick={() => assessQuality(verseData, { force: true })}
               className="inline-flex items-center gap-1 text-xs font-medium text-purple-700 hover:underline focus:outline-none"
             >
-              <RefreshCcw className="h-3 w-3" />
+              <RefreshCcw className="h-3 w-3" aria-hidden="true" />
               Re-run
             </button>
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-purple-800 sm:grid-cols-4">
-            <div>
-              <span className="block font-semibold">Lexical</span>
-              <span>{formatScore(report.lexicalScore)}</span>
-            </div>
-            <div>
-              <span className="block font-semibold">Discourse</span>
-              <span>{formatScore(report.discourseScore)}</span>
-            </div>
-            <div>
-              <span className="block font-semibold">Doctrinal</span>
-              <span>{formatScore(report.doctrinalScore)}</span>
-            </div>
-            <div>
-              <span className="block font-semibold">Readability</span>
-              <span>{formatScore(report.readabilityScore)}</span>
-            </div>
-          </div>
-          {report.qaSummary?.strengths && report.qaSummary.strengths.length > 0 && (
-            <p className="mt-2 text-xs text-purple-900">
-              <span className="font-semibold">Strength:</span>{' '}
-              {report.qaSummary.strengths[0]}
-            </p>
-          )}
-          {report.qaSummary?.risks && report.qaSummary.risks.length > 0 && (
-            <p className="mt-1 text-xs text-purple-900">
-              <span className="font-semibold">Risk:</span> {report.qaSummary.risks[0]}
-            </p>
-          )}
+          {/* No score is rendered here: there is no oracle for translation
+              fidelity. The note reports computed signals with their limits and
+              labels the model prose as opinion. */}
+          <TranslationQualityReportNote report={report} />
         </div>
       )
     }

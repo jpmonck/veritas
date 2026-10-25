@@ -3,8 +3,14 @@ import { createHash } from 'crypto'
 import { BibleDataService } from './bible-data-service'
 import { logger } from '@/lib/logger'
 import type { OriginalLanguageWord } from '@/lib/schemas/theological'
+import { QUALITY_REPORT_VERSION } from '@/lib/types/translation-quality'
 import type {
+  TranslationQualityGrade,
+  TranslationQualityLegacyScores,
+  TranslationQualityOpinion,
   TranslationQualityReport,
+  TranslationQualitySignal,
+  TranslationQualitySignalId,
   TranslationQualitySummary,
 } from '@/lib/types/translation-quality'
 
@@ -14,20 +20,64 @@ const supabaseServiceRoleKey =
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || ''
 
+const DISCLOSURE_HEADLINE =
+  'Computed signals only; translation fidelity is not machine-checked.'
+
+const MODEL_NAME = 'deepseek-chat'
+
 type SourceLanguage = 'greek' | 'hebrew' | 'aramaic'
 
 /**
- * Heuristics every assessment path computes. `TranslationQualitySummary` keeps
- * them optional because rows persisted by older versions may omit a field; the
- * freshly computed values used inside this service are always present, and the
- * score arithmetic below relies on that.
+ * Everything this service derives from data rather than from a model.
+ *
+ * `null` means the signal could not be computed for this input. It is never
+ * replaced by a plausible default: a default would be indistinguishable from a
+ * measurement and would make the signal unfalsifiable.
  */
-type ComputedHeuristics = Required<
-  Pick<
-    NonNullable<TranslationQualitySummary['heuristics']>,
-    'lexicalCoverage' | 'readability' | 'connectorsDensity' | 'doctrinalSignals'
-  >
-> & { translationHash: string }
+type ComputedSignals = {
+  translationHash: string
+  readability: number | null
+  lexicalCoverage: number | null
+  connectorsDensity: number | null
+  doctrinalSignals: number | null
+}
+
+type SignalCopy = Pick<TranslationQualitySignal, 'label' | 'basis' | 'limitation'>
+
+/**
+ * The basis and the limit are part of the signal, not documentation. A reader
+ * who sees the number must see what it counts and what it cannot conclude.
+ */
+const SIGNAL_COPY: Record<TranslationQualitySignalId, SignalCopy> = {
+  lexicalCoverage: {
+    label: 'English keyword coverage',
+    basis:
+      'Share of keyword candidates derived from the verse lexicon that appear as tokens in the translation.',
+    limitation:
+      'String matching only. A faithful paraphrase, a reordered clause or a changed theological term can score low; a literal but wrong rendering can score high.',
+  },
+  readability: {
+    label: 'Flesch reading ease',
+    basis:
+      'Flesch reading ease from sentence length and estimated syllables, clamped to 0-100.',
+    limitation:
+      'A readability index, not fidelity. Short verses make the sentence estimate unstable.',
+  },
+  connectorsDensity: {
+    label: 'Connector token share',
+    basis:
+      'Share of tokens that are one of 13 English connectors (and, but, for, because, so, therefore, then, yet, however, thus, if, when, that).',
+    limitation:
+      'Genre and translation style change connector use. A low share is not an error and a high share is not coherence.',
+  },
+  doctrinalSignals: {
+    label: 'Theological term presence',
+    basis:
+      'Share of 17 English theological terms (God, Christ, grace, sin, salvation, ...) found as substrings anywhere in the translation.',
+    limitation:
+      'Substring matching can fire on unrelated words (for example "sin" inside "since"). Presence of a word says nothing about whether the doctrine is right, and absence can be a faithful translation choice.',
+  },
+}
 
 interface CachedTranslationRow {
   id: string
@@ -98,11 +148,12 @@ interface ExistingReportLookup {
 
 type QualityCore = Pick<
   TranslationQualityReport,
-  | 'overallScore'
-  | 'lexicalScore'
-  | 'discourseScore'
-  | 'doctrinalScore'
-  | 'readabilityScore'
+  | 'version'
+  | 'grade'
+  | 'machineChecked'
+  | 'signals'
+  | 'opinion'
+  | 'unverifiable'
   | 'qaSummary'
   | 'lexicalIssues'
   | 'discourseIssues'
@@ -113,29 +164,21 @@ type QualityCore = Pick<
   | 'reviewerNotes'
 >
 
+type PersistTarget = Pick<
+  EvaluateOptions,
+  | 'reference'
+  | 'sourceLanguage'
+  | 'uiLanguage'
+  | 'translationStyle'
+  | 'generationMode'
+  | 'cachedTranslationId'
+>
+
 function clamp(value: number, min: number, max: number): number {
   if (Number.isNaN(value)) {
     return min
   }
   return Math.min(max, Math.max(min, value))
-}
-
-function toNumericScore(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    if (value <= 1 && value >= 0) {
-      return Math.round(value * 100)
-    }
-    return Math.round(clamp(value, 0, 100))
-  }
-
-  if (typeof value === 'string') {
-    const parsed = parseFloat(value)
-    if (!Number.isNaN(parsed)) {
-      return toNumericScore(parsed)
-    }
-  }
-
-  return null
 }
 
 function countSyllables(word: string): number {
@@ -160,7 +203,8 @@ function countSyllables(word: string): number {
   return Math.max(1, baseCount)
 }
 
-function estimateReadability(text: string): number {
+/** Flesch reading ease, or `null` when there is no text to measure. */
+function estimateReadability(text: string): number | null {
   const sentences = text.split(/[.!?]+/).map((s) => s.trim()).filter(Boolean)
   const words = text
     .split(/\s+/)
@@ -168,7 +212,7 @@ function estimateReadability(text: string): number {
     .filter(Boolean)
 
   if (sentences.length === 0 || words.length === 0) {
-    return 50
+    return null
   }
 
   const syllables = words.reduce((sum, word) => sum + countSyllables(word), 0)
@@ -181,7 +225,11 @@ function estimateReadability(text: string): number {
   return Math.round(clamp(fleschReadingEase, 0, 100))
 }
 
-function estimateConnectorDensity(text: string): number {
+/**
+ * Percentage of tokens that are connectors. The previous implementation scaled
+ * the density by 400, which made an arbitrary multiplier look like a percentage.
+ */
+function estimateConnectorDensity(text: string): number | null {
   const connectors = [
     'and',
     'but',
@@ -204,12 +252,12 @@ function estimateConnectorDensity(text: string): number {
     .filter(Boolean)
 
   if (tokens.length === 0) {
-    return 0
+    return null
   }
 
   const connectorOccurrences = tokens.filter((token) => connectors.includes(token)).length
   const density = connectorOccurrences / tokens.length
-  return Math.round(clamp(density * 400, 0, 100))
+  return Math.round(clamp(density * 100, 0, 100))
 }
 
 function extractLexicalKeyword(word: OriginalLanguageWord): string | undefined {
@@ -228,12 +276,20 @@ function extractLexicalKeyword(word: OriginalLanguageWord): string | undefined {
   return latinCandidate ? latinCandidate.toLowerCase() : undefined
 }
 
+/**
+ * Fraction of lexicon-derived English keywords that occur as tokens.
+ *
+ * Returns `null` when there is nothing to measure. The old version returned 60
+ * with no lexicon and 55 with no keywords, which presented an absent
+ * measurement as a result. The significance weighting was also removed: it
+ * multiplied a coverage ratio by an invented constant and was not a ratio.
+ */
 function estimateLexicalCoverage(
   translationText: string,
   lexicalData: OriginalLanguageWord[],
-): number {
+): number | null {
   if (!Array.isArray(lexicalData) || lexicalData.length === 0) {
-    return 60
+    return null
   }
 
   const translationTokens = new Set(
@@ -249,7 +305,7 @@ function estimateLexicalCoverage(
     .filter((keyword): keyword is string => Boolean(keyword))
 
   if (keywords.length === 0 || translationTokens.size === 0) {
-    return 55
+    return null
   }
 
   let matched = 0
@@ -259,23 +315,18 @@ function estimateLexicalCoverage(
     }
   }
 
-  const significanceWeights = lexicalData.map(
-    (word) => (word as any).significanceScore ?? (word as any).significance_score ?? 0.5,
-  )
-  const avgSignificance =
-    significanceWeights.reduce((sum, val) => sum + (Number(val) || 0.5), 0) /
-    significanceWeights.length
-
-  const coverageRatio = matched / keywords.length
-  const weighted = coverageRatio * (0.6 + Math.min(0.4, avgSignificance))
-
-  return Math.round(clamp(weighted * 100, 0, 100))
+  return Math.round(clamp((matched / keywords.length) * 100, 0, 100))
 }
 
-function estimateDoctrinalSignals(
-  translationText: string,
-  lexicalData: OriginalLanguageWord[],
-): number {
+/**
+ * Percentage of a fixed 17-term list present in the translation.
+ *
+ * This counts words, not doctrine. The old version floored the result at 30,
+ * capped it at 95, and added a boost from lexicon semantic-domain metadata, so
+ * its number could not reach 0 or 100 and depended on data the translation did
+ * not contain.
+ */
+function estimateDoctrinalSignals(translationText: string): number | null {
   const translationLower = translationText.toLowerCase()
   const doctrinalIndicators = [
     'god',
@@ -297,37 +348,96 @@ function estimateDoctrinalSignals(
     'eternal',
   ]
 
-  const lexicalHints = new Set<string>()
-  lexicalData.forEach((word) => {
-    if (Array.isArray(word.semanticDomains)) {
-      word.semanticDomains.forEach((domain) => lexicalHints.add(domain.toLowerCase()))
-    }
-    if ((word as any).semantic_domain && Array.isArray((word as any).semantic_domain)) {
-      ;(word as any).semantic_domain.forEach((domain: string) =>
-        lexicalHints.add(domain.toLowerCase()),
-      )
-    }
-  })
+  if (!translationLower.trim()) {
+    return null
+  }
 
-  let signalScore = 0
-  doctrinalIndicators.forEach((indicator) => {
-    if (translationLower.includes(indicator)) {
-      signalScore += 1
-    }
-  })
+  const signalScore = doctrinalIndicators.filter((indicator) =>
+    translationLower.includes(indicator),
+  ).length
 
-  const doctrinalDensity = signalScore / doctrinalIndicators.length
-  const lexicalBoost = lexicalHints.size > 0 ? Math.min(0.25, lexicalHints.size / 20) : 0
-
-  return Math.round(clamp((doctrinalDensity + lexicalBoost) * 100, 30, 95))
+  return Math.round(clamp((signalScore / doctrinalIndicators.length) * 100, 0, 100))
 }
 
-function buildSummaryHeadline(overall: number): string {
-  if (overall >= 90) return 'Exemplar translation fidelity'
-  if (overall >= 80) return 'Strong translation with minor refinements suggested'
-  if (overall >= 70) return 'Solid translation requiring attention to select areas'
-  if (overall >= 60) return 'Moderate quality translation needing review'
-  return 'Translation requires substantive revision'
+function signalsFromComputed(computed: ComputedSignals): TranslationQualitySignal[] {
+  const values: Array<[TranslationQualitySignalId, number | null]> = [
+    ['lexicalCoverage', computed.lexicalCoverage],
+    ['connectorsDensity', computed.connectorsDensity],
+    ['doctrinalSignals', computed.doctrinalSignals],
+    ['readability', computed.readability],
+  ]
+
+  return values
+    .filter((entry): entry is [TranslationQualitySignalId, number] => entry[1] !== null)
+    .map(([id, value]) => ({
+      id,
+      value,
+      provenance: 'computed' as const,
+      ...SIGNAL_COPY[id],
+    }))
+}
+
+/** Signals from the stored `qa_summary.heuristics` of a version-2 row. */
+function signalsFromHeuristics(
+  heuristics: TranslationQualitySummary['heuristics'] | undefined,
+): TranslationQualitySignal[] {
+  if (!heuristics) return []
+
+  const values: Array<[TranslationQualitySignalId, number | null | undefined]> = [
+    ['lexicalCoverage', heuristics.lexicalCoverage],
+    ['connectorsDensity', heuristics.connectorsDensity],
+    ['doctrinalSignals', heuristics.doctrinalSignals],
+    ['readability', heuristics.readability],
+  ]
+
+  return values
+    .filter(
+      (entry): entry is [TranslationQualitySignalId, number] =>
+        typeof entry[1] === 'number' && Number.isFinite(entry[1]),
+    )
+    .map(([id, value]) => ({
+      id,
+      value,
+      provenance: 'computed' as const,
+      ...SIGNAL_COPY[id],
+    }))
+}
+
+function asStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+}
+
+function asLexemeNotes(value: unknown): TranslationQualitySummary['notableLexemes'] {
+  return Array.isArray(value)
+    ? value.filter(
+        (item): item is TranslationQualitySummary['notableLexemes'][number] =>
+          !!item && typeof item === 'object' && typeof item.lemma === 'string',
+      )
+    : []
+}
+
+function emptySummary(): TranslationQualitySummary {
+  return {
+    headline: '',
+    strengths: [],
+    risks: [],
+    recommendations: [],
+    notableLexemes: [],
+  }
+}
+
+function legacyScoresFromRow(row: TranslationQualityRow): TranslationQualityLegacyScores {
+  const round = (value: number | null): number | null =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : null
+
+  return {
+    reportVersion: null,
+    overallScore: round(row.overall_score),
+    lexicalScore: round(row.lexical_score),
+    discourseScore: round(row.discourse_score),
+    doctrinalScore: round(row.doctrinal_score),
+    readabilityScore: round(row.readability_score),
+  }
 }
 
 export class TranslationQualityService {
@@ -418,7 +528,7 @@ export class TranslationQualityService {
       options.lexicalData ??
       (await this.loadLexicalData(options.reference, options.sourceLanguage)).slice(0, 20)
 
-    const heuristics = this.computeHeuristics(options.translationText, lexicalData)
+    const computed = this.computeSignals(options.translationText, lexicalData)
 
     const aiAssessment = await this.requestAiAssessment({
       reference: options.reference,
@@ -431,39 +541,24 @@ export class TranslationQualityService {
       lexicalData,
       insights: options.insights,
       wordStudies: options.wordStudies,
-      heuristics,
+      heuristics: computed,
     })
 
-    const merged = this.mergeAssessmentWithHeuristics(aiAssessment, heuristics)
-    const summary = this.enrichSummary(merged.qaSummary, heuristics, aiAssessment.fromCache)
+    const core = this.buildReportCore(aiAssessment, computed, aiAssessment.fromCache)
 
-    const translationHash = heuristics.translationHash
-
-    const payload = {
-      cached_translation_id: options.cachedTranslationId ?? null,
-      reference: options.reference,
-      source_language: options.sourceLanguage,
-      ui_language: options.uiLanguage,
-      translation_style: options.translationStyle,
-      generation_mode: options.generationMode,
-      overall_score: merged.overallScore,
-      lexical_score: merged.lexicalScore,
-      discourse_score: merged.discourseScore,
-      doctrinal_score: merged.doctrinalScore,
-      readability_score: merged.readabilityScore,
-      qa_summary: {
-        ...summary,
-        heuristics,
-        hash: translationHash,
+    const payload = this.buildPersistPayload(
+      {
+        reference: options.reference,
+        sourceLanguage: options.sourceLanguage,
+        uiLanguage: options.uiLanguage,
+        translationStyle: options.translationStyle,
+        generationMode: options.generationMode,
+        cachedTranslationId: options.cachedTranslationId,
       },
-      lexical_issues: merged.lexicalIssues,
-      discourse_issues: merged.discourseIssues,
-      doctrinal_issues: merged.doctrinalIssues,
-      readability_notes: merged.readabilityNotes,
-      status: merged.status,
-      reviewer: merged.reviewer ?? 'automated-evaluator',
-      reviewer_notes: merged.reviewerNotes ?? aiAssessment.reviewerNotes ?? null,
-    }
+      core,
+      core.qaSummary,
+      computed.translationHash,
+    )
 
     const { data, error } = await this.supabase
       .from('translation_quality_reports')
@@ -480,6 +575,47 @@ export class TranslationQualityService {
     return this.mapRowToReport(data, false)
   }
 
+  /**
+   * The insert payload. Exercised through the prototype by the unit tests so the
+   * "no blended score is persisted" invariant has a failing test if it regresses.
+   *
+   * The five numeric score columns are written as explicit NULL. They default to
+   * 0, so omitting them would store a zero that looks like a verdict.
+   */
+  private buildPersistPayload(
+    target: PersistTarget,
+    core: QualityCore,
+    summary: TranslationQualitySummary,
+    translationHash: string,
+  ): Record<string, unknown> {
+    return {
+      cached_translation_id: target.cachedTranslationId ?? null,
+      reference: target.reference,
+      source_language: target.sourceLanguage,
+      ui_language: target.uiLanguage,
+      translation_style: target.translationStyle,
+      generation_mode: target.generationMode,
+      // Deliberately NULL. See supabase/migrations/20261025120000_*.
+      overall_score: null,
+      lexical_score: null,
+      discourse_score: null,
+      doctrinal_score: null,
+      readability_score: null,
+      qa_summary: {
+        ...summary,
+        reportVersion: QUALITY_REPORT_VERSION,
+        hash: translationHash,
+      },
+      lexical_issues: core.lexicalIssues,
+      discourse_issues: core.discourseIssues,
+      doctrinal_issues: core.doctrinalIssues,
+      readability_notes: core.readabilityNotes,
+      status: core.status,
+      reviewer: core.reviewer ?? 'automated-evaluator',
+      reviewer_notes: core.reviewerNotes ?? null,
+    }
+  }
+
   private async loadLexicalData(
     reference: string,
     sourceLanguage: SourceLanguage,
@@ -493,26 +629,21 @@ export class TranslationQualityService {
       logger.warn(`Quality service: failed to load lexical data for ${reference}`, error)
     }
 
-    // Fallback: empty list so heuristics still function
+    // Fallback: empty list so the coverage signal reports "not computed".
     return []
   }
 
-  private computeHeuristics(
+  private computeSignals(
     translationText: string,
     lexicalData: OriginalLanguageWord[],
-  ): ComputedHeuristics {
+  ): ComputedSignals {
     const translationHash = createHash('sha256').update(translationText).digest('hex')
-    const readability = estimateReadability(translationText)
-    const lexicalCoverage = estimateLexicalCoverage(translationText, lexicalData)
-    const connectorsDensity = estimateConnectorDensity(translationText)
-    const doctrinalSignals = estimateDoctrinalSignals(translationText, lexicalData)
-
     return {
       translationHash,
-      readability,
-      lexicalCoverage,
-      connectorsDensity,
-      doctrinalSignals,
+      readability: estimateReadability(translationText),
+      lexicalCoverage: estimateLexicalCoverage(translationText, lexicalData),
+      connectorsDensity: estimateConnectorDensity(translationText),
+      doctrinalSignals: estimateDoctrinalSignals(translationText),
     }
   }
 
@@ -527,43 +658,31 @@ export class TranslationQualityService {
     lexicalData: OriginalLanguageWord[]
     insights?: string[]
     wordStudies?: any[]
-    heuristics: ComputedHeuristics
+    heuristics: ComputedSignals
   }): Promise<{
     report: Partial<TranslationQualityReport>
     reviewerNotes?: string
     fromCache: boolean
+    modelUsed: boolean
   }> {
     if (!DEEPSEEK_API_KEY) {
-      logger.warn('DeepSeek API key missing; using heuristic-only quality assessment.')
-      const fallbackSummary: TranslationQualitySummary = {
-        headline: buildSummaryHeadline(input.heuristics.lexicalCoverage ?? 60),
-        strengths: [],
-        risks: ['DeepSeek API unavailable. Assessment derived from heuristics only.'],
-        recommendations: ['Optional: configure DEEPSEEK_API_KEY to enable full QA engine.'],
-        notableLexemes: [],
-        heuristics: input.heuristics,
-      }
-
+      logger.warn('DeepSeek API key missing; returning computed signals without model opinion.')
       return {
         report: {
-          overallScore: Math.round(
-            (input.heuristics.lexicalCoverage +
-              input.heuristics.connectorsDensity +
-              input.heuristics.doctrinalSignals +
-              input.heuristics.readability) /
-              4,
-          ),
-          lexicalScore: input.heuristics.lexicalCoverage,
-          discourseScore: input.heuristics.connectorsDensity,
-          doctrinalScore: input.heuristics.doctrinalSignals,
-          readabilityScore: input.heuristics.readability,
-          qaSummary: fallbackSummary,
+          qaSummary: {
+            headline: DISCLOSURE_HEADLINE,
+            strengths: [],
+            risks: ['No model assessment was run. The report contains computed signals only.'],
+            recommendations: ['Optional: configure DEEPSEEK_API_KEY to collect model observations.'],
+            notableLexemes: [],
+          },
           lexicalIssues: [],
           discourseIssues: [],
           doctrinalIssues: [],
           readabilityNotes: [],
-        } as Partial<TranslationQualityReport>,
+        },
         fromCache: false,
+        modelUsed: false,
       }
     }
 
@@ -586,16 +705,16 @@ export class TranslationQualityService {
       reference: input.reference,
       translationStyle: input.translationStyle,
       uiLanguage: input.uiLanguage,
-      heuristics: input.heuristics,
+      computedSignals: input.heuristics,
       lexicalDigest,
       sampleInsights: (input.insights || []).slice(0, 5),
       wordStudies: (input.wordStudies || []).slice(0, 5),
     }
 
-    const systemPrompt = `You are an expert biblical translation auditor. Evaluate AI-generated translations for lexical fidelity, discourse coherence, theological doctrinal alignment, and readability. Provide specific, actionable observations. Always return JSON exactly matching the schema.`
+    const systemPrompt = `You are an expert biblical translation reviewer. Describe concrete observations about lexical choices, discourse, theological terminology and readability. You are not scoring the translation: no numeric rating, percentage, grade or ranking is accepted, because there is no oracle for translation fidelity. Always return JSON exactly matching the schema.`
 
     const userPrompt = `
-TRANSLATION QUALITY REVIEW REQUEST
+TRANSLATION REVIEW REQUEST
 Reference: ${input.reference}
 Source Language: ${input.sourceLanguage.toUpperCase()}
 Target/UI Language: ${input.uiLanguage}
@@ -613,26 +732,21 @@ ${input.translationText}
 LEXICAL DIGEST (first ${lexicalDigest.length} tokens):
 ${JSON.stringify(lexicalDigest, null, 2)}
 
-HEURISTIC SIGNALS:
+COMPUTED SIGNALS:
 ${JSON.stringify(input.heuristics, null, 2)}
 
 ADDITIONAL CONTEXT:
 ${JSON.stringify(summaryPayload, null, 2)}
 
 REQUIREMENTS:
-1. Rate each dimension from 0-100 (0 = unusable, 100 = publication-ready).
-2. Provide concise bullet insights for each category highlighting concrete issues or validations.
-3. Consider semantic domains, clause functions, and lexical significance when judging fidelity.
+1. Provide qualitative observations only. Do NOT return a score for any dimension and do NOT rank the translation.
+2. Provide concise bullet observations for each category highlighting concrete issues or validations.
+3. Consider semantic domains and clause functions when describing lexical choices.
 4. Note doctrinal risks only when translation meaning materially shifts theology.
 5. Suggest targeted improvements.
 
 Respond ONLY with valid JSON matching this TypeScript type:
 {
-  "overallScore": number,
-  "lexicalScore": number,
-  "discourseScore": number,
-  "doctrinalScore": number,
-  "readabilityScore": number,
   "qaSummary": {
     "headline": string,
     "strengths": string[],
@@ -660,7 +774,7 @@ Respond ONLY with valid JSON matching this TypeScript type:
           Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
         },
         body: JSON.stringify({
-          model: 'deepseek-chat',
+          model: MODEL_NAME,
           temperature: 0.2,
           max_tokens: 1200,
           messages: [
@@ -689,6 +803,14 @@ Respond ONLY with valid JSON matching this TypeScript type:
         throw new Error('DeepSeek returned invalid response')
       }
 
+      if (
+        ['overallScore', 'lexicalScore', 'discourseScore', 'doctrinalScore', 'readabilityScore'].some(
+          (key) => key in parsed,
+        )
+      ) {
+        logger.warn('Quality service: ignored numeric scores returned by the model')
+      }
+
       const {
         reviewerNotes,
         ...rest
@@ -698,27 +820,26 @@ Respond ONLY with valid JSON matching this TypeScript type:
         report: rest,
         reviewerNotes,
         fromCache: payload?.usage?.cached ?? false,
+        modelUsed: true,
       }
     } catch (error) {
-      logger.warn('Quality service: DeepSeek evaluation failed, using heuristics fallback', error)
-      const fallbackSummary: TranslationQualitySummary = {
-        headline: buildSummaryHeadline(input.heuristics.lexicalCoverage ?? 60),
-        strengths: [],
-        risks: ['DeepSeek evaluation failed. Report derived from heuristic signals.'],
-        recommendations: ['Retry assessment later or verify translation manually.'],
-        notableLexemes: [],
-        heuristics: input.heuristics,
-      }
-
+      logger.warn('Quality service: DeepSeek evaluation failed; returning computed signals', error)
       return {
         report: {
-          qaSummary: fallbackSummary,
+          qaSummary: {
+            headline: DISCLOSURE_HEADLINE,
+            strengths: [],
+            risks: ['The model assessment failed. The report contains computed signals only.'],
+            recommendations: ['Retry the assessment later or verify the translation manually.'],
+            notableLexemes: [],
+          },
           lexicalIssues: [],
           discourseIssues: [],
           doctrinalIssues: [],
           readabilityNotes: [],
         },
         fromCache: false,
+        modelUsed: false,
       }
     }
   }
@@ -752,89 +873,97 @@ Respond ONLY with valid JSON matching this TypeScript type:
     return null
   }
 
-  private mergeAssessmentWithHeuristics(
-    assessment: { report: Partial<TranslationQualityReport> },
-    heuristics: ComputedHeuristics,
+  /**
+   * Build the categorical report. Numeric model output is ignored even when a
+   * model returns it: only `qaSummary` prose and the issue arrays are read.
+   */
+  private buildReportCore(
+    assessment: { report: Partial<TranslationQualityReport>; modelUsed: boolean },
+    computed: ComputedSignals,
+    fromCache: boolean,
   ): QualityCore {
-    const lexicalScore =
-      toNumericScore(assessment.report.lexicalScore) ?? heuristics.lexicalCoverage ?? 65
-    const discourseScore =
-      toNumericScore(assessment.report.discourseScore) ?? heuristics.connectorsDensity ?? 62
-    const doctrinalScore =
-      toNumericScore(assessment.report.doctrinalScore) ?? heuristics.doctrinalSignals ?? 68
-    const readabilityHeuristic = heuristics.readability ?? 60
-    const readabilityScore = toNumericScore(assessment.report.readabilityScore)
-      ? Math.round(
-          (toNumericScore(assessment.report.readabilityScore)! * 0.7 +
-            readabilityHeuristic * 0.3),
-        )
-      : readabilityHeuristic
+    const qaSummary = this.enrichSummary(
+      assessment.report.qaSummary ?? emptySummary(),
+      computed,
+      fromCache,
+      assessment.modelUsed,
+    )
 
-    const overallScore =
-      toNumericScore(assessment.report.overallScore) ??
-      Math.round((lexicalScore + discourseScore + doctrinalScore + readabilityScore) / 4)
+    const observations =
+      qaSummary.strengths.length +
+      qaSummary.risks.length +
+      qaSummary.recommendations.length +
+      qaSummary.notableLexemes.length
 
-    const qaSummary =
-      assessment.report.qaSummary ??
-      ({
-        headline: buildSummaryHeadline(overallScore),
-        strengths: [],
-        risks: [],
-        recommendations: [],
-        notableLexemes: [],
-      } satisfies TranslationQualitySummary)
+    const opinion: TranslationQualityOpinion | null = assessment.modelUsed
+      ? {
+          provenance: 'model-opinion',
+          source: MODEL_NAME,
+          headline: qaSummary.headline,
+          strengths: qaSummary.strengths,
+          risks: qaSummary.risks,
+          recommendations: qaSummary.recommendations,
+          notableLexemes: qaSummary.notableLexemes,
+        }
+      : null
+
+    const grade: TranslationQualityGrade = 'not-machine-checked'
 
     return {
-      overallScore: clamp(overallScore, 0, 100),
-      lexicalScore: clamp(lexicalScore, 0, 100),
-      discourseScore: clamp(discourseScore, 0, 100),
-      doctrinalScore: clamp(doctrinalScore, 0, 100),
-      readabilityScore: clamp(readabilityScore, 0, 100),
+      version: QUALITY_REPORT_VERSION,
+      grade,
+      machineChecked: { checked: 0, matched: 0 },
+      signals: signalsFromComputed(computed),
+      opinion,
+      unverifiable: { rendering: 1, observations, total: 1 + observations },
       qaSummary,
-      lexicalIssues: Array.isArray(assessment.report.lexicalIssues)
-        ? assessment.report.lexicalIssues
-        : [],
-      discourseIssues: Array.isArray(assessment.report.discourseIssues)
-        ? assessment.report.discourseIssues
-        : [],
-      doctrinalIssues: Array.isArray(assessment.report.doctrinalIssues)
-        ? assessment.report.doctrinalIssues
-        : [],
-      readabilityNotes: Array.isArray(assessment.report.readabilityNotes)
-        ? assessment.report.readabilityNotes
-        : [],
-      status: (assessment.report.status as QualityCore['status']) ?? 'completed',
-      reviewer: assessment.report.reviewer || 'automated-evaluator',
+      lexicalIssues: asStringArray(assessment.report.lexicalIssues),
+      discourseIssues: asStringArray(assessment.report.discourseIssues),
+      doctrinalIssues: asStringArray(assessment.report.doctrinalIssues),
+      readabilityNotes: asStringArray(assessment.report.readabilityNotes),
+      status: 'completed',
+      reviewer: assessment.modelUsed ? 'automated-evaluator' : 'computed-signals-only',
       reviewerNotes: assessment.report.reviewerNotes || null,
     }
   }
 
   private enrichSummary(
     summary: TranslationQualitySummary,
-    heuristics: ComputedHeuristics,
+    computed: ComputedSignals,
     fromCache: boolean,
+    modelUsed: boolean,
   ): TranslationQualitySummary {
-    const headline = summary?.headline || buildSummaryHeadline(heuristics.lexicalCoverage ?? 65)
+    const headline =
+      typeof summary?.headline === 'string' && summary.headline.trim()
+        ? summary.headline
+        : DISCLOSURE_HEADLINE
 
     const augmentedSummary: TranslationQualitySummary = {
       headline,
-      strengths: Array.isArray(summary?.strengths) ? summary.strengths : [],
-      risks: Array.isArray(summary?.risks) ? summary.risks : [],
-      recommendations: Array.isArray(summary?.recommendations) ? summary.recommendations : [],
-      notableLexemes: Array.isArray(summary?.notableLexemes) ? summary.notableLexemes : [],
-      heuristics,
+      strengths: asStringArray(summary?.strengths),
+      risks: asStringArray(summary?.risks),
+      recommendations: asStringArray(summary?.recommendations),
+      notableLexemes: asLexemeNotes(summary?.notableLexemes),
+      heuristics: computed,
+      signals: signalsFromComputed(computed),
       metadata: {
         cachedResponse: fromCache,
+        provenance: modelUsed ? 'model-opinion' : 'system-disclosure',
       },
     }
 
-    if (augmentedSummary.risks.length === 0 && heuristics.lexicalCoverage < 65) {
+    if (
+      augmentedSummary.risks.length === 0 &&
+      computed.lexicalCoverage !== null &&
+      computed.lexicalCoverage < 65
+    ) {
       augmentedSummary.risks.push('Lexical coverage signal indicates potential gloss omission.')
     }
 
     if (
       augmentedSummary.recommendations.length === 0 &&
-      heuristics.doctrinalSignals < 55
+      computed.doctrinalSignals !== null &&
+      computed.doctrinalSignals < 55
     ) {
       augmentedSummary.recommendations.push(
         'Review doctrinal terminology to ensure theological clarity.',
@@ -847,10 +976,63 @@ Respond ONLY with valid JSON matching this TypeScript type:
   private mapRowToReport(row: TranslationQualityRow, cached: boolean): TranslationQualityReport {
     const summary = (row.qa_summary || {}) as TranslationQualitySummary & {
       hash?: string
-      heuristics?: TranslationQualitySummary['heuristics'] & { translationHash?: string }
     }
 
+    const storedVersion =
+      typeof summary.reportVersion === 'number' ? summary.reportVersion : null
+    const isCurrent = storedVersion !== null && storedVersion >= QUALITY_REPORT_VERSION
     const heuristicsWithHash = summary.heuristics ?? {}
+
+    // Legacy rows keep their stored components in `qa_summary` for audit, but
+    // the formulas changed for coverage, connectors and doctrinal terms, so
+    // presenting them under the new labels would be a silent reinterpretation.
+    const signals = isCurrent
+      ? Array.isArray(summary.signals)
+        ? summary.signals
+        : signalsFromHeuristics(summary.heuristics)
+      : []
+
+    const hasProse =
+      !!summary.headline ||
+      (Array.isArray(summary.strengths) && summary.strengths.length > 0) ||
+      (Array.isArray(summary.risks) && summary.risks.length > 0) ||
+      (Array.isArray(summary.recommendations) && summary.recommendations.length > 0)
+
+    const opinion: TranslationQualityOpinion | null =
+      isCurrent && summary.metadata?.provenance !== 'model-opinion'
+        ? null
+        : hasProse
+          ? {
+              provenance: 'model-opinion',
+              source: isCurrent ? MODEL_NAME : 'unrecorded (pre-version-2 report)',
+              headline: typeof summary.headline === 'string' ? summary.headline : '',
+              strengths: asStringArray(summary.strengths),
+              risks: asStringArray(summary.risks),
+              recommendations: asStringArray(summary.recommendations),
+              notableLexemes: asLexemeNotes(summary.notableLexemes),
+            }
+          : null
+
+    const legacyScores = isCurrent
+      ? undefined
+      : { ...legacyScoresFromRow(row), reportVersion: storedVersion }
+
+    const notice = isCurrent
+      ? undefined
+      : 'This report predates report version 2. Its blended scores are not displayed; re-run the assessment for computed signals and labelled observations.'
+
+    // The read-only reader renders `qaSummary.risks[0]`, so a legacy row must put
+    // the disclosure there. It is not a model observation and is excluded from
+    // `opinion` and from the observation count below.
+    const storedRisks = asStringArray(summary.risks)
+    const displayedRisks = notice ? [notice, ...storedRisks] : storedRisks
+
+    const observations = opinion
+      ? opinion.strengths.length +
+        opinion.risks.length +
+        opinion.recommendations.length +
+        opinion.notableLexemes.length
+      : 0
 
     return {
       id: row.id,
@@ -860,27 +1042,29 @@ Respond ONLY with valid JSON matching this TypeScript type:
       uiLanguage: row.ui_language,
       translationStyle: row.translation_style,
       generationMode: row.generation_mode,
-      overallScore: Math.round(row.overall_score ?? 0),
-      lexicalScore: Math.round(row.lexical_score ?? 0),
-      discourseScore: Math.round(row.discourse_score ?? 0),
-      doctrinalScore: Math.round(row.doctrinal_score ?? 0),
-      readabilityScore: Math.round(row.readability_score ?? 0),
+      version: QUALITY_REPORT_VERSION,
+      grade: 'not-machine-checked' as const,
+      machineChecked: { checked: 0, matched: 0 },
+      signals,
+      opinion,
+      unverifiable: { rendering: 1, observations, total: 1 + observations },
       qaSummary: {
-        headline: summary.headline || buildSummaryHeadline(row.overall_score ?? 60),
-        strengths: Array.isArray(summary.strengths) ? summary.strengths : [],
-        risks: Array.isArray(summary.risks) ? summary.risks : [],
-        recommendations: Array.isArray(summary.recommendations) ? summary.recommendations : [],
-        notableLexemes: Array.isArray(summary.notableLexemes) ? summary.notableLexemes : [],
+        headline: summary.headline || DISCLOSURE_HEADLINE,
+        strengths: asStringArray(summary.strengths),
+        risks: displayedRisks,
+        recommendations: asStringArray(summary.recommendations),
+        notableLexemes: asLexemeNotes(summary.notableLexemes),
         heuristics: summary.heuristics,
+        signals,
         metadata: {
           ...summary.metadata,
           cachedResponse: cached,
         },
       },
-      lexicalIssues: Array.isArray(row.lexical_issues) ? row.lexical_issues : [],
-      discourseIssues: Array.isArray(row.discourse_issues) ? row.discourse_issues : [],
-      doctrinalIssues: Array.isArray(row.doctrinal_issues) ? row.doctrinal_issues : [],
-      readabilityNotes: Array.isArray(row.readability_notes) ? row.readability_notes : [],
+      lexicalIssues: asStringArray(row.lexical_issues),
+      discourseIssues: asStringArray(row.discourse_issues),
+      doctrinalIssues: asStringArray(row.doctrinal_issues),
+      readabilityNotes: asStringArray(row.readability_notes),
       status: (row.status as 'pending' | 'completed' | 'failed') ?? 'completed',
       reviewer: row.reviewer,
       reviewerNotes: row.reviewer_notes,
@@ -892,7 +1076,8 @@ Respond ONLY with valid JSON matching this TypeScript type:
       // key kept for rows written before the heuristics payload existed.
       translationHash: heuristicsWithHash.translationHash || summary.hash || undefined,
       cached,
+      legacyScores,
+      notice,
     }
   }
 }
-
