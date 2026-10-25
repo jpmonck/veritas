@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ESV_OMITTED_VERSES,
   expectedVerseCount,
   isFootnoteOnlyVerse,
   omittedVerseNumbers,
 } from '@/lib/bible/chapter-verse-counts'
+import { TR_ONLY_VERSES } from '../../scripts/lib/textus-receptus'
 
 describe('expectedVerseCount', () => {
   it('returns the WEB count for a known chapter', () => {
@@ -61,6 +63,7 @@ describe('omittedVerseNumbers', () => {
   it('returns the ESV critical-text omissions for the requested chapter only', () => {
     expect([...omittedVerseNumbers('matthew', 17, 'ESV')]).toEqual([21])
     expect([...omittedVerseNumbers('matthew', 18, 'esv')]).toEqual([11])
+    expect([...omittedVerseNumbers('acts', 28, 'ESV')]).toEqual([29])
     expect([...omittedVerseNumbers('matthew', 17)]).toEqual([])
   })
 
@@ -103,5 +106,29 @@ describe('isFootnoteOnlyVerse', () => {
     expect(isFootnoteOnlyVerse('luke', 0, 36)).toBe(false)
     expect(isFootnoteOnlyVerse('luke', 17, 0)).toBe(false)
     expect(isFootnoteOnlyVerse('luke', 17.5, 36)).toBe(false)
+  })
+})
+
+describe('the ESV omitted set and the Textus Receptus verse set', () => {
+  // Both lists describe the same fact: the verses the critical text does not
+  // print. If one gains an entry the other lacks, the incomplete-chapter
+  // notice either truncates a chapter (a real omission is treated as missing)
+  // or excuses a genuinely missing verse.
+  const trOnly = TR_ONLY_VERSES.map((verse) => `${verse.book.toLowerCase()} ${verse.chapter}:${verse.verse}`)
+  const esvOmitted = Object.entries(ESV_OMITTED_VERSES).flatMap(([book, chapters]) =>
+    Object.entries(chapters).flatMap(([chapter, verses]) =>
+      verses.map((verse) => `${book} ${chapter}:${verse}`),
+    ),
+  )
+
+  it('are exactly the same verses', () => {
+    expect([...esvOmitted].sort()).toEqual([...trOnly].sort())
+  })
+
+  it('marks every TR-only verse as an ESV omission', () => {
+    for (const verse of TR_ONLY_VERSES) {
+      const omitted = omittedVerseNumbers(verse.book.toLowerCase(), verse.chapter, 'ESV')
+      expect(omitted.has(verse.verse), `${verse.book} ${verse.chapter}:${verse.verse}`).toBe(true)
+    }
   })
 })

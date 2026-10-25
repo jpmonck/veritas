@@ -298,13 +298,16 @@ const ESV_CHAPTER_VERSE_COUNTS: Record<string, Record<number, number>> = {
  *
  * They are "expected to be empty" slots, not missing verses. Treating them as
  * missing would truncate the chapter at the first omission (Matthew 17:21).
+ *
+ * Exported so a test can assert this set and the Textus Receptus verse set are
+ * exactly the same 16 verses; they must not drift apart.
  */
-const ESV_OMITTED_VERSES: Record<string, Record<number, readonly number[]>> = {
+export const ESV_OMITTED_VERSES: Record<string, Record<number, readonly number[]>> = {
   'matthew': { 17: [21], 18: [11], 23: [14] },
   'mark': { 7: [16], 9: [44, 46], 11: [26], 15: [28] },
   'luke': { 17: [36], 23: [17] },
   'john': { 5: [4] },
-  'acts': { 8: [37], 15: [34], 24: [7] },
+  'acts': { 8: [37], 15: [34], 24: [7], 28: [29] },
   'romans': { 16: [24] },
 }
 
