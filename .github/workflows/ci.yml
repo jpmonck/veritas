@@ -211,6 +211,16 @@ jobs:
       - name: Occurrence coverage gate (rows vs corpora)
         run: npm run audit:occurrences
 
+      # The sixteen KJV-only verses are carried as Textus Receptus with
+      # text_base = 'tr' (see supabase/migrations/20261025130000_*). This
+      # re-derives them from the same TAGNT files and asserts the set, the
+      # token counts, the contiguous 1..N runs and that every token is
+      # attested by TAGNT's TR edition. A changed upstream corpus or a
+      # hand-edited payload fails here instead of relabelling the tradition
+      # silently. Offline; no credentials.
+      - name: Textus Receptus provenance gate (verses vs TAGNT)
+        run: npm run tr:check
+
   types:
     name: TypeScript (blocking)
     runs-on: ubuntu-latest

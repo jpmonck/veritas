@@ -18,6 +18,8 @@
 /sblgnt.sqlite
 /data/stepbible/
 /data/lxx-swete/
+# Pre-write snapshots of the sixteen TR-only verses (scripts/load-textus-receptus.ts)
+/data/textus-receptus/
 
 # debug
 npm-debug.log*

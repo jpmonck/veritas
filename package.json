@@ -49,6 +49,8 @@
     "audit:versification": "tsx scripts/audit-ot-versification.ts",
     "audit:greek": "tsx scripts/audit-greek-versification.ts",
     "audit:occurrences": "tsx scripts/audit-occurrence-counts.ts",
+    "tr:check": "tsx scripts/extract-textus-receptus.ts --check",
+    "tr:load": "tsx scripts/load-textus-receptus.ts",
     "migrations:ledger-sql": "tsx scripts/reconcile-migration-ledger.ts --sql --out=migration-ledger.sql",
     "migrations:ledger-report": "tsx scripts/reconcile-migration-ledger.ts --report",
     "populate:bible": "tsx scripts/populate-biblical-texts.ts",

@@ -15,6 +15,7 @@ import { pipeline } from 'node:stream/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { readFileSync } from 'node:fs'
+import { isTrOnlyVerseStream } from './lib/textus-receptus'
 
 const FILES = [
   'TAGNT Mat-Jhn - Translators Amalgamated Greek NT - STEPBible.org CC-BY.txt',
@@ -92,7 +93,7 @@ export function parseVariants(cell: string): TokenVariant[] {
   return variants
 }
 
-function loadEnv() {
+export function loadEnv() {
   for (const line of readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split('\n')) {
     const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
     if (!match || process.env[match[1]]) continue
@@ -227,7 +228,7 @@ function foldLemma(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ς/g, 'σ')
 }
 
-async function download(): Promise<string[]> {
+export async function download(): Promise<string[]> {
   await mkdir(CACHE, { recursive: true })
   const paths: string[] = []
   for (const name of FILES) {
@@ -280,7 +281,7 @@ export async function wordIds(db: SupabaseClient): Promise<{ ids: Map<string, st
   return { ids, lemmas }
 }
 
-export function linkToken(token: Token, ids: Map<string, string>, lemmas: Map<string, Array<{ id: string; strongs: string }>>): { id: string | null; strongs: string } {
+export function linkToken(token: Pick<Token, 'strongs' | 'lemma'>, ids: Map<string, string>, lemmas: Map<string, Array<{ id: string; strongs: string }>>): { id: string | null; strongs: string } {
   const direct = ids.get(token.strongs)
   if (direct) return { id: direct, strongs: token.strongs }
   const matches = lemmas.get(foldLemma(token.lemma)) || []
@@ -414,6 +415,19 @@ async function main() {
     context.set(key, verse.sort((a, b) => a.position - b.position).map((token) => token.form).join(' '))
   }
 
+  // A verse whose whole stream is non-Nestle is a verse no critical edition
+  // prints: exactly the sixteen KJV-only verses. Tag it `tr` so a reload cannot
+  // silently relabel Textus Receptus text as critical text; the column is added
+  // by 20261025130000_greek_occurrences_text_base.sql.
+  const trOnlyVerses = new Set(
+    [...byVerse.entries()]
+      .filter(([, verseTokens]) => isTrOnlyVerseStream(verseTokens))
+      .map(([key]) => key),
+  )
+  console.log(
+    `Textus Receptus-only verses: ${trOnlyVerses.size} (${[...trOnlyVerses].join(', ')})`,
+  )
+
   const rows = tokens.map((token) => {
     const match = linked.get(`${token.book}|${token.chapter}|${token.verse}|${token.position}`)
     return {
@@ -428,6 +442,7 @@ async function main() {
       morphological_code: token.morph || null,
       verse_text: token.form,
       context_window: context.get(`${token.book}|${token.chapter}|${token.verse}`) || token.form,
+      text_base: trOnlyVerses.has(`${token.book}|${token.chapter}|${token.verse}`) ? 'tr' : 'na',
     }
   })
 
