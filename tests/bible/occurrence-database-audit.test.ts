@@ -369,3 +369,179 @@ describe('the database Aramaic union', () => {
     expect(new Set(requestedBooks)).toEqual(new Set(['Daniel', 'Genesis']))
   })
 })
+
+/**
+ * The ten live UNPOSITIONED findings (2026-10-25).
+ *
+ * The database audit is the only thing that reads the tables, and CI runs the
+ * offline half. These cases pin the judging side against the exact shapes the
+ * live database reported: five Hebrew verses with two NULL-position rows each,
+ * and the five Aramaic verses whose seven legacy rows sit outside the union.
+ * They fail if the judge ever filters NULL rows before shaping, which is the
+ * mistake that made these rows invisible to readers while every ordered read
+ * looked complete.
+ *
+ * `supabase/migrations/20261025140000_reconcile_remaining_unpositioned_hebrew.sql`
+ * is the data fix. This block is the detector's regression: a verse that has a
+ * source count and a NULL-position row must be a finding, with or without a
+ * database connection.
+ */
+describe('the ten live UNPOSITIONED findings are judged, not skipped', () => {
+  function inclusive(first: number, last: number): number[] {
+    return Array.from({ length: last - first + 1 }, (_, index) => first + index)
+  }
+
+  it('reports the five Hebrew verses whose positioned run is complete but has two NULL copies', async () => {
+    const verses = [
+      { book: 'Genesis', chapter: 6, verse: 18, words: 13 },
+      { book: 'Genesis', chapter: 18, verse: 11, words: 10 },
+      { book: 'Isaiah', chapter: 6, verse: 3, words: 14 },
+      { book: 'Isaiah', chapter: 55, verse: 7, words: 15 },
+      { book: 'Leviticus', chapter: 16, verse: 21, words: 31 },
+    ]
+
+    const result = await judgeDatabaseOccurrences(
+      fakeReader({
+        greek: [aggregate('Matthew', 1, 1, [1])],
+        hebrew: verses.map((verse) =>
+          aggregate(verse.book, verse.chapter, verse.verse, [
+            ...inclusive(1, verse.words),
+            null,
+            null,
+          ]),
+        ),
+      }),
+      sources({
+        greek: { 'Matthew|1|1': { words: 1 } },
+        hebrew: Object.fromEntries(
+          verses.map((verse) => [
+            `${verse.book}|${verse.chapter}|${verse.verse}`,
+            { words: verse.words },
+          ]),
+        ),
+      }),
+    )
+
+    const hebrew = result.reports.find((report) => report.language === 'hebrew')!
+    expect(hebrew.findings).toHaveLength(5)
+    expect(hebrew.findings.map((finding) => `${finding.book} ${finding.chapter}:${finding.verse}`)).toEqual(
+      verses.map((verse) => `${verse.book} ${verse.chapter}:${verse.verse}`),
+    )
+    for (const finding of hebrew.findings) {
+      const verse = verses.find(
+        (entry) =>
+          entry.book === finding.book &&
+          entry.chapter === finding.chapter &&
+          entry.verse === finding.verse,
+      )!
+      // The run is complete: the only defect is the two rows that cannot be
+      // placed. A classifier that counted only positioned rows would call this
+      // verse complete and let the copies ship.
+      expect(finding).toMatchObject({
+        kind: 'unpositioned',
+        stored: verse.words,
+        expected: verse.words,
+        distinct: verse.words,
+      })
+      expect(finding.note).toContain('rows have no usable word_index')
+    }
+  })
+
+  it('reports the five Aramaic verses without letting the union hide the seven legacy rows', async () => {
+    const verses = [
+      {
+        book: 'Daniel',
+        chapter: 2,
+        verse: 4,
+        words: 12,
+        aramaicPositions: inclusive(5, 12),
+        nulls: 2,
+      },
+      {
+        book: 'Daniel',
+        chapter: 2,
+        verse: 37,
+        words: 13,
+        aramaicPositions: [...inclusive(1, 5), ...inclusive(7, 12)],
+        nulls: 1,
+      },
+      {
+        book: 'Daniel',
+        chapter: 3,
+        verse: 25,
+        words: 21,
+        aramaicPositions: [...inclusive(1, 14), ...inclusive(16, 20)],
+        nulls: 1,
+      },
+      {
+        book: 'Daniel',
+        chapter: 7,
+        verse: 13,
+        words: 18,
+        aramaicPositions: inclusive(1, 18),
+        nulls: 2,
+      },
+      {
+        book: 'Ezra',
+        chapter: 4,
+        verse: 8,
+        words: 13,
+        aramaicPositions: [...inclusive(2, 3), ...inclusive(5, 9), ...inclusive(11, 13)],
+        nulls: 1,
+      },
+    ]
+
+    const result = await judgeDatabaseOccurrences(
+      fakeReader({
+        greek: [aggregate('Matthew', 1, 1, [1])],
+        hebrew: [aggregate('Genesis', 1, 1, [1])],
+        aramaicRows: verses.flatMap((verse) => [
+          ...verse.aramaicPositions.map((position) =>
+            row(verse.book, verse.chapter, verse.verse, position),
+          ),
+          ...Array.from({ length: verse.nulls }, () =>
+            row(verse.book, verse.chapter, verse.verse, null),
+          ),
+        ]),
+        // The Hebrew table is complete for every Aramaic verse; the union would
+        // look perfect if the NULL rows were dropped by the merge.
+        hebrewRows: verses.flatMap((verse) =>
+          inclusive(1, verse.words).map((position) =>
+            row(verse.book, verse.chapter, verse.verse, position),
+          ),
+        ),
+      }),
+      sources({
+        greek: { 'Matthew|1|1': { words: 1 } },
+        hebrew: { 'Genesis|1|1': { words: 1 } },
+        aramaic: Object.fromEntries(
+          verses.map((verse) => [
+            `${verse.book}|${verse.chapter}|${verse.verse}`,
+            { words: verse.words, aramaicPositions: verse.aramaicPositions },
+          ]),
+        ),
+      }),
+    )
+
+    const aramaic = result.reports.find((report) => report.language === 'aramaic')!
+    expect(aramaic.findings).toHaveLength(5)
+    expect(aramaic.backfilledRows).toBeGreaterThan(0)
+    for (const finding of aramaic.findings) {
+      const verse = verses.find(
+        (entry) =>
+          entry.book === finding.book &&
+          entry.chapter === finding.chapter &&
+          entry.verse === finding.verse,
+      )!
+      // The union is complete (stored === expected), and it is still a
+      // finding: the legacy row cannot be placed, so it cannot be counted.
+      expect(finding).toMatchObject({
+        kind: 'unpositioned',
+        stored: verse.words,
+        expected: verse.words,
+        distinct: verse.words,
+      })
+      expect(finding.note).toContain('rows have no usable word_index')
+    }
+  })
+})

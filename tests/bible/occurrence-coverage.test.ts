@@ -158,3 +158,22 @@ describe('assessOccurrenceCoverage on a merged Aramaic sequence', () => {
     expect(coverage).toMatchObject({ complete: true, stored: 3, backfilled: 0 })
   })
 })
+
+describe('assessOccurrenceCoverage with a NULL-position legacy row', () => {
+  it('fails a complete positioned run that is accompanied by unpositioned copies (Genesis 6:18)', () => {
+    // The live shape before 20261025140000: word_index 1..13 positioned, plus
+    // two legacy rows for the same verse with word_index NULL. The positioned
+    // run is perfect, so a check that filters NULLs first calls the verse
+    // complete and lets the duplicate text ship.
+    const positions = [...Array.from({ length: 13 }, (_, index) => index + 1), null, null]
+
+    const coverage = assessOccurrenceCoverage({ language: 'hebrew', positions })
+
+    expect(coverage).toMatchObject({
+      complete: false,
+      reason: 'unpositioned',
+      stored: 13,
+      lastPosition: 13,
+    })
+  })
+})
