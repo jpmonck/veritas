@@ -120,6 +120,23 @@ export const RATE_LIMIT_POLICIES = {
     anonymous: { perMinute: 2, perDay: 10, globalAnonymousPerDay: 20 },
     authenticated: { perMinute: 5, perDay: 30 },
   },
+  /**
+   * Account creation. A signup mints a new identity, and every identity gets a
+   * fresh API quota, so this is the spend-control front door. It is consumed by
+   * `POST /api/auth/signup` itself (through `guardApiRequest`) before the user
+   * is created; `/api/auth/signup` deliberately stays on the public path in
+   * `resolvePolicyName` below, and `tests/security/rate-limit-policies.test.ts`
+   * pins that classification.
+   */
+  signup: {
+    name: 'signup',
+    description: 'Account creation (/api/auth/signup)',
+    // Anonymous-only in practice: nobody is signed in yet. Three per minute is
+    // enough for a typo or two; ten per day is below a useful account-farming
+    // rate even before the CAPTCHA challenge is solved.
+    anonymous: { perMinute: 3, perDay: 10, globalAnonymousPerDay: 200 },
+    authenticated: { perMinute: 5, perDay: 20 },
+  },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export type RateLimitPolicyName = keyof typeof RATE_LIMIT_POLICIES;

@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
+import { guardApiRequest } from '@/lib/rate-limit/guard'
+import { getClientIp } from '@/lib/rate-limit/identity'
+import { verifyTurnstile } from '@/lib/security/turnstile'
 
 export const dynamic = 'force-dynamic'
 
 const Body = z.object({
   email: z.string().trim().email().max(320),
   password: z.string().min(6).max(200),
+  // Optional here so a missing token gets a clear, specific 400 instead of the
+  // generic "valid email and password" message. It is required by the route.
+  turnstileToken: z.string().max(4_096).optional(),
 })
 
 const recent = new Map<string, number>()
@@ -26,6 +32,12 @@ function alreadyRegistered(error: { message?: string; code?: string } | null): b
 }
 
 export async function POST(request: NextRequest) {
+  // The CAPTCHA is not the only control. This consumes the `signup` policy in
+  // lib/rate-limit/policies.ts (per-IP, low ceiling) through the existing
+  // durable limiter before any body parsing or user creation happens.
+  const limited = await guardApiRequest(request, { policyName: 'signup' })
+  if (limited) return limited
+
   const admin = adminClient()
   if (!admin) {
     return NextResponse.json({ success: false, error: 'Auth is not configured.' }, { status: 500 })
@@ -36,6 +48,21 @@ export async function POST(request: NextRequest) {
     body = Body.parse(await request.json())
   } catch {
     return NextResponse.json({ success: false, error: 'Enter a valid email and a password of at least 6 characters.' }, { status: 400 })
+  }
+
+  // Bot check BEFORE any user-creation call. A missing or invalid token is a
+  // 400 with one message ("complete the bot check"), so the response cannot be
+  // used to tell a missing token from a rejected one. A misconfigured secret
+  // (production only) and an unreachable Cloudflare are 503: fail closed, but
+  // do not blame the caller.
+  const turnstile = await verifyTurnstile({
+    token: body.turnstileToken,
+    remoteIp: getClientIp(request.headers),
+  })
+  if (!turnstile.ok) {
+    const status =
+      turnstile.reason === 'missing-token' || turnstile.reason === 'invalid' ? 400 : 503
+    return NextResponse.json({ success: false, error: turnstile.message }, { status })
   }
 
   const email = body.email.toLowerCase()
@@ -70,32 +97,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: created.error.message || 'Could not create the account.' }, { status: 400 })
   }
 
-  const link = await admin.auth.admin.generateLink({ type: 'magiclink', email })
-  const existing = link.data?.user
-  if (link.error || !existing?.id) {
-    return NextResponse.json(
-      { success: false, error: 'An account with that email already exists. Sign in with the password.' },
-      { status: 409 },
-    )
-  }
-
-  if (existing.email_confirmed_at) {
-    return NextResponse.json(
-      { success: false, error: 'An account with that email already exists. Sign in with the password.' },
-      { status: 409 },
-    )
-  }
-
-  const confirmed = await admin.auth.admin.updateUserById(existing.id, {
-    password: body.password,
-    email_confirm: true,
-  })
-  if (confirmed.error) {
-    return NextResponse.json(
-      { success: false, error: confirmed.error.message || 'Could not open that account.' },
-      { status: 400 },
-    )
-  }
-
-  return NextResponse.json({ success: true })
+  // An existing account is refused, confirmed or not.
+  //
+  // The old code called generateLink + updateUserById to set this caller's
+  // password on an unconfirmed account and confirm it. That is account
+  // takeover: knowing an unconfirmed address was enough to take ownership of
+  // it, and the previous owner's pending magic link would then fail. Accounts
+  // created here are confirmed at creation anyway (`email_confirm: true`), so
+  // the only accounts that branch could ever reach were ones created by another
+  // path, which is exactly the set it must not rewrite.
+  return NextResponse.json(
+    {
+      success: false,
+      error: 'An account with that email already exists. Sign in instead.',
+    },
+    { status: 409 },
+  )
 }

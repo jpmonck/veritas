@@ -11,7 +11,7 @@ interface AuthContextType {
   signIn: (email: string) => Promise<{ error?: any }>
   signInWithPassword: (email: string, password: string) => Promise<{ error?: any }>
   signOut: () => Promise<void>
-  signUp: (email: string, password: string) => Promise<{ error?: any }>
+  signUp: (email: string, password: string, turnstileToken?: string) => Promise<{ error?: any }>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -110,6 +110,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback`,
+          // Sign-in only. Allowing this call to create a user would let anyone
+          // mint an account without passing the CAPTCHA on /api/auth/signup,
+          // which is the whole point of the bot check.
+          shouldCreateUser: false,
         },
       })
 
@@ -137,22 +141,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         password,
       })
 
-      if (error && /not confirmed/i.test(error.message || '')) {
-        const opened = await fetch('/api/auth/signup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password }),
-        })
-        if (opened.ok) {
-          const retry = await supabase.auth.signInWithPassword({ email, password })
-          if (!retry.error) {
-            logger.info('User signed in after confirming the account', { email })
-            return {}
+      // There is deliberately no "re-open the account" branch here. It used to
+      // POST to /api/auth/signup to confirm an unconfirmed account and set its
+      // password, which handed that account to whoever supplied the password.
+      // Signing in must never modify an account.
+      if (error) {
+        if (/not confirmed/i.test(error.message || '')) {
+          return {
+            error: new Error(
+              'This account still needs to be confirmed. Use the sign-in link that was emailed to you.',
+            ),
           }
         }
-      }
-
-      if (error) {
         logger.error('Sign in with password error', error)
         return { error: new Error(readableAuthError(error, 'Could not sign in')) }
       }
@@ -165,7 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  const signUp = async (email: string, password: string) => {
+  const signUp = async (email: string, password: string, turnstileToken?: string) => {
     if (!supabase) {
       return { error: new Error('Supabase not configured') }
     }
@@ -174,7 +174,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const response = await fetch('/api/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email,
+          password,
+          ...(turnstileToken ? { turnstileToken } : {}),
+        }),
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) {

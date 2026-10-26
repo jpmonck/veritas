@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { X, Mail, Lock } from 'lucide-react'
+import { TurnstileWidget } from '@/components/turnstile-widget'
 import { logger } from '@/lib/logger'
 
 interface AuthModalProps {
@@ -23,6 +24,11 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
   const [magicLinkSent, setMagicLinkSent] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Turnstile tokens are single-use. Remounting the widget with a new key after
+  // a failed signup gives the user a fresh challenge instead of a dead token.
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
+  const turnstileConfigured = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
   const { signIn, signUp, signInWithPassword } = useAuth()
 
   if (!isOpen) return null
@@ -50,12 +56,17 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
     setError(null)
 
     const result = mode === 'signup' 
-      ? await signUp(email, password)
+      ? await signUp(email, password, turnstileToken ?? undefined)
       : await signInWithPassword(email, password)
 
     if (result.error) {
       setError(result.error.message || `Failed to ${mode === 'signup' ? 'sign up' : 'sign in'}`)
       logger.error(`${mode} error`, result.error)
+      if (mode === 'signup') {
+        // The token may have been consumed (or rejected); force a new challenge.
+        setTurnstileToken(null)
+        setTurnstileResetKey((key) => key + 1)
+      }
     } else {
       // Success - auth context will handle the state change
       onClose()
@@ -185,10 +196,26 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                         />
                       </div>
 
+                      {mode === 'signup' && (
+                        <TurnstileWidget
+                          key={turnstileResetKey}
+                          onVerify={setTurnstileToken}
+                          className="flex justify-center"
+                        />
+                      )}
+
                       <Button
                         type="submit"
                         className="w-full"
-                        disabled={loading || !email || !password}
+                        disabled={
+                          loading ||
+                          !email ||
+                          !password ||
+                          // In production the site key is present; block until the
+                          // human passes the challenge. Without a site key (local
+                          // dev) the server decides, so do not trap the form.
+                          (mode === 'signup' && turnstileConfigured && !turnstileToken)
+                        }
                       >
                         <Lock className="h-4 w-4 mr-2" />
                         {mode === 'signup' ? 'Create Account' : 'Sign In'}
@@ -218,6 +245,8 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                         onClick={() => {
                           setMode('signup')
                           setPassword('')
+                          setTurnstileToken(null)
+                          setTurnstileResetKey((key) => key + 1)
                         }}
                         className="text-accent hover:underline"
                       >
@@ -232,6 +261,7 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                         onClick={() => {
                           setMode('signin')
                           setPassword('')
+                          setTurnstileToken(null)
                         }}
                         className="text-accent hover:underline"
                       >
