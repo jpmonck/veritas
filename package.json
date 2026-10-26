@@ -53,6 +53,7 @@
     "tr:load": "tsx scripts/load-textus-receptus.ts",
     "migrations:ledger-sql": "tsx scripts/reconcile-migration-ledger.ts --sql --out=migration-ledger.sql",
     "migrations:ledger-report": "tsx scripts/reconcile-migration-ledger.ts --report",
+    "migrations:ledger-run": "tsx scripts/reconcile-migration-ledger.ts --run",
     "populate:bible": "tsx scripts/populate-biblical-texts.ts",
     "import:phase1": "tsx scripts/import-phase1-data.ts",
     "test:phase1": "tsx scripts/test-phase1-setup.ts",

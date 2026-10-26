@@ -1,0 +1,333 @@
+# Scheduled live-database checks.
+#
+# WHY THIS WORKFLOW EXISTS
+#
+# Every blocking gate in ci.yml re-derives what *should* be stored from the
+# source corpora (TAGNT / WLC / morphhb) and audits the derivation. The audits
+# also have a database half, but it is optional: without credentials they print
+# "database: skipped" and exit 0, because pull requests must not need a
+# production secret. The result is that no CI gate in this repository has ever
+# read the production database. Four defects were found by hand and none by CI:
+#
+#   - 16 KJV-only verses had no Greek rows at all (Textus Receptus provenance,
+#     now text_base = 'tr' in supabase/migrations/20261025130000_*);
+#   - 1,476 cached translations were built from the wrong versification
+#     coordinates;
+#   - 10 verses had NULL-position occurrence rows, invisible to every ordered
+#     read;
+#   - a provenance notice was missing on the one code path that served a
+#     non-default text base.
+#
+# This workflow runs the stored-row half against production on a schedule, so
+# drift is noticed without anyone remembering to export a connection string.
+#
+# NOT ON PUSH OR PULL REQUEST. A pull request has no business reading
+# production, and a required secret would make every fork's CI red. The trigger
+# is the daily schedule below plus manual dispatch for an on-demand check.
+#
+# READ-ONLY
+#
+# The only credential is AUDIT_DATABASE_URL: a Postgres connection string for
+# the SELECT-only role created by
+# supabase/migrations/20261025150000_readonly_audit_role.sql. The
+# SUPABASE_SERVICE_ROLE_KEY is deliberately NOT used anywhere here. That key
+# bypasses row-level security and can write; putting it in a scheduled job
+# would give every workflow run the ability to mutate production, for a job
+# that only needs to read three tables. A dedicated Postgres role also reaches
+# pg_catalog, which a REST key cannot, so the ledger reconciliation can run
+# here at all.
+#
+# The role is also set to default_transaction_read_only = on, and
+# scripts/reconcile-migration-ledger.ts --run opens its own
+# `begin transaction read only`. Every script in the job below is read-only;
+# none applies a migration, writes a row, or runs the backfill INSERT that the
+# ledger report prints.
+#
+# SKIPPING WHEN THE SECRET IS ABSENT
+#
+# A fork, or this repository before the operator has created the role, has no
+# AUDIT_DATABASE_URL. In that case the preflight step writes a notice to the
+# run summary and marks the job's remaining steps skipped, and the job exits 0.
+# It must not fail: a scheduled job that is red every day for a missing secret
+# is ignored, which recreates the visibility problem this workflow is meant to
+# fix. The checks themselves are not weakened — when the secret IS present, a
+# database-half failure fails the job, because `audit:occurrences` is invoked
+# with --scope=database, which turns "the tables were not read" into an error.
+#
+# REPORTING
+#
+# A failed audit opens (or comments on) a GitHub issue using the built-in
+# GITHUB_TOKEN, so the drift is visible without anyone watching the Actions
+# tab. This is not scope creep: an unattended green/red signal is only useful
+# if someone sees it, and the entire premise here is that nobody is watching.
+# The step uses `gh issue list --search` first so a persistent problem produces
+# one issue with comments, not one issue per day.
+#
+# SECRETS
+#
+#   AUDIT_DATABASE_URL  (required for the checks to run)
+#     postgresql://veritas_audit_ro:<password>@<host>:5432/postgres?sslmode=require&uselibpqcompat=true
+#     Set it after running the role migration in the Supabase SQL editor:
+#       gh secret set AUDIT_DATABASE_URL
+#     (or Settings -> Secrets and variables -> Actions -> New repository secret)
+#
+# No other secret is read. Do not add SUPABASE_SERVICE_ROLE_KEY here.
+
+name: Database integrity
+
+on:
+  schedule:
+    # Daily at 05:23 UTC: after Supabase's nightly maintenance window, before
+    # the European working day, and off the hour so it does not queue behind
+    # the many jobs scheduled at :00. A daily cadence is deliberate: the
+    # defects this catches are data drift, not per-commit regressions, and the
+    # run reads ~142k rows plus a ~100 MB corpus restore.
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+# Do not cancel a run that is already reading: the run that failed is the one
+# whose issue-comment step still has to execute.
+concurrency:
+  group: database-integrity
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # Only for the open-or-comment-on-failure step. Everything else is read-only.
+  issues: write
+
+env:
+  # Same pin and reasoning as ci.yml: package.json has no "engines", Next.js
+  # requires >=20.9.0, and package-lock.json was produced by npm 10.8.2 on
+  # Node 20.19.6, the runtime the gates were verified against.
+  NODE_VERSION: '20.19.6'
+
+jobs:
+  live-database:
+    name: Live database (scheduled, read-only)
+    runs-on: ubuntu-latest
+    # The live audit:occurrences run measured ~132 s for the paged read alone.
+    # Add npm ci, the ~100 MB TAGNT/WLC/latVUC restore on a cold cache, the
+    # derived versification gates and the catalog query. 30 minutes leaves room
+    # for a cold cache without letting a hung connection occupy a runner all day.
+    timeout-minutes: 30
+    env:
+      # The read-only role's connection string. Empty when the secret is unset,
+      # which is what the preflight step below detects.
+      DATABASE_URL: ${{ secrets.AUDIT_DATABASE_URL }}
+    steps:
+      - name: Check for the read-only database credential
+        id: credentials
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Database integrity run skipped"
+              echo ""
+              echo "The \`AUDIT_DATABASE_URL\` repository secret is not set, so the"
+              echo "live-database checks did not run. This is a skip, not a pass:"
+              echo "no stored row was read."
+              echo ""
+              echo "Create the SELECT-only role from"
+              echo "\`supabase/migrations/20261025150000_readonly_audit_role.sql\`,"
+              echo "set its password in the Supabase SQL editor, then:"
+              echo ""
+              echo '```'
+              echo "gh secret set AUDIT_DATABASE_URL"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::AUDIT_DATABASE_URL is not set; the live-database checks were skipped, not passed."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.credentials.outputs.available == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.credentials.outputs.available == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.credentials.outputs.available == 'true'
+        run: npm ci
+
+      # Cheapest gate first: lessons read only lib/language-courses/** and need
+      # no corpora or database, so a structural regression still fails in
+      # seconds even on a night when the network is slow.
+      - name: Structural gate (lessons)
+        if: steps.credentials.outputs.available == 'true'
+        run: npm run check:lessons
+
+      # The corpora are gitignored and normally live only on a developer
+      # machine. Provision them exactly as ci.yml does: same cache keys, same
+      # pinned URLs, same shape assertions. This must stay in lockstep with
+      # ci.yml. A different key here would silently cache a different corpus
+      # and make the audit compare production against the wrong source text.
+      - name: Restore scripture corpora
+        id: corpora
+        if: steps.credentials.outputs.available == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/stepbible
+            data/hebrew-raw/wlc
+            /tmp/latVUC_usfm.zip
+          key: fidelity-corpora-v1
+
+      - name: Fetch scripture corpora
+        if: steps.credentials.outputs.available == 'true' && steps.corpora.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          TAGNT_BASE='https://raw.githubusercontent.com/STEPBible/STEPBible-Data/master/Translators%20Amalgamated%20OT%2BNT'
+          mkdir -p data/stepbible data/hebrew-raw
+
+          curl -fsSL --retry 3 \
+            "$TAGNT_BASE/TAGNT%20Mat-Jhn%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt" \
+            -o "data/stepbible/TAGNT Mat-Jhn - Translators Amalgamated Greek NT - STEPBible.org CC-BY.txt"
+          curl -fsSL --retry 3 \
+            "$TAGNT_BASE/TAGNT%20Act-Rev%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt" \
+            -o "data/stepbible/TAGNT Act-Rev - Translators Amalgamated Greek NT - STEPBible.org CC-BY.txt"
+
+          curl -fsSL --retry 3 \
+            https://github.com/openscriptures/morphhb/archive/refs/heads/master.tar.gz \
+            -o /tmp/morphhb.tar.gz
+          tar -xzf /tmp/morphhb.tar.gz -C /tmp
+          mv /tmp/morphhb-master/wlc data/hebrew-raw/wlc
+
+          curl -fsSL --retry 3 \
+            https://ebible.org/Scriptures/latVUC_usfm.zip \
+            -o /tmp/latVUC_usfm.zip
+
+          # Fail here, with a clear message, if an upstream moved or changed
+          # shape; otherwise the gate would report a misleading corpus failure.
+          test "$(ls data/stepbible/TAGNT*.txt | wc -l)" -eq 2
+          test "$(ls data/hebrew-raw/wlc/*.xml | wc -l)" -ge 39
+          python3 -c "import sys, zipfile; n = len([x for x in zipfile.ZipFile('/tmp/latVUC_usfm.zip').namelist() if x.endswith('.usfm')]); print(f'{n} latVUC USFM files'); sys.exit(0 if n == 73 else 1)"
+
+      # Same pinned Swete file and key as ci.yml; check:fidelity requires it.
+      - name: Restore Swete LXX corpus
+        id: lxx
+        if: steps.credentials.outputs.available == 'true'
+        uses: actions/cache@v4
+        with:
+          path: data/lxx-swete
+          key: fidelity-lxx-swete-v1
+
+      - name: Fetch Swete LXX corpus
+        if: steps.credentials.outputs.available == 'true' && steps.lxx.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p data/lxx-swete
+          curl -fsSL --retry 3 \
+            https://raw.githubusercontent.com/sleeptillseven/LXX-Swete/622d6dad4978df730767dc93d4bdad06e8207290/texts/DONE/41.Jonas.txt \
+            -o data/lxx-swete/41.Jonas.txt
+
+          test "$(wc -l < data/lxx-swete/41.Jonas.txt)" -eq 48
+          test "$(grep -oE '^41\.[0-9]+' data/lxx-swete/41.Jonas.txt | sort -u | wc -l)" -eq 4
+
+      # THE GATE THIS WORKFLOW EXISTS FOR.
+      #
+      # --scope=database makes the stored-table half mandatory: if the
+      # connection is rejected, or DATABASE_URL is present but empty, the
+      # script fails instead of printing PASS from the corpus derivation
+      # alone. It judges every verse of greek_occurrences,
+      # hebrew_occurrences and aramaic_occurrences against the same TAGNT/WLC
+      # counts the offline gate uses, including a source verse that has no
+      # stored rows at all (the 16 KJV-only verses) and rows with a NULL
+      # position (the 10 legacy verses).
+      #
+      # The Greek check is tradition-agnostic: it groups by (book, chapter,
+      # verse) and counts every positioned row, so the 16 verses stored as
+      # text_base = 'tr' are judged by their own token counts rather than
+      # assumed to be critical text.
+      - name: Occurrence coverage (stored rows vs corpora)
+        if: steps.credentials.outputs.available == 'true'
+        run: npm run audit:occurrences -- --scope=database
+
+      # Runs the corpus half AND, because DATABASE_URL is exported, its
+      # optional database half: every verse with positioned rows must be a
+      # contiguous 1..N run with no repeats and no gaps. This half cannot see
+      # the corpus and the occurrence gate above cannot see a stored row that
+      # no source verse expects, so both run.
+      - name: Fidelity gate (forms vs corpora + stored runs)
+        if: steps.credentials.outputs.available == 'true'
+        run: npm run check:fidelity
+
+      # The remaining gates are derived-only, but they are cheap with the
+      # corpora already restored, and they re-confirm the coordinate maps the
+      # database rows are served through. A cache that accidentally restored a
+      # different corpus would show up here as well.
+      - name: Psalm versification gate (map vs morphhb)
+        if: steps.credentials.outputs.available == 'true'
+        run: npm run audit:psalms
+
+      - name: Daniel versification gate (map vs morphhb)
+        if: steps.credentials.outputs.available == 'true'
+        run: npm run audit:daniel
+
+      - name: Historical-book versification gate (map vs morphhb)
+        if: steps.credentials.outputs.available == 'true'
+        run: npm run audit:versification
+
+      - name: Greek versification gate (map vs TAGNT)
+        if: steps.credentials.outputs.available == 'true'
+        run: npm run audit:greek
+
+      - name: Textus Receptus provenance gate (verses vs TAGNT)
+        if: steps.credentials.outputs.available == 'true'
+        run: npm run tr:check
+
+      # The ledger reconciliation cannot use the paste-back mode: a scheduled
+      # job has nowhere to paste a result. `--run` executes the same single
+      # SELECT in a READ ONLY transaction and classifies the live catalog.
+      #
+      # ADVISORY, NOT BLOCKING. The committed ledger holds 2 versions for 44
+      # migration files, so a check that failed on NOT_APPLIED/PARTIAL would be
+      # red every day from the first run and would be ignored. The report is
+      # published to the run summary; a human decides when to backfill the
+      # ledger. UNKNOWN rows (the export was missing a measurement) are a tool
+      # problem, not history, and are called out in the report the same way.
+      - name: Migration ledger vs live catalog (advisory)
+        id: ledger
+        if: steps.credentials.outputs.available == 'true'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          npm run migrations:ledger-run | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the drift issue
+        if: failure() && steps.credentials.outputs.available == 'true'
+        continue-on-error: true
+        env:
+          # The built-in token, scoped to this run. No new PAT is required.
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title='Database integrity drift (scheduled)'
+          body=$(cat <<EOF
+          The scheduled database-integrity workflow failed.
+
+          - Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          - Commit: $GITHUB_SHA
+          - Workflow: .github/workflows/database-integrity.yml
+
+          Open the run log for the failing step. The blocking live-database
+          gates are occurrence coverage and the fidelity gate's stored-run
+          half. The migration-ledger step is advisory and is not the cause of
+          a red run.
+
+          This issue is opened once; later failures comment here. Close it when
+          the drift is fixed.
+          EOF
+          )
+          existing=$(gh issue list --state open --search '"Database integrity drift" in:title' --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

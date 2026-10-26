@@ -33,6 +33,12 @@
  * exports none: the offline half is what CI enforces. `--offline` (or
  * `--scope=derived`) forces the derivation.
  *
+ * `--scope=database` (or `--require-database`) turns the skip into a failure:
+ * a scheduled run that was told to read the tables and did not must not exit 0.
+ * The plain corpus run still prints `PASS (offline only)` so its log cannot be
+ * mistaken for a full pass. The decision lives in
+ * `scripts/lib/audit-database-scope.ts`, where it is tested without a database.
+ *
  * SOURCES (all local, the same files the importers and the other gates use)
  *   Greek        data/stepbible/TAGNT*.txt        (STEPBible TAGNT, New Testament)
  *   Hebrew       data/hebrew-raw/wlc or /tmp/wlc  (WLC / morphhb)
@@ -73,6 +79,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { mergeOccurrenceRows } from '../lib/bible/occurrence-coverage'
+import { resolveDatabaseScope, resultLabel } from './lib/audit-database-scope'
 import {
   createPgReader,
   createRestReader,
@@ -556,20 +563,13 @@ function main(): void {
 }
 
 async function run(): Promise<void> {
-  const scopeArgument = process.argv.find((argument) => argument.startsWith('--scope='))
-  const wantsDatabase = scopeArgument === '--scope=database'
-  const offline = process.argv.includes('--offline') || scopeArgument === '--scope=derived'
-  const pgUrl = offline ? undefined : databaseUrl()
-  const rest = offline ? null : restCredentials()
-  const databaseRequested = !offline && Boolean(pgUrl || rest)
-  if (wantsDatabase && !offline && !databaseRequested) {
-    fail(
-      '--scope=database was requested but no access path is exported: set a Postgres connection ' +
-        'string (DATABASE_URL, SUPABASE_DB_URL, POSTGRES_URL_NON_POOLING or POSTGRES_URL) or a ' +
-        'Supabase REST pair (NEXT_PUBLIC_SUPABASE_URL/SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY); ' +
-        'the tables were NOT read',
-    )
-  }
+  const scope = resolveDatabaseScope({
+    args: process.argv.slice(2),
+    pgUrl: databaseUrl(),
+    restCredentials: restCredentials() !== null,
+  })
+  for (const problem of scope.problems) fail(problem)
+  const databaseRequested = scope.databaseRequested
 
   const greekDir = findGreekDir()
   const wlcDir = findWlcDir()
@@ -746,8 +746,10 @@ async function run(): Promise<void> {
     process.exitCode = 1
   } else {
     console.log('')
+    // `PASS (offline only)` when the stored tables were not read: a log line
+    // that says plain PASS must mean every half of the gate ran.
     console.log(
-      'PASS: every judged verse has a contiguous 1..N run whose length matches the source text' +
+      `${resultLabel(databaseState)}: every judged verse has a contiguous 1..N run whose length matches the source text` +
         (databaseState === 'read' ? '' : ' (derived rows; the stored tables were not read)'),
     )
   }

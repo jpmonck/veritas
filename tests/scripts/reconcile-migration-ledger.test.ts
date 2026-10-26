@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  assertReadOnlyCatalogQuery,
   generateSql,
   MigrationParser,
+  reportFromCatalogRows,
   type MigrationModel,
 } from '@/scripts/reconcile-migration-ledger'
 
@@ -175,5 +177,100 @@ describe('reconcile-migration-ledger constraint parsing', () => {
     expect(sql).toContain('r.relname = table_name and c.conname = bare_name')
     expect(sql).toContain("'constraint|public|greek_occurrences|greek_occurrences_text_base_check'")
     expect(sql).toMatch(/greek_occurrences_text_base_check'.*true::boolean/)
+  })
+})
+
+/**
+ * `--run`: the mode a scheduled job uses when it cannot paste a result back.
+ *
+ * These tests do not connect to a database. They pin the two properties that
+ * make the mode safe to schedule: the generated query is a single SELECT, and
+ * pg's result rows classify through the same code as the paste-back path (so
+ * the two modes cannot drift).
+ */
+
+function modelFrom(sql: string): MigrationModel {
+  const parser = parse(sql)
+  return {
+    version: '20260101000000',
+    name: 'probe',
+    file: '20260101000000_probe.sql',
+    objects: [...parser.objects.values()],
+    warnings: parser.warnings,
+    unrecognized: parser.unrecognized,
+    parseError: null,
+    statementCount: parser.statementCount,
+    hasDataStatements: parser.hasDataStatements,
+    hasDoBlock: parser.hasDoBlock,
+  }
+}
+
+function catalogRow(
+  objectKey: string,
+  exists: boolean,
+  objectType = 'extension',
+  objectName = 'pgcrypto',
+): Record<string, unknown> {
+  return {
+    version: '20260101000000',
+    migration: '20260101000000_probe.sql',
+    object_type: objectType,
+    object_name: objectName,
+    expected_exists: true,
+    object_key: objectKey,
+    exists,
+  }
+}
+
+describe('reconcile-migration-ledger --run', () => {
+  it('accepts the generated catalog query as one read-only statement', () => {
+    const sql = generateSql([modelFrom('create extension if not exists pgcrypto;')])
+
+    expect(() => assertReadOnlyCatalogQuery(sql)).not.toThrow()
+  })
+
+  it('rejects a query that is not a single SELECT', () => {
+    expect(() => assertReadOnlyCatalogQuery('delete from greek_occurrences')).toThrow(
+      /WITH or SELECT/,
+    )
+    expect(() =>
+      assertReadOnlyCatalogQuery('select 1; delete from greek_occurrences'),
+    ).toThrow(/single statement/)
+  })
+
+  it('classifies pg result rows exactly like a pasted-back result', () => {
+    const model = modelFrom('create extension if not exists pgcrypto;')
+
+    const report = reportFromCatalogRows([model], [catalogRow('extension||pgcrypto', true)])
+
+    expect(report).toContain('APPLIED')
+    expect(report).toContain('20260101000000_probe.sql')
+    // The backfill is printed for a human; `--run` never executes it.
+    expect(report).toContain('Ledger backfill for the 1 APPLIED migration(s)')
+  })
+
+  it('reports NOT_APPLIED and UNKNOWN instead of rounding them up', () => {
+    const absent = reportFromCatalogRows(
+      [modelFrom('create extension if not exists pgcrypto;')],
+      [catalogRow('extension||pgcrypto', false)],
+    )
+    expect(absent).toContain('NOT_APPLIED')
+
+    const missing = reportFromCatalogRows(
+      [modelFrom('create extension if not exists pgcrypto;')],
+      [],
+    )
+    expect(missing).toContain('UNKNOWN')
+  })
+
+  it('reports PARTIAL when only some of a migration is present', () => {
+    const model = modelFrom('create table public.audit_probe (id int);')
+
+    const report = reportFromCatalogRows([model], [
+      catalogRow('table|public|audit_probe', true, 'table', 'public.audit_probe'),
+      catalogRow('column|public|audit_probe|id', false, 'column', 'public.audit_probe.id'),
+    ])
+
+    expect(report).toContain('PARTIAL')
   })
 })

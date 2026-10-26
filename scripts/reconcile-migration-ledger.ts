@@ -33,9 +33,12 @@
  *      Those are reported as DATA_ONLY_UNTESTABLE, because object existence
  *      cannot prove an UPDATE/INSERT ran.
  *
- * The tool never connects to a database, never writes a ledger row and never
- * modifies supabase/migrations/. It only produces SQL and a human-readable
- * report. A human decides what to run.
+ * The tool never writes a ledger row and never modifies supabase/migrations/.
+ * In its default modes it does not connect to a database at all: it produces
+ * SQL and a human-readable report, and a human decides what to run. `--run`
+ * connects to measure the catalog directly, inside a server-enforced READ ONLY
+ * transaction, so a scheduled job can classify without a paste-back step. Even
+ * then it only SELECTs; the backfill INSERT it prints is never executed here.
  *
  * LIMITS, STATED PLAINLY
  * ----------------------
@@ -74,6 +77,15 @@
  *
  *   npx tsx scripts/reconcile-migration-ledger.ts --json
  *     Dumps the parsed inventory (objects + warnings) without touching a DB.
+ *
+ *   npx tsx scripts/reconcile-migration-ledger.ts --run
+ *     Executes the same catalog SELECT over DATABASE_URL / SUPABASE_DB_URL /
+ *     POSTGRES_URL_NON_POOLING / POSTGRES_URL (or --database-url=<url>) and
+ *     prints the classification and backfill. This is what the scheduled
+ *     database-integrity workflow uses: a scheduled job cannot paste a result
+ *     back by hand. The connection is opened in a server-enforced READ ONLY
+ *     transaction, and the SELECT is asserted to be a single statement before
+ *     it is sent. It still never runs the INSERT.
  */
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -1856,6 +1868,112 @@ function generateReport(results: MigrationResult[]): string {
   return lines.join('\n')
 }
 
+// ---------------------------------------------------------------------------
+// Live catalog mode
+// ---------------------------------------------------------------------------
+
+/** The connection variables `--run` accepts, in preference order. */
+function databaseUrl(): string | undefined {
+  return (
+    process.env.DATABASE_URL ??
+    process.env.SUPABASE_DB_URL ??
+    process.env.POSTGRES_URL_NON_POOLING ??
+    process.env.POSTGRES_URL
+  )
+}
+
+/**
+ * The generated query is one `with ... select`.
+ *
+ * `--run` executes it inside a READ ONLY transaction, so a write would already
+ * fail at the server. This check is the second lock: a second statement tacked
+ * onto the string would also be inside that transaction and could be a write
+ * that some future edit introduced, and a scheduled job must not rely on the
+ * transaction setting alone. It also catches a future edit that makes the
+ * query start with something other than WITH/SELECT.
+ */
+export function assertReadOnlyCatalogQuery(sql: string): void {
+  const body = stripSqlComments(sql).trim()
+  const withoutTrailing = body.replace(/;\s*$/, '')
+  if (/;\s*\S/.test(withoutTrailing)) {
+    throw new Error('the catalog query must be a single statement')
+  }
+  if (!/^(?:with|select)\b/i.test(withoutTrailing)) {
+    throw new Error('the catalog query must start with WITH or SELECT')
+  }
+}
+
+/**
+ * Turn the pg result rows of `generateSql` into the classification the
+ * paste-back path uses. The column names are the query's own aliases:
+ * version, migration, object_type, object_name, expected_exists, object_key,
+ * exists. Exported so the mapping is tested without a database.
+ */
+export function reportFromCatalogRows(
+  models: MigrationModel[],
+  rows: ReadonlyArray<Record<string, unknown>>,
+): string {
+  const actual = rows.map((row, index) => normalizeActualRow(row, index))
+  return generateReport(classify(models, actual))
+}
+
+/**
+ * What the live ledger says, as a note. The generated query proves objects by
+ * their catalog existence; it never reads `schema_migrations`, so this is the
+ * one place the ledger's own contents are reported. A ledger that is not a
+ * record of what ran is the defect this tool was written for, so the count is
+ * printed next to the catalog classification instead of being left implicit.
+ */
+async function readLedgerVersions(client: import('pg').Client): Promise<string> {
+  try {
+    const { rows } = await client.query<{ version: string }>(
+      'select version from supabase_migrations.schema_migrations order by version',
+    )
+    const recorded = rows.map((row) => row.version)
+    return (
+      `Live migration ledger: ${recorded.length} recorded version(s)` +
+      (recorded.length > 0 ? ` (latest ${recorded[recorded.length - 1]})` : '') +
+      '. That is the ledger, not what ran; the classification below is what the catalog proves.'
+    )
+  } catch (error) {
+    return (
+      `Live migration ledger: not readable (${(error as Error).message.split('\n')[0]}); ` +
+      'the classification below is catalog-only.'
+    )
+  }
+}
+
+/**
+ * Execute the reconciliation query end-to-end against a Postgres connection.
+ *
+ * `begin transaction read only` is the enforcement, not a convention: Postgres
+ * raises 25006 for any write in this transaction, and the read-only role the
+ * workflow uses also sets `default_transaction_read_only`. The transaction is
+ * rolled back explicitly so the connection cannot leave state behind even if a
+ * future edit adds a statement.
+ */
+async function reconcileAgainstDatabase(
+  models: MigrationModel[],
+  url: string,
+): Promise<string> {
+  const sql = generateSql(models)
+  assertReadOnlyCatalogQuery(sql)
+  const { Client } = await import('pg')
+  const client = new Client({ connectionString: url, connectionTimeoutMillis: 15000 })
+  await client.connect()
+  try {
+    await client.query('begin transaction read only')
+    await client.query("set local statement_timeout = '120s'")
+    const { rows } = await client.query(sql)
+    const report = reportFromCatalogRows(models, rows as Array<Record<string, unknown>>)
+    const ledger = await readLedgerVersions(client)
+    await client.query('rollback')
+    return `${ledger}\n\n${report}`
+  } finally {
+    await client.end().catch(() => {})
+  }
+}
+
 function inventoryJson(models: MigrationModel[]): string {
   return JSON.stringify(
     models.map((m) => ({
@@ -1883,7 +2001,7 @@ function inventoryJson(models: MigrationModel[]): string {
 // CLI
 // ---------------------------------------------------------------------------
 
-function main(): void {
+async function main(): Promise<void> {
   const args = process.argv.slice(2)
   const has = (flag: string) => args.includes(flag)
   const valueOf = (name: string): string | undefined => {
@@ -1903,10 +2021,12 @@ function main(): void {
         '  tsx scripts/reconcile-migration-ledger.ts [--sql] [--out=<file>]',
         '  tsx scripts/reconcile-migration-ledger.ts --report [--actual=<file>] [--out=<file>]',
         '  tsx scripts/reconcile-migration-ledger.ts --json [--out=<file>]',
+        '  tsx scripts/reconcile-migration-ledger.ts --run [--database-url=<url>] [--out=<file>]',
         '',
         'Modes:',
         '  --sql     Emit the pasteable catalog query (default).',
         '  --report  Classify migrations from a pasted-back result and emit the backfill INSERT.',
+        '  --run     Execute the catalog query read-only and classify from its rows.',
         '  --json    Dump the parsed inventory (objects, warnings, parse failures).',
         '',
         '--actual accepts JSON (array of rows or { "rows": [...] }) or the TSV/CSV',
@@ -1914,7 +2034,11 @@ function main(): void {
         '',
         '--report without --actual reads migration-ledger-actual.json if present.',
         '',
-        'This tool never connects to a database and never writes ledger rows.',
+        '--run reads DATABASE_URL / SUPABASE_DB_URL / POSTGRES_URL_NON_POOLING /',
+        'POSTGRES_URL unless --database-url is given. It never writes: the query',
+        'runs in a READ ONLY transaction and the printed backfill is not executed.',
+        '',
+        'The other modes never connect to a database and never write ledger rows.',
       ].join('\n') + '\n',
     )
     return
@@ -1929,6 +2053,15 @@ function main(): void {
     const actualPath = valueOf('--actual') ?? 'migration-ledger-actual.json'
     const actual = readActual(actualPath)
     output = generateReport(classify(models, actual))
+  } else if (has('--run')) {
+    const url = valueOf('--database-url') ?? databaseUrl()
+    if (!url?.trim()) {
+      throw new Error(
+        '--run needs a Postgres connection string: set DATABASE_URL, SUPABASE_DB_URL, ' +
+          'POSTGRES_URL_NON_POOLING or POSTGRES_URL, or pass --database-url=<url>',
+      )
+    }
+    output = await reconcileAgainstDatabase(models, url)
   } else {
     output = generateSql(models)
   }
@@ -1953,11 +2086,9 @@ function isDirectExecution(): boolean {
 }
 
 if (isDirectExecution()) {
-  try {
-    main()
-  } catch (error) {
+  main().catch((error) => {
     const message = error instanceof Error ? error.message : String(error)
     process.stderr.write(`reconcile-migration-ledger: ${message}\n`)
     process.exit(1)
-  }
+  })
 }
