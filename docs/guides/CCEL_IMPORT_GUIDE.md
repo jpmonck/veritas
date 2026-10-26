@@ -153,11 +153,35 @@ Edit the catalog in `scripts/lib/ccel/catalog.ts`. Catalog validation fails if
 one source URL is assigned to two works — that mistake silently attributed one
 author's text to another previously.
 
+Every source must be proven to BE the work before a row is written. The
+importer reads the document's own identity (Gutenberg `Author:`/`Title:`, CCEL
+`Creator(s):`/`Title:`, an HTML page's title/byline) and fails closed on a
+mismatch. Two practical consequences when adding a work:
+
+- **A CCEL "Work info" page is not a source.** It is rejected by shape
+  (`work_info_page`). Configure the page's own "Unicode Text (utf-8)" download,
+  which holds the whole work. Do not use "Read Online": it is a paginated
+  reader whose first page is a title page.
+- **A whole volume is not a work.** The combined Confessions+Enchiridion
+  volume, NPNF1-14 and Anselm's four-work collection download cleanly and pass
+  identity, so only the catalog's `disabledReason` stops them. If you re-enable
+  one, the import will succeed and attribute another author's text to the work.
+
 ## Troubleshooting
 
 ### "Failed to fetch"
-CCEL rate-limits. Wait, lower `--delay-ms` pressure is already applied per host,
-or download manually and use `--file`.
+CCEL rate-limits. The client already honours CCEL's declared `Crawl-delay`
+(10 s); imports of large works therefore take a while. Or download manually and
+use `--file`.
+
+### "source identity mismatch"
+The URL serves a different work than the catalog entry claims, and the importer
+refused to store it. Check the URL against the catalog's author and title
+rather than loosening the check.
+
+### "work_info_page"
+The URL is a CCEL landing page, not the text. Use the work's plain-text
+download URL.
 
 ### "Missing required metadata"
 `--author`, `--work`, `--century`, `--era` and a public-domain declaration are

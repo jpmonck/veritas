@@ -55,10 +55,23 @@ table as authoritative.
 
 ### 3. CCEL historical texts 🟢 (unblocked, run by hand)
 The importer is rewritten (idempotent `import_key`, provenance on every row,
-fail-closed parsing, resume, dry-run). It needs the user to run
-`supabase/migrations/20261026110000_historical_texts_provenance.sql` and then
+fail-closed parsing, resume, dry-run). **12 works are importable today**; before
+2026-10-26 the catalog advertised 17 while only 5 URLs served real text — the
+rest were "Work info" landing pages, dead links, or (for three Gutenberg IDs)
+an entirely different book. The importer now refuses all three classes instead
+of storing them.
+
+Run `supabase/migrations/20261026110000_historical_texts_provenance.sql` and
+`supabase/migrations/20261026150000_purge_wrong_book_historical_rows.sql`
+(the latter deletes 50 already-stored bad rows), then
 `npm run import:ccel -- --batch --dry-run`. See `docs/guides/CCEL_IMPORT_GUIDE.md`.
 Do not run `scripts/cleanup-duplicate-historical-texts.ts`.
+
+Still unresolved (each needs a standalone edition found and validated, not a
+pattern guess): On the Trinity, Homilies on John, Proslogion, Grace Abounding,
+Sinners in the Hands of an Angry God. Three more have whole-work downloads that
+are the wrong *scope* — the combined Confessions+Enchiridion volume, NPNF1-14
+(John + Hebrews), and Anselm's four-work collection.
 
 ### 4. Word-based cross-references 🟡 (unblocked)
 Now justified: Greek is complete and Hebrew is 98.1% linked, so the earlier
