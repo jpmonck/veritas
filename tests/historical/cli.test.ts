@@ -164,10 +164,14 @@ describe('catalog validation', () => {
     // #18805 returned HTTP 404 on 2026-10-26 and is disabled on both works.
     expect(enabledUrls.some((url) => url.includes('18805'))).toBe(false)
 
-    // Athanasius remains importable through CCEL, not through the dead URL.
+    // Athanasius remains importable through CCEL, not through the dead URL. The
+    // source is CCEL's own whole-work text download, not its "Work info"
+    // landing page (which the importer now rejects by shape).
     const athanasius = selection.enabled.find((work) => work.title === 'On the Incarnation')
     expect(athanasius).toBeDefined()
-    expect(athanasius?.sources.map((source) => source.url)).toContain('https://www.ccel.org/ccel/athanasius/incarnation')
+    const athanasiusUrls = athanasius?.sources.map((source) => source.url) ?? []
+    expect(athanasiusUrls.some((url) => url.endsWith('/cache/incarnation.txt'))).toBe(true)
+    expect(athanasiusUrls).not.toContain('https://www.ccel.org/ccel/athanasius/incarnation')
 
     // The catalog still records Anselm's old reuse of #18805, but it is explicit
     // about being wrong so it can never be selected again.

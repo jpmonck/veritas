@@ -21,6 +21,7 @@ interface WorkSeed {
   era: Era
   title: string
   abbreviation?: string
+  alternateTitles?: string[]
   minExpectedChars: number
   sources: SourceCandidate[]
 }
@@ -42,6 +43,30 @@ function ccel(path: string, disabledReason?: string): SourceCandidate {
     kind: 'ccel',
     url: `https://www.ccel.org/ccel/${path}`,
     edition: `CCEL: ccel.org/ccel/${path.replace(/\.html?$/i, '')}`,
+    disabledReason,
+  }
+}
+
+/**
+ * A whole-work plain-text download declared by a CCEL "Work info" page.
+ *
+ * CCEL's "Read Online" control points at a paginated reader (`<work>.i.html` is
+ * the title page, then `.ii.html`, ...), so it is one section, never the work.
+ * The same work-info page also lists a "Unicode Text (utf-8)" download whose
+ * href is the complete work in one file. Every URL below was taken from the
+ * page's own format list on 2026-10-26 and fetched; nothing here is derived by
+ * pattern. The `edition` stays the canonical work path so the import key is
+ * about the edition, not the file format.
+ */
+function ccelText(path: string, url: string, disabledReason?: string): SourceCandidate {
+  const canonicalPath = path.replace(/\.html?$/i, '')
+  return {
+    kind: 'ccel',
+    url,
+    edition: `CCEL: ccel.org/ccel/${canonicalPath}`,
+    // The download's last segment is "<work>.txt"; keep the CCEL work id for the
+    // legacy ccel_id column.
+    ccelId: canonicalPath.split('/').filter(Boolean).pop(),
     disabledReason,
   }
 }
@@ -71,12 +96,18 @@ const SEEDS: WorkSeed[] = [
     minExpectedChars: 100_000,
     sources: [
       gutenberg(3296),
-      // The CCEL page is the two-work Outler volume "Confessions and
-      // Enchiridion", not Confessions alone. Verified against the live page
-      // title on 2026-10-26; importing it would attach Enchiridion to Confessions.
+      // CCEL work info: https://www.ccel.org/ccel/augustine/confessions
+      // Both the landing page and the page's own plain-text download are the
+      // two-work Outler volume "Confessions and Enchiridion" (850,555 chars,
+      // verified 2026-10-26), not Confessions alone.
       ccel(
         'augustine/confessions',
         'CCEL page is the combined "Confessions and Enchiridion" (Outler) volume, not the single work',
+      ),
+      ccelText(
+        'augustine/confessions',
+        'https://www.ccel.org/ccel/a/augustine/confessions/cache/confessions.txt',
+        'CCEL plain-text download is the same combined "Confessions and Enchiridion" (Outler) volume, not Confessions alone',
       ),
     ],
   },
@@ -91,6 +122,14 @@ const SEEDS: WorkSeed[] = [
     sources: [
       gutenberg(45304),
       ccel('augustine/city_of_god.html', 'HTTP 404 on 2026-10-26; the path does not resolve'),
+      // The real work page is /ccel/augustine/city/city (found from the author
+      // page, 2026-10-26). Its "Read Online" page serves no reader-compatible
+      // text, and the only HTML text is NPNF1-02, split across paginated
+      // sections (npnf102.iv.html -> npnf102.iv.i.html ...).
+      ccel(
+        'augustine/city/city',
+        'CCEL work page has no readable whole-work text: "Read Online" reports no reader-compatible version, and the text exists only as paginated NPNF1-02 sections',
+      ),
     ],
   },
   {
@@ -106,7 +145,15 @@ const SEEDS: WorkSeed[] = [
       // and Clark history), not Augustine. A full dry-run reported "would upsert
       // 32 rows" for it under this work on 2026-10-26.
       gutenberg(1236, 'Gutenberg #1236 is "First Across the Continent" by Noah Brooks, not Augustine; verified 2026-10-26'),
-      ccel('augustine/doctrine'),
+      // Work info: https://www.ccel.org/ccel/augustine/doctrine
+      // "Read Online" is doctrine.i.html, the paginated reader's title page.
+      // The page's "Unicode Text (utf-8)" download is the whole work (405,382
+      // chars, Title: "On Christian Doctrine, in Four Books", Creator(s): Saint
+      // Augustine).
+      ccelText(
+        'augustine/doctrine',
+        'https://www.ccel.org/ccel/a/augustine/doctrine/cache/doctrine.txt',
+      ),
     ],
   },
   {
@@ -116,11 +163,20 @@ const SEEDS: WorkSeed[] = [
     era: 'early-church',
     title: 'Enchiridion',
     abbreviation: 'Ench.',
+    // CCEL publishes this work as "Handbook on Faith, Hope, and Love"; the
+    // work-info page's own title and the plain-text header both use that name.
+    alternateTitles: ['Handbook on Faith, Hope, and Love'],
     minExpectedChars: 30_000,
     sources: [
       // Gutenberg #1237 is Balzac's "Father Goriot", not Augustine's Enchiridion.
       gutenberg(1237, 'Gutenberg #1237 is "Father Goriot" by Honore de Balzac, not Augustine; verified 2026-10-26'),
-      ccel('augustine/enchiridion'),
+      // Work info: https://www.ccel.org/ccel/augustine/enchiridion
+      // "Read Online" is enchiridion.i.html (title page of a paginated reader).
+      // The declared plain-text download is the whole work (241,157 chars).
+      ccelText(
+        'augustine/enchiridion',
+        'https://www.ccel.org/ccel/a/augustine/enchiridion/cache/enchiridion.txt',
+      ),
     ],
   },
   {
@@ -133,7 +189,12 @@ const SEEDS: WorkSeed[] = [
     minExpectedChars: 200_000,
     sources: [
       gutenberg(3297, 'HTTP 404 on 2026-10-26; the path does not resolve'),
-      ccel('augustine/trinity', 'HTTP 404 on 2026-10-26; the path does not resolve'),
+      // /ccel/augustine/trinity is also a 404; CCEL's Augustine author page does
+      // not list a standalone On the Trinity work (checked 2026-10-26).
+      ccel(
+        'augustine/trinity',
+        'HTTP 404 on 2026-10-26; CCEL lists no standalone On the Trinity work on its Augustine author page, so no text URL can be verified',
+      ),
     ],
   },
 
@@ -146,7 +207,14 @@ const SEEDS: WorkSeed[] = [
     title: 'Summa Theologica',
     abbreviation: 'ST',
     minExpectedChars: 500_000,
-    sources: [ccel('aquinas/summa'), archive('https://archive.org/details/summatheologica00thom')],
+    sources: [
+      // Work info: https://www.ccel.org/ccel/aquinas/summa
+      // "Read Online" is summa.i.html (paginated). The page's own plain-text
+      // download is the whole Summa (16,815,228 chars, Title: "Summa
+      // Theologica", Creator(s): Thomas Aquinas).
+      ccelText('aquinas/summa', 'https://www.ccel.org/ccel/a/aquinas/summa/cache/summa.txt'),
+      archive('https://archive.org/details/summatheologica00thom'),
+    ],
   },
   {
     author: 'Thomas Aquinas',
@@ -155,8 +223,16 @@ const SEEDS: WorkSeed[] = [
     era: 'medieval',
     title: 'Summa Contra Gentiles',
     abbreviation: 'SCG',
+    // Rickaby's translation is published by CCEL as "Of God and His Creatures".
+    alternateTitles: ['Of God and His Creatures'],
     minExpectedChars: 200_000,
-    sources: [ccel('aquinas/gentiles'), archive('https://archive.org/details/summacontragenti00thom')],
+    sources: [
+      // Work info: https://www.ccel.org/ccel/aquinas/gentiles
+      // The declared plain-text download is CCEL's complete edition of the
+      // work (2,072,793 chars), not a single section.
+      ccelText('aquinas/gentiles', 'https://www.ccel.org/ccel/a/aquinas/gentiles/cache/gentiles.txt'),
+      archive('https://archive.org/details/summacontragenti00thom'),
+    ],
   },
 
   // ------------------------------------------------------------------- Calvin
@@ -168,7 +244,13 @@ const SEEDS: WorkSeed[] = [
     title: 'Institutes of the Christian Religion',
     abbreviation: 'Inst.',
     minExpectedChars: 300_000,
-    sources: [gutenberg(45001), ccel('calvin/institutes')],
+    sources: [
+      gutenberg(45001),
+      // Work info: https://www.ccel.org/ccel/calvin/institutes
+      // The declared plain-text download is the whole Beveridge translation
+      // (4,618,322 chars), not a section.
+      ccelText('calvin/institutes', 'https://www.ccel.org/ccel/c/calvin/institutes/cache/institutes.txt'),
+    ],
   },
   {
     author: 'John Calvin',
@@ -178,7 +260,13 @@ const SEEDS: WorkSeed[] = [
     title: 'Commentary on Romans',
     abbreviation: 'Rom.',
     minExpectedChars: 50_000,
-    sources: [ccel('calvin/calcom38'), archive('https://archive.org/details/commentaryonepis00calv')],
+    sources: [
+      // Work info: https://www.ccel.org/ccel/calvin/calcom38
+      // The declared plain-text download is the whole commentary (1,876,024
+      // chars), not a single chapter.
+      ccelText('calvin/calcom38', 'https://www.ccel.org/ccel/c/calvin/calcom38/cache/calcom38.txt'),
+      archive('https://archive.org/details/commentaryonepis00calv'),
+    ],
   },
 
   // ------------------------------------------------------------------- Luther
@@ -192,7 +280,9 @@ const SEEDS: WorkSeed[] = [
     minExpectedChars: 50_000,
     sources: [
       gutenberg(27431, 'HTTP 404 on 2026-10-26; the path does not resolve'),
-      ccel('luther/tabletalk'),
+      // Work info: https://www.ccel.org/ccel/luther/tabletalk
+      // The declared plain-text download is the whole work (819,411 chars).
+      ccelText('luther/tabletalk', 'https://www.ccel.org/ccel/l/luther/tabletalk/cache/tabletalk.txt'),
     ],
   },
   {
@@ -203,7 +293,13 @@ const SEEDS: WorkSeed[] = [
     title: 'Commentary on Galatians',
     abbreviation: 'Gal.',
     minExpectedChars: 50_000,
-    sources: [gutenberg(1549), ccel('luther/galatians')],
+    sources: [
+      gutenberg(1549),
+      // Work info: https://www.ccel.org/ccel/luther/galatians
+      // The declared plain-text download is the whole commentary (532,038
+      // chars), not a single chapter.
+      ccelText('luther/galatians', 'https://www.ccel.org/ccel/l/luther/galatians/cache/galatians.txt'),
+    ],
   },
 
   // --------------------------------------------------------------- Athanasius
@@ -217,7 +313,13 @@ const SEEDS: WorkSeed[] = [
     minExpectedChars: 20_000,
     sources: [
       gutenberg(18805, 'HTTP 404 on 2026-10-26; the path does not resolve'),
-      ccel('athanasius/incarnation'),
+      // Work info: https://www.ccel.org/ccel/athanasius/incarnation
+      // The declared plain-text download is the whole work (147,333 chars),
+      // not the paginated reader's title page (incarnation.i.html).
+      ccelText(
+        'athanasius/incarnation',
+        'https://www.ccel.org/ccel/a/athanasius/incarnation/cache/incarnation.txt',
+      ),
     ],
   },
 
@@ -236,6 +338,11 @@ const SEEDS: WorkSeed[] = [
       ccel(
         'schaff/npnf114',
         'CCEL page is NPNF1-14, a volume containing Homilies on John and Homilies on Hebrews, not the single work',
+      ),
+      ccelText(
+        'schaff/npnf114',
+        'https://www.ccel.org/ccel/s/schaff/npnf114/cache/npnf114.txt',
+        'CCEL plain-text download is the whole NPNF1-14 volume (Homilies on John and Homilies on Hebrews), not the single work',
       ),
     ],
   },
@@ -256,6 +363,11 @@ const SEEDS: WorkSeed[] = [
       ccel(
         'anselm/basic_works',
         'CCEL page is a four-work collection (Proslogium, Monologium, Gaunilon appendix, Cur Deus Homo), not Proslogion alone',
+      ),
+      ccelText(
+        'anselm/basic_works',
+        'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
+        'CCEL plain-text download is the same four-work collection (590,630 chars), not Proslogion alone',
       ),
     ],
   },

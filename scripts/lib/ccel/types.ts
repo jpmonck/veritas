@@ -27,6 +27,12 @@ export interface SourceCandidate {
   edition: string
   /** Only set when the source itself names the translator. */
   translator?: string
+  /**
+   * Legacy `ccel_id` value when the URL's last path segment is not the CCEL work
+   * id. CCEL's plain-text downloads end in `<work>.txt`, so without this the
+   * column would record "doctrine.txt" instead of "doctrine".
+   */
+  ccelId?: string
   /** Set when this candidate must not be used (missing/bogus/unsupported URL). */
   disabledReason?: string
 }
@@ -38,6 +44,15 @@ export interface WorkDefinition {
   era: Era
   title: string
   abbreviation?: string
+  /**
+   * Additional titles that the SAME work is published under, used only by the
+   * source-identity gate. The canonical `title` stays what rows are stored with.
+   *
+   * Only add an alias naming an edition of this work (e.g. CCEL publishes the
+   * Enchiridion as "Handbook on Faith, Hope, and Love"), never a neighbouring
+   * work or a collection title: the alias widens what the gate will accept.
+   */
+  alternateTitles?: string[]
   sources: SourceCandidate[]
   /**
    * A conservative fail-closed floor. A parse that yields fewer characters than
@@ -64,11 +79,14 @@ export interface Chunk {
  * mismatch means the URL serves a different book.
  */
 export interface ParsedSourceMetadata {
-  /** Project Gutenberg `Title:` field, when the header has one. */
+  /** Source Stated title: Gutenberg `Title:`, CCEL `Title:` or HTML `<title>`. */
   title?: string
-  /** Project Gutenberg `Author:` field, when the header has one. */
+  /** Source-stated author: Gutenberg `Author:`, CCEL `Creator(s):` or HTML byline. */
   author?: string
-  /** The literal `*** START OF ... ***` line, when present. */
+  /**
+   * The literal Gutenberg `*** START OF ... ***` line, when present. Only
+   * Gutenberg downloads carry it; CCEL/HTML sources leave it undefined.
+   */
   startLine?: string
 }
 

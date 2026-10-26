@@ -47,6 +47,12 @@ export interface HttpClientOptions {
   fetchImpl?: FetchLike
   /** Minimum spacing between requests to the same host. Default 2000ms. */
   minIntervalMs?: number
+  /**
+   * Per-host spacing that overrides `minIntervalMs`, keyed by hostname. Used to
+   * honour a host's declared `Crawl-delay`; the effective interval is the larger
+   * of the two, so this can only slow the importer down, never speed it up.
+   */
+  hostDelaysMs?: Record<string, number>
   maxRetries?: number
   baseDelayMs?: number
   maxDelayMs?: number
@@ -67,6 +73,19 @@ export interface FetchTextResult {
 
 const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504])
 
+/**
+ * Declared crawl delays for the hosts this importer reads.
+ *
+ * CCEL's robots.txt (read 2026-10-26) says `User-agent: *` / `Crawl-delay: 10`,
+ * and the default client pacing was 2 s — five times faster than the site asks
+ * for, on downloads that reach 16 MB. Honouring it is both the polite thing to
+ * do and the practical one: a host that starts refusing the importer turns a
+ * data problem into a network problem.
+ */
+const DEFAULTS: { hostDelaysMs: Record<string, number> } = {
+  hostDelaysMs: { 'ccel.org': 10_000, 'www.ccel.org': 10_000 },
+}
+
 function defaultSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -82,6 +101,7 @@ function hostOf(url: string): string {
 export class HttpClient {
   private readonly fetchImpl: FetchLike
   private readonly minIntervalMs: number
+  private readonly hostDelaysMs: Record<string, number>
   private readonly maxRetries: number
   private readonly baseDelayMs: number
   private readonly maxDelayMs: number
@@ -100,6 +120,7 @@ export class HttpClient {
       options.fetchImpl ??
       ((url, init) => fetch(url, init) as unknown as Promise<HttpResponseLike>)
     this.minIntervalMs = options.minIntervalMs ?? 2_000
+    this.hostDelaysMs = { ...DEFAULTS.hostDelaysMs, ...(options.hostDelaysMs ?? {}) }
     this.maxRetries = options.maxRetries ?? 4
     this.baseDelayMs = options.baseDelayMs ?? 500
     this.maxDelayMs = options.maxDelayMs ?? 30_000
@@ -109,6 +130,13 @@ export class HttpClient {
     this.random = options.random ?? Math.random
     this.userAgent = options.userAgent ?? 'Veritas-CCEL-Importer/2.0 (https://github.com/veritas)'
     this.log = options.log ?? (() => {})
+  }
+
+  /** The spacing this host gets: its declared crawl delay, or the global floor. */
+  private intervalForHost(host: string): number {
+    const bare = host.replace(/^www\./, '')
+    const declared = this.hostDelaysMs[host] ?? this.hostDelaysMs[bare]
+    return declared === undefined ? this.minIntervalMs : Math.max(this.minIntervalMs, declared)
   }
 
   private async waitForHost(host: string): Promise<void> {
@@ -129,7 +157,7 @@ export class HttpClient {
       const last = this.lastRequestAt.get(host)
       if (last !== undefined) {
         const elapsed = this.now().getTime() - last
-        const remaining = this.minIntervalMs - elapsed
+        const remaining = this.intervalForHost(host) - elapsed
         if (remaining > 0) await this.sleep(remaining)
       }
 

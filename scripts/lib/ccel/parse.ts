@@ -221,6 +221,142 @@ function matchIdentity(expected: string, observed: string): IdentityMatch {
   return { expected: expectedTokens, matched }
 }
 
+interface WorkTitleMatch extends IdentityMatch {
+  /** The catalog title (or verified alias) the evidence matched. */
+  against: string
+}
+
+/**
+ * Title matching across the canonical title and any verified edition aliases.
+ * The field that clears the threshold wins; otherwise the field with the most
+ * matched tokens is reported (so the error names what the page actually said).
+ *
+ * Aliases are deliberately explicit data (`alternateTitles`), not fuzzy title
+ * search: only a title that was verified to name this same work can widen the
+ * gate. This is how CCEL's "Handbook on Faith, Hope, and Love" can be accepted
+ * for the Enchiridion without accepting "Confessions and Enchiridion" for
+ * Confessions alone.
+ */
+function matchWorkTitle(work: WorkDefinition, observed: string): WorkTitleMatch {
+  const candidates = [work.title, ...(work.alternateTitles ?? [])]
+  let best: WorkTitleMatch | undefined
+
+  for (const candidate of candidates) {
+    const match = matchIdentity(candidate, observed)
+    const required = Math.min(2, match.expected.length)
+    const isOk = required > 0 && match.matched.length >= required
+    if (!best) {
+      best = { ...match, against: candidate }
+      continue
+    }
+    const bestRequired = Math.min(2, best.expected.length)
+    const bestOk = bestRequired > 0 && best.matched.length >= bestRequired
+    if (isOk !== bestOk ? isOk : match.matched.length > best.matched.length) {
+      best = { ...match, against: candidate }
+    }
+  }
+
+  return best ?? { expected: [], matched: [], against: work.title }
+}
+
+export interface SourceIdentityEvidence {
+  /** Everything the document states that may name the author. */
+  authorText: string
+  /** Everything the document states that may name the title. */
+  titleText: string
+  statedAuthor?: string
+  statedTitle?: string
+  titlePageExcerpt?: string
+}
+
+type IdentityFormat = 'gutenberg' | 'html' | 'ccel-text'
+
+const IDENTITY_FORMAT_LABEL: Record<IdentityFormat, string> = {
+  gutenberg: 'Gutenberg',
+  html: 'HTML',
+  'ccel-text': 'CCEL text',
+}
+
+/**
+ * Shared fail-closed identity decision used by every source kind.
+ *
+ * Gutenberg downloads, CCEL plain-text downloads and CCEL HTML pages all have to
+ * name the catalog author and title before a byte is written. The rule is the
+ * same for all three (see the tolerance notes above `assertGutenbergIdentity`):
+ *  - at least one distinctive author token must match (given names are ignored);
+ *  - the title must match every expected significant token up to two;
+ *  - a document that states no author is accepted on title evidence alone with
+ *    a warning, exactly like the Gutenberg path.
+ */
+function assertIdentityEvidence(
+  work: WorkDefinition,
+  source: SourceCandidate,
+  evidence: SourceIdentityEvidence,
+  format: IdentityFormat,
+  startLine?: string,
+): string[] {
+  const author = matchIdentity(work.author, evidence.authorText)
+  const title = matchWorkTitle(work, evidence.titleText)
+  const label = IDENTITY_FORMAT_LABEL[format]
+
+  const distinctiveAuthorMatches = author.matched.filter((token) => !COMMON_GIVEN_NAMES.has(token))
+  const requiredTitleMatches = Math.min(2, title.expected.length)
+  const authorOk = distinctiveAuthorMatches.length > 0
+  const titleOk = requiredTitleMatches > 0 && title.matched.length >= requiredTitleMatches
+  const authorStated = evidence.statedAuthor !== undefined
+  const docNoun = format === 'html' ? 'page' : 'file'
+
+  const found =
+    evidence.statedAuthor !== undefined || evidence.statedTitle !== undefined
+      ? `the ${docNoun} says author "${evidence.statedAuthor ?? 'not stated'}" and title "${evidence.statedTitle ?? 'not stated'}"`
+      : format === 'gutenberg'
+        ? `the file has no Author:/Title: header${
+            evidence.titlePageExcerpt ? `; its title page begins "${evidence.titlePageExcerpt}"` : ''
+          }`
+        : `the ${docNoun} states no author or title${
+            evidence.titlePageExcerpt ? `; it begins "${evidence.titlePageExcerpt}"` : ''
+          }`
+
+  const details = {
+    url: source.url,
+    expectedAuthor: work.author,
+    expectedTitle: work.title,
+    alternateTitles: work.alternateTitles,
+    statedAuthor: evidence.statedAuthor,
+    statedTitle: evidence.statedTitle,
+    titlePageExcerpt: evidence.titlePageExcerpt,
+    startLine,
+    matchedTitleAgainst: title.against,
+    matchedAuthorTokens: distinctiveAuthorMatches,
+    matchedTitleTokens: title.matched,
+  }
+
+  if (author.expected.length === 0 || title.expected.length === 0) {
+    throw new ParseError(
+      'source_identity_unverifiable',
+      `${label} source identity unverifiable for ${source.url}: the catalog entry for "${work.author} - ${work.title}" ` +
+        'has no distinctive author/title tokens to compare, so the download cannot be proven to be this work. Refusing to import it',
+      details,
+    )
+  }
+
+  if (titleOk && authorOk) return []
+  if (titleOk && !authorStated) {
+    return [
+      `${source.url}: source states no author; identity accepted on title evidence alone for "${work.title}"`,
+    ]
+  }
+
+  throw new ParseError(
+    'source_identity_mismatch',
+    `${label} source identity mismatch for ${source.url}: catalog expects author "${work.author}" and title "${work.title}"` +
+      `${work.alternateTitles?.length ? ` (or "${work.alternateTitles.join('" / "')}")` : ''}, ` +
+      `but ${found}` +
+      `${startLine ? ` (start line: ${startLine})` : ''}. Refusing to import a different book`,
+    details,
+  )
+}
+
 function startLineTitle(startLine: string | undefined): string {
   if (!startLine) return ''
   return startLine
@@ -296,56 +432,193 @@ export function assertGutenbergIdentity(
   source: SourceCandidate,
   evidence: GutenbergIdentityEvidence,
 ): string[] {
-  const author = matchIdentity(work.author, evidence.authorText)
-  const title = matchIdentity(work.title, evidence.titleText)
+  return assertIdentityEvidence(work, source, evidence, 'gutenberg', evidence.startLine)
+}
 
-  const distinctiveAuthorMatches = author.matched.filter((token) => !COMMON_GIVEN_NAMES.has(token))
-  const requiredTitleMatches = Math.min(2, title.expected.length)
-  const authorOk = distinctiveAuthorMatches.length > 0
-  const titleOk = requiredTitleMatches > 0 && title.matched.length >= requiredTitleMatches
-  const authorStated = evidence.statedAuthor !== undefined
+export type HtmlIdentityEvidence = SourceIdentityEvidence
 
-  const found =
-    evidence.statedAuthor !== undefined || evidence.statedTitle !== undefined
-      ? `the file says author "${evidence.statedAuthor ?? 'not stated'}" and title "${evidence.statedTitle ?? 'not stated'}"`
-      : `the file has no Author:/Title: header${
-          evidence.titlePageExcerpt ? `; its title page begins "${evidence.titlePageExcerpt}"` : ''
-        }`
-  const details = {
-    url: source.url,
-    expectedAuthor: work.author,
-    expectedTitle: work.title,
-    statedAuthor: evidence.statedAuthor,
-    statedTitle: evidence.statedTitle,
-    titlePageExcerpt: evidence.titlePageExcerpt,
-    startLine: evidence.startLine,
-    matchedAuthorTokens: distinctiveAuthorMatches,
-    matchedTitleTokens: title.matched,
+/**
+ * Evidence a CCEL HTML text page states about itself.
+ *
+ * CCEL's reader pages put the work in `<title>` as "<author>: <title> - Christian
+ * Classics Ethereal Library" and repeat it as `<h1>`/`<h2>`, with a byline in a
+ * heading ("by St. Augustine"). No `<meta name="author">` is emitted today, so
+ * the title prefix is the normal author evidence; meta/bylines are used when a
+ * page has them.
+ */
+export function readHtmlIdentity(html: string): HtmlIdentityEvidence {
+  const $ = cheerio.load(html)
+  const title = normalizeWhitespace($('title').first().text())
+  const headings = $('h1, h2')
+    .toArray()
+    .map((element) => normalizeWhitespace($(element).text()))
+    .filter((text) => text.length > 0)
+
+  const metaAuthors = [
+    $('meta[name="author"]').attr('content'),
+    $('meta[name="dc.creator"]').attr('content'),
+    $('meta[property="og:author"]').attr('content'),
+  ]
+    .map((value) => (value ? normalizeWhitespace(value) : ''))
+    .filter((value) => value.length > 0)
+
+  // Bylines only from headings / author-ish containers. Scanning prose for
+  // "by ..." would pick up the work's own sentences and invent an author.
+  const bylines: string[] = []
+  $('h1, h2, h3, h4, [rel="author"], .author, .byline, address').each((_, element) => {
+    const text = normalizeWhitespace($(element).text())
+    const match = /^(?:by|written by|translated by)\s+(.{2,120})$/i.exec(text)
+    if (match) bylines.push(match[1].trim())
+  })
+
+  // "St. Augustine: On Christian Doctrine ..." names the author before the
+  // colon. Reject library/chrome labels so a plain "Work info: ..." page cannot
+  // masquerade as a byline (it is rejected before this point anyway).
+  const prefix = /^([^:]{2,80}):\s*\S/.exec(title)?.[1]?.trim()
+  const titlePrefix =
+    prefix && !/^(?:work info|page not found|christian classics|table of contents|contents)$/i.test(prefix)
+      ? [prefix]
+      : []
+
+  const statedAuthorParts = [...metaAuthors, ...bylines, ...titlePrefix]
+  const statedAuthor = statedAuthorParts.length > 0 ? [...new Set(statedAuthorParts)].join('; ') : undefined
+  const statedTitle = title.length > 0 ? title : headings[0]
+
+  const titleText = [title, ...headings].filter((text) => text.length > 0).join(' ; ')
+  const authorText = [statedAuthor, titleText].filter((text): text is string => Boolean(text)).join(' ; ')
+
+  return {
+    titleText,
+    authorText,
+    statedAuthor,
+    statedTitle,
+    titlePageExcerpt: (headings[0] ?? title).slice(0, 200) || undefined,
+  }
+}
+
+/**
+ * Fail-closed identity gate for HTML sources. Same normalisation, token
+ * tolerance and title-only fallback as the Gutenberg gate, applied to what the
+ * page itself states. This is what stops a newly enabled CCEL text URL (or any
+ * future HTML source) from writing a different book under the catalog entry.
+ */
+export function assertHtmlIdentity(
+  work: WorkDefinition,
+  source: SourceCandidate,
+  evidence: HtmlIdentityEvidence,
+): string[] {
+  return assertIdentityEvidence(work, source, evidence, 'html')
+}
+
+const CCEL_TEXT_HEADER_CHARS = 3_000
+
+/**
+ * Evidence a CCEL plain-text download states about itself.
+ *
+ * Every CCEL plain-text download starts with a fixed bibliographic block:
+ *
+ *   Title: On Christian Doctrine, in Four Books
+ *   Creator(s): Saint Augustine
+ *               <continuation lines, e.g. a translator>
+ *   Rights: Public Domain
+ *
+ * `Creator(s)` is the only author claim; the title page below it repeats the
+ * work name but is not needed when the header exists. If the header is missing
+ * we fall back to the bounded preamble, exactly like Gutenberg's title page.
+ */
+export function readCcelTextIdentity(body: string): HtmlIdentityEvidence {
+  const head = body.slice(0, CCEL_TEXT_HEADER_CHARS)
+  const flatten = (block: string | undefined): string =>
+    block
+      ? block
+          .split(/\r?\n/)
+          .map((line) => normalizeWhitespace(line))
+          .filter((line) => line.length > 0)
+          .join(' ')
+      : ''
+
+  // Values may wrap onto continuation lines; stop at the next "Label:" line.
+  const titleBlock = /^\s*Title:\s*([\s\S]*?)(?=^\s*(?:Creator\(s\)|Rights|CCEL Subjects|Print Basis|LC Call no|LC Subjects|Language|ISBN|Transcriber|Proofreaders?)\s*:)/m.exec(
+    head,
+  )?.[1]
+  const creatorBlock = /^\s*Creator\(s\):\s*([\s\S]*?)(?=^\s*(?:Rights|CCEL Subjects|Print Basis|LC Call no|LC Subjects|Language|ISBN|Transcriber|Proofreaders?)\s*:)/m.exec(
+    head,
+  )?.[1]
+
+  const title = flatten(titleBlock) || undefined
+  const creators = flatten(creatorBlock)
+  const statedAuthor = creators.length > 0 ? creators : undefined
+  const titleText = title ?? head
+
+  return {
+    titleText,
+    authorText: [statedAuthor, titleText].filter((text): text is string => Boolean(text)).join(' ; '),
+    statedAuthor,
+    statedTitle: title,
+    titlePageExcerpt: normalizeWhitespace(head.slice(0, 400)) || undefined,
+  }
+}
+
+/** A CCEL rule line: a run of underscores separating the header from the work. */
+const CCEL_RULE_LINE = /^[ \t]*_{20,}[ \t]*\r?$/gm
+
+/** How far into the file we look for the header block. */
+const CCEL_HEADER_SCAN_CHARS = 4_000
+
+export interface CcelTextExtraction {
+  /** The work text, without the bibliographic header block. */
+  body: string
+  /** Characters removed from the front, for the provenance warning. */
+  headerChars: number
+  /** False when no recognisable header block was found; `body` is then untouched. */
+  headerFound: boolean
+}
+
+/**
+ * Remove the catalogue's bibliographic header from a CCEL plain-text download.
+ *
+ * Every CCEL `.txt` begins with a rule line, a `Title:`/`Creator(s)`/`Rights:`
+ * label block, then a closing rule line:
+ *
+ *      __________________________________________________________________
+ *
+ *            Title: On the Incarnation of the Word
+ *       Creator(s): Athanasius, St. Archbishop of Alexandria ...
+ *           Rights: Public Domain
+ *        LC Call no: BT220.A75
+ *      __________________________________________________________________
+ *
+ * Storing that verbatim would repeat the exact defect the historical cleanup
+ * removed from the live table: rows whose text is catalogue metadata rather than
+ * the work (Title:, Creator(s):, LC Call no:, "CCEL Subjects:"). The identity
+ * gate reads this block; the reader must not see it.
+ *
+ * Scope is deliberately narrow: only the label block between the first two rule
+ * lines is removed. The work's own title page that follows ("ON CHRISTIAN
+ * DOCTRINE, IN FOUR BOOKS / by St. Augustine") stays, exactly as a Gutenberg
+ * body keeps its title page. If the shape is not found the text is returned
+ * unchanged and the caller records a warning, because stripping by guesswork is
+ * how front matter becomes a hole.
+ */
+export function stripCcelTextWrapper(body: string): CcelTextExtraction {
+  const window = body.slice(0, CCEL_HEADER_SCAN_CHARS)
+  const rules: Array<{ start: number; end: number }> = []
+  CCEL_RULE_LINE.lastIndex = 0
+  for (let match = CCEL_RULE_LINE.exec(window); match !== null; match = CCEL_RULE_LINE.exec(window)) {
+    rules.push({ start: match.index, end: match.index + match[0].length })
+  }
+  if (rules.length < 2) return { body, headerChars: 0, headerFound: false }
+
+  // The block has to actually be the bibliographic labels, not two decorative
+  // rules inside prose. Without a Title:/Creator(s) label this is not a header.
+  const labelBlock = window.slice(rules[0].end, rules[1].start)
+  if (!/^[ \t]*(?:Title|Creator\(s\))[ \t]*:/m.test(labelBlock)) {
+    return { body, headerChars: 0, headerFound: false }
   }
 
-  if (author.expected.length === 0 || title.expected.length === 0) {
-    throw new ParseError(
-      'source_identity_unverifiable',
-      `Gutenberg source identity unverifiable for ${source.url}: the catalog entry for "${work.author} - ${work.title}" ` +
-        'has no distinctive author/title tokens to compare, so the download cannot be proven to be this work. Refusing to import it',
-      details,
-    )
-  }
-
-  if (titleOk && authorOk) return []
-  if (titleOk && !authorStated) {
-    return [
-      `${source.url}: source states no author; identity accepted on title evidence alone for "${work.title}"`,
-    ]
-  }
-
-  throw new ParseError(
-    'source_identity_mismatch',
-    `Gutenberg source identity mismatch for ${source.url}: catalog expects author "${work.author}" and title "${work.title}", ` +
-      `but ${found}` +
-      `${evidence.startLine ? ` (start line: ${evidence.startLine})` : ''}. Refusing to import a different book`,
-    details,
-  )
+  const cut = rules[1].end
+  const rest = body.slice(cut).replace(/^(?:[ \t]*\r?\n)+/, '')
+  return { body: rest, headerChars: cut, headerFound: true }
 }
 
 export interface HtmlExtraction {
@@ -631,6 +904,8 @@ export function parseVolume(input: ParseVolumeInput): ParsedVolume {
   let text: string
   let translatorFromSource: string | undefined
   let sourceMetadata: ParsedSourceMetadata = {}
+  let htmlIdentity: HtmlIdentityEvidence | undefined
+  let ccelTextIdentity: HtmlIdentityEvidence | undefined
 
   const treatAsGutenberg = source.kind === 'gutenberg' || hasGutenbergMarkers(body)
   if (treatAsGutenberg) {
@@ -687,9 +962,33 @@ export function parseVolume(input: ParseVolumeInput): ParsedVolume {
       )
     }
     text = extracted.text
+    htmlIdentity = readHtmlIdentity(body)
+    sourceMetadata = { title: htmlIdentity.statedTitle, author: htmlIdentity.statedAuthor }
     if (extracted.title) warnings.push(`source title: ${extracted.title}`)
   } else {
-    text = normalizeWhitespace(body)
+    // Non-HTML, non-Gutenberg: a CCEL plain-text download carries a
+    // bibliographic header block that must not be stored as work text (see
+    // `stripCcelTextWrapper`). The identity gate still reads the raw body.
+    if (source.kind === 'ccel') {
+      ccelTextIdentity = readCcelTextIdentity(body)
+      sourceMetadata = { title: ccelTextIdentity.statedTitle, author: ccelTextIdentity.statedAuthor }
+      if (ccelTextIdentity.statedTitle) warnings.push(`source title: ${ccelTextIdentity.statedTitle}`)
+      if (ccelTextIdentity.statedAuthor) warnings.push(`source author: ${ccelTextIdentity.statedAuthor}`)
+
+      const extracted = stripCcelTextWrapper(body)
+      text = normalizeWhitespace(extracted.body)
+      if (extracted.headerFound) {
+        warnings.push(
+          `stripped ${extracted.headerChars} chars of CCEL bibliographic header from the stored text`,
+        )
+      } else {
+        warnings.push(
+          `${source.url}: no CCEL bibliographic header block found; the text is stored exactly as downloaded`,
+        )
+      }
+    } else {
+      text = normalizeWhitespace(body)
+    }
   }
 
   if (isErrorPage(text)) {
@@ -703,6 +1002,18 @@ export function parseVolume(input: ParseVolumeInput): ParsedVolume {
       `parsed ${text.length} chars for "${work.title}" from ${source.url}; floor is ${floor}. Refusing to store an incomplete text`,
       { url: source.url, parsedChars: text.length, floor },
     )
+  }
+
+  // Identity is checked for every document that could actually be stored. It
+  // runs after the length floor so a page with no bibliographic evidence at all
+  // is reported as too short rather than as an identity verdict; both refuse the
+  // import and neither writes a row. Anything at or above the floor must prove
+  // it is the catalog work.
+  if (htmlIdentity) {
+    warnings.push(...assertHtmlIdentity(work, source, htmlIdentity))
+  }
+  if (ccelTextIdentity) {
+    warnings.push(...assertIdentityEvidence(work, source, ccelTextIdentity, 'ccel-text'))
   }
 
   const chunks = chunkText(text, input.chunkChars)

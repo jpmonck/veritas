@@ -24,7 +24,6 @@ import {
   ParseError,
   type HistoricalTextRow,
   type ParsedVolume,
-  type SourceCandidate,
   type WorkDefinition,
 } from './types'
 
@@ -117,7 +116,10 @@ export function buildRows(work: WorkDefinition, parsed: ParsedVolume): Historica
   }
 
   const tags = [...new Set([work.author.toLowerCase(), work.era, work.title.toLowerCase()])].filter(nonEmpty)
-  const ccelId = deriveCcelId(parsed.source)
+  // CCEL plain-text downloads end in "<work>.txt"; catalog sources that know
+  // their canonical work id set `ccelId` so the legacy column does not record a
+  // filename. Everything else keeps the URL-derived value.
+  const ccelId = parsed.source.ccelId ?? deriveCcelId(parsed.source)
 
   const rows = parsed.chunks.map((chunk) => {
     const locator = chunkLocator(chunk.index)

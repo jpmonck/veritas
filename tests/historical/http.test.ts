@@ -97,6 +97,49 @@ describe('HttpClient', () => {
     expect(sleeps).toEqual([750])
   })
 
+  it('honours a host’s declared crawl delay over the global floor', async () => {
+    // CCEL's robots.txt asks for Crawl-delay: 10 on any user agent; the global
+    // default is 2 s. The larger interval must win — a per-host delay can only
+    // slow the importer down, never speed it up.
+    let nowMs = 0
+    const sleeps: number[] = []
+    const client = new HttpClient({
+      fetchImpl: async () => response(200, 'x'),
+      minIntervalMs: 2_000,
+      sleep: async (ms) => {
+        sleeps.push(ms)
+        nowMs += ms
+      },
+      now: () => new Date(nowMs),
+    })
+
+    await client.getText('https://www.ccel.org/ccel/a/augustine/doctrine/cache/doctrine.txt')
+    nowMs += 500
+    await client.getText('https://www.ccel.org/ccel/a/augustine/enchiridion/cache/enchiridion.txt')
+
+    expect(sleeps).toEqual([9_500])
+  })
+
+  it('does not slow a host that has no declared delay', async () => {
+    let nowMs = 0
+    const sleeps: number[] = []
+    const client = new HttpClient({
+      fetchImpl: async () => response(200, 'x'),
+      minIntervalMs: 2_000,
+      sleep: async (ms) => {
+        sleeps.push(ms)
+        nowMs += ms
+      },
+      now: () => new Date(nowMs),
+    })
+
+    await client.getText('https://www.gutenberg.org/files/3296/3296-0.txt')
+    nowMs += 500
+    await client.getText('https://www.gutenberg.org/files/131/131-0.txt')
+
+    expect(sleeps).toEqual([1_500])
+  })
+
   it('exhausts retries and reports the failure', async () => {
     const client = new HttpClient({
       fetchImpl: async () => response(500),

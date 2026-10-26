@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { CCEL_CATALOG, selectImportableWorks } from '@/scripts/lib/ccel/catalog'
 import { runImport } from '@/scripts/lib/ccel/cli'
 import { importWork, type HttpTextClient } from '@/scripts/lib/ccel/importer'
 import {
@@ -369,5 +370,92 @@ describe('importer contract for wrong-book sources', () => {
     expect(result.status).toBe('imported')
     expect(store.count()).toBe(result.rows)
     expect(store.allRows()[0].author).toBe('Augustine of Hippo')
+  })
+})
+
+/**
+ * The 2026-10-26 run proved these URLs are CCEL "Work info" pages: title,
+ * summary and format list, never the work. A source may keep one for the record
+ * (with a disabledReason), but no enabled source may point at one.
+ */
+const KNOWN_WORK_INFO_PAGES = [
+  'https://www.ccel.org/ccel/augustine/confessions',
+  'https://www.ccel.org/ccel/augustine/city_of_god.html',
+  'https://www.ccel.org/ccel/augustine/doctrine',
+  'https://www.ccel.org/ccel/augustine/enchiridion',
+  'https://www.ccel.org/ccel/augustine/trinity',
+  'https://www.ccel.org/ccel/aquinas/summa',
+  'https://www.ccel.org/ccel/aquinas/gentiles',
+  'https://www.ccel.org/ccel/calvin/institutes',
+  'https://www.ccel.org/ccel/calvin/calcom38',
+  'https://www.ccel.org/ccel/luther/tabletalk',
+  'https://www.ccel.org/ccel/luther/galatians',
+  'https://www.ccel.org/ccel/athanasius/incarnation',
+  'https://www.ccel.org/ccel/schaff/npnf114',
+  'https://www.ccel.org/ccel/anselm/basic_works',
+  'https://www.ccel.org/ccel/augustine/city/city',
+]
+
+/** Whole-work plain-text downloads, each taken from its work-info page's own
+ * "Unicode Text (utf-8)" link and fetched on 2026-10-26. */
+const VERIFIED_CCEL_TEXT_PAGES = [
+  'https://www.ccel.org/ccel/a/augustine/doctrine/cache/doctrine.txt',
+  'https://www.ccel.org/ccel/a/augustine/enchiridion/cache/enchiridion.txt',
+  'https://www.ccel.org/ccel/a/aquinas/summa/cache/summa.txt',
+  'https://www.ccel.org/ccel/a/aquinas/gentiles/cache/gentiles.txt',
+  'https://www.ccel.org/ccel/c/calvin/institutes/cache/institutes.txt',
+  'https://www.ccel.org/ccel/c/calvin/calcom38/cache/calcom38.txt',
+  'https://www.ccel.org/ccel/l/luther/tabletalk/cache/tabletalk.txt',
+  'https://www.ccel.org/ccel/l/luther/galatians/cache/galatians.txt',
+  'https://www.ccel.org/ccel/a/athanasius/incarnation/cache/incarnation.txt',
+]
+
+describe('catalog: no enabled CCEL source is a work-info landing page', () => {
+  it('never enables a known Work info page', () => {
+    const enabled = selectImportableWorks().enabled.flatMap((work) =>
+      work.sources.filter((source) => source.kind === 'ccel').map((source) => ({ work, source })),
+    )
+
+    expect(enabled.length).toBeGreaterThan(0)
+    for (const { work, source } of enabled) {
+      expect(KNOWN_WORK_INFO_PAGES, `${work.title} enabled ${source.url}`).not.toContain(source.url)
+    }
+  })
+
+  it('enables only the whole-work text downloads verified on 2026-10-26', () => {
+    const enabledUrls = selectImportableWorks()
+      .enabled.flatMap((work) => work.sources.filter((source) => source.kind === 'ccel'))
+      .map((source) => source.url)
+      .sort()
+
+    expect(enabledUrls).toEqual([...VERIFIED_CCEL_TEXT_PAGES].sort())
+  })
+
+  it('records the CCEL work id, not the download filename, on every enabled text source', () => {
+    for (const work of selectImportableWorks().enabled) {
+      for (const source of work.sources) {
+        if (source.kind !== 'ccel') continue
+        expect(source.ccelId, `${work.title} ${source.url}`).toBeTruthy()
+        expect(source.ccelId).not.toMatch(/\.txt$/)
+      }
+    }
+  })
+
+  it('keeps the combined volumes disabled with the scope in the reason', () => {
+    for (const title of ['Homilies on John', 'Proslogion']) {
+      const work = CCEL_CATALOG.find((entry) => entry.title === title)
+      expect(work, title).toBeDefined()
+      for (const source of work?.sources ?? []) {
+        if (source.kind !== 'ccel') continue
+        expect(source.disabledReason, `${title} ${source.url}`).toBeTruthy()
+      }
+    }
+
+    const confessions = CCEL_CATALOG.find((entry) => entry.title === 'Confessions')
+    const ccelSources = (confessions?.sources ?? []).filter((source) => source.kind === 'ccel')
+    expect(ccelSources.length).toBeGreaterThan(0)
+    for (const source of ccelSources) {
+      expect(source.disabledReason).toMatch(/combined/i)
+    }
   })
 })
