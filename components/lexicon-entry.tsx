@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { GlossLayerBadge } from '@/components/personal-lexicon/gloss-layer-badge'
+import type { LexiconGlossLayer } from '@/lib/services/lexicon-catalog'
 
 interface LexiconOccurrence {
   passage: string
@@ -35,6 +37,8 @@ interface LexiconDetail {
   transliteration: string
   phonetic: string
   definition: string
+  /** Set only when the personal layer answered; the core is kept separately. */
+  personal?: LexiconGlossLayer
   partOfSpeech: string
   frequency: number
   semanticDomain: string[]
@@ -128,7 +132,17 @@ export function LexiconEntry({ strongs, language }: { strongs: string; language?
 
       <section className="mt-6 max-w-3xl">
         <h2 className="text-xs uppercase tracking-wide text-muted-foreground">Gloss</h2>
-        <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed">{entry.definition}</p>
+        <p className="mt-2 flex flex-wrap items-center gap-2 whitespace-pre-wrap text-base leading-relaxed">
+          {entry.personal && (
+            <GlossLayerBadge
+              resolution={{
+                layer: entry.personal.layer,
+                suppressedCoreGlosses: entry.personal.suppressedSenses,
+              }}
+            />
+          )}
+          <span>{entry.definition}</span>
+        </p>
       </section>
 
       {entry.grammar.length > 0 && (

@@ -1,9 +1,16 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import type { ChapterLexiconVerse, ChapterLexiconWord } from '@/lib/services/chapter-lexicon'
-import { TEXTUS_RECEPTUS_BADGE, originalLanguageNotice } from './edition-notice'
+import {
+  resolveLexicalGloss,
+  type LexicalGlossResolution,
+  type PersonalLexiconEntry,
+} from '@/lib/services/personal-lexicon'
+import { GlossLayerBadge } from './personal-lexicon/gloss-layer-badge'
+import { originalLanguageNotice } from './edition-notice'
+import { TextBaseProvenance } from './text-base-provenance'
 
 interface EnglishVerse {
   verse: number
@@ -92,9 +99,23 @@ export function scriptFor(language: ChapterLexiconWord['language']) {
   return { className: 'font-[family-name:var(--font-script)]', lang: 'la', dir: 'ltr' as const }
 }
 
-function WordChip({ word }: { word: ChapterLexiconWord }) {
+function WordChip({
+  word,
+  personal,
+}: {
+  word: ChapterLexiconWord
+  personal?: LexicalGlossResolution
+}) {
   const script = scriptFor(word.language)
-  const gloss = readerGloss(word.gloss)
+  // A personal gloss is the user's own words, so it is shown verbatim: the
+  // reader-side clean-up below exists to trim core apparatus, not to rewrite
+  // what the user wrote. Core text keeps the existing treatment.
+  const gloss =
+    personal?.layer === 'personal'
+      ? personal.gloss
+      : personal?.layer === 'suppression'
+        ? ''
+        : readerGloss(personal ? personal.gloss : word.gloss)
   const body = (
     <>
       <span className={`${script.className} text-base leading-snug`} lang={script.lang} dir={script.dir}>
@@ -116,6 +137,7 @@ function WordChip({ word }: { word: ChapterLexiconWord }) {
           {gloss}
         </span>
       ) : null}
+      {personal ? <GlossLayerBadge resolution={personal} className="mt-0.5" /> : null}
     </>
   )
   const className = 'flex max-w-[10rem] flex-col items-start'
@@ -142,6 +164,35 @@ export function ChapterLexicon({
   const [verses, setVerses] = useState<ChapterLexiconVerse[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  /**
+   * The signed-in reader's personal entries, or an empty list when they are
+   * anonymous / the personal table is not installed. Kept separate from the
+   * chapter read so a personal-layer failure can never blank the core lexicon.
+   */
+  const [personalEntries, setPersonalEntries] = useState<PersonalLexiconEntry[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    async function loadPersonal() {
+      try {
+        const response = await fetch('/api/personal-lexicon')
+        // 401 for an anonymous reader, 503 when the migration is not applied:
+        // both mean "core only", and neither is an error for this reader.
+        if (!response.ok) return
+        const data = await response.json()
+        if (cancelled) return
+        if (data?.available && Array.isArray(data.entries)) {
+          setPersonalEntries(data.entries as PersonalLexiconEntry[])
+        }
+      } catch {
+        // Offline or blocked: the authoritative vocabulary still renders.
+      }
+    }
+    loadPersonal()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -176,6 +227,43 @@ export function ChapterLexicon({
   const ordered = verses.some((verse) => verse.ordered)
   const loose = verses.some((verse) => !verse.ordered)
 
+  /**
+   * Per-word personal resolution, using the same pure resolver the services
+   * use. A `word.personal` supplied by the API (when the chapter route passes a
+   * viewer) wins, so this component never re-decides a layer the server already
+   * reported. With no personal entries the map stays empty and every chip
+   * renders exactly as before.
+   */
+  const glossOverlays = useMemo(() => {
+    const overlays = new Map<ChapterLexiconWord, LexicalGlossResolution>()
+    for (const verse of verses) {
+      for (const word of verse.words) {
+        if (word.personal) {
+          overlays.set(word, word.personal)
+          continue
+        }
+        if (personalEntries.length === 0) continue
+        const resolution = resolveLexicalGloss(
+          {
+            form: word.form,
+            strongsNumber: word.strongsNumber,
+            lemma: word.lemma,
+            language: word.language,
+            gloss: word.gloss,
+          },
+          personalEntries,
+        )
+        if (
+          resolution.personalEntryIds.length > 0 ||
+          resolution.suppressionEntryIds.length > 0
+        ) {
+          overlays.set(word, resolution)
+        }
+      }
+    }
+    return overlays
+  }, [verses, personalEntries])
+
   return (
     <section className="rounded-xl border border-border/70 bg-card p-6">
       <h2 className="font-serif text-2xl">Original language</h2>
@@ -183,6 +271,13 @@ export function ChapterLexicon({
         Words stored for {book} {chapter}, with the lexicon gloss and pronunciation. Select a word to open its entry.
         {ordered && loose ? ' A running line appears where the text order is stored.' : ''}
       </p>
+      {glossOverlays.size > 0 ? (
+        <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground" dir="ltr" lang="en">
+          Glosses marked <span className="font-medium text-foreground">Your gloss</span> come from your personal
+          lexicon. A <span className="font-medium text-foreground">hidden by you</span> marker names a core sense you
+          suppressed for your own view. A personal gloss and a core gloss are never merged into one line.
+        </p>
+      ) : null}
 
       {loading ? <p className="mt-6 text-sm text-muted-foreground">Reading the lexicon…</p> : null}
       {error ? <p className="mt-6 text-sm text-destructive">{error}</p> : null}
@@ -201,11 +296,11 @@ export function ChapterLexicon({
                   <span className="font-medium" lang="en">
                     {book} {chapter}:{verse.verse}
                   </span>
-                  {verse.textBase === 'tr' ? (
-                    <span className="ml-2 rounded-full border border-border/70 bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                      {TEXTUS_RECEPTUS_BADGE}
-                    </span>
-                  ) : null}
+                  <TextBaseProvenance
+                    textBase={verse.textBase}
+                    language={verse.language}
+                    className="ml-2 align-middle"
+                  />
                 </p>
                 {verse.textBase === 'tr' ? (
                   <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground" dir="ltr" lang="en">
@@ -223,7 +318,7 @@ export function ChapterLexicon({
                 >
                   {verse.words.map((word, index) => (
                     <li key={`${word.form}-${word.strongsNumber}-${index}`} dir={rightToLeft ? 'rtl' : 'ltr'}>
-                      <WordChip word={word} />
+                      <WordChip word={word} personal={glossOverlays.get(word)} />
                     </li>
                   ))}
                 </ol>

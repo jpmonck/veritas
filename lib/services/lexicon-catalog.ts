@@ -9,6 +9,14 @@ import { getLatinLexiconEntry, searchLatinLexicon } from '@/lib/services/latin-l
 import { spokenReading } from '@/lib/services/spoken-reading'
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge'
 import { normalizeStrongsId, strongsLookupKey } from '@/lib/services/strongs'
+import {
+  loadPersonalLexiconEntries,
+  resolvePersonalLexicon,
+  splitCoreGlosses,
+  type CoreLexiconCandidate,
+  type PersonalLexiconLayer,
+  type PersonalLexiconViewer,
+} from '@/lib/services/personal-lexicon'
 
 export const LEXICON_LANGUAGES = ['greek', 'hebrew', 'aramaic', 'latin'] as const
 export type LexiconLanguage = (typeof LEXICON_LANGUAGES)[number]
@@ -63,11 +71,89 @@ export interface LexiconOccurrenceBook {
   verses: LexiconOccurrenceRef[]
 }
 
+/**
+ * Which layer answered this entry's displayed definition. Present only when a
+ * viewer was supplied, the personal table exists, and this user actually has a
+ * row that affects this entry — so an anonymous or unaffected read is byte-for
+ * -byte the payload it was before the personal layer existed.
+ */
+export interface LexiconGlossLayer {
+  layer: PersonalLexiconLayer
+  /** The authoritative definition, unmodified; never merged into `definition`. */
+  coreDefinition: string
+  /** Core senses this user hid. The UI must say so rather than silently swap. */
+  suppressedSenses: string[]
+  personalEntryIds: string[]
+  suppressionEntryIds: string[]
+}
+
 export interface LexiconEntryDetail extends LexiconEntry {
   grammar: { label: string; value: string }[]
   cognates: string[]
   occurrences: LexiconOccurrence[]
   occurrenceBooks: LexiconOccurrenceBook[]
+  personal?: LexiconGlossLayer
+}
+
+/**
+ * Apply the viewer's personal layer to one finished entry.
+ *
+ * `definition` becomes the answering layer's text: the user's gloss when the
+ * personal layer answered, the surviving core senses when a suppression hid
+ * some, and otherwise untouched. The core text is preserved in
+ * `personal.coreDefinition`, and hidden senses are listed, so nothing is
+ * silently overwritten.
+ */
+async function withPersonalGlossLayer(
+  detail: LexiconEntryDetail,
+  viewer: PersonalLexiconViewer | null | undefined,
+): Promise<LexiconEntryDetail> {
+  if (!viewer) return detail
+  const entries = await loadPersonalLexiconEntries(viewer)
+  if (!entries || entries.length === 0) return detail
+
+  const candidate: CoreLexiconCandidate = {
+    strongsNumber: detail.strongsNumber,
+    lemma: detail.lemma,
+    language: detail.language,
+    senses: splitCoreGlosses(detail.definition),
+  }
+  const resolution = resolvePersonalLexicon({
+    core: [candidate],
+    personal: entries,
+    lookup: {
+      form: detail.lemma,
+      strongsNumber: detail.strongsNumber,
+      lemma: detail.lemma,
+      language: detail.language,
+    },
+  })
+
+  if (
+    resolution.personalEntryIds.length === 0 &&
+    resolution.suppressionEntryIds.length === 0
+  ) {
+    return detail
+  }
+
+  const definition =
+    resolution.layer === 'personal'
+      ? resolution.gloss
+      : resolution.suppressionEntryIds.length > 0
+        ? resolution.coreFallback.map((sense) => sense.text).join(' | ')
+        : detail.definition
+
+  return {
+    ...detail,
+    definition,
+    personal: {
+      layer: resolution.layer,
+      coreDefinition: detail.definition,
+      suppressedSenses: resolution.suppressedCoreSenses.map((sense) => sense.text),
+      personalEntryIds: resolution.personalEntryIds,
+      suppressionEntryIds: resolution.suppressionEntryIds,
+    },
+  }
 }
 
 // A full reading line for every hit is readable up to a square of seven.
@@ -496,7 +582,21 @@ async function loadOccurrenceLines(
   return lines
 }
 
-export async function getLexiconEntry(strongs: string, hint?: string | null): Promise<LexiconEntryDetail | null> {
+/**
+ * One lexicon entry for display.
+ *
+ * `viewer` is the signed-in reader's cookie-scoped client. Omitting it (the
+ * anonymous path, or any server caller that has no session) reads exactly what
+ * this function read before the personal layer existed. When supplied, the
+ * personal layer is resolved first for that user and the layer that answered
+ * is reported in `detail.personal`; a missing personal table degrades to
+ * core-only with no error.
+ */
+export async function getLexiconEntry(
+  strongs: string,
+  hint?: string | null,
+  viewer?: PersonalLexiconViewer | null,
+): Promise<LexiconEntryDetail | null> {
   const client = corpus()
   if (!client) return null
 
@@ -506,7 +606,7 @@ export async function getLexiconEntry(strongs: string, hint?: string | null): Pr
     const latin = getLatinLexiconEntry(normalized)
     if (latin) {
       const presented = await presentOccurrences(null, 'latin', latin.occurrences)
-      return { ...latin, ...presented }
+      return withPersonalGlossLayer({ ...latin, ...presented }, viewer)
     }
     if (requested === 'latin') return null
   }
@@ -544,12 +644,15 @@ export async function getLexiconEntry(strongs: string, hint?: string | null): Pr
     const lines = await loadOccurrenceLines(client, language, row.id as string, total)
     const presented = await presentOccurrences(client, language, lines)
 
-    return {
-      ...entry,
-      grammar,
-      cognates: asList(row.cognates),
-      ...presented,
-    }
+    return withPersonalGlossLayer(
+      {
+        ...entry,
+        grammar,
+        cognates: asList(row.cognates),
+        ...presented,
+      },
+      viewer,
+    )
   }
 
   return null

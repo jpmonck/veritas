@@ -12,6 +12,12 @@ import {
   isMissingTextBaseColumn,
   type TextBase,
 } from '@/lib/bible/text-base'
+import {
+  loadPersonalLexiconEntries,
+  resolveLexicalGloss,
+  type LexicalGlossResolution,
+  type PersonalLexiconViewer,
+} from '@/lib/services/personal-lexicon'
 
 export interface ChapterLexiconWord {
   form: string
@@ -33,6 +39,12 @@ export interface ChapterLexiconWord {
    * disagree, which the importer never writes.
    */
   textBase: TextBase | null
+  /**
+   * Present only when the caller supplied a viewer and that user has a
+   * personal row affecting this word. `gloss` above is then the layer that
+   * answered, and this records which layer it was so the reader can label it.
+   */
+  personal?: LexicalGlossResolution
 }
 
 export interface ChapterLexiconVerse {
@@ -310,7 +322,11 @@ function buildVerse(
     : null
 }
 
-export async function getChapterLexicon(book: string, chapter: number): Promise<ChapterLexicon | null> {
+export async function getChapterLexicon(
+  book: string,
+  chapter: number,
+  viewer?: PersonalLexiconViewer | null,
+): Promise<ChapterLexicon | null> {
   const known = BIBLE_BOOKS.find((item) => item.name === book)
   if (!known || !Number.isInteger(chapter) || chapter < 1 || chapter > known.chapters) return null
   const client = corpus()
@@ -366,5 +382,49 @@ export async function getChapterLexicon(book: string, chapter: number): Promise<
     })
     .filter((verse): verse is ChapterLexiconVerse => verse !== null)
 
-  return { book, chapter, verses }
+  return withPersonalGlosses({ book, chapter, verses }, viewer)
+}
+
+/**
+ * Overlay the viewer's personal rows on a finished chapter.
+ *
+ * The core read is unchanged: `gloss` is only replaced where the personal layer
+ * actually answered, and the core text stays in `personal.coreGloss`. With no
+ * viewer, or an absent/empty personal table, the chapter object is returned as
+ * it was built, so an anonymous reader sees exactly what this service produced
+ * before the overlay existed.
+ */
+async function withPersonalGlosses(
+  lexicon: ChapterLexicon,
+  viewer?: PersonalLexiconViewer | null,
+): Promise<ChapterLexicon> {
+  if (!viewer) return lexicon
+  const entries = await loadPersonalLexiconEntries(viewer)
+  if (!entries || entries.length === 0) return lexicon
+
+  return {
+    ...lexicon,
+    verses: lexicon.verses.map((verse) => ({
+      ...verse,
+      words: verse.words.map((word) => {
+        const personal = resolveLexicalGloss(
+          {
+            form: word.form,
+            strongsNumber: word.strongsNumber,
+            lemma: word.lemma,
+            language: word.language,
+            gloss: word.gloss,
+          },
+          entries,
+        )
+        if (
+          personal.personalEntryIds.length === 0 &&
+          personal.suppressionEntryIds.length === 0
+        ) {
+          return word
+        }
+        return { ...word, gloss: personal.gloss, personal }
+      }),
+    })),
+  }
 }

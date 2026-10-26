@@ -19,6 +19,12 @@ import {
   type TextBaseRequest,
 } from '@/lib/bible/text-base';
 import {
+  loadPersonalLexiconEntries,
+  resolveLexicalGloss,
+  type LexicalGlossResolution,
+  type PersonalLexiconViewer,
+} from '@/lib/services/personal-lexicon';
+import {
   orderCrossReferences,
   type CrossReferenceProvenance,
 } from '@/lib/bible/cross-reference-context';
@@ -49,6 +55,14 @@ export type VerseFetchFailureReason = 'absent' | 'transient'
  */
 export interface OriginalLanguageReadOptions {
   textBase?: TextBaseRequest
+  /**
+   * The signed-in reader, when a request has one. The personal lexicon is
+   * consulted after the authoritative read is assembled, so omitting this
+   * (anonymous callers, cron jobs, research packets) is unchanged behaviour.
+   * Passed per read rather than stored on the service: a service instance is
+   * long-lived, and one user's glosses must never answer another's request.
+   */
+  personalLexicon?: PersonalLexiconViewer | null
 }
 
 /** The database half of a reading, before external fallbacks. */
@@ -69,6 +83,22 @@ export interface OriginalLanguageReading extends OriginalLanguageDatabaseReading
   requested: TextBaseRequest
   blocked: boolean
   notice: string | null
+  /**
+   * Present only when this read was given a viewer and that user has a personal
+   * row affecting these words. `words[n].definition` is then the layer that
+   * answered; this records which, by index, so a caller can label it instead of
+   * presenting a personal gloss as if it were the core lexicon's.
+   *
+   * No route supplies a viewer yet — the reader UI that would render these
+   * badges lives outside this change — so this is inert plumbing for now.
+   */
+  personalGlosses?: OriginalLanguageWordGloss[]
+}
+
+/** One overlaid word: its index in `words`, and the layer that answered it. */
+export interface OriginalLanguageWordGloss {
+  index: number
+  resolution: LexicalGlossResolution
 }
 
 export type CrossReferenceEvidence = z.infer<typeof CrossReferenceSchema> & CrossReferenceProvenance
@@ -1584,6 +1614,7 @@ export class BibleDataService {
     options: OriginalLanguageReadOptions = {},
   ): Promise<OriginalLanguageReading> {
     const requested: TextBaseRequest = options.textBase ?? 'na';
+    const viewer = options.personalLexicon ?? null;
 
     // PRIORITY 1: Check our database first - this is the most reliable source
     // We have greek_occurrences and hebrew_occurrences tables with actual original language text
@@ -1597,16 +1628,19 @@ export class BibleDataService {
           `Requested verse exceeds canonical range: ${reference} (max verse ${error.maxVerse} for chapter ${error.chapter})`,
         );
         const parsed = this.parseReference(reference);
-        return {
-          reference,
-          language: this.languageForReference(parsed),
-          words: [],
-          availableBases: [],
-          servedBase: null,
-          requested,
-          blocked: false,
-          notice: null,
-        };
+        return this.withPersonalGlosses(
+          {
+            reference,
+            language: this.languageForReference(parsed),
+            words: [],
+            availableBases: [],
+            servedBase: null,
+            requested,
+            blocked: false,
+            notice: null,
+          },
+          viewer,
+        );
       }
       throw error;
     }
@@ -1616,19 +1650,22 @@ export class BibleDataService {
         `Found original language data in database for ${reference} (requested ${requested}, served ${dbData.servedBase ?? 'none'})`,
       );
       const blocked = dbData.availableBases.length > 0 && dbData.servedBase === null;
-      return {
-        reference,
-        requested,
-        blocked,
-        // A refused read explains why it is empty; a served TR verse discloses
-        // its tradition. Without the second arm the KJV path returns the
-        // Scrivener tokens with `notice: null`, and the research API loses the
-        // provenance it exists to carry.
-        notice:
-          blockedTextBaseNotice(reference, dbData.availableBases, requested) ??
-          textBaseNotice(dbData.servedBase),
-        ...dbData,
-      };
+      return this.withPersonalGlosses(
+        {
+          reference,
+          requested,
+          blocked,
+          // A refused read explains why it is empty; a served TR verse
+          // discloses its tradition. Without the second arm the KJV path
+          // returns the Scrivener tokens with `notice: null`, and the research
+          // API loses the provenance it exists to carry.
+          notice:
+            blockedTextBaseNotice(reference, dbData.availableBases, requested) ??
+            textBaseNotice(dbData.servedBase),
+          ...dbData,
+        },
+        viewer,
+      );
     }
 
     // No rows in the database. The external providers are critical-text
@@ -1636,16 +1673,63 @@ export class BibleDataService {
     // critical text; a TR-only read never reaches them.
     const words = await this.fallbackOriginalLanguageData(reference);
     const parsed = this.parseReference(reference);
-    return {
-      reference,
-      language: this.languageForReference(parsed),
-      words,
-      availableBases: [],
-      servedBase: null,
-      requested,
-      blocked: false,
-      notice: null,
-    };
+    return this.withPersonalGlosses(
+      {
+        reference,
+        language: this.languageForReference(parsed),
+        words,
+        availableBases: [],
+        servedBase: null,
+        requested,
+        blocked: false,
+        notice: null,
+      },
+      viewer,
+    );
+  }
+
+  /**
+   * Overlay the viewer's personal rows on a finished reading.
+   *
+   * Applied here, after the read is assembled, and never inside a cache write:
+   * one user's glosses must not be served from this instance's cache to another
+   * request. A missing personal table (the cached-absence flag) or an empty
+   * result returns the reading untouched, so the no-viewer payload is
+   * byte-identical.
+   */
+  private async withPersonalGlosses(
+    reading: OriginalLanguageReading,
+    viewer: PersonalLexiconViewer | null,
+  ): Promise<OriginalLanguageReading> {
+    if (!viewer || reading.words.length === 0) return reading;
+    const entries = await loadPersonalLexiconEntries(viewer);
+    if (!entries || entries.length === 0) return reading;
+
+    const words = [...reading.words];
+    const personalGlosses: OriginalLanguageWordGloss[] = [];
+    words.forEach((word, index) => {
+      const resolution = resolveLexicalGloss(
+        {
+          form: word.word,
+          strongsNumber: word.strongsNumber ?? null,
+          lemma: word.lemma ?? null,
+          language: word.originalLanguage,
+          gloss: word.definition,
+        },
+        entries,
+      );
+      if (
+        resolution.personalEntryIds.length === 0 &&
+        resolution.suppressionEntryIds.length === 0
+      ) {
+        return;
+      }
+      words[index] = { ...word, definition: resolution.gloss };
+      personalGlosses.push({ index, resolution });
+    });
+
+    if (personalGlosses.length === 0) return reading;
+    return { ...reading, words, personalGlosses };
   }
 
   private languageForReference(parsed: { book: string; chapter: number; verse: number } | null): 'greek' | 'hebrew' | 'aramaic' {
