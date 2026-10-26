@@ -58,6 +58,20 @@ export interface Chunk {
   charEnd: number
 }
 
+/**
+ * Bibliographic fields the source itself states. These are what the importer
+ * compares against the catalog; they are never copied from the catalog, so a
+ * mismatch means the URL serves a different book.
+ */
+export interface ParsedSourceMetadata {
+  /** Project Gutenberg `Title:` field, when the header has one. */
+  title?: string
+  /** Project Gutenberg `Author:` field, when the header has one. */
+  author?: string
+  /** The literal `*** START OF ... ***` line, when present. */
+  startLine?: string
+}
+
 export interface ParsedVolume {
   source: SourceCandidate
   /** Normalized full text (without Gutenberg boilerplate/HTML chrome). */
@@ -66,6 +80,11 @@ export interface ParsedVolume {
   translator: string
   volumeSha256: string
   retrievedAt: string
+  /**
+   * Identity evidence read from the source before it was stripped. Empty when
+   * the source carries no structured bibliographic header (e.g. CCEL HTML).
+   */
+  sourceMetadata: ParsedSourceMetadata
   /** Warnings that do not invalidate the volume but should be logged. */
   warnings: string[]
 }
@@ -114,6 +133,9 @@ export type ParseErrorCode =
   | 'empty_response'
   | 'missing_gutenberg_markers'
   | 'truncated_gutenberg_download'
+  | 'source_identity_mismatch'
+  | 'source_identity_unverifiable'
+  | 'work_info_page'
   | 'table_of_contents'
   | 'error_page'
   | 'text_too_short'

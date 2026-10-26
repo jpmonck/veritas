@@ -69,7 +69,16 @@ const SEEDS: WorkSeed[] = [
     title: 'Confessions',
     abbreviation: 'Conf.',
     minExpectedChars: 100_000,
-    sources: [gutenberg(3296), ccel('augustine/confessions')],
+    sources: [
+      gutenberg(3296),
+      // The CCEL page is the two-work Outler volume "Confessions and
+      // Enchiridion", not Confessions alone. Verified against the live page
+      // title on 2026-10-26; importing it would attach Enchiridion to Confessions.
+      ccel(
+        'augustine/confessions',
+        'CCEL page is the combined "Confessions and Enchiridion" (Outler) volume, not the single work',
+      ),
+    ],
   },
   {
     author: 'Augustine of Hippo',
@@ -79,7 +88,10 @@ const SEEDS: WorkSeed[] = [
     title: 'City of God',
     abbreviation: 'Civ.',
     minExpectedChars: 300_000,
-    sources: [gutenberg(45304), ccel('augustine/city_of_god.html')],
+    sources: [
+      gutenberg(45304),
+      ccel('augustine/city_of_god.html', 'HTTP 404 on 2026-10-26; the path does not resolve'),
+    ],
   },
   {
     author: 'Augustine of Hippo',
@@ -89,7 +101,13 @@ const SEEDS: WorkSeed[] = [
     title: 'On Christian Doctrine',
     abbreviation: 'Doctr. Chr.',
     minExpectedChars: 100_000,
-    sources: [gutenberg(1236), ccel('augustine/doctrine')],
+    sources: [
+      // Gutenberg #1236 is "First Across the Continent" by Noah Brooks (a Lewis
+      // and Clark history), not Augustine. A full dry-run reported "would upsert
+      // 32 rows" for it under this work on 2026-10-26.
+      gutenberg(1236, 'Gutenberg #1236 is "First Across the Continent" by Noah Brooks, not Augustine; verified 2026-10-26'),
+      ccel('augustine/doctrine'),
+    ],
   },
   {
     author: 'Augustine of Hippo',
@@ -99,7 +117,11 @@ const SEEDS: WorkSeed[] = [
     title: 'Enchiridion',
     abbreviation: 'Ench.',
     minExpectedChars: 30_000,
-    sources: [gutenberg(1237), ccel('augustine/enchiridion')],
+    sources: [
+      // Gutenberg #1237 is Balzac's "Father Goriot", not Augustine's Enchiridion.
+      gutenberg(1237, 'Gutenberg #1237 is "Father Goriot" by Honore de Balzac, not Augustine; verified 2026-10-26'),
+      ccel('augustine/enchiridion'),
+    ],
   },
   {
     author: 'Augustine of Hippo',
@@ -109,7 +131,10 @@ const SEEDS: WorkSeed[] = [
     title: 'On the Trinity',
     abbreviation: 'Trin.',
     minExpectedChars: 200_000,
-    sources: [gutenberg(3297), ccel('augustine/trinity')],
+    sources: [
+      gutenberg(3297, 'HTTP 404 on 2026-10-26; the path does not resolve'),
+      ccel('augustine/trinity', 'HTTP 404 on 2026-10-26; the path does not resolve'),
+    ],
   },
 
   // ------------------------------------------------------------------ Aquinas
@@ -165,7 +190,10 @@ const SEEDS: WorkSeed[] = [
     title: 'Table Talk',
     abbreviation: 'TT',
     minExpectedChars: 50_000,
-    sources: [gutenberg(27431), ccel('luther/tabletalk')],
+    sources: [
+      gutenberg(27431, 'HTTP 404 on 2026-10-26; the path does not resolve'),
+      ccel('luther/tabletalk'),
+    ],
   },
   {
     author: 'Martin Luther',
@@ -187,7 +215,10 @@ const SEEDS: WorkSeed[] = [
     title: 'On the Incarnation',
     abbreviation: 'Incarn.',
     minExpectedChars: 20_000,
-    sources: [gutenberg(18805), ccel('athanasius/incarnation')],
+    sources: [
+      gutenberg(18805, 'HTTP 404 on 2026-10-26; the path does not resolve'),
+      ccel('athanasius/incarnation'),
+    ],
   },
 
   // --------------------------------------------------------------- Chrysostom
@@ -201,7 +232,12 @@ const SEEDS: WorkSeed[] = [
     // CCEL hosts the NPNF volume; the chapter discovery in the old full-text
     // script was unreliable, so this is a conservative floor.
     minExpectedChars: 100_000,
-    sources: [ccel('schaff/npnf114')],
+    sources: [
+      ccel(
+        'schaff/npnf114',
+        'CCEL page is NPNF1-14, a volume containing Homilies on John and Homilies on Hebrews, not the single work',
+      ),
+    ],
   },
 
   // ------------------------------------------------------------------- Anselm
@@ -215,9 +251,12 @@ const SEEDS: WorkSeed[] = [
     minExpectedChars: 10_000,
     sources: [
       // Gutenberg #18805 is Athanasius' On the Incarnation, not Anselm. The old
-      // catalog reused that URL; it is disabled here so the CCEL volume is used.
+      // catalog reused that URL; it stays disabled after revalidation.
       gutenberg(18805, 'Gutenberg #18805 is a different work (Athanasius, On the Incarnation); do not use it for Anselm'),
-      ccel('anselm/basic_works'),
+      ccel(
+        'anselm/basic_works',
+        'CCEL page is a four-work collection (Proslogium, Monologium, Gaunilon appendix, Cur Deus Homo), not Proslogion alone',
+      ),
     ],
   },
 
@@ -240,7 +279,10 @@ const SEEDS: WorkSeed[] = [
     title: 'Grace Abounding',
     abbreviation: 'Grace',
     minExpectedChars: 50_000,
-    sources: [gutenberg(589)],
+    sources: [
+      // Gutenberg #589 is Robert Louis Stevenson's "Catriona", not Bunyan.
+      gutenberg(589, 'Gutenberg #589 is "Catriona" by Robert Louis Stevenson, not Bunyan; verified 2026-10-26'),
+    ],
   },
 
   // ------------------------------------------------------------------ Edwards
@@ -252,7 +294,9 @@ const SEEDS: WorkSeed[] = [
     title: 'Sinners in the Hands of an Angry God',
     abbreviation: 'Sinners',
     minExpectedChars: 5_000,
-    sources: [gutenberg(37799)],
+    sources: [
+      gutenberg(37799, 'HTTP 404 on 2026-10-26; the path does not resolve'),
+    ],
   },
   {
     author: 'Jonathan Edwards',

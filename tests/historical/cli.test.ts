@@ -157,15 +157,23 @@ describe('catalog validation', () => {
     expect(selection.enabled.length + selection.disabled.length).toBe(CCEL_CATALOG.length)
   })
 
-  it('keeps Athanasius on Gutenberg #18805 and drops Anselm’s bogus reuse of it', () => {
+  it('drops the dead Gutenberg #18805 from Athanasius and refuses Anselm’s bogus reuse of it', () => {
     const selection = selectImportableWorks()
-    const athanasius = selection.enabled.find((work) => work.title === 'On the Incarnation')
-    const anselm = selection.enabled.find((work) => work.title === 'Proslogion')
+    const enabledUrls = selection.enabled.flatMap((work) => work.sources.map((source) => source.url.toLowerCase()))
 
-    expect(athanasius?.sources.map((source) => source.url)).toContain(
-      'https://www.gutenberg.org/files/18805/18805-0.txt',
-    )
-    expect(anselm?.sources.some((source) => source.url.includes('18805'))).toBe(false)
+    // #18805 returned HTTP 404 on 2026-10-26 and is disabled on both works.
+    expect(enabledUrls.some((url) => url.includes('18805'))).toBe(false)
+
+    // Athanasius remains importable through CCEL, not through the dead URL.
+    const athanasius = selection.enabled.find((work) => work.title === 'On the Incarnation')
+    expect(athanasius).toBeDefined()
+    expect(athanasius?.sources.map((source) => source.url)).toContain('https://www.ccel.org/ccel/athanasius/incarnation')
+
+    // The catalog still records Anselm's old reuse of #18805, but it is explicit
+    // about being wrong so it can never be selected again.
+    const anselm = CCEL_CATALOG.find((work) => work.title === 'Proslogion')
+    expect(anselm).toBeDefined()
+    expect(anselm?.sources.some((source) => source.url.includes('18805') && source.disabledReason)).toBe(true)
   })
 
   it('reports archive-only works instead of silently importing nothing for them', () => {
