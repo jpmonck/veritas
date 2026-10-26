@@ -6,6 +6,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ChapterLexicon, scriptFor } from './chapter-lexicon'
+import {
+  ReaderPersonalGlosses,
+  type ReaderPersonalGlossWord,
+} from '@/components/personal-lexicon/reader-personal-glosses'
 import { logger } from '@/lib/logger'
 import { usePreferredUiLanguage } from '@/hooks/use-preferred-ui-language'
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -45,6 +49,12 @@ interface VerseDisplay {
    * number would imply calibration the project cannot support.
    */
   verification?: VerificationLedger
+  /**
+   * The reader's own glosses for this verse's original-language words, when the
+   * chapter response carried an overlay. Absent for anonymous readers, so their
+   * markup is byte-identical to before this feature existed.
+   */
+  personalWords?: ReaderPersonalGlossWord[]
 }
 
 type QualityStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -790,10 +800,32 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
 
       if (data.success && data.verses && Array.isArray(data.verses)) {
         if (abortControllerRef.current === controller) {
+          // The chapter route attaches these only when the request had a signed
+          // in viewer whose personal lexicon answered at least one word. With no
+          // overlay the map stays empty and every verse keeps its old shape.
+          const personalByVerse = new Map<number, ReaderPersonalGlossWord[]>(
+            (Array.isArray(data.personalGlosses?.verses) ? data.personalGlosses.verses : [])
+              .filter(
+                (entry: any) =>
+                  Number.isInteger(entry?.verse) &&
+                  Array.isArray(entry?.words) &&
+                  entry.words.length > 0,
+              )
+              .map((entry: any) => [
+                entry.verse as number,
+                entry.words as ReaderPersonalGlossWord[],
+              ]),
+          )
           setVerses(
             data.verses
               .sort((a: any, b: any) => a.verse - b.verse)
-              .map((entry: any) => ({ verse: entry.verse, text: entry.text }))
+              .map((entry: any) => ({
+                verse: entry.verse,
+                text: entry.text,
+                ...(personalByVerse.has(entry.verse)
+                  ? { personalWords: personalByVerse.get(entry.verse) }
+                  : {}),
+              }))
           )
           // The API distinguishes a complete chapter from one where a verse
           // could not be loaded. Never present a short chapter as complete.
@@ -1138,6 +1170,9 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                           <div lang={translation === 'VUL' ? 'la' : 'en'}>
                             {renderWordStudies(verseData.text, verseData.wordStudies)}
                           </div>
+                          {/* Only the signed-in reader's own glosses arrive
+                              here; anonymous chapters render nothing extra. */}
+                          <ReaderPersonalGlosses words={verseData.personalWords} />
                           {translation === 'AIV' && (
                             <VerificationLedgerNote ledger={verseData.verification} />
                           )}

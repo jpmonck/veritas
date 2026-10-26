@@ -22,6 +22,7 @@ import {
   loadPersonalLexiconEntries,
   resolveLexicalGloss,
   type LexicalGlossResolution,
+  type PersonalLexiconEntry,
   type PersonalLexiconViewer,
 } from '@/lib/services/personal-lexicon';
 import {
@@ -63,6 +64,29 @@ export interface OriginalLanguageReadOptions {
    * long-lived, and one user's glosses must never answer another's request.
    */
   personalLexicon?: PersonalLexiconViewer | null
+  /**
+   * The same viewer's rows, when the caller has already loaded them.
+   *
+   * A chapter render reads one verse at a time, so without this every verse
+   * repeats the same `personal_lexicon_entries` query — a thirty-verse chapter
+   * issued thirty-one identical reads of one user's rows. `undefined` means
+   * "not loaded, fetch it"; `null` or `[]` means "loaded, and the layer is
+   * empty", which correctly skips the overlay with no further query. It is the
+   * caller's job to pass the rows belonging to `personalLexicon`; this is only
+   * an optimisation of the same answer, never an extra source of truth.
+   */
+  personalLexiconEntries?: readonly PersonalLexiconEntry[] | null
+  /**
+   * Read only the stored corpus, never the external providers.
+   *
+   * Set by callers that annotate a verse they already have (the reader's
+   * personal-gloss overlay). Without it, a verse with no rows in
+   * `greek_occurrences`/`hebrew_occurrences` falls through to UnfoldingWord,
+   * STEP and Bible SuperSearch — which is right for a research read and wrong
+   * for a chapter render, where it would add seconds of latency and external
+   * quota per verse to decorate text that is already on screen.
+   */
+  databaseOnly?: boolean
 }
 
 /** The database half of a reading, before external fallbacks. */
@@ -89,8 +113,8 @@ export interface OriginalLanguageReading extends OriginalLanguageDatabaseReading
    * answered; this records which, by index, so a caller can label it instead of
    * presenting a personal gloss as if it were the core lexicon's.
    *
-   * No route supplies a viewer yet — the reader UI that would render these
-   * badges lives outside this change — so this is inert plumbing for now.
+   * The reader's chapter route (`app/api/bible/verse`) supplies the viewer and
+   * forwards this to `components/bible-reader.tsx`, which renders the badge.
    */
   personalGlosses?: OriginalLanguageWordGloss[]
 }
@@ -1615,6 +1639,7 @@ export class BibleDataService {
   ): Promise<OriginalLanguageReading> {
     const requested: TextBaseRequest = options.textBase ?? 'na';
     const viewer = options.personalLexicon ?? null;
+    const preloadedEntries = options.personalLexiconEntries;
 
     // PRIORITY 1: Check our database first - this is the most reliable source
     // We have greek_occurrences and hebrew_occurrences tables with actual original language text
@@ -1640,6 +1665,7 @@ export class BibleDataService {
             notice: null,
           },
           viewer,
+          preloadedEntries,
         );
       }
       throw error;
@@ -1665,6 +1691,30 @@ export class BibleDataService {
           ...dbData,
         },
         viewer,
+        preloadedEntries,
+      );
+    }
+
+    // An overlay-only caller reads the stored corpus and nothing else. The
+    // external providers are a fallback for a verse this database cannot serve,
+    // and consulting them per verse would spend quota and seconds on a chapter
+    // render just to annotate text the reader already has. An empty reading is
+    // the honest answer: no stored words, nothing to overlay.
+    if (options.databaseOnly) {
+      const parsedOnly = this.parseReference(reference);
+      return this.withPersonalGlosses(
+        {
+          reference,
+          language: this.languageForReference(parsedOnly),
+          words: [],
+          availableBases: [],
+          servedBase: null,
+          requested,
+          blocked: false,
+          notice: null,
+        },
+        viewer,
+        preloadedEntries,
       );
     }
 
@@ -1685,6 +1735,7 @@ export class BibleDataService {
         notice: null,
       },
       viewer,
+      preloadedEntries,
     );
   }
 
@@ -1693,16 +1744,23 @@ export class BibleDataService {
    *
    * Applied here, after the read is assembled, and never inside a cache write:
    * one user's glosses must not be served from this instance's cache to another
-   * request. A missing personal table (the cached-absence flag) or an empty
-   * result returns the reading untouched, so the no-viewer payload is
-   * byte-identical.
+   * request. The instance cache is written before this point by
+   * `fetchFromUnfoldingWord` (`uw-<book>-<chapter>-<verse>`, `uw-chapter-*`),
+   * `getCrossReferences` and the verse paths; those entries hold core words
+   * only, because a viewer is never consulted on the way in. A missing personal
+   * table (the cached-absence flag) or an empty result returns the reading
+   * untouched, so the no-viewer payload is byte-identical.
    */
   private async withPersonalGlosses(
     reading: OriginalLanguageReading,
     viewer: PersonalLexiconViewer | null,
+    preloadedEntries?: readonly PersonalLexiconEntry[] | null,
   ): Promise<OriginalLanguageReading> {
     if (!viewer || reading.words.length === 0) return reading;
-    const entries = await loadPersonalLexiconEntries(viewer);
+    // `undefined` means the caller did not preload; `null`/`[]` are a real
+    // answer ("this layer is empty") and must not trigger one more query.
+    const entries =
+      preloadedEntries === undefined ? await loadPersonalLexiconEntries(viewer) : preloadedEntries;
     if (!entries || entries.length === 0) return reading;
 
     const words = [...reading.words];

@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { BibleDataService, type VerseFetchOutcome } from '@/lib/services/bible-data-service'
+import {
+  BibleDataService,
+  type OriginalLanguageReading,
+  type VerseFetchOutcome,
+} from '@/lib/services/bible-data-service'
 import { canonicalBookKey, isUsableVerse, referenceMatchesCanonical } from '@/lib/bible/verse-text'
 import { expectedVerseCount, omittedVerseNumbers } from '@/lib/bible/chapter-verse-counts'
+import { textBaseRequestForTranslation } from '@/lib/bible/text-base'
+import { resolvePersonalLexiconViewer } from '@/lib/services/personal-lexicon-viewer'
+import {
+  loadPersonalLexiconEntries,
+  type LexicalGlossResolution,
+} from '@/lib/services/personal-lexicon'
 
 const bibleService = new BibleDataService()
 
@@ -17,6 +27,148 @@ const CHAPTER_VERSE_RETRY_DELAYS_MS = [150]
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * One original-language word the signed-in reader has re-glossed (or hidden) in
+ * their personal lexicon. Only words the personal layer actually answered are
+ * sent, so a chapter with no personal rows adds nothing to the payload.
+ */
+export interface ReaderPersonalGlossWord {
+  form: string
+  transliteration?: string
+  strongsNumber?: string
+  language: 'greek' | 'hebrew' | 'aramaic'
+  /** The layer's own text. Empty for a suppression: the badge is the marker. */
+  gloss: string
+  layer: LexicalGlossResolution['layer']
+  /** Core senses this user hid. A non-empty list is rendered as a marker. */
+  suppressedCoreGlosses: string[]
+}
+
+/** The viewer's overlay for a chapter, keyed by verse. */
+export interface ReaderPersonalGlosses {
+  verses: Array<{ verse: number; words: ReaderPersonalGlossWord[] }>
+}
+
+function readerPersonalGlossWord(
+  reading: OriginalLanguageReading,
+  index: number,
+  resolution: LexicalGlossResolution,
+): ReaderPersonalGlossWord | null {
+  const word = reading.words[index]
+  const form = word?.word?.trim() ?? ''
+  if (!form) return null
+  return {
+    form,
+    ...(word?.transliteration ? { transliteration: word.transliteration } : {}),
+    ...(word?.strongsNumber ? { strongsNumber: word.strongsNumber } : {}),
+    language: word?.originalLanguage ?? reading.language,
+    gloss: resolution.gloss,
+    layer: resolution.layer,
+    suppressedCoreGlosses: resolution.suppressedCoreGlosses,
+  }
+}
+
+/**
+ * Attach the reader's personal glosses to a chapter payload.
+ *
+ * This is the reader's own path: `components/bible-reader.tsx` loads a chapter
+ * from this route (`loadTraditionalTranslation`), so the overlay has to travel
+ * with that response — fetching another route from the component would add a
+ * request for every reader, including the anonymous ones.
+ *
+ * The viewer is resolved per request, never stored on the service, and every
+ * read goes through `readOriginalLanguage(..., { personalLexicon })`. That is
+ * safe because the overlay is applied in `withPersonalGlosses` *after* the
+ * read is assembled; the service's caches (`uw-*`, `uw-chapter-*`) are written
+ * by the external providers before that point and only ever hold core words.
+ * See `withPersonalGlosses` in lib/services/bible-data-service.ts.
+ *
+ * Returns null for an anonymous reader, for a viewer whose personal layer is
+ * empty or absent, and on any failure — the chapter text is authoritative and
+ * must never fail because of this enhancement. A request with no session
+ * cookie returns before the auth lookup, so anonymous readers issue exactly the
+ * queries they issued before this was wired.
+ */
+async function personalGlossesForChapter(
+  request: NextRequest,
+  book: string,
+  chapter: number,
+  verses: Array<{ verse: number; text: string }>,
+  version: string,
+): Promise<ReaderPersonalGlosses | null> {
+  if (verses.length === 0) return null
+
+  try {
+    // A reader with no Supabase session cookie cannot have a personal layer.
+    // Checking the cookie first keeps an anonymous chapter read free of even
+    // the auth round trip, so its request count is exactly what it was before.
+    // (`@supabase/ssr` names the cookie `sb-<project-ref>-auth-token`, with
+    // `.0`, `.1`, … chunks when it is large.)
+    const hasSessionCookie = request.cookies
+      .getAll()
+      .some(({ name }) => name.startsWith('sb-') && name.includes('-auth-token'))
+    if (!hasSessionCookie) return null
+
+    const viewer = await resolvePersonalLexiconViewer()
+    // No valid session behind the cookie: no personal read, no response key.
+    if (!viewer) return null
+
+    // One lookup decides whether this user has an overlay at all, and its rows
+    // are handed to every verse read below. A signed-in reader with an empty
+    // personal lexicon therefore costs one read, not one per verse — and a
+    // chapter with entries no longer re-queries them thirty times. A missing
+    // table is cached for the process here, so the reads would answer core-only
+    // anyway.
+    const entries = await loadPersonalLexiconEntries(viewer)
+    if (!entries || entries.length === 0) return null
+
+    const textBase = textBaseRequestForTranslation(version)
+    const overlays = await Promise.all(
+      verses.map(async (entry) => {
+        try {
+          const reading = await bibleService.readOriginalLanguage(`${book} ${chapter}:${entry.verse}`, {
+            textBase,
+            personalLexicon: viewer,
+            // Already loaded above; passing it stops the overlay from
+            // re-reading the same rows once per verse of the chapter.
+            personalLexiconEntries: entries,
+            // The chapter text is already loaded. A verse the stored corpus
+            // cannot serve has nothing to overlay, and reaching UnfoldingWord
+            // per verse would spend external quota on a reader render.
+            databaseOnly: true,
+          })
+          const personal = reading.personalGlosses ?? []
+          if (personal.length === 0) return null
+
+          const words = personal
+            .map(({ index, resolution }) => readerPersonalGlossWord(reading, index, resolution))
+            .filter((word): word is ReaderPersonalGlossWord => word !== null)
+          return words.length > 0 ? { verse: entry.verse, words } : null
+        } catch (error) {
+          // A missing personal table (handled deeper), an RLS denial or any
+          // other overlay failure degrades to core-only for this verse.
+          console.warn(
+            `Personal lexicon overlay skipped for ${book} ${chapter}:${entry.verse}:`,
+            error instanceof Error ? error.message : error,
+          )
+          return null
+        }
+      }),
+    )
+
+    const withGlosses = overlays.filter(
+      (overlay): overlay is { verse: number; words: ReaderPersonalGlossWord[] } => overlay !== null,
+    )
+    return withGlosses.length > 0 ? { verses: withGlosses } : null
+  } catch (error) {
+    console.warn(
+      'Personal lexicon overlay skipped for this chapter:',
+      error instanceof Error ? error.message : error,
+    )
+    return null
+  }
 }
 
 /**
@@ -121,6 +273,11 @@ export async function POST(request: NextRequest) {
     const isChapter = !reference.match(/:\d+/) // No verse number = chapter
     
     if (isChapter) {
+      // The reader loads a chapter, so this is the request whose response must
+      // carry the signed-in reader's own glossary (see
+      // `personalGlossesForChapter`). Parsed once here because the ESV fast
+      // path returns before the verse-by-verse branch computes `bookMatch`.
+      const chapterMatch = reference.match(/^(.+?)\s+(\d+)$/)
       // For ESV API, we can fetch entire chapters directly
       // For other translations, we'll use verse-by-verse
       if (version.toUpperCase() === 'ESV') {
@@ -204,6 +361,15 @@ export async function POST(request: NextRequest) {
                       if (!omitted.has(v) && !returned.has(v)) missing.push(v)
                     }
                   }
+                  const personalGlosses = chapterMatch
+                    ? await personalGlossesForChapter(
+                        request,
+                        chapterMatch[1],
+                        parseInt(chapterMatch[2], 10),
+                        verses,
+                        version,
+                      )
+                    : null
                   return NextResponse.json({
                     success: true,
                     verses,
@@ -212,6 +378,7 @@ export async function POST(request: NextRequest) {
                     ...(expected !== null
                       ? { complete: missing.length === 0, missing, expectedVerses: expected }
                       : {}),
+                    ...(personalGlosses ? { personalGlosses } : {}),
                   })
                 }
               }
@@ -242,7 +409,14 @@ export async function POST(request: NextRequest) {
         const { fetchVulgateChapter } = await import('@/lib/services/vulgate')
         const verses = await fetchVulgateChapter(reference)
         if (verses) {
-          return NextResponse.json({ success: true, verses, reference, version: 'VUL' })
+          const personalGlosses = await personalGlossesForChapter(request, book, chapter, verses, version)
+          return NextResponse.json({
+            success: true,
+            verses,
+            reference,
+            version: 'VUL',
+            ...(personalGlosses ? { personalGlosses } : {}),
+          })
         }
         return NextResponse.json(
           { success: false, error: `No Clementine Vulgate text for ${reference}.` },
@@ -254,11 +428,19 @@ export async function POST(request: NextRequest) {
         const { fetchLicensedChapter } = await import('@/lib/services/licensed-english')
         const licensed = await fetchLicensedChapter(version, reference)
         if (licensed.ok) {
+          const personalGlosses = await personalGlossesForChapter(
+            request,
+            book,
+            chapter,
+            licensed.data,
+            version,
+          )
           return NextResponse.json({
             success: true,
             verses: licensed.data,
             reference,
             version,
+            ...(personalGlosses ? { personalGlosses } : {}),
           })
         }
         if (licensed.reason === 'missing-key') {
@@ -439,6 +621,8 @@ export async function POST(request: NextRequest) {
 
       const complete = incompleteReason === null
 
+      const personalGlosses = await personalGlossesForChapter(request, book, chapter, verses, version)
+
       return NextResponse.json({
         success: true,
         verses,
@@ -449,6 +633,7 @@ export async function POST(request: NextRequest) {
         ...(canonicalCountApplies && expectedCount !== null
           ? { expectedVerses: expectedCount }
           : {}),
+        ...(personalGlosses ? { personalGlosses } : {}),
       })
     } else {
       // Single verse
