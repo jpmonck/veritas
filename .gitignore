@@ -21,6 +21,9 @@
 # Pre-write snapshots of the sixteen TR-only verses (scripts/load-textus-receptus.ts)
 /data/textus-receptus/
 
+# Resume ledger for the CCEL import (scripts/import-ccel-texts.ts --state-file)
+/.ccel-import-state.json
+
 # debug
 npm-debug.log*
 yarn-debug.log*

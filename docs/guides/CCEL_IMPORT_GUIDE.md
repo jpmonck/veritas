@@ -1,31 +1,56 @@
-# CCEL Import Guide
+# CCEL / Historical Texts Import Guide
 
 ## Overview
 
-This guide explains how to import historical theology texts from CCEL (Christian Classics Ethereal Library) into your Supabase database.
+This guide explains how to import historical theology texts (CCEL, Project
+Gutenberg) into the `historical_texts` table that the historical-theology agent
+reads from.
 
-## Quick Start
+The importer was rewritten on 2026-10-26. Its natural key, chunking, and
+provenance contract changed, so older instructions in this file (10,000-character
+chunks, "upsert logic, won't duplicate if re-run") were **wrong** and have been
+replaced.
 
-### Batch Import (Recommended)
+## Before you import
 
-Import all predefined major works automatically:
+Run the provenance migration by hand in the Supabase SQL editor:
+
+```
+supabase/migrations/20261026110000_historical_texts_provenance.sql
+```
+
+It is transactional and re-runnable. It adds the provenance and key columns,
+backfills legacy rows, dedupes existing duplicate groups in place (keeping the
+row with the most provenance, then the longest text, then the newest, then the
+lowest id), and installs the unique indexes. If a duplicate group survives, it
+raises instead of proceeding.
+
+**Do not run `scripts/cleanup-duplicate-historical-texts.ts` afterwards.** It
+groups rows without `source_edition` and can delete a legitimate second edition
+of the same work. Deduplication now lives inside the migration.
+
+## Quick start
+
+Always dry-run first. It fetches, parses, validates, and prints counts without
+writing anything:
+
+```bash
+npm run import:ccel -- --batch --limit 1 --dry-run
+```
+
+Then a single real work:
+
+```bash
+npm run import:ccel -- --batch --limit 1
+```
+
+Then the catalog:
 
 ```bash
 npm run import:ccel -- --batch
 ```
 
-This will import:
-- **Augustine**: Confessions, City of God, On Christian Doctrine, Enchiridion, On the Trinity
-- **Aquinas**: Summa Theologica, Summa Contra Gentiles
-- **Calvin**: Institutes, Commentary on Romans
-- **Luther**: Table Talk, Commentary on Galatians
-- **Athanasius**: On the Incarnation
-- **Chrysostom**: Homilies on John
-- **Anselm**: Proslogion
-
-### Import Specific Work
-
-Import a single work from CCEL URL:
+## Import a single source
 
 ```bash
 npm run import:ccel -- --url "https://www.ccel.org/ccel/augustine/confessions" \
@@ -33,12 +58,14 @@ npm run import:ccel -- --url "https://www.ccel.org/ccel/augustine/confessions" \
   --work "Confessions" \
   --century 4 \
   --era early-church \
-  --dates "354-430 AD"
+  --public-domain \
+  --public-domain-basis "Author died 430 AD; translation predates 1929"
 ```
 
-### Import from Local File
+`--public-domain` (or `--not-public-domain`) is **required** for `--url` and
+`--file`. The importer will not write a row whose provenance it cannot state.
 
-If you've downloaded a CCEL text file:
+From a local file:
 
 ```bash
 npm run import:ccel -- --file ./data/augustine-confessions.html \
@@ -46,86 +73,102 @@ npm run import:ccel -- --file ./data/augustine-confessions.html \
   --work "Confessions" \
   --century 4 \
   --era early-church \
-  --dates "354-430 AD"
+  --public-domain \
+  --public-domain-basis "Public-domain edition downloaded from CCEL"
 ```
 
 ## Options
 
-- `--batch` - Import predefined list of major works
-- `--url <url>` - Fetch and import from CCEL URL
-- `--file <path>` - Import from local HTML file
-- `--author <name>` - Author name (required for --url and --file)
-- `--work <title>` - Work title (required for --url and --file)
-- `--century <number>` - Century number (e.g., 4 for 300s AD)
-- `--era <era>` - Era: `early-church`, `medieval`, `reformation`, or `modern`
-- `--dates <dates>` - Author dates (optional, e.g., "354-430 AD")
+### Selection
+- `--batch` — import every enabled work in the shared catalog
+- `--only-author <substr>` / `--only-work <substr>` — restrict `--batch`
+- `--limit <n>` — import at most n works
+- `--url <url>` / `--file <path>` — a single source
+- `--author`, `--work`/`--title`, `--century`, `--era`, `--dates` — metadata
+  (required for `--url`/`--file`)
+- `--edition <text>` — edition label; defaults to a deterministic source label
+- `--translator <text>` — only when the source actually names the translator
+  (otherwise the row stores the literal `not stated in source`)
+- `--min-chars <n>` — fail-closed length floor (default 5000 for
+  `--url`/`--file`)
+- `--public-domain` | `--not-public-domain`, plus `--public-domain-basis <text>`
 
-## How It Works
+### Robustness
+- `--dry-run` — fetch, parse, validate, print counts, write nothing
+- `--resume` | `--no-resume` — use the per-volume state file (default: resume)
+- `--force` — re-import volumes already marked complete
+- `--prune-stale` — after a successful upsert, delete rows for the same work
+  and edition that were not emitted this run (**destructive, opt-in**)
+- `--reset-state` — delete the state file first
+- `--state-file <path>` — default `.ccel-import-state.json` (gitignored)
+- `--delay-ms <n>` — minimum spacing per host (default 2000)
+- `--max-retries <n>` — retry budget (default 4)
+- `--timeout-ms <n>` — per-request timeout (default 30000)
 
-1. **Fetches or reads** text content from CCEL
-2. **Extracts** plain text from HTML
-3. **Splits** large works into manageable chunks (10,000 chars each)
-4. **Extracts** Bible passage references automatically
-5. **Infers** theological topics from content
-6. **Generates** excerpts for previews
-7. **Imports** into `historical_texts` table
+## How it works
 
-## Features
+1. Loads the shared catalog in `scripts/lib/ccel/catalog.ts`
+2. Fetches with per-host rate limiting, exponential backoff with jitter, and
+   `Retry-After` handling
+3. Strips HTML and validates the result **before any write**
+4. Chunks at a single constant, `DEFAULT_CHUNK_CHARS = 20_000`
+5. Extracts Bible references, topics, and excerpts
+6. Upserts on `import_key`, one explicit conflict target
 
-- ✅ Automatic text extraction from HTML
-- ✅ Automatic passage reference detection
-- ✅ Topic inference from content
-- ✅ Excerpt generation for previews
-- ✅ Splits large works into sections
-- ✅ Rate limiting (2 second delays between requests)
-- ✅ Upsert logic (won't duplicate if re-run)
+## Fail-closed behaviour
 
-## Adding More Works
+The importer exits non-zero (code 2) and writes nothing when it sees a table of
+contents page instead of a work, an error page, missing Gutenberg
+`START`/`END` markers (a truncated download), a body shorter than
+`--min-chars`, an empty body, or incomplete provenance. A partial import must
+never look like a complete one.
 
-Edit `scripts/import-ccel-texts.ts` and add to the `CCEL_WORKS` array:
+## Provenance
 
-```typescript
-{
-  author: 'Author Name',
-  author_dates: 'Birth-Death AD',
-  century: 4, // 4 = 300s AD, 16 = 1500s AD
-  era: 'early-church', // or 'medieval', 'reformation', 'modern'
-  works: [
-    { 
-      title: 'Work Title', 
-      abbrev: 'Abbrev.', 
-      url: 'https://www.ccel.org/ccel/author/work' 
-    },
-  ],
-}
+Every imported row carries `source_url`, `source_edition`, `translator`,
+`retrieved_at`, `public_domain`, `public_domain_rationale`, `content_sha256`,
+`source_locator`, and `import_key`. The historical agent can therefore defend
+every citation it makes.
+
+## The natural key
+
 ```
+import_key = sha256("v1" | author | work title | source edition | chunk locator)
+```
+
+Author and title are NFKC-normalised, whitespace-collapsed, and lowercased. The
+edition is derived from source identity (for example
+`Project Gutenberg eBook #3296`). The locator is a zero-padded chunk ordinal
+from the single shared chunker. Content is deliberately **not** in the key: a
+corrected text at the same locator updates the row, and `content_sha256` records
+what changed.
+
+Limitations worth knowing: ordinals shift if a source text is structurally
+rewritten, and changing `CHUNK_CHARS` re-keys every volume. `--prune-stale`
+exists for the first case.
+
+## Adding works
+
+Edit the catalog in `scripts/lib/ccel/catalog.ts`. Catalog validation fails if
+one source URL is assigned to two works — that mistake silently attributed one
+author's text to another previously.
 
 ## Troubleshooting
 
-### "Failed to fetch" errors
-- CCEL may rate-limit requests
-- Try again after a few minutes
-- Or download files manually and use `--file` option
+### "Failed to fetch"
+CCEL rate-limits. Wait, lower `--delay-ms` pressure is already applied per host,
+or download manually and use `--file`.
 
 ### "Missing required metadata"
-- Make sure you provide `--author`, `--work`, `--century`, and `--era` when using `--url` or `--file`
+`--author`, `--work`, `--century`, `--era` and a public-domain declaration are
+required for `--url` and `--file`.
 
-### Large works timing out
-- The script automatically splits large works
-- If still timing out, try importing smaller sections manually
+### Import stops partway
+That is usually fail-closed validation, not a network error. Read the message;
+resume with the same command (the state file skips completed volumes).
 
-## Next Steps
+## Next steps
 
-After importing, your historical agent will:
-- Query the database for real historical texts
-- Return actual quotes from Church Fathers
-- Support full-text search across all imported works
-
-## Finding CCEL URLs
-
-1. Go to https://www.ccel.org
-2. Browse by author or topic
-3. Find the work you want
-4. Copy the URL from the address bar
-5. Use it with `--url` option
-
+After importing, the historical agent queries `historical_texts` for real
+quotations from the Church Fathers and Reformers, with citation provenance
+available to the reader.

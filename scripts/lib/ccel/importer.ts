@@ -1,0 +1,335 @@
+/**
+ * Volume-level import pipeline.
+ *
+ * Invariants:
+ *  1. Fetch, parse, validate, and build rows happen entirely before any write.
+ *  2. A failed parse never writes anything (fail closed).
+ *  3. Rows are written with one UPSERT keyed on `import_key`, so re-running is
+ *     idempotent and there is an explicit conflict target.
+ *  4. Stale-row pruning runs only after a fully successful upsert and is opt-in.
+ *  5. Every row is rejected before write unless provenance is complete.
+ */
+
+import { deriveCcelId, contentHash, buildImportKey, chunkLocator, charRangeLocator } from './keys'
+import {
+  generateExcerpt,
+  extractPassageReferences,
+  inferTopics,
+  parseVolume,
+} from './parse'
+import type { FetchTextResult } from './http'
+import type { HistoricalTextStore } from './store'
+import {
+  ImportError,
+  ParseError,
+  type HistoricalTextRow,
+  type ParsedVolume,
+  type SourceCandidate,
+  type WorkDefinition,
+} from './types'
+
+export interface HttpTextClient {
+  getText(url: string): Promise<FetchTextResult>
+}
+
+export interface ImportDependencies {
+  http: HttpTextClient
+  store: HistoricalTextStore
+  now?: () => Date
+  log?: (message: string) => void
+}
+
+export interface ImportWorkOptions {
+  dryRun?: boolean
+  pruneStale?: boolean
+  chunkChars?: number
+}
+
+export interface SourceAttempt {
+  sourceUrl: string
+  sourceKind: string
+  error: string
+  errorCode?: string
+}
+
+export interface WorkImportResult {
+  workId: string
+  author: string
+  title: string
+  status: 'imported' | 'dry-run' | 'failed' | 'skipped'
+  sourceUsed?: { kind: string; url: string; edition: string }
+  rows: number
+  chunks: number
+  importKeys: string[]
+  pruned: number
+  warnings: string[]
+  attempts: SourceAttempt[]
+  error?: string
+  errorCode?: string
+}
+
+function nonEmpty(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0
+}
+
+/**
+ * Provenance gate. This is intentionally stricter than the database CHECK: it
+ * runs before the write so a bug surfaces as a readable parse-time failure rather
+ * than a constraint violation halfway through a batch.
+ */
+export function assertProvenance(row: HistoricalTextRow): void {
+  const problems: string[] = []
+
+  for (const field of [
+    'source_url',
+    'source_edition',
+    'translator',
+    'retrieved_at',
+    'public_domain_rationale',
+    'source_locator',
+    'content_sha256',
+    'import_key',
+    'full_text',
+    'excerpt',
+  ] as const) {
+    if (!nonEmpty(row[field])) problems.push(field)
+  }
+
+  if (typeof row.public_domain !== 'boolean') problems.push('public_domain')
+  if (nonEmpty(row.retrieved_at) && Number.isNaN(Date.parse(row.retrieved_at))) {
+    problems.push('retrieved_at (not an ISO timestamp)')
+  }
+  if (!Number.isInteger(row.century) || row.century <= 0) problems.push('century')
+
+  if (problems.length > 0) {
+    throw new ImportError(
+      'missing_provenance',
+      `refusing to write ${row.author} - ${row.work_title}: incomplete provenance (${problems.join(', ')})`,
+      { problems },
+    )
+  }
+}
+
+/** Build one row per chunk. Pure; exported for tests. */
+export function buildRows(work: WorkDefinition, parsed: ParsedVolume): HistoricalTextRow[] {
+  if (!nonEmpty(parsed.translator)) {
+    throw new ParseError('missing_provenance', `no translator value for ${work.title}; expected the explicit sentinel`)
+  }
+
+  const tags = [...new Set([work.author.toLowerCase(), work.era, work.title.toLowerCase()])].filter(nonEmpty)
+  const ccelId = deriveCcelId(parsed.source)
+
+  const rows = parsed.chunks.map((chunk) => {
+    const locator = chunkLocator(chunk.index)
+    const row: HistoricalTextRow = {
+      author: work.author,
+      author_dates: work.authorDates || null,
+      work_title: work.title,
+      work_abbreviation: work.abbreviation ?? null,
+      book_number: chunk.index + 1,
+      chapter_number: 0,
+      section_number: 0,
+      century: work.century,
+      era: work.era,
+      language: 'english',
+      full_text: chunk.text,
+      excerpt: generateExcerpt(chunk.text),
+      source: parsed.source.kind,
+      source_url: parsed.source.url,
+      ccel_id: ccelId,
+      tags,
+      topics: inferTopics(chunk.text),
+      passage_references: extractPassageReferences(chunk.text),
+      source_edition: parsed.source.edition,
+      translator: parsed.translator,
+      retrieved_at: parsed.retrievedAt,
+      public_domain: work.publicDomain,
+      public_domain_rationale: work.publicDomainBasis,
+      content_sha256: contentHash(chunk.text),
+      source_locator: `${locator} ${charRangeLocator(chunk.charStart, chunk.charEnd)}`,
+      import_key: buildImportKey({
+        author: work.author,
+        workTitle: work.title,
+        sourceEdition: parsed.source.edition,
+        locator,
+      }),
+    }
+
+    if (row.passage_references && row.passage_references.length === 0) {
+      row.passage_references = null
+    }
+
+    assertProvenance(row)
+    return row
+  })
+
+  if (rows.length === 0) {
+    throw new ParseError('no_chunks', `no rows produced for ${work.title}`)
+  }
+
+  const keys = rows.map((row) => row.import_key)
+  if (new Set(keys).size !== keys.length) {
+    throw new ImportError(
+      'duplicate_keys',
+      `internal error: generated duplicate import_key values for ${work.author} - ${work.title}`,
+    )
+  }
+
+  return rows
+}
+
+function describeError(error: unknown): { message: string; code?: string } {
+  if (error instanceof ParseError) return { message: error.message, code: error.code }
+  if (error instanceof ImportError) return { message: error.message, code: error.code }
+  if (error instanceof Error) return { message: error.message }
+  return { message: String(error) }
+}
+
+/**
+ * Import one work, trying its sources in order.
+ *
+ * A source that fails to fetch or parse is abandoned; the next source is tried.
+ * A source that parses but fails to write stops the work immediately (a write
+ * failure is not a source problem).
+ */
+export async function importWork(
+  work: WorkDefinition,
+  deps: ImportDependencies,
+  options: ImportWorkOptions = {},
+): Promise<WorkImportResult> {
+  const log = deps.log ?? (() => {})
+  const workId = `${work.author} - ${work.title}`
+  const attempts: SourceAttempt[] = []
+  const warnings: string[] = []
+
+  for (const source of work.sources) {
+    let fetched: FetchTextResult
+    let parsed: ParsedVolume
+    let rows: HistoricalTextRow[]
+
+    try {
+      log(`fetching ${source.kind}: ${source.url}`)
+      fetched = await deps.http.getText(source.url)
+      parsed = parseVolume({
+        body: fetched.body,
+        source,
+        work,
+        retrievedAt: fetched.retrievedAt,
+        chunkChars: options.chunkChars,
+      })
+      warnings.push(...parsed.warnings)
+      rows = buildRows(work, parsed)
+    } catch (error) {
+      const described = describeError(error)
+      attempts.push({
+        sourceUrl: source.url,
+        sourceKind: source.kind,
+        error: described.message,
+        errorCode: described.code,
+      })
+      log(`source failed (${source.kind}): ${described.message}`)
+      continue
+    }
+
+    const importKeys = rows.map((row) => row.import_key)
+
+    if (options.dryRun) {
+      log(`dry-run: would upsert ${rows.length} rows from ${source.edition}`)
+      return {
+        workId,
+        author: work.author,
+        title: work.title,
+        status: 'dry-run',
+        sourceUsed: { kind: source.kind, url: source.url, edition: source.edition },
+        rows: rows.length,
+        chunks: parsed.chunks.length,
+        importKeys,
+        pruned: 0,
+        warnings,
+        attempts,
+      }
+    }
+
+    try {
+      const upserted = await deps.store.upsertRows(rows)
+      if (upserted !== rows.length) {
+        throw new ImportError(
+          'upsert_count_mismatch',
+          `expected to upsert ${rows.length} rows for ${workId}, database reported ${upserted}`,
+        )
+      }
+    } catch (error) {
+      const described = describeError(error)
+      return {
+        workId,
+        author: work.author,
+        title: work.title,
+        status: 'failed',
+        sourceUsed: { kind: source.kind, url: source.url, edition: source.edition },
+        rows: 0,
+        chunks: parsed.chunks.length,
+        importKeys,
+        pruned: 0,
+        warnings,
+        attempts,
+        error: described.message,
+        errorCode: described.code ?? 'write_failed',
+      }
+    }
+
+    let pruned = 0
+    if (options.pruneStale) {
+      try {
+        pruned = await deps.store.deleteStaleRows({ author: work.author, workTitle: work.title }, importKeys)
+      } catch (error) {
+        const described = describeError(error)
+        return {
+          workId,
+          author: work.author,
+          title: work.title,
+          status: 'failed',
+          sourceUsed: { kind: source.kind, url: source.url, edition: source.edition },
+          rows: rows.length,
+          chunks: parsed.chunks.length,
+          importKeys,
+          pruned: 0,
+          warnings,
+          attempts,
+          error: `rows upserted but pruning failed: ${described.message}`,
+          errorCode: described.code ?? 'prune_failed',
+        }
+      }
+      log(`pruned ${pruned} stale/legacy row(s)`)
+    }
+
+    log(`upserted ${rows.length} row(s) from ${source.edition}`)
+    return {
+      workId,
+      author: work.author,
+      title: work.title,
+      status: 'imported',
+      sourceUsed: { kind: source.kind, url: source.url, edition: source.edition },
+      rows: rows.length,
+      chunks: parsed.chunks.length,
+      importKeys,
+      pruned,
+      warnings,
+      attempts,
+    }
+  }
+
+  return {
+    workId,
+    author: work.author,
+    title: work.title,
+    status: 'failed',
+    rows: 0,
+    chunks: 0,
+    importKeys: [],
+    pruned: 0,
+    warnings,
+    attempts,
+    error: attempts.length > 0 ? attempts.map((attempt) => `${attempt.sourceKind}: ${attempt.error}`).join(' | ') : 'no usable sources',
+    errorCode: attempts[0]?.errorCode ?? 'no_source',
+  }
+}
