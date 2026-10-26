@@ -8,6 +8,13 @@
  * session read-only, and must be granted SELECT on exactly the tables the
  * audits read. A future edit that reaches for `grant all`, a write privilege,
  * or a second table fails here instead of in CI.
+ *
+ * The escalation attributes are asserted here, not altered: PostgreSQL gates
+ * NOSUPERUSER, NOREPLICATION and NOBYPASSRLS on superuser even when setting
+ * them to NO, and Supabase's `postgres` role is not a superuser, so an
+ * `alter role ... with nosuperuser` block cannot run in the SQL editor. The
+ * migration therefore reads pg_catalog.pg_roles back and raises; these tests
+ * pin that assertion rather than grepping for text the database will reject.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -36,19 +43,35 @@ describe('the database-integrity role migration', () => {
     expect(sql).toMatch(/create role veritas_audit_ro;/)
   })
 
-  it('makes every session read-only and removes the escalation attributes', () => {
+  it('makes every session read-only and asserts the escalation attributes from pg_roles', () => {
     const sql = sqlOnly()
 
+    // Both GUC defaults are per-role settings, not attributes, and are the
+    // reason a caller cannot accidentally open a writable session.
     expect(sql).toMatch(/alter role veritas_audit_ro set default_transaction_read_only = on;/)
-    expect(sql).toMatch(/\blogin\b/)
-    for (const attribute of [
-      'nosuperuser',
-      'nocreatedb',
-      'nocreaterole',
-      'noreplication',
-      'nobypassrls',
+    expect(sql).toMatch(/alter role veritas_audit_ro set statement_timeout = '300s';/)
+
+    // LOGIN and NOINHERIT are the only attributes a CREATEROLE non-superuser
+    // may set on this role. CREATE ROLE already supplies NOSUPERUSER,
+    // NOCREATEDB, NOCREATEROLE, NOREPLICATION and NOBYPASSRLS, and re-stating
+    // them with ALTER fails on Supabase. The file must not try.
+    expect(sql).toMatch(/alter role veritas_audit_ro with\s+login\s+noinherit;/)
+
+    // Fail closed instead: the assertion reads the role's actual state and
+    // raises if any escalation attribute is on, or if LOGIN did not take.
+    // This is strictly stronger than the ALTER it replaces, which could only
+    // prove that a request was accepted.
+    expect(sql).toMatch(/from pg_catalog\.pg_roles/)
+    expect(sql).toMatch(/raise exception/i)
+    for (const column of [
+      'rolsuper',
+      'rolcreatedb',
+      'rolcreaterole',
+      'rolreplication',
+      'rolbypassrls',
+      'rolcanlogin',
     ]) {
-      expect(sql).toContain(attribute)
+      expect(sql).toContain(column)
     }
   })
 
@@ -76,7 +99,9 @@ describe('the database-integrity role migration', () => {
       expect(grant.startsWith('select on table ')).toBe(true)
     }
     expect(sql).not.toMatch(/grant\s+all\b/i)
-    expect(sql).not.toMatch(/grant\s+(?:insert|update|delete|truncate)\b/i)
+    expect(sql).not.toMatch(
+      /grant\s+(?:insert|update|delete|truncate|references|trigger)\b/i,
+    )
     expect(sql).not.toMatch(/\bpassword\s+'/i)
   })
 
