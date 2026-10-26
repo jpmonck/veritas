@@ -23,9 +23,17 @@
  * `scripts/load-stepbible-greek.ts`) and reports exactly which corpus verse
  * would be short, with both counts.
  *
- * Export DATABASE_URL / SUPABASE_DB_URL / POSTGRES_URL_NON_POOLING /
- * POSTGRES_URL to audit the tables themselves with the same judging code, or
- * export NEXT_PUBLIC_SUPABASE_URL/SUPABASE_URL and
+ * `--lexicon` asks a different question: how complete the stored lexicon data
+ * is (rows with a Strong's number, a real definition, a positioned word index,
+ * and verses whose positions are not a contiguous 1..N run). That measurement
+ * has no corpus half; it counts stored rows only, and the run fails loudly
+ * when no database is exported instead of estimating. It lives in
+ * `scripts/lib/lexicon-completeness.ts`.
+ *
+ * Export AUDIT_DATABASE_URL / DATABASE_URL / SUPABASE_DB_URL /
+ * POSTGRES_URL_NON_POOLING / POSTGRES_URL to audit the tables themselves with
+ * the same judging code, or export
+ * NEXT_PUBLIC_SUPABASE_URL/SUPABASE_URL and
  * SUPABASE_SERVICE_ROLE_KEY to audit them through the Supabase REST API. The
  * two paths are interchangeable; Postgres is tried first and REST is used when
  * the connection is rejected (this checkout's pooler password is stale and its
@@ -81,9 +89,29 @@ import { join, resolve } from 'node:path'
 import { mergeOccurrenceRows } from '../lib/bible/occurrence-coverage'
 import { resolveDatabaseScope, resultLabel } from './lib/audit-database-scope'
 import {
+  criticalTextOmissions,
+  describeEditionOmission,
+  editionNames,
+  isNestleToken,
+  splitEditionOmissions,
+  type EditionOmission,
+  type EditionTokenLike,
+} from './lib/edition-versification'
+import {
+  LEXICON_CORPORA,
+  measureLexiconCompleteness,
+  percent,
+  type CorpusCompleteness,
+  type LexiconCompletenessReader,
+  type LexiconCorpus,
+  type LexiconEntryRow,
+  type LexiconOccurrenceRow,
+} from './lib/lexicon-completeness'
+import {
   createPgReader,
   createRestReader,
   judgeDatabaseOccurrences,
+  REST_PAGE_SIZE,
   restPositionSelect,
   type PgQuery,
   type PositionRow,
@@ -168,6 +196,10 @@ function findWlcDir(): string | null {
 
 function databaseUrl(): string | undefined {
   return (
+    // `AUDIT_DATABASE_URL` is the read-only audit URL: it can point at a
+    // replica or a role with SELECT only, and it must not be mistaken for the
+    // application's write credential.
+    process.env.AUDIT_DATABASE_URL ??
     process.env.DATABASE_URL ??
     process.env.SUPABASE_DB_URL ??
     process.env.POSTGRES_URL_NON_POOLING ??
@@ -204,12 +236,18 @@ interface OpenDatabase {
 /**
  * Open whichever access path works.
  *
- * Postgres is tried first because one aggregate query per table is cheaper and
- * exact. It is not trusted to be the only path: this checkout's pooler password
- * is stale (28P01) on top of a chain (SELF_SIGNED_CERT_IN_CHAIN), while the
- * service-role REST key works. When Postgres fails and REST credentials exist,
- * the failure is reported as a warning and the audit runs over REST instead of
- * ending as a credentials excuse.
+ * Postgres is tried first because one aggregate query per table is cheaper,
+ * exact, and runs under the least-privileged credential available
+ * (`veritas_audit_ro`, see supabase/migrations/20261025150000_readonly_audit_role.sql).
+ * When no Postgres URL is exported, or the connection is rejected, and
+ * service-role REST credentials are present, the audit continues over REST so
+ * that a local environment problem cannot be reported as "no data". The
+ * downgrade is always announced: both the failure and the fact that a
+ * privileged credential read the rows are pushed into `notes` and warned.
+ *
+ * Do not read this fallback as equivalent to the read-only role. It is the
+ * same rows, but the credential is administrative; a run that used it must
+ * not be presented as a least-privilege audit.
  */
 async function openDatabaseReader(): Promise<OpenDatabase | null> {
   const url = databaseUrl()
@@ -246,6 +284,11 @@ async function openDatabaseReader(): Promise<OpenDatabase | null> {
 
   if (!rest) return null
 
+  notes.push(
+    'Reading occurrence rows through the Supabase REST API with ' +
+      'SUPABASE_SERVICE_ROLE_KEY: administrative credential, not veritas_audit_ro.',
+  )
+
   const { createClient } = await import('@supabase/supabase-js')
   const client = createClient(rest.url, rest.key, { auth: { persistSession: false } })
 
@@ -275,6 +318,301 @@ async function openDatabaseReader(): Promise<OpenDatabase | null> {
 }
 
 // ---------------------------------------------------------------------------
+// Lexicon completeness (stored rows only)
+// ---------------------------------------------------------------------------
+
+/**
+ * The lexicon measurement has no honest offline half: it counts stored
+ * occurrence rows and their lexicon joins. These readers therefore only read
+ * the database, and the caller fails loudly when there is no access path.
+ */
+function createPgLexiconReader(query: PgQuery): LexiconCompletenessReader {
+  return {
+    async occurrenceRows(corpus: LexiconCorpus) {
+      const ownStrongs = corpus.occurrenceStrongsColumn
+        ? `occ.${corpus.occurrenceStrongsColumn}`
+        : 'null'
+      const { rows } = await query<Record<string, unknown>>(
+        `select occ.book, occ.chapter, occ.verse,
+                occ.${corpus.positionColumn} as position,
+                occ.${corpus.foreignKeyColumn} as lexicon_id,
+                ${ownStrongs} as occurrence_strongs
+           from ${corpus.table} occ
+          order by occ.book, occ.chapter, occ.verse, occ.${corpus.positionColumn}, occ.id`,
+      )
+      return rows.map((row) => ({
+        book: String(row.book),
+        chapter: Number(row.chapter),
+        verse: Number(row.verse),
+        position: row.position === null || row.position === undefined ? null : Number(row.position),
+        lexiconId: row.lexicon_id === null || row.lexicon_id === undefined ? null : String(row.lexicon_id),
+        occurrenceStrongs:
+          row.occurrence_strongs === null || row.occurrence_strongs === undefined
+            ? null
+            : String(row.occurrence_strongs),
+      }))
+    },
+    async lexiconEntries(corpus: LexiconCorpus) {
+      const { rows } = await query<Record<string, unknown>>(
+        `select id, strongs_number, definition from ${corpus.lexiconTable} order by id`,
+      )
+      return rows.map(normalizeLexiconEntry)
+    },
+  }
+}
+
+/** The minimal PostgREST client surface this reader uses. */
+interface RestLexiconClient {
+  from(table: string): {
+    select(columns: string): {
+      order(column: string, options: { ascending: boolean }): {
+        range(from: number, to: number): Promise<{ data: unknown[] | null; error: { message: string } | null }>
+      }
+    }
+  }
+}
+
+function createRestLexiconReader(client: RestLexiconClient): LexiconCompletenessReader {
+  async function collect(
+    build: (from: number, to: number) => Promise<{ data: unknown[] | null; error: { message: string } | null }>,
+  ): Promise<unknown[]> {
+    const out: unknown[] = []
+    let from = 0
+    for (;;) {
+      const { data, error } = await build(from, from + REST_PAGE_SIZE - 1)
+      if (error) throw new Error(error.message)
+      const page = data ?? []
+      out.push(...page)
+      if (page.length < REST_PAGE_SIZE) break
+      from += REST_PAGE_SIZE
+    }
+    return out
+  }
+
+  return {
+    async occurrenceRows(corpus: LexiconCorpus) {
+      const columns = [
+        'book',
+        'chapter',
+        'verse',
+        corpus.positionColumn,
+        corpus.foreignKeyColumn,
+        ...(corpus.occurrenceStrongsColumn ? [corpus.occurrenceStrongsColumn] : []),
+      ].join(',')
+      const rows = await collect((from, to) =>
+        client
+          .from(corpus.table)
+          .select(columns)
+          .order('id', { ascending: true })
+          .range(from, to),
+      )
+      return rows.map((value) => normalizeRestOccurrence(corpus, value as Record<string, unknown>))
+    },
+    async lexiconEntries(corpus: LexiconCorpus) {
+      const rows = await collect((from, to) =>
+        client
+          .from(corpus.lexiconTable)
+          .select('id,strongs_number,definition')
+          .order('id', { ascending: true })
+          .range(from, to),
+      )
+      return rows.map((value) => normalizeLexiconEntry(value as Record<string, unknown>))
+    },
+  }
+}
+
+function normalizeRestOccurrence(
+  corpus: LexiconCorpus,
+  row: Record<string, unknown>,
+): LexiconOccurrenceRow {
+  const position = row[corpus.positionColumn]
+  const lexiconId = row[corpus.foreignKeyColumn]
+  const strongs = corpus.occurrenceStrongsColumn
+    ? row[corpus.occurrenceStrongsColumn]
+    : null
+  return {
+    book: String(row.book),
+    chapter: Number(row.chapter),
+    verse: Number(row.verse),
+    position: position === null || position === undefined ? null : Number(position),
+    lexiconId: lexiconId === null || lexiconId === undefined ? null : String(lexiconId),
+    occurrenceStrongs: strongs === null || strongs === undefined ? null : String(strongs),
+  }
+}
+
+function normalizeLexiconEntry(row: Record<string, unknown>): LexiconEntryRow {
+  return {
+    id: String(row.id),
+    strongsNumber:
+      row.strongs_number === null || row.strongs_number === undefined
+        ? null
+        : String(row.strongs_number),
+    definition:
+      row.definition === null || row.definition === undefined ? null : String(row.definition),
+  }
+}
+
+interface OpenLexiconDatabase {
+  reader: LexiconCompletenessReader
+  path: 'pg' | 'rest'
+  close: () => Promise<void>
+  notes: string[]
+}
+
+async function openLexiconReader(): Promise<OpenLexiconDatabase | null> {
+  const url = databaseUrl()
+  const rest = restCredentials()
+  const notes: string[] = []
+
+  if (url) {
+    let client: import('pg').Client | null = null
+    try {
+      const { Client } = await import('pg')
+      client = new Client({ connectionString: url, connectionTimeoutMillis: 15000 })
+      await client.connect()
+      const connected = client
+      const query: PgQuery = async <T>(sql: string, values?: unknown[]) => {
+        const result = await connected.query(sql, values as unknown[] | undefined)
+        return { rows: result.rows as T[] }
+      }
+      return {
+        reader: createPgLexiconReader(query),
+        path: 'pg',
+        close: async () => {
+          await connected.end()
+        },
+        notes,
+      }
+    } catch (error) {
+      if (client) await client.end().catch(() => {})
+      notes.push(
+        `Postgres connection failed (${(error as Error).message.split('\n')[0]}); ` +
+          (rest ? 'falling back to the Supabase REST API' : 'no REST credentials were exported'),
+      )
+    }
+  }
+
+  if (!rest) return null
+
+  notes.push(
+    'Lexicon completeness is being read through the Supabase REST API with ' +
+      'SUPABASE_SERVICE_ROLE_KEY: administrative credential, not veritas_audit_ro.',
+  )
+
+  const { createClient } = await import('@supabase/supabase-js')
+  const client = createClient(rest.url, rest.key, { auth: { persistSession: false } })
+  return {
+    reader: createRestLexiconReader(client as unknown as RestLexiconClient),
+    path: 'rest',
+    close: async () => {},
+    notes,
+  }
+}
+
+function printLexiconReport(report: CorpusCompleteness): void {
+  console.log('')
+  console.log(`${report.table} (${report.language}) lexicon completeness`)
+  console.log(`  rows:                              ${report.totalRows}`)
+  console.log(
+    `  with a Strong's number:            ${report.rowsWithStrongsNumber} ` +
+      `(${percent(report.rowsWithStrongsNumber, report.totalRows)})`,
+  )
+  console.log(
+    `  with a real lexicon definition:    ${report.rowsWithDefinition} ` +
+      `(${percent(report.rowsWithDefinition, report.totalRows)})` +
+      (report.rowsWithAnyDefinition !== report.rowsWithDefinition
+        ? `; ${report.rowsWithAnyDefinition} have any non-empty definition`
+        : ''),
+  )
+  console.log(
+    `  with a positioned word index:      ${report.rowsWithPosition} ` +
+      `(${percent(report.rowsWithPosition, report.totalRows)})`,
+  )
+  console.log(`  verses:                            ${report.verses}`)
+  console.log(
+    `  verses NOT a contiguous 1..N run:  ${report.versesNotContiguous} ` +
+      `(${percent(report.versesNotContiguous, report.verses)})` +
+      (report.versesWithUnpositionedRows > 0
+        ? `; ${report.versesWithUnpositionedRows} contain unpositioned rows`
+        : ''),
+  )
+  console.log(`  rows with no lexicon link:         ${report.rowsWithoutLexiconLink}`)
+  console.log(
+    `  lexicon table:                     ${report.lexiconEntries} entries, ` +
+      `${report.lexiconEntriesWithStrongsNumber} with a Strong's number, ` +
+      `${report.lexiconEntriesWithDefinition} with a real definition`,
+  )
+  if (report.nonContiguousExamples.length > 0) {
+    console.log(
+      `  non-contiguous examples:           ${report.nonContiguousExamples.join(', ')}` +
+        (report.versesNotContiguous > report.nonContiguousExamples.length ? ', …' : ''),
+    )
+  }
+}
+
+async function runLexiconCompleteness(databaseRequested: boolean): Promise<void> {
+  console.log('lexicon completeness: stored occurrence rows and their lexicon entries')
+  if (!databaseRequested) {
+    fail(
+      'lexicon completeness cannot be measured offline: it counts stored occurrence and lexicon rows, ' +
+        'and no corpus in this checkout holds them. Export AUDIT_DATABASE_URL/DATABASE_URL (or the ' +
+        'Supabase REST pair) and pass --scope=database; no number was estimated',
+    )
+    printLexiconFailure()
+    return
+  }
+
+  let opened: OpenLexiconDatabase | null = null
+  try {
+    opened = await openLexiconReader()
+    if (!opened) throw new Error('no usable database access path')
+    for (const note of opened.notes) warn(note)
+
+    const reports: CorpusCompleteness[] = []
+    for (const corpus of LEXICON_CORPORA) reports.push(await measureLexiconCompleteness(opened.reader, corpus))
+
+    for (const report of reports) printLexiconReport(report)
+
+    if (warnings.length > 0) {
+      console.log('')
+      console.log('warnings:')
+      for (const line of warnings) console.log(`  ${line}`)
+    }
+    console.log('')
+    console.log(
+      `database: read ${opened.path === 'rest' ? 'through the Supabase REST API (paged at 1000 rows)' : 'through Postgres'}`,
+    )
+    printLexiconPass()
+  } catch (error) {
+    fail(`lexicon completeness check failed (${(error as Error).message.split('\n')[0]})`)
+    printLexiconFailure()
+  } finally {
+    await opened?.close().catch(() => {})
+  }
+}
+
+function printLexiconFailure(): void {
+  console.error('')
+  console.error('lexicon completeness: NOT MEASURED')
+  if (failures.length > 0) {
+    console.error(`FAIL: ${failures.length} lexicon measurement problem(s)`)
+    for (const failure of failures) console.error(`  - ${failure}`)
+  }
+  process.exitCode = 1
+}
+
+function printLexiconPass(): void {
+  console.log('')
+  // Deliberately not `PASS`: this is a measurement, not a coverage gate. The
+  // Aramaic table is structurally short, and the Hebrew no-link count is a
+  // real gap. A word that says PASS would let either be read as success.
+  console.log(
+    'MEASURED (database): every figure above was counted from the stored occurrence and lexicon rows; ' +
+      'no figure was estimated',
+  )
+}
+
+// ---------------------------------------------------------------------------
 // Offline sources
 // ---------------------------------------------------------------------------
 
@@ -283,6 +621,12 @@ interface GreekSource {
   verses: Map<string, SourceVerse>
   brackets: number
   curly: number
+  /**
+   * Verses no critical edition prints. Derived from TAGNT's own `nestle` and
+   * edition columns, not from a reference list, so an upstream change moves
+   * the classification with it.
+   */
+  omissions: Map<string, EditionOmission>
 }
 
 /**
@@ -295,12 +639,14 @@ interface GreekSource {
  */
 function readGreekSource(dir: string): GreekSource {
   const positions = new Map<string, Set<number>>()
+  const editionTokens: EditionTokenLike[] = []
   let brackets = 0
   let curly = 0
 
   for (const file of GREEK_FILES) {
     for (const line of readFileSync(join(dir, file), 'utf8').split('\n')) {
-      const head = (line.split('\t')[0] || '').trim()
+      const parts = line.split('\t')
+      const head = (parts[0] || '').trim()
       const match = WORD_LINE.exec(head)
       if (!match) {
         // A line shaped like a word line that does not parse is how the loader
@@ -315,10 +661,27 @@ function readGreekSource(dir: string): GreekSource {
       }
       if (match[4].includes('[')) brackets += 1
       if (match[4].includes('{')) curly += 1
-      const key = keyOf(book, Number(match[2]), Number(match[3]))
+      const chapter = Number(match[2])
+      const verse = Number(match[3])
+      const position = Number(match[5])
+      const key = keyOf(book, chapter, verse)
       const set = positions.get(key) ?? new Set<number>()
-      set.add(Number(match[5]))
+      set.add(position)
       positions.set(key, set)
+
+      // TAGNT's type column and editions column are the source of the
+      // per-edition classification. They are read here, from the same lines
+      // the coverage denominator comes from, so the two questions cannot see
+      // different corpora.
+      const editionsCell = parts[5] || ''
+      editionTokens.push({
+        book,
+        chapter,
+        verse,
+        position,
+        nestle: isNestleToken(match[6] || '', editionsCell),
+        editions: editionNames(editionsCell),
+      })
     }
   }
 
@@ -327,7 +690,7 @@ function readGreekSource(dir: string): GreekSource {
     const list = [...set].sort((left, right) => left - right)
     verses.set(key, { words: list.length, startsAt: list[0] })
   }
-  return { verses, brackets, curly }
+  return { verses, brackets, curly, omissions: criticalTextOmissions(editionTokens) }
 }
 
 interface WlcVerse {
@@ -571,6 +934,14 @@ async function run(): Promise<void> {
   for (const problem of scope.problems) fail(problem)
   const databaseRequested = scope.databaseRequested
 
+  // The lexicon measurement is a different question with a different reader.
+  // It has no corpus half, so it must not be reported with the occurrence
+  // gate's `PASS (offline only)` label.
+  if (process.argv.slice(2).includes('--lexicon')) {
+    await runLexiconCompleteness(databaseRequested)
+    return
+  }
+
   const greekDir = findGreekDir()
   const wlcDir = findWlcDir()
   if (!greekDir) {
@@ -590,9 +961,11 @@ async function run(): Promise<void> {
   const diagnostics: string[] = []
   let databaseState: 'skipped' | 'failed' | 'read' = databaseRequested ? 'failed' : 'skipped'
   let databasePath: 'pg' | 'rest' | null = null
+  let greekSource: GreekSource | null = null
 
   if (greekDir) {
     const greek = readGreekSource(greekDir)
+    greekSource = greek
     source.greek = greek.verses
     try {
       reports.push(
@@ -684,6 +1057,45 @@ async function run(): Promise<void> {
     }
   }
 
+  // A verse no critical edition prints is not a missing-data finding. Move
+  // only `empty` findings for those verses out of the failure set; a hole or a
+  // short run in a TR verse is still a defect the KJV path would serve.
+  const editionOmissions: ReadonlyMap<string, EditionOmission> =
+    greekSource?.omissions ?? new Map<string, EditionOmission>()
+  const omittedFindings: OccurrenceFinding[] = []
+  for (const report of reports) {
+    if (report.language !== 'greek' || editionOmissions.size === 0) continue
+    const split = splitEditionOmissions(report.findings, editionOmissions)
+    report.findings = split.kept
+    omittedFindings.push(...split.omitted)
+  }
+  if (editionOmissions.size > 0) {
+    diagnostics.push(
+      `edition omissions (EXEMPT — ${editionOmissions.size} verse(s) no critical edition prints, ` +
+        'derived from TAGNT Nestle/NA attestation, not a reference list); ' +
+        (omittedFindings.length === 0
+          ? 'all have stored rows, so none was reported as missing data'
+          : `${omittedFindings.length} have no stored rows and were reclassified as edition omissions, not missing data`),
+    )
+    diagnostics.push(
+      `  ${[...editionOmissions.values()]
+        .slice(0, 20)
+        .map((omission) => `${omission.book} ${omission.chapter}:${omission.verse}`)
+        .join(', ')}` +
+        (editionOmissions.size > 20 ? `, … ${editionOmissions.size - 20} more` : ''),
+    )
+    for (const finding of omittedFindings.slice(0, 8)) {
+      const omission = editionOmissions.get(keyOf(finding.book, finding.chapter, finding.verse))
+      diagnostics.push(
+        `  ${omission ? describeEditionOmission(omission) : `${finding.book} ${finding.chapter}:${finding.verse}`}` +
+          '; the KJV/TR read has no stored rows for it either',
+      )
+    }
+    if (omittedFindings.length > 8) {
+      diagnostics.push(`  … and ${omittedFindings.length - 8} more edition omission(s)`)
+    }
+  }
+
   console.log('occurrence coverage: stored word runs vs the source text')
   console.log(
     `scope: ${
@@ -726,8 +1138,8 @@ async function run(): Promise<void> {
   console.log('')
   if (databaseState === 'skipped') {
     console.log(
-      'database: skipped (the tables themselves were NOT read; export DATABASE_URL, SUPABASE_DB_URL, ' +
-        'POSTGRES_URL_NON_POOLING or POSTGRES_URL, or NEXT_PUBLIC_SUPABASE_URL/SUPABASE_URL + ' +
+      'database: skipped (the tables themselves were NOT read; export AUDIT_DATABASE_URL, DATABASE_URL, ' +
+        'SUPABASE_DB_URL, POSTGRES_URL_NON_POOLING or POSTGRES_URL, or NEXT_PUBLIC_SUPABASE_URL/SUPABASE_URL + ' +
         'SUPABASE_SERVICE_ROLE_KEY for the REST path, to audit the stored rows; pass --offline to keep this scope)',
     )
   } else if (databaseState === 'failed') {

@@ -1,116 +1,112 @@
 # Remaining Tasks
 
-## ✅ Completed (Major Features)
+Last measured 2026-10-26. Earlier versions of this file carried figures that were
+never measured; treat any number here as dated unless it names its command.
 
-1. ✅ **Mistral Embeddings** - Semantic search now functional
-2. ✅ **Transliteration** - Greek/Hebrew/Aramaic transliteration working
-3. ✅ **Cross-References Database** - Auto-saves all cross-references
-4. ✅ **Systematic Agent** - Queries DB + generates + saves thematic connections
-5. ✅ **Historical Agent** - Queries DB (ready for CCEL data)
-6. ✅ **ElevenLabs Voice** - All generators have voice toggle + audio player
+## Measured state of the corpus
 
-## 📋 Remaining Tasks
+From `npm run audit:occurrences -- --lexicon --scope=database` (live, read-only):
 
-### High Priority
+| Corpus | Rows | Strong's | Definition | Positioned | Non-contiguous verses |
+| --- | --- | --- | --- | --- | --- |
+| Greek | 142,096 | 100% | 100% | 100% | 0 of 7,958 |
+| Hebrew | 305,507 | 98.1% | 98.1% | 100% | 0 of 23,213 |
+| Aramaic | 4,305 | 100% | 100% | 100% | 193 of 268 (known partial table) |
 
-#### 1. **CCEL Import Script** 🔴
-**Status**: Not started  
-**Priority**: High (makes historical agent fully functional)  
-**Location**: `scripts/import-ccel-texts.ts` (to be created)
+Lexicon tables: `greek_words` 5,699; `hebrew_words` 8,724; `aramaic_words` 674 —
+each with a Strong's number and a real definition.
 
-**What it needs to do**:
-- Fetch texts from CCEL (Christian Classics Ethereal Library)
-- Parse and structure data (author, work, century, era, text)
-- Insert into `historical_texts` table
-- Handle multi-volume works
-- Extract excerpts for previews
-- Tag topics and passage references
+**The old "only 30% of lexicon data complete" claim is false.** The real gap is
+5,951 Hebrew occurrence rows (1.9%) with no `hebrew_word_id`, mostly fused
+preposition + pronominal forms, which therefore carry no Strong's number or
+gloss. Position-only audits do not see this. Word-based cross-references were
+deferred on a statistic that did not exist; the deferral is re-evaluated below.
 
-**CCEL Sources**:
-- Free public domain texts
-- Available via API or web scraping
-- Main theologians: Augustine, Aquinas, Calvin, Luther, etc.
+## Done
 
-**Estimated effort**: Medium (2-3 hours)
+1. Mistral embeddings — semantic search functional.
+2. Transliteration — Greek/Hebrew/Aramaic.
+3. Cross-references database.
+4. Systematic agent.
+5. Historical agent (data path now repaired, see below).
+6. ElevenLabs voice with voice toggle and audio player; audio caching hardened
+   2026-10-26 (key includes output format and resolved voice, RLS tightened to
+   service-role only, re-runnable migration).
+7. Textus Receptus provenance — 16 KJV-only verses served from Scrivener 1894
+   with `text_base`, fail-closed guard, and reader-facing base-text badges.
+8. Read-only integrity audit role (`veritas_audit_ro`) plus a daily GitHub
+   Actions workflow.
+9. Per-edition versification: the 16 critical-text omissions are derived from
+   TAGNT's own edition columns rather than a hardcoded list.
 
----
+## Remaining
 
-### Medium Priority
+### 1. Hebrew occurrence lexicon links 🟡
+5,951 rows across 4,802 verses have no `hebrew_word_id`. Fused forms need
+splitting or an explicit "no lexicon entry" state so they are distinguishable
+from unimported data. Until then, gloss-dependent features silently render
+nothing for those words.
 
-#### 2. **Audio Caching** 🟡
-**Status**: Not started  
-**Priority**: Medium (cost optimization)  
-**Location**: `lib/services/elevenlabs-service.ts` + new table
+### 2. Aramaic standalone contiguity 🟡
+193 of 268 verses are non-contiguous in `aramaic_occurrences`; the served union
+masks this with 525 backfilled Hebrew words. Either complete the table or make
+the union the documented source of truth and stop presenting the standalone
+table as authoritative.
 
-**What it needs to do**:
-- Store generated audio in Supabase Storage or database
-- Hash content to detect duplicates
-- Return cached audio if exists
-- Save Creator plan credits
+### 3. CCEL historical texts 🟢 (unblocked, run by hand)
+The importer is rewritten (idempotent `import_key`, provenance on every row,
+fail-closed parsing, resume, dry-run). It needs the user to run
+`supabase/migrations/20261026110000_historical_texts_provenance.sql` and then
+`npm run import:ccel -- --batch --dry-run`. See `docs/guides/CCEL_IMPORT_GUIDE.md`.
+Do not run `scripts/cleanup-duplicate-historical-texts.ts`.
 
-**Implementation**:
-- Create `audio_cache` table with content hash
-- Store audio files in Supabase Storage
-- Check cache before generating
+### 4. Word-based cross-references 🟡 (unblocked)
+Now justified: Greek is complete and Hebrew is 98.1% linked, so the earlier
+"wait for 70%" gate is satisfied. Remaining constraint is the 5,951 unlinked
+Hebrew rows, which will simply produce no candidates.
 
-**Estimated effort**: Low (1-2 hours)
+### 5. Personal lexicon 🟡 (phase 1 landed)
+Per-user glosses and suppressions with personal-first display, core as fallback,
+layer attribution on every sense. Remaining: `override` (sparse field overrides)
+and `split` (multi-sense with lineage and revisions). See
+`docs/planning/personal-lexicon-and-voice-capture.md`.
 
----
+### 6. Voice capture 🟢 (designed, not built)
+Phonetic capture plus user annotation. Not ASR transcription: general speech
+models fabricate fluent text from non-speech, so the canonical record must be
+the sound layer and the user's own glosses. See the planning doc.
 
-### Low Priority (Can Wait)
+### 7. API spend controls 🟡 (enforced in code; migration pending)
+A `proxy.ts` guard now applies a durable Postgres fixed-window quota to every
+paid route (voice, content, research, theologian, translation, devotional,
+embeddings), with a shared anonymous daily ceiling per policy so an IP pool
+cannot mint fresh quota. Read-only corpus routes stay public and skip the auth
+round trip. Voice generation now requires a signed-in owner; translation-cache
+admin routes require an `ADMIN_USER_IDS` allowlist that fails closed; commentary
+feedback is body- and field-bounded.
 
-#### 3. **Bible SuperSearch Integration** 🟢
-**Status**: Pending  
-**Priority**: Low (current fallbacks work well)  
-**Location**: `lib/services/bible-data-service.ts`
+Still required from the operator:
+- apply `20261026130000_api_rate_limits.sql` (until then the limiter runs in
+  per-instance fallback, which is a speed bump, not a quota);
+- set `RATE_LIMIT_HASH_SALT` and `ADMIN_USER_IDS`;
+- schedule `select public.prune_api_rate_limits();` daily;
+- open signup has no CAPTCHA, so per-user quotas remain self-service.
 
-**Why Low Priority**:
-- Current system has multiple fallbacks working
-- Database + Unfolding Word + STEP Bible APIs work
-- Only needed if all other sources fail
+## Pending migrations (run by hand, in order)
 
-**Estimated effort**: Medium (1-2 hours)
+All are re-runnable. `20261026130000` and `20261026140000` are required for the
+security work to be real rather than advisory.
 
----
+```
+20261026100000_audio_cache_hardening.sql
+20261026110000_historical_texts_provenance.sql
+20261026120000_personal_lexicon.sql
+20261026130000_api_rate_limits.sql
+20261026140000_sermon_runs_rls_and_audio_bucket.sql
+```
 
-#### 4. **Word-Based Cross-References** 🟢
-**Status**: Waiting for more data  
-**Priority**: Low (waiting for lexicon data to be 70%+ complete)  
-**Location**: `lib/services/bible-data-service.ts`
+## Re-evaluated priorities
 
-**Why Waiting**:
-- Currently only 30% of lexicon data complete
-- Needs more word occurrences in database
-- Will be more valuable with complete data
-
-**Estimated effort**: Medium (2-3 hours, but wait for data)
-
----
-
-## 🎯 Recommended Next Steps
-
-1. **Create CCEL Import Script** (Highest value)
-   - Makes historical agent fully functional
-   - Populates database with rich theological content
-   - Enables real historical theology research
-
-2. **Add Audio Caching** (Cost optimization)
-   - Saves Creator plan credits
-   - Improves performance
-   - Better user experience
-
-3. **Wait on others** until:
-   - More lexicon data is available (word-based cross-refs)
-   - Current fallbacks prove insufficient (Bible SuperSearch)
-
----
-
-## 📊 Current Status Summary
-
-**Completed**: 6/8 major features (75%)  
-**High Priority Pending**: 1 task (CCEL import)  
-**Medium Priority**: 1 task (audio caching)  
-**Low Priority**: 2 tasks (can wait)
-
-**Overall**: System is highly functional! Main gap is CCEL data import for historical theology.
-
+Word-based cross-references rise, because the blocking statistic was wrong.
+Aramaic contiguity and Hebrew lexicon links are data-quality work that no
+feature flag can hide. API spend control outranks all feature work.

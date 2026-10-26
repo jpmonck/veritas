@@ -16,6 +16,8 @@ import { renderMarkdown } from '@/lib/utils/markdown'
 import { ExportResearch } from '@/components/export-research'
 import { ExportErrorBoundary } from '@/components/error-boundary-wrapper'
 import { WordStudyPanel } from '@/components/word-study-panel'
+import { TextBaseProvenance, type ProvenanceLanguage } from '@/components/text-base-provenance'
+import type { TextBase } from '@/lib/bible/text-base'
 
 interface Props {
   initialQuery?: string
@@ -38,6 +40,12 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
   // omits has Greek, but only of another tradition. The API sends the reason;
   // without it the panel would show nothing and say nothing.
   const [originalNotice, setOriginalNotice] = useState<string | null>(null)
+  // The served base text is provenance, not a warning, so it is rendered for
+  // the ordinary NA/Hebrew/Aramaic case as well as the TR one.
+  const [originalProvenance, setOriginalProvenance] = useState<{
+    language: ProvenanceLanguage
+    textBase: TextBase | null
+  } | null>(null)
   const [scriptureText, setScriptureText] = useState<string | null>(null)
   const [sectionLoading, setSectionLoading] = useState<{ historical?: boolean; systematic?: boolean; original?: boolean; scripture?: boolean }>({})
   
@@ -453,6 +461,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                           setSectionLoading(s => ({ ...s, original: true }))
                           setOriginalWords(null)
                           setOriginalNotice(null)
+                          setOriginalProvenance(null)
                           try {
                             const response = await fetch('/api/research/original-language', {
                               method: 'POST',
@@ -463,6 +472,9 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                             if (response.ok && data.success) {
                               setOriginalWords(data.words)
                               setOriginalNotice(data.textBase?.notice ?? null)
+                              if ((data.words ?? []).length > 0) {
+                                setOriginalProvenance({ language: 'hebrew', textBase: null })
+                              }
                             }
                           } finally {
                             setSectionLoading(s => ({ ...s, original: false }))
@@ -477,6 +489,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                           setSectionLoading(s => ({ ...s, original: true }))
                           setOriginalWords(null)
                           setOriginalNotice(null)
+                          setOriginalProvenance(null)
                           try {
                             const response = await fetch('/api/research/original-language', {
                               method: 'POST',
@@ -487,6 +500,14 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                             if (response.ok && data.success) {
                               setOriginalWords(data.words)
                               setOriginalNotice(data.textBase?.notice ?? null)
+                              const served = (data.textBase?.served ?? null) as TextBase | null
+                              // A refused read has no served base; the notice
+                              // explains why, and a badge saying "not recorded"
+                              // would contradict it. An empty word list has no
+                              // provenance to disclose either.
+                              if ((data.words ?? []).length > 0 && served) {
+                                setOriginalProvenance({ language: 'greek', textBase: served })
+                              }
                             }
                           } finally {
                             setSectionLoading(s => ({ ...s, original: false }))
@@ -501,6 +522,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                           setSectionLoading(s => ({ ...s, original: true }))
                           setOriginalWords(null)
                           setOriginalNotice(null)
+                          setOriginalProvenance(null)
                           try {
                             const response = await fetch('/api/research/original-language', {
                               method: 'POST',
@@ -511,6 +533,9 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                             if (response.ok && data.success) {
                               setOriginalWords(data.words)
                               setOriginalNotice(data.textBase?.notice ?? null)
+                              if ((data.words ?? []).length > 0) {
+                                setOriginalProvenance({ language: 'aramaic', textBase: null })
+                              }
                             }
                           } finally {
                             setSectionLoading(s => ({ ...s, original: false }))
@@ -813,8 +838,16 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                 {sectionLoading.original && (
                   <div className="py-4 text-sm text-muted-foreground">Loading original language data…</div>
                 )}
+                {!sectionLoading.original && originalProvenance && (
+                  <p className="mt-4" dir="ltr" lang="en">
+                    <TextBaseProvenance
+                      language={originalProvenance.language}
+                      textBase={originalProvenance.textBase}
+                    />
+                  </p>
+                )}
                 {!sectionLoading.original && originalNotice && (
-                  <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                  <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
                     {originalNotice}
                   </p>
                 )}
