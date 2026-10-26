@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { seedHotPassages } from '@/lib/services/hot-passage-seeder'
 import { logger } from '@/lib/logger'
+import { readBearerToken, safeCompare } from '@/lib/security/timing-safe'
 
 const ADMIN_CRON_SECRET =
   process.env.ADMIN_CRON_SECRET || process.env.HOT_PASSAGE_CRON_SECRET || ''
@@ -32,10 +33,11 @@ async function runSeed(request: NextRequest) {
     )
   }
 
-  const authHeader = request.headers.get('authorization') || ''
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice('Bearer '.length).trim() : ''
+  const token = readBearerToken(request.headers.get('authorization'))
 
-  if (token !== ADMIN_CRON_SECRET) {
+  // Constant-time compare: the previous `!==` short-circuited on the first
+  // differing byte, which leaks how much of the secret a caller guessed.
+  if (!token || !safeCompare(token, ADMIN_CRON_SECRET)) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
   }
 

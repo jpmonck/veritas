@@ -1,0 +1,181 @@
+/**
+ * Server-side rate-limit policy table.
+ *
+ * Every expensive API surface is classified here, not at the call site, so a
+ * route cannot silently lose its quota by forgetting to import a helper. The
+ * proxy (`proxy.ts`) resolves the pathname/method against this table
+ * before the route handler runs.
+ *
+ * Two numbers matter for each identity:
+ *   - `perMinute` is a burst brake.
+ *   - `perDay` is the hard quota that caps what one identity can spend.
+ * AUTHENTICATED callers are keyed by their Supabase user id; everyone else is
+ * keyed by a salted hash of the client IP. The same table is used either way,
+ * so quotas are shared across serverless instances.
+ *
+ * `globalAnonymousPerDay` is a second, shared wallet guard. Without it, an
+ * attacker with a pool of IPs gets a fresh daily quota per IP. It only applies
+ * to anonymous callers (signed-in users are already capped individually).
+ */
+
+export interface RateLimitRule {
+  perMinute: number;
+  perDay: number;
+  /** Shared ceiling for all anonymous callers of this policy, per UTC day. */
+  globalAnonymousPerDay?: number;
+}
+
+export interface RateLimitPolicy {
+  name: string;
+  description: string;
+  anonymous: RateLimitRule;
+  authenticated: RateLimitRule;
+}
+
+export const RATE_LIMIT_POLICIES = {
+  contentGeneration: {
+    name: 'content-generation',
+    description: 'LLM content generation (/api/content/*)',
+    anonymous: { perMinute: 20, perDay: 100, globalAnonymousPerDay: 1_500 },
+    authenticated: { perMinute: 60, perDay: 600 },
+  },
+  researchAi: {
+    name: 'research-ai',
+    description: 'LLM research/exegesis routes',
+    anonymous: { perMinute: 20, perDay: 100, globalAnonymousPerDay: 1_000 },
+    authenticated: { perMinute: 60, perDay: 600 },
+  },
+  theologian: {
+    name: 'theologian',
+    description: 'Theologian persona agents',
+    anonymous: { perMinute: 15, perDay: 60, globalAnonymousPerDay: 600 },
+    authenticated: { perMinute: 40, perDay: 400 },
+  },
+  sermonGeneration: {
+    name: 'sermon-generation',
+    description: 'Long-form sermon generation',
+    anonymous: { perMinute: 3, perDay: 15, globalAnonymousPerDay: 100 },
+    authenticated: { perMinute: 10, perDay: 60 },
+  },
+  devotionalGeneration: {
+    name: 'devotional-generation',
+    description: 'Devotional generation',
+    anonymous: { perMinute: 20, perDay: 80, globalAnonymousPerDay: 800 },
+    authenticated: { perMinute: 40, perDay: 400 },
+  },
+  embeddingGeneration: {
+    name: 'embedding-generation',
+    description: 'Mistral embedding generation',
+    anonymous: { perMinute: 60, perDay: 300, globalAnonymousPerDay: 3_000 },
+    authenticated: { perMinute: 120, perDay: 1_500 },
+  },
+  translationAi: {
+    name: 'translation-ai',
+    description: 'AI verse translation (DeepSeek)',
+    anonymous: { perMinute: 60, perDay: 200, globalAnonymousPerDay: 1_500 },
+    authenticated: { perMinute: 120, perDay: 1_000 },
+  },
+  translationQuality: {
+    name: 'translation-quality',
+    description: 'LLM translation-quality evaluation',
+    anonymous: { perMinute: 20, perDay: 100, globalAnonymousPerDay: 1_000 },
+    authenticated: { perMinute: 40, perDay: 400 },
+  },
+  commentaryGeneration: {
+    name: 'commentary-generation',
+    description: 'Commentary generation workflows',
+    anonymous: { perMinute: 10, perDay: 50, globalAnonymousPerDay: 400 },
+    authenticated: { perMinute: 30, perDay: 300 },
+  },
+  commentaryFeedback: {
+    name: 'commentary-feedback',
+    description: 'Commentary feedback writes',
+    anonymous: { perMinute: 20, perDay: 100, globalAnonymousPerDay: 1_000 },
+    authenticated: { perMinute: 40, perDay: 400 },
+  },
+  voiceGeneration: {
+    name: 'voice-generation',
+    description: 'ElevenLabs text-to-speech',
+    // Text-to-speech is metered by characters. Five anonymous requests per day
+    // is still 100k characters at the route's 20k cap; the global ceiling is
+    // what stops an IP pool from turning this into a free TTS service.
+    anonymous: { perMinute: 2, perDay: 5, globalAnonymousPerDay: 100 },
+    authenticated: { perMinute: 10, perDay: 50 },
+  },
+  voiceCatalog: {
+    name: 'voice-catalog',
+    description: 'ElevenLabs voice catalogue reads',
+    anonymous: { perMinute: 20, perDay: 200, globalAnonymousPerDay: 2_000 },
+    authenticated: { perMinute: 40, perDay: 400 },
+  },
+  chatStudy: {
+    name: 'chat-study',
+    description: 'Authenticated study chat (DeepSeek)',
+    anonymous: { perMinute: 10, perDay: 50, globalAnonymousPerDay: 500 },
+    authenticated: { perMinute: 30, perDay: 400 },
+  },
+  adminCacheMutation: {
+    name: 'admin-cache-mutation',
+    description: 'Global translation-cache purge/regenerate',
+    anonymous: { perMinute: 2, perDay: 10, globalAnonymousPerDay: 20 },
+    authenticated: { perMinute: 5, perDay: 30 },
+  },
+} as const satisfies Record<string, RateLimitPolicy>;
+
+export type RateLimitPolicyName = keyof typeof RATE_LIMIT_POLICIES;
+
+/**
+ * A request-wide brake for every `/api/*` route, including cheap reads.
+ *
+ * This one is deliberately in-memory (see `lib/rate-limit/limiter.ts`): a
+ * durable write for every verse read would cost more than it protects. It is a
+ * per-instance speed bump, not a shared quota.
+ */
+export const GLOBAL_BURST = {
+  perMinute: 300,
+} as const;
+
+const RESEARCH_AI_PATHS = new Set([
+  '/api/research',
+  '/api/research/concept',
+  '/api/research/exegesis',
+  '/api/research/historical',
+  '/api/research/systematic',
+]);
+
+const ADMIN_MUTATION_PATHS = new Set([
+  '/api/admin/translation-cache/purge',
+  '/api/admin/translation-cache/regenerate',
+]);
+
+export function resolvePolicyName(pathname: string, method: string): RateLimitPolicyName | null {
+  const verb = method.toUpperCase();
+
+  if (verb === 'POST') {
+    if (pathname.startsWith('/api/content/')) return 'contentGeneration';
+    if (RESEARCH_AI_PATHS.has(pathname)) return 'researchAi';
+    if (pathname.startsWith('/api/theologian/')) return 'theologian';
+    if (pathname === '/api/sermon/generate') return 'sermonGeneration';
+    if (pathname === '/api/devotional/generate') return 'devotionalGeneration';
+    if (pathname === '/api/generate-embedding') return 'embeddingGeneration';
+    if (pathname === '/api/translation/ai') return 'translationAi';
+    if (pathname === '/api/translation/quality') return 'translationQuality';
+    if (pathname === '/api/commentary/feedback') return 'commentaryFeedback';
+    if (pathname.startsWith('/api/commentary/')) return 'commentaryGeneration';
+    if (pathname === '/api/voice/generate') return 'voiceGeneration';
+    if (pathname === '/api/chat') return 'chatStudy';
+    if (ADMIN_MUTATION_PATHS.has(pathname)) return 'adminCacheMutation';
+    return null;
+  }
+
+  if (verb === 'GET' && pathname === '/api/voice/generate') {
+    return 'voiceCatalog';
+  }
+
+  return null;
+}
+
+/** Public-read and already-authenticated-but-cheap routes are not listed here. */
+export function isDurablyLimited(pathname: string, method: string): boolean {
+  return resolvePolicyName(pathname, method) !== null;
+}

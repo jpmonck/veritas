@@ -18,6 +18,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { readBearerToken, safeCompare } from '@/lib/security/timing-safe'
 import { EmailService } from '@/lib/services/email-service'
 import { BibleDataService } from '@/lib/services/bible-data-service'
 import {
@@ -30,7 +31,6 @@ import { getDailyPassage } from './reading-plan'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
-const cronSecret = process.env.CRON_SECRET
 
 export const maxDuration = 60
 
@@ -76,20 +76,27 @@ export async function POST(request: NextRequest) {
 }
 
 async function handleCron(request: NextRequest) {
-  // Vercel Cron automatically adds authorization header
-  // For external cron services, use CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  const vercelSecret = request.headers.get('x-vercel-cron-secret')
-  
-  // If CRON_SECRET is set, verify it (for external cron services)
-  // Vercel Cron has its own auth, so we skip this check if it's a Vercel request
-  if (cronSecret && !vercelSecret) {
-    // External cron service - require CRON_SECRET
-    if (!authHeader || authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+  // Fail closed when the deployment has no secret. The previous version ran the
+  // job for anyone in that case, and treated an attacker-supplied
+  // `x-vercel-cron-secret` header as proof of a Vercel cron call.
+  //
+  // Vercel Cron sends `Authorization: Bearer $CRON_SECRET` when the variable is
+  // configured; external schedulers can send the same header. No other header
+  // is accepted as authentication.
+  const cronSecret = process.env.CRON_SECRET
+
+  if (!cronSecret) {
+    console.error('[Cron] CRON_SECRET is not configured; refusing to run.')
+    return NextResponse.json(
+      { error: 'Cron is not configured: CRON_SECRET is unset.' },
+      { status: 503 },
+    )
   }
-  // If vercelSecret exists, it's from Vercel Cron (trusted)
+
+  const token = readBearerToken(request.headers.get('authorization'))
+  if (!token || !safeCompare(token, cronSecret)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
 
   try {
     const supabase = createClient(supabaseUrl, supabaseKey)

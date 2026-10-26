@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { createClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
+import { requireAdmin } from '@/lib/security/admin-auth'
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -28,13 +28,14 @@ function resolveBaseUrl() {
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-
-    if (!user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+    // Regeneration spends LLM money on the GLOBAL cache, so a session is not
+    // enough. requireAdmin fails closed when ADMIN_USER_IDS is unset/empty.
+    const admin = await requireAdmin()
+    if (!admin.ok) {
+      return NextResponse.json(
+        { success: false, error: admin.error },
+        { status: admin.status },
+      )
     }
 
     const body = await request.json().catch(() => ({}))

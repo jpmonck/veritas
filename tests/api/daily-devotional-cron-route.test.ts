@@ -134,7 +134,12 @@ async function loadRoute(): Promise<RouteModule> {
 }
 
 function request(): NextRequest {
-  return { headers: new Headers() } as unknown as NextRequest
+  // The route now fails closed without CRON_SECRET, so the provenance tests
+  // authenticate exactly as Vercel Cron does. The unauthenticated paths are
+  // covered by tests/api/daily-devotional-cron-auth.test.ts.
+  return {
+    headers: new Headers({ authorization: `Bearer ${process.env.CRON_SECRET ?? ''}` }),
+  } as unknown as NextRequest
 }
 
 function subscription(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -158,6 +163,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-01-05T09:00:00Z'))
 
   process.env.DEEPSEEK_API_KEY = 'test-deepseek-key'
+  process.env.CRON_SECRET = 'test-cron-secret'
   state.subscriptions = [subscription()]
   state.verse = null
   state.bibleCalls = []
