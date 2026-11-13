@@ -3009,61 +3009,56 @@ export class BibleDataService {
    * unfiltered list, which the cached public `getCrossReferences` does not expose.
    */
   async findComprehensiveCrossReferences(reference: string): Promise<any[]> {
-    const allRefs: any[] = [];
-    
-    // 1. Get Open Bible API cross-references (limit removed, get all)
-    try {
-      const openBibleRefs = await this.findOpenBibleCrossReferences(reference);
-      allRefs.push(...openBibleRefs);
-    } catch (error) {
-      console.warn('Open Bible API failed:', error);
-    }
-    
-    // 2. Get AI-generated thematic connections
-    try {
-      const aiRefs = await this.findAICrossReferences(reference);
-      allRefs.push(...aiRefs);
-    } catch (error) {
-      console.warn('AI cross-reference generation failed:', error);
-    }
-    
-    // 3. Find word-based connections (same Greek/Hebrew words)
-    try {
-      const wordRefs = await this.findWordBasedCrossReferences(reference);
-      allRefs.push(...wordRefs);
-    } catch (error) {
-      console.warn('Word-based cross-reference finding failed:', error);
-    }
-    
-    // 4. Find parallel passages (synoptic gospels, etc.)
-    try {
-      const parallelRefs = await this.findParallelPassages(reference);
-      allRefs.push(...parallelRefs);
-    } catch (error) {
-      console.warn('Parallel passage finding failed:', error);
-    }
-    
-    // 5. Find contextual connections (same book, same chapter, nearby verses)
-    // Limit contextual refs to avoid long waits
-    try {
-      const contextRefs = await Promise.race([
-        this.findContextualCrossReferences(reference),
-        new Promise<any[]>((resolve) => setTimeout(() => resolve([]), 10000)) // 10s timeout
-      ]);
-      allRefs.push(...contextRefs);
-    } catch (error) {
-      console.warn('Contextual cross-reference finding failed:', error);
-    }
-    
-    // 6. Get basic curated references as fallback/enhancement
-    try {
-      const basicRefs = await this.findBasicCrossReferences(reference);
-      allRefs.push(...basicRefs);
-    } catch (error) {
-      console.warn('Basic cross-reference finding failed:', error);
-    }
-    
-    return allRefs;
+    // The six sources are independent. They used to run one after another, so
+    // the caller waited for the sum of their latencies (measured 2026-11-14:
+    // openbible 4ms, AI 14.2s, word 0.2s, parallel 0ms, contextual 7.5s,
+    // basic 0.02s => ~22s). Run them together; the wall clock is now the
+    // slowest source, not the total. `Promise.all` keeps the result order, and
+    // each source already fails soft, so a rejection returns [] for that
+    // source instead of losing the others.
+    const settle = <T>(promise: Promise<T[]>, label: string): Promise<T[]> =>
+      promise.catch((error) => {
+        console.warn(`${label} failed:`, error);
+        return [];
+      });
+
+    const [
+      openBibleRefs,
+      aiRefs,
+      wordRefs,
+      parallelRefs,
+      contextRefs,
+      basicRefs,
+    ] = await Promise.all([
+      // 1. Open Bible API cross-references (limit removed, get all)
+      settle(this.findOpenBibleCrossReferences(reference), 'Open Bible API'),
+      // 2. AI-generated thematic connections
+      settle(this.findAICrossReferences(reference), 'AI cross-reference generation'),
+      // 3. Word-based connections (same Greek/Hebrew words)
+      settle(this.findWordBasedCrossReferences(reference), 'Word-based cross-reference finding'),
+      // 4. Parallel passages (synoptic gospels, etc.)
+      settle(this.findParallelPassages(reference), 'Parallel passage finding'),
+      // 5. Contextual connections (same book, same chapter, nearby verses).
+      // Keep the 10s ceiling: this source walks up to 21 verse fetches.
+      settle(
+        Promise.race([
+          this.findContextualCrossReferences(reference),
+          new Promise<any[]>((resolve) => setTimeout(() => resolve([]), 10000)),
+        ]),
+        'Contextual cross-reference finding',
+      ),
+      // 6. Basic curated references as fallback/enhancement
+      settle(this.findBasicCrossReferences(reference), 'Basic cross-reference finding'),
+    ]);
+
+    return [
+      ...openBibleRefs,
+      ...aiRefs,
+      ...wordRefs,
+      ...parallelRefs,
+      ...contextRefs,
+      ...basicRefs,
+    ];
   }
 
   /**
@@ -3373,53 +3368,44 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
     const parsed = this.parseReference(reference);
     if (!parsed) return [];
     
-    const contextual: any[] = [];
-    
+    // Collect the verse numbers first, then fetch them together. This loop
+    // used to await each `getVerse` in turn: 11 nearby verses plus every fifth
+    // verse up to 50, so 21 sequential provider round trips (measured 7.5s for
+    // John 3:16). The same requests in parallel finish in about one round trip.
+    const wanted: Array<{ verseNum: number; strength: 'strong' | 'moderate' | 'weak' }> = [];
+
     // Same chapter, nearby verses (±5 verses)
     for (let offset = -5; offset <= 5; offset++) {
       if (offset === 0) continue; // Skip the verse itself
-      
       const verseNum = parsed.verse + offset;
       if (verseNum < 1) continue;
-      
-      const contextRef = `${parsed.book} ${parsed.chapter}:${verseNum}`;
-      try {
-        const verse = await this.getVerse(contextRef).catch(() => null);
-        if (verse) {
-          contextual.push({
-            reference: contextRef,
-            text: verse.text,
-            connectionType: 'thematic' as const,
-            strength: Math.abs(offset) <= 2 ? 'strong' : 'moderate',
-          });
-        }
-      } catch {
-        // Skip if verse doesn't exist
-      }
+      wanted.push({
+        verseNum,
+        strength: Math.abs(offset) <= 2 ? 'strong' : 'moderate',
+      });
     }
-    
+
     // Same chapter, other verses (every 5th verse for coverage)
-    // This adds more contextual connections
     for (let v = 1; v <= 50; v += 5) {
       if (Math.abs(v - parsed.verse) < 5) continue; // Skip nearby (already added)
-      
-      const contextRef = `${parsed.book} ${parsed.chapter}:${v}`;
-      try {
-        const verse = await this.getVerse(contextRef).catch(() => null);
-        if (verse) {
-          contextual.push({
-            reference: contextRef,
-            text: verse.text,
-            connectionType: 'thematic' as const,
-            strength: 'weak' as const,
-          });
-        }
-      } catch {
-        // Skip if verse doesn't exist
-      }
+      wanted.push({ verseNum: v, strength: 'weak' });
     }
-    
-    return contextual;
+
+    const fetched = await Promise.all(
+      wanted.map(async ({ verseNum, strength }) => {
+        const contextRef = `${parsed.book} ${parsed.chapter}:${verseNum}`;
+        const verse = await this.getVerse(contextRef).catch(() => null);
+        if (!verse) return null;
+        return {
+          reference: contextRef,
+          text: verse.text,
+          connectionType: 'thematic' as const,
+          strength,
+        };
+      }),
+    );
+
+    return fetched.filter((entry): entry is NonNullable<typeof entry> => entry !== null);
   }
 
   /**

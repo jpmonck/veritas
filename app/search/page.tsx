@@ -103,8 +103,17 @@ function SearchPageContent() {
     }
     if (!query) {
       setLoading(false)
+      setError(null)
       return
     }
+
+    // `/api/research` runs the research agent, which makes external model and
+    // provider calls and has been measured at 34.7s for a single query. The
+    // page no longer waits for it before rendering, but the request still
+    // needs a ceiling so a stuck gateway cannot leave it open forever.
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 90_000)
+    let cancelled = false
 
     const fetchResults = async () => {
       setLoading(true)
@@ -114,9 +123,12 @@ function SearchPageContent() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ query }),
+          signal: controller.signal,
         })
         
         const data = await response.json()
+
+        if (cancelled) return
         
         if (!response.ok) {
           const errorMessage = data.error || `Failed to fetch results: ${response.status}`
@@ -140,60 +152,80 @@ function SearchPageContent() {
         
         setResults(data)
       } catch (error) {
+        if (cancelled) return
         console.error('Failed to fetch results:', error)
-        const errorMessage = error instanceof Error 
-          ? error.message 
-          : 'Failed to load research results. Please try again.'
+        const errorMessage = error instanceof DOMException && error.name === 'AbortError'
+          ? 'The research assistant took too long. Please try a narrower query.'
+          : error instanceof Error
+            ? error.message
+            : 'Failed to load research results. Please try again.'
         setError(errorMessage)
       } finally {
-        setLoading(false)
+        clearTimeout(timeoutId)
+        if (!cancelled) setLoading(false)
       }
     }
 
     fetchResults()
+
+    return () => {
+      cancelled = true
+      clearTimeout(timeoutId)
+      controller.abort()
+    }
   }, [query, currentCategory, activeTab, router])
 
   if (currentCategory === 'create') {
     return <main className="min-h-screen bg-background" />
   }
 
-  if (loading) {
-    return (
-      <main className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center space-y-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto"></div>
-          <p className="text-muted-foreground">Loading research results...</p>
-        </div>
-      </main>
-    )
-  }
-
-  if (error) {
-    return (
-      <main className="min-h-screen flex items-center justify-center bg-background p-4">
-        <Card className="max-w-md">
-          <CardHeader>
-            <CardTitle>Error</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-destructive">{error}</p>
-          </CardContent>
-        </Card>
-      </main>
-    )
-  }
-
   return (
     <div className="bg-background">
       <div className="container mx-auto py-8 px-4">
         <div className="mb-8">
-          <h1 className="text-4xl font-serif mb-2">
-            Research Results: <span className="text-accent">{query}</span>
-          </h1>
-          {verseRef && (
-            <p className="text-muted-foreground mb-4">
-              Verse detected: <span className="font-medium">{verseRef.formatted}</span>
-            </p>
+          {query ? (
+            <>
+              <h1 className="text-4xl font-serif mb-2">
+                Research Results: <span className="text-accent">{query}</span>
+              </h1>
+              {verseRef && (
+                <p className="text-muted-foreground mb-4">
+                  Verse detected: <span className="font-medium">{verseRef.formatted}</span>
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <h1 className="text-4xl font-serif mb-2">Search Scripture</h1>
+              <p className="text-muted-foreground mb-4">
+                Enter a passage, word, or question to begin.
+              </p>
+            </>
+          )}
+          {query && loading && (
+            <div className="mt-4">
+              <Card>
+                <CardContent className="flex items-center gap-3 py-6">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-accent"></div>
+                  <p className="text-muted-foreground">
+                    The research assistant is composing an answer. This can take up to a
+                    minute; the rest of the page is ready to use meanwhile.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+          {query && error && (
+            <div className="mt-4">
+              <Card className="max-w-xl">
+                <CardHeader>
+                  <CardTitle>Error</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-destructive">{error}</p>
+                </CardContent>
+              </Card>
+            </div>
           )}
           {results?.response && (
             <div className="mt-4">

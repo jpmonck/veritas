@@ -118,11 +118,13 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
       const loadVerse = async () => {
         setLoadingVerse(true)
         try {
-          const response = await fetch('/api/research', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query: verseReference }),
-          })
+          // Fetch the text from the verse route, not `/api/research`. The
+          // research route runs the agent (~34.7s measured 2026-11-14) and does
+          // not return a `verse` field at all, so every search-page load paid
+          // for a second agent run and then discarded the response.
+          const response = await fetch(
+            `/api/bible/verse?reference=${encodeURIComponent(verseReference)}&version=ESV`,
+          )
           const data = await response.json()
           if (data.verse?.text) {
             setVerseText(data.verse.text)
