@@ -96,7 +96,7 @@ const apiDocs = {
 
 def generate_sermon():
     response = requests.post(
-        'https://veritasapp.vercel.app/api/sermon/generate',
+        'https://www.veritasapp.au/api/sermon/generate',
         headers={
             'Content-Type': 'application/json',
             'Authorization': 'Bearer YOUR_API_KEY'

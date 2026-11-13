@@ -4,6 +4,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { siteUrl } from '@/lib/site'
 import type { DevotionalScriptureSummary } from '@/lib/services/devotional-scripture'
 
 interface EmailOptions {
@@ -196,7 +197,7 @@ export class EmailService {
                 You're receiving this because you subscribed to daily devotionals.
               </p>
               <p style="margin: 10px 0 0 0;">
-                <a href="${process.env.NEXT_PUBLIC_SITE_URL || 'https://your-domain.com'}/settings" style="color: #8B2635; text-decoration: none; font-size: 12px;">
+                <a href="${siteUrl('/settings')}" style="color: #8B2635; text-decoration: none; font-size: 12px;">
                   Manage Preferences
                 </a>
               </p>

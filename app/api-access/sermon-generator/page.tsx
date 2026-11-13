@@ -59,7 +59,7 @@ export default function SermonGeneratorAPIDocs() {
                 <pre className="text-sm overflow-x-auto">
                   <code className="text-foreground">
                     {`// Generate a 30-minute expository sermon on John 3:16
-const response = await fetch('https://veritasapp.vercel.app/api/sermon/generate', {
+const response = await fetch('https://www.veritasapp.au/api/sermon/generate', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
@@ -223,7 +223,7 @@ console.log(sermon.title); // "God's Unfathomable Love"`}
                     {`import requests
 
 def generate_sermon(api_key, passage, duration=30):
-    url = "https://veritasapp.vercel.app/api/sermon/generate"
+    url = "https://www.veritasapp.au/api/sermon/generate"
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {api_key}"
@@ -258,7 +258,7 @@ print(f"Sermon Title: {sermon['sermon']['title']}")`}
                   <code className="text-foreground">
                     {`const generateSermon = async (passage, duration = 30) => {
   const response = await fetch(
-    'https://veritasapp.vercel.app/api/sermon/generate',
+    'https://www.veritasapp.au/api/sermon/generate',
     {
       method: 'POST',
       headers: {

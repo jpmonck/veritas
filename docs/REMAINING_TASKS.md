@@ -468,6 +468,11 @@ reader is wired to them, all of that work changes nothing a user can see.
 ### P0 - production configuration still missing
 Signup fails closed with 503 until these exist in Vercel's production
 environment; everything below is set locally today:
+- `NEXT_PUBLIC_SITE_URL` should be set to `https://www.veritasapp.au` for
+  Production as belt-and-braces. That `www` host is the canonical origin: the
+  apex 308-redirects to it, so a canonical naming the apex would point at a
+  redirect. Leaving the var unset is also correct — `lib/site.ts` falls back to
+  the same origin and refuses to let a `*.vercel.app` deployment host win;
 - `TURNSTILE_SECRET_KEY` / `NEXT_PUBLIC_TURNSTILE_SITE_KEY` — present in
   `.env`/`.env.local` (widget "Veritas signup", secret verified against
   siteverify); still to add to Vercel for Production. Preview deployments are
