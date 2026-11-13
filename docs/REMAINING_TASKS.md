@@ -266,10 +266,10 @@ Still required from the operator:
 
 ## Migrations: applied (verified 2026-11-13)
 
-All fifteen are applied to the live project; every object below resolves. The
-four newest before this batch were verified object-by-object against the live
-schema on 2026-11-12, and the 2026-11-13 batches on 2026-11-13 (constraints,
-indexes, RLS, policies, triggers, grants), not just by name.
+All eighteen are applied to the live project; every object below resolves. The
+four newest before the 2026-11-13 batches were verified object-by-object against
+the live schema on 2026-11-12, and the 2026-11-13 batches on 2026-11-13
+(constraints, indexes, RLS, policies, triggers, grants), not just by name.
 
 ```
 20261026100000_audio_cache_hardening.sql              applied
@@ -287,6 +287,9 @@ indexes, RLS, policies, triggers, grants), not just by name.
 20261113110000_drop_obsolete_backups.sql                     applied 2026-11-13
 20261113120000_occurrence_tables_rls.sql                     applied 2026-11-13
 20261113130000_hebrew_morphemes_audit_role_policy.sql        applied 2026-11-13
+20261113140000_corpus_tables_rls.sql                         applied 2026-11-13
+20261113150000_scholar_works_rls.sql                         applied 2026-11-13
+20261113160000_cache_tables_rls.sql                          applied 2026-11-13
 ```
 
 `20261112090000` exists because `20261027100000` created
@@ -309,20 +312,42 @@ backups (`gre_wd_backup_20250212` 5,624 rows, `heb_wd_backup_20250212` 8,724,
 `word_embeddings_backup_20250212` 1,052) and locks the 45-row
 `hebrew_occurrences_annotation_backup_20261021` the same way.
 
-The same exposure **still exists on 14 public tables** — `get_advisors` →
-`rls_disabled_in_public` after these batches, down from 27 (17 before
-`20261113120000`) — all still carrying the `anon` INSERT/UPDATE/DELETE/TRUNCATE
-grant: `biblical_events`, `biblical_places`, `biblical_texts`,
-`cached_translations`, `content_templates`, `enhanced_biblical_texts`,
-`historical_boundaries`, `instant_answers`, `scholar_works`,
-`scholar_works_embeddings`, `spatial_ref_sys`, `thematic_dictionary`,
-`thematic_relationships`, `translation_quality_reports`.
+The RLS pass is now **complete**: `get_advisors` → `rls_disabled_in_public`
+reports **1**, down from 27. The only remaining table is `spatial_ref_sys`,
+which is intentionally exempt: it is PostGIS-owned (`relowner = supabase_admin`),
+cannot be locked as `postgres`, and must NOT get RLS because `ST_Transform` reads
+it as the invoking role.
 
-`biblical_places` still needs Batch 2b (RLS stays off until then; its definer
-RPCs are already closed by `20261113090000`). `spatial_ref_sys` cannot be locked
-as `postgres` (it is owned by the PostGIS extension) and should not get RLS:
-`ST_Transform` reads it as the invoking role. Locking the other twelve is a
-separate decision with its own read-path review, not a side effect of this work.
+Batches 2b, 2c and 3 closed the other thirteen on 2026-11-13:
+
+- `20261113140000_corpus_tables_rls.sql` — `biblical_texts`,
+  `enhanced_biblical_texts`, `thematic_dictionary`, `thematic_relationships`,
+  `biblical_places`, `biblical_events`, `historical_boundaries`;
+- `20261113150000_scholar_works_rls.sql` — `scholar_works`,
+  `scholar_works_embeddings`;
+- `20261113160000_cache_tables_rls.sql` — `cached_translations`,
+  `instant_answers`, `content_templates`, `translation_quality_reports`.
+
+Each has RLS on, exactly one permissive SELECT policy for `anon, authenticated`
+(`using (true)`), zero write policies, and `revoke all privileges` from both
+roles followed by a re-grant of SELECT. `veritas_audit_ro` is deliberately not
+named in these policies: it holds no SELECT grant on any of the thirteen, and
+the nightly audit reads only the three occurrence tables, so adding it would be
+a no-op. The nightly-audit rule still applies to every table that role actually
+reads.
+
+The browser-side search RPCs (`semantic_bible_search`,
+`contextual_bible_search`, `cross_reference_semantic_search`,
+`get_recommended_content`) are SECURITY INVOKER (`prosecdef = false`, verified
+live), so `enhanced_biblical_texts` and `thematic_dictionary` needed a real anon
+SELECT policy: without it, browser semantic search would return nothing without
+raising. Proven with the anon key over REST after the lock —
+`contextual_bible_search` returned rows, `cross_reference_semantic_search`
+returned 3,489 bytes for `1 Peter 1:3`, and `/api/geography/places|events|boundaries`
+returned 59 places, 0 events (empty table) and 13 boundaries. `biblical_places`
+was the one table where RLS was not the only gate, so its migration re-asserts
+that `anon`/`authenticated` cannot EXECUTE `insert_biblical_place`,
+`update_biblical_place` or `update_biblical_place_coordinates`.
 
 Batch 2a, `20261113120000_occurrence_tables_rls.sql`, closed the three
 occurrence tables: RLS on, exactly one permissive SELECT policy per table
@@ -428,12 +453,6 @@ Signup fails closed with 503 until these exist:
 - `RATE_LIMIT_HASH_SALT` and `ADMIN_USER_IDS`;
 - a daily `select public.prune_api_rate_limits();` schedule.
 
-### P1 - finish the RLS pass (14 tables)
-Batches 2b (corpus and geography), 2c (scholar works), 3 (caches). Every policy
-must include `veritas_audit_ro` or the nightly integrity job reads zero rows.
-`spatial_ref_sys` is PostGIS-owned: it cannot be locked as `postgres`, and must
-not get RLS because `ST_Transform` reads it as the invoking role.
-
 ### P1 - stop the class recurring
 `pg_default_acl` grants ALL on every new `public` table to `anon` and
 `authenticated`, which is why this class keeps reappearing in every new
@@ -446,10 +465,24 @@ migration. Fix the default privileges once, plus a policy template.
 - Voice capture's `audio_status` never becomes `missing`, so audio removed
   out-of-band still shows Listen and answers 503 "temporarily unavailable".
   There is also no sweeper for abandoned `pending` reservations.
-- `/admin/cached-translations` has no auth gate (read-only; the cache is public).
+- `/admin/cached-translations` has no auth gate (read-only; the cache is public,
+  and the 2026-11-13 RLS policy grants `anon` SELECT only).
 - `backfill-hebrew-morphemes --limit=N` selects the first N unlinked rows by id,
   so repeating the same N is a no-op. This matters on a fresh environment.
 - `commentary-pipeline-service.ts` still writes with `SERVICE_ROLE || ANON`.
+- `app/api/translation/ai/route.ts` still builds one client as
+  `SERVICE_ROLE || ANON` and uses it for `cached_translations` updates and
+  upserts. With the service key set it runs as `service_role`; without it, the
+  writes now fail closed at the database. Split it into read and write clients
+  like the three admin/service paths.
+- `semantic_bible_search` fails for every role with
+  `42702 column reference "term" is ambiguous` — a pre-existing defect in the
+  function body (`unnest(query_terms) as term` shadows `thematic_dictionary.term`),
+  not an RLS effect. `lib/services/semantic-bible-search.ts` logs it and falls
+  through to embeddings, so it is silent rather than loud.
+- `get_recommended_content` returns `42501` for `anon`: it is SECURITY INVOKER
+  and reads `user_learning_patterns`, which `20261113100000` made
+  service-role-only. It works with the service role and has no app caller today.
 - `hebrew_occurrence_morphemes` retains `REFERENCES`/`TRIGGER`/`MAINTAIN` grants
   for `anon`/`authenticated`. They cannot write a row, but it is untidy.
 
