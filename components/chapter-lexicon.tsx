@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import type { ChapterLexiconVerse, ChapterLexiconWord } from '@/lib/services/chapter-lexicon'
+import type { HebrewMorphemeReading } from '@/lib/schemas/theological'
 import {
   resolveLexicalGloss,
   type LexicalGlossResolution,
@@ -99,6 +100,64 @@ export function scriptFor(language: ChapterLexiconWord['language']) {
   return { className: 'font-[family-name:var(--font-script)]', lang: 'la', dir: 'ltr' as const }
 }
 
+function morphemeMarker(morpheme: HebrewMorphemeReading): string | null {
+  // The state is the classifier's verdict. Never soften it into a gloss: an
+  // absent entry and an undetermined reading are different absences, and the
+  // reader is told which one this is.
+  if (morpheme.state === 'no_lexicon_entry') return 'no lexicon entry'
+  if (morpheme.state === 'unresolved') return 'reading undetermined'
+  return null
+}
+
+function MorphemeList({
+  morphemes,
+  language,
+}: {
+  morphemes: readonly HebrewMorphemeReading[]
+  language: ChapterLexiconWord['language']
+}) {
+  const script = scriptFor(language)
+  return (
+    <ol
+      className="mt-1 flex list-none flex-wrap items-baseline gap-x-2 gap-y-0.5"
+      dir={script.dir}
+    >
+      {morphemes.map((morpheme) => {
+        const marker = morphemeMarker(morpheme)
+        // A linked component's text is the joined lexicon's own definition.
+        // `readerGloss` only removes display apparatus; it never supplies text.
+        const gloss = marker ? '' : readerGloss(morpheme.definition ?? '')
+        return (
+          <li key={morpheme.index} className="flex items-baseline gap-1" title={morpheme.role}>
+            <span className={`${script.className} text-sm leading-snug`} lang={script.lang} dir={script.dir}>
+              {morpheme.surface}
+            </span>
+            {marker ? (
+              <span
+                className="text-[10px] italic leading-snug text-amber-700 dark:text-amber-500"
+                dir="ltr"
+                lang="en"
+              >
+                {marker}
+              </span>
+            ) : gloss ? (
+              <span className="max-w-[9rem] text-[10px] leading-snug text-muted-foreground" dir="auto" lang="en">
+                {gloss}
+              </span>
+            ) : (
+              // Linked but no definition survived the join: say so rather than
+              // leave an unexplained blank that reads like a gloss.
+              <span className="text-[10px] italic leading-snug text-muted-foreground" dir="ltr" lang="en">
+                no gloss stored
+              </span>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
 function WordChip({
   word,
   personal,
@@ -137,10 +196,23 @@ function WordChip({
           {gloss}
         </span>
       ) : null}
+      {word.morphemes && word.morphemes.length > 0 ? (
+        <MorphemeList morphemes={word.morphemes} language={word.language} />
+      ) : null}
+      {word.origin === 'backfill' ? (
+        // The word exists in `hebrew_occurrences`, not in the Aramaic table.
+        // "Table" matters: most backfilled rows are Aramaic words whose lexicon
+        // entry lives in the Hebrew table, not Hebrew-language words.
+        <span className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground" dir="ltr" lang="en">
+          borrowed from Hebrew table
+        </span>
+      ) : null}
       {personal ? <GlossLayerBadge resolution={personal} className="mt-0.5" /> : null}
     </>
   )
-  const className = 'flex max-w-[10rem] flex-col items-start'
+  const className = word.morphemes?.length
+    ? 'flex max-w-[16rem] flex-col items-start'
+    : 'flex max-w-[10rem] flex-col items-start'
   if (!word.strongsNumber) return <span className={className}>{body}</span>
   return (
     <Link
@@ -226,6 +298,9 @@ export function ChapterLexicon({
   const englishByVerse = new Map(english.map((verse) => [verse.verse, verse.text]))
   const ordered = verses.some((verse) => verse.ordered)
   const loose = verses.some((verse) => !verse.ordered)
+  const hasMorphemes = verses.some((verse) =>
+    verse.words.some((word) => (word.morphemes?.length ?? 0) > 0),
+  )
 
   /**
    * Per-word personal resolution, using the same pure resolver the services
@@ -271,6 +346,13 @@ export function ChapterLexicon({
         Words stored for {book} {chapter}, with the lexicon gloss and pronunciation. Select a word to open its entry.
         {ordered && loose ? ' A running line appears where the text order is stored.' : ''}
       </p>
+      {hasMorphemes ? (
+        <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground" dir="ltr" lang="en">
+          A fused form is shown as the parts the source stores. A part with{' '}
+          <span className="font-medium text-foreground">no lexicon entry</span> or{' '}
+          <span className="font-medium text-foreground">reading undetermined</span> is marked rather than glossed.
+        </p>
+      ) : null}
       {glossOverlays.size > 0 ? (
         <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground" dir="ltr" lang="en">
           Glosses marked <span className="font-medium text-foreground">Your gloss</span> come from your personal

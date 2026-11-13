@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { BiblicalTextSchema, CrossReferenceSchema, LexicalWordSchema, OriginalLanguageWordSchema } from '@/lib/schemas/theological';
 import type { OriginalLanguageWord } from '@/lib/schemas/theological';
 import { logger } from '@/lib/logger';
@@ -9,6 +10,8 @@ import { normalizeBookName } from '@/utils/book-helpers';
 import { canonicalBookKey, referenceMatchesCanonical } from '@/lib/bible/verse-text';
 import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts';
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge';
+import { fetchMorphemesForOccurrences } from '@/lib/services/hebrew-morphemes';
+import type { HebrewMorphemeReading } from '@/lib/schemas/theological';
 import {
   availableTextBases,
   blockedTextBaseNotice,
@@ -768,22 +771,22 @@ export class BibleDataService {
       // - el-x-koine_ugnt for NT (Greek)
       // - hbo-x-masoretic_uhlt for OT (Hebrew)
       // Note: Unfolding Word doesn't have separate Aramaic module, Aramaic is in Hebrew OT module
-      const module = isOT ? 'hbo-x-masoretic_uhlt' : 'el-x-koine_ugnt';
+      const uwModule = isOT ? 'hbo-x-masoretic_uhlt' : 'el-x-koine_ugnt';
 
       const chapterStr = String(parsed.chapter).padStart(2, '0');
       const chapterUnpadded = String(parsed.chapter);
-      const chapterCacheKey = `uw-chapter-${module}-${bookUW}-${chapterStr}`;
+      const chapterCacheKey = `uw-chapter-${uwModule}-${bookUW}-${chapterStr}`;
       let chapterData = this.getCached<Record<string, any>>(chapterCacheKey);
 
       // Try different URL formats - git.door43.org structure may vary
       // Updated to try more variations including unpadded chapter numbers
       const urls = [
-        `https://git.door43.org/unfoldingWord/${module}/raw/master/content/${bookUW}/${chapterStr}.json`,
-        `https://git.door43.org/unfoldingWord/${module}/raw/master/content/${bookUW}/${chapterUnpadded}.json`,
-        `https://git.door43.org/unfoldingWord/${module}/raw/branch/master/content/${bookUW}/${chapterStr}.json`,
-        `https://git.door43.org/unfoldingWord/${module}/raw/branch/master/content/${bookUW}/${chapterUnpadded}.json`,
-        `https://git.door43.org/unfoldingWord/${module}/raw/HEAD/content/${bookUW}/${chapterStr}.json`,
-        `https://git.door43.org/unfoldingWord/${module}/raw/HEAD/content/${bookUW}/${chapterUnpadded}.json`,
+        `https://git.door43.org/unfoldingWord/${uwModule}/raw/master/content/${bookUW}/${chapterStr}.json`,
+        `https://git.door43.org/unfoldingWord/${uwModule}/raw/master/content/${bookUW}/${chapterUnpadded}.json`,
+        `https://git.door43.org/unfoldingWord/${uwModule}/raw/branch/master/content/${bookUW}/${chapterStr}.json`,
+        `https://git.door43.org/unfoldingWord/${uwModule}/raw/branch/master/content/${bookUW}/${chapterUnpadded}.json`,
+        `https://git.door43.org/unfoldingWord/${uwModule}/raw/HEAD/content/${bookUW}/${chapterStr}.json`,
+        `https://git.door43.org/unfoldingWord/${uwModule}/raw/HEAD/content/${bookUW}/${chapterUnpadded}.json`,
       ];
 
       if (!chapterData) {
@@ -1226,6 +1229,7 @@ export class BibleDataService {
           const { data: hebrewData, error: hebrewError } = await supabase
             .from('hebrew_occurrences')
             .select(`
+              id,
               form,
               word_index,
               context_window,
@@ -1264,8 +1268,15 @@ export class BibleDataService {
           
           if (hebrewData && hebrewData.length > 0) {
             logger.info(`Found ${hebrewData.length} Hebrew words in database for ${reference} (using book="${bookVar}")`);
+            // The 5,951 occurrences with no `hebrew_word_id` are fused forms;
+            // one batched read supplies every component the reader can show.
+            const morphemesByOccurrence = await this.loadMorphemes(
+              supabase,
+              hebrewData as Array<Record<string, unknown>>,
+            );
             words = hebrewData.map((item: any, index: number) => {
               const semanticDomain = item.hebrew_words?.semantic_domain || [];
+              const morphemes = typeof item.id === 'string' ? morphemesByOccurrence.get(item.id) : undefined;
               return {
                 word: item.form || item.hebrew_words?.lemma || '',
                 lemma: item.hebrew_words?.lemma || undefined,
@@ -1303,6 +1314,7 @@ export class BibleDataService {
                 bhsaPdp: item.bhsa_pdp || undefined,
                 bhsaFrequency: typeof item.bhsa_frequency === 'number' ? item.bhsa_frequency : undefined,
                 wlcId: item.wlc_id || undefined,
+                ...(morphemes && morphemes.length > 0 ? { morphemes } : {}),
               };
             }).filter((w: any) => w.word && w.word.trim().length > 0);
             break; // Found data, stop trying variations
@@ -1317,6 +1329,7 @@ export class BibleDataService {
           const { data: aramaicData, error: aramaicError } = await supabase
             .from('aramaic_occurrences')
             .select(`
+              id,
               form,
               word_index,
               context_window,
@@ -1360,6 +1373,7 @@ export class BibleDataService {
           const { data: hebrewCompanion, error: hebrewCompanionError } = await supabase
             .from('hebrew_occurrences')
             .select(`
+              id,
               form,
               word_index,
               context_window,
@@ -1404,12 +1418,22 @@ export class BibleDataService {
               `Found ${merged.length} Aramaic verse words in database for ${reference} ` +
                 `(${merged.length - backfilled} Aramaic, ${backfilled} backfilled from Hebrew, using book="${bookVar}")`,
             );
+            // The bound Aramaic forms only exist as backfilled Hebrew rows;
+            // their components are the only stored reading. One batched read
+            // for the whole verse, never one per word.
+            const morphemesByOccurrence = await this.loadMorphemes(
+              supabase,
+              merged
+                .filter((entry) => entry.origin === 'backfill')
+                .map((entry) => entry.row as Record<string, unknown>),
+            );
             words = merged.map(({ row, position, origin }) => {
               // A backfilled row came from `hebrew_occurrences`, so its lemma,
               // gloss and morphology resolve against `hebrew_words`, not
               // `aramaic_words`. `originalLanguage` stays Aramaic because the
               // verse and the text are Aramaic; the origin is the lexicon's.
               const lexicon = origin === 'backfill' ? row.hebrew_words : row.aramaic_words;
+              const morphemes = typeof row.id === 'string' ? morphemesByOccurrence.get(row.id) : undefined;
               return {
                 word: row.form || lexicon?.lemma || '',
                 lemma: lexicon?.lemma || undefined,
@@ -1446,6 +1470,7 @@ export class BibleDataService {
                 bhsaSp: row.bhsa_sp || undefined,
                 bhsaPdp: row.bhsa_pdp || undefined,
                 bhsaFrequency: typeof row.bhsa_frequency === 'number' ? row.bhsa_frequency : undefined,
+                ...(morphemes && morphemes.length > 0 ? { morphemes } : {}),
               };
             }).filter((w: any) => w.word && w.word.trim().length > 0);
             break;
@@ -1618,6 +1643,36 @@ export class BibleDataService {
         }`,
       );
       return absent;
+    }
+  }
+
+  /**
+   * Fetch the child rows for this read's fused occurrences in one batched read.
+   *
+   * Only a row whose `hebrew_word_id` is explicitly null qualifies. Words that
+   * resolve to a single lemma keep exactly the shape they had, and a caller row
+   * that does not carry the column (an older fixture) cannot trigger a query.
+   * A failed read degrades to no breakdown rather than failing the verse: the
+   * surface form is still authoritative and no gloss is invented.
+   */
+  private async loadMorphemes(
+    client: SupabaseClient,
+    rows: ReadonlyArray<Record<string, unknown>>,
+  ): Promise<Map<string, HebrewMorphemeReading[]>> {
+    const ids: string[] = [];
+    for (const row of rows) {
+      if (row.hebrew_word_id === null && typeof row.id === 'string' && row.id.length > 0) {
+        ids.push(row.id);
+      }
+    }
+    if (ids.length === 0) return new Map();
+    try {
+      return await fetchMorphemesForOccurrences(client, ids);
+    } catch (error) {
+      logger.warn(
+        `Hebrew morpheme breakdown skipped: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return new Map();
     }
   }
 

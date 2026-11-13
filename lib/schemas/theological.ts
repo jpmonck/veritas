@@ -54,6 +54,29 @@ export const ParsingSchema = z.object({
   state: z.string().optional(), // Hebrew: absolute, construct, pronominal
 });
 
+/**
+ * One component of a fused Hebrew or Aramaic occurrence.
+ *
+ * `state` is the classifier's verdict and is never upgraded for display:
+ * `linked` means the component resolved to a real `hebrew_words` row and
+ * `definition` is that row's own gloss; `no_lexicon_entry` means the lexicon
+ * has no numbered entry for the component; `unresolved` means the source shape
+ * looks lexical but no reading was determined. Only `linked` may carry a gloss.
+ */
+export const HebrewMorphemeSchema = z.object({
+  index: z.number().int(),
+  surface: z.string(),
+  morphCode: z.string(),
+  role: z.string(),
+  candidateStrongs: z.string().nullable(),
+  state: z.enum(['linked', 'no_lexicon_entry', 'unresolved']),
+  strongsNumber: z.string().nullable(),
+  lemma: z.string().nullable(),
+  definition: z.string().nullable(),
+});
+
+export type HebrewMorphemeReading = z.infer<typeof HebrewMorphemeSchema>;
+
 // Original Language Word Schema (for arrays in exegesis)
 export const OriginalLanguageWordSchema = z.object({
   word: z.string(),
@@ -88,6 +111,11 @@ export const OriginalLanguageWordSchema = z.object({
   verseText: z.string().optional(),
   cognates: z.array(z.string()).optional(),
   wlcId: z.string().optional(),
+  /**
+   * Present only for a fused occurrence whose single `hebrew_word_id` is null.
+   * The reader renders the components instead of inventing one fused gloss.
+   */
+  morphemes: z.array(HebrewMorphemeSchema).optional(),
 });
 
 export type OriginalLanguageWord = z.infer<typeof OriginalLanguageWordSchema>;

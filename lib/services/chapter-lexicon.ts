@@ -3,10 +3,9 @@ import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { englishChapterSources } from '@/lib/bible/hebrew-versification'
 import { spokenReading } from '@/lib/services/spoken-reading'
 import type { LexiconLanguage } from '@/lib/services/lexicon-catalog'
-import {
-  mergeAramaicVerseRows,
-  type OccurrenceRowOrigin,
-} from '@/lib/services/occurrence-merge'
+import type { OccurrenceRowOrigin } from '@/lib/services/occurrence-merge'
+import { fetchMorphemesForOccurrences } from '@/lib/services/hebrew-morphemes'
+import type { HebrewMorphemeReading } from '@/lib/schemas/theological'
 import {
   asTextBase,
   isMissingTextBaseColumn,
@@ -45,6 +44,12 @@ export interface ChapterLexiconWord {
    * answered, and this records which layer it was so the reader can label it.
    */
   personal?: LexicalGlossResolution
+  /**
+   * Present only when the occurrence has no single `hebrew_word_id` and the
+   * child table stores its split. Each component is rendered on its own; the
+   * word's own `gloss` stays empty, because a fused form has no one lemma.
+   */
+  morphemes?: HebrewMorphemeReading[]
 }
 
 export interface ChapterLexiconVerse {
@@ -80,6 +85,10 @@ interface RawWord {
   language: LexiconLanguage
   textBase: TextBase | null
   origin?: OccurrenceRowOrigin
+  occurrenceId?: string
+  /** True when the occurrence has no `hebrew_word_id` and needs its child rows. */
+  needsMorphemes?: boolean
+  morphemes?: HebrewMorphemeReading[]
 }
 
 // One client per database, so the knowledge that `text_base` is absent can be
@@ -168,6 +177,7 @@ function toWord(form: string, row: RawWord | undefined, language: LexiconLanguag
     language,
     origin: row?.origin ?? 'primary',
     textBase: row?.textBase ?? null,
+    ...(row?.morphemes && row.morphemes.length > 0 ? { morphemes: row.morphemes } : {}),
   }
 }
 
@@ -180,12 +190,12 @@ function languagesFor(book: string, chapter: number): LexiconLanguage[] {
 
 async function loadRows(
   client: SupabaseClient,
-  language: LexiconLanguage,
+  language: 'greek' | 'hebrew',
   book: string,
   chapter: number,
 ): Promise<RawWord[]> {
-  const table = language === 'greek' ? 'greek_occurrences' : language === 'hebrew' ? 'hebrew_occurrences' : 'aramaic_occurrences'
-  const wordTable = language === 'greek' ? 'greek_words' : language === 'hebrew' ? 'hebrew_words' : 'aramaic_words'
+  const table = language === 'greek' ? 'greek_occurrences' : 'hebrew_occurrences'
+  const wordTable = language === 'greek' ? 'greek_words' : 'hebrew_words'
   const indexColumns = language === 'greek' ? ['position'] : ['word_index', 'position']
   let indexColumn = indexColumns[0]
   const rows: RawWord[] = []
@@ -203,9 +213,12 @@ async function loadRows(
         // `text_base` exists only on `greek_occurrences`; selecting it from the
         // Hebrew or Aramaic tables would fail the whole chapter query.
         const baseColumn = includeBase ? ', text_base' : ''
+        // `hebrew_word_id` decides whether the occurrence is a fused form that
+        // needs its child morpheme rows; `id` is the key those rows point at.
+        const identityColumns = language === 'hebrew' ? 'id, hebrew_word_id, ' : ''
         let request = client
           .from(table)
-          .select(`verse, form, context_window${baseColumn}, ${candidate}, ${wordTable}(lemma, transliteration, phonetic, strongs_number, definition)`)
+          .select(`verse, form, context_window${baseColumn}, ${identityColumns}${candidate}, ${wordTable}(lemma, transliteration, phonetic, strongs_number, definition)`)
           .eq('book', book)
           .eq('chapter', chapter)
         // Legacy phase-1 Hebrew rows have word_index IS NULL and duplicate a
@@ -256,12 +269,160 @@ async function loadRows(
         gloss: shortGloss(asText(record?.definition)),
         language,
         textBase: language === 'greek' ? asTextBase(item.text_base) : null,
+        occurrenceId: language === 'hebrew' ? asText(item.id) : undefined,
+        // A strict null matters: a real PostgREST row always carries the
+        // column, while an older test double that omits it must not trigger a
+        // morpheme read.
+        needsMorphemes:
+          language === 'hebrew' &&
+          item.hebrew_word_id === null &&
+          typeof item.id === 'string' &&
+          item.id.length > 0,
       })
     }
     if (data.length < 1000) break
   }
 
   return rows.filter((row) => row.verse > 0)
+}
+
+/**
+ * Read an Aramaic chapter from the canonical union view.
+ *
+ * `aramaic_occurrences` is a partial derivative: it holds only the 4,305
+ * positions the Aramaic importer could resolve, while 525 positions in 200
+ * verses are borrowed from `hebrew_occurrences`. Reading it directly served a
+ * short verse as complete. The view already returns the union by position and
+ * labels each row `primary` or `backfill`, so the chapter no longer merges two
+ * tables in the browser.
+ *
+ * The view carries the lexicon's lemma and definition but not its
+ * transliteration, so pronunciation is looked up separately by the view's
+ * `occurrence_id` (see `loadAramaicPhonetics`). Nothing is presented from
+ * `aramaic_occurrences` that the union does not name.
+ */
+async function loadAramaicUnionRows(
+  client: SupabaseClient,
+  book: string,
+  chapter: number,
+): Promise<RawWord[]> {
+  const rows: RawWord[] = []
+  for (let from = 0; from < 8000; from += 1000) {
+    const { data, error } = await client
+      .from('aramaic_occurrence_union')
+      .select(
+        'verse, word_index, form, context_window, origin, occurrence_id, strongs_number, lemma, definition',
+      )
+      .eq('book', book)
+      .eq('chapter', chapter)
+      .order('word_index', { ascending: true })
+      .range(from, from + 999)
+      .returns<Record<string, unknown>[]>()
+
+    if (error) {
+      // No silent fallback to the partial table: an unreadable union means the
+      // canonical text is unavailable, not that the derivative may stand in.
+      console.warn(`Aramaic union read failed for ${book} ${chapter}: ${error.message}`)
+      break
+    }
+
+    const batch = (data || []) as Record<string, unknown>[]
+    if (batch.length === 0) break
+
+    for (const item of batch) {
+      const form = asText(item.form)
+      if (!form) continue
+      const origin: OccurrenceRowOrigin = item.origin === 'backfill' ? 'backfill' : 'primary'
+      rows.push({
+        verse: typeof item.verse === 'number' ? item.verse : Number(item.verse) || 0,
+        form,
+        index: asIndex(item.word_index),
+        context: asText(item.context_window),
+        strongsNumber: asText(item.strongs_number),
+        lemma: asText(item.lemma),
+        phonetic: '',
+        gloss: shortGloss(asText(item.definition)),
+        language: 'aramaic',
+        textBase: null,
+        origin,
+        occurrenceId: asText(item.occurrence_id),
+        // A backfilled row whose lexicon join is null is one of the fused
+        // Hebrew forms: its stored components are the only reading there is.
+        needsMorphemes:
+          origin === 'backfill' &&
+          !asText(item.strongs_number) &&
+          !asText(item.lemma) &&
+          typeof item.occurrence_id === 'string' &&
+          item.occurrence_id.length > 0,
+      })
+    }
+
+    if (batch.length < 1000) break
+  }
+  return rows.filter((row) => row.verse > 0)
+}
+
+/**
+ * Replace the union's missing transliteration with the source row's own.
+ *
+ * The view exposes `lemma` and `definition` but not `transliteration` or
+ * `phonetic`; the reader prints the pronunciation next to the form, so losing
+ * it would be a visible regression. This is a detail lookup keyed by the id the
+ * union itself returned, not a second presentation source: every word and its
+ * order still come from the union.
+ *
+ * Ids are sliced: a whole Aramaic chapter can hold several hundred words, and
+ * one `.in` list that long is rejected by the REST gateway as a Bad Request.
+ * Slices are still batched reads, never one request per word.
+ */
+async function loadAramaicPhonetics(
+  client: SupabaseClient,
+  rows: readonly RawWord[],
+): Promise<Map<string, string>> {
+  const aramaicIds = new Set<string>()
+  const hebrewIds = new Set<string>()
+  for (const row of rows) {
+    if (!row.occurrenceId) continue
+    if (row.origin === 'backfill') hebrewIds.add(row.occurrenceId)
+    else aramaicIds.add(row.occurrenceId)
+  }
+
+  const readings = new Map<string, string>()
+
+  async function collect(
+    table: 'aramaic_occurrences' | 'hebrew_occurrences',
+    wordTable: 'aramaic_words' | 'hebrew_words',
+    ids: Set<string>,
+  ) {
+    if (ids.size === 0) return
+    const allIds = [...ids]
+    for (let start = 0; start < allIds.length; start += 150) {
+      const slice = allIds.slice(start, start + 150)
+      const { data, error } = await client
+        .from(table)
+        .select(`id, ${wordTable}(transliteration, phonetic)`)
+        .in('id', slice)
+        .returns<Record<string, unknown>[]>()
+      if (error) {
+        console.warn(`Aramaic pronunciation lookup failed for ${table}: ${error.message}`)
+        continue
+      }
+      for (const item of data ?? []) {
+        const id = asText(item.id)
+        if (!id) continue
+        const linked = item[wordTable]
+        const record = (Array.isArray(linked) ? linked[0] : linked) as Record<string, unknown> | null
+        const reading = asText(record?.phonetic) || asText(record?.transliteration)
+        if (reading) readings.set(id, reading)
+      }
+    }
+  }
+
+  await Promise.all([
+    collect('aramaic_occurrences', 'aramaic_words', aramaicIds),
+    collect('hebrew_occurrences', 'hebrew_words', hebrewIds),
+  ])
+  return readings
 }
 
 function verseTextBase(rows: readonly RawWord[]): TextBase | null {
@@ -332,53 +493,74 @@ export async function getChapterLexicon(
   const client = corpus()
   if (!client) return { book, chapter, verses: [] }
 
-  const grouped = new Map<number, RawWord[]>()
+  const collected: RawWord[] = []
   for (const language of languagesFor(book, chapter)) {
+    // The Latin course vocabulary has its own service and never appears in a
+    // chapter lexicon; the union below only knows the three biblical corpora.
+    if (language === 'latin') continue
     // `hebrew_occurrences` and `aramaic_occurrences` share the Leningrad/MT
     // numbering, so both need the split. Greek does not move. Daniel is the
     // first book where this matters for Aramaic: its Aramaic chapters 4–6 are
-    // the split ones.
+    // the split ones. The Aramaic read comes from the union view, which already
+    // contains the Hebrew backfill, so no per-chapter merge is needed.
     const sources = language === 'greek'
       ? [{ chapter, verseFrom: 1, verseTo: 999, displayOffset: 0 }]
       : englishChapterSources(book, chapter)
     for (const source of sources) {
-      const rows = await loadRows(client, language, book, source.chapter)
+      const rows = language === 'aramaic'
+        ? await loadAramaicUnionRows(client, book, source.chapter)
+        : await loadRows(client, language, book, source.chapter)
       for (const row of rows) {
         if (row.verse < source.verseFrom || row.verse > source.verseTo) continue
         const displayVerse = row.verse + source.displayOffset
-        const list = grouped.get(displayVerse) || []
-        list.push({ ...row, verse: displayVerse })
-        grouped.set(displayVerse, list)
+        collected.push({ ...row, verse: displayVerse })
       }
     }
+  }
+
+  // One batched read for every fused form in the chapter. The ids are collected
+  // across all verses first, so a thirty-verse chapter issues one query rather
+  // than one per word — the N+1 this codebase has already paid for once.
+  const morphemeIds = collected.flatMap((row) =>
+    row.needsMorphemes && row.occurrenceId ? [row.occurrenceId] : [],
+  )
+  const [morphemesByOccurrence, phonetics] = await Promise.all([
+    fetchMorphemesForOccurrences(client, morphemeIds),
+    loadAramaicPhonetics(client, collected.filter((row) => row.language === 'aramaic')),
+  ])
+
+  for (const row of collected) {
+    if (row.occurrenceId) {
+      const reading = phonetics.get(row.occurrenceId)
+      if (reading) row.phonetic = reading
+      const morphemes = morphemesByOccurrence.get(row.occurrenceId)
+      if (morphemes && morphemes.length > 0) row.morphemes = morphemes
+    }
+  }
+
+  const grouped = new Map<number, RawWord[]>()
+  for (const row of collected) {
+    const list = grouped.get(row.verse) ?? []
+    list.push(row)
+    grouped.set(row.verse, list)
   }
 
   const verses = [...grouped.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([verse, rows]) => {
-      // `aramaic_occurrences` is a partial derivative of
-      // `hebrew_occurrences`, so a chapter with any Aramaic row must be read
-      // as the union of both tables. The old code kept the Aramaic rows and
-      // dropped the Hebrew backfill (Ezra 4:9 showed 7 of its 17 words). The
-      // union still prevents the duplicate it was guarding against: the
-      // merge is keyed by `word_index`, and the Aramaic row wins wherever
-      // both tables have that position.
+      // A verse with any canonical Aramaic row is served from the union alone;
+      // adding the Hebrew rows back would duplicate every shared position. A
+      // Hebrew verse inside an Aramaic chapter (Daniel 2:1–3) has no union row
+      // and falls through to the Hebrew table untouched.
       const aramaic = rows.filter((row) => row.language === 'aramaic')
       if (aramaic.length === 0) {
         return buildVerse(verse, rows, rows[0]?.language ?? 'hebrew')
       }
 
-      const merged = mergeAramaicVerseRows(
-        aramaic.map((row) => ({ ...row, word_index: row.index })),
-        rows
-          .filter((row) => row.language === 'hebrew')
-          .map((row) => ({ ...row, word_index: row.index })),
-      ).map(({ row, origin }) => ({ ...row, origin }))
-
       // The verse is Aramaic even when position 1 was backfilled; deriving
-      // the language from `merged[0]` would hand the whole verse to Hebrew
+      // the language from the first row would hand the whole verse to Hebrew
       // pronunciation and the Hebrew screen-reader tag.
-      return buildVerse(verse, merged, 'aramaic')
+      return buildVerse(verse, aramaic, 'aramaic')
     })
     .filter((verse): verse is ChapterLexiconVerse => verse !== null)
 

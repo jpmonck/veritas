@@ -86,6 +86,14 @@ function OccurrenceCard({ occurrence }: { occurrence: BHSADiscourseOccurrence })
           <Badge variant="outline" className="text-xs uppercase tracking-wide">
             {occurrence.language === 'aramaic' ? 'Aramaic' : 'Hebrew'}
           </Badge>
+          {occurrence.origin === 'backfill' ? (
+            // The word is stored in `hebrew_occurrences`, not the Aramaic
+            // table. "Table" matters: most backfilled rows are Aramaic words
+            // whose lexicon entry lives in the Hebrew table.
+            <Badge variant="secondary" className="text-xs">
+              borrowed from Hebrew table
+            </Badge>
+          ) : null}
           <span className="text-xs text-muted-foreground">{occurrence.form}</span>
         </div>
       </div>
