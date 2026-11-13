@@ -466,10 +466,16 @@ reader is wired to them, all of that work changes nothing a user can see.
    standalone table, which is a partial derivative (4,305 of 4,830 positions).
 
 ### P0 - production configuration still missing
-Signup fails closed with 503 until these exist:
-- `TURNSTILE_SECRET_KEY` / `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (no CAPTCHA today);
+Signup fails closed with 503 until these exist in Vercel's production
+environment; everything below is set locally today:
+- `TURNSTILE_SECRET_KEY` / `NEXT_PUBLIC_TURNSTILE_SITE_KEY` — present in
+  `.env`/`.env.local` (widget "Veritas signup", secret verified against
+  siteverify); still to add to Vercel for Production. Preview deployments are
+  only covered if `*.vercel.app` preview hosts are added to the widget's
+  allowed domains;
 - `RATE_LIMIT_HASH_SALT` and `ADMIN_USER_IDS`;
-- a daily `select public.prune_api_rate_limits();` schedule.
+- the daily prune is scheduled in Postgres already (`pg_cron` job
+  `veritas-prune-api-rate-limits`, `17 3 * * *` UTC); no Vercel var needed.
 
 ### P1 - stop the class recurring
 `pg_default_acl` grants ALL on every new `public` table to `anon` and
