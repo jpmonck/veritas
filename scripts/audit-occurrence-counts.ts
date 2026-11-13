@@ -104,6 +104,7 @@ import {
   type CorpusCompleteness,
   type LexiconCompletenessReader,
   type LexiconCorpus,
+  type LexiconCorpusName,
   type LexiconEntryRow,
   type LexiconOccurrenceRow,
 } from './lib/lexicon-completeness'
@@ -119,13 +120,11 @@ import {
 } from './lib/occurrence-database'
 import {
   auditOccurrenceCounts,
-  shapeFromAggregate,
   shapeOccurrenceRows,
   type AuditVerse,
   type OccurrenceAuditReport,
   type OccurrenceFinding,
   type SourceVerse,
-  type VerseShape,
 } from './lib/occurrence-audit'
 import { deriveWlcVerseRows, positionsToRows } from './lib/occurrence-derivation'
 import { loadGreekCorpus, WLC_BOOKS } from './lib/scripture-text'
@@ -336,7 +335,8 @@ function createPgLexiconReader(query: PgQuery): LexiconCompletenessReader {
         `select occ.book, occ.chapter, occ.verse,
                 occ.${corpus.positionColumn} as position,
                 occ.${corpus.foreignKeyColumn} as lexicon_id,
-                ${ownStrongs} as occurrence_strongs
+                ${ownStrongs} as occurrence_strongs,
+                occ.form, occ.morphological_code
            from ${corpus.table} occ
           order by occ.book, occ.chapter, occ.verse, occ.${corpus.positionColumn}, occ.id`,
       )
@@ -350,6 +350,11 @@ function createPgLexiconReader(query: PgQuery): LexiconCompletenessReader {
           row.occurrence_strongs === null || row.occurrence_strongs === undefined
             ? null
             : String(row.occurrence_strongs),
+        form: row.form === null || row.form === undefined ? null : String(row.form),
+        morphologicalCode:
+          row.morphological_code === null || row.morphological_code === undefined
+            ? null
+            : String(row.morphological_code),
       }))
     },
     async lexiconEntries(corpus: LexiconCorpus) {
@@ -361,30 +366,96 @@ function createPgLexiconReader(query: PgQuery): LexiconCompletenessReader {
   }
 }
 
-/** The minimal PostgREST client surface this reader uses. */
-interface RestLexiconClient {
-  from(table: string): {
-    select(columns: string): {
-      order(column: string, options: { ascending: boolean }): {
-        range(from: number, to: number): Promise<{ data: unknown[] | null; error: { message: string } | null }>
-      }
-    }
-  }
+/** One page request the REST lexicon reader makes. */
+export interface RestLexiconPageRequest {
+  table: string
+  columns: string
+  /**
+   * Keyset cursor: the last `id` of the previous page. Offset paging
+   * (`.range()`) is deliberately not used — its cost grows with depth (a
+   * 300,000-row offset took 5x a shallow page in the same table), and a slow
+   * page is indistinguishable from a hung one.
+   */
+  afterId: string | null
+  limit: number
 }
 
-function createRestLexiconReader(client: RestLexiconClient): LexiconCompletenessReader {
-  async function collect(
-    build: (from: number, to: number) => Promise<{ data: unknown[] | null; error: { message: string } | null }>,
-  ): Promise<unknown[]> {
+export type RestLexiconPageFetcher = (
+  request: RestLexiconPageRequest,
+) => Promise<{ data: unknown[] | null; error: { message: string } | null }>
+
+const PAGE_ATTEMPTS = 3
+const PAGE_TIMEOUT_MS = 30_000
+
+function isTransientPageError(error: unknown): boolean {
+  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+  return /fetch failed|aborted|timed out|timeout|ECONNRESET|ECONNREFUSED|socket hang up|502|503|504/i.test(
+    message,
+  )
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * Page a table by primary key instead of by offset.
+ *
+ * A single transient network failure used to abort the whole measurement with
+ * an opaque `TypeError: fetch failed` after the run had already spent most of
+ * its time — the caller could not tell a dropped socket from a hung process.
+ * Each page is now bounded by a timeout and retried; a page that still fails
+ * names its table, cursor and attempt count, so the failure is actionable.
+ */
+export function createRestLexiconReader(
+  fetchPage: RestLexiconPageFetcher,
+  limit: number | null = null,
+): LexiconCompletenessReader {
+  async function collect(label: string, table: string, columns: string): Promise<unknown[]> {
     const out: unknown[] = []
-    let from = 0
+    let afterId: string | null = null
+    let pages = 0
     for (;;) {
-      const { data, error } = await build(from, from + REST_PAGE_SIZE - 1)
-      if (error) throw new Error(error.message)
-      const page = data ?? []
+      const remaining = limit === null ? REST_PAGE_SIZE : Math.min(REST_PAGE_SIZE, limit - out.length)
+      if (remaining <= 0) break
+      let lastError: unknown = null
+      let page: unknown[] | null = null
+      for (let attempt = 1; attempt <= PAGE_ATTEMPTS; attempt += 1) {
+        try {
+          const { data, error } = await fetchPage({ table, columns, afterId, limit: remaining })
+          if (error) throw new Error(error.message)
+          page = data ?? []
+          break
+        } catch (error) {
+          lastError = error
+          if (attempt < PAGE_ATTEMPTS && isTransientPageError(error)) {
+            await sleep(500 * attempt * attempt)
+            continue
+          }
+          break
+        }
+      }
+      if (page === null) {
+        throw new Error(
+          `${label}: page ${pages + 1} (table ${table}, after id ${afterId ?? 'start'}, ` +
+            `${out.length} rows read so far) failed after ${PAGE_ATTEMPTS} attempt(s): ` +
+            `${lastError instanceof Error ? lastError.message : String(lastError)}`,
+        )
+      }
       out.push(...page)
-      if (page.length < REST_PAGE_SIZE) break
-      from += REST_PAGE_SIZE
+      pages += 1
+      if (pages % 50 === 0) {
+        console.log(`  ${label}: ${out.length} row(s) read…`)
+      }
+      if (page.length < remaining) break
+      const lastId = (page[page.length - 1] as { id?: unknown }).id
+      if (typeof lastId !== 'string' || lastId.length === 0) {
+        throw new Error(
+          `${label}: page ${pages} of ${table} has no id to page by; ` +
+            'the keyset cursor cannot advance (is `id` selected and not null?)',
+        )
+      }
+      afterId = lastId
     }
     return out
   }
@@ -392,29 +463,24 @@ function createRestLexiconReader(client: RestLexiconClient): LexiconCompleteness
   return {
     async occurrenceRows(corpus: LexiconCorpus) {
       const columns = [
+        'id',
         'book',
         'chapter',
         'verse',
         corpus.positionColumn,
         corpus.foreignKeyColumn,
         ...(corpus.occurrenceStrongsColumn ? [corpus.occurrenceStrongsColumn] : []),
+        'form',
+        'morphological_code',
       ].join(',')
-      const rows = await collect((from, to) =>
-        client
-          .from(corpus.table)
-          .select(columns)
-          .order('id', { ascending: true })
-          .range(from, to),
-      )
+      const rows = await collect(`${corpus.table} rows`, corpus.table, columns)
       return rows.map((value) => normalizeRestOccurrence(corpus, value as Record<string, unknown>))
     },
     async lexiconEntries(corpus: LexiconCorpus) {
-      const rows = await collect((from, to) =>
-        client
-          .from(corpus.lexiconTable)
-          .select('id,strongs_number,definition')
-          .order('id', { ascending: true })
-          .range(from, to),
+      const rows = await collect(
+        `${corpus.lexiconTable} entries`,
+        corpus.lexiconTable,
+        'id,strongs_number,definition',
       )
       return rows.map((value) => normalizeLexiconEntry(value as Record<string, unknown>))
     },
@@ -437,6 +503,11 @@ function normalizeRestOccurrence(
     position: position === null || position === undefined ? null : Number(position),
     lexiconId: lexiconId === null || lexiconId === undefined ? null : String(lexiconId),
     occurrenceStrongs: strongs === null || strongs === undefined ? null : String(strongs),
+    form: row.form === null || row.form === undefined ? null : String(row.form),
+    morphologicalCode:
+      row.morphological_code === null || row.morphological_code === undefined
+        ? null
+        : String(row.morphological_code),
   }
 }
 
@@ -459,7 +530,7 @@ interface OpenLexiconDatabase {
   notes: string[]
 }
 
-async function openLexiconReader(): Promise<OpenLexiconDatabase | null> {
+async function openLexiconReader(limit: number | null): Promise<OpenLexiconDatabase | null> {
   const url = databaseUrl()
   const rest = restCredentials()
   const notes: string[] = []
@@ -501,8 +572,24 @@ async function openLexiconReader(): Promise<OpenLexiconDatabase | null> {
 
   const { createClient } = await import('@supabase/supabase-js')
   const client = createClient(rest.url, rest.key, { auth: { persistSession: false } })
+
+  // Keyset paging + a per-page timeout. `.limit()` is used without `.range()`
+  // on purpose: mixing the two is how a page silently returns the wrong rows.
+  const fetchPage: RestLexiconPageFetcher = async ({ table, columns, afterId, limit }) => {
+    let request = client.from(table).select(columns).order('id', { ascending: true }).limit(limit)
+    if (afterId !== null) request = request.gt('id', afterId)
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), PAGE_TIMEOUT_MS)
+    try {
+      const { data, error } = await request.abortSignal(controller.signal)
+      return { data: (data ?? null) as unknown[] | null, error }
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   return {
-    reader: createRestLexiconReader(client as unknown as RestLexiconClient),
+    reader: createRestLexiconReader(fetchPage, limit),
     path: 'rest',
     close: async () => {},
     notes,
@@ -537,6 +624,17 @@ function printLexiconReport(report: CorpusCompleteness): void {
         : ''),
   )
   console.log(`  rows with no lexicon link:         ${report.rowsWithoutLexiconLink}`)
+  if (report.rowsWithoutLexiconLink > 0) {
+    console.log(`    each component resolves to a row: ${report.rowsMorphemeLinked}`)
+    console.log(`    explicit no-lexicon-entry:       ${report.rowsExplicitNoEntry}`)
+    console.log(`    unresolved (possible import gap):${String(report.rowsUnresolved).padStart(6)}`)
+    if (report.rowsUnclassified > 0) {
+      console.log(`    unclassified:                    ${report.rowsUnclassified}`)
+    }
+    console.log(
+      '    (a component-resolvable row still has hebrew_word_id NULL; the child table records its morphemes)',
+    )
+  }
   console.log(
     `  lexicon table:                     ${report.lexiconEntries} entries, ` +
       `${report.lexiconEntriesWithStrongsNumber} with a Strong's number, ` +
@@ -550,7 +648,53 @@ function printLexiconReport(report: CorpusCompleteness): void {
   }
 }
 
-async function runLexiconCompleteness(databaseRequested: boolean): Promise<void> {
+interface LexiconCliOptions {
+  /** Cap rows per table. A capped run is labelled PARTIAL, never MEASURED. */
+  limit: number | null
+  /** Restrict the measurement to these occurrence tables. */
+  tables: LexiconCorpusName[] | null
+}
+
+const LEXICON_TABLE_NAMES: readonly LexiconCorpusName[] = [
+  'greek_occurrences',
+  'hebrew_occurrences',
+  'aramaic_occurrences',
+]
+
+function parseLexiconCliOptions(args: readonly string[]): LexiconCliOptions {
+  let limit: number | null = null
+  let tables: LexiconCorpusName[] | null = null
+
+  for (const arg of args) {
+    if (arg.startsWith('--lexicon-limit=')) {
+      const value = arg.slice('--lexicon-limit='.length)
+      limit = Number(value)
+      if (!/^\d+$/.test(value) || !Number.isInteger(limit) || limit < 1) {
+        throw new Error(`--lexicon-limit must be a positive integer, got ${JSON.stringify(value)}`)
+      }
+    } else if (arg.startsWith('--lexicon-table=')) {
+      const value = arg.slice('--lexicon-table='.length)
+      const wanted = value.split(',').map((part) => part.trim()).filter(Boolean)
+      const unknown = wanted.filter(
+        (name) => !LEXICON_TABLE_NAMES.includes(name as LexiconCorpusName),
+      )
+      if (unknown.length > 0) {
+        throw new Error(
+          `--lexicon-table: unknown table(s) ${unknown.join(', ')}; ` +
+            `expected ${LEXICON_TABLE_NAMES.join(', ')}`,
+        )
+      }
+      tables = wanted as LexiconCorpusName[]
+    }
+  }
+
+  return { limit, tables }
+}
+
+async function runLexiconCompleteness(
+  databaseRequested: boolean,
+  options: LexiconCliOptions,
+): Promise<void> {
   console.log('lexicon completeness: stored occurrence rows and their lexicon entries')
   if (!databaseRequested) {
     fail(
@@ -564,12 +708,19 @@ async function runLexiconCompleteness(databaseRequested: boolean): Promise<void>
 
   let opened: OpenLexiconDatabase | null = null
   try {
-    opened = await openLexiconReader()
+    opened = await openLexiconReader(options.limit)
     if (!opened) throw new Error('no usable database access path')
     for (const note of opened.notes) warn(note)
 
+    const corpora = options.tables
+      ? LEXICON_CORPORA.filter((corpus) => options.tables?.includes(corpus.table))
+      : LEXICON_CORPORA
+
     const reports: CorpusCompleteness[] = []
-    for (const corpus of LEXICON_CORPORA) reports.push(await measureLexiconCompleteness(opened.reader, corpus))
+    for (const corpus of corpora) {
+      console.log(`measuring ${corpus.table}…`)
+      reports.push(await measureLexiconCompleteness(opened.reader, corpus))
+    }
 
     for (const report of reports) printLexiconReport(report)
 
@@ -580,8 +731,21 @@ async function runLexiconCompleteness(databaseRequested: boolean): Promise<void>
     }
     console.log('')
     console.log(
-      `database: read ${opened.path === 'rest' ? 'through the Supabase REST API (paged at 1000 rows)' : 'through Postgres'}`,
+      `database: read ${opened.path === 'rest' ? 'through the Supabase REST API (keyset paged at 1000 rows)' : 'through Postgres'}`,
     )
+    if (options.limit !== null || options.tables !== null) {
+      console.log('')
+      console.log(
+        'PARTIAL (database): ' +
+          (options.tables !== null ? `only ${options.tables.join(', ')} were measured. ` : '') +
+          (options.limit !== null
+            ? `Each table was capped at ${options.limit} row(s) by id, so every figure above describes ` +
+              'that prefix, not the table. '
+            : '') +
+          'Do not quote these figures as the corpus measurement; drop --lexicon-limit/--lexicon-table for that.',
+      )
+      return
+    }
     printLexiconPass()
   } catch (error) {
     fail(`lexicon completeness check failed (${(error as Error).message.split('\n')[0]})`)
@@ -938,7 +1102,7 @@ async function run(): Promise<void> {
   // It has no corpus half, so it must not be reported with the occurrence
   // gate's `PASS (offline only)` label.
   if (process.argv.slice(2).includes('--lexicon')) {
-    await runLexiconCompleteness(databaseRequested)
+    await runLexiconCompleteness(databaseRequested, parseLexiconCliOptions(process.argv.slice(2)))
     return
   }
 

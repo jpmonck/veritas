@@ -1,0 +1,249 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  classifySplit,
+  driftedOccurrences,
+  hebrewConsonants,
+  planMorphemeRows,
+  splitFusedForm,
+  type LexiconLookup,
+} from '@/scripts/lib/hebrew-morphemes'
+
+function lookup(entries: Record<string, string> = {}): LexiconLookup {
+  return {
+    language: 'hebrew',
+    resolve: (strongs) => entries[strongs] ?? null,
+  }
+}
+
+const HEBREW_CLITICS: Record<string, string> = {
+  H9002: 'id-vav',
+  H9003: 'id-beth',
+  H9004: 'id-kaph',
+  H9005: 'id-lamed',
+  H9006: 'id-mem',
+  H9007: 'id-shin',
+  H9008: 'id-he-interrogative',
+  H9030: 'id-os1cs',
+  H9031: 'id-os2ms',
+  H9032: 'id-os2fs',
+  H9033: 'id-os3ms',
+  H9034: 'id-os3fs',
+  H9035: 'id-op1cp',
+  H9036: 'id-op2mp',
+  H9037: 'id-op2fp',
+  H9038: 'id-op3mp',
+  H9039: 'id-op3fp',
+}
+
+describe('hebrewConsonants', () => {
+  it('strips pointing, cantillation and maqqef', () => {
+    expect(hebrewConsonants('ל֖')).toBe('ל')
+    expect(hebrewConsonants('וְ֝')).toBe('ו')
+    expect(hebrewConsonants('שֶׁ')).toBe('ש')
+    expect(hebrewConsonants('־')).toBe('')
+  })
+})
+
+describe('splitFusedForm', () => {
+  it('splits a preposition and its suffix using the source separators', () => {
+    const split = splitFusedForm('ל֖/וֹ', 'HR/Sp3ms')
+    expect(split.kind).toBe('clitic_chain')
+    expect(split.components.map((component) => component.morphCode)).toEqual(['HR', 'Sp3ms'])
+    expect(split.components.map((component) => component.role)).toEqual([
+      'preposition',
+      'suffix_pronoun',
+    ])
+    expect(split.components.map((component) => component.candidateStrongs)).toEqual(['H9005', 'H9033'])
+  })
+
+  it('splits a conjunction + preposition + suffix chain', () => {
+    const split = splitFusedForm('וְ֝/ל֗/וֹ', 'HC/R/Sp3ms')
+    expect(split.components.map((component) => component.candidateStrongs)).toEqual([
+      'H9002',
+      'H9005',
+      'H9033',
+    ])
+  })
+
+  it('splits the relative particle and the interrogative particle', () => {
+    const relative = splitFusedForm('שֶׁ/לִּ֖/י', 'HTr/R/Sp1cs')
+    expect(relative.components.map((component) => component.candidateStrongs)).toEqual([
+      'H9007',
+      'H9005',
+      'H9030',
+    ])
+
+    const interrogative = splitFusedForm('הֲ/לָ֥/נוּ', 'HTi/R/Sp1cp')
+    expect(interrogative.components.map((component) => component.candidateStrongs)).toEqual([
+      'H9008',
+      'H9005',
+      'H9035',
+    ])
+
+    const standalone = splitFusedForm('הֲ', 'HTi')
+    expect(standalone.components).toHaveLength(1)
+    expect(standalone.components[0].candidateStrongs).toBe('H9008')
+  })
+
+  it('uses the written consonant to distinguish mem from lamed', () => {
+    const split = splitFusedForm('מ/ל/כם', 'HR/R/Sp2mp')
+    expect(split.components.map((component) => component.candidateStrongs)).toEqual([
+      'H9006',
+      'H9005',
+      'H9036',
+    ])
+  })
+
+  it('does not borrow a Hebrew number for an Aramaic bound form', () => {
+    const split = splitFusedForm('לִ֑/י', 'AR/Sp1cs')
+    expect(split.kind).toBe('clitic_chain')
+    expect(split.components.every((component) => component.candidateStrongs === null)).toBe(true)
+  })
+
+  it('refuses to split a lexical stem', () => {
+    const split = splitFusedForm('לך', 'HVqv2ms')
+    expect(split.kind).toBe('lexical')
+    expect(split.components).toEqual([])
+  })
+
+  it('refuses when the form and morphology walks disagree', () => {
+    const split = splitFusedForm('ל/וֹ/נו', 'HR/Sp3ms')
+    expect(split.kind).toBe('unparsed')
+    expect(split.components).toEqual([])
+  })
+
+  it('refuses when morphology is absent', () => {
+    expect(splitFusedForm('ל/וֹ', null).kind).toBe('unparsed')
+  })
+})
+
+describe('classifySplit', () => {
+  it('links every component when the lexicon has each candidate', () => {
+    const split = splitFusedForm('ל֖/וֹ', 'HR/Sp3ms')
+    const classified = classifySplit(split, lookup(HEBREW_CLITICS))
+    expect(classified.state).toBe('morpheme_linked')
+    expect(classified.components.map((component) => component.hebrewWordId)).toEqual([
+      'id-lamed',
+      'id-os3ms',
+    ])
+  })
+
+  it('records an explicit no-entry state for Aramaic bound forms', () => {
+    const split = splitFusedForm('לִ֑/י', 'AR/Sp1cs')
+    const classified = classifySplit(split, { language: 'aramaic', resolve: () => null })
+    expect(classified.state).toBe('no_lexicon_entry')
+    expect(classified.components.every((component) => component.hebrewWordId === null)).toBe(true)
+    expect(classified.components.every((component) => component.state === 'no_lexicon_entry')).toBe(true)
+  })
+
+  it('does not call an unresolved candidate "no entry"', () => {
+    // The source names H9005, but this fixture lexicon lacks it: that is an
+    // import gap, not proof that the morpheme has no entry.
+    const split = splitFusedForm('ל֖/וֹ', 'HR/Sp3ms')
+    const classified = classifySplit(split, lookup({ H9033: 'id-os3ms' }))
+    expect(classified.state).toBe('unresolved')
+  })
+
+  it('treats a lexical form with no lemma number as unresolved, never no-entry', () => {
+    const split = splitFusedForm('לך', 'HVqv2ms')
+    const classified = classifySplit(split, lookup(HEBREW_CLITICS))
+    expect(classified.state).toBe('unresolved')
+    expect(classified.components).toEqual([])
+  })
+})
+
+describe('refusing to claim an absence the data does not show', () => {
+  it('reports a standalone preposition as unresolved, not as no-entry', () => {
+    // `HR` names a preposition, but `עַל` is a whole word: it is not one of the
+    // inseparable prefixes, so no H90xx number can be derived from the shape.
+    const split = splitFusedForm('עַל', 'HR')
+    expect(split.kind).toBe('clitic_chain')
+    expect(split.components[0].candidateStrongs).toBeNull()
+
+    const classified = classifySplit(split, lookup(HEBREW_CLITICS))
+    expect(classified.state).toBe('unresolved')
+    expect(classified.components[0].state).toBe('unresolved')
+  })
+
+  it('reports a bound chain whose candidates are absent from the lexicon as unresolved', () => {
+    const split = splitFusedForm('וְ֝/ל֗/וֹ', 'HC/R/Sp3ms')
+    const classified = classifySplit(split, lookup({}))
+    expect(classified.state).toBe('unresolved')
+    expect(classified.components.every((component) => component.hebrewWordId === null)).toBe(true)
+  })
+})
+
+describe('planMorphemeRows', () => {
+  const occurrence = {
+    id: 'occ-1',
+    form: 'ל֖/וֹ',
+    morphological_code: 'HR/Sp3ms',
+    hebrew_word_id: null,
+  }
+
+  it('records one child row per source morpheme, numbered from 1', () => {
+    const classified = classifySplit(splitFusedForm(occurrence.form, occurrence.morphological_code), lookup(HEBREW_CLITICS))
+    const rows = planMorphemeRows(occurrence, classified)
+
+    expect(rows.map((row) => row.morpheme_index)).toEqual([1, 2])
+    expect(rows.map((row) => row.role)).toEqual(['preposition', 'suffix_pronoun'])
+    expect(rows.map((row) => row.hebrew_word_id)).toEqual(['id-lamed', 'id-os3ms'])
+    expect(rows.every((row) => row.state === 'linked')).toBe(true)
+    // The parent row is never rewritten by the plan.
+    expect(rows.every((row) => row.occurrence_id === 'occ-1')).toBe(true)
+  })
+
+  it('records one explicit row for a lexical word instead of inventing a split', () => {
+    const lexical = { id: 'occ-2', form: 'לך', morphological_code: 'HVqv2ms', hebrew_word_id: null }
+    const rows = planMorphemeRows(lexical, classifySplit(splitFusedForm(lexical.form, lexical.morphological_code), lookup(HEBREW_CLITICS)))
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      morpheme_index: 1,
+      surface: 'לך',
+      role: 'lexical',
+      candidate_strongs: null,
+      hebrew_word_id: null,
+      state: 'unresolved',
+    })
+  })
+
+  it('records an unparsed row when the form and morphology walks disagree', () => {
+    const broken = { id: 'occ-3', form: 'ל/וֹ/נו', morphological_code: 'HR/Sp3ms', hebrew_word_id: null }
+    const rows = planMorphemeRows(broken, classifySplit(splitFusedForm(broken.form, broken.morphological_code), lookup(HEBREW_CLITICS)))
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0].role).toBe('unparsed')
+    expect(rows[0].state).toBe('unresolved')
+  })
+})
+
+describe('driftedOccurrences', () => {
+  const classified = [
+    { id: 'a', form: 'ל֖/וֹ', morphological_code: 'HR/Sp3ms', hebrew_word_id: null },
+    { id: 'b', form: 'לִ֑/י', morphological_code: 'AR/Sp1cs', hebrew_word_id: null },
+  ]
+
+  it('passes unchanged rows', () => {
+    expect(driftedOccurrences(classified, [...classified])).toEqual([])
+  })
+
+  it('flags a row that was linked, re-formed, or removed after classification', () => {
+    expect(
+      driftedOccurrences(classified, [
+        { ...classified[0], hebrew_word_id: 'someone-linked-it' },
+        classified[1],
+      ]),
+    ).toEqual(['a'])
+
+    expect(
+      driftedOccurrences(classified, [
+        { ...classified[0], form: 'ל֖/וֹ֒' },
+        classified[1],
+      ]),
+    ).toEqual(['a'])
+
+    expect(driftedOccurrences(classified, [classified[0]])).toEqual(['b'])
+  })
+})

@@ -34,6 +34,8 @@
  * estimating.
  */
 
+import { classifySplit, splitFusedForm } from './hebrew-morphemes'
+
 export type LexiconCorpusName = 'greek_occurrences' | 'hebrew_occurrences' | 'aramaic_occurrences'
 
 export type LexiconLanguage = 'greek' | 'hebrew' | 'aramaic'
@@ -88,6 +90,13 @@ export interface LexiconOccurrenceRow {
   lexiconId: string | null
   /** The occurrence table's own Strong's number, when it has one. */
   occurrenceStrongs: string | null
+  /**
+   * The stored surface form and morphology, when the reader selected them.
+   * They are what lets an unlinked Hebrew row be classified honestly instead
+   * of being reported as one undifferentiated "no link" number.
+   */
+  form?: string | null
+  morphologicalCode?: string | null
 }
 
 /** One lexicon entry, reduced to the fields that decide coverage. */
@@ -117,6 +126,25 @@ export interface CorpusCompleteness {
   /** Verses whose positioned rows are not exactly 1..N. */
   versesNotContiguous: number
   rowsWithoutLexiconLink: number
+  /**
+   * The unlinked rows, split by what their source shape means. These are the
+   * distinction the raw `rowsWithoutLexiconLink` count cannot make:
+   *
+   * - `rowsMorphemeLinked`: every morpheme of a fused form resolves to a real
+   *   lexicon row. The row still has no single `hebrew_word_id`, but it is not
+   *   a missing word.
+   * - `rowsExplicitNoEntry`: the form is bound morphology the lexicon does not
+   *   number (the Aramaic clitic case). This is a genuine "no entry".
+   * - `rowsUnresolved`: the source shape looks lexical, or a form/morphology
+   *   walk disagreed. This is a possible import gap and must not be reported
+   *   as "no entry".
+   * - `rowsUnclassified`: the reader did not supply form/morphology, or the
+   *   row is not the Hebrew corpus. No conclusion is drawn.
+   */
+  rowsMorphemeLinked: number
+  rowsExplicitNoEntry: number
+  rowsUnresolved: number
+  rowsUnclassified: number
   /** The lexicon table's own population, for context (not an occurrence count). */
   lexiconEntries: number
   lexiconEntriesWithStrongsNumber: number
@@ -188,11 +216,20 @@ export function summarizeLexiconCompleteness(
   const lexicon = new Map<string, LexiconEntryRow>()
   for (const entry of entries) lexicon.set(entry.id, entry)
 
+  const idByStrongs = new Map<string, string>()
+  for (const entry of entries) {
+    if (entry.strongsNumber) idByStrongs.set(entry.strongsNumber, entry.id)
+  }
+
   let rowsWithStrongsNumber = 0
   let rowsWithDefinition = 0
   let rowsWithAnyDefinition = 0
   let rowsWithPosition = 0
   let rowsWithoutLexiconLink = 0
+  let rowsMorphemeLinked = 0
+  let rowsExplicitNoEntry = 0
+  let rowsUnresolved = 0
+  let rowsUnclassified = 0
 
   const byVerse = new Map<string, LexiconOccurrenceRow[]>()
   for (const occurrence of occurrences) {
@@ -205,6 +242,29 @@ export function summarizeLexiconCompleteness(
     if (hasRealDefinition(linked?.definition)) rowsWithDefinition += 1
     if (usablePosition(occurrence.position)) rowsWithPosition += 1
     if (!linked) rowsWithoutLexiconLink += 1
+
+    // A missing direct link is not automatically missing data. Classify the
+    // source shape when the reader supplied it; the corpus's language decides
+    // whether a lexicon number is even expected for the component.
+    if (corpus.language === 'hebrew' && occurrence.lexiconId === null) {
+      const form = nonEmpty(occurrence.form)
+      const morph = nonEmpty(occurrence.morphologicalCode)
+      if (form && morph) {
+        const split = splitFusedForm(form, morph)
+        const language = morph.startsWith('A') ? 'aramaic' : 'hebrew'
+        const classified = classifySplit(split, {
+          language,
+          resolve: (strongsNumber) => idByStrongs.get(strongsNumber) ?? null,
+        })
+        if (classified.state === 'morpheme_linked') rowsMorphemeLinked += 1
+        else if (classified.state === 'no_lexicon_entry') rowsExplicitNoEntry += 1
+        else rowsUnresolved += 1
+      } else {
+        rowsUnclassified += 1
+      }
+    } else if (corpus.language === 'hebrew' && !linked) {
+      rowsUnclassified += 1
+    }
 
     const key = verseKey(occurrence.book, occurrence.chapter, occurrence.verse)
     const rows = byVerse.get(key)
@@ -257,6 +317,10 @@ export function summarizeLexiconCompleteness(
     versesWithUnpositionedRows,
     versesNotContiguous,
     rowsWithoutLexiconLink,
+    rowsMorphemeLinked,
+    rowsExplicitNoEntry,
+    rowsUnresolved,
+    rowsUnclassified,
     lexiconEntries: entries.length,
     lexiconEntriesWithStrongsNumber,
     lexiconEntriesWithDefinition,
