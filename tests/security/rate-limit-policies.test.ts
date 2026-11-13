@@ -29,6 +29,9 @@ describe('rate-limit route classification', () => {
       ['/api/chat', 'POST', 'chatStudy'],
       ['/api/admin/translation-cache/purge', 'POST', 'adminCacheMutation'],
       ['/api/admin/translation-cache/regenerate', 'POST', 'adminCacheMutation'],
+      ['/api/personal-lexicon', 'POST', 'personalLexiconWrite'],
+      ['/api/personal-lexicon/0b8f1a2c-1111-4a2b-9c3d-4e5f6a7b8c9d', 'PATCH', 'personalLexiconWrite'],
+      ['/api/personal-lexicon/0b8f1a2c-1111-4a2b-9c3d-4e5f6a7b8c9d', 'DELETE', 'personalLexiconWrite'],
     ]
 
     for (const [pathname, method, expected] of cases) {

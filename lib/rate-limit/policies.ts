@@ -114,6 +114,22 @@ export const RATE_LIMIT_POLICIES = {
     anonymous: { perMinute: 10, perDay: 50, globalAnonymousPerDay: 500 },
     authenticated: { perMinute: 30, perDay: 400 },
   },
+  /**
+   * Personal lexicon writes (POST / PATCH / DELETE).
+   *
+   * These are small, authenticated-only writes, so the quota is generous: it
+   * exists to stop a script from hammering an append-only revisions table and
+   * the split-sense RPC, not to ration normal annotation. Anonymous callers are
+   * rejected with 401 inside every route, so the anonymous rule is a backstop
+   * for the shared-key path rather than a real allowance. The GET routes stay
+   * on the burst brake only; they are cheap reads of the caller's own rows.
+   */
+  personalLexiconWrite: {
+    name: 'personal-lexicon-write',
+    description: 'Personal lexicon writes (/api/personal-lexicon)',
+    anonymous: { perMinute: 5, perDay: 20, globalAnonymousPerDay: 200 },
+    authenticated: { perMinute: 30, perDay: 1_200 },
+  },
   adminCacheMutation: {
     name: 'admin-cache-mutation',
     description: 'Global translation-cache purge/regenerate',
@@ -167,6 +183,16 @@ const ADMIN_MUTATION_PATHS = new Set([
 
 export function resolvePolicyName(pathname: string, method: string): RateLimitPolicyName | null {
   const verb = method.toUpperCase();
+
+  // Personal-lexicon writes are authenticated-only in the routes, but a durable
+  // quota still matters: the revisions table is append-only and split writes go
+  // through an RPC that replaces a whole sense list.
+  if (
+    (pathname === '/api/personal-lexicon' || pathname.startsWith('/api/personal-lexicon/')) &&
+    (verb === 'POST' || verb === 'PUT' || verb === 'PATCH' || verb === 'DELETE')
+  ) {
+    return 'personalLexiconWrite';
+  }
 
   if (verb === 'POST') {
     if (pathname.startsWith('/api/content/')) return 'contentGeneration';

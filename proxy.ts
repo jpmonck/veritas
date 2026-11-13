@@ -1,7 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { guardApiRequest } from '@/lib/rate-limit/guard';
-import { resolvePolicyName } from '@/lib/rate-limit/policies';
+import { guardApiRequest, rateLimitResponse } from '@/lib/rate-limit/guard';
+import { policyIdentity } from '@/lib/rate-limit/identity';
+import { consumePolicy } from '@/lib/rate-limit/limiter';
+import { resolvePolicyName, type RateLimitPolicy } from '@/lib/rate-limit/policies';
+import {
+  LEXICAL_CROSS_REFERENCE_POLICY,
+  isLexicalCrossReferenceRequest,
+} from '@/app/api/research/lexical-cross-references/policy';
 
 /**
  * API guard proxy.
@@ -25,6 +31,12 @@ import { resolvePolicyName } from '@/lib/rate-limit/policies';
  * endpoints, `/api/health`, `/api/auth/signup`) have no durable quota. They
  * are public by design; only the in-memory burst brake applies.
  *
+ * The exception is `/api/research/lexical-cross-references`, which is a public
+ * read but a fan-out amplifier: one request walks every occurrence of a word,
+ * and G3588 alone has 20,754 of them. Its policy lives in
+ * `app/api/research/lexical-cross-references/policy.ts` (it is applied below
+ * through the same durable `consumePolicy` path, not a separate mechanism).
+ *
  * This is a spend control, not an authorization boundary. A route that needs to
  * know who the caller is must still verify ownership itself; see the note on
  * `/api/voice/generate` in `lib/rate-limit/policies.ts`.
@@ -36,6 +48,49 @@ import { resolvePolicyName } from '@/lib/rate-limit/policies';
 export const config = {
   matcher: '/api/:path*',
 };
+
+/**
+ * Private voice capture (`/api/capture/**`).
+ *
+ * Defined here rather than in `lib/rate-limit/policies.ts` because that table
+ * is shared with routes this change does not own. The quota uses the same
+ * durable `consume_api_rate_limit` path as every other policy.
+ *
+ * A capture is not compute-heavy, but each one reserves a private 25 MiB object
+ * and mints a signed upload URL, so it belongs on the durable limiter instead of
+ * the in-memory burst brake alone. Six per minute is well above human
+ * recording; sixty per day caps one account at 1.5 GiB of reservations even at
+ * the size ceiling. There is no anonymous capture path today (every route
+ * requires a session), so the anonymous numbers only bound a misconfiguration.
+ *
+ * Reads of a capture (list, single) stay on the burst brake: they are a small,
+ * user-scoped row read. Reserving, finalizing, annotating, deleting and minting
+ * a playback URL are all durably limited.
+ */
+export const VOICE_CAPTURE_POLICY: RateLimitPolicy = {
+  name: 'voice-capture',
+  description: 'Private voice capture (/api/capture/*)',
+  anonymous: { perMinute: 2, perDay: 10, globalAnonymousPerDay: 50 },
+  authenticated: { perMinute: 6, perDay: 60 },
+};
+
+const VOICE_CAPTURE_ITEM_PATH = /^\/api\/capture\/[^/]+$/;
+const VOICE_CAPTURE_FINALIZE_PATH = /^\/api\/capture\/[^/]+\/finalize$/;
+const VOICE_CAPTURE_AUDIO_URL_PATH = /^\/api\/capture\/[^/]+\/audio-url$/;
+
+export function isVoiceCaptureRequest(pathname: string, method: string): boolean {
+  switch (method.toUpperCase()) {
+    case 'POST':
+      return pathname === '/api/capture' || VOICE_CAPTURE_FINALIZE_PATH.test(pathname);
+    case 'PATCH':
+    case 'DELETE':
+      return VOICE_CAPTURE_ITEM_PATH.test(pathname);
+    case 'GET':
+      return VOICE_CAPTURE_AUDIO_URL_PATH.test(pathname);
+    default:
+      return false;
+  }
+}
 
 async function resolveAuthenticatedUserId(request: NextRequest): Promise<string | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -73,9 +128,46 @@ async function resolveAuthenticatedUserId(request: NextRequest): Promise<string 
 }
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
-  const policyName = resolvePolicyName(request.nextUrl.pathname, request.method);
-  const userId = policyName ? await resolveAuthenticatedUserId(request) : null;
+  const pathname = request.nextUrl.pathname;
+  // Resolved here (not in `policies.ts`) because that table is shared with
+  // routes this change does not own. The quota itself is the same durable
+  // `consume_api_rate_limit` path every other policy uses.
+  const lexicalPolicy = isLexicalCrossReferenceRequest(pathname, request.method)
+    ? LEXICAL_CROSS_REFERENCE_POLICY
+    : null;
+  const capturePolicy = isVoiceCaptureRequest(pathname, request.method)
+    ? VOICE_CAPTURE_POLICY
+    : null;
+
+  const policyName =
+    lexicalPolicy || capturePolicy ? null : resolvePolicyName(pathname, request.method);
+  const userId =
+    policyName || lexicalPolicy || capturePolicy
+      ? await resolveAuthenticatedUserId(request)
+      : null;
 
   const denial = await guardApiRequest(request, { policyName, userId });
-  return denial ?? NextResponse.next();
+  if (denial) return denial;
+
+  if (lexicalPolicy) {
+    const identity = policyIdentity(lexicalPolicy.name, request.headers, userId);
+    const decision = await consumePolicy(lexicalPolicy, identity, {
+      authenticated: Boolean(userId),
+    });
+    if (!decision.allowed) {
+      return rateLimitResponse(decision, lexicalPolicy.description);
+    }
+  }
+
+  if (capturePolicy) {
+    const identity = policyIdentity(capturePolicy.name, request.headers, userId);
+    const decision = await consumePolicy(capturePolicy, identity, {
+      authenticated: Boolean(userId),
+    });
+    if (!decision.allowed) {
+      return rateLimitResponse(decision, capturePolicy.description);
+    }
+  }
+
+  return NextResponse.next();
 }
