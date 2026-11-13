@@ -1,6 +1,6 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Geist, Geist_Mono, Cormorant, Noto_Serif, Noto_Serif_Hebrew } from "next/font/google"
+import { Geist, Geist_Mono, Cormorant } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { Navigation } from "@/components/navigation"
 import { I18nProvider } from "@/components/i18n-provider"
@@ -8,6 +8,7 @@ import { TrustFooter } from "@/components/trust-footer"
 import { ErrorTrackingProvider } from "@/components/error-tracking-provider"
 import { AuthProvider } from "@/contexts/auth-context"
 import { getServerPreferredUiLanguage } from "@/lib/preferences/get-ui-language"
+import { notoSerifHebrew, notoSerifScript } from "./fonts"
 import "./globals.css"
 
 const _geist = Geist({ subsets: ["latin"] })
@@ -18,21 +19,12 @@ const _cormorant = Cormorant({
   variable: "--font-serif",
 })
 
-// Same families and options as app/education/layout.tsx. The reader renders
-// original-language runs (and Radix tooltips, which portal outside any page
-// wrapper), so the variables have to live on <body> to reach every one.
-const _script = Noto_Serif({
-  subsets: ["latin", "latin-ext", "greek"],
-  weight: ["400", "600"],
-  variable: "--font-script",
-  display: "swap",
-})
-const _hebrew = Noto_Serif_Hebrew({
-  subsets: ["hebrew", "latin"],
-  weight: ["400", "600"],
-  variable: "--font-hebrew",
-  display: "swap",
-})
+// Noto Serif and Noto Serif Hebrew are self-hosted by ./fonts.ts. They used to be
+// declared here *and* again in app/education/layout.tsx, which meant two
+// independent Google Fonts fetches per build (and two chances to hit the
+// Turbopack URL bug). The reader renders original-language runs (and Radix
+// tooltips, which portal outside any page wrapper), so the variables have to
+// live on <body> to reach every one.
 
 export const metadata: Metadata = {
   title: "Veritas ex omnia - Theological Research",
@@ -48,7 +40,7 @@ export default async function RootLayout({
 
   return (
     <html lang={initialLocale}>
-      <body className={`font-sans antialiased ${_cormorant.variable} ${_script.variable} ${_hebrew.variable}`}>
+      <body className={`font-sans antialiased ${_cormorant.variable} ${notoSerifScript.variable} ${notoSerifHebrew.variable}`}>
         <ErrorTrackingProvider>
           <AuthProvider>
             <I18nProvider initialLocale={initialLocale}>
