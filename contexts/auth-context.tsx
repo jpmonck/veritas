@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { createClient } from '@/lib/supabase/client'
 import type { User } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
+import { signOutWithTimeout } from '@/lib/auth/sign-out'
 
 interface AuthContextType {
   user: User | null
@@ -15,6 +16,37 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+/**
+ * How long to wait for a remote sign-out revoke before signing out locally
+ * anyway. Long enough for a slow network, short enough that a wedged call does
+ * not leave the user apparently signed in.
+ */
+const SIGN_OUT_TIMEOUT_MS = 5_000
+
+/**
+ * Delete the Supabase session cookies without going through the auth client.
+ *
+ * `@supabase/ssr`'s browser client persists the session in cookies named
+ * `sb-<project-ref>-auth-token`, split into `-0`, `-1`, ... chunks once the
+ * JWT exceeds the per-cookie size limit. Matching on the prefix covers every
+ * chunk and every project ref, so no URL parsing is needed.
+ */
+function clearSupabaseAuthCookies(): void {
+  if (typeof document === 'undefined') return
+
+  for (const cookie of document.cookie.split(';')) {
+    const name = cookie.split('=')[0].trim()
+    if (!name.startsWith('sb-') || !name.includes('-auth-token')) continue
+
+    // Expire on every plausible path so a stray scoped copy cannot resurrect
+    // the session on reload.
+    for (const path of ['/', window.location.pathname]) {
+      document.cookie = `${name}=; Max-Age=0; path=${path}`
+      document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=${path}`
+    }
+  }
+}
 
 function readableAuthError(error: { message?: string } | null | undefined, fallback: string) {
   const message = error?.message || fallback
@@ -87,13 +119,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null)
       setLoading(false)
 
       if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session?.user) {
         logger.info('Auth state changed', { event, userId: session.user.id })
-        await ensureUserProfile(session.user)
+        // This callback runs SYNCHRONOUSLY while the Supabase client holds its
+        // auth-token lock, and it must not await anything that re-enters that
+        // lock. `ensureUserProfile` issues a `user_profiles` query, which does
+        // exactly that: awaiting it here deadlocked the lock and every later
+        // auth call — including `signOut()` — hung forever with no error, so
+        // the session cookie survived and the user stayed signed in.
+        // Defer to a macrotask, which runs after the lock is released.
+        const user = session.user
+        setTimeout(() => {
+          void ensureUserProfile(user)
+        }, 0)
       }
     })
 
@@ -194,16 +236,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  /**
+   * Sign out, and never leave the UI in a signed-in state.
+   *
+   * `supabase.auth.signOut()` acquires the same auth-token lock the state
+   * listener runs under. It used to be that a deadlock there (see the
+   * `onAuthStateChange` comment) meant this promise never settled: no error
+   * branch, no `setUser(null)`, cookie intact after reload. The deadlock is
+   * fixed at its source, but this function must not depend on that staying
+   * true — a hung revoke should still sign the user out locally.
+   */
   const signOut = async () => {
     if (!supabase) return
 
-    const { error } = await supabase.auth.signOut()
-    if (error) {
-      logger.error('Sign out error', error)
-    } else {
-      setUser(null)
+    const outcome = await signOutWithTimeout(supabase, SIGN_OUT_TIMEOUT_MS)
+
+    // Local state is cleared on every outcome: a failed or hung revoke must
+    // never leave the UI claiming the user is still signed in.
+    setUser(null)
+
+    if (outcome.ok) {
       logger.info('User signed out')
+      return
     }
+
+    if (outcome.reason === 'timeout') {
+      logger.warn('Sign out timed out; clearing the session locally')
+    } else {
+      logger.error('Sign out error', outcome.error)
+    }
+
+    // The remote revoke failed or hung, so the client did not drop its own
+    // storage. Evict it directly.
+    //
+    // `supabase.auth.signOut({ scope: 'local' })` is NOT a usable fallback
+    // here: it routes through the same `_acquireLock(-1, ...)` with no
+    // timeout, so if the lock is wedged it hangs exactly like the call above.
+    // Purging the auth cookies is the only eviction that does not touch it.
+    clearSupabaseAuthCookies()
   }
 
   return (

@@ -12,6 +12,7 @@ import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts';
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge';
 import { fetchMorphemesForOccurrences } from '@/lib/services/hebrew-morphemes';
 import type { HebrewMorphemeReading } from '@/lib/schemas/theological';
+import { mapWithConcurrency } from '@/lib/utils/concurrency';
 import {
   availableTextBases,
   blockedTextBaseNotice,
@@ -3391,8 +3392,14 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
       wanted.push({ verseNum: v, strength: 'weak' });
     }
 
-    const fetched = await Promise.all(
-      wanted.map(async ({ verseNum, strength }) => {
+    const fetched = await mapWithConcurrency(
+      wanted,
+      // 21 fetches at once trips the ESV API's hourly rate limit, and the
+      // per-verse `.catch(() => null)` below would turn those 429s into
+      // silently missing cross-references. Six at a time still finishes in
+      // roughly one provider round trip.
+      6,
+      async ({ verseNum, strength }) => {
         const contextRef = `${parsed.book} ${parsed.chapter}:${verseNum}`;
         const verse = await this.getVerse(contextRef).catch(() => null);
         if (!verse) return null;
@@ -3402,7 +3409,7 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
           connectionType: 'thematic' as const,
           strength,
         };
-      }),
+      },
     );
 
     return fetched.filter((entry): entry is NonNullable<typeof entry> => entry !== null);
