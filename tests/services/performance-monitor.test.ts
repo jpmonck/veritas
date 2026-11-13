@@ -71,7 +71,7 @@ describe.each(monitors)('%s trackPerformance', (_name, Monitor) => {
         rows: [
           expect.objectContaining({
             query: 'grace and mercy',
-            resultCount: 7,
+            result_count: 7,
             success: true,
             error: undefined,
           }),
@@ -80,13 +80,31 @@ describe.each(monitors)('%s trackPerformance', (_name, Monitor) => {
     ])
   })
 
+  it('sends the column names and timestamp type the table actually has', async () => {
+    // Regression for the payload, not the request: `resultCount` is not a
+    // column (PostgREST answers PGRST204 and inserts nothing) and a numeric
+    // `Date.now()` is not a `timestamptz` (22008). Both were swallowed, so the
+    // insert had never once succeeded.
+    const before = Date.now()
+    await Monitor.trackPerformance('column names', performance.now() - 5, 2)
+
+    const [call] = mock.insertCalls
+    const payload = call?.rows[0] as Record<string, unknown>
+    expect(payload).toHaveProperty('result_count', 2)
+    expect(payload).not.toHaveProperty('resultCount')
+    expect(typeof payload.timestamp).toBe('string')
+    const sent = Date.parse(payload.timestamp as string)
+    expect(Number.isNaN(sent)).toBe(false)
+    expect(sent).toBeGreaterThanOrEqual(before)
+  })
+
   it('records a failed query with its message', async () => {
     await Monitor.trackPerformance('boom', performance.now() - 5, 0, new Error('provider down'))
 
     const [call] = mock.insertCalls
     expect(call?.rows[0]).toMatchObject({
       query: 'boom',
-      resultCount: 0,
+      result_count: 0,
       success: false,
       error: 'provider down',
     })

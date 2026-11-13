@@ -163,9 +163,15 @@ export class PerformanceMonitor {
     
     const metrics = {
       query,
-      timestamp: Date.now(),
+      // `performance_metrics.timestamp` is `timestamptz`. The epoch
+      // milliseconds `Date.now()` returned were rejected by PostgREST with
+      // 22008, so the insert never happened.
+      timestamp: new Date().toISOString(),
       duration,
-      resultCount,
+      // Snake case like every other column. PostgREST answered the camelCase
+      // `resultCount` with PGRST204 ("Could not find the 'resultCount' column")
+      // and dropped the row without a visible error.
+      result_count: resultCount,
       success: !error,
       error: error?.message
     };
