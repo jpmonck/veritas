@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import {
@@ -24,23 +25,32 @@ function missingTable(message: string): boolean {
   return /study_conversations|study_messages|schema cache|does not exist/i.test(message)
 }
 
-async function requireUser() {
+type AuthContext =
+  | { ok: true; supabase: SupabaseClient; user: User }
+  | { ok: false; response: NextResponse }
+
+async function requireUser(): Promise<AuthContext> {
   const supabase = await createServerSupabaseClient()
   if (!supabase) {
-    return { supabase: null, user: null, error: NextResponse.json({ success: false, error: 'Supabase is not configured' }, { status: 500 }) }
+    return {
+      ok: false,
+      response: NextResponse.json({ success: false, error: 'Supabase is not configured' }, { status: 500 }),
+    }
   }
   const { data, error } = await supabase.auth.getUser()
   if (error || !data.user) {
-    return { supabase, user: null, error: NextResponse.json({ success: false, error: 'Sign in to keep a study history.' }, { status: 401 }) }
+    return {
+      ok: false,
+      response: NextResponse.json({ success: false, error: 'Sign in to keep a study history.' }, { status: 401 }),
+    }
   }
-  return { supabase, user: data.user, error: null }
+  return { ok: true, supabase, user: data.user }
 }
 
 export async function GET(_req: NextRequest) {
-  const { supabase, user, error } = await requireUser()
-  if (!supabase || !user) {
-    return error ?? NextResponse.json({ success: false, error: 'Sign in to keep a study history.' }, { status: 401 })
-  }
+  const auth = await requireUser()
+  if (!auth.ok) return auth.response
+  const { supabase, user } = auth
 
   const { data, error: listError } = await supabase
     .from('study_conversations')
@@ -66,10 +76,9 @@ export async function GET(_req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const { supabase, user, error } = await requireUser()
-  if (!supabase || !user) {
-    return error ?? NextResponse.json({ success: false, error: 'Sign in to keep a study history.' }, { status: 401 })
-  }
+  const auth = await requireUser()
+  if (!auth.ok) return auth.response
+  const { supabase, user } = auth
 
   let body: z.infer<typeof PostSchema>
   try {

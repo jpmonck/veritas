@@ -17,15 +17,14 @@ export const dynamic = 'force-dynamic'
 type RouteContext = { params: Promise<{ id: string }> }
 
 type AuthContext =
-  | { supabase: SupabaseClient; user: User; response: null }
-  | { supabase: SupabaseClient | null; user: null; response: NextResponse }
+  | { ok: true; supabase: SupabaseClient; user: User }
+  | { ok: false; response: NextResponse }
 
 async function requireUser(): Promise<AuthContext> {
   const supabase = await createServerSupabaseClient()
   if (!supabase) {
     return {
-      supabase: null,
-      user: null,
+      ok: false,
       response: NextResponse.json(
         { success: false, error: 'Supabase is not configured' },
         { status: 500 },
@@ -36,8 +35,7 @@ async function requireUser(): Promise<AuthContext> {
   const { data, error } = await supabase.auth.getUser()
   if (error || !data.user) {
     return {
-      supabase,
-      user: null,
+      ok: false,
       response: NextResponse.json(
         { success: false, error: 'Sign in to use your personal lexicon.' },
         { status: 401 },
@@ -45,13 +43,14 @@ async function requireUser(): Promise<AuthContext> {
     }
   }
 
-  return { supabase, user: data.user, response: null }
+  return { ok: true, supabase, user: data.user }
 }
 
 /** Partial update, scoped by both `.eq('id')` and `.eq('user_id')`. */
 export async function PATCH(request: NextRequest, context: RouteContext) {
-  const { supabase, user, response } = await requireUser()
-  if (!supabase || !user) return response
+  const auth = await requireUser()
+  if (!auth.ok) return auth.response
+  const { supabase, user } = auth
 
   const id = PersonalLexiconIdSchema.safeParse((await context.params).id)
   if (!id.success) {
@@ -96,8 +95,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
 /** Delete one row; a foreign or absent id answers 404 rather than leaking it. */
 export async function DELETE(_request: NextRequest, context: RouteContext) {
-  const { supabase, user, response } = await requireUser()
-  if (!supabase || !user) return response
+  const auth = await requireUser()
+  if (!auth.ok) return auth.response
+  const { supabase, user } = auth
 
   const id = PersonalLexiconIdSchema.safeParse((await context.params).id)
   if (!id.success) {

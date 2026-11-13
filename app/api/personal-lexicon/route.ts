@@ -14,8 +14,8 @@ import { CreatePersonalLexiconEntrySchema } from './validation'
 export const dynamic = 'force-dynamic'
 
 type AuthContext =
-  | { supabase: SupabaseClient; user: User; response: null }
-  | { supabase: SupabaseClient | null; user: null; response: NextResponse }
+  | { ok: true; supabase: SupabaseClient; user: User }
+  | { ok: false; response: NextResponse }
 
 /**
  * Cookie-scoped session, same convention as app/api/chat/route.ts. RLS is the
@@ -25,8 +25,7 @@ async function requireUser(): Promise<AuthContext> {
   const supabase = await createServerSupabaseClient()
   if (!supabase) {
     return {
-      supabase: null,
-      user: null,
+      ok: false,
       response: NextResponse.json(
         { success: false, error: 'Supabase is not configured' },
         { status: 500 },
@@ -37,8 +36,7 @@ async function requireUser(): Promise<AuthContext> {
   const { data, error } = await supabase.auth.getUser()
   if (error || !data.user) {
     return {
-      supabase,
-      user: null,
+      ok: false,
       response: NextResponse.json(
         { success: false, error: 'Sign in to use your personal lexicon.' },
         { status: 401 },
@@ -46,7 +44,7 @@ async function requireUser(): Promise<AuthContext> {
     }
   }
 
-  return { supabase, user: data.user, response: null }
+  return { ok: true, supabase, user: data.user }
 }
 
 /**
@@ -55,8 +53,9 @@ async function requireUser(): Promise<AuthContext> {
  * the reader keeps working with the authoritative lexicon.
  */
 export async function GET() {
-  const { supabase, user, response } = await requireUser()
-  if (!supabase || !user) return response
+  const auth = await requireUser()
+  if (!auth.ok) return auth.response
+  const { supabase, user } = auth
 
   try {
     const { available, entries } = await fetchPersonalLexiconEntries(supabase, user.id)
@@ -101,8 +100,9 @@ export async function GET() {
  * entry.
  */
 export async function POST(request: NextRequest) {
-  const { supabase, user, response } = await requireUser()
-  if (!supabase || !user) return response
+  const auth = await requireUser()
+  if (!auth.ok) return auth.response
+  const { supabase, user } = auth
 
   let body: unknown
   try {
