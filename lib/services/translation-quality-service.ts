@@ -17,6 +17,9 @@ import type {
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseServiceRoleKey =
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+// Reads may use the anon fallback above. The insert must not: it has to fail
+// closed rather than succeed because anon can write the reports table.
+const supabaseWriteServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || ''
 
@@ -442,6 +445,7 @@ function legacyScoresFromRow(row: TranslationQualityRow): TranslationQualityLega
 
 export class TranslationQualityService {
   private supabase: SupabaseClient
+  private writeSupabase: SupabaseClient | null
   private bibleService: BibleDataService
 
   constructor() {
@@ -450,6 +454,12 @@ export class TranslationQualityService {
     }
 
     this.supabase = createClient(supabaseUrl, supabaseServiceRoleKey)
+    // Separate client so the read paths keep their existing anon fallback while
+    // the report insert requires the service-role key. `null` here makes the
+    // insert fail closed instead of silently writing as anon.
+    this.writeSupabase = supabaseWriteServiceRoleKey
+      ? createClient(supabaseUrl, supabaseWriteServiceRoleKey)
+      : null
     this.bibleService = new BibleDataService()
   }
 
@@ -560,7 +570,14 @@ export class TranslationQualityService {
       computed.translationHash,
     )
 
-    const { data, error } = await this.supabase
+    const writeClient = this.writeSupabase
+    if (!writeClient) {
+      throw new Error(
+        'SUPABASE_SERVICE_ROLE_KEY is required to persist translation quality reports.',
+      )
+    }
+
+    const { data, error } = await writeClient
       .from('translation_quality_reports')
       .insert(payload)
       .select('*')

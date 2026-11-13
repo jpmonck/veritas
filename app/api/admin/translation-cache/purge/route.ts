@@ -5,7 +5,9 @@ import { logger } from '@/lib/logger'
 import { requireAdmin } from '@/lib/security/admin-auth'
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+// This client only deletes from the GLOBAL cache. It must never fall back to the
+// anon key: the write has to fail closed rather than rely on anon being writable.
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 
 if (!supabaseUrl || !supabaseServiceRoleKey) {
   throw new Error('Supabase credentials are not configured for translation cache admin routes.')

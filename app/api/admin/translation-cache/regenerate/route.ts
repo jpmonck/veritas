@@ -5,6 +5,8 @@ import { logger } from '@/lib/logger'
 import { requireAdmin } from '@/lib/security/admin-auth'
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+// Reads may legitimately use the anon key, so the existing read client keeps its
+// fallback and behaviour.
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
 if (!supabaseUrl || !supabaseServiceRoleKey) {
@@ -12,6 +14,13 @@ if (!supabaseUrl || !supabaseServiceRoleKey) {
 }
 
 const adminClient = createClient(supabaseUrl, supabaseServiceRoleKey)
+
+// Deletes must fail closed. Never fall back to the anon key for a write: it only
+// worked while anon could write the cache, which is being locked down.
+const supabaseWriteServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+const adminWriteClient = supabaseUrl && supabaseWriteServiceRoleKey
+  ? createClient(supabaseUrl, supabaseWriteServiceRoleKey)
+  : null
 
 function resolveBaseUrl() {
   if (process.env.NEXT_PUBLIC_SITE_URL) {
@@ -59,7 +68,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Cache entry not found.' }, { status: 404 })
     }
 
-    await adminClient.from('cached_translations').delete().eq('id', id)
+    if (!adminWriteClient) {
+      logger.error('SUPABASE_SERVICE_ROLE_KEY is required to delete a cached translation.')
+      return NextResponse.json(
+        { success: false, error: 'Translation cache writes are not configured.' },
+        { status: 500 },
+      )
+    }
+
+    await adminWriteClient.from('cached_translations').delete().eq('id', id)
 
     const baseUrl = resolveBaseUrl()
     const translationResponse = await fetch(`${baseUrl}/api/translation/ai`, {
