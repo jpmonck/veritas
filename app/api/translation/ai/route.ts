@@ -84,7 +84,35 @@ if (!supabaseUrl || !supabaseKey) {
   throw new Error('Supabase credentials are not configured for AIV translation route.')
 }
 
+/**
+ * Read client. It keeps the anon fallback: everything it reads is public corpus
+ * or readable through an RLS SELECT policy.
+ */
 const supabase = createClient(supabaseUrl, supabaseKey)
+
+/**
+ * Write client for `cached_translations`, and only for that table.
+ *
+ * `20261113160000_cache_tables_rls.sql` locks the cache with one SELECT policy
+ * and no write policy, so an UPDATE or upsert carrying the anon key is denied
+ * at the database. The read client is therefore not a fallback for a write:
+ * without the service key this is null and the four write helpers below log the
+ * skip instead of sending a write that cannot succeed.
+ */
+const supabaseWriteKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+const supabaseWrite = supabaseWriteKey ? createClient(supabaseUrl, supabaseWriteKey) : null
+
+/**
+ * The cache's write client, or null when only the anon key is configured.
+ * `NonNullable<typeof supabaseWrite>` is the client type without importing it.
+ */
+function cachedTranslationsWriter(operation: string): NonNullable<typeof supabaseWrite> | null {
+  if (supabaseWrite) return supabaseWrite
+  logger.warn(
+    `Skipping ${operation} on cached_translations: SUPABASE_SERVICE_ROLE_KEY is not configured and the table has no anon write policy`,
+  )
+  return null
+}
 
 /**
  * Set when `greek_occurrences.text_base` does not exist yet (the TR migration
@@ -425,7 +453,9 @@ async function persistSourceTextAudit(
     update.original_text = audit.originalText
     update.transliteration = audit.transliteration
   }
-  const { error } = await supabase.from('cached_translations').update(update).eq('id', row.id)
+  const writer = cachedTranslationsWriter('the re-derived original text')
+  if (!writer) return
+  const { error } = await writer.from('cached_translations').update(update).eq('id', row.id)
   if (error) logger.warn('Failed to persist the re-derived original text', error)
 }
 
@@ -459,7 +489,9 @@ async function persistVerifiedCache(
     update.original_text = source.originalText
     update.transliteration = source.transliteration
   }
-  const { error } = await supabase
+  const writer = cachedTranslationsWriter('the verified cache payload')
+  if (!writer) return
+  const { error } = await writer
     .from('cached_translations')
     .update(update)
     .eq('id', row.id)
@@ -1910,7 +1942,9 @@ async function touchCachedTranslation(
 ): Promise<void> {
   const storedMetadata =
     row.metadata && typeof row.metadata === 'object' ? (row.metadata as Record<string, unknown>) : {}
-  const { error } = await supabase
+  const writer = cachedTranslationsWriter('the cache-hit usage update')
+  if (!writer) return
+  const { error } = await writer
     .from('cached_translations')
     .update({
       usage_count: (row.usage_count ?? 0) + 1,
@@ -1964,7 +1998,9 @@ async function saveCachedTranslation(input: SaveCachedTranslationInput): Promise
     updated_at: now,
   }
 
-  const { error } = await supabase
+  const writer = cachedTranslationsWriter('a generated translation')
+  if (!writer) return
+  const { error } = await writer
     .from('cached_translations')
     .upsert(payload, {
       onConflict: 'reference,source_language,ui_language,translation_style,generation_mode',
