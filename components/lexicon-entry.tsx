@@ -4,7 +4,24 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { GlossLayerBadge } from '@/components/personal-lexicon/gloss-layer-badge'
+import { LexiconFieldProvenance } from '@/components/personal-lexicon/lexicon-field-badges'
+import { PersonalSplitSenses } from '@/components/personal-lexicon/personal-split-senses'
 import type { LexiconGlossLayer } from '@/lib/services/lexicon-catalog'
+import type {
+  PersonalLexiconOverrideField,
+  ResolvedLexiconField,
+  ResolvedLexiconSense,
+} from '@/lib/services/personal-lexicon'
+
+/**
+ * The detail payload adds phase-2 keys beside the phase-1 layer. `fields` is
+ * one entry per overridable field (personal or inherited), `senses` is the
+ * ordered split. Both are optional so an older API answer still renders.
+ */
+type PersonalDetailLayer = LexiconGlossLayer & {
+  fields?: ResolvedLexiconField[]
+  senses?: ResolvedLexiconSense[]
+}
 
 interface LexiconOccurrence {
   passage: string
@@ -38,7 +55,7 @@ interface LexiconDetail {
   phonetic: string
   definition: string
   /** Set only when the personal layer answered; the core is kept separately. */
-  personal?: LexiconGlossLayer
+  personal?: PersonalDetailLayer
   partOfSpeech: string
   frequency: number
   semanticDomain: string[]
@@ -106,9 +123,25 @@ export function LexiconEntry({ strongs, language }: { strongs: string; language?
     )
   }
 
-  const sound = [entry.transliteration, entry.phonetic ? `/${entry.phonetic}/` : ''].filter(Boolean).join(' · ')
-  const ask = `Trace ${entry.transliteration || entry.lemma} (${entry.strongsNumber}) in the lexicon.`
+  // A sparse override changes one field and inherits the rest. `fields` carries
+  // the value to display for every overridable field, so the header shows the
+  // user's transliteration/part of speech without inventing the others. When no
+  // override applies the array is absent and these fall back to core.
+  const overridden = (field: PersonalLexiconOverrideField): string =>
+    entry.personal?.fields?.find((item) => item.field === field)?.value ?? ''
+  const transliteration = overridden('transliteration') || entry.transliteration
+  const partOfSpeech = overridden('part_of_speech') || entry.partOfSpeech
+  const sound = [transliteration, entry.phonetic ? `/${entry.phonetic}/` : ''].filter(Boolean).join(' · ')
+  const ask = `Trace ${transliteration || entry.lemma} (${entry.strongsNumber}) in the lexicon.`
   const rightToLeft = entry.language === 'hebrew' || entry.language === 'aramaic'
+
+  // A split returns ordered senses, not one merged definition. The catalog put
+  // the first sense in `definition`; rendering `senses` keeps the rest and
+  // their core citations visible. A plain gloss override has one sense too, so
+  // the same list is correct for both.
+  const personalSenses = (entry.personal?.senses ?? []).filter(
+    (sense) => sense.layer === 'personal',
+  )
 
   return (
     <article>
@@ -124,15 +157,22 @@ export function LexiconEntry({ strongs, language }: { strongs: string; language?
         </div>
         {sound && <p className="mt-3 text-lg text-muted-foreground">{sound}</p>}
         <p className="mt-2 text-sm text-muted-foreground">
-          {[entry.partOfSpeech, entry.frequency ? `${entry.frequency.toLocaleString()} occurrences` : '']
+          {[partOfSpeech, entry.frequency ? `${entry.frequency.toLocaleString()} occurrences` : '']
             .filter(Boolean)
             .join(' · ')}
         </p>
+        {entry.personal?.fields && entry.personal.fields.length > 0 && (
+          <LexiconFieldProvenance
+            fields={entry.personal.fields}
+            hideCore
+            className="mt-3 text-sm"
+          />
+        )}
       </header>
 
       <section className="mt-6 max-w-3xl">
         <h2 className="text-xs uppercase tracking-wide text-muted-foreground">Gloss</h2>
-        <p className="mt-2 flex flex-wrap items-center gap-2 whitespace-pre-wrap text-base leading-relaxed">
+        <div className="mt-2 flex flex-wrap items-center gap-2 whitespace-pre-wrap text-base leading-relaxed">
           {entry.personal && (
             <GlossLayerBadge
               resolution={{
@@ -141,8 +181,12 @@ export function LexiconEntry({ strongs, language }: { strongs: string; language?
               }}
             />
           )}
-          <span>{entry.definition}</span>
-        </p>
+          {personalSenses.length > 0 ? (
+            <PersonalSplitSenses senses={personalSenses} />
+          ) : (
+            <span>{entry.definition}</span>
+          )}
+        </div>
       </section>
 
       {entry.grammar.length > 0 && (

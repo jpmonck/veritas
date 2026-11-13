@@ -4,6 +4,7 @@ import type { PersonalLexiconWriteFailureReason } from '@/lib/services/personal-
 
 const STATUS: Record<PersonalLexiconWriteFailureReason, number> = {
   'missing-table': 503,
+  'missing-schema': 503,
   invalid: 400,
   conflict: 409,
   'not-found': 404,

@@ -16,7 +16,7 @@ export interface FakeSupabaseResult {
   error: FakeSupabaseError | null
 }
 
-export type FakeSupabaseOperation = 'select' | 'upsert' | 'update' | 'delete'
+export type FakeSupabaseOperation = 'select' | 'upsert' | 'update' | 'delete' | 'rpc'
 
 export interface FakeSupabaseCall {
   table: string
@@ -76,6 +76,11 @@ export function createFakeSupabase(
       const call: FakeSupabaseCall = { table, operation: 'select', args: [] }
       calls.push(call)
       return builder(call)
+    },
+    rpc(name: string, args?: unknown) {
+      const call: FakeSupabaseCall = { table: name, operation: 'rpc', args: [args] }
+      calls.push(call)
+      return Promise.resolve(respond(call))
     },
   }
 
