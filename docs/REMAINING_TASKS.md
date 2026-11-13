@@ -266,7 +266,7 @@ Still required from the operator:
 
 ## Migrations: applied (verified 2026-11-13)
 
-All eighteen are applied to the live project; every object below resolves. The
+All nineteen are applied to the live project; every object below resolves. The
 four newest before the 2026-11-13 batches were verified object-by-object against
 the live schema on 2026-11-12, and the 2026-11-13 batches on 2026-11-13
 (constraints, indexes, RLS, policies, triggers, grants), not just by name.
@@ -290,6 +290,7 @@ the live schema on 2026-11-12, and the 2026-11-13 batches on 2026-11-13
 20261113140000_corpus_tables_rls.sql                         applied 2026-11-13
 20261113150000_scholar_works_rls.sql                         applied 2026-11-13
 20261113160000_cache_tables_rls.sql                          applied 2026-11-13
+20261113170000_semantic_bible_search_ambiguous_term.sql       applied 2026-11-13
 ```
 
 `20261112090000` exists because `20261027100000` created
@@ -348,6 +349,23 @@ returned 59 places, 0 events (empty table) and 13 boundaries. `biblical_places`
 was the one table where RLS was not the only gate, so its migration re-asserts
 that `anon`/`authenticated` cannot EXECUTE `insert_biblical_place`,
 `update_biblical_place` or `update_biblical_place_coordinates`.
+
+The same verification pass found that `semantic_bible_search` itself was broken
+for every role, before and after the lock: `400` / `42702 column reference
+"term" is ambiguous`, because `unnest(query_terms) as term` shadowed
+`thematic_dictionary.term`. It was a body defect, not a policy one — it failed
+identically as `service_role`. `20261113170000_semantic_bible_search_ambiguous_term.sql`
+recreates the function with the alias renamed to `query_term` and the comparison
+written as `lower(td.term) = query_term`; it is still SECURITY INVOKER
+(`prosecdef = false`), same signature, same `RETURNS TABLE`, no pinned
+`search_path` (there was none), and the same ACL. Proven live after applying:
+anon `POST /rest/v1/rpc/semantic_bible_search` with `{"search_query":"love"}`
+returns **200 with 5 rows** (`Galatians 5:22` first, matching theme `love`), and
+so does `service_role`. The fix had to go one line further than the rename: the
+synonym test was `query_term = any (select array_agg(...))`, which compares a
+scalar with each *row* of the subquery and failed with `42883 text = text[]` as
+soon as the ambiguity stopped masking it; it is now an `exists` over the
+unnested synonyms.
 
 Batch 2a, `20261113120000_occurrence_tables_rls.sql`, closed the three
 occurrence tables: RLS on, exactly one permissive SELECT policy per table
@@ -470,19 +488,23 @@ migration. Fix the default privileges once, plus a policy template.
 - `backfill-hebrew-morphemes --limit=N` selects the first N unlinked rows by id,
   so repeating the same N is a no-op. This matters on a fresh environment.
 - `commentary-pipeline-service.ts` still writes with `SERVICE_ROLE || ANON`.
-- `app/api/translation/ai/route.ts` still builds one client as
-  `SERVICE_ROLE || ANON` and uses it for `cached_translations` updates and
-  upserts. With the service key set it runs as `service_role`; without it, the
-  writes now fail closed at the database. Split it into read and write clients
-  like the three admin/service paths.
-- `semantic_bible_search` fails for every role with
-  `42702 column reference "term" is ambiguous` — a pre-existing defect in the
-  function body (`unnest(query_terms) as term` shadows `thematic_dictionary.term`),
-  not an RLS effect. `lib/services/semantic-bible-search.ts` logs it and falls
-  through to embeddings, so it is silent rather than loud.
+- `performance_metrics` has RLS on with only a SELECT policy, so the browser
+  analytics insert in `lib/services/performance-monitor.ts` (anon key) is denied
+  with `42501`. The payload is now correct — `result_count`, not `resultCount`,
+  and an ISO `timestamp`, not epoch milliseconds — so only the policy is left.
+  Fixing it is a decision: an INSERT-only policy for `anon`/`authenticated`
+  (the table is append-only analytics) or moving the insert behind a
+  service-role route. The table is empty until then, and the failure is still
+  only logged.
 - `get_recommended_content` returns `42501` for `anon`: it is SECURITY INVOKER
   and reads `user_learning_patterns`, which `20261113100000` made
-  service-role-only. It works with the service role and has no app caller today.
+  service-role-only. It works with the service role and has no app caller today,
+  so this is deliberately not fixed: the two honest options are an
+  auth-scoped SELECT policy on `user_learning_patterns` (recommendations then
+  only exist for signed-in readers, and the anon path must return an empty or
+  general list) or an `auth.uid() is not null` guard in the function (anon gets
+  nothing rather than a 42501). Both are product choices about whether
+  recommendations are a public feature, not a bug fix.
 - `hebrew_occurrence_morphemes` retains `REFERENCES`/`TRIGGER`/`MAINTAIN` grants
   for `anon`/`authenticated`. They cannot write a row, but it is untidy.
 
