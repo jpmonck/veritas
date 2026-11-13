@@ -1,6 +1,15 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { UniversalSearchInterface } from '@/components/universal-search-interface';
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { pageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = pageMetadata({
+  title: "Universal search — Veritas ex omnia",
+  description:
+    "Search beyond the biblical corpus: other sacred texts and traditions, with the same original-language tools.",
+  path: "/search/cosmic",
+});
 
 export default function CosmicSearchPage() {
   return (

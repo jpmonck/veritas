@@ -180,3 +180,15 @@ export function getLatinLexiconEntry(id: string): LatinLexiconEntry | null {
   const word = load().find((item) => item.id.toUpperCase() === key)
   return word ? toEntry(word) : null
 }
+
+/**
+ * The entries the Latin lexicon shows when you open it with no query: the
+ * hand-curated words, not the 46k forms imported from the Clementine text.
+ * The sitemap uses this to advertise only pages with a real entry behind them.
+ */
+export function curatedLatinIds(): string[] {
+  return load()
+    .filter((word) => word.curated)
+    .map((word) => word.id)
+    .filter(Boolean)
+}

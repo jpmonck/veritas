@@ -1,7 +1,18 @@
+import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { ArrowLeft, Code, Key, Zap } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
+
+// Same document as `/api-access/details`. That page is the one linked from the
+// API catalogue, so it stays canonical and this route points at it.
+export const metadata: Metadata = pageMetadata({
+  title: "Sermon Generator API — Veritas ex omnia",
+  description:
+    "Request parameters, response shape, rate limits, and error codes for the Sermon Generator endpoint.",
+  path: "/api-access/details",
+})
 
 export default function SermonGeneratorAPIDocs() {
   return (

@@ -1,5 +1,14 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Documentation — Veritas ex omnia",
+  description:
+    "Guides for using Veritas, the open-source code behind it, and how to contribute to the project.",
+  path: "/documentation",
+})
 
 export default function DocumentationPage() {
   return (

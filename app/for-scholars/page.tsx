@@ -1,5 +1,14 @@
+import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "For Scholars — Veritas ex omnia",
+  description:
+    "Research acceleration, methodological tools, and collaboration support for academic theologians and biblical scholars.",
+  path: "/for-scholars",
+})
 
 export default function ForScholarsPage() {
   return (

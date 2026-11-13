@@ -1,7 +1,17 @@
+import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Why Original Languages Matter: Beyond Translation Limitations",
+  description:
+    "What translation filters out, using John 21:15–17 as the case study, and what a reader gains from the Greek and Hebrew behind the English.",
+  path: "/blog/why-original-languages",
+  type: "article",
+})
 
 export default function WhyOriginalLanguagesPost() {
   return (

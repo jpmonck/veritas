@@ -1,7 +1,11 @@
+import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { docsMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = docsMetadata("theological-debate")
 
 export default function TheologicalDebateSimulatorGuide() {
   return (

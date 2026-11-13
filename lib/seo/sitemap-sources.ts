@@ -1,0 +1,206 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { LANGUAGE_COURSES } from '@/lib/language-courses'
+import { DOCS_SLUGS } from '@/lib/seo'
+import { curatedLatinIds } from '@/lib/services/latin-lexicon'
+import { normalizeStrongsId } from '@/lib/services/strongs'
+
+/**
+ * Content inventory for app/sitemap.ts.
+ *
+ * The lexicon corpus lives in Supabase, so it is fetched once when the sitemap
+ * is generated (build time) and then cached by the sitemap route's revalidate
+ * window. The rest of the site is static/typed data and is free.
+ */
+
+type ChangeFrequency =
+  | 'always'
+  | 'hourly'
+  | 'daily'
+  | 'weekly'
+  | 'monthly'
+  | 'yearly'
+  | 'never'
+
+export type SitemapRoute = {
+  path: string
+  changeFrequency: ChangeFrequency
+  priority: number
+  /** Supplied only where a real publication date exists. */
+  lastModified?: string
+}
+
+/**
+ * Public pages that are neither lexicon entries nor language lessons.
+ *
+ * Deliberately absent:
+ * - `/study` — the same chat as `/`, canonicalised there.
+ * - `/words` and `/words/[strongs_number]` — the Greek-only predecessor of
+ *   `/lexicon`, canonicalised there.
+ * - `/word` — a translation chooser; the header links to `/word/read`.
+ * - `/api-access/sermon-generator` — the same document as `/api-access/details`.
+ * - `/capture` and `/settings` — account-scoped.
+ * - `/community/discussion/*`, `/community/group/*` — user-generated and not
+ *   enumerable.
+ * - `/admin/*`, `/api/*`.
+ */
+export const STATIC_ROUTES: SitemapRoute[] = [
+  { path: '/', changeFrequency: 'monthly', priority: 1 },
+  { path: '/lexicon', changeFrequency: 'monthly', priority: 0.9 },
+  { path: '/word/read', changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/create', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/for-pastors', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/for-scholars', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/for-students', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/research-guides', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/research-guides/grammatical-historical', changeFrequency: 'yearly', priority: 0.6 },
+  { path: '/research-guides/historical-timeline', changeFrequency: 'yearly', priority: 0.6 },
+  { path: '/research-guides/intertextual-analysis', changeFrequency: 'yearly', priority: 0.6 },
+  { path: '/research-guides/word-studies', changeFrequency: 'yearly', priority: 0.6 },
+  { path: '/scholarly-papers', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/scholarly-papers/ai-theological-exegesis', changeFrequency: 'yearly', priority: 0.6 },
+  { path: '/documentation', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/api-access', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/api-access/details', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/contributing', changeFrequency: 'monthly', priority: 0.5 },
+  { path: '/community', changeFrequency: 'weekly', priority: 0.5 },
+  { path: '/search', changeFrequency: 'monthly', priority: 0.4 },
+  { path: '/search/cosmic', changeFrequency: 'monthly', priority: 0.3 },
+  { path: '/search/semantic', changeFrequency: 'monthly', priority: 0.3 },
+  {
+    path: '/blog/why-original-languages',
+    changeFrequency: 'yearly',
+    priority: 0.6,
+    lastModified: '2024-01-15',
+  },
+  {
+    path: '/blog/ai-theological-integrity',
+    changeFrequency: 'yearly',
+    priority: 0.6,
+    lastModified: '2024-01-18',
+  },
+  { path: '/education/systematic-theology', changeFrequency: 'monthly', priority: 0.6 },
+]
+
+/**
+ * /docs/* has no index route; each guide is its own page.tsx. The slug list is
+ * shared with the docs pages' own metadata (lib/seo.ts) so the sitemap cannot
+ * advertise a guide that no longer exists.
+ */
+export const DOC_PATHS = DOCS_SLUGS.map((slug) => `/docs/${slug}`)
+
+/** Course homes can change as lessons are added; a finished lesson does not. */
+export function educationRoutes(): SitemapRoute[] {
+  const routes: SitemapRoute[] = []
+
+  for (const course of LANGUAGE_COURSES) {
+    routes.push({
+      path: `/education/${course.id}`,
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    })
+    for (const lesson of course.lessons) {
+      routes.push({
+        path: `/education/${course.id}/${lesson.slug}`,
+        changeFrequency: 'yearly',
+        priority: 0.5,
+      })
+    }
+  }
+
+  return routes
+}
+
+function corpusClient(): SupabaseClient | null {
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!url || !key) return null
+  try {
+    return createClient(url, key, { auth: { persistSession: false } })
+  } catch (error) {
+    console.warn('Sitemap: Supabase client could not be created:', error)
+    return null
+  }
+}
+
+const PAGE_SIZE = 1000
+
+/** A Strong's id is a letter plus digits. */
+const STRONGS_ID = /^[GH]\d+$/
+
+async function lexiconTableIds(
+  client: SupabaseClient,
+  table: 'greek_words' | 'hebrew_words',
+): Promise<string[]> {
+  const ids: string[] = []
+
+  // PostgREST caps a response at 1000 rows by default, so page explicitly.
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await client
+      .from(table)
+      .select('strongs_number')
+      .order('strongs_number', { ascending: true })
+      .range(from, from + PAGE_SIZE - 1)
+
+    if (error) throw new Error(`${table}: ${error.message}`)
+    if (!data || data.length === 0) break
+
+    for (const row of data as Array<{ strongs_number: string | null }>) {
+      const id = normalizeStrongsId(String(row.strongs_number ?? ''))
+      // `hebrew_words` holds one row whose number is the bare letter `H`; it
+      // would otherwise become a `/lexicon/H` URL that 404s.
+      if (STRONGS_ID.test(id)) ids.push(id)
+    }
+
+    if (data.length < PAGE_SIZE) break
+  }
+
+  return ids
+}
+
+/**
+ * Curated Latin entries only.
+ *
+ * latin-clementine.json holds 46,255 Vulgate forms, but 46,215 of them are
+ * uncurated form stubs that the lexicon browser does not list on its own.
+ * Listing them would nearly quadruple the sitemap with thin pages, so only the
+ * curated entries are included.
+ */
+function latinLexiconIds(): string[] {
+  try {
+    return curatedLatinIds()
+      .map((id) => normalizeStrongsId(id))
+      .filter((id) => /^L\d+$/.test(id))
+  } catch (error) {
+    console.warn('Sitemap: curated Latin lexicon unavailable:', error)
+    return []
+  }
+}
+
+/**
+ * Canonical lexicon detail URLs.
+ *
+ * Aramaic words are filed under the Hebrew numbering and `/lexicon/H####`
+ * resolves to the Hebrew entry first, so the 674 Aramaic rows add no unique
+ * URL and are intentionally not appended (they would collide with Hebrew ids).
+ */
+export async function lexiconPaths(): Promise<string[]> {
+  const client = corpusClient()
+  if (!client) {
+    console.warn('Sitemap: Supabase is not configured; lexicon URLs were skipped.')
+    return []
+  }
+
+  const ids = new Set<string>()
+
+  for (const table of ['greek_words', 'hebrew_words'] as const) {
+    try {
+      for (const id of await lexiconTableIds(client, table)) ids.add(id)
+    } catch (error) {
+      console.warn(`Sitemap: could not read ${table}:`, error)
+    }
+  }
+
+  for (const id of latinLexiconIds()) ids.add(id)
+
+  return [...ids].map((id) => `/lexicon/${encodeURIComponent(id)}`)
+}

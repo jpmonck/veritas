@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import { requireAdmin } from '@/lib/security/admin-auth'
+import { internalBaseUrl } from '@/lib/site'
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
 // Reads may legitimately use the anon key, so the existing read client keeps its
@@ -21,19 +22,6 @@ const supabaseWriteServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 const adminWriteClient = supabaseUrl && supabaseWriteServiceRoleKey
   ? createClient(supabaseUrl, supabaseWriteServiceRoleKey)
   : null
-
-function resolveBaseUrl() {
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
-    return process.env.NEXT_PUBLIC_SITE_URL
-  }
-  if (process.env.SITE_URL) {
-    return process.env.SITE_URL
-  }
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`
-  }
-  return 'http://localhost:3000'
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -78,7 +66,7 @@ export async function POST(request: NextRequest) {
 
     await adminWriteClient.from('cached_translations').delete().eq('id', id)
 
-    const baseUrl = resolveBaseUrl()
+    const baseUrl = internalBaseUrl()
     const translationResponse = await fetch(`${baseUrl}/api/translation/ai`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

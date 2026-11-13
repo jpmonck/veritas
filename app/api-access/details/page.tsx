@@ -1,7 +1,16 @@
+import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import Link from "next/link"
 import { ArrowLeft, Code, FileText } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Sermon Generator API — Veritas ex omnia",
+  description:
+    "Request parameters, response shape, rate limits, and error codes for the Sermon Generator endpoint.",
+  path: "/api-access/details",
+})
 
 const apiDocs = {
   sermon: {

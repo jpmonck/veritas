@@ -1,8 +1,12 @@
+import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { renderMarkdown } from "@/lib/utils/markdown"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { docsMetadata } from "@/lib/seo"
 import fs from 'fs'
+
+export const metadata: Metadata = docsMetadata("word-studies-semantic-analysis")
 import path from 'path'
 
 export default function WordStudiesSemanticAnalysisPage() {

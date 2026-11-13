@@ -1,7 +1,17 @@
+import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "AI and Theological Integrity: Can Machines Understand Divine Truth?",
+  description:
+    "Where AI genuinely helps theological research, where it cannot, and what accountability has to look like if it is used as a tool rather than trusted as an authority.",
+  path: "/blog/ai-theological-integrity",
+  type: "article",
+})
 
 export default function AITheologicalIntegrityPost() {
   return (

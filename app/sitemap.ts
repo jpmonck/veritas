@@ -1,0 +1,87 @@
+import type { MetadataRoute } from 'next'
+
+import {
+  DOC_PATHS,
+  STATIC_ROUTES,
+  educationRoutes,
+  lexiconPaths,
+  type SitemapRoute,
+} from '@/lib/seo/sitemap-sources'
+import { siteUrl } from '@/lib/site'
+
+/**
+ * A single sitemap, regenerated at most once a day.
+ *
+ * The corpus counts are 5,699 Greek + 8,723 Hebrew words (the 674 Aramaic rows
+ * reuse Hebrew numbers and add no unique URL), plus 40 curated Latin entries,
+ * 3,096 lessons and ~48 editorial pages. That is comfortably below Google's
+ * 50,000-URL / 50 MB per-file limit, so `generateSitemaps` sharding would add
+ * complexity without buying anything.
+ *
+ * `revalidate` makes the generated XML an ISR route: the Supabase read happens
+ * on the build/regeneration pass, not on every crawler request.
+ */
+export const revalidate = 86400
+
+/** Google's ceiling, with headroom so the file is never invalid. */
+const MAX_URLS_PER_SITEMAP = 50_000
+const URL_BUDGET = MAX_URLS_PER_SITEMAP - 1_000
+
+function toEntry(route: SitemapRoute): MetadataRoute.Sitemap[number] {
+  return {
+    url: siteUrl(route.path),
+    changeFrequency: route.changeFrequency,
+    priority: route.priority,
+    // Only real dates: a blog post's publication date. Everything else omits
+    // `lastModified` rather than stamping every URL with the build time, which
+    // tells a crawler nothing true.
+    ...(route.lastModified ? { lastModified: route.lastModified } : {}),
+  }
+}
+
+// The lexicon query is the only I/O in the sitemap. Memoise it for the life of
+// the render so a rebuild of the XML does not re-page 15k rows.
+let lexiconPathsPromise: Promise<string[]> | null = null
+let lexiconPathsCache: string[] | null = null
+
+async function resolveLexiconPaths(): Promise<string[]> {
+  if (lexiconPathsCache) return lexiconPathsCache
+  if (!lexiconPathsPromise) lexiconPathsPromise = lexiconPaths()
+  lexiconPathsCache = await lexiconPathsPromise
+  return lexiconPathsCache
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const routes: MetadataRoute.Sitemap = [
+    ...STATIC_ROUTES.map(toEntry),
+    ...DOC_PATHS.map((pathname) =>
+      toEntry({ path: pathname, changeFrequency: 'monthly', priority: 0.5 }),
+    ),
+    ...educationRoutes().map(toEntry),
+  ]
+
+  for (const pathname of await resolveLexiconPaths()) {
+    routes.push(
+      toEntry({ path: pathname, changeFrequency: 'yearly', priority: 0.5 }),
+    )
+  }
+
+  // A duplicate `loc` makes a sitemap invalid. Keep the first entry, which is
+  // the highest-priority one because static routes are added first.
+  const seen = new Set<string>()
+  const unique = routes.filter((route) => {
+    if (seen.has(route.url)) return false
+    seen.add(route.url)
+    return true
+  })
+
+  if (unique.length > URL_BUDGET) {
+    console.warn(
+      `sitemap: ${unique.length} URLs is over the ${MAX_URLS_PER_SITEMAP} limit; ` +
+        `truncating to ${URL_BUDGET}. Split with generateSitemaps.`,
+    )
+    return unique.slice(0, URL_BUDGET)
+  }
+
+  return unique
+}

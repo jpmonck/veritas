@@ -1,5 +1,14 @@
+import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "For Pastors — Veritas ex omnia",
+  description:
+    "Sermon preparation, content planning, and congregational care tools for pastors, each with the time it is expected to give back.",
+  path: "/for-pastors",
+})
 
 const pastorTools = [
   {

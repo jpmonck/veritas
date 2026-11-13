@@ -8,6 +8,7 @@ import { TrustFooter } from "@/components/trust-footer"
 import { ErrorTrackingProvider } from "@/components/error-tracking-provider"
 import { AuthProvider } from "@/contexts/auth-context"
 import { getServerPreferredUiLanguage } from "@/lib/preferences/get-ui-language"
+import { metadataBaseUrl } from "@/lib/site"
 import { notoSerifHebrew, notoSerifScript } from "./fonts"
 import "./globals.css"
 
@@ -27,8 +28,16 @@ const _cormorant = Cormorant({
 // live on <body> to reach every one.
 
 export const metadata: Metadata = {
+  // Absolute URLs for canonical links and Open Graph cards are built from this,
+  // so pages can use root-relative paths like `/for-pastors`.
+  metadataBase: metadataBaseUrl(),
   title: "Veritas ex omnia - Theological Research",
   description: "Open source tools for reading Scripture, for the glory of God.",
+  openGraph: {
+    title: "Veritas ex omnia - Theological Research",
+    description: "Open source tools for reading Scripture, for the glory of God.",
+    type: "website",
+  },
 }
 
 export default async function RootLayout({

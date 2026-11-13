@@ -1,7 +1,17 @@
+import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Grammatical-Historical Exegesis: A Comprehensive Guide",
+  description:
+    "The foundational exegetical method, step by step: establish the text, analyse the grammar, reconstruct the historical setting, and move from meaning to application.",
+  path: "/research-guides/grammatical-historical",
+  type: "article",
+})
 
 export default function GrammaticalHistoricalGuide() {
   return (

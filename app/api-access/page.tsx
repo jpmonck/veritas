@@ -1,6 +1,15 @@
+import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "API Access — Veritas ex omnia",
+  description:
+    "Get an API key and see the endpoints: sermon and devotional generation, exegesis and research, and conversations with historical theologians.",
+  path: "/api-access",
+})
 
 const endpoints = [
   {

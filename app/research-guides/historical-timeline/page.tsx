@@ -1,7 +1,17 @@
+import type { Metadata } from "next"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Historical Theology Timeline: Tracing Doctrine Through the Centuries",
+  description:
+    "How Christian doctrine developed, from the early church councils through the Reformation, with a case study on the doctrine of the Trinity.",
+  path: "/research-guides/historical-timeline",
+  type: "article",
+})
 
 export default function HistoricalTimelineGuide() {
   return (

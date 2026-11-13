@@ -1,6 +1,15 @@
+import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { BookOpen, Github, Heart } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Contributing — Veritas ex omnia",
+  description:
+    "How to contribute to Veritas: code, data, and the open-source terms the project is released under.",
+  path: "/contributing",
+})
 
 const ways = [
   {

@@ -1,7 +1,11 @@
+import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { renderMarkdown } from "@/lib/utils/markdown"
+import { docsMetadata } from "@/lib/seo"
 import fs from 'fs'
 import path from 'path'
+
+export const metadata: Metadata = docsMetadata("exporting-research")
 
 export default function ExportingResearchPage() {
   const filePath = path.join(process.cwd(), 'content', 'docs', 'exporting-research.md')

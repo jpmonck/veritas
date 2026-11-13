@@ -1,7 +1,17 @@
+import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { ArrowLeft, CheckCircle2, Lock } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Systematic Theology: Understanding God's Truth as a Unified Whole",
+  description:
+    "A twelve-lesson, self-paced course on how the doctrines of the Christian faith fit together as one coherent system.",
+  path: "/education/systematic-theology",
+  type: "article",
+})
 
 export default function SystematicTheologyCourse() {
   return (

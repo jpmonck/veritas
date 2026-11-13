@@ -1,7 +1,17 @@
+import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Intertextual Analysis: Tracing Biblical Conversations",
+  description:
+    "How later biblical texts quote, echo, and transform earlier ones, with a five-step method for tracing an intertextual relationship.",
+  path: "/research-guides/intertextual-analysis",
+  type: "article",
+})
 
 export default function IntertextualAnalysisGuide() {
   return (

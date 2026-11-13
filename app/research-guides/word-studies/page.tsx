@@ -1,7 +1,17 @@
+import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Original Language Word Studies: From Beginner to Expert",
+  description:
+    "A seven-step word-study method: identify the word, establish its semantic range, read it in context, and avoid the common fallacies.",
+  path: "/research-guides/word-studies",
+  type: "article",
+})
 
 export default function WordStudiesGuide() {
   return (

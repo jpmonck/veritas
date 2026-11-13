@@ -1,7 +1,16 @@
+import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Download, FileText } from "lucide-react"
 import Link from "next/link"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Scholarly Papers — Veritas ex omnia",
+  description:
+    "Papers on the methodology and implementation of the platform: AI in exegesis, computational historical theology, and original-language parsing.",
+  path: "/scholarly-papers",
+})
 
 const papers = [
   {

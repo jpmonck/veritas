@@ -1,7 +1,17 @@
+import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { ArrowLeft, Download, FileText, Share2 } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Artificial Intelligence in Theological Exegesis",
+  description:
+    "A paper on the methodological foundations of AI-assisted exegesis: transformer parsing of the original languages, intertextual mapping, and the safeguards that keep human judgement in the loop.",
+  path: "/scholarly-papers/ai-theological-exegesis",
+  type: "article",
+})
 
 export default function AITheologicalExegesisPaper() {
   return (

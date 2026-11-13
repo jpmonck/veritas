@@ -1,9 +1,18 @@
+import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { BookOpen, Clock, TrendingUp } from "lucide-react"
 import { AuthorialFingerprintExplorer } from "@/components/authorial-fingerprint-explorer"
 import { CommentaryPanel } from "@/components/commentary-panel"
+import { pageMetadata } from "@/lib/seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Research Guides — Veritas ex omnia",
+  description:
+    "Step-by-step methods for grammatical-historical exegesis, historical theology, intertextual analysis, and original-language word studies.",
+  path: "/research-guides",
+})
 
 interface ResearchGuide {
   title: string
