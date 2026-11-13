@@ -62,11 +62,16 @@ describe('catalog URL validation (2026-10-26)', () => {
       'On the Trinity',
       'Homilies on John',
       'Proslogion',
-      'Grace Abounding',
       'Sinners in the Hands of an Angry God',
     ]) {
       expect(disabledTitles).toContain(title)
     }
+  })
+
+  it('enables Grace Abounding now that a standalone #654 was verified (2026-10-27)', () => {
+    const work = selectImportableWorks().enabled.find((entry) => entry.title === 'Grace Abounding')
+    expect(work).toBeDefined()
+    expect(work?.sources.map((source) => source.url)).toContain('https://www.gutenberg.org/files/654/654-0.txt')
   })
 
   it('keeps the Gutenberg URLs that were confirmed to be the titled works', () => {
@@ -77,6 +82,7 @@ describe('catalog URL validation (2026-10-26)', () => {
       'https://www.gutenberg.org/files/1549/1549-0.txt', // Galatians, Luther
       'https://www.gutenberg.org/files/131/131-0.txt', // Pilgrim's Progress, Bunyan
       'https://www.gutenberg.org/files/45001/45001-0.txt', // Institutes, Calvin
+      'https://www.gutenberg.org/files/654/654-0.txt', // Grace Abounding, Bunyan
     ]) {
       expect(enabled.has(url), `${url} should remain enabled`).toBe(true)
     }

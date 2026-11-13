@@ -188,12 +188,17 @@ const SEEDS: WorkSeed[] = [
     abbreviation: 'Trin.',
     minExpectedChars: 200_000,
     sources: [
-      gutenberg(3297, 'HTTP 404 on 2026-10-26; the path does not resolve'),
-      // /ccel/augustine/trinity is also a 404; CCEL's Augustine author page does
-      // not list a standalone On the Trinity work (checked 2026-10-26).
+      gutenberg(
+        3297,
+        'HTTP 404 on 2026-10-26; Gutenberg searches on 2026-10-27 ("augustine trinity", author sweep) found no standalone On the Trinity edition',
+      ),
+      // /ccel/augustine/trinity is a 404, and the Augustine author page read on
+      // 2026-10-27 lists only Confessions, City of God, Enchiridion and On
+      // Christian Doctrine. The NPNF1-03 "Doctrinal Treatises" volume contains
+      // On the Trinity beside several other works, so it is the wrong scope.
       ccel(
         'augustine/trinity',
-        'HTTP 404 on 2026-10-26; CCEL lists no standalone On the Trinity work on its Augustine author page, so no text URL can be verified',
+        'HTTP 404 on 2026-10-26; the Augustine author page (read 2026-10-27) lists no standalone On the Trinity work. The only text is inside NPNF1-03, a multi-work volume; needs a section extractor or a volume-level entry',
       ),
     ],
   },
@@ -342,7 +347,7 @@ const SEEDS: WorkSeed[] = [
       ccelText(
         'schaff/npnf114',
         'https://www.ccel.org/ccel/s/schaff/npnf114/cache/npnf114.txt',
-        'CCEL plain-text download is the whole NPNF1-14 volume (Homilies on John and Homilies on Hebrews), not the single work',
+        'Whole NPNF1-14 volume (Homilies on John and Homilies on Hebrews). Gutenberg and the CCEL Chrysostom author page (read 2026-10-27) list no standalone Homilies on John; needs a section extractor or a volume-level entry',
       ),
     ],
   },
@@ -367,7 +372,7 @@ const SEEDS: WorkSeed[] = [
       ccelText(
         'anselm/basic_works',
         'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
-        'CCEL plain-text download is the same four-work collection (590,630 chars), not Proslogion alone',
+        'Four-work collection (590,630 chars), not Proslogion alone. Gutenberg searches and the CCEL Anselm author page (read 2026-10-27) list only Devotions, Meditations and this collection; no standalone Proslogion exists on either host',
       ),
     ],
   },
@@ -392,6 +397,13 @@ const SEEDS: WorkSeed[] = [
     abbreviation: 'Grace',
     minExpectedChars: 50_000,
     sources: [
+      // #654 "Grace Abounding to the Chief of Sinners" by John Bunyan: HTTP 200,
+      // 336,361 bytes on 2026-10-27, header Title:/Author: verified, body 306k
+      // chars (paragraphs 1-339 plus the edition's own "brief account"
+      // appendices). CCEL's whole-work download
+      // (ccel.org/ccel/b/bunyan/grace/cache/grace.txt, 260,813 bytes) was also
+      // verified and would pass, but its tail is a block of CCEL footnote URLs.
+      gutenberg(654),
       // Gutenberg #589 is Robert Louis Stevenson's "Catriona", not Bunyan.
       gutenberg(589, 'Gutenberg #589 is "Catriona" by Robert Louis Stevenson, not Bunyan; verified 2026-10-26'),
     ],
@@ -407,7 +419,10 @@ const SEEDS: WorkSeed[] = [
     abbreviation: 'Sinners',
     minExpectedChars: 5_000,
     sources: [
-      gutenberg(37799, 'HTTP 404 on 2026-10-26; the path does not resolve'),
+      gutenberg(
+        37799,
+        'HTTP 404 on 2026-10-26; the only Gutenberg hit on 2026-10-27 is #34632 "Selected Sermons of Jonathan Edwards", a multi-sermon collection, and the CCEL Edwards author page lists no standalone edition',
+      ),
     ],
   },
   {

@@ -120,8 +120,11 @@ npm run import:ccel -- --file ./data/augustine-confessions.html \
 The importer exits non-zero (code 2) and writes nothing when it sees a table of
 contents page instead of a work, an error page, missing Gutenberg
 `START`/`END` markers (a truncated download), a body shorter than
-`--min-chars`, an empty body, or incomplete provenance. A partial import must
-never look like a complete one.
+`--min-chars`, an empty body, incomplete provenance, a document that does not
+identify the catalog author/title (`source_identity_mismatch`), or one whose
+stated title is a whole volume or collection rather than the single work
+(`source_scope_mismatch`). A partial import must never look like a complete
+one.
 
 ## Provenance
 
@@ -162,10 +165,27 @@ mismatch. Two practical consequences when adding a work:
   (`work_info_page`). Configure the page's own "Unicode Text (utf-8)" download,
   which holds the whole work. Do not use "Read Online": it is a paginated
   reader whose first page is a title page.
-- **A whole volume is not a work.** The combined Confessions+Enchiridion
-  volume, NPNF1-14 and Anselm's four-work collection download cleanly and pass
-  identity, so only the catalog's `disabledReason` stops them. If you re-enable
-  one, the import will succeed and attribute another author's text to the work.
+- **A whole volume is not a work.** Identity proves the document is by the
+  right author about the right work; it does not prove the document contains
+  only that work. The combined Confessions+Enchiridion volume, NPNF1-14
+  (Homilies on John *and* Hebrews) and Anselm's four-work collection all pass
+  identity, so the parser now applies a second, fail-closed **scope** check to
+  the document's own stated title (`source_scope_mismatch`):
+
+  | Rejected | Because |
+  | --- | --- |
+  | `Confessions and Enchiridion` | co-ordinates a different catalog work (`Enchiridion`) |
+  | `NPNF1-14 ... John and ... Hebrews` | series-volume marker and a second work (`Epistle to the Hebrews`) |
+  | `Proslogium; Monologium; ...; Cur Deus Homo` | lists several separate titles |
+
+  Single works whose titles merely mention a related work, a translator or a
+  volume number still pass: `Institutes of the Christian Religion (Vol. 1 of
+  2)`, `A Commentary on St. Paul's Epistle to the Galatians`, `Of God and His
+  Creatures`, `Handbook on Faith, Hope, and Love`.
+
+  The check reads only the *declared* title. It cannot see a composite file
+  whose title block claims a single work while the body appends another; that
+  remains a human review step when adding a source.
 
 ## Troubleshooting
 
@@ -178,6 +198,13 @@ use `--file`.
 The URL serves a different work than the catalog entry claims, and the importer
 refused to store it. Check the URL against the catalog's author and title
 rather than loosening the check.
+
+### "source scope mismatch"
+The title the document states about itself names a different catalog work, a
+series volume or several works, so the download is a whole volume rather than
+this work (for example the Outler "Confessions and Enchiridion" volume). Find a
+standalone edition of the single work; do not remove the check or re-enable the
+volume. The error's `titleSegments` detail lists the parts it found.
 
 ### "work_info_page"
 The URL is a CCEL landing page, not the text. Use the work's plain-text

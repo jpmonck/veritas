@@ -10,6 +10,7 @@
 
 import * as cheerio from 'cheerio'
 
+import { CCEL_CATALOG, normalizeWorkId } from './catalog'
 import { contentHash } from './keys'
 import {
   NOT_STATED_IN_SOURCE,
@@ -264,6 +265,12 @@ export interface SourceIdentityEvidence {
   authorText: string
   /** Everything the document states that may name the title. */
   titleText: string
+  /**
+   * The single title string the document declares about itself (Gutenberg
+   * `Title:`, CCEL `Title:`, HTML `<title>`). Scope is judged on this, not on
+   * the wider evidence text, so prose can never look like a joint title.
+   */
+  titleClaim?: string
   statedAuthor?: string
   statedTitle?: string
   titlePageExcerpt?: string
@@ -275,6 +282,234 @@ const IDENTITY_FORMAT_LABEL: Record<IdentityFormat, string> = {
   gutenberg: 'Gutenberg',
   html: 'HTML',
   'ccel-text': 'CCEL text',
+}
+
+/* ------------------------------------------------------------------------- *
+ * Scope guard
+ *
+ * Identity answers "is this document by the right author about the right
+ * work?". It cannot answer "does it contain ONLY that work?". Three catalog
+ * sources pass identity while being whole-volume editions that contribute only
+ * part of themselves to one work:
+ *
+ *   "Confessions and Enchiridion"                          -> Confessions
+ *   "NPNF1-14 ... Homilies on ... John and ... Hebrews"    -> Homilies on John
+ *   "Proslogium; Monologium; An Appendix ...; and Cur Deus Homo" -> Proslogion
+ *
+ * Today only `disabledReason` in the catalog stops them; re-enable one and the
+ * import would succeed and attribute the extra work's text to the catalog work.
+ *
+ * The rule runs on the title the document itself declares (never the catalog
+ * title), and only after identity has passed. It fails closed when that claim
+ * either
+ *   1. carries explicit whole-volume vocabulary ("NPNF1-14", "A Select Library",
+ *      "Basic Works", "Collected Works", "The Works of ..."), or
+ *   2. names a DIFFERENT catalog work inside a co-ordinated title list
+ *      ("Confessions and Enchiridion"), or
+ *   3. co-ordinates a second, independent work-title after this work's title
+ *      (an "epistle", "homily", "commentary" ... with its own distinctive
+ *      words), or
+ *   4. lists two or more separate titles after this work's title, one of which
+ *      carries more than one distinctive word (a semicolon/comma list such as
+ *      Anselm's four-work volume).
+ *
+ * Deliberately NOT treated as evidence of a different scope:
+ *   - a subtitle, translator, editor, volume number or "(Vol. 1 of 2)" tag,
+ *     because those segments carry no independent work title;
+ *   - words of the work's own title (and its verified `alternateTitles`), so
+ *     "Of God and His Creatures" and "Handbook on Faith, Hope, and Love" are
+ *     single works whose titles merely contain "and".
+ *
+ * Limits (documented, not hidden):
+ *   - It reads the DECLARED title only. A composite file whose title block
+ *     claims just this work (while its body contains another work too) is
+ *     invisible to it; the minExpectedChars floor is the only other guard.
+ *   - It knows the catalog, so a second work outside the catalog is caught only
+ *     by the structural list/genre heuristics, and an unusual co-ordinate title
+ *     for a genuinely single work could still be rejected (fail-closed, safe).
+ *   - A partial extraction (e.g. book I of Confessions in a file still titled
+ *     "Confessions") passes: scope here means "one work, not several", not
+ *     "complete".
+ * ------------------------------------------------------------------------- */
+
+/** Coordination in a title: `;`, `and`, `&`. Commas alone are not enough. */
+const SCOPE_SPLIT = /\s*(?:;|\band\b|&)\s*/i
+
+/**
+ * Segments that are edition credits rather than work titles. Applying the
+ * scope rule to "Translated by A and B" would invent a second work.
+ */
+const SCOPE_CREDIT_LEAD =
+  /^(?:by|translated|translation|edited|editor|editors|with|introduction|preface|foreword|prologue|notes|commentary\s+by|abridged|revised|enlarged|illustrated|selected|selections)\b/i
+
+/** Vocabulary that only appears on a multi-work/whole-series title. */
+const SCOPE_COLLECTION_MARKERS: ReadonlyArray<{ pattern: RegExp; label: string }> = [
+  { pattern: /\bNPNF\s*[-:.]?\s*\d+\b/i, label: 'an NPNF series volume (NPNF<n>)' },
+  { pattern: /\b(?:ante|post)[-\s]?nicene fathers\b/i, label: 'a Nicene/Post-Nicene Fathers series volume' },
+  { pattern: /\bselect library\b/i, label: 'a "Select Library" series volume' },
+  { pattern: /\bbasic works\b/i, label: 'a "Basic Works" collection' },
+  { pattern: /\bcollected works\b/i, label: 'a collected-works volume' },
+  {
+    pattern: /\b(?:selected|choice|collected)\s+(?:sermons|works|writings|essays|letters|poems|treatises|discourses)\b/i,
+    label: 'a selected/collected edition',
+  },
+  { pattern: /\bselections?\s+from\b/i, label: 'a "Selections from ..." volume' },
+  { pattern: /\banthology\b/i, label: 'an anthology' },
+  { pattern: /^\s*the works of\b/i, label: 'a "Works of ..." volume' },
+  {
+    pattern: /\b(?:two|three|four|five|six|seven|eight|nine|ten)\s+(?:complete\s+|distinct\s+|separate\s+)?(?:works|treatises)\b/i,
+    label: 'a stated multi-work collection',
+  },
+]
+
+/**
+ * Head nouns that announce a separate work rather than modify this one. Only
+ * consulted when the segment also has a second distinctive word, so "the
+ * Epistle to the Hebrews" counts but a bare "Epistle" subtitle does not.
+ */
+const SCOPE_WORK_HEADS = new Set([
+  'homily', 'homilies', 'sermon', 'sermons', 'epistle', 'epistles', 'letter', 'letters',
+  'commentary', 'commentaries', 'treatise', 'treatises', 'oration', 'orations',
+  'dialogue', 'dialogues', 'apology', 'discourse', 'discourses', 'lecture', 'lectures',
+  'meditation', 'meditations', 'psalm', 'psalms', 'gospel', 'gospels',
+])
+
+interface ScopeSegment {
+  text: string
+  significantTokens: string[]
+  /** True when none of the segment's words belong to this work's own titles. */
+  foreign: boolean
+  /** The catalog work this segment names, when it names one. */
+  catalogWork?: WorkDefinition
+}
+
+function splitScopeSegments(claim: string): string[] {
+  return claim
+    .split(SCOPE_SPLIT)
+    .map((segment) => segment.trim())
+    .filter((segment) => segment.length > 0)
+}
+
+function workTitleTokens(work: WorkDefinition): string[] {
+  return [
+    ...new Set([work.title, ...(work.alternateTitles ?? [])].flatMap((title) => identityTokens(title))),
+  ]
+}
+
+function matchCatalogWork(
+  work: WorkDefinition,
+  text: string,
+  catalog: readonly WorkDefinition[],
+): WorkDefinition | undefined {
+  const selfId = normalizeWorkId(work.author, work.title)
+  for (const entry of catalog) {
+    if (normalizeWorkId(entry.author, entry.title) === selfId) continue
+    for (const candidate of [entry.title, ...(entry.alternateTitles ?? [])]) {
+      const match = matchIdentity(candidate, text)
+      const required = Math.min(2, match.expected.length)
+      if (required > 0 && match.matched.length >= required) return entry
+    }
+  }
+  return undefined
+}
+
+function describeWork(entry: WorkDefinition): string {
+  return `"${entry.author} - ${entry.title}"`
+}
+
+/**
+ * Fail closed when a document that passed identity is nevertheless a whole
+ * volume or collection rather than the single catalog work. See the block
+ * comment above for the rule and its limits.
+ */
+function assertScopeEvidence(
+  work: WorkDefinition,
+  source: SourceCandidate,
+  evidence: SourceIdentityEvidence,
+  format: IdentityFormat,
+  catalog: readonly WorkDefinition[] = CCEL_CATALOG,
+): void {
+  const claim = evidence.titleClaim?.trim()
+  // No declared title means there is nothing to read scope from. Identity may
+  // still have passed on other evidence; do not invent a title here.
+  if (!claim) return
+
+  const label = IDENTITY_FORMAT_LABEL[format]
+  const reject = (reason: string, extra: Record<string, unknown> = {}): never => {
+    throw new ParseError(
+      'source_scope_mismatch',
+      `${label} source scope mismatch for ${source.url}: catalog work "${work.author} - ${work.title}" is a single work, ` +
+        `but the document's own title "${claim}" ${reason}. Refusing to import a whole volume or collection under one work's name`,
+      {
+        url: source.url,
+        expectedAuthor: work.author,
+        expectedTitle: work.title,
+        titleClaim: claim,
+        ...extra,
+      },
+    )
+  }
+
+  const marker = SCOPE_COLLECTION_MARKERS.find(({ pattern }) => pattern.test(claim))
+
+  const ownTokens = workTitleTokens(work)
+  const segments: ScopeSegment[] = splitScopeSegments(claim)
+    .filter((segment) => !SCOPE_CREDIT_LEAD.test(segment))
+    .map((segment) => {
+      const significantTokens = identityTokens(segment)
+      const contributes =
+        significantTokens.length === 0 ||
+        significantTokens.some((token) => ownTokens.some((own) => identityTokenMatches(token, own)))
+      return {
+        text: segment,
+        significantTokens,
+        foreign: significantTokens.length > 0 && !contributes,
+        catalogWork: significantTokens.length > 0 && !contributes
+          ? matchCatalogWork(work, segment, catalog)
+          : undefined,
+      }
+    })
+    .filter((segment) => segment.significantTokens.length > 0)
+
+  const foreign = segments.filter((segment) => segment.foreign)
+
+  const details = {
+    titleSegments: segments.map((segment) => ({
+      text: segment.text,
+      tokens: segment.significantTokens,
+      foreign: segment.foreign,
+      catalogWork: segment.catalogWork ? describeWork(segment.catalogWork) : undefined,
+    })),
+  }
+
+  const namedWork = foreign.find((segment) => segment.catalogWork)
+  if (namedWork?.catalogWork) {
+    reject(
+      `also names the different catalog work ${describeWork(namedWork.catalogWork)} (as "${namedWork.text}")`,
+      { ...details, matchedCatalogWork: describeWork(namedWork.catalogWork) },
+    )
+  }
+
+  const namedGenreWork = foreign.find(
+    (segment) =>
+      segment.significantTokens.length >= 2 &&
+      segment.significantTokens.some((token) => SCOPE_WORK_HEADS.has(token)),
+  )
+  if (namedGenreWork) {
+    reject(`co-ordinates a second work ("${namedGenreWork.text}")`, details)
+  }
+
+  if (marker) reject(`declares ${marker.label}`, { ...details, collectionMarker: marker.label })
+
+  // Two or more unrelated title-like parts, one of them substantial: a list of
+  // works (Anselm's "Proslogium; Monologium; ...; Cur Deus Homo"). A single
+  // foreign fragment such as "His Creatures" is just an unusual subtitle.
+  if (
+    foreign.length >= 2 &&
+    (claim.includes(';') || foreign.some((segment) => segment.significantTokens.length >= 2))
+  ) {
+    reject(`lists ${foreign.length} separate titles after this work's own`, details)
+  }
 }
 
 /**
@@ -340,8 +575,12 @@ function assertIdentityEvidence(
     )
   }
 
-  if (titleOk && authorOk) return []
+  if (titleOk && authorOk) {
+    assertScopeEvidence(work, source, evidence, format)
+    return []
+  }
   if (titleOk && !authorStated) {
+    assertScopeEvidence(work, source, evidence, format)
     return [
       `${source.url}: source states no author; identity accepted on title evidence alone for "${work.title}"`,
     ]
@@ -370,6 +609,11 @@ export interface GutenbergIdentityEvidence {
   authorText: string
   /** Title evidence: the header `Title:` field, else the bounded title page. */
   titleText: string
+  /**
+   * The declared title: the header `Title:` field, else the first non-empty
+   * line of the title page. Used by the scope guard.
+   */
+  titleClaim?: string
   /** What the file itself states, for error messages. */
   statedAuthor?: string
   statedTitle?: string
@@ -386,16 +630,16 @@ export function readGutenbergIdentity(
   const frontMatter = `${startLineTitle(metadata.startLine)}\n${preamble}`
   const authorText = metadata.author ?? frontMatter
   const titleText = metadata.title ?? frontMatter
-  const titlePageExcerpt = preamble
+  const titlePageLines = preamble
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.length > 0)
-    .slice(0, 3)
-    .join(' / ')
-    .slice(0, 200)
+  const titlePageExcerpt = titlePageLines.slice(0, 3).join(' / ').slice(0, 200)
   return {
     authorText,
     titleText,
+    // Older files put the title page in the body; its first line is the title.
+    titleClaim: metadata.title ?? titlePageLines[0],
     statedAuthor: metadata.author,
     statedTitle: metadata.title,
     startLine: metadata.startLine,
@@ -490,6 +734,7 @@ export function readHtmlIdentity(html: string): HtmlIdentityEvidence {
   return {
     titleText,
     authorText,
+    titleClaim: statedTitle,
     statedAuthor,
     statedTitle,
     titlePageExcerpt: (headings[0] ?? title).slice(0, 200) || undefined,
@@ -553,6 +798,7 @@ export function readCcelTextIdentity(body: string): HtmlIdentityEvidence {
   return {
     titleText,
     authorText: [statedAuthor, titleText].filter((text): text is string => Boolean(text)).join(' ; '),
+    titleClaim: title,
     statedAuthor,
     statedTitle: title,
     titlePageExcerpt: normalizeWhitespace(head.slice(0, 400)) || undefined,

@@ -153,6 +153,7 @@ export type ParseErrorCode =
   | 'truncated_gutenberg_download'
   | 'source_identity_mismatch'
   | 'source_identity_unverifiable'
+  | 'source_scope_mismatch'
   | 'work_info_page'
   | 'table_of_contents'
   | 'error_page'
