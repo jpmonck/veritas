@@ -321,10 +321,10 @@ export default function YourFirstResearchProjectGuide() {
                         </p>
                       </div>
                       <div className="border-l-4 border-red-500 pl-4">
-                        <h5 className="font-semibold text-red-600 dark:text-red-400">Use Debate Simulator</h5>
+                        <h5 className="font-semibold text-red-600 dark:text-red-400">Compare Their Answers Yourself</h5>
                         <p className="text-sm text-muted-foreground">
-                          &quot;Have Augustine and Calvin discuss: Is grace resistible or irresistible based on
-                          Ephesians 2?&quot;
+                          Ask each theologian in turn: &quot;Is grace resistible or irresistible based on Ephesians
+                          2?&quot; There is no debate simulator in Veritas yet, so the comparison is yours to draw.
                         </p>
                       </div>
                     </div>

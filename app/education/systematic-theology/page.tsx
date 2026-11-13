@@ -2,13 +2,13 @@ import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
-import { ArrowLeft, CheckCircle2, Lock } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import { pageMetadata } from "@/lib/seo"
 
 export const metadata: Metadata = pageMetadata({
   title: "Systematic Theology: Understanding God's Truth as a Unified Whole",
   description:
-    "A twelve-lesson, self-paced course on how the doctrines of the Christian faith fit together as one coherent system.",
+    "Lesson 1 of a self-paced course on how the doctrines of the Christian faith fit together as one coherent system.",
   path: "/education/systematic-theology",
   type: "article",
 })
@@ -26,7 +26,7 @@ export default function SystematicTheologyCourse() {
             character and purposes
           </p>
           <div className="flex flex-wrap justify-center gap-4 text-sm">
-            <span className="bg-accent/20 text-accent px-3 py-1 rounded-full">12 Lessons</span>
+            <span className="bg-accent/20 text-accent px-3 py-1 rounded-full">Lesson 1 available</span>
             <span className="bg-blue-500/20 text-blue-600 dark:text-blue-400 px-3 py-1 rounded-full">
               Intermediate Level
             </span>
@@ -34,7 +34,7 @@ export default function SystematicTheologyCourse() {
               Self-Paced
             </span>
             <span className="bg-purple-500/20 text-purple-600 dark:text-purple-400 px-3 py-1 rounded-full">
-              Comprehensive
+              Doctrinal Overview
             </span>
           </div>
         </header>
@@ -336,64 +336,34 @@ export default function SystematicTheologyCourse() {
           </section>
 
           <section className="mb-12">
-            <h2 className="text-3xl font-serif text-foreground mb-4">Course Progress and Next Steps</h2>
+            <h2 className="text-3xl font-serif text-foreground mb-4">Where This Course Stands</h2>
             <Card>
               <CardHeader>
-                <CardTitle className="font-serif">Your Systematic Theology Journey</CardTitle>
+                <CardTitle className="font-serif">Lesson 1 of a planned series</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-3 bg-accent/10 rounded-lg border border-accent/20">
-                    <span className="font-semibold text-foreground flex items-center gap-2">
-                      <CheckCircle2 className="w-5 h-5 text-accent" />
-                      Lesson 1: Introduction & Method
-                    </span>
-                    <span className="text-accent">Completed</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-blue-500/10 rounded-lg border border-blue-500/20">
-                    <span className="font-semibold text-foreground">Lesson 2: Theology Proper - The Doctrine of God</span>
-                    <span className="text-blue-600 dark:text-blue-400">Next</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-muted rounded-lg border border-border">
-                    <span className="font-semibold text-muted-foreground flex items-center gap-2">
-                      <Lock className="w-5 h-5" />
-                      Lesson 3: Christology - The Person of Christ
-                    </span>
-                    <span className="text-muted-foreground">Locked</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-muted rounded-lg border border-border">
-                    <span className="font-semibold text-muted-foreground flex items-center gap-2">
-                      <Lock className="w-5 h-5" />
-                      Lesson 4: Pneumatology - The Holy Spirit
-                    </span>
-                    <span className="text-muted-foreground">Locked</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-muted rounded-lg border border-border">
-                    <span className="font-semibold text-muted-foreground flex items-center gap-2">
-                      <Lock className="w-5 h-5" />
-                      Lesson 5: Anthropology - Doctrine of Humanity
-                    </span>
-                    <span className="text-muted-foreground">Locked</span>
-                  </div>
-                </div>
+                <p className="text-muted-foreground leading-relaxed">
+                  The material above is all of this course that has been written. Veritas does not track course
+                  progress, so this page cannot say that you have completed anything, and there is no later lesson to
+                  unlock or link to. Further lessons are planned, not scheduled.
+                </p>
               </CardContent>
             </Card>
 
             <Card className="bg-accent/10 border-accent/20 mt-8">
               <CardContent className="p-6">
-                <h3 className="text-accent font-semibold mb-4">Continue Your Theological Journey</h3>
+                <h3 className="text-accent font-semibold mb-4">Keep Studying</h3>
                 <p className="text-muted-foreground mb-4">
-                  Ready to dive deeper into the doctrine of God? Continue to explore God&apos;s attributes, the Trinity,
-                  and how understanding God&apos;s nature transforms our worship and life.
+                  The systematic analysis tab applies the same doctrinal categories to a passage you choose. Discussion
+                  happens in the community section.
                 </p>
                 <div className="flex flex-wrap gap-4">
-                  <Button className="bg-primary text-primary-foreground">Continue to Lesson 2</Button>
-                  <Button variant="outline">
-                    <Link href="/search?category=research&tab=systematic">Systematic Theology Tools</Link>
-                  </Button>
-                  <Button variant="outline">
-                    <Link href="/community">Join Theology Discussion</Link>
-                  </Button>
+                  <Link href="/search?category=research&tab=systematic">
+                    <Button className="bg-primary text-primary-foreground">Open Systematic Analysis</Button>
+                  </Link>
+                  <Link href="/community">
+                    <Button variant="outline">Join Theology Discussion</Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>

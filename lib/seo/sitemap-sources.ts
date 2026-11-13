@@ -37,7 +37,10 @@ export type SitemapRoute = {
  * - `/words` and `/words/[strongs_number]` — the Greek-only predecessor of
  *   `/lexicon`, canonicalised there.
  * - `/word` — a translation chooser; the header links to `/word/read`.
- * - `/api-access/sermon-generator` — the same document as `/api-access/details`.
+ * - `/api-access*` — removed: it advertised an API key programme that does not
+ *   exist (no key issuance or verification anywhere in the codebase).
+ * - `/search/cosmic` — its corpus has no rows, so an empty result page is not
+ *   advertised to crawlers until it can answer.
  * - `/capture` and `/settings` — account-scoped.
  * - `/community/discussion/*`, `/community/group/*` — user-generated and not
  *   enumerable.
@@ -59,12 +62,9 @@ export const STATIC_ROUTES: SitemapRoute[] = [
   { path: '/scholarly-papers', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/scholarly-papers/ai-theological-exegesis', changeFrequency: 'yearly', priority: 0.6 },
   { path: '/documentation', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/api-access', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/api-access/details', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/contributing', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/community', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/search', changeFrequency: 'monthly', priority: 0.4 },
-  { path: '/search/cosmic', changeFrequency: 'monthly', priority: 0.3 },
   { path: '/search/semantic', changeFrequency: 'monthly', priority: 0.3 },
   {
     path: '/blog/why-original-languages',

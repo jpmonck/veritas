@@ -390,10 +390,12 @@ export default function FeaturesOverview() {
                     <h5 className="font-semibold text-purple-600 dark:text-purple-400 mb-3">Interactive Tools</h5>
                     <ul className="list-disc pl-6 text-purple-700 dark:text-purple-300 space-y-2">
                       <li>
-                        <strong>Theological Debate Simulator:</strong> Multiple theologians discuss difficult topics
+                        <strong>Planned, not available: Theological Debate Simulator.</strong> A design for multiple
+                        theologians discussing difficult topics; no UI exists yet.
                       </li>
                       <li>
-                        <strong>Comparative Theology:</strong> Side-by-side comparison of traditions
+                        <strong>Planned, not available: Comparative Theology.</strong> A design for side-by-side
+                        comparison of traditions; no UI exists yet.
                       </li>
                       <li>
                         <strong>Historical Context:</strong> Understand theologians in their era

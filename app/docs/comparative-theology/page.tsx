@@ -5,7 +5,13 @@ import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
-export const metadata: Metadata = docsMetadata("comparative-theology")
+// Design notes for something that does not exist yet. Reachable from
+// /documentation, but not something to put in front of a search engine: the
+// page's whole subject is an absent feature. Consistent with /search/cosmic.
+export const metadata: Metadata = {
+  ...docsMetadata("comparative-theology"),
+  robots: { index: false, follow: true },
+}
 
 export default function ComparativeTheologyToolsGuide() {
   return (
@@ -24,16 +30,16 @@ export default function ComparativeTheologyToolsGuide() {
                   <h1 className="text-4xl font-serif font-bold text-foreground mb-4">Comparative Theology Tools</h1>
                   <div className="flex items-center flex-wrap gap-4 text-sm text-muted-foreground">
                     <span className="flex items-center">
-                      <span className="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
-                      Traditions: 15+ Christian traditions
+                      <span className="w-2 h-2 bg-amber-500 rounded-full mr-2"></span>
+                      Status: Planned, not built
+                    </span>
+                    <span className="flex items-center">
+                      <span className="w-2 h-2 bg-amber-500 rounded-full mr-2"></span>
+                      Availability: No comparison tool in the app today
                     </span>
                     <span className="flex items-center">
                       <span className="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
-                      Perfect for: Ecumenical study, academic research
-                    </span>
-                    <span className="flex items-center">
-                      <span className="w-2 h-2 bg-purple-500 rounded-full mr-2"></span>
-                      Analysis: Side-by-side doctrinal comparison
+                      Intended for: Ecumenical study, academic research
                     </span>
                   </div>
                 </div>
@@ -42,8 +48,9 @@ export default function ComparativeTheologyToolsGuide() {
               <Card className="bg-indigo-500/10 border-indigo-500/20">
                 <CardContent className="p-6">
                   <p className="text-indigo-600 dark:text-indigo-400 text-lg">
-                    <strong>Understand Christian Diversity:</strong> Compare theological positions across different
-                    Christian traditions with detailed analysis of historical development and biblical foundations.
+                    <strong>Not available yet:</strong> Veritas has no comparative-theology tool. There is no page,
+                    menu entry, or comparison view behind this guide. What follows records the design so the idea is
+                    not advertised as something you can use.
                   </p>
                 </CardContent>
               </Card>
@@ -54,35 +61,25 @@ export default function ComparativeTheologyToolsGuide() {
             <Card className="bg-white dark:bg-card rounded-2xl shadow-sm border border-border p-8 mb-8">
               <CardContent className="p-0">
                 <h2 className="text-2xl font-serif font-bold text-foreground mb-6">
-                  Quick Start: Compare Your First Doctrine
+                  Where This Stands
                 </h2>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   <div>
-                    <h3 className="font-semibold text-foreground mb-4">2-Minute Comparison</h3>
-                    <ol className="list-decimal pl-6 space-y-3 text-muted-foreground">
+                    <h3 className="font-semibold text-foreground mb-4">In the app today</h3>
+                    <ul className="list-disc pl-6 space-y-3 text-muted-foreground">
+                      <li>No comparison page, menu entry, or tradition-by-tradition view.</li>
+                      <li>No doctrine selector, depth setting, or generated comparison.</li>
                       <li>
-                        Go to <strong>Tools → Comparative Theology</strong>
+                        Historical and systematic research run per passage, not as a comparison across traditions.
                       </li>
-                      <li>
-                        Select doctrine: <strong>&quot;Lord&apos;s Supper&quot;</strong>
-                      </li>
-                      <li>
-                        Choose traditions: <strong>Roman Catholic, Lutheran, Reformed</strong>
-                      </li>
-                      <li>
-                        Set comparison depth: <strong>Detailed</strong>
-                      </li>
-                      <li>
-                        Click <strong>Generate Comparison</strong>
-                      </li>
-                    </ol>
+                    </ul>
 
                     <Card className="bg-blue-500/10 border-blue-500/20 mt-4">
                       <CardContent className="p-4">
                         <p className="text-sm text-blue-600 dark:text-blue-400">
-                          <strong>Pro Tip:</strong> Use the historical timeline integration to see how each
-                          tradition&apos;s understanding developed over time.
+                          Read the rest of this page as a design note, not a walkthrough. There are no setup steps
+                          because there is no tool to open.
                         </p>
                       </CardContent>
                     </Card>
@@ -90,23 +87,23 @@ export default function ComparativeTheologyToolsGuide() {
 
                   <Card className="bg-muted">
                     <CardContent className="p-6">
-                      <h4 className="font-semibold text-foreground mb-3">What You&apos;ll Discover</h4>
+                      <h4 className="font-semibold text-foreground mb-3">What the design covers</h4>
                       <div className="space-y-2 text-sm text-muted-foreground">
                         <div className="flex items-center">
                           <span className="w-2 h-2 bg-indigo-500 rounded-full mr-3"></span>
-                          <span>Key differences in theological understanding</span>
+                          <span>Where traditions differ, and where they agree</span>
                         </div>
                         <div className="flex items-center">
                           <span className="w-2 h-2 bg-indigo-500 rounded-full mr-3"></span>
-                          <span>Biblical foundations for each position</span>
+                          <span>The biblical passages each position cites</span>
                         </div>
                         <div className="flex items-center">
                           <span className="w-2 h-2 bg-indigo-500 rounded-full mr-3"></span>
-                          <span>Historical development and key figures</span>
+                          <span>How each doctrine developed historically</span>
                         </div>
                         <div className="flex items-center">
                           <span className="w-2 h-2 bg-indigo-500 rounded-full mr-3"></span>
-                          <span>Practical implications for worship and practice</span>
+                          <span>What the differences mean for worship and practice</span>
                         </div>
                       </div>
                     </CardContent>
@@ -119,7 +116,11 @@ export default function ComparativeTheologyToolsGuide() {
           <section className="mb-8">
             <Card className="bg-white dark:bg-card rounded-2xl shadow-sm border border-border p-8 mb-8">
               <CardContent className="p-0">
-                <h2 className="text-2xl font-serif font-bold text-foreground mb-6">15+ Christian Traditions Available</h2>
+                <h2 className="text-2xl font-serif font-bold text-foreground mb-6">Traditions the Design Sketches</h2>
+                <p className="text-muted-foreground mb-6">
+                  These are the traditions the comparison design was written around. Nothing on this page is
+                  interactive, and no comparison text exists yet.
+                </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <Card className="bg-blue-500/10 border-blue-500/20">
@@ -261,19 +262,21 @@ export default function ComparativeTheologyToolsGuide() {
           <Card className="bg-accent/10 border-accent/20 rounded-2xl p-8 text-center">
             <CardContent className="p-0">
               <h2 className="text-2xl font-serif font-bold text-accent mb-4">
-                Explore Christian Unity and Diversity
+                Not Available Yet
               </h2>
               <p className="text-muted-foreground mb-6">
-                Gain deeper appreciation for the breadth of Christian tradition while understanding the theological
-                foundations of different perspectives.
+                We would rather say this plainly than imply a tool exists. If comparison tools ship, this page will
+                describe how to use them; until then, the links below lead to tools that do run.
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
-                <Link href="/search?category=tools">
-                  <Button className="bg-primary text-primary-foreground">Open Comparison Tools</Button>
+                <Link href="/search?category=research&tab=historical">
+                  <Button className="bg-primary text-primary-foreground">Open Historical Research</Button>
                 </Link>
-                <Button variant="outline">Ecumenical Resources</Button>
+                <Link href="/docs/theological-debate">
+                  <Button variant="outline">Debate Simulator (also planned)</Button>
+                </Link>
                 <Link href="/community">
-                  <Button variant="outline">Join Discussion</Button>
+                  <Button variant="outline">Join the Community</Button>
                 </Link>
               </div>
             </CardContent>

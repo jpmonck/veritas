@@ -5,7 +5,13 @@ import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
-export const metadata: Metadata = docsMetadata("theological-debate")
+// Design notes for something that does not exist yet. Reachable from
+// /documentation, but not something to put in front of a search engine: the
+// page's whole subject is an absent feature. Consistent with /search/cosmic.
+export const metadata: Metadata = {
+  ...docsMetadata("theological-debate"),
+  robots: { index: false, follow: true },
+}
 
 export default function TheologicalDebateSimulatorGuide() {
   return (
@@ -26,16 +32,16 @@ export default function TheologicalDebateSimulatorGuide() {
                   </h1>
                   <div className="flex items-center flex-wrap gap-4 text-sm text-muted-foreground">
                     <span className="flex items-center">
-                      <span className="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
-                      Debate Types: 15+ historical debates
+                      <span className="w-2 h-2 bg-amber-500 rounded-full mr-2"></span>
+                      Status: Planned, not built
+                    </span>
+                    <span className="flex items-center">
+                      <span className="w-2 h-2 bg-amber-500 rounded-full mr-2"></span>
+                      Availability: No debate tool in the app today
                     </span>
                     <span className="flex items-center">
                       <span className="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
-                      Perfect for: Apologetics training, education
-                    </span>
-                    <span className="flex items-center">
-                      <span className="w-2 h-2 bg-purple-500 rounded-full mr-2"></span>
-                      Skill Development: Argumentation, critical thinking
+                      Intended for: Apologetics training, education
                     </span>
                   </div>
                 </div>
@@ -44,8 +50,9 @@ export default function TheologicalDebateSimulatorGuide() {
               <Card className="bg-purple-500/10 border-purple-500/20">
                 <CardContent className="p-6">
                   <p className="text-purple-600 dark:text-purple-400 text-lg">
-                    <strong>Practice Defending the Faith:</strong> Engage in simulated theological debates with AI
-                    opponents representing different historical positions and perspectives.
+                    <strong>Not available yet:</strong> Veritas has no debate simulator. The debate engine in this
+                    repository is present but is not connected to any page, so there is nothing to launch. This page
+                    records the design so that the idea is not repeated as if it were a feature.
                   </p>
                 </CardContent>
               </Card>
@@ -56,35 +63,26 @@ export default function TheologicalDebateSimulatorGuide() {
             <Card className="bg-white dark:bg-card rounded-2xl shadow-sm border border-border p-8 mb-8">
               <CardContent className="p-0">
                 <h2 className="text-2xl font-serif font-bold text-foreground mb-6">
-                  Quick Start: Your First Debate
+                  Where This Stands
                 </h2>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   <div>
-                    <h3 className="font-semibold text-foreground mb-4">3-Minute Setup</h3>
-                    <ol className="list-decimal pl-6 space-y-3 text-muted-foreground">
+                    <h3 className="font-semibold text-foreground mb-4">In the app today</h3>
+                    <ul className="list-disc pl-6 space-y-3 text-muted-foreground">
+                      <li>No debate page, menu entry, or simulator.</li>
+                      <li>No difficulty settings, scoring, or performance feedback.</li>
                       <li>
-                        Go to <strong>Theologians → Debate Simulator</strong>
+                        Theologian chat under <strong>Search → Theologians</strong> answers questions from one
+                        tradition at a time. It does not stage an argument between positions.
                       </li>
-                      <li>
-                        Select debate: <strong>&quot;Calvinism vs. Arminianism&quot;</strong>
-                      </li>
-                      <li>
-                        Choose your position: <strong>Calvinist</strong>
-                      </li>
-                      <li>
-                        Set difficulty: <strong>Intermediate</strong>
-                      </li>
-                      <li>
-                        Click <strong>Start Debate</strong>
-                      </li>
-                    </ol>
+                    </ul>
 
                     <Card className="bg-blue-500/10 border-blue-500/20 mt-4">
                       <CardContent className="p-4">
                         <p className="text-sm text-blue-600 dark:text-blue-400">
-                          <strong>Pro Tip:</strong> Use your research on key passages like Romans 9 and Ephesians 1 to
-                          strengthen your arguments.
+                          Read the rest of this page as a design note, not a walkthrough. There are no setup steps
+                          because there is no tool to open.
                         </p>
                       </CardContent>
                     </Card>
@@ -92,23 +90,23 @@ export default function TheologicalDebateSimulatorGuide() {
 
                   <Card className="bg-muted">
                     <CardContent className="p-6">
-                      <h4 className="font-semibold text-foreground mb-3">What You&apos;ll Experience</h4>
+                      <h4 className="font-semibold text-foreground mb-3">What the design covers</h4>
                       <div className="space-y-2 text-sm text-muted-foreground">
                         <div className="flex items-center">
                           <span className="w-2 h-2 bg-purple-500 rounded-full mr-3"></span>
-                          <span>AI opponent making biblical arguments</span>
+                          <span>An opponent arguing a named historical position</span>
                         </div>
                         <div className="flex items-center">
                           <span className="w-2 h-2 bg-purple-500 rounded-full mr-3"></span>
-                          <span>Real-time counter-arguments and questions</span>
+                          <span>Counter-arguments drawn from that tradition&apos;s own sources</span>
                         </div>
                         <div className="flex items-center">
                           <span className="w-2 h-2 bg-purple-500 rounded-full mr-3"></span>
-                          <span>Historical context and theologian quotes</span>
+                          <span>Historical context and attributed quotations</span>
                         </div>
                         <div className="flex items-center">
                           <span className="w-2 h-2 bg-purple-500 rounded-full mr-3"></span>
-                          <span>Performance feedback and improvement tips</span>
+                          <span>Feedback on the strength of an argument</span>
                         </div>
                       </div>
                     </CardContent>
@@ -122,6 +120,10 @@ export default function TheologicalDebateSimulatorGuide() {
             <Card className="bg-white dark:bg-card rounded-2xl shadow-sm border border-border p-8 mb-8">
               <CardContent className="p-0">
                 <h2 className="text-2xl font-serif font-bold text-foreground mb-6">Debate Categories & Topics</h2>
+                <p className="text-muted-foreground mb-6">
+                  The design sketches these debate areas. None of them is playable in Veritas today; the list is here
+                  to show the scope that was considered.
+                </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <Card className="bg-red-500/10 border-red-500/20">
@@ -250,18 +252,20 @@ export default function TheologicalDebateSimulatorGuide() {
 
           <Card className="bg-accent/10 border-accent/20 rounded-2xl p-8 text-center">
             <CardContent className="p-0">
-              <h2 className="text-2xl font-serif font-bold text-accent mb-4">Sharpen Your Theological Skills</h2>
+              <h2 className="text-2xl font-serif font-bold text-accent mb-4">Not Available Yet</h2>
               <p className="text-muted-foreground mb-6">
-                Practice defending biblical truth, understanding opposing views, and developing persuasive theological
-                arguments.
+                We would rather say this plainly than imply a tool exists. If debate simulation ships, this page will
+                describe how to use it; until then, the links below lead to tools that do run.
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
                 <Link href="/search?category=theologians&tab=theologians">
-                  <Button className="bg-primary text-primary-foreground">Start a Debate</Button>
+                  <Button className="bg-primary text-primary-foreground">Open Theologian Chat</Button>
                 </Link>
-                <Button variant="outline">Learn Debate Strategies</Button>
+                <Link href="/docs/comparative-theology">
+                  <Button variant="outline">Comparative Theology (also planned)</Button>
+                </Link>
                 <Link href="/community">
-                  <Button variant="outline">Join Debate Community</Button>
+                  <Button variant="outline">Join the Community</Button>
                 </Link>
               </div>
             </CardContent>

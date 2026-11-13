@@ -170,12 +170,12 @@ export default function DocumentationPage() {
                 </li>
                 <li>
                   <Link href="/docs/theological-debate" className="text-accent hover:text-accent/80 transition-colors">
-                    Theological Debate Simulator
+                    Theological Debate Simulator (planned)
                   </Link>
                 </li>
                 <li>
                   <Link href="/docs/comparative-theology" className="text-accent hover:text-accent/80 transition-colors">
-                    Comparative Theology Tools
+                    Comparative Theology Tools (planned)
                   </Link>
                 </li>
               </ul>

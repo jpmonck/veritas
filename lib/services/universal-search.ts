@@ -1,6 +1,11 @@
 /**
  * Universal Search Engine
- * Search across ALL sacred texts, apocrypha, church fathers, and historical sources
+ * Search across the extra-biblical sources: apocrypha, church fathers, and
+ * historical texts.
+ *
+ * The tables this reads (`cosmic_text_repository`, `cosmic_thematic_universe`)
+ * held no rows when checked on 2026-11-14. The page that renders this service
+ * says so plainly instead of presenting an empty set as "no matches".
  */
 
 import { createClient } from '@/lib/supabase/client';
@@ -133,41 +138,6 @@ export class UniversalSearch {
       return analysis;
     } catch (error) {
       logger.error('Temporal search failed:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Predictive theological analysis
-   */
-  async predictTheologicalDevelopment(
-    theme: string,
-    years: number = 50
-  ): Promise<{
-    currentState: any;
-    predictedTrends: Array<{
-      timeframe: string;
-      probability: number;
-      description: string;
-    }>;
-    keyFactors: string[];
-    historicalPrecedents: UniversalSearchResult[];
-  }> {
-    try {
-      logger.info(`🔮 Predictive analysis for "${theme}" (${years} years)`);
-
-      // Get historical theme data
-      const historicalData = await this.getHistoricalThemeData(theme);
-
-      // Analyze current trends
-      const currentTrends = await this.analyzeCurrentTrends(theme);
-
-      // Generate forecast
-      const forecast = await this.generateTheologicalForecast(historicalData, currentTrends, years);
-
-      return forecast;
-    } catch (error) {
-      logger.error('Predictive analysis failed:', error);
       throw error;
     }
   }
@@ -360,47 +330,6 @@ export class UniversalSearch {
       theme: query,
       timeline,
       evolutionNotes: `Temporal development of "${query}" across ${timeline.length} periods`
-    };
-  }
-
-  private async getHistoricalThemeData(theme: string): Promise<any[]> {
-    if (!this.supabase) return [];
-
-    const { data } = await this.supabase
-      .from('cosmic_temporal_development')
-      .select('*')
-      .ilike('theme_name', `%${theme}%`)
-      .limit(10);
-
-    return data || [];
-  }
-
-  private async analyzeCurrentTrends(theme: string): Promise<any> {
-    // Placeholder - would analyze recent searches, publications, etc.
-    return {
-      popularity: 'high',
-      trending: true,
-      recentDiscussions: []
-    };
-  }
-
-  private async generateTheologicalForecast(
-    historical: any[],
-    trends: any,
-    years: number
-  ): Promise<any> {
-    // Placeholder - would use AI to predict theological developments
-    return {
-      currentState: { popularity: trends.popularity },
-      predictedTrends: [
-        {
-          timeframe: `Next ${years} years`,
-          probability: 0.75,
-          description: 'Continued theological development expected'
-        }
-      ],
-      keyFactors: ['Historical precedent', 'Current cultural trends'],
-      historicalPrecedents: []
     };
   }
 

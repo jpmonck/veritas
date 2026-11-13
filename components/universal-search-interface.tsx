@@ -6,10 +6,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { universalSearch, UniversalSearchResult, TemporalAnalysis } from '@/lib/services/universal-search';
-import { Loader2, Sparkles, Clock, TrendingUp, BookOpen, Globe } from 'lucide-react';
+import { Loader2, Sparkles, Clock, BookOpen, Globe } from 'lucide-react';
 
-type SearchMode = 'universal' | 'temporal' | 'predictive';
+type SearchMode = 'universal' | 'temporal';
 
 export function UniversalSearchInterface() {
   const [searchMode, setSearchMode] = useState<SearchMode>('universal');
@@ -51,13 +52,6 @@ export function UniversalSearchInterface() {
           const temporalAnalysis = await universalSearch.temporalSearch(query, timeline);
           setTemporalResults(temporalAnalysis);
           break;
-
-        case 'predictive':
-          // Predictive analysis
-          const prediction = await universalSearch.predictTheologicalDevelopment(query, 50);
-          // Format as results for display
-          setResults([]);
-          break;
       }
     } catch (err: any) {
       console.error('Universal search failed:', err);
@@ -71,20 +65,14 @@ export function UniversalSearchInterface() {
     {
       id: 'universal' as SearchMode,
       label: 'Universal Search',
-      description: 'Search across all sacred texts and historical sources',
+      description: 'Search the extra-biblical sources once they are loaded',
       icon: Sparkles
     },
     {
       id: 'temporal' as SearchMode,
       label: '🕰️ Temporal Search',
-      description: 'Track themes across 6000 years of biblical history',
+      description: 'Track themes across the loaded sources by period',
       icon: Clock
-    },
-    {
-      id: 'predictive' as SearchMode,
-      label: '🔮 Predictive Analysis',
-      description: 'Forecast theological developments and trends',
-      icon: TrendingUp
     }
   ];
 
@@ -96,14 +84,31 @@ export function UniversalSearchInterface() {
           Universal Search
         </h1>
         <p className="text-xl text-muted-foreground max-w-3xl mx-auto font-serif">
-          Search across all biblical texts, apocrypha, church fathers, and historical context. 
-          From Genesis to Revelation, Dead Sea Scrolls to Nag Hammadi.
+          Search beyond the biblical corpus: apocrypha, church fathers, and other traditions, with the same
+          original-language tools.
         </p>
+      </div>
+
+      {/* HONEST STATE: the corpus behind this page has no rows yet. */}
+      <div className="max-w-4xl mx-auto px-4 mb-8">
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5">
+          <h2 className="font-serif font-bold text-amber-700 dark:text-amber-400 mb-2">
+            Preview: no extra-biblical texts are loaded
+          </h2>
+          <p className="text-sm text-amber-800 dark:text-amber-300">
+            The repository this page searches is empty, so results stay empty until texts are loaded. An empty answer
+            here means the data is absent, not that a term never appears. The biblical corpus is searchable from the{' '}
+            <Link href="/search" className="underline">
+              main search
+            </Link>
+            .
+          </p>
+        </div>
       </div>
 
       {/* SEARCH MODES */}
       <div className="max-w-6xl mx-auto px-4 mb-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {searchModes.map((mode) => {
             const Icon = mode.icon;
             return (
@@ -188,10 +193,8 @@ export function UniversalSearchInterface() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={
                 searchMode === 'universal'
-                  ? 'Ask anything about Scripture, church history, theology...'
-                  : searchMode === 'temporal'
-                  ? 'Track a theme across biblical history...'
-                  : 'Predict theological developments...'
+                  ? 'Search the extra-biblical texts once they are loaded...'
+                  : 'Track a theme across the loaded sources by period...'
               }
               className="flex-1 px-6 py-4 text-lg bg-background border border-input rounded-lg focus:ring-2 focus:ring-accent focus:border-accent text-foreground placeholder:text-muted-foreground"
               onKeyPress={(e) => e.key === 'Enter' && handleUniversalSearch()}
@@ -415,9 +418,14 @@ export function UniversalSearchInterface() {
       {!loading && results.length === 0 && !temporalResults && query && !error && (
         <div className="max-w-2xl mx-auto text-center py-12 px-4">
           <BookOpen className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
-          <h3 className="text-2xl font-serif font-bold mb-2 text-foreground">No results found</h3>
+          <h3 className="text-2xl font-serif font-bold mb-2 text-foreground">No extra-biblical texts are loaded</h3>
           <p className="text-muted-foreground font-serif">
-            Try different search terms or adjust your search scope. The database is expanding!
+            The query ran, but the repository behind this page has no rows. The empty result reflects missing data,
+            not an absent term. The biblical corpus is available from the{' '}
+            <Link href="/search" className="text-accent underline">
+              main search
+            </Link>
+            .
           </p>
         </div>
       )}

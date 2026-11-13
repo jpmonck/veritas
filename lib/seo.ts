@@ -62,7 +62,7 @@ export const DOCS_PAGES = {
   "comparative-theology": {
     title: "Comparative Theology Tools",
     description:
-      "Compare how Christian traditions developed and defended their positions, with the historical and biblical context for each.",
+      "Design notes for a planned comparison of how Christian traditions developed and defended their positions. No comparison tool exists in the app yet.",
   },
   "content-calendar": {
     title: "Content Calendar Planning",
@@ -126,7 +126,7 @@ export const DOCS_PAGES = {
   "theological-debate": {
     title: "Theological Debate Simulator",
     description:
-      "Practice defending a position against simulated opponents representing historical theological traditions.",
+      "Design notes for a planned debate simulator. No debate tool exists in the app yet; the guide records what was intended, not a feature you can open.",
   },
   "user-interface": {
     title: "User Interface Tour",

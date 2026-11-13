@@ -4,12 +4,16 @@ import { UniversalSearchInterface } from '@/components/universal-search-interfac
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = pageMetadata({
-  title: "Universal search — Veritas ex omnia",
-  description:
-    "Search beyond the biblical corpus: other sacred texts and traditions, with the same original-language tools.",
-  path: "/search/cosmic",
-});
+export const metadata: Metadata = {
+  ...pageMetadata({
+    title: "Universal search — Veritas ex omnia",
+    description:
+      "Preview of a planned search across extra-biblical texts. No extra-biblical corpus is loaded yet, so it returns no results.",
+    path: "/search/cosmic",
+  }),
+  // Empty until the corpus is loaded, so keep crawlers away in the meantime.
+  robots: { index: false, follow: false },
+};
 
 export default function CosmicSearchPage() {
   return (

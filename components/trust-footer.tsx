@@ -47,11 +47,6 @@ export function TrustFooter() {
                 </a>
               </li>
               <li>
-                <a href="/api-access" className="hover:text-primary-foreground transition-colors">
-                  API Access
-                </a>
-              </li>
-              <li>
                 <a href="/scholarly-papers" className="hover:text-primary-foreground transition-colors">
                   Scholarly Papers
                 </a>

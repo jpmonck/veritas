@@ -38,6 +38,10 @@ deferred on a statistic that did not exist; the deferral is re-evaluated below.
    Actions workflow.
 9. Per-edition versification: the 16 critical-text omissions are derived from
    TAGNT's own edition columns rather than a hardcoded list.
+10. Admin page gate — `/admin/cached-translations` now requires a user listed in
+   `ADMIN_USER_IDS` (`app/admin/layout.tsx` plus a page-level `requireAdmin`
+   check, both fail-closed). Verified anonymously on 2026-11-14: the page
+   returns only the "Not authorised" state, no cache rows.
 
 ## Remaining
 
@@ -494,8 +498,6 @@ migration. Fix the default privileges once, plus a policy template.
 - Voice capture's `audio_status` never becomes `missing`, so audio removed
   out-of-band still shows Listen and answers 503 "temporarily unavailable".
   There is also no sweeper for abandoned `pending` reservations.
-- `/admin/cached-translations` has no auth gate (read-only; the cache is public,
-  and the 2026-11-13 RLS policy grants `anon` SELECT only).
 - `backfill-hebrew-morphemes --limit=N` selects the first N unlinked rows by id,
   so repeating the same N is a no-op. This matters on a fresh environment.
 - `commentary-pipeline-service.ts` still writes with `SERVICE_ROLE || ANON`.

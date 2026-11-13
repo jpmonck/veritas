@@ -1,8 +1,19 @@
 import Link from 'next/link'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/security/admin-auth'
+import { AdminDenied } from '@/components/admin/admin-denied'
 import { TranslationCacheTable, CachedTranslationRow } from '@/components/admin/translation-cache-table'
 
 export default async function CachedTranslationsAdminPage() {
+  // Server-side authorization, checked before any cache row is read. Done here
+  // as well as in app/admin/layout.tsx so this page stays gated even if the
+  // layout is ever changed or bypassed. `requireAdmin` fails closed: with no
+  // ADMIN_USER_IDS allowlist, every caller — signed in or not — is denied.
+  const admin = await requireAdmin()
+  if (!admin.ok) {
+    return <AdminDenied />
+  }
+
   const supabase = await createServerSupabaseClient()
 
   if (!supabase) {

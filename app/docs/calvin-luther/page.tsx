@@ -340,7 +340,7 @@ export default function ReformationTheologiansGuide() {
                   <Button className="bg-primary text-primary-foreground">Open Reformation Chamber</Button>
                 </Link>
                 <Link href="/docs/theological-debate">
-                  <Button variant="outline">Try Debate Simulator</Button>
+                  <Button variant="outline">Debate Simulator (planned)</Button>
                 </Link>
                 <Link href="/community">
                   <Button variant="outline">Join Reformation Studies</Button>
