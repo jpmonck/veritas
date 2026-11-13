@@ -494,23 +494,24 @@ migration. Fix the default privileges once, plus a policy template.
 - `backfill-hebrew-morphemes --limit=N` selects the first N unlinked rows by id,
   so repeating the same N is a no-op. This matters on a fresh environment.
 - `commentary-pipeline-service.ts` still writes with `SERVICE_ROLE || ANON`.
-- `performance_metrics` has RLS on with only a SELECT policy, so the browser
-  analytics insert in `lib/services/performance-monitor.ts` (anon key) is denied
-  with `42501`. The payload is now correct — `result_count`, not `resultCount`,
-  and an ISO `timestamp`, not epoch milliseconds — so only the policy is left.
-  Fixing it is a decision: an INSERT-only policy for `anon`/`authenticated`
-  (the table is append-only analytics) or moving the insert behind a
-  service-role route. The table is empty until then, and the failure is still
-  only logged.
-- `get_recommended_content` returns `42501` for `anon`: it is SECURITY INVOKER
-  and reads `user_learning_patterns`, which `20261113100000` made
-  service-role-only. It works with the service role and has no app caller today,
-  so this is deliberately not fixed: the two honest options are an
-  auth-scoped SELECT policy on `user_learning_patterns` (recommendations then
-  only exist for signed-in readers, and the anon path must return an empty or
-  general list) or an `auth.uid() is not null` guard in the function (anon gets
-  nothing rather than a 42501). Both are product choices about whether
-  recommendations are a public feature, not a bug fix.
+- `performance_metrics` is append-only browser telemetry as of 2026-11-14: the
+  INSERT-only policy `performance_metrics_telemetry_insert` accepts any row from
+  `anon`/`authenticated`, so the `lib/services/performance-monitor.ts` write is
+  no longer denied with `42501`, and neither client role holds DELETE or UPDATE.
+  Because the payload is unvalidated by design, retention is the compensating
+  control: `pg_cron` job `veritas-prune-performance-metrics` runs daily at 03:41
+  UTC and calls `public.prune_performance_metrics()`, which deletes telemetry
+  older than 90 days and is EXECUTE-able by `service_role` only.
+- `get_recommended_content` is fixed as of 2026-11-14: it is now SECURITY
+  DEFINER with `search_path = public, pg_temp`, and the caller-supplied
+  `user_id` is honoured only when it equals `auth.uid()`, or when a service-role
+  request has no JWT subject. Anon, mismatched uuids and direct SQL sessions
+  with no JWT all get the general recommendations, so the `reason` string can
+  never echo another reader's interests, and `user_learning_patterns` stays
+  service-role-only. Migration
+  `20261114010000_get_recommended_content_security_definer.sql`. It still has no
+  app caller, so whether recommendations become a public feature remains a
+  product decision.
 - `hebrew_occurrence_morphemes` retains `REFERENCES`/`TRIGGER`/`MAINTAIN` grants
   for `anon`/`authenticated`. They cannot write a row, but it is untidy.
 
