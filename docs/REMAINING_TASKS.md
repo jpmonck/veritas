@@ -41,55 +41,213 @@ deferred on a statistic that did not exist; the deferral is re-evaluated below.
 
 ## Remaining
 
-### 1. Hebrew occurrence lexicon links 🟡
-5,951 rows across 4,802 verses have no `hebrew_word_id`. Fused forms need
-splitting or an explicit "no lexicon entry" state so they are distinguishable
-from unimported data. Until then, gloss-dependent features silently render
-nothing for those words.
+### 1. Hebrew occurrence lexicon links 🟢 (applied 2026-11-13; not yet consumed)
+5,951 rows across 4,802 verses have no `hebrew_word_id`.
 
-### 2. Aramaic standalone contiguity 🟡
-193 of 268 verses are non-contiguous in `aramaic_occurrences`; the served union
-masks this with 525 backfilled Hebrew words. Either complete the table or make
-the union the documented source of truth and stop presenting the standalone
-table as authoritative.
+Measured on 2026-10-27 with `npx tsx scripts/backfill-hebrew-morphemes.ts --dry-run`
+(exit 0, nothing written):
 
-### 3. CCEL historical texts 🟢 (unblocked, run by hand)
+| Classification | Rows | Meaning |
+|---|---|---|
+| `morpheme_linked` | **5,853** (11,996 child rows) | every component maps to a real `hebrew_words` row |
+| `no_lexicon_entry` | 97 | all Aramaic clitics (`AR/Sp*`, `ATo/Sp*`, `AC/R/Sp*`) |
+| `unresolved` | 1 | `2 Chronicles 25:17#15` `לך` `HVqv2ms` — ketiv with no lemma number |
+
+**Applied on 2026-11-13** with `--apply` in bounded batches (`--limit=500` first,
+then monotonically increasing limits up to `--all`; exit 0 every run, post-write
+`verifyWritten` passing): **11,996 child rows** over 5,951 occurrences — 11,796
+`linked`, 199 `no_lexicon_entry`, 1 `unresolved`. Final
+`hebrew_occurrence_lexicon_states` split: 299,556 `linked` (parent FK), 5,853
+`morpheme_linked`, 97 `no_lexicon_entry`, 1 `unresolved`, 0 `unclassified`. The
+parent invariant held throughout: `select count(*) from hebrew_occurrences where
+hebrew_word_id is null` is still **5,951**. Re-running `--apply --all` rewrote the
+same 11,996 rows and added none; `(occurrence_id, morpheme_index)` has zero
+duplicates, no child row points at a missing occurrence, and every child
+`hebrew_word_id` resolves to a real `hebrew_words` row.
+
+The 97 are a true lexicon absence, not a reader failure: `aramaic_words` has
+**zero** H90xx rows, `hebrew_words` has 60. The H90xx mapping is grounded in the
+stored definitions (H9002 "Conjunctive vav…", H9033 "Personal object pronoun…"),
+not in a morphology guess. The single remaining row needs a ketiv/qere reading —
+a textual decision, not a morphological rule — so it stays `unresolved` rather
+than being given a plausible number.
+
+**The parent `hebrew_word_id` stays NULL for all 5,951, by design**: one FK
+cannot express `וְ/ל֖/וֹ`. The link is recorded per morpheme in
+`hebrew_occurrence_morphemes`. Do not read this as "5,853 are linked" — re-running
+`select count(*) … where hebrew_word_id is null` still returns 5,951.
+
+**No application code consumes it yet.** Re-verified 2026-11-13 by search outside
+`scripts/`, `tests/`, `supabase/`: the three names appear only in this document.
+The one reader is `scripts/audit-occurrence-counts.ts`, which now reports the
+5,951 as 5,853 component-resolvable / 97 no-lexicon-entry / 1 unresolved. Gloss-dependent
+features still render nothing for these forms until a reader is wired to the
+child table. That is the open work, not the classification.
+
+### 2. Aramaic standalone contiguity 🟢 (explained; union is canonical)
+Measured on 2026-10-27 with `npx tsx scripts/audit-aramaic-contiguity.ts`
+(exit 0): 268 verses, 4,305 positioned standalone rows, **193 non-contiguous**.
+The 525 absent positions break down as:
+
+| Cause | Positions | Note |
+|---|---|---|
+| `aramaic_word_absent_from_aramaic_lexicon` | 424 | e.g. `Daniel 2:5#4` `ל/כשדי/א` → H3779 exists in `hebrew_words`, not `aramaic_words` |
+| `aramaic_bound_morpheme_no_entry` | 97 | `aramaic_words` has no H90xx series at all |
+| `hebrew_language_word` | 4 | Daniel 2:4 opens in Hebrew — a real language switch |
+| `aramaic_import_gap` | **0** | |
+| `unknown` | **0** | |
+
+The union (`public.aramaic_occurrence_union`) is **4,830 rows with zero holes**
+and is the documented source of truth; the standalone table is not. Completing
+it would require fabricating 521 lexicon links and storing Hebrew words in an
+Aramaic table.
+
+Two honest refinements the older count hid: **200 verses are affected, not 193**
+— 7 more are contiguous but *short* (the dump ends before the Hebrew companion's
+last word); 22 verses start after word 1, and 46 end early. "193 non-contiguous"
+understates this; calling it a defect overstates it. The only genuine bug found
+was the classifier: it previously labelled *any* unlinked row as a bound-morpheme
+case, which would have excused a genuinely missing whole word. Only a real clitic
+chain earns that cause now; everything else is `unknown`, which the audit fails on.
+
+### 3. CCEL historical texts 🟢 (imported 2026-10-27)
 The importer is rewritten (idempotent `import_key`, provenance on every row,
-fail-closed parsing, resume, dry-run). **12 works are importable today**; before
+fail-closed parsing, resume, dry-run). **13 works are importable**; before
 2026-10-26 the catalog advertised 17 while only 5 URLs served real text — the
 rest were "Work info" landing pages, dead links, or (for three Gutenberg IDs)
 an entirely different book. The importer now refuses all three classes instead
 of storing them.
 
-Run `supabase/migrations/20261026110000_historical_texts_provenance.sql` and
-`supabase/migrations/20261026150000_purge_wrong_book_historical_rows.sql`
-(the latter deletes 50 already-stored bad rows), then
-`npm run import:ccel -- --batch --dry-run`. See `docs/guides/CCEL_IMPORT_GUIDE.md`.
-Do not run `scripts/cleanup-duplicate-historical-texts.ts`.
+Identity is paired with a scope check (`source_scope_mismatch`): a document that
+passes identity but whose own title declares a different catalog work, a series
+volume or a list of works is rejected. The combined Confessions+Enchiridion
+volume, NPNF1-14 and Anselm's four-work collection can therefore no longer be
+stored under a single work even if their `disabledReason` is removed.
 
-Still unresolved (each needs a standalone edition found and validated, not a
-pattern guess): On the Trinity, Homilies on John, Proslogion, Grace Abounding,
-Sinners in the Hands of an Angry God. Three more have whole-work downloads that
-are the wrong *scope* — the combined Confessions+Enchiridion volume, NPNF1-14
-(John + Hebrews), and Anselm's four-work collection.
+Measured on 2026-10-27: `npm run import:ccel -- --batch --dry-run` passed 13/13
+works (exit 0) and the real `npm run import:ccel -- --batch --no-resume` wrote
+1,358 rows (exit 0); `historical_texts` went from 99 to 1,457 rows. Grace
+Abounding is the newly resolved work (Gutenberg #654, 16 rows). Run
+`supabase/migrations/20261026110000_historical_texts_provenance.sql` and
+`supabase/migrations/20261026150000_purge_wrong_book_historical_rows.sql` on a
+fresh environment first. See `docs/guides/CCEL_IMPORT_GUIDE.md`. Do not run
+`scripts/cleanup-duplicate-historical-texts.ts`.
 
-### 4. Word-based cross-references 🟡 (unblocked)
+Still unresolved, each disabled with the exact finding in `disabledReason` (all
+four need a section extractor or a volume-level catalog entry, not a URL guess):
+
+- **On the Trinity** — no standalone edition on Project Gutenberg (searches) or
+  CCEL (author page read 2026-10-27); the text exists only inside NPNF1-03.
+- **Homilies on John** — only NPNF1-14, which contains Homilies on Hebrews too.
+- **Proslogion** — only CCEL's four-work Anselm `basic_works` collection.
+- **Sinners in the Hands of an Angry God** — the only Gutenberg hit is #34632
+  "Selected Sermons of Jonathan Edwards"; CCEL lists no standalone edition.
+
+Confessions itself imports from Gutenberg #3296; its two CCEL URLs stay
+disabled because they are the combined volume.
+
+### 4. Word-based cross-references 🟢 (built)
 Now justified: Greek is complete and Hebrew is 98.1% linked, so the earlier
 "wait for 70%" gate is satisfied. Remaining constraint is the 5,951 unlinked
 Hebrew rows, which will simply produce no candidates.
 
-### 5. Personal lexicon 🟡 (phase 1 landed)
-Per-user glosses and suppressions with personal-first display, core as fallback,
-layer attribution on every sense. Remaining: `override` (sparse field overrides)
-and `split` (multi-sense with lineage and revisions). See
-`docs/planning/personal-lexicon-and-voice-capture.md`.
+Landed:
+- `lib/services/lexical-cross-references.ts` — lexical axis over
+  `greek_occurrences` / `hebrew_occurrences` / `aramaic_occurrences`. Takes a
+  Strong's number or a lemma + language, returns bounded, ranked verses.
+- Ranking is rarity-first: each shared word contributes `1 / sqrt(frequency)`,
+  summed over the requested words, then occurrence count desc, then canonical
+  book/chapter/verse order as a final tiebreak. A shared article carries almost
+  no weight; a shared hapax dominates.
+- Bounded by construction: `limit` defaults to 50 and is clamped to 1..100
+  against a candidate window of `limit * 8 * max(1, words/2)` clamped to
+  400..2000 rows. The result reports `returned`, `total`,
+  `completeCandidateSet` and a `cap.message` such as "Showing 50 of 812 verses
+  found among 20,754 examined tokens ...", so a capped answer never claims to be
+  exhaustive. When the window is smaller than the corpus the message says so
+  outright and notes that the window is database order, not canonical order.
+- Empty states are distinct: `no_cross_references` (the word is linked but no
+  other verse uses it) vs `occurrence_not_linked` (the occurrence carries no
+  lexicon id — the 5,951-row gap). Also `word_not_in_lexicon`, `language_mismatch`
+  and `invalid_reference_or_position`.
+- Language separation is enforced: Greek G-numbers and Hebrew/Aramaic H-numbers
+  never share a table or a cache key. Aramaic rows are reported with
+  `confidence: 'thin'` and a note, because 268 verses is not strong evidence.
+- TTL cache: 250 entries, 30 minutes, 20% eviction, keyed on
+  language + word + limit; corpus data only (no user overlay).
+- API: `GET /api/research/lexical-cross-references`, public and read-only,
+  rate-limited in `proxy.ts` (anon 20/min + 150/day, signed-in 60/min +
+  1,000/day, shared anon daily ceiling so an IP pool cannot mint quota).
+- `supabase/migrations/20261027130000_lexical_cross_reference_indexes.sql`
+  adds covering `(word_id|strongs_number, book, chapter, verse, ...)` indexes.
+  Applied 2026-11-12. Verified with `EXPLAIN (ANALYZE, BUFFERS)`: the G3588
+  window (`strongs_number='G3588'` ordered by book/chapter/verse/position,
+  limit 50) is an **Index Only Scan**, `Heap Fetches: 0`, ~3 buffers, 2.5 ms.
+  The exact-count half of the same PostgREST query still uses the older
+  single-column `idx_occurrences_strongs` (1,554 heap fetches, ~240 ms) — that
+  is the count, not the data window, and is unchanged by this migration.
 
-### 6. Voice capture 🟢 (designed, not built)
+### 5. Personal lexicon 🟢 (phase 2 applied 2026-11-12)
+Per-user glosses and suppressions with personal-first display, core as fallback,
+layer attribution on every sense.
+
+Phase 2 added here:
+- `override` — sparse field overrides. Unset fields inherit core; every
+  overridable field is returned with `layer: 'personal' | 'core'`, `coreValue`,
+  `addedToCore` and the owning `entryId`, so provenance is per field rather than
+  a blanket "personal" label. Field order is canonicalised, so re-saving the
+  same override is byte-identical.
+- `split` — multiple user senses per entry, ordered by `position` (not insertion
+  order), each citing `core_sense_index` / `core_sense_text`. Reordering replaces
+  the whole sense list atomically via `personal_lexicon_replace_split_senses`;
+  re-saving an identical split is a no-op. Retargeting a stored split or
+  override to a different Strong's/lemma is refused, and `splitSenses` on a
+  `gloss`/`suppression` row is rejected before it reaches the database.
+- The core quote shown next to an override/split is the complete, unmodified
+  core definition — hiding a sense with `suppression` does not shorten it.
+- Rendering: `components/lexicon-entry.tsx` consumes `personal.fields` for
+  header transliteration/POS plus a provenance row, and
+  `components/personal-lexicon/personal-split-senses.tsx` renders every sense
+  with `data-sense-position` and its `from core:` citation.
+- `tests/migrations/personal-lexicon-phase2.test.ts` pins the SQL/TypeScript
+  contract (columns, generated `target_key`, non-partial unique index, CHECKs,
+  RLS incl. parent-ownership on sense writes, append-only revisions trigger,
+  RPC signature/grants) so schema drift fails a test instead of production.
+
+Known residual: `core_sense_index` is resolved against the live core sense list,
+so if a core entry's senses are reordered upstream the `from core:` citation can
+point at a different sense than the one the user split from. The snapshot in
+`core_sense_text` is the honest reference; the resolver currently prefers the
+live text.
+
+### 6. Voice capture 🟢 (applied 2026-11-12)
 Phonetic capture plus user annotation. Not ASR transcription: general speech
 models fabricate fluent text from non-speech, so the canonical record must be
 the sound layer and the user's own glosses. See the planning doc.
 
-### 7. API spend controls 🟡 (enforced in code; migration pending)
+Capture-not-decode is enforced in four layers, not by convention:
+- schema — `voice_captures.phonetic_origin` has `check (phonetic_origin =
+  'manual')`, and there is no transcript or translation column at all;
+- writes — the create plan hard-codes `phonetic_origin: 'manual'` with empty
+  notation/annotation, and PATCH accepts only title, phonetic text, annotation
+  and a personal-lexicon link;
+- requests — unknown keys are rejected, and any key matching
+  `transcri|translat|interpret|machineGloss|predictedMeaning|asrText|rawText`
+  is a 400 (`app/api/capture/respond.ts`);
+- responses — every payload passes `assertNoMeaningFields`, which throws rather
+  than serialise such a field (`lib/services/voice-capture.ts`).
+
+Storage is a private bucket with server-chosen `{user_id}/{capture_id}/source.ext`
+paths, `upsert: false` upload tickets, owner-scoped RLS plus explicit
+`.eq('user_id', ...)`, and 120-second signed playback URLs. Every route is
+authenticated (401 anonymously) and durably rate-limited.
+
+Known residual: `audio_status` never flips to `missing` on its own, so audio
+removed out-of-band (lifecycle rule, manual cleanup) still shows Listen and
+answers 503 "temporarily unavailable" — implying a transient outage rather than
+permanent loss. There is also no sweeper for abandoned `pending` reservations.
+
+### 7. API spend controls 🟡 (enforced in code; operator steps outstanding)
 A `proxy.ts` guard now applies a durable Postgres fixed-window quota to every
 paid route (voice, content, research, theologian, translation, devotional,
 embeddings), with a shared anonymous daily ceiling per policy so an IP pool
@@ -99,27 +257,207 @@ admin routes require an `ADMIN_USER_IDS` allowlist that fails closed; commentary
 feedback is body- and field-bounded.
 
 Still required from the operator:
-- apply `20261026130000_api_rate_limits.sql` (until then the limiter runs in
-  per-instance fallback, which is a speed bump, not a quota);
-- set `RATE_LIMIT_HASH_SALT` and `ADMIN_USER_IDS`;
+- `public.api_rate_limits` exists live (checked 2026-11-12, RLS enabled, no
+  policies — service-role only); confirm `RATE_LIMIT_HASH_SALT` is set in the
+  deployed environment before relying on the durable path;
+- set `ADMIN_USER_IDS`;
 - schedule `select public.prune_api_rate_limits();` daily;
 - open signup has no CAPTCHA, so per-user quotas remain self-service.
 
-## Pending migrations (run by hand, in order)
+## Migrations: applied (verified 2026-11-13)
 
-All are re-runnable. `20261026130000` and `20261026140000` are required for the
-security work to be real rather than advisory.
+All fifteen are applied to the live project; every object below resolves. The
+four newest before this batch were verified object-by-object against the live
+schema on 2026-11-12, and the 2026-11-13 batches on 2026-11-13 (constraints,
+indexes, RLS, policies, triggers, grants), not just by name.
 
 ```
-20261026100000_audio_cache_hardening.sql
-20261026110000_historical_texts_provenance.sql
-20261026120000_personal_lexicon.sql
-20261026130000_api_rate_limits.sql
-20261026140000_sermon_runs_rls_and_audio_bucket.sql
+20261026100000_audio_cache_hardening.sql              applied
+20261026110000_historical_texts_provenance.sql        applied
+20261026120000_personal_lexicon.sql                   applied
+20261026130000_api_rate_limits.sql                    applied
+20261026140000_sermon_runs_rls_and_audio_bucket.sql   applied
+20261027100000_hebrew_lexicon_state_and_aramaic_union.sql   applied 2026-11-12
+20261027110000_personal_lexicon_phase2.sql                  applied 2026-11-12
+20261027120000_voice_capture.sql                            applied 2026-11-12
+20261027130000_lexical_cross_reference_indexes.sql           applied 2026-11-12
+20261112090000_hebrew_morphemes_rls.sql                     applied 2026-11-12
+20261113090000_close_definer_write_functions.sql            applied 2026-11-13
+20261113100000_user_data_rls.sql                             applied 2026-11-13
+20261113110000_drop_obsolete_backups.sql                     applied 2026-11-13
+20261113120000_occurrence_tables_rls.sql                     applied 2026-11-13
+20261113130000_hebrew_morphemes_audit_role_policy.sql        applied 2026-11-13
 ```
+
+`20261112090000` exists because `20261027100000` created
+`hebrew_occurrence_morphemes` without RLS, and Supabase's default public-schema
+grants left it fully writable by `anon`. It is now read-only for client roles:
+RLS on, one permissive SELECT policy, INSERT/UPDATE/DELETE/TRUNCATE revoked, and
+a verification block that raises (rolling back) rather than committing a table
+that still has a write policy. Proven live: anon `select` returns 0 rows of an
+empty table and succeeds; anon `insert` fails `42501`.
+
+The 2026-11-13 batches closed the approved subset: `20261113090000` revokes the
+three `SECURITY DEFINER` place-writing RPCs from `public`/`anon`/`authenticated`,
+grants them only to `service_role`, pins `search_path = public, pg_temp`, and
+flips `commentary_feedback_summary`, `hebrew_unpositioned_occurrences` and
+`hebrew_verse_word_gaps` to `security_invoker`; `20261113100000` enables RLS with
+**zero policies** on `commentary_feedback`, `commentary_runs`,
+`user_breakthroughs`, `user_learning_patterns`, `live_engagement` and
+`community_insights` (service-role only); `20261113110000` drops the three 2025
+backups (`gre_wd_backup_20250212` 5,624 rows, `heb_wd_backup_20250212` 8,724,
+`word_embeddings_backup_20250212` 1,052) and locks the 45-row
+`hebrew_occurrences_annotation_backup_20261021` the same way.
+
+The same exposure **still exists on 14 public tables** — `get_advisors` →
+`rls_disabled_in_public` after these batches, down from 27 (17 before
+`20261113120000`) — all still carrying the `anon` INSERT/UPDATE/DELETE/TRUNCATE
+grant: `biblical_events`, `biblical_places`, `biblical_texts`,
+`cached_translations`, `content_templates`, `enhanced_biblical_texts`,
+`historical_boundaries`, `instant_answers`, `scholar_works`,
+`scholar_works_embeddings`, `spatial_ref_sys`, `thematic_dictionary`,
+`thematic_relationships`, `translation_quality_reports`.
+
+`biblical_places` still needs Batch 2b (RLS stays off until then; its definer
+RPCs are already closed by `20261113090000`). `spatial_ref_sys` cannot be locked
+as `postgres` (it is owned by the PostGIS extension) and should not get RLS:
+`ST_Transform` reads it as the invoking role. Locking the other twelve is a
+separate decision with its own read-path review, not a side effect of this work.
+
+Batch 2a, `20261113120000_occurrence_tables_rls.sql`, closed the three
+occurrence tables: RLS on, exactly one permissive SELECT policy per table
+(`using (true)`) granted to `anon`, `authenticated` **and** `veritas_audit_ro`,
+zero write policies, and `revoke all privileges` from all three roles followed
+by a re-grant of SELECT. Proven live after applying: anon and `service_role`
+REST reads of all three tables returned HTTP 200 with a row; both
+`security_invoker` views returned rows to anon (`aramaic_occurrence_union` 3,
+`hebrew_occurrence_lexicon_states` 1); and an anon DELETE was refused with HTTP
+401 `42501 permission denied for table hebrew_occurrences`, never 204.
+
+Resolved: `20261113130000_hebrew_morphemes_audit_role_policy.sql` recreates the
+`hebrew_occurrence_morphemes` SELECT policy with `veritas_audit_ro` added. The
+old policy named only `anon, authenticated`, and because that role has
+`rolbypassrls = false` it read 0 morpheme rows. Executed as the role inside a
+rolled-back transaction, the four tables now return 305,507 / 142,096 / 4,305 /
+11,996 rows.
+
+Verified state of the four:
+
+- `aramaic_occurrence_union` = **4,830 rows, 268 verses, zero gaps**;
+  `aramaic_occurrences` = 4,305 positioned rows; `hebrew_occurrences` still has
+  5,951 rows with `hebrew_word_id IS NULL` across 4,802 verses.
+- `hebrew_occurrence_morphemes` = **11,996 rows over 5,951 occurrences** after the
+  2026-11-13 backfill (§1), so no row is left `unclassified` in
+  `hebrew_occurrence_lexicon_states` (299,556 `linked`, 5,853 `morpheme_linked`,
+  97 `no_lexicon_entry`, 1 `unresolved`).
+- `personal_lexicon_entries.target_key` is a stored generated column, its
+  unique index is non-partial, and `anon` reads 0 rows from all three personal
+  lexicon tables (`begin; set local role anon; …; rollback;`).
+- `voice_captures` has 23 columns and no transcript/translation column;
+  the `voice-captures` bucket is private, 25 MiB, audio MIME types only;
+  `anon` is denied at the grant level (not merely by RLS).
+
+### Hebrew morpheme backfill: run 2026-11-13
+
+The migration classifies; the backfill populated it on 2026-11-13 (§1). The
+reproduction recipe, safe to re-run because it is idempotent:
+
+```
+npx tsx scripts/backfill-hebrew-morphemes.ts --dry-run   # 5,853 / 97 / 1, exit 0
+npx tsx scripts/backfill-hebrew-morphemes.ts --apply --limit=N
+npx tsx scripts/backfill-hebrew-morphemes.ts --apply --all
+npm run audit:occurrences -- --lexicon --scope=database
+```
+
+`--limit=N` selects the first N unlinked rows by id, and the parent
+`hebrew_word_id` is never written, so repeating the *same* N is a no-op: it
+re-upserts the same rows and resolves nothing new. Progress needs a larger N or
+`--all`. `--dry-run` on 2026-11-13 still reports **5,853 morpheme_linked / 97
+no_lexicon_entry / 1 unresolved** (11,996 child rows) because it classifies the
+5,951 unlinked occurrences and does not consult the child table — convergence is
+proven by the child table (11,996 rows) and by `--apply --all` adding none, not by
+that output.
+
+`npm run audit:occurrences -- --lexicon --scope=database` on 2026-11-13 exited 0
+(84s) through the REST path and printed the 5,951 as 5,853 / 97 / 1.
+
+### How to run SQL against this project
+
+`POSTGRES_URL` in `.env.local` is **stale**: `psql` fails with `28P01`
+(password authentication failed). Do not retry it and do not "fix" the password
+by guessing.
+
+Use the Supabase MCP tool `execute_sql` in namespace
+`plugin-supabase-supabase` with `project_id: "quxkresmbyfgfzaemadj"` (project
+`veritas`, PostgreSQL 17.6, connects as `postgres`). `list_tables` and
+`get_advisors` are in the same namespace. Prefer `apply_migration` for DDL —
+the hand-apply path is what produced this inventory in the first place.
+
+Known live finding from that pass: `public.hebrew_occurrence_morphemes` **had**
+RLS disabled while `anon`/`authenticated` held the full table grant, so an
+anonymous client could write corpus rows (`20261112090000` fixed it — see the
+applied-migrations section). It matches the pre-existing pattern on
+`hebrew_occurrences` / `greek_occurrences` / `aramaic_occurrences` (28 tables in
+total), so it is not a new class of exposure — but it is a new writable table.
+
 
 ## Re-evaluated priorities
 
 Word-based cross-references rise, because the blocking statistic was wrong.
 Aramaic contiguity and Hebrew lexicon links are data-quality work that no
 feature flag can hide. API spend control outranks all feature work.
+
+## Next steps (planned 2026-11-13)
+
+### P0 - make the data work visible
+The Hebrew morpheme classification and the Aramaic union are measured, migrated
+and (for morphemes) populated, but **no application code reads either**. Until a
+reader is wired to them, all of that work changes nothing a user can see.
+
+1. Read `hebrew_occurrence_morphemes` when an occurrence has no
+   `hebrew_word_id`, so fused forms (`ve/le/o`) render per-morpheme glosses
+   instead of nothing. `lib/services/chapter-lexicon.ts` is the browser path (an".
+   anon-key client) and must stay covered by the RLS SELECT policy.
+   `lib/services/occurrence-merge.ts` is unchanged today.
+2. Make `aramaic_occurrence_union` the served Aramaic source instead of the
+   standalone table, which is a partial derivative (4,305 of 4,830 positions).
+
+### P0 - production configuration still missing
+Signup fails closed with 503 until these exist:
+- `TURNSTILE_SECRET_KEY` / `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (no CAPTCHA today);
+- `RATE_LIMIT_HASH_SALT` and `ADMIN_USER_IDS`;
+- a daily `select public.prune_api_rate_limits();` schedule.
+
+### P1 - finish the RLS pass (14 tables)
+Batches 2b (corpus and geography), 2c (scholar works), 3 (caches). Every policy
+must include `veritas_audit_ro` or the nightly integrity job reads zero rows.
+`spatial_ref_sys` is PostGIS-owned: it cannot be locked as `postgres`, and must
+not get RLS because `ST_Transform` reads it as the invoking role.
+
+### P1 - stop the class recurring
+`pg_default_acl` grants ALL on every new `public` table to `anon` and
+`authenticated`, which is why this class keeps reappearing in every new
+migration. Fix the default privileges once, plus a policy template.
+
+### P2 - known defects
+- A split's `from core:` citation resolves against the live core sense list, so
+  an upstream reorder silently re-points it; prefer the `core_sense_text`
+  snapshot.
+- Voice capture's `audio_status` never becomes `missing`, so audio removed
+  out-of-band still shows Listen and answers 503 "temporarily unavailable".
+  There is also no sweeper for abandoned `pending` reservations.
+- `/admin/cached-translations` has no auth gate (read-only; the cache is public).
+- `backfill-hebrew-morphemes --limit=N` selects the first N unlinked rows by id,
+  so repeating the same N is a no-op. This matters on a fresh environment.
+- `commentary-pipeline-service.ts` still writes with `SERVICE_ROLE || ANON`.
+- `hebrew_occurrence_morphemes` retains `REFERENCES`/`TRIGGER`/`MAINTAIN` grants
+  for `anon`/`authenticated`. They cannot write a row, but it is untidy.
+
+### P2 - four CCEL works still need a section extractor
+On the Trinity (NPNF1-03), Homilies on John (NPNF1-14), Proslogion (Anselm's
+four-work collection), Sinners in the Hands of an Angry God. Each is disabled
+with the exact finding recorded; none can be solved by a URL guess.
+
+### P3 - browser verification
+Phase-2 lexicon rendering and the voice-capture upload path are covered by
+server-side tests only. Neither has been exercised in a browser end to end.

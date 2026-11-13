@@ -1801,3 +1801,169 @@ wiring needs the request's cookie-scoped client threaded into those paths, and
 `app/api/lexicon/[strongs]/route.ts` needs `createServerSupabaseClient()` plus
 `getUser()` to supply it. Until then, the precedence rule is implemented and
 tested but not observable in the UI.
+
+---
+
+## Appendix F. Voice capture implementation (2026-10-27)
+
+The "Status: design only" header predates this appendix. The voice-capture
+slice is now implemented; the personal-lexicon side is a separate, concurrent
+workstream and nothing here changes its design.
+
+### F.1 What landed
+
+| Concern | File |
+| --- | --- |
+| Schema, RLS, triggers, private bucket, verification block | `supabase/migrations/20261027120000_voice_capture.sql` (not applied) |
+| Domain logic: notation parsing, validation, path checks, DTO, meaning guard | `lib/services/voice-capture.ts` |
+| Server data + Storage access | `lib/services/voice-capture-server.ts` |
+| HTTP boundary | `app/api/capture/**` (list/create, read/patch/delete, finalize, audio-url) |
+| UI | `app/capture/page.tsx`, `components/capture/**` |
+| Tests | `tests/voice-capture/**` (80 tests) |
+| Quota | `proxy.ts` (`VOICE_CAPTURE_POLICY`) |
+
+### F.2 Deviations from the sketch, and why
+
+1. **Manual phonetic entry only. No phone model, no ASR hint, not even a
+   labelled one.** There is no phoneme recogniser in this repository or its
+   dependencies, and adding a word-level ASR is the failure described in D.1:
+   it returns language-projected words, not the sound. `phonetic_origin` is
+   constrained to `'manual'`, so a model cannot fill the notation column even if
+   an application flag is flipped later. A hint layer would require a new
+   migration, a new allowed value, and an explicit review — a route cannot opt
+   into it. This is the conservative reading of the brief, and it is the only
+   version that needs no provider contract, no DPA, and no consent gate before
+   it can be safe.
+2. **One capture row, not `voice_capture_transcripts` / `_tokens` /
+   `_candidates`.** Without a phone layer those tables would hold exactly one
+   row each and add joins, not capability. The shipped row stores the user's
+   verbatim notation plus a derived normalised string, syllable array and stress
+   indexes. Child tables can be added additively; `unique (id, user_id)` is
+   already present so a future composite FK stays possible.
+3. **Column names** are `audio_bucket` / `audio_object_path` / `audio_status`
+   (`pending` → `present` → `missing`), not the sketch's `bucket_id` /
+   `object_path` / `pipeline_status`. Duration is `duration_source = 'client'`
+   because no server-side probe exists; the UI labels it as reported by the
+   browser.
+4. **Deletion is synchronous: object first, then row.** If the object delete
+   fails, the row is kept so the audio is not orphaned. The
+   `pending_storage_deletions` queue and account-deletion sweep from C.5 are
+   **not** built yet; that gap is listed in F.7 and must be closed before
+   account deletion is offered.
+5. **No consent table in this slice.** No third party receives the audio, so
+   there is nothing to disclose provider-side; the versioned consent copy from
+   E.1 is still required before a public launch. No retention job either: audio
+   is kept until the user deletes the capture, and the UI says so rather than
+   claiming a 90-day policy that is not enforced.
+
+### F.3 What the phonetic layer does and does not claim
+
+`parsePhoneticNotation` is a validator and renderer, not a recogniser.
+
+It accepts the user's own spelling: syllables separated by `-`, whitespace,
+middle dot or the dash family; a syllable is letters, combining marks and the
+length mark `ː`, optionally with an internal apostrophe. Stress is an uppercase
+syllable or a leading `ˈ`. It normalises with **NFC** (not NFKC, which folds IPA
+superscripts such as `kʰ` into plain letters and would silently rewrite the
+record) and derives a lower-case `normalized` string, a syllable array and
+stress indexes for the chips and playback list.
+
+It **rejects** rather than silently edits: digits, emoji, slashes, a secondary
+stress mark, a doubled stress mark, control characters, more than 40 syllables,
+more than 24 characters in a syllable, more than 600 characters total. A
+phonetic record that quietly drops characters is no longer the user's record.
+
+It does **not** claim: that the spelling is linguistically correct, that it is
+IPA, that syllable boundaries came from the audio, that the sound belongs to any
+language, or that it means anything. The stored `phonetic_text` is the verbatim
+text the user confirmed; everything else is a display rendering recomputed from
+it. That is defensible because no model sits between the user and the record,
+and every character the parser cannot keep is surfaced as an error.
+
+The gloss is `annotation`, the user's own words, rendered with the same
+`GlossLayerBadge` / layer convention as the personal lexicon reader — never a
+second badge vocabulary. The optional `personal_lexicon_entry_id` lets a sound
+be attached to an entry later; a trigger and the RLS `WITH CHECK` both verify
+the entry belongs to the same user, and the FK is `ON DELETE SET NULL` so
+deleting a lexicon entry never deletes the recording.
+
+### F.4 The anti-hallucination guarantee, executable
+
+Three independent layers:
+
+1. **Response shape.** `toVoiceCaptureDto` is a whitelist; unknown row columns
+   are dropped. `assertNoMeaningFields` runs on every payload in
+   `captureJson` and throws (→ 500, nothing sent) if a key matches
+   `transcri|translat|interpret|machineGloss|predictedMeaning|asrText|rawText`.
+   Request bodies are checked against an allowed-key list, and a
+   `translation` field is a 400, not something silently discarded.
+2. **Code.** `tests/voice-capture/anti-hallucination.test.ts` scans every
+   capture server module for ASR/translation/TTS imports and for `fetch(`
+   (Storage goes through supabase-js), and scans the UI for
+   `SpeechRecognition`/`SpeechSynthesis`.
+3. **Schema.** The same test parses the migration: no column name may match the
+   forbidden pattern, `phonetic_origin` must be `'manual'` with a CHECK, every
+   policy must be `auth.uid() = user_id`, and there must be no permissive
+   `using (true)` or `for all` policy.
+
+`tests/voice-capture/api-boundary.test.ts` additionally walks every response
+from every handler and asserts no returned key matches the pattern, including
+401/404/409/415/413/500 paths.
+
+### F.5 Storage and read-back
+
+- Bucket `voice-captures`, **private**, 25 MiB limit, MIME allowlist, distinct
+  from the public `sermon-audio` bucket.
+- `POST /api/capture` mints a signed **upload** URL for a path the server builds
+  from `auth.uid()` and a server-generated UUID:
+  `{user_id}/{capture_id}/source.{ext}`. The client never supplies a path.
+- The browser uploads directly to Storage (no 4.5 MB function body limit).
+  `POST /api/capture/[id]/finalize` lists the object, checks the size and MIME
+  Storage reports (not the client's numbers) and only then flips
+  `audio_status` to `present`. Objects that fail the check leave the row
+  `pending`, and finalize is idempotent.
+- Playback: `GET /api/capture/[id]/audio-url` re-reads the row scoped by
+  `user_id`, re-validates that the stored path has this caller's prefix and this
+  capture's id, then mints a 120-second signed URL. Responses are
+  `Cache-Control: private, no-store`.
+- Read-back cannot cross users because: the row query is filtered by
+  `user_id` (and RLS enforces the same predicate), the path prefix is checked
+  again in the route, the DB CHECK pins the path to the owner and id, and the
+  storage policies scope on the first path segment. The service role is used
+  only after that ownership check, and the tests deliberately use a fake that
+  does **not** filter by owner, so a missing filter fails them.
+- Deleting removes the object first and only then the row; a failed object
+  delete returns 502 and keeps the row.
+
+### F.6 Rate limiting
+
+`VOICE_CAPTURE_POLICY` lives in `proxy.ts` (the shared table in
+`lib/rate-limit/policies.ts` is owned by other routes) and is consumed through
+the same `consumePolicy` → `consume_api_rate_limit` RPC as every other policy:
+
+- authenticated: 6/minute, 60/day; anonymous: 2/minute, 10/day with a 50/day
+  global anonymous ceiling (there is no anonymous capture path — every route
+  needs a session).
+- Limited: `POST /api/capture`, `PATCH`/`DELETE /api/capture/{id}`,
+  `POST .../finalize`, `GET .../audio-url` (a signed URL is a bearer token).
+- List and single reads stay on the in-memory burst brake; they are a small
+  user-scoped row read.
+- `tests/voice-capture/rate-limit.test.ts` pins the classification and the
+  quota ceilings.
+
+### F.7 Limits and what remains unverified
+
+- The migration has **not** been applied (by instruction); its verification
+  block, RLS, triggers and storage policies have not run against a real
+  database.
+- No live browser or authenticated session was available, so MediaRecorder
+  capture, direct-to-storage upload, signed-URL playback and the UI were not
+  exercised end to end. Route behaviour is tested against a fake Supabase.
+- MIME mapping for Safari's `audio/mp4` is implemented, but no browser was used
+  to confirm what Safari actually emits.
+- No server-side duration probe: a client can under-report duration within the
+  10-minute ceiling; size and MIME are verified, duration is not.
+- Per-user storage/count quotas, the retention job, the versioned consent gate,
+  and the account-deletion storage sweep are not built. Do not offer account
+  deletion until the sweep exists.
+
