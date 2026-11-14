@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getLexiconEntry, type LexiconGlossLayer } from '@/lib/services/lexicon-catalog'
-import { getLexiconCorpusStats, getLexiconReferenceGroups } from '@/lib/services/lexicon-reference'
+import { getLexiconCorpusStats, getLexiconReferenceGroups, getLexiconWordAnalyses } from '@/lib/services/lexicon-reference'
 import {
   resolvePersonalEntryOverlay,
   resolvePersonalLexiconViewer,
@@ -45,7 +45,11 @@ export async function GET(req: NextRequest, context: RouteContext) {
     getLexiconReferenceGroups(entry.strongsNumber),
     getLexiconCorpusStats(entry.strongsNumber),
   ])
-  const enriched = { ...entry, references, corpus }
+  // Collocation and concentration are per corpus language, so this runs once
+  // per language the census actually found tokens in — never blended across
+  // Hebrew and Aramaic. Every set carries its minimum support and its query.
+  const analysis = await getLexiconWordAnalyses(entry.strongsNumber, corpus)
+  const enriched = { ...entry, references, corpus, analysis }
 
   // No personal layer on the entry means nothing to enrich: the catalog only
   // adds `personal` when this user's rows actually answered, so this branch is

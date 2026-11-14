@@ -35,6 +35,10 @@ export interface LexiconReferenceSource {
   sourceUrl: string
   notes: string | null
   covers: string[]
+  /** How the source's entries were attached to a Strong's number. */
+  alignmentMethod: string | null
+  /** That rule in words, printed with the work so the match can be judged. */
+  alignmentNote: string | null
 }
 
 export interface LexiconReferenceEntry {
@@ -142,7 +146,7 @@ export async function getLexiconSources(): Promise<
   try {
     const { data, error } = await supabase
       .from('lexicon_sources')
-      .select('id, title, short_title, author, year, licence, licence_url, attribution, source_url, notes, covers')
+      .select('id, title, short_title, author, year, licence, licence_url, attribution, source_url, notes, covers, alignment_method, alignment_note')
       .order('id', { ascending: true })
       .limit(20)
     if (error || !data) return []
@@ -159,6 +163,8 @@ export async function getLexiconSources(): Promise<
       sourceUrl: asText(row.source_url),
       notes: asText(row.notes) || null,
       covers: Array.isArray(row.covers) ? (row.covers as string[]) : [],
+      alignmentMethod: asText(row.alignment_method) || null,
+      alignmentNote: asText(row.alignment_note) || null,
     }))
 
     return await Promise.all(
@@ -212,7 +218,7 @@ export async function getLexiconReferenceGroups(strongs: string): Promise<Lexico
           .limit(100),
         supabase
           .from('lexicon_sources')
-          .select('id, title, short_title, author, year, licence, licence_url, attribution, source_url, notes, covers')
+          .select('id, title, short_title, author, year, licence, licence_url, attribution, source_url, notes, covers, alignment_method, alignment_note')
           .order('id', { ascending: true })
           .limit(20),
       ])
@@ -232,6 +238,8 @@ export async function getLexiconReferenceGroups(strongs: string): Promise<Lexico
         sourceUrl: asText(row.source_url),
         notes: asText(row.notes) || null,
         covers: Array.isArray(row.covers) ? (row.covers as string[]) : [],
+        alignmentMethod: asText(row.alignment_method) || null,
+        alignmentNote: asText(row.alignment_note) || null,
       })
     }
 
@@ -359,4 +367,764 @@ where strongs_number = '${strongs}';
 
 -- totals, language split, books, forms, first place
 select public.lexicon_corpus_summary('${strongs}');`
+}
+
+/* ---------------------------------------------------------------------------
+ * Computed corpus synthesis
+ *
+ * Everything below is arithmetic over `public.lexicon_corpus_tokens`. None of
+ * it asserts meaning, and none of it is allowed to reach the page without its
+ * parameters and its minimum support. The positioning sentence is exported so
+ * the UI and the tests use the same fixed wording.
+ * ------------------------------------------------------------------------- */
+
+export const DISTRIBUTIONAL_POSITIONING =
+  'A distributional observation in this corpus, not a statement of meaning.'
+
+export type CorpusLanguage = 'hebrew' | 'aramaic' | 'greek'
+
+export const CORPUS_LANGUAGES: readonly CorpusLanguage[] = ['hebrew', 'aramaic', 'greek']
+
+export function isCorpusLanguage(value: string | null | undefined): value is CorpusLanguage {
+  return value === 'hebrew' || value === 'aramaic' || value === 'greek'
+}
+
+/** Minimum verse-level support for a pair to be reported at all. */
+export const DEFAULT_COLLOCATION_MIN_JOINT = 5
+export const DEFAULT_COLLOCATION_LIMIT = 12
+
+export interface LexiconCollocation {
+  collocate: string
+  /** Verses containing both numbers. Always >= the stated minimum support. */
+  joint: number
+  targetVerses: number
+  collocateVerses: number
+  corpusVerses: number
+  /** log2(observed / expected) verse co-occurrence. */
+  pmi: number
+  /** joint / sqrt(targetVerses * collocateVerses). */
+  cosine: number
+}
+
+export interface LexiconCollocationSet {
+  language: CorpusLanguage
+  minJoint: number
+  limit: number
+  targetVerses: number
+  corpusVerses: number
+  rows: LexiconCollocation[]
+  /** The statement behind the rows, printed beside them. */
+  audit: string
+}
+
+/**
+ * Map `lexicon_collocations` rows to the page shape. The minimum support is
+ * re-applied here as well as in SQL: a row below `minJoint` is dropped rather
+ * than shown as a weak signal, whatever the RPC returned (`p_limit` misuse, a
+ * future signature change, a hand-written query).
+ */
+export function collocationSetFromRows(
+  params: { language: CorpusLanguage; strongs: string; minJoint?: number; limit?: number },
+  rows: unknown,
+  corpusVerses: number,
+): LexiconCollocationSet | null {
+  if (!Array.isArray(rows)) return null
+  const minJoint = Math.max(1, Math.trunc(params.minJoint ?? DEFAULT_COLLOCATION_MIN_JOINT))
+  const limit = Math.max(1, Math.min(Math.trunc(params.limit ?? DEFAULT_COLLOCATION_LIMIT), 100))
+  const target = referenceKey(params.strongs)
+
+  const mapped = (rows as Record<string, unknown>[])
+    .map((row) => ({
+      collocate: asText(row.collocate),
+      joint: asNumber(row.joint),
+      targetVerses: asNumber(row.target_verses),
+      collocateVerses: asNumber(row.collocate_verses),
+      corpusVerses: asNumber(row.corpus_verses) || corpusVerses,
+      pmi: typeof row.pmi === 'number' && Number.isFinite(row.pmi) ? row.pmi : Number.NaN,
+      cosine:
+        typeof row.cosine === 'number' && Number.isFinite(row.cosine) ? row.cosine : Number.NaN,
+    }))
+    .filter(
+      (row) =>
+        row.collocate &&
+        row.collocate !== target &&
+        row.joint >= minJoint &&
+        row.collocateVerses >= minJoint &&
+        Number.isFinite(row.pmi) &&
+        Number.isFinite(row.cosine),
+    )
+    .slice(0, limit)
+
+  return {
+    language: params.language,
+    minJoint,
+    limit,
+    targetVerses: mapped[0]?.targetVerses ?? 0,
+    corpusVerses,
+    rows: mapped,
+    audit: collocationAuditSql(params.strongs, params.language, minJoint, limit),
+  }
+}
+
+export function collocationAuditSql(
+  strongs: string,
+  language: CorpusLanguage,
+  minJoint: number,
+  limit: number,
+): string {
+  return `-- Verse-level collocates, minimum support n = ${minJoint} verses.
+-- pmi = log2( (joint * corpusVerses) / (targetVerses * collocateVerses) )
+-- cosine = joint / sqrt(targetVerses * collocateVerses)
+select *
+from public.lexicon_collocations(
+  '${referenceKey(strongs)}', '${language}', ${minJoint}, ${limit}
+);
+-- corpusVerses = select public.lexicon_corpus_verses('${language}');`
+}
+
+export interface LexiconConcentration {
+  totalTokens: number
+  totalVerses: number
+  books: number
+  topBook: string | null
+  topBookTokens: number
+  topBookShare: number
+  /** Shannon entropy of the book distribution, in bits. */
+  entropyBits: number
+  /** log2(books), for comparison without the UI doing arithmetic. */
+  maxEntropyBits: number
+  audit: string
+}
+
+export function concentrationFromJson(strongs: string, value: unknown): LexiconConcentration | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const data = value as Record<string, unknown>
+  if (asNumber(data.totalTokens) <= 0) return null
+  return {
+    totalTokens: asNumber(data.totalTokens),
+    totalVerses: asNumber(data.totalVerses),
+    books: asNumber(data.books),
+    topBook: asText(data.topBook) || null,
+    topBookTokens: asNumber(data.topBookTokens),
+    topBookShare: asNumber(data.topBookShare),
+    entropyBits: asNumber(data.entropyBits),
+    maxEntropyBits: asNumber(data.maxEntropyBits),
+    audit: concentrationAuditSql(strongs),
+  }
+}
+
+export function concentrationAuditSql(strongs: string): string {
+  return `-- Book distribution, Shannon entropy over books (bits)
+select public.lexicon_concentration('${referenceKey(strongs)}');`
+}
+
+export async function getLexiconCollocations(
+  strongs: string,
+  language: CorpusLanguage,
+  minJoint: number = DEFAULT_COLLOCATION_MIN_JOINT,
+  limit: number = DEFAULT_COLLOCATION_LIMIT,
+): Promise<LexiconCollocationSet | null> {
+  const supabase = client()
+  if (!supabase) return null
+  const key = referenceKey(strongs)
+  try {
+    const [rows, corpus] = await Promise.all([
+      supabase.rpc('lexicon_collocations', {
+        p_strongs: key,
+        p_language: language,
+        p_min_joint: minJoint,
+        p_limit: limit,
+      }),
+      supabase.rpc('lexicon_corpus_verses', { p_language: language }),
+    ])
+    if (rows.error) return null
+    return collocationSetFromRows(
+      { language, strongs: key, minJoint, limit },
+      rows.data,
+      asNumber(corpus.data),
+    )
+  } catch {
+    return null
+  }
+}
+
+export async function getLexiconConcentration(strongs: string): Promise<LexiconConcentration | null> {
+  const supabase = client()
+  if (!supabase) return null
+  try {
+    const { data, error } = await supabase.rpc('lexicon_concentration', {
+      p_strongs: referenceKey(strongs),
+    })
+    if (error) return null
+    return concentrationFromJson(strongs, data)
+  } catch {
+    return null
+  }
+}
+
+/** One language's computed analysis, as the entry page needs it. */
+export interface LexiconWordAnalysis {
+  language: CorpusLanguage
+  collocations: LexiconCollocationSet | null
+  concentration: LexiconConcentration | null
+}
+
+/**
+ * Per-language analysis for one number. The languages come from the census, not
+ * from the entry's display language, so a number stored in both Hebrew and
+ * Aramaic gets each computed against its own corpus rather than blended.
+ */
+export async function getLexiconWordAnalyses(
+  strongs: string,
+  stats: LexiconCorpusStats | null,
+  options: { minJoint?: number; limit?: number } = {},
+): Promise<LexiconWordAnalysis[]> {
+  if (!stats) return []
+  const languages = CORPUS_LANGUAGES.filter((language) => stats.languages[language] > 0)
+  return Promise.all(
+    languages.map(async (language) => {
+      const [collocations, concentration] = await Promise.all([
+        getLexiconCollocations(strongs, language, options.minJoint, options.limit),
+        getLexiconConcentration(strongs),
+      ])
+      return { language, collocations, concentration }
+    }),
+  )
+}
+
+/* ---------------------------------------------------------------------------
+ * Distributional clustering
+ *
+ * Deterministic k-medoids over cosine similarity of verse-presence vectors.
+ * There is no random seed: the initialisation is farthest-first from the
+ * highest-degree number, and every tie is broken by (degree, vocabulary index),
+ * so the same matrix and the same parameters always produce the same clusters.
+ *
+ * A cluster is never named. Its label is the top three members by internal
+ * co-occurrence weight, joined mechanically.
+ * ------------------------------------------------------------------------- */
+
+export interface ClusterParameters {
+  language: CorpusLanguage
+  minTokens: number
+  top: number
+  minJoint: number
+  k: number
+  maxIterations: number
+}
+
+export const DEFAULT_CLUSTER_PARAMETERS: ClusterParameters = {
+  language: 'hebrew',
+  minTokens: 30,
+  top: 120,
+  minJoint: 2,
+  k: 6,
+  maxIterations: 50,
+}
+
+export interface ClusterMember {
+  strongs: string
+  tokens: number
+  verses: number
+  /** Sum of cosine similarity to the cluster's other members. */
+  weight: number
+}
+
+export interface LexiconCluster {
+  /** Position after sorting by size, then by initial vocabulary order. */
+  id: number
+  /** Mechanical: the top three members by weight. Never an interpretive name. */
+  label: string
+  size: number
+  members: ClusterMember[]
+}
+
+export interface ClusterResult {
+  clusters: LexiconCluster[]
+  iterations: number
+  /** Vocabulary members left out because no medoid shared a verse with them. */
+  unassigned: number
+  vocabularySize: number
+}
+
+function mechanicalLabel(members: ClusterMember[]): string {
+  return members
+    .slice(0, 3)
+    .map((member) => member.strongs)
+    .join(' · ')
+}
+
+/**
+ * Pure, deterministic. The input is exactly what the published queries return:
+ * the vocabulary (with verse counts) and the sparse co-occurrence pairs.
+ */
+export function clusterCooccurrence(input: {
+  vocabulary: { strongs: string; tokens: number; verses: number }[]
+  pairs: { a: string; b: string; joint: number }[]
+  /** Verses in the language: the denominator of the NPMI normalisation. */
+  corpusVerses: number
+  k: number
+  maxIterations: number
+}): ClusterResult | null {
+  const vocabulary = input.vocabulary.filter((entry) => entry.strongs && entry.verses > 0)
+  const n = vocabulary.length
+  if (n < 2 || !(input.corpusVerses > 0)) return null
+
+  const indexOf = new Map<string, number>()
+  vocabulary.forEach((entry, index) => indexOf.set(entry.strongs, index))
+
+  const similarity: Map<number, number>[] = Array.from({ length: n }, () => new Map<number, number>())
+  const link = (i: number, j: number, weight: number) => {
+    if (!(weight > 0)) return
+    similarity[i].set(j, weight)
+    similarity[j].set(i, weight)
+  }
+  for (const pair of input.pairs) {
+    const i = indexOf.get(pair.a)
+    const j = indexOf.get(pair.b)
+    if (i === undefined || j === undefined || i === j) continue
+    if (!(pair.joint > 0)) continue
+    const expected = (vocabulary[i].verses * vocabulary[j].verses) / input.corpusVerses
+    if (!(expected > 0)) continue
+    const pmi = Math.log2(pair.joint / expected)
+    const pJoint = pair.joint / input.corpusVerses
+    // NPMI: PMI normalised by the information content of the joint event, so a
+    // ubiquitous pair cannot reach 1 merely by being frequent. A pair that fills
+    // the corpus is maximal by definition.
+    const normaliser = pJoint >= 0.999_999 ? 0 : -Math.log2(pJoint)
+    const npmi = normaliser > 0 ? pmi / normaliser : 1
+    link(i, j, Math.min(1, Math.max(-1, npmi)))
+  }
+
+  const degree = vocabulary.map((_, i) => {
+    let total = 0
+    for (const weight of similarity[i].values()) total += weight
+    return total
+  })
+  const sim = (i: number, j: number): number => (i === j ? 1 : (similarity[i].get(j) ?? 0))
+  /** Higher degree first, then earlier vocabulary position. */
+  const better = (a: number, b: number): boolean =>
+    degree[a] > degree[b] + 1e-12 || (Math.abs(degree[a] - degree[b]) <= 1e-12 && a < b)
+
+  const k = Math.max(2, Math.min(Math.trunc(input.k) || 2, n))
+  const maxIterations = Math.max(1, Math.min(Math.trunc(input.maxIterations) || 1, 200))
+
+  // Farthest-first initialisation: each new medoid is the node least similar to
+  // every medoid already chosen (equivalently, the one whose closest medoid is
+  // furthest away). The first medoid is the highest-degree node.
+  let medoids: number[] = [degree.reduce((best, value, i) => (better(i, best) ? i : best), 0)]
+  while (medoids.length < k) {
+    const chosen = new Set(medoids)
+    let candidate = -1
+    let candidateScore = Number.POSITIVE_INFINITY
+    for (let i = 0; i < n; i += 1) {
+      if (chosen.has(i)) continue
+      let closest = 0
+      for (const medoid of medoids) closest = Math.max(closest, sim(i, medoid))
+      if (
+        closest < candidateScore - 1e-12 ||
+        (Math.abs(closest - candidateScore) <= 1e-12 && (candidate === -1 || better(i, candidate)))
+      ) {
+        candidate = i
+        candidateScore = closest
+      }
+    }
+    if (candidate === -1) break
+    medoids.push(candidate)
+  }
+
+  let assignments = new Array<number>(n).fill(-1)
+  let iterations = 0
+  for (let round = 0; round < maxIterations; round += 1) {
+    iterations = round + 1
+    const nextAssignments = new Array<number>(n).fill(-1)
+    for (let i = 0; i < n; i += 1) {
+      let best = -1
+      let bestScore = 0
+      for (let m = 0; m < medoids.length; m += 1) {
+        const score = sim(i, medoids[m])
+        if (score > bestScore + 1e-12) {
+          bestScore = score
+          best = m
+        }
+      }
+      // No shared verse with any medoid: left unassigned rather than forced in.
+      nextAssignments[i] = bestScore > 0 ? best : -1
+    }
+
+    const updated: number[] = []
+    for (let m = 0; m < medoids.length; m += 1) {
+      const members = nextAssignments
+        .map((assignment, i) => (assignment === m ? i : -1))
+        .filter((i) => i >= 0)
+      if (members.length === 0) {
+        updated.push(medoids[m])
+        continue
+      }
+      let chosen = members[0]
+      let chosenInfluence = -1
+      for (const candidate of members) {
+        let influence = 0
+        for (const other of members) if (other !== candidate) influence += sim(candidate, other)
+        if (
+          influence > chosenInfluence + 1e-12 ||
+          (Math.abs(influence - chosenInfluence) <= 1e-12 && better(candidate, chosen))
+        ) {
+          chosen = candidate
+          chosenInfluence = influence
+        }
+      }
+      updated.push(chosen)
+    }
+
+    const stable =
+      updated.length === medoids.length &&
+      updated.every((medoid, position) => medoid === medoids[position]) &&
+      nextAssignments.every((assignment, i) => assignment === assignments[i])
+    medoids = updated
+    assignments = nextAssignments
+    if (stable) break
+  }
+
+  // Final assignment against the converged medoids.
+  const finalAssignments = new Array<number>(n).fill(-1)
+  for (let i = 0; i < n; i += 1) {
+    let best = -1
+    let bestScore = 0
+    for (let m = 0; m < medoids.length; m += 1) {
+      const score = sim(i, medoids[m])
+      if (score > bestScore + 1e-12) {
+        bestScore = score
+        best = m
+      }
+    }
+    finalAssignments[i] = bestScore > 0 ? best : -1
+  }
+
+  const groups: number[][] = medoids.map(() => [])
+  let unassigned = 0
+  finalAssignments.forEach((assignment, i) => {
+    if (assignment >= 0) groups[assignment].push(i)
+    else unassigned += 1
+  })
+
+  const clusters: { medoid: number; members: ClusterMember[] }[] = []
+  groups.forEach((members, m) => {
+    if (members.length < 2) {
+      unassigned += members.length
+      return
+    }
+    const built = members.map((i) => {
+      let weight = 0
+      for (const other of members) if (other !== i) weight += sim(i, other)
+      return {
+        strongs: vocabulary[i].strongs,
+        tokens: vocabulary[i].tokens,
+        verses: vocabulary[i].verses,
+        weight,
+      }
+    })
+    built.sort(
+      (left, right) =>
+        right.weight - left.weight ||
+        right.verses - left.verses ||
+        left.strongs.localeCompare(right.strongs, 'en', { numeric: true }),
+    )
+    clusters.push({ medoid: medoids[m], members: built })
+  })
+
+  clusters.sort(
+    (left, right) =>
+      right.members.length - left.members.length ||
+      left.medoid - right.medoid,
+  )
+
+  return {
+    clusters: clusters.map((cluster, position) => ({
+      id: position + 1,
+      label: mechanicalLabel(cluster.members),
+      size: cluster.members.length,
+      members: cluster.members,
+    })),
+    iterations,
+    unassigned,
+    vocabularySize: n,
+  }
+}
+
+export interface LexiconClusterAnalysis extends ClusterResult {
+  parameters: ClusterParameters
+  vocabulary: { strongs: string; tokens: number; verses: number }[]
+  pairCount: number
+  corpusVerses: number
+  audit: string
+  algorithm: string
+}
+
+/** The deterministic algorithm, stated in words beside its parameters. */
+export function clusterAlgorithmNote(parameters: ClusterParameters): string {
+  return [
+    `k-medoids, k=${parameters.k}, max ${parameters.maxIterations} iterations.`,
+    'Input vectors: verse presence (a number counts once per verse).',
+    'Similarity: normalised pointwise mutual information, NPMI = PMI / -log2(jointVerses / corpusVerses), where PMI = log2(jointVerses × corpusVerses / (aVerses × bVerses)); a pair absent from the matrix has similarity 0.',
+    'Initialisation: farthest-first from the highest-degree number; no random seed.',
+    'Assignment: nearest medoid by NPMI; a number sharing no verse, or only a below-expectation pair, with every medoid is left unassigned.',
+    'Update: the member with the highest total NPMI to its cluster-mates becomes the medoid.',
+    'Every tie is broken by (degree, vocabulary position), so the result is reproducible.',
+    'Labels are the three highest-weight members. They are not names.',
+  ].join(' ')
+}
+
+export async function getLexiconClusterAnalysis(
+  overrides: Partial<ClusterParameters> = {},
+): Promise<LexiconClusterAnalysis | null> {
+  const parameters: ClusterParameters = {
+    ...DEFAULT_CLUSTER_PARAMETERS,
+    ...overrides,
+  }
+  const supabase = client()
+  if (!supabase) return null
+  try {
+    const [seeds, matrix, corpusVerses] = await Promise.all([
+      supabase.rpc('lexicon_cluster_seeds', {
+        p_language: parameters.language,
+        p_min_tokens: parameters.minTokens,
+        p_limit: parameters.top,
+      }),
+      supabase.rpc('lexicon_cooccurrence_matrix', {
+        p_language: parameters.language,
+        p_min_tokens: parameters.minTokens,
+        p_top: parameters.top,
+        p_min_joint: parameters.minJoint,
+      }),
+      supabase.rpc('lexicon_corpus_verses', { p_language: parameters.language }),
+    ])
+    if (seeds.error || matrix.error || !Array.isArray(seeds.data)) return null
+    const corpusVerseCount = asNumber(corpusVerses.data)
+
+    const vocabulary = (seeds.data as Record<string, unknown>[])
+      .map((row) => ({
+        strongs: asText(row.strongs_number),
+        tokens: asNumber(row.tokens),
+        verses: asNumber(row.verses),
+      }))
+      .filter((row) => row.strongs && row.tokens >= parameters.minTokens)
+
+    const rawPairs = Array.isArray(matrix.data) ? (matrix.data as unknown[]) : []
+    const pairs: { a: string; b: string; joint: number }[] = []
+    for (const raw of rawPairs) {
+      if (!Array.isArray(raw) || raw.length < 3) continue
+      const a = asText(raw[0])
+      const b = asText(raw[1])
+      const joint = asNumber(raw[2])
+      if (!a || !b || joint <= 0) continue
+      pairs.push({ a, b, joint })
+    }
+
+    const result = clusterCooccurrence({
+      vocabulary,
+      pairs,
+      corpusVerses: corpusVerseCount,
+      k: parameters.k,
+      maxIterations: parameters.maxIterations,
+    })
+    if (!result) return null
+
+    return {
+      ...result,
+      parameters,
+      vocabulary,
+      pairCount: pairs.length,
+      corpusVerses: corpusVerseCount,
+      audit: clusterAuditSql(parameters),
+      algorithm: clusterAlgorithmNote(parameters),
+    }
+  } catch {
+    return null
+  }
+}
+
+export function clusterAuditSql(parameters: ClusterParameters): string {
+  return `-- 0. The verse denominator used by the NPMI normalisation.
+select public.lexicon_corpus_verses('${parameters.language}');
+
+-- 1. The vocabulary, in a fixed order (tokens desc, then number).
+select * from public.lexicon_cluster_seeds(
+  '${parameters.language}', ${parameters.minTokens}, ${parameters.top}
+);
+
+-- 2. The sparse verse co-occurrence matrix: the only input to the clustering.
+--    joint = verses containing both numbers; na/nb = verses containing each.
+select * from public.lexicon_cooccurrence_matrix(
+  '${parameters.language}', ${parameters.minTokens}, ${parameters.top}, ${parameters.minJoint}
+);`
+}
+
+/* ---------------------------------------------------------------------------
+ * Corpus-wide concentration outliers
+ * ------------------------------------------------------------------------- */
+
+export interface LexiconConcentrationOutlier {
+  strongs: string
+  tokens: number
+  verses: number
+  books: number
+  topBook: string | null
+  topBookTokens: number
+  topBookShare: number
+  entropyBits: number
+}
+
+export const DEFAULT_OUTLIER_MIN_TOKENS = 30
+export const DEFAULT_OUTLIER_MAX_BOOKS = 3
+export const DEFAULT_OUTLIER_LIMIT = 15
+
+export function outlierAuditSql(
+  language: CorpusLanguage,
+  minTokens: number,
+  maxBooks: number,
+  limit: number,
+): string {
+  return `-- Numbers with at least ${minTokens} tokens whose tokens sit in at most ${maxBooks} books.
+select * from public.lexicon_concentration_outliers(
+  '${language}', ${minTokens}, ${maxBooks}, ${limit}
+);`
+}
+
+export async function getLexiconConcentrationOutliers(
+  language: CorpusLanguage,
+  minTokens: number = DEFAULT_OUTLIER_MIN_TOKENS,
+  maxBooks: number = DEFAULT_OUTLIER_MAX_BOOKS,
+  limit: number = DEFAULT_OUTLIER_LIMIT,
+): Promise<{ rows: LexiconConcentrationOutlier[]; audit: string } | null> {
+  const supabase = client()
+  if (!supabase) return null
+  try {
+    const { data, error } = await supabase.rpc('lexicon_concentration_outliers', {
+      p_language: language,
+      p_min_tokens: minTokens,
+      p_max_books: maxBooks,
+      p_limit: limit,
+    })
+    if (error || !Array.isArray(data)) return null
+    return {
+      rows: (data as Record<string, unknown>[])
+        .map((row) => ({
+          strongs: asText(row.strongs_number),
+          tokens: asNumber(row.tokens),
+          verses: asNumber(row.verses),
+          books: asNumber(row.books),
+          topBook: asText(row.top_book) || null,
+          topBookTokens: asNumber(row.top_book_tokens),
+          topBookShare: asNumber(row.top_book_share),
+          entropyBits: asNumber(row.entropy_bits),
+        }))
+        .filter((row) => row.strongs && row.tokens >= minTokens),
+      audit: outlierAuditSql(language, minTokens, maxBooks, limit),
+    }
+  } catch {
+    return null
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Hebrew / Aramaic boundary
+ * ------------------------------------------------------------------------- */
+
+export interface LexiconAramaicSummary {
+  hebrewTokens: number
+  aramaicTokens: number
+  aramaicVerses: number
+  mixedVerses: number
+  corpusVerses: number
+}
+
+export async function getLexiconAramaicSummary(): Promise<LexiconAramaicSummary | null> {
+  const supabase = client()
+  if (!supabase) return null
+  try {
+    const { data, error } = await supabase.rpc('lexicon_aramaic_summary')
+    if (error || !data || typeof data !== 'object') return null
+    const row = data as Record<string, unknown>
+    const aramaicVerses = asNumber(row.aramaicVerses)
+    if (aramaicVerses <= 0) return null
+    return {
+      hebrewTokens: asNumber(row.hebrewTokens),
+      aramaicTokens: asNumber(row.aramaicTokens),
+      aramaicVerses,
+      mixedVerses: asNumber(row.mixedVerses),
+      corpusVerses: asNumber(row.corpusVerses),
+    }
+  } catch {
+    return null
+  }
+}
+
+export interface LexiconVerseToken {
+  wordIndex: number
+  form: string
+  language: 'hebrew' | 'aramaic'
+  morphologicalCode: string | null
+  strongsNumber: string | null
+}
+
+export interface LexiconMixedVerse {
+  book: string
+  chapter: number
+  verse: number
+  passage: string
+  tokens: LexiconVerseToken[]
+}
+
+export function boundaryAuditSql(): string {
+  return `-- Verses with both H-coded and A-coded tokens, in canonical order.
+select * from public.lexicon_mixed_language_verses();
+
+-- Ordered tokens of one verse (unlinked tokens included).
+select * from public.lexicon_verse_tokens('Daniel', 2, 4);`
+}
+
+export async function getLexiconBoundary(
+  limit = 8,
+): Promise<{ verses: LexiconMixedVerse[]; audit: string } | null> {
+  const supabase = client()
+  if (!supabase) return null
+  try {
+    const { data, error } = await supabase.rpc('lexicon_mixed_language_verses')
+    if (error || !Array.isArray(data)) return null
+    const places = (data as Record<string, unknown>[])
+      .map((row) => ({
+        book: asText(row.book),
+        chapter: asNumber(row.chapter),
+        verse: asNumber(row.verse),
+      }))
+      .filter((row) => row.book && row.chapter && row.verse)
+      .slice(0, Math.max(1, Math.min(limit, 20)))
+
+    const verses = await Promise.all(
+      places.map(async (place) => {
+        const tokens = await supabase.rpc('lexicon_verse_tokens', {
+          p_book: place.book,
+          p_chapter: place.chapter,
+          p_verse: place.verse,
+        })
+        return {
+          ...place,
+          passage: `${place.book} ${place.chapter}:${place.verse}`,
+          tokens: Array.isArray(tokens.data)
+            ? (tokens.data as Record<string, unknown>[]).map((row) => ({
+                wordIndex: asNumber(row.word_index),
+                form: asText(row.form),
+                language: row.language === 'aramaic' ? 'aramaic' : 'hebrew',
+                morphologicalCode: asText(row.morphological_code) || null,
+                strongsNumber: asText(row.strongs_number) || null,
+              }))
+            : [],
+        } satisfies LexiconMixedVerse
+      }),
+    )
+    return { verses, audit: boundaryAuditSql() }
+  } catch {
+    return null
+  }
 }

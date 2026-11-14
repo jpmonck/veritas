@@ -6,9 +6,14 @@ import { Button } from '@/components/ui/button'
 import { GlossLayerBadge } from '@/components/personal-lexicon/gloss-layer-badge'
 import { LexiconFieldProvenance } from '@/components/personal-lexicon/lexicon-field-badges'
 import { PersonalSplitSenses } from '@/components/personal-lexicon/personal-split-senses'
+import { CorpusSynthesisSection } from '@/components/lexicon-corpus-synthesis'
 import { CorpusStatsSection, ReferenceWorksSection } from '@/components/lexicon-reference-works'
 import type { LexiconGlossLayer } from '@/lib/services/lexicon-catalog'
-import type { LexiconCorpusStats, LexiconReferenceGroup } from '@/lib/services/lexicon-reference'
+import type {
+  LexiconCorpusStats,
+  LexiconReferenceGroup,
+  LexiconWordAnalysis,
+} from '@/lib/services/lexicon-reference'
 import type {
   PersonalLexiconOverrideField,
   ResolvedLexiconField,
@@ -73,6 +78,12 @@ interface LexiconDetail {
   references?: LexiconReferenceGroup[]
   /** Arithmetic over our own tokens. `null` means "could not compute". */
   corpus?: LexiconCorpusStats | null
+  /**
+   * Per-language collocation and concentration, computed from the same stored
+   * tokens. Absent on an older API answer; an empty array renders the honest
+   * empty state.
+   */
+  analysis?: LexiconWordAnalysis[]
 }
 
 function sameWrittenForm(left: string, right: string): boolean {
@@ -201,6 +212,7 @@ export function LexiconEntry({ strongs, language }: { strongs: string; language?
 
       <ReferenceWorksSection groups={entry.references ?? []} strongs={entry.strongsNumber} />
       <CorpusStatsSection stats={entry.corpus ?? null} strongs={entry.strongsNumber} />
+      <CorpusSynthesisSection analyses={entry.analysis ?? []} />
 
       {entry.grammar.length > 0 && (
         <section className="mt-8">

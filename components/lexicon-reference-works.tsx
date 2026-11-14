@@ -104,6 +104,13 @@ export function ReferenceWorksSection({
                   Source
                 </a>
               </p>
+              {group.source.alignmentNote ? (
+                <p className="mt-1 max-w-3xl text-[11px] leading-relaxed text-muted-foreground/80">
+                  <span className="font-medium">Attached by {group.source.alignmentMethod ?? 'a documented rule'}</span>
+                  {' — '}
+                  {group.source.alignmentNote}
+                </p>
+              ) : null}
               {group.source.notes ? (
                 <p className="mt-1 max-w-3xl text-[11px] leading-relaxed text-muted-foreground/80">
                   {group.source.notes}

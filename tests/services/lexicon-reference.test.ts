@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   auditSql,
+  clusterCooccurrence,
+  collocationSetFromRows,
+  concentrationFromJson,
   corpusStatsFromSummary,
   referenceKey,
   referenceSourceOrder,
@@ -146,5 +149,125 @@ describe('corpusStatsFromSummary', () => {
   it('prints the audit statement for the resolved key', () => {
     expect(auditSql('H7225')).toContain("strongs_number = 'H7225'")
     expect(auditSql('H7225')).toContain('lexicon_corpus_summary')
+  })
+})
+
+describe('collocationSetFromRows', () => {
+  const rows = [
+    { collocate: 'H319', joint: 6, target_verses: 49, collocate_verses: 60, corpus_verses: 22946, pmi: 5.54, cosine: 0.11 },
+    { collocate: 'H127', joint: 5, target_verses: 49, collocate_verses: 211, corpus_verses: 22946, pmi: 3.47, cosine: 0.049 },
+    // Below the stated support, so it must never reach the page.
+    { collocate: 'H9999', joint: 2, target_verses: 49, collocate_verses: 900, corpus_verses: 22946, pmi: 1.1, cosine: 0.01 },
+  ]
+
+  it('drops every pair below the stated minimum support n', () => {
+    const set = collocationSetFromRows(
+      { language: 'hebrew', strongs: 'H7225', minJoint: 5, limit: 12 },
+      rows,
+      22946,
+    )
+    expect(set?.rows.map((row) => row.collocate)).toEqual(['H319', 'H127'])
+    expect(set?.minJoint).toBe(5)
+  })
+
+  it('keeps the statement behind the rows', () => {
+    const set = collocationSetFromRows(
+      { language: 'hebrew', strongs: 'H7225', minJoint: 5, limit: 12 },
+      rows,
+      22946,
+    )
+    expect(set?.audit).toContain("lexicon_collocations(\n  'H7225', 'hebrew', 5, 12")
+  })
+
+  it('returns null rather than an empty set when the count could not be computed', () => {
+    expect(collocationSetFromRows({ language: 'hebrew', strongs: 'H7225' }, null, 0)).toBeNull()
+  })
+})
+
+describe('concentrationFromJson', () => {
+  it('keeps the computed distribution and its query', () => {
+    const value = concentrationFromJson('H7225', {
+      totalTokens: 51,
+      totalVerses: 49,
+      books: 12,
+      topBook: 'Deuteronomy',
+      topBookTokens: 7,
+      topBookShare: 0.137,
+      entropyBits: 3.2,
+      maxEntropyBits: 3.58,
+    })
+    expect(value?.topBook).toBe('Deuteronomy')
+    expect(value?.audit).toContain("lexicon_concentration('H7225')")
+  })
+
+  it('treats a zero-token answer as "nothing to describe"', () => {
+    expect(concentrationFromJson('H9999', { totalTokens: 0 })).toBeNull()
+    expect(concentrationFromJson('H9999', null)).toBeNull()
+  })
+})
+
+describe('clusterCooccurrence', () => {
+  const vocabulary = [
+    { strongs: 'H1', tokens: 100, verses: 50 },
+    { strongs: 'H2', tokens: 90, verses: 45 },
+    { strongs: 'H3', tokens: 80, verses: 40 },
+    { strongs: 'H4', tokens: 70, verses: 35 },
+    { strongs: 'H5', tokens: 60, verses: 30 },
+    // Shares no verse with anything: must stay unassigned, not be forced in.
+    { strongs: 'H6', tokens: 50, verses: 25 },
+  ]
+
+  const pairs = [
+    { a: 'H1', b: 'H2', joint: 40 },
+    { a: 'H1', b: 'H3', joint: 30 },
+    { a: 'H2', b: 'H3', joint: 28 },
+    { a: 'H4', b: 'H5', joint: 25 },
+  ]
+
+  it('is deterministic: pair order does not change the result', () => {
+    const forward = clusterCooccurrence({ vocabulary, pairs, corpusVerses: 100, k: 2, maxIterations: 50 })
+    const reversed = clusterCooccurrence({
+      vocabulary,
+      pairs: [...pairs].reverse(),
+      corpusVerses: 100,
+      k: 2,
+      maxIterations: 50,
+    })
+    expect(forward).not.toBeNull()
+    expect(JSON.stringify(forward)).toBe(JSON.stringify(reversed))
+  })
+
+  it('separates the two dense groups and leaves the unrelated number out', () => {
+    const result = clusterCooccurrence({ vocabulary, pairs, corpusVerses: 100, k: 2, maxIterations: 50 })
+    expect(result?.clusters).toHaveLength(2)
+    const groups = result!.clusters.map((cluster) =>
+      cluster.members.map((member) => member.strongs).sort(),
+    )
+    expect(groups).toContainEqual(['H1', 'H2', 'H3'])
+    expect(groups).toContainEqual(['H4', 'H5'])
+    expect(result?.unassigned).toBe(1)
+  })
+
+  it('labels a cluster only with its members, never with a name', () => {
+    const result = clusterCooccurrence({ vocabulary, pairs, corpusVerses: 100, k: 2, maxIterations: 50 })
+    const labels = result!.clusters.map((cluster) => cluster.label)
+    for (const label of labels) {
+      expect(label).toMatch(/^H\d+( · H\d+){0,2}$/)
+    }
+  })
+
+  it('refuses to cluster fewer than two numbers', () => {
+    expect(
+      clusterCooccurrence({
+        vocabulary: [vocabulary[0]],
+        pairs: [],
+        corpusVerses: 100,
+        k: 2,
+        maxIterations: 5,
+      }),
+    ).toBeNull()
+    expect(
+      clusterCooccurrence({ vocabulary, pairs, corpusVerses: 0, k: 2, maxIterations: 5 }),
+    ).toBeNull()
   })
 })
