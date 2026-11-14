@@ -2,8 +2,14 @@
 
 ## Required for Daily Devotional Emails
 
-### 1. CRON_SECRET (Optional)
-**Purpose**: Security token for external cron services (not needed if using Vercel Cron)
+### 1. CRON_SECRET (Required)
+**Purpose**: Shared secret that authenticates cron calls. Any high-entropy random string works; there is no special format. Vercel Cron (or an external scheduler) sends it as `Authorization: Bearer $CRON_SECRET`, and the route accepts nothing else — in particular, a caller-supplied `x-vercel-cron-secret` header is rejected.
+
+The route fails closed: with `CRON_SECRET` unset it returns **503** and never runs. Once it is set, a missing or wrong bearer token returns **401**, and the correct token returns **200**.
+
+**Required scope**: **Production**. Add it to **Preview** too if you want preview crons to run.
+
+**Note**: Vercel only adds `Authorization: Bearer $CRON_SECRET` to scheduled invocations when a project environment variable named exactly `CRON_SECRET` exists. Without that variable, Vercel sends no credentials and the route stays disabled.
 
 **Where to add**:
 - **Local Development**: `.env.local`
@@ -12,15 +18,21 @@
 **How to generate**:
 ```bash
 # Generate a random secret
-openssl rand -base64 32
+openssl rand -hex 32
 ```
 
 **Example**:
 ```bash
-CRON_SECRET=your-super-secret-key-here-12345
+CRON_SECRET=<64 hex characters from openssl rand -hex 32>
 ```
 
-**Note**: If you're using Vercel Cron (recommended), you don't need this. Vercel handles auth automatically.
+**After adding it to Vercel**: redeploy so the new environment variable is picked up.
+
+**Safe verification** (cannot trigger a send):
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://www.veritasapp.au/api/cron/daily-devotional
+```
+An unauthenticated GET returns **401** once configured and **503** while the variable is unset. Do not use a request with the real token as a casual connectivity check — a **200** means the job actually ran and sent email.
 
 ---
 
@@ -86,8 +98,9 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxx  # ✅ You already have this!
 NEXT_PUBLIC_SITE_URL=http://localhost:3000  # For local dev only
 
-# Cron - NOT NEEDED for Vercel (Vercel handles auth automatically)
-# CRON_SECRET=your-secret-key-here  # Only if using external cron service
+# Cron - required: the route returns 503 without it
+# Vercel Cron passes this value as a bearer token only when the variable exists
+CRON_SECRET=<openssl rand -hex 32>
 
 # Other APIs (you probably already have these)
 DEEPSEEK_API_KEY=your-deepseek-key
@@ -124,13 +137,14 @@ ELEVENLABS_API_KEY=your-elevenlabs-key
 After setting variables, test locally:
 
 ```bash
-# Test the cron endpoint manually
+# Runs the job for real (sends email when subscriptions are due).
+# Use the unauthenticated GET check above for a safe connectivity test.
 curl -X POST http://localhost:3000/api/cron/daily-devotional \
   -H "Authorization: Bearer your-cron-secret" \
   -H "Content-Type: application/json"
 ```
 
-Or if using Vercel Cron, it will run automatically at the scheduled time.
+Or if using Vercel Cron, it runs automatically at the scheduled time once `CRON_SECRET` is set in the project.
 
 ---
 

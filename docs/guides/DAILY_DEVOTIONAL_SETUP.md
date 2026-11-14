@@ -69,6 +69,8 @@ RESEND_API_KEY=re_xxxxxxxxxxxxx
 
 ### 4. Cron Job Setup
 
+**Set `CRON_SECRET` first.** The route fails closed: without this variable every cron invocation returns **503** and no email is sent. Add a high-entropy value (e.g. `openssl rand -hex 32`) to Vercel for **Production** — and **Preview** if preview crons should run — then redeploy so it takes effect. Vercel Cron forwards it as `Authorization: Bearer $CRON_SECRET` only because a project environment variable with exactly that name exists; it is not added automatically. The route rejects any other credential, including an `x-vercel-cron-secret` header.
+
 **Option A: Vercel Cron (Recommended if on Vercel)**
 - Add to `vercel.json`:
 ```json
@@ -108,9 +110,18 @@ Users can:
 
 Test the cron job manually:
 ```bash
+# This runs the job for real and may send email.
 curl -X POST https://your-domain.com/api/cron/daily-devotional \
   -H "Authorization: Bearer YOUR_CRON_SECRET"
 ```
+
+A **200** means the job ran; a missing or wrong token returns **401**, and **503** means `CRON_SECRET` is not configured on the deployment.
+
+For a safe check that cannot trigger a send, make an unauthenticated GET:
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://www.veritasapp.au/api/cron/daily-devotional
+```
+**401** = configured, **503** = not configured.
 
 Or use Vercel's cron test feature.
 
