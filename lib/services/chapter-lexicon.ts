@@ -123,7 +123,15 @@ function asIndex(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
-function shortGloss(definition: string): string {
+/**
+ * The chapter payload's gloss: the headword sense, cut to six words, with the
+ * lexicon's apparatus and an unclosed bracket removed.
+ *
+ * Exported because the `chapter-unit` route stores the same text in a different
+ * contract (`lib/bible/verse-unit.ts`) and must not invent a second, subtly
+ * different truncation rule.
+ */
+export function shortGloss(definition: string): string {
   // The stored definition opens with the headword gloss on a line of its own;
   // the lines under it hold cognate and grammar apparatus ("king Aramaic of
   // me.lekh (…)", "Variants: - H4430 = …", "Usage: king, royal"). Collapsing
