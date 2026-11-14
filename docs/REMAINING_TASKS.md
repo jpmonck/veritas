@@ -795,8 +795,9 @@ for long queries.
   band 6 (sound key), with `ets` H6086 second — but it still leads.
 - **Multi-word phrases return 0 rows.** `rosh hashanah` matches nothing; the
   catalogue is searched one token at a time.
-- **Gloss inflection is unstemmed.** `said` never reaches H559, `word` reaches
-  G3056 at rank 8 (see above).
+- **Gloss inflection is unstemmed.** `said` never reaches H559. (`word` now
+  leads with G3056; the rank-8 reading recorded on 2026-11-14 was superseded by
+  the Greek-gloss round. See the closed record at the end of this file.)
 - **`law` reaches H8451 at rank 5** and **`light`/`fear` in Greek lead with
   G1645/G6015 above the theological head words** — the bands are honest, the
   ranking is frequency-first.
@@ -804,3 +805,139 @@ for long queries.
   so the query returns only the six phonetic neighbours above. `achot` alone
   now reaches H269 אָחוֹת first; H251 אָח used to share that spelling through
   the fallback plural (`ach` + `-ot`) that this round removed.
+
+
+## Current state of lexicon search — CLOSED (documented record, 2026-11-15)
+
+**Status: closed.** This is not a task list and there is no queued round. The
+search-improvement programme ran six correction rounds and ended at `d08e8c7`
+(“a plural ending reaches the lemma it belongs to, and never a different one”).
+Everything below was re-verified against production (`www.veritasapp.au`, the
+`www.veritasapp.au` alias of deployment `dpl_3ZijdzNYRf5qhhLMPEffUASkWNhG`,
+commit `d08e8c7`, state READY) on 2026-11-15 through `/api/lexicon`. Read the
+architectural warning before reopening anything.
+
+### What works now
+
+Each line is a live production result, not an aspiration.
+
+- **Exact Hebrew transliterations.** `ben` → H1121 #1, `bat` → H1323 #1,
+  `lev` → H3820 #1, `dam` → H1818 #1, `av` → H1 #1, `brit` → H1285 #1,
+  `bnei` → H1121 #1, `chayim` → H2416 #1.
+- **Strong's numbers, exactly one row.** `H7225` returns 1 row, `G3056`
+  returns 1 row. The number short-circuit is still tab-scoped, so a Hebrew
+  number on the Greek tab is 0 rows by design.
+- **Greek script and transliterations.** `λόγος` → G3056 #1,
+  `logos` → G3056 #1, `theou` → G2316 #1, `god` → G2316 #1. The Greek set is
+  pinned in `tests/services/lexicon-search-regression.test.ts` (33 Greek cases
+  as of this record; the round's reported figure was 25/25).
+- **Greek genitive/oblique transliterations.** `logou`, `logon`, `logoi` all
+  reach G3056. Limitation stated plainly: an *inflected form typed in Greek
+  script* is not folded — `λόγου` and `λόγον` are 0 rows. Only the lemma is
+  matched on the script surface.
+- **Hebrew construct/elided spellings.** `lishlom` → H7965 #1 (li + elided
+  core vowel), `leyhudah` → H3063 #1.
+- **Contracted article/preposition prefixes.** `ha'aretz` → H776 #1 (1 row),
+  `bashabbat` → H7676 #1, and the pinned `ba'aretz`, `la'aretz`, `veha'aretz`,
+  `meha'aretz`, `batorah`, `latorah`, `halayla`, `ha'adam` cases.
+- **Transliteration-convention variants.** tz/ts (`mitzvah` → H4687 #1,
+  `eretz` → H776 #1), final kh/ch→k (`mashiach` → H4899 #1, `ruach` → H7307 #1,
+  `derech` → H1870 #1), bet/vet (`av` → H1 #1, `dabar` → H1697 #1).
+- **Feminine/plural endings.** `torah` → H8451 #1, `sukkot` → H5521 #1,
+  `shavuot` → H7620 #1, `mitsvot` → H4687 #1, `torot` → H8451 #1,
+  `chayim` → H2416 #1, `achot` → H269 #1.
+- **Fused forms, with the attested morphemes named.** `bereshit` → H7225 #1
+  with the card “בְּ/רֵאשִׁ֖ית · preposition בְּ (H9003) · lexical core H7225 ·
+  Genesis 1:1”. `reshit` → H7225 with no card, because there is no prefix to
+  name. `bashabbat` → H7676 with “בַּ/שַּׁבָּת · H9003 · H7676 · Nehemiah 10:31”.
+
+### Invariants that must never regress
+
+If anyone touches `lib/services/lexicon-catalog.ts`,
+`lib/services/lexicon-ranking.ts`, `lib/services/transliteration-match.ts` or
+`lib/services/hebrew-citation.ts`, these hold or the change is wrong. Each one
+exists because a round broke it.
+
+1. **An exact whole-form match is never outranked** by a decomposition, a
+   prefix split, or a bracket coincidence. (Round 5: `ben` came back last of
+   twenty-five, behind `[Ben]jaminite`, `[Ben]jamin` and `b`+`en`.)
+2. **No card may cite a morpheme number the cited passage does not carry.**
+   (The H772 card claimed H9003 at Jeremiah 10:11, which carries H9006 “from”.)
+3. **No card may cite a reference that does not contain the displayed form.**
+   The citation is the pair (stored coordinate → English display) *and* the
+   versification table must confirm the display prints that stored verse. When
+   that cannot be established — a psalm superscription, an uncovered display —
+   the card cites nothing. Unconfirmable means no citation, never a fallback
+   to the stored number. (Round 6: `bashabbat` cited Nehemiah 10:32, the
+   half-shekel verse; the correct display is 10:31.)
+4. **A spelling alias must never claim the identity band for a different
+   lemma.** (Round 6: the pausal fold of הֶאָח “Aha!” plus `-ot` made
+   `ha'achot` an identity match for H1889.)
+5. **Productive plural endings attach only to the canonical key**, never to the
+   literal or pausal fallbacks `hebrewSpellingAliasKeys` also returns.
+   `ha'achot` is therefore not “Aha!”; from the canonical `heak` the only
+   plural is `heakot`.
+6. **Attested-form composition applies only to prefixes.** A prefixed reading
+   is offered only when a stored `hebrew_occurrences.form` actually writes that
+   token and the occurrence's morphology gives the bound part a number the
+   typed key implies. No arbitrary prefix+core arithmetic. (`bara` must not
+   reach H772: Daniel 7:23 writes `בְ/אַרְעָ֔/א`, three parts, article as a
+   suffix.)
+
+The pinning tests are `tests/services/lexicon-search-regression.test.ts`
+(the whole pinned set, including the round-6/7 cases),
+`tests/services/hebrew-citation.test.ts` (Nehemiah 10:32 → 10:31, psalm
+superscriptions → null) and `tests/services/lexicon-catalog-ranking.test.ts`.
+
+### Known remaining gaps (honest list)
+
+None of these is a regression introduced by round 7; all are measured on
+`d08e8c7`.
+
+- **`es` leads with H784 “fire”.** It is a sound-band match (band 6), with
+  `ets` H6086 second. It still leads.
+- **`ha'achot` returns 6 phonetic neighbours, not 0.** They are H2545, H6893,
+  H2676, H2379, H2378, H2589 — no H1889. No lemma spells the five-letter
+  query, so this is the honest floor without a sound-match veto.
+- **`said` never reaches H559 אָמַר.** The leaders are H5002 “utterance”,
+  H3190, H7700. Needs gloss stemming (`said`→`say`); a naive suffix-stripper
+  is not acceptable because `-ed`/`-ing`/`-s` would collapse `seed`→`see`.
+- **`law` reaches H8451 at rank 5**, behind H1881/H1882 דָּת (whose head gloss
+  is literally “law”), H5674 and H4941. The bands are honest; the ranking is
+  frequency-first.
+- **Greek `light` and `fear`.** `light` → G5457 φῶς at #2, behind G1645
+  ἐλαφρός “light (in weight)”; `fear` → G5401 φόβος at #3, behind G5399
+  φοβέω and the one-word head G6015 δέος. Defensible ranking, recorded so it
+  is not mistaken for a new bug.
+- **Greek `word` is no longer a gap.** `word` → G3056 #1. The rank-8 reading in
+  `docs/benchmarks/lexicon-ranking-after.json` predates the Greek-gloss round
+  and must not be quoted as current.
+- **`urim` leads with H224 “Urim” at #1**, followed by H2833 “breastpiece” and
+  H8550 “Thummim”. (An earlier note said #2; the live order is #1.)
+- **Multi-word phrases are unsupported.** `rosh hashanah`, `el shaddai` and
+  `yom kippur` all return 0 rows; the catalogue is searched one token at a
+  time.
+- **`devar` → H1697 at #2**, behind H3810 “Lo-debar”, because the hyphenated
+  proper name folds to the same key.
+- **`bet` resolves to an attested b+et composition** (H6256 עֵת “time” at #1
+  through the preposition), not to a bare entry. Correct per invariant 6, but
+  it is not what a reader expects from the string alone.
+
+### Architectural warning for any future work
+
+Six rounds of this programme each fixed its own target and introduced one new
+collision. That is not six unlucky bugs; it is the shape of the design. The
+spelling-alias surface (`hebrewSpellingAliasKeys`, the prefix inventory, the
+plural and convention folds) is an in-memory set of keys that grows with every
+round, and every new key is a new opportunity to collide with an unrelated
+lemma — `ha'achot`/H1889 is the clearest example, but `ben`, `bara`, `sed`,
+`achot` and `law` each had the same structure.
+
+**If search is ever revisited, the principled fix is a normalised indexed
+column, not another alias key.** Store the folded form once in Postgres — a
+generated column over the transliteration (and, separately, the gloss tokens)
+with a trigram/GIN index — and query against it. Folding then happens in one
+place, is visible in the database, is testable with SQL, and can be inspected
+without reading application code. An expanding set of alias keys in
+`lib/services/*` cannot be reviewed as a whole, cannot be indexed, and will
+keep producing one new collision per round. Do not repeat rounds 1–6.
