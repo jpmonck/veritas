@@ -79,6 +79,14 @@ export function verseLanguageFromTokens(
 /**
  * True when the tokens contain both Hebrew and Aramaic. Same classification as
  * `verseLanguageFromTokens`, exposed for callers that only need the flag.
+ *
+ * Caution for callers reading the `aramaic_occurrence_union` view: that view is
+ * a positional union, not an Aramaic filter. At Daniel 2:4 it returns 12 rows,
+ * of which 4 are backfilled `hebrew_occurrences` rows carrying `H…` codes — so
+ * counting its rows reports 12 Aramaic tokens instead of 8. Filter on the
+ * morphology prefix (this module) rather than on row presence in the view. The
+ * view also omits Genesis 31:47, whose two Aramaic tokens exist only in
+ * `hebrew_occurrences`, so it is not a complete census either.
  */
 export function hasMixedLanguages(
   codes: Array<string | null | undefined>,

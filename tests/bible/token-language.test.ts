@@ -104,23 +104,34 @@ describe('hasMixedLanguages', () => {
 
 describe('VERSE_LANGUAGE_CORRECTIONS', () => {
   it('lists exactly the 18 verses the map mislabels, all Hebrew', () => {
-    const keys = Object.keys(VERSE_LANGUAGE_CORRECTIONS)
-    expect(keys).toHaveLength(18)
-    expect(new Set(keys).size).toBe(18)
+    // Assert the WHOLE set, not a sample. `expect.arrayContaining` with a
+    // length check pins only the keys named here, so replacing any of the
+    // other nine with a wrong verse would still pass — and this table is the
+    // only guard against a mislabelled verse reaching the reader.
+    //
+    // Every entry below was measured against the live database: these verses
+    // contain zero A-prefixed tokens even though `isAramaicBook` claims them.
+    expect([...Object.keys(VERSE_LANGUAGE_CORRECTIONS)].sort()).toEqual([
+      'Daniel 2:1',
+      'Daniel 2:2',
+      'Daniel 2:3',
+      'Ezra 6:19',
+      'Ezra 6:20',
+      'Ezra 6:21',
+      'Ezra 6:22',
+      'Ezra 7:1',
+      'Ezra 7:10',
+      'Ezra 7:11',
+      'Ezra 7:2',
+      'Ezra 7:3',
+      'Ezra 7:4',
+      'Ezra 7:5',
+      'Ezra 7:6',
+      'Ezra 7:7',
+      'Ezra 7:8',
+      'Ezra 7:9',
+    ])
     expect(Object.values(VERSE_LANGUAGE_CORRECTIONS).every((value) => value === 'hebrew')).toBe(true)
-    expect(keys).toEqual(
-      expect.arrayContaining([
-        'Daniel 2:1',
-        'Daniel 2:2',
-        'Daniel 2:3',
-        'Ezra 6:19',
-        'Ezra 6:20',
-        'Ezra 6:21',
-        'Ezra 6:22',
-        'Ezra 7:1',
-        'Ezra 7:11',
-      ]),
-    )
   })
 
   it('does not try to encode the mixed verses', () => {
