@@ -72,8 +72,8 @@ function PowerWarning({
       {language === 'aramaic' ? (
         <p className="mt-1 text-muted-foreground">
           You are viewing <strong className="text-foreground">Aramaic</strong>, the smallest corpus
-          here. The minimum-support thresholds below are mandatory; they cannot make a 268-verse
-          sample large.
+          here. The minimum-support thresholds below are mandatory; they cannot make a{' '}
+          {aramaic ? `${aramaic.aramaicVerses}-verse` : 'small'} sample large.
         </p>
       ) : null}
     </aside>

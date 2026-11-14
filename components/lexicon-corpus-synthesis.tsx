@@ -179,7 +179,7 @@ export function CorpusSynthesisSection({ analyses }: { analyses: LexiconWordAnal
 
       <p className="mt-6 text-xs text-muted-foreground">
         <Link
-          href="/lexicon/analysis?language=hebrew"
+          href={`/lexicon/analysis?language=${analyses[0]?.language ?? 'hebrew'}`}
           className="underline underline-offset-2 hover:text-foreground"
         >
           Corpus-wide analysis
