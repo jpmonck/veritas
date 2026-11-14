@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button'
 import { GlossLayerBadge } from '@/components/personal-lexicon/gloss-layer-badge'
 import { LexiconFieldProvenance } from '@/components/personal-lexicon/lexicon-field-badges'
 import { PersonalSplitSenses } from '@/components/personal-lexicon/personal-split-senses'
+import { CorpusStatsSection, ReferenceWorksSection } from '@/components/lexicon-reference-works'
 import type { LexiconGlossLayer } from '@/lib/services/lexicon-catalog'
+import type { LexiconCorpusStats, LexiconReferenceGroup } from '@/lib/services/lexicon-reference'
 import type {
   PersonalLexiconOverrideField,
   ResolvedLexiconField,
@@ -63,6 +65,14 @@ interface LexiconDetail {
   cognates: string[]
   occurrences: LexiconOccurrence[]
   occurrenceBooks: OccurrenceBook[]
+  /**
+   * Attested text from imported works, grouped by source. Absent on an API
+   * answer from before the import; `undefined` and `[]` both render the honest
+   * empty state.
+   */
+  references?: LexiconReferenceGroup[]
+  /** Arithmetic over our own tokens. `null` means "could not compute". */
+  corpus?: LexiconCorpusStats | null
 }
 
 function sameWrittenForm(left: string, right: string): boolean {
@@ -188,6 +198,9 @@ export function LexiconEntry({ strongs, language }: { strongs: string; language?
           )}
         </div>
       </section>
+
+      <ReferenceWorksSection groups={entry.references ?? []} strongs={entry.strongsNumber} />
+      <CorpusStatsSection stats={entry.corpus ?? null} strongs={entry.strongsNumber} />
 
       {entry.grammar.length > 0 && (
         <section className="mt-8">

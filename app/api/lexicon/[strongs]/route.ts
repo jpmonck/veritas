@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getLexiconEntry, type LexiconGlossLayer } from '@/lib/services/lexicon-catalog'
+import { getLexiconCorpusStats, getLexiconReferenceGroups } from '@/lib/services/lexicon-reference'
 import {
   resolvePersonalEntryOverlay,
   resolvePersonalLexiconViewer,
@@ -37,12 +38,21 @@ export async function GET(req: NextRequest, context: RouteContext) {
     return NextResponse.json({ success: false, error: 'That word is not in the lexicon.' }, { status: 404 })
   }
 
+  // Reference entries are attested text; the corpus summary is arithmetic over
+  // our own tokens. Both loaders fail soft, so a missing import table or a
+  // failed count leaves the existing entry intact rather than 500-ing it.
+  const [references, corpus] = await Promise.all([
+    getLexiconReferenceGroups(entry.strongsNumber),
+    getLexiconCorpusStats(entry.strongsNumber),
+  ])
+  const enriched = { ...entry, references, corpus }
+
   // No personal layer on the entry means nothing to enrich: the catalog only
   // adds `personal` when this user's rows actually answered, so this branch is
   // exactly the pre-phase-2 payload for everyone else.
   const personal = entry.personal
   if (!personal) {
-    return NextResponse.json({ success: true, entry })
+    return NextResponse.json({ success: true, entry: enriched })
   }
 
   let detail: PersonalDetailLayer = personal
@@ -72,5 +82,5 @@ export async function GET(req: NextRequest, context: RouteContext) {
     )
   }
 
-  return NextResponse.json({ success: true, entry: { ...entry, personal: detail } })
+  return NextResponse.json({ success: true, entry: { ...enriched, personal: detail } })
 }

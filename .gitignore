@@ -17,6 +17,7 @@
 /sblgnt.txt
 /sblgnt.sqlite
 /data/stepbible/
+/data/lexicon-sources/
 /data/lxx-swete/
 # Pre-write snapshots of the sixteen TR-only verses (scripts/load-textus-receptus.ts)
 /data/textus-receptus/
