@@ -44,6 +44,10 @@ import {
   sourceLineVersionFor,
 } from '@/lib/bible/versions'
 import { servedEditionNotice, servedEditionName } from './edition-notice'
+import {
+  editionSelectionProblem,
+  type UnservedEditions,
+} from '@/lib/bible/edition-availability'
 import type { VerseUnit, SourceToken } from '@/lib/bible/verse-unit'
 import {
   interlinearSearch,
@@ -384,24 +388,6 @@ function normalizeAiPayload(raw: any) {
   }
 }
 
-/**
- * Why a requested code cannot be read, in the reader's words.
- *
- * A code this reader does not know and a code the deployment cannot serve are
- * different refusals; neither may quietly become ESV. The picker stays usable
- * so the reader can choose a served edition.
- */
-function editionSelectionProblem(code: string): string | null {
-  const requested = editionForCode(code)
-  if (!requested) {
-    return `“${code}” is not a translation this reader serves. Choose an edition from the list.`
-  }
-  if (requested.unavailable) {
-    return `${requested.name} (${requested.code}) cannot be served: ${requested.unavailable}`
-  }
-  return null
-}
-
 interface BibleReaderProps {
   translation: string
   initialBook?: string
@@ -411,6 +397,13 @@ interface BibleReaderProps {
    * reader then consults its stored preference and finally defaults to ON.
    */
   initialInterlinear?: string | null
+  /**
+   * Hard-gated editions this deployment has no provider key for, computed on
+   * the server from the environment. The picker hides them and the reader
+   * refuses them before making a request, so a missing key can never be
+   * presented as an ordinary, working edition.
+   */
+  unservedEditions?: UnservedEditions
 }
 
 const BOOKS = BIBLE_BOOKS
@@ -681,6 +674,7 @@ export function BibleReader({
   initialBook = 'John',
   initialChapter = 1,
   initialInterlinear = null,
+  unservedEditions = {},
 }: BibleReaderProps) {
   const requestedInitial = (initialTranslation || 'ESV').trim() || 'ESV'
   const [selectedBook, setSelectedBook] = useState(initialBook)
@@ -688,7 +682,9 @@ export function BibleReader({
   const [translation, setTranslation] = useState(requestedInitial)
   const [verses, setVerses] = useState<VerseDisplay[]>([])
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(() => editionSelectionProblem(requestedInitial))
+  const [error, setError] = useState<string | null>(() =>
+    editionSelectionProblem(requestedInitial, unservedEditions),
+  )
   const [chapterNotice, setChapterNotice] = useState<string | null>(null)
   const router = useRouter()
   const pathname = usePathname()
@@ -836,13 +832,14 @@ export function BibleReader({
     (code: string) => {
       setTranslation(code)
       setVerses([])
-      setError(editionSelectionProblem(code))
+      setChapterNotice(null)
+      setError(editionSelectionProblem(code, unservedEditions))
       if (typeof window === 'undefined') return
       const params = new URLSearchParams(window.location.search)
       params.set('translation', code)
       router.replace(`${pathname}?${params.toString()}`, { scroll: false })
     },
-    [pathname, router],
+    [pathname, router, unservedEditions],
   )
 
   /**
@@ -939,7 +936,8 @@ export function BibleReader({
       abortControllerRef.current = null
       setLoading(false)
       setVerses([])
-      setError(editionSelectionProblem(translation))
+      setChapterNotice(null)
+      setError(editionSelectionProblem(translation, unservedEditions))
       return
     }
 
@@ -1485,7 +1483,11 @@ export function BibleReader({
         <CardContent>
           <div className="space-y-4">
             {/* Translation Selector — driven by the one edition table. */}
-            <EditionPicker value={translation} onChange={changeTranslation} />
+            <EditionPicker
+              value={translation}
+              onChange={changeTranslation}
+              unserved={unservedEditions}
+            />
 
             {/* Book Selector */}
             <div>

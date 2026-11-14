@@ -7,6 +7,10 @@ import {
   unavailableEditions,
   type BibleEdition,
 } from '@/lib/bible/versions'
+import {
+  editionOptionLabel,
+  type UnservedEditions,
+} from '@/lib/bible/edition-availability'
 
 /**
  * The one translation picker.
@@ -16,21 +20,31 @@ import {
  * cannot be shown a clean "NASB" option that quietly returns WEB. Editions the
  * deployment cannot serve are not options at all; they are named once below
  * the control with the reason.
+ *
+ * `unserved` carries the request-time answer (a hard-gated edition whose
+ * provider key is absent). Those codes are removed from the selectable groups
+ * and listed with NRSVue, so NIV/NLT can never be advertised as ordinary
+ * published editions on a deployment where choosing them is a hard failure.
  */
-
-function optionLabel(edition: BibleEdition): string {
-  if (edition.unavailable) return `${edition.code} — unavailable`
-  if (!edition.served) {
-    return `${edition.code} — ${edition.name} (not served: reads ${edition.servedFrom})`
+function EditionNote({
+  edition,
+  runtimeReason,
+}: {
+  edition: BibleEdition
+  runtimeReason?: string
+}) {
+  if (runtimeReason) {
+    return (
+      <p className="mt-2 flex items-start gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-[11px] leading-snug text-amber-900">
+        <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>
+          {edition.code} cannot load on this deployment: {runtimeReason}. This is a configuration
+          limit, not a temporary outage — choose another edition.
+        </span>
+      </p>
+    )
   }
-  const suffixes: string[] = []
-  if (edition.aiGenerated) suffixes.push('machine-generated')
-  if (edition.language !== 'en') suffixes.push(edition.languageLabel)
-  if (edition.cost === 'per-verse') suffixes.push('one call per verse')
-  return `${edition.code} — ${edition.name}${suffixes.length > 0 ? ` (${suffixes.join('; ')})` : ''}`
-}
 
-function EditionNote({ edition }: { edition: BibleEdition }) {
   if (!edition.served && edition.disclosure) {
     return (
       <p className="mt-2 flex items-start gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-[11px] leading-snug text-amber-900">
@@ -65,11 +79,29 @@ export interface EditionPickerProps {
   value: string
   onChange: (code: string) => void
   id?: string
+  /** Codes this deployment cannot serve at request time, with the reason. */
+  unserved?: UnservedEditions
 }
 
-export function EditionPicker({ value, onChange, id = 'edition-picker' }: EditionPickerProps) {
+export function EditionPicker({
+  value,
+  onChange,
+  id = 'edition-picker',
+  unserved = {},
+}: EditionPickerProps) {
   const selected = editionForCode(value)
-  const missing = unavailableEditions()
+  const selectedRuntimeReason = selected ? unserved[selected.code] : undefined
+  // Static unavailability is decided in the table; runtime unavailability is
+  // decided per request. Both are named below the control, never offered.
+  const missing = [
+    ...unavailableEditions().map((edition) => ({
+      code: edition.code,
+      reason: edition.unavailable ?? 'unavailable',
+    })),
+    ...Object.entries(unserved)
+      .filter(([code]) => !unavailableEditions().some((edition) => edition.code === code))
+      .map(([code, reason]) => ({ code, reason })),
+  ]
 
   return (
     <div>
@@ -82,28 +114,32 @@ export function EditionPicker({ value, onChange, id = 'edition-picker' }: Editio
         onChange={(event) => onChange(event.target.value)}
         className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-burgundy focus:border-transparent"
       >
-        {!selected && (
+        {selected && selectedRuntimeReason ? (
+          <option value={selected.code} disabled>
+            {editionOptionLabel(selected, unserved)}
+          </option>
+        ) : !selected ? (
           <option value={value} disabled>
             {value} — not offered
           </option>
-        )}
-        {editionGroups().map((group) => (
+        ) : null}
+        {editionGroups(unserved).map((group) => (
           <optgroup key={group.label} label={group.label}>
             {group.editions.map((edition) => (
               <option key={edition.code} value={edition.code}>
-                {optionLabel(edition)}
+                {editionOptionLabel(edition, unserved)}
               </option>
             ))}
           </optgroup>
         ))}
       </select>
-      {selected && <EditionNote edition={selected} />}
+      {selected && (
+        <EditionNote edition={selected} runtimeReason={selectedRuntimeReason} />
+      )}
       {missing.length > 0 && (
         <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
           Not offered:{' '}
-          {missing
-            .map((edition) => `${edition.code} (${edition.unavailable ?? 'unavailable'})`)
-            .join('; ')}
+          {missing.map((entry) => `${entry.code} (${entry.reason})`).join('; ')}
         </p>
       )}
     </div>

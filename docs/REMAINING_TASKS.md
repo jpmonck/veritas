@@ -1,7 +1,9 @@
 # Remaining Tasks
 
-Last measured 2026-10-26. Earlier versions of this file carried figures that were
-never measured; treat any number here as dated unless it names its command.
+Last measured 2026-10-26; the lexicon reference-work and analysis sections at
+the end were measured 2026-11-14. Earlier versions of this file carried figures
+that were never measured; treat any number here as dated unless it names its
+command.
 
 ## Measured state of the corpus
 
@@ -102,9 +104,12 @@ The 525 absent positions break down as:
 | `unknown` | **0** | |
 
 The union (`public.aramaic_occurrence_union`) is **4,830 rows with zero holes**
-and is the documented source of truth; the standalone table is not. Completing
-it would require fabricating 521 lexicon links and storing Hebrew words in an
-Aramaic table.
+and is the documented source of truth for reading Aramaic *text*; the standalone
+table is not. Its row count is a positional union, not an Aramaic token census:
+it includes backfilled H-coded rows and omits Genesis 31:47, so do not quote
+4,830 as a language count. See the lexicon section at the end for the three
+denominators. Completing the standalone table would require fabricating 521
+lexicon links and storing Hebrew words in an Aramaic table.
 
 Two honest refinements the older count hid: **200 verses are affected, not 193**
 — 7 more are contiguous but *short* (the dump ends before the Hebrew companion's
@@ -531,18 +536,97 @@ with the exact finding recorded; none can be solved by a URL guess.
 Phase-2 lexicon rendering and the voice-capture upload path are covered by
 server-side tests only. Neither has been exercised in a browser end to end.
 
-### Lexicon corpus synthesis - refresh the derived view after an import
-`public.lexicon_word_verses` is a materialised view (one row per language,
+### Lexicon corpus synthesis — the derived view MUST be refreshed after an import
+`public.lexicon_word_verses` is a **materialised** view (one row per language,
 Strong's number and verse) that backs `lexicon_collocations`,
 `lexicon_concentration`, `lexicon_concentration_outliers`,
 `lexicon_cluster_seeds` and `lexicon_cooccurrence_matrix`. It is derived from
-`lexicon_corpus_tokens`; after any corpus import run
+`lexicon_corpus_tokens`. Nothing refreshes it automatically: after any corpus
+import run
 
     refresh materialized view public.lexicon_word_verses;
 
-or the analysis endpoints keep serving the previous census. Minimum support is
-mandatory and printed with every result: collocation pairs need n = 5 shared
-verses; the cluster vocabulary needs >= 30 tokens per number with pair support
->= 2 shared verses; concentration outliers need >= 30 tokens within <= 3 books.
-The Aramaic corpus is 269 verses / 4,828 tokens with 2 mixed verses, so Aramaic
-figures are a census of a small corpus, not an estimate of the language.
+or the analysis endpoints keep serving the previous census while
+`/lexicon/[strongs]` reads the live view. Verified 2026-11-14 that the two
+agree today: 441,652 tokens in both, and `lexicon_word_verses` sums to the same
+441,652 rows (375,541 word/verse groups).
+
+Minimum support is mandatory and printed with every result: collocation pairs
+need n = 5 shared verses; the cluster vocabulary needs >= 30 tokens per number
+with pair support >= 2 shared verses; concentration outliers need >= 30 tokens
+within <= 3 books.
+
+**Aramaic denominators — three different numbers, never interchangeable**
+(measured 2026-11-14):
+
+| Denominator | Value | What it counts |
+|---|---|---|
+| `aramaic_occurrence_union` | 4,830 rows / 268 verses | positional union: `aramaic_occurrences` plus 525 backfilled positions, including 4 **H-coded** rows at Daniel 2:4; omits Genesis 31:47 |
+| A-coded tokens in `hebrew_occurrences` | 4,828 tokens / 269 verses | morphology prefix `A`, linked or not; the 269th verse is Genesis 31:47 |
+| Linked lexicon census (`lexicon_corpus_tokens`) | 4,731 tokens / 269 verses | what `/lexicon/analysis` and every word page actually count; excludes the 97 unlinked A-coded bound morphemes |
+
+The analysis page states **269 verses / 4,731 linked tokens** and names the 97
+excluded tokens. The figure 4,830/268 is the union, not a language census, and
+must not be quoted as the Aramaic token count. The 97 are the A-coded subset of
+the 5,951 unlinked occurrences; they are excluded from all lexicon figures.
+
+## Lexicon reference works and analysis surfaces (2026-11-14)
+
+Two surfaces now exist and are linked from `/lexicon`:
+
+- `/credits` — the source register with each work's attribution, licence,
+  entry count and **alignment method**. "Registered, awaiting import" is shown
+  only for a source row with zero entries; BDB and Gesenius left that section
+  when their imports ran.
+- `/lexicon/analysis` — deterministic collocation, concentration and k-medoids
+  clustering over `lexicon_word_verses`, plus the Hebrew/Aramaic boundary.
+  Every panel prints its parameters, its minimum support and the SQL.
+
+Imported works (41,678 entries): BDB 10,633 (`strongs-index`), TBESH 10,258
+(`strongs-key`), Gesenius **5,329** (`headword-exact`), TBESG 5,784
+(`strongs-key`), Strong's H 8,674 (`strongs-key`).
+
+### Gesenius: the "unique consonantal" rule was withdrawn, not shipped
+
+Workstream B reported 6,694 Gesenius entries (5,329 exact + 1,365 unique
+consonantal) and 1,073 ambiguous headwords skipped. A read-only audit on
+2026-11-14 reproduced those counts exactly and sampled the consonantal set. The
+exact matches are sound: they are the same lexeme after NFKC/presentation
+folding (`אוֹצָר`/`אֹוצָר`, `יוֹרָם`/`יֹורָם`). The consonantal set is not:
+
+| Strong's | Stored lemma / gloss | Attached Gesenius headword | Problem |
+|---|---|---|---|
+| H5083 | נָדָן "gift" | נָדַן "sheath" | different lexeme |
+| H3070 | יִרְאֶה (Jehovah-jireh) | יִרְאָה "fear" | different root |
+| H7461 | רַעַד "trembling" (noun) | רָעַד "to tremble" (verb) | wrong part of speech |
+| H3928 | לִמֻּד "taught" | לָמַד "to chastise" | wrong part of speech |
+| H1247–H1253 | "son", "pure", "lye", "field", "cleanness" | בֹּר (one entry) | one headword reused across 7 numbers Strong's distinguishes |
+
+Uniqueness among Gesenius headwords does not imply uniqueness among Strong's
+numbers, so the rule silently attached the wrong entry. The **exact-only** rule
+is now canonical (`scripts/import-lexicon-references.ts`, `alignGesenius`); the
+1,365 rows were removed by re-running `--source=gesenius --apply`, and the
+source's `alignment_note`/`notes` now say so. A fresh import reports
+"5,329 exact, 1,365 consonantal-only (rejected), 1,073 ambiguous (rejected),
+956 unmatched". The word page prints "Attached by headword-exact" with that
+note, and `/credits` prints it too. Do not describe a Gesenius entry as
+Strong's-matched.
+
+### Two pre-existing data defects (recorded, NOT remapped)
+
+Both need editorial judgement, so neither was changed:
+
+- `hebrew_words` has one malformed row: `strongs_number = 'H'`, lemma
+  תַּתְּנַי, definition "Tattenai, a Persian", transliteration `ʼâb`. It has
+  **0** linked occurrences, so no reader is served it, but any audit that
+  assumes `^H[0-9]+$` must skip it rather than fail.
+- `greek_words` has mis-numbered duplicates: `G3203` μέν and `G3207` μένω are
+  bogus rows with **0** occurrences (their ids are hand-patterned
+  `00000000-0000-4000-a000-…`), while the real rows are `G3303` μέν (196
+  occurrences) and `G3306` μένω (119). Remapping the bogus numbers would be a
+  guess: the Strong's-keyed reference works also carry entries under G3203 and
+  G3207, and merging them could attach the wrong text.
+
+Related to the Tattenai row: the correct number is almost certainly H8674
+(Tattenai), but that is a textual determination, not a bulk renumbering rule.
+

@@ -18,11 +18,97 @@ with `project_id: "quxkresmbyfgfzaemadj"` — project `veritas`, PostgreSQL 17.6
 connects as `postgres`. `list_tables`, `get_advisors` and `apply_migration` are
 in the same namespace; prefer `apply_migration` over handing SQL to the user.
 
-All migrations currently in `supabase/migrations/` are applied. Verified
-2026-11-13: the Aramaic union is 4,830 rows / 268 verses with zero gaps, and the
-Hebrew morpheme backfill **is** applied — `hebrew_occurrence_morphemes` holds
-11,996 rows over 5,951 occurrences (5,853 `morpheme_linked`, 97
+### Ledger parity (read this before trusting `supabase db push`)
+
+The directory is not 1:1 with the ledger, and that is the documented state,
+verified 2026-11-14:
+
+- **82 migration files** in `supabase/migrations/`, **56 rows** in
+  `supabase_migrations.schema_migrations`.
+- **Every ledger row has a file** (no orphans in that direction).
+- **26 files have no ledger row.** They were applied out of band before the
+  MCP/CLI workflow. Their durable objects were checked against the catalog:
+  `veritas_audit_ro`, `hebrew_occurrence_morphemes`, `personal_lexicon_entries`,
+  `api_rate_limits`, `voice_captures`, `consume_api_rate_limit`,
+  `prune_performance_metrics`, `get_recommended_content`, `greek_occurrences.text_base`,
+  the lexical cross-reference indexes, and the RLS policies on
+  `biblical_texts`, `scholar_works`, `cached_translations`, `sermon_runs` and
+  `hebrew_occurrence_morphemes` all exist.
+- `apply_migration` stamps the **application time** as `version` and stores the
+  filename in `name` (for example `version 20261114102523, name
+  20261114100000_lexicon_reference_works`), so committed filenames never match
+  those versions.
+- The third file in order, `20250103000000_biblical_texts_and_thematic_engine.sql`,
+  was committed as a single line of psql `ERROR:` output, not SQL. It was
+  **deleted on 2026-11-14**; the thematic-engine objects it was named for exist
+  and are created by the other migrations.
+
+Consequences: keep every migration **idempotent** (`if not exists`,
+`create or replace`, `on conflict`), re-run `list_migrations` immediately before
+each `apply_migration`, and treat the schema plus the files as the source of
+truth. A `db push` against the live project will still offer to replay the 26
+unledgered files; do not accept that blindly.
+
+### Lexicon census (2026-11-14)
+
+`/lexicon/[strongs]`, `/lexicon/analysis` and `/credits` are the lexicon
+surfaces. Five reference works are imported, 41,678 entries in total:
+
+| id | work | entries | alignment |
+| --- | --- | --- | --- |
+| `bdb` | Brown-Driver-Briggs (unabridged) | 10,633 | `strongs-index` |
+| `tbesh` | TBESH | 10,258 | `strongs-key` |
+| `gesenius` | Gesenius (Tregelles) | 5,329 | `headword-exact` |
+| `tbesg` | TBESG | 5,784 | `strongs-key` |
+| `strongs-h` | Strong's Hebrew and Chaldee | 8,674 | `strongs-key` |
+
+Gesenius is attached **only** by an exact folded-headword match. The 1,365
+"unique consonantal" rows that a concurrent import produced were withdrawn on
+2026-11-14: uniqueness among Gesenius headwords does not imply uniqueness among
+Strong's numbers, and sampling proved wrong attachments (H5083 "gift" → נָדַן
+"sheath"; H3070 Jireh → יִרְאָה "fear"). See `docs/REMAINING_TASKS.md`.
+
+`public.lexicon_word_verses` is a **materialised** view and is **not** refreshed
+automatically. After any corpus import run:
+
+```sql
+refresh materialized view public.lexicon_word_verses;
+```
+
+Every analysis figure on `/lexicon/analysis` reads that view through
+`lexicon_collocations`, `lexicon_concentration`, `lexicon_concentration_outliers`,
+`lexicon_cluster_seeds` and `lexicon_cooccurrence_matrix`. A stale view answers
+the previous census while `/lexicon/[strongs]` reads the live
+`lexicon_corpus_tokens`; the two then disagree for the same word.
+
+### Aramaic denominators are three different numbers
+
+Do not present one as another (verified 2026-11-14):
+
+- `aramaic_occurrence_union` = **4,830 rows / 268 verses**. This is a
+  positional union, not a language census: it includes 4 backfilled **H-coded**
+  rows at Daniel 2:4 and omits Genesis 31:47.
+- A-coded tokens in `hebrew_occurrences` = **4,828 tokens / 269 verses**. The
+  269th verse is Genesis 31:47, which the Aramaic tables do not carry.
+- Linked lexicon census (`lexicon_corpus_tokens`) = **4,731 tokens / 269
+  verses**. The other 97 A-coded tokens are unlinked bound morphemes and are
+  excluded from every lexicon figure; the pages state that exclusion.
+
+The Hebrew morpheme backfill **is** applied — `hebrew_occurrence_morphemes`
+holds 11,996 rows over 5,951 occurrences (5,853 `morpheme_linked`, 97
 `no_lexicon_entry`, 1 `unresolved`, 0 `unclassified`), while
 `hebrew_occurrences.hebrew_word_id` stays NULL on all 5,951 by design. See
 `docs/REMAINING_TASKS.md` for the inventory and the exact next command.
 
+### Known data defects (recorded, not remapped)
+
+These predate the lexicon work and need editorial judgement:
+
+- `hebrew_words` has one row with `strongs_number = 'H'` (lemma תַּתְּנַי,
+  definition "Tattenai", transliteration `ʼâb`). It has **0** linked
+  occurrences and no page can reach it under a valid number.
+- `greek_words` carries two bogus duplicates of real numbers:
+  `G3203` μέν and `G3207` μένω. Both have **0** occurrences; the real rows are
+  `G3303` μέν (196 occurrences) and `G3306` μένω (119). Do not silently remap
+  G3203→G3303 or G3207→G3306 in bulk: the numbers are also used by the
+  Strong's-keyed reference works.

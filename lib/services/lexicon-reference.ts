@@ -19,6 +19,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { BIBLE_EDITIONS, type BibleEdition } from '@/lib/bible/versions'
+import { editionUnavailabilityForEnv } from '@/lib/bible/edition-availability'
 import { normalizeStrongsId } from './strongs'
 
 export const LEXICON_CORPUS_VIEW = 'lexicon_corpus_tokens'
@@ -93,6 +94,8 @@ export interface LexiconCorpusStats {
     served: boolean
     servedFrom?: string
     notice?: string
+    /** Why this edition cannot load on this deployment, when it cannot. */
+    unavailableReason?: string
   }[]
   /** The query behind every number above, for the audit disclosure. */
   audit: string
@@ -279,7 +282,12 @@ export async function getLexiconReferenceGroups(strongs: string): Promise<Lexico
  * malformed answer yields `null` (could not compute); a well-formed answer with
  * `totalTokens: 0` yields zeros (computed, and the answer is zero).
  */
-export function corpusStatsFromSummary(strongs: string, summary: unknown): LexiconCorpusStats | null {
+export function corpusStatsFromSummary(
+  strongs: string,
+  summary: unknown,
+  /** Editions that cannot serve in this deployment, keyed by code, with a reason. */
+  unserved: Record<string, string> = {},
+): LexiconCorpusStats | null {
   if (!summary || typeof summary !== 'object') return null
   const data = summary as Record<string, unknown>
   const languages = (data.languages ?? {}) as Record<string, unknown>
@@ -304,13 +312,19 @@ export function corpusStatsFromSummary(strongs: string, summary: unknown): Lexic
   const editions = editionList
     // The model-generated edition is not a published edition and has no place
     // in a section about the translations a reader can consult.
-    .filter((edition) => !edition.unavailable && !edition.aiGenerated && edition.language === 'en').map((edition) => ({
-    code: edition.code,
-    name: edition.name,
-    served: edition.served,
-    ...(edition.servedFrom ? { servedFrom: edition.servedFrom } : {}),
-    ...(edition.disclosure ? { notice: edition.disclosure } : {}),
-  }))
+    .filter((edition) => !edition.unavailable && !edition.aiGenerated && edition.language === 'en').map((edition) => {
+      const reason = unserved[edition.code]
+      return {
+        code: edition.code,
+        name: edition.name,
+        // A key-gated edition that has no key in this deployment cannot serve,
+        // whatever the static catalogue says. Never advertise it as available.
+        served: edition.served && !reason,
+        ...(edition.servedFrom ? { servedFrom: edition.servedFrom } : {}),
+        ...(edition.disclosure ? { notice: edition.disclosure } : {}),
+        ...(reason ? { unavailableReason: reason } : {}),
+      }
+    })
 
   return {
     totalTokens: asNumber(data.totalTokens),
@@ -348,7 +362,7 @@ export async function getLexiconCorpusStats(strongs: string): Promise<LexiconCor
   try {
     const { data, error } = await supabase.rpc('lexicon_corpus_summary', { p_strongs: key })
     if (error) return null
-    return corpusStatsFromSummary(strongs, data)
+    return corpusStatsFromSummary(strongs, data, editionUnavailabilityForEnv(process.env))
   } catch {
     return null
   }
@@ -1037,6 +1051,12 @@ export interface LexiconAramaicSummary {
   aramaicVerses: number
   mixedVerses: number
   corpusVerses: number
+  /**
+   * A-coded tokens with no lexicon link. They are excluded from the census
+   * above and from every analysis panel, so the page states them separately
+   * instead of folding them into a denominator the figures do not use.
+   */
+  unlinkedAramaicTokens: number
 }
 
 export async function getLexiconAramaicSummary(): Promise<LexiconAramaicSummary | null> {
@@ -1054,6 +1074,7 @@ export async function getLexiconAramaicSummary(): Promise<LexiconAramaicSummary 
       aramaicVerses,
       mixedVerses: asNumber(row.mixedVerses),
       corpusVerses: asNumber(row.corpusVerses),
+      unlinkedAramaicTokens: asNumber(row.unlinkedAramaicTokens),
     }
   } catch {
     return null

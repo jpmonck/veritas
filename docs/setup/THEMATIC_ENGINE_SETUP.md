@@ -6,7 +6,7 @@ This migration creates a **pure Supabase semantic search system** that doesn't r
 
 ## Migration Files
 
-1. `20250103000000_biblical_texts_and_thematic_engine.sql` - Main migration
+1. `20250103000000_biblical_texts_and_thematic_engine.sql` — **removed 2026-11-14.** The committed file was a single line of psql ERROR output, not SQL, so it could never be applied. The tables and functions below exist in the live project and are created by the other core migrations; do not recreate this filename.
 
 ## What's Created
 

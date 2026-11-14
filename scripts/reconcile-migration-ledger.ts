@@ -11,12 +11,14 @@
  * of what the CLI once ran.
  *
  * The normal repair, `supabase db push`, is unsafe here and must never be run:
- * it compares the ledger against the directory and would replay all 41
- * untracked files. The third file in order,
- * 20250103000000_biblical_texts_and_thematic_engine.sql, is committed as a
+ * it compares the ledger against the directory and would replay the untracked
+ * files. Until 2026-11-14 the third file in order,
+ * 20250103000000_biblical_texts_and_thematic_engine.sql, was committed as a
  * single line of psql ERROR output ("ERROR: 42P13: cannot change return type of
- * existing function"), not SQL, so the push would abort almost immediately and
- * leave the ledger half-updated.
+ * existing function"), not SQL, so a push aborted almost immediately and left
+ * the ledger half-updated. That file has been deleted; the directory now holds
+ * only real SQL. The ledger gap remains, so a push would still replay files
+ * whose objects already exist.
  *
  * Editing the ledger by guessing is worse than leaving it alone: a wrong row
  * tells the CLI a migration ran when it did not, and the next push will skip

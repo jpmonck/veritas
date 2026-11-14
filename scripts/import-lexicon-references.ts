@@ -23,8 +23,10 @@
  *              the alignment.
  *   gesenius   Gesenius, Hebrew and Chaldee Lexicon, trans. Tregelles (1857,
  *              public domain). Headword-keyed, so it is matched to the stored
- *              lemma by one published rule (exact after NFKC, else a unique
- *              consonantal match). Hebrew numbers only.
+ *              lemma only when the folded headword equals the folded lemma
+ *              (NFKC plus Hebrew presentation-form folding). A consonantal-only
+ *              match is NOT attached: a unique Gesenius headword is not a
+ *              unique Strong's word (see `alignGesenius`).
  *   tbesh      TBESH — STEPBible/Tyndale House, CC BY 4.0. Hebrew and biblical
  *              Aramaic, keyed by Extended Strong's number. Senses derive from
  *              Abridged BDB (1906, public domain).
@@ -461,19 +463,46 @@ export interface GeseniusEntry {
 /**
  * Attach headword-keyed Gesenius entries to Hebrew Strong's numbers.
  *
- * The rule is fixed and reported on the page:
- *   1. exact match of the folded lemma against a folded headword;
- *   2. otherwise a consonantal match, but only when exactly one headword in
- *      the whole lexicon has that consonantal skeleton.
+ * ONE RULE: the folded Gesenius headword must equal the folded stored lemma.
+ * Nothing weaker is attached.
  *
- * An ambiguous consonantal match is not attached: guessing between homographs
- * would be an editorial decision, not an import. Aramaic numbers are excluded
- * so a Hebrew headword is never attached to an Aramaic homograph.
+ * A previous version also attached a "unique consonantal" match — the lemma's
+ * unpointed skeleton matched exactly one Gesenius headword. The 2026-11-14
+ * audit of the 1,365 numbers it produced showed that this is three rules in one
+ * and that two of them are wrong:
+ *
+ *   - Mater-lectionis/pointing variants of the same word (אוֹצָר / אֹוצָר) are
+ *     safe, but they are indistinguishable in advance from:
+ *   - a different lexeme with the same consonants. H5083 נָדָן "gift" was
+ *     attached to the Gesenius entry נָדַן "sheath"; H3070 יִרְאֶה
+ *     (Jehovah-jireh, from רָאָה "see") to יִרְאָה "fear"; H7461 רַעַד
+ *     "trembling" (noun) to רָעַד "to tremble" (verb); H3928 לִמֻּד
+ *     "taught" to לָמַד "to chastise".
+ *   - one Gesenius headword can cover several homographs that Strong's splits,
+ *     so the same entry was attached to up to seven numbers. בֹּר went to
+ *     H1247/1248/1249/1250/1251/1252/1253 ("son", "pure", "lye", "field",
+ *     "cleanness"), whose meanings are not the same word.
+ *
+ * Uniqueness among Gesenius headwords therefore does not imply uniqueness among
+ * Strong's numbers, and the rule silently attached the wrong entry. Those rows
+ * are counted as `consonantalRejected` and NOT written; the page must never
+ * present a headword guess as a Strong's-keyed entry.
+ *
+ * Aramaic numbers are excluded so a Hebrew headword is never attached to an
+ * Aramaic homograph. Gesenius's own Chaldee entries can still match the
+ * Aramaic lexemes that live in `hebrew_words` under H-numbers, which is correct:
+ * the source covers Chaldee.
  */
 export function alignGesenius(
   entries: GeseniusEntry[],
   hebrewLemmas: Map<string, string>,
-): { rows: ReferenceRow[]; exact: number; consonantal: number; ambiguous: number; unmatched: number } {
+): {
+  rows: ReferenceRow[]
+  exact: number
+  consonantalRejected: number
+  ambiguous: number
+  unmatched: number
+} {
   const byExact = new Map<string, GeseniusEntry>()
   const byConsonantal = new Map<string, Set<string>>()
   for (const entry of entries) {
@@ -488,35 +517,25 @@ export function alignGesenius(
 
   const rows: ReferenceRow[] = []
   let exact = 0
-  let consonantal = 0
+  let consonantalRejected = 0
   let ambiguous = 0
   let unmatched = 0
 
   for (const [strongs, lemma] of hebrewLemmas) {
     if (!strongs.startsWith('H')) continue
-    const exactKey = foldHeadword(lemma)
-    let entry = byExact.get(exactKey)
-    let method: 'exact' | 'consonantal' | null = entry ? 'exact' : null
+    const entry = byExact.get(foldHeadword(lemma))
 
     if (!entry) {
-      const consonantalKey = foldHeadword(lemma, true)
-      const candidates = byConsonantal.get(consonantalKey)
-      if (candidates && candidates.size === 1) {
-        const headword = [...candidates][0]
-        entry = byExact.get(foldHeadword(headword))
-        method = entry ? 'consonantal' : null
-      } else if (candidates && candidates.size > 1) {
-        ambiguous += 1
-        continue
-      }
-    }
-
-    if (!entry || !method) {
-      unmatched += 1
+      // Count the reason but never attach on it. `ambiguous` means several
+      // Gesenius headwords share the skeleton; `consonantalRejected` means one
+      // does, which is still not evidence that it is THIS Strong's word.
+      const candidates = byConsonantal.get(foldHeadword(lemma, true))
+      if (candidates && candidates.size > 1) ambiguous += 1
+      else if (candidates && candidates.size === 1) consonantalRejected += 1
+      else unmatched += 1
       continue
     }
-    if (method === 'exact') exact += 1
-    else consonantal += 1
+    exact += 1
 
     const bodyText = geseniusPlainText(entry.bodyRaw)
     if (!bodyText) continue
@@ -536,7 +555,7 @@ export function alignGesenius(
     rows.push({ ...row, content_hash: contentHash(row) })
   }
 
-  return { rows, exact, consonantal, ambiguous, unmatched }
+  return { rows, exact, consonantalRejected, ambiguous, unmatched }
 }
 
 function geseniusPlainText(html: string): string {
@@ -704,7 +723,7 @@ async function main() {
     report.gesenius = {
       rows: aligned.rows.length,
       fingerprint: fingerprint(aligned.rows),
-      note: `${files} headword files; ${aligned.exact} exact, ${aligned.consonantal} consonantal, ${aligned.ambiguous} ambiguous (not attached), ${aligned.unmatched} unmatched`,
+      note: `${files} headword files; ${aligned.exact} exact, ${aligned.consonantalRejected} consonantal-only (rejected), ${aligned.ambiguous} ambiguous (rejected), ${aligned.unmatched} unmatched`,
     }
     await writeSource(client, 'gesenius', aligned.rows, runId, apply)
   }

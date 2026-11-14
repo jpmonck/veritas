@@ -106,6 +106,14 @@ export default async function CreditsPage() {
                       : ' · no entries imported'}
                   </p>
                   <p className="mt-3 max-w-3xl text-sm leading-relaxed">{source.attribution}</p>
+                  {source.alignmentMethod ? (
+                    <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+                      <span className="font-medium">
+                        Attached by {source.alignmentMethod}
+                      </span>
+                      {source.alignmentNote ? <> — {source.alignmentNote}</> : null}
+                    </p>
+                  ) : null}
                   <p className="mt-2 text-xs text-muted-foreground">
                     <a
                       href={source.sourceUrl}

@@ -12,7 +12,7 @@ This guide walks you through importing the Phase 1 MVP data into your Supabase d
 ## Prerequisites
 
 1. Supabase project set up
-2. All migrations applied (especially `20250103000000_biblical_texts_and_thematic_engine.sql` and `20250104000000_performance_optimizations_and_imports.sql`)
+2. All migrations applied (notably `20250104000000_performance_optimizations_and_imports.sql`). The former `20250103000000_biblical_texts_and_thematic_engine.sql` was a one-line psql error dump with no SQL and was removed on 2026-11-14; the thematic-engine objects it was named for are created by the other migrations and exist in the live project.
 3. Environment variables configured:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`

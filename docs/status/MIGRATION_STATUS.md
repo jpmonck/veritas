@@ -22,7 +22,7 @@ npx supabase db push
 3. Copy and paste the contents of each migration file in order:
    - `20250101000000_semantic_bible_search.sql`
    - `20250102000000_cosmic_text_repository.sql`
-   - `20250103000000_biblical_texts_and_thematic_engine.sql`
+   - ~~`20250103000000_biblical_texts_and_thematic_engine.sql`~~ (removed 2026-11-14: the file was a one-line psql error dump, not SQL)
    - `20250104000000_performance_optimizations_and_imports.sql` ⭐ (This one has the import functions)
 
 ## Step 2: Verify Functions Exist
@@ -57,7 +57,7 @@ npm run import:phase1
 ## Migration Files (in order)
 1. `20250101000000_semantic_bible_search.sql` - Core semantic search tables
 2. `20250102000000_cosmic_text_repository.sql` - Universal text repository
-3. `20250103000000_biblical_texts_and_thematic_engine.sql` - Biblical texts & thematic engine
+3. `20250103000000_biblical_texts_and_thematic_engine.sql` - Biblical texts & thematic engine (**removed 2026-11-14**: the committed file was a one-line psql error dump; its objects are created by the other migrations)
 4. `20250104000000_performance_optimizations_and_imports.sql` - Performance & import functions ⭐
 
 ## Quick Check

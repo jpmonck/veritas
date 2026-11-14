@@ -109,11 +109,6 @@ async function runTests() {
     return fs.existsSync(filePath);
   });
 
-  test('Thematic engine migration file exists', () => {
-    const filePath = path.join(process.cwd(), 'supabase', 'migrations', '20250103000000_biblical_texts_and_thematic_engine.sql');
-    return fs.existsSync(filePath);
-  });
-
   // Test 5: Import script exists
   test('Import script exists', () => {
     const filePath = path.join(process.cwd(), 'scripts', 'import-phase1-data.ts');

@@ -150,6 +150,25 @@ describe('corpusStatsFromSummary', () => {
     expect(auditSql('H7225')).toContain("strongs_number = 'H7225'")
     expect(auditSql('H7225')).toContain('lexicon_corpus_summary')
   })
+
+  it('never advertises a key-gated edition that cannot serve here', () => {
+    // The production defect: NIV/NLT are `served: true` in the static
+    // catalogue but need a provider key. When the deployment has no key, the
+    // page must drop them from "Editions Veritas serves" and say why.
+    const unserved = {
+      NIV: 'no API_BIBLE_API_KEY or SCRIPTURE_API_KEY is configured on this deployment',
+      NLT: 'no API_BIBLE_API_KEY or SCRIPTURE_API_KEY is configured on this deployment',
+    }
+    const stats = corpusStatsFromSummary('H7225', h7225, unserved)
+    const served = stats?.editions.filter((edition) => edition.served).map((edition) => edition.code)
+    expect(served).not.toContain('NIV')
+    expect(served).not.toContain('NLT')
+    const niv = stats?.editions.find((edition) => edition.code === 'NIV')
+    expect(niv?.unavailableReason).toMatch(/API_BIBLE_API_KEY/)
+    // With no known outage, the catalogue's own state is preserved.
+    const withKey = corpusStatsFromSummary('H7225', h7225)
+    expect(withKey?.editions.find((edition) => edition.code === 'NIV')?.served).toBe(true)
+  })
 })
 
 describe('collocationSetFromRows', () => {

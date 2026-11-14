@@ -263,6 +263,15 @@ export function CorpusStatsSection({
                 .
               </p>
             ) : null}
+            {stats.editions.some((edition) => !edition.served && edition.unavailableReason) ? (
+              <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
+                {stats.editions
+                  .filter((edition) => !edition.served && edition.unavailableReason)
+                  .map((edition) => `${edition.code} cannot load here (${edition.unavailableReason})`)
+                  .join('; ')}
+                .
+              </p>
+            ) : null}
             <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
               Veritas keeps source words and English verses in separate layers and does not store a
               word-level translation alignment, so this page does not claim how any particular

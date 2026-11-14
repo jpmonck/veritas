@@ -58,10 +58,19 @@ function PowerWarning({
         <p className="mt-1 text-muted-foreground">
           Biblical Aramaic in this corpus is{' '}
           <strong className="text-foreground">{aramaic.aramaicVerses.toLocaleString()} verses</strong>{' '}
-          and {aramaic.aramaicTokens.toLocaleString()} tokens, of which {aramaic.mixedVerses} verse
-          {aramaic.mixedVerses === 1 ? '' : 's'} also contain Hebrew. At that size a co-occurrence,
-          entropy or cluster figure describes <em>these verses</em>; it is not an estimate of the
-          language. Read Aramaic results as a census of a small corpus, not as evidence.
+          and {aramaic.aramaicTokens.toLocaleString()} linked tokens, of which {aramaic.mixedVerses}{' '}
+          verse{aramaic.mixedVerses === 1 ? '' : 's'} also contain Hebrew.
+          {aramaic.unlinkedAramaicTokens > 0 ? (
+            <>
+              {' '}
+              A further {aramaic.unlinkedAramaicTokens.toLocaleString()} A-coded token
+              {aramaic.unlinkedAramaicTokens === 1 ? '' : 's'} are unlinked to a numbered entry and
+              are excluded from every figure below, exactly as on a word page.
+            </>
+          ) : null}{' '}
+          At that size a co-occurrence, entropy or cluster figure describes <em>these verses</em>;
+          it is not an estimate of the language. Read Aramaic results as a census of a small
+          corpus, not as evidence.
         </p>
       ) : (
         <p className="mt-1 text-muted-foreground">

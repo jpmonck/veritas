@@ -178,7 +178,12 @@ export function LexiconEntry({ strongs, language }: { strongs: string; language?
         </div>
         {sound && <p className="mt-3 text-lg text-muted-foreground">{sound}</p>}
         <p className="mt-2 text-sm text-muted-foreground">
-          {[partOfSpeech, entry.frequency ? `${entry.frequency.toLocaleString()} occurrences` : '']
+          {[
+            partOfSpeech,
+            entry.frequency
+              ? `${entry.frequency.toLocaleString()} occurrences in the source lexicon`
+              : '',
+          ]
             .filter(Boolean)
             .join(' · ')}
         </p>

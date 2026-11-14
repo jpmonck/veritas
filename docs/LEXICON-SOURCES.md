@@ -20,7 +20,7 @@ Licences were read from the source's own file header or repository, not assumed.
 | **TFLSJ** — LSJ, formatted by STEPBible | Classical Greek | CC BY 4.0 per STEPBible; the 1940 LSJ text is public domain. Perseus's digital edition adds its own terms. | Yes, 23 MB TSV | **Reject for import** — keys numbers this corpus does not carry; would add unreachable rows. Listed on `/credits`. |
 | **Jastrow**, Dictionary of the Targumim (1903) | Talmudic and Targumic Aramaic | Public domain text; UniquePixels digitisation is MIT. | Yes, JSON | **Reject for import** — no Strong's keys, and 387 matched headwords have more than one Jastrow entry. Automatic joining would risk attaching the wrong sense. Listed on `/credits`. |
 | **BDB** full XML (OpenScriptures) | Hebrew | Public domain (1906) | Yes | **Not imported here.** TBESH already supplies the Abridged BDB senses keyed directly to Strong's; the full XML is organised by three-letter root and needs index resolution. A parallel change later imported an unabridged BDB transcription (see below), and the page renders it because the register now has entries. |
-| **Gesenius** (Tregelles, 1846) | Hebrew and Chaldee | Public domain | OCR only | **Not imported here.** No reliable Strong's alignment; joining it would require editorial judgement. A parallel change later attached it by headword match (see below). |
+| **Gesenius** (Tregelles, 1846) | Hebrew and Chaldee | Public domain | OCR only | **Not imported by this workstream.** No reliable Strong's alignment; joining it automatically would require editorial judgement. A parallel change attached it by exact folded-headword match only (see below); its consonantal-only matches were withdrawn on 2026-11-14. |
 | **Thayer** (1889) | Greek New Testament | Public domain | Yes | **Reject** — superseded by Abbott-Smith (already imported via TBESG); importing both would duplicate senses under a second name. |
 | **Sefaria, Perseus, Logeion, CAL** | Various | Terms vary per collection; some forbid bulk caching | API/link | **Link only**. No text stored. |
 
@@ -140,7 +140,15 @@ A concurrent workstream registered and then populated two further works:
 `gesenius` (Tregelles translation, yesudas dataset). This import did not add
 them, but the page renders any registered source that has entries, so they now
 appear with their own attribution, licence and entry labels — no code change was
-needed, and no text of theirs was hand-entered. Presentation order is
+needed, and no text of theirs was hand-entered.
+
+Gesenius is **headword-exact only** (5,329 entries). The concurrent import also
+attached 1,365 entries on a "unique consonantal" match; a 2026-11-14 audit found
+it attaching different lexemes (H5083 "gift" to נָדַן "sheath", H3070 Jireh to
+יִרְאָה "fear") and reusing one headword across numbers Strong's distinguishes
+(בֹּר under H1247–H1253). Those rows were removed and the rule was deleted from
+`alignGesenius`; every printed entry now says "Attached by headword-exact".
+Presentation order is
 `bdb`, `tbesh`, `gesenius`, `tbesg`, `strongs-h`: full works before the
 abridgements and compendia derived from them. A source the order list does not
 name still renders, after the known ones, so a new import cannot be hidden.
