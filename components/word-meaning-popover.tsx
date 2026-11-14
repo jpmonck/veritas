@@ -13,6 +13,14 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { Info } from 'lucide-react'
 import type { SourceToken, VerseUnit } from '@/lib/bible/verse-unit'
+import {
+  tokenHasStableWordStudyIdentity,
+  tokenWordStudyIdentity,
+} from '@/lib/bible/word-study-token'
+import type { WordStudyEntry } from '@/lib/word-study/entry'
+import { useAuth } from '@/contexts/auth-context'
+import { fetchWordStudyEntry } from '@/components/word-study/api'
+import { WordStudyStarButton } from '@/components/word-study/word-study-star-button'
 import { truncateGloss } from '@/lib/bible/verse-unit'
 import {
   WORD_MEANING_MORPHEME_NO_GLOSS,
@@ -114,6 +122,90 @@ function useVerseUnitDetail(reference: string | null, version: string): VerseUni
   return state
 }
 
+interface WordStudyEntryState {
+  /** The key the state describes, so a stale word is never shown. */
+  wordKey: string | null
+  entry: WordStudyEntry | null
+  /** False until the per-user answer (or the signed-out verdict) is known. */
+  ready: boolean
+}
+
+const WORD_STUDY_UNREADY: WordStudyEntryState = { wordKey: null, entry: null, ready: false }
+
+/**
+ * Read the signed-in reader's saved state for one word key.
+ *
+ * One read per key for the life of the reader; a later hover of the same word
+ * reuses it. The answer is desired state, not a toggle, so a star click is
+ * reconciled by the entry the patch returns (`remember`) rather than by
+ * guessing locally. Failures are not cached, so a network blip does not pin a
+ * word to "not starred" for the session.
+ *
+ * A signed-out reader never asks: the route is private, and the star's own
+ * component turns the click into a sign-in prompt. `ready` is true there so
+ * the honest affordance is shown immediately rather than a spinner forever.
+ */
+function useWordStudyEntry(wordKey: string | null): WordStudyEntryState & {
+  remember: (entry: WordStudyEntry | null) => void
+} {
+  const { user, loading } = useAuth()
+  const cache = useRef(new Map<string, Promise<WordStudyEntry | null>>())
+  const [state, setState] = useState<WordStudyEntryState>(WORD_STUDY_UNREADY)
+
+  useEffect(() => {
+    if (!wordKey) {
+      setState(WORD_STUDY_UNREADY)
+      return
+    }
+    if (loading) {
+      setState({ wordKey, entry: null, ready: false })
+      return
+    }
+    if (!user) {
+      setState({ wordKey, entry: null, ready: true })
+      return
+    }
+
+    let cancelled = false
+    setState((previous) =>
+      previous.wordKey === wordKey && previous.ready
+        ? previous
+        : { wordKey, entry: null, ready: false },
+    )
+
+    let request = cache.current.get(wordKey)
+    if (!request) {
+      request = fetchWordStudyEntry(wordKey).catch(() => null)
+      cache.current.set(wordKey, request)
+      // A null may be "not saved" or "could not read"; only the former is a
+      // stable answer, so a failed read must not stay cached.
+      request.then((entry) => {
+        if (!entry) cache.current.delete(wordKey)
+      })
+    }
+
+    request.then((entry) => {
+      if (cancelled) return
+      if (entry) cache.current.set(wordKey, Promise.resolve(entry))
+      setState({ wordKey, entry, ready: true })
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [wordKey, loading, user])
+
+  const remember = useCallback((entry: WordStudyEntry | null) => {
+    setState((previous) => {
+      if (!previous.wordKey) return previous
+      cache.current.set(previous.wordKey, Promise.resolve(entry))
+      return { wordKey: previous.wordKey, entry, ready: true }
+    })
+  }, [])
+
+  return { ...state, remember }
+}
+
 function languageLabel(language: SourceToken['language']): string {
   if (language === 'hebrew') return 'Hebrew'
   if (language === 'aramaic') return 'Aramaic'
@@ -157,11 +249,12 @@ function isHoverPointer(event: { pointerType: string }): boolean {
  * `pointerEvents: 'none'` on the card is what makes it impossible for the card
  * to steal the hover that opened it: the pointer is still hit-tested against
  * the token underneath, so no enter/leave pair is ever manufactured and the
- * open/close cannot oscillate. The one interactive element (the link to the
- * full entry) re-enables pointer events for itself, and the reader holds a
- * ~220ms grace timer between the token and that link so the pointer can travel
- * there. The timer cannot flicker because re-opening always requires a fresh
- * 200ms dwell on a token: a dismissal can never cause an immediate re-open.
+ * open/close cannot oscillate. The interactive elements (the link to the full
+ * entry and the private word-study star) re-enable pointer events for
+ * themselves, and the reader holds a ~220ms grace timer between the token and
+ * those targets so the pointer can travel there. The timer cannot flicker
+ * because re-opening always requires a fresh 200ms dwell on a token: a
+ * dismissal can never cause an immediate re-open.
  *
  * Every field comes from the stored lexicon. There is no AI/AIV input here and
  * no fallback gloss: absent data is named (see `lib/bible/word-meaning.ts`).
@@ -347,6 +440,83 @@ export function WordMeaningPopover({
   )
 }
 
+/**
+ * The private study control inside the meaning card.
+ *
+ * It is the second pointer target in the card, and it follows the same rule as
+ * the lexicon link: the card itself is `pointer-events: none` so it cannot
+ * capture the hover that opened it, and this row opts back in for itself while
+ * reusing the reader's grace timer on enter/leave. Reaching it is therefore
+ * possible without inventing a second hover mechanism, and moving onto it
+ * cancels the pending dismissal exactly as the link does.
+ *
+ * The star is offered for every keyable word — with or without a lexicon
+ * entry, with or without a Strong's number. The key is never assembled here:
+ * `tokenWordStudyIdentity` derives it from the same `resolveWordStudyIdentity`
+ * the lexicon page uses. While a bare form's fused-ness is still being read,
+ * the row holds its height instead of rendering a key that might change.
+ */
+function WordStudyControl({
+  token,
+  detail,
+  status,
+  onHoverRestart,
+  onHoverEnd,
+}: {
+  token: SourceToken
+  detail: SourceToken | null
+  status: VerseUnitState['status']
+  onHoverRestart: () => void
+  onHoverEnd: () => void
+}) {
+  const resolved = tokenWordStudyIdentity(token, detail)
+  const study = useWordStudyEntry(resolved?.identity.wordKey ?? null)
+  // A Strong's word (or a token that already carries components) needs no
+  // lazy read. A bare form does, because the read is what decides between a
+  // `form:` and a `fused:` key.
+  const pending = !resolved && !tokenHasStableWordStudyIdentity(token) && status !== 'error'
+
+  return (
+    <div
+      data-word-study-control
+      dir="ltr"
+      lang="en"
+      // Matches the star button's own height, so the row does not resize the
+      // card when the lazy read lands and the button appears.
+      className="mt-2 flex min-h-[34px] flex-wrap items-center gap-2 border-t border-border/60 pt-2"
+      // The card body is transparent to the pointer (see above); this row is
+      // the second thing that must stay clickable.
+      style={{ pointerEvents: 'auto' }}
+      onPointerEnter={(event) => {
+        if (isHoverPointer(event)) onHoverRestart()
+      }}
+      onPointerLeave={(event) => {
+        if (isHoverPointer(event)) onHoverEnd()
+      }}
+      onPointerDown={() => onHoverRestart()}
+    >
+      {resolved && study.ready ? (
+        <WordStudyStarButton
+          key={resolved.identity.wordKey}
+          word={resolved.input}
+          initialFavourited={Boolean(study.entry?.favouritedAt)}
+          onChanged={(entry) => study.remember(entry)}
+        />
+      ) : pending || (resolved && !study.ready) ? (
+        // No spinner and no disabled star: the row keeps its height and the
+        // screen reader hears the honest reason for the wait.
+        <span className="sr-only">Reading your private study state…</span>
+      ) : (
+        <p className="text-[11px] leading-snug text-muted-foreground">
+          {status === 'error'
+            ? 'The stored word record could not be read, so this word cannot be saved to your study just now.'
+            : 'This word cannot be saved to your study because the stored record does not identify it precisely enough.'}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function ActiveWord({
   selection,
   detail,
@@ -376,9 +546,10 @@ function ActiveWord({
   const showUnreadable = status === 'error' && reading.hasStrongs
 
   /**
-   * The link is the only pointer target in the card. Entering it keeps the card
-   * alive; leaving it hands the decision back to the reader's grace timer. A
-   * touch tap fires a synthetic leave, so only a pointing device is considered.
+   * The lexicon link and the word-study control are the only pointer targets
+   * in the card. Entering either keeps the card alive; leaving hands the
+   * decision back to the reader's grace timer. A touch tap fires a synthetic
+   * leave, so only a pointing device is considered.
    */
   const linkHandlers = {
     onPointerEnter: (event: ReactPointerEvent<HTMLAnchorElement>) => {
@@ -434,6 +605,18 @@ function ActiveWord({
           {reference}
         </span>
       </div>
+
+      {/* Directly under the word's identity, and before the potentially long
+          gloss and component list: the card is height-clamped to its anchor, so
+          a control at the bottom could be scrolled out of the reachable area
+          (the card itself cannot receive the wheel). */}
+      <WordStudyControl
+        token={token}
+        detail={detail}
+        status={status}
+        onHoverRestart={onHoverRestart}
+        onHoverEnd={onHoverEnd}
+      />
 
       {reading.gloss ? (
         <p className="max-w-4xl text-sm leading-relaxed text-foreground" dir="auto" lang="en">

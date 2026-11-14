@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Star } from 'lucide-react'
 
 import { useAuth } from '@/contexts/auth-context'
@@ -30,6 +30,14 @@ export function WordStudyStarButton({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
+
+  // Every mount point reads the saved entry asynchronously, so the honest
+  // value can arrive after the button has rendered. Following the prop keeps a
+  // starred word from rendering as unstarred on the lexicon page (and vice
+  // versa after a patch), without changing the desired-state request itself.
+  useEffect(() => {
+    setFavourited(initialFavourited)
+  }, [initialFavourited])
 
   async function toggle() {
     if (!user) {
