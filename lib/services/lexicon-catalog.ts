@@ -10,6 +10,14 @@ import { spokenReading } from '@/lib/services/spoken-reading'
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge'
 import { normalizeStrongsId, strongsLookupKey } from '@/lib/services/strongs'
 import {
+  decomposeFusedForm,
+  foldTransliteration,
+  HEBREW_BOUND_PREFIXES,
+  matchPrefixedKey,
+  type FusedDecomposition,
+  type PrefixMatch,
+} from '@/lib/services/transliteration-match'
+import {
   loadPersonalLexiconEntries,
   resolvePersonalLexicon,
   splitCoreGlosses,
@@ -31,6 +39,41 @@ export interface LexiconEntry {
   partOfSpeech: string
   frequency: number
   semanticDomain: string[]
+  /**
+   * Present only when the query reached this entry through a fused written
+   * form (a bound prefix plus this entry's core). Absent on a plain entry
+   * read, so nothing downstream has to guess whether a decomposition exists.
+   */
+  match?: LexiconSearchMatch
+}
+
+/**
+ * How a transliteration query reached a lexicon entry.
+ *
+ * The entry is still the lexical core (H7225). `prefix` names the extra bound
+ * morpheme the reader's spelling included, with its own number, so the result
+ * can say "you matched H7225; this occurrence also carries the preposition
+ * בְּ" instead of implying that the fused form is the headword.
+ */
+export interface LexiconSearchMatch {
+  /** The folded key the typed query produced, e.g. `bereshit`. */
+  queryKey: string
+  kind: 'prefix'
+  prefix: {
+    strongsNumber: string
+    role: string
+    label: string
+    gloss: string
+    /** True when the key cannot tell two bound prefixes apart (article vs particle). */
+    ambiguous: boolean
+    candidates: string[]
+  }
+  /**
+   * The attested occurrence that shows the stored segmentation. Absent when
+   * no occurrence was read, in which case the result must not present a part
+   * number it could not distinguish.
+   */
+  decomposition?: FusedDecomposition & { passage: string }
 }
 
 export interface LexiconOccurrenceWord {
@@ -206,7 +249,16 @@ function positioned(query: any, table: { positionedBy?: string }): any {
 const BASIC_SELECT = 'id, strongs_number, lemma, transliteration, definition, part_of_speech, frequency'
 const CATALOG_TTL_MS = 10 * 60 * 1000
 
-const catalogCache = new Map<LexiconLanguage, { at: number; words: LexiconEntry[] }>()
+/** Folded core transliteration → the catalogue entries that read that way. */
+type CoreKeyIndex = Map<string, LexiconEntry[]>
+
+interface CatalogCacheEntry {
+  at: number
+  words: LexiconEntry[]
+  coreIndex: CoreKeyIndex
+}
+
+const catalogCache = new Map<LexiconLanguage, CatalogCacheEntry>()
 
 const GRAMMAR_LABELS: Record<string, string> = {
   part_of_speech: 'Part of speech',
@@ -279,6 +331,215 @@ async function selectWords(
   return apply(client.from(table.words).select(BASIC_SELECT))
 }
 
+/**
+ * A query is treated as a transliteration when it has no digits (a Strong's
+ * number) and enough letters to be a word. The folded key is what the prefix
+ * composition is compared against; the existing lemma/gloss/phonetic ranks
+ * still run first, so this only ever adds a tier below them.
+ */
+function transliterationNeedle(q: string): string {
+  if (!q || /\d/.test(q)) return ''
+  const key = foldTransliteration(q)
+  return key.length >= 3 ? key : ''
+}
+
+/**
+ * The bound-prefix reading of this entry, or `null` when the core alone is the
+ * match (or when no prefix composition produces the typed key). The core's own
+ * transliteration must not equal the needle, otherwise the entry already
+ * matched directly and no decomposition claim is needed.
+ */
+function prefixedMatchFor(
+  word: LexiconEntry,
+  language: LexiconLanguage,
+  needleKey: string,
+): PrefixMatch | null {
+  if (!needleKey) return null
+  // Hebrew only: the H9000 prefix inventory and the BHSA segmentation this
+  // path reads are Hebrew. Aramaic writes its article as a suffix (H9010),
+  // so composing the same prefixes onto an Aramaic core would mislabel it.
+  if (language !== 'hebrew') return null
+  if (!word.transliteration) return null
+  if (foldTransliteration(word.transliteration) === needleKey) return null
+  return matchPrefixedKey(word.transliteration, needleKey)
+}
+
+function buildCoreKeyIndex(words: readonly LexiconEntry[]): CoreKeyIndex {
+  const index: CoreKeyIndex = new Map()
+  for (const word of words) {
+    const key = foldTransliteration(word.transliteration)
+    if (!key) continue
+    const list = index.get(key)
+    if (list) list.push(word)
+    else index.set(key, [word])
+  }
+  return index
+}
+
+interface PrefixedSighting {
+  word: LexiconEntry
+  prefix: PrefixMatch
+}
+
+/**
+ * Read the typed key backwards instead of generating every prefixed spelling
+ * of all ~8,700 entries on every request. Each bound-prefix reading is tried
+ * as a leading syllable; the remainder must be an entry's *own* core key, so
+ * the work per query is a handful of map lookups, not ~160k folds.
+ *
+ * The same entry can be reached by more than one reading (the article and the
+ * interrogative particle both read `ha`); every number that reaches it is
+ * collected, and the match is marked ambiguous so the attested occurrence —
+ * not the query — decides which one it is.
+ */
+function findPrefixedEntries(
+  catalog: { coreIndex: CoreKeyIndex },
+  needleKey: string,
+): PrefixedSighting[] {
+  if (!needleKey) return []
+  const sightings = new Map<string, PrefixedSighting>()
+  for (const prefix of HEBREW_BOUND_PREFIXES) {
+    for (const reading of [prefix.bare, prefix.vocalised]) {
+      const syllable = foldTransliteration(reading)
+      if (!syllable || !needleKey.startsWith(syllable)) continue
+      const core = needleKey.slice(syllable.length)
+      if (core.length < 2) continue
+      for (const word of catalog.coreIndex.get(core) ?? []) {
+        const existing = sightings.get(word.strongsNumber)
+        const candidates = new Set(existing?.prefix.candidates ?? [])
+        candidates.add(prefix.strongsNumber)
+        sightings.set(word.strongsNumber, {
+          word,
+          prefix: {
+            prefix: existing?.prefix.prefix ?? prefix,
+            ambiguous: candidates.size > 1,
+            candidates: [...candidates],
+          },
+        })
+      }
+    }
+  }
+  return [...sightings.values()]
+}
+
+/** Bound decompositions are read for the page only, and only for these many. */
+const PREFIX_DECOMPOSITION_LIMIT = 8
+
+/**
+ * A common word can have thousands of stored occurrences; the read is capped
+ * and sorted canonically afterwards. If the cap excludes a matching written
+ * form, the card simply shows no attested form (and therefore no part number),
+ * rather than inventing one.
+ */
+const PREFIX_OCCURRENCE_READ_LIMIT = 1000
+
+async function loadFusedDecomposition(
+  client: SupabaseClient,
+  language: LexiconLanguage,
+  word: LexiconEntry,
+  match: PrefixMatch,
+): Promise<(FusedDecomposition & { passage: string }) | null> {
+  const table = TABLES[language]
+  if (!table || language !== 'hebrew') return null
+
+  const { data: rows, error } = await client
+    .from(table.words)
+    .select('id')
+    .eq('strongs_number', word.strongsNumber)
+    .limit(1)
+  if (error) return null
+  const wordId = asText(((rows || []) as Record<string, unknown>[])[0]?.id)
+  if (!wordId) return null
+
+  const query = positioned(
+    client
+      .from(table.occurrences)
+      .select('passage, book, chapter, verse, word_index, form, morphological_code')
+      .eq(table.wordId, wordId)
+      .like('form', '%/%'),
+    table,
+  )
+  const { data, error: readError } = await query.limit(PREFIX_OCCURRENCE_READ_LIMIT)
+  if (readError) return null
+
+  const occurrences = ((data || []) as Record<string, unknown>[]).sort(
+    (left, right) =>
+      bookOrder(asText(left.book)) - bookOrder(asText(right.book)) ||
+      (Number(left.chapter) || 0) - (Number(right.chapter) || 0) ||
+      (Number(left.verse) || 0) - (Number(right.verse) || 0) ||
+      (Number(left.word_index) || 0) - (Number(right.word_index) || 0),
+  )
+
+  for (const occurrence of occurrences) {
+    const form = asText(occurrence.form)
+    const decomposition = decomposeFusedForm({
+      form,
+      morphologicalCode: asText(occurrence.morphological_code) || null,
+      coreStrongsNumber: word.strongsNumber,
+    })
+    if (!decomposition?.codesAligned) continue
+
+    // The stored morphology must confirm the prefix the query key implied.
+    // A number is used only when it is one of the candidates; a role-only
+    // match is accepted only when the key was unambiguous.
+    const numbered = decomposition.parts.some(
+      (part) =>
+        part.kind === 'prefix' &&
+        part.strongsNumber !== null &&
+        match.candidates.includes(part.strongsNumber),
+    )
+    const roleOnly =
+      !match.ambiguous &&
+      decomposition.parts.some((part) => part.kind === 'prefix' && part.role === match.prefix.role)
+    if (!numbered && !roleOnly) continue
+
+    const passage =
+      asText(occurrence.passage) ||
+      [asText(occurrence.book), occurrence.chapter, occurrence.verse].filter(Boolean).join(' ')
+    return { ...decomposition, passage }
+  }
+
+  return null
+}
+
+/**
+ * Attach the prefix match (and, for the first few results, the attested
+ * decomposition) to the page. Batched one query per enriched entry, not per
+ * catalogue word, and never for a plain lookup.
+ */
+async function attachPrefixMatches(
+  client: SupabaseClient,
+  language: LexiconLanguage,
+  ranked: ReadonlyArray<{ word: LexiconEntry; prefix: PrefixMatch | null }>,
+  words: LexiconEntry[],
+  needleKey: string,
+): Promise<void> {
+  if (!needleKey) return
+  let enriched = 0
+  for (let index = 0; index < ranked.length; index += 1) {
+    const { prefix } = ranked[index]
+    if (!prefix) continue
+    const match: LexiconSearchMatch = {
+      queryKey: needleKey,
+      kind: 'prefix',
+      prefix: {
+        strongsNumber: prefix.prefix.strongsNumber,
+        role: prefix.prefix.role,
+        label: prefix.prefix.label,
+        gloss: prefix.prefix.gloss,
+        ambiguous: prefix.ambiguous,
+        candidates: prefix.candidates,
+      },
+    }
+    if (enriched < PREFIX_DECOMPOSITION_LIMIT) {
+      enriched += 1
+      const decomposition = await loadFusedDecomposition(client, language, ranked[index].word, prefix)
+      if (decomposition) match.decomposition = decomposition
+    }
+    words[index].match = match
+  }
+}
+
 export async function searchLexiconCatalog(options: {
   language: LexiconLanguage
   q?: string
@@ -302,12 +563,33 @@ export async function searchLexiconCatalog(options: {
     const catalog = await loadCatalog(client, options.language)
     if (catalog.words.length > 0) {
       const needle = q.toLowerCase()
-      const words = catalog.words
-        .map((word) => ({ word, rank: rankMatch(word, needle) }))
-        .filter((item) => item.rank < 9)
+      const needleKey = transliterationNeedle(q)
+      const byStrongs = new Map<string, { word: LexiconEntry; rank: number; prefix: PrefixMatch | null }>()
+      for (const word of catalog.words) {
+        const rank = rankMatch(word, needle)
+        if (rank < 9) byStrongs.set(word.strongsNumber, { word, rank, prefix: null })
+      }
+      // The fused spelling is read backwards against the cached core keys.
+      // Tier 1 outranks the one-edit phonetic near-miss the old sound key also
+      // produced for `b'reshit`; everything this path does not claim keeps its
+      // previous rank.
+      if (options.language === 'hebrew') {
+        for (const sighting of findPrefixedEntries(catalog, needleKey)) {
+          byStrongs.set(sighting.word.strongsNumber, {
+            word: sighting.word,
+            rank: 1,
+            prefix: sighting.prefix,
+          })
+        }
+      }
+      const ranked = [...byStrongs.values()]
         .sort((a, b) => a.rank - b.rank || b.word.frequency - a.word.frequency)
         .slice(offset, offset + limit)
-        .map((item) => item.word)
+
+      // Copy before attaching `match`: the catalogue array is cached for ten
+      // minutes and must never carry one reader's query on it.
+      const words = ranked.map((item) => ({ ...item.word }))
+      await attachPrefixMatches(client, options.language, ranked, words, needleKey)
       return { words }
     }
   }
@@ -327,25 +609,34 @@ export async function searchLexiconCatalog(options: {
 
   if (error) return { words: [], error: error.message }
   const needle = q.toLowerCase()
-  const words = ((data || []) as Record<string, unknown>[])
+  const needleKey = transliterationNeedle(q)
+  const matched = ((data || []) as Record<string, unknown>[])
     .map((row) => mapEntry(options.language, row))
     .filter((word) => word.strongsNumber)
-    .filter((word) => {
+    .map((word) => {
+      const prefix = prefixedMatchFor(word, options.language, needleKey)
+      const rank = prefix ? 1 : needle ? rankMatch(word, needle) : 1
+      return { word, rank, prefix }
+    })
+    .filter((item) => {
       if (!needle) return true
-      const haystack = [word.lemma, word.transliteration, word.phonetic, word.definition, word.strongsNumber]
+      if (item.rank < 9) return true
+      const haystack = [item.word.lemma, item.word.transliteration, item.word.phonetic, item.word.definition, item.word.strongsNumber]
         .join(' ')
         .toLowerCase()
       return haystack.includes(needle)
     })
-    .sort((a, b) => rankMatch(a, needle) - rankMatch(b, needle) || b.frequency - a.frequency)
+    .sort((a, b) => a.rank - b.rank || b.word.frequency - a.word.frequency)
 
+  const words = matched.map((item) => ({ ...item.word }))
+  await attachPrefixMatches(client, options.language, matched, words, needleKey)
   return { words }
 }
 
 async function loadCatalog(
   client: SupabaseClient,
   language: LexiconLanguage,
-): Promise<{ words: LexiconEntry[] }> {
+): Promise<{ words: LexiconEntry[]; coreIndex: CoreKeyIndex }> {
   const cached = catalogCache.get(language)
   if (cached && Date.now() - cached.at < CATALOG_TTL_MS) return cached
 
@@ -362,8 +653,10 @@ async function loadCatalog(
     if (data.length < 1000) break
   }
 
-  if (words.length > 0) catalogCache.set(language, { at: Date.now(), words })
-  return { words }
+  // Built once per cached catalogue (ten minutes), never per request.
+  const coreIndex = buildCoreKeyIndex(words)
+  if (words.length > 0) catalogCache.set(language, { at: Date.now(), words, coreIndex })
+  return { words, coreIndex }
 }
 
 function rankMatch(word: LexiconEntry, needle: string): number {

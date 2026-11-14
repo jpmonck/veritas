@@ -1,0 +1,418 @@
+/**
+ * Latin-transliteration matching for the Hebrew corpus, and the decomposition
+ * of a fused written form into its stored parts.
+ *
+ * Why this module exists
+ * ----------------------
+ * `hebrew_words.transliteration` holds the transliteration of the **lemma**
+ * only. H7225 רֵאשִׁית is stored as `reshit`; no lexicon row exists for the
+ * fused token `בְּ/רֵאשִׁ֖ית` in Genesis 1:1, because the preposition is a
+ * separate bound morpheme with its own number (H9003). So a reader who types
+ * `bereshit` asks for a *token*, while the lexicon search only knew how to
+ * compare an *entry*. The string the reader typed exists nowhere in the
+ * catalogue, and the search returned nothing.
+ *
+ * The fix is to compose the token-level reading from the entry's own core
+ * transliteration plus the bound-prefix readings, in both of the spellings a
+ * reader actually types:
+ *
+ *   bare        `b`  + `reshit` -> `breshit`  (as in `b'reshit`)
+ *   vocalised   `be` + `reshit` -> `bereshit` (as in `bereshit`, `bərēšîṯ`)
+ *
+ * Both keys are generated for every Hebrew entry, so `reshit` still hits the
+ * lexical core directly and the two prefixed spellings hit the same entry
+ * without a lexicon row ever being created for the fused form. The entry keeps
+ * its own number (H7225); the prefix is reported as a separate bound morpheme
+ * (H9003) and never folded into the headword.
+ *
+ * The prefix table below is quoted from this corpus's own `hebrew_words` rows
+ * (`H9001`–`H9009`), including their lemmas and glosses. `vocalised` is the
+ * syllabic reading a reader would type; it is not stored in the catalogue and
+ * cannot be derived from the bare `transliteration` column (`b`), which is why
+ * it is listed here instead of being computed.
+ *
+ * Everything in this file is pure.
+ */
+
+/** Languages whose written forms take the H9000-series bound prefixes. */
+export type PrefixedLanguage = 'hebrew' | 'aramaic'
+
+export type TokenPartRole =
+  | 'lexical'
+  | 'preposition'
+  | 'article'
+  | 'conjunction'
+  | 'object_marker'
+  | 'particle'
+  | 'suffix_pronoun'
+  | 'unknown'
+
+export type TokenPartKind = 'core' | 'prefix' | 'suffix' | 'unknown'
+
+export interface HebrewBoundPrefix {
+  /** The separate number the corpus stores for this bound morpheme. */
+  strongsNumber: string
+  /** Consonants as written, without points. */
+  consonants: string
+  /** Transliteration of the bare consonant, matching the H9000 lexicon row. */
+  bare: string
+  /**
+   * Syllabic reading used when a reader types the fused word. Not stored in
+   * the corpus; listed here so `bereshit` and `b'reshit` both reach H7225.
+   */
+  vocalised: string
+  role: Exclude<TokenPartRole, 'lexical' | 'suffix_pronoun' | 'unknown'>
+  /** Name only — never a generic "connector". */
+  label: string
+  /** Gloss quoted from the H9000 row's definition head. */
+  gloss: string
+}
+
+/**
+ * Prefixes the corpus writes as their own morpheme, in the table's own order.
+ * The article precedes the interrogative particle: both read `ha`, and the
+ * article is the reading a bare `ha…` query almost always means. When the
+ * matched occurrence is read, its stored morphology decides; see
+ * `decomposeFusedForm`.
+ */
+export const HEBREW_BOUND_PREFIXES: readonly HebrewBoundPrefix[] = [
+  { strongsNumber: 'H9009', consonants: 'ה', bare: 'h', vocalised: 'ha', role: 'article', label: 'article הַ', gloss: 'the' },
+  { strongsNumber: 'H9002', consonants: 'ו', bare: 'v', vocalised: 've', role: 'conjunction', label: 'conjunction וְ', gloss: 'and' },
+  { strongsNumber: 'H9001', consonants: 'ו', bare: 'v', vocalised: 'va', role: 'conjunction', label: 'conjunction וַ', gloss: 'and' },
+  { strongsNumber: 'H9003', consonants: 'ב', bare: 'b', vocalised: 'be', role: 'preposition', label: 'preposition בְּ', gloss: 'in' },
+  { strongsNumber: 'H9004', consonants: 'כ', bare: 'k', vocalised: 'ke', role: 'preposition', label: 'preposition כְּ', gloss: 'like/as' },
+  { strongsNumber: 'H9005', consonants: 'ל', bare: 'l', vocalised: 'le', role: 'preposition', label: 'preposition לְ', gloss: 'to/for' },
+  { strongsNumber: 'H9006', consonants: 'מ', bare: 'm', vocalised: 'mi', role: 'preposition', label: 'preposition מִ', gloss: 'from' },
+  { strongsNumber: 'H9007', consonants: 'ש', bare: 'sh', vocalised: 'she', role: 'conjunction', label: 'conjunction שֶׁ', gloss: 'which/that' },
+  { strongsNumber: 'H9008', consonants: 'ה', bare: 'h', vocalised: 'ha', role: 'particle', label: 'interrogative particle הֲ', gloss: '?' },
+]
+
+/**
+ * Fold a Latin transliteration to a comparison key.
+ *
+ * Documented rules, applied in this order:
+ *   1. `š` -> `sh` and `ṯ` -> `t` before Unicode decomposition, because NFD
+ *      strips the caron from `š` and would silently lose the `h`.
+ *   2. `ə` -> `e` (schwa is a vowel a reader spells).
+ *   3. Apostrophes, quotes and the Semitic half-rings (`ʾ`, `ʿ`) are removed;
+ *      they mark a morpheme boundary, not a sound.
+ *   4. NFD then drop every combining mark, which folds `ē`, `î`, `ā`, `ḥ`,
+ *      `ṣ`, `ṭ` and friends to their base letters.
+ *   5. Case-fold.
+ *   6. Keep only `[a-z0-9]`, which removes spaces, slashes, dots and hyphens.
+ *
+ * Consequences: `bereshit`, `b'reshit`, `bərēšîṯ` and `Bereshit` all fold to
+ * `bereshit`, while `reshit` stays `reshit`.
+ */
+export function foldTransliteration(value: string): string {
+  return value
+    .replace(/[šŠ]/g, 'sh')
+    .replace(/[əƏ]/g, 'e')
+    .replace(/[ṯṮ]/g, 't')
+    .replace(/[θΘ]/g, 'th')
+    .replace(/[ḥḤ]/g, 'h')
+    .replace(/[ṣṢ]/g, 's')
+    .replace(/[ṭṬ]/g, 't')
+    .replace(/['’‘"“”ʾʿʹʻʼ`´׳״]/g, '')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+}
+
+/**
+ * Positions where a bound prefix can be read onto a core transliteration.
+ * Both spellings are returned so the caller does not have to guess whether
+ * the reader wrote the syllabic vowel.
+ */
+export function prefixedTransliterationKeys(
+  coreTransliteration: string,
+): Array<{ key: string; prefix: HebrewBoundPrefix }> {
+  const core = coreTransliteration.trim()
+  if (!core) return []
+  const keys: Array<{ key: string; prefix: HebrewBoundPrefix }> = []
+  for (const prefix of HEBREW_BOUND_PREFIXES) {
+    for (const reading of [prefix.bare, prefix.vocalised]) {
+      const key = foldTransliteration(`${reading}${core}`)
+      if (key) keys.push({ key, prefix })
+    }
+  }
+  return keys
+}
+
+export interface PrefixMatch {
+  prefix: HebrewBoundPrefix
+  /**
+   * True when more than one bound prefix produces the same folded key (the
+   * article and the interrogative particle both read `ha`). A caller that has
+   * an attested occurrence must let the stored morphology settle it; a caller
+   * that does not should not cite a number it cannot distinguish.
+   */
+  ambiguous: boolean
+  /** Every number that can produce this key, in table order. */
+  candidates: string[]
+}
+
+/**
+ * Does `needleKey` name `coreTransliteration` read with a bound prefix?
+ * Returns `null` when the core alone is the reading.
+ */
+export function matchPrefixedKey(
+  coreTransliteration: string,
+  needleKey: string,
+): PrefixMatch | null {
+  if (!needleKey) return null
+  const hits = prefixedTransliterationKeys(coreTransliteration).filter(
+    (candidate) => candidate.key === needleKey,
+  )
+  if (hits.length === 0) return null
+  const candidates = [...new Set(hits.map((hit) => hit.prefix.strongsNumber))]
+  return { prefix: hits[0].prefix, ambiguous: candidates.length > 1, candidates }
+}
+
+/** Materials of the 2001 BHSA morphological code, per written part. */
+function roleForCode(code: string): TokenPartRole {
+  if (code === 'R' || code === 'Rd') return 'preposition'
+  if (code === 'Td') return 'article'
+  if (code === 'C') return 'conjunction'
+  if (code === 'To') return 'object_marker'
+  if (code === 'Tp' || code === 'Ti') return 'particle'
+  if (/^S[pso]/.test(code)) return 'suffix_pronoun'
+  return 'lexical'
+}
+
+/**
+ * The stored code prefixes the whole word's first part with its language
+ * (`H` Hebrew, `A` Aramaic): `HR/Ncfsa`, `HTd/Ncmpa`, `AC/Ncmsc`. Strip it
+ * only from the first part, and only when a role follows, so a leading letter
+ * that is itself the code (an adjective, say) is left alone.
+ */
+function stripLanguageMarker(code: string, index: number): string {
+  if (index !== 0 || code.length < 2) return code
+  if (code[0] !== 'H' && code[0] !== 'A') return code
+  const rest = code.slice(1)
+  return /^[RVCNPDATSp]/.test(rest) ? rest : code
+}
+
+/** Strip points and accents so a written part can be compared to a prefix. */
+function consonantsOf(surface: string): string {
+  return surface.replace(/[\u0591-\u05C7]/g, '').replace(/[^א-ת]/g, '')
+}
+
+const ROLE_NAMES: Record<TokenPartRole, string> = {
+  lexical: 'lexical core',
+  preposition: 'preposition',
+  article: 'article',
+  conjunction: 'conjunction',
+  object_marker: 'direct-object marker',
+  particle: 'particle',
+  suffix_pronoun: 'suffix pronoun',
+  unknown: 'part',
+}
+
+function inventoryPrefix(role: TokenPartRole, surface: string): HebrewBoundPrefix | null {
+  const consonants = consonantsOf(surface)
+  if (!consonants) return null
+  // The vav consecutive is written וַ (patah) and the conjunctive vav וְ
+  // (shewa); they carry different numbers (H9001 / H9002).
+  if (role === 'conjunction' && consonants === 'ו') {
+    return surface.includes('\u05B7')
+      ? HEBREW_BOUND_PREFIXES.find((prefix) => prefix.strongsNumber === 'H9001') ?? null
+      : HEBREW_BOUND_PREFIXES.find((prefix) => prefix.strongsNumber === 'H9002') ?? null
+  }
+  return (
+    HEBREW_BOUND_PREFIXES.find(
+      (prefix) => prefix.role === role && prefix.consonants === consonants,
+    ) ?? null
+  )
+}
+
+export interface StoredMorphemeRow {
+  /** 1-based, as stored in `hebrew_occurrence_morphemes.morpheme_index`. */
+  index: number
+  surface: string
+  morphCode: string
+  role: string
+  /** Only a classifier-linked row carries an authoritative number. */
+  strongsNumber: string | null
+}
+
+export interface FusedFormInput {
+  /** The stored written form; `/` marks the source's own morpheme boundary. */
+  form: string
+  /** The stored morphological code, e.g. `HR/Ncfsa`. */
+  morphologicalCode: string | null
+  /** The number the occurrence is linked to — the lexical core. */
+  coreStrongsNumber: string
+  /**
+   * Aramaic writes its definite article as a suffix (`…/Td`), so the last
+   * part of an Aramaic form must not be reported with the Hebrew article's
+   * number. Defaults to Hebrew.
+   */
+  language?: PrefixedLanguage
+  /** Child rows from `hebrew_occurrence_morphemes`, when the occurrence has them. */
+  morphemes?: readonly StoredMorphemeRow[]
+}
+
+export interface TokenPart {
+  surface: string
+  kind: TokenPartKind
+  role: TokenPartRole
+  /** "preposition", "article", "conjunction", "direct-object marker", … */
+  name: string
+  gloss: string | null
+  strongsNumber: string | null
+  strongsSource: 'entry' | 'morpheme-row' | 'prefix-inventory' | null
+  /** A caveat the reader must see, e.g. a contracted article. */
+  note?: string
+}
+
+export interface FusedDecomposition {
+  form: string
+  parts: TokenPart[]
+  /**
+   * True only when the stored morphological code splits the written form into
+   * the same number of parts. When false, no roles are assigned: a mismatched
+   * segmentation is not evidence for what each part is.
+   */
+  codesAligned: boolean
+}
+
+/**
+ * Split a stored fused form into the parts the source stored, and name each
+ * one from the stored morphology. The entry's own number is always the core;
+ * bound parts keep their separate numbers and are never folded into it.
+ *
+ * Returns `null` for a form the source does not segment (no `/`).
+ */
+export function decomposeFusedForm(input: FusedFormInput): FusedDecomposition | null {
+  const surfaces = input.form.split('/').map((part) => part.trim()).filter(Boolean)
+  if (surfaces.length < 2) return null
+
+  const codes = (input.morphologicalCode ?? '')
+    .split('/')
+    .map((code) => code.trim())
+    .filter(Boolean)
+  const codesAligned = codes.length === surfaces.length
+  if (!codesAligned) {
+    // The written segmentation is still shown by the surface form; no part is
+    // given a role or a number, because the stored code did not line up.
+    return {
+      form: input.form,
+      parts: surfaces.map((surface) => ({
+        surface,
+        kind: 'unknown',
+        role: 'unknown',
+        name: ROLE_NAMES.unknown,
+        gloss: null,
+        strongsNumber: null,
+        strongsSource: null,
+      })),
+      codesAligned: false,
+    }
+  }
+
+  const normalizedCodes = codes.map((code, index) => stripLanguageMarker(code, index))
+  const roles = normalizedCodes.map(roleForCode)
+  const language = input.language ?? 'hebrew'
+
+  // The core is the last part that is not a pure prefix/suffix: a noun, verb,
+  // adjective, or a function word with its own entry such as the direct-object
+  // marker אֵת (H853).
+  let coreIndex = -1
+  for (let index = roles.length - 1; index >= 0; index -= 1) {
+    if (roles[index] === 'lexical' || roles[index] === 'object_marker') {
+      coreIndex = index
+      break
+    }
+  }
+  if (coreIndex < 0) coreIndex = roles.length - 1
+
+  const parts = surfaces.map((surface, index) => {
+    const role = roles[index]
+    const row = input.morphemes?.find((morpheme) => morpheme.index === index + 1)
+
+    if (index === coreIndex) {
+      return {
+        surface,
+        kind: 'core' as const,
+        role,
+        name: ROLE_NAMES[role],
+        gloss: null,
+        strongsNumber: input.coreStrongsNumber || null,
+        strongsSource: 'entry' as const,
+      }
+    }
+
+    if (role === 'suffix_pronoun') {
+      return {
+        surface,
+        kind: 'suffix' as const,
+        role,
+        name: ROLE_NAMES[role],
+        gloss: null,
+        strongsNumber: row?.strongsNumber ?? null,
+        strongsSource: row?.strongsNumber ? ('morpheme-row' as const) : null,
+      }
+    }
+
+    // Aramaic writes the definite article at the end of the word (א); it is a
+    // suffix there and must not be given the Hebrew article's number.
+    if (language === 'aramaic' && index === roles.length - 1 && role === 'article' && surfaces.length > 1) {
+      return {
+        surface,
+        kind: 'suffix' as const,
+        role,
+        name: 'article (suffix)',
+        gloss: 'the',
+        strongsNumber: row?.strongsNumber ?? null,
+        strongsSource: row?.strongsNumber ? ('morpheme-row' as const) : null,
+        note: 'Aramaic writes the article at the end of the word',
+      }
+    }
+
+    const inventory = inventoryPrefix(role, surface)
+    const strongsNumber = row?.strongsNumber ?? inventory?.strongsNumber ?? null
+    const note =
+      normalizedCodes[index] === 'Rd'
+        ? 'the article is contracted into this written segment (stored code Rd)'
+        : undefined
+    return {
+      surface,
+      kind: 'prefix' as const,
+      role,
+      name: ROLE_NAMES[role],
+      gloss: inventory?.gloss ?? null,
+      strongsNumber,
+      strongsSource: row?.strongsNumber
+        ? ('morpheme-row' as const)
+        : inventory
+          ? ('prefix-inventory' as const)
+          : null,
+      ...(note ? { note } : {}),
+    }
+  })
+
+  return { form: input.form, parts, codesAligned: true }
+}
+
+/**
+ * One sentence a result card can show verbatim. It names the lexical core and
+ * every bound part separately, and says where the citation came from.
+ */
+export function describeDecomposition(
+  decomposition: FusedDecomposition,
+  core: { strongsNumber: string; lemma?: string | null },
+): string {
+  const bound = decomposition.parts.filter((part) => part.kind === 'prefix' || part.kind === 'suffix')
+  const named = bound.map((part) => {
+    const gloss = part.gloss ? ` (“${part.gloss}”)` : ''
+    const number = part.strongsNumber ? ` · ${part.strongsNumber}` : ''
+    return `${part.name} ${part.surface}${gloss}${number}`
+  })
+  const entry = core.lemma ? `${core.strongsNumber} ${core.lemma}` : core.strongsNumber
+  if (named.length === 0) {
+    return `You matched the lexical entry ${entry}; this occurrence is not stored as a fused form.`
+  }
+  return `You matched the lexical entry ${entry}. This occurrence also carries ${named.join(' and ')}. Those parts are separate bound morphemes with their own numbers; they are not part of this headword.`
+}

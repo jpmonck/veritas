@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import type { LexiconEntry, LexiconLanguage } from '@/lib/services/lexicon-catalog'
+import type { LexiconEntry, LexiconLanguage, LexiconSearchMatch } from '@/lib/services/lexicon-catalog'
+import { describeDecomposition } from '@/lib/services/transliteration-match'
 
 // `Language` mirrors the languages the catalogue knows about, including Latin,
 // which is served from the Vulgate corpus rather than a Strong's lexicon.
@@ -86,7 +87,8 @@ export function LexiconBrowser() {
           <h1 className="font-serif text-4xl">Lexicon</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Greek, Hebrew, and Aramaic words from the biblical text: the lemma, how it is written in Latin letters, the sound when we have it, and the gloss.
-            A rough spelling of the sound is enough, such as hesed, ah-gah-pay, or theh-os.
+            A rough spelling of the sound is enough, such as hesed, ah-gah-pay, or theh-os. A prefixed spelling works too: bereshit finds רֵאשִׁית (H7225)
+            and names the preposition בְּ the token carries, without pretending the fused form is its own word.
             Latin is the Clementine Vulgate. It has no Strong’s numbers; the linked ones are the Greek or Hebrew words that Latin lemma translates. Psalm numbers in that edition follow the Greek.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -163,6 +165,7 @@ export function LexiconBrowser() {
                 </p>
                 <p className="mt-1 text-sm leading-relaxed">{clip(word.definition, 180)}</p>
               </Link>
+              {word.match ? <FusedMatch entry={word} match={word.match} /> : null}
             </li>
           ))}
         </ul>
@@ -187,4 +190,71 @@ function clip(text: string, max: number): string {
   const trimmed = text.replace(/\s+/g, ' ').trim()
   if (trimmed.length <= max) return trimmed
   return `${trimmed.slice(0, max)}…`
+}
+
+/**
+ * Why this result answered the query, when the query was a fused spelling.
+ *
+ * The entry above is still the lexical core (H7225). This block shows the
+ * stored segmentation of the token that made the match, and names each bound
+ * part from the stored morphology — preposition, article, conjunction,
+ * direct-object marker — with the separate number the corpus uses for it.
+ * When no occurrence was read, it does not cite a number it could not check.
+ */
+function FusedMatch({ entry, match }: { entry: LexiconEntry; match: LexiconSearchMatch }) {
+  const decomposition = match.decomposition
+  const scriptLang = entry.language === 'aramaic' ? 'arc' : 'he'
+  const core = { strongsNumber: entry.strongsNumber, lemma: entry.lemma }
+
+  return (
+    <div className="mb-4 mt-2 rounded-md border border-border/60 bg-muted/30 px-3 py-2" dir="ltr" lang="en">
+      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+        Matched a fused written form{decomposition?.passage ? ` · ${decomposition.passage}` : ''}
+      </p>
+      {decomposition ? (
+        <>
+          <p className="mt-1 font-serif text-lg leading-snug" dir="rtl" lang={scriptLang}>
+            {decomposition.form}
+          </p>
+          <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+            {decomposition.parts.map((part, index) => (
+              <li key={`${part.surface}-${index}`} className="flex flex-col">
+                <span className="font-serif text-base leading-snug" dir="rtl" lang={scriptLang}>
+                  {part.surface}
+                </span>
+                <span className="text-muted-foreground">
+                  {part.name}
+                  {part.gloss ? ` · “${part.gloss}”` : ''}
+                  {part.strongsNumber ? ` · ${part.strongsNumber}` : ''}
+                </span>
+                {part.note ? (
+                  <span className="text-[10px] italic leading-snug text-muted-foreground">{part.note}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="mt-1 text-xs text-muted-foreground">
+          {match.prefix.label}
+          {match.prefix.gloss ? ` · “${match.prefix.gloss}”` : ''}
+          {match.prefix.ambiguous ? '' : ` · ${match.prefix.strongsNumber}`}
+        </p>
+      )}
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+        {decomposition
+          ? describeDecomposition(decomposition, core)
+          : `You matched the lexical entry ${core.strongsNumber}${core.lemma ? ` ${core.lemma}` : ''}. The typed spelling reads it with ${match.prefix.label}${match.prefix.gloss ? ` (“${match.prefix.gloss}”)` : ''}${
+              match.prefix.ambiguous
+                ? `; the written form could be any of ${match.prefix.candidates.join(', ')}, so no part number is cited here.`
+                : `. No stored occurrence was read for this page, so the part number is not cited here.`
+            }`}
+      </p>
+      {decomposition ? (
+        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+          The result is the entry itself, so verses that use the noun without the prefix are included too.
+        </p>
+      ) : null}
+    </div>
+  )
 }
