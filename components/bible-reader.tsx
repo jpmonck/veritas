@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useMemo, Fragment, useCallback, type ReactNode } from 'react'
+import Link from 'next/link'
 import { AlertTriangle, Book, ChevronLeft, ChevronRight, Loader2, RefreshCcw, ShieldCheck, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -23,6 +24,7 @@ import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { canonicalBookKey } from '@/lib/bible/verse-text'
 import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts'
 import { servedEditionNotice, servedEditionName } from './edition-notice'
+import type { VerseUnit, SourceToken } from '@/lib/bible/verse-unit'
 
 interface WordStudyNote {
   word?: string
@@ -361,6 +363,112 @@ function formatMissingVerses(missing: number[]): string {
   return `verses ${missing.join(', ')}`
 }
 
+/**
+ * Why a partial source line is withheld, in the reader's words.
+ *
+ * The raw coverage reason is a developer's diagnosis; the reader only needs to
+ * know that the line is not the verse. The stored word count is shown because
+ * it is measured, not inferred, and it tells the reader how much is there.
+ */
+function sourceIncompleteNote(unit: VerseUnit): string {
+  // A blocked textual tradition is not an empty verse. Matthew 17:21 has Greek
+  // in the Textus Receptus, so saying "no source text is stored" would be
+  // false; the text-base notice states exactly what was withheld and why.
+  const blocked = unit.source.textBase?.blocked ? unit.source.textBase.notice : null
+  if (blocked) return blocked
+
+  const stored = unit.source.coverage.stored
+  switch (unit.source.coverage.reason) {
+    case 'empty':
+      return 'No source text is stored for this verse.'
+    case 'truncated':
+      return `Source text incomplete for this verse: the stored words stop before the verse does (${stored} stored). No running line is shown.`
+    case 'gap':
+    case 'not-first':
+      return `Source text incomplete for this verse: the stored positions are not contiguous (${stored} stored). No running line is shown.`
+    case 'duplicate':
+      return `Source text incomplete for this verse: two stored words share a position (${stored} stored). No running line is shown.`
+    case 'unpositioned':
+      return `Source text incomplete for this verse: the stored words have no positions (${stored} stored). No running line is shown.`
+    default:
+      return 'Source text incomplete for this verse. No running line is shown.'
+  }
+}
+
+function SourceTokenView({ token }: { token: SourceToken }) {
+  // A token with no classified language is rendered without a script claim
+  // rather than borrowing the verse's or defaulting to Hebrew.
+  const script = token.language
+    ? scriptFor(token.language)
+    : { className: '', lang: undefined, dir: 'auto' as const }
+  const className = `rounded-sm px-0.5 ${script.className} text-[0.95rem] leading-snug ${
+    token.strongs ? 'hover:bg-muted' : ''
+  }`
+
+  if (!token.strongs) {
+    return (
+      <span className={className} dir={script.dir} lang={script.lang} title={token.gloss}>
+        {token.form}
+      </span>
+    )
+  }
+
+  return (
+    <Link
+      href={`/lexicon/${encodeURIComponent(token.strongs)}${
+        token.language ? `?language=${token.language}` : ''
+      }`}
+      className={className}
+      dir={script.dir}
+      lang={script.lang}
+      title={token.gloss}
+    >
+      {token.form}
+    </Link>
+  )
+}
+
+/**
+ * The source-language line for one verse.
+ *
+ * It renders the stored tokens only when the coverage check says they are the
+ * whole verse. A gap, a truncation, or a missing position becomes an explicit
+ * note instead of a forged running text, and the note never pretends the words
+ * that are present are the verse. There is no attempt to align these tokens to
+ * English words: the corpus stores no such alignment.
+ */
+function SourceLanguageLine({ unit }: { unit?: VerseUnit }) {
+  if (!unit) return null
+
+  if (unit.source.tokens.length === 0 || !unit.source.coverage.complete) {
+    return (
+      <p className="text-[11px] italic leading-snug text-muted-foreground" dir="ltr" lang="en">
+        {sourceIncompleteNote(unit)}
+      </p>
+    )
+  }
+
+  // Only a classified language may set the direction. `unknown` takes
+  // `dir="auto"` rather than borrowing the Hebrew right-to-left default.
+  const rightToLeft =
+    unit.source.language === 'hebrew' ||
+    unit.source.language === 'aramaic' ||
+    unit.source.language === 'mixed'
+  return (
+    <div
+      className={`flex flex-wrap items-baseline gap-x-2 gap-y-0.5 ${
+        rightToLeft ? 'justify-end' : ''
+      }`}
+      dir={unit.source.language === 'unknown' ? 'auto' : rightToLeft ? 'rtl' : 'ltr'}
+      aria-label={`Source text for ${unit.reference}`}
+    >
+      {unit.source.tokens.map((token) => (
+        <SourceTokenView key={`${token.index}-${token.form}`} token={token} />
+      ))}
+    </div>
+  )
+}
+
 export function BibleReader({ translation: initialTranslation, initialBook = 'John', initialChapter = 1 }: BibleReaderProps) {
   const [selectedBook, setSelectedBook] = useState(initialBook)
   const [selectedChapter, setSelectedChapter] = useState(initialChapter)
@@ -369,6 +477,13 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [chapterNotice, setChapterNotice] = useState<string | null>(null)
+  /**
+   * Source-language lines keyed by English verse number. Loaded once per
+   * chapter from `/api/bible/chapter-unit`; an empty map (a failed request, an
+   * older deployment, an unsupported book) simply renders no source line and
+   * leaves the English reading exactly as it was.
+   */
+  const [sourceUnits, setSourceUnits] = useState<Record<number, VerseUnit>>({})
   const [aiMode, setAiMode] = useState<'auto' | 'lexicon'>('auto')
   const [qualityMap, setQualityMap] = useState<Record<number, QualityStateEntry>>({})
   const { language: uiLanguage, loading: uiLanguageLoading } = usePreferredUiLanguage()
@@ -406,6 +521,50 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
   useEffect(() => {
     setQualityMap({})
   }, [selectedBook, selectedChapter, translation, aiMode])
+
+  /**
+   * One request per chapter, never one per verse. The payload carries source
+   * tokens only; the English chapter still comes from the reader's existing
+   * request. A failure here is not an error state: there is simply no source
+   * line, which is the pre-feature rendering.
+   */
+  useEffect(() => {
+    setSourceUnits({})
+    if (!selectedBook || !selectedChapter) return
+
+    const controller = new AbortController()
+    const params = new URLSearchParams({
+      book: selectedBook,
+      chapter: String(selectedChapter),
+      version: translation,
+    })
+
+    fetch(`/api/bible/chapter-unit?${params.toString()}`, {
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) return null
+        const data = await response.json()
+        return data?.success && Array.isArray(data.units) ? (data.units as VerseUnit[]) : null
+      })
+      .then((units) => {
+        if (controller.signal.aborted || !units) return
+        const byVerse: Record<number, VerseUnit> = {}
+        for (const unit of units) {
+          const match = unit?.reference?.match(/:(\d+)$/)
+          const verseNumber = match ? Number(match[1]) : NaN
+          if (Number.isInteger(verseNumber) && verseNumber > 0) {
+            byVerse[verseNumber] = unit
+          }
+        }
+        setSourceUnits(byVerse)
+      })
+      .catch(() => {
+        // Progressive enhancement only. The English reading is authoritative.
+      })
+
+    return () => controller.abort()
+  }, [selectedBook, selectedChapter, translation])
 
   const loadChapter = async () => {
     if (translation === 'AIV' && uiLanguageLoading) {
@@ -1116,6 +1275,15 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                   <p>{chapterNotice}</p>
                 </div>
               )}
+              {/* One caption for the whole chapter. The source lines are
+                  aligned to their verse, not to individual English words; the
+                  corpus stores no word alignment, so nothing may imply one. */}
+              {Object.keys(sourceUnits).length > 0 && (
+                <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground" dir="ltr" lang="en">
+                  Source-language lines show the stored Greek, Hebrew or Aramaic for each verse. They are
+                  aligned to the verse, not word-by-word to the English.
+                </p>
+              )}
               <ScrollArea className="h-[600px] pr-4">
                 <TooltipProvider delayDuration={150}>
                 <div className="space-y-4">
@@ -1164,6 +1332,10 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                         )}
 
                         <div className="flex-1 space-y-2">
+                          {/* The stored source line sits above the English,
+                              never interleaved with it: alignment is at the
+                              verse level and the caption says so once. */}
+                          <SourceLanguageLine unit={sourceUnits[verseData.verse]} />
                           {/* The verse line is the translation's language,
                               not the page's: VUL is Latin and must not be
                               announced with an English voice. */}
