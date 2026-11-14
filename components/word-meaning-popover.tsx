@@ -1,6 +1,15 @@
 'use client'
 
-import { useEffect, useRef, useState, type FocusEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { Info } from 'lucide-react'
 import type { SourceToken, VerseUnit } from '@/lib/bible/verse-unit'
@@ -14,6 +23,13 @@ import {
   morphemeNotice,
   wordMeaningReading,
 } from '@/lib/bible/word-meaning'
+import {
+  WORD_MEANING_MARGIN_PX,
+  anchorOutOfView,
+  placeWordMeaning,
+  wordMeaningAnchorId,
+  type PopoverPlacement,
+} from '@/lib/bible/word-meaning-position'
 import { scriptFor, readerGloss } from './chapter-lexicon'
 
 /**
@@ -36,6 +52,9 @@ interface VerseUnitState {
 }
 
 const IDLE: VerseUnitState = { reference: null, status: 'idle', unit: null }
+
+/** The scroll container whose edges the anchor must stay inside. */
+const VERSE_VIEWPORT_SELECTOR = '[data-reader-verse-viewport]'
 
 /**
  * Lazily read one verse's full source record.
@@ -108,26 +127,59 @@ function stripScript(language: SourceToken['language']) {
     : { className: '', lang: undefined, dir: 'auto' as const }
 }
 
+function samePlacement(a: PopoverPlacement | null, b: PopoverPlacement): boolean {
+  return (
+    a !== null &&
+    a.side === b.side &&
+    a.top === b.top &&
+    a.left === b.left &&
+    a.width === b.width &&
+    a.maxHeight === b.maxHeight
+  )
+}
+
+/** Only a real pointing device hovers; a tap's synthetic leave must not dismiss. */
+function isHoverPointer(event: { pointerType: string }): boolean {
+  return event.pointerType !== 'touch'
+}
+
 /**
- * The docked meaning strip.
+ * The meaning card, anchored to the word that opened it.
  *
- * It is deliberately not a floating tooltip. It sits in the reader card below
- * the scrolling verse column, so it never covers the next word, cannot be
- * clipped at a viewport edge, and is equally reachable by pointer, touch and
- * keyboard. `sticky bottom-0` keeps it in view while the reader scrolls the
- * page; `min-h` reserves its space so appearing does not jog the page.
+ * It is a floating surface rather than a docked strip: the reader asked for the
+ * entry to appear where they are looking. The occlusion that made a naive
+ * bubble wrong is handled by placement — one gap under the token's own line
+ * (so the following word, which is to the left on a Hebrew line, is never
+ * covered), a flip above when the space below is short, and a horizontal clamp
+ * into the viewport — all decided by `placeWordMeaning`, which is pure and
+ * tested.
+ *
+ * `pointerEvents: 'none'` on the card is what makes it impossible for the card
+ * to steal the hover that opened it: the pointer is still hit-tested against
+ * the token underneath, so no enter/leave pair is ever manufactured and the
+ * open/close cannot oscillate. The one interactive element (the link to the
+ * full entry) re-enables pointer events for itself, and the reader holds a
+ * ~220ms grace timer between the token and that link so the pointer can travel
+ * there. The timer cannot flicker because re-opening always requires a fresh
+ * 200ms dwell on a token: a dismissal can never cause an immediate re-open.
  *
  * Every field comes from the stored lexicon. There is no AI/AIV input here and
  * no fallback gloss: absent data is named (see `lib/bible/word-meaning.ts`).
  */
-export function WordMeaningStrip({
+export function WordMeaningPopover({
   selection,
   version,
   onDismiss,
+  onHoverRestart,
+  onHoverEnd,
 }: {
   selection: WordMeaningSelection | null
   version: string
   onDismiss: () => void
+  /** Cancel a pending hover dismissal (the pointer reached the card's link). */
+  onHoverRestart: () => void
+  /** Schedule the hover dismissal (the pointer left the token or the link). */
+  onHoverEnd: () => void
 }) {
   const detailState = useVerseUnitDetail(selection?.reference ?? null, version)
   const detail =
@@ -137,7 +189,99 @@ export function WordMeaningStrip({
   const status =
     selection && detailState.reference === selection.reference ? detailState.status : 'idle'
 
-  // A tap/click anywhere outside the strip and outside a token dismisses it.
+  const cardRef = useRef<HTMLDivElement | null>(null)
+  const [placement, setPlacement] = useState<PopoverPlacement | null>(null)
+
+  const anchorId = selection
+    ? wordMeaningAnchorId(selection.reference, selection.token.index)
+    : null
+
+  /**
+   * Read the anchor's live rect and decide the card's position.
+   *
+   * The anchor is looked up by `data-` value rather than held as a node: the
+   * verse re-renders as its detail arrives, and a card that kept a stale node
+   * would sit beside nothing. A missing token — chapter changed, line turned
+   * off, verse re-rendered away — dismisses instead of leaving a card floating
+   * over unrelated text.
+   */
+  const measure = useCallback(() => {
+    if (!anchorId) return
+    const anchor = document.querySelector(`[data-word-meaning-anchor="${anchorId}"]`)
+    const card = cardRef.current
+    if (!anchor || !card) {
+      onDismiss()
+      return
+    }
+
+    const rect = anchor.getBoundingClientRect()
+    const clipElement = anchor.closest(VERSE_VIEWPORT_SELECTOR)
+    const clip = clipElement
+      ? clipElement.getBoundingClientRect()
+      : { top: 0, left: 0, bottom: window.innerHeight, right: window.innerWidth }
+
+    // A token scrolled out of the verse viewport (or the window) has no meaning
+    // surface: the card goes with it rather than hovering over other verses.
+    if (anchorOutOfView(rect, clip)) {
+      onDismiss()
+      return
+    }
+
+    const next = placeWordMeaning({
+      anchor: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
+      card: { width: card.offsetWidth, height: card.offsetHeight },
+      // `clientWidth` excludes the classic scrollbar, so the clamp keeps the
+      // card clear of it on a narrow desktop window too.
+      viewport: {
+        width: document.documentElement.clientWidth || window.innerWidth,
+        height: window.innerHeight,
+      },
+    })
+    setPlacement((previous) => (samePlacement(previous, next) ? previous : next))
+  }, [anchorId, onDismiss])
+
+  // Position before paint: the card is rendered hidden until a placement
+  // exists, so it never flashes at the origin or over the previous token.
+  useLayoutEffect(() => {
+    if (!selection) {
+      setPlacement(null)
+      return
+    }
+    measure()
+  }, [selection, status, measure])
+
+  // Content arriving (the lazy verse read) changes the height, which can change
+  // the side. Re-measure whenever the card itself resizes.
+  useEffect(() => {
+    const card = cardRef.current
+    if (!card || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => measure())
+    observer.observe(card)
+    return () => observer.disconnect()
+  }, [measure, selection])
+
+  // Follow the page and the verse column. Scroll does not bubble, so the
+  // listener is in the capture phase; every scroller in the page is covered.
+  useEffect(() => {
+    if (!selection) return
+    let frame: number | null = null
+    const schedule = () => {
+      if (frame !== null) return
+      frame = window.requestAnimationFrame(() => {
+        frame = null
+        measure()
+      })
+    }
+    window.addEventListener('scroll', schedule, true)
+    window.addEventListener('resize', schedule)
+    return () => {
+      if (frame !== null) window.cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', schedule, true)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [selection, measure])
+
+  // A tap/click anywhere outside the card and outside a token dismisses it.
   // Token clicks re-select on their own click handler, so ignoring tokens here
   // keeps the gesture deterministic.
   useEffect(() => {
@@ -145,7 +289,7 @@ export function WordMeaningStrip({
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target
       if (!(target instanceof Element)) return
-      if (target.closest('[data-reader-token]') || target.closest('[data-word-meaning-strip]')) return
+      if (target.closest('[data-reader-token]') || target.closest('[data-word-meaning-popover]')) return
       onDismiss()
     }
     document.addEventListener('pointerdown', handlePointerDown)
@@ -154,34 +298,52 @@ export function WordMeaningStrip({
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     const next = event.relatedTarget
-    if (next instanceof Element && next.closest('[data-word-meaning-strip], [data-reader-token]')) {
+    if (next instanceof Element && next.closest('[data-word-meaning-popover], [data-reader-token]')) {
       return
     }
     onDismiss()
   }
 
-  return (
+  if (!selection) return null
+
+  // Server rendering has no card to anchor; the portal only ever opens after a
+  // pointer, focus or tap event, so `document` exists here.
+  if (typeof document === 'undefined') return null
+
+  return createPortal(
     <div
-      data-word-meaning-strip
+      ref={cardRef}
+      data-word-meaning-popover
+      data-side={placement?.side ?? 'below'}
       role="region"
       aria-label="Word meaning"
       aria-live="polite"
       aria-atomic="true"
       onBlur={handleBlur}
-      className="sticky bottom-0 z-20 mt-3 min-h-[5.5rem] rounded-t-xl border border-border/70 bg-card/95 px-3 py-2 shadow-[0_-6px_18px_rgba(24,20,10,0.08)] supports-[backdrop-filter]:bg-card/90 supports-[backdrop-filter]:backdrop-blur motion-reduce:transition-none"
+      style={{
+        position: 'fixed',
+        top: placement ? placement.top : 0,
+        left: placement ? placement.left : -9999,
+        // Matches the clamp's margin, so a measured width is already a legal
+        // width and the two never disagree on a narrow viewport.
+        maxWidth: `calc(100vw - ${WORD_MEANING_MARGIN_PX * 2}px)`,
+        maxHeight: placement ? placement.maxHeight : undefined,
+        visibility: placement ? 'visible' : 'hidden',
+        // The card can never intercept the hover that opened it. The link
+        // inside re-enables pointer events for itself (see below).
+        pointerEvents: 'none',
+      }}
+      className="z-50 w-max overflow-y-auto overscroll-contain rounded-xl border border-border/70 bg-card/95 px-3 py-2 shadow-xl supports-[backdrop-filter]:bg-card/90 supports-[backdrop-filter]:backdrop-blur animate-in fade-in-0 motion-reduce:animate-none"
     >
-      {selection ? (
-        <ActiveWord
-          selection={selection}
-          detail={detail}
-          status={status}
-        />
-      ) : (
-        <p className="flex min-h-[4.5rem] items-center text-xs text-muted-foreground" dir="ltr" lang="en">
-          Hover, tap, or focus a source word to read its stored lexicon entry.
-        </p>
-      )}
-    </div>
+      <ActiveWord
+        selection={selection}
+        detail={detail}
+        status={status}
+        onHoverRestart={onHoverRestart}
+        onHoverEnd={onHoverEnd}
+      />
+    </div>,
+    document.body,
   )
 }
 
@@ -189,10 +351,14 @@ function ActiveWord({
   selection,
   detail,
   status,
+  onHoverRestart,
+  onHoverEnd,
 }: {
   selection: WordMeaningSelection
   detail: SourceToken | null
   status: VerseUnitState['status']
+  onHoverRestart: () => void
+  onHoverEnd: () => void
 }) {
   const { token, reference } = selection
   const script = stripScript(token.language ?? detail?.language)
@@ -208,6 +374,21 @@ function ActiveWord({
       }`
     : null
   const showUnreadable = status === 'error' && reading.hasStrongs
+
+  /**
+   * The link is the only pointer target in the card. Entering it keeps the card
+   * alive; leaving it hands the decision back to the reader's grace timer. A
+   * touch tap fires a synthetic leave, so only a pointing device is considered.
+   */
+  const linkHandlers = {
+    onPointerEnter: (event: ReactPointerEvent<HTMLAnchorElement>) => {
+      if (isHoverPointer(event)) onHoverRestart()
+    },
+    onPointerLeave: (event: ReactPointerEvent<HTMLAnchorElement>) => {
+      if (isHoverPointer(event)) onHoverEnd()
+    },
+    onPointerDown: () => onHoverRestart(),
+  }
 
   return (
     <div className="space-y-1.5" dir="ltr" lang="en">
@@ -312,7 +493,13 @@ function ActiveWord({
         <span>Lexicon record only; no machine-generated text.</span>
         {reading.gloss && !reading.notice ? <span className="italic">{WORD_MEANING_TRUNCATED}</span> : null}
         {lexiconHref ? (
-          <Link href={lexiconHref} className="font-medium text-accent underline-offset-2 hover:underline">
+          <Link
+            href={lexiconHref}
+            // The card body is transparent to the pointer; the one thing the
+            // reader must be able to click opts back in.
+            className="pointer-events-auto font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
+            {...linkHandlers}
+          >
             Open the full lexicon entry →
           </Link>
         ) : null}

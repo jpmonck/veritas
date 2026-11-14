@@ -13,7 +13,7 @@ import {
 import { buildVerseUnit } from '@/lib/bible/verse-unit'
 
 /**
- * The docked meaning strip is a lexicon-only surface. These tests pin the
+ * The meaning card is a lexicon-only surface. These tests pin the
  * absences: a token without a Strong's number must say there is no entry, a
  * token with an entry but no gloss must say that, and no other field on the
  * token (including AI-shaped fields) may become a gloss.

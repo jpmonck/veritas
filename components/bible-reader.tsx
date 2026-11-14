@@ -19,7 +19,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Switch } from '@/components/ui/switch'
 import { ChapterLexicon, scriptFor } from './chapter-lexicon'
-import { WordMeaningStrip, type WordMeaningSelection } from './word-meaning-strip'
+import { WordMeaningPopover, type WordMeaningSelection } from './word-meaning-popover'
+import { wordMeaningAnchorId } from '@/lib/bible/word-meaning-position'
 import {
   ReaderPersonalGlosses,
   type ReaderPersonalGlossWord,
@@ -457,28 +458,48 @@ function sourceIncompleteNote(unit: VerseUnit): string {
 const WORD_MEANING_HOVER_DELAY_MS = 200
 
 /**
+ * How long a hover-opened card survives after the pointer leaves its word.
+ *
+ * The card itself is transparent to the pointer (so it cannot steal the hover
+ * that opened it), which means the only way to reach its link is to travel
+ * there. This is that travel time: leave the word and the card stays put;
+ * reach the link and the reader cancels the dismissal. Short enough that a card
+ * never outlives the reader's attention, long enough for a short diagonal.
+ */
+const WORD_MEANING_HOVER_GRACE_MS = 220
+
+/**
  * One stored source word.
  *
- * It is a button, not a link: selecting a word now opens the docked meaning
- * strip, and the strip owns the link to the full entry. The native `title`
- * tooltip is gone with it — one word, one meaning surface.
+ * It is a button, not a link: selecting a word opens the meaning card anchored
+ * to this word, and the card owns the link to the full entry. The native
+ * `title` tooltip is gone with it — one word, one meaning surface.
  *
  * Hover waits 200ms before opening, so sweeping across a line does not strobe;
  * focus (keyboard) and click/tap open immediately. `tabIndex` is the roving
  * value supplied by the line, so a verse contributes exactly one tab stop.
+ *
+ * Hover is tracked with pointer events rather than mouse events so a touch tap
+ * cannot schedule a hover dismissal of the card it just opened.
  */
 function SourceTokenView({
   token,
+  anchorId,
   tabIndex,
   onSelect,
   onDismiss,
+  onHoverStart,
+  onHoverEnd,
   onKeyDown,
   buttonRef,
 }: {
   token: SourceToken
+  anchorId: string
   tabIndex: number
   onSelect: () => void
   onDismiss: () => void
+  onHoverStart: () => void
+  onHoverEnd: () => void
   onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void
   buttonRef: (node: HTMLButtonElement | null) => void
 }) {
@@ -503,24 +524,32 @@ function SourceTokenView({
       ref={buttonRef}
       type="button"
       data-reader-token
+      data-word-meaning-anchor={anchorId}
       tabIndex={tabIndex}
       dir={script.dir}
       lang={script.lang}
-      onMouseEnter={() => {
+      onPointerEnter={(event) => {
+        // A tap is a click, not a hover; only a pointing device opens on dwell.
+        if (event.pointerType === 'touch') return
+        onHoverStart()
         cancelPendingHover()
         timer.current = setTimeout(() => {
           timer.current = null
           onSelect()
         }, WORD_MEANING_HOVER_DELAY_MS)
       }}
-      onMouseLeave={cancelPendingHover}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'touch') return
+        cancelPendingHover()
+        onHoverEnd()
+      }}
       onFocus={() => {
         cancelPendingHover()
         onSelect()
       }}
       onBlur={(event) => {
         const next = event.relatedTarget
-        if (next instanceof Element && next.closest('[data-reader-token], [data-word-meaning-strip]')) {
+        if (next instanceof Element && next.closest('[data-reader-token], [data-word-meaning-popover]')) {
           return
         }
         onDismiss()
@@ -557,10 +586,14 @@ const SourceLanguageLine = memo(function SourceLanguageLine({
   unit,
   onSelectToken,
   onDismiss,
+  onHoverStart,
+  onHoverEnd,
 }: {
   unit?: VerseUnit
   onSelectToken: (token: SourceToken, reference: string) => void
   onDismiss: () => void
+  onHoverStart: () => void
+  onHoverEnd: () => void
 }) {
   const tokens = unit?.source.tokens ?? []
   const [activeIndex, setActiveIndex] = useState(0)
@@ -624,12 +657,15 @@ const SourceLanguageLine = memo(function SourceLanguageLine({
         <SourceTokenView
           key={`${token.index}-${token.form}`}
           token={token}
+          anchorId={wordMeaningAnchorId(unit.reference, token.index)}
           tabIndex={index === rovingIndex ? 0 : -1}
           onSelect={() => {
             setActiveIndex(index)
             onSelectToken(token, unit.reference)
           }}
           onDismiss={onDismiss}
+          onHoverStart={onHoverStart}
+          onHoverEnd={onHoverEnd}
           onKeyDown={(event) => handleTokenKeyDown(event, index)}
           buttonRef={(node) => {
             buttonRefs.current[index] = node
@@ -829,7 +865,7 @@ export function BibleReader({
   }, [interlinearEnabled, pathname, router])
 
   /**
-   * Select a token for the meaning strip. Selecting the same token again keeps
+   * Select a token for the meaning card. Selecting the same token again keeps
    * the existing object, so re-hovering an open word does not re-render the
    * chapter or refetch the verse.
    */
@@ -848,9 +884,42 @@ export function BibleReader({
     })
   }, [])
 
-  const dismissWordMeaning = useCallback(() => setWordMeaning(null), [])
+  /**
+   * The hover grace timer.
+   *
+   * A hover-opened card is anchored to its word and transparent to the pointer,
+   * so it cannot hold itself open; the only reason to wait before closing is
+   * that the link to the full entry has to be reachable. Leaving the word arms
+   * this timer, reaching the link cancels it. The timer is also cleared by
+   * every other dismissal, so a pending close can never fire into a newer
+   * selection.
+   */
+  const hoverDismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Escape dismisses the strip. It does not move chapter focus, and the reader's
+  const cancelHoverDismiss = useCallback(() => {
+    if (hoverDismissTimer.current !== null) {
+      clearTimeout(hoverDismissTimer.current)
+      hoverDismissTimer.current = null
+    }
+  }, [])
+
+  const dismissWordMeaning = useCallback(() => {
+    cancelHoverDismiss()
+    setWordMeaning(null)
+  }, [cancelHoverDismiss])
+
+  const scheduleHoverDismiss = useCallback(() => {
+    cancelHoverDismiss()
+    hoverDismissTimer.current = setTimeout(() => {
+      hoverDismissTimer.current = null
+      setWordMeaning(null)
+    }, WORD_MEANING_HOVER_GRACE_MS)
+  }, [cancelHoverDismiss])
+
+  // A pending close must not outlive the reader.
+  useEffect(() => cancelHoverDismiss, [cancelHoverDismiss])
+
+  // Escape dismisses the card. It does not move chapter focus, and the reader's
   // arrow-key chapter navigation is untouched.
   useEffect(() => {
     if (!wordMeaning) return
@@ -1596,7 +1665,12 @@ export function BibleReader({
                   aligned to the verse, not word-by-word to the English.
                 </p>
               )}
-              <ScrollArea className="h-[600px] pr-4">
+              {/* The verse viewport. It is the clip the meaning card must stay
+                  inside: a token scrolled out of this box takes its card with
+                  it. The extra 100px is the space the docked strip used to
+                  reserve below (5.5rem of card plus its 0.75rem gap), now
+                  returned to the verse column because the card floats. */}
+              <ScrollArea data-reader-verse-viewport className="h-[700px] pr-4">
                 <TooltipProvider delayDuration={150}>
                 <div className="space-y-4">
                   {verses.map((verseData, index) => {
@@ -1652,6 +1726,8 @@ export function BibleReader({
                               unit={sourceUnits[verseData.verse]}
                               onSelectToken={selectSourceToken}
                               onDismiss={dismissWordMeaning}
+                              onHoverStart={cancelHoverDismiss}
+                              onHoverEnd={scheduleHoverDismiss}
                             />
                           )}
                           {/* The verse line is the translation's language and
@@ -1684,14 +1760,20 @@ export function BibleReader({
                 </div>
                 </TooltipProvider>
               </ScrollArea>
-              {/* The docked meaning strip. It lives outside the scrolling
-                  verse column so opening it never covers the line being read,
-                  and its reserved minimum height stops it jogging the page. */}
+              {/* The meaning card is portalled to the document and positioned
+                  from the hovered token's rect, so it can sit beside the word
+                  the reader is looking at without reserving any layout space
+                  here (the verse viewport above reclaimed it) and without
+                  pushing the page around when it opens. Rendered only while
+                  the source line is on: with it off there is nothing to anchor
+                  to and no card. */}
               {interlinearEnabled && (
-                <WordMeaningStrip
+                <WordMeaningPopover
                   selection={wordMeaning}
                   version={sourceLineVersion}
                   onDismiss={dismissWordMeaning}
+                  onHoverRestart={cancelHoverDismiss}
+                  onHoverEnd={scheduleHoverDismiss}
                 />
               )}
               {/* Attribution travels with the text that was actually served.

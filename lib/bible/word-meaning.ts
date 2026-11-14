@@ -1,7 +1,7 @@
 /**
- * What the reader's docked word-meaning strip may say about one token.
+ * What the reader's word-meaning card may say about one token.
  *
- * The strip is a lexicon surface, so its rules are the project's honesty rules:
+ * The card is a lexicon surface, so its rules are the project's honesty rules:
  *
  * - A token with no Strong's number has no lexicon entry to show. It says so;
  *   it never gets a gloss from the surrounding verse, the book, or a model.
