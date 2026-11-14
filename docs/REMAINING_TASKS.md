@@ -530,3 +530,19 @@ with the exact finding recorded; none can be solved by a URL guess.
 ### P3 - browser verification
 Phase-2 lexicon rendering and the voice-capture upload path are covered by
 server-side tests only. Neither has been exercised in a browser end to end.
+
+### Lexicon corpus synthesis - refresh the derived view after an import
+`public.lexicon_word_verses` is a materialised view (one row per language,
+Strong's number and verse) that backs `lexicon_collocations`,
+`lexicon_concentration`, `lexicon_concentration_outliers`,
+`lexicon_cluster_seeds` and `lexicon_cooccurrence_matrix`. It is derived from
+`lexicon_corpus_tokens`; after any corpus import run
+
+    refresh materialized view public.lexicon_word_verses;
+
+or the analysis endpoints keep serving the previous census. Minimum support is
+mandatory and printed with every result: collocation pairs need n = 5 shared
+verses; the cluster vocabulary needs >= 30 tokens per number with pair support
+>= 2 shared verses; concentration outliers need >= 30 tokens within <= 3 books.
+The Aramaic corpus is 269 verses / 4,828 tokens with 2 mixed verses, so Aramaic
+figures are a census of a small corpus, not an estimate of the language.
