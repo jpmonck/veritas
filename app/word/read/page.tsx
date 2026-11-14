@@ -12,6 +12,9 @@ function BibleReaderWrapper() {
   const normalizedTranslation = translation === 'AISRC' ? 'AIV' : translation
   const book = searchParams.get('book') || undefined
   const chapter = searchParams.get('chapter') ? parseInt(searchParams.get('chapter')!) : undefined
+  // `null` when the deep link says nothing, so the reader can fall back to the
+  // reader's stored preference and then to ON.
+  const interlinear = searchParams.get('interlinear')
 
   return (
     <div className="min-h-screen bg-background pt-20 pb-16">
@@ -21,6 +24,7 @@ function BibleReaderWrapper() {
           translation={normalizedTranslation}
           initialBook={book}
           initialChapter={chapter}
+          initialInterlinear={interlinear}
         />
       </div>
     </div>

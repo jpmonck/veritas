@@ -1,13 +1,25 @@
 'use client'
 
-import { useState, useEffect, useRef, useMemo, Fragment, useCallback, type ReactNode } from 'react'
+import {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  Fragment,
+  useCallback,
+  memo,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { AlertTriangle, Book, ChevronLeft, ChevronRight, Loader2, RefreshCcw, ShieldCheck, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Switch } from '@/components/ui/switch'
 import { ChapterLexicon, scriptFor } from './chapter-lexicon'
+import { WordMeaningStrip, type WordMeaningSelection } from './word-meaning-strip'
 import {
   ReaderPersonalGlosses,
   type ReaderPersonalGlossWord,
@@ -32,6 +44,23 @@ import {
 } from '@/lib/bible/versions'
 import { servedEditionNotice, servedEditionName } from './edition-notice'
 import type { VerseUnit, SourceToken } from '@/lib/bible/verse-unit'
+import {
+  interlinearSearch,
+  parseInterlinearValue,
+  readStoredInterlinear,
+  resolveInterlinearPreference,
+  writeStoredInterlinear,
+} from '@/lib/bible/interlinear-preference'
+
+/** `localStorage` can throw on access itself in some privacy modes. */
+function browserStorage(): Storage | null {
+  if (typeof window === 'undefined') return null
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
 
 interface WordStudyNote {
   word?: string
@@ -376,6 +405,11 @@ interface BibleReaderProps {
   translation: string
   initialBook?: string
   initialChapter?: number
+  /**
+   * The raw `?interlinear=` value. `null`/absent means "no URL opinion": the
+   * reader then consults its stored preference and finally defaults to ON.
+   */
+  initialInterlinear?: string | null
 }
 
 const BOOKS = BIBLE_BOOKS
@@ -420,36 +454,86 @@ function sourceIncompleteNote(unit: VerseUnit): string {
   }
 }
 
-function SourceTokenView({ token }: { token: SourceToken }) {
+const WORD_MEANING_HOVER_DELAY_MS = 200
+
+/**
+ * One stored source word.
+ *
+ * It is a button, not a link: selecting a word now opens the docked meaning
+ * strip, and the strip owns the link to the full entry. The native `title`
+ * tooltip is gone with it — one word, one meaning surface.
+ *
+ * Hover waits 200ms before opening, so sweeping across a line does not strobe;
+ * focus (keyboard) and click/tap open immediately. `tabIndex` is the roving
+ * value supplied by the line, so a verse contributes exactly one tab stop.
+ */
+function SourceTokenView({
+  token,
+  tabIndex,
+  onSelect,
+  onDismiss,
+  onKeyDown,
+  buttonRef,
+}: {
+  token: SourceToken
+  tabIndex: number
+  onSelect: () => void
+  onDismiss: () => void
+  onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void
+  buttonRef: (node: HTMLButtonElement | null) => void
+}) {
   // A token with no classified language is rendered without a script claim
   // rather than borrowing the verse's or defaulting to Hebrew.
   const script = token.language
     ? scriptFor(token.language)
     : { className: '', lang: undefined, dir: 'auto' as const }
-  const className = `rounded-sm px-0.5 ${script.className} text-[0.95rem] leading-snug ${
-    token.strongs ? 'hover:bg-muted' : ''
-  }`
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  if (!token.strongs) {
-    return (
-      <span className={className} dir={script.dir} lang={script.lang} title={token.gloss}>
-        {token.form}
-      </span>
-    )
-  }
+  const cancelPendingHover = useCallback(() => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current)
+      timer.current = null
+    }
+  }, [])
+
+  useEffect(() => cancelPendingHover, [cancelPendingHover])
 
   return (
-    <Link
-      href={`/lexicon/${encodeURIComponent(token.strongs)}${
-        token.language ? `?language=${token.language}` : ''
-      }`}
-      className={className}
+    <button
+      ref={buttonRef}
+      type="button"
+      data-reader-token
+      tabIndex={tabIndex}
       dir={script.dir}
       lang={script.lang}
-      title={token.gloss}
+      onMouseEnter={() => {
+        cancelPendingHover()
+        timer.current = setTimeout(() => {
+          timer.current = null
+          onSelect()
+        }, WORD_MEANING_HOVER_DELAY_MS)
+      }}
+      onMouseLeave={cancelPendingHover}
+      onFocus={() => {
+        cancelPendingHover()
+        onSelect()
+      }}
+      onBlur={(event) => {
+        const next = event.relatedTarget
+        if (next instanceof Element && next.closest('[data-reader-token], [data-word-meaning-strip]')) {
+          return
+        }
+        onDismiss()
+      }}
+      onClick={() => {
+        cancelPendingHover()
+        onSelect()
+      }}
+      onKeyDown={onKeyDown}
+      className={`rounded-sm px-0.5 ${script.className} text-[0.95rem] leading-snug transition-colors motion-reduce:transition-none hover:bg-muted focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45`}
     >
       {token.form}
-    </Link>
+    </button>
   )
 }
 
@@ -461,11 +545,34 @@ function SourceTokenView({ token }: { token: SourceToken }) {
  * note instead of a forged running text, and the note never pretends the words
  * that are present are the verse. There is no attempt to align these tokens to
  * English words: the corpus stores no such alignment.
+ *
+ * Tab order: a Psalm has 176 verses and one interlinear line per verse. Making
+ * every token a tab stop would add thousands of stops between the reader and
+ * the rest of the page, so each line is one roving stop: the first token is
+ * tabbable and Left/Right (respecting the line's direction) move within the
+ * verse, Home/End jump to its ends. Tab then leaves the verse for the next
+ * one. With the interlinear line off there are no stops at all.
  */
-function SourceLanguageLine({ unit }: { unit?: VerseUnit }) {
+const SourceLanguageLine = memo(function SourceLanguageLine({
+  unit,
+  onSelectToken,
+  onDismiss,
+}: {
+  unit?: VerseUnit
+  onSelectToken: (token: SourceToken, reference: string) => void
+  onDismiss: () => void
+}) {
+  const tokens = unit?.source.tokens ?? []
+  const [activeIndex, setActiveIndex] = useState(0)
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([])
+
+  useEffect(() => {
+    setActiveIndex(0)
+  }, [unit?.reference])
+
   if (!unit) return null
 
-  if (unit.source.tokens.length === 0 || !unit.source.coverage.complete) {
+  if (tokens.length === 0 || !unit.source.coverage.complete) {
     return (
       <p className="text-[11px] italic leading-snug text-muted-foreground" dir="ltr" lang="en">
         {sourceIncompleteNote(unit)}
@@ -479,22 +586,66 @@ function SourceLanguageLine({ unit }: { unit?: VerseUnit }) {
     unit.source.language === 'hebrew' ||
     unit.source.language === 'aramaic' ||
     unit.source.language === 'mixed'
+  const rovingIndex = Math.min(activeIndex, tokens.length - 1)
+
+  const focusToken = (index: number) => {
+    const next = Math.max(0, Math.min(tokens.length - 1, index))
+    setActiveIndex(next)
+    buttonRefs.current[next]?.focus()
+  }
+
+  const handleTokenKeyDown = (
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    let next: number | null = null
+    if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = tokens.length - 1
+    else if (event.key === 'ArrowRight') next = index + (rightToLeft ? -1 : 1)
+    else if (event.key === 'ArrowLeft') next = index + (rightToLeft ? 1 : -1)
+
+    if (next === null) return
+    // Stop the reader's chapter navigation from also seeing the arrow key.
+    event.preventDefault()
+    focusToken(next)
+  }
+
   return (
     <div
       className={`flex flex-wrap items-baseline gap-x-2 gap-y-0.5 ${
         rightToLeft ? 'justify-end' : ''
       }`}
       dir={unit.source.language === 'unknown' ? 'auto' : rightToLeft ? 'rtl' : 'ltr'}
-      aria-label={`Source text for ${unit.reference}`}
+      role="group"
+      data-interlinear-tokens
+      aria-label={`Source text for ${unit.reference}. Hover, tap, or focus a word for its lexicon entry.`}
     >
-      {unit.source.tokens.map((token) => (
-        <SourceTokenView key={`${token.index}-${token.form}`} token={token} />
+      {tokens.map((token, index) => (
+        <SourceTokenView
+          key={`${token.index}-${token.form}`}
+          token={token}
+          tabIndex={index === rovingIndex ? 0 : -1}
+          onSelect={() => {
+            setActiveIndex(index)
+            onSelectToken(token, unit.reference)
+          }}
+          onDismiss={onDismiss}
+          onKeyDown={(event) => handleTokenKeyDown(event, index)}
+          buttonRef={(node) => {
+            buttonRefs.current[index] = node
+          }}
+        />
       ))}
     </div>
   )
-}
+})
 
-export function BibleReader({ translation: initialTranslation, initialBook = 'John', initialChapter = 1 }: BibleReaderProps) {
+export function BibleReader({
+  translation: initialTranslation,
+  initialBook = 'John',
+  initialChapter = 1,
+  initialInterlinear = null,
+}: BibleReaderProps) {
   const requestedInitial = (initialTranslation || 'ESV').trim() || 'ESV'
   const [selectedBook, setSelectedBook] = useState(initialBook)
   const [selectedChapter, setSelectedChapter] = useState(initialChapter)
@@ -511,6 +662,20 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
   // Textus Receptus rows for the verses the critical text omits.
   const sourceLineVersion = sourceLineVersionFor(translation)
   const sourceLineEnabled = Boolean(edition && !edition.unavailable)
+  /**
+   * Interlinear preference. The URL is explicit, storage is remembered, ON is
+   * the pre-control default. `resolved` starts false only when the URL says
+   * nothing, so the chapter-unit request cannot start before storage has been
+   * consulted — turning the line off therefore costs zero source requests.
+   */
+  const [interlinearEnabled, setInterlinearEnabled] = useState(() =>
+    resolveInterlinearPreference({ param: initialInterlinear }),
+  )
+  const [interlinearResolved, setInterlinearResolved] = useState(
+    () => parseInterlinearValue(initialInterlinear) !== null,
+  )
+  /** The word whose meaning strip is open, if any. */
+  const [wordMeaning, setWordMeaning] = useState<WordMeaningSelection | null>(null)
   /**
    * Source-language lines keyed by English verse number. Loaded once per
    * chapter from `/api/bible/chapter-unit`; an empty map (a failed request, an
@@ -544,11 +709,19 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
   }, [verses, selectedBook, selectedChapter])
 
   useEffect(() => {
+    if (interlinearResolved) return
+    const stored = readStoredInterlinear(browserStorage())
+    setInterlinearEnabled(resolveInterlinearPreference({ param: initialInterlinear, stored }))
+    setInterlinearResolved(true)
+  }, [initialInterlinear, interlinearResolved])
+
+  useEffect(() => {
     if (translation === 'AIV' && uiLanguageLoading) {
       return
     }
     setVerses([]) // Clear previous verses when changing
     setChapterNotice(null)
+    setWordMeaning(null)
     loadChapter()
   }, [selectedBook, selectedChapter, translation, aiMode, uiLanguage, uiLanguageLoading])
 
@@ -561,10 +734,17 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
    * tokens only; the English chapter still comes from the reader's existing
    * request. A failure here is not an error state: there is simply no source
    * line, which is the pre-feature rendering.
+   *
+   * The request is gated on the resolved preference: with the line OFF there
+   * is nothing to render, so no bytes are fetched. `ChapterLexicon` has its own
+   * `/api/bible/chapter-lexicon` read and does not share this request, so this
+   * gate cannot break it.
    */
   useEffect(() => {
     setSourceUnits({})
-    if (!selectedBook || !selectedChapter || !sourceLineEnabled) return
+    if (!selectedBook || !selectedChapter || !sourceLineEnabled || !interlinearResolved || !interlinearEnabled) {
+      return
+    }
 
     const controller = new AbortController()
     const params = new URLSearchParams({
@@ -600,7 +780,14 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
       })
 
     return () => controller.abort()
-  }, [selectedBook, selectedChapter, sourceLineVersion, sourceLineEnabled])
+  }, [
+    selectedBook,
+    selectedChapter,
+    sourceLineVersion,
+    sourceLineEnabled,
+    interlinearEnabled,
+    interlinearResolved,
+  ])
 
   /**
    * Change the English edition and put it in the URL.
@@ -621,6 +808,58 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
     },
     [pathname, router],
   )
+
+  /**
+   * Turn the source line ON/OFF.
+   *
+   * Both persistence layers are written on every toggle: `localStorage` for the
+   * next bare visit, and `?interlinear=on|off` for this URL and any shared link.
+   * Every other parameter is preserved, so `translation=VUL` keeps resolving.
+   */
+  const toggleInterlinear = useCallback(() => {
+    const next = !interlinearEnabled
+    setInterlinearEnabled(next)
+    setInterlinearResolved(true)
+    writeStoredInterlinear(browserStorage(), next)
+    if (!next) setWordMeaning(null)
+    if (typeof window === 'undefined') return
+    router.replace(`${pathname}?${interlinearSearch(window.location.search, next)}`, {
+      scroll: false,
+    })
+  }, [interlinearEnabled, pathname, router])
+
+  /**
+   * Select a token for the meaning strip. Selecting the same token again keeps
+   * the existing object, so re-hovering an open word does not re-render the
+   * chapter or refetch the verse.
+   */
+  const selectSourceToken = useCallback((token: SourceToken, reference: string) => {
+    setWordMeaning((previous) => {
+      if (
+        previous &&
+        previous.reference === reference &&
+        previous.token.index === token.index &&
+        previous.token.form === token.form &&
+        previous.token.strongs === token.strongs
+      ) {
+        return previous
+      }
+      return { token, reference }
+    })
+  }, [])
+
+  const dismissWordMeaning = useCallback(() => setWordMeaning(null), [])
+
+  // Escape dismisses the strip. It does not move chapter focus, and the reader's
+  // arrow-key chapter navigation is untouched.
+  useEffect(() => {
+    if (!wordMeaning) return
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setWordMeaning(null)
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [wordMeaning])
 
   const loadChapter = async () => {
     const requestedEdition = editionForCode(translation)
@@ -1132,10 +1371,19 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
         return
       }
 
+      // A token consumed the arrow key for roving focus (it calls
+      // preventDefault), and chapter navigation must not fight that.
+      if (event.defaultPrevented) {
+        return
+      }
+
       const target = event.target as HTMLElement | null
       if (target) {
         const tagName = target.tagName.toLowerCase()
         if (target.isContentEditable || ['input', 'textarea', 'select'].includes(tagName)) {
+          return
+        }
+        if (target instanceof Element && target.closest('[data-interlinear-tokens]')) {
           return
         }
       }
@@ -1320,10 +1568,29 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                   <p>{chapterNotice}</p>
                 </div>
               )}
+              {/* The control is always available, so the line can be turned on
+                  before the source request has finished. Turning it off stops
+                  the request as well as the rendering. */}
+              <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border/60 pb-2">
+                <Switch
+                  id="interlinear-toggle"
+                  checked={interlinearEnabled}
+                  onCheckedChange={toggleInterlinear}
+                  aria-label="Show interlinear source line"
+                />
+                <label htmlFor="interlinear-toggle" className="text-xs font-medium text-foreground">
+                  Interlinear source line
+                </label>
+                <span className="text-[11px] leading-snug text-muted-foreground" dir="ltr" lang="en">
+                  {interlinearEnabled
+                    ? 'Hover, tap, or focus a source word to read its stored lexicon entry.'
+                    : 'Off. The English reading is unchanged.'}
+                </span>
+              </div>
               {/* One caption for the whole chapter. The source lines are
                   aligned to their verse, not to individual English words; the
                   corpus stores no word alignment, so nothing may imply one. */}
-              {Object.keys(sourceUnits).length > 0 && (
+              {interlinearEnabled && Object.keys(sourceUnits).length > 0 && (
                 <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground" dir="ltr" lang="en">
                   Source-language lines show the stored Greek, Hebrew or Aramaic for each verse. They are
                   aligned to the verse, not word-by-word to the English.
@@ -1380,7 +1647,13 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                           {/* The stored source line sits above the English,
                               never interleaved with it: alignment is at the
                               verse level and the caption says so once. */}
-                          <SourceLanguageLine unit={sourceUnits[verseData.verse]} />
+                          {interlinearEnabled && (
+                            <SourceLanguageLine
+                              unit={sourceUnits[verseData.verse]}
+                              onSelectToken={selectSourceToken}
+                              onDismiss={dismissWordMeaning}
+                            />
+                          )}
                           {/* The verse line is the translation's language and
                               typeface, not the page's: VUL is Latin and must
                               not be announced with an English voice, and its
@@ -1411,6 +1684,16 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                 </div>
                 </TooltipProvider>
               </ScrollArea>
+              {/* The docked meaning strip. It lives outside the scrolling
+                  verse column so opening it never covers the line being read,
+                  and its reserved minimum height stops it jogging the page. */}
+              {interlinearEnabled && (
+                <WordMeaningStrip
+                  selection={wordMeaning}
+                  version={sourceLineVersion}
+                  onDismiss={dismissWordMeaning}
+                />
+              )}
               {/* Attribution travels with the text that was actually served.
                   For NASB/CSB that is the WEB stand-in, so the footer credits
                   WEB and says the requested edition's text is not served. */}
