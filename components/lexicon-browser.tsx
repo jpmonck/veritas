@@ -199,7 +199,9 @@ function clip(text: string, max: number): string {
  * stored segmentation of the token that made the match, and names each bound
  * part from the stored morphology — preposition, article, conjunction,
  * direct-object marker — with the separate number the corpus uses for it.
- * When no occurrence was read, it does not cite a number it could not check.
+ * The number comes only from the cited occurrence, so it is never a claim the
+ * passage does not support; when no occurrence could be read, no number is
+ * shown at all.
  */
 function FusedMatch({ entry, match }: { entry: LexiconEntry; match: LexiconSearchMatch }) {
   const decomposition = match.decomposition
@@ -238,7 +240,6 @@ function FusedMatch({ entry, match }: { entry: LexiconEntry; match: LexiconSearc
         <p className="mt-1 text-xs text-muted-foreground">
           {match.prefix.label}
           {match.prefix.gloss ? ` · “${match.prefix.gloss}”` : ''}
-          {match.prefix.ambiguous ? '' : ` · ${match.prefix.strongsNumber}`}
         </p>
       )}
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">

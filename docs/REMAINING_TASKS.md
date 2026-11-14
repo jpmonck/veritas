@@ -718,8 +718,8 @@ morphology, not ordering:
   `to say, speak, command, promise, think`; the literal token `said` is nowhere
   in the entry. No band assignment can match a word the entry does not contain.
   The junk leader is gone — `said` now returns H5002 `said` (a noun, "utterance")
-  then H3190, and H6666 "righteousness" is demoted to band 7 — but H559 still
-  will not surface.
+  then H3190, and H6666 "righteousness" sits with the partial spellings, below
+  every gloss band — but H559 still will not surface.
 - `word` → **G3056** λόγος is rank 8; the leaders are G2036 ἔπω "to speak" and
   G1653 ἐλεέω, whose usage lists contain "word". Same cause.
 
@@ -745,9 +745,23 @@ tested against the benchmark; a wrong stem scores worse than no match.
   number's prefix threaded through the API response into the empty state; left
   undone because the empty state's advice — "or the other language" — already
   names the remedy, and the short-circuit is not worth destabilising for it.
-- **Short spellings (`≤ 4` letters) cannot outrank glosses.** `day`, `law`,
-  `sin`, `son` are English words before they are transliterations, so a matched
-  transliteration of four letters or fewer sits in band 6. This is why `day`
-  now finds H3117 through its gloss rather than through H1767 דַּי. It also
-  means a reader who types a four-letter *transliteration* and gets a
-  gloss-matching entry first is seeing the intended order, not a miss.
+- **A short spelling is identity; a short *sound* is a coincidence.** The
+  transliteration or lemma a reader types *is* the entry, at any length, so
+  `ben` → H1121 בֵּן, `bat` → H1323 בַּת and `lev` → H3820 לֵב are band 1 and
+  the exact spelling is never outranked by a decomposition, a bracketed name
+  (`[Ben]jaminite`) or a prefix split. What stays gated is the weaker claim
+  that a short string merely *sounds* like an entry: an exact sound key or
+  respelling of four letters or fewer sits below every gloss band, which is
+  why `law` reaches H8451 through its outline (`law, direction, instruction`)
+  and H3809 לָא (`la`, respelled `law`) does not lead. `day` is a genuine tie
+  — H1767 דַּי's transliteration and H3117 יוֹם's gloss are both band 1 — and
+  frequency settles it in H3117's favour (2303 occurrences to 39).
+- **A composed prefix reading must be attested.** A Hebrew key only resolves
+  through a bound prefix when a stored `hebrew_occurrences.form` actually
+  writes that two-part token, and the occurrence's own morphology must give
+  the bound part one of the numbers the typed key implies. So `bereshit` →
+  H7225 via Genesis 1:1 `בְּ/רֵאשִׁ֖ית` stands, while `bara` does **not**
+  resolve to H772 אֲרַע: Daniel 7:23 has `בְ/אַרְעָ֔/א`, three parts, and the
+  article written as a suffix. An unattested composition is not offered at
+  all, and a result card never names a morpheme number its cited passage does
+  not carry.

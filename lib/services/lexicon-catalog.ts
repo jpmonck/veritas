@@ -15,6 +15,7 @@ import { spokenReading } from '@/lib/services/spoken-reading'
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge'
 import { normalizeStrongsId, strongsLookupKey } from '@/lib/services/strongs'
 import {
+  attestedComposition,
   decomposeFusedForm,
   foldTransliteration,
   HEBREW_BOUND_PREFIXES,
@@ -427,8 +428,13 @@ function findPrefixedEntries(
   return [...sightings.values()]
 }
 
-/** Bound decompositions are read for the page only, and only for these many. */
-const PREFIX_DECOMPOSITION_LIMIT = 8
+/**
+ * How many composed readings are checked against the corpus before ranking. A
+ * short key can compose at most a handful (the prefix inventory is nine
+ * readings, and each must leave a real core key), so this is a safety cap, not
+ * a page size.
+ */
+const PREFIX_ATTESTATION_LIMIT = 12
 
 /**
  * A common word can have thousands of stored occurrences; the read is capped
@@ -438,7 +444,18 @@ const PREFIX_DECOMPOSITION_LIMIT = 8
  */
 const PREFIX_OCCURRENCE_READ_LIMIT = 1000
 
-async function loadFusedDecomposition(
+/**
+ * The attested occurrence that backs this composition, or `null`.
+ *
+ * A card may only name a morpheme number the cited passage actually carries, so
+ * the number is accepted only when the stored morphology of *this* occurrence
+ * gives the prefix one of the numbers the typed key implies. There is no
+ * role-only fallback: H772's card used to claim the preposition H9003 while the
+ * passage it cited (Jeremiah 10:11) carries H9006 "from", and H690 claimed a
+ * number with no attested decomposition at all. Saying nothing is better than
+ * naming a morpheme the verse does not have.
+ */
+async function loadAttestedDecomposition(
   client: SupabaseClient,
   language: LexiconLanguage,
   word: LexiconEntry,
@@ -476,53 +493,75 @@ async function loadFusedDecomposition(
   )
 
   for (const occurrence of occurrences) {
-    const form = asText(occurrence.form)
     const decomposition = decomposeFusedForm({
-      form,
+      form: asText(occurrence.form),
       morphologicalCode: asText(occurrence.morphological_code) || null,
       coreStrongsNumber: word.strongsNumber,
     })
-    if (!decomposition?.codesAligned) continue
-
-    // The stored morphology must confirm the prefix the query key implied.
-    // A number is used only when it is one of the candidates; a role-only
-    // match is accepted only when the key was unambiguous.
-    const numbered = decomposition.parts.some(
-      (part) =>
-        part.kind === 'prefix' &&
-        part.strongsNumber !== null &&
-        match.candidates.includes(part.strongsNumber),
-    )
-    const roleOnly =
-      !match.ambiguous &&
-      decomposition.parts.some((part) => part.kind === 'prefix' && part.role === match.prefix.role)
-    if (!numbered && !roleOnly) continue
+    if (!attestedComposition(decomposition, match.candidates)) continue
 
     const passage =
       asText(occurrence.passage) ||
       [asText(occurrence.book), occurrence.chapter, occurrence.verse].filter(Boolean).join(' ')
-    return { ...decomposition, passage }
+    return { ...decomposition!, passage }
   }
 
   return null
 }
 
 /**
- * Attach the prefix match (and, for the first few results, the attested
- * decomposition) to the page. Batched one query per enriched entry, not per
- * catalogue word, and never for a plain lookup.
+ * A composed reading the corpus actually writes, with the occurrence that
+ * proves it.
  */
-async function attachPrefixMatches(
+interface AttestedSighting extends PrefixedSighting {
+  decomposition: FusedDecomposition & { passage: string }
+}
+
+/** A ranked hit carrying the composition it was found through, if any. */
+interface RankedEntry {
+  word: LexiconEntry
+  rank: number
+  prefix: PrefixMatch | null
+  decomposition?: FusedDecomposition & { passage: string }
+}
+
+/**
+ * Check each composed reading against the corpus and keep only the ones a
+ * stored occurrence attests. Composition alone is not evidence: `b` + `ara`
+ * composes onto H772, but the corpus never writes that two-part token.
+ */
+async function attestedSightings(
   client: SupabaseClient,
   language: LexiconLanguage,
-  ranked: ReadonlyArray<{ word: LexiconEntry; prefix: PrefixMatch | null }>,
+  sightings: readonly PrefixedSighting[],
+): Promise<AttestedSighting[]> {
+  const attested: AttestedSighting[] = []
+  for (const sighting of sightings.slice(0, PREFIX_ATTESTATION_LIMIT)) {
+    const decomposition = await loadAttestedDecomposition(
+      client,
+      language,
+      sighting.word,
+      sighting.prefix,
+    )
+    if (decomposition) attested.push({ ...sighting, decomposition })
+  }
+  return attested
+}
+
+/**
+ * Attach the prefix match to the page. The decomposition was read before
+ * ranking (so an unattested composition could not be ranked at all), and the
+ * same occurrence is cited here — the card names only a morpheme the passage
+ * carries.
+ */
+function attachPrefixMatches(
+  ranked: ReadonlyArray<RankedEntry>,
   words: LexiconEntry[],
   needleKey: string,
-): Promise<void> {
+): void {
   if (!needleKey) return
-  let enriched = 0
   for (let index = 0; index < ranked.length; index += 1) {
-    const { prefix } = ranked[index]
+    const { prefix, decomposition } = ranked[index]
     if (!prefix) continue
     const match: LexiconSearchMatch = {
       queryKey: needleKey,
@@ -536,11 +575,7 @@ async function attachPrefixMatches(
         candidates: prefix.candidates,
       },
     }
-    if (enriched < PREFIX_DECOMPOSITION_LIMIT) {
-      enriched += 1
-      const decomposition = await loadFusedDecomposition(client, language, ranked[index].word, prefix)
-      if (decomposition) match.decomposition = decomposition
-    }
+    if (decomposition) match.decomposition = decomposition
     words[index].match = match
   }
 }
@@ -585,23 +620,29 @@ export async function searchLexiconCatalog(options: {
       }
 
       const needleKey = transliterationNeedle(q)
-      const byStrongs = new Map<string, { word: LexiconEntry; rank: number; prefix: PrefixMatch | null }>()
+      const byStrongs = new Map<string, RankedEntry>()
       for (const word of catalog.words) {
         const rank = rankLexiconEntry(word, needle).tier
         if (rank < LEXICON_RANK.none) byStrongs.set(word.strongsNumber, { word, rank, prefix: null })
       }
-      // The fused spelling is read backwards against the cached core keys. A
-      // fused match *is* the spelling of the word the reader typed, so it takes
-      // the spelling band; it never demotes an entry that already matched more
-      // strongly (an entry whose own gloss is the query, say), because the two
-      // are different facts about the same row.
+      // The fused spelling is read backwards against the cached core keys, and
+      // each composed reading is then checked against a stored occurrence. An
+      // attested composition is a real reading of the token, but it is still a
+      // composition, so it never outranks an exact whole-form match: it takes
+      // its own band below identity.
       if (options.language === 'hebrew') {
-        for (const sighting of findPrefixedEntries(catalog, needleKey)) {
+        const composed = await attestedSightings(
+          client,
+          options.language,
+          findPrefixedEntries(catalog, needleKey),
+        )
+        for (const sighting of composed) {
           const existing = byStrongs.get(sighting.word.strongsNumber)
           byStrongs.set(sighting.word.strongsNumber, {
             word: sighting.word,
-            rank: Math.min(existing?.rank ?? LEXICON_RANK.none, LEXICON_RANK.spelling),
+            rank: Math.min(existing?.rank ?? LEXICON_RANK.none, LEXICON_RANK.prefixed),
             prefix: sighting.prefix,
+            decomposition: sighting.decomposition,
           })
         }
       }
@@ -612,7 +653,7 @@ export async function searchLexiconCatalog(options: {
       // Copy before attaching `match`: the catalogue array is cached for ten
       // minutes and must never carry one reader's query on it.
       const words = ranked.map((item) => ({ ...item.word }))
-      await attachPrefixMatches(client, options.language, ranked, words, needleKey)
+      attachPrefixMatches(ranked, words, needleKey)
       return { words }
     }
   }
@@ -633,14 +674,42 @@ export async function searchLexiconCatalog(options: {
   if (error) return { words: [], error: error.message }
   const needle = q.toLowerCase()
   const needleKey = transliterationNeedle(q)
-  const matched = ((data || []) as Record<string, unknown>[])
+  const matched: RankedEntry[] = ((data || []) as Record<string, unknown>[])
     .map((row) => mapEntry(options.language, row))
     .filter((word) => word.strongsNumber)
-    .map((word) => {
-      const prefix = prefixedMatchFor(word, options.language, needleKey)
-      const rank = prefix ? LEXICON_RANK.spelling : needle ? rankLexiconEntry(word, needle).tier : LEXICON_RANK.spelling
-      return { word, rank, prefix }
-    })
+    .map((word) => ({
+      word,
+      prefix: prefixedMatchFor(word, options.language, needleKey),
+      rank: 0,
+    }))
+
+  // The fallback read only knows the rows that literally contain the query, so
+  // a composition found here is checked against the corpus like any other. A
+  // reading no occurrence attests is dropped; the row keeps whatever rank its
+  // own text earns.
+  const claimed = matched.filter((item) => item.prefix)
+  if (claimed.length > 0) {
+    const attested = await attestedSightings(
+      client,
+      options.language,
+      claimed.map((item) => ({ word: item.word, prefix: item.prefix! })),
+    )
+    const byNumber = new Map(attested.map((item) => [item.word.strongsNumber, item.decomposition]))
+    for (const item of claimed) {
+      const decomposition = byNumber.get(item.word.strongsNumber)
+      if (decomposition) item.decomposition = decomposition
+      else item.prefix = null
+    }
+  }
+  for (const item of matched) {
+    item.rank = item.prefix
+      ? LEXICON_RANK.prefixed
+      : needle
+        ? rankLexiconEntry(item.word, needle).tier
+        : LEXICON_RANK.identity
+  }
+
+  const visible = matched
     .filter((item) => {
       if (!needle) return true
       if (item.rank < LEXICON_RANK.none) return true
@@ -651,8 +720,8 @@ export async function searchLexiconCatalog(options: {
     })
     .sort(compareRanked)
 
-  const words = matched.map((item) => ({ ...item.word }))
-  await attachPrefixMatches(client, options.language, matched, words, needleKey)
+  const words = visible.map((item) => ({ ...item.word }))
+  attachPrefixMatches(visible, words, needleKey)
   return { words }
 }
 

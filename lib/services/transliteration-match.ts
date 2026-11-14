@@ -397,6 +397,35 @@ export function decomposeFusedForm(input: FusedFormInput): FusedDecomposition | 
 }
 
 /**
+ * Does this stored form attest the composition the reader typed: exactly one
+ * bound prefix, carrying one of the numbers the typed key implies, and this
+ * entry's core — with no other bound part?
+ *
+ * Why exactly two parts
+ * ---------------------
+ * A reader typing `bara` composes `b` + `ara`. H772 אֲרַע "earth" is stored with
+ * a genuine prefix in Daniel 7:23 (`בְ/אַרְעָ֔/א`), but that token is three
+ * parts — preposition, core, and the Aramaic article written as a suffix — so it
+ * reads `bə`+`ar`+`a`, not `bara`. Accepting it would say the reader typed a
+ * form the corpus does not contain. The same test rejects H690 אֲרָא, whose only
+ * segmented form (`וַ/אְרָֽא`) carries a conjunction and no preposition at all.
+ *
+ * A composition with no attesting occurrence is not offered at all: composing
+ * any prefix with any core is not evidence that the corpus writes that word.
+ */
+export function attestedComposition(
+  decomposition: FusedDecomposition | null,
+  candidates: readonly string[],
+): boolean {
+  if (!decomposition || !decomposition.codesAligned) return false
+  if (decomposition.parts.length !== 2) return false
+  const [prefix, core] = decomposition.parts
+  if (prefix.kind !== 'prefix' || core.kind !== 'core') return false
+  if (prefix.strongsNumber === null) return false
+  return candidates.includes(prefix.strongsNumber)
+}
+
+/**
  * One sentence a result card can show verbatim. It names the lexical core and
  * every bound part separately, and says where the citation came from.
  */

@@ -169,7 +169,7 @@ state.tables.hebrew_words = [
   word('hebrew_words', { id: 'w-h3618', strongs_number: 'H3618', lemma: 'כַּלָּה', transliteration: 'kal.lah', phonetic: "kal-law'", definition: 'daughter-in-law: bride; daughter-in-law', frequency: 34 }),
   word('hebrew_words', { id: 'w-h2403', strongs_number: 'H2403', lemma: 'חַטָּאת', transliteration: "chatta't", phonetic: 'khat-TAWT', definition: 'sin, sin offering, purification offering, miss the mark', frequency: 295 }),
   word('hebrew_words', { id: 'w-h5514', strongs_number: 'H5514', lemma: 'סִינַי', transliteration: 'si.nay', phonetic: "see-nah'-ee", definition: 'Sinai; (Wilderness of) Sinai\n\n§ Sinai = "thorny" the mountain Variants: - H5514 = ⇒ H5514 Usage: Sinai.', frequency: 35 }),
-  word('hebrew_words', { id: 'w-h1121', strongs_number: 'H1121', lemma: 'בֵּן', transliteration: 'ben', phonetic: null, definition: 'son: child; Beno; son: descendant/people\n\n: child/son A man of the tribe of Levi Variants: - H1121 = ⇒ H1121 Usage: son.', frequency: 4931 }),
+  word('hebrew_words', { id: 'w-h1121', strongs_number: 'H1121', lemma: 'בֵּן', transliteration: 'ben', phonetic: null, definition: 'son: child; Beno; son: descendant/people\n\n: child/son A man of the tribe of Levi § Beno = "his son" A sub-meaning of ben (בֵּן ": child" H1121) Variants: - H1121 = ⇒ H1121 Usage: son.', frequency: 4931 }),
   word('hebrew_words', { id: 'w-h6629', strongs_number: 'H6629', lemma: 'צֹאן', transliteration: 'tson', phonetic: 'tsone', definition: 'flock; Sheep (Gate)\n\n1) small cattle, sheep, sheep and goats, flock Variants: - H6629 = ⇒ H6629 Usage: flock.', frequency: 274 }),
   word('hebrew_words', { id: 'w-h3117', strongs_number: 'H3117', lemma: 'יוֹם', transliteration: 'yom', phonetic: null, definition: 'day; day: old; day: year; day: daily\n\n: day/when/time/period 1) day, time, year Variants: - H3117 = ⇒ H3117 Usage: day.', frequency: 2303 }),
   word('hebrew_words', { id: 'w-h1767', strongs_number: 'H1767', lemma: 'דַּי', transliteration: 'day', phonetic: 'dahee', definition: 'sufficiency\n\n1) sufficiency, enough 1a) enough Variants: - H1767 = ⇒ H1767 Usage: enough.', frequency: 39 }),
@@ -182,6 +182,27 @@ state.tables.hebrew_words = [
   // entry whose own KJV rendering list carries the word.
   word('hebrew_words', { id: 'w-h5002', strongs_number: 'H5002', lemma: 'נְאֻם', transliteration: 'ne.um', phonetic: "neh-oom'", definition: 'utterance\n\n1) utterance, declaration, revelation Variants: - H5002 = ⇒ H5002 Usage: (hath) said.', frequency: 376 }),
   word('hebrew_words', { id: 'w-h6666', strongs_number: 'H6666', lemma: 'צְדָקָה', transliteration: 'tzedaqah', phonetic: 'tse-daw-KAW', definition: 'righteousness, justice, righteousness, virtuousness, rightness', frequency: 159 }),
+  // The short-spelling cluster. H1121 and H1323 are the exact spellings the
+  // length gate demoted to last place; H3228/H3225 are the bracketed names that
+  // were read as glosses of `ben`; H1122/H1123/H5847/H1247 are the homographs
+  // that legitimately share the spelling and are ordered by frequency;
+  // H3820/H1818/H1254 are common short transliterations; H772/H690/H6144/H6145
+  // are the Aramaic cores that `b`+`ara` and `b`+`ar` used to compose onto.
+  word('hebrew_words', { id: 'w-h1122', strongs_number: 'H1122', lemma: 'בֵּן', transliteration: 'ben', phonetic: null, definition: 'Ben\n\nA man of the tribe of Levi living at the time of Divided Monarchy, first mentioned at 1Ch.15.18; § Ben = "son" Variants: - H1122 = ⇒ H1122 Usage: Ben.', frequency: 1 }),
+  word('hebrew_words', { id: 'w-h1123', strongs_number: 'H1123', lemma: 'בֵּן', transliteration: 'ben', phonetic: null, definition: 'son\n\nson Aramaic of ben Variants: - H1123 = in Aramaic of ⇒ H1121G Usage: son.', frequency: 1 }),
+  word('hebrew_words', { id: 'w-h3228', strongs_number: 'H3228', lemma: 'יְמִינִי', transliteration: 'ye.mi.niy', phonetic: null, definition: '[Ben]jaminite; Jaminite\n\nSomeone descended from Benjamin, a Jaminite Variants: - H3228 = ⇒ H3228 Usage: Jaminite.', frequency: 2 }),
+  word('hebrew_words', { id: 'w-h3225', strongs_number: 'H3225', lemma: 'יָמִין', transliteration: 'ya.min', phonetic: "yaw-meen'", definition: 'right; right: south; [Ben]jamin\n\n1) right, right hand, right side 1a) right hand Variants: - H3225 = ⇒ H3225 Usage: right.', frequency: 167 }),
+  word('hebrew_words', { id: 'w-h1323', strongs_number: 'H1323', lemma: 'בַּת', transliteration: 'bat', phonetic: 'bath', definition: 'daughter; daughter: village\n\n1) daughter 1a) daughter, girl Also means: bat (בַּת ": village" H1323H) : village Variants: - H1323 = ⇒ H1323 Usage: daughter.', frequency: 587 }),
+  word('hebrew_words', { id: 'w-h5847', strongs_number: 'H5847', lemma: 'עֲטַלֵּף', transliteration: 'a.tal.leph', phonetic: null, definition: 'bat\n\nbat Variants: - H5847 = ⇒ H5847 Usage: bat.', frequency: 3 }),
+  word('hebrew_words', { id: 'w-h852', strongs_number: 'H852', lemma: 'אָת', transliteration: 'at', phonetic: null, definition: 'sign\n\nsign, miraculous signs, wonders Aramaic of ot Variants: - H852 = in Aramaic of ⇒ H226 Usage: sign.', frequency: 79 }),
+  word('hebrew_words', { id: 'w-h1247', strongs_number: 'H1247', lemma: 'בַּר', transliteration: 'bar', phonetic: null, definition: 'son\n\nson Aramaic of ben Variants: - H1247 = in Aramaic of ⇒ H1121G Usage: son.', frequency: 8 }),
+  word('hebrew_words', { id: 'w-h3820', strongs_number: 'H3820', lemma: 'לֵב', transliteration: 'lev', phonetic: 'labe', definition: 'heart; Leb\n\n1) inner man, mind, will, heart, understanding 1a) inner part, midst Variants: - H3820 = ⇒ H3820 Usage: heart.', frequency: 593 }),
+  word('hebrew_words', { id: 'w-h1818', strongs_number: 'H1818', lemma: 'דָּם', transliteration: 'dam', phonetic: 'dawm', definition: 'blood\n\n1) blood 1a) of wine (fig.) Variants: - H1818 = ⇒ H1818 Usage: blood.', frequency: 361 }),
+  word('hebrew_words', { id: 'w-h1254', strongs_number: 'H1254', lemma: 'בָּרָא', transliteration: 'bara', phonetic: "baw-raw'", definition: 'to create; to fatten\n\n1) to create, shape, form 1a) (Qal) to shape, fashion, create Variants: - H1254 = ⇒ H1254 Usage: create.', frequency: 55 }),
+  word('hebrew_words', { id: 'w-h772', strongs_number: 'H772', lemma: 'אֲרַע', transliteration: 'a.ra', phonetic: null, definition: 'earth: soil; earth: inferior; earth: planet\n\n: soil earth, world, ground Aramaic of e.rets Variants: - H772 = in Aramaic of ⇒ H776 Usage: earth.', frequency: 21 }),
+  word('hebrew_words', { id: 'w-h690', strongs_number: 'H690', lemma: 'אֲרָא', transliteration: 'a.ra', phonetic: null, definition: 'Ara\n\nA man of the tribe of Asher living at the time of Divided Monarchy, first mentioned at 1Ch.7.39; § Ara = "lion" Variants: - H690 = ⇒ H690 Usage: Ara.', frequency: 1 }),
+  word('hebrew_words', { id: 'w-h6144', strongs_number: 'H6144', lemma: 'עָר', transliteration: 'ar', phonetic: null, definition: 'Ar\n\n§ Ar = "a city" a city of Moab Variants: - H6144 = ⇒ H6144 Usage: Ar.', frequency: 6 }),
+  word('hebrew_words', { id: 'w-h6145', strongs_number: 'H6145', lemma: 'עָר', transliteration: 'ar', phonetic: null, definition: 'Ar\n\n§ Ar = "a city" a city of Moab, also a district Variants: - H6145 = ⇒ H6145 Usage: Ar.', frequency: 1 }),
 ]
 
 state.tables.greek_words = [
@@ -193,12 +214,25 @@ state.tables.greek_words = [
 state.tables.hebrew_occurrences = [
   { id: 'o-gen', hebrew_word_id: 'w-h7225', passage: 'Genesis 1:1', book: 'Genesis', chapter: 1, verse: 1, word_index: 1, form: 'בְּ/רֵאשִׁ֖ית', morphological_code: 'HR/Ncfsa' },
   { id: 'o-heaven', hebrew_word_id: 'w-h8064', passage: 'Genesis 1:1', book: 'Genesis', chapter: 1, verse: 1, word_index: 5, form: 'הַ/שָּׁמַ֖יִם', morphological_code: 'HTd/Ncmpa' },
+  // H772's segmented form is three parts (preposition + core + the Aramaic
+  // article written as a suffix), so it does not spell `b`+`ara`.
+  { id: 'o-h772', hebrew_word_id: 'w-h772', passage: 'Daniel 7:23', book: 'Daniel', chapter: 7, verse: 23, word_index: 3, form: 'בְ/אַרְעָ֔/א', morphological_code: 'AR/Ncfsd/Td' },
+  // H690's segmented form carries a conjunction, and no preposition at all.
+  { id: 'o-h690', hebrew_word_id: 'w-h690', passage: '1 Chronicles 7:39', book: '1 Chronicles', chapter: 7, verse: 39, word_index: 2, form: 'וַ/אְרָֽא', morphological_code: 'HC/Np' },
+  // H6144 is genuinely written with the preposition בְּ, so `bar` is attested.
+  { id: 'o-h6144', hebrew_word_id: 'w-h6144', passage: 'Deuteronomy 2:29', book: 'Deuteronomy', chapter: 2, verse: 29, word_index: 3, form: 'בְּ/עָ֑ר', morphological_code: 'HR/Np' },
+  // H6145's only segmented form ends in a pronoun suffix: `ar`+`ka`, not `bar`.
+  { id: 'o-h6145', hebrew_word_id: 'w-h6145', passage: 'Ezra 4:8', book: 'Ezra', chapter: 4, verse: 8, word_index: 4, form: 'עָרֶֽ/ךָ', morphological_code: 'HNcmsc/Sp2ms' },
 ]
 
 beforeEach(() => {
   state.tables.hebrew_occurrences = [
     { id: 'o-gen', hebrew_word_id: 'w-h7225', passage: 'Genesis 1:1', book: 'Genesis', chapter: 1, verse: 1, word_index: 1, form: 'בְּ/רֵאשִׁ֖ית', morphological_code: 'HR/Ncfsa' },
     { id: 'o-heaven', hebrew_word_id: 'w-h8064', passage: 'Genesis 1:1', book: 'Genesis', chapter: 1, verse: 1, word_index: 5, form: 'הַ/שָּׁמַ֖יִם', morphological_code: 'HTd/Ncmpa' },
+    { id: 'o-h772', hebrew_word_id: 'w-h772', passage: 'Daniel 7:23', book: 'Daniel', chapter: 7, verse: 23, word_index: 3, form: 'בְ/אַרְעָ֔/א', morphological_code: 'AR/Ncfsd/Td' },
+    { id: 'o-h690', hebrew_word_id: 'w-h690', passage: '1 Chronicles 7:39', book: '1 Chronicles', chapter: 7, verse: 39, word_index: 2, form: 'וַ/אְרָֽא', morphological_code: 'HC/Np' },
+    { id: 'o-h6144', hebrew_word_id: 'w-h6144', passage: 'Deuteronomy 2:29', book: 'Deuteronomy', chapter: 2, verse: 29, word_index: 3, form: 'בְּ/עָ֑ר', morphological_code: 'HR/Np' },
+    { id: 'o-h6145', hebrew_word_id: 'w-h6145', passage: 'Ezra 4:8', book: 'Ezra', chapter: 4, verse: 8, word_index: 4, form: 'עָרֶֽ/ךָ', morphological_code: 'HNcmsc/Sp2ms' },
   ]
 })
 
@@ -310,6 +344,91 @@ describe('searchLexiconCatalog: a partial spelling does not outrank a gloss', ()
     expect(numbers(words)[0]).not.toBe('H6666')
     const top = words[0]
     expect(rankLexiconEntry(top, 'said').tier).toBeGreaterThan(LEXICON_RANK.spelling)
+  })
+})
+
+/**
+ * The regression this pins: the length gate on exact spellings. `ben` is
+ * H1121's transliteration and one of the commonest words in the corpus; it came
+ * back **last of twenty-five**, behind `[Ben]jaminite`, `[Ben]jamin` and a
+ * decomposition of its own string (`b`+`en`). The invariant that replaces it:
+ * no decomposition, prefix split or bracketed headword may outrank an exact
+ * whole-form match.
+ */
+describe('searchLexiconCatalog: an exact spelling outranks every decomposition', () => {
+  it('puts H1121 ben first for ben, and never surfaces a bracketed name', async () => {
+    const hits = numbers(await search('ben'))
+    expect(hits[0]).toBe('H1121')
+    expect(hits).not.toContain('H3228')
+    expect(hits).not.toContain('H3225')
+    // The homograph is a real hit, ordered after the frequent entry.
+    expect(hits.indexOf('H1122')).toBeGreaterThan(0)
+  })
+
+  it('puts H1323 bat first for bat, above the homograph and the animal', async () => {
+    const hits = numbers(await search('bat'))
+    expect(hits[0]).toBe('H1323')
+    expect(hits.indexOf('H5847')).toBeGreaterThan(0)
+    // H852 אָת "sign" was reached by reading `bat` as b+at.
+    expect(hits).not.toContain('H852')
+  })
+
+  it('puts H3820 lev and H1818 dam first for their own spellings', async () => {
+    expect(numbers(await search('lev'))[0]).toBe('H3820')
+    expect(numbers(await search('dam'))[0]).toBe('H1818')
+  })
+
+  it('puts H1247 bar in the top three, and only names attested compositions', async () => {
+    const hits = numbers(await search('bar'))
+    expect(hits.indexOf('H1247')).toBeGreaterThanOrEqual(0)
+    expect(hits.indexOf('H1247')).toBeLessThan(3)
+    // `bar` = b + ar is written with the preposition at Deuteronomy 2:29.
+    expect(hits.indexOf('H6144')).toBeGreaterThan(hits.indexOf('H1247'))
+    // H6145's only segmented form ends in a pronoun suffix.
+    expect(hits).not.toContain('H6145')
+  })
+
+  it('puts H1254 bara first, and does not fabricate b + ara', async () => {
+    const hits = numbers(await search('bara'))
+    expect(hits[0]).toBe('H1254')
+    // H772 is stored with a genuine preposition (Daniel 7:23), but that token is
+    // three parts; H690's form carries a conjunction. Neither spells `bara`.
+    expect(hits).not.toContain('H772')
+    expect(hits).not.toContain('H690')
+  })
+
+  it('never ranks a decomposition above an exact whole-form match', async () => {
+    const exact: Array<[string, string]> = [
+      ['ben', 'H1121'],
+      ['bat', 'H1323'],
+      ['lev', 'H3820'],
+      ['dam', 'H1818'],
+      ['bar', 'H1247'],
+    ]
+    for (const [query, number] of exact) {
+      const words = await search(query)
+      const index = words.findIndex((word) => word.strongsNumber === number)
+      expect(index, `${query}: ${number} is missing`).toBeGreaterThanOrEqual(0)
+      for (const [position, word] of words.entries()) {
+        if (!word.match) continue
+        expect(position, `${query}: ${word.strongsNumber} is a decomposition`).toBeGreaterThan(index)
+        expect(word.match.kind).toBe('prefix')
+      }
+    }
+  })
+
+  it('cites only a morpheme number the cited passage carries', async () => {
+    const [first] = await search('bar')
+    expect(first.strongsNumber).toBe('H1247')
+    // H1247 is the core, not a composition, so it carries no card at all.
+    expect(first.match).toBeUndefined()
+
+    const ar = (await search('bar')).find((word) => word.strongsNumber === 'H6144')
+    expect(ar?.match?.prefix.strongsNumber).toBe('H9003')
+    expect(ar?.match?.decomposition?.passage).toBe('Deuteronomy 2:29')
+    // Every number the card names is a part of the passage it cites.
+    const parts = ar?.match?.decomposition?.parts ?? []
+    expect(parts.map((part) => part.surface)).toEqual(['בְּ', 'עָ֑ר'])
   })
 })
 

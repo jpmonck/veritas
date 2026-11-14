@@ -28,13 +28,24 @@
  * between runs.
  *
  *   0  the Strong's number itself
- *   1  the spelling itself, when the matched key is **specific**: the
- *      transliteration, phonetic respelling, sound key or lemma equals what the
- *      reader typed and the key is at least five letters long. This means *this
- *      is the spelling* — `chesed`, `elohim`, `bereshit`, `torah`.
- *   2  a whole word in the head line's **principal gloss** — the first term of
- *      the head's comma/semicolon list, where that term is a bare gloss (one
- *      word, or a `gloss: qualifier` pair: `first: beginning`, `son: child`)
+ *   1  **identity**: an exact statement about this entry.
+ *      · The stored transliteration or lemma equals what the reader typed, at
+ *        **any** length. Typing `ben` is H1121 בֵּן's transliteration, and
+ *        H1121 is one of the most frequent words in the corpus; a four-letter
+ *        gate must never demote that.
+ *      · The word typed is the entry's own **principal gloss** — the first term
+ *        of the head's comma/semicolon list, where that term is a bare gloss
+ *        (one word, or a `gloss: qualifier` pair: `first: beginning`,
+ *        `son: child`).
+ *      Both are exact, so the corpus's **frequency** decides between them:
+ *      `day` is H1767 דַּי's transliteration (39) and H3117 יוֹם's gloss
+ *      (2303), and the more frequent entry is the one a reader means. Length
+ *      is not a signal here; it was only ever a proxy for "is an English
+ *      word", and it is the wrong proxy.
+ *   2  an **attested bound-prefix composition**: the typed key reads as a bound
+ *      morpheme from the H9000 inventory plus this entry's core, and the
+ *      corpus actually writes that two-part form. A composition that no stored
+ *      occurrence attests is not offered at all. Never above identity.
  *   3  a whole word anywhere else in the head line — a later term in the gloss
  *      list, a word inside a phrase, or a proper name's prose. H3068's
  *      `the covenant name of God` and H5869's `eye: sin` are mentions, not the
@@ -42,22 +53,25 @@
  *   4  a whole word anywhere in the entry's **numbered sense outline**
  *   5  a whole word in the entry's **usage list** (`Usage:` / `KJV:`), which
  *      is a list of the translations this word is rendered by
- *   6  the spelling itself, when the matched key is **short** (four letters or
- *      fewer). `day`, `law`, `sin` and `son` are also ordinary English words,
- *      and H1767 דַּי, H3809 לָא, H5512 and H6629 צֹאן carry those strings as
- *      their own transliteration or respelling. A three-letter string is not
- *      distinctive enough to outrank an entry whose gloss is the word, so this
- *      band sits below every gloss band.
- *   7  a **partial** spelling — the query is a prefix of the stored sound key
+ *   6  a **short sound coincidence**: the stored transliteration or respelling
+ *      equals the typed string (or is within one letter of it), but the string
+ *      is four letters or fewer. `law` is also H3809 לָא's stored respelling,
+ *      H6086 עֵץ is stored as `ets` for a reader typing `etz`. A short string
+ *      is an ordinary English word far more often than it is a transliteration,
+ *      so it sits below every gloss band.
+ *   7  a **short sound-alike**: the sound key matches, the key is four letters
+ *      or fewer, and the stored spelling is further than one letter away
+ *      (`etz` vs H784 אֵשׁ `esh`). Same reasoning, weaker evidence.
+ *   8  a **partial** spelling — the query is a prefix of the stored sound key
  *      with at most three extra letters (`sed` → `sedaka`), or is contained in
  *      the transliteration with at most two extra letters (`resh` → `reshit`).
  *      A prefix of a sound key is not the spelling of the word, and it is not
  *      an exact match at any distance.
- *   8  one phonetic edit away (`logoz` → `logos`)
- *   9  a whole word in the entry's **reference apparatus**: cross-references,
+ *   9  one phonetic edit away (`logoz` → `logos`)
+ *  10  a whole word in the entry's **reference apparatus**: cross-references,
  *      Strong's definition, `Source:`, `BDB:`, and encyclopaedic prose. Such a
  *      match is real but is not one of this word's senses, so it is last.
- *  10  no match
+ *  11  no match
  *
  * Why `phoneticDistance` is not allowed to answer this
  * ---------------------------------------------------
@@ -65,16 +79,24 @@
  * `phonetic-match.ts`), which put `sed`/`sedaka`, `son`/`tsone` and
  * `law`/`law-kham` in band 1 — above every entry whose own gloss is the word.
  * That is why `law` returned H3898 "to fight" and never reached H8451. A prefix
- * is a recall signal; it lives in band 7 and nowhere else.
+ * is a recall signal; it lives in band 8 and nowhere else.
  *
- * Why a short spelling is below the glosses, and a specific one above
- * -------------------------------------------------------------------
- * A transliteration match is an identity claim only when the string is
- * distinctive. `chesed` (six letters) is a word; `day` (three) is also an
- * English word eight hundred times more often than it is the transliteration of
- * דַּי "sufficiency". Splitting the spelling band on length is what lets both
- * `chesed` → H2617 and `day` → H3117 be right, without a word list and without
- * asking the reader which they meant.
+ * Why identity is not gated on length
+ * -----------------------------------
+ * The length of a string is only a proxy for "is this an ordinary English
+ * word". It is a bad proxy where it matters most: `ben` (three letters) is not
+ * an English word at all — it is the transliteration of one of the commonest
+ * Hebrew words — while `day` (also three) is an English word. The gate applied
+ * to both, and `ben` fell to last place, outranked by decompositions of its own
+ * string (`[Ben]jaminite`).
+ *
+ * Identity is therefore not gated on length. What IS gated is the weaker claim
+ * that a string merely *sounds* like an entry: an exact sound key of four
+ * letters or fewer (`law` → H3809 לָא) is a coincidence between two short
+ * strings, and it ranks below the entry that glosses the word. When both an
+ * exact transliteration and a principal gloss are in band 1, frequency decides
+ * (`day` → H3117), which is the corpus's own evidence of which entry a reader
+ * means.
  *
  * Why the principal gloss outranks the rest of the head
  * ----------------------------------------------------
@@ -105,25 +127,33 @@ import { soundKey, bestPhoneticDistance, bestSoundKeyPrefix } from '@/lib/servic
 import { normalizeStrongsId } from '@/lib/services/strongs'
 
 /**
- * A matched spelling is specific enough to mean "this is the word" at five
- * letters. Below that it collides with ordinary English: `day`, `law`, `sin`,
- * `son`, `bar`, `ben`, `yom`. See the band table.
+ * The length at which an exact **sound key** is specific enough to mean "this
+ * is the word". Below it, the same key can be produced by an ordinary English
+ * word and a short Hebrew respelling (`law` → H3809 לָא), so the match ranks
+ * with the other short coincidences, below the gloss bands. Identity from the
+ * transliteration or lemma itself is never gated on length.
  */
-const SPECIFIC_SPELLING_MIN_LENGTH = 5
+const SPECIFIC_SOUND_KEY_MIN_LENGTH = 5
 
 /** Lower is better; see the band table in the module comment. */
 export const LEXICON_RANK = {
   strongsNumber: 0,
+  /** An exact statement about the entry: its spelling, or its principal gloss. */
+  identity: 1,
+  /** Spelled `spelling` by call sites that mean the spelling half of identity. */
   spelling: 1,
-  headSense: 2,
+  /** Spelled `headSense` by call sites that mean the gloss half of identity. */
+  headSense: 1,
+  prefixed: 2,
   headMention: 3,
   outlineSense: 4,
   usageSense: 5,
   spellingShort: 6,
-  spellingPartial: 7,
-  phoneticNear: 8,
-  referenceMention: 9,
-  none: 10,
+  spellingSoundalike: 7,
+  spellingPartial: 8,
+  phoneticNear: 9,
+  referenceMention: 10,
+  none: 11,
 } as const
 
 /** The fields ranking reads. `LexiconEntry` satisfies this structurally. */
@@ -252,18 +282,31 @@ function foldGlossWord(value: string): string {
 }
 
 /**
- * Words of a gloss region: accents and punctuation dropped, short words kept
- * out.
+ * Fold one gloss region for word comparison: lowercased, `a`–`z` only, with the
+ * two marks this corpus uses *inside* a word removed first.
  *
  * A hyphenated compound is **one word**, not its parts. `daughter-in-law` does
  * not gloss `law`, and `son-in-law` does not gloss `son`; splitting on the
  * hyphen made every in-law entry a head-gloss match for `law`. The hyphen is
  * removed before splitting so `daughter-in-law` folds to the same token a
  * reader typing it produces.
+ *
+ * Square brackets are an annotation *inside* a headword, not a word boundary.
+ * `[Ben]jaminite` (H3228) and `[Ben]jamin` (H3225) print the Benjaminite clan
+ * name with the part that corresponds to the Hebrew element bracketed; the
+ * gloss is one name, not two words, and it is not a gloss of `ben`. Removing
+ * the brackets keeps the name whole (`benjaminite`) so a reader typing the
+ * name still finds it, while `ben` no longer matches a bracketed fragment.
+ * A wholly bracketed gloss (`[the]`, H9009) survives unchanged, because its
+ * brackets enclose the whole token rather than splitting one.
  */
+function foldGlossText(region: string): string {
+  return region.toLowerCase().replace(/-/g, '').replace(/[[\]]/g, '')
+}
+
 function glossWords(region: string): Set<string> {
   const words = new Set<string>()
-  for (const token of region.toLowerCase().replace(/-/g, '').split(/[^a-z]+/)) {
+  for (const token of foldGlossText(region).split(/[^a-z]+/)) {
     if (token.length >= 3) words.add(token)
   }
   return words
@@ -303,9 +346,10 @@ export function locateGlossMatch(definition: string, query: string): GlossMatch 
   if (word.length < 3) return null
   // Most entries do not contain the word at all; the structural split is only
   // worth doing for the ones that do. A whole-word match implies a substring
-  // match, so this is a filter, not a different rule. Hyphens are folded away
-  // here too, or a query like `daughter-in-law` would never reach the split.
-  if (!definition.toLowerCase().replace(/-/g, '').includes(word)) return null
+  // match, so this is a filter, not a different rule. Hyphens and brackets are
+  // folded away here too, or a query like `daughter-in-law` or `benjaminite`
+  // would never reach the split.
+  if (!foldGlossText(definition).includes(word)) return null
   const regions = splitGlossRegions(definition)
   const principal = principalHeadWords(regions.head)
   for (const region of ['head', 'outline', 'usage', 'reference'] as const) {
@@ -371,40 +415,35 @@ export function rankLexiconEntry(word: RankableEntry, query: string): LexiconRan
   // lexicographer's own gloss, while a word inside a longer phrase in the head
   // is prose about the word.
   const gloss = locateGlossMatch(word.definition, query)
-  if (gloss) {
-    const tier =
-      gloss.region === 'head'
-        ? (gloss.principal ? LEXICON_RANK.headSense : LEXICON_RANK.headMention)
-        : REGION_RANK[gloss.region]
-    return {
-      tier,
-      rule: `gloss (${gloss.region}${gloss.region === 'head' && !gloss.principal ? ', secondary' : ''})`,
-      region: gloss.region,
-    }
-  }
+  const glossRank = gloss
+    ? {
+        tier:
+          gloss.region === 'head'
+            ? (gloss.principal ? LEXICON_RANK.headSense : LEXICON_RANK.headMention)
+            : REGION_RANK[gloss.region],
+        rule: `gloss (${gloss.region}${gloss.region === 'head' && !gloss.principal ? ', secondary' : ''})`,
+        region: gloss.region,
+      }
+    : null
 
-  // The spelling itself, when the matched string is specific enough to be an
-  // identity claim. Both sides must carry information: a null `phonetic` column
-  // folds to the empty string, and an Original-script query folds to the empty
-  // string too, so comparing them without this guard makes every
-  // phonetically-empty entry an exact match for every Hebrew or Greek query.
-  // A single character is not a spelling either — that is what the alphabet
-  // browse is for.
-  if (compactQuery.length >= 2 && (transliteration === compactQuery || phonetic === compactQuery)) {
-    return { tier: spellingTier(compactQuery.length), rule: 'spelling' }
-  }
-
-  // Same for a lemma typed in its own script, pointed or not. A lemma is
-  // always specific: no three-letter English word folds to the same string.
-  if (hasNonAscii(query) && word.lemma) {
-    if (word.lemma.normalize('NFC') === query.normalize('NFC')) {
-      return { tier: LEXICON_RANK.spelling, rule: 'lemma' }
-    }
-    const typed = lemmaSkeleton(query)
-    if (typed && typed === lemmaSkeleton(word.lemma)) {
-      return { tier: LEXICON_RANK.spelling, rule: 'lemma consonants' }
-    }
-  }
+  // The spelling itself. An exact transliteration is an identity claim at any
+  // length: `ben` is H1121's transliteration, and being three letters long does
+  // not make it less the word the reader typed. Both sides must carry
+  // information: a null `phonetic` column folds to the empty string, and an
+  // Original-script query folds to the empty string too, so comparing them
+  // without this guard makes every phonetically-empty entry an exact match for
+  // every Hebrew or Greek query. A single character is not a spelling either —
+  // that is what the alphabet browse is for.
+  //
+  // It is compared *against* the gloss rather than in front of it, because
+  // neither can be allowed to hide the other. H1121's own entry mentions "ben"
+  // in its reference apparatus (`A sub-meaning of ben …`), and H1323's mentions
+  // `bat` (`Also means: bat`); if that mention decided the tier, the exact
+  // spelling of the word would be ranked below a note about it. Conversely a
+  // four-letter *coincidence* must not outrank an entry that glosses the word.
+  const spelling = exactSpellingMatch(word, query, compactQuery, transliteration, phonetic)
+  if (spelling && (!glossRank || spelling.tier <= glossRank.tier)) return spelling
+  if (glossRank) return glossRank
 
   // A sound key is a broad guess. It never applies to a Strong's number: digits
   // do not survive `soundKey`, so `H7225` would fold to `h` and "match" every
@@ -415,7 +454,13 @@ export function rankLexiconEntry(word: RankableEntry, query: string): LexiconRan
   if (!/\d/.test(query)) {
     const queryKey = soundKey(query)
     if (queryKey.length >= 2 && (soundKey(word.phonetic) === queryKey || soundKey(word.transliteration) === queryKey)) {
-      return { tier: spellingTier(queryKey.length), rule: 'sound key' }
+      return {
+        tier:
+          queryKey.length >= SPECIFIC_SOUND_KEY_MIN_LENGTH
+            ? LEXICON_RANK.identity
+            : shortCoincidenceTier(compactQuery, word),
+        rule: 'sound key',
+      }
     }
   }
 
@@ -438,13 +483,82 @@ export function rankLexiconEntry(word: RankableEntry, query: string): LexiconRan
 }
 
 /**
- * Which spelling band a matched key of this length takes. Four letters or fewer
- * is also an ordinary English word far more often than it is a transliteration,
- * so it sits below the gloss bands; five or more is specific. See the band
- * table.
+ * The tier of an **exact spelling** match — the stored transliteration, the
+ * stored respelling, or a lemma typed in its own script — or `null`.
+ *
+ * The transliteration and the lemma are identity at any length. A stored
+ * respelling is the corpus's pronunciation of the entry: exact at five letters
+ * or more, and a short coincidence below that (`law` is H3809 לָא's respelling).
  */
-function spellingTier(keyLength: number): number {
-  return keyLength >= SPECIFIC_SPELLING_MIN_LENGTH ? LEXICON_RANK.spelling : LEXICON_RANK.spellingShort
+function exactSpellingMatch(
+  word: RankableEntry,
+  query: string,
+  compactQuery: string,
+  transliteration: string,
+  phonetic: string,
+): LexiconRankExplanation | null {
+  if (compactQuery.length >= 2) {
+    if (transliteration === compactQuery) {
+      return { tier: LEXICON_RANK.identity, rule: 'spelling' }
+    }
+    if (phonetic === compactQuery) {
+      return {
+        tier:
+          compactQuery.length >= SPECIFIC_SOUND_KEY_MIN_LENGTH
+            ? LEXICON_RANK.identity
+            : shortCoincidenceTier(compactQuery, word),
+        rule: 'respelling',
+      }
+    }
+  }
+
+  // A lemma typed in its own script, pointed or not. A lemma is always
+  // specific: no three-letter English word folds to the same string.
+  if (hasNonAscii(query) && word.lemma) {
+    if (word.lemma.normalize('NFC') === query.normalize('NFC')) {
+      return { tier: LEXICON_RANK.identity, rule: 'lemma' }
+    }
+    const typed = lemmaSkeleton(query)
+    if (typed && typed === lemmaSkeleton(word.lemma)) {
+      return { tier: LEXICON_RANK.identity, rule: 'lemma consonants' }
+    }
+  }
+  return null
+}
+
+/**
+ * Which band a **short** coincidence takes. Four letters or fewer is also an
+ * ordinary English word far more often than it is a transliteration, so the
+ * match sits below the gloss bands either way; but two coincidences are not
+ * equally distant. `etz` is one letter from H6086's stored `ets` and two from
+ * H784's `esh`, and the closer spelling is the better guess even though the
+ * sound key is the same. See the band table.
+ */
+function shortCoincidenceTier(
+  compactQuery: string,
+  word: RankableEntry,
+): number {
+  const near =
+    withinOneLetter(compactQuery, compactSpelling(word.transliteration)) ||
+    withinOneLetter(compactQuery, compactSpelling(word.phonetic))
+  return near ? LEXICON_RANK.spellingShort : LEXICON_RANK.spellingSoundalike
+}
+
+/**
+ * Are two compact spellings at most one insertion, deletion or substitution
+ * apart? Bounded Levenshtein; the strings are short, but this stops at the first
+ * row that cannot come back within one edit.
+ */
+function withinOneLetter(left: string, right: string): boolean {
+  if (Math.abs(left.length - right.length) > 1) return false
+  const [short, long] = left.length <= right.length ? [left, right] : [right, left]
+  let index = 0
+  while (index < short.length && short[index] === long[index]) index += 1
+  // A shared prefix: the remainder must be the single extra/mistyped letter.
+  if (short.length === long.length) {
+    return short.slice(index + 1) === long.slice(index + 1)
+  }
+  return short.slice(index) === long.slice(index + 1)
 }
 
 function nearContainment(needle: string, haystack: string): boolean {

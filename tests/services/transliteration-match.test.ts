@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  attestedComposition,
   decomposeFusedForm,
   describeDecomposition,
   foldTransliteration,
@@ -218,6 +219,77 @@ describe('describeDecomposition', () => {
       { strongsNumber: 'H7225', lemma: 'רֵאשִׁית' },
     )
     expect(sentence).toContain('not stored as a fused form')
+  })
+})
+
+/**
+ * Composition alone is not evidence. `bara` composes as `b` + `ara` onto H772
+ * "earth", but the corpus never writes that two-part token: Daniel 7:23 has
+ * three parts (the Aramaic article is a suffix), and H690's only segmented form
+ * carries a conjunction. A card may only be built on a form the corpus writes.
+ */
+describe('attestedComposition', () => {
+  const daniel = decomposeFusedForm({
+    form: 'בְ/אַרְעָ֔/א',
+    morphologicalCode: 'AR/Ncfsd/Td',
+    coreStrongsNumber: 'H772',
+  })
+  const ara = decomposeFusedForm({
+    form: 'וַ/אְרָֽא',
+    morphologicalCode: 'HC/Np',
+    coreStrongsNumber: 'H690',
+  })
+  const ar = decomposeFusedForm({
+    form: 'בְּ/עָ֑ר',
+    morphologicalCode: 'HR/Np',
+    coreStrongsNumber: 'H6144',
+  })
+  const suffix = decomposeFusedForm({
+    form: 'עָרֶֽ/ךָ',
+    morphologicalCode: 'HNcmsc/Sp2ms',
+    coreStrongsNumber: 'H6145',
+  })
+  const genesis = decomposeFusedForm({
+    form: 'בְּ/רֵאשִׁ֖ית',
+    morphologicalCode: 'HR/Ncfsa',
+    coreStrongsNumber: 'H7225',
+  })
+
+  it('accepts a two-part form whose prefix number the typed key implies', () => {
+    expect(attestedComposition(genesis, ['H9003'])).toBe(true)
+    expect(attestedComposition(ar, ['H9003'])).toBe(true)
+  })
+
+  it('rejects a form with a third bound part', () => {
+    // `bə` + `ar` + `a`, not `bara`.
+    expect(daniel?.parts).toHaveLength(3)
+    expect(attestedComposition(daniel, ['H9003'])).toBe(false)
+  })
+
+  it('rejects a form whose bound part is a conjunction, not the typed prefix', () => {
+    expect(attestedComposition(ara, ['H9003'])).toBe(false)
+  })
+
+  it('rejects a form whose second part is a pronoun suffix', () => {
+    expect(attestedComposition(suffix, ['H9003'])).toBe(false)
+  })
+
+  it('rejects a prefix number the typed key cannot produce', () => {
+    // Jeremiah 10:11 carries H9006 "from"; a card must not name H9003.
+    const jeremiah = decomposeFusedForm({
+      form: 'מֵֽ/אַרְעָ֛/א',
+      morphologicalCode: 'AR/Ncfsd/Td',
+      coreStrongsNumber: 'H772',
+    })
+    expect(attestedComposition(jeremiah, ['H9003'])).toBe(false)
+    expect(attestedComposition(null, ['H9003'])).toBe(false)
+    // A code that does not line up with the written parts assigns no roles.
+    const misaligned = decomposeFusedForm({
+      form: 'בְּ/עָ֑ר',
+      morphologicalCode: 'HR',
+      coreStrongsNumber: 'H6144',
+    })
+    expect(attestedComposition(misaligned, ['H9003'])).toBe(false)
   })
 })
 

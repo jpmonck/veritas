@@ -206,18 +206,67 @@ describe('rankLexiconEntry', () => {
     expect(LEXICON_RANK.phoneticNear).toBeGreaterThan(LEXICON_RANK.spellingPartial)
   })
 
-  it('puts a gloss match above a short spelling that is also an English word', () => {
-    // `day` is the stored transliteration of H1767 דַּי "sufficiency". The entry
-    // that glosses "day" is the better answer, so the three-letter spelling sits
-    // below the gloss; `chesed` (six letters) keeps the spelling band.
-    const suffices = entry({ strongsNumber: 'H1767', transliteration: 'day', definition: 'sufficiency' })
-    const yom = entry({ strongsNumber: 'H3117', transliteration: 'yom', definition: 'day; day: old; day: year' })
-    expect(rankLexiconEntry(suffices, 'day').tier).toBe(LEXICON_RANK.spellingShort)
-    expect(rankLexiconEntry(yom, 'day').tier).toBe(LEXICON_RANK.headSense)
-    expect(LEXICON_RANK.headSense).toBeLessThan(LEXICON_RANK.spellingShort)
+  it('treats an exact transliteration and a principal gloss as one identity claim', () => {
+    // `day` is H1767 דַּי's transliteration AND H3117 יוֹם's principal gloss.
+    // Both are exact statements about what the reader typed, so neither is
+    // preferred by the *length* of the string (the old gate sent H1767 to the
+    // coincidence band and then had to hope the gloss won). They share the
+    // identity band, and the corpus's own frequency decides: 2303 against 39.
+    const suffices = entry({ strongsNumber: 'H1767', transliteration: 'day', definition: 'sufficiency', frequency: 39 })
+    const yom = entry({ strongsNumber: 'H3117', transliteration: 'yom', definition: 'day; day: old; day: year', frequency: 2303 })
+    expect(rankLexiconEntry(suffices, 'day').tier).toBe(LEXICON_RANK.identity)
+    expect(rankLexiconEntry(yom, 'day').tier).toBe(LEXICON_RANK.identity)
 
-    const chesed = entry({ strongsNumber: 'H2617', transliteration: 'chesed', definition: 'lovingkindness, mercy' })
-    expect(rankLexiconEntry(chesed, 'hesed').tier).toBe(LEXICON_RANK.spelling)
+    const ordered = [
+      { rank: LEXICON_RANK.identity, word: suffices },
+      { rank: LEXICON_RANK.identity, word: yom },
+    ].sort(compareRanked)
+    expect(ordered.map((item) => item.word.strongsNumber)).toEqual(['H3117', 'H1767'])
+  })
+
+  it('demotes a short sound coincidence, not a short spelling', () => {
+    // `law` IS H3809 לָא's exact respelling (three letters) — a coincidence
+    // between two short strings, so it sits below the entry whose own outline
+    // sense is `law`. A *spelling* of three letters is not demoted: that is
+    // H1121 `ben`'s exact transliteration, and `ben` is not an English word.
+    const la = entry({ strongsNumber: 'H3809', lemma: 'לָא', transliteration: 'la', phonetic: 'law', definition: 'not' })
+    expect(rankLexiconEntry(la, 'law').tier).toBe(LEXICON_RANK.spellingShort)
+
+    const torah = entry({
+      strongsNumber: 'H8451',
+      transliteration: 'to.rah',
+      definition: 'instruction\n\n1) law, direction, instruction 1a) instruction, direction (human or divine)',
+      frequency: 219,
+    })
+    expect(rankLexiconEntry(torah, 'law').tier).toBe(LEXICON_RANK.outlineSense)
+    expect(LEXICON_RANK.outlineSense).toBeLessThan(LEXICON_RANK.spellingShort)
+
+    const ben = entry({ strongsNumber: 'H1121', transliteration: 'ben', definition: 'son: child', frequency: 4931 })
+    expect(rankLexiconEntry(ben, 'ben')).toMatchObject({ tier: LEXICON_RANK.identity, rule: 'spelling' })
+  })
+
+  it('does not let a definition that merely mentions the spelling demote it', () => {
+    // H1323's own entry says `Also means: bat (בַּת ": village" H1323H)`, and
+    // H1121's says `A sub-meaning of ben (בֵּן …)`. Those are notes about the
+    // word, filed with the reference apparatus. If that region decided the
+    // tier, the exact spelling would rank below a note about itself.
+    const bat = entry({
+      strongsNumber: 'H1323',
+      transliteration: 'bat',
+      definition:
+        'daughter; daughter: village\n\n1) daughter 1a) daughter, girl Also means: bat (בַּת ": village" H1323H) : village Variants: - H1323 = ⇒ H1323 Usage: daughter.',
+      frequency: 587,
+    })
+    expect(rankLexiconEntry(bat, 'bat')).toMatchObject({ tier: LEXICON_RANK.identity, rule: 'spelling' })
+
+    const ben = entry({
+      strongsNumber: 'H1121',
+      transliteration: 'ben',
+      definition:
+        'son: child; Beno\n\nA man of the tribe of Levi § Beno = "his son" A sub-meaning of ben (בֵּן ": child" H1121) Variants: - H1121 = ⇒ H1121 Usage: son.',
+      frequency: 4931,
+    })
+    expect(rankLexiconEntry(ben, 'ben')).toMatchObject({ tier: LEXICON_RANK.identity, rule: 'spelling' })
   })
 
   it('ranks the head line’s principal gloss above a secondary head mention', () => {
@@ -261,6 +310,21 @@ describe('rankLexiconEntry', () => {
     expect(rankLexiconEntry(kallah, 'law').tier).toBe(LEXICON_RANK.none)
     expect(matchingGlossRegion(kallah.definition, 'law')).toBeNull()
     expect(matchingGlossRegion(kallah.definition, 'daughter-in-law')).toBe('head')
+  })
+
+  it('does not read a bracketed headword as a gloss of its bracketed part', () => {
+    // H3228 prints `[Ben]jaminite` and H3225 prints `[Ben]jamin`: the brackets
+    // mark which part of the English name corresponds to the Hebrew element.
+    // The name is one word, not a gloss of `ben`.
+    expect(matchingGlossRegion('[Ben]jaminite; Jaminite', 'ben')).toBeNull()
+    expect(matchingGlossRegion('right; right: south; [Ben]jamin', 'ben')).toBeNull()
+    expect(matchingGlossRegion('[Ben]jaminite; Jaminite', 'benjaminite')).toBe('head')
+    expect(matchingGlossRegion('right; [Ben]jamin', 'jamin')).toBeNull()
+
+    // Brackets that annotate a whole gloss keep that gloss intact.
+    expect(matchingGlossRegion('[Ben]jaminite', 'jaminite')).toBeNull()
+    expect(matchingGlossRegion('a [wild] animal', 'wild')).toBe('head')
+    expect(matchingGlossRegion('[the]', 'the')).toBe('head')
   })
 })
 
