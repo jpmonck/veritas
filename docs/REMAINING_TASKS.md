@@ -765,3 +765,42 @@ tested against the benchmark; a wrong stem scores worse than no match.
   article written as a suffix. An unattested composition is not offered at
   all, and a result card never names a morpheme number its cited passage does
   not carry.
+
+### Plurals: the ending attaches to the canonical key only (2026-11-15)
+
+A reader typing a plural (`chayim`, `sukkot`, `shavuot`, `mitsvot`, `torot`)
+reaches the singular entry through `hebrewPluralSpellings`
+(`lib/services/transliteration-match.ts`), which appends `-im`, `-ayim`,
+`-ot`, and — for a key ending in `a` — `-ot` in place of that `a`
+(סֻכָּה → סֻכּוֹת, שָׁבוּעַ → שָׁבוּעוֹת, תּוֹרָה → תּוֹרוֹת). Two limits are
+deliberate:
+
+- **The ending attaches to the canonical key only**, never to the literal or
+  pausal fallbacks `hebrewSpellingAliasKeys` also returns. Round 6 added the
+  literal fold there, and `-ot` on the *pausal* fold of הֶאָח “Aha!”
+  (`he.ach` → `haach`) made `ha'achot` (“the sisters”) an identity match for
+  “Aha!”. From the canonical `heak` the only plural is `heakot`.
+- **No vowel relaxation and no skeleton.** `davar` → `dabarim` (the canonical
+  key already applied bet/vet); `devarim` is not produced. A key the rule
+  cannot reach yields no alias at all.
+
+`ha'achot` is still not 0 rows: six tier-9 phonetic neighbours (H2545, H6893,
+H2676, H2379, H2378, H2589) answer a five-letter query no lemma spells. That is
+the pre-round-6 state, and it is the honest floor without a sound-match veto
+for long queries.
+
+### The search gaps that remain (2026-11-15)
+
+- **`es` leads with H784 “fire”.** No longer an identity claim — it sits at
+  band 6 (sound key), with `ets` H6086 second — but it still leads.
+- **Multi-word phrases return 0 rows.** `rosh hashanah` matches nothing; the
+  catalogue is searched one token at a time.
+- **Gloss inflection is unstemmed.** `said` never reaches H559, `word` reaches
+  G3056 at rank 8 (see above).
+- **`law` reaches H8451 at rank 5** and **`light`/`fear` in Greek lead with
+  G1645/G6015 above the theological head words** — the bands are honest, the
+  ranking is frequency-first.
+- **`ha'achot` cannot cite a verse.** The MT never writes the article + אָחוֹת,
+  so the query returns only the six phonetic neighbours above. `achot` alone
+  now reaches H269 אָחוֹת first; H251 אָח used to share that spelling through
+  the fallback plural (`ach` + `-ot`) that this round removed.

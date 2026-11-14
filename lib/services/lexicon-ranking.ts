@@ -156,7 +156,11 @@
 
 import { soundKey, bestPhoneticDistance, bestSoundKeyPrefix } from '@/lib/services/phonetic-match'
 import { normalizeStrongsId } from '@/lib/services/strongs'
-import { hebrewSpellingAliasKey, hebrewSpellingAliasKeys } from '@/lib/services/transliteration-match'
+import {
+  hebrewPluralSpellings,
+  hebrewSpellingAliasKey,
+  hebrewSpellingAliasKeys,
+} from '@/lib/services/transliteration-match'
 
 /**
  * The length at which an exact **sound key** is specific enough to mean "this
@@ -777,23 +781,23 @@ function exactSpellingMatch(
 /**
  * Every folded spelling the documented conventions allow for one stored form:
  * letter equivalences, pausal first vowel, and the plural endings a singular
- * entry is written with (`chay` → `chayim`).
+ * entry is written with (`chay` → `chayim`, `suk.kah` → `sukkot`).
  *
  * The plural is included because the corpus stores the singular lemma while a
  * reader meets the plural form (`חַיִּים` *chayim*, the ordinary word for
  * “life”). It is still a spelling of that entry, not a fuzzy neighbour: the
  * query must be the stored spelling plus one of Hebrew's productive plural
- * endings. A vowel is *not* elided here (that is a core rule, not a whole-form
- * rule), or `ba'ar` would become `bar`.
+ * endings. `hebrewPluralSpellings` attaches the ending to the canonical key
+ * only — never to the literal or pausal fallback, which is what let הֶאָח
+ * “Aha!” answer `ha'achot` (“the sisters”). A vowel is *not* elided here (that
+ * is a core rule, not a whole-form rule), or `ba'ar` would become `bar`.
  */
 function aliasSpellings(word: RankableEntry): Set<string> {
   const keys = new Set<string>()
   for (const stored of [word.transliteration, word.phonetic]) {
     if (!stored) continue
-    for (const key of hebrewSpellingAliasKeys(stored)) {
-      keys.add(key)
-      for (const ending of ['im', 'ayim', 'ot']) keys.add(`${key}${ending}`)
-    }
+    for (const key of hebrewSpellingAliasKeys(stored)) keys.add(key)
+    for (const key of hebrewPluralSpellings(stored)) keys.add(key)
   }
   return keys
 }

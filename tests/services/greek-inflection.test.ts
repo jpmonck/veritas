@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { greekInflectedSpellings } from '@/lib/services/greek-inflection'
-import { hebrewCoreAliasKeys } from '@/lib/services/transliteration-match'
+import { hebrewCoreAliasKeys, hebrewPluralSpellings } from '@/lib/services/transliteration-match'
 
 /**
  * Both folds are spelling claims about one entry, so the tests here are about
@@ -73,5 +73,36 @@ describe('Hebrew core spellings: elision and the construct plural', () => {
   it('does not invent a stem change it cannot derive', () => {
     // `bayit` → `batei` changes the stem vowel. The rule refuses to guess.
     expect(hebrewCoreAliasKeys('bayit')).not.toContain('batei')
+  })
+})
+
+describe('Hebrew plurals: the ending attaches to the canonical key only', () => {
+  it('writes the plural of a final-a noun with -ot in place of the a', () => {
+    // סֻכָּה → סֻכּוֹת, שָׁבוּעַ → שָׁבוּעוֹת, תּוֹרָה → תּוֹרוֹת.
+    expect(hebrewPluralSpellings('suk.kah')).toContain('sukot')
+    expect(hebrewPluralSpellings('sha.vu.a')).toContain('shabuot')
+    expect(hebrewPluralSpellings('to.rah')).toContain('torot')
+    expect(hebrewPluralSpellings('mits.vah')).toContain('mitsbot')
+  })
+
+  it('writes the -im plural of a singular key', () => {
+    expect(hebrewPluralSpellings('chay')).toContain('chayim')
+    // The canonical key has already applied bet/vet (`davar` → `dabar`), so the
+    // plural is `dabarim`; no vowel alternation is invented on top.
+    expect(hebrewPluralSpellings('davar')).toContain('dabarim')
+  })
+
+  it('never builds a plural on a literal or pausal fallback', () => {
+    // הֶאָח “Aha!” is stored `he.ach`: the pausal fold `haach` plus `-ot` is the
+    // reader's `ha'achot` (“the sisters”). Only the canonical `heak` is used.
+    const keys = hebrewPluralSpellings('he.ach')
+    expect(keys).toContain('heakot')
+    expect(keys).not.toContain('haachot')
+    expect(keys).not.toContain('heachot')
+  })
+
+  it('refuses a key too short to be a word', () => {
+    expect(hebrewPluralSpellings('os')).toEqual([])
+    expect(hebrewPluralSpellings('')).toEqual([])
   })
 })

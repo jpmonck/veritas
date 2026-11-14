@@ -286,6 +286,14 @@ const PINNED: readonly PinnedCase[] = [
   { language: 'hebrew', query: 'shnei', entry: 'H8147', position: 1, note: 'construct of shnayim (shnayim → shnei)' },
   { language: 'hebrew', query: 'torat', entry: 'H8451', position: 1, note: 'construct of torah' },
   { language: 'hebrew', query: 'beit', entry: 'H1004', position: 1, note: 'construct spelling of bayit' },
+
+  // --- round 7, Hebrew: the plural of a feminine / final-a noun ---
+  // The corpus stores the singular (`suk.kah`, `sha.vu.a`); the reader meets
+  // the plural (סֻכּוֹת, שָׁבוּעוֹת). The ending is attached to the entry's
+  // canonical key only (`hebrewPluralSpellings`), never to a literal or pausal
+  // fallback — that fallback is how הֶאָח “Aha!” once answered `ha'achot`.
+  { language: 'hebrew', query: 'sukkot', entry: 'H5521', position: 1, note: 'plural of sukkah (-a → -ot), above the literal place-name H5523' },
+  { language: 'hebrew', query: 'shavuot', entry: 'H7620', position: 1, note: 'plural of shavua (-a → -ot)' },
 ] as const
 
 describe('lexicon search: the canonical position table', () => {
@@ -400,6 +408,38 @@ describe('lexicon search: a card never cites the stored numbering as the reader�
     // The stored coordinate is MT 10:32. English Nehemiah 10:32 is the
     // temple-tax verse and does not contain שַׁבָּת; 10:31 is the Sabbath verse.
     expect(decomposition?.passage).not.toBe('Nehemiah 10:32')
+  })
+})
+
+describe('lexicon search: a plural ending never claims a different lemma', () => {
+  it('does not answer “the sisters” with הֶאָח “Aha!”', async () => {
+    const words = await search('hebrew', "ha'achot")
+    const { rankLexiconEntry, LEXICON_RANK } = await import('@/lib/services/lexicon-ranking')
+    const aha = words.find((word) => word.strongsNumber === 'H1889')
+    // The defect: the pausal fold of `he.ach` is `haach`, and the plural `-ot`
+    // turned it into the query. It is not a spelling of “Aha!” at any band.
+    expect(aha, 'H1889 was reached from ha’achot').toBeUndefined()
+    const word = {
+      strongsNumber: 'H1889',
+      lemma: 'הֶאָח',
+      transliteration: 'he.ach',
+      phonetic: "heh-awkh'",
+      definition: 'Aha!',
+      frequency: 12,
+    }
+    expect(rankLexiconEntry(word, "ha'achot").tier).toBe(LEXICON_RANK.none)
+    // The sister is still reachable by her own spelling.
+    expect(numbers(await search('hebrew', 'achot'))[0]).toBe('H269')
+    // And no article + אחות token exists in the MT, so H269 is not invented.
+    expect(numbers(words)).not.toContain('H269')
+  })
+
+  it('keeps the plural of the canonical key (chayim, mitsvot, torot)', async () => {
+    expect(numbers(await search('hebrew', 'chayim'))[0]).toBe('H2416')
+    expect(numbers(await search('hebrew', 'mitsvot'))[0]).toBe('H4687')
+    expect(numbers(await search('hebrew', 'torot'))[0]).toBe('H8451')
+    expect(numbers(await search('hebrew', 'sukkot'))[0]).toBe('H5521')
+    expect(numbers(await search('hebrew', 'shavuot'))[0]).toBe('H7620')
   })
 })
 

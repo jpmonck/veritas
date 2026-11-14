@@ -708,6 +708,41 @@ export function hebrewCoreAliasKeys(value: string): string[] {
 }
 
 /**
+ * The spellings a singular entry is written with in the plural.
+ *
+ * The ending attaches to the entry's **canonical** key only, never to the
+ * literal or pausal folds `hebrewSpellingAliasKeys` also returns. The canonical
+ * key is the entry's own documented spelling after the letter conventions; the
+ * other two are fallbacks used when a convention fired. Appending a plural to a
+ * fallback stacks two unverified transformations, and that is exactly how a
+ * false identity claim appeared: הֶאָח “Aha!” is stored `he.ach`, whose literal
+ * fold is `heach` and whose pausal fold is `haach`; adding the plural `-ot` to
+ * the *pausal* fold produced `haachot`, so the reader's `ha'achot` (“the
+ * sisters”) resolved to “Aha!” in the identity band. From the canonical key
+ * (`heak`) the only plural is `heakot`, which names nothing else.
+ *
+ * Shapes, and nothing else:
+ *
+ *  · `-im`, `-ayim`, `-ot` on the key as written — `chay` → `chayim`,
+ *    `dabar` → `dabarim` (the `a`/`e` alternation is not applied);
+ *  · a key ending in `a` writes its plural as `-ot` **in place of** that `a`,
+ *    which is how the Hebrew is written: סֻכָּה → סֻכּוֹת (`suk.kah` →
+ *    `sukkot`), שָׁבוּעַ → שָׁבוּעוֹת (`sha.vu.a` → `shavuot`), תּוֹרָה →
+ *    תּוֹרוֹת (`torot`), מִצְוָה → מִצְווֹת.
+ *
+ * No vowel is relaxed, no consonant is dropped and no skeleton is built, so a
+ * key the rule cannot reach simply produces no alias.
+ */
+export function hebrewPluralSpellings(value: string): string[] {
+  const base = hebrewSpellingAliasKey(value)
+  if (!base || base.length < 3) return []
+  const keys = new Set<string>()
+  for (const ending of ['im', 'ayim', 'ot']) keys.add(`${base}${ending}`)
+  if (base.endsWith('a')) keys.add(`${base.slice(0, -1)}ot`)
+  return [...keys]
+}
+
+/**
  * The construct-plural spelling of a core, which is the spelling a reader meets
  * in a phrase and the lexicon stores as the absolute singular or plural.
  *
