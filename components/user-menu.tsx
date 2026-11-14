@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { User, LogOut, Settings, BookOpen } from 'lucide-react'
+import { User, LogOut, Settings, BookOpen, Star } from 'lucide-react'
 import { AuthModal } from './auth-modal'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -58,6 +58,10 @@ export function UserMenu() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => router.push('/word-study')}>
+          <Star className="mr-2 h-4 w-4" />
+          <span>My word study</span>
+        </DropdownMenuItem>
         <DropdownMenuItem>
           <BookOpen className="mr-2 h-4 w-4" />
           <span>My Research</span>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { LexiconEntry } from '@/components/lexicon-entry'
+import { LexiconStudyPanel } from '@/components/word-study/lexicon-study-panel'
 import { normalizeStrongsId } from '@/lib/services/strongs'
 import { pageMetadata } from '@/lib/seo'
 
@@ -34,6 +35,12 @@ export default async function LexiconEntryPage({ params, searchParams }: PagePro
     <div className="min-h-[calc(100vh-4rem)] bg-background pb-16">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <LexiconEntry strongs={id} language={language} />
+        {/*
+          Additive and deliberately outside the entry article: a private study
+          panel is not lexicography, and keeping it out of components/lexicon-entry.tsx
+          also avoids colliding with the in-flight work on that file.
+        */}
+        <LexiconStudyPanel strongs={id} language={language} />
       </div>
     </div>
   )

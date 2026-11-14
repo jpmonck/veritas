@@ -1,0 +1,93 @@
+'use client'
+
+import { useState } from 'react'
+import { Star } from 'lucide-react'
+
+import { useAuth } from '@/contexts/auth-context'
+import type { WordStudyEntry } from '@/lib/word-study/entry'
+import type { WordStudyWordInput } from '@/lib/word-study/identity'
+import { AuthModal } from '@/components/auth-modal'
+import { patchWordStudy } from './api'
+
+export interface WordStudyStarButtonProps {
+  word: WordStudyWordInput
+  initialFavourited: boolean
+  onChanged?: (entry: WordStudyEntry | null) => void
+}
+
+/**
+ * Desired-state star. The server is idempotent: starring an already-starred
+ * word keeps its original star date, so a double click or a retry cannot
+ * reorder the user's study by accident.
+ */
+export function WordStudyStarButton({
+  word,
+  initialFavourited,
+  onChanged,
+}: WordStudyStarButtonProps) {
+  const { user, loading } = useAuth()
+  const [favourited, setFavourited] = useState(initialFavourited)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [authOpen, setAuthOpen] = useState(false)
+
+  async function toggle() {
+    if (!user) {
+      setAuthOpen(true)
+      return
+    }
+    const next = !favourited
+    setBusy(true)
+    setError(null)
+    try {
+      const entry = await patchWordStudy(word, { favourited: next })
+      setFavourited(Boolean(entry?.favouritedAt))
+      onChanged?.(entry)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Could not save that word.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <button
+        type="button"
+        disabled
+        className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground"
+      >
+        <Star className="h-4 w-4" aria-hidden="true" />
+        Checking sign-in…
+      </button>
+    )
+  }
+
+  return (
+    <div className="inline-flex flex-col items-start gap-1">
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={busy}
+        aria-pressed={favourited}
+        className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition-colors ${
+          favourited
+            ? 'border-amber-500/60 bg-amber-100/70 text-amber-950 hover:bg-amber-100 dark:bg-amber-900/30 dark:text-amber-100'
+            : 'border-border hover:bg-muted'
+        } disabled:opacity-60`}
+      >
+        <Star
+          className={`h-4 w-4 ${favourited ? 'fill-current' : ''}`}
+          aria-hidden="true"
+        />
+        {favourited ? 'In my word study' : user ? 'Save to my word study' : 'Sign in to save this word'}
+      </button>
+      {error && (
+        <p className="text-[11px] text-destructive" role="alert">
+          {error}
+        </p>
+      )}
+      <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
+    </div>
+  )
+}

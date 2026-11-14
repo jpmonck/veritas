@@ -28,6 +28,7 @@ const navigationStructure: NavCategory[] = [
     icon: <BookOpen className="h-4 w-4" />,
     items: [
       { name: "Lexicon", href: "/lexicon", description: "Greek, Hebrew, and Aramaic words, sounds, and glosses" },
+      { name: "My word study", href: "/word-study", description: "Your starred words and private study notes" },
       { name: "Bible Reader", href: "/word/read", description: "Read any translation with lexical tools" },
       { name: "Learn Greek", href: "/education/greek", description: "Koine for the New Testament" },
       { name: "Learn Hebrew", href: "/education/hebrew", description: "Hebrew for the Old Testament" },
