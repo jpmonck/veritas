@@ -382,7 +382,9 @@ function OccurrenceIndex({
     <section className="mt-10">
       <h2 className="text-xs uppercase tracking-wide text-muted-foreground">In the text</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        {places.toLocaleString()} places across {books.length === 1 ? '1 book' : `${books.length} books`}. Choose a verse to read it.
+        {`${places.toLocaleString()} places across ${
+          books.length === 1 ? '1 book' : `${books.length} books`
+        }. Choose a verse to read it.`}
       </p>
       {open && (
         <div ref={panel} className="mt-4 border-y border-border/60">

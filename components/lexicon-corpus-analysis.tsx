@@ -58,14 +58,21 @@ function PowerWarning({
         <p className="mt-1 text-muted-foreground">
           Biblical Aramaic in this corpus is{' '}
           <strong className="text-foreground">{aramaic.aramaicVerses.toLocaleString()} verses</strong>{' '}
-          and {aramaic.aramaicTokens.toLocaleString()} linked tokens, of which {aramaic.mixedVerses}{' '}
-          verse{aramaic.mixedVerses === 1 ? '' : 's'} also contain Hebrew.
+          {/*
+            One text node per noun phrase. `verse{singular ? '' : 's'}` renders the
+            word and its suffix as two nodes, which a screen reader reads with a
+            spurious space: "verse s". The template string keeps them together.
+          */}
+          and{' '}
+          {`${aramaic.aramaicTokens.toLocaleString()} linked tokens, of which ${aramaic.mixedVerses} ${
+            aramaic.mixedVerses === 1 ? 'verse' : 'verses'
+          } also contain Hebrew.`}
           {aramaic.unlinkedAramaicTokens > 0 ? (
             <>
               {' '}
-              A further {aramaic.unlinkedAramaicTokens.toLocaleString()} A-coded token
-              {aramaic.unlinkedAramaicTokens === 1 ? '' : 's'} are unlinked to a numbered entry and
-              are excluded from every figure below, exactly as on a word page.
+              {`A further ${aramaic.unlinkedAramaicTokens.toLocaleString()} A-coded ${
+                aramaic.unlinkedAramaicTokens === 1 ? 'token' : 'tokens'
+              } are unlinked to a numbered entry and are excluded from every figure below, exactly as on a word page.`}
             </>
           ) : null}{' '}
           At that size a co-occurrence, entropy or cluster figure describes <em>these verses</em>;
@@ -202,7 +209,7 @@ function ClusterPanel({ analysis }: { analysis: LexiconClusterAnalysis | null })
                 {rest.length > 0 ? (
                   <details className="mt-2">
                     <summary className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground">
-                      {rest.length} further member{rest.length === 1 ? '' : 's'}
+                      {`${rest.length} further ${rest.length === 1 ? 'member' : 'members'}`}
                     </summary>
                     <ul className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-sm">
                       {rest.map((member) => (
@@ -227,12 +234,13 @@ function ClusterPanel({ analysis }: { analysis: LexiconClusterAnalysis | null })
         </div>
       )}
 
+      {/*
+        One interpolated string, deliberately: splitting on `{value}, max {n}`
+        leaves a text node that starts with a comma, and assistive technology
+        joins the nodes with a space — "k = 6 , max 50 iterations".
+      */}
       <p className="mt-4 max-w-3xl text-[11px] leading-relaxed text-muted-foreground">
-        Parameters: vocabulary ≥ {parameters.minTokens} tokens, top {parameters.top} numbers, pair
-        support ≥ {parameters.minJoint} shared verses, k = {parameters.k}, max{' '}
-        {parameters.maxIterations} iterations, {analysis.corpusVerses.toLocaleString()} verses in
-        this language. The figure beside a member is its total NPMI to the cluster&apos;s other
-        members. {analysis.algorithm}
+        {`Parameters: vocabulary ≥ ${parameters.minTokens} tokens, top ${parameters.top} numbers, pair support ≥ ${parameters.minJoint} shared verses, k = ${parameters.k}, max ${parameters.maxIterations} iterations, ${analysis.corpusVerses.toLocaleString()} verses in this language. The figure beside a member is its total NPMI to the cluster's other members. ${analysis.algorithm}`}
       </p>
       <AuditBlock sql={analysis.audit} />
     </section>

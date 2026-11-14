@@ -192,12 +192,13 @@ export function CorpusStatsSection({
 
           {stats.languages.greek > 0 ? (
             <p className="text-xs text-muted-foreground">
-              {stats.criticalTokens.toLocaleString()} token
-              {stats.criticalTokens === 1 ? '' : 's'} in the critical-text stream
-              {stats.trOnlyTokens > 0
-                ? ` · ${stats.trOnlyTokens.toLocaleString()} in Textus-Receptus-only verses`
-                : ' · no Textus-Receptus-only tokens'}
-              .
+              {`${stats.criticalTokens.toLocaleString()} ${
+                stats.criticalTokens === 1 ? 'token' : 'tokens'
+              } in the critical-text stream${
+                stats.trOnlyTokens > 0
+                  ? ` · ${stats.trOnlyTokens.toLocaleString()} in Textus-Receptus-only verses`
+                  : ' · no Textus-Receptus-only tokens'
+              }.`}
             </p>
           ) : null}
 
@@ -221,8 +222,9 @@ export function CorpusStatsSection({
             </ul>
             {stats.books.length > stats.topBooks.length ? (
               <p className="mt-1.5 text-xs text-muted-foreground">
-                and {stats.books.length - stats.topBooks.length} other book
-                {stats.books.length - stats.topBooks.length === 1 ? '' : 's'}
+                {`and ${stats.books.length - stats.topBooks.length} other ${
+                  stats.books.length - stats.topBooks.length === 1 ? 'book' : 'books'
+                }`}
               </p>
             ) : null}
           </div>

@@ -409,6 +409,76 @@ Verified state of the four:
   the `voice-captures` bucket is private, 25 MiB, audio MIME types only;
   `anon` is denied at the grant level (not merely by RLS).
 
+### Migration ledger residual: 26 files have no ledger row
+
+Verified against the live project on 2026-11-14. `supabase/migrations/` holds
+**83** files (this includes `20261114190000_word_study_rls_initplan.sql`,
+applied through `apply_migration` on 2026-11-14 and therefore ledgered);
+`supabase_migrations.schema_migrations` holds **57** rows. Every ledger row is
+matched to a file and none is orphaned: the 57 objects all exist in the live
+catalog. The difference is **26 files that were applied out of band** before the
+MCP workflow existed and never got a ledger row.
+
+Consequence: a fresh `supabase db push` still OFFERS to replay those 26. They are
+written re-runnable (guarded DDL, idempotent DELETEs) — spot-checked on
+`20261024090000`, `20261026120000`, `20261112090000` and `20261114020000` — so a
+replay should be a no-op. Do not rely on "should": it is noisy and looks like an
+unapplied migration set, and a replay that is only *probably* safe is not a state
+to leave a production project in.
+
+Do **not** backfill the ledger automatically. The reconcile tool's INSERT is
+deliberately human-reviewed; a row in `schema_migrations` asserts that the file
+ran, and a blind backfill can also hide a genuinely unapplied file.
+
+```
+20261024090000_remove_out_of_range_cross_references.sql
+20261025090000_fingerprint_aramaic_union.sql
+20261025120000_translation_quality_report_version.sql
+20261025130000_greek_occurrences_text_base.sql
+20261025140000_reconcile_remaining_unpositioned_hebrew.sql
+20261025150000_readonly_audit_role.sql
+20261026100000_audio_cache_hardening.sql
+20261026110000_historical_texts_provenance.sql
+20261026120000_personal_lexicon.sql
+20261026130000_api_rate_limits.sql
+20261026140000_sermon_runs_rls_and_audio_bucket.sql
+20261026150000_purge_wrong_book_historical_rows.sql
+20261027100000_hebrew_lexicon_state_and_aramaic_union.sql
+20261027110000_personal_lexicon_phase2.sql
+20261027120000_voice_capture.sql
+20261027130000_lexical_cross_reference_indexes.sql
+20261112090000_hebrew_morphemes_rls.sql
+20261113090000_close_definer_write_functions.sql
+20261113100000_user_data_rls.sql
+20261113110000_drop_obsolete_backups.sql
+20261113140000_corpus_tables_rls.sql
+20261113150000_scholar_works_rls.sql
+20261113160000_cache_tables_rls.sql
+20261114000000_performance_metrics_insert_policy.sql
+20261114010000_get_recommended_content_security_definer.sql
+20261114020000_performance_metrics_retention.sql
+```
+
+To regenerate the list, ask MCP `execute_sql` for
+`select version, name from supabase_migrations.schema_migrations order by version`,
+then diff its `name` values (and the leading timestamp of each `version`) against
+`ls supabase/migrations` with `.sql` stripped. A file whose timestamp appears
+neither as a ledger `version` nor inside a ledger `name` is residual. Beware the
+2026-11-14 rows: `apply_migration` stores the application timestamp in `version`
+and the file's own timestamp in `name` (e.g. version `20261114105729`, name
+`20261114150000_word_study_entries`), so match on both columns.
+
+Manual reconcile procedure, one file at a time:
+
+1. Confirm every object the file creates/alters exists in the live catalog
+   (`list_tables`, `pg_policies`, `pg_indexes`, `pg_proc`), so the row is true.
+2. Read the file and confirm it is idempotent; if it is not, stop and treat it as
+   unapplied rather than ledgering it.
+3. Insert exactly one row, after review:
+   `insert into supabase_migrations.schema_migrations (version, name) values ('<file timestamp>', '<basename without .sql>');`
+4. Re-run `list_migrations` (expect 83 rows) and `supabase migration list`
+   locally; `supabase db push` should then offer nothing.
+
 ### Hebrew morpheme backfill: run 2026-11-13
 
 The migration classifies; the backfill populated it on 2026-11-13 (§1). The
