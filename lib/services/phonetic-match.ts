@@ -45,7 +45,10 @@ export function soundKey(value: string): string {
   text = text.replace(/w/g, 'v')
   text = text.replace(/y/g, 'i')
   text = applyDigraphs(text, VOWEL_SPELLINGS)
-  text = text.replace(/(.)\1+/g, '$1')
+  // Only a doubled *consonant* is the same consonant (`shabbat`, `haddam`).
+  // A doubled vowel is two syllables' worth of vowel letters (`haadam` =
+  // ha + adam), and collapsing it merged the article with a following `d`.
+  text = text.replace(/([bcdfghjklmnpqrstvwxyz])\1+/g, '$1')
   return text
 }
 

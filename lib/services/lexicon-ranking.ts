@@ -108,6 +108,27 @@
  * H2403's is `sin`; H5869's head mentions `eye: sin` six terms in. The
  * distinction is textual and stated by the corpus, not per-word.
  *
+ * Why Greek needs a different order
+ * ---------------------------------
+ * The Hebrew rows were imported from a source that writes a bare gloss list on
+ * the head line. The Greek rows were imported from Strong's short definition,
+ * which is a single paraphrase — `G2316 θεός` opens `a deity, especially (with
+ * G3588) the supreme Divinity`; `G3056 λόγος` opens `something said (including
+ * the thought)`. The words the entry is *rendered by* are in the `KJV:` list:
+ * `god, god` for G2316, `word` for G3056. Scoring the head phrase and the
+ * rendering list by the same Hebrew rules made the canonical noun lose to every
+ * entry whose paraphrase merely mentions it — `god` put G2316 at #46 because
+ * `G4151 πνεῦμα` says “God” in its head and G2316 only in `KJV:`.
+ *
+ * So for Greek entries the rendering list is an entry's gloss list, not an
+ * incidental mention, and it ranks above the head paraphrase. The head line is
+ * never treated as a gloss list in Greek, because it is paraphrase throughout:
+ * `G4336 προσεύχομαι` opens `to pray to God`, and that is a sentence, not the
+ * entry's gloss of “god”. A `+`/`X`-marked rendering does not claim the gloss
+ * band either (`+ God forbid` under G3361 “not” is a compound rendering, not
+ * the entry's meaning). The Hebrew order is left untouched because its head
+ * line really is the gloss list.
+ *
  * Why sense *position* is not scored
  * ----------------------------------
  * A tempting extra signal is where in a colon-separated gloss list the query
@@ -125,6 +146,7 @@
 
 import { soundKey, bestPhoneticDistance, bestSoundKeyPrefix } from '@/lib/services/phonetic-match'
 import { normalizeStrongsId } from '@/lib/services/strongs'
+import { hebrewSpellingAliasKey, hebrewSpellingAliasKeys } from '@/lib/services/transliteration-match'
 
 /**
  * The length at which an exact **sound key** is specific enough to mean "this
@@ -145,6 +167,19 @@ export const LEXICON_RANK = {
   /** Spelled `headSense` by call sites that mean the gloss half of identity. */
   headSense: 1,
   prefixed: 2,
+  /**
+   * A Greek entry's **rendering list** match. Greek Strong's rows do not write a
+   * head gloss on its own line the way the Hebrew rows do: the head is a
+   * paraphrase (`something said (including the thought)`), and the words the
+   * entry is actually rendered by live in the `KJV:` / `Usage:` list. A match
+   * there is the entry's gloss, not a passing mention, so it sits above the head
+   * prose (`headMention`) and directly below a leading head gloss.
+   *
+   * Band 2 is safe to reuse because bound-prefix composition is Hebrew-only
+   * (`prefixedMatchFor` and `findPrefixedEntries` return nothing for Greek), so
+   * no Greek entry can ever take the `prefixed` band.
+   */
+  greekRendering: 2,
   headMention: 3,
   outlineSense: 4,
   usageSense: 5,
@@ -164,6 +199,12 @@ export interface RankableEntry {
   phonetic: string
   definition: string
   frequency: number
+  /**
+   * Which catalogue the row came from. Optional so a caller that ranks a bare
+   * fixture row does not have to state it; when absent the Strong's letter
+   * decides (`G…` is Greek, everything else Hebrew/Aramaic).
+   */
+  language?: string
 }
 
 export interface LexiconRankExplanation {
@@ -173,6 +214,13 @@ export interface LexiconRankExplanation {
   rule: string
   /** Where in the definition the match was found, when it was a gloss match. */
   region?: GlossRegion
+  /**
+   * True when a spelling matched only through the documented transliteration
+   * equivalences (bet/vet v~b, kaf k~kh~ch, tsadi ts~tz, dagesh doubling, final
+   * matter lectionis h). Such a match shares the identity band — it is the same
+   * word — but loses to a literal spelling when frequency also ties.
+   */
+  alias?: boolean
 }
 
 /**
@@ -337,10 +385,100 @@ export interface GlossMatch {
    * leading gloss.
    */
   principal: boolean
+  /**
+   * Greek rows only: which part of the row matched. Greek head lines are
+   * paraphrase prose, so the `KJV:`/`Usage:` rendering list is distinguished
+   * from a passing mention:
+   *
+   *  · `rendering` — the whole item is the query (`God`, `fear`, `word`).
+   *  · `phrase` — the query is one word of a multi-word rendering
+   *    (`bring word`, `light on`), i.e. the entry is rendered by a phrase, not
+   *    by the word alone.
+   *  · `variant` — a rendering the corpus marks `+` (used in combination) or
+   *    `X` (supplied word), e.g. `+ God forbid` under G3361 “not”.
+   */
+  greek?: 'rendering' | 'phrase' | 'variant'
 }
 
-/** The region a single-word gloss query matches, strongest first, or `null`. */
-export function locateGlossMatch(definition: string, query: string): GlossMatch | null {
+/** Strip the `KJV:`/`Usage:` tag from a usage region. */
+function stripUsageTag(region: string): string {
+  return region.replace(/\b(kjv|usage):/gi, ' ')
+}
+
+interface GreekRenderingItem {
+  words: string[]
+  /** Strong's marks the item with `+` (combination) or `X` (supplied word). */
+  marked: boolean
+}
+
+/**
+ * Split a Greek rendering list into its items, with parenthetical qualifiers
+ * removed first.
+ *
+ * Parentheses are qualifiers on a whole-item rendering, not extra senses:
+ * `(be-)love(-ed)` is the single rendering `love`, `(most) holy (one, thing)`
+ * contains the whole item `holy`, and `god(-ly, -ward)` is `god`. Removing them
+ * before splitting also stops a comma *inside* a parenthesis from inventing two
+ * items (`(one, thing)`).
+ */
+function greekRenderingItems(usage: string): GreekRenderingItem[] {
+  const text = stripUsageTag(usage).replace(/\([^)]*\)/g, ' ')
+  const items: GreekRenderingItem[] = []
+  for (const segment of text.split(/[,;]/)) {
+    const trimmed = segment.trim().replace(/\s+/g, ' ')
+    if (!trimmed) continue
+    const marked = /^[+xX](?:\s|$)/.test(trimmed)
+    const words = (trimmed.replace(/^[+xX]\s*/, '').toLowerCase().match(/[a-z]+/g) ?? [])
+    if (words.length > 0) items.push({ words, marked })
+  }
+  return items
+}
+
+/**
+ * How the rendering list carries the query, or `null`.
+ *
+ * `rendering` means one item *is* the word; `phrase` means the word occurs
+ * inside a multi-word rendering (`bring word` under G2036 “to say”); `variant`
+ * means every occurrence is marked. The distinctions are what keep G2036 (say)
+ * and G4098 (fall, `light on`) out of the gloss band for `word`/`light`, while
+ * G3056 λόγος (`word`) and G5457 φῶς (`light`) are in it.
+ */
+function greekRenderingMatch(
+  usage: string,
+  word: string,
+): 'rendering' | 'phrase' | 'variant' | null {
+  if (!usage) return null
+  let phrase = false
+  let variant = false
+  for (const item of greekRenderingItems(usage)) {
+    if (!item.words.includes(word)) continue
+    if (!item.marked) {
+      if (item.words.length === 1) return 'rendering'
+      phrase = true
+    } else {
+      variant = true
+    }
+  }
+  return phrase ? 'phrase' : variant ? 'variant' : null
+}
+
+/**
+ * The region a single-word gloss query matches, strongest first, or `null`.
+ *
+ * The two languages have different row shapes and therefore different
+ * strongest-first orders:
+ *
+ * · Greek — the `KJV:`/`Usage:` rendering list, then a head mention, then a
+ *   marked rendering, then the reference apparatus. A Greek head line is
+ *   paraphrase all the way through (`a deity, especially (with G3588) the
+ *   supreme Divinity`), so it is never scored as a leading gloss list.
+ * · Hebrew/Aramaic — head, outline, usage, reference (unchanged).
+ */
+export function locateGlossMatch(
+  definition: string,
+  query: string,
+  language: 'greek' | 'hebrew' = 'hebrew',
+): GlossMatch | null {
   if (!definition) return null
   const word = foldGlossWord(query)
   if (word.length < 3) return null
@@ -351,6 +489,18 @@ export function locateGlossMatch(definition: string, query: string): GlossMatch 
   // would never reach the split.
   if (!foldGlossText(definition).includes(word)) return null
   const regions = splitGlossRegions(definition)
+
+  if (language === 'greek') {
+    const rendering = greekRenderingMatch(regions.usage, word)
+    if (rendering === 'rendering') return { region: 'usage', principal: false, greek: 'rendering' }
+    if (glossWords(regions.head).has(word)) return { region: 'head', principal: false }
+    if (glossWords(regions.outline).has(word)) return { region: 'outline', principal: false }
+    if (rendering === 'phrase') return { region: 'usage', principal: false, greek: 'phrase' }
+    if (rendering === 'variant') return { region: 'usage', principal: false, greek: 'variant' }
+    if (glossWords(regions.reference).has(word)) return { region: 'reference', principal: false }
+    return null
+  }
+
   const principal = principalHeadWords(regions.head)
   for (const region of ['head', 'outline', 'usage', 'reference'] as const) {
     if (!glossWords(regions[region]).has(word)) continue
@@ -360,8 +510,12 @@ export function locateGlossMatch(definition: string, query: string): GlossMatch 
 }
 
 /** The region a single-word gloss query matches, strongest first, or `null`. */
-export function matchingGlossRegion(definition: string, query: string): GlossRegion | null {
-  return locateGlossMatch(definition, query)?.region ?? null
+export function matchingGlossRegion(
+  definition: string,
+  query: string,
+  language: 'greek' | 'hebrew' = 'hebrew',
+): GlossRegion | null {
+  return locateGlossMatch(definition, query, language)?.region ?? null
 }
 
 const REGION_RANK: Record<GlossRegion, number> = {
@@ -371,9 +525,34 @@ const REGION_RANK: Record<GlossRegion, number> = {
   reference: LEXICON_RANK.referenceMention,
 }
 
+/**
+ * The band a gloss match earns. See the two orderings in `locateGlossMatch`:
+ * the Greek rendering list is a gloss list (band 2), the Hebrew usage list is
+ * still below the numbered senses (band 5).
+ */
+export function glossTier(gloss: GlossMatch, greek: boolean): number {
+  if (greek && gloss.region === 'usage') {
+    return gloss.greek === 'rendering' ? LEXICON_RANK.greekRendering : LEXICON_RANK.usageSense
+  }
+  if (gloss.region === 'head') {
+    return gloss.principal ? LEXICON_RANK.headSense : LEXICON_RANK.headMention
+  }
+  return REGION_RANK[gloss.region]
+}
+
+/** True when the row is Greek, by its explicit language or its number. */
+function isGreekEntry(word: RankableEntry): boolean {
+  if (word.language) return word.language.toLowerCase() === 'greek'
+  return /^G\d/i.test(word.strongsNumber)
+}
+
 /** Letters and digits only, lowercased — how a typed spelling is compared. */
 export function compactSpelling(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, '')
+  return value
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
 }
 
 /**
@@ -413,15 +592,18 @@ export function rankLexiconEntry(word: RankableEntry, query: string): LexiconRan
   // What the entry *means*. A whole word in the entry's own gloss is evidence
   // that the entry is the word the reader asked about; a bare gloss term is the
   // lexicographer's own gloss, while a word inside a longer phrase in the head
-  // is prose about the word.
-  const gloss = locateGlossMatch(word.definition, query)
+  // is prose about the word. Greek rows are read in their own order (the
+  // `KJV:`/`Usage:` rendering list is the gloss list); see `locateGlossMatch`.
+  const greek = isGreekEntry(word)
+  const gloss = locateGlossMatch(word.definition, query, greek ? 'greek' : 'hebrew')
   const glossRank = gloss
     ? {
-        tier:
-          gloss.region === 'head'
-            ? (gloss.principal ? LEXICON_RANK.headSense : LEXICON_RANK.headMention)
-            : REGION_RANK[gloss.region],
-        rule: `gloss (${gloss.region}${gloss.region === 'head' && !gloss.principal ? ', secondary' : ''})`,
+        tier: glossTier(gloss, greek),
+        rule: `gloss (${gloss.region}${
+          gloss.region === 'head' && !gloss.principal ? ', secondary' : ''
+        }${gloss.greek === 'rendering' ? ', rendering' : ''}${
+          gloss.greek === 'phrase' ? ', phrase rendering' : ''
+        }${gloss.greek === 'variant' ? ', marked rendering' : ''})`,
         region: gloss.region,
       }
     : null
@@ -441,7 +623,7 @@ export function rankLexiconEntry(word: RankableEntry, query: string): LexiconRan
   // `bat` (`Also means: bat`); if that mention decided the tier, the exact
   // spelling of the word would be ranked below a note about it. Conversely a
   // four-letter *coincidence* must not outrank an entry that glosses the word.
-  const spelling = exactSpellingMatch(word, query, compactQuery, transliteration, phonetic)
+  const spelling = exactSpellingMatch(word, query, compactQuery, transliteration, phonetic, greek)
   if (spelling && (!glossRank || spelling.tier <= glossRank.tier)) return spelling
   if (glossRank) return glossRank
 
@@ -496,6 +678,7 @@ function exactSpellingMatch(
   compactQuery: string,
   transliteration: string,
   phonetic: string,
+  greek: boolean,
 ): LexiconRankExplanation | null {
   if (compactQuery.length >= 2) {
     if (transliteration === compactQuery) {
@@ -523,7 +706,46 @@ function exactSpellingMatch(
       return { tier: LEXICON_RANK.identity, rule: 'lemma consonants' }
     }
   }
+
+  // The same Hebrew word written with a different Latin convention. This is an
+  // identity claim (av/ab, melech/melek, eretz/erets) but not a *literal* one:
+  // `compareRanked` puts a literal spelling ahead only after frequency ties, so
+  // `av` still leads with the far more frequent H1 “father” over H5645 “cloud”.
+  // Greek is excluded: its transliterations are a different system, and its
+  // evidence is the rendering list, not these letter equivalences.
+  if (!greek && compactQuery.length >= 2) {
+    const typed = hebrewSpellingAliasKey(query)
+    if (typed) {
+      if (aliasSpellings(word).has(typed)) {
+        return { tier: LEXICON_RANK.identity, rule: 'spelling alias', alias: true }
+      }
+    }
+  }
   return null
+}
+
+/**
+ * Every folded spelling the documented conventions allow for one stored form:
+ * letter equivalences, pausal first vowel, and the plural endings a singular
+ * entry is written with (`chay` → `chayim`).
+ *
+ * The plural is included because the corpus stores the singular lemma while a
+ * reader meets the plural form (`חַיִּים` *chayim*, the ordinary word for
+ * “life”). It is still a spelling of that entry, not a fuzzy neighbour: the
+ * query must be the stored spelling plus one of Hebrew's productive plural
+ * endings. A vowel is *not* elided here (that is a core rule, not a whole-form
+ * rule), or `ba'ar` would become `bar`.
+ */
+function aliasSpellings(word: RankableEntry): Set<string> {
+  const keys = new Set<string>()
+  for (const stored of [word.transliteration, word.phonetic]) {
+    if (!stored) continue
+    for (const key of hebrewSpellingAliasKeys(stored)) {
+      keys.add(key)
+      for (const ending of ['im', 'ayim', 'ot']) keys.add(`${key}${ending}`)
+    }
+  }
+  return keys
 }
 
 /**
@@ -567,17 +789,26 @@ function nearContainment(needle: string, haystack: string): boolean {
 
 /**
  * Total order over scored hits: band, then frequency (higher first), then
- * Strong's number, then the written forms. The last three keys exist only so
- * that two entries with the same band always appear in the same order — a
- * tiebreak on frequency alone is not a total order, and an unstable page
- * between two identical requests is a bug a reader can see.
+ * literal spelling before a convention alias, then Strong's number, then the
+ * written forms. The remaining keys exist only so that two entries with the
+ * same band always appear in the same order — a tiebreak on frequency alone is
+ * not a total order, and an unstable page between two identical requests is a
+ * bug a reader can see.
+ *
+ * Alias sits *behind* frequency deliberately. `av` is H5645 עָב “cloud”'s
+ * literal transliteration and H1 אָב “father”'s bet/vet alias; both are the
+ * same word the reader typed, and the corpus's frequency (1213 vs 32) says
+ * which one a reader nearly always means. Only when frequency cannot separate
+ * two readings does the literal spelling win.
  */
 export function compareRanked(
-  left: { rank: number; word: RankableEntry },
-  right: { rank: number; word: RankableEntry },
+  left: { rank: number; alias?: boolean; word: RankableEntry },
+  right: { rank: number; alias?: boolean; word: RankableEntry },
 ): number {
   if (left.rank !== right.rank) return left.rank - right.rank
   if (left.word.frequency !== right.word.frequency) return right.word.frequency - left.word.frequency
+  const byAlias = Number(left.alias === true) - Number(right.alias === true)
+  if (byAlias !== 0) return byAlias
   const byNumber = strongsOrderKey(left.word.strongsNumber) - strongsOrderKey(right.word.strongsNumber)
   if (byNumber !== 0 && Number.isFinite(byNumber)) return byNumber
   const byStrongs = left.word.strongsNumber.localeCompare(right.word.strongsNumber)

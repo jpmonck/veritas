@@ -61,6 +61,18 @@ export interface HebrewBoundPrefix {
    * the corpus; listed here so `bereshit` and `b'reshit` both reach H7225.
    */
   vocalised: string
+  /**
+   * Readings written when the prefix takes the *next* word's vowel instead of
+   * its own. The corpus stores these as one segment and marks the contraction
+   * with a `d` in the morphological code (`HRd` = preposition + contracted
+   * article, as in `בָּ/אָֽרֶץ` “in the land”).
+   *
+   * These are readings of the same bound morpheme, not new prefixes: the
+   * attestation rule still requires a stored form whose segmentation and code
+   * carry the number, so a reading the corpus never writes cannot produce a
+   * result.
+   */
+  contracted?: readonly string[]
   role: Exclude<TokenPartRole, 'lexical' | 'suffix_pronoun' | 'unknown'>
   /** Name only — never a generic "connector". */
   label: string
@@ -79,13 +91,45 @@ export const HEBREW_BOUND_PREFIXES: readonly HebrewBoundPrefix[] = [
   { strongsNumber: 'H9009', consonants: 'ה', bare: 'h', vocalised: 'ha', role: 'article', label: 'article הַ', gloss: 'the' },
   { strongsNumber: 'H9002', consonants: 'ו', bare: 'v', vocalised: 've', role: 'conjunction', label: 'conjunction וְ', gloss: 'and' },
   { strongsNumber: 'H9001', consonants: 'ו', bare: 'v', vocalised: 'va', role: 'conjunction', label: 'conjunction וַ', gloss: 'and' },
-  { strongsNumber: 'H9003', consonants: 'ב', bare: 'b', vocalised: 'be', role: 'preposition', label: 'preposition בְּ', gloss: 'in' },
-  { strongsNumber: 'H9004', consonants: 'כ', bare: 'k', vocalised: 'ke', role: 'preposition', label: 'preposition כְּ', gloss: 'like/as' },
-  { strongsNumber: 'H9005', consonants: 'ל', bare: 'l', vocalised: 'le', role: 'preposition', label: 'preposition לְ', gloss: 'to/for' },
-  { strongsNumber: 'H9006', consonants: 'מ', bare: 'm', vocalised: 'mi', role: 'preposition', label: 'preposition מִ', gloss: 'from' },
+  {
+    strongsNumber: 'H9003',
+    consonants: 'ב',
+    bare: 'b',
+    vocalised: 'be',
+    contracted: ['ba'],
+    role: 'preposition',
+    label: 'preposition בְּ',
+    gloss: 'in',
+  },
+  {
+    strongsNumber: 'H9004',
+    consonants: 'כ',
+    bare: 'k',
+    vocalised: 'ke',
+    contracted: ['ka'],
+    role: 'preposition',
+    label: 'preposition כְּ',
+    gloss: 'like/as',
+  },
+  {
+    strongsNumber: 'H9005',
+    consonants: 'ל',
+    bare: 'l',
+    vocalised: 'le',
+    contracted: ['la', 'li'],
+    role: 'preposition',
+    label: 'preposition לְ',
+    gloss: 'to/for',
+  },
+  { strongsNumber: 'H9006', consonants: 'מ', bare: 'm', vocalised: 'mi', contracted: ['me'], role: 'preposition', label: 'preposition מִ', gloss: 'from' },
   { strongsNumber: 'H9007', consonants: 'ש', bare: 'sh', vocalised: 'she', role: 'conjunction', label: 'conjunction שֶׁ', gloss: 'which/that' },
   { strongsNumber: 'H9008', consonants: 'ה', bare: 'h', vocalised: 'ha', role: 'particle', label: 'interrogative particle הֲ', gloss: '?' },
 ]
+
+/** Every reading of one bound prefix: bare, vocalised, contracted. */
+export function prefixReadings(prefix: HebrewBoundPrefix): string[] {
+  return [prefix.bare, prefix.vocalised, ...(prefix.contracted ?? [])]
+}
 
 /**
  * Fold a Latin transliteration to a comparison key.
@@ -132,12 +176,100 @@ export function prefixedTransliterationKeys(
   if (!core) return []
   const keys: Array<{ key: string; prefix: HebrewBoundPrefix }> = []
   for (const prefix of HEBREW_BOUND_PREFIXES) {
-    for (const reading of [prefix.bare, prefix.vocalised]) {
+    for (const reading of prefixReadings(prefix)) {
       const key = foldTransliteration(`${reading}${core}`)
       if (key) keys.push({ key, prefix })
     }
   }
   return keys
+}
+
+export interface PrefixChainCandidate {
+  /** The prefix syllables the reader wrote, in order (folded keys). */
+  syllables: string[]
+  /** For each syllable, every number that can produce it, in table order. */
+  candidates: string[][]
+  /** For each syllable, the inventory rows that read it. */
+  options: HebrewBoundPrefix[][]
+}
+
+/** At most three bound prefixes in a row: conjunction + preposition + article. */
+const MAX_CHAIN_SYLLABLES = 3
+
+function readingIndex(): Map<string, HebrewBoundPrefix[]> {
+  const readings = new Map<string, HebrewBoundPrefix[]>()
+  for (const prefix of HEBREW_BOUND_PREFIXES) {
+    for (const reading of prefixReadings(prefix)) {
+      const key = foldTransliteration(reading)
+      if (!key) continue
+      const list = readings.get(key) ?? []
+      if (!list.includes(prefix)) list.push(prefix)
+      readings.set(key, list)
+    }
+  }
+  return readings
+}
+
+/**
+ * Every sequence of one to three bound-prefix readings, longest syllable
+ * first, so a caller can strip a written chain off the front of a folded query
+ * and ask whether an entry's core is what remains.
+ *
+ * The table is fixed (it depends only on `HEBREW_BOUND_PREFIXES`), so it is
+ * built once. Nothing here decides whether a reading is real — that is the
+ * attestation rule in `attestedComposition`.
+ */
+export const HEBREW_PREFIX_CHAINS: readonly PrefixChainCandidate[] = buildPrefixChains()
+
+function buildPrefixChains(): PrefixChainCandidate[] {
+  const readings = readingIndex()
+  const chains: PrefixChainCandidate[] = []
+  const seen = new Set<string>()
+  const walk = (
+    syllables: string[],
+    options: HebrewBoundPrefix[][],
+  ): void => {
+    if (syllables.length > 0) {
+      const id = syllables.join('\u0000')
+      if (!seen.has(id)) {
+        seen.add(id)
+        chains.push({
+          syllables: [...syllables],
+          candidates: options.map((list) => [...new Set(list.map((prefix) => prefix.strongsNumber))]),
+          options: options.map((list) => [...list]),
+        })
+      }
+    }
+    if (syllables.length === MAX_CHAIN_SYLLABLES) return
+    for (const [reading, list] of readings) {
+      walk([...syllables, reading], [...options, list])
+    }
+  }
+  walk([], [])
+  // More prefix syllables first: `veha` + core must be tried before `ve` + a
+  // core that happens to begin with `ha…`.
+  return chains.sort((left, right) => right.syllables.length - left.syllables.length)
+}
+
+/**
+ * The prefix chains that could start `needleKey`, together with the remainder
+ * that would be the core. Longest chain first. A chain is only a *reading*; the
+ * caller still has to find an entry with that core and an occurrence that
+ * attests the segmentation.
+ */
+export function matchPrefixChains(
+  needleKey: string,
+): Array<PrefixChainCandidate & { coreKey: string }> {
+  if (!needleKey) return []
+  const matches: Array<PrefixChainCandidate & { coreKey: string }> = []
+  for (const chain of HEBREW_PREFIX_CHAINS) {
+    const prefix = chain.syllables.join('')
+    if (!needleKey.startsWith(prefix)) continue
+    const coreKey = needleKey.slice(prefix.length)
+    if (coreKey.length < 2) continue
+    matches.push({ ...chain, coreKey })
+  }
+  return matches
 }
 
 export interface PrefixMatch {
@@ -397,12 +529,12 @@ export function decomposeFusedForm(input: FusedFormInput): FusedDecomposition | 
 }
 
 /**
- * Does this stored form attest the composition the reader typed: exactly one
- * bound prefix, carrying one of the numbers the typed key implies, and this
- * entry's core — with no other bound part?
+ * Does this stored form attest the composition the reader typed: bound parts
+ * that match, in order, the numbers the typed key implies, with this entry's
+ * core last and no other bound part?
  *
- * Why exactly two parts
- * ---------------------
+ * Why the chain is positional
+ * ---------------------------
  * A reader typing `bara` composes `b` + `ara`. H772 אֲרַע "earth" is stored with
  * a genuine prefix in Daniel 7:23 (`בְ/אַרְעָ֔/א`), but that token is three
  * parts — preposition, core, and the Aramaic article written as a suffix — so it
@@ -410,19 +542,38 @@ export function decomposeFusedForm(input: FusedFormInput): FusedDecomposition | 
  * form the corpus does not contain. The same test rejects H690 אֲרָא, whose only
  * segmented form (`וַ/אְרָֽא`) carries a conjunction and no preposition at all.
  *
+ * `candidates` is one list per *written segment*: `['H9002']` for `bara`,
+ * `['H9002', 'H9009']` for `veha'aretz`. A flat list is also accepted and read
+ * as one segment, which is what every single-prefix caller passes.
+ *
  * A composition with no attesting occurrence is not offered at all: composing
  * any prefix with any core is not evidence that the corpus writes that word.
  */
+export type CompositionChain = readonly (readonly string[])[]
+
 export function attestedComposition(
   decomposition: FusedDecomposition | null,
-  candidates: readonly string[],
+  chain: readonly string[] | CompositionChain,
 ): boolean {
   if (!decomposition || !decomposition.codesAligned) return false
-  if (decomposition.parts.length !== 2) return false
-  const [prefix, core] = decomposition.parts
-  if (prefix.kind !== 'prefix' || core.kind !== 'core') return false
-  if (prefix.strongsNumber === null) return false
-  return candidates.includes(prefix.strongsNumber)
+  const wanted: CompositionChain =
+    chain.length === 0
+      ? []
+      : typeof chain[0] === 'string'
+        ? [chain as readonly string[]]
+        : (chain as CompositionChain)
+  if (wanted.length === 0) return false
+  if (decomposition.parts.length !== wanted.length + 1) return false
+  const core = decomposition.parts[decomposition.parts.length - 1]
+  if (core.kind !== 'core') return false
+  return wanted.every((candidates, index) => {
+    const part = decomposition.parts[index]
+    return (
+      part.kind === 'prefix' &&
+      part.strongsNumber !== null &&
+      candidates.includes(part.strongsNumber)
+    )
+  })
 }
 
 /**
@@ -444,4 +595,118 @@ export function describeDecomposition(
     return `You matched the lexical entry ${entry}; this occurrence is not stored as a fused form.`
   }
   return `You matched the lexical entry ${entry}. This occurrence also carries ${named.join(' and ')}. Those parts are separate bound morphemes with their own numbers; they are not part of this headword.`
+}
+
+/* ---------------------------------------------------------------------------
+ * Transliteration equivalences
+ *
+ * Latin transliteration of Hebrew is not a code. The same Hebrew letter is
+ * written more than one way by different conventions, and the corpus's own
+ * `transliteration` column has to pick one:
+ *
+ *   bet ב   `b` (bəreshit) / `v` (vet, ב without dagesh: `av`)
+ *   kaf כ   `k` (melek) / `kh` / `ch` (melech, the final form ך)
+ *   tsadi צ `ts` (erets) / `tz` (aretz) / `ẓ` (folds to `s` above)
+ *   dagesh  the doubled letter is often written once (`chav.vah` → `chavah`)
+ *   final ה  silent, often omitted (`torah` / `tora`, `chavah` / `chava`)
+ *
+ * A reader who types one of those spellings is naming the same Hebrew word,
+ * not a fuzzy neighbour, so the equivalences below are *identity* claims. They
+ * are separated from the stored spelling only by a tiebreak that sits behind
+ * frequency (see `compareRanked`): `av` names both H5645 עָב “cloud” and H1
+ * אָב “father”, and the far more frequent father leads, while two entries of
+ * equal frequency keep the literal spelling in front.
+ *
+ * Deliberately **not** folded:
+ *   · `s` / `sh` — samekh/sin/shin are different letters; `sar` ≠ `shar`.
+ *   · `t` / `th` — tet/tav vs the`th` digraph; a convention, but folding it
+ *     collides ordinary words (`tov`/`thov`) for no attested gain.
+ *   · `a` / `e` in every position — only the *first* vowel is relaxed, because
+ *     that is where the pausal/construct alternation lives (`erets`/`aretz`,
+ *     `davar`/`devar`). Relaxing every vowel destroys distinct words.
+ *   · consonant skeleton matching — dropping vowels entirely made `kol` a
+ *     neighbour of `kalah` and is what this file's `soundKey` already does at a
+ *     lower band; it must not become an identity claim.
+ * ------------------------------------------------------------------------- */
+
+/** One folded spelling with the letter-convention choices canonicalised. */
+export function hebrewSpellingAliasKey(value: string): string {
+  return aliasBase(foldTransliteration(value))
+}
+
+function aliasBase(key: string): string {
+  let text = key
+    // tsadi: `tz` and `ts` are the same letter.
+    .replace(/tz/g, 'ts')
+    // kaf: only the **final** letter ך is written `kh`/`ch` instead of `k`
+    // (`melech`/`melek`, `melekh`/`melek`). Folding `ch` everywhere would merge
+    // chet with kaf at the start of a word as well, and those are different
+    // letters: `chaba` (חָבָא, hide) is not `kabah` (כָּבָה, extinguish).
+    .replace(/(kh|ch)$/g, 'k')
+    // bet/vet: `v` is the same letter as `b`.
+    .replace(/v/g, 'b')
+  // Dagesh doubling, and the doubling a dot-segmented syllable boundary
+  // produces (`chav.vah`), are written once about as often as twice. Only
+  // consonants double: a doubled vowel is two vowels (a mater lectionis), not a
+  // long one, and collapsing `aa` would merge `haadam` (the man) with `haddam`
+  // (the blood), which are different words.
+  text = text.replace(/([bcdfghjklmnpqrstvwxyz])\1+/g, '$1')
+  // Final ה is a mater lectionis; readers drop it (`torah` / `tora`).
+  if (text.length > 2 && text.endsWith('h')) text = text.slice(0, -1)
+  return text
+}
+
+/**
+ * The folded spellings that name the same Hebrew word as `value` under the
+ * letter conventions alone: the literal fold and the pausal first-vowel
+ * variant (`erets` → `arets`). This is what a **whole written form** is
+ * compared by; it deliberately does not elide a vowel, because elision is a
+ * property of a *core* once a prefix is written (`shalom` → `shlom` in
+ * `lishlom`), and applying it to a whole form would merge `ba'ar` with `bar`.
+ */
+export function hebrewSpellingAliasKeys(value: string): string[] {
+  const base = hebrewSpellingAliasKey(value)
+  const keys = new Set<string>([base])
+  const pausal = firstVowelToA(base)
+  if (pausal) keys.add(pausal)
+  return [...keys]
+}
+
+/**
+ * The folded spellings that name the same Hebrew word as a **core**:
+ * `hebrewSpellingAliasKeys` plus the elided first vowel a bound prefix
+ * produces (`shalom` → `shlom` in `lishlom`, `yehudah` → `yhudah` in
+ * `leyhudah`).
+ */
+export function hebrewCoreAliasKeys(value: string): string[] {
+  const keys = new Set<string>(hebrewSpellingAliasKeys(value))
+  for (const key of [...keys]) {
+    const elided = elideFirstVowel(key)
+    if (elided) keys.add(elided)
+  }
+  return [...keys]
+}
+
+/**
+ * `erets` → `arets`: the first vowel is the one that alternates in pause, and
+ * only the segol→qamats alternation is allowed. Widening every vowel would
+ * merge distinct words (`yom` “day” and `yam` “sea” differ in exactly that
+ * vowel, and both are common).
+ */
+function firstVowelToA(key: string): string | null {
+  const index = key.search(/[aeiou]/)
+  if (index < 0 || key[index] !== 'e') return null
+  return `${key.slice(0, index)}a${key.slice(index + 1)}`
+}
+
+/**
+ * `shalom` → `shlom`, `yehudah` → `yhudah`: a following preposition takes the
+ * first vowel, so the core is written without it. Only a vowel *after* the
+ * first consonant is elided — dropping an initial vowel (`erets` → `rets`)
+ * invents a spelling the prefix does not produce.
+ */
+function elideFirstVowel(key: string): string | null {
+  const index = key.search(/[aeiou]/)
+  if (index <= 0) return null
+  return `${key.slice(0, index)}${key.slice(index + 1)}`
 }

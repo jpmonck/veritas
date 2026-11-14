@@ -18,8 +18,11 @@ import {
   attestedComposition,
   decomposeFusedForm,
   foldTransliteration,
-  HEBREW_BOUND_PREFIXES,
+  hebrewCoreAliasKeys,
+  hebrewSpellingAliasKey,
   matchPrefixedKey,
+  matchPrefixChains,
+  type CompositionChain,
   type FusedDecomposition,
   type PrefixMatch,
 } from '@/lib/services/transliteration-match'
@@ -289,7 +292,16 @@ function corpus(): SupabaseClient | null {
 }
 
 export function cleanLexiconQuery(raw: string): string {
-  return raw.replace(/[%_,.()"'\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)
+  // An apostrophe is a transliteration mark (`b'reshit`, `ha'aretz`), not a
+  // word boundary. Deleting it keeps the typed form one token, which is how
+  // `foldTransliteration` reads it; replacing it with a space split the form in
+  // two and let the sound-key path return dozens of neighbours.
+  return raw
+    .replace(/['’‘"“”]/g, '')
+    .replace(/[%_,.()\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80)
 }
 
 export function languageForStrongs(strongs: string): LexiconLanguage {
@@ -367,17 +379,29 @@ function prefixedMatchFor(
   if (language !== 'hebrew') return null
   if (!word.transliteration) return null
   if (foldTransliteration(word.transliteration) === needleKey) return null
+  // The documented spelling conventions already make this the entry's own
+  // spelling (`aretz`/`erets`), so there is no composition to report.
+  if (hebrewSpellingAliasKey(word.transliteration) === hebrewSpellingAliasKey(needleKey)) return null
   return matchPrefixedKey(word.transliteration, needleKey)
 }
 
 function buildCoreKeyIndex(words: readonly LexiconEntry[]): CoreKeyIndex {
   const index: CoreKeyIndex = new Map()
   for (const word of words) {
-    const key = foldTransliteration(word.transliteration)
-    if (!key) continue
-    const list = index.get(key)
-    if (list) list.push(word)
-    else index.set(key, [word])
+    if (!word.transliteration) continue
+    // Every spelling the documented conventions allow, so the *typed* core can
+    // be looked up by its alias key alone (`aretz` -> `arets`, the pausal key of
+    // the stored `erets`). The index only proposes candidates; the occurrence
+    // still has to attest the segmentation.
+    for (const key of hebrewCoreAliasKeys(word.transliteration)) {
+      if (!key) continue
+      const list = index.get(key)
+      if (list) {
+        if (!list.includes(word)) list.push(word)
+      } else {
+        index.set(key, [word])
+      }
+    }
   }
   return index
 }
@@ -385,18 +409,34 @@ function buildCoreKeyIndex(words: readonly LexiconEntry[]): CoreKeyIndex {
 interface PrefixedSighting {
   word: LexiconEntry
   prefix: PrefixMatch
+  /**
+   * Every prefix chain that reaches this entry, one candidate list per written
+   * segment. The occurrence only has to attest one of them.
+   */
+  chains: CompositionChain[]
+}
+
+/**
+ * The folded spellings a core may be stored under, given the conventions the
+ * reader may have used: the literal key plus the alias key (`aretz` → `erets`).
+ * The alias only widens the *lookup*; the occurrence still has to attest the
+ * segmentation, so a core no stored form writes stays rejected.
+ */
+function coreLookupKeys(core: string): string[] {
+  const alias = hebrewSpellingAliasKey(core)
+  return alias && alias !== core ? [core, alias] : [core]
 }
 
 /**
  * Read the typed key backwards instead of generating every prefixed spelling
- * of all ~8,700 entries on every request. Each bound-prefix reading is tried
- * as a leading syllable; the remainder must be an entry's *own* core key, so
- * the work per query is a handful of map lookups, not ~160k folds.
+ * of all ~8,700 entries on every request. Each bound-prefix chain is tried as
+ * leading syllables; the remainder must be an entry's *own* core key, so the
+ * work per query is a handful of map lookups, not ~160k folds.
  *
- * The same entry can be reached by more than one reading (the article and the
- * interrogative particle both read `ha`); every number that reaches it is
- * collected, and the match is marked ambiguous so the attested occurrence —
- * not the query — decides which one it is.
+ * A chain is one logical reading of the leading syllables (`ve` + `ha` for
+ * `veha'aretz`), not one number: the article and the interrogative particle
+ * both read `ha`, so several numbers can produce the same chain. The stored
+ * occurrence — not the query — decides which one it is.
  */
 function findPrefixedEntries(
   catalog: { coreIndex: CoreKeyIndex },
@@ -404,25 +444,31 @@ function findPrefixedEntries(
 ): PrefixedSighting[] {
   if (!needleKey) return []
   const sightings = new Map<string, PrefixedSighting>()
-  for (const prefix of HEBREW_BOUND_PREFIXES) {
-    for (const reading of [prefix.bare, prefix.vocalised]) {
-      const syllable = foldTransliteration(reading)
-      if (!syllable || !needleKey.startsWith(syllable)) continue
-      const core = needleKey.slice(syllable.length)
-      if (core.length < 2) continue
-      for (const word of catalog.coreIndex.get(core) ?? []) {
-        const existing = sightings.get(word.strongsNumber)
-        const candidates = new Set(existing?.prefix.candidates ?? [])
-        candidates.add(prefix.strongsNumber)
-        sightings.set(word.strongsNumber, {
-          word,
-          prefix: {
-            prefix: existing?.prefix.prefix ?? prefix,
-            ambiguous: candidates.size > 1,
-            candidates: [...candidates],
-          },
-        })
+  for (const chain of matchPrefixChains(needleKey)) {
+    const cores = new Map<string, LexiconEntry>()
+    for (const key of coreLookupKeys(chain.coreKey)) {
+      for (const word of catalog.coreIndex.get(key) ?? []) {
+        cores.set(word.strongsNumber, word)
       }
+    }
+    // The card names the bound part nearest the core: the article in
+    // `veha'aretz`, the preposition in `ba'aretz`.
+    const last = chain.options.length - 1
+    const candidates = chain.candidates[last]
+    const prefix = chain.options[last][0]
+    const prefixMatch: PrefixMatch = {
+      prefix,
+      ambiguous: candidates.length > 1,
+      candidates,
+    }
+    const prefixChain: CompositionChain = chain.candidates
+    for (const word of cores.values()) {
+      const existing = sightings.get(word.strongsNumber)
+      if (existing) {
+        existing.chains.push(prefixChain)
+        continue
+      }
+      sightings.set(word.strongsNumber, { word, prefix: prefixMatch, chains: [prefixChain] })
     }
   }
   return [...sightings.values()]
@@ -460,6 +506,7 @@ async function loadAttestedDecomposition(
   language: LexiconLanguage,
   word: LexiconEntry,
   match: PrefixMatch,
+  chains: readonly CompositionChain[] = [[match.candidates]],
 ): Promise<(FusedDecomposition & { passage: string }) | null> {
   const table = TABLES[language]
   if (!table || language !== 'hebrew') return null
@@ -498,7 +545,7 @@ async function loadAttestedDecomposition(
       morphologicalCode: asText(occurrence.morphological_code) || null,
       coreStrongsNumber: word.strongsNumber,
     })
-    if (!attestedComposition(decomposition, match.candidates)) continue
+    if (!chains.some((chain) => attestedComposition(decomposition, chain))) continue
 
     const passage =
       asText(occurrence.passage) ||
@@ -523,6 +570,8 @@ interface RankedEntry {
   rank: number
   prefix: PrefixMatch | null
   decomposition?: FusedDecomposition & { passage: string }
+  /** True when the direct spelling was a convention alias, not a literal one. */
+  alias?: boolean
 }
 
 /**
@@ -542,6 +591,7 @@ async function attestedSightings(
       language,
       sighting.word,
       sighting.prefix,
+      sighting.chains,
     )
     if (decomposition) attested.push({ ...sighting, decomposition })
   }
@@ -622,8 +672,15 @@ export async function searchLexiconCatalog(options: {
       const needleKey = transliterationNeedle(q)
       const byStrongs = new Map<string, RankedEntry>()
       for (const word of catalog.words) {
-        const rank = rankLexiconEntry(word, needle).tier
-        if (rank < LEXICON_RANK.none) byStrongs.set(word.strongsNumber, { word, rank, prefix: null })
+        const explanation = rankLexiconEntry(word, needle)
+        if (explanation.tier < LEXICON_RANK.none) {
+          byStrongs.set(word.strongsNumber, {
+            word,
+            rank: explanation.tier,
+            prefix: null,
+            alias: explanation.alias,
+          })
+        }
       }
       // The fused spelling is read backwards against the cached core keys, and
       // each composed reading is then checked against a stored occurrence. An
@@ -643,6 +700,7 @@ export async function searchLexiconCatalog(options: {
             rank: Math.min(existing?.rank ?? LEXICON_RANK.none, LEXICON_RANK.prefixed),
             prefix: sighting.prefix,
             decomposition: sighting.decomposition,
+            alias: existing?.alias,
           })
         }
       }
@@ -692,7 +750,11 @@ export async function searchLexiconCatalog(options: {
     const attested = await attestedSightings(
       client,
       options.language,
-      claimed.map((item) => ({ word: item.word, prefix: item.prefix! })),
+      claimed.map((item) => ({
+        word: item.word,
+        prefix: item.prefix!,
+        chains: [[item.prefix!.candidates]],
+      })),
     )
     const byNumber = new Map(attested.map((item) => [item.word.strongsNumber, item.decomposition]))
     for (const item of claimed) {
@@ -702,11 +764,18 @@ export async function searchLexiconCatalog(options: {
     }
   }
   for (const item of matched) {
-    item.rank = item.prefix
-      ? LEXICON_RANK.prefixed
-      : needle
-        ? rankLexiconEntry(item.word, needle).tier
-        : LEXICON_RANK.identity
+    if (item.prefix) {
+      item.rank = LEXICON_RANK.prefixed
+      item.alias = undefined
+      continue
+    }
+    if (!needle) {
+      item.rank = LEXICON_RANK.identity
+      continue
+    }
+    const explanation = rankLexiconEntry(item.word, needle)
+    item.rank = explanation.tier
+    item.alias = explanation.alias
   }
 
   const visible = matched
