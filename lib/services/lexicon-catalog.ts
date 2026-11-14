@@ -3,6 +3,7 @@ import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { englishToHebrewVerse, hebrewToEnglishVerse } from '@/lib/bible/hebrew-versification'
 import { englishToGreekVerse, greekToEnglishVerse } from '@/lib/bible/greek-versification'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { hebrewStoredVerseCitation } from '@/lib/services/hebrew-citation'
 import { isUsableVerse } from '@/lib/bible/verse-text'
 import {
   LEXICON_RANK,
@@ -11,6 +12,7 @@ import {
   strongsNumberQuery,
 } from '@/lib/services/lexicon-ranking'
 import { getLatinLexiconEntry, searchLatinLexicon } from '@/lib/services/latin-lexicon'
+import { greekInflectedSpellings } from '@/lib/services/greek-inflection'
 import { spokenReading } from '@/lib/services/spoken-reading'
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge'
 import { normalizeStrongsId, strongsLookupKey } from '@/lib/services/strongs'
@@ -261,10 +263,17 @@ const CATALOG_TTL_MS = 10 * 60 * 1000
 /** Folded core transliteration → the catalogue entries that read that way. */
 type CoreKeyIndex = Map<string, LexiconEntry[]>
 
+/**
+ * Folded inflected spelling → the Greek entries whose lemma writes it
+ * (`theou` → G2316). Greek only; Hebrew and Aramaic have no case endings.
+ */
+type InflectionIndex = Map<string, LexiconEntry[]>
+
 interface CatalogCacheEntry {
   at: number
   words: LexiconEntry[]
   coreIndex: CoreKeyIndex
+  inflectionIndex: InflectionIndex
 }
 
 const catalogCache = new Map<LexiconLanguage, CatalogCacheEntry>()
@@ -406,6 +415,29 @@ function buildCoreKeyIndex(words: readonly LexiconEntry[]): CoreKeyIndex {
   return index
 }
 
+/**
+ * Every documented inflected spelling of every Greek lemma, folded, built once
+ * per cached catalogue. Generation (not query stemming) is what keeps a hit an
+ * exact claim about the entry; see `lib/services/greek-inflection.ts`.
+ */
+function buildGreekInflectionIndex(words: readonly LexiconEntry[]): InflectionIndex {
+  const index: InflectionIndex = new Map()
+  for (const word of words) {
+    const source = word.transliteration || word.lemma
+    if (!source) continue
+    for (const key of greekInflectedSpellings(source)) {
+      if (key.length < 3) continue
+      const list = index.get(key)
+      if (list) {
+        if (!list.includes(word)) list.push(word)
+      } else {
+        index.set(key, [word])
+      }
+    }
+  }
+  return index
+}
+
 interface PrefixedSighting {
   word: LexiconEntry
   prefix: PrefixMatch
@@ -483,6 +515,14 @@ function findPrefixedEntries(
 const PREFIX_ATTESTATION_LIMIT = 12
 
 /**
+ * The shortest typed key that may match a Hebrew core's own elided/construct
+ * spelling (`brit`, `kvod`, `bnei`). Below four letters the string is an
+ * ordinary English word about as often as an elided Hebrew core (`bar`, `lev`),
+ * and those are already handled by the exact-spelling band.
+ */
+const CORE_ALIAS_MIN_LENGTH = 4
+
+/**
  * A common word can have thousands of stored occurrences; the read is capped
  * and sorted canonically afterwards. If the cap excludes a matching written
  * form, the card simply shows no attested form (and therefore no part number),
@@ -493,13 +533,22 @@ const PREFIX_OCCURRENCE_READ_LIMIT = 1000
 /**
  * The attested occurrence that backs this composition, or `null`.
  *
- * A card may only name a morpheme number the cited passage actually carries, so
- * the number is accepted only when the stored morphology of *this* occurrence
- * gives the prefix one of the numbers the typed key implies. There is no
- * role-only fallback: H772's card used to claim the preposition H9003 while the
- * passage it cited (Jeremiah 10:11) carries H9006 "from", and H690 claimed a
- * number with no attested decomposition at all. Saying nothing is better than
- * naming a morpheme the verse does not have.
+ * Two independent claims are made here, and both have to hold:
+ *
+ *  · **morpheme** — the stored morphology of *this* occurrence gives the
+ *    prefix one of the numbers the typed key implies. There is no role-only
+ *    fallback: H772's card used to claim the preposition H9003 while the
+ *    passage it cited (Jeremiah 10:11) carries H9006 "from", and H690 claimed a
+ *    number with no attested decomposition at all.
+ *  · **reference** — the cited verse really prints the stored form, in the
+ *    numbering the reader reads. `hebrewStoredVerseCitation` derives the
+ *    English reference from the stored coordinate and checks it against the
+ *    measured versification table; the stored `passage` column is never
+ *    printed (see `hebrew-citation.ts` for the Nehemiah 10:32 case).
+ *
+ * Saying nothing is better than naming a morpheme or a verse the text does not
+ * support. When the composition is attested but no occurrence has a verifiable
+ * English reference, the decomposition is returned with an empty `passage`.
  */
 async function loadAttestedDecomposition(
   client: SupabaseClient,
@@ -523,7 +572,9 @@ async function loadAttestedDecomposition(
   const query = positioned(
     client
       .from(table.occurrences)
-      .select('passage, book, chapter, verse, word_index, form, morphological_code')
+      // `passage` is deliberately not selected: it is the stored numbering, and
+      // nothing on a card may print it.
+      .select('book, chapter, verse, word_index, form, morphological_code')
       .eq(table.wordId, wordId)
       .like('form', '%/%'),
     table,
@@ -539,6 +590,13 @@ async function loadAttestedDecomposition(
       (Number(left.word_index) || 0) - (Number(right.word_index) || 0),
   )
 
+  // Attestation and citation are separate claims. The form either carries the
+  // composition or it does not; the citation is only shown when the reader's
+  // own verse numbering confirms that the cited reference prints this stored
+  // verse. A stored coordinate is never printed as if it were the English
+  // reference: the card used to cite Nehemiah 10:32 for a form the reader's
+  // Nehemiah 10 prints at verse 31.
+  let attested: FusedDecomposition | null = null
   for (const occurrence of occurrences) {
     const decomposition = decomposeFusedForm({
       form: asText(occurrence.form),
@@ -546,14 +604,20 @@ async function loadAttestedDecomposition(
       coreStrongsNumber: word.strongsNumber,
     })
     if (!chains.some((chain) => attestedComposition(decomposition, chain))) continue
+    if (!attested) attested = decomposition!
 
-    const passage =
-      asText(occurrence.passage) ||
-      [asText(occurrence.book), occurrence.chapter, occurrence.verse].filter(Boolean).join(' ')
-    return { ...decomposition!, passage }
+    const passage = hebrewStoredVerseCitation({
+      book: asText(occurrence.book),
+      chapter: (occurrence.chapter as number | null) ?? null,
+      verse: (occurrence.verse as number | null) ?? null,
+    })
+    // An occurrence whose English reference cannot be verified (a psalm title
+    // verse) is not cited, but a later occurrence of the same composition may
+    // be: keep looking.
+    if (passage) return { ...decomposition!, passage }
   }
 
-  return null
+  return attested ? { ...attested, passage: '' } : null
 }
 
 /**
@@ -682,6 +746,48 @@ export async function searchLexiconCatalog(options: {
           })
         }
       }
+
+      // A typed Greek form that is one of a lemma's documented inflections
+      // (`theou`, `christou`, `patros`, `somatos`) names that lemma's entry.
+      // The index is generated from each entry's own lemma, so this is an exact
+      // spelling claim about one entry, never a prefix or sound-alike sweep; it
+      // sits in the band below identity so a literal spelling or gloss still
+      // leads. `nomos` is reachable from `nomou`/`nomon`, and `nom` matches
+      // nothing at all.
+      if (options.language === 'greek' && needleKey) {
+        for (const word of catalog.inflectionIndex.get(needleKey) ?? []) {
+          const existing = byStrongs.get(word.strongsNumber)
+          if (existing && existing.rank <= LEXICON_RANK.inflected) continue
+          byStrongs.set(word.strongsNumber, {
+            word,
+            rank: LEXICON_RANK.inflected,
+            prefix: null,
+            alias: true,
+          })
+        }
+      }
+
+      // A typed Hebrew core in its own construct or elided spelling (`brit`,
+      // `kvod`, `dvar`, `bnei`, `shnei`) is the entry's spelling, not a
+      // composition: the entry is named directly, no bound morpheme is claimed,
+      // and therefore no card is produced. Only the documented core keys are
+      // consulted (`hebrewCoreAliasKeys`), never a consonant skeleton, so a
+      // vowel-less neighbour cannot match; and a key shorter than four letters
+      // is left to the exact/gloss bands, because a three-letter string is an
+      // ordinary English word far more often than it is an elided Hebrew core.
+      if (options.language === 'hebrew' && needleKey.length >= CORE_ALIAS_MIN_LENGTH) {
+        for (const word of catalog.coreIndex.get(needleKey) ?? []) {
+          const existing = byStrongs.get(word.strongsNumber)
+          if (existing && existing.rank <= LEXICON_RANK.inflected) continue
+          byStrongs.set(word.strongsNumber, {
+            word,
+            rank: LEXICON_RANK.inflected,
+            prefix: null,
+            alias: true,
+          })
+        }
+      }
+
       // The fused spelling is read backwards against the cached core keys, and
       // each composed reading is then checked against a stored occurrence. An
       // attested composition is a real reading of the token, but it is still a
@@ -797,7 +903,7 @@ export async function searchLexiconCatalog(options: {
 async function loadCatalog(
   client: SupabaseClient,
   language: LexiconLanguage,
-): Promise<{ words: LexiconEntry[]; coreIndex: CoreKeyIndex }> {
+): Promise<{ words: LexiconEntry[]; coreIndex: CoreKeyIndex; inflectionIndex: InflectionIndex }> {
   const cached = catalogCache.get(language)
   if (cached && Date.now() - cached.at < CATALOG_TTL_MS) return cached
 
@@ -816,8 +922,11 @@ async function loadCatalog(
 
   // Built once per cached catalogue (ten minutes), never per request.
   const coreIndex = buildCoreKeyIndex(words)
-  if (words.length > 0) catalogCache.set(language, { at: Date.now(), words, coreIndex })
-  return { words, coreIndex }
+  // Greek only: the case-ending index is a few thousand entries and no
+  // Hebrew/Aramaic row has a case.
+  const inflectionIndex = language === 'greek' ? buildGreekInflectionIndex(words) : new Map()
+  if (words.length > 0) catalogCache.set(language, { at: Date.now(), words, coreIndex, inflectionIndex })
+  return { words, coreIndex, inflectionIndex }
 }
 
 const BOOK_ORDER = new Map<string, number>(BIBLE_BOOKS.map((book, index) => [book.name, index]))

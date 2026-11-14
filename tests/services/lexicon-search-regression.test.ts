@@ -249,6 +249,43 @@ const PINNED: readonly PinnedCase[] = [
   { language: 'hebrew', query: 'derech', entry: 'H1870', position: 1, note: 'final kaf written ch; the fold reaches the stored derek' },
   { language: 'hebrew', query: 'mashiach', entry: 'H4899', position: 1, note: 'final chet written ch' },
   { language: 'hebrew', query: 'noach', entry: 'H5146', position: 1, note: 'final chet written ch' },
+
+  // --- round 6, Greek: the reader types the case ending the corpus cites ---
+  // The corpus stores the lemma (`theos`, `patēr`); a reader meets `theou`,
+  // `patros` in the text. These are the documented case endings of *this*
+  // lemma, generated from the entry and matched exactly (see
+  // `lib/services/greek-inflection.ts`) — never a fuzzy `the*` sweep.
+  { language: 'greek', query: 'theou', entry: 'G2316', position: 1, note: 'genitive of theos (-ou)' },
+  { language: 'greek', query: 'christou', entry: 'G5547', position: 1, note: 'genitive of Christos (-ou)' },
+  { language: 'greek', query: 'kyriou', entry: 'G2962', position: 1, note: 'genitive of kyrios (-ou)' },
+  { language: 'greek', query: 'patros', entry: 'G3962', position: 1, note: 'genitive of patēr (-ros)' },
+  { language: 'greek', query: 'iesou', entry: 'G2424', position: 1, note: 'genitive of Iēsous (-ou)' },
+  { language: 'greek', query: 'logou', entry: 'G3056', position: 1, note: 'genitive of logos (-ou)' },
+  { language: 'greek', query: 'pisteos', entry: 'G4102', position: 1, note: 'genitive of pistis (-eōs)' },
+  { language: 'greek', query: 'charitos', entry: 'G5485', position: 1, note: 'genitive of charis (-itos)' },
+  { language: 'greek', query: 'somatos', entry: 'G4983', position: 1, note: 'genitive of sōma (-matos)' },
+  { language: 'greek', query: 'geneos', entry: 'G1085', position: 1, note: 'genitive of genos (-eos)' },
+  { language: 'greek', query: 'teleos', entry: 'G5056', position: 1, note: 'genitive of telos (-eos)' },
+  { language: 'greek', query: 'pneumatos', entry: 'G4151', position: 1, note: 'genitive of pneuma (-matos)' },
+  { language: 'greek', query: 'anthropou', entry: 'G444', position: 1, note: 'genitive of anthrōpos (-ou)' },
+  { language: 'greek', query: 'doulou', entry: 'G1401', position: 1, note: 'genitive of doulos (-ou)' },
+  { language: 'greek', query: 'truth', entry: 'G225', position: 1, note: 'alētheia opens with the bare gloss' },
+  { language: 'greek', query: 'day', entry: 'G2250', position: 1, note: 'hēmera opens with the bare gloss' },
+  { language: 'greek', query: 'spirit', entry: 'G4151', position: 1, note: 'pneuma renders spirit' },
+
+  // --- round 6, Hebrew: the construct / elided spelling of a core ---
+  // The lexicon stores the absolute singular; a reader meets the construct
+  // (`brit`, `bnei`, `kvod`, `dvar`) and types it. Generated from the entry's
+  // own core keys (`hebrewCoreAliasKeys`), matched exactly, and reporting no
+  // bound morpheme because the reader typed no prefix.
+  { language: 'hebrew', query: 'brit', entry: 'H1285', position: 1, note: 'elided core of berit (berit → brit)' },
+  { language: 'hebrew', query: 'bnei', entry: 'H1121', position: 1, note: 'construct plural of ben (ben → bnei)' },
+  { language: 'hebrew', query: 'kvod', entry: 'H3519', position: 1, note: 'elided core of kavod (kavod → kvod)' },
+  { language: 'hebrew', query: 'dvar', entry: 'H1697', position: 1, note: 'elided core of davar (davar → dvar)' },
+  { language: 'hebrew', query: 'devar', entry: 'H1697', position: 2, note: 'pausal a/e of davar; H3810 stores the phrase “lo devar”' },
+  { language: 'hebrew', query: 'shnei', entry: 'H8147', position: 1, note: 'construct of shnayim (shnayim → shnei)' },
+  { language: 'hebrew', query: 'torat', entry: 'H8451', position: 1, note: 'construct of torah' },
+  { language: 'hebrew', query: 'beit', entry: 'H1004', position: 1, note: 'construct spelling of bayit' },
 ] as const
 
 describe('lexicon search: the canonical position table', () => {
@@ -352,6 +389,18 @@ describe('lexicon search: a contracted spelling cites only morphemes the form ca
       expect(parts.map((part) => part.strongsNumber)).toContain(entry)
     })
   }
+})
+
+describe('lexicon search: a card never cites the stored numbering as the reader’s', () => {
+  it('cites Nehemiah 10:31, not the stored 10:32, for bashabbat', async () => {
+    const [first] = await search('hebrew', 'bashabbat')
+    expect(first.strongsNumber).toBe('H7676')
+    const decomposition = first.match?.decomposition
+    expect(decomposition?.passage).toBe('Nehemiah 10:31')
+    // The stored coordinate is MT 10:32. English Nehemiah 10:32 is the
+    // temple-tax verse and does not contain שַׁבָּת; 10:31 is the Sabbath verse.
+    expect(decomposition?.passage).not.toBe('Nehemiah 10:32')
+  })
 })
 
 describe('lexicon search: a convention alias never outranks a literal spelling', () => {
@@ -512,6 +561,35 @@ describe('lexicon search: a convention alias is a spelling, not a fuzzy neighbou
     // identity alias. The convention layer must not claim `ch` = `h`.
     expect(rankLexiconEntry(chesed, 'hesed').alias).toBeUndefined()
     expect(rankLexiconEntry(chesed, 'hesed').rule).not.toBe('spelling alias')
+  })
+})
+
+describe('lexicon search: a two-letter English word is a sound-alike, not a spelling', () => {
+  it('does not read the shin of esh as a final ה', async () => {
+    const { rankLexiconEntry, LEXICON_RANK } = await import('@/lib/services/lexicon-ranking')
+    const esh = {
+      strongsNumber: 'H784',
+      lemma: 'אֵשׁ',
+      transliteration: 'esh',
+      phonetic: 'aysh',
+      definition: 'fire',
+      frequency: 379,
+    }
+    // `esh` folds to `esh`: the `h` belongs to the shin, so `es`/`as` are not
+    // spellings of “fire” and must not sit in the identity band with it.
+    expect(rankLexiconEntry(esh, 'esh').tier).toBe(LEXICON_RANK.identity)
+    expect(rankLexiconEntry(esh, 'es').tier).toBeGreaterThan(LEXICON_RANK.identity)
+    expect(rankLexiconEntry(esh, 'as').tier).toBeGreaterThan(LEXICON_RANK.identity)
+    // A real final ה is still dropped: torah/tora remain one spelling.
+    const torah = {
+      strongsNumber: 'H8451',
+      lemma: 'תּוֹרָה',
+      transliteration: 'to.rah',
+      phonetic: 'to-raw’',
+      definition: 'law',
+      frequency: 219,
+    }
+    expect(rankLexiconEntry(torah, 'tora').tier).toBe(LEXICON_RANK.identity)
   })
 })
 

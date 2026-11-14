@@ -190,6 +190,18 @@ export const LEXICON_RANK = {
    * no Greek entry can ever take the `prefixed` band.
    */
   greekRendering: 2,
+  /**
+   * An **exact inflected spelling** of this entry — a documented case ending of
+   * the entry's own lemma (`theou` for `theos`, `patros` for `patēr`), or a
+   * Hebrew core's construct/vowel-elided spelling (`brit` for `berit`, `bnei`
+   * for `ben`). Both are spellings of *this* entry, not neighbours: the search
+   * generates them from the entry and only an exact match counts.
+   *
+   * It shares band 2 with `prefixed` and `greekRendering` because the three
+   * cannot compete for one query: bound-prefix composition is Hebrew-only and
+   * Greek inflection is Greek-only, and neither is an English gloss.
+   */
+  inflected: 2,
   headMention: 3,
   outlineSense: 4,
   usageSense: 5,

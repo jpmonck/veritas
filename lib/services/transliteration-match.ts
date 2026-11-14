@@ -651,8 +651,12 @@ function aliasBase(key: string): string {
   // long one, and collapsing `aa` would merge `haadam` (the man) with `haddam`
   // (the blood), which are different words.
   text = text.replace(/([bcdfghjklmnpqrstvwxyz])\1+/g, '$1')
-  // Final ה is a mater lectionis; readers drop it (`torah` / `tora`).
-  if (text.length > 2 && text.endsWith('h')) text = text.slice(0, -1)
+  // Final ה is a mater lectionis; readers drop it (`torah` / `tora`). The `h` of
+  // the `sh` digraph is a letter (שׁ), not a vowel, so it is not dropped:
+  // `esh` אֵשׁ “fire” must not fold to `es`, which is not a spelling of
+  // anything — that made the reader's `es`/`as` match “fire” at the identity
+  // band instead of the sound-alike band where such a guess belongs.
+  if (text.length > 2 && text.endsWith('h') && !text.endsWith('sh')) text = text.slice(0, -1)
   return text
 }
 
@@ -666,9 +670,17 @@ function aliasBase(key: string): string {
  */
 export function hebrewSpellingAliasKeys(value: string): string[] {
   const base = hebrewSpellingAliasKey(value)
+  // The literal fold is a spelling of the same word too. The letter-convention
+  // key alone loses it whenever a convention fires (`ka.vod` → `kabod`,
+  // `to.rah` → `tora`), and a core index built only from the alias could then
+  // not answer the entry's own spelling.
+  const literal = foldTransliteration(value)
   const keys = new Set<string>([base])
+  if (literal) keys.add(literal)
   const pausal = firstVowelToA(base)
   if (pausal) keys.add(pausal)
+  const literalPausal = firstVowelToA(literal)
+  if (literalPausal) keys.add(literalPausal)
   return [...keys]
 }
 
@@ -676,14 +688,49 @@ export function hebrewSpellingAliasKeys(value: string): string[] {
  * The folded spellings that name the same Hebrew word as a **core**:
  * `hebrewSpellingAliasKeys` plus the elided first vowel a bound prefix
  * produces (`shalom` → `shlom` in `lishlom`, `yehudah` → `yhudah` in
- * `leyhudah`).
+ * `leyhudah`), plus the construct-plural spelling (`ben` → `bnei`,
+ * `shnayim` → `shnei`).
  */
 export function hebrewCoreAliasKeys(value: string): string[] {
   const keys = new Set<string>(hebrewSpellingAliasKeys(value))
-  for (const key of [...keys]) {
+  // Elide once, from the base spellings only. Eliding a key that the elision
+  // already produced would drop a second vowel (`bana` → `bna` → `bn`), and
+  // `bn` + the construct ending is `bnei` — the plural of a different word.
+  const base = [...keys]
+  for (const key of base) {
     const elided = elideFirstVowel(key)
     if (elided) keys.add(elided)
   }
+  for (const key of base) {
+    for (const construct of constructPluralKeys(key)) keys.add(construct)
+  }
+  return [...keys]
+}
+
+/**
+ * The construct-plural spelling of a core, which is the spelling a reader meets
+ * in a phrase and the lexicon stores as the absolute singular or plural.
+ *
+ * Two documented shapes, and nothing else:
+ *
+ *  · a noun whose absolute plural is written `-im`/`-ayim` takes `-ei` in the
+ *    construct — `shnayim` → `shnei`, `elohim` → `elohei`, `mayim` → `mei`;
+ *  · a singular core takes `-ei` after the first vowel has been elided, which is
+ *    how the construct is written — `ben` → `bnei` (via `bn`), `davar` →
+ *    `dvarei`. The elision is the same documented one `shalom` → `shlom` uses.
+ *
+ * A word the rule cannot reach (`bayit` → `batei` changes the stem vowel) is
+ * simply not generated: nothing is guessed, so nothing wrong is claimed.
+ */
+function constructPluralKeys(key: string): string[] {
+  if (key.length < 3) return []
+  const keys = new Set<string>()
+  const elided = elideFirstVowel(key)
+  for (const base of elided ? [key, elided] : [key]) {
+    if (base.endsWith('ayim')) keys.add(`${base.slice(0, -4)}ei`)
+    else if (base.endsWith('im')) keys.add(`${base.slice(0, -2)}ei`)
+  }
+  if (elided && elided.length >= 2) keys.add(`${elided}ei`)
   return [...keys]
 }
 
