@@ -19,8 +19,8 @@ Licences were read from the source's own file header or repository, not assumed.
 | **Strong's Hebrew and Chaldee Dictionary** (1890) | Hebrew and Aramaic, original Strong's numbers | Public domain work. OpenScriptures publishes the machine-readable transcription and asserts no separate licence file. | Yes, XML on GitHub | **Import** (`strongs-h`, 8,674 entries) |
 | **TFLSJ** — LSJ, formatted by STEPBible | Classical Greek | CC BY 4.0 per STEPBible; the 1940 LSJ text is public domain. Perseus's digital edition adds its own terms. | Yes, 23 MB TSV | **Reject for import** — keys numbers this corpus does not carry; would add unreachable rows. Listed on `/credits`. |
 | **Jastrow**, Dictionary of the Targumim (1903) | Talmudic and Targumic Aramaic | Public domain text; UniquePixels digitisation is MIT. | Yes, JSON | **Reject for import** — no Strong's keys, and 387 matched headwords have more than one Jastrow entry. Automatic joining would risk attaching the wrong sense. Listed on `/credits`. |
-| **BDB** full XML (OpenScriptures) | Hebrew | Public domain (1906) | Yes | **Reject for import** — TBESH already supplies the Abridged BDB senses keyed directly to Strong's. The full XML is organised by three-letter root and needs index resolution. |
-| **Gesenius** (Tregelles, 1846) | Hebrew and Chaldee | Public domain | OCR only | **Reject** — no reliable Strong's alignment; would require editorial judgement we will not automate. |
+| **BDB** full XML (OpenScriptures) | Hebrew | Public domain (1906) | Yes | **Not imported here.** TBESH already supplies the Abridged BDB senses keyed directly to Strong's; the full XML is organised by three-letter root and needs index resolution. A parallel change later imported an unabridged BDB transcription (see below), and the page renders it because the register now has entries. |
+| **Gesenius** (Tregelles, 1846) | Hebrew and Chaldee | Public domain | OCR only | **Not imported here.** No reliable Strong's alignment; joining it would require editorial judgement. A parallel change later attached it by headword match (see below). |
 | **Thayer** (1889) | Greek New Testament | Public domain | Yes | **Reject** — superseded by Abbott-Smith (already imported via TBESG); importing both would duplicate senses under a second name. |
 | **Sefaria, Perseus, Logeion, CAL** | Various | Terms vary per collection; some forbid bulk caching | API/link | **Link only**. No text stored. |
 
@@ -133,11 +133,19 @@ classifies H4428 as Hebrew and H4430 as Aramaic in the same verse.
 - **A number with no linked token.** The statistics section says the count is
   zero and explains the bound-form exclusion.
 
-## Registered sources with no entries
+## Sources added by a parallel change
 
-`lexicon_sources` can hold a row for a work whose import has not run. The
+A concurrent workstream registered and then populated two further works:
+`bdb` (Brown-Driver-Briggs unabridged, Eliran Wong transcription) and
+`gesenius` (Tregelles translation, yesudas dataset). This import did not add
+them, but the page renders any registered source that has entries, so they now
+appear with their own attribution, licence and entry labels — no code change was
+needed, and no text of theirs was hand-entered. Presentation order is
+`bdb`, `tbesh`, `gesenius`, `tbesg`, `strongs-h`: full works before the
+abridgements and compendia derived from them. A source the order list does not
+name still renders, after the known ones, so a new import cannot be hidden.
+
+`lexicon_sources` can also hold a row for a work whose import has not run. The
 credits page separates those into "Registered, awaiting import" and no entry
-from them is shown on a word page. At the time of writing this applies to `bdb`
-and `gesenius`, which were registered by a parallel change; the decision table
-above records why this import did not add them.
+from them is shown on a word page.
 

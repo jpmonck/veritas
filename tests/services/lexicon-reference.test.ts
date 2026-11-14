@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { auditSql, corpusStatsFromSummary, referenceKey } from '@/lib/services/lexicon-reference'
+import {
+  auditSql,
+  corpusStatsFromSummary,
+  referenceKey,
+  referenceSourceOrder,
+} from '@/lib/services/lexicon-reference'
 
 /**
  * These tests pin the two rules the page relies on:
@@ -15,6 +20,19 @@ describe('referenceKey', () => {
     expect(referenceKey('A4430')).toBe('H4430')
     expect(referenceKey('h07225')).toBe('H7225')
     expect(referenceKey('G3056')).toBe('G3056')
+  })
+})
+
+describe('referenceSourceOrder', () => {
+  it('puts fuller works before the abridgements derived from them', () => {
+    expect(referenceSourceOrder('bdb')).toBeLessThan(referenceSourceOrder('tbesh'))
+    expect(referenceSourceOrder('tbesh')).toBeLessThan(referenceSourceOrder('strongs-h'))
+  })
+
+  it('places an unnamed source after the known ones rather than dropping it', () => {
+    expect(referenceSourceOrder('some-new-work')).toBeGreaterThan(
+      referenceSourceOrder('strongs-h'),
+    )
   })
 })
 

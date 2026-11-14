@@ -176,9 +176,25 @@ export async function getLexiconSources(): Promise<
 }
 
 /**
+ * Presentation order only, and stable by construction.
+ *
+ * Full works come before the abridgements and compendia that derive from them,
+ * so a reader meets BDB before TBESH's abridgement of it and meets Strong's
+ * 1890 compendium last. A source this list does not name still renders — it is
+ * placed after the known ones and ordered by id — so a new import cannot be
+ * silently hidden from the page.
+ */
+const REFERENCE_SOURCE_ORDER = ['bdb', 'tbesh', 'gesenius', 'tbesg', 'strongs-h']
+
+export function referenceSourceOrder(id: string): number {
+  const index = REFERENCE_SOURCE_ORDER.indexOf(id)
+  return index === -1 ? REFERENCE_SOURCE_ORDER.length : index
+}
+
+/**
  * Load every imported reference entry for a Strong's number, grouped by source
- * in the order the sources were imported. Returns `[]` when nothing has been
- * imported for the number — which is a normal state, not an error.
+ * in `REFERENCE_SOURCE_ORDER`. Returns `[]` when nothing has been imported for
+ * the number — which is a normal state, not an error.
  */
 export async function getLexiconReferenceGroups(strongs: string): Promise<LexiconReferenceGroup[]> {
   const supabase = client()
@@ -237,13 +253,11 @@ export async function getLexiconReferenceGroups(strongs: string): Promise<Lexico
     }
     return [...groups.values()]
       .filter((group) => group.entries.length > 0)
-      .sort((left, right) => {
-        const order = (id: string) => {
-          const index = ['tbesh', 'tbesg', 'tflsj', 'strongs-h'].indexOf(id)
-          return index === -1 ? 99 : index
-        }
-        return order(left.source.id) - order(right.source.id)
-      })
+      .sort(
+        (left, right) =>
+          referenceSourceOrder(left.source.id) - referenceSourceOrder(right.source.id) ||
+          left.source.id.localeCompare(right.source.id),
+      )
   } catch {
     return []
   }
