@@ -700,3 +700,54 @@ Both need editorial judgement, so neither was changed:
 Related to the Tattenai row: the correct number is almost certainly H8674
 (Tattenai), but that is a textual determination, not a bulk renumbering rule.
 
+
+## Lexicon search: what ranking can and cannot do (measured 2026-11-14)
+
+`docs/benchmarks/lexicon-ranking-{baseline,after}.json` are both recorded from
+the live catalogue by `scripts/lexicon-ranking-benchmark.ts`; `--diff baseline
+after` prints the per-query rank of the *expected* entry across the whole result
+list, not just its top-10 slot. Re-record with
+`node node_modules/tsx/dist/cli.mjs scripts/lexicon-ranking-benchmark.ts --label after`.
+
+### Stemming: the one class of query ranking cannot fix
+
+Two benchmark cases remain unanswered by the right entry, and both need
+morphology, not ordering:
+
+- `said` → **H559** אָמַר is absent from all 23 rows. H559's stored gloss is
+  `to say, speak, command, promise, think`; the literal token `said` is nowhere
+  in the entry. No band assignment can match a word the entry does not contain.
+  The junk leader is gone — `said` now returns H5002 `said` (a noun, "utterance")
+  then H3190, and H6666 "righteousness" is demoted to band 7 — but H559 still
+  will not surface.
+- `word` → **G3056** λόγος is rank 8; the leaders are G2036 ἔπω "to speak" and
+  G1653 ἐλεέω, whose usage lists contain "word". Same cause.
+
+The fix would be a small, explicit stemmer over the gloss regions (`said`→`say`,
+`words`→`word`, `spoke`→`speak`) applied to both the query and the folded gloss
+words, scored strictly below a literal whole-word match. It must not be a
+suffix-stripping hack: `-ed`/`-ing`/`-s` on this corpus would also collapse
+`seed`→`see` and `gods`→`god` across entries. Do not add it until it can be
+tested against the benchmark; a wrong stem scores worse than no match.
+
+### Deliberately left alone
+
+- **`law` reaches H8451 at rank 5, not 1.** Ranks 1–2 are H1881/H1882
+  דָּת, whose *principal head gloss* is literally `law` in both Hebrew and
+  Aramaic; 3–4 are H5674 and H4941, which carry `to pass: ... law` / `judgment`
+  in their numbered outlines. Torah is at 5 with head `instruction: law;
+  direction`. That is the ranking working: the entries that gloss "law" come
+  first. Hand-promoting H8451 would be per-number tuning.
+- **A Strong's number typed on the wrong tab returns nothing.** `H7225` on the
+  Greek tab and `G3056` on the Hebrew tab are 0 rows, because the exact-number
+  short-circuit respects the tab filter (correct: the tabs are separate
+  catalogues). A cross-tab hint ("H7225 is a Hebrew number") would need the
+  number's prefix threaded through the API response into the empty state; left
+  undone because the empty state's advice — "or the other language" — already
+  names the remedy, and the short-circuit is not worth destabilising for it.
+- **Short spellings (`≤ 4` letters) cannot outrank glosses.** `day`, `law`,
+  `sin`, `son` are English words before they are transliterations, so a matched
+  transliteration of four letters or fewer sits in band 6. This is why `day`
+  now finds H3117 through its gloss rather than through H1767 דַּי. It also
+  means a reader who types a four-letter *transliteration* and gets a
+  gloss-matching entry first is seeing the intended order, not a miss.

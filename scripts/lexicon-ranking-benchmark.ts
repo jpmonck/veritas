@@ -2,30 +2,33 @@
  * Lexicon search-ranking benchmark.
  *
  * Runs the real `searchLexiconCatalog` path against the live project for a
- * fixed query set and records the top results, so a change to ranking can be
+ * fixed query set and records the results, so a change to ranking can be
  * compared before/after instead of judged by eye.
  *
  *   node node_modules/tsx/dist/cli.mjs scripts/lexicon-ranking-benchmark.ts --label baseline
+ *   node node_modules/tsx/dist/cli.mjs scripts/lexicon-ranking-benchmark.ts --diff baseline after
  *
- * Writes `docs/benchmarks/lexicon-ranking-<label>.json`. `--diff <a> <b>`
- * prints the before/after table between two recorded files. The query set is
- * deliberately broad: common and rare English glosses, transliterations,
- * Strong's numbers, lemmas in the original script, and words whose English
- * gloss is genuinely ambiguous.
+ * Writes `docs/benchmarks/lexicon-ranking-<label>.json`.
  *
- * The script reads `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` from the
- * environment or `.env.local`. It never writes to the database.
+ * Two properties the recording must have, because a previous recording did not:
+ *
+ * 1. **The language travels with the query.** Records are keyed by
+ *    `language:q`, never by array position. `beginning` is asked on both tabs
+ *    and must be recorded twice, once per language; joining two files by index
+ *    silently reports one language's rows under the other's query. Capture also
+ *    refuses to write a record whose hits belong to a different script than the
+ *    tab it asked, so a mis-paired row cannot enter the evidence at all.
+ * 2. **The expected entry's position is recorded over the whole result set**,
+ *    not just the top ten. Greek `charis` moving 3 → 4 inside the page and
+ *    Hebrew `law` H8451 leaving the page entirely are both ranking movements;
+ *    a top-ten slot is not a measure of either.
+ *
+ * The query set lives in `scripts/lexicon-benchmark-queries.ts` so the
+ * recording and the test that audits it read one list.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-
-interface Query {
-  language: 'hebrew' | 'greek' | 'aramaic'
-  q: string
-  /** What the reader presumably wants, for the before/after table. */
-  expect?: string
-  note?: string
-}
+import { BENCHMARK_QUERIES, type BenchmarkQuery } from './lexicon-benchmark-queries'
 
 interface Hit {
   strongsNumber: string
@@ -40,81 +43,28 @@ interface Recorded {
   language: string
   q: string
   expect?: string
+  maxRank?: number
+  forbidTop?: string[]
   note?: string
   count: number
+  /**
+   * 1-based position of `expect` in the full result list, or 0 when the entry
+   * is absent. This is the number the before/after table must read.
+   */
+  expectedRank: number
+  /** Top ten, in result order, for eyeballing. */
   top: Hit[]
 }
 
-const QUERIES: Query[] = [
-  // English glosses, common.
-  { language: 'hebrew', q: 'beginning', expect: 'H7225', note: 'Genesis 1:1 word; the reported defect' },
-  { language: 'hebrew', q: 'brother', expect: 'H251' },
-  { language: 'hebrew', q: 'head', expect: 'H7218' },
-  { language: 'hebrew', q: 'morning', expect: 'H1242' },
-  { language: 'hebrew', q: 'lord', expect: 'H113' },
-  { language: 'hebrew', q: 'first', expect: 'H7223' },
-  { language: 'hebrew', q: 'east', expect: 'H6924' },
-  { language: 'hebrew', q: 'heavens', expect: 'H8064' },
-  { language: 'hebrew', q: 'earth', expect: 'H776' },
-  { language: 'hebrew', q: 'create', expect: 'H1254' },
-  { language: 'hebrew', q: 'light', expect: 'H216' },
-  { language: 'hebrew', q: 'covenant', expect: 'H1285' },
-  { language: 'hebrew', q: 'spirit', expect: 'H7307' },
-  { language: 'hebrew', q: 'peace', expect: 'H7965' },
-  { language: 'hebrew', q: 'mercy', expect: 'H2617' },
-  { language: 'hebrew', q: 'glory', expect: 'H3519' },
-  // English glosses, rarer.
-  { language: 'hebrew', q: 'sackcloth', expect: 'H8242' },
-  { language: 'hebrew', q: 'abomination', expect: 'H8441' },
-  { language: 'hebrew', q: 'cleave', note: 'rare verb, split senses' },
-  // Deliberately ambiguous single English words.
-  { language: 'hebrew', q: 'love', expect: 'H157' },
-  { language: 'hebrew', q: 'day', expect: 'H3117' },
-  { language: 'hebrew', q: 'hand', expect: 'H3027' },
-  { language: 'hebrew', q: 'said', expect: 'H559' },
-  { language: 'hebrew', q: 'father', expect: 'H1' },
-  // Transliterations (also covered by the fused-form contract).
-  { language: 'hebrew', q: 'bereshit', expect: 'H7225' },
-  { language: 'hebrew', q: "b'reshit", expect: 'H7225' },
-  { language: 'hebrew', q: 'bərēšîṯ', expect: 'H7225' },
-  { language: 'hebrew', q: 'Bereshit', expect: 'H7225' },
-  { language: 'hebrew', q: 'reshit', expect: 'H7225' },
-  { language: 'hebrew', q: 'hashamayim', expect: 'H8064' },
-  { language: 'hebrew', q: 'hesed', expect: 'H2617' },
-  { language: 'hebrew', q: 'shalom', expect: 'H7965' },
-  { language: 'hebrew', q: 'elohim', expect: 'H430' },
-  { language: 'hebrew', q: 'torah', expect: 'H8451' },
-  // Strong's numbers: must be exactly one row.
-  { language: 'hebrew', q: 'H7225', expect: 'H7225' },
-  { language: 'hebrew', q: 'h7225', expect: 'H7225' },
-  { language: 'hebrew', q: 'H430', expect: 'H430' },
-  { language: 'hebrew', q: 'H1254', expect: 'H1254' },
-  // Lemmas in the original script.
-  { language: 'hebrew', q: 'רֵאשִׁית', expect: 'H7225' },
-  { language: 'hebrew', q: 'אֱלֹהִים', expect: 'H430' },
-  { language: 'hebrew', q: 'אָח', expect: 'H251' },
-  // Greek: glosses, transliterations, numbers.
-  { language: 'greek', q: 'beginning', expect: 'G746' },
-  { language: 'greek', q: 'love', expect: 'G26' },
-  { language: 'greek', q: 'word', expect: 'G3056' },
-  { language: 'greek', q: 'grace', expect: 'G5485' },
-  { language: 'greek', q: 'faith', expect: 'G4102' },
-  { language: 'greek', q: 'light', expect: 'G5457' },
-  { language: 'greek', q: 'life', expect: 'G2222' },
-  { language: 'greek', q: 'day', expect: 'G2250' },
-  { language: 'greek', q: 'logos', expect: 'G3056' },
-  { language: 'greek', q: 'agape', expect: 'G26' },
-  { language: 'greek', q: 'charis', expect: 'G5485' },
-  { language: 'greek', q: 'λόγος', expect: 'G3056' },
-  { language: 'greek', q: 'G3056', expect: 'G3056' },
-  { language: 'greek', q: 'G26', expect: 'G26' },
-  // Aramaic.
-  { language: 'aramaic', q: 'king', expect: 'H4430' },
-  { language: 'aramaic', q: 'son', expect: 'H1247' },
-  // Typos: the phonetic path must stay useful.
-  { language: 'hebrew', q: 'chesed', note: 'sound-key spelling of hesed' },
-  { language: 'greek', q: 'logoz', note: 'one-edit typo of logos' },
-]
+interface Recording {
+  label: string
+  capturedAt: string
+  note: string
+  records: Recorded[]
+}
+
+const RECORDING_NOTE =
+  'Live catalogue via searchLexiconCatalog. Records keyed by language:q; top 10 kept, expectedRank measured over the full result list.'
 
 function loadEnvLocal(): void {
   for (const name of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) {
@@ -136,24 +86,58 @@ function headOf(definition: string): string {
   return definition.split('\n')[0].trim().slice(0, 120)
 }
 
+/** The Strong's letter a tab's rows must carry. Hebrew and Aramaic share H. */
+function expectedScript(language: BenchmarkQuery['language']): RegExp {
+  return language === 'greek' ? /^G\d/ : /^H\d/
+}
+
+/**
+ * Refuse to record a row that does not belong to the tab that asked for it.
+ * The failure this guards against — a Hebrew row recorded under a Greek query —
+ * is indistinguishable from real evidence once it is written to disk.
+ */
+function assertScriptAgreement(
+  query: BenchmarkQuery,
+  words: ReadonlyArray<{ strongsNumber: string }>,
+): void {
+  const pattern = expectedScript(query.language)
+  for (const word of words) {
+    if (!pattern.test(word.strongsNumber)) {
+      throw new Error(
+        `${query.language}:${query.q} returned ${word.strongsNumber}, which is not a ${query.language} number`,
+      )
+    }
+  }
+}
+
+function keyOf(record: { language: string; q: string }): string {
+  return `${record.language}:${record.q}`
+}
+
 async function run(label: string): Promise<void> {
   loadEnvLocal()
   const { searchLexiconCatalog } = await import('../lib/services/lexicon-catalog')
   const records: Recorded[] = []
 
-  for (const query of QUERIES) {
+  for (const query of BENCHMARK_QUERIES) {
     const { words, error } = await searchLexiconCatalog({
       language: query.language,
       q: query.q,
       limit: 40,
     })
     if (error) throw new Error(`${query.q}: ${error}`)
+    assertScriptAgreement(query, words)
+
+    const wanted = query.expect ? words.findIndex((word) => word.strongsNumber === query.expect) : -1
     records.push({
       language: query.language,
       q: query.q,
       expect: query.expect,
+      maxRank: query.maxRank,
+      forbidTop: query.forbidTop,
       note: query.note,
       count: words.length,
+      expectedRank: wanted + 1,
       top: words.slice(0, 10).map((word) => ({
         strongsNumber: word.strongsNumber,
         lemma: word.lemma,
@@ -163,79 +147,113 @@ async function run(label: string): Promise<void> {
       })),
     })
     const top = records[records.length - 1].top.slice(0, 4).map((hit) => hit.strongsNumber)
-    console.log(`${query.language.padEnd(7)} ${query.q.padEnd(14)} n=${String(words.length).padStart(3)}  ${top.join(' ')}`)
+    console.log(
+      `${query.language.padEnd(7)} ${query.q.padEnd(14)} n=${String(words.length).padStart(3)}  ${top.join(' ')}  ${query.expect ?? ''}@${wanted + 1 || '-'}`,
+    )
   }
 
   const out = join(process.cwd(), 'docs', 'benchmarks', `lexicon-ranking-${label}.json`)
   mkdirSync(dirname(out), { recursive: true })
-  writeFileSync(
-    out,
-    `${JSON.stringify(
-      {
-        label,
-        capturedAt: new Date().toISOString(),
-        note: 'Live catalogue via searchLexiconCatalog. Top 10 per query, original order.',
-        records,
-      },
-      null,
-      2,
-    )}\n`,
-  )
+  const recording: Recording = {
+    label,
+    capturedAt: new Date().toISOString(),
+    note: RECORDING_NOTE,
+    records,
+  }
+  writeFileSync(out, `${JSON.stringify(recording, null, 2)}\n`)
   console.log(`\nwrote ${out} (${records.length} queries)`)
 }
 
-function rankOf(record: Recorded, strongs: string): number {
-  const index = record.top.findIndex((hit) => hit.strongsNumber === strongs)
-  return index < 0 ? 0 : index + 1
+function read(label: string): Recording {
+  return JSON.parse(
+    readFileSync(join(process.cwd(), 'docs', 'benchmarks', `lexicon-ranking-${label}.json`), 'utf8'),
+  ) as Recording
+}
+
+/**
+ * The recorded rank of `expect` in a record. Recordings made before
+ * `expectedRank` existed only hold the top ten, so fall back to that and say so
+ * by returning -1 for "not in the recorded rows" — never 0, which would be
+ * indistinguishable from a real absence.
+ */
+function rankOf(record: Recorded): number {
+  if (typeof record.expectedRank === 'number') return record.expectedRank
+  if (!record.expect) return 0
+  const index = record.top.findIndex((hit) => hit.strongsNumber === record.expect)
+  return index < 0 ? -1 : index + 1
+}
+
+type Verdict = 'IMPROVED' | 'UNCHANGED' | 'WORSE' | 'CHANGED' | 'NO-EXPECTATION'
+
+function verdictOf(old: Recorded, now: Recorded): Verdict {
+  if (!old.expect) return old.top[0]?.strongsNumber === now.top[0]?.strongsNumber ? 'NO-EXPECTATION' : 'CHANGED'
+  const before = rankOf(old)
+  const after = rankOf(now)
+  // -1 means "the old recording never held more than ten rows and the entry was
+  // not among them". Absent and off-page are both absent.
+  const beforeRank = before < 0 ? 0 : before
+  if (beforeRank === 0 && after === 0) return 'UNCHANGED'
+  if (beforeRank === 0) return 'IMPROVED'
+  if (after === 0) return 'WORSE'
+  if (after < beforeRank) return 'IMPROVED'
+  if (after > beforeRank) return 'WORSE'
+  return 'UNCHANGED'
 }
 
 function diff(beforeLabel: string, afterLabel: string): void {
-  const read = (label: string) =>
-    JSON.parse(
-      readFileSync(join(process.cwd(), 'docs', 'benchmarks', `lexicon-ranking-${label}.json`), 'utf8'),
-    ) as { records: Recorded[] }
   const before = read(beforeLabel).records
   const after = read(afterLabel).records
+
+  const byKey = new Map(after.map((record) => [keyOf(record), record]))
+  const beforeKeys = new Set(before.map(keyOf))
+  const missing = [...beforeKeys].filter((key) => !byKey.has(key))
+  const extra = [...byKey.keys()].filter((key) => !beforeKeys.has(key))
+  if (missing.length > 0 || extra.length > 0) {
+    throw new Error(
+      `The two recordings do not answer the same queries. missing in ${afterLabel}: ${missing.join(', ') || 'none'}; extra: ${extra.join(', ') || 'none'}`,
+    )
+  }
+
   const rows: string[] = []
   let improved = 0
   let unchanged = 0
   let worse = 0
-  for (let index = 0; index < before.length; index += 1) {
-    const old = before[index]
-    const now = after[index]
-    if (!now) continue
-    const oldTop = old.top[0]?.strongsNumber ?? '—'
-    const newTop = now.top[0]?.strongsNumber ?? '—'
-    const wanted = old.expect ?? ''
-    const oldRank = wanted ? rankOf(old, wanted) : 0
-    const newRank = wanted ? rankOf(now, wanted) : 0
-    let verdict = 'UNCHANGED'
-    if (wanted) {
-      if (oldRank === 0 && newRank > 0) verdict = 'IMPROVED'
-      else if (oldRank > 0 && newRank === 0) verdict = 'WORSE'
-      else if (newRank > 0 && oldRank > 0 && newRank < oldRank) verdict = 'IMPROVED'
-      else if (newRank > oldRank) verdict = 'WORSE'
-    } else if (oldTop !== newTop) {
-      verdict = 'CHANGED'
-    }
+  let changed = 0
+  let noExpectation = 0
+  const regressions: string[] = []
+
+  for (const old of before) {
+    const now = byKey.get(keyOf(old))
+    if (!now) throw new Error(`no record for ${keyOf(old)}`)
+    const verdict = verdictOf(old, now)
     if (verdict === 'IMPROVED') improved += 1
-    else if (verdict === 'WORSE') worse += 1
-    else unchanged += 1
+    else if (verdict === 'WORSE') {
+      worse += 1
+      regressions.push(`${keyOf(old)} ${old.expect ?? ''}: ${rankOf(old)} -> ${rankOf(now)}`)
+    } else if (verdict === 'UNCHANGED') unchanged += 1
+    else if (verdict === 'CHANGED') changed += 1
+    else noExpectation += 1
+
     rows.push(
       [
-        `${old.language}:${old.q}`,
-        oldTop,
-        newTop,
-        oldRank || '-',
-        newRank || '-',
+        keyOf(old),
+        old.expect ?? '—',
+        rankOf(old) || '-',
+        rankOf(now) || '-',
+        old.top[0]?.strongsNumber ?? '—',
+        now.top[0]?.strongsNumber ?? '—',
         `${old.count}->${now.count}`,
         verdict,
       ].join(' | '),
     )
   }
-  console.log('query | old top-1 | new top-1 | old rank | new rank | hits | verdict')
+
+  console.log('query | expected | old rank | new rank | old top-1 | new top-1 | hits | verdict')
   console.log(rows.join('\n'))
-  console.log(`\nimproved ${improved}  unchanged ${unchanged}  worse ${worse}`)
+  console.log(
+    `\nimproved ${improved}  unchanged ${unchanged}  worse ${worse}  changed-top1 ${changed}  no-expectation ${noExpectation}`,
+  )
+  if (regressions.length > 0) console.log(`regressions:\n  ${regressions.join('\n  ')}`)
 }
 
 const args = process.argv.slice(2)

@@ -590,15 +590,17 @@ export async function searchLexiconCatalog(options: {
         const rank = rankLexiconEntry(word, needle).tier
         if (rank < LEXICON_RANK.none) byStrongs.set(word.strongsNumber, { word, rank, prefix: null })
       }
-      // The fused spelling is read backwards against the cached core keys.
-      // Tier 1 outranks the one-edit phonetic near-miss the old sound key also
-      // produced for `b'reshit`; everything this path does not claim keeps its
-      // previous rank.
+      // The fused spelling is read backwards against the cached core keys. A
+      // fused match *is* the spelling of the word the reader typed, so it takes
+      // the spelling band; it never demotes an entry that already matched more
+      // strongly (an entry whose own gloss is the query, say), because the two
+      // are different facts about the same row.
       if (options.language === 'hebrew') {
         for (const sighting of findPrefixedEntries(catalog, needleKey)) {
+          const existing = byStrongs.get(sighting.word.strongsNumber)
           byStrongs.set(sighting.word.strongsNumber, {
             word: sighting.word,
-            rank: LEXICON_RANK.spelling,
+            rank: Math.min(existing?.rank ?? LEXICON_RANK.none, LEXICON_RANK.spelling),
             prefix: sighting.prefix,
           })
         }

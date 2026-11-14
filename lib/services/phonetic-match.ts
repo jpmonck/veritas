@@ -89,18 +89,46 @@ function editDistance(a: string, b: string, limit: number): number | null {
   return previous[b.length] <= limit ? previous[b.length] : null
 }
 
+/**
+ * How many sound-key edits apart two spellings are, or `null` when they are
+ * further apart than the edit budget allows.
+ *
+ * This is an *edit distance* and nothing else. A stored key that merely starts
+ * with the query key is **not** distance 0: `sed` is not a spelling of
+ * `sedaka`, it is a prefix of it. The old implementation returned `limit` —
+ * zero for every key of four letters or fewer — for a prefix, so `sed`/`sedaka`,
+ * `son`/`tsone` and `law`/`law-kham` all came back as exact matches. That is
+ * what `soundKeyPrefix` is for, and its answer is a weaker fact than sameness.
+ */
 export function phoneticDistance(guess: string, stored: string): number | null {
   const query = soundKey(guess)
   const target = soundKey(stored)
   if (query.length < 3 || target.length < 2) return null
 
-  const limit = maxDistance(query.length)
-  const distance = editDistance(query, target, limit)
-  if (distance !== null) return distance
+  return editDistance(query, target, maxDistance(query.length))
+}
 
+/**
+ * True when `stored` sounds like `guess` plus up to three extra letters at the
+ * end — the stored key is a *strictly longer* string starting with the query
+ * key.
+ *
+ * This is a recall signal, not an identity claim: it finds `sedaka` from `sed`
+ * and `law-kham` from `law`, and the caller is expected to rank it below any
+ * match on what the entry actually glosses. A reader's three-letter guess is
+ * not the spelling of a six-letter word.
+ */
+export function soundKeyPrefix(guess: string, stored: string): boolean {
+  const query = soundKey(guess)
+  const target = soundKey(stored)
+  if (query.length < 3 || target.length < 2) return false
   const gap = target.length - query.length
-  if (gap > 0 && gap <= 3 && target.startsWith(query)) return limit
-  return null
+  return gap > 0 && gap <= 3 && target.startsWith(query)
+}
+
+/** True when any of the stored forms is a longer key starting with the guess. */
+export function bestSoundKeyPrefix(guess: string, stored: string[]): boolean {
+  return stored.some((value) => soundKeyPrefix(guess, value))
 }
 
 export function bestPhoneticDistance(guess: string, stored: string[]): number | null {

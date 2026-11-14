@@ -8,6 +8,7 @@ import {
   strongsNumberQuery,
   type RankableEntry,
 } from '@/lib/services/lexicon-ranking'
+import { phoneticDistance, soundKeyPrefix } from '@/lib/services/phonetic-match'
 
 function entry(overrides: Partial<RankableEntry>): RankableEntry {
   return {
@@ -172,12 +173,94 @@ describe('rankLexiconEntry', () => {
 
   it('keeps near-containment for a transliteration that merely contains the query', () => {
     const word = entry({ strongsNumber: 'H7225', transliteration: 'bereshit' })
-    expect(rankLexiconEntry(word, 'reshit').rule).toBe('spelling contained')
+    expect(rankLexiconEntry(word, 'reshit').rule).toBe('spelling partial')
   })
 
-  it('treats a syllable-length prefix of a spelling as the spelling, not a near miss', () => {
+  it('does not treat a syllable-length prefix of a spelling as the spelling', () => {
+    // `resh` is the first syllable of `reshit`, not the word. It is still a
+    // useful hit, but it must not claim the band that means "this IS the
+    // spelling".
     const word = entry({ strongsNumber: 'H7225', transliteration: 'reshit' })
-    expect(rankLexiconEntry(word, 'resh')).toMatchObject({ tier: LEXICON_RANK.spelling })
+    const explanation = rankLexiconEntry(word, 'resh')
+    expect(explanation.tier).toBe(LEXICON_RANK.spellingPartial)
+    expect(explanation.tier).toBeGreaterThan(LEXICON_RANK.spelling)
+  })
+
+  it('does not treat a prefix of a longer sound key as an exact match', () => {
+    // The defect: `phoneticDistance` returned the edit budget — 0 for every key
+    // of four letters or fewer — whenever the stored key merely STARTED WITH the
+    // query key. `sed` is not a spelling of `tzedaqah`; `law` is not a spelling
+    // of `law-kham'`.
+    expect(phoneticDistance('sed', 'tzedaqah')).toBeNull()
+    expect(phoneticDistance('law', "law-kham'")).toBeNull()
+    expect(soundKeyPrefix('sed', 'tzedaqah')).toBe(true)
+
+    const sadaka = entry({ strongsNumber: 'H6666', transliteration: 'tzedaqah', definition: 'righteousness' })
+    const explanation = rankLexiconEntry(sadaka, 'said')
+    expect(explanation.tier).toBe(LEXICON_RANK.spellingPartial)
+    expect(explanation.rule).toBe('spelling partial')
+
+    // And a real one-edit typo keeps its own band, below the prefix band.
+    const logos = entry({ strongsNumber: 'G3056', transliteration: 'logos' })
+    expect(rankLexiconEntry(logos, 'logoz').tier).toBe(LEXICON_RANK.phoneticNear)
+    expect(LEXICON_RANK.phoneticNear).toBeGreaterThan(LEXICON_RANK.spellingPartial)
+  })
+
+  it('puts a gloss match above a short spelling that is also an English word', () => {
+    // `day` is the stored transliteration of H1767 דַּי "sufficiency". The entry
+    // that glosses "day" is the better answer, so the three-letter spelling sits
+    // below the gloss; `chesed` (six letters) keeps the spelling band.
+    const suffices = entry({ strongsNumber: 'H1767', transliteration: 'day', definition: 'sufficiency' })
+    const yom = entry({ strongsNumber: 'H3117', transliteration: 'yom', definition: 'day; day: old; day: year' })
+    expect(rankLexiconEntry(suffices, 'day').tier).toBe(LEXICON_RANK.spellingShort)
+    expect(rankLexiconEntry(yom, 'day').tier).toBe(LEXICON_RANK.headSense)
+    expect(LEXICON_RANK.headSense).toBeLessThan(LEXICON_RANK.spellingShort)
+
+    const chesed = entry({ strongsNumber: 'H2617', transliteration: 'chesed', definition: 'lovingkindness, mercy' })
+    expect(rankLexiconEntry(chesed, 'hesed').tier).toBe(LEXICON_RANK.spelling)
+  })
+
+  it('ranks the head line’s principal gloss above a secondary head mention', () => {
+    const abijah = entry({ strongsNumber: 'H29', definition: 'Abijah; `his father`' })
+    const av = entry({ strongsNumber: 'H2', definition: 'father' })
+    const yhwh = entry({ strongsNumber: 'H3068', definition: 'LORD, Yahweh, the covenant name of God, I AM' })
+    const berit = entry({ strongsNumber: 'H1285', definition: 'covenant, alliance, pact, agreement, contract' })
+
+    expect(rankLexiconEntry(av, 'father').tier).toBe(LEXICON_RANK.headSense)
+    expect(rankLexiconEntry(abijah, 'father').tier).toBe(LEXICON_RANK.headMention)
+    expect(rankLexiconEntry(berit, 'covenant').tier).toBe(LEXICON_RANK.headSense)
+    expect(rankLexiconEntry(yhwh, 'covenant').tier).toBe(LEXICON_RANK.headMention)
+
+    // H5869's head lists eight glosses; `eye: sin` is the sixth, not this
+    // entry's principal gloss. H2403 leads with `sin`.
+    const ayin = entry({ strongsNumber: 'H5869', definition: 'eye; Fountain (Gate); eye: seeing; eye: sin; spring' })
+    const chattat = entry({ strongsNumber: 'H2403', definition: 'sin, sin offering, purification offering' })
+    expect(rankLexiconEntry(ayin, 'sin').tier).toBe(LEXICON_RANK.headMention)
+    expect(rankLexiconEntry(chattat, 'sin').tier).toBe(LEXICON_RANK.headSense)
+
+    // A compound in the principal slot is not a bare gloss either:
+    // `mercy seat` is one word's name, not the gloss of `mercy`.
+    const kapporet = entry({ strongsNumber: 'H3727', definition: 'mercy seat' })
+    expect(rankLexiconEntry(kapporet, 'mercy').tier).toBe(LEXICON_RANK.headMention)
+  })
+
+  it('treats a keyword/qualifier pair as one bare gloss', () => {
+    // H7225 heads `first: beginning; first: best`. `beginning` is the qualifier
+    // of a gloss pair, not prose, so it stays a bare gloss and the word that
+    // begins the Bible still leads `beginning`.
+    const bereshit = entry({ strongsNumber: 'H7225', definition: DEFINITIONS.h7225, frequency: 51 })
+    expect(rankLexiconEntry(bereshit, 'beginning')).toMatchObject({
+      tier: LEXICON_RANK.headSense,
+      region: 'head',
+    })
+  })
+
+  it('does not split a hyphenated compound into words that gloss its parts', () => {
+    // `daughter-in-law` is not a gloss of `law`.
+    const kallah = entry({ strongsNumber: 'H3618', definition: 'daughter-in-law: bride; daughter-in-law' })
+    expect(rankLexiconEntry(kallah, 'law').tier).toBe(LEXICON_RANK.none)
+    expect(matchingGlossRegion(kallah.definition, 'law')).toBeNull()
+    expect(matchingGlossRegion(kallah.definition, 'daughter-in-law')).toBe('head')
   })
 })
 

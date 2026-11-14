@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { LEXICON_RANK, rankLexiconEntry } from '@/lib/services/lexicon-ranking'
 
 /**
  * End-to-end ranking through the catalogue search path, against a fixture of
@@ -160,6 +161,27 @@ state.tables.hebrew_words = [
   // "exactly match" every query by sound key.
   word('hebrew_words', { id: 'w-h9008', strongs_number: 'H9008', lemma: '/ה', transliteration: 'h', phonetic: null, definition: '[?]', frequency: 0 }),
   word('hebrew_words', { id: 'w-h9012', strongs_number: 'H9012', lemma: 'ה/', transliteration: 'h', phonetic: null, definition: '[emph.?]', frequency: 0 }),
+  // Rows shaped like the live corpus for the queries the prefix defect led:
+  // a word whose own gloss IS the query, and the homophones and prefix
+  // coincidences that used to outrank it.
+  word('hebrew_words', { id: 'w-h8451', strongs_number: 'H8451', lemma: 'תּוֹרָה', transliteration: 'to.rah', phonetic: "to-raw'", definition: 'instruction\n\n1) law, direction, instruction 1a) instruction, direction (human or divine) Variants: - H8451 = ⇒ H8451 Strong\'s Definition: precept Usage: law.', frequency: 219 }),
+  word('hebrew_words', { id: 'w-h3898', strongs_number: 'H3898', lemma: 'לָחַם', transliteration: 'la.cham', phonetic: "law-kham'", definition: 'to fight; to feed on\n\n1) to fight, do battle, make war 1a) (Qal) to fight Variants: - H3898 = ⇒ H3898 Usage: fight.', frequency: 177 }),
+  word('hebrew_words', { id: 'w-h3618', strongs_number: 'H3618', lemma: 'כַּלָּה', transliteration: 'kal.lah', phonetic: "kal-law'", definition: 'daughter-in-law: bride; daughter-in-law', frequency: 34 }),
+  word('hebrew_words', { id: 'w-h2403', strongs_number: 'H2403', lemma: 'חַטָּאת', transliteration: "chatta't", phonetic: 'khat-TAWT', definition: 'sin, sin offering, purification offering, miss the mark', frequency: 295 }),
+  word('hebrew_words', { id: 'w-h5514', strongs_number: 'H5514', lemma: 'סִינַי', transliteration: 'si.nay', phonetic: "see-nah'-ee", definition: 'Sinai; (Wilderness of) Sinai\n\n§ Sinai = "thorny" the mountain Variants: - H5514 = ⇒ H5514 Usage: Sinai.', frequency: 35 }),
+  word('hebrew_words', { id: 'w-h1121', strongs_number: 'H1121', lemma: 'בֵּן', transliteration: 'ben', phonetic: null, definition: 'son: child; Beno; son: descendant/people\n\n: child/son A man of the tribe of Levi Variants: - H1121 = ⇒ H1121 Usage: son.', frequency: 4931 }),
+  word('hebrew_words', { id: 'w-h6629', strongs_number: 'H6629', lemma: 'צֹאן', transliteration: 'tson', phonetic: 'tsone', definition: 'flock; Sheep (Gate)\n\n1) small cattle, sheep, sheep and goats, flock Variants: - H6629 = ⇒ H6629 Usage: flock.', frequency: 274 }),
+  word('hebrew_words', { id: 'w-h3117', strongs_number: 'H3117', lemma: 'יוֹם', transliteration: 'yom', phonetic: null, definition: 'day; day: old; day: year; day: daily\n\n: day/when/time/period 1) day, time, year Variants: - H3117 = ⇒ H3117 Usage: day.', frequency: 2303 }),
+  word('hebrew_words', { id: 'w-h1767', strongs_number: 'H1767', lemma: 'דַּי', transliteration: 'day', phonetic: 'dahee', definition: 'sufficiency\n\n1) sufficiency, enough 1a) enough Variants: - H1767 = ⇒ H1767 Usage: enough.', frequency: 39 }),
+  word('hebrew_words', { id: 'w-h1285', strongs_number: 'H1285', lemma: 'בְּרִית', transliteration: 'berit', phonetic: 'beh-REET', definition: 'covenant, alliance, pact, agreement, contract', frequency: 286 }),
+  word('hebrew_words', { id: 'w-h3068', strongs_number: 'H3068', lemma: 'יְהוָה', transliteration: 'YHWH', phonetic: 'yeh-ho-VAH', definition: 'LORD, Yahweh, the covenant name of God, I AM', frequency: 6523 }),
+  word('hebrew_words', { id: 'w-h1', strongs_number: 'H1', lemma: 'אָב', transliteration: 'ab', phonetic: null, definition: 'father; (Huram)-abi; father of\n\n1) father of an individual 2) of God as father of his people Variants: - H1 = ⇒ H1 Usage: father.', frequency: 1213 }),
+  word('hebrew_words', { id: 'w-h2', strongs_number: 'H2', lemma: 'אַב', transliteration: 'ab', phonetic: 'ab', definition: 'father\n\nfather Aramaic of av Variants: - H2 = in Aramaic of ⇒ H1G Usage: father.', frequency: 9 }),
+  word('hebrew_words', { id: 'w-h29', strongs_number: 'H29', lemma: 'אֲבִיָּה', transliteration: 'a.viy.yah', phonetic: "ab-ee-yaw'", definition: 'Abijah; `his father`\n\nA man of the tribe of Levi Variants: - H29 = ⇒ H29 Usage: Abijah.', frequency: 25 }),
+  // "said" is not H559's stored gloss — it stores "to say". This row is the
+  // entry whose own KJV rendering list carries the word.
+  word('hebrew_words', { id: 'w-h5002', strongs_number: 'H5002', lemma: 'נְאֻם', transliteration: 'ne.um', phonetic: "neh-oom'", definition: 'utterance\n\n1) utterance, declaration, revelation Variants: - H5002 = ⇒ H5002 Usage: (hath) said.', frequency: 376 }),
+  word('hebrew_words', { id: 'w-h6666', strongs_number: 'H6666', lemma: 'צְדָקָה', transliteration: 'tzedaqah', phonetic: 'tse-daw-KAW', definition: 'righteousness, justice, righteousness, virtuousness, rightness', frequency: 159 }),
 ]
 
 state.tables.greek_words = [
@@ -227,6 +249,67 @@ describe('searchLexiconCatalog relevance ranking', () => {
     const [first, second] = [await page(0), await page(3)]
     expect(first).toHaveLength(3)
     expect(first.filter((number) => second.includes(number))).toEqual([])
+  })
+})
+
+/**
+ * The reported defect, query by query. Before the spelling band was split, a
+ * stored sound key that merely STARTED WITH a three-letter query scored as
+ * distance 0 and was promoted to the band that means "this is the spelling",
+ * above every entry whose own gloss is the word. `law` returned H3898 "to
+ * fight" and never H8451 at all.
+ */
+describe('searchLexiconCatalog: a partial spelling does not outrank a gloss', () => {
+  it('finds the law in H8451, above the word that only starts like it', async () => {
+    const hits = numbers(await search('law'))
+    expect(hits).toContain('H8451')
+    expect(hits.indexOf('H8451')).toBeLessThan(hits.indexOf('H3898'))
+    // The reported leader was H3898 "to fight". It is a prefix coincidence of
+    // its stored respelling `law-kham'`, not a match.
+    expect(hits[0]).not.toBe('H3898')
+    // And a hyphenated compound is one word, so `daughter-in-law` is not a hit.
+    expect(hits).not.toContain('H3618')
+  })
+
+  it('puts H2403 chattat first for sin, not H5514 Sinai', async () => {
+    const hits = numbers(await search('sin'))
+    expect(hits[0]).toBe('H2403')
+    expect(hits.indexOf('H5514')).toBeGreaterThan(0)
+  })
+
+  it('puts H1121 ben first for son, not H6629 tson', async () => {
+    const hits = numbers(await search('son'))
+    expect(hits[0]).toBe('H1121')
+    expect(hits.indexOf('H6629')).toBeGreaterThan(0)
+  })
+
+  it('puts H3117 yom first for day, above its own transliteration homograph', async () => {
+    const hits = numbers(await search('day'))
+    expect(hits[0]).toBe('H3117')
+    expect(hits.indexOf('H1767')).toBeGreaterThan(0)
+  })
+
+  it('puts H1285 berit first for covenant, above a later-term head mention', async () => {
+    const hits = numbers(await search('covenant'))
+    expect(hits[0]).toBe('H1285')
+    expect(hits.indexOf('H3068')).toBeGreaterThan(0)
+  })
+
+  it('puts H1 first for father, then H2 above H29’s quoted “his father”', async () => {
+    const hits = numbers(await search('father'))
+    expect(hits[0]).toBe('H1')
+    expect(hits.indexOf('H2')).toBeLessThan(hits.indexOf('H29'))
+  })
+
+  it('stops returning “righteousness” first for said', async () => {
+    // H559 stores "to say"; it never contains "said", so ranking alone cannot
+    // reach it. What ranking can do is stop a phonetic coincidence from leading
+    // with an entry about righteousness. `said` → H559 needs stemming and is
+    // recorded in docs/REMAINING_TASKS.md.
+    const words = await search('said')
+    expect(numbers(words)[0]).not.toBe('H6666')
+    const top = words[0]
+    expect(rankLexiconEntry(top, 'said').tier).toBeGreaterThan(LEXICON_RANK.spelling)
   })
 })
 

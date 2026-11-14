@@ -1,14 +1,16 @@
 {
   "label": "after",
-  "capturedAt": "2026-11-14T13:25:34.702Z",
-  "note": "Live catalogue via searchLexiconCatalog. Top 10 per query, original order.",
+  "capturedAt": "2026-11-14T13:46:03.428Z",
+  "note": "Live catalogue via searchLexiconCatalog. Records keyed by language:q; top 10 kept, expectedRank measured over the full result list.",
   "records": [
     {
       "language": "hebrew",
       "q": "beginning",
       "expect": "H7225",
-      "note": "Genesis 1:1 word; the reported defect",
+      "maxRank": 1,
+      "note": "Genesis 1:1 word",
       "count": 18,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7225",
@@ -87,6 +89,7 @@
       "q": "brother",
       "expect": "H251",
       "count": 40,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H251",
@@ -96,11 +99,11 @@
           "head": "brother: male-sibling; brother: male-relative; brother: compatriot"
         },
         {
-          "strongsNumber": "H2992",
-          "lemma": "יָבַם",
-          "transliteration": "ya.vam",
-          "frequency": 3,
-          "head": "be brother-in-law"
+          "strongsNumber": "H252",
+          "lemma": "אַח",
+          "transliteration": "ach",
+          "frequency": 1,
+          "head": "brother"
         },
         {
           "strongsNumber": "H277",
@@ -108,20 +111,6 @@
           "transliteration": "a.chi",
           "frequency": 2,
           "head": "Ahi; `brother`"
-        },
-        {
-          "strongsNumber": "H2993",
-          "lemma": "יָבָם",
-          "transliteration": "ya.vam",
-          "frequency": 2,
-          "head": "brother-in-law"
-        },
-        {
-          "strongsNumber": "H252",
-          "lemma": "אַח",
-          "transliteration": "ach",
-          "frequency": 1,
-          "head": "brother"
         },
         {
           "strongsNumber": "H1121",
@@ -157,6 +146,20 @@
           "transliteration": "mo.sheh",
           "frequency": 766,
           "head": "Moses"
+        },
+        {
+          "strongsNumber": "H3290",
+          "lemma": "יַעֲקֹב",
+          "transliteration": "ya.a.qov",
+          "frequency": 349,
+          "head": "Jacob"
+        },
+        {
+          "strongsNumber": "H175",
+          "lemma": "אַהֲרֹן",
+          "transliteration": "a.ha.ron",
+          "frequency": 347,
+          "head": "Aaron"
         }
       ]
     },
@@ -165,6 +168,7 @@
       "q": "head",
       "expect": "H7218",
       "count": 40,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7218",
@@ -202,13 +206,6 @@
           "head": "head"
         },
         {
-          "strongsNumber": "H7226",
-          "lemma": "רַאֲשֹׁת",
-          "transliteration": "ra.a.shot",
-          "frequency": 1,
-          "head": "head-place"
-        },
-        {
           "strongsNumber": "H6440",
           "lemma": "פָּנֶה",
           "transliteration": "panim",
@@ -235,6 +232,13 @@
           "transliteration": "sar",
           "frequency": 421,
           "head": "ruler"
+        },
+        {
+          "strongsNumber": "H1241",
+          "lemma": "בָּקָר",
+          "transliteration": "ba.qar",
+          "frequency": 183,
+          "head": "cattle"
         }
       ]
     },
@@ -243,6 +247,7 @@
       "q": "morning",
       "expect": "H1242",
       "count": 15,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H1242",
@@ -321,6 +326,7 @@
       "q": "lord",
       "expect": "H113",
       "count": 40,
+      "expectedRank": 3,
       "top": [
         {
           "strongsNumber": "H3068",
@@ -342,13 +348,6 @@
           "transliteration": "a.don",
           "frequency": 328,
           "head": "lord"
-        },
-        {
-          "strongsNumber": "H5945",
-          "lemma": "עֶלְיוֹן",
-          "transliteration": "el.yon",
-          "frequency": 53,
-          "head": "high; Most High; Upper (Beth Horon); (LORD) Most High"
         },
         {
           "strongsNumber": "H3050",
@@ -379,6 +378,13 @@
           "head": "lord"
         },
         {
+          "strongsNumber": "H5945",
+          "lemma": "עֶלְיוֹן",
+          "transliteration": "el.yon",
+          "frequency": 53,
+          "head": "high; Most High; Upper (Beth Horon); (LORD) Most High"
+        },
+        {
           "strongsNumber": "H7200",
           "lemma": "רָאָה",
           "transliteration": "raah",
@@ -399,14 +405,8 @@
       "q": "first",
       "expect": "H7223",
       "count": 40,
+      "expectedRank": 1,
       "top": [
-        {
-          "strongsNumber": "H7218",
-          "lemma": "רֹאשׁ",
-          "transliteration": "rosh",
-          "frequency": 599,
-          "head": "head; prince; head: leader; head: top; head: first; head: group; head: count"
-        },
         {
           "strongsNumber": "H7223",
           "lemma": "רִאשׁוֹן",
@@ -434,6 +434,13 @@
           "transliteration": "ri.sho.ni",
           "frequency": 1,
           "head": "first"
+        },
+        {
+          "strongsNumber": "H7218",
+          "lemma": "רֹאשׁ",
+          "transliteration": "rosh",
+          "frequency": 599,
+          "head": "head; prince; head: leader; head: top; head: first; head: group; head: count"
         },
         {
           "strongsNumber": "H1121",
@@ -477,27 +484,14 @@
       "q": "east",
       "expect": "H6924",
       "count": 40,
+      "expectedRank": 1,
       "top": [
-        {
-          "strongsNumber": "H6440",
-          "lemma": "פָּנֶה",
-          "transliteration": "panim",
-          "frequency": 2127,
-          "head": "face: before; face; face: because; face: surface; face: east; face of; face: angry; face: kindness"
-        },
         {
           "strongsNumber": "H6924",
           "lemma": "קֶ֫דֶם",
           "transliteration": "qe.dem",
           "frequency": 87,
           "head": "East; east; front: east; front: old; front: forward"
-        },
-        {
-          "strongsNumber": "H4217",
-          "lemma": "מִזְרָח",
-          "transliteration": "miz.rach",
-          "frequency": 74,
-          "head": "East (Gate); east"
         },
         {
           "strongsNumber": "H6921",
@@ -512,6 +506,20 @@
           "transliteration": "qid.mah",
           "frequency": 4,
           "head": "east"
+        },
+        {
+          "strongsNumber": "H6440",
+          "lemma": "פָּנֶה",
+          "transliteration": "panim",
+          "frequency": 2127,
+          "head": "face: before; face; face: because; face: surface; face: east; face of; face: angry; face: kindness"
+        },
+        {
+          "strongsNumber": "H4217",
+          "lemma": "מִזְרָח",
+          "transliteration": "miz.rach",
+          "frequency": 74,
+          "head": "East (Gate); east"
         },
         {
           "strongsNumber": "H3225",
@@ -555,6 +563,7 @@
       "q": "heavens",
       "expect": "H8064",
       "count": 11,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H8064",
@@ -599,13 +608,6 @@
           "head": "circle"
         },
         {
-          "strongsNumber": "H1895",
-          "lemma": "הָבַר",
-          "transliteration": "ha.var",
-          "frequency": 1,
-          "head": "to divide"
-        },
-        {
           "strongsNumber": "H6",
           "lemma": "אָבַד",
           "transliteration": "abad",
@@ -625,6 +627,13 @@
           "transliteration": "a.yish",
           "frequency": 2,
           "head": "Bear"
+        },
+        {
+          "strongsNumber": "H1895",
+          "lemma": "הָבַר",
+          "transliteration": "ha.var",
+          "frequency": 1,
+          "head": "to divide"
         }
       ]
     },
@@ -632,7 +641,9 @@
       "language": "hebrew",
       "q": "earth",
       "expect": "H776",
+      "note": "head gloss is \"land\"; \"earth\" is in its outline",
       "count": 40,
+      "expectedRank": 4,
       "top": [
         {
           "strongsNumber": "H772",
@@ -711,6 +722,7 @@
       "q": "create",
       "expect": "H1254",
       "count": 4,
+      "expectedRank": 2,
       "top": [
         {
           "strongsNumber": "H6213",
@@ -746,7 +758,9 @@
       "language": "hebrew",
       "q": "light",
       "expect": "H216",
+      "maxRank": 1,
       "count": 40,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H216",
@@ -754,13 +768,6 @@
           "transliteration": "or",
           "frequency": 121,
           "head": "light"
-        },
-        {
-          "strongsNumber": "H215",
-          "lemma": "אוֹר",
-          "transliteration": "or",
-          "frequency": 42,
-          "head": "to light"
         },
         {
           "strongsNumber": "H3974",
@@ -789,6 +796,13 @@
           "transliteration": "ne.ha.rah",
           "frequency": 1,
           "head": "light"
+        },
+        {
+          "strongsNumber": "H215",
+          "lemma": "אוֹר",
+          "transliteration": "or",
+          "frequency": 42,
+          "head": "to light"
         },
         {
           "strongsNumber": "H1004",
@@ -824,8 +838,18 @@
       "language": "hebrew",
       "q": "covenant",
       "expect": "H1285",
+      "maxRank": 3,
+      "note": "YHWH and karat also carry the word in the head line",
       "count": 40,
+      "expectedRank": 1,
       "top": [
+        {
+          "strongsNumber": "H1285",
+          "lemma": "בְּרִית",
+          "transliteration": "berit",
+          "frequency": 286,
+          "head": "covenant, alliance, pact, agreement, contract"
+        },
         {
           "strongsNumber": "H3068",
           "lemma": "יְהֹוָה",
@@ -839,13 +863,6 @@
           "transliteration": "ka.rat",
           "frequency": 289,
           "head": "to cut: cut; to cut: make(covenant); to cut: eliminate; to cut: lack"
-        },
-        {
-          "strongsNumber": "H1285",
-          "lemma": "בְּרִית",
-          "transliteration": "berit",
-          "frequency": 286,
-          "head": "covenant, alliance, pact, agreement, contract"
         },
         {
           "strongsNumber": "H2617",
@@ -890,11 +907,11 @@
           "head": "to bore; to play flute; to profane/begin: begin; to profane/begin: profane; to profane/begin: fruit"
         },
         {
-          "strongsNumber": "H6664",
-          "lemma": "צֶ֫דֶק",
-          "transliteration": "tse.deq",
-          "frequency": 119,
-          "head": "righteousness; Righteousness"
+          "strongsNumber": "H3742",
+          "lemma": "כְּרוּב",
+          "transliteration": "ke.ruv",
+          "frequency": 91,
+          "head": "cherub"
         }
       ]
     },
@@ -903,6 +920,7 @@
       "q": "spirit",
       "expect": "H7307",
       "count": 22,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7307",
@@ -980,7 +998,8 @@
       "language": "hebrew",
       "q": "peace",
       "expect": "H7965",
-      "count": 23,
+      "count": 22,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7965",
@@ -990,18 +1009,18 @@
           "head": "peace; Peace; peace: well-being; peace: friendship; peace: greeting; peace: completely"
         },
         {
-          "strongsNumber": "H8002",
-          "lemma": "שֶׁ֫לֶם",
-          "transliteration": "she.lem",
-          "frequency": 87,
-          "head": "peace offering"
-        },
-        {
           "strongsNumber": "H8001",
           "lemma": "שְׁלָם",
           "transliteration": "she.lam",
           "frequency": 4,
           "head": "peace"
+        },
+        {
+          "strongsNumber": "H8002",
+          "lemma": "שֶׁ֫לֶם",
+          "transliteration": "she.lem",
+          "frequency": 87,
+          "head": "peace offering"
         },
         {
           "strongsNumber": "H1293",
@@ -1059,6 +1078,7 @@
       "q": "mercy",
       "expect": "H2617",
       "count": 16,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H2617",
@@ -1137,6 +1157,7 @@
       "q": "glory",
       "expect": "H3519",
       "count": 25,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H3519",
@@ -1214,7 +1235,8 @@
       "language": "hebrew",
       "q": "sackcloth",
       "expect": "H8242",
-      "count": 4,
+      "count": 5,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H8242",
@@ -1222,6 +1244,13 @@
           "transliteration": "saq",
           "frequency": 48,
           "head": "sackcloth"
+        },
+        {
+          "strongsNumber": "H6605",
+          "lemma": "פָּתַח",
+          "transliteration": "pa.tach",
+          "frequency": 144,
+          "head": "to open; to engrave"
         },
         {
           "strongsNumber": "H1834",
@@ -1251,6 +1280,7 @@
       "q": "abomination",
       "expect": "H8441",
       "count": 7,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H8441",
@@ -1308,6 +1338,7 @@
       "q": "cleave",
       "note": "rare verb, split senses",
       "count": 17,
+      "expectedRank": 0,
       "top": [
         {
           "strongsNumber": "H1692",
@@ -1385,8 +1416,16 @@
       "language": "hebrew",
       "q": "love",
       "expect": "H157",
-      "count": 32,
+      "count": 31,
+      "expectedRank": 3,
       "top": [
+        {
+          "strongsNumber": "H160",
+          "lemma": "אַהֲבָה",
+          "transliteration": "a.ha.vah",
+          "frequency": 40,
+          "head": "love"
+        },
         {
           "strongsNumber": "H2617",
           "lemma": "חֶסֶד",
@@ -1407,13 +1446,6 @@
           "transliteration": "dod",
           "frequency": 61,
           "head": "beloved; beloved: love; beloved: male relative"
-        },
-        {
-          "strongsNumber": "H160",
-          "lemma": "אַהֲבָה",
-          "transliteration": "a.ha.vah",
-          "frequency": 40,
-          "head": "love"
         },
         {
           "strongsNumber": "H3039",
@@ -1451,11 +1483,11 @@
           "head": "to desire; to connect"
         },
         {
-          "strongsNumber": "H1736",
-          "lemma": "דּוּדַי",
-          "transliteration": "du.day",
-          "frequency": 7,
-          "head": "mandrake"
+          "strongsNumber": "H3032",
+          "lemma": "יָדַד",
+          "transliteration": "ya.dad",
+          "frequency": 3,
+          "head": "to cast a lot"
         }
       ]
     },
@@ -1463,22 +1495,11 @@
       "language": "hebrew",
       "q": "day",
       "expect": "H3117",
+      "maxRank": 3,
+      "note": "H1767 is literally transliterated \"day\" (\"sufficiency\")",
       "count": 40,
+      "expectedRank": 1,
       "top": [
-        {
-          "strongsNumber": "H1767",
-          "lemma": "דַּי",
-          "transliteration": "day",
-          "frequency": 39,
-          "head": "sufficiency"
-        },
-        {
-          "strongsNumber": "H1791",
-          "lemma": "דֵּךְ",
-          "transliteration": "dekh",
-          "frequency": 13,
-          "head": "this"
-        },
         {
           "strongsNumber": "H3117",
           "lemma": "יוֹם",
@@ -1487,18 +1508,18 @@
           "head": "day; day: old; day: year; day: daily; day: always; day: today"
         },
         {
-          "strongsNumber": "H3119",
-          "lemma": "יוֹמָם",
-          "transliteration": "yo.mam",
-          "frequency": 51,
-          "head": "by day"
-        },
-        {
           "strongsNumber": "H3118",
           "lemma": "יוֹם",
           "transliteration": "yom",
           "frequency": 16,
           "head": "day"
+        },
+        {
+          "strongsNumber": "H3119",
+          "lemma": "יוֹמָם",
+          "transliteration": "yo.mam",
+          "frequency": 51,
+          "head": "by day"
         },
         {
           "strongsNumber": "H1966",
@@ -1534,6 +1555,20 @@
           "transliteration": "bo.qer",
           "frequency": 214,
           "head": "morning"
+        },
+        {
+          "strongsNumber": "H6437",
+          "lemma": "פָּנָה",
+          "transliteration": "pa.nah",
+          "frequency": 135,
+          "head": "to turn; Corner (Gate)"
+        },
+        {
+          "strongsNumber": "H216",
+          "lemma": "אוֹר",
+          "transliteration": "or",
+          "frequency": 121,
+          "head": "light"
         }
       ]
     },
@@ -1542,6 +1577,7 @@
       "q": "hand",
       "expect": "H3027",
       "count": 40,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H3027",
@@ -1619,8 +1655,35 @@
       "language": "hebrew",
       "q": "said",
       "expect": "H559",
+      "forbidTop": [
+        "H6666",
+        "H6664"
+      ],
+      "note": "H559 stores \"to say\"; \"said\" needs stemming, so only the junk leaders are asserted away",
       "count": 23,
+      "expectedRank": 0,
       "top": [
+        {
+          "strongsNumber": "H5002",
+          "lemma": "נְאֻם",
+          "transliteration": "ne.um",
+          "frequency": 376,
+          "head": "utterance"
+        },
+        {
+          "strongsNumber": "H3190",
+          "lemma": "יָטַב",
+          "transliteration": "ya.tav",
+          "frequency": 112,
+          "head": "be good"
+        },
+        {
+          "strongsNumber": "H7700",
+          "lemma": "שֵׁד",
+          "transliteration": "shed",
+          "frequency": 2,
+          "head": "demon"
+        },
         {
           "strongsNumber": "H6666",
           "lemma": "צְדָקָה",
@@ -1669,27 +1732,6 @@
           "transliteration": "she.de.mah",
           "frequency": 5,
           "head": "field"
-        },
-        {
-          "strongsNumber": "H7713",
-          "lemma": "שְׂדֵרָה",
-          "transliteration": "se.de.rah",
-          "frequency": 4,
-          "head": "rank"
-        },
-        {
-          "strongsNumber": "H6657",
-          "lemma": "צְדָד",
-          "transliteration": "tse.dad",
-          "frequency": 2,
-          "head": "Zedad"
-        },
-        {
-          "strongsNumber": "H6660",
-          "lemma": "צְדִיָּה",
-          "transliteration": "tse.diy.yah",
-          "frequency": 2,
-          "head": "ambush"
         }
       ]
     },
@@ -1697,7 +1739,9 @@
       "language": "hebrew",
       "q": "father",
       "expect": "H1",
+      "maxRank": 1,
       "count": 40,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H1",
@@ -1707,13 +1751,6 @@
           "head": "father; (Huram)-abi; father of"
         },
         {
-          "strongsNumber": "H29",
-          "lemma": "אֲבִיָּה",
-          "transliteration": "a.viy.yah",
-          "frequency": 25,
-          "head": "Abijah; `his father`"
-        },
-        {
           "strongsNumber": "H2",
           "lemma": "אַב",
           "transliteration": "ab",
@@ -1721,11 +1758,11 @@
           "head": "father"
         },
         {
-          "strongsNumber": "H2524",
-          "lemma": "חָם",
-          "transliteration": "cham",
-          "frequency": 4,
-          "head": "father-in-law"
+          "strongsNumber": "H29",
+          "lemma": "אֲבִיָּה",
+          "transliteration": "a.viy.yah",
+          "frequency": 25,
+          "head": "Abijah; `his father`"
         },
         {
           "strongsNumber": "H3478",
@@ -1768,6 +1805,254 @@
           "transliteration": "sha.ul",
           "frequency": 406,
           "head": "Saul; Shaul"
+        },
+        {
+          "strongsNumber": "H3290",
+          "lemma": "יַעֲקֹב",
+          "transliteration": "ya.a.qov",
+          "frequency": 349,
+          "head": "Jacob"
+        }
+      ]
+    },
+    {
+      "language": "hebrew",
+      "q": "law",
+      "expect": "H8451",
+      "maxRank": 10,
+      "note": "the reported defect: 39 of 40 rows were band-1 prefix artifacts",
+      "count": 40,
+      "expectedRank": 5,
+      "top": [
+        {
+          "strongsNumber": "H1881",
+          "lemma": "דָּת",
+          "transliteration": "dat",
+          "frequency": 21,
+          "head": "law"
+        },
+        {
+          "strongsNumber": "H1882",
+          "lemma": "דָּת",
+          "transliteration": "dat",
+          "frequency": 14,
+          "head": "law"
+        },
+        {
+          "strongsNumber": "H5674",
+          "lemma": "עָבַר",
+          "transliteration": "a.var",
+          "frequency": 555,
+          "head": "to pass; be angry; to pass: bring; to pass: trespass; (Valley of) the Travelers; be arrogant"
+        },
+        {
+          "strongsNumber": "H4941",
+          "lemma": "מִשְׁפָּט",
+          "transliteration": "mishpat",
+          "frequency": 421,
+          "head": "justice: judgement; justice; justice: rule; justice: custom; (Hall of) Judgment"
+        },
+        {
+          "strongsNumber": "H8451",
+          "lemma": "תּוֹרָה",
+          "transliteration": "to.rah",
+          "frequency": 219,
+          "head": "instruction"
+        },
+        {
+          "strongsNumber": "H2706",
+          "lemma": "חֹק",
+          "transliteration": "choq",
+          "frequency": 127,
+          "head": "statute: decree; statute: portion; statute: allotment"
+        },
+        {
+          "strongsNumber": "H6664",
+          "lemma": "צֶ֫דֶק",
+          "transliteration": "tse.deq",
+          "frequency": 119,
+          "head": "righteousness; Righteousness"
+        },
+        {
+          "strongsNumber": "H7379",
+          "lemma": "רִיב",
+          "transliteration": "riv",
+          "frequency": 61,
+          "head": "strife"
+        },
+        {
+          "strongsNumber": "H215",
+          "lemma": "אוֹר",
+          "transliteration": "or",
+          "frequency": 42,
+          "head": "to light"
+        },
+        {
+          "strongsNumber": "H6663",
+          "lemma": "צָדֵק",
+          "transliteration": "tsa.daq",
+          "frequency": 41,
+          "head": "to justify"
+        }
+      ]
+    },
+    {
+      "language": "hebrew",
+      "q": "sin",
+      "expect": "H2403",
+      "maxRank": 3,
+      "count": 40,
+      "expectedRank": 1,
+      "top": [
+        {
+          "strongsNumber": "H2403",
+          "lemma": "חַטָּאת",
+          "transliteration": "chatta't",
+          "frequency": 295,
+          "head": "sin, sin offering, purification offering, miss the mark"
+        },
+        {
+          "strongsNumber": "H2399",
+          "lemma": "חֵטְא",
+          "transliteration": "chet",
+          "frequency": 34,
+          "head": "sin"
+        },
+        {
+          "strongsNumber": "H2401",
+          "lemma": "חֲטָאָה",
+          "transliteration": "cha.ta.ah",
+          "frequency": 8,
+          "head": "sin"
+        },
+        {
+          "strongsNumber": "H2408",
+          "lemma": "חֲטָי",
+          "transliteration": "cha.ti",
+          "frequency": 1,
+          "head": "sin"
+        },
+        {
+          "strongsNumber": "H5869",
+          "lemma": "עַ֫יִן",
+          "transliteration": "a.yin",
+          "frequency": 887,
+          "head": "eye; Fountain (Gate); Fountain of; eye: seeing; eye: appearance; eye: before(the eyes); eye: sin; spring"
+        },
+        {
+          "strongsNumber": "H2398",
+          "lemma": "חָטָא",
+          "transliteration": "chata",
+          "frequency": 238,
+          "head": "to sin"
+        },
+        {
+          "strongsNumber": "H5512",
+          "lemma": "סִין",
+          "transliteration": "sin",
+          "frequency": 6,
+          "head": "Pelusium; Sin"
+        },
+        {
+          "strongsNumber": "H2409",
+          "lemma": "חַטָּיָא",
+          "transliteration": "cha.t.ta.ya",
+          "frequency": 1,
+          "head": "sin offering"
+        },
+        {
+          "strongsNumber": "H2402",
+          "lemma": "חַטָּאָה",
+          "transliteration": "chat.ta.ah",
+          "frequency": 0,
+          "head": "sin offering"
+        },
+        {
+          "strongsNumber": "H7563",
+          "lemma": "רָשָׁע",
+          "transliteration": "ra.sah",
+          "frequency": 262,
+          "head": "wicked"
+        }
+      ]
+    },
+    {
+      "language": "hebrew",
+      "q": "son",
+      "expect": "H1121",
+      "maxRank": 3,
+      "count": 40,
+      "expectedRank": 1,
+      "top": [
+        {
+          "strongsNumber": "H1121",
+          "lemma": "בֵּן",
+          "transliteration": "ben",
+          "frequency": 4931,
+          "head": "son: child; Beno; son: descendant/people; son: young animal; son: type of; son; son: warrior; son: aged"
+        },
+        {
+          "strongsNumber": "H1123",
+          "lemma": "בֵּן",
+          "transliteration": "ben",
+          "frequency": 11,
+          "head": "son"
+        },
+        {
+          "strongsNumber": "H1247",
+          "lemma": "בַּר",
+          "transliteration": "bar",
+          "frequency": 8,
+          "head": "son"
+        },
+        {
+          "strongsNumber": "H1248",
+          "lemma": "בַּר",
+          "transliteration": "bar",
+          "frequency": 4,
+          "head": "son"
+        },
+        {
+          "strongsNumber": "H2011",
+          "lemma": "הִנֹּם",
+          "transliteration": "hin.nom",
+          "frequency": 13,
+          "head": "(Topheth of) Hinnom; (Topheth of son of) Hinnom"
+        },
+        {
+          "strongsNumber": "H3478",
+          "lemma": "יִשְׂרָאֵל",
+          "transliteration": "yisrael",
+          "frequency": 2506,
+          "head": "Israel"
+        },
+        {
+          "strongsNumber": "H1732",
+          "lemma": "דָּוִד",
+          "transliteration": "david",
+          "frequency": 1075,
+          "head": "David"
+        },
+        {
+          "strongsNumber": "H3063",
+          "lemma": "יְהוּדָה",
+          "transliteration": "ye.hu.dah",
+          "frequency": 819,
+          "head": "Judah; Judea; (Baalah of)Judah"
+        },
+        {
+          "strongsNumber": "H4872",
+          "lemma": "מֹשֶׁה",
+          "transliteration": "mo.sheh",
+          "frequency": 766,
+          "head": "Moses"
+        },
+        {
+          "strongsNumber": "H7586",
+          "lemma": "שָׁאוּל",
+          "transliteration": "sha.ul",
+          "frequency": 406,
+          "head": "Saul; Shaul"
         }
       ]
     },
@@ -1775,7 +2060,9 @@
       "language": "hebrew",
       "q": "bereshit",
       "expect": "H7225",
+      "maxRank": 1,
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7225",
@@ -1790,7 +2077,9 @@
       "language": "hebrew",
       "q": "b'reshit",
       "expect": "H7225",
+      "maxRank": 1,
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7225",
@@ -1805,7 +2094,9 @@
       "language": "hebrew",
       "q": "bərēšîṯ",
       "expect": "H7225",
+      "maxRank": 1,
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7225",
@@ -1820,7 +2111,9 @@
       "language": "hebrew",
       "q": "Bereshit",
       "expect": "H7225",
+      "maxRank": 1,
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7225",
@@ -1835,7 +2128,9 @@
       "language": "hebrew",
       "q": "reshit",
       "expect": "H7225",
+      "maxRank": 1,
       "count": 3,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7225",
@@ -1864,7 +2159,9 @@
       "language": "hebrew",
       "q": "hashamayim",
       "expect": "H8064",
+      "maxRank": 1,
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H8064",
@@ -1879,7 +2176,8 @@
       "language": "hebrew",
       "q": "hesed",
       "expect": "H2617",
-      "count": 39,
+      "count": 26,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H2617",
@@ -1887,13 +2185,6 @@
           "transliteration": "chesed",
           "frequency": 248,
           "head": "lovingkindness, mercy, steadfast love, covenant loyalty, faithfulness"
-        },
-        {
-          "strongsNumber": "H3777",
-          "lemma": "כֶּ֫שֶׂד",
-          "transliteration": "ke.sed",
-          "frequency": 1,
-          "head": "Chesed"
         },
         {
           "strongsNumber": "H2618",
@@ -1910,46 +2201,53 @@
           "head": "Ben-hesed"
         },
         {
-          "strongsNumber": "H3142",
-          "lemma": "י֥וּשַׁב חֶ֖סֶד",
-          "transliteration": "yu.shav che.sed",
-          "frequency": 2,
-          "head": "Jushab-hesed"
+          "strongsNumber": "H3701",
+          "lemma": "כֶּ֫סֶף",
+          "transliteration": "ke.seph",
+          "frequency": 403,
+          "head": "silver: money; silver: price"
         },
         {
-          "strongsNumber": "H2216",
-          "lemma": "זְרֻבָּבֶ֫ל",
-          "transliteration": "ze.rub.ba.vel",
-          "frequency": 21,
-          "head": "Zerubbabel"
+          "strongsNumber": "H7198",
+          "lemma": "קֶ֫שֶׁת",
+          "transliteration": "qe.shet",
+          "frequency": 76,
+          "head": "bow"
         },
         {
-          "strongsNumber": "H1296",
-          "lemma": "בֶּרֶכְיָה",
-          "transliteration": "be.rekh.yah",
+          "strongsNumber": "H7110",
+          "lemma": "קֶ֫צֶף",
+          "transliteration": "qe.tseph",
+          "frequency": 29,
+          "head": "wrath; splinter"
+        },
+        {
+          "strongsNumber": "H7195",
+          "lemma": "קֶ֫שֶׁר",
+          "transliteration": "qe.sher",
+          "frequency": 16,
+          "head": "conspiracy"
+        },
+        {
+          "strongsNumber": "H3689",
+          "lemma": "כֶּ֫סֶל",
+          "transliteration": "ke.sel",
+          "frequency": 13,
+          "head": "loin"
+        },
+        {
+          "strongsNumber": "H3775",
+          "lemma": "כֶּ֫שֶׂב",
+          "transliteration": "ke.sev",
+          "frequency": 13,
+          "head": "sheep"
+        },
+        {
+          "strongsNumber": "H7081",
+          "lemma": "קֶ֫סֶם",
+          "transliteration": "qe.sem",
           "frequency": 11,
-          "head": "Berechiah"
-        },
-        {
-          "strongsNumber": "H8339",
-          "lemma": "שֵׁשְׁבַּצַּר",
-          "transliteration": "she.she.bats.tsar",
-          "frequency": 2,
-          "head": "Sheshbazzar"
-        },
-        {
-          "strongsNumber": "H8340",
-          "lemma": "שֵׁשְׁבַּצַּר",
-          "transliteration": "she.she.bats.tsar",
-          "frequency": 2,
-          "head": "Sheshbazzar"
-        },
-        {
-          "strongsNumber": "H169",
-          "lemma": "אֹ֫הֶל",
-          "transliteration": "o.hel",
-          "frequency": 1,
-          "head": "Ohel"
+          "head": "divination"
         }
       ]
     },
@@ -1957,7 +2255,8 @@
       "language": "hebrew",
       "q": "shalom",
       "expect": "H7965",
-      "count": 11,
+      "count": 10,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7965",
@@ -1965,13 +2264,6 @@
           "transliteration": "sha.lom",
           "frequency": 237,
           "head": "peace; Peace; peace: well-being; peace: friendship; peace: greeting; peace: completely"
-        },
-        {
-          "strongsNumber": "H3073",
-          "lemma": "יְהֹוָה שָׁלוֹם",
-          "transliteration": "ye.ho.vah sha.lom",
-          "frequency": 0,
-          "head": "YHWH/Yahweh-shalom"
         },
         {
           "strongsNumber": "H7969",
@@ -2028,6 +2320,13 @@
           "transliteration": "sha.lem",
           "frequency": 2,
           "head": "Salem"
+        },
+        {
+          "strongsNumber": "H8171",
+          "lemma": "שַׁעֲלִים",
+          "transliteration": "sha.a.lim",
+          "frequency": 1,
+          "head": "Shaalim"
         }
       ]
     },
@@ -2036,6 +2335,7 @@
       "q": "elohim",
       "expect": "H430",
       "count": 5,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H430",
@@ -2079,6 +2379,7 @@
       "q": "torah",
       "expect": "H8451",
       "count": 4,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H8451",
@@ -2088,18 +2389,18 @@
           "head": "instruction"
         },
         {
-          "strongsNumber": "H2960",
-          "lemma": "טֹ֫רַח",
-          "transliteration": "to.rach",
-          "frequency": 2,
-          "head": "burden"
-        },
-        {
           "strongsNumber": "H8452",
           "lemma": "תּוֹרָה",
           "transliteration": "to.rah",
           "frequency": 1,
           "head": "custom"
+        },
+        {
+          "strongsNumber": "H2960",
+          "lemma": "טֹ֫רַח",
+          "transliteration": "to.rach",
+          "frequency": 2,
+          "head": "burden"
         },
         {
           "strongsNumber": "H6988",
@@ -2114,7 +2415,9 @@
       "language": "hebrew",
       "q": "H7225",
       "expect": "H7225",
+      "maxRank": 1,
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7225",
@@ -2129,7 +2432,9 @@
       "language": "hebrew",
       "q": "h7225",
       "expect": "H7225",
+      "maxRank": 1,
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7225",
@@ -2144,7 +2449,9 @@
       "language": "hebrew",
       "q": "H430",
       "expect": "H430",
+      "maxRank": 1,
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H430",
@@ -2159,7 +2466,9 @@
       "language": "hebrew",
       "q": "H1254",
       "expect": "H1254",
+      "maxRank": 1,
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H1254",
@@ -2175,6 +2484,7 @@
       "q": "רֵאשִׁית",
       "expect": "H7225",
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H7225",
@@ -2190,6 +2500,7 @@
       "q": "אֱלֹהִים",
       "expect": "H430",
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H430",
@@ -2205,6 +2516,7 @@
       "q": "אָח",
       "expect": "H251",
       "count": 5,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H251",
@@ -2248,6 +2560,7 @@
       "q": "beginning",
       "expect": "G746",
       "count": 6,
+      "expectedRank": 4,
       "top": [
         {
           "strongsNumber": "G536",
@@ -2298,20 +2611,21 @@
       "q": "love",
       "expect": "G26",
       "count": 14,
+      "expectedRank": 1,
       "top": [
-        {
-          "strongsNumber": "G25",
-          "lemma": "ἀγαπάω",
-          "transliteration": "agapaō",
-          "frequency": 143,
-          "head": "to love (in a social or moral sense) | KJV: (be-)love(-ed) | Derivation: perhaps from (much) (or compare G5689);"
-        },
         {
           "strongsNumber": "G26",
           "lemma": "ἀγάπη",
           "transliteration": "agape",
           "frequency": 116,
           "head": "love, i.e. affection or benevolence; specially (plural) a love-feast | KJV: (feast of) charity(-ably), dear, love | Deri"
+        },
+        {
+          "strongsNumber": "G25",
+          "lemma": "ἀγαπάω",
+          "transliteration": "agapaō",
+          "frequency": 143,
+          "head": "to love (in a social or moral sense) | KJV: (be-)love(-ed) | Derivation: perhaps from (much) (or compare G5689);"
         },
         {
           "strongsNumber": "G3404",
@@ -2376,6 +2690,7 @@
       "q": "word",
       "expect": "G3056",
       "count": 40,
+      "expectedRank": 8,
       "top": [
         {
           "strongsNumber": "G2036",
@@ -2454,6 +2769,7 @@
       "q": "grace",
       "expect": "G5485",
       "count": 8,
+      "expectedRank": 4,
       "top": [
         {
           "strongsNumber": "G2168",
@@ -2518,6 +2834,7 @@
       "q": "faith",
       "expect": "G4102",
       "count": 9,
+      "expectedRank": 7,
       "top": [
         {
           "strongsNumber": "G4100",
@@ -2588,8 +2905,16 @@
       "language": "greek",
       "q": "light",
       "expect": "G5457",
-      "count": 35,
+      "count": 33,
+      "expectedRank": 16,
       "top": [
+        {
+          "strongsNumber": "G1645",
+          "lemma": "ἐλαφρός",
+          "transliteration": "elaphros",
+          "frequency": 2,
+          "head": "light, i.e. easy | KJV: light | Derivation: probably akin to G1643 (ἐλαύνω) and the base of G1640 (ἐλάσσων);"
+        },
         {
           "strongsNumber": "G2246",
           "lemma": "ἥλιος",
@@ -2640,13 +2965,6 @@
           "head": "to fall into something that is all around, i.e. light among or upon, be surrounded with | KJV: fall among (into) | Deriv"
         },
         {
-          "strongsNumber": "G1645",
-          "lemma": "ἐλαφρός",
-          "transliteration": "elaphros",
-          "frequency": 2,
-          "head": "light, i.e. easy | KJV: light | Derivation: probably akin to G1643 (ἐλαύνω) and the base of G1640 (ἐλάσσων);"
-        },
-        {
           "strongsNumber": "G2020",
           "lemma": "ἐπιφώσκω",
           "transliteration": "epiphōskō",
@@ -2666,8 +2984,16 @@
       "language": "greek",
       "q": "life",
       "expect": "G2222",
-      "count": 23,
+      "count": 22,
+      "expectedRank": 3,
       "top": [
+        {
+          "strongsNumber": "G979",
+          "lemma": "βίος",
+          "transliteration": "bios",
+          "frequency": 10,
+          "head": "life, i.e. (literally) the present state of existence; by implication, the means of livelihood | KJV: good, life, living"
+        },
         {
           "strongsNumber": "G5485",
           "lemma": "χάρις",
@@ -2711,13 +3037,6 @@
           "head": "to finish life (by implication, of G979 (βίος)), i.e. expire (demise) | KJV: be dead, decease, die | Derivation: from a "
         },
         {
-          "strongsNumber": "G979",
-          "lemma": "βίος",
-          "transliteration": "bios",
-          "frequency": 10,
-          "head": "life, i.e. (literally) the present state of existence; by implication, the means of livelihood | KJV: good, life, living"
-        },
-        {
           "strongsNumber": "G5137",
           "lemma": "τράχηλος",
           "transliteration": "trachēlos",
@@ -2744,22 +3063,9 @@
       "language": "greek",
       "q": "day",
       "expect": "G2250",
-      "count": 35,
+      "count": 32,
+      "expectedRank": 1,
       "top": [
-        {
-          "strongsNumber": "G1161",
-          "lemma": "δέ",
-          "transliteration": "de",
-          "frequency": 2792,
-          "head": "but, and, etc. | KJV: also, and, but, moreover, now (often unexpressed in English) | Derivation: a primary particle (adv"
-        },
-        {
-          "strongsNumber": "G1211",
-          "lemma": "δή",
-          "transliteration": "dē",
-          "frequency": 5,
-          "head": "a particle of emphasis or explicitness; now, then, etc. | KJV: also, and, doubtless, now, therefore | Derivation: probab"
-        },
         {
           "strongsNumber": "G2250",
           "lemma": "ἡμέρα",
@@ -2803,18 +3109,32 @@
           "head": "occurring on the succeeding day, i.e. (G2250 (ἡμέρα) being implied) to-morrow | KJV: day following, morrow, next day (af"
         },
         {
-          "strongsNumber": "G4404",
-          "lemma": "πρωΐ",
-          "transliteration": "prōi",
-          "frequency": 12,
-          "head": "at dawn; by implication, the day-break watch | KJV: early (in the morning), (in the) morning | Derivation: adverb from G"
-        },
-        {
           "strongsNumber": "G1966",
           "lemma": "ἐπιοῦσα",
           "transliteration": "epiousa",
           "frequency": 5,
           "head": "supervening, i.e. (G2250 (ἡμέρα) or G3571 (νύξ) being expressed or implied) the ensuing day or night | KJV: following, n"
+        },
+        {
+          "strongsNumber": "G3521",
+          "lemma": "νηστεία",
+          "transliteration": "nēsteia",
+          "frequency": 5,
+          "head": "abstinence (from lack of food, or voluntary and religious); specially, the fast of the Day of Atonement | KJV: fast(-ing"
+        },
+        {
+          "strongsNumber": "G3796",
+          "lemma": "ὀψέ",
+          "transliteration": "opse",
+          "frequency": 3,
+          "head": "(adverbially) late in the day; by extension, after the close of the day | KJV: (at) even, in the end | Derivation: from "
+        },
+        {
+          "strongsNumber": "G1206",
+          "lemma": "δευτεραῖος",
+          "transliteration": "deuteraios",
+          "frequency": 1,
+          "head": "secondary, i.e. (specially) on the second day | KJV: next day | Derivation: from G1208 (δεύτερος);"
         }
       ]
     },
@@ -2823,6 +3143,7 @@
       "q": "logos",
       "expect": "G3056",
       "count": 4,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "G3056",
@@ -2859,6 +3180,7 @@
       "q": "agape",
       "expect": "G26",
       "count": 2,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "G26",
@@ -2881,6 +3203,7 @@
       "q": "charis",
       "expect": "G5485",
       "count": 5,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "G5485",
@@ -2924,6 +3247,7 @@
       "q": "λόγος",
       "expect": "G3056",
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "G3056",
@@ -2938,7 +3262,9 @@
       "language": "greek",
       "q": "G3056",
       "expect": "G3056",
+      "maxRank": 1,
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "G3056",
@@ -2953,7 +3279,9 @@
       "language": "greek",
       "q": "G26",
       "expect": "G26",
+      "maxRank": 1,
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "G26",
@@ -2969,6 +3297,7 @@
       "q": "king",
       "expect": "H4430",
       "count": 7,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H4430",
@@ -3026,6 +3355,7 @@
       "q": "son",
       "expect": "H1247",
       "count": 3,
+      "expectedRank": 2,
       "top": [
         {
           "strongsNumber": "H1123",
@@ -3053,8 +3383,11 @@
     {
       "language": "hebrew",
       "q": "chesed",
+      "expect": "H2617",
+      "maxRank": 1,
       "note": "sound-key spelling of hesed",
-      "count": 40,
+      "count": 39,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "H2617",
@@ -3069,13 +3402,6 @@
           "transliteration": "ke.sed",
           "frequency": 1,
           "head": "Chesed"
-        },
-        {
-          "strongsNumber": "H2618",
-          "lemma": "חֶ֫סֶד",
-          "transliteration": "che.sed",
-          "frequency": 0,
-          "head": "Hesed"
         },
         {
           "strongsNumber": "H4601",
@@ -3125,14 +3451,24 @@
           "transliteration": "cha.zo",
           "frequency": 1,
           "head": "Hazo"
+        },
+        {
+          "strongsNumber": "H2875",
+          "lemma": "טֶ֫בַח",
+          "transliteration": "te.vach",
+          "frequency": 1,
+          "head": "Tebah"
         }
       ]
     },
     {
       "language": "greek",
       "q": "logoz",
+      "expect": "G3056",
+      "maxRank": 1,
       "note": "one-edit typo of logos",
       "count": 1,
+      "expectedRank": 1,
       "top": [
         {
           "strongsNumber": "G3056",
