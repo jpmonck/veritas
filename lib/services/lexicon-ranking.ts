@@ -122,12 +122,22 @@
  *
  * So for Greek entries the rendering list is an entry's gloss list, not an
  * incidental mention, and it ranks above the head paraphrase. The head line is
- * never treated as a gloss list in Greek, because it is paraphrase throughout:
- * `G4336 προσεύχομαι` opens `to pray to God`, and that is a sentence, not the
- * entry's gloss of “god”. A `+`/`X`-marked rendering does not claim the gloss
- * band either (`+ God forbid` under G3361 “not” is a compound rendering, not
- * the entry's meaning). The Hebrew order is left untouched because its head
- * line really is the gloss list.
+ * not a gloss *list* in Greek, because it is paraphrase: `G4336
+ * προσεύχομαι` opens `to pray to God`, and that is a sentence, not the entry's
+ * gloss of “god”. A `+`/`X`-marked rendering does not claim the gloss band
+ * either (`+ God forbid` under G3361 “not” is a compound rendering, not the
+ * entry's meaning). The Hebrew order is left untouched because its head line
+ * really is the gloss list.
+ *
+ * A Greek head that **opens with one bare word** is the exception, and it keeps
+ * the identity band: `G26 ἀγάπη` opens `love, i.e. affection or benevolence`,
+ * and `G4442 πῦρ` opens `"fire" (literally or figuratively…)`. Those are the
+ * entry's own leading gloss, in the same shape as the Hebrew rows. Without this
+ * exception, promoting the rendering list demoted them: `love` went to G2309
+ * θέλω (“to will”, one item in a fifteen-item KJV list) and `fire` to G5457
+ * φῶς (“light”, whose KJV list also says `fire`). A phrase head (`to love`, `a
+ * "father"`, `father as a vocative`) is prose about the word and stays below
+ * the rendering list.
  *
  * Why sense *position* is not scored
  * ----------------------------------
@@ -463,15 +473,40 @@ function greekRenderingMatch(
 }
 
 /**
+ * The Greek head's leading gloss, when that gloss is a *single bare word*.
+ *
+ * Parentheses are stripped before the comma split because the corpus writes
+ * qualifiers around a comma — `"fire" (literally or figuratively, specially,
+ * lightning)` — and splitting first would cut the head inside the parenthesis.
+ * The first term must be **one** token counting every word, not just the words
+ * long enough to be a gloss: `my God`, `a word`, `to grace` and `in fear` are
+ * phrases, and reading them as bare glosses let G2241, G2031, G5487 and G1719
+ * displace the entries that really gloss “God”, “word”, “grace” and “fear”.
+ * A phrase head (`to love (in a social or moral sense)`, `a "father"`, `father
+ * as a vocative`) is prose about the word, not a leading gloss.
+ */
+function greekPrincipalWords(head: string): Set<string> {
+  const bare = head.replace(/\([^)]*\)/g, ' ')
+  const [first = ''] = bare.split(/[,;|]/)
+  const tokens = first
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter(Boolean)
+  return tokens.length === 1 ? new Set(tokens) : new Set()
+}
+
+/**
  * The region a single-word gloss query matches, strongest first, or `null`.
  *
  * The two languages have different row shapes and therefore different
  * strongest-first orders:
  *
- * · Greek — the `KJV:`/`Usage:` rendering list, then a head mention, then a
- *   marked rendering, then the reference apparatus. A Greek head line is
- *   paraphrase all the way through (`a deity, especially (with G3588) the
- *   supreme Divinity`), so it is never scored as a leading gloss list.
+ * · Greek — a single-word leading head gloss, then the `KJV:`/`Usage:`
+ *   rendering list, then a head mention, then a marked rendering, then the
+ *   reference apparatus. `G4336` opens `to pray to God`, which is prose, not the
+ *   entry's gloss of “god”; but `G26` opens `love, i.e. …`, which is.
  * · Hebrew/Aramaic — head, outline, usage, reference (unchanged).
  */
 export function locateGlossMatch(
@@ -491,6 +526,9 @@ export function locateGlossMatch(
   const regions = splitGlossRegions(definition)
 
   if (language === 'greek') {
+    if (greekPrincipalWords(regions.head).has(word)) {
+      return { region: 'head', principal: true }
+    }
     const rendering = greekRenderingMatch(regions.usage, word)
     if (rendering === 'rendering') return { region: 'usage', principal: false, greek: 'rendering' }
     if (glossWords(regions.head).has(word)) return { region: 'head', principal: false }

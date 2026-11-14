@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import corpus from '../fixtures/lexicon-search-corpus.json'
+import type { RankableEntry } from '@/lib/services/lexicon-ranking'
 
 /**
  * The canonical guard for lexicon search.
@@ -212,13 +213,15 @@ const PINNED: readonly PinnedCase[] = [
 
   // --- this round, Greek: the KJV/Usage rendering list is the gloss list ---
   { language: 'greek', query: 'god', entry: 'G2316', position: 1, note: 'theos renders “God”; head prose mentions it in passing' },
-  { language: 'greek', query: 'light', entry: 'G5457', position: 1, note: 'phos renders “light” in the KJV list' },
+  { language: 'greek', query: 'light', entry: 'G5457', position: 2, note: 'phos renders “light”; G1645 elaphros glosses “light (in weight)” and keeps the leading-gloss band' },
   { language: 'greek', query: 'christ', entry: 'G5547', position: 1, note: 'Christos is the rendering, not prose' },
-  { language: 'greek', query: 'fear', entry: 'G5401', position: 2, note: 'phobos (noun) ranks second to the verb phobeo, which also renders “fear”' },
+  { language: 'greek', query: 'fear', entry: 'G5401', position: 3, note: 'phobos ranks behind G5399 phobeo (“fear”, 95) and the one-word head G6015 deos (“fear”)' },
   { language: 'greek', query: 'word', entry: 'G3056', position: 1, note: 'logos renders “word”; “bring word” is a phrase, not a gloss' },
   { language: 'greek', query: 'holy', entry: 'G40', position: 1, note: 'hagios renders “holy”' },
   { language: 'greek', query: 'faith', entry: 'G4102', position: 1, note: 'pistis renders “faith”' },
   { language: 'greek', query: 'grace', entry: 'G5485', position: 1, note: 'charis renders “grace”' },
+  { language: 'greek', query: 'love', entry: 'G26', position: 1, note: 'agape opens with the bare gloss “love”, above the KJV item in thelo’s long list' },
+  { language: 'greek', query: 'life', entry: 'G2222', position: 1, note: 'zoe opens with the bare gloss “life”, above pneuma’s KJV mention' },
 
   // --- this round, Hebrew: contracted article/preposition spellings ---
   { language: 'hebrew', query: "ha'aretz", entry: 'H776', position: 1, note: 'tz spelling of the core, article attested' },
@@ -240,6 +243,12 @@ const PINNED: readonly PinnedCase[] = [
   { language: 'hebrew', query: 'chayim', entry: 'H2416', position: 1, note: 'plural of the stored singular chay' },
   { language: 'hebrew', query: 'melech', entry: 'H4428', position: 1, note: 'kaf: melech and melek are one letter' },
   { language: 'hebrew', query: 'chava', entry: 'H2332', position: 7, note: 'three entries share the spelling; the more frequent ones lead honestly' },
+  { language: 'hebrew', query: 'mitzvah', entry: 'H4687', position: 1, note: 'tsadi: tz and ts are one letter (mitsvah)' },
+  { language: 'hebrew', query: 'ruach', entry: 'H7307', position: 1, note: 'final chet written ch; word-final kh/ch folds to k' },
+  { language: 'hebrew', query: 'koach', entry: 'H3581', position: 1, note: 'same final-chet convention' },
+  { language: 'hebrew', query: 'derech', entry: 'H1870', position: 1, note: 'final kaf written ch; the fold reaches the stored derek' },
+  { language: 'hebrew', query: 'mashiach', entry: 'H4899', position: 1, note: 'final chet written ch' },
+  { language: 'hebrew', query: 'noach', entry: 'H5146', position: 1, note: 'final chet written ch' },
 ] as const
 
 describe('lexicon search: the canonical position table', () => {
@@ -392,4 +401,123 @@ describe('lexicon search: no decomposition outranks an exact whole-form match', 
       }
     })
   }
+})
+
+/**
+ * The Greek ordering is structural, not positional, so it is asserted on the
+ * scorer directly with the corpus's own rows. A position table would only say
+ * where an entry landed in one fixture; these say *why* an entry outranks
+ * another, which is what a later round must not silently invert.
+ */
+describe('lexicon search: Greek glosses are read from the field that carries them', () => {
+  async function rank(entry: RankableEntry, query: string) {
+    const { rankLexiconEntry } = await import('@/lib/services/lexicon-ranking')
+    return rankLexiconEntry(entry, query)
+  }
+
+  const greek = (
+    strongsNumber: string,
+    transliteration: string,
+    frequency: number,
+    definition: string,
+  ) => ({ strongsNumber, lemma: 'λ', transliteration, phonetic: '', definition, frequency })
+
+  it('ranks an exact rendering-list item above a paraphrase mention of the word', async () => {
+    // G2316 has no “God” in its head at all; the word is in the KJV list.
+    const theos = greek(
+      'G2316',
+      'theos',
+      1317,
+      'figuratively, a magistrate; by Hebraism, very | KJV: X exceeding, God, god(-ly, -ward) | Derivation: of uncertain affinity; a deity, especially (with G3588 (ὁ)) the supreme Divinity;',
+    )
+    // G4151 mentions “God” mid-sentence in its head prose.
+    const pneuma = greek(
+      'G4151',
+      'pneuma',
+      379,
+      'a current of air, i.e. breath (blast) or a breeze; by analogy or figuratively, a spirit, i.e. (human) the rational soul, (by implication) vital principle, mental disposition, etc., or (superhuman) an angel, demon, or (divine) God, Christ’s spirit, the Holy Spirit | KJV: ghost, life, spirit(-ual, -ually), mind | Derivation: from G4154 (πνέω);',
+    )
+    expect((await rank(theos, 'god')).tier).toBeLessThan((await rank(pneuma, 'god')).tier)
+  })
+
+  it('keeps a leading bare gloss above the rendering list (love, fire, life)', async () => {
+    const agape = greek('G26', 'agape', 116, 'love, i.e. affection or benevolence; specially (plural) a love-feast | KJV: (feast of) charity(-ably), dear, love | Derivation: from G25 (ἀγαπάω);')
+    const thelo = greek('G2309', 'thelō', 208, 'to determine (as an active option from subjective impulse), i.e. choose or prefer; by implication, to wish | KJV: desire, be disposed (forward), intend, list, love, mean, please, have rather, (be) will (have, -ling, - ling(-ly)) | Derivation: apparently strengthened from the alternate form of G138 (αἱρέομαι);')
+    expect((await rank(agape, 'love')).tier).toBeLessThan((await rank(thelo, 'love')).tier)
+
+    const pur = greek('G4442', 'pur', 71, '"fire" (literally or figuratively, specially, lightning) | KJV: fiery, fire | Derivation: a primary word;')
+    const phos = greek('G5457', 'phōs', 73, 'compare G5316 (φαίνω), G5346 (φημί)); luminousness (in the widest application, natural or artificial, abstract or concrete, literal or figurative) | KJV: fire, light | Derivation: from an obsolete (to shine or make manifest, especially by rays;')
+    expect((await rank(pur, 'fire')).tier).toBeLessThan((await rank(phos, 'fire')).tier)
+
+    const zoe = greek('G2222', 'zoe', 135, 'life (literally or figuratively) | KJV: life(-time) | Derivation: from G2198 (ζάω);')
+    expect((await rank(zoe, 'life')).tier).toBeLessThan((await rank(pneumaLike('life'), 'life')).tier)
+  })
+
+  function pneumaLike(query: string) {
+    return greek(
+      'G4151',
+      'pneuma',
+      379,
+      `a current of air, i.e. breath or breeze; by analogy or figuratively, a spirit, or (divine) God, Christ’s spirit, the Holy Spirit | KJV: ghost, ${query}, spirit(-ual, -ually), mind | Derivation: from G4154 (πνέω);`,
+    )
+  }
+
+  it('does not read a phrase head as a bare leading gloss', async () => {
+    const phraseHeads: ReadonlyArray<[string, string, string]> = [
+      ['G2241', 'my God | KJV: Eli | Derivation: of Hebrew origin (H0410 with pronominal suffix);', 'god'],
+      ['G2031', 'a word | KJV: X say | Derivation: from G2036 (ἔπω);', 'word'],
+      ['G5487', 'to grace, i.e. indue with special honor | KJV: make accepted, be highly favoured | Derivation: from G5485 (χάρις);', 'grace'],
+      ['G1719', 'in fear, i.e. alarmed | KJV: affrighted, afraid, tremble | Derivation: from G1722 (ἐν) and G5401 (φόβος);', 'fear'],
+      ['G3962', 'a "father" (literally or figuratively, near or more remote) | KJV: father, parent | Derivation: apparently a primary word;', 'father'],
+    ]
+    for (const [strongsNumber, definition, query] of phraseHeads) {
+      const row = greek(strongsNumber, 'x', 1, definition)
+      const { LEXICON_RANK } = await import('@/lib/services/lexicon-ranking')
+      expect((await rank(row, query)).tier, `${strongsNumber} was read as a principal gloss`).toBeGreaterThan(
+        LEXICON_RANK.identity,
+      )
+    }
+  })
+})
+
+describe('lexicon search: a convention alias is a spelling, not a fuzzy neighbour', () => {
+  it('reaches the singular lemma from its plural spelling only through a real plural ending', async () => {
+    const { rankLexiconEntry, LEXICON_RANK } = await import('@/lib/services/lexicon-ranking')
+    const chay = {
+      strongsNumber: 'H2416',
+      lemma: 'חַי',
+      transliteration: 'chay',
+      phonetic: "khah'-ee",
+      definition: 'alive; living thing; life',
+      frequency: 500,
+    }
+    expect(rankLexiconEntry(chay, 'chayim').alias).toBe(true)
+    expect(rankLexiconEntry(chay, 'chayim').tier).toBe(LEXICON_RANK.identity)
+    // A bare prefix of the lemma is not a plural spelling.
+    expect(rankLexiconEntry(chay, 'chay').alias).toBeUndefined()
+    expect(rankLexiconEntry(chay, 'cha').tier).toBeGreaterThan(LEXICON_RANK.identity)
+  })
+
+  it('does not fold every ch into h (chesed is not hesed by spelling alone)', async () => {
+    const { rankLexiconEntry } = await import('@/lib/services/lexicon-ranking')
+    const chesed = {
+      strongsNumber: 'H2617',
+      lemma: 'חֶסֶד',
+      transliteration: 'che.sed',
+      phonetic: 'kheh’-sed',
+      definition: 'mercy; kindness',
+      frequency: 248,
+    }
+    // The corpus stores hesed as a sound key, so this is the sound path, not an
+    // identity alias. The convention layer must not claim `ch` = `h`.
+    expect(rankLexiconEntry(chesed, 'hesed').alias).toBeUndefined()
+    expect(rankLexiconEntry(chesed, 'hesed').rule).not.toBe('spelling alias')
+  })
+})
+
+describe('lexicon search: an unattested article composition is not invented', () => {
+  it('does not claim H269 for ha’achot: no stored article + אחות token exists', async () => {
+    const hits = numbers(await search('hebrew', "ha'achot"))
+    expect(hits).not.toContain('H269')
+  })
 })
