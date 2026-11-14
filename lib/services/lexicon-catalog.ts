@@ -4,7 +4,12 @@ import { englishToHebrewVerse, hebrewToEnglishVerse } from '@/lib/bible/hebrew-v
 import { englishToGreekVerse, greekToEnglishVerse } from '@/lib/bible/greek-versification'
 import { BibleDataService } from '@/lib/services/bible-data-service'
 import { isUsableVerse } from '@/lib/bible/verse-text'
-import { bestPhoneticDistance, soundKey } from '@/lib/services/phonetic-match'
+import {
+  LEXICON_RANK,
+  compareRanked,
+  rankLexiconEntry,
+  strongsNumberQuery,
+} from '@/lib/services/lexicon-ranking'
 import { getLatinLexiconEntry, searchLatinLexicon } from '@/lib/services/latin-lexicon'
 import { spokenReading } from '@/lib/services/spoken-reading'
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge'
@@ -563,11 +568,27 @@ export async function searchLexiconCatalog(options: {
     const catalog = await loadCatalog(client, options.language)
     if (catalog.words.length > 0) {
       const needle = q.toLowerCase()
+
+      // A typed Strong's number names one entry. Short-circuit before any
+      // fuzzy matching: the phonetic path must never append neighbours to an
+      // exact number, and a number that no row carries is a miss rather than
+      // a licence to return lookalikes.
+      const strongsQuery = strongsNumberQuery(q)
+      if (strongsQuery) {
+        const wanted = strongsLookupKey(options.language, strongsQuery)
+        const exact = catalog.words.filter(
+          (word) => normalizeStrongsId(word.strongsNumber) === wanted,
+        )
+        return {
+          words: exact.slice(offset, offset + limit).map((word) => ({ ...word })),
+        }
+      }
+
       const needleKey = transliterationNeedle(q)
       const byStrongs = new Map<string, { word: LexiconEntry; rank: number; prefix: PrefixMatch | null }>()
       for (const word of catalog.words) {
-        const rank = rankMatch(word, needle)
-        if (rank < 9) byStrongs.set(word.strongsNumber, { word, rank, prefix: null })
+        const rank = rankLexiconEntry(word, needle).tier
+        if (rank < LEXICON_RANK.none) byStrongs.set(word.strongsNumber, { word, rank, prefix: null })
       }
       // The fused spelling is read backwards against the cached core keys.
       // Tier 1 outranks the one-edit phonetic near-miss the old sound key also
@@ -577,13 +598,13 @@ export async function searchLexiconCatalog(options: {
         for (const sighting of findPrefixedEntries(catalog, needleKey)) {
           byStrongs.set(sighting.word.strongsNumber, {
             word: sighting.word,
-            rank: 1,
+            rank: LEXICON_RANK.spelling,
             prefix: sighting.prefix,
           })
         }
       }
       const ranked = [...byStrongs.values()]
-        .sort((a, b) => a.rank - b.rank || b.word.frequency - a.word.frequency)
+        .sort(compareRanked)
         .slice(offset, offset + limit)
 
       // Copy before attaching `match`: the catalogue array is cached for ten
@@ -615,18 +636,18 @@ export async function searchLexiconCatalog(options: {
     .filter((word) => word.strongsNumber)
     .map((word) => {
       const prefix = prefixedMatchFor(word, options.language, needleKey)
-      const rank = prefix ? 1 : needle ? rankMatch(word, needle) : 1
+      const rank = prefix ? LEXICON_RANK.spelling : needle ? rankLexiconEntry(word, needle).tier : LEXICON_RANK.spelling
       return { word, rank, prefix }
     })
     .filter((item) => {
       if (!needle) return true
-      if (item.rank < 9) return true
+      if (item.rank < LEXICON_RANK.none) return true
       const haystack = [item.word.lemma, item.word.transliteration, item.word.phonetic, item.word.definition, item.word.strongsNumber]
         .join(' ')
         .toLowerCase()
       return haystack.includes(needle)
     })
-    .sort((a, b) => a.rank - b.rank || b.word.frequency - a.word.frequency)
+    .sort(compareRanked)
 
   const words = matched.map((item) => ({ ...item.word }))
   await attachPrefixMatches(client, options.language, matched, words, needleKey)
@@ -657,45 +678,6 @@ async function loadCatalog(
   const coreIndex = buildCoreKeyIndex(words)
   if (words.length > 0) catalogCache.set(language, { at: Date.now(), words, coreIndex })
   return { words, coreIndex }
-}
-
-function rankMatch(word: LexiconEntry, needle: string): number {
-  if (!needle) return 1
-  const transliteration = word.transliteration.toLowerCase().replace(/[^a-z0-9]/g, '')
-  const phonetic = word.phonetic.toLowerCase().replace(/[^a-z0-9]/g, '')
-  const compactNeedle = needle.toLowerCase().replace(/[^a-z0-9]/g, '')
-  if (word.strongsNumber.toLowerCase() === needle || transliteration === compactNeedle || phonetic === compactNeedle) return 0
-  if (soundKey(needle) && (soundKey(word.phonetic) === soundKey(needle) || soundKey(word.transliteration) === soundKey(needle))) {
-    return 1
-  }
-  const distance = bestPhoneticDistance(needle, [word.phonetic, word.transliteration])
-  if (distance === 0) return 1
-  const gloss = glossRank(word.definition, needle)
-  if (gloss !== null) return gloss
-  if (
-    compactNeedle.length >= 3 &&
-    (nearContainment(compactNeedle, transliteration) || nearContainment(compactNeedle, phonetic))
-  ) {
-    return 2
-  }
-  if (distance === 1) return 4
-  return 9
-}
-
-function nearContainment(needle: string, haystack: string): boolean {
-  return haystack.includes(needle) && haystack.length <= needle.length + 2
-}
-
-function glossTokens(definition: string): string[] {
-  return definition.toLowerCase().split(/[^a-z]+/).filter((token) => token.length >= 3)
-}
-
-function glossRank(definition: string, needle: string): number | null {
-  if (needle.length < 3) return null
-  const head = definition.split('|')[0] || definition
-  if (glossTokens(head).includes(needle)) return 2
-  if (glossTokens(definition).includes(needle)) return 3
-  return null
 }
 
 const BOOK_ORDER = new Map<string, number>(BIBLE_BOOKS.map((book, index) => [book.name, index]))
