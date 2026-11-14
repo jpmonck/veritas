@@ -46,13 +46,15 @@ supabase db push
 
 ### 4. Verify Cron Job is Set Up
 
-The `vercel.json` file already has the cron configured:
-- Path: `/api/cron/daily-devotional`
-- Schedule: Every day at 8 AM UTC (`0 8 * * *`)
+The `vercel.json` file already has the cron configured — **24 entries**, one per UTC hour, each with its own `slot` query param:
+- Paths: `/api/cron/daily-devotional?slot=0` through `/api/cron/daily-devotional?slot=23`
+- Schedules: `0 0 * * *` through `0 23 * * *` — one run per hour, on the hour, midnight through 23:00 UTC
+
+Each run sends only to subscribers whose preferred local hour matches the hour being processed, so the hourly schedule still delivers at most one email per subscriber per local date — it is not 24 emails a day.
 
 After deploying, Vercel will:
-- Create the cron job
-- Run it on the schedule in `vercel.json`
+- Create the 24 cron jobs
+- Run them on the schedules in `vercel.json`
 - Send `Authorization: Bearer $CRON_SECRET` on each run, which the route requires
 
 ### 5. Test the Setup
@@ -97,8 +99,8 @@ Create a test subscription and trigger the cron manually to test the full flow.
 ## 📝 Notes
 
 - **CRON_SECRET**: Required — the route returns 503 without it. Vercel only forwards `Authorization: Bearer $CRON_SECRET` when the environment variable exists; it does not add auth on its own.
-- **Schedule**: Currently set to 8 AM UTC. To change, edit `vercel.json`
-- **Time Zones**: The cron runs at 8 AM UTC. Users can set their preferred time in their subscription, but the cron will check all subscriptions at once (you can enhance this later to batch by timezone)
+- **Schedule**: 24 hourly entries, `0 0 * * *` through `0 23 * * *`, each with its `slot` query param. To change, edit `vercel.json`
+- **Time Zones**: Timezone batching already happens. Each run handles only subscribers whose preferred local hour is the hour being processed (plus a one-hour catch-up window), and `devotional_sent_log` dedupes by local date, so no one receives more than one email per day
 
 ## 🚀 Next Steps
 

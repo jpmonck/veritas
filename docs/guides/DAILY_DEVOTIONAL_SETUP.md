@@ -7,7 +7,7 @@ This guide explains how to set up automated daily devotional emails that are sen
 
 1. **Database Schema**: User preferences for devotional subscriptions
 2. **Email Service**: Sends HTML emails using Resend (or Supabase)
-3. **Cron Job**: Vercel Cron (or Supabase Edge Function) that runs daily
+3. **Cron Job**: Vercel Cron (or Supabase Edge Function) that runs hourly — 24 slots covering every UTC hour
 4. **API Route**: Generates and sends devotionals
 
 ## Setup Steps
@@ -72,15 +72,13 @@ RESEND_API_KEY=re_xxxxxxxxxxxxx
 **Set `CRON_SECRET` first.** The route fails closed: without this variable every cron invocation returns **503** and no email is sent. Add a high-entropy value (e.g. `openssl rand -hex 32`) to Vercel for **Production** — and **Preview** if preview crons should run — then redeploy so it takes effect. Vercel Cron forwards it as `Authorization: Bearer $CRON_SECRET` only because a project environment variable with exactly that name exists; it is not added automatically. The route rejects any other credential, including an `x-vercel-cron-secret` header.
 
 **Option A: Vercel Cron (Recommended if on Vercel)**
-- Add to `vercel.json`:
-```json
-{
-  "crons": [{
-    "path": "/api/cron/daily-devotional",
-    "schedule": "0 8 * * *"
-  }]
-}
+- `vercel.json` has 24 entries, one per UTC hour, each with its own `slot` query param:
+```jsonc
+// one entry for each N from 0 through 23
+{ "path": "/api/cron/daily-devotional?slot=N", "schedule": "0 N * * *" }
 ```
+- So each `slot=N` runs at hour N UTC — `slot=0` at midnight, `slot=8` at 08:00, `slot=23` at 23:00.
+- Each run sends only to subscribers whose preferred local hour matches the hour being processed. That fan-out is how every timezone gets covered without a single daily run; `devotional_sent_log` then dedupes by local date so no one gets more than one email a day.
 
 **Option B: External Cron Service**
 - Use cron-job.org or similar
