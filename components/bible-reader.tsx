@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo, Fragment, useCallback, type ReactNode } from 'react'
 import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
 import { AlertTriangle, Book, ChevronLeft, ChevronRight, Loader2, RefreshCcw, ShieldCheck, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -23,6 +24,12 @@ import type { TranslationQualityReport } from '@/lib/types/translation-quality'
 import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { canonicalBookKey } from '@/lib/bible/verse-text'
 import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts'
+import { EditionPicker } from '@/components/edition-picker'
+import {
+  editionForCode,
+  editionTextLanguage,
+  sourceLineVersionFor,
+} from '@/lib/bible/versions'
 import { servedEditionNotice, servedEditionName } from './edition-notice'
 import type { VerseUnit, SourceToken } from '@/lib/bible/verse-unit'
 
@@ -347,6 +354,24 @@ function normalizeAiPayload(raw: any) {
   }
 }
 
+/**
+ * Why a requested code cannot be read, in the reader's words.
+ *
+ * A code this reader does not know and a code the deployment cannot serve are
+ * different refusals; neither may quietly become ESV. The picker stays usable
+ * so the reader can choose a served edition.
+ */
+function editionSelectionProblem(code: string): string | null {
+  const requested = editionForCode(code)
+  if (!requested) {
+    return `“${code}” is not a translation this reader serves. Choose an edition from the list.`
+  }
+  if (requested.unavailable) {
+    return `${requested.name} (${requested.code}) cannot be served: ${requested.unavailable}`
+  }
+  return null
+}
+
 interface BibleReaderProps {
   translation: string
   initialBook?: string
@@ -470,13 +495,22 @@ function SourceLanguageLine({ unit }: { unit?: VerseUnit }) {
 }
 
 export function BibleReader({ translation: initialTranslation, initialBook = 'John', initialChapter = 1 }: BibleReaderProps) {
+  const requestedInitial = (initialTranslation || 'ESV').trim() || 'ESV'
   const [selectedBook, setSelectedBook] = useState(initialBook)
   const [selectedChapter, setSelectedChapter] = useState(initialChapter)
-  const [translation, setTranslation] = useState(initialTranslation || 'ESV')
+  const [translation, setTranslation] = useState(requestedInitial)
   const [verses, setVerses] = useState<VerseDisplay[]>([])
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(() => editionSelectionProblem(requestedInitial))
   const [chapterNotice, setChapterNotice] = useState<string | null>(null)
+  const router = useRouter()
+  const pathname = usePathname()
+  const edition = editionForCode(translation)
+  // The source line is edition-independent. VUL, AIV, WEB and ESV all read the
+  // same critical-text rows with English versification; only KJV opts in to
+  // Textus Receptus rows for the verses the critical text omits.
+  const sourceLineVersion = sourceLineVersionFor(translation)
+  const sourceLineEnabled = Boolean(edition && !edition.unavailable)
   /**
    * Source-language lines keyed by English verse number. Loaded once per
    * chapter from `/api/bible/chapter-unit`; an empty map (a failed request, an
@@ -530,13 +564,15 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
    */
   useEffect(() => {
     setSourceUnits({})
-    if (!selectedBook || !selectedChapter) return
+    if (!selectedBook || !selectedChapter || !sourceLineEnabled) return
 
     const controller = new AbortController()
     const params = new URLSearchParams({
       book: selectedBook,
       chapter: String(selectedChapter),
-      version: translation,
+      // Fixed to the source-reading code, not the English edition: switching
+      // VUL or AIV on must not renumber or block the original-language line.
+      version: sourceLineVersion,
     })
 
     fetch(`/api/bible/chapter-unit?${params.toString()}`, {
@@ -564,9 +600,41 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
       })
 
     return () => controller.abort()
-  }, [selectedBook, selectedChapter, translation])
+  }, [selectedBook, selectedChapter, sourceLineVersion, sourceLineEnabled])
+
+  /**
+   * Change the English edition and put it in the URL.
+   *
+   * The query string is the persistence layer: a reload, a bookmark and a
+   * shared link all keep the choice, and the server-rendered page reads it back
+   * through `initialTranslation`. `scroll: false` keeps the reader where it is.
+   */
+  const changeTranslation = useCallback(
+    (code: string) => {
+      setTranslation(code)
+      setVerses([])
+      setError(editionSelectionProblem(code))
+      if (typeof window === 'undefined') return
+      const params = new URLSearchParams(window.location.search)
+      params.set('translation', code)
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+    },
+    [pathname, router],
+  )
 
   const loadChapter = async () => {
+    const requestedEdition = editionForCode(translation)
+    if (!requestedEdition || requestedEdition.unavailable) {
+      // Never substitute another edition for a code that cannot be served.
+      // The error names the code and the reason; the picker stays available.
+      abortControllerRef.current?.abort()
+      abortControllerRef.current = null
+      setLoading(false)
+      setVerses([])
+      setError(editionSelectionProblem(translation))
+      return
+    }
+
     if (translation === 'AIV' && uiLanguageLoading) {
       setLoading(true)
       return
@@ -1099,33 +1167,8 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {/* Translation Selector */}
-            <div>
-              <label className="text-sm font-semibold text-gray-700 mb-2 block">Translation</label>
-              <select
-                value={translation}
-                onChange={(e) => {
-                  setTranslation(e.target.value)
-                  setVerses([])
-                }}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-burgundy focus:border-transparent"
-              >
-                <optgroup label="AI Translation">
-                  <option value="AIV">AIV - Artificial Intelligence Version</option>
-                </optgroup>
-                <optgroup label="Traditional Translations">
-                  <option value="ESV">ESV - English Standard Version</option>
-                  <option value="NIV">NIV - New International Version</option>
-                  <option value="NASB">NASB - New American Standard Bible (no NASB source; served from WEB)</option>
-                  <option value="KJV">KJV - King James Version</option>
-                  <option value="NLT">NLT - New Living Translation</option>
-                  <option value="NRSVue">NRSVue - New Revised Standard Version, Updated Edition</option>
-                  <option value="CSB">CSB - Christian Standard Bible (no CSB source; served from WEB)</option>
-                  <option value="WEB">WEB - World English Bible (public domain)</option>
-                  <option value="VUL">VUL - Clementine Vulgate (Latin)</option>
-                </optgroup>
-              </select>
-            </div>
+            {/* Translation Selector — driven by the one edition table. */}
+            <EditionPicker value={translation} onChange={changeTranslation} />
 
             {/* Book Selector */}
             <div>
@@ -1187,7 +1230,9 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
               {translation === 'AIV' && (
                 <span className="ml-3 bg-purple-100 text-purple-800 px-2 py-1 rounded text-sm">
                   AIV - Artificial Intelligence Version{' '}
-                  <span className="italic text-purple-700">by Veritas ex omnia</span>
+                  <span className="italic text-purple-700">
+                    machine-generated · not a published edition
+                  </span>
                 </span>
               )}
             </CardTitle>
@@ -1336,10 +1381,20 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                               never interleaved with it: alignment is at the
                               verse level and the caption says so once. */}
                           <SourceLanguageLine unit={sourceUnits[verseData.verse]} />
-                          {/* The verse line is the translation's language,
-                              not the page's: VUL is Latin and must not be
-                              announced with an English voice. */}
-                          <div lang={translation === 'VUL' ? 'la' : 'en'}>
+                          {/* The verse line is the translation's language and
+                              typeface, not the page's: VUL is Latin and must
+                              not be announced with an English voice, and its
+                              serif italic separates it from the English
+                              editions without implying a different function. */}
+                          <div
+                            lang={editionTextLanguage(translation)}
+                            dir="ltr"
+                            className={
+                              edition?.language === 'la'
+                                ? 'font-serif italic leading-relaxed'
+                                : undefined
+                            }
+                          >
                             {renderWordStudies(verseData.text, verseData.wordStudies)}
                           </div>
                           {/* Only the signed-in reader's own glosses arrive
@@ -1356,6 +1411,24 @@ export function BibleReader({ translation: initialTranslation, initialBook = 'Jo
                 </div>
                 </TooltipProvider>
               </ScrollArea>
+              {/* Attribution travels with the text that was actually served.
+                  For NASB/CSB that is the WEB stand-in, so the footer credits
+                  WEB and says the requested edition's text is not served. */}
+              {verses.length > 0 && edition && (
+                <div
+                  className="mt-4 space-y-1 border-t border-border/60 pt-3 text-[11px] leading-relaxed text-muted-foreground"
+                  dir="ltr"
+                  lang="en"
+                >
+                  {!edition.served && (
+                    <p>
+                      {edition.code} text is not served by this app; the verses above are the
+                      edition named below.
+                    </p>
+                  )}
+                  <p>{edition.attribution}</p>
+                </div>
+              )}
             </div>
           )}
         </CardContent>

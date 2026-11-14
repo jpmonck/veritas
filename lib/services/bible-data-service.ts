@@ -429,7 +429,7 @@ export class BibleDataService {
           },
         }
       }
-      const fallback = await this.fetchFromBibleApiResult(reference, 'WEB')
+      const fallback = await this.fetchWebVerse(reference)
       if (fallback.ok) {
         return fallback
       }
@@ -441,7 +441,7 @@ export class BibleDataService {
       if (nasbVerse.ok) {
         return nasbVerse
       }
-      const fallback = await this.fetchFromBibleApiResult(reference, 'WEB')
+      const fallback = await this.fetchWebVerse(reference)
       if (fallback.ok) {
         return { ok: true, verse: { ...fallback.verse, version: 'NASB*' } }
       }
@@ -449,6 +449,14 @@ export class BibleDataService {
     }
 
     if (normalizedVersion === 'KJV') {
+      // helloao is the primary KJV source because bible-api.com now answers
+      // 429 to everything from this deployment. The old chain stays behind it
+      // as a resilience path; a WEB answer is still marked `KJV*`.
+      const { fetchPublicDomainVerse } = await import('@/lib/services/public-domain-english')
+      const helloao = await fetchPublicDomainVerse(reference, 'KJV')
+      if (helloao) {
+        return { ok: true, verse: helloao }
+      }
       const kjv = await this.fetchFromBibleApiResult(reference, 'KJV')
       if (kjv.ok) {
         return kjv
@@ -457,7 +465,7 @@ export class BibleDataService {
       if (fallback.ok) {
         return fallback
       }
-      const web = await this.fetchFromBibleApiResult(reference, 'WEB')
+      const web = await this.fetchWebVerse(reference)
       if (web.ok) {
         return { ok: true, verse: { ...web.verse, version: 'KJV*' } }
       }
@@ -465,7 +473,7 @@ export class BibleDataService {
     }
 
     if (normalizedVersion === 'CSB') {
-      const web = await this.fetchFromBibleApiResult(reference, 'WEB')
+      const web = await this.fetchWebVerse(reference)
       if (web.ok) {
         return { ok: true, verse: { ...web.verse, version: 'CSB*' } }
       }
@@ -474,6 +482,17 @@ export class BibleDataService {
         return nasb
       }
       return this.combineFailedOutcomes(web, nasb)
+    }
+
+    // WEB is a public-domain edition served as one helloao document. Reading a
+    // whole chapter to answer one verse is still one upstream call, and it
+    // replaces an N-call provider that rate-limits the deployment.
+    if (normalizedVersion === 'WEB') {
+      const web = await this.fetchWebVerse(reference)
+      if (web.ok) {
+        return web
+      }
+      return { ok: false, reason: 'transient' }
     }
 
     if (normalizedVersion === 'NLT' || normalizedVersion === 'NIV' || normalizedVersion === 'NRSVUE') {
@@ -4180,6 +4199,24 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
       logger.warn('ESV API error:', error);
       return { ok: false, reason: 'transient' };
     }
+  }
+
+  /**
+   * A WEB verse, preferring the one-document helloao read.
+   *
+   * bible-api.com is kept as the fallback, but it rate-limits by IP (all
+   * requests from this deployment received 429 on 2026-11-14), so it cannot be
+   * the primary path. Both sources are the same public-domain edition.
+   */
+  private async fetchWebVerse(reference: string): Promise<VerseFetchOutcome> {
+    try {
+      const { fetchPublicDomainVerse } = await import('@/lib/services/public-domain-english')
+      const verse = await fetchPublicDomainVerse(reference, 'WEB')
+      if (verse) return { ok: true, verse }
+    } catch (error) {
+      logger.warn('helloao WEB read failed; trying bible-api:', error)
+    }
+    return this.fetchFromBibleApiResult(reference, 'WEB')
   }
 
   private async fetchFromBibleApiResult(

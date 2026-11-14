@@ -7,6 +7,11 @@ import {
 import { canonicalBookKey, isUsableVerse, referenceMatchesCanonical } from '@/lib/bible/verse-text'
 import { expectedVerseCount, omittedVerseNumbers } from '@/lib/bible/chapter-verse-counts'
 import { textBaseRequestForTranslation } from '@/lib/bible/text-base'
+import { editionForCode } from '@/lib/bible/versions'
+import { RATE_LIMIT_POLICIES } from '@/lib/rate-limit/policies'
+import { policyIdentity } from '@/lib/rate-limit/identity'
+import { consumePolicy } from '@/lib/rate-limit/limiter'
+import { rateLimitResponse } from '@/lib/rate-limit/guard'
 import { resolvePersonalLexiconViewer } from '@/lib/services/personal-lexicon-viewer'
 import {
   loadPersonalLexiconEntries,
@@ -27,6 +32,40 @@ const CHAPTER_VERSE_RETRY_DELAYS_MS = [150]
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * Durable quota for the remaining chapter reads that can fan out per verse.
+ *
+ * WEB and KJV used to be here too. Their chapter reads now come from
+ * `lib/services/public-domain-english.ts` as one document, so they cost one
+ * upstream call and do not belong on this quota. What remains is AIV (one LLM
+ * call per verse through this route; the reader itself uses
+ * `/api/translation/ai`, which has its own policy) and an ESV read without
+ * `ESV_API_KEY` (the service then falls back to a per-verse provider).
+ *
+ * This deliberately uses the anonymous identity: an auth round trip on a public
+ * chapter read is not worth it, and the policy is a spend control, not an
+ * authorization boundary. A missing `headers` object (route tests) is treated
+ * as an unknown client so the fallback limiter still applies.
+ */
+const ALWAYS_PER_VERSE_EDITIONS = new Set(['AIV'])
+
+async function guardPerVerseChapter(
+  request: NextRequest,
+  version: unknown,
+): Promise<NextResponse | null> {
+  const code = String(version ?? '').toUpperCase()
+  const fansOut =
+    ALWAYS_PER_VERSE_EDITIONS.has(code) || (code === 'ESV' && !process.env.ESV_API_KEY)
+  if (!fansOut) return null
+
+  const policy = RATE_LIMIT_POLICIES.bibleChapterFanout
+  const headers = request.headers instanceof Headers ? request.headers : new Headers()
+  const decision = await consumePolicy(policy, policyIdentity(policy.name, headers), {
+    authenticated: false,
+  })
+  return decision.allowed ? null : rateLimitResponse(decision, policy.description)
 }
 
 /**
@@ -259,7 +298,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { reference, version = 'ESV' } = body
+    const { reference, version: requestedVersion = 'ESV' } = body
 
     if (!reference) {
       return NextResponse.json(
@@ -268,11 +307,43 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Resolve the request against the one edition table before any provider is
+    // touched. An unknown code used to fall through to a per-verse provider
+    // loop, which made a typo into an N-call amplification; a code the
+    // deployment cannot serve (NRSVue) used to fail once per verse instead of
+    // being named. Both are refusals, not substitutions.
+    const requestedEdition = editionForCode(requestedVersion)
+    if (!requestedEdition) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `“${String(requestedVersion)}” is not a translation this reader serves.`,
+        },
+        { status: 400 }
+      )
+    }
+    if (requestedEdition.unavailable) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `${requestedEdition.name} (${requestedEdition.code}) cannot be served: ${requestedEdition.unavailable}`,
+        },
+        { status: 503 }
+      )
+    }
+    const version = requestedEdition.code
+
     // For chapter references like "John 1", fetch entire chapter at once
     // Parse the reference to see if it's a chapter or verse
     const isChapter = !reference.match(/:\d+/) // No verse number = chapter
     
     if (isChapter) {
+      // A per-verse edition costs N upstream calls for this one request. The
+      // durable quota is consumed before any provider is touched, so a script
+      // cannot turn the public reader into a 176-call amplifier.
+      const fanOutDenial = await guardPerVerseChapter(request, version)
+      if (fanOutDenial) return fanOutDenial
+
       // The reader loads a chapter, so this is the request whose response must
       // carry the signed-in reader's own glossary (see
       // `personalGlossesForChapter`). Parsed once here because the ESV fast
@@ -449,6 +520,77 @@ export async function POST(request: NextRequest) {
             { status: 503 }
           )
         }
+        // The key exists but API.Bible did not answer. Do not fall through to
+        // the verse-by-verse loop: that loop would ask the same provider once
+        // per verse and, for a code with no licence (NRSVue), fail 176 times
+        // before reporting the same absence. Say what happened once.
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              `${version} text could not be loaded from API.Bible. ` +
+              `Check the deployment's API_BIBLE_API_KEY and its licence for this edition, then retry.`,
+          },
+          { status: 503 }
+        )
+      }
+
+      // WEB and KJV — and the WEB text that stands in for NASB/CSB — are one
+      // chapter document at bible.helloao.org. This replaces the bible-api.com
+      // per-verse loop: that provider rate-limits by IP (429 on 2026-11-14 for
+      // every request), and one chapter cost up to 176 upstream calls. One
+      // document is both faster and impossible to amplify.
+      const publicDomainCode =
+        versionCode === 'NASB' || versionCode === 'CSB' ? 'WEB' : versionCode
+      if (publicDomainCode === 'WEB' || publicDomainCode === 'KJV') {
+        const { fetchPublicDomainChapter } = await import('@/lib/services/public-domain-english')
+        const fetched = await fetchPublicDomainChapter(reference, publicDomainCode)
+        if (!fetched) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: `${versionCode} text is temporarily unavailable for ${reference}.`,
+            },
+            { status: 503 }
+          )
+        }
+
+        const canonicalBook = canonicalBookKey(book)
+        const expected = expectedVerseCount(canonicalBook, chapter, versionCode)
+        const omitted = omittedVerseNumbers(canonicalBook, chapter, versionCode)
+        const returned = new Set(fetched.map((entry) => entry.verse))
+        const missing: number[] = []
+        if (expected !== null) {
+          for (let v = 1; v <= expected; v++) {
+            // A footnote-only WEB slot is intentionally empty, not missing.
+            if (!omitted.has(v) && !returned.has(v)) missing.push(v)
+          }
+        }
+
+        // The marker is the provenance: `NASB*`/`CSB*` means WEB was served,
+        // which the reader turns into `servedEditionNotice`. It is never
+        // returned as a bare NASB/CSB label.
+        const servedVersion =
+          publicDomainCode === versionCode ? publicDomainCode : `${versionCode}*`
+
+        const personalGlosses = await personalGlossesForChapter(
+          request,
+          book,
+          chapter,
+          fetched,
+          version,
+        )
+
+        return NextResponse.json({
+          success: true,
+          verses: fetched,
+          reference,
+          version: servedVersion,
+          complete: missing.length === 0,
+          missing,
+          ...(expected !== null ? { expectedVerses: expected } : {}),
+          ...(personalGlosses ? { personalGlosses } : {}),
+        })
       }
 
       // Load verses one by one. A provider miss only ends the chapter when it

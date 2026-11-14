@@ -22,6 +22,28 @@ const state = vi.hoisted(() => ({
   calls: [] as string[],
 }))
 
+// The route spends a durable quota before a per-verse chapter may fan out.
+// Replacing the limiter keeps these tests offline and lets one test prove the
+// refusal happens before any provider call.
+const limitState = vi.hoisted(() => ({ allowed: true }))
+
+vi.mock('@/lib/rate-limit/limiter', () => {
+  const decision = () => ({
+    allowed: limitState.allowed,
+    limit: 30,
+    remaining: limitState.allowed ? 1 : 0,
+    resetAt: new Date('2026-01-01T00:00:00Z'),
+    retryAfterSeconds: limitState.allowed ? 0 : 60,
+    degraded: false,
+  })
+  return {
+    consumePolicy: async () => decision(),
+    consumeBuckets: async () => decision(),
+    consumeGlobalBurst: () => decision(),
+    consumeMemoryBucket: () => decision(),
+  }
+})
+
 vi.mock('@/lib/services/bible-data-service', () => {
   class BibleDataService {
     async getVerseResult(reference: string): Promise<Outcome> {
@@ -36,6 +58,25 @@ vi.mock('@/lib/services/bible-data-service', () => {
 
   return { BibleDataService }
 })
+
+vi.mock('@/lib/services/vulgate', () => ({
+  fetchVulgateChapter: async () => [{ verse: 1, text: 'In principio erat Verbum' }],
+  fetchVulgateVerse: async () => null,
+}))
+
+vi.mock('@/lib/services/public-domain-english', () => ({
+  // Feed the one-document chapter read from the same table `serve()` fills, so
+  // the NASB/CSB completeness cases still exercise the real route logic.
+  fetchPublicDomainChapter: async (reference: string) => {
+    const prefix = `${reference}:`
+    const rows: Array<{ verse: number; text: string }> = []
+    for (const [key, outcome] of state.results) {
+      if (!key.startsWith(prefix) || !outcome.ok) continue
+      rows.push({ verse: Number(key.slice(prefix.length)), text: outcome.verse.text })
+    }
+    return rows.length > 0 ? rows.sort((left, right) => left.verse - right.verse) : null
+  },
+}))
 
 type RouteModule = typeof import('@/app/api/bible/verse/route')
 
@@ -64,6 +105,7 @@ function serve(book: string, chapter: number, verses: Iterable<number>, version:
 beforeEach(() => {
   state.results.clear()
   state.calls = []
+  limitState.allowed = true
   // Force the verse-by-verse loop: the direct ESV chapter path would otherwise
   // hit the network when a developer has ESV_API_KEY in their shell.
   delete process.env.ESV_API_KEY
@@ -123,5 +165,39 @@ describe('POST /api/bible/verse chapter completeness', () => {
     expect(body.expectedVerses).toBe(15)
     expect(body.verses).toHaveLength(15)
     expect(state.calls).not.toContain('3 John 1:16')
+  })
+
+  it('refuses a per-verse chapter before touching a provider when quota is spent', async () => {
+    // AIV is still assembled one verse at a time on this route. The refusal
+    // must happen before the first model call, not after it.
+    limitState.allowed = false
+
+    const { POST } = await loadRoute()
+    const response = await POST(chapterRequest('Psalms 119', 'AIV'))
+
+    expect(response.status).toBe(429)
+    expect(state.calls).toEqual([])
+  })
+
+  it('refuses an edition code it does not serve instead of fanning out a typo', async () => {
+    const { POST } = await loadRoute()
+    const response = await POST(chapterRequest('John 1', 'KJ'))
+
+    expect(response.status).toBe(400)
+    expect(state.calls).toEqual([])
+  })
+
+  it('does not spend the fan-out quota on a one-call edition', async () => {
+    // VUL is one helloao request per chapter. Even when the fan-out decision
+    // would deny, a Latin chapter must still load.
+    limitState.allowed = false
+
+    const { POST } = await loadRoute()
+    const response = await POST(chapterRequest('John 1', 'VUL'))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.verses).toHaveLength(1)
+    expect(body.version).toBe('VUL')
   })
 })

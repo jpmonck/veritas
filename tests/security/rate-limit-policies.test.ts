@@ -101,4 +101,15 @@ describe('rate-limit route classification', () => {
     expect(voice.anonymous.globalAnonymousPerDay).toBeLessThanOrEqual(100)
     expect(voice.authenticated.perDay).toBeGreaterThan(voice.anonymous.perDay)
   })
+
+  it('caps the per-verse Bible chapter fan-out instead of leaving it open', () => {
+    // `/api/bible/verse` POST is not durably limited by the proxy (the version
+    // lives in the body), so the route consumes this policy itself before it
+    // touches a provider. WEB/KJV are one helloao document now; AIV and an
+    // ESV read without its key can still fan out per verse.
+    const fanOut = RATE_LIMIT_POLICIES.bibleChapterFanout
+    expect(fanOut.anonymous.perDay).toBeLessThanOrEqual(50)
+    expect(fanOut.anonymous.globalAnonymousPerDay).toBeLessThanOrEqual(500)
+    expect(fanOut.anonymous.perMinute).toBeLessThanOrEqual(10)
+  })
 })

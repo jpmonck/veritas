@@ -137,6 +137,30 @@ export const RATE_LIMIT_POLICIES = {
     authenticated: { perMinute: 5, perDay: 30 },
   },
   /**
+   * Per-verse Bible chapter reads that remain on the fan-out path.
+   *
+   * WEB and KJV now come from a single helloao chapter document, so they are
+   * not quota-limited here. What remains is AIV (one model call per verse on a
+   * cache miss when a chapter is requested through this route) and an ESV read
+   * with no `ESV_API_KEY` (the service falls back to a per-verse provider).
+   * The reader's own AIV path calls `/api/translation/ai`, which has its own
+   * durable policy; this is the chapter-route backstop.
+   *
+   * The route consumes this policy itself (after it parses the body), because
+   * the proxy cannot see the `version` in a POST body. It keys on the client IP
+   * only: resolving a session here would add an auth round trip to every public
+   * chapter read, and these caps are set for a shared identity space.
+   *
+   * One chapter is one unit. Thirty chapters a day per IP is far above reading
+   * use; the shared ceiling bounds an IP pool instead of leaving the route open.
+   */
+  bibleChapterFanout: {
+    name: 'bible-chapter-fanout',
+    description: 'Per-verse Bible chapter reads (AIV, ESV without a key)',
+    anonymous: { perMinute: 4, perDay: 30, globalAnonymousPerDay: 300 },
+    authenticated: { perMinute: 20, perDay: 200 },
+  },
+  /**
    * Account creation. A signup mints a new identity, and every identity gets a
    * fresh API quota, so this is the spend-control front door. It is consumed by
    * `POST /api/auth/signup` itself (through `guardApiRequest`) before the user

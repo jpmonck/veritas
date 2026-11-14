@@ -33,6 +33,37 @@ vi.mock('@/lib/services/personal-lexicon-viewer', () => ({
   },
 }))
 
+// WEB/KJV chapter reads are one helloao document now, not a per-verse loop.
+// Serve the same pinned chapter length the personal-overlay tests expect.
+vi.mock('@/lib/services/public-domain-english', () => ({
+  fetchPublicDomainChapter: async () =>
+    Array.from({ length: state.expectedVerses }, (_, index) => ({
+      verse: index + 1,
+      text: `Chapter text for ${index + 1}.`,
+    })),
+}))
+
+// The route spends a durable quota on the few chapter reads that still fan out
+// per verse. These tests are about the personal-gloss overlay, so the limiter
+// is an allow-all edge: the quota itself is pinned in
+// tests/security/rate-limit-policies.test.ts and tests/api/bible-verse-route.test.ts.
+vi.mock('@/lib/rate-limit/limiter', () => {
+  const decision = () => ({
+    allowed: true,
+    limit: 100,
+    remaining: 99,
+    resetAt: new Date('2026-01-01T00:00:00Z'),
+    retryAfterSeconds: 0,
+    degraded: true,
+  })
+  return {
+    consumePolicy: async () => decision(),
+    consumeBuckets: async () => decision(),
+    consumeGlobalBurst: () => decision(),
+    consumeMemoryBucket: () => decision(),
+  }
+})
+
 // The service constructor starts a cache-cleanup interval and the route owns a
 // module-level instance. Subclassing lets us clear it; `getVerseResult` is
 // spied on the real prototype below.

@@ -13,7 +13,7 @@ const featureDescriptions: Record<string, string> = {
   "Systematic Theology Connections": "Map theological themes across Scripture with interconnected doctrine studies, thematic tracing, and systematic framework analysis.",
   "Cross-Reference Mapping": "Interactive visual networks showing Scripture connections, intertextual relationships, and thematic links across the biblical canon.",
   "Scholarly Commentary Access": "Curated insights from trusted theologians across centuries with AI-powered analysis of Augustine, Calvin, Luther, Aquinas, and modern scholars.",
-  "Multiple Bible Translations": "Read the editions this app actually serves: ESV, KJV, WEB, the Clementine Vulgate, and NLT/NIV/NRSVue with your own API.Bible key — plus an AI translation from the original languages. NASB and CSB have no text source; selecting them serves WEB and says so.",
+  "Multiple Bible Translations": "Read the editions this app actually serves: ESV, KJV, WEB, the Latin Clementine Vulgate, and NLT/NIV through API.Bible — plus a machine-generated AIV that is labelled as such. NASB and CSB have no text source; selecting either reads WEB and says so. NRSVue is listed as unavailable because this deployment has no licence for it.",
 }
 
 export function FeatureTooltip({ feature, children }: FeatureTooltipProps) {
