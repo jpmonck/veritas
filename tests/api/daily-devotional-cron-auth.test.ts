@@ -59,6 +59,10 @@ function request(headers: Record<string, string> = {}): NextRequest {
 
 beforeEach(() => {
   delete process.env.CRON_SECRET
+  // The route now also refuses to run with an unconfigured Supabase, so the
+  // "valid bearer runs the job" case supplies the two variables it checks.
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co'
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-key'
   state.fromCalls = []
   state.subscriptions = []
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -66,6 +70,8 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.CRON_SECRET
+  delete process.env.NEXT_PUBLIC_SUPABASE_URL
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY
 })
 
 describe('daily devotional cron authentication', () => {
@@ -115,5 +121,18 @@ describe('daily devotional cron authentication', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({ success: true, sent: 0 })
     expect(state.fromCalls).toContain('devotional_subscriptions')
+  })
+
+  it('reports an unconfigured Supabase as 503, naming the variable', async () => {
+    process.env.CRON_SECRET = 'top-secret-value'
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY
+
+    const response = await GET(request({ authorization: 'Bearer top-secret-value' }))
+
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({
+      error: expect.stringContaining('SUPABASE_SERVICE_ROLE_KEY'),
+    })
+    expect(state.fromCalls).toHaveLength(0)
   })
 })

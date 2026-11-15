@@ -40,6 +40,9 @@ const state = vi.hoisted(() => ({
   emails: [] as EmailCall[],
   prompts: [] as string[],
   inserts: [] as Array<{ table: string; payload: Record<string, unknown> }>,
+  // When set, a generation request whose user prompt contains this text gets a
+  // 500 instead of a devotional.
+  failWhen: null as string | null,
 }))
 
 vi.mock('@supabase/supabase-js', () => {
@@ -164,12 +167,16 @@ beforeEach(() => {
 
   process.env.DEEPSEEK_API_KEY = 'test-deepseek-key'
   process.env.CRON_SECRET = 'test-cron-secret'
+  // The route refuses to run against an unconfigured Supabase.
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co'
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-key'
   state.subscriptions = [subscription()]
   state.verse = null
   state.bibleCalls = []
   state.emails = []
   state.prompts = []
   state.inserts = []
+  state.failWhen = null
 
   vi.stubGlobal(
     'fetch',
@@ -177,7 +184,13 @@ beforeEach(() => {
       const payload = JSON.parse(String(init?.body)) as {
         messages: Array<{ role: string; content: string }>
       }
-      state.prompts.push(payload.messages.find((message) => message.role === 'user')?.content ?? '')
+      const userPrompt =
+        payload.messages.find((message) => message.role === 'user')?.content ?? ''
+      state.prompts.push(userPrompt)
+
+      if (state.failWhen && userPrompt.includes(state.failWhen)) {
+        return new Response('upstream unavailable', { status: 500 })
+      }
 
       return new Response(JSON.stringify({ choices: [{ message: { content: 'Devotional body.' } }] }), {
         status: 200,
@@ -246,5 +259,56 @@ describe('GET /api/cron/daily-devotional provenance', () => {
     expect(state.bibleCalls[0]?.[1]).toBe('ESV')
     expect(state.emails[0]!.devotional.scripture?.label).toBe('ESV')
     expect(state.emails[0]!.devotional.scripture?.notice).toBeNull()
+  })
+})
+
+describe('GET /api/cron/daily-devotional resilience', () => {
+  it('still sends the other subscribers when one passage cannot be generated', async () => {
+    // Two subscribers, two different preference keys, one failing provider
+    // response. Before this, the failure threw out of the generation loop and
+    // the whole invocation failed: nobody received anything, and the failure
+    // was a 500 rather than a count of who was missed.
+    state.subscriptions = [
+      subscription({
+        id: 'sub-short',
+        user_id: 'user-short',
+        email: 'short@example.com',
+        preferred_length: 'short',
+      }),
+      subscription({
+        id: 'sub-long',
+        user_id: 'user-long',
+        email: 'long@example.com',
+        preferred_length: 'long',
+      }),
+    ]
+    state.failWhen = 'Create a long daily devotional'
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const { GET } = await loadRoute()
+    const response = await GET(request())
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.sent).toBe(1)
+    expect(body.errors).toBe(1)
+    expect(state.emails.map((email) => email.to)).toEqual(['short@example.com'])
+    expect(
+      error.mock.calls.some((call) => String(call[0]).includes('Failed to generate the devotional')),
+    ).toBe(true)
+  })
+
+  it('names a missing DEEPSEEK_API_KEY as a 503 instead of a bare 500', async () => {
+    delete process.env.DEEPSEEK_API_KEY
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const { GET } = await loadRoute()
+    const response = await GET(request())
+
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({
+      error: expect.stringContaining('DEEPSEEK_API_KEY'),
+    })
+    expect(state.emails).toHaveLength(0)
   })
 })

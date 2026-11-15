@@ -28,44 +28,9 @@ import {
   type DevotionalScriptureSummary,
 } from '@/lib/services/devotional-scripture'
 import { getDailyPassage } from './reading-plan'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+import { isDue, localClock, preferredHour } from './schedule'
 
 export const maxDuration = 60
-
-function localClock(now: Date, timeZone: string): { hour: number; date: string } {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hour: '2-digit',
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(now)
-    const read = (type: string) => parts.find((part) => part.type === type)?.value || ''
-    const hour = Number(read('hour'))
-    return {
-      hour: Number.isFinite(hour) ? hour : now.getUTCHours(),
-      date: `${read('year')}-${read('month')}-${read('day')}`,
-    }
-  } catch {
-    return {
-      hour: now.getUTCHours(),
-      date: now.toISOString().slice(0, 10),
-    }
-  }
-}
-
-function preferredHour(value: string | null | undefined): number {
-  const hour = Number(String(value || '08:00').slice(0, 2))
-  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 8
-}
-
-function isDue(localHour: number, chosenHour: number): boolean {
-  return localHour === chosenHour || localHour === (chosenHour + 1) % 24
-}
 
 export async function GET(request: NextRequest) {
   return await handleCron(request)
@@ -98,6 +63,24 @@ async function handleCron(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  // Configuration faults are reported the same way as a missing CRON_SECRET:
+  // as a 503 that names the variable, so a failed invocation is visible in
+  // Vercel's cron history instead of surfacing as an unexplained 500 or, worse,
+  // as a 200 that quietly sent nothing. Read at request time, not at module
+  // load, so the check reflects this deployment's environment.
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!supabaseUrl || !supabaseKey) {
+    console.error('[Cron] Supabase is not configured; refusing to run.')
+    return NextResponse.json(
+      {
+        error:
+          'Cron is not configured: NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is unset.',
+      },
+      { status: 503 },
+    )
+  }
+
   try {
     const supabase = createClient(supabaseUrl, supabaseKey)
     const emailService = new EmailService()
@@ -126,6 +109,10 @@ async function handleCron(request: NextRequest) {
     let skippedCount = 0
     let errorCount = 0
     const errors: string[] = []
+    // Writes that failed *after* the email was accepted. The reader has their
+    // devotional; these must not be counted as send failures, but they do
+    // matter — an unrecorded send is one the next hourly run can repeat.
+    const warnings: string[] = []
     const ready: Array<{
       subscription: (typeof subscriptions)[number]
       localDate: string
@@ -140,12 +127,24 @@ async function handleCron(request: NextRequest) {
         continue
       }
 
-      const { data: alreadySent } = await supabase
+      const { data: alreadySent, error: sentLookupError } = await supabase
         .from('devotional_sent_log')
         .select('id')
         .eq('user_id', subscription.user_id)
         .eq('date', clock.date)
         .maybeSingle()
+
+      if (sentLookupError) {
+        // Not being able to answer "was this already sent?" is not a reason to
+        // send again: skip this subscriber for this hour and say why. The
+        // catch-up hour will try the lookup once more.
+        errorCount++
+        errors.push(
+          `Could not check whether ${subscription.email} was already sent for ${clock.date}: ` +
+            `${sentLookupError.message}. Skipped to avoid a duplicate.`,
+        )
+        continue
+      }
 
       if (alreadySent) {
         skippedCount++
@@ -164,6 +163,17 @@ async function handleCron(request: NextRequest) {
       })
     }
 
+    // Nothing can be generated without the model. Checked here rather than
+    // inside `generateDevotional` so the failure is a 503 naming the variable
+    // instead of a 500 for whatever the first subscriber's request returned.
+    if (ready.length > 0 && !process.env.DEEPSEEK_API_KEY) {
+      console.error('[Cron] DEEPSEEK_API_KEY is not configured; refusing to generate.')
+      return NextResponse.json(
+        { error: 'Cron is not configured: DEEPSEEK_API_KEY is unset.' },
+        { status: 503 },
+      )
+    }
+
     const generated = new Map<
       string,
       { title: string; passage: string; content: string; scripture: DevotionalScriptureSummary | null }
@@ -171,20 +181,34 @@ async function handleCron(request: NextRequest) {
     for (const item of ready) {
       if (generated.has(item.key)) continue
       const [passage, length, style, version] = item.key.split('|')
-      generated.set(
-        item.key,
-        await generateDevotional(
-          passage,
-          length as 'short' | 'medium' | 'long',
-          style as 'reflective' | 'practical' | 'devotional' | 'scholarly',
-          version,
-        ),
-      )
+      try {
+        generated.set(
+          item.key,
+          await generateDevotional(
+            passage,
+            length as 'short' | 'medium' | 'long',
+            style as 'reflective' | 'practical' | 'devotional' | 'scholarly',
+            version,
+          ),
+        )
+      } catch (error: any) {
+        // One generated devotional is shared by every subscriber on the same
+        // passage and preferences. A provider outage used to throw out of this
+        // loop and fail the whole invocation, so nobody on any other passage
+        // received anything. Record the failure and carry on with the rest.
+        const errorMsg = `Failed to generate the devotional for ${passage}: ${error.message}`
+        errors.push(errorMsg)
+        console.error(`[Cron] ${errorMsg}`)
+      }
     }
 
     for (const item of ready) {
       const devotional = generated.get(item.key)
-      if (!devotional) continue
+      if (!devotional) {
+        // Already reported once, against the passage the subscriber shares.
+        errorCount++
+        continue
+      }
       try {
         const emailResult = await emailService.sendDevotionalEmail(item.subscription.email, {
           title: devotional.title || 'Daily Devotional',
@@ -200,15 +224,32 @@ async function handleCron(request: NextRequest) {
           throw new Error(emailResult.error || 'Email send failed')
         }
 
-        await supabase.from('devotional_sent_log').insert({
+        // The email is already out at this point. If the log row cannot be
+        // written, the +1 hour catch-up run will not see it and can send the
+        // same reader a second devotional; say so loudly rather than discarding
+        // the error the way `.insert()` alone did.
+        const { error: logError } = await supabase.from('devotional_sent_log').insert({
           user_id: item.subscription.user_id,
           date: item.localDate,
           devotional_content: devotional,
         })
-        await supabase
+        if (logError) {
+          const warningMsg =
+            `Sent to ${item.subscription.email} for ${item.localDate} but could not record it ` +
+            `(${logError.message}); the next hourly run may send again.`
+          warnings.push(warningMsg)
+          console.error(`[Cron] ${warningMsg}`)
+        }
+
+        const { error: updateError } = await supabase
           .from('devotional_subscriptions')
           .update({ last_sent_at: now.toISOString() })
           .eq('id', item.subscription.id)
+        if (updateError) {
+          warnings.push(
+            `Sent to ${item.subscription.email} but could not update last_sent_at: ${updateError.message}`,
+          )
+        }
 
         sentCount++
         console.log(`[Cron] Sent to ${item.subscription.email} for ${item.localDate}`)
@@ -226,6 +267,7 @@ async function handleCron(request: NextRequest) {
       skipped: skippedCount,
       errors: errorCount,
       errorDetails: errors,
+      warnings,
       timestamp: now.toISOString(),
     })
   } catch (error: any) {
@@ -314,21 +356,16 @@ Please provide:
 
 Format as a complete, ready-to-use devotional.`
 
-  const response = await fetch('https://api.deepseek.com/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: 'deepseek-chat',
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-      temperature: 0.7,
-    }),
+  const body = JSON.stringify({
+    model: 'deepseek-chat',
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt },
+    ],
+    temperature: 0.7,
   })
+
+  const response = await requestDeepSeek(DEEPSEEK_API_KEY, body)
 
   if (!response.ok) {
     throw new Error(`DeepSeek API error: ${response.status}`)
@@ -343,4 +380,40 @@ Format as a complete, ready-to-use devotional.`
     content,
     scripture: scripture.ok ? devotionalScriptureSummary(scripture.scripture) : null,
   }
+}
+
+/**
+ * One generation request, retried once when the failure looks transient.
+ *
+ * The cron has no scheduler behind it to try again: an hour later is the next
+ * chance, and the subscriber's catch-up window is a single hour. A 5xx, a 429
+ * or a dropped connection is worth a second attempt inside the same invocation;
+ * a 4xx (bad key, bad request) is not, and is thrown as-is so the operator sees
+ * the real status.
+ */
+async function requestDeepSeek(apiKey: string, body: string): Promise<Response> {
+  const attempt = () =>
+    fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body,
+    })
+
+  let response: Response
+  try {
+    response = await attempt()
+  } catch (error: any) {
+    console.warn(`[Cron] DeepSeek request failed (${error.message}); retrying once.`)
+    return await attempt()
+  }
+
+  if (response.status >= 500 || response.status === 429) {
+    console.warn(`[Cron] DeepSeek returned ${response.status}; retrying once.`)
+    return await attempt()
+  }
+
+  return response
 }

@@ -123,3 +123,40 @@ curl -s -o /dev/null -w '%{http_code}\n' https://www.veritasapp.au/api/cron/dail
 
 Or use Vercel's cron test feature.
 
+## If the emails stop
+
+Read the send log before reading the logs; it is the only record that a reader
+actually received something, and it survives Vercel's runtime-log retention
+(Pro keeps 24 hours, Hobby 1 hour).
+
+```sql
+-- Last send per subscriber, and any day with no send at all.
+select date, count(*) as sends, min(sent_at), max(sent_at)
+from public.devotional_sent_log
+group by date order by date desc limit 14;
+
+with d as (select distinct date from public.devotional_sent_log)
+select day::date as missing_date
+from generate_series((select min(date) from d), (select max(date) from d), '1 day') day
+where day::date not in (select date from d);
+```
+
+A missed day with a row of `[Cron] CRON_SECRET is not configured; refusing to
+run.` in Vercel's runtime errors is a missing environment variable, not a code
+fault: set `CRON_SECRET` for **Production** and redeploy. The same applies to
+`DEEPSEEK_API_KEY`, and to `NEXT_PUBLIC_SUPABASE_URL` /
+`SUPABASE_SERVICE_ROLE_KEY`; all four are reported as a **503** naming the
+variable, so a failed invocation is visible in the cron history rather than
+being a 200 that sent nothing.
+
+The selection rule lives in `app/api/cron/daily-devotional/schedule.ts`:
+subscribers are due at their own local hour, plus the following hour as a
+catch-up. A 23:00 subscriber is deliberately not carried into 00:00, because
+that is already the next calendar day.
+
+A devotional is generated once per passage and preference set and shared by
+every subscriber on it. If generation fails, the failure is reported per
+subscriber and the rest of the run continues, so one bad provider response
+cannot cost every other subscriber their devotional.
+
+
