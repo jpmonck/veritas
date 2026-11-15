@@ -19,6 +19,7 @@
   "edition.note.runtime": "{code} no puede cargarse en este despliegue: {reason}. Es un límite de configuración, no una caída temporal; elija otra edición.",
   "edition.note.machine": "Texto generado por máquina. No es una edición publicada y no ha tenido revisión editorial humana.",
   "edition.note.perVerse": "Esta edición carga una solicitud por versículo del proveedor. Un capítulo largo (el Salmo 119 tiene 176 versículos) puede tardar.",
+  "edition.unavailableReason.NRSVue": "Este despliegue no tiene adjunta ninguna licencia de API.Bible para la NRSVue, por lo que el texto no puede cargarse.",
   "edition.notOffered": "No disponible: {list}",
   "edition.notOffered.entry": "{name} ({code}) — {reason}",
   "edition.served.web": "la WEB (World English Bible)",

@@ -9,6 +9,7 @@ import {
   type BibleEdition,
 } from '@/lib/bible/versions'
 import { useI18n } from '@/components/i18n-provider'
+import { unavailableReasonText } from '@/lib/bible/edition-availability'
 import {
   formatMessage,
   notOfferedCopy,
@@ -63,7 +64,7 @@ export function TranslationSelector() {
     missing.map((edition) => ({
       code: edition.code,
       name: edition.name,
-      reason: edition.unavailable ?? 'unavailable',
+      reason: unavailableReasonText(edition, t),
     })),
     t,
   )

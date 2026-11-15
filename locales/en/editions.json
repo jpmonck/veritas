@@ -19,6 +19,7 @@
   "edition.note.runtime": "{code} cannot load on this deployment: {reason}. This is a configuration limit, not a temporary outage — choose another edition.",
   "edition.note.machine": "Machine-generated text. This is not a published edition and has had no human editorial review.",
   "edition.note.perVerse": "This edition loads one request per verse from the provider. A long chapter (Psalm 119 has 176 verses) can take a while.",
+  "edition.unavailableReason.NRSVue": "No API.Bible licence for the NRSVue is attached to this deployment, so the text cannot load.",
   "edition.notOffered": "Not offered: {list}",
   "edition.notOffered.entry": "{name} ({code}) — {reason}",
   "edition.served.web": "the WEB (World English Bible)",

@@ -19,6 +19,7 @@
   "edition.note.runtime": "{code} 在此部署中無法載入：{reason}。這是設定限制，並非臨時故障 — 請選擇其他譯本。",
   "edition.note.machine": "機器產生的文字。這不是已出版的譯本，未經人工編輯審閱。",
   "edition.note.perVerse": "此譯本逐節向供應商發出請求。較長的章節（詩篇 119 篇有 176 節）可能需要一些時間。",
+  "edition.unavailableReason.NRSVue": "本部署沒有附帶 NRSVue 的 API.Bible 授權，因此無法載入該譯本的文本。",
   "edition.notOffered": "未提供：{list}",
   "edition.notOffered.entry": "{name}（{code}）— {reason}",
   "edition.served.web": "WEB（《世界英語聖經》）",

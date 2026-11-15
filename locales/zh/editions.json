@@ -19,6 +19,7 @@
   "edition.note.runtime": "{code} 在此部署中无法加载:{reason}。这是配置限制，不是临时故障 — 请选择其他译本。",
   "edition.note.machine": "机器生成的文本。这不是已出版的译本，未经人工编辑审阅。",
   "edition.note.perVerse": "该译本逐节向提供商发起请求。较长的章节（诗篇 119 篇有 176 节）可能需要一些时间。",
+  "edition.unavailableReason.NRSVue": "本部署没有附带 NRSVue 的 API.Bible 授权，因此无法加载该译本的文本。",
   "edition.notOffered": "不提供:{list}",
   "edition.notOffered.entry": "{name}（{code}）— {reason}",
   "edition.served.web": "WEB（《世界英语圣经》）",

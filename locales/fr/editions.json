@@ -19,6 +19,7 @@
   "edition.note.runtime": "{code} ne peut pas être chargée sur ce déploiement : {reason}. C'est une limite de configuration, pas une panne temporaire — choisissez une autre édition.",
   "edition.note.machine": "Texte généré par machine. Ce n'est pas une édition publiée et il n'a fait l'objet d'aucune révision éditoriale humaine.",
   "edition.note.perVerse": "Cette édition charge une requête par verset auprès du fournisseur. Un chapitre long (le Psaume 119 compte 176 versets) peut prendre du temps.",
+  "edition.unavailableReason.NRSVue": "Aucune licence API.Bible pour la NRSVue n’est rattachée à ce déploiement ; le texte ne peut donc pas être chargé.",
   "edition.notOffered": "Non proposé : {list}",
   "edition.notOffered.entry": "{name} ({code}) — {reason}",
   "edition.served.web": "la WEB (World English Bible)",

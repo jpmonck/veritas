@@ -8,6 +8,7 @@ import {
   type BibleEdition,
 } from '@/lib/bible/versions'
 import type { UnservedEditions } from '@/lib/bible/edition-availability'
+import { unavailableReasonText } from '@/lib/bible/edition-availability'
 import { useI18n } from '@/components/i18n-provider'
 import {
   editionGroupLabel,
@@ -84,14 +85,22 @@ export function EditionPicker({
 }: EditionPickerProps) {
   const { t } = useI18n()
   const selected = editionForCode(value)
-  const selectedRuntimeReason = selected ? unserved[selected.code] : undefined
+  // The static reason is a fact with a localised rendering; the environment's
+  // reason is quoted as it is. See `unavailableReasonText`.
+  const rawRuntimeReason = selected ? unserved[selected.code] : undefined
+  const selectedRuntimeReason =
+    rawRuntimeReason === undefined
+      ? undefined
+      : selected?.unavailable
+        ? unavailableReasonText(selected, t)
+        : rawRuntimeReason
   // Static unavailability is decided in the table; runtime unavailability is
   // decided per request. Both are named below the control, never offered.
   const missing = [
     ...unavailableEditions().map((edition) => ({
       code: edition.code,
       name: edition.name,
-      reason: edition.unavailable ?? 'unavailable',
+      reason: unavailableReasonText(edition, t),
     })),
     ...Object.entries(unserved)
       .filter(([code]) => !unavailableEditions().some((edition) => edition.code === code))

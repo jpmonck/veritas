@@ -60,6 +60,10 @@ export type TranslationNamespace =
   // data-shaped strings: 66 keys that every locale must carry exactly, and
   // that no chrome key should ever shadow.
   | 'books'
+  // The site footer: the tagline, the two link columns and the feature chips
+  // with their explanations. Kept out of `components` because it renders on
+  // every route, so its keys are the site's, not one component's.
+  | 'footer'
 
 export async function loadMessages(
   locale: SupportedLocale,
@@ -100,6 +104,7 @@ export async function loadAllMessages(locale: SupportedLocale): Promise<Record<s
     'editions',
     'translate',
     'books',
+    'footer',
   ]
   const allMessages: Record<string, string> = {}
 

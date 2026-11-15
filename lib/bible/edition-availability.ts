@@ -80,7 +80,7 @@ export function editionSelectionProblem(
     return format(t, 'reader.error.unavailableEdition', '{name} ({code}) cannot be served: {reason}', {
       name: requested.name,
       code: requested.code,
-      reason: requested.unavailable,
+      reason: unavailableReasonText(requested, t),
     })
   }
   const reason = unserved[requested.code]
@@ -93,6 +93,29 @@ export function editionSelectionProblem(
     )
   }
   return null
+}
+
+/**
+ * The static "this edition cannot be served" reason, in the reader's language.
+ *
+ * The reason itself is a FACT and stays in `BIBLE_EDITIONS` as English: the
+ * edition API's error body and the environment check quote it, and a reader
+ * matching a message against a log must see the same words. Only the rendering
+ * is localised, and only for the reason authored in the table — an
+ * environment-derived reason (`no SCRIPTURE_API_KEY is configured …`) is a
+ * runtime fact and is quoted verbatim by its frames.
+ *
+ * The licence statement is translated as the same statement, never replaced by
+ * a different claim, and the proper nouns (`API.Bible`, `NRSVue`) are not
+ * translated in any locale.
+ */
+export function unavailableReasonText(
+  edition: BibleEdition,
+  t?: (key: string, fallback?: string) => string,
+): string {
+  const fact = edition.unavailable ?? ''
+  if (!fact || !t) return fact
+  return t(`edition.unavailableReason.${edition.code}`, fact)
 }
 
 /** `{name}` substitution shared by the three refusals. */
