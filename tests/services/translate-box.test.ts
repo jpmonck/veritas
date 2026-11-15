@@ -17,6 +17,7 @@ import {
   validateBoxRequest,
 } from '@/lib/services/translate-box'
 import { detectBoxScript, hasTranslatableLetters } from '@/lib/translate-box/detect'
+import { isEchoTranslation } from '@/lib/translate-box/echo'
 import { BOX_MAX_CHARS, BOX_TIMEOUT_MS } from '@/lib/translate-box/limits'
 import {
   BOX_TARGET_LANGUAGES,
@@ -202,6 +203,34 @@ describe('the cache key covers every input that changes the answer', () => {
 
   it('exposes a 32-hex digest of the source text for the row check', () => {
     expect(boxSourceDigest(base.text)).toMatch(/^[0-9a-f]{32}$/)
+  })
+})
+
+describe('an echo is never presented as a translation', () => {
+  it('recognises the reported case: the input handed back unchanged', () => {
+    expect(isEchoTranslation('shedar mor', 'shedar mor')).toBe(true)
+    expect(isEchoTranslation('mor', 'mor')).toBe(true)
+  })
+
+  it('treats case, pointing, punctuation and spacing as the same text', () => {
+    expect(isEchoTranslation('shedar mor', 'Shedar  Mor.')).toBe(true)
+    expect(isEchoTranslation('shedar mor', 'Shedar, mor')).toBe(true)
+    expect(isEchoTranslation('בְּרֵאשִׁית בָּרָא', 'בראשית ברא')).toBe(true)
+  })
+
+  it('does not call a real translation an echo', () => {
+    expect(isEchoTranslation('elohim shaddai', 'God Almighty')).toBe(false)
+    expect(isEchoTranslation('shedar mor', 'shedar myrrh')).toBe(false)
+    expect(isEchoTranslation('The Lord is my shepherd.', 'Le Seigneur est mon berger.')).toBe(
+      false,
+    )
+    // A proper name may survive a translation without the text being unchanged.
+    expect(isEchoTranslation('David', 'David, le roi')).toBe(false)
+  })
+
+  it('refuses to call an empty reply an echo', () => {
+    expect(isEchoTranslation('mor', '')).toBe(false)
+    expect(isEchoTranslation('', '')).toBe(false)
   })
 })
 

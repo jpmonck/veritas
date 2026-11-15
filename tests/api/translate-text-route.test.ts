@@ -27,6 +27,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 interface CacheRow {
   translation: string
+  original_text?: string | null
   metadata: Record<string, unknown> | null
 }
 
@@ -39,6 +40,21 @@ const state = vi.hoisted(() => ({
   durable: false,
   /** The session `createServerSupabaseClient().auth.getUser()` reports. */
   user: { id: 'user-1' } as { id: string } | null,
+}))
+
+// The lexicon signal reads the ten-minute cached catalogue. These route tests
+// are about the response contract, so the signal is a canned value and the
+// catalogue is never touched.
+const lexicon = vi.hoisted(() => ({
+  calls: 0,
+  result: null as unknown,
+}))
+
+vi.mock('@/lib/translate-box/lexicon-signal', () => ({
+  describeLatinTokens: async () => {
+    lexicon.calls += 1
+    return lexicon.result
+  },
 }))
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -99,6 +115,7 @@ import { POST } from '@/app/api/translate/text/route'
 import {
   BOX_MACHINE_LABEL,
   BOX_MAX_CHARS,
+  BOX_UNCHANGED_LABEL,
   boxSourceDigest,
 } from '@/lib/services/translate-box'
 
@@ -138,6 +155,8 @@ beforeEach(() => {
   state.rpcCalls = []
   state.durable = false
   state.user = { id: 'user-1' }
+  lexicon.calls = 0
+  lexicon.result = null
   process.env.DEEPSEEK_API_KEY = 'test-deepseek-key'
   providerFetch = vi.fn(async () => providerReply('Bonjour le monde.'))
   vi.stubGlobal('fetch', providerFetch)
@@ -212,6 +231,124 @@ describe('the gate is the API', () => {
     expect(body.translation).toBe('Bonjour le monde.')
     expect(body.machineGenerated).toBe(true)
     expect(body.label).toBe(BOX_MACHINE_LABEL)
+  })
+})
+
+describe('an echoed reply is a state, never a translation', () => {
+  const SIGNAL = {
+    checked: true,
+    tokens: [
+      {
+        token: 'shedar',
+        resolved: true,
+        strongsNumber: 'H7712',
+        lemma: 'שְׁדַר',
+        gloss: 'to strive',
+        language: 'aramaic',
+      },
+      {
+        token: 'mor',
+        resolved: true,
+        strongsNumber: 'H4753',
+        lemma: 'מֹר',
+        gloss: 'myrrh',
+        language: 'hebrew',
+      },
+    ],
+  }
+
+  it('marks an unchanged reply, relabels it, and records the state on the row', async () => {
+    providerFetch = vi.fn(async () => providerReply('shedar mor'))
+    vi.stubGlobal('fetch', providerFetch)
+    lexicon.result = SIGNAL
+
+    const response = await POST(
+      request({ text: 'shedar mor', sourceLanguage: 'auto', targetLanguage: 'en' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.translation).toBe('shedar mor')
+    expect(body.status).toBe('unchanged')
+    expect(body.unchanged).toBe(true)
+    // The reader is told what happened, not handed the input as a rendering.
+    expect(body.label).toBe(BOX_UNCHANGED_LABEL)
+    expect(body.label).not.toBe(BOX_MACHINE_LABEL)
+    expect(body.label).toMatch(/unchanged/i)
+    expect(body.label).toMatch(/not a translation/i)
+    // The write carries the state too, so a cache hit cannot resurrect the echo
+    // as a translation on a later request.
+    expect(state.upserts[0]?.['metadata']).toMatchObject({ unchanged: true })
+    expect(state.upserts[0]?.['translation']).toBe('shedar mor')
+  })
+
+  it('still says a real translation is a translation, and never asks the lexicon', async () => {
+    const response = await POST(request(HELLO))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.status).toBe('translated')
+    expect(body.unchanged).toBe(false)
+    expect(body.label).toBe(BOX_MACHINE_LABEL)
+    expect(body.lexicon).toBeUndefined()
+    expect(lexicon.calls).toBe(0)
+  })
+
+  it('carries the lexicon reading beside an unchanged reply', async () => {
+    providerFetch = vi.fn(async () => providerReply('shedar mor'))
+    vi.stubGlobal('fetch', providerFetch)
+    lexicon.result = SIGNAL
+
+    const response = await POST(
+      request({ text: 'shedar mor', sourceLanguage: 'auto', targetLanguage: 'en' }),
+    )
+    const body = await response.json()
+
+    expect(body.lexicon.checked).toBe(true)
+    const mor = body.lexicon.tokens.find(
+      (token: { token: string }) => token.token === 'mor',
+    )
+    expect(mor.strongsNumber).toBe('H4753')
+    expect(mor.gloss).toBe('myrrh')
+    const shedar = body.lexicon.tokens.find(
+      (token: { token: string }) => token.token === 'shedar',
+    )
+    expect(shedar.language).toBe('aramaic')
+  })
+
+  it('serves a cached row that is an echo as unchanged, without the provider', async () => {
+    state.cacheRow = {
+      translation: 'shedar mor',
+      original_text: 'shedar mor',
+      metadata: { sourceDigest: boxSourceDigest('shedar mor') },
+    }
+
+    const response = await POST(
+      request({ text: 'shedar mor', sourceLanguage: 'auto', targetLanguage: 'en' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.cached).toBe(true)
+    expect(body.unchanged).toBe(true)
+    expect(body.label).toBe(BOX_UNCHANGED_LABEL)
+    expect(providerFetch).not.toHaveBeenCalled()
+  })
+
+  it('re-detects an unflagged echo stored before this contract existed', async () => {
+    // No metadata flag and no `unchanged` column value: the row was written by
+    // the old code that served echoes as translations.
+    state.cacheRow = {
+      translation: 'shedar mor',
+      original_text: 'shedar mor',
+      metadata: { sourceDigest: boxSourceDigest('shedar mor') },
+    }
+
+    const body = await (
+      await POST(request({ text: 'shedar mor', sourceLanguage: 'auto', targetLanguage: 'en' }))
+    ).json()
+
+    expect(body.status).toBe('unchanged')
   })
 })
 

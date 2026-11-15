@@ -12,7 +12,12 @@
  *  - the detection line never names a language the script cannot support (see
  *    `lib/translate-box/detect.ts`); ambiguous cases say so and the reader can
  *    override the source;
- *  - the result is ALWAYS labelled machine-generated, and carries no citation;
+ *  - the result is ALWAYS labelled, and carries no citation: a translation as
+ *    machine-generated, an unchanged reply as unchanged — never as a
+ *    translation, which is the state reported when `shedar mor` came back
+ *    verbatim (it gets its own card, its own label and an explanation, and the
+ *    reader may be told what the lexicon says about the words, see
+ *    `lib/services/translate-box.ts`);
  *  - when the provider key is missing the box says which key and substitutes
  *    nothing.
  *
@@ -42,6 +47,8 @@ import {
   type BoxTargetLanguage,
 } from '@/lib/translate-box/languages'
 import { detectBoxScript, hasTranslatableLetters } from '@/lib/translate-box/detect'
+import { isEchoTranslation } from '@/lib/translate-box/echo'
+import type { BoxLexiconSignal, BoxTokenReading } from '@/lib/translate-box/lexicon-signal'
 import { BOX_MAX_CHARS } from '@/lib/translate-box/limits'
 
 interface BoxOutput {
@@ -50,6 +57,14 @@ interface BoxOutput {
   latencyMs: number
   citationsRemoved: number
   target: BoxTargetLanguage
+  /**
+   * The provider returned the input unchanged. `translation` in this state is
+   * NOT a translation and is never presented as one: the card says what
+   * happened and the reader keeps the explanation beside the text.
+   */
+  unchanged: boolean
+  /** Checked server-side, and only for a short Latin-script input on an echo. */
+  lexicon: BoxLexiconSignal | null
 }
 
 /** English fallbacks, so the box renders correctly before the catalogue loads. */
@@ -90,6 +105,22 @@ function fill(template: string, values: Record<string, string | number>): string
     (text, [key, value]) => text.split(`{${key}}`).join(String(value)),
     template,
   )
+}
+
+/**
+ * A shape guard for the server's lexicon signal. The payload is ours, but the
+ * card must not throw on a body it does not recognise: an unrecognised signal
+ * is dropped rather than guessed at.
+ */
+function isLexiconSignal(value: unknown): value is BoxLexiconSignal {
+  if (!value || typeof value !== 'object') return false
+  const signal = value as { checked?: unknown; tokens?: unknown }
+  if (signal.checked !== true || !Array.isArray(signal.tokens)) return false
+  return signal.tokens.every((token) => {
+    if (!token || typeof token !== 'object') return false
+    const reading = token as BoxTokenReading
+    return typeof reading.token === 'string' && typeof reading.resolved === 'boolean'
+  })
 }
 
 export function TranslateBox() {
@@ -187,6 +218,11 @@ export function TranslateBox() {
     setOutput(null)
     setCopied(false)
 
+    // The text this request is about. The reader may edit the box while the
+    // provider is working, and `changeText` clears the result, so the echo test
+    // must compare the reply to what was actually sent.
+    const submitted = text
+
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 30_000)
     try {
@@ -233,12 +269,23 @@ export function TranslateBox() {
         return
       }
 
+      const translation = String(payload.translation ?? '')
+      // The server stamps the state; the client checks too, so a reply that is
+      // an echo can never be rendered as a translation even if the stamp is
+      // missing (an older API, a relay, a cached body).
+      const unchanged =
+        payload.unchanged === true ||
+        payload.status === 'unchanged' ||
+        isEchoTranslation(submitted, translation)
+
       setOutput({
-        translation: String(payload.translation ?? ''),
+        translation,
         cached: payload.cached === true,
         latencyMs: Number(payload.latencyMs ?? 0),
         citationsRemoved: Number(payload.citationsRemoved ?? 0),
         target,
+        unchanged,
+        lexicon: unchanged && isLexiconSignal(payload.lexicon) ? payload.lexicon : null,
       })
     } catch (caught) {
       const aborted = caught instanceof Error && caught.name === 'AbortError'
@@ -327,6 +374,15 @@ export function TranslateBox() {
               <>
                 <span className="font-semibold">{t('translate.box.detected', 'Detected')}: </span>
                 {t(detection.labelKey, DETECTION_FALLBACKS[detection.labelKey])}
+                {detection.family === 'latin-script' && (
+                  <span className="text-gray-500">
+                    {' '}
+                    {t(
+                      'translate.box.detected.transliterationNote',
+                      'Hebrew or Aramaic written in Latin letters looks the same as English, French or Spanish here, so this line cannot tell them apart.',
+                    )}
+                  </span>
+                )}
                 {detection.ambiguous && (
                   <span className="text-gray-500">
                     {' '}
@@ -500,7 +556,95 @@ export function TranslateBox() {
           </p>
         )}
 
-        {output && (
+        {output && output.unchanged && (
+          <section
+            aria-labelledby={ids.outputHeading}
+            className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4"
+          >
+            <h3 id={ids.outputHeading} className="text-sm font-semibold text-amber-900">
+              {t('translate.box.unchangedHeading', 'Returned unchanged — not a translation')}
+            </h3>
+            <p className="mt-1 text-sm leading-relaxed text-amber-900">
+              {t(
+                'translate.box.unchangedBody',
+                'The provider sent this text back exactly as you entered it, so nothing here is a rendering of it. That usually means it read the words as a proper name, or as a transliteration it could not resolve. Nothing has been added, changed or guessed.',
+              )}
+            </p>
+            <p
+              id={ids.output}
+              lang={boxLanguage(output.target)?.langTag ?? output.target}
+              dir={boxLanguage(output.target)?.dir ?? 'ltr'}
+              className="mt-2 whitespace-pre-wrap break-words rounded border border-amber-200 bg-white/70 px-3 py-2 text-base leading-relaxed text-gray-900"
+            >
+              {output.translation}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="rounded border border-amber-400 bg-amber-100 px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-900">
+                {t('translate.box.unchangedLabel', 'Returned unchanged · not a translation')}
+              </span>
+              <span className="text-xs text-gray-600">
+                {t('translate.box.unchangedWhen', 'the provider returned this text unchanged')}
+                {' · '}
+                {output.latencyMs} ms
+              </span>
+            </div>
+
+            {output.lexicon && output.lexicon.tokens.length > 0 && (
+              <div className="mt-3 border-t border-amber-200 pt-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">
+                  {t(
+                    'translate.box.lexiconHeading',
+                    'What the Hebrew/Aramaic lexicon says about these words',
+                  )}
+                </p>
+                <ul className="mt-1 space-y-1 text-sm text-gray-800">
+                  {output.lexicon.tokens.map((reading) => (
+                    <li key={reading.token}>
+                      {reading.resolved && reading.strongsNumber ? (
+                        <>
+                          {fill(
+                            t(
+                              reading.language === 'aramaic'
+                                ? 'translate.box.lexiconMatchAramaic'
+                                : 'translate.box.lexiconMatch',
+                              reading.language === 'aramaic'
+                                ? '“{token}” matches {number} {lemma} — “{gloss}” (listed as Aramaic)'
+                                : '“{token}” matches {number} {lemma} — “{gloss}”',
+                            ),
+                            {
+                              token: reading.token,
+                              number: reading.strongsNumber,
+                              lemma: reading.lemma ?? '',
+                              gloss: reading.gloss ?? '',
+                            },
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-gray-700">
+                          {fill(
+                            t(
+                              'translate.box.lexiconNoMatch',
+                              '“{token}” does not match any entry in the Hebrew/Aramaic lexicon by this spelling.',
+                            ),
+                            { token: reading.token },
+                          )}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-xs text-gray-600">
+                  {t(
+                    'translate.box.lexiconNote',
+                    'A lexicon match names the entry a word could be; it is not a translation of the sentence. A miss only means this spelling has no entry — the same word is often written more than one way.',
+                  )}
+                </p>
+              </div>
+            )}
+          </section>
+        )}
+
+        {output && !output.unchanged && (
           <section
             aria-labelledby={ids.outputHeading}
             className="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-4"

@@ -28,6 +28,10 @@
  *  - output is always labelled machine-generated, never an edition;
  *  - output may not contain a chapter:verse citation (stripped if the model
  *    adds one, and the strip is counted in the response);
+ *  - a reply identical to the input is a distinct state (`unchanged`), not a
+ *    translation: the reader is told the text came back verbatim and why that
+ *    may be, because presenting an echo as a rendering asserts something the
+ *    provider did not do;
  *  - the box never looks up a verse, never shows Strong's numbers and never
  *    claims its input is Scripture;
  *  - the source languages are named at script level ("Hebrew or Aramaic"),
@@ -59,15 +63,21 @@ import {
   type BoxTargetLanguage,
 } from '@/lib/translate-box/languages'
 import { detectBoxScript, hasTranslatableLetters, type BoxDetection } from '@/lib/translate-box/detect'
+import { isEchoTranslation } from '@/lib/translate-box/echo'
+import {
+  describeLatinTokens,
+  type BoxLexiconSignal,
+} from '@/lib/translate-box/lexicon-signal'
 import {
   BOX_MAX_CHARS,
   BOX_MACHINE_LABEL,
   BOX_TIMEOUT_MS,
+  BOX_UNCHANGED_LABEL,
 } from '@/lib/translate-box/limits'
 
 // Re-exported for the route's error bodies and for tests. The values live in a
 // dependency-free module so the client can import them too.
-export { BOX_MAX_CHARS, BOX_MACHINE_LABEL, BOX_TIMEOUT_MS }
+export { BOX_MAX_CHARS, BOX_MACHINE_LABEL, BOX_TIMEOUT_MS, BOX_UNCHANGED_LABEL }
 
 /**
  * Versioned like `translate-v1`: a prompt change bumps this, so a stale
@@ -109,6 +119,20 @@ export interface BoxResult {
   latencyMs: number
   citationsRemoved: number
   detected: BoxDetection
+  /**
+   * `unchanged` means the provider (or a cached reply) sent the input back with
+   * no new letters. There is no translation to show, and callers must not
+   * present `text` as one; the route relabels the payload and the box renders a
+   * distinct state.
+   */
+  status: 'translated' | 'unchanged'
+  unchanged: boolean
+  /**
+   * Only set on the unchanged path, and only for a short Latin-script input:
+   * what the corpus lexicon says about each typed token. Absent when the
+   * question does not apply (non-Latin script, prose) or the check was too slow.
+   */
+  lexicon?: BoxLexiconSignal
 }
 
 export interface BoxFailure {
@@ -362,16 +386,20 @@ function writableClient(): SupabaseClient | null {
 
 interface CachedRow {
   translation: string
+  original_text: string | null
   metadata: Record<string, unknown> | null
 }
 
-async function readCache(request: BoxRequest, digest: string): Promise<string | null> {
+async function readCache(
+  request: BoxRequest,
+  digest: string,
+): Promise<{ text: string; unchanged: boolean } | null> {
   const client = readableClient()
   if (!client) return null
   try {
     const { data, error } = await client
       .from('cached_translations')
-      .select('translation, metadata')
+      .select('translation, original_text, metadata')
       .eq('reference', boxCacheKey(request))
       .eq('source_language', request.sourceLanguage)
       .eq('ui_language', request.targetLanguage)
@@ -387,7 +415,13 @@ async function readCache(request: BoxRequest, digest: string): Promise<string | 
     // manually edited row.
     const storedDigest = data.metadata?.['sourceDigest']
     if (typeof storedDigest === 'string' && storedDigest !== digest) return null
-    return text
+    // An echo is re-detected on read as well as on write. Rows written before
+    // this contract existed hold an unchanged reply with no flag; they must not
+    // start being served as translations just because they are already stored.
+    const storedOriginal = typeof data.original_text === 'string' ? data.original_text : ''
+    const unchanged =
+      data.metadata?.['unchanged'] === true || isEchoTranslation(storedOriginal, text)
+    return { text, unchanged }
   } catch (error) {
     logger.warn('Translate box cache read failed; generating instead', error)
     return null
@@ -399,6 +433,7 @@ async function writeCache(
   digest: string,
   text: string,
   citationsRemoved: number,
+  unchanged: boolean,
 ): Promise<void> {
   const client = writableClient()
   if (!client) {
@@ -426,8 +461,9 @@ async function writeCache(
           sourceDigest: digest,
           promptVersion: BOX_PROMPT_VERSION,
           machineGenerated: true,
-          label: BOX_MACHINE_LABEL,
+          label: unchanged ? BOX_UNCHANGED_LABEL : BOX_MACHINE_LABEL,
           citationsRemoved,
+          ...(unchanged ? { unchanged: true } : {}),
         },
         usage_count: 1,
         last_accessed: now,
@@ -511,13 +547,16 @@ export async function translateBoxText(request: BoxRequest): Promise<BoxOutcome>
   if (cached) {
     return {
       ok: true,
-      text: cached,
+      text: cached.text,
       provider: BOX_PROVIDER,
       model: BOX_MODEL,
       cached: true,
       latencyMs: Date.now() - started,
       citationsRemoved: 0,
       detected,
+      status: cached.unchanged ? 'unchanged' : 'translated',
+      unchanged: cached.unchanged,
+      ...(cached.unchanged ? { lexicon: await lexiconFor(request.text) } : {}),
     }
   }
 
@@ -554,7 +593,11 @@ export async function translateBoxText(request: BoxRequest): Promise<BoxOutcome>
     }
   }
 
-  await writeCache(request, digest, text, removed)
+  // The provider sometimes answers with the input itself. That is not a
+  // translation, and every caller below treats it as a distinct state.
+  const unchanged = isEchoTranslation(request.text, text)
+
+  await writeCache(request, digest, text, removed, unchanged)
 
   return {
     ok: true,
@@ -565,5 +608,23 @@ export async function translateBoxText(request: BoxRequest): Promise<BoxOutcome>
     latencyMs: Date.now() - started,
     citationsRemoved: removed,
     detected,
+    status: unchanged ? 'unchanged' : 'translated',
+    unchanged,
+    ...(unchanged ? { lexicon: await lexiconFor(request.text) } : {}),
+  }
+}
+
+/**
+ * The lexicon signal is only asked for on the unchanged path, and it is allowed
+ * to fail silently: an unavailable or slow catalogue means the box says less,
+ * never something untrue. See `lib/translate-box/lexicon-signal.ts` for the
+ * measured cost and the 250 ms ceiling.
+ */
+async function lexiconFor(text: string): Promise<BoxLexiconSignal | undefined> {
+  try {
+    return (await describeLatinTokens(text)) ?? undefined
+  } catch (error) {
+    logger.warn('Translate box lexicon check failed; omitting the signal', error)
+    return undefined
   }
 }

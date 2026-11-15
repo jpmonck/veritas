@@ -54,6 +54,7 @@ import { logger } from '@/lib/logger'
 import {
   BOX_MAX_CHARS,
   BOX_MACHINE_LABEL,
+  BOX_UNCHANGED_LABEL,
   translateBoxText,
   validateBoxRequest,
 } from '@/lib/services/translate-box'
@@ -171,14 +172,21 @@ export async function POST(request: NextRequest) {
   return NextResponse.json(
     {
       success: true,
+      // `translation` is present in both states so an older client does not
+      // break, but only `status: "translated"` means it is a translation. On
+      // `unchanged` the provider handed the input back and no rendering exists;
+      // the label says so rather than asserting one.
       translation: result.text,
-      label: BOX_MACHINE_LABEL,
+      status: result.status,
+      unchanged: result.unchanged,
+      label: result.unchanged ? BOX_UNCHANGED_LABEL : BOX_MACHINE_LABEL,
       machineGenerated: true,
       provider: result.provider,
       model: result.model,
       cached: result.cached,
       latencyMs: result.latencyMs,
       citationsRemoved: result.citationsRemoved,
+      ...(result.lexicon ? { lexicon: result.lexicon } : {}),
       source: {
         requested: validation.sourceLanguage,
         detected: {
