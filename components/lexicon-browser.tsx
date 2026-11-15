@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { LexiconEntry, LexiconLanguage, LexiconSearchMatch } from '@/lib/services/lexicon-catalog'
 import { describeDecomposition } from '@/lib/services/transliteration-match'
+import { PhraseResults } from '@/components/phrase-results'
 
 // `Language` mirrors the languages the catalogue knows about, including Latin,
 // which is served from the Vulgate corpus rather than a Strong's lexicon.
@@ -36,6 +37,13 @@ export function LexiconBrowser() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [hasMore, setHasMore] = useState(false)
+
+  // Two or more words are read as a phrase: verses where those words stand
+  // next to each other. This is a separate result type from the entry list
+  // below, and it is only requested when the query really has two words, so a
+  // single-word search makes exactly the requests it made before.
+  const phraseQuery =
+    queryParam.trim().split(/[\s\u05BE]+/).filter(Boolean).length >= 2 ? queryParam.trim() : ''
 
   useEffect(() => {
     setDraft(queryParam)
@@ -91,6 +99,11 @@ export function LexiconBrowser() {
             and names the preposition בְּ the token carries, without pretending the fused form is its own word.
             Latin is the Clementine Vulgate. It has no Strong’s numbers; the linked ones are the Greek or Hebrew words that Latin lemma translates. Psalm numbers in that edition follow the Greek.
           </p>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            Two or more words are read as a phrase: the verses where those words are consecutive tokens, in that
+            order, with the article and other bound prefixes allowed inside a token. The entry list below still
+            answers the words on their own.
+          </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {LANGUAGES.map((item) => (
               <Button
@@ -121,6 +134,8 @@ export function LexiconBrowser() {
           />
           <Button type="submit">Search</Button>
         </form>
+
+        {phraseQuery ? <PhraseResults key={phraseQuery} query={phraseQuery} /> : null}
 
         <div className="mt-4 flex flex-wrap gap-1">
           <Button

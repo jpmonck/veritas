@@ -916,7 +916,7 @@ None of these is a regression introduced by round 7; all are measured on
   H8550 “Thummim”. (An earlier note said #2; the live order is #1.)
 - **Multi-word phrases are unsupported.** `rosh hashanah`, `el shaddai` and
   `yom kippur` all return 0 rows; the catalogue is searched one token at a
-  time.
+  time. (Superseded 2026-11-15 — see “Multi-word phrase search” below.)
 - **`devar` → H1697 at #2**, behind H3810 “Lo-debar”, because the hyphenated
   proper name folds to the same key.
 - **`bet` resolves to an attested b+et composition** (H6256 עֵת “time” at #1
@@ -941,3 +941,116 @@ place, is visible in the database, is testable with SQL, and can be inspected
 without reading application code. An expanding set of alias keys in
 `lib/services/*` cannot be reviewed as a whole, cannot be indexed, and will
 keep producing one new collision per round. Do not repeat rounds 1–6.
+
+## Multi-word phrase search (2026-11-15)
+
+A phrase is **consecutive tokens in `hebrew_occurrences` / `greek_occurrences`,
+in the order the reader wrote them**. Nothing maps a name to a verse. The only
+inputs to the database are candidate Strong's numbers per component and the
+component positions; if the corpus does not write the words next to each other
+there is no row. `lib/services/phrase-search.ts` is the engine,
+`app/api/lexicon/phrase/route.ts` the endpoint, `components/phrase-results.tsx`
+the block rendered above the entry list on `/lexicon?q=…` (only when the query
+has two or more words, so a single-word page makes exactly the requests it made
+before).
+
+### The three cases, verified against the database
+
+| query | result |
+| --- | --- |
+| `el shaddai` | 11 verses: Gen 17:1, 28:3, 35:11, 43:14, 48:3, Exod 6:3 (אֵל שַׁדַּי) plus Job 8:5, 13:3, 15:25, 35:13, Ezek 10:5 (prepositional וְ/אֶל שַׁדַּי). |
+| `yom kippur` | 3 verses: Lev 23:27, 23:28, 25:9. `yom hakippurim` narrows to 2 (23:27, 25:9) by requiring the article. |
+| `rosh hashanah` | **0 verses.** One verse has the two words adjacent (Ezek 40:1, בְּ/רֹאשׁ הַ/שָּׁנָה) and is shown only as an explanation of the zero. |
+
+`el` is one Latin string for two words — אֵל “God” (H410) and the preposition
+אֶל (H413). Both are searched, each line prints the pointed form and number the
+verse has, and a note says so: “11 verses” must not imply one word. Pointed
+input (אֵל שַׁדַּי) keeps its pointing and returns the 8 verses that really have
+אֵל, because the exact-pointed lemma lookup runs before the unpointed one.
+
+`rosh hashanah` carries an editorial note (never a verse mapping): the Tanakh
+calls the day יוֹם תְּרוּעָה (Num 29:1) and זִכְרוֹן תְּרוּעָה (Lev 23:24). Those
+two phrases are stored as *phrases* and run through the same adjacency engine,
+so the verses printed under them were found by the corpus, not by a table. If a
+term ever stops occurring, its verse disappears instead of going stale.
+
+### Adjacency rule
+
+- **Gap 0, strict order.** `p_max_gap` exists and a non-zero value is honoured
+  as “near adjacency”, but the application only ever requests 0: a phrase with a
+  hole is a different claim and the UI has no way to label it as one.
+- **Fused prefixes are inside a token, not between tokens.** `הַ/כִּפֻּרִים` is
+  one `hebrew_occurrences` row; its lexical core is matched by `hebrew_word_id`,
+  so a bare component (`kippurim`) matches it. When the reader writes the
+  article (`hakippurim`), the component carries `article: true` and the SQL
+  additionally requires `Td`/`Rd` at a segment boundary in the stored
+  morphology (`ANcmsd/Td` — the Aramaic postpositive article — does not count).
+- Order is never relaxed. `shepherd my is lord the` finds nothing.
+
+### Reused, not re-invented
+
+`foldTransliteration`, `hebrewSpellingAliasKey(s)`, `hebrewCoreAliasKeys`,
+`hebrewPluralSpellings`, `matchPrefixChains` and the H9000 bound-prefix
+inventory from `lib/services/transliteration-match.ts`;
+`greekInflectedSpellings` from `greek-inflection.ts`; `rankLexiconEntry` /
+`locateGlossMatch` / `glossTier` and `LEXICON_RANK` from `lexicon-ranking.ts`;
+`cleanLexiconQuery` and the cached catalogue from `lexicon-catalog.ts`;
+`hebrewStoredVerseCitation` (round 6) and the new `greekStoredVerseCitation`.
+The only new folding is `-ai`/`-ay` at the end of a transliteration (שַׁדַּי is
+`shaddai` or `shadday`), applied inside the phrase component lookup only — the
+shared folds were not touched, so single-word search is byte-identical.
+
+### Performance and the plan fix
+
+`public.search_phrase_tokens(p_language, p_components, p_anchor, p_book_order,
+p_max_gap, p_limit)` (`20261115140000_phrase_search.sql`, replaced by
+`20261115170000_phrase_search_literal_plan.sql`) joins the occurrence table to
+itself, growing outwards from the rarest component. No new index: the existing
+`hebrew_occurrences_verse_word_index_key (book, chapter, verse, word_index)` and
+`greek_occurrences_verse_position_key (book, chapter, verse, position)` cover it.
+
+The first version passed gap/limit/numbers as parameters. Measured with the
+parameterised statement: `yom kippur` 6.8 ms, `el shaddai` 7.6 ms, but H853 +
+H834 (אֵת אֲשֶׁר, the commonest pair in the corpus) **9.46 s** — and 1.7 s on a
+re-run. The same statement with the values written out ran in 170 ms. The
+literal-plan version emits `next.pos = prev.pos + 1` (equality, so the fourth
+column of the composite index is usable), `array['H3117','H3118']::text[]` for
+the numbers (each validated against `^[HGA][0-9]{1,5}$`), and the limit as a
+literal. After the fix, `EXPLAIN ANALYZE` on the function:
+
+| phrase | anchor | rows | execution |
+| --- | --- | --- | --- |
+| `yom kippur` | H3725 (8) | 3 | **7.2 ms** |
+| `el shaddai` | H7706 (48) | 11 | **9.0 ms** |
+| אֵת אֲשֶׁר (worst case) | H834 (5.5k) | 167 | **142.8 ms** |
+
+Both take index probes per outer row; nothing scans a table. A page of results
+reads its verse context in **one** PostgREST request per language (an `or`
+filter over the page's `(book, chapter, verse)` triples), never one per verse.
+
+### Citations
+
+Every hit is cited through `hebrewStoredVerseCitation` or
+`greekStoredVerseCitation`, which translate the stored MT/TAGNT coordinate into
+the reader's numbering and return `null` when the versification table cannot
+confirm the display. A `null` hit is dropped and counted (`uncited`), and the
+response says so. The stored `passage` column is never printed. Verified in the
+browser: `yom kippur` cites Leviticus 23:27, 23:28, 25:9 — a chapter with no
+offset — and the regression test pins a Nehemiah 10:32 → **10:31** phrase hit
+and a psalm-superscription hit being dropped.
+
+### Invariants for this surface
+
+1. A hit means the tokens are adjacent in the corpus. Never synthesise a verse
+   from a name.
+2. `rosh hashanah`-style names return zero and explain; the explanation may
+   name different phrases, and any verse shown under them must come from the
+   same adjacency search.
+3. Never print the stored coordinate. Cite through the citation modules, or
+   cite nothing.
+4. Gap 0 only unless the UI labels near adjacency.
+5. A Latin word that fits several words written alike keeps all of them and
+   says so — it must not silently pick one.
+6. Single-word search is untouched: `tests/services/lexicon-search-regression.test.ts`
+   remains the guard, and every phrase test asserts against a hand-built
+   catalogue rather than the live one.

@@ -300,6 +300,34 @@ function corpus(): SupabaseClient | null {
   return createClient(url, key)
 }
 
+/**
+ * The corpus client, for callers that need the occurrence tables rather than
+ * the catalogue (multi-word phrase search, see `lib/services/phrase-search.ts`).
+ * Same credentials and same RLS as every catalogue read; nothing here widens
+ * access.
+ */
+export function getLexiconCorpusClient(): SupabaseClient | null {
+  return corpus()
+}
+
+/**
+ * The cached catalogue rows for phrase search.
+ *
+ * Phrase search needs the same ~8,700 Hebrew / ~5,800 Greek rows single-word
+ * search ranks, and it needs them with the same ten-minute lifetime. Returning
+ * the cached array (rather than a copy) is deliberate: the phrase index is
+ * keyed on the array's identity, so a new catalogue automatically gets a new
+ * index and a dead one is collected.
+ */
+export async function loadCatalogForPhrase(
+  language: 'hebrew' | 'greek',
+): Promise<LexiconEntry[]> {
+  const client = corpus()
+  if (!client) return []
+  const catalog = await loadCatalog(client, language)
+  return catalog.words
+}
+
 export function cleanLexiconQuery(raw: string): string {
   // An apostrophe is a transliteration mark (`b'reshit`, `ha'aretz`), not a
   // word boundary. Deleting it keeps the typed form one token, which is how
