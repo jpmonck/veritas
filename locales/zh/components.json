@@ -1166,5 +1166,8 @@
   "word.study.inStudy": "已加入我的词汇研读",
   "word.study.save": "保存到我的词汇研读",
   "word.study.signIn": "登录后即可保存这个词",
-  "word.study.error": "无法保存该词。"
+  "word.study.error": "无法保存该词。",
+  "lexicon.untranslated.badge": "原文呈现",
+  "lexicon.untranslated.body": "BDB、TBESH、Gesenius、TBESG 与 Strong’s 均以原始英文呈现。这些是十九至二十世纪语文学的技术性参考文献，机器翻译会歪曲其中的论证；因此保留英文是刻意的编辑选择，而非缺少译文。",
+  "lexicon.untranslated.works": "{works} 以原文呈现：这是技术性参考文献，机器翻译会歪曲其内容。保留英文是刻意的编辑选择，而非缺少译文。"
 }

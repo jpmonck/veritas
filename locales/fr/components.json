@@ -1166,5 +1166,8 @@
   "word.study.inStudy": "Dans mon étude de mots",
   "word.study.save": "Enregistrer dans mon étude de mots",
   "word.study.signIn": "Connectez-vous pour enregistrer ce mot",
-  "word.study.error": "Impossible d’enregistrer ce mot."
+  "word.study.error": "Impossible d’enregistrer ce mot.",
+  "lexicon.untranslated.badge": "Non traduit",
+  "lexicon.untranslated.body": "BDB, TBESH, Gesenius, TBESG et Strong’s sont présentés dans leur anglais d’origine. Il s’agit de documentation technique de philologie des XIXe et XXe siècles, où une traduction automatique dénaturerait le raisonnement : l’anglais est donc conservé à dessein, et non faute de traduction.",
+  "lexicon.untranslated.works": "{works} — présenté sans traduction : c’est de la documentation technique, et une traduction automatique la dénaturerait. L’anglais est conservé à dessein, et non faute de traduction."
 }

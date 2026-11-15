@@ -8,6 +8,7 @@ import { LexiconFieldProvenance } from '@/components/personal-lexicon/lexicon-fi
 import { PersonalSplitSenses } from '@/components/personal-lexicon/personal-split-senses'
 import { CorpusSynthesisSection } from '@/components/lexicon-corpus-synthesis'
 import { CorpusStatsSection, ReferenceWorksSection } from '@/components/lexicon-reference-works'
+import { LexiconUntranslatedNote } from '@/components/lexicon-untranslated-note'
 import type { LexiconGlossLayer } from '@/lib/services/lexicon-catalog'
 import type {
   LexiconCorpusStats,
@@ -215,6 +216,9 @@ export function LexiconEntry({ strongs, language }: { strongs: string; language?
         </div>
       </section>
 
+      {(entry.references ?? []).length > 0 ? (
+        <LexiconUntranslatedNote works={(entry.references ?? []).map((group) => group.source.title)} />
+      ) : null}
       <ReferenceWorksSection groups={entry.references ?? []} strongs={entry.strongsNumber} />
       <CorpusStatsSection stats={entry.corpus ?? null} strongs={entry.strongsNumber} />
       <CorpusSynthesisSection analyses={entry.analysis ?? []} />

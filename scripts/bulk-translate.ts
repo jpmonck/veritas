@@ -13,7 +13,7 @@ dotenv.config({ path: '.env.local' });
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
 
-const TARGET_LOCALES = ['es', 'fr', 'zh'];
+const TARGET_LOCALES = ['es', 'fr', 'zh', 'zh-Hant'];
 const ENGLISH_LOCALE = 'en';
 
 interface TranslationConfig {
@@ -39,6 +39,7 @@ async function translateWithDeepSeek(
     es: 'Spanish',
     fr: 'French',
     zh: 'Chinese (Simplified)',
+    'zh-Hant': 'Chinese (Traditional, Taiwan/Hong Kong conventions)',
   };
 
   const prompt = `You are a professional translator specializing in theological and academic texts.
@@ -298,7 +299,7 @@ async function main() {
 Usage: npm run translate:bulk [options]
 
 Options:
-  --locales=es,fr,zh    Target locales (default: all)
+  --locales=es,fr,zh,zh-Hant    Target locales (default: all)
   --namespaces=home,search    Only translate specific namespaces
   --file=home.json     Translate a single file
 

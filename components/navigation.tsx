@@ -11,6 +11,14 @@ import { CREATE_NAV } from "@/lib/create-tools"
 import { useI18n } from "@/components/i18n-provider"
 
 interface NavItem {
+  /**
+   * The item's stable identifier. It is the React `key` and the segment of the
+   * catalogue key (`nav.<key>.name`), and it is never displayed. `name` and
+   * `description` are the English sources that the catalogue translates; the
+   * href is derived from neither.
+   */
+  key: string
+  /** English display text, used as the `t()` fallback and in the English UI. */
   name: string
   href: string
   description?: string
@@ -31,14 +39,14 @@ const navigationStructure: NavCategory[] = [
     key: "nav.study",
     icon: <BookOpen className="h-4 w-4" />,
     items: [
-      { name: "Lexicon", href: "/lexicon", description: "Greek, Hebrew, and Aramaic words, sounds, and glosses" },
-      { name: "My word study", href: "/word-study", description: "Your starred words and private study notes" },
-      { name: "Bible Reader", href: "/word/read", description: "Read any translation with lexical tools" },
-      { name: "Translate", href: "/translate", description: "Source words, lexicon glosses, and a published edition — or a labelled machine rendering" },
-      { name: "Learn Greek", href: "/education/greek", description: "Koine for the New Testament" },
-      { name: "Learn Hebrew", href: "/education/hebrew", description: "Hebrew for the Old Testament" },
-      { name: "Learn Aramaic", href: "/education/aramaic", description: "Aramaic for Daniel, Ezra, and a few New Testament words" },
-      { name: "Learn Latin", href: "/education/latin", description: "Ecclesiastical Latin for the Vulgate" },
+      { key: "lexicon", name: "Lexicon", href: "/lexicon", description: "Greek, Hebrew, and Aramaic words, sounds, and glosses" },
+      { key: "wordStudy", name: "My word study", href: "/word-study", description: "Your starred words and private study notes" },
+      { key: "bibleReader", name: "Bible Reader", href: "/word/read", description: "Read any translation with lexical tools" },
+      { key: "translate", name: "Translate", href: "/translate", description: "Source words, lexicon glosses, and a published edition — or a labelled machine rendering" },
+      { key: "learnGreek", name: "Learn Greek", href: "/education/greek", description: "Koine for the New Testament" },
+      { key: "learnHebrew", name: "Learn Hebrew", href: "/education/hebrew", description: "Hebrew for the Old Testament" },
+      { key: "learnAramaic", name: "Learn Aramaic", href: "/education/aramaic", description: "Aramaic for Daniel, Ezra, and a few New Testament words" },
+      { key: "learnLatin", name: "Learn Latin", href: "/education/latin", description: "Ecclesiastical Latin for the Vulgate" },
     ],
   },
   {
@@ -46,10 +54,10 @@ const navigationStructure: NavCategory[] = [
     key: "nav.explore",
     icon: <Compass className="h-4 w-4" />,
     items: [
-      { name: "Ask", href: "/", description: "A biblical question, answered from the text and the lexicon" },
-      { name: "Systematic Theology", href: "/search?category=explore&tab=systematic", description: "How a doctrine is taught across Scripture" },
-      { name: "Concept Tracer", href: "/search?category=explore&tab=concept", description: "Follow a theme through the canon" },
-      { name: "Geography", href: "/search?category=explore&tab=geography", description: "Places, journeys, and events" },
+      { key: "ask", name: "Ask", href: "/", description: "A biblical question, answered from the text and the lexicon" },
+      { key: "systematicTheology", name: "Systematic Theology", href: "/search?category=explore&tab=systematic", description: "How a doctrine is taught across Scripture" },
+      { key: "conceptTracer", name: "Concept Tracer", href: "/search?category=explore&tab=concept", description: "Follow a theme through the canon" },
+      { key: "geography", name: "Geography", href: "/search?category=explore&tab=geography", description: "Places, journeys, and events" },
     ],
   },
   {
@@ -57,6 +65,7 @@ const navigationStructure: NavCategory[] = [
     key: "nav.create",
     icon: <PenTool className="h-4 w-4" />,
     items: CREATE_NAV.map((tool) => ({
+      key: tool.id,
       name: tool.name,
       href: `/create?tab=${tool.id}`,
       description: tool.description,
@@ -67,10 +76,10 @@ const navigationStructure: NavCategory[] = [
     key: "nav.community",
     icon: <Users className="h-4 w-4" />,
     items: [
-      { name: "Community Hub", href: "/community", description: "Forums, study groups, and events" },
-      { name: "Study Groups", href: "/community#study-groups", description: "Reading groups you can join" },
-      { name: "Recent Discussions", href: "/community#trending", description: "What people have posted" },
-      { name: "Events", href: "/community#events", description: "Gatherings members have listed" },
+      { key: "communityHub", name: "Community Hub", href: "/community", description: "Forums, study groups, and events" },
+      { key: "studyGroups", name: "Study Groups", href: "/community#study-groups", description: "Reading groups you can join" },
+      { key: "recentDiscussions", name: "Recent Discussions", href: "/community#trending", description: "What people have posted" },
+      { key: "events", name: "Events", href: "/community#events", description: "Gatherings members have listed" },
     ],
   },
 ]
@@ -117,6 +126,14 @@ export function Navigation() {
     }
     return pathname?.includes(href.split("?")[0])
   }
+
+  /**
+   * Item display text. The catalogue key is built from `item.key`, never from
+   * the label or the href, so a translation can never move a link.
+   */
+  const itemName = (item: NavItem) => t(`nav.${item.key}.name`, item.name)
+  const itemDescription = (item: NavItem) =>
+    item.description ? t(`nav.${item.key}.description`, item.description) : ""
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border/40">
@@ -195,17 +212,17 @@ export function Navigation() {
                       <div className="space-y-1 max-h-[400px] overflow-y-auto">
                         {category.items.map((item) => (
                           <Link
-                            key={item.name}
+                            key={item.key}
                             href={item.href}
                             className="flex items-start p-3 rounded-md hover:bg-accent/5 transition-colors group/item"
                           >
                             <div className="flex-1 min-w-0">
                               <div className="text-sm font-medium text-foreground group-hover/item:text-accent transition-colors">
-                                {item.name}
+                                {itemName(item)}
                               </div>
                               {item.description && (
                                 <div className="text-xs text-muted-foreground mt-0.5">
-                                  {item.description}
+                                  {itemDescription(item)}
                                 </div>
                               )}
                             </div>
@@ -275,15 +292,15 @@ export function Navigation() {
                   <div className="ml-4 mt-1 space-y-1 border-l-2 border-accent/20 pl-4">
                     {category.items.map((item) => (
                       <Link
-                        key={item.name}
+                        key={item.key}
                         href={item.href}
                         style={{ touchAction: 'manipulation' }}
                         className="block px-3 py-2 rounded-md text-sm text-foreground/70 hover:bg-accent/5 hover:text-accent transition-colors"
                       >
-                        <div className="font-medium">{item.name}</div>
+                        <div className="font-medium">{itemName(item)}</div>
                         {item.description && (
                           <div className="text-xs text-muted-foreground mt-0.5">
-                            {item.description}
+                            {itemDescription(item)}
                           </div>
                         )}
                       </Link>

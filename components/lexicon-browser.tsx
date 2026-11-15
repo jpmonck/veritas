@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { LexiconEntry, LexiconLanguage, LexiconSearchMatch } from '@/lib/services/lexicon-catalog'
 import { describeDecomposition } from '@/lib/services/transliteration-match'
+import { LexiconUntranslatedNote } from '@/components/lexicon-untranslated-note'
 import { PhraseResults } from '@/components/phrase-results'
 
 // `Language` mirrors the languages the catalogue knows about, including Latin,
@@ -104,6 +105,7 @@ export function LexiconBrowser() {
             order, with the article and other bound prefixes allowed inside a token. The entry list below answers
             one word at a time.
           </p>
+          <LexiconUntranslatedNote />
           <div className="mt-4 flex flex-wrap gap-2">
             {LANGUAGES.map((item) => (
               <Button

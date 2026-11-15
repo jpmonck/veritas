@@ -1166,5 +1166,8 @@
   "word.study.inStudy": "In my word study",
   "word.study.save": "Save to my word study",
   "word.study.signIn": "Sign in to save this word",
-  "word.study.error": "Could not save that word."
+  "word.study.error": "Could not save that word.",
+  "lexicon.untranslated.badge": "Presented untranslated",
+  "lexicon.untranslated.body": "BDB, TBESH, Gesenius, TBESG and Strong’s are shown in their original English. This is technical reference material from nineteenth- and twentieth-century philology, where machine translation would misrepresent the argument — so the English is kept deliberately, not because a translation is missing.",
+  "lexicon.untranslated.works": "{works} — presented untranslated: this is technical reference material, and machine translation would misrepresent it. The English is kept deliberately, not because a translation is missing."
 }

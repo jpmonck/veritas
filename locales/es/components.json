@@ -1166,5 +1166,8 @@
   "word.study.inStudy": "En mi estudio de palabras",
   "word.study.save": "Guardar en mi estudio de palabras",
   "word.study.signIn": "Inicia sesión para guardar esta palabra",
-  "word.study.error": "No se pudo guardar esa palabra."
+  "word.study.error": "No se pudo guardar esa palabra.",
+  "lexicon.untranslated.badge": "Sin traducir",
+  "lexicon.untranslated.body": "BDB, TBESH, Gesenius, TBESG y Strong’s se muestran en su inglés original. Es material de referencia técnica de la filología de los siglos XIX y XX, donde la traducción automática tergiversaría el razonamiento; por eso el inglés se conserva a propósito, no porque falte una traducción.",
+  "lexicon.untranslated.works": "{works}: se presenta sin traducir. Es material de referencia técnica y la traducción automática lo tergiversaría; el inglés se conserva a propósito, no porque falte una traducción."
 }
