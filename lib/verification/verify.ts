@@ -35,6 +35,7 @@ import type {
   VerseToken,
 } from './types'
 import { constructionsForMorph, describeMorph } from './morphology'
+import { hasApparatusMarker, stripApparatusMarkers } from './apparatus'
 import { transliterateForm, transliterationKey } from './transliterate'
 import {
   analyseQuote,
@@ -62,6 +63,19 @@ export interface VerifyOptions {
    * not independent evidence; the report labels it `oracle: 'supplied'`.
    */
   suppliedRefs?: string[]
+  /**
+   * The source text the generation prompt was shown for the verse under study.
+   *
+   * This is `cached_translations.original_text` — the same bytes the reader's
+   * original-language panel shows — and it is not always the occurrence index's
+   * reading: John 1:34 stores the SBLGNT variant `⸀ἐκλεκτὸς` where
+   * `greek_occurrences` pos. 9 stores `υἱὸς` (G5207). A model told the verse
+   * says "chosen" will translate "chosen", and checking that word only against
+   * the index contradicts the model for repeating its own input. Supplying the
+   * text here lets the verifier tell those two apart (see
+   * `echoesSuppliedText`); when it is absent the verifier behaves as before.
+   */
+  suppliedText?: string | null
 }
 
 interface CurrentVerse {
@@ -233,6 +247,7 @@ function subjectOf(value: unknown): string {
 export class ClaimVerifier {
   private readonly current: CurrentVerse | null
   private readonly supplied: Set<string>
+  private readonly suppliedCache = new Map<Script, Set<string>>()
   private readonly verseCache = new Map<string, Promise<VerseEvidence | null>>()
   private readonly chapterCache = new Map<string, Promise<number | null>>()
   private readonly warnings = new Set<string>()
@@ -249,6 +264,77 @@ export class ClaimVerifier {
   /** True when the prompt already showed this verse's text. */
   private isSupplied(book: string, chapter: number, verse: number): boolean {
     return this.supplied.has(`${canonicalBook(book)}|${chapter}|${verse}`)
+  }
+
+  /**
+   * Folded tokens of the text the prompt was given, per script, built once.
+   *
+   * Apparatus marks are removed before tokenising: `⸀ἐκλεκτὸς` must compare
+   * equal to `ἐκλεκτός`, or the very marker that identifies the variant would
+   * hide the word the model was shown. The set of marks is measured in
+   * `apparatus.ts`.
+   */
+  private suppliedWordSet(script: Script): Set<string> {
+    const cached = this.suppliedCache.get(script)
+    if (cached) return cached
+    const set = new Set(tokensForScript(script, stripApparatusMarkers(this.options.suppliedText ?? '')))
+    this.suppliedCache.set(script, set)
+    return set
+  }
+
+  /**
+   * True when the claim repeats text the prompt itself supplied.
+   *
+   * This is the one exemption from a contradiction that this verifier grants,
+   * and it is narrow on purpose. It fires only when all of the following hold:
+   * the claim is bound to the verse under study (the only verse whose text was
+   * supplied), the asserted text is absent from the occurrence rows, and every
+   * token of it is written in the supplied text. That is exactly "the model
+   * echoed the input we gave it": our two sources disagree, and the translation
+   * reported the one it was shown.
+   *
+   * It cannot excuse an invention (a word in neither the index nor the supplied
+   * text is still contradicted), and an apparatus mark by itself does nothing —
+   * a marked word that the index does contain is matched normally.
+   */
+  private echoesSuppliedText(script: Script, asserted: string | null | undefined): boolean {
+    if (!this.options.suppliedText) return false
+    const tokens = tokensForScript(script, stripApparatusMarkers(asserted ?? ''))
+    if (!tokens.length) return false
+    const supplied = this.suppliedWordSet(script)
+    return tokens.every((token) => supplied.has(token))
+  }
+
+  /**
+   * The note such a claim carries. It says which of our sources says what, and
+   * never that the translation was wrong — it was not.
+   */
+  private suppliedEchoEvidence(script: Script, asserted: string, verse: string): string {
+    const marked = this.markedFormOf(script, asserted)
+    const shape = marked
+      ? `but the source text this translation was given prints it as ${marked} with an SBLGNT apparatus mark`
+      : 'but the source text this translation was given prints it'
+    return (
+      `${asserted} is absent from the indexed occurrence rows for ${verse} ${shape}; ` +
+      'the index records a different reading of this verse, so the claim is unresolved rather than false'
+    )
+  }
+
+  /**
+   * The supplied word that folds to `asserted` while carrying an apparatus
+   * mark, if there is one. Used only to make the note say what the reader can
+   * see (`⸀ἐκλεκτὸς`), never to decide a verdict — the verdict turns on
+   * presence, not on the mark.
+   */
+  private markedFormOf(script: Script, asserted: string): string | null {
+    const target = tokensForScript(script, stripApparatusMarkers(asserted))
+    if (!target.length) return null
+    const wanted = target.join(' ')
+    for (const raw of (this.options.suppliedText ?? '').split(/\s+/)) {
+      if (!hasApparatusMarker(raw)) continue
+      if (tokensForScript(script, stripApparatusMarkers(raw)).join(' ') === wanted) return raw
+    }
+    return null
   }
 
   get warningList(): string[] {
@@ -802,6 +888,21 @@ export class ClaimVerifier {
             evidence: `this corpus lemmatises ${alternative.token.form} under ${lemma}${number}, and that lexicon entry names ${alternative.name} as the equivalent word; the headword is a lexicographic convention, not a different word`,
           }
         }
+        // A word the prompt itself printed is not the model's invention. John
+        // 1:34 stores the SBLGNT variant `⸀ἐκλεκτὸς` in `original_text` while
+        // the occurrence rows carry `υἱὸς`; a word study on ἐκλεκτός is a
+        // faithful reading of the supplied text, so it is unresolved, never
+        // contradicted. A word in neither source still falls through.
+        if (isCurrent && this.echoesSuppliedText(script, form)) {
+          return {
+            claim,
+            verdict: 'unresolved',
+            check: 'sound',
+            oracle: 'supplied',
+            action: 'keep',
+            evidence: this.suppliedEchoEvidence(script, form, claim.verse),
+          }
+        }
         return {
           claim,
           verdict: 'contradicted',
@@ -870,6 +971,16 @@ export class ClaimVerifier {
             evidence: `${form} matches ${weak} once clitics are ignored; the Strong's value is not adjudicable`,
           }
         }
+        if (isCurrent && this.echoesSuppliedText(script, form)) {
+          return {
+            claim,
+            verdict: 'unresolved',
+            check: 'sound',
+            oracle: 'supplied',
+            action: 'keep',
+            evidence: this.suppliedEchoEvidence(script, form, claim.verse),
+          }
+        }
         return {
           claim,
           verdict: 'contradicted',
@@ -925,6 +1036,16 @@ export class ClaimVerifier {
           // tightened, and a study that names no word is no better a target for
           // a substituted lemma, so an absent lemma is stripped rather than
           // replaced.
+          if (isCurrent && this.echoesSuppliedText(script, asserted)) {
+            return {
+              claim,
+              verdict: 'unresolved',
+              check: 'sound',
+              oracle: 'supplied',
+              action: 'keep',
+              evidence: this.suppliedEchoEvidence(script, asserted, claim.verse),
+            }
+          }
           return {
             claim,
             verdict: 'contradicted',
@@ -955,6 +1076,16 @@ export class ClaimVerifier {
             oracle: 'occurrences',
             action: 'keep',
             evidence: `${form} matches ${weak} once clitics are ignored; the lemma is not adjudicable`,
+          }
+        }
+        if (isCurrent && this.echoesSuppliedText(script, boundForm)) {
+          return {
+            claim,
+            verdict: 'unresolved',
+            check: 'sound',
+            oracle: 'supplied',
+            action: 'keep',
+            evidence: this.suppliedEchoEvidence(script, boundForm, claim.verse),
           }
         }
         return {

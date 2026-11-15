@@ -337,6 +337,18 @@ async function verifyAivPayload(input: {
   words?: unknown[]
   storedReport?: unknown
   origin: 'generated' | 'cache'
+  /**
+   * The source text the prompt was shown (`cached_translations.original_text`
+   * on the cached path, `fetchOriginalText`'s text on the generation path).
+   *
+   * It is the verse as this app read it, which is not always the occurrence
+   * index's reading: a variant the edition prints at a marker position is in
+   * this string and not in `greek_occurrences`. Passing it is what lets the
+   * verifier stop contradicting a translation for reporting the text it was
+   * given. The generation prompt itself is untouched — this is a verifier
+   * input, not part of the prompt.
+   */
+  originalText?: string | null
 }): Promise<VerifiedAivPayload> {
   if (input.origin === 'cache' && reportIsCurrent(input.storedReport)) {
     // A cached row written before the ledger existed still has the same
@@ -359,6 +371,7 @@ async function verifyAivPayload(input: {
       // to the stored payload, so a re-check must carry them or the row both
       // loses its audit trail and can be re-badged `verified`.
       ...(input.storedReport ? { prior: priorRecords(input.storedReport) } : {}),
+      ...(input.originalText ? { suppliedText: input.originalText } : {}),
     })
     logVerification(input.reference, input.origin, outcome.report)
     return {
@@ -613,6 +626,9 @@ export async function POST(request: NextRequest) {
         language: studyLanguage,
         storedReport: cachedRow.metadata?.verification,
         origin: 'cache',
+        // The text the row was generated from, after the source audit above.
+        // Verification is the only consumer; the response still serves it.
+        originalText: sourceAudit.originalText,
       })
       if (verified.blocked) return verificationBlockedResponse(canonicalReference, verified.report!)
 
@@ -835,6 +851,9 @@ export async function POST(request: NextRequest) {
       language: studyLanguage,
       words: originalText.words,
       origin: 'generated',
+      // The exact string the prompt printed, so a claim that repeats it is not
+      // treated as an invention. The prompt itself is unchanged.
+      originalText: originalText.text,
     })
     if (verified.blocked) return verificationBlockedResponse(canonicalReference, verified.report!)
 

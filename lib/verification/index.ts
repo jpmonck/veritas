@@ -56,8 +56,20 @@ import { claimClass } from './types'
  * false lemma, a span-less quotation the policy could not remove. Stored
  * `aiv-2` reports are stale for the same reason as above and resolve the same
  * cheap way: a re-check of the stored payload against stored oracle data.
+ *
+ * `aiv-4`: the verifier could not tell a word the *prompt* printed from a word
+ * the model invented. John 1:34's stored `original_text` carries the SBLGNT
+ * variant `⸀ἐκλεκτὸς` while the occurrence rows carry `υἱὸς`, so the two word
+ * studies the model wrote about ἐκλεκτός were stripped as false for repeating
+ * their own input. The claim-scoped rule in `verify.ts`
+ * (`echoesSuppliedText`) consults the supplied source text and downgrades that
+ * case to `unresolved`; nothing else changes verdict. Every stored report is
+ * stale again, and every one of them resolves through `origin:
+ * 'cache-recheck'` — a re-check of the stored payload against stored oracle
+ * data, with zero model calls. That is the cost guard: 29,372 English rows must
+ * not each buy a generation to answer a rule change.
  */
-export const VERIFIER_VERSION = 'aiv-3'
+export const VERIFIER_VERSION = 'aiv-4'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a
@@ -102,6 +114,7 @@ export {
   readOriginalTextDerivation,
   rederiveOriginalText,
 } from './original-text'
+export { APPARATUS_MARKERS, hasApparatusMarker, stripApparatusMarkers } from './apparatus'
 export type {
   OriginalTextDerivation,
   OriginalTextDerivationVerdict,
@@ -127,6 +140,14 @@ export interface AivVerificationInput {
   origin: 'generated' | 'cache' | 'cache-recheck'
   /** The AIV prompt prints the first 12 lexical rows (`route.ts:602-604`). */
   promptLexicalLimit?: number
+  /**
+   * The source text the prompt was shown for the verse under study — the same
+   * string `cached_translations.original_text` holds. Used only to withhold a
+   * contradiction when the model repeated a word the prompt printed that the
+   * occurrence index does not carry (`verify.ts:echoesSuppliedText`). Omitted
+   * or empty means the pre-`aiv-4` behaviour exactly.
+   */
+  suppliedText?: string | null
   /**
    * Records from the stored report for this same payload, when the report is
    * stale and the payload has already been sanitized.
@@ -241,6 +262,7 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
     chapterLastVerse: input.chapterLastVerse ?? null,
     oracle: input.oracle ?? null,
     promptLexicalLimit: input.promptLexicalLimit ?? 12,
+    ...(input.suppliedText ? { suppliedText: input.suppliedText } : {}),
   })
   const results = await verifier.verify(extraction.claims)
   const policy = applyPolicy(input.payload, results)
