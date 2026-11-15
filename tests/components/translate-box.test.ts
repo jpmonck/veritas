@@ -11,7 +11,22 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+// The box renders inside `AuthProvider` in the app, and it opens the existing
+// auth modal on submit. Rendering it bare (as these markup tests do) needs the
+// same context surface the provider exposes.
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({
+    user: null,
+    loading: false,
+    signIn: async () => ({}),
+    signInWithPassword: async () => ({}),
+    signUp: async () => ({}),
+    signOut: async () => {},
+  }),
+}))
+
 import { TranslateBox } from '@/components/translate-box'
 import { SUPPORTED_LOCALES } from '@/lib/i18n'
 
@@ -114,5 +129,30 @@ describe('translate box markup', () => {
   it('states the out-of-scope target rule and the input limit', () => {
     expect(html).toContain('out of scope')
     expect(html).toContain('1,200')
+  })
+})
+
+describe('the box is visible signed out, and the gate is at submit', () => {
+  const html = renderToStaticMarkup(createElement(TranslateBox))
+
+  it('still renders the input and the Translate button for a signed-out visitor', () => {
+    expect(html).toContain('<textarea')
+    expect(html).toContain('Text to translate')
+    expect(html).toMatch(/Translate<\/button>/)
+  })
+
+  it('shows no translation and no machine label before a request', () => {
+    expect(html).not.toContain('Machine-generated translation · not a published edition')
+  })
+
+  it('prompts at submit through the existing auth modal instead of hiding itself', () => {
+    // A hidden feature is not a gate and a hidden feature is not discoverable.
+    // The API refuses without a session; this component keeps the box on screen
+    // and opens the modal the rest of the app already uses.
+    expect(source).toContain("from '@/contexts/auth-context'")
+    expect(source).toContain("from '@/components/auth-modal'")
+    expect(source).toMatch(/if \(!user\) \{[\s\S]{0,240}?setAuthOpen\(true\)/)
+    // No early return that would drop the box for a signed-out reader.
+    expect(source).not.toMatch(/if \(!user\)[^\n]*return null/)
   })
 })

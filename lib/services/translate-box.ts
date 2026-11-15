@@ -37,9 +37,10 @@
  * stating what it is, rather than one contract quietly doing both.
  *
  * ABUSE LIMITS (all enforced on the server; see `validateBoxRequest` and the
- * route): 1,200 characters, 6 requests/minute and 60/day per anonymous caller
- * (500/day across all anonymous callers), a 25-second provider timeout, and a
- * warm-cache path that answers a repeat without touching the provider.
+ * route): 1,200 characters, a signed-in-only gate (401 without a session),
+ * 20 requests/minute and 300/day per user, a per-IP backstop for unauthenticated
+ * attempts, a 25-second provider timeout, and a warm-cache path that answers a
+ * repeat without touching the provider.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { createHash } from 'crypto'

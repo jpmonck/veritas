@@ -15,10 +15,21 @@
  *  - the result is ALWAYS labelled machine-generated, and carries no citation;
  *  - when the provider key is missing the box says which key and substitutes
  *    nothing.
+ *
+ * SIGNED-IN ONLY, BUT NEVER HIDDEN
+ *
+ * Free-text machine translation is a signed-in feature (the gate is the API:
+ * `POST /api/translate/text` answers 401 without a session). The box itself is
+ * still rendered for everyone, because a visitor who cannot see the feature will
+ * never learn it exists, and because the reference view beside it stays free. A
+ * signed-out reader can type; pressing Translate opens the existing auth modal
+ * and states why. The same prompt answers a 401 from a session that expired.
  */
 import { useId, useMemo, useState } from 'react'
-import { ArrowLeftRight, Check, Copy, Languages, Loader2 } from 'lucide-react'
+import { ArrowLeftRight, Check, Copy, Languages, Loader2, Lock } from 'lucide-react'
+import { AuthModal } from '@/components/auth-modal'
 import { useOptionalI18n } from '@/components/i18n-provider'
+import { useAuth } from '@/contexts/auth-context'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -83,6 +94,11 @@ function fill(template: string, values: Record<string, string | number>): string
 
 export function TranslateBox() {
   const { t } = useOptionalI18n()
+  // `useAuth` (not an optional variant) is correct here: `/translate` renders
+  // inside `AuthProvider` in the root layout, and the existing auth modal needs
+  // that provider too. The component's own tests mock the context.
+  const { user } = useAuth()
+  const [authOpen, setAuthOpen] = useState(false)
   const base = useId()
   const ids = {
     heading: `${base}-heading`,
@@ -104,6 +120,9 @@ export function TranslateBox() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  // Shown when a signed-out reader submits, or when the server answers 401
+  // because the session expired between page load and submit.
+  const [signInPrompt, setSignInPrompt] = useState(false)
 
   const detection = useMemo(() => detectBoxScript(text), [text])
   const count = useMemo(() => Array.from(text).length, [text])
@@ -129,6 +148,7 @@ export function TranslateBox() {
     setOutput(null)
     setError(null)
     setCopied(false)
+    setSignInPrompt(false)
   }
 
   function changeText(value: string) {
@@ -150,6 +170,18 @@ export function TranslateBox() {
       if (empty) setError(t('translate.box.error.empty', ERROR_FALLBACKS.empty))
       return
     }
+
+    // The courtesy gate. The real one is the route's 401; doing it here as well
+    // keeps a signed-out reader from spending a request (and their IP backstop)
+    // on an answer the server will refuse anyway.
+    if (!user) {
+      setOutput(null)
+      setError(null)
+      setSignInPrompt(true)
+      setAuthOpen(true)
+      return
+    }
+
     setBusy(true)
     setError(null)
     setOutput(null)
@@ -167,6 +199,14 @@ export function TranslateBox() {
       const payload = (await response.json().catch(() => null)) as
         | (Record<string, unknown> & { success?: boolean })
         | null
+
+      if (response.status === 401) {
+        // The session ended between page load and submit. Same prompt as the
+        // pre-flight check, not a generic error.
+        setSignInPrompt(true)
+        setAuthOpen(true)
+        return
+      }
 
       if (response.status === 429) {
         const seconds = Number(payload?.retryAfterSeconds ?? 60)
@@ -422,6 +462,32 @@ export function TranslateBox() {
           </span>
         </div>
       </form>
+
+      {/* The sign-in prompt. It appears on submit, never instead of the box:
+          the reader keeps their text, knows the feature exists, and is sent to
+          the auth modal the rest of the app already uses. */}
+      {signInPrompt && !user && (
+        <div
+          className="mt-4 rounded border border-burgundy/40 bg-amber-50 px-3 py-3 text-sm text-amber-900"
+          role="status"
+        >
+          <p className="flex items-center gap-2 font-semibold">
+            <Lock className="h-4 w-4" aria-hidden="true" />
+            {t('translate.box.signIn.heading', 'Sign in to translate')}
+          </p>
+          <p className="mt-1 leading-relaxed">
+            {t(
+              'translate.box.signIn.body',
+              'Free-text machine translation is for signed-in readers, so one account cannot be used as an anonymous proxy for the provider bill. The reference view below stays free and needs no account.',
+            )}
+          </p>
+          <Button type="button" size="sm" className="mt-3" onClick={() => setAuthOpen(true)}>
+            {t('translate.box.signIn.action', 'Sign in')}
+          </Button>
+        </div>
+      )}
+
+      <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
 
       <div aria-live="polite">
         {error && (

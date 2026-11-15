@@ -1,11 +1,15 @@
 /**
  * Route-level regressions for `POST /api/translate/text`.
  *
- * The endpoint is an unauthenticated machine-translation proxy billed to the
- * DeepSeek key, so the tests are about the fences, not the prose quality:
+ * The endpoint is a machine-translation proxy billed to the DeepSeek key, so
+ * the tests are about the fences, not the prose quality:
  *
+ *   - an unauthenticated caller is refused with 401 by the ROUTE (a `curl` has
+ *     to fail, not just the component hide itself), before the body is parsed;
+ *   - a signed-in caller proceeds, and the quota is keyed on the user id, so one
+ *     account exhausting it leaves another untouched;
+ *   - the per-IP backstop still bounds unauthenticated attempts, then answers 429;
  *   - the 1,200-character cap is enforced here, on the server;
- *   - the durable quota trips and answers 429 with `Retry-After`;
  *   - a warm cache hit never calls the provider;
  *   - a citation in the provider's reply never reaches the client;
  *   - a missing DEEPSEEK_API_KEY degrades honestly (503, names the key, no
@@ -13,9 +17,10 @@
  *   - ancient-language free text is accepted, and its detection stays
  *     ambiguous at script level.
  *
- * Supabase is a fake (read row + upsert recorder + an RPC that fails so the
- * limiter uses its documented in-memory fallback). `fetch` is replaced per
- * test; nothing leaves the process.
+ * Supabase is a fake: `@/lib/supabase/server` yields a controllable `user`, and
+ * `@supabase/supabase-js` provides a cache row, an upsert recorder and an RPC
+ * that fails unless a test opts into the durable path. Nothing leaves the
+ * process.
  */
 import type { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -32,6 +37,16 @@ const state = vi.hoisted(() => ({
   rpcCalls: [] as string[],
   /** When false the RPC fails, which is the documented degraded path. */
   durable: false,
+  /** The session `createServerSupabaseClient().auth.getUser()` reports. */
+  user: { id: 'user-1' } as { id: string } | null,
+}))
+
+vi.mock('@/lib/supabase/server', () => ({
+  createServerSupabaseClient: async () => ({
+    auth: {
+      getUser: async () => ({ data: { user: state.user }, error: null }),
+    },
+  }),
 }))
 
 vi.mock('@supabase/supabase-js', () => {
@@ -94,6 +109,15 @@ function request(body: Record<string, unknown>): NextRequest {
   } as unknown as NextRequest
 }
 
+function unreadableBody(): NextRequest {
+  return {
+    json: async () => {
+      throw new Error('not JSON')
+    },
+    headers: new Headers(),
+  } as unknown as NextRequest
+}
+
 function providerReply(translation: string) {
   return {
     ok: true,
@@ -103,6 +127,8 @@ function providerReply(translation: string) {
   } as unknown as Response
 }
 
+const HELLO = { text: 'hello world', sourceLanguage: 'en', targetLanguage: 'fr' }
+
 let providerFetch: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
@@ -111,6 +137,7 @@ beforeEach(() => {
   state.upserts = []
   state.rpcCalls = []
   state.durable = false
+  state.user = { id: 'user-1' }
   process.env.DEEPSEEK_API_KEY = 'test-deepseek-key'
   providerFetch = vi.fn(async () => providerReply('Bonjour le monde.'))
   vi.stubGlobal('fetch', providerFetch)
@@ -119,6 +146,129 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   delete process.env.DEEPSEEK_API_KEY
+})
+
+describe('the gate is the API', () => {
+  it('answers 401 to an unauthenticated caller and never calls the provider', async () => {
+    state.user = null
+
+    const response = await POST(request(HELLO))
+    const body = await response.json()
+
+    expect(response.status).toBe(401)
+    expect(body.success).toBe(false)
+    expect(body.code).toBe('unauthenticated')
+    expect(body.error).toMatch(/sign in/i)
+    // The free surface is named, so a `curl` caller knows what still works.
+    expect(body.error).toMatch(/reference/i)
+    // Nothing to label: a refusal is not a machine translation.
+    expect(body.machineGenerated).toBeUndefined()
+    expect(body.label).toBeUndefined()
+    expect(body.translation).toBeUndefined()
+    expect(providerFetch).not.toHaveBeenCalled()
+    expect(state.upserts).toEqual([])
+    expect(response.headers.get('Cache-Control')).toContain('no-store')
+  })
+
+  it('refuses before it parses the body, so the gate does not depend on input', async () => {
+    state.user = null
+
+    const response = await POST(unreadableBody())
+    const body = await response.json()
+
+    expect(response.status).toBe(401)
+    expect(body.code).toBe('unauthenticated')
+  })
+
+  it('bounds unauthenticated attempts with the per-IP backstop, then answers 429', async () => {
+    state.user = null
+    const { perMinute } = RATE_LIMIT_POLICIES.translateText.anonymous
+
+    for (let attempt = 1; attempt <= perMinute; attempt += 1) {
+      const response = await POST(request(HELLO))
+      expect(response.status, `attempt ${attempt}`).toBe(401)
+    }
+
+    const denied = await POST(request(HELLO))
+    const body = await denied.json()
+    expect(denied.status).toBe(429)
+    expect(body.success).toBe(false)
+    expect(body.retryAfterSeconds).toBeGreaterThan(0)
+    expect(denied.headers.get('Retry-After')).toBeTruthy()
+    expect(providerFetch).not.toHaveBeenCalled()
+  })
+
+  it('lets a signed-in caller through', async () => {
+    state.cacheRow = {
+      translation: 'Bonjour le monde.',
+      metadata: { sourceDigest: boxSourceDigest(HELLO.text) },
+    }
+
+    const response = await POST(request(HELLO))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.success).toBe(true)
+    expect(body.translation).toBe('Bonjour le monde.')
+    expect(body.machineGenerated).toBe(true)
+    expect(body.label).toBe(BOX_MACHINE_LABEL)
+  })
+})
+
+describe('the quota is per user, not per IP', () => {
+  it('keys the durable buckets on the user id and never on the IP', async () => {
+    state.durable = true
+    state.cacheRow = {
+      translation: 'Bonjour le monde.',
+      metadata: { sourceDigest: boxSourceDigest(HELLO.text) },
+    }
+
+    const response = await POST(request(HELLO))
+    expect(response.status).toBe(200)
+
+    expect(state.rpcCalls).toContain('translate-text:user:user-1:minute')
+    expect(state.rpcCalls).toContain('translate-text:user:user-1:day')
+    // A signed-in caller does not touch the anonymous IP buckets or their shared
+    // daily ceiling.
+    expect(state.rpcCalls.some((key) => key.includes(':ip:'))).toBe(false)
+    expect(state.rpcCalls.some((key) => key.includes('global-anonymous'))).toBe(false)
+  })
+
+  it('trips the per-user limit and leaves a second account unaffected', async () => {
+    const { perMinute, perDay } = RATE_LIMIT_POLICIES.translateText.authenticated
+    expect(perMinute).toBeLessThanOrEqual(20)
+    expect(perDay).toBeGreaterThanOrEqual(perMinute)
+
+    state.cacheRow = {
+      translation: 'Bonjour le monde.',
+      metadata: { sourceDigest: boxSourceDigest(HELLO.text) },
+    }
+
+    for (let attempt = 1; attempt <= perMinute; attempt += 1) {
+      const response = await POST(request(HELLO))
+      expect(response.status, `attempt ${attempt}`).toBe(200)
+    }
+
+    const denied = await POST(request(HELLO))
+    const body = await denied.json()
+    expect(denied.status).toBe(429)
+    expect(body.retryAfterSeconds).toBeGreaterThan(0)
+
+    // A different account has its own buckets: the first account's usage is not
+    // inherited, and two readers are not pooled into one quota.
+    state.user = { id: 'user-2' }
+    const other = await POST(request(HELLO))
+    expect(other.status).toBe(200)
+  })
+
+  it('states the per-user quota in the policy table', () => {
+    const policy = RATE_LIMIT_POLICIES.translateText
+    expect(policy.authenticated.perMinute).toBe(20)
+    expect(policy.authenticated.perDay).toBe(300)
+    // The anonymous rule is a backstop for 401 probes, and stays small.
+    expect(policy.anonymous.perMinute).toBeLessThan(policy.authenticated.perMinute)
+    expect(policy.anonymous.perDay).toBeLessThan(policy.authenticated.perDay)
+  })
 })
 
 describe('cost fences', () => {
@@ -134,51 +284,6 @@ describe('cost fences', () => {
     expect(body.error).toContain('1,200')
     expect(body.limit).toBe(BOX_MAX_CHARS)
     expect(providerFetch).not.toHaveBeenCalled()
-  })
-
-  it('consumes the durable quota, not only the per-instance memory brake', async () => {
-    state.durable = true
-    state.cacheRow = {
-      translation: 'Bonjour le monde.',
-      metadata: { sourceDigest: boxSourceDigest('hello world') },
-    }
-
-    const response = await POST(
-      request({ text: 'hello world', sourceLanguage: 'en', targetLanguage: 'fr' }),
-    )
-    expect(response.status).toBe(200)
-
-    // `consumePolicy` silently degrades unless the caller passes a client; this
-    // asserts the route actually reaches the shared RPC with its own buckets.
-    expect(state.rpcCalls.some((key) => key.startsWith('translate-text:'))).toBe(true)
-    expect(state.rpcCalls.some((key) => key.endsWith(':minute'))).toBe(true)
-    expect(state.rpcCalls.some((key) => key.endsWith(':day'))).toBe(true)
-  })
-
-  it('trips the durable quota and returns 429 with Retry-After', async () => {
-    expect(RATE_LIMIT_POLICIES.translateText.anonymous.perMinute).toBe(6)
-    expect(RATE_LIMIT_POLICIES.translateText.anonymous.perDay).toBe(60)
-
-    const text = 'The Lord is my shepherd.'
-    // A warm cache keeps this test about the quota, not the provider.
-    state.cacheRow = {
-      translation: 'Le Seigneur est mon berger.',
-      metadata: { sourceDigest: boxSourceDigest(text) },
-    }
-
-    for (let attempt = 1; attempt <= 6; attempt += 1) {
-      const response = await POST(
-        request({ text, sourceLanguage: 'en', targetLanguage: 'fr' }),
-      )
-      expect(response.status, `attempt ${attempt}`).toBe(200)
-    }
-
-    const denied = await POST(request({ text, sourceLanguage: 'en', targetLanguage: 'fr' }))
-    const body = await denied.json()
-    expect(denied.status).toBe(429)
-    expect(body.success).toBe(false)
-    expect(body.retryAfterSeconds).toBeGreaterThan(0)
-    expect(denied.headers.get('Retry-After')).toBeTruthy()
   })
 })
 

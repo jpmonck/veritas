@@ -78,19 +78,28 @@ export const RATE_LIMIT_POLICIES = {
   /**
    * The plain translate box (`POST /api/translate/text`).
    *
-   * This is an unauthenticated, arbitrary-length machine-translation endpoint,
-   * so it is a direct spend line on the DeepSeek key. The verse endpoint can
-   * afford 60/minute because its input is a stored verse and its output is
-   * cached per reference; here the input is anything a caller sends, so the
-   * quota is deliberately tighter: 6 requests a minute is more than a person
-   * translating paragraphs needs, and 60 a day caps one IP at 72,000 source
-   * characters even at the route's 1,200-character ceiling. The shared
-   * anonymous ceiling bounds an IP pool.
+   * The route is SIGNED-IN ONLY (401 otherwise, see
+   * `lib/translate-box/session.ts`), so the authenticated rule is the real
+   * quota and it is keyed on the Supabase user id. 20 requests a minute is far
+   * above a person translating paragraph by paragraph and still bounds a
+   * script's burst; 300 a day caps one account at 360,000 source code points
+   * even at the route's 1,200-character ceiling — a few cents of provider spend
+   * at most, and far below anything that could be called a free translation
+   * service. Two accounts cannot pool or split this: each has its own buckets,
+   * and neither inherits the other's usage.
    *
-   * Consumed by the route itself, not by `resolvePolicyName`: the proxy would
-   * otherwise count the same request twice, and the route needs the decision
-   * inside its handler so a direct invocation (tests, future internal callers)
-   * is limited too. This is the same pattern as `bibleChapterFanout`.
+   * The anonymous rule is a BACKSTOP, not an allowance: an unauthenticated
+   * request never reaches the provider, but it does cost a session lookup, so
+   * the per-IP minute/day buckets are consumed before the 401 is returned and a
+   * caller past them gets 429 instead. The shared anonymous ceiling bounds an
+   * IP pool probing the route. It has to stay above zero because the table
+   * contract requires a shared guard for every policy.
+   *
+   * Consumed by the route itself, not by `resolvePolicyName`: the proxy cannot
+   * see the session without an extra lookup for every public path, and the route
+   * needs both the identity (user id, not IP) and the decision inside its
+   * handler so a direct invocation (tests, future internal callers) is limited
+   * too. This is the same pattern as `bibleChapterFanout`.
    */
   translateText: {
     name: 'translate-text',
