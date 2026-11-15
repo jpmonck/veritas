@@ -64,10 +64,37 @@ function clampSpan(text: string, span: [number, number] | undefined): SpanEdit |
   return end > start ? { start, end } : null
 }
 
+/**
+ * A bracket pair the verifier emptied.
+ *
+ * Removing a quotation that sat inside parentheses left the pair behind, and
+ * three payloads were served with real reader-facing damage: John 1:3 read
+ * `double negative construction ()`, John 1:8 `stark contrast ()`, John 1:34
+ * `God's 'Chosen One' ()`. John 1:35 was the same defect wearing quotation
+ * marks — `a genitive absolute ('')` — after `τῶν αὐτοῦ...μαθητῶν` was removed
+ * from inside them. An empty pair is worse than the text it replaced, so the
+ * sanitiser never emits one. Latin, curly, square, fullwidth CJK and quotation
+ * pairs are all covered, and the removal repeats so a nested emptying (a quote
+ * pair inside a bracket pair) is caught.
+ */
+const EMPTIED_BRACKET_PAIR =
+  /\(\s*\)|\[\s*\]|\{\s*\}|（\s*）|［\s*］|｛\s*｝|【\s*】|'\s*'|"\s*"|‘\s*’|“\s*”|「\s*」|『\s*』/g
+
+export function stripEmptiedBrackets(text: string): string {
+  let out = text
+  let previous: string
+  do {
+    previous = out
+    out = out
+      .replace(EMPTIED_BRACKET_PAIR, '')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/\s+([,.;:!?])/g, '$1')
+  } while (out !== previous)
+  return out.trim()
+}
+
 function tidy(text: string): string {
-  return text
-    .replace(/\s{2,}/g, ' ')
-    .replace(/\s+([,.;:!?])/g, '$1')
+  return stripEmptiedBrackets(text)
     .replace(/^[\s,;:]+/, '')
     .trim()
 }
@@ -98,8 +125,15 @@ export function applyPolicy(source: NormalizedAivPayload, results: ClaimResult[]
   const studyFieldEdits = new Map<string, { index: number; property: string; edits: SpanEdit[] }>()
   const notes = new Map<string, string[]>()
   const replacements = new Map<number, { strongs?: string; lemma?: string }>()
+  /**
+   * Claim ids this pass actually acted on. Every contradicted claim must appear
+   * here either as a strip (a recorded removal or replacement) or as an
+   * annotation; see the guard after the loop.
+   */
+  const acted = new Set<string>()
 
   const record = (result: ClaimResult, reason: string, removed: string) => {
+    acted.add(result.claim.id)
     stripped.push({
       claimId: result.claim.id,
       field: result.claim.field,
@@ -129,6 +163,7 @@ export function applyPolicy(source: NormalizedAivPayload, results: ClaimResult[]
       continue
     }
     if (action === 'annotate') {
+      acted.add(claim.id)
       annotations.push({
         claimId: claim.id,
         field: claim.field,
@@ -164,6 +199,16 @@ export function applyPolicy(source: NormalizedAivPayload, results: ClaimResult[]
     if (target.kind === 'wordStudyField' && claim.kind === 'quote') {
       const study = studies[target.index] as Record<string, unknown> | undefined
       const value = study && typeof study === 'object' ? study[target.property] : undefined
+      if (target.property === 'word') {
+        // The `word` field IS the study's subject. A contradicted quotation
+        // there leaves the entry with nothing to be about — exactly the state
+        // an absent asserted form is dropped for — so the entry goes, and the
+        // removal is recorded rather than editing the phrase in place and
+        // leaving an entry whose subject is a blank.
+        if (!dropStudy.has(target.index)) dropStudy.add(target.index)
+        record(result, verdict, JSON.stringify(studies[target.index] ?? claim.text).slice(0, 500))
+        continue
+      }
       if (typeof value === 'string') {
         const edit = clampSpan(value, claim.span)
         if (edit) {
@@ -187,9 +232,28 @@ export function applyPolicy(source: NormalizedAivPayload, results: ClaimResult[]
     record(result, verdict, claim.text.slice(0, 500))
   }
 
+  // Fail-open guard. A claim the verifier called contradicted must reach the
+  // payload as a removal or as an annotation; a contradiction that produces
+  // neither leaves the offending text on screen while the report counts it,
+  // which is the worst of both readings. John 1:39 did exactly that: a
+  // span-less quotation was contradicted, the policy could not locate it, and
+  // "ὥρα δεκάτη" was served with `stripped: []` and `annotations: []`. The
+  // mechanisms above now give that claim a span, and this guard makes the
+  // silent state unreachable for any future one.
+  for (const result of results) {
+    if (result.verdict !== 'contradicted' || acted.has(result.claim.id)) continue
+    annotations.push({
+      claimId: result.claim.id,
+      field: result.claim.field,
+      class: claimClass(result.claim),
+      note: `${result.evidence} — the text could not be located in ${result.claim.field}, so it is reported rather than removed`,
+    })
+    acted.add(result.claim.id)
+  }
+
   const editedInsights = insights.map((text, index) => {
     const edits = insightEdits.get(index)
-    return edits?.length ? applyEdits(text, edits, []) : text
+    return stripEmptiedBrackets(edits?.length ? applyEdits(text, edits, []) : text)
   })
 
   const editedStudies = studies.map((study, index) => {
@@ -213,6 +277,12 @@ export function applyPolicy(source: NormalizedAivPayload, results: ClaimResult[]
       const edits = studyFieldEdits.get(`${index}.${property}`)?.edits ?? []
       const fieldNotes = notes.get(field) ?? []
       if (edits.length || fieldNotes.length) copy[property] = applyEdits(value, edits, fieldNotes)
+    }
+    // The same last pass an insight gets: a pair emptied by an earlier run is
+    // still emptied here, and this is the text a reader is shown.
+    for (const property of ['word', 'definition', 'contextualMeaning', 'significance']) {
+      const value = copy[property]
+      if (typeof value === 'string') copy[property] = stripEmptiedBrackets(value)
     }
     return copy
   })

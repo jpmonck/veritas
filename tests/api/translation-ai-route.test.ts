@@ -14,6 +14,7 @@
 import type { NextRequest } from 'next/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AIV_PROMPT_VERSION, aivPromptProvenance } from '@/lib/aiv/prompt'
+import { VERIFIER_VERSION } from '@/lib/verification'
 
 type Row = Record<string, unknown>
 
@@ -733,7 +734,7 @@ describe('POST /api/translation/ai cached source text', () => {
 
   /** A stored report the verifier considers current, so it is reused as-is. */
   const CURRENT_REPORT = {
-    verifierVersion: 'aiv-2',
+    verifierVersion: VERIFIER_VERSION,
     surface: 'aiv',
     origin: 'cache',
     reference: 'John 3:16',
@@ -1098,7 +1099,7 @@ describe('POST /api/translation/ai stale report re-check', () => {
     }
   }
 
-  it('re-checks a stale report without calling the model, and writes an aiv-2 report', async () => {
+  it('re-checks a stale report without calling the model, and writes a current report', async () => {
     state.cacheHit = cachedRow()
     state.rows.greek_occurrences = greekRows()
     const fetchMock = mockDeepSeek('unused: a stale report must not regenerate')
@@ -1117,7 +1118,7 @@ describe('POST /api/translation/ai stale report re-check', () => {
     const write = state.updates.find((entry) => entry.table === 'cached_translations')
     expect(write).toBeDefined()
     const report = (write!.payload.metadata as Row).verification as Row
-    expect(report.verifierVersion).toBe('aiv-2')
+    expect(report.verifierVersion).toBe(VERIFIER_VERSION)
     // This payload's only claim is `display`, so the new rule refuses the badge
     // the stale report carried.
     expect(report.status).toBe('unverifiable')
@@ -1153,7 +1154,7 @@ describe('POST /api/translation/ai stale report re-check', () => {
     expect(fetchMock).not.toHaveBeenCalled()
     const write = state.updates.find((entry) => entry.table === 'cached_translations')
     const report = (write!.payload.metadata as Row).verification as Row
-    expect(report.verifierVersion).toBe('aiv-2')
+    expect(report.verifierVersion).toBe(VERIFIER_VERSION)
     expect(report.status).toBe('contradicted')
     expect(report.stripped).toEqual([removed])
     expect((report.ledger as Row).grade).toBe('contradicted')

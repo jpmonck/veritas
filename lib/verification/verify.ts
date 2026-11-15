@@ -44,6 +44,7 @@ import {
   scriptForLanguage,
   tokensForScript,
   weakSegmentMatch,
+  type QuoteAnalysis,
   type Script,
 } from './quote'
 
@@ -92,10 +93,141 @@ function normaliseForm(script: Script, value: string): string {
   return tokensForScript(script, value)[0] ?? ''
 }
 
+/**
+ * The largest citation that reads as a construction label rather than a
+ * quotation. A two- or three-word source-language span in prose — "double
+ * negative construction (χωρὶς οὐδέ)" — is how the model names a feature. When
+ * every one of those words is in the verse, in order, with verse words between
+ * them, the note is compressed, not false; the verifier says so and keeps it.
+ * Anything longer is a quotation and must be contiguous.
+ */
+const COMPRESSED_CITATION_MAX_TOKENS = 3
+
+/**
+ * Only prose names a construction. A `word` field is the study's subject, so a
+ * phrase there is a quotation of the verse's text however short it is — the
+ * John 1:39 `ὥρα δεκάτη` case must stay a quotation and be removed from the
+ * payload.
+ */
+const PROSE_FIELD =
+  /^insights\[\d+\]$|^wordStudies\[\d+\]\.(?:contextualMeaning|significance|definition)$/
+
+function isCompressedReference(analysis: QuoteAnalysis, claim: QuoteClaim, script: Script): boolean {
+  if (analysis.status !== 'dropped') return false
+  if (analysis.missing.length > 0) return false
+  if (/…|\.\.\./.test(claim.quote)) return false
+  if (!PROSE_FIELD.test(claim.field)) return false
+  const tokens = tokensForScript(script, claim.quote)
+  return tokens.length > 1 && tokens.length <= COMPRESSED_CITATION_MAX_TOKENS
+}
+
+/**
+ * A definition clause that says "this word IS that word". The corpus's own
+ * lexicon uses it when one Strong's number is filed under another's headword —
+ * G1492 says the past tenses are "borrowed from the equivalent G3700
+ * (ὀπτάνομαι) and G3708 (ὁράω)". An etymology ("Derivation: from G3004
+ * (λέγω)") is NOT an equivalence and is deliberately not matched.
+ */
+const EQUIVALENT_LEMMA = /\b(?:equivalent|same root as|same verb|borrowed from)\b/i
+
+/** How far before the word in a definition its equivalence clause may sit. */
+const EQUIVALENCE_WINDOW = 160
+
 function strongsBase(value: string | null | undefined): string {
   const normalised = normaliseStrongs(value ?? '')
   const match = normalised.match(/^([GHA])(\d+)/)
   return match ? `${match[1]}${Number(match[2])}` : normalised
+}
+
+/** The same discontinuity marker `extract.ts` treats as a multi-run citation. */
+const DISCONTINUOUS = /…|\.\.\./
+
+/**
+ * Rebuild the claim a stored strip record describes.
+ *
+ * A removal is the only trace left of a claim the policy deleted, so a re-check
+ * under a new verifier version cannot simply re-extract it. The record still
+ * carries the removed text and the field, which is enough to ask the current
+ * rules the same question the old report answered: is this text false? That is
+ * the difference between provenance ("something was removed here") and a
+ * verdict ("something false is here"), and only a verdict may hold a badge.
+ *
+ * Returns null when the record cannot be rebuilt — an unknown class, or text
+ * with no source-script letters. A null record is carried forward unchanged: a
+ * claim this function cannot describe must never be retired by guesswork.
+ */
+export function claimForRemovedRecord(
+  record: { class?: unknown; field?: unknown; claimId?: unknown; removed?: unknown },
+  options: { reference: string; language: Language },
+): Claim | null {
+  const removed = removedText(record.removed)
+  if (!removed) return null
+  const script = detectScript(removed)
+  if (!script) return null
+  const field = typeof record.field === 'string' && record.field ? record.field : 'payload'
+  const recorded = typeof record.claimId === 'string' && record.claimId ? record.claimId : `${field}#carried:0`
+  const id = `${recorded}#recheck`
+  const cls = typeof record.class === 'string' ? record.class : ''
+  // An ellipsis is a quotation however the old pass labelled it: `οὐ...ἀλλά`
+  // was recorded as `lexical-form` and is exactly the shape `aiv-3` routes to
+  // `splitRuns`. Re-checking it as a lexical identity would re-assert the bug.
+  if (cls === 'quote-occurrence' || DISCONTINUOUS.test(removed)) {
+    return {
+      id,
+      surface: 'aiv',
+      kind: 'quote',
+      field,
+      text: removed,
+      quote: removed,
+      // The verse under study is the default binding for a removal, exactly as
+      // it is for an unnamed quotation in an insight.
+      ref: options.reference,
+      bound: true,
+      script,
+    }
+  }
+  if (cls === 'lexical-form') {
+    return {
+      id,
+      surface: 'aiv',
+      kind: 'lexical',
+      field,
+      text: removed,
+      asserted: 'form',
+      form: removed,
+      verse: options.reference,
+      language: options.language,
+    }
+  }
+  return null
+}
+
+/**
+ * The text a record removed. A dropped word study is recorded as its JSON, so
+ * the subject of the study is what was asserted (`word`), not the whole object.
+ */
+function removedText(value: unknown): string {
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (!trimmed.startsWith('{')) return trimmed
+    try {
+      return subjectOf(JSON.parse(trimmed) as unknown)
+    } catch {
+      return ''
+    }
+  }
+  if (value && typeof value === 'object' && !Array.isArray(value)) return subjectOf(value)
+  return ''
+}
+
+function subjectOf(value: unknown): string {
+  if (!value || typeof value !== 'object') return ''
+  const record = value as Record<string, unknown>
+  for (const key of ['word', 'text', 'quote']) {
+    const candidate = record[key]
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim()
+  }
+  return ''
 }
 
 export class ClaimVerifier {
@@ -430,6 +562,22 @@ export class ClaimVerifier {
         }
       }
       if (analysis.status === 'dropped' || analysis.status === 'scrambled') {
+        // Same rule as the bound branch: a short in-order citation whose words
+        // are all present names a construction. A reordering or an absent word
+        // is still a contradiction.
+        if (isCompressedReference(analysis, claim, script)) {
+          return {
+            claim,
+            verdict: 'unresolved',
+            check: 'sound',
+            oracle: 'occurrences',
+            action: 'keep',
+            evidence:
+              `the cited word(s) occur in ${claim.ref} in this order but not adjacently ` +
+              `(${analysis.dropped.join(' ')} between them); a citation this short names a construction ` +
+              'rather than quoting the verse',
+          }
+        }
         return {
           claim,
           verdict: 'contradicted',
@@ -476,6 +624,25 @@ export class ClaimVerifier {
     // demonstrable; a phrase that is simply absent may be from a passage the
     // model did not cite, so it stays unresolved rather than stripping prose.
     if (analysis.status === 'dropped' || analysis.status === 'scrambled') {
+      // A short citation whose words all occur, in order, with verse words
+      // between them is a compressed reference, not a misquotation. John 1:3
+      // writes "double negative construction (χωρὶς οὐδέ)" for
+      // χωρὶς αὐτοῦ ἐγένετο οὐδὲ — the label names the construction; the words
+      // are the verse's own. Reordering stays contradicted, and so does a word
+      // the verse does not have.
+      if (isCompressedReference(analysis, claim, script)) {
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'sound',
+          oracle: 'supplied',
+          action: 'keep',
+          evidence:
+            `the cited word(s) occur in ${claim.ref} in this order but not adjacently ` +
+            `(${analysis.dropped.join(' ')} between them); a citation this short names a construction ` +
+            'rather than quoting the verse',
+        }
+      }
       return {
         claim,
         verdict: 'contradicted',
@@ -494,7 +661,12 @@ export class ClaimVerifier {
       check: 'sound',
       oracle: 'supplied',
       action: 'keep',
-      evidence: `quotation is not in ${claim.ref}; it may belong to an uncited passage`,
+      evidence: /…|\.\.\./.test(claim.quote)
+        ? // A discontinuous citation names a construction ("οὐ...ἀλλά"), and
+          // its runs may be inflected differently in the verse (οὐκ, ἀλλ᾽).
+          // That is a quotation convention, not a false assertion, so it stays.
+          `the citation is discontinuous and a run is not written this way in ${claim.ref}; it names a construction rather than quoting the verse`
+        : `quotation is not in ${claim.ref}; it may belong to an uncited passage`,
     }
   }
 
@@ -507,6 +679,41 @@ export class ClaimVerifier {
           formsMatch(script, token.form, form) ||
           (!!token.lemma && formsMatch(script, token.lemma, form)),
       )
+  }
+
+  /**
+   * The word a claim names, recorded here under another headword.
+   *
+   * John 1:46 stores ἴδε (G1492, lemma εἴδω); most lexica file the aorist
+   * εἶδον under ὁράω (G3708), and the model wrote ὁράω. Both are defensible
+   * descriptions of one verb. This corpus's own lexicon says so in the G1492
+   * entry that travels with the verse's token, so the evidence is already in
+   * memory: no lexicon query, no model call.
+   *
+   * `unresolved` is the honest verdict — the identity is not adjudicable from
+   * this corpus, which is not the same as false. Only an *equivalence* clause
+   * counts; a bare etymology would make any related lemma unfalsifiable, so
+   * the marker set is narrow and the window is bounded.
+   */
+  private alternativeHeadword(
+    evidence: VerseEvidence,
+    script: Script,
+    form: string,
+  ): { token: VerseToken; name: string } | null {
+    const target = normaliseForm(script, form)
+    if (target.length < 3) return null
+    const word = script === 'greek' ? /\p{Script=Greek}+/gu : /\p{Script=Hebrew}+/gu
+    for (const token of evidence.tokens) {
+      if (!token.definition) continue
+      for (const match of token.definition.matchAll(word)) {
+        if (normaliseForm(script, match[0]) !== target) continue
+        const start = match.index ?? 0
+        const clause = token.definition.slice(Math.max(0, start - EQUIVALENCE_WINDOW), start)
+        if (!EQUIVALENT_LEMMA.test(clause)) continue
+        return { token, name: match[0] }
+      }
+    }
+    return null
   }
 
   private async checkLexical(claim: LexicalClaim): Promise<ClaimResult> {
@@ -577,6 +784,22 @@ export class ClaimVerifier {
             oracle: 'occurrences',
             action: 'keep',
             evidence: `${form} is not a written token but matches ${weak} once clitics are ignored; identity is not adjudicable`,
+          }
+        }
+        // A differently-conventional headword for a lexeme the verse does
+        // contain is recorded, not false: the model named the verb the way most
+        // lexica do and this corpus files it under another lemma.
+        const alternative = this.alternativeHeadword(evidence, script, form)
+        if (alternative) {
+          const lemma = alternative.token.lemma ?? alternative.token.form
+          const number = alternative.token.strongs ? ` (${alternative.token.strongs})` : ''
+          return {
+            claim,
+            verdict: 'unresolved',
+            check: 'weak',
+            oracle: 'lexicon',
+            action: 'keep',
+            evidence: `this corpus lemmatises ${alternative.token.form} under ${lemma}${number}, and that lexicon entry names ${alternative.name} as the equivalent word; the headword is a lexicographic convention, not a different word`,
           }
         }
         return {

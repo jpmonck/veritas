@@ -98,6 +98,8 @@ export interface LedgerBuildInput {
   blocked: boolean
   /** `report.stripped.length`; a replacement is also recorded there. */
   stripped: number
+  /** Removals an earlier verifier made that the current rules do not justify. */
+  retired?: number
 }
 
 /** The surface-neutral core: AIV and commentary both build a ledger from it. */
@@ -108,6 +110,7 @@ export interface LedgerFromResultsInput {
   oracleRows: number
   blocked: boolean
   stripped: number
+  retired?: number
 }
 
 function unverifiableCounts(payload: NormalizedAivPayload, senses: number): VerificationLedger['unverifiable'] {
@@ -143,6 +146,8 @@ export function gradeLedger(input: {
   unresolved: number
   blocked: boolean
   stripped: number
+  /** Removals an earlier verifier made that the current rules do not justify. */
+  retired?: number
 }): VerificationGrade {
   // A blocked or stripped payload is not merely incomplete: the verifier found
   // a contradiction and acted on it. That outranks every other grade.
@@ -169,6 +174,11 @@ export function gradeLedger(input: {
     checked >= MINIMUM_CHECKED &&
     soundChecked >= MINIMUM_SOUND_CHECKED
   ) {
+    // A retired removal is the same kind of "not confirmed": content was taken
+    // out of this payload and the current rules cannot say it was false. What
+    // is left may all be supported, but the payload is not intact, so the
+    // strongest honest grade is `partially_verified`.
+    if ((input.retired ?? 0) > 0) return 'partially_verified'
     return 'verified'
   }
 
@@ -182,9 +192,11 @@ function assemble(input: {
   oracleRows: number
   blocked: boolean
   stripped: number
+  retired?: number
 }): VerificationLedger {
   const checked = LEDGER_CATEGORIES.reduce((sum, key) => sum + input.categories[key].checked, 0)
   const matched = LEDGER_CATEGORIES.reduce((sum, key) => sum + input.categories[key].matched, 0)
+  const retired = input.retired ?? 0
   return {
     version: LEDGER_VERSION,
     grade: gradeLedger({
@@ -192,6 +204,7 @@ function assemble(input: {
       unresolved: input.unresolved,
       blocked: input.blocked,
       stripped: input.stripped,
+      retired,
     }),
     categories: input.categories,
     checked,
@@ -200,6 +213,7 @@ function assemble(input: {
     unverifiable: input.unverifiable,
     oracleRows: input.oracleRows,
     minimumChecked: MINIMUM_CHECKED,
+    ...(retired > 0 ? { retired } : {}),
   }
 }
 
@@ -218,6 +232,7 @@ export function buildVerificationLedger(input: LedgerBuildInput): VerificationLe
     oracleRows: input.oracleRows,
     blocked: input.blocked,
     stripped: input.stripped,
+    retired: input.retired ?? 0,
   })
 }
 
@@ -259,6 +274,7 @@ export function buildLedgerFromResults(input: LedgerFromResultsInput): Verificat
     oracleRows: input.oracleRows,
     blocked: input.blocked,
     stripped: input.stripped,
+    retired: input.retired ?? 0,
   })
 }
 
@@ -357,5 +373,6 @@ export function parseVerificationLedger(value: unknown): VerificationLedger | nu
     },
     oracleRows: readCount(value.oracleRows),
     minimumChecked: readCount(value.minimumChecked),
+    ...(readCount(value.retired) > 0 ? { retired: readCount(value.retired) } : {}),
   }
 }

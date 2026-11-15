@@ -15,7 +15,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { AivPayloadContractError, reportIsCurrent, SOURCE_SCOPE, verifyAivTranslation } from '@/lib/verification'
+import { AivPayloadContractError, reportIsCurrent, SOURCE_SCOPE, VERIFIER_VERSION, verifyAivTranslation } from '@/lib/verification'
 import { claimClass } from '@/lib/verification/types'
 import type { ClaimClass, NormalizedAivPayload, VerificationReport } from '@/lib/verification/types'
 
@@ -269,6 +269,7 @@ describe('verifier version guard', () => {
       warnings: [],
     }
     expect(reportIsCurrent(stored)).toBe(false)
-    expect(reportIsCurrent({ ...stored, verifierVersion: 'aiv-2' })).toBe(true)
+    // Named symbolically: a bump to `aiv-4` must not need this test edited.
+    expect(reportIsCurrent({ ...stored, verifierVersion: VERIFIER_VERSION })).toBe(true)
   })
 })

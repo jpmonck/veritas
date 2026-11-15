@@ -50,6 +50,42 @@ export interface ExtractionOutcome {
 const STRONG_PATTERN = /\b([GHA])\s?(\d{1,5})([A-Z]?)\b/
 const PROSE_FIELDS = ['contextualMeaning', 'significance'] as const
 
+/**
+ * An explicit ellipsis inside a citation ("οὐ...ἀλλά", "ἐγένετο … ἐγένετο").
+ *
+ * `scriptSpans` admits `.` as inner punctuation, so a discontinuous citation is
+ * ONE span. If it is then read as a single token it becomes a `lexical-form`
+ * claim whose "form" is the whole phrase, and the quote path — where
+ * `splitRuns` decides whether both runs occur in order — never sees it. An
+ * ellipsis therefore routes to the quote path whatever the token count.
+ */
+const ELLIPSIS = /…|\.\.\./
+
+/**
+ * Frames that name a word in order to say it is NOT the word used: "γίνομαι
+ * (came into being) rather than κτίζω", "not ἀγάπη but φιλία", "οὐ φιλέω ἀλλὰ
+ * ἀγαπάω". Such a word is not asserted to occur, so there is no presence claim
+ * to check; reading one produced the John 1:10 contradiction that said a
+ * correct note was false.
+ *
+ * Conservative by construction: the marker must END the text immediately
+ * before the span (only spaces or an opening bracket between), so "unlike the
+ * Synoptics, John uses λόγος" keeps its claim — there the frame is not
+ * adjacent to the word. The bare word "contrast" does not suppress anything
+ * either: naming a contrast is not denying a presence.
+ */
+const CONTRAST_FRAME = new RegExp(
+  String.raw`(?:^|[^\p{L}\p{N}])(?:rather\s+than|instead\s+of|in\s+contrast(?:\s+to)?|as\s+opposed\s+to|not(?:\s+only)?|οὐ[κχ]?)[\s(\[{"'“‘-]*$`,
+  'iu',
+)
+
+/** How much text before a span may hold the frame's marker. */
+const CONTRAST_WINDOW = 48
+
+function namesContrastedWord(text: string, start: number): boolean {
+  return CONTRAST_FRAME.test(text.slice(Math.max(0, start - CONTRAST_WINDOW), start))
+}
+
 function idFactory() {
   const counters = new Map<string, number>()
   return (field: string, cls: ClaimClass): string => {
@@ -138,8 +174,14 @@ export function quoteClaims(
     if (!tokens.length) continue
     const citation = bindCitation(span, citations)
     const ref = citation ? `${citation.book} ${citation.chapter}:${citation.verse}` : defaultRef
-    if (tokens.length === 1) {
+    // A discontinuous citation is decided by `splitRuns` on the quote path, not
+    // by the single-token identity check, however few whitespace-separated
+    // tokens it has.
+    if (tokens.length === 1 && !ELLIPSIS.test(span.text)) {
       if (options.skipSingleToken) continue
+      // A word named inside a contrast frame is named in order to deny it is
+      // the word used. No presence claim was made, so none is extracted.
+      if (namesContrastedWord(text, span.start)) continue
       // A single word that occurs in the verse under study is about that verse,
       // even when a citation later in the sentence names another one. The July
       // capture "The threefold repetition of ἦν … contrasting with the aorist
@@ -278,6 +320,13 @@ function wordStudyClaims(
         kind: 'quote',
         field: `${field}.word`,
         text: form,
+        // The policy removes a contradicted quotation from the field it names,
+        // and it can only do that when the claim carries a span. A span-less
+        // claim was counted as contradicted while the policy silently did
+        // nothing: John 1:39's "ὥρα δεκάτη" stayed in the payload that way.
+        // `form` is `study.word` de-parenthesised, so its length always clamps
+        // inside the stored value.
+        span: [0, form.length],
         quote: form,
         ref: ctx.reference,
         bound: true,

@@ -11,7 +11,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { verifyAivTranslation } from '../../lib/verification'
+import { VERIFIER_VERSION, verifyAivTranslation } from '../../lib/verification'
 import { claimClass } from '../../lib/verification/types'
 import {
   CHECKABLE_CLASSES,
@@ -216,7 +216,7 @@ describe('verifier entrypoint', () => {
       oracle,
       origin: 'generated',
     })
-    expect(outcome.report.verifierVersion).toBe('aiv-2')
+    expect(outcome.report.verifierVersion).toBe(VERIFIER_VERSION)
     expect(outcome.report.surface).toBe('aiv')
     expect(outcome.report.origin).toBe('generated')
     expect(outcome.report.warnings).toEqual([])

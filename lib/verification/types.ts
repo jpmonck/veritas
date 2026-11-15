@@ -317,6 +317,13 @@ export interface VerificationLedger {
   oracleRows: number
   /** The denominator below which a payload cannot grade `verified`. */
   minimumChecked: number
+  /**
+   * Removals an earlier verifier made that the current rules no longer call a
+   * contradiction. The text is not restored; the count keeps the grade at
+   * `partially_verified` so a payload that lost content is never spelled
+   * `verified`. Absent when zero.
+   */
+  retired?: number
 }
 
 export interface VerseToken {

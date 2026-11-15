@@ -959,3 +959,74 @@ Abort means: publish the findings, keep AIV English-only, do not ship target-lan
 8. **What happens to the 103 stale rows?** They are English text under `fr`/`es`/`zh` keys.
    They can be deleted or left to be overwritten on regeneration; either way someone should
    confirm no reader saw them as translations.
+
+## 12. `aiv-3`: what the audit of the stored reports changed (2026-11-15)
+
+An audit of the 8 contradicted and 16 partial English AIV payloads found that 6 of the 9
+contradicted claims were **verifier defects, not model errors**: `citation-existence` was 24
+checked / 24 supported with 0 contradicted corpus-wide, and there were no wrong Strong's
+numbers. The single pattern was **surface-form literalism** — judging string identity where
+the model had made a factual claim. The corrections, all in `lib/verification/*`:
+
+1. **An emptied bracket pair is never emitted.** Over-stripping left `()`, `('')`, `[]` and
+   fullwidth pairs in stored prose (John 1:3, 1:8, 1:34, 1:35). `stripEmptiedBrackets` removes
+   the pair and closes the gap, and it runs both when a strip edits a field and as a final pass
+   over the payload, so a pair an *earlier* run emptied is repaired on the next re-check.
+2. **A contradicted claim cannot vanish.** A multi-word `word` field produced a span-less
+   quotation the policy could not edit, so John 1:39's `ὥρα δεκάτη` was counted contradicted
+   and served unchanged. The claim now carries a span, and any contradicted claim that produces
+   neither a strip nor an annotation gets an annotation — the silent state is unreachable.
+3. **An ellipsis or a contrast is not a presence claim.** `οὐ...ἀλλά` routed to
+   `lexical-form` and a word named after "rather than" was read as an assertion of presence.
+   Discontinuous spans now take the quote path, a word inside an evident contrast frame is not
+   extracted as a lexical claim, and a **short in-order citation that skips verse words in
+   prose** (`χωρὶς οὐδέ` for χωρὶς αὐτοῦ ἐγένετο οὐδὲ) is `unresolved` — it names a construction.
+   The cap is three tokens, prose fields only, and a reordering or an absent word is still
+   contradicted.
+4. **A lexicographic convention is not a contradiction.** John 1:46/1:47 store G1492 under
+   **εἴδω**; the model wrote `ὁράω`, which most lexica use for εἶδον. When a token's own
+   definition says the tense is "borrowed from the equivalent … G3708 (ὁράω)", a differently
+   recorded headword for that same token is `unresolved`, not `contradicted`.
+5. **A stale removal is provenance, not a permanent verdict.** The cached path carries a
+   stored report's removals forward so a sanitized payload cannot be re-badged `verified`. That
+   would also freeze a defect from an older ruleset, so each carried record is now
+   **re-adjudicated**: the claim it describes is rebuilt from `removed` + `field` and re-checked
+   by the current verifier. A record the current rules still contradict is carried as a removal;
+   one they do not is **retired** into an annotation (the text is *not* restored), and the
+   ledger counts it in `retired`, which caps the grade at `partially_verified`.
+
+### Before/after on the 24 stored rows
+
+Re-run with `scripts/aiv-recheck-stored-reports.ts` (read-only, anon key, non-Supabase `fetch`
+refused): **8 contradicted / 16 partial → 5 contradicted / 19 partial**.
+
+| row | before | after | why |
+| --- | --- | --- | --- |
+| John 1:3 | contradicted | partial | `χωρὶς οὐδέ` re-adjudicated as a short compressed citation (`unresolved`) |
+| John 1:8 | contradicted | partial | `οὐ...ἀλλά` re-adjudicated as a discontinuous citation |
+| John 1:46 | contradicted | partial | `ὁράω` for G1492/εἴδω re-adjudicated `unresolved` |
+| John 1:47 | contradicted | partial | same |
+| John 1:39 | partial | **contradicted** | the fail-open is fixed: `ὥρα δεκάτη` is now stripped *and recorded* |
+| John 1:20 | contradicted | contradicted | genuine: `ὁμολόγησεν` for `ὡμολόγησεν` (omicron/omega) |
+| John 1:35 | contradicted | contradicted | genuine: `τῶν αὐτοῦ...μαθητῶν` reverses `τῶν μαθητῶν αὐτοῦ` |
+| John 1:10 | contradicted | contradicted | the removal is already in the payload; the contrast frame that justified it is not recoverable from the sanitized field, so the removal is retained |
+| John 1:34 | contradicted | contradicted | see the apparatus finding below |
+
+### The apparatus-marker finding (assessed, not repaired)
+
+`⸀` (SBLGNT variant marker) appears in **3,036 of 29,386** `cached_translations.original_text`
+values (10.3%, all English); any SBL apparatus character appears in 3,883. John 1:34 is one:
+its stored source is `ἑώρακα ὅτι κἀγὼ θεοῦ μεμαρτύρηκα οὗτός ἐστιν τοῦ ⸀ἐκλεκτὸς καὶ` — the
+prompt printed the variant, and the verifier then removed `ἐκλεκτός` because it is not in the
+indexed verse.
+
+Such rows **should** be flagged rather than silently verified against a different text. The
+suggested signal is not usable: `originalTextDerivation` exists on only 67 of 29,372 English
+rows (29,305 carry none) and its `unverifiable` verdict appears exactly once, so it would
+discriminate almost nothing. The marker itself is only in `original_text`, which
+`verifyAivTranslation` never receives; plumbing it through means the AIV route, and a
+row-wide rule would blanket-`unresolve` 10.3% of the corpus — the wrong trade for a payload
+whose every other claim is sound. **Decision: no behavioural change in `aiv-3`.** The follow-up
+is a claim-scoped rule: pass `originalText` into `AivVerificationInput` and downgrade a claim to
+`unresolved` only when the asserted text is absent from the oracle *and* present in the marked
+original. Affected rows: 3,036.

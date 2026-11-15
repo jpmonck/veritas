@@ -18,7 +18,7 @@ import { extractAivClaims, extractCommentaryClaims } from './extract'
 import { buildLedgerFromResults, buildVerificationLedger, parseVerificationLedger, reportWithLedger } from './ledger'
 import { createSupabaseOracle, defaultSupabaseClient, selectEvidenceTokens, tokensFromRouteWords } from './oracle'
 import { applyCommentaryPolicy, applyPolicy } from './policy'
-import { ClaimVerifier } from './verify'
+import { ClaimVerifier, claimForRemovedRecord } from './verify'
 import { AivPayloadContractError, readAivClaimsContract } from './contract'
 import { parseVerseReference } from '@/lib/utils/verse-parser'
 
@@ -48,8 +48,16 @@ import { claimClass } from './types'
  * `contradicted`), so they are stale by construction. Staleness is resolved by
  * `verifyAivPayload`'s re-check against the stored payload and stored oracle
  * data — never by calling the model.
+ *
+ * `aiv-3`: the audit of 8 contradicted / 16 partial payloads found that 6 of 9
+ * contradicted claims were verifier defects, all surface-form literalism — a
+ * discontinuous citation read as a lexical identity, a word named inside a
+ * contrast read as an assertion of presence, a conventional headword read as a
+ * false lemma, a span-less quotation the policy could not remove. Stored
+ * `aiv-2` reports are stale for the same reason as above and resolve the same
+ * cheap way: a re-check of the stored payload against stored oracle data.
  */
-export const VERIFIER_VERSION = 'aiv-2'
+export const VERIFIER_VERSION = 'aiv-3'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a
@@ -241,10 +249,47 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
   // removed from it, or the row would lose both its contradiction and its
   // history. `prior` is only supplied by the AIV cached path, for the report
   // written alongside this payload.
+  //
+  // A record is provenance, not a verdict: it says "this text was removed",
+  // and the payload no longer contains the claim that justified the removal.
+  // Carrying it forward unbounded would let a defect in an older ruleset hold a
+  // badge forever — `aiv-2` removed `οὐ...ἀλλά` as a lexical identity and
+  // `ὁράω` as a false lemma, both of which `aiv-3` settles differently. So each
+  // record is re-adjudicated by rebuilding the claim it describes and asking
+  // the current rules the same question. A record the current rules would still
+  // contradict is carried as a removal; one they would not is retired into an
+  // annotation, because the removal already happened and the text must not be
+  // silently restored.
   const carriedStripped = arrayOf<StrippedRecord>(input.prior?.stripped)
   const carriedAnnotations = arrayOf<AnnotationRecord>(input.prior?.annotations)
-  const stripped = [...carriedStripped, ...policy.stripped]
-  const annotations = [...carriedAnnotations, ...policy.annotations]
+  const retained: StrippedRecord[] = []
+  const retired: AnnotationRecord[] = []
+  for (const record of carriedStripped) {
+    const claim = claimForRemovedRecord(record, {
+      reference: input.reference,
+      language: input.language,
+    })
+    if (!claim) {
+      retained.push(record)
+      continue
+    }
+    const [recheck] = await verifier.verify([claim])
+    if (!recheck || recheck.verdict === 'contradicted') {
+      retained.push(record)
+      continue
+    }
+    retired.push({
+      claimId: record.claimId,
+      field: record.field,
+      class: record.class,
+      note:
+        `an earlier verifier removed ${JSON.stringify(record.removed)} here; re-checking it under ` +
+        `${VERIFIER_VERSION} returns ${recheck.verdict} (${recheck.evidence}), so it no longer holds a ` +
+        'contradiction — the removal already happened and the text is not restored',
+    })
+  }
+  const stripped = [...retained, ...policy.stripped]
+  const annotations = [...carriedAnnotations, ...policy.annotations, ...retired]
 
   const byClass: Partial<Record<ClaimClass, ClassCounts>> = {}
   let independent = 0
@@ -264,6 +309,7 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
     oracleRows: input.tokens.length,
     blocked: !!policy.blocked,
     stripped: stripped.length,
+    retired: retired.length,
   })
 
   const warnings = [...extraction.warnings, ...verifier.warningList]
