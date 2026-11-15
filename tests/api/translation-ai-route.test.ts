@@ -1220,3 +1220,124 @@ describe('POST /api/translation/ai payload contract', () => {
     expect(body.verification.grade).toBe('unverified')
   })
 })
+
+/**
+ * The locale half of the cache key.
+ *
+ * Defect: `detectUiLanguage` truncated the tag at the first hyphen, so
+ * `zh-Hant` was read and written as `zh` — the *Simplified* key. The unique
+ * index on `(reference, source_language, ui_language, translation_style,
+ * generation_mode)` then made the two scripts overwrite each other. These
+ * tests look at the actual query and upsert the route issues, so a substring
+ * regression cannot pass by merely producing the right string in a unit test.
+ */
+describe('POST /api/translation/ai locale cache key', () => {
+  const SIMPLE_REPLY = JSON.stringify({
+    translation: 'And it shall come to pass afterward.',
+    insights: [],
+    wordStudies: [],
+    confidence: 0.8,
+  })
+
+  /** Same request, with the headers the route reads, for the header path. */
+  function requestWithHeaders(body: Record<string, unknown>, headers: Record<string, string>): NextRequest {
+    return {
+      json: async () => body,
+      nextUrl: { origin: 'http://localhost' },
+      headers: new Headers({ 'x-hot-passage-warm': '1', 'content-type': 'application/json', ...headers }),
+    } as unknown as NextRequest
+  }
+
+  function cacheRead() {
+    return state.queries.find((query) => query.table === 'cached_translations')
+  }
+
+  function cacheWrite(): Row | undefined {
+    return state.upserts.find((entry) => entry.table === 'cached_translations')?.payload
+  }
+
+  it.each([
+    ['zh-Hant', 'zh-Hant'],
+    ['zh-TW', 'zh-Hant'],
+    ['zh-HK', 'zh-Hant'],
+    ['zh', 'zh'],
+    ['zh-CN', 'zh'],
+    ['zh-Hans', 'zh'],
+  ])('files %s under the %s key on both read and write', async (requested, expected) => {
+    state.rows.hebrew_occurrences = [occurrenceRow('וְהָיָה')]
+    mockDeepSeek(SIMPLE_REPLY)
+
+    const { POST } = await loadRoute()
+    await POST(request({ ...PASSAGE_REQUEST, context: { uiLanguage: requested } }))
+
+    expect(cacheRead()?.filters.ui_language).toBe(expected)
+    expect(cacheWrite()?.ui_language).toBe(expected)
+  })
+
+  it('never reads or writes the other script, in either direction', async () => {
+    state.rows.hebrew_occurrences = [occurrenceRow('וְהָיָה')]
+
+    const { POST } = await loadRoute()
+    for (const requested of ['zh-Hant', 'zh']) {
+      state.queries = []
+      state.upserts = []
+      mockDeepSeek(SIMPLE_REPLY)
+      await POST(request({ ...PASSAGE_REQUEST, context: { uiLanguage: requested } }))
+      const written = String(cacheWrite()?.ui_language)
+      const read = String(cacheRead()?.filters.ui_language)
+      expect(read).toBe(written)
+      if (requested === 'zh-Hant') {
+        expect(read).not.toBe('zh')
+        expect(written).not.toBe('zh')
+      } else {
+        expect(read).not.toBe('zh-Hant')
+        expect(written).not.toBe('zh-Hant')
+      }
+    }
+  })
+
+  it('resolves the accept-language tag whole, not by its first hyphen', async () => {
+    state.rows.hebrew_occurrences = [occurrenceRow('וְהָיָה')]
+    mockDeepSeek(SIMPLE_REPLY)
+
+    const { POST } = await loadRoute()
+    await POST(
+      requestWithHeaders(PASSAGE_REQUEST, {
+        'accept-language': 'zh-TW,zh;q=0.9,en;q=0.8',
+      }),
+    )
+
+    expect(cacheRead()?.filters.ui_language).toBe('zh-Hant')
+    expect(cacheWrite()?.ui_language).toBe('zh-Hant')
+  })
+
+  it('serves a Traditional row only to a Traditional request', async () => {
+    state.cacheHit = {
+      id: 'row-zh-hant',
+      reference: 'Joel 2:28',
+      source_language: 'hebrew',
+      ui_language: 'zh-Hant',
+      translation_style: 'theological',
+      generation_mode: 'auto',
+      original_text: 'וְהָיָה',
+      transliteration: 'x',
+      translation: 'And it shall come to pass afterward.',
+      insights: [],
+      word_studies: [],
+      confidence: 0.8,
+      confidence_breakdown: null,
+      metadata: { fallback: false },
+      usage_count: 1,
+      last_accessed: null,
+    }
+    const fetchMock = mockDeepSeek('unused')
+
+    const { POST } = await loadRoute()
+    await POST(request({ ...PASSAGE_REQUEST, context: { uiLanguage: 'zh-Hant' } }))
+
+    // The lookup names the Traditional key, so the Simplified request below
+    // cannot be handed this row by the database.
+    expect(cacheRead()?.filters.ui_language).toBe('zh-Hant')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

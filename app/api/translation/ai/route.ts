@@ -22,6 +22,7 @@ import {
   storedOccurrenceVerses,
 } from '@/lib/bible/occurrence-coordinates'
 import { isPlaceholderVerseText } from '@/lib/bible/verse-text'
+import { localeForCacheKey } from '@/lib/i18n'
 import {
   assessOccurrenceCoverage,
   mergeOccurrenceRows,
@@ -184,20 +185,23 @@ function canonicalizeReference(passage: string): string {
   return `${normalizedBook} ${chapter}:${verse}`
 }
 
+/**
+ * The `ui_language` this request's cache row is filed under.
+ *
+ * The whole tag is resolved through `localeForCacheKey`, never truncated at the
+ * first hyphen: truncating `zh-Hant` produced `zh`, which is the *Simplified*
+ * key, and the unique index then let a Traditional reader overwrite a
+ * Simplified row. The mapping itself lives in `lib/i18n.ts` so there is one
+ * decision, not a copy per route.
+ */
 function detectUiLanguage(request: NextRequest, preferred?: string): string {
-  if (preferred && typeof preferred === 'string' && preferred.trim().length > 0) {
-    return preferred.trim().split('-')[0].toLowerCase()
+  const explicit = typeof preferred === 'string' ? preferred.trim() : ''
+  if (explicit.length > 0) {
+    return localeForCacheKey(explicit)
   }
   const acceptLanguage = request.headers.get('accept-language') || ''
-  if (!acceptLanguage) {
-    return 'en'
-  }
-  const primaryLocale = acceptLanguage.split(',')[0]?.trim()
-  if (!primaryLocale) {
-    return 'en'
-  }
-  const baseLang = primaryLocale.split(';')[0]?.split('-')[0]
-  return baseLang ? baseLang.toLowerCase() : 'en'
+  const firstTag = acceptLanguage.split(',')[0]?.split(';')[0]?.trim()
+  return localeForCacheKey(firstTag)
 }
 
 type VerifiedAivPayload = {
