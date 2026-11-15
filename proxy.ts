@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { createServerClient } from '@supabase/ssr';
 import { guardApiRequest, rateLimitResponse } from '@/lib/rate-limit/guard';
+import {
+  hasSessionCookie,
+  updateSession,
+  type SessionRefresh,
+} from '@/lib/supabase/middleware';
 import { policyIdentity } from '@/lib/rate-limit/identity';
 import { consumePolicy } from '@/lib/rate-limit/limiter';
 import { resolvePolicyName, type RateLimitPolicy } from '@/lib/rate-limit/policies';
@@ -41,8 +45,12 @@ import {
  * know who the caller is must still verify ownership itself; see the note on
  * `/api/voice/generate` in `lib/rate-limit/policies.ts`.
  *
- * The session lookup happens only for routes that have a policy, so a public
- * verse read does not pay for a Supabase auth round trip.
+ * The session refresh (and the identity it yields) runs only for a route with a
+ * policy, or for a request that actually carries a Supabase session cookie, so
+ * an anonymous verse read pays no auth round trip while a signed-in reader's
+ * token is rotated before the handler validates it. See
+ * `lib/supabase/middleware.ts` for why the rotation cannot be left to the
+ * route handlers.
  */
 
 export const config = {
@@ -92,39 +100,29 @@ export function isVoiceCaptureRequest(pathname: string, method: string): boolean
   }
 }
 
-async function resolveAuthenticatedUserId(request: NextRequest): Promise<string | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!url || !key) return null;
-
-  // Anonymous callers have no session cookie, so there is nothing to verify.
-  // Supabase SSR names its cookies `sb-<ref>-auth-token` (chunked cookies add
-  // a numeric suffix). Skipping the round trip keeps public API traffic cheap.
-  const hasSessionCookie = request.cookies
-    .getAll()
-    .some((cookie) => cookie.name.startsWith('sb-') && cookie.name.includes('-auth-token'));
-
-  if (!hasSessionCookie) return null;
-
-  try {
-    const supabase = createServerClient(url, key, {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        // The proxy only reads the identity. Cookie rotation is left to the
-        // route handlers and Supabase's own refresh path.
-        setAll() {},
-      },
-    });
-
-    const { data, error } = await supabase.auth.getUser();
-    if (error) return null;
-    return data.user?.id ?? null;
-  } catch {
-    return null;
+async function refreshSession(
+  request: NextRequest,
+  needsIdentity: boolean,
+): Promise<SessionRefresh> {
+  // A route with a spend policy needs the identity, and any request carrying a
+  // session cookie needs the cookie rotated before a handler reads it. Both go
+  // through the same refresh; a request with neither pays nothing.
+  if (needsIdentity || hasSessionCookie(request)) {
+    return updateSession(request);
   }
+  return { response: NextResponse.next({ request }), userId: null };
+}
+
+/**
+ * Carry the refreshed session cookies onto a response this file is returning
+ * instead of the one `updateSession` built. Without this a 429 would drop the
+ * rotated token and the caller's next request would use the expired one.
+ */
+function withSessionCookies(response: NextResponse, session: SessionRefresh): NextResponse {
+  for (const cookie of session.response.cookies.getAll()) {
+    response.cookies.set(cookie);
+  }
+  return response;
 }
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
@@ -141,13 +139,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const policyName =
     lexicalPolicy || capturePolicy ? null : resolvePolicyName(pathname, request.method);
-  const userId =
-    policyName || lexicalPolicy || capturePolicy
-      ? await resolveAuthenticatedUserId(request)
-      : null;
+
+  const session = await refreshSession(
+    request,
+    Boolean(policyName || lexicalPolicy || capturePolicy),
+  );
+  const userId = session.userId;
 
   const denial = await guardApiRequest(request, { policyName, userId });
-  if (denial) return denial;
+  if (denial) return withSessionCookies(denial, session);
 
   if (lexicalPolicy) {
     const identity = policyIdentity(lexicalPolicy.name, request.headers, userId);
@@ -155,7 +155,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       authenticated: Boolean(userId),
     });
     if (!decision.allowed) {
-      return rateLimitResponse(decision, lexicalPolicy.description);
+      return withSessionCookies(
+        rateLimitResponse(decision, lexicalPolicy.description),
+        session,
+      );
     }
   }
 
@@ -165,9 +168,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       authenticated: Boolean(userId),
     });
     if (!decision.allowed) {
-      return rateLimitResponse(decision, capturePolicy.description);
+      return withSessionCookies(
+        rateLimitResponse(decision, capturePolicy.description),
+        session,
+      );
     }
   }
 
-  return NextResponse.next();
+  return session.response;
 }

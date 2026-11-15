@@ -54,16 +54,32 @@ describe('proxy', () => {
     expect(config.matcher).toBe('/api/:path*')
   })
 
-  it('does not look up a session for a public read', async () => {
+  it('does not look up a session for an anonymous public read', async () => {
     mocks.guardApiRequest.mockResolvedValue(null)
 
-    const response = await proxy(request('/api/bible/verse', 'GET'))
+    const response = await proxy(request('/api/bible/verse', 'GET', false))
 
     expect(response.status).toBe(200)
     expect(mocks.createServerClient).not.toHaveBeenCalled()
     expect(mocks.guardApiRequest).toHaveBeenCalledWith(expect.anything(), {
       policyName: null,
       userId: null,
+    })
+  })
+
+  it('refreshes the session for a guarded route that has no spend policy', async () => {
+    // `/api/word-study` is authenticated but carries no durable quota, so the
+    // policy table alone would never refresh its cookie — the reader would get
+    // a 401 an hour after signing in while the navbar still said signed in.
+    mocks.createServerClient.mockReturnValue(sessionClient('user-1'))
+    mocks.guardApiRequest.mockResolvedValue(null)
+
+    await proxy(request('/api/word-study', 'GET'))
+
+    expect(mocks.createServerClient).toHaveBeenCalled()
+    expect(mocks.guardApiRequest).toHaveBeenCalledWith(expect.anything(), {
+      policyName: null,
+      userId: 'user-1',
     })
   })
 
