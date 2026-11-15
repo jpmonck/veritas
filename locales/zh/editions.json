@@ -48,5 +48,6 @@
   "edition.versification.vulgate.label": "武加大译本 {chapters}",
   "edition.versification.vulgate.titleSuffix": "（{label}）",
   "edition.versification.vulgate.notice": "本译本遵循武加大译本的《诗篇》编号：所请求的 {book} {psalm} 是{label}。下列经文就是本译本在该引用下的经文。",
-  "edition.note.vulgatePsalter": "本译本遵循武加大译本的《诗篇》编号：在《诗篇》中，章号和节界可能与希伯来/新教编号不同。出现这种情况时，阅读器会同时显示两种编号。"
+  "edition.note.vulgatePsalter": "本译本遵循武加大译本的《诗篇》编号：在《诗篇》中，章号和节界可能与希伯来/新教编号不同。出现这种情况时，阅读器会同时显示两种编号。",
+  "edition.note.localeDefault": "阅读器以 {code} 打开——这是您界面语言的译本（{language}）。选择其他译本后将不再自动选择。"
 }

@@ -75,6 +75,15 @@ export interface EditionPickerProps {
   id?: string
   /** Codes this deployment cannot serve at request time, with the reason. */
   unserved?: UnservedEditions
+  /**
+   * The locale-derived default currently in force, or `null` when the edition
+   * on screen is the reader's own choice (or the plain English fallback).
+   *
+   * It is shown as a line under the control for the same reason a substitution
+   * is: the reader has to be able to tell why the text is in this edition. No
+   * modal, no toast — a note beside the control that produced it.
+   */
+  localeDefault?: string | null
 }
 
 export function EditionPicker({
@@ -82,6 +91,7 @@ export function EditionPicker({
   onChange,
   id = 'edition-picker',
   unserved = {},
+  localeDefault = null,
 }: EditionPickerProps) {
   const { t } = useI18n()
   const selected = editionForCode(value)
@@ -121,6 +131,7 @@ export function EditionPicker({
         id={id}
         value={selected?.code ?? value}
         onChange={(event) => onChange(event.target.value)}
+        aria-describedby={localeDefault ? `${id}-locale-default` : undefined}
         className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-burgundy focus:border-transparent"
       >
         {selected && selectedRuntimeReason ? (
@@ -145,6 +156,26 @@ export function EditionPicker({
           </optgroup>
         ))}
       </select>
+      {localeDefault && (
+        <p
+          id={`${id}-locale-default`}
+          data-testid="edition-locale-default"
+          className="mt-2 text-[11px] leading-snug text-muted-foreground"
+        >
+          {formatMessage(
+            t(
+              'edition.note.localeDefault',
+              'This reader opened with {code}, the edition for your interface language ({language}). Choosing another translation ends the automatic choice.',
+            ),
+            {
+              code: localeDefault,
+              // The language's own name, as its readers write it — a fact from
+              // the edition table, not a translated string.
+              language: editionForCode(localeDefault)?.languageLabel ?? localeDefault,
+            },
+          )}
+        </p>
+      )}
       {selected && (
         <EditionNote edition={selected} runtimeReason={selectedRuntimeReason} />
       )}

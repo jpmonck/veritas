@@ -1,6 +1,8 @@
 import { BibleReader } from '@/components/bible-reader'
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { editionUnavailabilityForEnv } from '@/lib/bible/edition-availability'
+import { resolveReaderEdition } from '@/lib/bible/edition-for-locale'
+import { getServerPreferredUiLanguage } from '@/lib/preferences/get-ui-language'
 
 /**
  * Server-rendered shell for the reader.
@@ -10,10 +12,21 @@ import { editionUnavailabilityForEnv } from '@/lib/bible/edition-availability'
  * is already honest: a hard-gated edition with no provider key (NIV, NLT, AIV
  * on a deployment without one) is never offered as a normal option, not even
  * for the moment before a client fetch resolves.
+ *
+ * The default edition is decided here too, for the same reason: the first paint
+ * of a French reader must already be the French edition. `resolveReaderEdition`
+ * holds the precedence (explicit URL, then locale, then ESV). The locale is
+ * `getServerPreferredUiLanguage`, the same answer the layout hands the i18n
+ * provider for `<html lang>` — one source for "what language is this reader
+ * reading in", so the chrome and the scripture cannot disagree. `LanguageSwitcher`
+ * refreshes this page after a change, so a reader who has not chosen an edition
+ * follows their new language.
  */
 type PageProps = {
   searchParams: Promise<{
     translation?: string
+    /** The edition API's spelling of the same choice; accepted as an alias. */
+    version?: string
     book?: string
     chapter?: string
     interlinear?: string
@@ -28,17 +41,19 @@ function positiveInteger(raw: string | undefined): number | undefined {
 
 export default async function BibleReadPage({ searchParams }: PageProps) {
   const params = await searchParams
-  // `AISRC` is the pre-rename code for the machine-generated edition.
-  const requested = (params.translation || 'ESV').trim() || 'ESV'
-  const translation = requested === 'AISRC' ? 'AIV' : requested
   const unserved = editionUnavailabilityForEnv(process.env)
+  const locale = await getServerPreferredUiLanguage()
+  // `AISRC` (the pre-rename code for the machine-generated edition) is folded
+  // into `AIV` by `explicitEditionCode`, not by a second alias table here.
+  const choice = resolveReaderEdition({ params, locale, unserved })
 
   return (
     <div className="min-h-screen bg-background pt-20 pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Breadcrumbs />
         <BibleReader
-          translation={translation}
+          translation={choice.code}
+          initialEditionSource={choice.source}
           initialBook={params.book || undefined}
           initialChapter={positiveInteger(params.chapter)}
           initialInterlinear={params.interlinear ?? null}

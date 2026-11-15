@@ -44,6 +44,11 @@ import {
   editionForCode,
   sourceLineVersionFor,
 } from '@/lib/bible/versions'
+import {
+  FALLBACK_EDITION,
+  preferredEditionForLocale,
+  type EditionSource,
+} from '@/lib/bible/edition-for-locale'
 import { editionTypography } from '@/lib/bible/edition-typography'
 import { parseServedCodes } from './edition-notice'
 import {
@@ -436,6 +441,14 @@ interface BibleReaderProps {
    * presented as an ordinary, working edition.
    */
   unservedEditions?: UnservedEditions
+  /**
+   * Where `translation` came from, decided by `resolveReaderEdition` on the
+   * server. `'url'` means the reader explicitly asked for this edition and it
+   * must never be replaced by a locale default; `'locale'` means the edition is
+   * the interface language's own and follows a language change; `'fallback'`
+   * is the pre-existing English default, which this feature leaves alone.
+   */
+  initialEditionSource?: EditionSource
 }
 
 const BOOKS = BIBLE_BOOKS
@@ -752,11 +765,20 @@ export function BibleReader({
   initialChapter: urlChapter,
   initialInterlinear = null,
   unservedEditions = {},
+  initialEditionSource = 'fallback',
 }: BibleReaderProps) {
   const requestedInitial = (initialTranslation || 'ESV').trim() || 'ESV'
   const [selectedBook, setSelectedBook] = useState(urlBook ?? DEFAULT_BOOK)
   const [selectedChapter, setSelectedChapter] = useState(urlChapter ?? DEFAULT_CHAPTER)
   const [translation, setTranslation] = useState(requestedInitial)
+  /**
+   * Whether the edition on screen is still the locale's default.
+   *
+   * An explicit `?translation=` is a choice the reader made and is final: no
+   * language change may replace it. Everything else follows the interface
+   * language, which is the point of the default.
+   */
+  const [followsLocale, setFollowsLocale] = useState(initialEditionSource !== 'url')
   const [verses, setVerses] = useState<VerseDisplay[]>([])
   const [loading, setLoading] = useState(false)
   const [chapterNotice, setChapterNotice] = useState<string | null>(null)
@@ -790,7 +812,7 @@ export function BibleReader({
   // translator through a ref. Putting `t` in a dependency array would re-run the
   // chapter request when the reader switches UI language — the request must not
   // depend on the chrome.
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const translateRef = useRef(t)
   useEffect(() => {
     translateRef.current = t
@@ -806,6 +828,39 @@ export function BibleReader({
   const selectionProblem = editionSelectionProblem(translation, unservedEditions, t)
   const [loadError, setLoadError] = useState<string | null>(null)
   const error = loadError ?? selectionProblem
+  /**
+   * The edition this interface language would open with.
+   *
+   * English answers `null` on purpose: English readers already had a default
+   * and this feature does not change it. A mapped edition that this
+   * deployment cannot serve (a key was removed, the table changed) also
+   * answers `null` rather than a different text.
+   */
+  const localeDefaultEdition = useMemo(
+    () => preferredEditionForLocale(locale, unservedEditions),
+    [locale, unservedEditions],
+  )
+  /**
+   * Follow a language change made while the reader is already open.
+   *
+   * `LanguageSwitcher` refreshes the server page, and that page resolves the
+   * new default — but `useState` read its argument once, so the mounted reader
+   * would keep the old edition. Applying it here is what makes "the default
+   * edition is the interface language" true for a reader who changes language
+   * on this page rather than before opening it.
+   *
+   * It is skipped for an explicit choice. A reader who picked WEB asked for a
+   * text; a language change must not take it away.
+   */
+  useEffect(() => {
+    if (!followsLocale) return
+    const next = localeDefaultEdition ?? FALLBACK_EDITION
+    if (next === translation) return
+    setTranslation(next)
+    setVerses([])
+    setChapterNotice(null)
+    setLoadError(null)
+  }, [followsLocale, localeDefaultEdition, translation])
   const router = useRouter()
   const pathname = usePathname()
   const edition = editionForCode(translation)
@@ -984,15 +1039,21 @@ export function BibleReader({
    * The query string is the persistence layer: a reload, a bookmark and a
    * shared link all keep the choice, and the server-rendered page reads it back
    * through `initialTranslation`. `scroll: false` keeps the reader where it is.
+   *
+   * This is also what ends the locale default: `?translation=` is an explicit
+   * choice from here on, so a later language change must not undo it. The
+   * `?version=` alias is dropped so the URL has one spelling of the choice.
    */
   const changeTranslation = useCallback(
     (code: string) => {
       setTranslation(code)
+      setFollowsLocale(false)
       setVerses([])
       setChapterNotice(null)
       setLoadError(null)
       if (typeof window === 'undefined') return
       const params = new URLSearchParams(window.location.search)
+      params.delete('version')
       params.set('translation', code)
       router.replace(`${pathname}?${params.toString()}`, { scroll: false })
     },
@@ -1716,6 +1777,7 @@ export function BibleReader({
               value={translation}
               onChange={changeTranslation}
               unserved={unservedEditions}
+              localeDefault={followsLocale ? localeDefaultEdition : null}
             />
 
             {/* Book Selector. The option VALUE is the canonical Latin name and

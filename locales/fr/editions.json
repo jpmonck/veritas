@@ -48,5 +48,6 @@
   "edition.versification.vulgate.label": "Vulgate {chapters}",
   "edition.versification.vulgate.titleSuffix": "({label})",
   "edition.versification.vulgate.notice": "Cette édition suit la numérotation des Psaumes de la Vulgate : le psaume demandé comme {book} {psalm} est {label}. Les versets ci-dessous sont ceux que cette édition contient sous cette référence.",
-  "edition.note.vulgatePsalter": "Cette édition suit le Psautier de la Vulgate : dans les Psaumes, les numéros de chapitre et les limites de verset peuvent différer de la numérotation hébraïque/protestante. Le lecteur affiche les deux numéros lorsque c’est le cas."
+  "edition.note.vulgatePsalter": "Cette édition suit le Psautier de la Vulgate : dans les Psaumes, les numéros de chapitre et les limites de verset peuvent différer de la numérotation hébraïque/protestante. Le lecteur affiche les deux numéros lorsque c’est le cas.",
+  "edition.note.localeDefault": "Ce lecteur s’est ouvert en {code}, l’édition de votre langue d’interface ({language}). Choisir une autre traduction met fin à ce choix automatique."
 }
