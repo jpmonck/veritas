@@ -761,7 +761,7 @@ export async function POST(request: NextRequest) {
       if (match) {
         const [, book] = match
         const bookLower = book.toLowerCase()
-        
+
         const authorMap: { [key: string]: string } = {
           'matthew': 'Matthew', 'mark': 'Mark', 'luke': 'Luke', 'john': 'John',
           'acts': 'Luke', 'romans': 'Paul', '1 corinthians': 'Paul', '2 corinthians': 'Paul',
@@ -772,16 +772,30 @@ export async function POST(request: NextRequest) {
           '2 peter': 'Peter', '1 john': 'John', '2 john': 'John', '3 john': 'John',
           'jude': 'Jude', 'revelation': 'John',
         }
-        
+
+        // A genre is stated only when it is known. The old fallback was
+        // `'epistle'` for everything outside the four gospels and Acts, so the
+        // prompt told the model that Genesis 1:1 is an epistle. Every book below
+        // is one the New Testament calls a letter; narrative, poetry, prophecy
+        // and wisdom are left unstated rather than guessed.
         const genreMap: Record<string, TranslationGenre> = {
           'matthew': 'gospel', 'mark': 'gospel', 'luke': 'gospel', 'john': 'gospel',
           'acts': 'narrative', 'revelation': 'apocalypse',
+          'romans': 'epistle', '1 corinthians': 'epistle', '2 corinthians': 'epistle',
+          'galatians': 'epistle', 'ephesians': 'epistle', 'philippians': 'epistle',
+          'colossians': 'epistle', '1 thessalonians': 'epistle', '2 thessalonians': 'epistle',
+          '1 timothy': 'epistle', '2 timothy': 'epistle', 'titus': 'epistle',
+          'philemon': 'epistle', 'hebrews': 'epistle', 'james': 'epistle',
+          '1 peter': 'epistle', '2 peter': 'epistle', '1 john': 'epistle',
+          '2 john': 'epistle', '3 john': 'epistle', 'jude': 'epistle',
         }
-        
+
+        const author = authorMap[bookLower]
+        const genre = genreMap[bookLower]
         translationContext = {
           book: book,
-          author: authorMap[bookLower] || 'Unknown',
-          genre: genreMap[bookLower] ?? 'epistle',
+          ...(author ? { author } : {}),
+          ...(genre ? { genre } : {}),
           passage: passage,
         }
       }

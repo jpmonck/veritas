@@ -95,15 +95,21 @@ function cleanHtml(input: any): string {
   if (input === null || input === undefined) {
     return '';
   }
+  // Recurse into every element. `join(' ')` on an array or an object's values
+  // stringifies a nested object as the literal `[object Object]`, which is how
+  // 6,947 hebrew_words rows and 611 aramaic_words rows acquired
+  // `Source: [object Object]` and 44 acquired `Usage: [object Object],...`.
   if (Array.isArray(input)) {
-    return cleanHtml(input.join(' '));
+    return input
+      .map((item) => cleanHtml(item))
+      .filter((item) => item.length > 0)
+      .join(' ');
   }
   if (typeof input === 'object') {
-    return cleanHtml(
-      Object.values(input)
-        .filter((value) => value !== null && value !== undefined)
-        .join(' ')
-    );
+    return Object.values(input)
+      .map((value) => cleanHtml(value))
+      .filter((value) => value.length > 0)
+      .join(' ');
   }
   const textValue = String(input);
   return textValue
@@ -252,7 +258,11 @@ function loadHebrewStrong(filePath: string): Map<string, StrongEntry> {
     const defParts: string[] = [];
     if (entry.meaning?.def) defParts.push(entry.meaning.def);
     if (entry.meaning?.text) defParts.push(entry.meaning.text);
-    if (entry.source) defParts.push(`Source: ${entry.source}`);
+    // `source` is an object in the source XML for some entries, and the old
+    // template literal turned it into `Source: [object Object]`. Read it as
+    // text, and omit the field when the node carries none.
+    const sourceText = cleanHtml(entry.source);
+    if (sourceText) defParts.push(`Source: ${sourceText}`);
     const definition = defParts.length ? cleanHtml(defParts.join(' ')) : undefined;
     const usage = entry.usage ? cleanHtml(entry.usage) : undefined;
 

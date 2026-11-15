@@ -59,6 +59,15 @@ const BOOK_PERIOD_MAP: Record<string, string> = {
   philemon: 'Greco-Roman Household Codes',
 }
 
+/**
+ * Period names this service uses that `historical_contexts` stores under a
+ * different label. The table is the authority for prose; the map's names stay
+ * as they are because `semantic_evolution.time_period` is keyed off them.
+ */
+const HISTORICAL_PERIOD_ALIASES: Record<string, string[]> = {
+  'Babylonian Exile Administration': ['Exilic Period'],
+}
+
 export interface TranslationContext {
   temporal?: {
     writing_date?: string
@@ -86,6 +95,14 @@ export interface TranslationContext {
     local_governance?: any
     religious_tensions?: any
   }
+}
+
+/** The columns of `historical_contexts` this service reads. */
+export interface HistoricalContextRow {
+  time_period: string
+  geographic_region: string | null
+  /** The prose the prompt prints as `Cultural Moment`. */
+  description: string | null
 }
 
 /**
@@ -134,7 +151,18 @@ export class EnhancedAIVService {
       .replace(/[^a-z0-9]/g, '')
   }
 
-  private resolveHistoricalPeriod(book?: string | null, date?: string): string {
+  /**
+   * The period label for a book/date, or null when neither identifies one.
+   *
+   * The old fallback was the literal string `Early Roman Empire`, returned for
+   * every book the map did not name. Genesis, Exodus, the Psalms, the wisdom
+   * books and most of the prophets are not early-Roman: the prompt told the
+   * model a false period, and `- Period: Early Roman Empire` for Genesis 1:1 was
+   * that fallback, not a fact. A period is now returned only when the book map
+   * or the supplied date actually settles it; otherwise the historical section
+   * is omitted (`lib/aiv/prompt.ts` prints nothing rather than a placeholder).
+   */
+  private resolveHistoricalPeriod(book?: string | null, date?: string): string | null {
     const normalized = this.normalizeBook(book || undefined)
     if (normalized && BOOK_PERIOD_MAP[normalized]) {
       return BOOK_PERIOD_MAP[normalized]
@@ -157,29 +185,40 @@ export class EnhancedAIVService {
       return '1st Century Palestine'
     }
 
-    return 'Early Roman Empire'
+    return null
   }
 
   /**
-   * Get historical context for a time period
+   * One `historical_contexts` row for a period.
+   *
+   * This used to call the `get_historical_context` RPC, whose declared return
+   * type omits `description` even though the column exists on the table. That is
+   * why `Cultural Moment` read `Unknown` on every prompt: the value was never
+   * returned. The table also carries the row's `political_context` and
+   * `cultural_norms`, which this path has never used; they stay unread here
+   * rather than being silently folded into prose.
    */
-  async getHistoricalContext(period: string): Promise<any> {
+  async getHistoricalContext(period: string): Promise<HistoricalContextRow | null> {
     try {
-      const { data } = await this.supabase
-        .rpc('get_historical_context', { period })
+      // `BOOK_PERIOD_MAP` and `historical_contexts` name four of the fifteen
+      // periods differently (`Babylonian Exile Administration` in the map, the
+      // table's own label below). Only the table's label can be looked up, so
+      // the map's name is translated here rather than renamed: the map's value
+      // also keys `semantic_evolution.time_period`, and that column is a
+      // separate vocabulary.
+      const candidates = [period, ...(HISTORICAL_PERIOD_ALIASES[period] ?? [])]
+      const { data, error } = await this.supabase
+        .from('historical_contexts')
+        .select('time_period, geographic_region, description')
+        .in('time_period', candidates)
+        .limit(1)
 
-      if (data && data.length > 0) {
-        return data[0]
+      if (error) {
+        logger.warn('Error getting historical context:', error)
+        return null
       }
 
-      // Fallback: return basic structure
-      return {
-        time_period: period,
-        political_context: {},
-        cultural_norms: {},
-        economic_factors: {},
-        religious_background: {},
-      }
+      return data && data.length > 0 ? (data[0] as HistoricalContextRow) : null
     } catch (error) {
       logger.warn('Error getting historical context:', error)
       return null
@@ -334,13 +373,21 @@ export class EnhancedAIVService {
 
     const historicalPeriod = this.resolveHistoricalPeriod(book, date)
 
-    // Get historical context
-    const historicalContext = await this.getHistoricalContext(historicalPeriod)
-    if (historicalContext) {
+    // Get historical context. `historicalPeriod === null` means the book and the
+    // date between them do not identify a period, so no historical section is
+    // emitted at all (see `resolveHistoricalPeriod`).
+    const historicalContext = historicalPeriod
+      ? await this.getHistoricalContext(historicalPeriod)
+      : null
+    if (historicalPeriod) {
       context.temporal = {
-        writing_date: date,
+        // `date` is absent on a request that supplies no context, and the
+        // renderer omits the line rather than printing `Unknown`.
+        ...(date ? { writing_date: date } : {}),
         historical_period: historicalPeriod,
-        cultural_moment: historicalContext.description || '',
+        // The real prose this time: `description` exists on the table but the
+        // RPC this path used to call never returned it.
+        cultural_moment: historicalContext?.description ?? '',
       }
     }
 
@@ -364,7 +411,9 @@ export class EnhancedAIVService {
       numericYear = isNaN(parsed) ? undefined : parsed
     }
 
-    const politicalContext = await this.getPoliticalContext(historicalPeriod, numericYear)
+    const politicalContext = historicalPeriod
+      ? await this.getPoliticalContext(historicalPeriod, numericYear)
+      : null
     if (politicalContext) {
       context.political = {
         ruling_power: politicalContext.ruling_power,

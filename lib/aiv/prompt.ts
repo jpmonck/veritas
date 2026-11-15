@@ -53,8 +53,14 @@
  *  aiv-1 — implicit, unversioned: three overlapping lexicon blocks
  *          (`Lexical Highlights`, `Temporal Word Meanings`, `Key Words`).
  *  aiv-2 — one `Lexicon` section; each field stated once.
+ *  aiv-3 — no constant placeholders: a historical/political/passage line is
+ *          printed only when it has a value ("Unknown" and "N/A" are gone),
+ *          the `[object Object]` import artefact is stripped from every
+ *          definition, and a Hebrew word's frequency is labelled OT rather
+ *          than NT. Same information, less noise; see the claim-set diff in
+ *          `docs/audits/2026-11-15-aiv-dedup-claim-diff.json`.
  */
-export const AIV_PROMPT_VERSION = 'aiv-2'
+export const AIV_PROMPT_VERSION = 'aiv-3'
 
 /** `aiv-<n>` in a shared column; anything else is not this surface's stamp. */
 const AIV_PROMPT_VERSION_PATTERN = /^aiv-(\d+)$/
@@ -241,6 +247,31 @@ function list(values: unknown[] | undefined): string[] {
 }
 
 /**
+ * Remove the import artefact `[object Object]` from a stored definition.
+ *
+ * The Hebrew lexicon was imported with `Source: ${entry.source}` on a value
+ * that is an object in the source XML, so 6,947 `hebrew_words` rows (and 611
+ * `aramaic_words` rows) carry the literal string `Source: [object Object]`,
+ * and 44 more carry `Usage: [object Object],[object Object]`. The real source
+ * string was lost at import, so it is omitted rather than invented. The
+ * migration `20261115210000_lexicon_object_object_artefact` fixes the stored
+ * rows; this function is the render-side guard that keeps a future bad import
+ * out of a paid prompt.
+ *
+ * Provably non-lossy: only the artefact token and the separator that joined it
+ * to its neighbours are removed. Every other character of the definition —
+ * BDB apparatus, numbered senses, `Usage:` lists — is returned untouched, and a
+ * definition with no artefact is returned unchanged (same identity, so the
+ * common path allocates nothing).
+ */
+export function stripLexiconArtefacts(text: string): string {
+  if (!text.includes('[object Object]')) return text
+  return text
+    .replace(/\s*Source:\s*\[object Object\]/g, '')
+    .replace(/(?:\[object Object\]\s*,?\s*)+/g, '')
+}
+
+/**
  * The words the lexicon section carries, first occurrence first.
  *
  * A repeated lemma with the same Strong's number is the same lexicon row: the
@@ -264,15 +295,28 @@ export function dedupeLexiconWords(
   return entries
 }
 
+/**
+ * The historical section, line by line.
+ *
+ * `Cultural Moment` is the one line that can carry prose, and it is populated
+ * from `historical_contexts.description` — a column that exists but that the
+ * `get_historical_context` RPC never returned, which is why the field read
+ * `Unknown` on every verse for its whole life. A line with no value is now
+ * omitted: a constant placeholder teaches the model that context is
+ * unavailable, which is the opposite of what this section is for.
+ */
 function renderHistorical(context: AivPromptContext['historical']): string {
   if (!context) return ''
-  return (
-    '**Historical Context:**\n' +
-    `- Period: ${trimmed(context.historical_period) || 'Unknown'}\n` +
-    `- Writing Date: ${trimmed(context.writing_date) || 'Unknown'}\n` +
-    `- Cultural Moment: ${trimmed(context.cultural_moment) || 'Unknown'}\n` +
-    '\n'
-  )
+  const lines = [
+    ['Period', context.historical_period],
+    ['Writing Date', context.writing_date],
+    ['Cultural Moment', context.cultural_moment],
+  ]
+    .map(([label, value]) => [label, trimmed(value)] as const)
+    .filter(([, value]) => value.length > 0)
+    .map(([label, value]) => `- ${label}: ${value}\n`)
+  if (lines.length === 0) return ''
+  return `**Historical Context:**\n${lines.join('')}\n`
 }
 
 function renderAuthorial(context: AivPromptContext['authorial']): string {
@@ -290,32 +334,66 @@ function renderAuthorial(context: AivPromptContext['authorial']): string {
 
 function renderPolitical(context: AivPromptContext['political']): string {
   if (!context) return ''
-  let text = '**Political Context:**\n'
-  text += `- Ruling Power: ${trimmed(context.ruling_power) || 'Unknown'}\n`
+  let text = ''
+  const rulingPower = trimmed(context.ruling_power)
+  if (rulingPower) text += `- Ruling Power: ${rulingPower}\n`
   if (context.religious_tensions) text += '- Religious Tensions: Present\n'
-  return `${text}\n`
+  if (text.length === 0) return ''
+  return `**Political Context:**\n${text}\n`
 }
 
+/**
+ * Cultural concepts, each line printed only when the mapping supplied it.
+ *
+ * `cultural_concept_mappings` is currently empty, so this section does not
+ * render at all; the placeholder rule still applies, because a future import
+ * that supplies a concept name but no bridge would otherwise print `N/A` three
+ * times per concept.
+ */
 function renderCulturalConcepts(concepts: AivPromptContext['culturalConcepts']): string {
   if (!concepts || concepts.length === 0) return ''
-  let text = '**Cultural Concepts Detected:**\n'
+  let text = ''
   for (const concept of concepts) {
-    text += `- ${concept.concept}: ${concept.ancient_definition || 'N/A'}\n`
-    text += `  Modern Bridge: ${concept.modern_bridge || 'N/A'}\n`
-    text += `  Translation Note: ${concept.translation_note || 'N/A'}\n`
+    const name = trimmed(concept.concept)
+    const ancient = trimmed(concept.ancient_definition)
+    if (!name && !ancient) continue
+    text += `- ${name}${ancient ? `: ${ancient}` : ''}\n`
+    const bridge = trimmed(concept.modern_bridge)
+    if (bridge) text += `  Modern Bridge: ${bridge}\n`
+    const note = trimmed(concept.translation_note)
+    if (note) text += `  Translation Note: ${note}\n`
   }
-  return `${text}\n`
+  if (text.length === 0) return ''
+  return `**Cultural Concepts Detected:**\n${text}\n`
 }
 
 function renderPassage(context: AivPromptContext['passage']): string {
   if (!context) return ''
-  let text = '**Passage Context:**\n'
-  text += `- Book: ${trimmed(context.book) || 'Unknown'}\n`
-  text += `- Author: ${trimmed(context.author) || 'Unknown'}\n`
-  if (trimmed(context.date)) text += `- Date: ${trimmed(context.date)}\n`
-  if (trimmed(context.genre)) text += `- Genre: ${trimmed(context.genre)}\n`
-  if (trimmed(context.audience)) text += `- Audience: ${trimmed(context.audience)}\n`
-  return `${text}\n`
+  let text = ''
+  const book = trimmed(context.book)
+  if (book) text += `- Book: ${book}\n`
+  const author = trimmed(context.author)
+  if (author) text += `- Author: ${author}\n`
+  const date = trimmed(context.date)
+  if (date) text += `- Date: ${date}\n`
+  const genre = trimmed(context.genre)
+  if (genre) text += `- Genre: ${genre}\n`
+  const audience = trimmed(context.audience)
+  if (audience) text += `- Audience: ${audience}\n`
+  if (text.length === 0) return ''
+  return `**Passage Context:**\n${text}\n`
+}
+
+/**
+ * The corpus a word's `frequency` is counted in.
+ *
+ * `hebrew_words.frequency` and `aramaic_words.frequency` are Old Testament
+ * counts (H7225 = 51) and `greek_words.frequency` is a New Testament count
+ * (G3056 = 330). The old block said "occurrences in NT" for all three, which is
+ * false for every Hebrew word the prompt ever printed.
+ */
+function frequencyCorpus(language: AivPromptyLanguage): string {
+  return language === 'greek' ? 'NT' : 'OT'
 }
 
 /**
@@ -330,6 +408,7 @@ function renderLexicon(
   words: AivPromptWord[],
   intelligence: AivPromptWordIntelligence[] | undefined,
   evolution: AivSemanticEvolutionEntry[],
+  language: AivPromptyLanguage,
 ): string {
   const entries = dedupeLexiconWords(words)
   if (entries.length === 0) return ''
@@ -350,12 +429,12 @@ function renderLexicon(
     const lemma = trimmed(word.lemma) || trimmed(word.definition)
     let frequency = ''
     if (typeof word.frequency === 'number' && word.frequency > 0) {
-      frequency = ` · ${word.frequency} occurrences in NT`
+      frequency = ` · ${word.frequency} occurrences in ${frequencyCorpus(language)}`
     }
     text += `- ${lemma} (${strongs})${frequency}\n`
 
-    const definition = trimmed(word.definition)
-    text += `  Definition: ${definition || 'N/A'}\n`
+    const definition = stripLexiconArtefacts(trimmed(word.definition))
+    if (definition) text += `  Definition: ${definition}\n`
 
     const domains = list(word.semanticDomains)
     const sense = trimmed(extra?.sense)
@@ -410,7 +489,8 @@ function renderFallbackLexical(
   if (!entries || entries.length === 0) return ''
   let text = '**Lexical Data from Greek Lexicon:**\n'
   for (const entry of entries) {
-    text += `- ${entry.lemma} (${entry.strongsNumber}): ${entry.definition}\n`
+    const definition = stripLexiconArtefacts(trimmed(entry.definition))
+    text += `- ${entry.lemma} (${entry.strongsNumber})${definition ? `: ${definition}` : ''}\n`
     if (entry.partOfSpeech) text += `  Part of Speech: ${entry.partOfSpeech}\n`
     const domains = list(entry.semanticDomains ?? undefined)
     if (domains.length > 0) text += `  Semantic Domains: ${domains.join(', ')}\n`
@@ -510,7 +590,7 @@ export function renderAivPrompt(input: AivPromptInput): string {
       if (domains.length === 0) return ''
       return `**Semantic Domains Present:**\n${domains.map((domain) => `- ${domain}`).join('\n')}\n\n`
     })(),
-    renderLexicon(input.words, input.wordIntelligence, evolution),
+    renderLexicon(input.words, input.wordIntelligence, evolution, input.sourceLanguage),
     renderFallbackLexical(context.fallbackLexical),
     renderBhsaHighlights(input.words),
     renderSemanticEvolution(evolution),

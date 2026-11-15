@@ -27,6 +27,7 @@ import {
   dedupeLexiconWords,
   promptFingerprint,
   renderAivPrompt,
+  stripLexiconArtefacts,
   type AivPromptInput,
   type AivPromptWord,
 } from '@/lib/aiv/prompt'
@@ -125,7 +126,9 @@ describe('AIV prompt deduplication', () => {
 describe('AIV prompt unique content', () => {
   it('keeps frequency, domains and per-word fields', () => {
     const prompt = renderAivPrompt(input({ words: [hebrewWord(1), hebrewWord(2)] }))
-    expect(prompt).toContain('- לֵב1 (H1001) · 101 occurrences in NT')
+    // `hebrew_words.frequency` is an Old Testament count (H7225 = 51); the old
+    // label said NT for every Hebrew word the prompt ever printed.
+    expect(prompt).toContain('- לֵב1 (H1001) · 101 occurrences in OT')
     expect(prompt).toContain('  Semantic domains: Heart, Mind')
   })
 
@@ -309,6 +312,94 @@ describe('AIV prompt unique content', () => {
   })
 })
 
+describe('AIV prompt does not print import artefacts or placeholders', () => {
+  it('strips the stored `[object Object]` artefact from a definition', () => {
+    // 6,947 hebrew_words rows carried `Source: [object Object]` and 44 carried
+    // `Usage: [object Object],[object Object]`, because the importer
+    // stringified an XML node. The real source string is lost, so the field is
+    // omitted rather than invented.
+    expect(stripLexiconArtefacts('to be stupid, foolish Source: [object Object]')).toBe(
+      'to be stupid, foolish',
+    )
+    expect(
+      stripLexiconArtefacts('Usage: [object Object],[object Object] to afflict, oppress'),
+    ).toBe('Usage: to afflict, oppress')
+  })
+
+  it('leaves a clean definition byte-identical, including BDB apparatus', () => {
+    // The guard must not be a truncation: BDB distinguishes senses, and cutting
+    // it can invert a word's meaning.
+    const clean =
+      'BDB:\n1) inner man, mind, will, heart\n  1a) inner part, midst\n2) (meton.) the man himself'
+    expect(stripLexiconArtefacts(clean)).toBe(clean)
+  })
+
+  it('never lets the artefact reach the rendered prompt', () => {
+    const prompt = renderAivPrompt(
+      input({
+        words: [
+          hebrewWord(1, { definition: 'to be stupid Source: [object Object]' }),
+          hebrewWord(2, {
+            definition: 'Usage: [object Object],[object Object] to afflict',
+          }),
+        ],
+      }),
+    )
+    expect(prompt).not.toContain('[object Object]')
+    expect(prompt).toContain('  Definition: to be stupid')
+    expect(prompt).toContain('  Definition: Usage: to afflict')
+  })
+
+  it('omits a definition line that is empty rather than printing `N/A`', () => {
+    const prompt = renderAivPrompt(input({ words: [hebrewWord(1, { definition: '   ' })] }))
+    expect(prompt).not.toContain('Definition: N/A')
+    expect(prompt).not.toContain('N/A')
+    // The entry itself survives: the lemma, number and domains are still useful.
+    expect(prompt).toContain('- לֵב1 (H1001)')
+  })
+
+  it('omits a context line it cannot fill instead of printing `Unknown`', () => {
+    // `Cultural Moment` read `Unknown` on every verse for its whole life,
+    // because `get_historical_context` never returned `description`. A constant
+    // placeholder is worse than no line: it spends prompt space and teaches the
+    // model that context is unavailable.
+    const prompt = renderAivPrompt(
+      input({
+        words: [hebrewWord(1)],
+        context: {
+          historical: { historical_period: 'Early Roman Empire' },
+          political: { ruling_power: '' },
+          passage: { book: 'Genesis' },
+          culturalConcepts: [{ concept: 'patronage' }],
+        },
+      }),
+    )
+    expect(prompt).toContain('- Period: Early Roman Empire')
+    expect(prompt).not.toContain('Unknown')
+    expect(prompt).not.toContain('N/A')
+    expect(prompt).not.toContain('- Writing Date:')
+    expect(prompt).not.toContain('- Cultural Moment:')
+    expect(prompt).not.toContain('**Political Context:**')
+  })
+
+  it('still prints Cultural Moment when a description was supplied', () => {
+    // The line is not deleted, it is conditional: `historical_contexts.description`
+    // now reaches the prompt through the table rather than the RPC.
+    const prompt = renderAivPrompt(
+      input({
+        words: [hebrewWord(1)],
+        context: {
+          historical: {
+            historical_period: 'Neo-Assyrian Crisis',
+            cultural_moment: 'Judah pays tribute while Assyria consolidates the Levant',
+          },
+        },
+      }),
+    )
+    expect(prompt).toContain('- Cultural Moment: Judah pays tribute while Assyria')
+  })
+})
+
 /**
  * Size pins.
  *
@@ -426,6 +517,12 @@ describe('AIV prompt provenance', () => {
 })
 
 /* Pinned values. Update together with `AIV_PROMPT_VERSION` when intended. */
+// aiv-3: the Hebrew pin keeps its character count (the OT/NT label swap is
+// length-neutral) but its fingerprint moves, because the bytes changed.
 const HEBREW_FIXTURE_CHARS = 4082
-const HEBREW_FIXTURE_FINGERPRINT = '7c4feac6'
-const GREEK_FIXTURE_CHARS = 3684
+const HEBREW_FIXTURE_FINGERPRINT = 'aff9f4b2'
+// aiv-3: 3,684 -> 3,633. The fixture supplies `historical_period` only, so the
+// two always-`Unknown` lines it used to print are gone: `- Writing Date:
+// Unknown\n` (24) and `- Cultural Moment: Unknown\n` (27). Nothing the fixture
+// supplied was dropped.
+const GREEK_FIXTURE_CHARS = 3633
