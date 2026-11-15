@@ -18,8 +18,12 @@ John 10:23  stored   καὶ Ἰησοῦς ἐν στοᾷ ἱερῷ περι�
                     τῶν παθημάτων οὕτως καὶ τῆς παρακλήσεως.¶   (18)
 ```
 
-John 10:23 also shows the truncation's other face: `ὁ`, `τῷ`, `ἐν` (second) and `τοῦ`
-survive once each instead of four separate articles/prepositions.
+John 10:23 is the clean demonstration. The verse is 12 tokens but only eight
+distinct Strong's numbers: `G3588` supplies `ὁ`, `τῷ`, `τῇ` and `τοῦ`, and
+`G1722` supplies `ἐν` twice. The stored text has **exactly eight tokens — one per
+distinct number** — and the survivor for `G3588` is `τοῦ`, not the first article
+`ὁ`, which is what `delete … where go1.id > go2.id` leaves behind when the rows
+are not id-ordered by position.
 
 ## Root cause
 
@@ -33,7 +37,7 @@ backfilled into the cache.
    (`20261018090000_greek_occurrence_tokens.sql`): *"The previous key kept a
    single Strong's number per verse, so a repeated article or conjunction was
    discarded."* That is the truncation: 6,096 of 6,522 repairable rows are strict
-   subsets of the verse.
+   subsets of the verse, and John 10:23 is one form per distinct number, exactly.
 2. **The sort did not order those rows.** The write path already asked for
    `.order('position', { ascending: true })`, yet only **11 of 6,522** stored
    texts are in position order, so the sort was inert for them — the signature
@@ -43,14 +47,16 @@ backfilled into the cache.
    `scripts/load-stepbible-greek.ts` import; rows written outside that import
    carry no position. Against today's corpus, **3,103** of the 6,522 stored
    texts have exactly as many tokens as their verse has distinct Strong's
-   numbers, and **904** are precisely the first occurrence of each — the old
-   key's shape is still legible in the data.
+   numbers, and **904** are exactly the first occurrence of each distinct number
+   — the old key's shape is still legible in the data. John 10:23 is the case
+   where the counts and numbers line up perfectly, though its survivor for
+   `G3588` is `τοῦ` rather than the first article.
 
 Caveat: the corpus was re-imported from TAGNT on 2026-10-21, so today's per-verse
 Strong's census is not guaranteed to equal the one the old rows were deduplicated
-against. The 904 exact matches and the 11-in-6,522 ordering figure are the hard
-measurements; the mechanism is the repository's own migration header, not an
-inference from those counts.
+against. John 10:23's 12-tokens-to-8-numbers collapse and the 11-in-6,522
+ordering figure are the hard measurements; the mechanism is the repository's own
+migration header, not an inference from those counts.
 
 Hebrew never had the per-Strong's key: `hebrew_occurrences` was keyed by
 `word_index` from WLC, which is why only Greek rows carry this defect.
