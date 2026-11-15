@@ -12,7 +12,6 @@
  * there is the signal this script exists to produce.
  */
 import { lookup } from 'node:dns/promises'
-import { writeFileSync } from 'node:fs'
 
 import { createClient } from '@supabase/supabase-js'
 

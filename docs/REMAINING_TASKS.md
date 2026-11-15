@@ -44,6 +44,11 @@ deferred on a statistic that did not exist; the deferral is re-evaluated below.
    `ADMIN_USER_IDS` (`app/admin/layout.tsx` plus a page-level `requireAdmin`
    check, both fail-closed). Verified anonymously on 2026-11-14: the page
    returns only the "Not authorised" state, no cache rows.
+11. Greek `cached_translations.original_text` repaired 2026-11-15 — 6,522 of
+   7,579 English Greek rows re-derived from `greek_occurrences` ordered by
+   `position`; translation checksum byte-identical, 0 translator output
+   affected (the AIV prompt never read this column). Records and the residual
+   `transliteration` gap: `docs/audits/2026-11-15-greek-original-text.md`.
 
 ## Remaining
 

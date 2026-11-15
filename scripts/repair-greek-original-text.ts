@@ -11,15 +11,39 @@
  *                                 inventory artefact (default; writes nothing)
  *   --snapshot --out=<path>       write the full pre-repair backup of every row
  *                                 the repair would touch
- *   --apply --snapshot=<path>     verify the snapshot equals today's plan, then
- *                                 update in 500-row batches with a returned-count
- *                                 check per batch. Idempotent: a row whose stored
- *                                 text already equals the derived text is skipped.
- *   --checksum                    sha256 over the affected rows' translation
- *                                 values, before/after proof
+ *   --stage --snapshot=<path>     write the plan into the transient staging table
+ *                                 `_greek_origin_text_plan`. Nothing in
+ *                                 `cached_translations` is touched, so a partial
+ *                                 staging run cannot corrupt a row.
+ *   --verify --snapshot=<path>    prove the applied state from the backup alone:
+ *                                 every backed-up row holds its derived text and
+ *                                 no other column moved
+ *   --rootcause --snapshot=<path> test the one-row-per-Strong's hypothesis
+ *                                 against the backed-up text
+ *   --checksum [--snapshot=<path>] sha256 over the translation values — of the
+ *                                 backed-up population when a snapshot is given,
+ *                                 so before/after stay comparable after the
+ *                                 plan shrinks to zero
  *   --guard --sample=<n>          interaction guard: re-run the verifier against
  *                                 the stored text and against the corrected text
  *                                 and report how many rows change grade
+ *
+ * The data change itself is a single statement issued through the Supabase MCP
+ * `execute_sql` tool, in 500-row batches:
+ *
+ *   with batch as (
+ *     select p.id, p.derived_text
+ *     from public._greek_origin_text_plan p
+ *     join public.cached_translations c on c.id = p.id
+ *     where c.original_text is distinct from p.derived_text
+ *     order by p.id limit 500
+ *   ), upd as (
+ *     update public.cached_translations c set original_text = b.derived_text
+ *     from batch b where c.id = b.id returning c.id
+ *   ) select count(*) from upd;
+ *
+ * `is distinct from` is what makes a re-run a no-op, and the returned count is
+ * what makes each batch checkable.
  *
  * Why this exists: the AIV prompt on the *generation* path never reads
  * `cached_translations.original_text`. It rebuilds the verse from
@@ -114,6 +138,7 @@ interface OccurrenceRow {
   verse: number
   position: number | null
   form: string | null
+  strongs_number: string | null
 }
 
 type Classification =
@@ -239,7 +264,7 @@ async function fetchGreekRows(client: SupabaseClient): Promise<Map<string, Occur
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await client
       .from(OCCURRENCE_TABLE)
-      .select('book,chapter,verse,position,form')
+      .select('book,chapter,verse,position,form,strongs_number')
       .eq('text_base', 'na')
       .order('id', { ascending: true })
       .range(from, from + PAGE - 1)
@@ -438,7 +463,9 @@ async function main(): Promise<void> {
   }
   const mode = flag('stage') !== null
     ? 'stage'
-    : flag('verify') !== null
+    : flag('rootcause') !== null
+      ? 'rootcause'
+      : flag('verify') !== null
       ? 'verify'
       : flag('checksum') !== null
       ? 'checksum'
@@ -470,6 +497,66 @@ async function main(): Promise<void> {
 
   if (mode === 'report') {
     printSample(plans, Number(flag('sample') || 2))
+  }
+
+  if (mode === 'rootcause') {
+    // Test the one-row-per-Strong's hypothesis against the backed-up text:
+    // before migration 20261018090000 the table's unique key was
+    // `(strongs_number, book, chapter, verse)`, so a repeated article or
+    // conjunction could not be stored and a verse was one row per distinct
+    // Strong's number. If the stored text is one form per distinct number, the
+    // hypothesis is measured rather than argued.
+    const snapshotPath = flag('snapshot')
+    if (!snapshotPath) throw new Error('--rootcause requires --snapshot=<path>')
+    const snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8')) as {
+      rows: Array<{ id: string; reference: string; original_text: string | null }>
+    }
+    let tested = 0
+    let sameTokenCount = 0
+    let sameMultiset = 0
+    let inPositionOrder = 0
+    for (const row of snapshot.rows) {
+      const match = row.reference.match(/^(.+?)\s+(\d+):(\d+)$/)
+      if (!match) continue
+      const book = bookHelpers.normalizeBookName(match[1])
+      const derived = deriveVerse(byVerse, book, Number(match[2]), Number(match[3]))
+      if (derived.problem || derived.forms.length === 0) continue
+      const mapped = storedOccurrenceCoordinates(book, Number(match[2]), Number(match[3]), 'greek')
+      if (mapped.combined) continue
+      // Collect the verse rows in position order, per stored coordinate.
+      const rows: OccurrenceRow[] = []
+      for (const coordinate of storedOccurrenceVerses(book, Number(match[2]), Number(match[3]), 'greek')) {
+        for (const variant of bookHelpers.getAllPossibleBookNames(book)) {
+          const found = byVerse.get(`${variant}|${coordinate.chapter}|${coordinate.verse}`)
+          if (found) {
+            rows.push(...[...found].sort((left, right) => (left.position ?? 0) - (right.position ?? 0)))
+            break
+          }
+        }
+      }
+      if (rows.length === 0) continue
+      const firstByStrongs = new Map<string, string>()
+      for (const occurrence of rows) {
+        const strongs = occurrence.strongs_number
+        if (!strongs || firstByStrongs.has(strongs)) continue
+        const form = (occurrence.form ?? '').trim()
+        if (form.length > 0) firstByStrongs.set(strongs, form)
+      }
+      const onePer = [...firstByStrongs.values()].map((form) => foldOriginalTextToken(form, 'greek'))
+      const stored = folded(row.original_text)
+      tested += 1
+      if (stored.length === onePer.length) sameTokenCount += 1
+      if (arraysEqual([...stored].sort(), [...onePer].sort())) sameMultiset += 1
+      if (arraysEqual(stored, onePer)) {
+        inPositionOrder += 1
+      }
+    }
+    console.log('')
+    console.log(`root cause test over ${tested} backed-up rows`)
+    console.log(`  stored token count == distinct Strong's count: ${sameTokenCount}`)
+    console.log(`  stored multiset == one form per distinct Strong's: ${sameMultiset}`)
+    console.log(`  stored sequence already in that order: ${inPositionOrder}`)
+    return
   }
 
   if (mode === 'verify') {
