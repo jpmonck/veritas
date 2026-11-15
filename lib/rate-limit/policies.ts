@@ -75,6 +75,29 @@ export const RATE_LIMIT_POLICIES = {
     anonymous: { perMinute: 60, perDay: 200, globalAnonymousPerDay: 1_500 },
     authenticated: { perMinute: 120, perDay: 1_000 },
   },
+  /**
+   * The plain translate box (`POST /api/translate/text`).
+   *
+   * This is an unauthenticated, arbitrary-length machine-translation endpoint,
+   * so it is a direct spend line on the DeepSeek key. The verse endpoint can
+   * afford 60/minute because its input is a stored verse and its output is
+   * cached per reference; here the input is anything a caller sends, so the
+   * quota is deliberately tighter: 6 requests a minute is more than a person
+   * translating paragraphs needs, and 60 a day caps one IP at 72,000 source
+   * characters even at the route's 1,200-character ceiling. The shared
+   * anonymous ceiling bounds an IP pool.
+   *
+   * Consumed by the route itself, not by `resolvePolicyName`: the proxy would
+   * otherwise count the same request twice, and the route needs the decision
+   * inside its handler so a direct invocation (tests, future internal callers)
+   * is limited too. This is the same pattern as `bibleChapterFanout`.
+   */
+  translateText: {
+    name: 'translate-text',
+    description: 'Free-text machine translation (/api/translate/text)',
+    anonymous: { perMinute: 6, perDay: 60, globalAnonymousPerDay: 500 },
+    authenticated: { perMinute: 20, perDay: 300 },
+  },
   translationQuality: {
     name: 'translation-quality',
     description: 'LLM translation-quality evaluation',

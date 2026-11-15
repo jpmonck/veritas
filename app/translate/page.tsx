@@ -8,14 +8,14 @@ import {
   TRANSLATE_TARGET_LANGUAGES,
   translationTarget,
 } from '@/lib/bible/translation-targets'
-import { TranslateFreeText } from '@/components/translate-free-text'
+import { TranslateBox } from '@/components/translate-box'
 import { HeardWordLookup } from '@/components/heard-word'
 import { TranslateLayersView } from '@/components/translate-layers-view'
 
 export const metadata: Metadata = {
   title: 'Translate — Veritas',
   description:
-    'Read a verse as layers, or type a word you only heard and see which biblical words sound like it. Stored source words with Strong’s numbers, attested lexicon glosses, the published edition in your language, and a labelled machine rendering only where no edition exists.',
+    'Paste text in any language and translate it, or read a verse as layers. The box output is labelled machine-generated. The reference view shows stored source words with Strong’s numbers, attested lexicon glosses, the published edition in your language, and a labelled machine rendering only where no edition exists.',
 }
 
 type TranslateTranslate = (key: string, fallback?: string) => string
@@ -63,8 +63,20 @@ export default async function TranslatePage({ searchParams }: PageProps) {
         <h1 className="mb-3 font-serif text-4xl font-bold text-accent">
           {t('translate.title', 'Translate')}
         </h1>
-        <p className="text-gray-600">{t('translate.subtitle')}</p>
+        <p className="text-gray-600">
+          {t(
+            'translate.box.pageSubtitle',
+            'Paste text in any language and translate it. The reference view below reads one verse as layers: stored source words, attested lexicon glosses and the published edition.',
+          )}
+        </p>
       </header>
+
+      {/* The plain box a reader asked for: paste text, choose a language, get
+          text. It is first on the page on purpose. The layered reference view
+          below is unchanged and answers a different question. */}
+      <div className="mb-10" id="translate-text">
+        <TranslateBox />
+      </div>
 
       {/* Two questions, named so they cannot be confused. The first reads a
           verse as layers; the second asks only what a word sounded like. */}
@@ -144,8 +156,6 @@ export default async function TranslatePage({ searchParams }: PageProps) {
       </div>
 
       <HeardWordLookup t={t} query={heardQuery} language={heardLanguage} payload={heard} />
-
-      <TranslateFreeText />
 
       <p className="mt-10 text-xs leading-relaxed text-gray-500">
         {t(
