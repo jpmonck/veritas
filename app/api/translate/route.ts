@@ -6,6 +6,13 @@ import {
   translateWithProvider,
 } from '@/lib/services/machine-translation'
 import { MACHINE_TRANSLATION_LABEL } from '@/lib/bible/translate-layers'
+import { RATE_LIMIT_POLICIES } from '@/lib/rate-limit/policies'
+import { policyIdentity } from '@/lib/rate-limit/identity'
+import { consumePolicy } from '@/lib/rate-limit/limiter'
+import { rateLimitResponse } from '@/lib/rate-limit/guard'
+import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { boxRateLimitClient } from '@/lib/translate-box/rate-limit'
+import { resolveTranslateBoxSession } from '@/lib/translate-box/session'
 import { logger } from '@/lib/logger'
 
 export const dynamic = 'force-dynamic'
@@ -63,12 +70,65 @@ export async function GET(request: NextRequest) {
  * Free text, MODERN languages only. Body:
  * `{ text, sourceLanguage, targetLanguage }`.
  *
- * This exists so the feature is useful beyond verse references. It is fenced by
- * `validateFreeTextRequest`: an ancient declared language, or text actually
- * written in a scriptural script, is refused. The response is always labelled
+ * SIGNED-IN ONLY, like `POST /api/translate/text`. This is a legacy free-text
+ * door to the same provider: it accepted arbitrary text with no session and no
+ * per-user quota, so an anonymous caller could spend the DeepSeek key from a
+ * `curl` whatever the page rendered. The owner's decision is that free-text
+ * machine translation is a signed-in feature, and that decision is enforced at
+ * every route that can reach the provider — not only the one a component calls.
+ *
+ * The GET above is deliberately NOT gated: it serves public-domain published
+ * editions and costs no model tokens. The gate belongs where the marginal cost
+ * is.
+ *
+ * No client used this route (`components/translate-free-text.tsx` was its only
+ * would-be caller and nothing imported it), so the signed-in path below exists
+ * for a direct caller and is bounded exactly like the box: the same
+ * `translateText` policy, keyed on the user id, with a per-IP backstop for
+ * unauthenticated probes. Sharing the bucketed quota means the two doors cannot
+ * be used to double one account's spend. The response is always labelled
  * machine-generated.
  */
+function refusal(status: number, error: string, code: string): NextResponse {
+  return NextResponse.json(
+    { success: false, error, code },
+    { status, headers: { 'Cache-Control': 'no-store, private', Vary: 'Cookie' } },
+  )
+}
+
 export async function POST(request: NextRequest) {
+  const policy = RATE_LIMIT_POLICIES.translateText
+  const headers = request.headers instanceof Headers ? request.headers : new Headers()
+
+  // Passed explicitly: `consumePolicy` forwards `client: undefined`, which
+  // defeats `consumeBuckets`' resolve-it-yourself branch. See
+  // `lib/translate-box/rate-limit.ts`.
+  const client = boxRateLimitClient()
+
+  // The gate runs before the body is read, so an unauthenticated caller costs
+  // no parse or provider work and learns nothing about validation order.
+  const session = await resolveTranslateBoxSession(await createServerSupabaseClient())
+  if (!session.ok) {
+    if (session.status !== 401) {
+      logger.error(`Free-text translation unavailable: ${session.error}`)
+      return refusal(session.status, session.error, 'unconfigured')
+    }
+
+    // Backstop only: nothing below can reach the provider, so this bounds how
+    // much session-lookup work one address can ask for.
+    const backstop = await consumePolicy(
+      policy,
+      policyIdentity(policy.name, headers),
+      { authenticated: false, client },
+    )
+    if (!backstop.allowed) {
+      return rateLimitResponse(backstop, policy.description)
+    }
+
+    logger.info('Free-text translation refused an unauthenticated request')
+    return refusal(401, session.error, 'unauthenticated')
+  }
+
   let body: unknown = null
   try {
     body = await request.json()
@@ -86,6 +146,17 @@ export async function POST(request: NextRequest) {
       { success: false, error: validation.reason },
       { status: validation.status },
     )
+  }
+
+  // Per-user quota, keyed on the Supabase user id and never the IP, so one
+  // account cannot escape its own usage by changing network.
+  const decision = await consumePolicy(
+    policy,
+    policyIdentity(policy.name, headers, session.userId),
+    { authenticated: true, client },
+  )
+  if (!decision.allowed) {
+    return rateLimitResponse(decision, policy.description)
   }
 
   const result = await translateWithProvider({
