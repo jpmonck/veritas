@@ -49,5 +49,6 @@
   "edition.versification.vulgate.titleSuffix": "({label})",
   "edition.versification.vulgate.notice": "This edition follows the Vulgate’s Psalm numbering: the psalm requested as {book} {psalm} is {label}. The verses below are the ones this edition holds under that reference.",
   "edition.note.vulgatePsalter": "This edition follows the Vulgate Psalter: in the Psalms the chapter numbers and verse boundaries can differ from the Hebrew/Protestant numbering. The reader shows both numbers when it does.",
-  "edition.note.localeDefault": "This reader opened with {code}, the edition for your interface language ({language}). Choosing another translation ends the automatic choice."
+  "edition.note.localeDefault": "This reader opened with {code}, the edition for your interface language ({language}). Choosing another translation ends the automatic choice.",
+  "edition.selector.publishedHeading": "Published editions"
 }

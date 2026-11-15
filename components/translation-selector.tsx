@@ -22,6 +22,12 @@ import {
  * It used to keep its own prose list, which is how it ended up putting AIV
  * first and describing editions the reader could not serve. Every card is now
  * generated from `BIBLE_EDITIONS`; the only copy that lives here is layout.
+ *
+ * Order is an editorial claim. A machine rendering is not a published edition
+ * and must not stand above one: published editions lead, and AIV is offered
+ * after them as a labelled secondary option. Its attribution stays visible and
+ * stays marked `lang="en"`, because it is a fixed English notice in every
+ * locale.
  */
 function featuresFor(edition: BibleEdition, t: EditionTranslate): string[] {
   const features = [edition.languageLabel]
@@ -52,14 +58,19 @@ const TYPE_STYLES: Record<BibleEdition['kind'], string> = {
   ai: 'bg-purple-100 text-purple-800',
 }
 
-export function TranslationSelector() {
+/**
+ * The chooser, with its translator supplied.
+ *
+ * Split from the context wrapper so the rendering order — published editions
+ * first, AIV second — can be asserted on real markup in a unit test.
+ */
+export function TranslationSelectorView({ t }: { t: EditionTranslate }) {
   const editions = BIBLE_EDITIONS as readonly BibleEdition[]
   const aiEdition = editions.find((edition) => edition.aiGenerated)
   const offered = editions.filter((edition) => !edition.aiGenerated && !edition.unavailable)
   const missing = unavailableEditions()
   const [selectedTranslation, setSelectedTranslation] = useState<string>('ESV')
   const selected = editionForCode(selectedTranslation)
-  const { t } = useI18n()
   const notOffered = notOfferedCopy(
     missing.map((edition) => ({
       code: edition.code,
@@ -82,108 +93,129 @@ export function TranslationSelector() {
         </p>
       </div>
 
-      {/* Machine-generated translation, labelled as such */}
-      {aiEdition && (
-        <div className="mb-8">
-          <div className="bg-gradient-to-r from-purple-600 to-indigo-700 rounded-2xl p-8 text-white shadow-xl">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-              <div className="flex-1">
-                <div className="flex items-center mb-3">
-                  <span className="bg-white text-purple-600 px-3 py-1 rounded-full text-sm font-semibold mr-3">
-                    {t('edition.machineBadge', 'MACHINE-GENERATED')}
-                  </span>
-                  <span className="bg-white/20 px-3 py-1 rounded-full text-sm">
-                    {t('edition.notPublished', 'Not a published edition')}
-                  </span>
+      {/* Published editions lead the page. */}
+      <section aria-labelledby="published-editions" className="mb-8">
+        <h2
+          id="published-editions"
+          className="text-2xl font-serif font-bold text-gray-900 mb-4"
+        >
+          {t('edition.selector.publishedHeading', 'Published editions')}
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {offered.map((edition) => (
+            <div
+              key={edition.code}
+              className={`bg-white border-2 rounded-xl p-6 cursor-pointer transition-all hover:shadow-lg ${
+                selectedTranslation === edition.code
+                  ? 'border-burgundy shadow-lg'
+                  : 'border-gray-200 hover:border-gray-300'
+              }`}
+              onClick={() => setSelectedTranslation(edition.code)}
+            >
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <h3 className="font-semibold text-gray-900 text-lg">{edition.name}</h3>
+                  <p className="text-sm text-gray-500">
+                    {edition.code} • {edition.year}
+                  </p>
                 </div>
-                <h2 className="text-3xl font-serif font-bold mb-3">{aiEdition.name}</h2>
-                <p className="text-purple-100 mb-4 text-lg">{aiEdition.description}</p>
-                <div className="flex flex-wrap gap-2">
-                  {featuresFor(aiEdition, t).map((feature) => (
-                    <span key={feature} className="bg-white/20 px-3 py-1 rounded-full text-sm">
-                      {feature}
-                    </span>
-                  ))}
-                </div>
-                <p className="mt-3 text-sm text-purple-100">{aiEdition.attribution}</p>
+                {selectedTranslation === edition.code && (
+                  <div className="bg-burgundy text-white p-1 rounded-full">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path
+                        fillRule="evenodd"
+                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </div>
+                )}
               </div>
-              <button
-                onClick={() => setSelectedTranslation(aiEdition.code)}
-                className={`px-8 py-4 rounded-lg font-semibold transition-all whitespace-nowrap ${
-                  selectedTranslation === aiEdition.code
-                    ? 'bg-white text-purple-700 shadow-lg'
-                    : 'bg-white/20 text-white hover:bg-white/30'
-                }`}
-              >
-                {selectedTranslation === aiEdition.code
-                  ? t('edition.selector.selected', 'Selected')
-                  : t('edition.selector.use', 'Use This Translation')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* Offered editions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-        {offered.map((edition) => (
-          <div
-            key={edition.code}
-            className={`bg-white border-2 rounded-xl p-6 cursor-pointer transition-all hover:shadow-lg ${
-              selectedTranslation === edition.code
-                ? 'border-burgundy shadow-lg'
-                : 'border-gray-200 hover:border-gray-300'
-            }`}
-            onClick={() => setSelectedTranslation(edition.code)}
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <h3 className="font-semibold text-gray-900 text-lg">{edition.name}</h3>
-                <p className="text-sm text-gray-500">
-                  {edition.code} • {edition.year}
+              <p className="text-sm text-gray-600 mb-4">{edition.description}</p>
+
+              {!edition.served && (
+                <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1 mb-3">
+                  {t(`edition.disclosure.${edition.code}`, edition.disclosure)}
                 </p>
-              </div>
-              {selectedTranslation === edition.code && (
-                <div className="bg-burgundy text-white p-1 rounded-full">
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path
-                      fillRule="evenodd"
-                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </div>
               )}
-            </div>
 
-            <p className="text-sm text-gray-600 mb-4">{edition.description}</p>
+              <div className="flex flex-wrap gap-1 mb-3">
+                {featuresFor(edition, t).map((feature) => (
+                  <span
+                    key={feature}
+                    className="px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs"
+                  >
+                    {feature}
+                  </span>
+                ))}
+              </div>
 
-            {!edition.served && (
-              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1 mb-3">
-                {t(`edition.disclosure.${edition.code}`, edition.disclosure)}
-              </p>
-            )}
-
-            <div className="flex flex-wrap gap-1 mb-3">
-              {featuresFor(edition, t).map((feature) => (
-                <span
-                  key={feature}
-                  className="px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs"
-                >
-                  {feature}
+              <div className="flex items-center justify-between text-sm">
+                <span className={`px-2 py-1 rounded ${TYPE_STYLES[edition.kind]}`}>
+                  {t(`edition.kind.${edition.kind}`, edition.kind)}
                 </span>
-              ))}
+                <span className="text-gray-500">{edition.languageLabel}</span>
+              </div>
             </div>
+          ))}
+        </div>
+      </section>
 
-            <div className="flex items-center justify-between text-sm">
-              <span className={`px-2 py-1 rounded ${TYPE_STYLES[edition.kind]}`}>
-                {t(`edition.kind.${edition.kind}`, edition.kind)}
-              </span>
-              <span className="text-gray-500">{edition.languageLabel}</span>
-            </div>
+      {/*
+        A machine rendering is offered only after the published editions, in a
+        deliberately quieter card: dashed border, no hero gradient. It keeps its
+        permanent attribution, marked as English because that notice is English
+        in every locale.
+      */}
+      {aiEdition && (
+        <section
+          aria-labelledby="machine-generated-edition"
+          data-testid="machine-generated-edition"
+          className="mb-8 rounded-xl border-2 border-dashed border-purple-300 bg-purple-50/60 p-6"
+        >
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <span className="bg-purple-700 text-white px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide">
+              {t('edition.machineBadge', 'MACHINE-GENERATED')}
+            </span>
+            <span className="border border-purple-300 px-3 py-1 rounded-full text-xs text-purple-900">
+              {t('edition.notPublished', 'Not a published edition')}
+            </span>
           </div>
-        ))}
-      </div>
+          <h2
+            id="machine-generated-edition"
+            className="text-2xl font-serif font-bold text-gray-900"
+          >
+            {aiEdition.name}
+          </h2>
+          <p className="mt-1 text-sm text-gray-700">{aiEdition.description}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {featuresFor(aiEdition, t).map((feature) => (
+              <span
+                key={feature}
+                className="bg-white px-2 py-1 border border-purple-200 text-purple-900 rounded text-xs"
+              >
+                {feature}
+              </span>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-gray-600" lang="en" dir="ltr">
+            {aiEdition.attribution}
+          </p>
+          <button
+            onClick={() => setSelectedTranslation(aiEdition.code)}
+            className={`mt-4 px-6 py-2 rounded-lg font-semibold transition-all whitespace-nowrap ${
+              selectedTranslation === aiEdition.code
+                ? 'bg-purple-700 text-white shadow-lg'
+                : 'bg-white border border-purple-300 text-purple-800 hover:bg-purple-100'
+            }`}
+          >
+            {selectedTranslation === aiEdition.code
+              ? t('edition.selector.selected', 'Selected')
+              : t('edition.selector.use', 'Use This Translation')}
+          </button>
+        </section>
+      )}
 
       {notOffered && <p className="mb-8 text-sm text-gray-500">{notOffered}</p>}
 
@@ -260,4 +292,9 @@ export function TranslationSelector() {
       </div>
     </div>
   )
+}
+
+export function TranslationSelector() {
+  const { t } = useI18n()
+  return <TranslationSelectorView t={t} />
 }

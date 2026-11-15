@@ -207,12 +207,16 @@ export class ClaimVerifier {
 
   private checkDisplay(claim: DisplayClaim): ClaimResult {
     if (claim.defect) {
+      // The evidence names what was actually measured: source-script letters
+      // outnumbering Latin ones. It used to add "not English", which is false
+      // now that AIV generates French, Spanish and Chinese — the payload was
+      // never English in the first place.
       const reason =
         claim.defect === 'json-echo'
           ? 'the displayed translation is a JSON object, not a translation'
           : claim.defect === 'prompt-echo'
             ? 'the displayed translation echoes the prompt instructions'
-            : 'the displayed translation is mostly source-script text, not English'
+            : 'the displayed translation is mostly source-script letters'
       return {
         claim,
         verdict: 'contradicted',
@@ -228,7 +232,10 @@ export class ClaimVerifier {
       check: 'sound',
       oracle: 'none',
       action: 'keep',
-      evidence: 'displayed payload is prose in the target script',
+      // What `displayClaim` checked is the share of source-script letters. It
+      // does not test that the text is prose, nor that it is in the target
+      // script, so the evidence says only what was measured.
+      evidence: 'the displayed text is not mostly source-script letters',
     }
   }
 

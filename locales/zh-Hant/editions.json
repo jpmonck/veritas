@@ -49,5 +49,6 @@
   "edition.versification.vulgate.titleSuffix": "（{label}）",
   "edition.versification.vulgate.notice": "本譯本遵循武加大譯本的《詩篇》編號：所請求的 {book} {psalm} 是{label}。下列經文就是本譯本在該引用下的經文。",
   "edition.note.vulgatePsalter": "本譯本遵循武加大譯本的《詩篇》編號：在《詩篇》中，章號和節界可能與希伯來/新教編號不同。出現這種情況時，閱讀器會同時顯示兩種編號。",
-  "edition.note.localeDefault": "閱讀器以 {code} 開啟——這是您介面語言的譯本（{language}）。選擇其他譯本後將不再自動選擇。"
+  "edition.note.localeDefault": "閱讀器以 {code} 開啟——這是您介面語言的譯本（{language}）。選擇其他譯本後將不再自動選擇。",
+  "edition.selector.publishedHeading": "已出版的譯本"
 }

@@ -115,7 +115,7 @@ and the display check returns `supported` for any non-empty prose payload:
 lib/verification/verify.ts:225-232
   return {
     claim, verdict: 'supported', check: 'sound', oracle: 'none', action: 'keep',
-    evidence: 'displayed payload is prose in the target script',
+    evidence: 'the displayed text is not mostly source-script letters',
   }
 ```
 

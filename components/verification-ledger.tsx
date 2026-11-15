@@ -8,25 +8,23 @@
  * the note reports instead what the verifier actually settled and names what it
  * could not check. The grade is always carried by words, never by colour alone,
  * and `unverified` is worded so it cannot read as reassurance.
+ *
+ * Every string here comes from the catalogue through `lib/verification-copy`.
+ * The single English literal this file used to hold — "the English wording" —
+ * was false for a French or Chinese reader, whose payload is not English.
  */
 import { Badge } from '@/components/ui/badge'
+import { useOptionalI18n } from '@/components/i18n-provider'
 import { LEDGER_CATEGORIES } from '@/lib/verification/ledger'
-import type { LedgerCategory, VerificationGrade, VerificationLedger } from '@/lib/verification/types'
-
-const CATEGORY_LABEL: Record<LedgerCategory, string> = {
-  originalText: 'Original text and citations',
-  strongs: "Strong's numbers",
-  lemma: 'Lemmas',
-  morphology: 'Morphology',
-  transliteration: 'Transliteration',
-}
-
-const GRADE_LABEL: Record<VerificationGrade, string> = {
-  verified: 'Verified claims',
-  partially_verified: 'Partially verified',
-  unverified: 'Not machine-checked',
-  contradicted: 'Corrections applied',
-}
+import {
+  formatVerificationMessage,
+  verificationCategoryLine,
+  verificationGradeLabel,
+  verificationGradeSummary,
+  verificationUnverifiableSentence,
+  type VerificationTranslate,
+} from '@/lib/verification-copy'
+import type { VerificationGrade, VerificationLedger } from '@/lib/verification/types'
 
 /**
  * Emerald and slate are the repo's existing Verified / Unverified-lead
@@ -41,75 +39,78 @@ const GRADE_CLASS: Record<VerificationGrade, string> = {
   contradicted: 'border-rose-300 text-rose-800',
 }
 
-function plural(count: number, singular: string, pluralForm: string): string {
-  return `${count} ${count === 1 ? singular : pluralForm}`
-}
-
-function unverifiableLine(ledger: VerificationLedger): string {
-  const parts: string[] = []
-  if (ledger.unverifiable.rendering > 0) parts.push('the English wording')
-  if (ledger.unverifiable.insights > 0) {
-    parts.push(plural(ledger.unverifiable.insights, 'insight note', 'insight notes'))
-  }
-  if (ledger.unverifiable.senses > 0) {
-    parts.push(plural(ledger.unverifiable.senses, 'word-study gloss', 'word-study glosses'))
-  }
-  if (parts.length === 0) return 'Nothing in this payload is machine-checked.'
-  return `Not machine-checked: ${parts.join(', ')}. These are human judgement.`
-}
-
-function gradeSummary(ledger: VerificationLedger | null | undefined): string {
-  if (!ledger) return 'Verification could not run for this verse.'
-  switch (ledger.grade) {
-    case 'verified':
-      return `All ${ledger.checked} checkable claims matched the source index.`
-    case 'partially_verified':
-      return ledger.unresolved > 0
-        ? `${ledger.matched} of ${ledger.checked} checkable claims matched; ${ledger.unresolved} could not be settled.`
-        : `${ledger.matched} of ${ledger.checked} checkable claims matched.`
-    case 'unverified':
-      return 'No checkable claim was confirmed for this verse.'
-    case 'contradicted':
-      return 'A checkable claim contradicted the source index and was corrected or removed before display.'
-  }
-}
-
-export function VerificationLedgerNote({ ledger }: { ledger?: VerificationLedger | null }) {
+/**
+ * The note, with its translator supplied.
+ *
+ * Split from the context wrapper so a test can render it in any locale without
+ * a React provider: the copy is the thing under test, and the ledger it reads is
+ * data.
+ */
+export function VerificationLedgerNoteView({
+  ledger,
+  t,
+}: {
+  ledger?: VerificationLedger | null
+  t: VerificationTranslate
+}) {
   const grade = ledger?.grade ?? 'unverified'
-  const present = ledger ? LEDGER_CATEGORIES.filter((key) => ledger.categories[key].checked > 0) : []
+  const present = ledger
+    ? LEDGER_CATEGORIES.filter((key) => ledger.categories[key].checked > 0)
+    : []
 
   return (
     <div className="mt-1 space-y-1 text-[0.7rem] leading-relaxed text-muted-foreground">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Badge variant="outline" className={GRADE_CLASS[grade]}>
-          {GRADE_LABEL[grade]}
+          {verificationGradeLabel(grade, t)}
         </Badge>
-        <span>{gradeSummary(ledger)}</span>
+        <span>{verificationGradeSummary(ledger, t)}</span>
       </div>
 
       {ledger ? (
         <details>
-          <summary className="cursor-pointer select-none">Verification details</summary>
+          <summary className="cursor-pointer select-none">
+            {t('verification.details', 'Verification details')}
+          </summary>
           <ul className="mt-1 space-y-0.5 pl-4">
             {present.length > 0 ? (
-              present.map((key) => {
-                const count = ledger.categories[key]
-                return (
-                  <li key={key}>
-                    {CATEGORY_LABEL[key]}: {count.matched} of {count.checked} matched
-                    {count.strength === 'weak' ? ' (weak check; annotates only)' : ''}
-                  </li>
-                )
-              })
+              present.map((key) => (
+                <li key={key}>
+                  {verificationCategoryLine(key, ledger.categories[key], t)}
+                </li>
+              ))
             ) : (
-              <li>No checkable claim was present in this payload.</li>
+              <li>
+                {t(
+                  'verification.none',
+                  'No checkable claim was present in this payload.',
+                )}
+              </li>
             )}
-            {ledger.unresolved > 0 && <li>Unresolved by the source index: {ledger.unresolved}</li>}
+            {ledger.unresolved > 0 && (
+              <li>
+                {formatVerificationMessage(
+                  t(
+                    'verification.unresolved',
+                    'Unresolved by the source index: {count}',
+                  ),
+                  { count: ledger.unresolved },
+                )}
+              </li>
+            )}
           </ul>
         </details>
       ) : null}
 
-      <p>{ledger ? unverifiableLine(ledger) : 'Not machine-checked: the English wording, the insight notes and the word-study glosses are human judgement.'}</p>
+      <p>{verificationUnverifiableSentence(ledger, t)}</p>
     </div>
   )
+}
+
+export function VerificationLedgerNote({ ledger }: { ledger?: VerificationLedger | null }) {
+  // Optional because presentational pieces also render outside the provider
+  // (a badge in a unit test, a card in a printable proof). The fallback is the
+  // English catalogue, never a raw key: every helper above supplies one.
+  const { t } = useOptionalI18n()
+  return <VerificationLedgerNoteView ledger={ledger} t={t} />
 }
