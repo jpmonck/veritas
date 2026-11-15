@@ -100,6 +100,16 @@ export interface LedgerBuildInput {
   stripped: number
 }
 
+/** The surface-neutral core: AIV and commentary both build a ledger from it. */
+export interface LedgerFromResultsInput {
+  results: ClaimResult[]
+  /** Prose quantities for the `unverifiable` block; the caller counts them. */
+  unverifiable: VerificationLedger['unverifiable']
+  oracleRows: number
+  blocked: boolean
+  stripped: number
+}
+
 function unverifiableCounts(payload: NormalizedAivPayload, senses: number): VerificationLedger['unverifiable'] {
   const rendering = typeof payload.translation === 'string' && payload.translation.trim().length > 0 ? 1 : 0
   const insights = Array.isArray(payload.insights)
@@ -202,6 +212,24 @@ function assemble(input: {
  * uncheckable payload look substantial.
  */
 export function buildVerificationLedger(input: LedgerBuildInput): VerificationLedger {
+  return buildLedgerFromResults({
+    results: input.results,
+    unverifiable: unverifiableCounts(input.payload, visibleSenseCount(input.payload)),
+    oracleRows: input.oracleRows,
+    blocked: input.blocked,
+    stripped: input.stripped,
+  })
+}
+
+/**
+ * Build a ledger from verdicts alone.
+ *
+ * The commentary surface has no `NormalizedAivPayload`, and its prose counts
+ * are not displayed anywhere, so it supplies its own `unverifiable` block. The
+ * grade and `checked` are the same arithmetic either way — which is the point:
+ * the status rule reads one ledger implementation, not two.
+ */
+export function buildLedgerFromResults(input: LedgerFromResultsInput): VerificationLedger {
   const categories = emptyCategoryCounts()
   let unresolved = 0
 
@@ -227,7 +255,7 @@ export function buildVerificationLedger(input: LedgerBuildInput): VerificationLe
   return assemble({
     categories,
     unresolved,
-    unverifiable: unverifiableCounts(input.payload, visibleSenseCount(input.payload)),
+    unverifiable: input.unverifiable,
     oracleRows: input.oracleRows,
     blocked: input.blocked,
     stripped: input.stripped,

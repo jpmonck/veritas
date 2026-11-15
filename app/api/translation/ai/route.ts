@@ -28,6 +28,7 @@ import {
   type OccurrenceCoverage,
 } from '@/lib/bible/occurrence-coverage'
 import {
+  AivPayloadContractError,
   createSupabaseOracle,
   originalTextDerivationIsCurrent,
   originalTextDerivationMarker,
@@ -296,6 +297,21 @@ function logVerification(reference: string, origin: 'generated' | 'cache', repor
 }
 
 /**
+ * The removals a stored report recorded for the stored payload. They are
+ * carried into a stale re-check because the payload in the row is already the
+ * sanitized text: the removal is part of the row's provenance, not a finding
+ * the next run should forget.
+ */
+function priorRecords(report: unknown): { stripped?: unknown; annotations?: unknown } {
+  if (!report || typeof report !== 'object') return {}
+  const record = report as { stripped?: unknown; annotations?: unknown }
+  return {
+    ...(Array.isArray(record.stripped) ? { stripped: record.stripped } : {}),
+    ...(Array.isArray(record.annotations) ? { annotations: record.annotations } : {}),
+  }
+}
+
+/**
  * Verify a payload before it is displayed, on both paths. A cached row carries
  * the report that produced its sanitized payload; when the verifier version
  * still matches, that report is reused instead of paying another check. A stale
@@ -327,6 +343,10 @@ async function verifyAivPayload(input: {
       chapterLastVerse: evidence.chapterLastVerse,
       oracle: evidence.oracle,
       origin: input.origin,
+      // A stale report describes this same row. Its removals already happened
+      // to the stored payload, so a re-check must carry them or the row both
+      // loses its audit trail and can be re-badged `verified`.
+      ...(input.storedReport ? { prior: priorRecords(input.storedReport) } : {}),
     })
     logVerification(input.reference, input.origin, outcome.report)
     return {
@@ -335,6 +355,11 @@ async function verifyAivPayload(input: {
       blocked: !!outcome.report.blocked,
     }
   } catch (error) {
+    // A payload that broke the contract is not a verifier fault: failing open
+    // would display and cache exactly the untracked prose the contract exists
+    // to reject (multilingual §5.2). The caller turns this into a retryable
+    // error and writes nothing.
+    if (error instanceof AivPayloadContractError) throw error
     // Fail open: a verifier bug must not take down translation. The status quo
     // before phase 1 was an unverified payload, and this is logged loudly.
     logger.error(`AIV verification failed for ${input.reference}; serving unverified payload`, error)
@@ -768,6 +793,11 @@ export async function POST(request: NextRequest) {
       translation: aiTranslation.translatedText,
       insights: aiTranslation.insights,
       wordStudies: aiTranslation.wordStudies,
+      ...(aiTranslation.schema ? { schema: aiTranslation.schema } : {}),
+      ...(aiTranslation.outputLanguage ? { outputLanguage: aiTranslation.outputLanguage } : {}),
+      ...(Object.prototype.hasOwnProperty.call(aiTranslation, 'claims')
+        ? { claims: aiTranslation.claims }
+        : {}),
     })
 
     // Post-generation, pre-display: a contradicted identity claim is stripped
@@ -842,6 +872,24 @@ export async function POST(request: NextRequest) {
       cached: false,
     })
   } catch (error) {
+    if (error instanceof AivPayloadContractError) {
+      // The model ignored the payload contract. Nothing was cached: the throw
+      // happens before the cache write, and the sanitized payload is not
+      // displayable. 502 keeps "the upstream model misbehaved" distinct from a
+      // route bug, matching the unparseable-response envelope.
+      logger.error(
+        `AIV payload contract failure; nothing cached or displayed: ${error.message}`,
+      )
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'AI response did not follow the verification contract',
+          message:
+            'The translation service returned a response that could not be verified. Please try again.',
+        },
+        { status: 502 },
+      )
+    }
     if (error instanceof AiResponseFormatError) {
       // Same envelope as `verificationBlockedResponse`: the model broke the
       // response contract, the request can be retried, and nothing was cached
@@ -1148,6 +1196,10 @@ async function generateAITranslation(
   insights: string[]
   wordStudies: Array<{ word: string; definition: string }>
   rawContent?: string
+  /** v2 contract fields, passed through untouched when the model declares them. */
+  claims?: unknown
+  schema?: string
+  outputLanguage?: string
 }> {
   const deepseekApiKey = process.env.DEEPSEEK_API_KEY
   if (!deepseekApiKey) {
@@ -1362,11 +1414,23 @@ Transliteration: ${originalText.transliteration}${contextualIntelligence}${lexic
     const insights = Array.isArray(parsed.insights) ? parsed.insights : []
     const wordStudies = Array.isArray(parsed.wordStudies) ? parsed.wordStudies : []
 
+    // The contract fields are passed through verbatim, including a malformed
+    // `claims`. A missing `claims` key on a v2 payload must stay missing so the
+    // verifier can fail closed; a non-array must stay non-array for the same
+    // reason. Filtering here would silently repair the model's declaration.
+    const schema = typeof parsed.schema === 'string' ? parsed.schema : undefined
+    const outputLanguage =
+      typeof parsed.outputLanguage === 'string' ? parsed.outputLanguage : undefined
+    const hasClaims = Object.prototype.hasOwnProperty.call(parsed, 'claims')
+
     return {
       translatedText: translationText,
       insights,
       wordStudies,
       rawContent: content,
+      ...(schema ? { schema } : {}),
+      ...(outputLanguage ? { outputLanguage } : {}),
+      ...(hasClaims ? { claims: parsed.claims } : {}),
     }
   } catch (error) {
     // A contract failure is already logged where it is detected, and POST logs
@@ -2067,14 +2131,22 @@ function normalizeTranslationPayload(payload: any) {
   const translation = typeof data.translation === 'string' ? data.translation : typeof data.text === 'string' ? data.text : ''
   const insights = Array.isArray(data.insights) ? data.insights : undefined
   const wordStudies = Array.isArray(data.wordStudies) ? data.wordStudies : undefined
+  const schema = typeof data.schema === 'string' ? data.schema : undefined
+  const outputLanguage = typeof data.outputLanguage === 'string' ? data.outputLanguage : undefined
+  const hasClaims = !!data && typeof data === 'object' && Object.prototype.hasOwnProperty.call(data, 'claims')
 
   // The model's own `confidence` field is deliberately dropped: it is a
   // self-report with no calibration, and the verification ledger is the only
-  // reader-facing statement about what was checked.
+  // reader-facing statement about what was checked. The contract fields are
+  // NOT dropped: the verifier fails closed on a broken one, which it cannot do
+  // if normalization repairs the declaration on the way in.
   return {
     translation,
     insights,
     wordStudies,
+    ...(schema ? { schema } : {}),
+    ...(outputLanguage ? { outputLanguage } : {}),
+    ...(hasClaims ? { claims: data.claims } : {}),
   }
 }
 

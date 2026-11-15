@@ -216,7 +216,7 @@ describe('verifier entrypoint', () => {
       oracle,
       origin: 'generated',
     })
-    expect(outcome.report.verifierVersion).toBe('aiv-1')
+    expect(outcome.report.verifierVersion).toBe('aiv-2')
     expect(outcome.report.surface).toBe('aiv')
     expect(outcome.report.origin).toBe('generated')
     expect(outcome.report.warnings).toEqual([])

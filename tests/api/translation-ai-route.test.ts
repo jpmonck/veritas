@@ -723,7 +723,7 @@ describe('POST /api/translation/ai cached source text', () => {
 
   /** A stored report the verifier considers current, so it is reused as-is. */
   const CURRENT_REPORT = {
-    verifierVersion: 'aiv-1',
+    verifierVersion: 'aiv-2',
     surface: 'aiv',
     origin: 'cache',
     reference: 'John 3:16',
@@ -992,5 +992,231 @@ describe('POST /api/translation/ai Aramaic source union', () => {
     expect(response.status).toBe(404)
     const body = await response.json()
     expect(body.message).toContain('not contiguous')
+  })
+})
+
+/**
+ * The cost guard (multilingual design §5, task cost rule).
+ *
+ * Bumping `VERIFIER_VERSION` makes every stored report stale. Staleness must
+ * resolve as a re-check of the stored payload against stored oracle data — the
+ * `reportIsCurrent` call in `verifyAivPayload` — and never as a new model call.
+ * If the only available path were regeneration, this bump would spend money on
+ * ~29,355 English rows and rewrite the corpus. These tests pin the cheaper
+ * path so a future refactor cannot quietly move the re-check behind the
+ * provider.
+ */
+describe('POST /api/translation/ai stale report re-check', () => {
+  const JOHN_REQUEST = {
+    passage: 'John 3:16',
+    sourceLanguage: 'greek',
+    translationStyle: 'theological',
+    mode: 'auto',
+  }
+
+  function greekRows(): Row[] {
+    return [
+      greekOccurrenceRow('οὕτως', 1),
+      greekOccurrenceRow('γὰρ', 2),
+      greekOccurrenceRow('ἠγάπησεν', 3),
+    ]
+  }
+
+  /** A report written under `aiv-1`: `verified` on the strength of `display`. */
+  const STALE_REPORT = {
+    verifierVersion: 'aiv-1',
+    surface: 'aiv',
+    origin: 'cache',
+    reference: 'John 3:16',
+    language: 'greek',
+    status: 'verified',
+    claimsEvaluated: 9,
+    independent: 0,
+    echo: 0,
+    byClass: { display: { checked: 1, supported: 1, contradicted: 0, unresolved: 0, unverifiable: 0, independent: 0, echo: 0 } },
+    stripped: [],
+    annotations: [],
+    warnings: [],
+    ledger: {
+      version: 1,
+      grade: 'verified',
+      categories: {
+        originalText: { checked: 0, matched: 0, strength: 'sound' },
+        strongs: { checked: 0, matched: 0, strength: 'sound' },
+        lemma: { checked: 0, matched: 0, strength: 'sound' },
+        morphology: { checked: 0, matched: 0, strength: 'weak' },
+        transliteration: { checked: 0, matched: 0, strength: 'weak' },
+      },
+      checked: 0,
+      matched: 0,
+      unresolved: 0,
+      unverifiable: { rendering: 1, insights: 1, senses: 0, total: 2 },
+      oracleRows: 0,
+      minimumChecked: 4,
+    },
+  }
+
+  function cachedRow(overrides: Row = {}, report: Row = STALE_REPORT): Row {
+    return {
+      id: 'row-stale',
+      reference: 'John 3:16',
+      source_language: 'greek',
+      ui_language: 'en',
+      translation_style: 'theological',
+      generation_mode: 'auto',
+      original_text: 'οὕτως γὰρ ἠγάπησεν',
+      transliteration: 'houtōs gar ēgapēsen',
+      translation: 'For God so loved the world.',
+      insights: ['God initiates the love.'],
+      word_studies: [],
+      confidence: null,
+      confidence_breakdown: null,
+      metadata: {
+        fallback: false,
+        verification: report,
+        originalTextDerivation: {
+          version: 1,
+          verdict: 'generated',
+          storedTokens: 3,
+          oracleTokens: 3,
+          at: '2026-10-25T00:00:00.000Z',
+        },
+      },
+      usage_count: 1,
+      last_accessed: null,
+      ...overrides,
+    }
+  }
+
+  it('re-checks a stale report without calling the model, and writes an aiv-2 report', async () => {
+    state.cacheHit = cachedRow()
+    state.rows.greek_occurrences = greekRows()
+    const fetchMock = mockDeepSeek('unused: a stale report must not regenerate')
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.cached).toBe(true)
+    // The cost guarantee: the stored translation is re-checked, not re-created.
+    expect(fetchMock).not.toHaveBeenCalled()
+    // The re-check did read stored evidence, which is the cheap side of the line.
+    expect(state.queries.some((query) => query.table === 'greek_occurrences')).toBe(true)
+
+    const write = state.updates.find((entry) => entry.table === 'cached_translations')
+    expect(write).toBeDefined()
+    const report = (write!.payload.metadata as Row).verification as Row
+    expect(report.verifierVersion).toBe('aiv-2')
+    // This payload's only claim is `display`, so the new rule refuses the badge
+    // the stale report carried.
+    expect(report.status).toBe('unverifiable')
+    expect((report.ledger as Row).grade).toBe('unverified')
+    expect((report.ledger as Row).checked).toBe(0)
+    expect(body.verification).toMatchObject({ grade: 'unverified', checked: 0 })
+  })
+
+  it('keeps a stored contradiction when re-checking the sanitized payload', async () => {
+    // The eight rows whose stored report a stale version wrote as `verified`
+    // while its own ledger said `contradicted` are in this shape: the offending
+    // claim is already gone from the payload. A re-check must not re-badge it.
+    const removed = {
+      claimId: 'wordStudies[0].word#lexical-form:0',
+      field: 'wordStudies[0].word',
+      class: 'lexical-form',
+      reason: 'contradicted',
+      evidence: 'test: the asserted form is absent from the verse',
+      removed: 'ἀγάπη',
+    }
+    state.cacheHit = cachedRow(
+      { insights: ['He writes, "οὕτως γὰρ ἠγάπησεν" (John 3:16).'] },
+      { ...STALE_REPORT, stripped: [removed] },
+    )
+    state.rows.greek_occurrences = greekRows()
+    const fetchMock = mockDeepSeek('unused: a stale report must not regenerate')
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(fetchMock).not.toHaveBeenCalled()
+    const write = state.updates.find((entry) => entry.table === 'cached_translations')
+    const report = (write!.payload.metadata as Row).verification as Row
+    expect(report.verifierVersion).toBe('aiv-2')
+    expect(report.status).toBe('contradicted')
+    expect(report.stripped).toEqual([removed])
+    expect((report.ledger as Row).grade).toBe('contradicted')
+    expect(body.verification.grade).toBe('contradicted')
+  })
+})
+
+/**
+ * The claims contract (multilingual design §5.2). A payload that declares
+ * `aiv-claim-v2` and omits the `claims` key ignored the contract; it must fail
+ * closed and write nothing, which is a different outcome from `claims: []`.
+ */
+describe('POST /api/translation/ai payload contract', () => {
+  const JOHN_REQUEST = {
+    passage: 'John 3:16',
+    sourceLanguage: 'greek',
+    translationStyle: 'theological',
+    mode: 'auto',
+  }
+
+  function greekRows(): Row[] {
+    return [
+      greekOccurrenceRow('οὕτως', 1),
+      greekOccurrenceRow('γὰρ', 2),
+      greekOccurrenceRow('ἠγάπησεν', 3),
+    ]
+  }
+
+  it('fails closed and caches nothing when a v2 payload has no claims key', async () => {
+    state.rows.greek_occurrences = greekRows()
+    mockDeepSeek(
+      JSON.stringify({
+        schema: 'aiv-claim-v2',
+        translation: 'For God so loved the world.',
+        insights: [],
+        wordStudies: [],
+      }),
+    )
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+
+    expect(response.status).toBe(502)
+    const body = await response.json()
+    expect(body).toMatchObject({
+      success: false,
+      error: 'AI response did not follow the verification contract',
+    })
+    expect(body.translation).toBeUndefined()
+    expect(state.upserts).toEqual([])
+    expect(state.updates).toEqual([])
+  })
+
+  it('accepts claims: [] as an honest zero-claim payload and caches it as unverifiable', async () => {
+    state.rows.greek_occurrences = greekRows()
+    mockDeepSeek(
+      JSON.stringify({
+        schema: 'aiv-claim-v2',
+        translation: 'For God so loved the world.',
+        insights: [],
+        wordStudies: [],
+        claims: [],
+      }),
+    )
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(state.upserts).toHaveLength(1)
+    const metadata = state.upserts[0].payload.metadata as Row
+    expect((metadata.verification as Row).status).toBe('unverifiable')
+    expect(body.verification.grade).toBe('unverified')
   })
 })

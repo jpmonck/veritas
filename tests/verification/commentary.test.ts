@@ -92,7 +92,11 @@ describe('non-vacuity', () => {
     expect(probe?.status).toBe('unverifiable')
     expect(probe?.claims).toBe(0)
     const captured = report.cases.find((run) => run.fixture.id === 'commentary-john-1-1-captured')
-    expect(captured?.status).toBe('verified')
+    // A real commentary cites verses the recorded oracle does not hold, so its
+    // ledger carries unresolved claims and cannot grade `verified`. The report
+    // now mirrors the ledger instead of overstating it (§5.1).
+    expect(captured?.status).toBe('partial')
+    expect(captured?.status).not.toBe('unverifiable')
     expect(captured!.claims).toBeGreaterThan(0)
     expect(captured!.independent).toBeGreaterThan(0)
   })
@@ -207,10 +211,15 @@ describe('verifier entrypoint', () => {
       origin: 'generated',
       suppliedRefs: ['John 1:1'],
     })
-    expect(outcome.report.verifierVersion).toBe('commentary-1')
+    expect(outcome.report.verifierVersion).toBe('commentary-2')
     expect(outcome.report.surface).toBe('commentary')
     expect(outcome.report.origin).toBe('generated')
-    expect(outcome.report.status).toBe('verified')
+    // One supplied citation is settled, but the ledger needs four checked
+    // claims in two sound categories to grade `verified`; the report says
+    // `partial` rather than upgrading a single check to a badge.
+    expect(outcome.report.status).toBe('partial')
+    expect(outcome.report.ledger?.checked).toBeGreaterThan(0)
+    expect(outcome.report.ledger?.grade).toBe('partially_verified')
     expect(outcome.report.warnings).toEqual([])
     expect(outcome.results.length).toBeGreaterThan(0)
   })

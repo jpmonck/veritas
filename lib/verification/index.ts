@@ -15,14 +15,16 @@
  *    readers actually see (design §1.2).
  */
 import { extractAivClaims, extractCommentaryClaims } from './extract'
-import { buildVerificationLedger, parseVerificationLedger, reportWithLedger } from './ledger'
+import { buildLedgerFromResults, buildVerificationLedger, parseVerificationLedger, reportWithLedger } from './ledger'
 import { createSupabaseOracle, defaultSupabaseClient, selectEvidenceTokens, tokensFromRouteWords } from './oracle'
 import { applyCommentaryPolicy, applyPolicy } from './policy'
 import { ClaimVerifier } from './verify'
+import { AivPayloadContractError, readAivClaimsContract } from './contract'
 import { parseVerseReference } from '@/lib/utils/verse-parser'
 
 import type {
   AivVerificationOutcome,
+  AnnotationRecord,
   ClassCounts,
   ClaimClass,
   ClaimResult,
@@ -31,6 +33,7 @@ import type {
   NormalizedAivPayload,
   NormalizedCommentaryPayload,
   Oracle,
+  StrippedRecord,
   VerificationGrade,
   VerificationLedger,
   VerificationReport,
@@ -38,9 +41,40 @@ import type {
 } from './types'
 import { claimClass } from './types'
 
-export const VERIFIER_VERSION = 'aiv-1'
-/** Commentary reports are versioned separately: the extractor is different. */
-export const COMMENTARY_VERIFIER_VERSION = 'commentary-1'
+/**
+ * `aiv-2`: the report may no longer outrank its ledger, and a payload with no
+ * source-scope claim is `unverifiable`. Stored `aiv-1` reports no longer mean
+ * what they said (all 64 read `verified`, including 8 their own ledger graded
+ * `contradicted`), so they are stale by construction. Staleness is resolved by
+ * `verifyAivPayload`'s re-check against the stored payload and stored oracle
+ * data — never by calling the model.
+ */
+export const VERIFIER_VERSION = 'aiv-2'
+/**
+ * Commentary reports are versioned separately: the extractor is different.
+ * Bumped for the same reason as AIV: the report now needs a ledger, and a
+ * stored `commentary-1` status predates that rule.
+ */
+export const COMMENTARY_VERIFIER_VERSION = 'commentary-2'
+
+/**
+ * The claim classes that assert a fact about the source text, i.e. the ones a
+ * `verified` badge may stand on (multilingual design §5).
+ *
+ * `display` is not source-scope: it says the payload is prose in the target
+ * script, not that the prose is right — and it is emitted for *any* non-empty
+ * translation, so no payload can earn a badge by being non-empty. `sense` has no
+ * oracle at all and is never verifiable.
+ */
+export const SOURCE_SCOPE: ReadonlySet<ClaimClass> = new Set<ClaimClass>([
+  'citation-existence',
+  'quote-occurrence',
+  'lexical-form',
+  'lexical-strongs',
+  'lexical-lemma',
+  'lexical-transliteration',
+  'morphology',
+])
 
 export {
   tokensFromRouteWords,
@@ -51,6 +85,7 @@ export {
   parseVerificationLedger,
   reportWithLedger,
 }
+export { AivPayloadContractError, readAivClaimsContract, AIV_CLAIM_SCHEMA, AIV_PROSE_SCHEMA } from './contract'
 export {
   ORIGINAL_TEXT_DERIVATION_VERSION,
   foldOriginalTextToken,
@@ -84,6 +119,20 @@ export interface AivVerificationInput {
   origin: 'generated' | 'cache' | 'cache-recheck'
   /** The AIV prompt prints the first 12 lexical rows (`route.ts:602-604`). */
   promptLexicalLimit?: number
+  /**
+   * Records from the stored report for this same payload, when the report is
+   * stale and the payload has already been sanitized.
+   *
+   * Re-checking a sanitized payload can otherwise find nothing wrong with it
+   * and upgrade the row to `verified`, losing both the contradiction and the
+   * record of what was removed. The stores were written together with the
+   * payload in one UPDATE, so they describe exactly this text; carrying them
+   * forward keeps the audit trail and keeps the grade `contradicted`.
+   */
+  prior?: {
+    stripped?: unknown
+    annotations?: unknown
+  }
 }
 
 const EMPTY_COUNTS = (): ClassCounts => ({
@@ -126,18 +175,46 @@ export function commentaryReportIsCurrent(report: unknown): report is Verificati
 function reportStatus(
   results: ClaimResult[],
   blocked: boolean,
+  ledger: VerificationLedger,
 ): VerificationReport['status'] {
   if (blocked) return 'blocked'
-  // "Verified" means at least one claim was settled, not that the prose is
-  // true. A surface with no citation and no original-language text is
-  // unverifiable, and saying so is the point (design §4.1).
-  const settled = results.some(
-    (result) => result.verdict === 'supported' || result.verdict === 'contradicted',
+  // A badge needs a fact about the source. `display` is settled for any
+  // non-empty prose payload, so accepting it here made `unverifiable`
+  // unreachable and every report read `verified` (multilingual §1.4).
+  const sourceSettled = results.some(
+    (result) =>
+      SOURCE_SCOPE.has(claimClass(result.claim)) &&
+      (result.verdict === 'supported' || result.verdict === 'contradicted'),
   )
-  return settled ? 'verified' : 'unverifiable'
+  // Zero source-scope claims is not a pass, however clean the prose looks.
+  if (!sourceSettled || ledger.checked === 0) return 'unverifiable'
+  // One source of truth: the report may not outrank its own ledger. A
+  // `partially_verified` or `contradicted` payload is never spelled `verified`.
+  switch (ledger.grade) {
+    case 'verified':
+      return 'verified'
+    case 'partially_verified':
+      return 'partial'
+    case 'contradicted':
+      return 'contradicted'
+    default:
+      return 'unverifiable'
+  }
+}
+
+function countSourceClaims(results: ClaimResult[]): number {
+  return results.filter((result) => SOURCE_SCOPE.has(claimClass(result.claim))).length
+}
+
+/** Stored metadata is untyped at this boundary; only an array is trusted. */
+function arrayOf<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : []
 }
 
 export async function verifyAivTranslation(input: AivVerificationInput): Promise<AivVerificationOutcome> {
+  // The contract is read before anything else: a payload that ignored it is a
+  // failure, not a payload the verifier should grade (multilingual §5.2).
+  const contract = readAivClaimsContract(input.payload)
   const extraction = extractAivClaims(input.payload, {
     reference: input.reference,
     language: input.language,
@@ -160,6 +237,15 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
   const results = await verifier.verify(extraction.claims)
   const policy = applyPolicy(input.payload, results)
 
+  // A stale re-check of an already-sanitized payload must not forget what was
+  // removed from it, or the row would lose both its contradiction and its
+  // history. `prior` is only supplied by the AIV cached path, for the report
+  // written alongside this payload.
+  const carriedStripped = arrayOf<StrippedRecord>(input.prior?.stripped)
+  const carriedAnnotations = arrayOf<AnnotationRecord>(input.prior?.annotations)
+  const stripped = [...carriedStripped, ...policy.stripped]
+  const annotations = [...carriedAnnotations, ...policy.annotations]
+
   const byClass: Partial<Record<ClaimClass, ClassCounts>> = {}
   let independent = 0
   let echo = 0
@@ -169,30 +255,44 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
     else if (result.oracle !== 'none') independent += 1
   }
 
+  // The ledger describes what the reader sees, so the sanitized payload is the
+  // right source for the prose counts. It is built BEFORE the status: the
+  // status may not outrank a ledger that does not exist yet (multilingual §5.1).
+  const ledger = buildVerificationLedger({
+    results,
+    payload: policy.payload,
+    oracleRows: input.tokens.length,
+    blocked: !!policy.blocked,
+    stripped: stripped.length,
+  })
+
+  const warnings = [...extraction.warnings, ...verifier.warningList]
+  if (contract.kind === 'claims' && contract.claims.length > 0) {
+    // The structured-claim extractor is the next job (multilingual §3). Until
+    // it lands, a non-empty array is recorded rather than silently trusted: the
+    // payload still grades on the prose it actually wrote.
+    warnings.push(
+      `payload carries ${contract.claims.length} structured claim(s) this verifier does not read yet; claims were extracted from prose instead`,
+    )
+  }
+
   const report: VerificationReport = {
     verifierVersion: VERIFIER_VERSION,
     surface: 'aiv',
     origin: input.origin,
     reference: input.reference,
     language: input.language,
-    status: reportStatus(results, !!policy.blocked),
+    status: reportStatus(results, !!policy.blocked, ledger),
     claimsEvaluated: results.length,
+    sourceClaimsEvaluated: countSourceClaims(results),
     independent,
     echo,
     byClass,
-    stripped: policy.stripped,
-    annotations: policy.annotations,
+    stripped,
+    annotations,
     ...(policy.blocked ? { blocked: policy.blocked } : {}),
-    warnings: [...extraction.warnings, ...verifier.warningList],
-    ledger: buildVerificationLedger({
-      results,
-      // The ledger describes what the reader sees, so the sanitized payload is
-      // the right source for the prose counts.
-      payload: policy.payload,
-      oracleRows: input.tokens.length,
-      blocked: !!policy.blocked,
-      stripped: policy.stripped.length,
-    }),
+    warnings,
+    ledger,
   }
 
   return { report, payload: policy.payload, results }
@@ -271,14 +371,28 @@ export async function verifyCommentary(
     else if (result.oracle !== 'none') independent += 1
   }
 
+  // Commentary builds a ledger for the same reason AIV does: `status` reads it,
+  // so a commentary result cannot be attributed to a badge without one. Its
+  // prose is counted here rather than in `unverifiableCounts` because the two
+  // payloads have different shapes; nothing on this surface is displayed with
+  // the ledger yet, so the counts are informational and the grade is not.
+  const ledger = buildLedgerFromResults({
+    results,
+    unverifiable: commentaryUnverifiable(input.payload),
+    oracleRows: input.tokens.length,
+    blocked: !!policy.blocked,
+    stripped: policy.stripped.length,
+  })
+
   const report: VerificationReport = {
     verifierVersion: COMMENTARY_VERIFIER_VERSION,
     surface: 'commentary',
     origin: input.origin,
     reference: input.reference,
     language: input.language,
-    status: reportStatus(results, !!policy.blocked),
+    status: reportStatus(results, !!policy.blocked, ledger),
     claimsEvaluated: results.length,
+    sourceClaimsEvaluated: countSourceClaims(results),
     independent,
     echo,
     byClass,
@@ -286,7 +400,39 @@ export async function verifyCommentary(
     annotations: policy.annotations,
     ...(policy.blocked ? { blocked: policy.blocked } : {}),
     warnings: [...extraction.warnings, ...verifier.warningList],
+    ledger,
   }
 
   return { report, payload: policy.payload, results }
+}
+
+/**
+ * The commentary payload's prose, counted the way the AIV ledger counts
+ * `translation`/`insights`: as material no oracle checked. `rendering` is the
+ * pastoral commentary; every note, application sentence and risk is an insight.
+ */
+function commentaryUnverifiable(
+  payload: NormalizedCommentaryPayload,
+): VerificationLedger['unverifiable'] {
+  const nonEmpty = (value: unknown): boolean =>
+    typeof value === 'string' && value.trim().length > 0
+  const rendering = nonEmpty(payload.pastoralCommentary) ? 1 : 0
+  let insights = 0
+  const notes = payload.scholarlyNotes
+  if (notes && typeof notes === 'object') {
+    for (const section of ['lexical', 'discourse', 'theological', 'historical'] as const) {
+      const items = Array.isArray(notes[section]) ? notes[section] : []
+      insights += items.filter(nonEmpty).length
+    }
+  }
+  for (const citation of Array.isArray(payload.citations) ? payload.citations : []) {
+    if (citation && typeof citation === 'object' && nonEmpty(citation.note)) insights += 1
+  }
+  for (const application of Array.isArray(payload.applications) ? payload.applications : []) {
+    if (!application || typeof application !== 'object') continue
+    if (nonEmpty(application.focus)) insights += 1
+    if (nonEmpty(application.guidance)) insights += 1
+  }
+  insights += (Array.isArray(payload.risks) ? payload.risks : []).filter(nonEmpty).length
+  return { rendering, insights, senses: 0, total: rendering + insights }
 }

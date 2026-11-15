@@ -211,10 +211,15 @@ export interface AnnotationRecord {
  * Whether anything was actually settled. A commentary is mostly persuasive
  * prose; one with no citations and no original-language text must be reported
  * `unverifiable`, never `verified` (design §4.1, §7). `verified` means at least
- * one claim was settled (supported or contradicted) against an oracle — it does
- * not mean the prose is true.
+ * one source-scope claim was settled (supported or contradicted) against an
+ * oracle AND the ledger grades the payload `verified` — it does not mean the
+ * prose is true.
+ *
+ * `partial` and `contradicted` exist so the report cannot collapse a ledger
+ * distinction the reader can see: `partially_verified` and `contradicted` are
+ * never spelled `verified` (multilingual design §5.1).
  */
-export type VerificationStatus = 'verified' | 'unverifiable' | 'blocked'
+export type VerificationStatus = 'verified' | 'partial' | 'contradicted' | 'unverifiable' | 'blocked'
 
 export interface VerificationReport {
   verifierVersion: string
@@ -224,6 +229,13 @@ export interface VerificationReport {
   language: Language
   status: VerificationStatus
   claimsEvaluated: number
+  /**
+   * How many of `claimsEvaluated` were source-scope claims (a fact about the
+   * Hebrew/Greek) rather than `display` or `sense`. The old count said "9
+   * claims" for a payload whose only claim was `display`; logs read this one
+   * when they mean evidence (multilingual design §5.1).
+   */
+  sourceClaimsEvaluated?: number
   independent: number
   echo: number
   byClass: Partial<Record<ClaimClass, ClassCounts>>
@@ -350,6 +362,17 @@ export interface NormalizedAivPayload {
   translation: string
   insights?: unknown
   wordStudies?: unknown
+  /**
+   * v2 structured claims (`aiv-claim-v2`, multilingual design §3.2). The key's
+   * presence is part of the contract: a payload that declares v2 but omits it
+   * is a contract failure, while `claims: []` is a model that declined to make
+   * a checkable assertion and grades `unverifiable`, not `verified`.
+   */
+  claims?: unknown
+  /** Declared payload schema. `aiv-claim-v2` requires `claims`. */
+  schema?: string
+  /** Full BCP-47 output language the payload declares, when it declares one. */
+  outputLanguage?: string
 }
 
 /** What `verifyAivTranslation` hands back to the route. */
