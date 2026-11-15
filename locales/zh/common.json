@@ -4,5 +4,17 @@
   "nav.docs": "文档",
   "nav.community": "社群",
   "nav.blog": "博客",
-  "language": "语言"
+  "language": "语言",
+  "nav.signIn": "登录",
+  "nav.signOut": "退出登录",
+  "nav.settings": "设置",
+  "nav.myWordStudy": "我的词汇研究",
+  "nav.myResearch": "我的研究",
+  "nav.selectLanguage": "选择语言",
+  "nav.study": "研读",
+  "nav.explore": "探索",
+  "nav.create": "创作",
+  "nav.openMenu": "打开菜单",
+  "nav.breadcrumb": "面包屑导航",
+  "nav.tools": "{category}工具"
 }

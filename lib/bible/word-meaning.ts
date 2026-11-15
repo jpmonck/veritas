@@ -48,6 +48,14 @@ export interface WordMeaningReading {
   gloss: string | null
   /** An honest statement of what is missing, or `null` when nothing is. */
   notice: string | null
+  /**
+   * Which absence `notice` describes.
+   *
+   * The English sentence stays here so the wording is pinned by tests and by
+   * callers with no catalogue; a localised surface selects its own message by
+   * this key instead of rendering English chrome inside a translated card.
+   */
+  noticeKey: 'noStrongs' | 'fusedNoEntry' | 'noGloss' | null
   /** False when the stored occurrence carries no Strong's number. */
   hasStrongs: boolean
 }
@@ -78,18 +86,20 @@ export function wordMeaningReading(
   const parts = detail?.morphemes ?? token.morphemes ?? []
 
   if (!strongs) {
+    const fused = parts.length > 0
     return {
       gloss: null,
-      notice: parts.length > 0 ? WORD_MEANING_FUSED_NO_ENTRY : WORD_MEANING_NO_STRONGS,
+      notice: fused ? WORD_MEANING_FUSED_NO_ENTRY : WORD_MEANING_NO_STRONGS,
+      noticeKey: fused ? 'fusedNoEntry' : 'noStrongs',
       hasStrongs: false,
     }
   }
 
   if (!gloss) {
-    return { gloss: null, notice: WORD_MEANING_NO_GLOSS, hasStrongs: true }
+    return { gloss: null, notice: WORD_MEANING_NO_GLOSS, noticeKey: 'noGloss', hasStrongs: true }
   }
 
-  return { gloss, notice: null, hasStrongs: true }
+  return { gloss, notice: null, noticeKey: null, hasStrongs: true }
 }
 
 /**

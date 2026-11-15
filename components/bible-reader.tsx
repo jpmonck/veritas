@@ -35,6 +35,7 @@ import { parseVerificationLedger } from '@/lib/verification/ledger'
 import type { VerificationLedger } from '@/lib/verification/types'
 import type { TranslationQualityReport } from '@/lib/types/translation-quality'
 import { BIBLE_BOOKS } from '@/lib/constants/books'
+import { localisedBookName, testamentLabel } from '@/lib/bible/book-names'
 import { canonicalBookKey } from '@/lib/bible/verse-text'
 import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts'
 import { EditionPicker } from '@/components/edition-picker'
@@ -48,7 +49,10 @@ import {
   formatMessage,
   servedEditionNameLocalised,
   servedEditionNoticeFor,
+  vulgatePsalmNotice,
+  vulgatePsalmTitleSuffix,
 } from '@/lib/bible/edition-copy'
+import { vulgatePsalmIsRenumbered, vulgatePsalmPlan } from '@/lib/bible/vulgate-versification'
 import { useI18n } from '@/components/i18n-provider'
 import {
   editionSelectionProblem,
@@ -71,6 +75,20 @@ function browserStorage(): Storage | null {
   } catch {
     return null
   }
+}
+
+/**
+ * The measured Vulgate plan for the chapter on screen, or null.
+ *
+ * Only DRA and VUL carry the Vulgate Psalter. The plan is keyed by the ENGLISH
+ * chapter the reader selected, which is the only direction that survives the
+ * merge/split psalms: Vulgate 113 alone cannot say whether the reader meant
+ * English 114 or 115.
+ */
+function vulgatePsalmFor(book: string, chapter: number, translation: string) {
+  if (translation !== 'DRA' && translation !== 'VUL') return null
+  if (canonicalBookKey(book) !== 'psalms') return null
+  return vulgatePsalmPlan(chapter, translation === 'VUL' ? 'VUL' : 'DRA')
 }
 
 interface WordStudyNote {
@@ -414,12 +432,27 @@ interface BibleReaderProps {
 
 const BOOKS = BIBLE_BOOKS
 
-function formatMissingVerses(missing: number[]): string {
-  if (missing.length === 0) return 'some verses'
-  if (missing.length === 1) return `verse ${missing[0]}`
+/**
+ * The missing verses, in the reader's language.
+ *
+ * This is a fragment of `edition.notice.incomplete`, so the number list is the
+ * only thing this function decides; the sentence around it is localised by the
+ * catalogue. The numbers themselves are numerals in every locale this app
+ * ships, so no digit translation is involved.
+ */
+function formatMissingVerses(missing: number[], t: (key: string, fallback?: string) => string): string {
+  if (missing.length === 0) return t('reader.missing.some', 'some verses')
+  if (missing.length === 1) {
+    return formatMessage(t('reader.missing.one', 'verse {verse}'), { verse: missing[0]! })
+  }
   const contiguous = missing.every((verse, index) => index === 0 || verse === missing[index - 1]! + 1)
-  if (contiguous) return `verses ${missing[0]}–${missing[missing.length - 1]}`
-  return `verses ${missing.join(', ')}`
+  if (contiguous) {
+    return formatMessage(t('reader.missing.range', 'verses {from}–{to}'), {
+      from: missing[0]!,
+      to: missing[missing.length - 1]!,
+    })
+  }
+  return formatMessage(t('reader.missing.list', 'verses {list}'), { list: missing.join(', ') })
 }
 
 /**
@@ -429,7 +462,10 @@ function formatMissingVerses(missing: number[]): string {
  * know that the line is not the verse. The stored word count is shown because
  * it is measured, not inferred, and it tells the reader how much is there.
  */
-function sourceIncompleteNote(unit: VerseUnit): string {
+function sourceIncompleteNote(
+  unit: VerseUnit,
+  t: (key: string, fallback?: string) => string,
+): string {
   // A blocked textual tradition is not an empty verse. Matthew 17:21 has Greek
   // in the Textus Receptus, so saying "no source text is stored" would be
   // false; the text-base notice states exactly what was withheld and why.
@@ -437,20 +473,37 @@ function sourceIncompleteNote(unit: VerseUnit): string {
   if (blocked) return blocked
 
   const stored = unit.source.coverage.stored
+  const withCount = (key: string, fallback: string) =>
+    formatMessage(t(key, fallback), { stored })
   switch (unit.source.coverage.reason) {
     case 'empty':
-      return 'No source text is stored for this verse.'
+      return t('reader.source.empty', 'No source text is stored for this verse.')
     case 'truncated':
-      return `Source text incomplete for this verse: the stored words stop before the verse does (${stored} stored). No running line is shown.`
+      return withCount(
+        'reader.source.truncated',
+        'Source text incomplete for this verse: the stored words stop before the verse does ({stored} stored). No running line is shown.',
+      )
     case 'gap':
     case 'not-first':
-      return `Source text incomplete for this verse: the stored positions are not contiguous (${stored} stored). No running line is shown.`
+      return withCount(
+        'reader.source.gap',
+        'Source text incomplete for this verse: the stored positions are not contiguous ({stored} stored). No running line is shown.',
+      )
     case 'duplicate':
-      return `Source text incomplete for this verse: two stored words share a position (${stored} stored). No running line is shown.`
+      return withCount(
+        'reader.source.duplicate',
+        'Source text incomplete for this verse: two stored words share a position ({stored} stored). No running line is shown.',
+      )
     case 'unpositioned':
-      return `Source text incomplete for this verse: the stored words have no positions (${stored} stored). No running line is shown.`
+      return withCount(
+        'reader.source.unpositioned',
+        'Source text incomplete for this verse: the stored words have no positions ({stored} stored). No running line is shown.',
+      )
     default:
-      return 'Source text incomplete for this verse. No running line is shown.'
+      return t(
+        'reader.source.incomplete',
+        'Source text incomplete for this verse. No running line is shown.',
+      )
   }
 }
 
@@ -597,6 +650,10 @@ const SourceLanguageLine = memo(function SourceLanguageLine({
   const tokens = unit?.source.tokens ?? []
   const [activeIndex, setActiveIndex] = useState(0)
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([])
+  // Each line is its own component, so it reads the translator directly rather
+  // than taking it as a prop that would re-render every verse when the UI
+  // language changes.
+  const { t } = useI18n()
 
   useEffect(() => {
     setActiveIndex(0)
@@ -606,8 +663,8 @@ const SourceLanguageLine = memo(function SourceLanguageLine({
 
   if (tokens.length === 0 || !unit.source.coverage.complete) {
     return (
-      <p className="text-[11px] italic leading-snug text-muted-foreground" dir="ltr" lang="en">
-        {sourceIncompleteNote(unit)}
+      <p className="text-[11px] italic leading-snug text-muted-foreground">
+        {sourceIncompleteNote(unit, t)}
       </p>
     )
   }
@@ -650,7 +707,13 @@ const SourceLanguageLine = memo(function SourceLanguageLine({
       dir={unit.source.language === 'unknown' ? 'auto' : rightToLeft ? 'rtl' : 'ltr'}
       role="group"
       data-interlinear-tokens
-      aria-label={`Source text for ${unit.reference}. Hover, tap, or focus a word for its lexicon entry.`}
+      aria-label={formatMessage(
+        t(
+          'reader.source.aria',
+          'Source text for {reference}. Hover, tap, or focus a word for its lexicon entry.',
+        ),
+        { reference: unit.reference },
+      )}
     >
       {tokens.map((token, index) => (
         <SourceTokenView
@@ -688,10 +751,12 @@ export function BibleReader({
   const [translation, setTranslation] = useState(requestedInitial)
   const [verses, setVerses] = useState<VerseDisplay[]>([])
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(() =>
-    editionSelectionProblem(requestedInitial, unservedEditions),
-  )
   const [chapterNotice, setChapterNotice] = useState<string | null>(null)
+  // Vulgate psalm superscriptions that occupy a verse of their own. They are
+  // carried by the route because English numbering renames that verse.
+  const [superscriptions, setSuperscriptions] = useState<
+    Array<{ chapter: number; verse: number; text: string }>
+  >([])
   // Notices are produced inside async chapter loads, so they read the current
   // translator through a ref. Putting `t` in a dependency array would re-run the
   // chapter request when the reader switches UI language — the request must not
@@ -701,9 +766,27 @@ export function BibleReader({
   useEffect(() => {
     translateRef.current = t
   }, [t])
+  /**
+   * A refusal to serve the selected edition is derived, never stored.
+   *
+   * It is a pure function of the requested code and the deployment's
+   * environment, so deriving it on every render keeps it in the reader's
+   * language when the UI language changes. The *load* error is state, because
+   * it comes from a response.
+   */
+  const selectionProblem = editionSelectionProblem(translation, unservedEditions, t)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const error = loadError ?? selectionProblem
   const router = useRouter()
   const pathname = usePathname()
   const edition = editionForCode(translation)
+  // The Psalter's dual numbering is a fact about the edition, not a provider
+  // response. It is computed from the measured table so the title can show
+  // both numbers before the chapter arrives.
+  const vulgatePsalm = useMemo(
+    () => vulgatePsalmFor(selectedBook, selectedChapter, translation),
+    [selectedBook, selectedChapter, translation],
+  )
   // The verse line's face, direction and BCP-47 tag. Latin keeps its serif
   // italic (a different language, not a different function); Han text gets the
   // script-specific family so Traditional glyph forms win over Japanese ones.
@@ -746,6 +829,10 @@ export function BibleReader({
 
   const currentBook = BOOKS.find(b => b.name === selectedBook)
   const chapters = currentBook ? Array.from({ length: currentBook.chapters }, (_, i) => i + 1) : []
+  // Display only: `selectedBook` is the canonical identifier that the URL, the
+  // chapter APIs and the commentary reference all carry. Only the label a
+  // reader sees is localised, so `?book=Genesis` keeps working in every locale.
+  const selectedBookLabel = localisedBookName(selectedBook, t)
 
   const commentaryReference = useMemo(() => {
     if (!verses || verses.length === 0) {
@@ -771,15 +858,32 @@ export function BibleReader({
     setInterlinearResolved(true)
   }, [initialInterlinear, interlinearResolved])
 
+  // Only AIV's generated text depends on the UI language. Listing the
+  // preference unconditionally made this effect run twice on first load: the
+  // stored language resolves from `loading: true` to `loading: false`, the
+  // second run called `loadChapter()`, and `loadChapter()` aborted the request
+  // the first run had just started. Traditional editions were paying a second
+  // `POST /api/bible/verse` for a value they never read.
+  const aivLanguage = translation === 'AIV' ? uiLanguage : null
+  const aivLanguageLoading = translation === 'AIV' ? uiLanguageLoading : false
+
   useEffect(() => {
-    if (translation === 'AIV' && uiLanguageLoading) {
+    if (translation === 'AIV' && aivLanguageLoading) {
       return
     }
     setVerses([]) // Clear previous verses when changing
     setChapterNotice(null)
+    setSuperscriptions([])
     setWordMeaning(null)
     loadChapter()
-  }, [selectedBook, selectedChapter, translation, aiMode, uiLanguage, uiLanguageLoading])
+  }, [
+    selectedBook,
+    selectedChapter,
+    translation,
+    aiMode,
+    aivLanguage,
+    aivLanguageLoading,
+  ])
 
   useEffect(() => {
     setQualityMap({})
@@ -857,7 +961,7 @@ export function BibleReader({
       setTranslation(code)
       setVerses([])
       setChapterNotice(null)
-      setError(editionSelectionProblem(code, unservedEditions))
+      setLoadError(null)
       if (typeof window === 'undefined') return
       const params = new URLSearchParams(window.location.search)
       params.set('translation', code)
@@ -961,7 +1065,7 @@ export function BibleReader({
       setLoading(false)
       setVerses([])
       setChapterNotice(null)
-      setError(editionSelectionProblem(translation, unservedEditions))
+      setLoadError(null)
       return
     }
 
@@ -975,7 +1079,7 @@ export function BibleReader({
     abortControllerRef.current = controller
 
     setLoading(true)
-    setError(null)
+    setLoadError(null)
     setVerses([])
 
     try {
@@ -989,8 +1093,9 @@ export function BibleReader({
         return
       }
       logger.error('Error loading chapter', err)
-      const errorMessage = err?.message || 'Failed to load chapter. Please try again.'
-      setError(errorMessage)
+      const errorMessage =
+        err?.message || translateRef.current('reader.error.loadChapter', 'Failed to load chapter. Please try again.')
+      setLoadError(errorMessage)
       console.error('Chapter load error:', err)
     } finally {
       if (abortControllerRef.current === controller) {
@@ -1052,7 +1157,9 @@ export function BibleReader({
       }))
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Unable to run translation quality assessment.'
+        err instanceof Error
+          ? err.message
+          : translateRef.current('reader.error.quality', 'Unable to run translation quality assessment.')
       logger.error('Quality assessment error', err)
       setQualityMap((prev) => ({
         ...prev,
@@ -1077,7 +1184,7 @@ export function BibleReader({
           onClick={() => assessQuality(verseData)}
           className="text-xs text-purple-700 hover:underline focus:outline-none"
         >
-          Assess translation quality
+          {t('reader.quality.assess', 'Assess translation quality')}
         </button>
       )
     }
@@ -1086,7 +1193,7 @@ export function BibleReader({
       return (
         <div className="flex items-center gap-2 text-xs text-purple-800">
           <Loader2 className="h-3 w-3 animate-spin" />
-          <span>Evaluating translation quality…</span>
+          <span>{t('reader.quality.evaluating', 'Evaluating translation quality…')}</span>
         </div>
       )
     }
@@ -1096,13 +1203,13 @@ export function BibleReader({
         <div className="flex flex-wrap items-center gap-2 text-xs text-red-700">
           <span className="inline-flex items-center gap-1">
             <AlertTriangle className="h-3 w-3" />
-            {entry.error || 'Quality assessment failed.'}
+            {entry.error || t('reader.quality.failed', 'Quality assessment failed.')}
           </span>
           <button
             onClick={() => assessQuality(verseData, { force: true })}
             className="text-xs font-semibold text-red-700 hover:underline"
           >
-            Retry
+            {t('reader.quality.retry', 'Retry')}
           </button>
         </div>
       )
@@ -1116,9 +1223,11 @@ export function BibleReader({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-purple-900">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              <span>Translation quality</span>
+              <span>{t('reader.quality.title', 'Translation quality')}</span>
               {entry.cached && (
-                <span className="text-xs font-medium text-purple-600">cached</span>
+                <span className="text-xs font-medium text-purple-600">
+                  {t('reader.quality.cached', 'cached')}
+                </span>
               )}
             </div>
             <button
@@ -1126,7 +1235,7 @@ export function BibleReader({
               className="inline-flex items-center gap-1 text-xs font-medium text-purple-700 hover:underline focus:outline-none"
             >
               <RefreshCcw className="h-3 w-3" aria-hidden="true" />
-              Re-run
+              {t('reader.quality.rerun', 'Re-run')}
             </button>
           </div>
           {/* No score is rendered here: there is no oracle for translation
@@ -1204,9 +1313,16 @@ export function BibleReader({
               // missing mid-chapter; say so instead of presenting a short
               // chapter as the whole chapter.
               setChapterNotice(
-                `This AIV chapter is incomplete: verse ${verse} could not be loaded (` +
-                  `${errorMessage || errorData.error || 'text unavailable'}). ` +
-                  `The verses shown are genuine; missing text has not been invented.`,
+                formatMessage(
+                  translateRef.current(
+                    'reader.error.aivIncomplete',
+                    'This AIV chapter is incomplete: verse {verse} could not be loaded ({reason}). The verses shown are genuine; missing text has not been invented.',
+                  ),
+                  {
+                    verse,
+                    reason: errorMessage || errorData.error || 'text unavailable',
+                  },
+                ),
               )
             }
             if (loadedVerses.length === 0 && abortControllerRef.current === controller) {
@@ -1296,7 +1412,15 @@ export function BibleReader({
         }
 
         if (verse === 1 && (error.name === 'AbortError' || error.name === 'TypeError')) {
-          throw new Error(`Failed to load AI translation: ${error.message}`)
+          throw new Error(
+            formatMessage(
+              translateRef.current(
+                'reader.error.aiTranslation',
+                'Failed to load AI translation: {message}',
+              ),
+              { message: error.message },
+            ),
+          )
         }
       } finally {
         clearTimeout(timeoutId)
@@ -1310,10 +1434,13 @@ export function BibleReader({
 
     if (loadedVerses.length === 0) {
       throw new Error(
-        `No verses could be loaded for ${selectedBook} ${selectedChapter}. ` +
-        `This could be because: (1) The original language text is not available for this passage, ` +
-        `(2) The AI translation service is temporarily unavailable, or (3) The passage reference is invalid. ` +
-        `Please try a different passage or use a traditional translation.`
+        formatMessage(
+          translateRef.current(
+            'reader.error.noVerses',
+            'No verses could be loaded for {reference}. The original-language text may be unavailable for this passage, the translation service may be temporarily unavailable, or the reference may be invalid. Try another passage or use a traditional translation.',
+          ),
+          { reference: `${selectedBook} ${selectedChapter}` },
+        ),
       )
     }
 
@@ -1346,7 +1473,13 @@ export function BibleReader({
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))
-        const errorMsg = errorData.error || errorData.message || `Failed to load ${translation} translation`
+        const errorMsg =
+          errorData.error ||
+          errorData.message ||
+          formatMessage(
+            translateRef.current('reader.error.loadEdition', 'Failed to load {code} translation'),
+            { code: translation },
+          )
         console.error('API Error:', response.status, errorMsg)
         throw new Error(errorMsg)
       }
@@ -1384,25 +1517,44 @@ export function BibleReader({
                   : {}),
               }))
           )
+          // A Vulgate psalm can carry its superscription in a verse of its
+          // own (DRA Psalm 9:1 is "Unto the end, for the hidden things of the
+          // Son"). Under English numbering that verse is not verse 1, so the
+          // route hands the title over separately; dropping it would silently
+          // lose text the edition prints.
+          setSuperscriptions(Array.isArray(data.titles) ? data.titles : [])
+          // The numbering disclosure is a fact about the edition, so it is
+          // shown whether or not the provider served every verse. It goes
+          // first: a reader should learn that "Psalms 23" is Vulgate 22 before
+          // reading a word of the text.
+          const numberingPlan = vulgatePsalmFor(selectedBook, selectedChapter, translation)
+          const numberingNotice = numberingPlan
+            ? vulgatePsalmNotice(numberingPlan, selectedBook, translateRef.current)
+            : null
+          const withNumbering = (notice: string | null) =>
+            [numberingNotice, notice].filter(Boolean).join(' ') || null
+
           // The API distinguishes a complete chapter from one where a verse
           // could not be loaded. Never present a short chapter as complete.
           if (data.complete === false) {
             const missing = Array.isArray(data.missing) ? data.missing : []
             setChapterNotice(
-              formatMessage(
-                translateRef.current(
-                  'edition.notice.incomplete',
-                  'This chapter is incomplete: {missing} could not be loaded from {served}. The verses shown are genuine; missing text has not been invented.',
+              withNumbering(
+                formatMessage(
+                  translateRef.current(
+                    'edition.notice.incomplete',
+                    'This chapter is incomplete: {missing} could not be loaded from {served}. The verses shown are genuine; missing text has not been invented.',
+                  ),
+                  {
+                    missing: formatMissingVerses(missing, translateRef.current),
+                    served:
+                      servedEditionNameLocalised(
+                        parseServedCodes(data.version),
+                        translateRef.current,
+                      ) || translation,
+                  },
                 ),
-                {
-                  missing: formatMissingVerses(missing),
-                  served:
-                    servedEditionNameLocalised(
-                      parseServedCodes(data.version),
-                      translateRef.current,
-                    ) || translation,
-                },
-              )
+              ),
             )
           } else {
             // A complete chapter can still contain a different translation:
@@ -1411,12 +1563,14 @@ export function BibleReader({
             // `servedEditionNotice` returns null when the requested edition was
             // served, which clears any notice left by a previous chapter.
             setChapterNotice(
-              servedEditionNoticeFor(
-                data.version,
-                translation,
-                'chapter',
-                translateRef.current,
-              )
+              withNumbering(
+                servedEditionNoticeFor(
+                  data.version,
+                  translation,
+                  'chapter',
+                  translateRef.current,
+                ),
+              ),
             )
           }
         }
@@ -1523,7 +1677,7 @@ export function BibleReader({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Book className="h-5 w-5" />
-            Navigation
+            {t('reader.nav.title', 'Navigation')}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -1535,9 +1689,13 @@ export function BibleReader({
               unserved={unservedEditions}
             />
 
-            {/* Book Selector */}
+            {/* Book Selector. The option VALUE is the canonical Latin name and
+                must stay that way: it is what `?book=` carries and what every
+                chapter request receives. Only the visible label is localised. */}
             <div>
-              <label className="text-sm font-semibold text-gray-700 mb-2 block">Book</label>
+              <label className="text-sm font-semibold text-gray-700 mb-2 block">
+                {t('reader.book.label', 'Book')}
+              </label>
               <select
                 value={selectedBook}
                 onChange={(e) => {
@@ -1547,14 +1705,18 @@ export function BibleReader({
                 }}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-burgundy focus:border-transparent"
               >
-                <optgroup label="Old Testament">
+                <optgroup label={testamentLabel('old', t)}>
                   {oldTestamentBooks.map(book => (
-                    <option key={book.name} value={book.name}>{book.name}</option>
+                    <option key={book.name} value={book.name}>
+                      {localisedBookName(book.name, t)}
+                    </option>
                   ))}
                 </optgroup>
-                <optgroup label="New Testament">
+                <optgroup label={testamentLabel('new', t)}>
                   {newTestamentBooks.map(book => (
-                    <option key={book.name} value={book.name}>{book.name}</option>
+                    <option key={book.name} value={book.name}>
+                      {localisedBookName(book.name, t)}
+                    </option>
                   ))}
                 </optgroup>
               </select>
@@ -1562,7 +1724,9 @@ export function BibleReader({
 
             {/* Chapter Selector */}
             <div>
-              <label className="text-sm font-semibold text-gray-700 mb-2 block">Chapter</label>
+              <label className="text-sm font-semibold text-gray-700 mb-2 block">
+                {t('reader.chapter.label', 'Chapter')}
+              </label>
               <div className="grid grid-cols-5 gap-2">
                 {chapters.map(chapter => (
                   <button
@@ -1591,12 +1755,17 @@ export function BibleReader({
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="text-2xl font-serif">
-              {selectedBook} {selectedChapter}
+              {selectedBookLabel} {selectedChapter}
+              {vulgatePsalm && vulgatePsalmIsRenumbered(vulgatePsalm.englishChapter) && (
+                <span className="ml-2 align-middle text-base font-normal text-gray-600">
+                  {vulgatePsalmTitleSuffix(vulgatePsalm, t)}
+                </span>
+              )}
               {translation === 'AIV' && (
                 <span className="ml-3 bg-purple-100 text-purple-800 px-2 py-1 rounded text-sm">
-                  AIV - Artificial Intelligence Version{' '}
+                  {t('reader.aiv.badge', 'AIV - Artificial Intelligence Version')}{' '}
                   <span className="italic text-purple-700">
-                    machine-generated · not a published edition
+                    {t('reader.aiv.badge.note', 'machine-generated · not a published edition')}
                   </span>
                 </span>
               )}
@@ -1623,40 +1792,61 @@ export function BibleReader({
           {translation === 'AIV' && (
             <div className="mt-4 space-y-3">
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-1 block">AIV Mode</label>
+                <label className="text-sm font-semibold text-gray-700 mb-1 block">
+                  {t('reader.aiv.mode.label', 'AIV mode')}
+                </label>
                 <select
                   value={aiMode}
                   onChange={(event) => setAiMode(event.target.value as 'auto' | 'lexicon')}
                   className="w-full sm:w-72 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-400 focus:border-transparent text-sm"
                 >
-                  <option value="auto">Auto (Occurrences + Lexicon)</option>
-                  <option value="lexicon">Lexicon-Only (Instant)</option>
+                  <option value="auto">
+                    {t('reader.aiv.mode.auto', 'Auto (Occurrences + Lexicon)')}
+                  </option>
+                  <option value="lexicon">
+                    {t('reader.aiv.mode.lexicon', 'Lexicon-Only (Instant)')}
+                  </option>
                 </select>
                 <p className="text-xs text-gray-500 mt-1">
                   {aiMode === 'lexicon'
-                    ? 'Uses the curated Greek lexicon even if occurrences are still loading.'
-                    : 'Prefers enriched occurrences when available, then falls back to the lexicon.'}
+                    ? t(
+                        'reader.aiv.mode.help.lexicon',
+                        'Uses the curated Greek lexicon even if occurrences are still loading.',
+                      )
+                    : t(
+                        'reader.aiv.mode.help.auto',
+                        'Prefers enriched occurrences when available, then falls back to the lexicon.',
+                      )}
                 </p>
               </div>
               <div className="glass-gold rounded-lg p-3 shadow-lg">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#7a5618]">
                   <Sparkles className="h-4 w-4 text-[#f8e6a6]" />
-                  Lexical highlights
+                  {t('reader.aiv.highlights', 'Lexical highlights')}
                 </div>
                 <p className="mt-1 text-xs text-[#7a5618]">
-                  Gold underlined words carry lexical notes. Focus a highlight with <KeyCap>Tab</KeyCap>, then press{' '}
-                  <KeyCap>Enter</KeyCap> or <KeyCap>Space</KeyCap> to open the tooltip.
+                  {formatMessage(
+                    t(
+                      'reader.aiv.highlights.help',
+                      'Gold underlined words carry lexical notes. Focus a highlight with {tab}, then press {enter} or {space} to open the tooltip.',
+                    ),
+                    { tab: 'Tab', enter: 'Enter', space: 'Space' },
+                  )}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-3 text-[0.7rem] text-[#d4af37]">
                   <span className="flex items-center gap-1">
                     <KeyCap>←</KeyCap>
                     <KeyCap>→</KeyCap>
-                    <span className="text-[#7a5618]">Navigate chapters</span>
+                    <span className="text-[#7a5618]">
+                      {t('reader.aiv.keys.chapters', 'Navigate chapters')}
+                    </span>
                   </span>
                   <span className="flex items-center gap-1">
                     <KeyCap>Shift</KeyCap>
                     <KeyCap>Tab</KeyCap>
-                    <span className="text-[#7a5618]">Cycle highlights backward</span>
+                    <span className="text-[#7a5618]">
+                      {t('reader.aiv.keys.cycle', 'Cycle highlights backward')}
+                    </span>
                   </span>
                 </div>
               </div>
@@ -1669,8 +1859,8 @@ export function BibleReader({
               <Loader2 className="h-8 w-8 animate-spin text-burgundy mb-4" />
               <p className="text-gray-600">
                 {translation === 'AIV' 
-                  ? 'Generating AI translation from source...' 
-                  : 'Loading chapter...'}
+                  ? t('reader.loading.aiv', 'Generating AI translation from source...')
+                  : t('reader.loading.chapter', 'Loading chapter...')}
               </p>
             </div>
           ) : error ? (
@@ -1685,6 +1875,15 @@ export function BibleReader({
                   <p>{chapterNotice}</p>
                 </div>
               )}
+              {superscriptions.map((title) => (
+                <p
+                  key={`${title.chapter}:${title.verse}`}
+                  data-testid="superscription"
+                  className="mb-3 text-sm italic text-muted-foreground"
+                >
+                  {title.text}
+                </p>
+              ))}
               {/* The control is always available, so the line can be turned on
                   before the source request has finished. Turning it off stops
                   the request as well as the rendering. */}
@@ -1693,24 +1892,29 @@ export function BibleReader({
                   id="interlinear-toggle"
                   checked={interlinearEnabled}
                   onCheckedChange={toggleInterlinear}
-                  aria-label="Show interlinear source line"
+                  aria-label={t('reader.interlinear.aria', 'Show interlinear source line')}
                 />
                 <label htmlFor="interlinear-toggle" className="text-xs font-medium text-foreground">
-                  Interlinear source line
+                  {t('reader.interlinear.label', 'Interlinear source line')}
                 </label>
-                <span className="text-[11px] leading-snug text-muted-foreground" dir="ltr" lang="en">
+                <span className="text-[11px] leading-snug text-muted-foreground">
                   {interlinearEnabled
-                    ? 'Hover, tap, or focus a source word to read its stored lexicon entry.'
-                    : 'Off. The English reading is unchanged.'}
+                    ? t(
+                        'reader.interlinear.hint.on',
+                        'Hover, tap, or focus a source word to read its stored lexicon entry.',
+                      )
+                    : t('reader.interlinear.hint.off', 'Off. The reading is unchanged.')}
                 </span>
               </div>
               {/* One caption for the whole chapter. The source lines are
                   aligned to their verse, not to individual English words; the
                   corpus stores no word alignment, so nothing may imply one. */}
               {interlinearEnabled && Object.keys(sourceUnits).length > 0 && (
-                <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground" dir="ltr" lang="en">
-                  Source-language lines show the stored Greek, Hebrew or Aramaic for each verse. They are
-                  aligned to the verse, not word-by-word to the English.
+                <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">
+                  {t(
+                    'reader.interlinear.caption',
+                    'Source-language lines show the stored Greek, Hebrew or Aramaic for each verse. They are aligned to the verse, not word-by-word to the English.',
+                  )}
                 </p>
               )}
               {/* The verse viewport. It is the clip the meaning card must stay
@@ -1735,7 +1939,9 @@ export function BibleReader({
                       <div className="max-w-md space-y-2">
                         {hasInsights && (
                           <div className="flex items-center justify-between">
-                            <p className="font-semibold text-accent">Insights</p>
+                            <p className="font-semibold text-accent">
+                              {t('reader.insights.title', 'Insights')}
+                            </p>
                           </div>
                         )}
                         {hasInsights ? (
@@ -1748,7 +1954,10 @@ export function BibleReader({
                           </ul>
                         ) : (
                           <p className="text-sm text-muted-foreground">
-                            No additional insights provided for this verse.
+                            {t(
+                              'reader.insights.none',
+                              'No additional insights provided for this verse.',
+                            )}
                           </p>
                         )}
                       </div>
@@ -1824,18 +2033,24 @@ export function BibleReader({
                   For NASB/CSB that is the WEB stand-in, so the footer credits
                   WEB and says the requested edition's text is not served. */}
               {verses.length > 0 && edition && (
-                <div
-                  className="mt-4 space-y-1 border-t border-border/60 pt-3 text-[11px] leading-relaxed text-muted-foreground"
-                  dir="ltr"
-                  lang="en"
-                >
+                <div className="mt-4 space-y-1 border-t border-border/60 pt-3 text-[11px] leading-relaxed text-muted-foreground">
                   {!edition.served && (
                     <p>
-                      {edition.code} text is not served by this app; the verses above are the
-                      edition named below.
+                      {formatMessage(
+                        t(
+                          'reader.attribution.notServed',
+                          '{code} text is not served by this app; the verses above are the edition named below.',
+                        ),
+                        { code: edition.code },
+                      )}
                     </p>
                   )}
-                  <p>{edition.attribution}</p>
+                  {/* The attribution itself is a licence statement in English
+                      and stays that way; only the reader's own sentence above
+                      is localised. */}
+                  <p lang="en" dir="ltr">
+                    {edition.attribution}
+                  </p>
                 </div>
               )}
             </div>

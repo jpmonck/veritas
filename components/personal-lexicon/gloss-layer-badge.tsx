@@ -16,22 +16,40 @@
  * explanation lives in `title`/`aria-label` rather than a paragraph.
  */
 
+import { useOptionalI18n } from '@/components/i18n-provider'
+import { formatMessage } from '@/lib/bible/edition-copy'
 import type { LexicalGlossResolution } from '@/lib/services/personal-lexicon'
+import type { BookNameTranslate } from '@/lib/bible/book-names'
 
 export type GlossLayer = LexicalGlossResolution['layer']
 
-/** The short label a reader sees next to the gloss, or null for core text. */
+/**
+ * The short label a reader sees next to the gloss, or null for core text.
+ *
+ * `t` is optional so the English wording stays callable without a catalogue
+ * (tests, and any surface that has not been localised yet).
+ */
 export function glossLayerLabel(
   layer: GlossLayer,
   hiddenCount = 0,
+  t?: BookNameTranslate,
 ): string | null {
+  const translate: BookNameTranslate = t ?? ((_key: string, fallback?: string) => fallback ?? _key)
   if (layer === 'personal') {
-    return hiddenCount > 0 ? `Your gloss · ${hiddenCount} hidden` : 'Your gloss'
+    return hiddenCount > 0
+      ? formatMessage(translate('reader.gloss.yoursHidden', 'Your gloss · {count} hidden'), {
+          count: hiddenCount,
+        })
+      : translate('reader.gloss.yours', 'Your gloss')
   }
   if (hiddenCount > 0) {
     return layer === 'suppression'
-      ? `Hidden by you (${hiddenCount})`
-      : `${hiddenCount} hidden by you`
+      ? formatMessage(translate('reader.gloss.hiddenByYou', 'Hidden by you ({count})'), {
+          count: hiddenCount,
+        })
+      : formatMessage(translate('reader.gloss.hiddenCount', '{count} hidden by you'), {
+          count: hiddenCount,
+        })
   }
   return null
 }
@@ -61,8 +79,9 @@ export function GlossLayerBadge({
   resolution: Pick<LexicalGlossResolution, 'layer' | 'suppressedCoreGlosses'>
   className?: string
 }) {
+  const { t } = useOptionalI18n()
   const hidden = resolution.suppressedCoreGlosses
-  const label = glossLayerLabel(resolution.layer, hidden.length)
+  const label = glossLayerLabel(resolution.layer, hidden.length, t)
   if (!label) return null
 
   const personal = resolution.layer === 'personal'
@@ -78,8 +97,7 @@ export function GlossLayerBadge({
     <span
       className={`inline-flex items-center rounded-full border px-1.5 py-0 text-[10px] font-medium ${tone} ${className}`}
       title={detail}
-      aria-label={`Gloss source: ${label}. ${detail}`}
-      lang="en"
+      aria-label={formatMessage(t('reader.gloss.aria', 'Gloss source: {label}'), { label })}
       dir="ltr"
     >
       <span aria-hidden="true">{label}</span>

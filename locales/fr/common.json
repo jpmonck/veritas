@@ -4,5 +4,17 @@
   "nav.docs": "Documents",
   "nav.community": "Communauté",
   "nav.blog": "Blog",
-  "language": "Langue"
+  "language": "Langue",
+  "nav.signIn": "Se connecter",
+  "nav.signOut": "Se déconnecter",
+  "nav.settings": "Paramètres",
+  "nav.myWordStudy": "Mon étude de mots",
+  "nav.myResearch": "Mes recherches",
+  "nav.selectLanguage": "Choisir la langue",
+  "nav.study": "Étude",
+  "nav.explore": "Explorer",
+  "nav.create": "Créer",
+  "nav.openMenu": "Ouvrir le menu",
+  "nav.breadcrumb": "Fil d’Ariane",
+  "nav.tools": "Outils {category}"
 }

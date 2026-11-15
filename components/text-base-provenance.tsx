@@ -13,21 +13,45 @@
  * server component.
  */
 
+import { formatMessage } from '@/lib/bible/edition-copy'
+import type { BookNameTranslate } from '@/lib/bible/book-names'
 import { TEXT_BASE_LABEL, type TextBase } from '@/lib/bible/text-base'
+import { useOptionalI18n } from '@/components/i18n-provider'
 
 export type ProvenanceLanguage = 'greek' | 'hebrew' | 'aramaic' | 'latin'
 
-/** The short edition name a reader sees next to the verse. */
+/**
+ * The short edition name a reader sees next to the verse.
+ *
+ * `NA27/28`, `TR`, `MT` and the edition names are the labels text-critical
+ * scholarship uses in every language; they are not translated. The two states
+ * that are *prose* rather than an edition name — a Latin entry, an unrecorded
+ * base — are, because a `zh-Hant` reader should not meet English where the app
+ * is admitting it does not know something.
+ */
 export function textBaseEditionLabel(
   textBase: TextBase | null,
   language: ProvenanceLanguage,
+  t?: BookNameTranslate,
 ): string {
+  const translate: BookNameTranslate =
+    t ?? ((_key: string, fallback?: string) => fallback ?? _key)
   if (language === 'hebrew' || language === 'aramaic') {
     return 'Westminster Leningrad Codex (MT)'
   }
-  if (language === 'latin') return 'Latin edition (not a stored source text)'
-  if (!textBase) return 'Text base not recorded'
+  if (language === 'latin') {
+    return translate('reader.source.latinEntry', 'Latin edition (not a stored source text)')
+  }
+  if (!textBase) return translate('reader.source.unrecorded', 'Text base not recorded')
   return TEXT_BASE_LABEL[textBase]
+}
+
+/** True when the short label is an edition name rather than localised prose. */
+export function textBaseLabelIsEditionName(
+  textBase: TextBase | null,
+  language: ProvenanceLanguage,
+): boolean {
+  return language !== 'latin' && textBase !== null
 }
 
 /**
@@ -87,14 +111,22 @@ export function TextBaseProvenance({
   language: ProvenanceLanguage
   className?: string
 }) {
-  const label = textBaseEditionLabel(textBase, language)
+  const { t } = useOptionalI18n()
+  const label = textBaseEditionLabel(textBase, language, t)
   const detail = textBaseProvenanceDetail(textBase, language)
+  // The provenance note itself is English scholarly prose and is marked as
+  // such; the visible label follows the reader's language unless it is an
+  // edition name.
+  const labelIsEditionName = textBaseLabelIsEditionName(textBase, language)
   return (
     <span
       className={`inline-flex items-center rounded-full border border-border/70 bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground ${className}`}
       title={detail}
-      aria-label={`Base text and edition: ${label}. ${detail}`}
-      lang="en"
+      lang={labelIsEditionName ? 'en' : undefined}
+      aria-label={formatMessage(
+        t('reader.source.provenanceAria', 'Base text and edition: {label}'),
+        { label },
+      )}
       dir="ltr"
     >
       <span aria-hidden="true">{label}</span>

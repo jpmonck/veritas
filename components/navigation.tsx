@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation"
 import { Menu, X, BookOpen, ChevronDown, Compass, Users, PenTool } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CREATE_NAV } from "@/lib/create-tools"
+import { useI18n } from "@/components/i18n-provider"
 
 interface NavItem {
   name: string
@@ -18,6 +19,8 @@ interface NavItem {
 
 interface NavCategory {
   name: string
+  /** The catalogue key for the category heading; `name` is the English fallback. */
+  key: string
   icon: React.ReactNode
   items: NavItem[]
 }
@@ -25,6 +28,7 @@ interface NavCategory {
 const navigationStructure: NavCategory[] = [
   {
     name: "Study",
+    key: "nav.study",
     icon: <BookOpen className="h-4 w-4" />,
     items: [
       { name: "Lexicon", href: "/lexicon", description: "Greek, Hebrew, and Aramaic words, sounds, and glosses" },
@@ -39,6 +43,7 @@ const navigationStructure: NavCategory[] = [
   },
   {
     name: "Explore",
+    key: "nav.explore",
     icon: <Compass className="h-4 w-4" />,
     items: [
       { name: "Ask", href: "/", description: "A biblical question, answered from the text and the lexicon" },
@@ -49,6 +54,7 @@ const navigationStructure: NavCategory[] = [
   },
   {
     name: "Create",
+    key: "nav.create",
     icon: <PenTool className="h-4 w-4" />,
     items: CREATE_NAV.map((tool) => ({
       name: tool.name,
@@ -58,6 +64,7 @@ const navigationStructure: NavCategory[] = [
   },
   {
     name: "Community",
+    key: "nav.community",
     icon: <Users className="h-4 w-4" />,
     items: [
       { name: "Community Hub", href: "/community", description: "Forums, study groups, and events" },
@@ -69,6 +76,7 @@ const navigationStructure: NavCategory[] = [
 ]
 
 export function Navigation() {
+  const { t } = useI18n()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [openDropdown, setOpenDropdown] = useState<string | null>(null)
   const pathname = usePathname()
@@ -156,7 +164,7 @@ export function Navigation() {
                   }`}
                 >
                   <span className="mr-2">{category.icon}</span>
-                  {category.name}
+                  {t(category.key, category.name)}
                   <ChevronDown
                     className={`ml-1 h-4 w-4 transition-transform ${
                       openDropdown === category.name ? "rotate-180" : ""
@@ -177,7 +185,12 @@ export function Navigation() {
                     <div className="rounded-lg border border-border/50 bg-background p-4 shadow-xl">
                       <div className="flex items-center mb-4 pb-3 border-b border-border/50">
                         <span className="mr-2 text-accent">{category.icon}</span>
-                        <h3 className="text-sm font-semibold text-foreground">{category.name} Tools</h3>
+                        <h3 className="text-sm font-semibold text-foreground">
+                          {t("nav.tools", "{category} Tools").replace(
+                            "{category}",
+                            t(category.key, category.name),
+                          )}
+                        </h3>
                       </div>
                       <div className="space-y-1 max-h-[400px] overflow-y-auto">
                         {category.items.map((item) => (
@@ -219,6 +232,7 @@ export function Navigation() {
               size="sm"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2"
+              aria-label={t("nav.openMenu", "Open menu")}
             >
               {mobileMenuOpen ? (
                 <X className="h-6 w-6" />
@@ -249,7 +263,7 @@ export function Navigation() {
                 >
                   <div className="flex items-center">
                     <span className="mr-2">{category.icon}</span>
-                    {category.name}
+                    {t(category.key, category.name)}
                   </div>
                   <ChevronDown
                     className={`h-4 w-4 transition-transform ${

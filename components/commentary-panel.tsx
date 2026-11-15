@@ -11,11 +11,23 @@ import { Textarea } from '@/components/ui/textarea'
 import type { CommentaryDraft } from '@/lib/types/commentary'
 import type { CommentaryQualityReport } from '@/lib/types/commentary-quality'
 import type { ContentAdaptationResult, DevotionalAdaptation, NewsletterAdaptation, SermonAdaptation, SocialAdaptation } from '@/lib/types/content-adaptation'
+import { useI18n } from '@/components/i18n-provider'
+import { formatMessage } from '@/lib/bible/edition-copy'
+
+type PanelTranslate = (key: string, fallback?: string) => string
+
+/** "Sermon adaptation unavailable." — the kind comes from the catalogue too. */
+function formatUnavailable(t: PanelTranslate, kindKey: string, kind: string): string {
+  return formatMessage(t('commentary.unavailable', '{kind} adaptation unavailable.'), {
+    kind: t(kindKey, kind),
+  })
+}
 
 interface CommentaryPanelProps {
   reference: string | null
   scope?: 'verse' | 'pericope'
   allowReferenceSearch?: boolean
+  /** Overrides the localised default heading; passed already-translated. */
   title?: string
   autoTrigger?: boolean
   disabled?: boolean
@@ -30,10 +42,17 @@ export function CommentaryPanel({
   reference,
   scope = 'pericope',
   allowReferenceSearch = false,
-  title = 'Automated Commentary',
+  title,
   autoTrigger = false,
   disabled = false,
 }: CommentaryPanelProps) {
+  /**
+   * Every string in this panel's frame comes from the catalogue. The generated
+   * commentary body is model prose in its own language and is rendered as it
+   * arrives; only the controls, headings and statuses are localised.
+   */
+  const { t } = useI18n()
+  const heading = title ?? t('commentary.title', 'Automated Commentary')
   const [manualReference, setManualReference] = useState(reference ?? '')
   const [state, setState] = useState<CommentaryState>({
     data: null,
@@ -105,7 +124,9 @@ export function CommentaryPanel({
         )
         const payload = await response.json().catch(() => ({}))
         if (!response.ok || !payload?.success) {
-          throw new Error(payload?.error || 'Failed to load feedback summary.')
+          throw new Error(
+            payload?.error || t('commentary.feedback.error.submit', 'Failed to load feedback summary.'),
+          )
         }
         if (!cancelled) {
           setRatingSummary({
@@ -128,7 +149,7 @@ export function CommentaryPanel({
 
   const handleGenerate = async ({ force }: { force: boolean }) => {
     if (!effectiveReference) {
-      setError('Provide a valid verse reference.')
+      setError(t('commentary.error.reference', 'Provide a valid verse reference.'))
       return
     }
 
@@ -151,7 +172,9 @@ export function CommentaryPanel({
       const payload = await response.json().catch(() => ({}))
 
       if (!response.ok || !payload?.success || !payload.commentary) {
-        throw new Error(payload?.error || 'Failed to generate commentary.')
+        throw new Error(
+          payload?.error || t('commentary.error.generate', 'Failed to generate commentary.'),
+        )
       }
 
       setState({
@@ -169,7 +192,9 @@ export function CommentaryPanel({
       setCommentaryId(generatedId)
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Unable to generate commentary at this time.'
+        err instanceof Error
+          ? err.message
+          : t('commentary.error.generateGeneric', 'Unable to generate commentary at this time.')
       setError(message)
     } finally {
       setLoading(false)
@@ -178,7 +203,9 @@ export function CommentaryPanel({
 
   const handleAdapt = async () => {
     if (!effectiveReference) {
-      setAdaptError('Provide a valid verse reference first.')
+      setAdaptError(
+        t('commentary.error.referenceFirst', 'Provide a valid verse reference first.'),
+      )
       return
     }
 
@@ -198,7 +225,10 @@ export function CommentaryPanel({
       const payload = await response.json().catch(() => ({}))
 
       if (!response.ok || !payload?.success) {
-        throw new Error(payload?.error || 'Failed to generate content adaptations.')
+        throw new Error(
+          payload?.error ||
+            t('commentary.error.adapt', 'Failed to generate content adaptations.'),
+        )
       }
 
       setAdaptations(payload.adaptations ?? null)
@@ -207,7 +237,9 @@ export function CommentaryPanel({
       }
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Unable to generate adaptations at this time.'
+        err instanceof Error
+          ? err.message
+          : t('commentary.error.adaptGeneric', 'Unable to generate adaptations at this time.')
       setAdaptError(message)
     } finally {
       setAdaptLoading(false)
@@ -216,11 +248,16 @@ export function CommentaryPanel({
 
   const handleSubmitFeedback = async () => {
     if (!commentary || !effectiveReference || !commentaryId) {
-      setFeedbackError('Generate commentary before leaving feedback.')
+      setFeedbackError(
+        t(
+          'commentary.feedback.error.generateFirst',
+          'Generate commentary before leaving feedback.',
+        ),
+      )
       return
     }
     if (!feedbackRating) {
-      setFeedbackError('Please select a rating.')
+      setFeedbackError(t('commentary.feedback.error.rating', 'Please select a rating.'))
       return
     }
 
@@ -247,13 +284,17 @@ export function CommentaryPanel({
 
       const payload = await response.json().catch(() => ({}))
       if (!response.ok || !payload?.success) {
-        throw new Error(payload?.error || 'Failed to submit feedback.')
+        throw new Error(
+          payload?.error || t('commentary.feedback.error.submit', 'Failed to submit feedback.'),
+        )
       }
 
-      setFeedbackSuccess('Thank you for your feedback!')
+      setFeedbackSuccess(t('commentary.feedback.thankYou', 'Thank you for your feedback!'))
     } catch (error) {
       setFeedbackError(
-        error instanceof Error ? error.message : 'Unable to record feedback right now.',
+        error instanceof Error
+          ? error.message
+          : t('commentary.feedback.error.generic', 'Unable to record feedback right now.'),
       )
     } finally {
       setFeedbackSubmitting(false)
@@ -261,10 +302,13 @@ export function CommentaryPanel({
   }
 
   const disabledMessage = disabled
-    ? 'Load the passage above before generating commentary.'
+    ? t(
+        'commentary.disabled.loading',
+        'Load the passage above before generating commentary.',
+      )
     : effectiveReference
     ? null
-    : 'Choose a verse reference to request commentary.'
+    : t('commentary.disabled.none', 'Choose a verse reference to request commentary.')
 
   return (
     <Card className="w-full shadow-sm">
@@ -272,10 +316,13 @@ export function CommentaryPanel({
         <div>
           <CardTitle className="flex items-center gap-2 text-2xl font-serif text-foreground">
             <Sparkles className="h-5 w-5 text-purple-500" />
-            {title}
+            {heading}
           </CardTitle>
           <p className="text-sm text-muted-foreground mt-1">
-            Structured synthesis of lexical, discourse, historical, and theological intelligence.
+            {t(
+              'commentary.subtitle',
+              'Structured synthesis of lexical, discourse, historical, and theological intelligence.',
+            )}
           </p>
         </div>
       </CardHeader>
@@ -283,13 +330,13 @@ export function CommentaryPanel({
         {allowReferenceSearch && (
           <div className="flex flex-col gap-2">
             <label className="text-sm font-medium text-muted-foreground">
-              Reference (e.g., John 3:16 or Ephesians 2:1-10)
+              {t('commentary.reference.label', 'Reference (e.g., John 3:16 or Ephesians 2:1-10)')}
             </label>
             <input
               value={manualReference}
               onChange={(event) => setManualReference(event.target.value)}
               className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400"
-              placeholder="Enter passage reference"
+              placeholder={t('commentary.reference.placeholder', 'Enter passage reference')}
             />
           </div>
         )}
@@ -298,10 +345,12 @@ export function CommentaryPanel({
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <BookOpen className="h-4 w-4 text-purple-500" />
             <span className="font-semibold text-foreground">
-              {effectiveReference || 'No reference selected'}
+              {effectiveReference || t('commentary.none', 'No reference selected')}
             </span>
             <Separator orientation="vertical" className="hidden sm:block h-4" />
-            <span className="capitalize">{scope} scope</span>
+            <span className="capitalize">
+              {t(`commentary.scope.${scope}`, `${scope} scope`)}
+            </span>
             {ratingSummary && ratingSummary.count > 0 && (
               <>
                 <Separator orientation="vertical" className="hidden sm:block h-4" />
@@ -334,7 +383,9 @@ export function CommentaryPanel({
             className="inline-flex items-center gap-2"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {loading ? 'Generating...' : 'Generate Commentary'}
+            {loading
+              ? t('commentary.generating', 'Generating...')
+              : t('commentary.generate', 'Generate Commentary')}
           </Button>
           {commentary && (
             <Button
@@ -344,7 +395,7 @@ export function CommentaryPanel({
               className="inline-flex items-center gap-2"
             >
               <RefreshCcw className="h-4 w-4" />
-              Re-run with Fresh Context
+              {t('commentary.rerun', 'Re-run with Fresh Context')}
             </Button>
           )}
           {commentary && (
@@ -359,7 +410,9 @@ export function CommentaryPanel({
               ) : (
                 <Sparkles className="h-4 w-4" />
               )}
-              {adaptLoading ? 'Adapting...' : 'Generate Content Suite'}
+              {adaptLoading
+                ? t('commentary.adapting', 'Adapting...')
+                : t('commentary.suite', 'Generate Content Suite')}
             </Button>
           )}
         </div>
@@ -367,7 +420,9 @@ export function CommentaryPanel({
         {commentary && (
           <div className="space-y-6">
             <section>
-              <h3 className="text-xl font-serif text-foreground mb-2">Pastoral Commentary</h3>
+              <h3 className="text-xl font-serif text-foreground mb-2">
+                {t('commentary.section.pastoral', 'Pastoral Commentary')}
+              </h3>
               <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
                 {commentary.pastoralCommentary
                   .split(/\n\s*\n/)
@@ -378,23 +433,46 @@ export function CommentaryPanel({
             </section>
 
             <section className="space-y-4">
-              <h3 className="text-xl font-serif text-foreground">Scholarly Notes</h3>
+              <h3 className="text-xl font-serif text-foreground">
+                {t('commentary.section.scholarly', 'Scholarly Notes')}
+              </h3>
               <div className="grid gap-4 md:grid-cols-2">
-                {renderNoteColumn('Lexical Focus', commentary.scholarlyNotes.lexical)}
-                {renderNoteColumn('Discourse Dynamics', commentary.scholarlyNotes.discourse)}
-                {renderNoteColumn('Theological Moves', commentary.scholarlyNotes.theological)}
-                {renderNoteColumn('Historical Insights', commentary.scholarlyNotes.historical)}
+                {renderNoteColumn(
+                  t('commentary.notes.lexical', 'Lexical Focus'),
+                  commentary.scholarlyNotes.lexical,
+                  t,
+                )}
+                {renderNoteColumn(
+                  t('commentary.notes.discourse', 'Discourse Dynamics'),
+                  commentary.scholarlyNotes.discourse,
+                  t,
+                )}
+                {renderNoteColumn(
+                  t('commentary.notes.theological', 'Theological Moves'),
+                  commentary.scholarlyNotes.theological,
+                  t,
+                )}
+                {renderNoteColumn(
+                  t('commentary.notes.historical', 'Historical Insights'),
+                  commentary.scholarlyNotes.historical,
+                  t,
+                )}
               </div>
             </section>
 
             <section className="space-y-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-emerald-500" />
-                <h3 className="text-xl font-serif text-foreground">Application Capsules</h3>
+                <h3 className="text-xl font-serif text-foreground">
+                  {t('commentary.applications', 'Application Capsules')}
+                </h3>
               </div>
               {commentary.applications.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No applications generated. Consider re-running with fresh context.
+                  {t(
+                    'commentary.applications.none',
+                    'No applications generated. Consider re-running with fresh context.',
+                  )}
                 </p>
               ) : (
                 <div className="grid gap-4 md:grid-cols-3">
@@ -419,11 +497,13 @@ export function CommentaryPanel({
             <section className="space-y-3">
               <div className="flex items-center gap-2">
                 <BookOpen className="h-5 w-5 text-purple-500" />
-                <h3 className="text-xl font-serif text-foreground">Citation Map</h3>
+                <h3 className="text-xl font-serif text-foreground">
+                  {t('commentary.citations', 'Citation Map')}
+                </h3>
               </div>
               {commentary.citations.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No citations were provided in this run.
+                  {t('commentary.citations.none', 'No citations were provided in this run.')}
                 </p>
               ) : (
                 <ul className="space-y-2 text-sm text-muted-foreground">
@@ -448,7 +528,9 @@ export function CommentaryPanel({
               <section className="glass-gold space-y-2 rounded-md p-4 text-[#71521b]">
                 <div className="flex items-center gap-2">
                   <ShieldAlert className="h-5 w-5 text-[#f6dda3]" />
-                  <h4 className="text-lg font-semibold">Risks & Cautions</h4>
+                  <h4 className="text-lg font-semibold">
+                    {t('commentary.risks', 'Risks & Cautions')}
+                  </h4>
                 </div>
                 <ul className="list-disc pl-5 text-sm space-y-1">
                   {commentary.risks!.map((risk, index) => (
@@ -462,21 +544,27 @@ export function CommentaryPanel({
               <section className="space-y-3 rounded-md border border-border/60 bg-muted/40 p-4">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-5 w-5 text-emerald-600" />
-                  <h3 className="text-xl font-serif text-foreground">Quality Assessment</h3>
+                  <h3 className="text-xl font-serif text-foreground">
+                    {t('commentary.quality', 'Quality Assessment')}
+                  </h3>
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed">{quality.summary}</p>
                 <div className="flex flex-wrap gap-2">
                   <Badge variant="outline" className="bg-background">
-                    Doctrinal Accuracy: {Math.round(quality.scores.doctrinalAccuracy)}%
+                    {t('commentary.metric.doctrinal', 'Doctrinal Accuracy')}:{' '}
+                    {Math.round(quality.scores.doctrinalAccuracy)}%
                   </Badge>
                   <Badge variant="outline" className="bg-background">
-                    Historical Depth: {Math.round(quality.scores.historicalDepth)}%
+                    {t('commentary.metric.historical', 'Historical Depth')}:{' '}
+                    {Math.round(quality.scores.historicalDepth)}%
                   </Badge>
                   <Badge variant="outline" className="bg-background">
-                    Pastoral Utility: {Math.round(quality.scores.pastoralUtility)}%
+                    {t('commentary.metric.pastoral', 'Pastoral Utility')}:{' '}
+                    {Math.round(quality.scores.pastoralUtility)}%
                   </Badge>
                   <Badge variant="outline" className="bg-background">
-                    Clarity: {Math.round(quality.scores.clarity)}%
+                    {t('commentary.metric.clarity', 'Clarity')}:{' '}
+                    {Math.round(quality.scores.clarity)}%
                   </Badge>
                 </div>
                 {(quality.risks.length > 0 || quality.actionItems.length > 0) && (
@@ -485,7 +573,7 @@ export function CommentaryPanel({
                       <div className="glass-gold rounded-md p-3 text-sm text-[#71521b] space-y-2">
                         <div className="flex items-center gap-2 font-semibold">
                           <ShieldAlert className="h-4 w-4 text-[#f6dda3]" />
-                          Risks
+                          {t('commentary.risks.short', 'Risks')}
                         </div>
                         <ul className="list-disc pl-4 space-y-1">
                           {quality.risks.map((risk, idx) => (
@@ -498,7 +586,7 @@ export function CommentaryPanel({
                       <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 space-y-2">
                         <div className="flex items-center gap-2 font-semibold text-emerald-800">
                           <Sparkles className="h-4 w-4" />
-                          Action Items
+                          {t('commentary.actions', 'Action Items')}
                         </div>
                         <ul className="list-disc pl-4 space-y-1">
                           {quality.actionItems.map((item, idx) => (
@@ -517,11 +605,13 @@ export function CommentaryPanel({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-5 w-5 text-purple-500" />
-                    <h3 className="text-xl font-serif text-foreground">Content Adaptations</h3>
+                    <h3 className="text-xl font-serif text-foreground">
+                      {t('commentary.adaptations', 'Content Adaptations')}
+                    </h3>
                   </div>
                   {adaptLoading && (
                     <Badge variant="outline" className="bg-purple-50 text-purple-700">
-                      Generating…
+                      {t('commentary.adaptations.generating', 'Generating…')}
                     </Badge>
                   )}
                 </div>
@@ -535,36 +625,44 @@ export function CommentaryPanel({
                   <Tabs defaultValue={adaptations.sermon ? 'sermon' : adaptations.devotional ? 'devotional' : adaptations.social ? 'social' : 'newsletter'}>
                     <TabsList className="flex flex-wrap gap-2">
                       <TabsTrigger value="sermon" disabled={!adaptations.sermon}>
-                        Sermon
+                        {t('commentary.tab.sermon', 'Sermon')}
                       </TabsTrigger>
                       <TabsTrigger value="devotional" disabled={!adaptations.devotional}>
-                        Devotional
+                        {t('commentary.tab.devotional', 'Devotional')}
                       </TabsTrigger>
                       <TabsTrigger value="social" disabled={!adaptations.social}>
-                        Social
+                        {t('commentary.tab.social', 'Social')}
                       </TabsTrigger>
                       <TabsTrigger value="newsletter" disabled={!adaptations.newsletter}>
-                        Newsletter
+                        {t('commentary.tab.newsletter', 'Newsletter')}
                       </TabsTrigger>
                     </TabsList>
                     <TabsContent value="sermon">
-                      {adaptations.sermon ? renderSermonAdaptation(adaptations.sermon) : (
-                        <p className="text-sm text-muted-foreground">Sermon adaptation unavailable.</p>
+                      {adaptations.sermon ? renderSermonAdaptation(adaptations.sermon, t) : (
+                        <p className="text-sm text-muted-foreground">
+                          {formatUnavailable(t, 'commentary.tab.sermon', 'Sermon')}
+                        </p>
                       )}
                     </TabsContent>
                     <TabsContent value="devotional">
-                      {adaptations.devotional ? renderDevotionalAdaptation(adaptations.devotional) : (
-                        <p className="text-sm text-muted-foreground">Devotional adaptation unavailable.</p>
+                      {adaptations.devotional ? renderDevotionalAdaptation(adaptations.devotional, t) : (
+                        <p className="text-sm text-muted-foreground">
+                          {formatUnavailable(t, 'commentary.tab.devotional', 'Devotional')}
+                        </p>
                       )}
                     </TabsContent>
                     <TabsContent value="social">
-                      {adaptations.social ? renderSocialAdaptation(adaptations.social) : (
-                        <p className="text-sm text-muted-foreground">Social adaptation unavailable.</p>
+                      {adaptations.social ? renderSocialAdaptation(adaptations.social, t) : (
+                        <p className="text-sm text-muted-foreground">
+                          {formatUnavailable(t, 'commentary.tab.social', 'Social')}
+                        </p>
                       )}
                     </TabsContent>
                     <TabsContent value="newsletter">
-                      {adaptations.newsletter ? renderNewsletterAdaptation(adaptations.newsletter) : (
-                        <p className="text-sm text-muted-foreground">Newsletter adaptation unavailable.</p>
+                      {adaptations.newsletter ? renderNewsletterAdaptation(adaptations.newsletter, t) : (
+                        <p className="text-sm text-muted-foreground">
+                          {formatUnavailable(t, 'commentary.tab.newsletter', 'Newsletter')}
+                        </p>
                       )}
                     </TabsContent>
                   </Tabs>
@@ -575,10 +673,15 @@ export function CommentaryPanel({
             <section className="space-y-3 rounded-md border border-border/60 bg-background p-4">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-[#d4af37]" />
-                <h3 className="text-xl font-serif text-foreground">Was this helpful?</h3>
+                <h3 className="text-xl font-serif text-foreground">
+                  {t('commentary.feedback.title', 'Was this helpful?')}
+                </h3>
               </div>
               <p className="text-sm text-muted-foreground">
-                Rate the commentary to help refine future runs. Feedback informs debate critiques and adaptation upgrades.
+                {t(
+                  'commentary.feedback.prompt',
+                  'Rate the commentary to help refine future runs. Feedback informs debate critiques and adaptation upgrades.',
+                )}
               </p>
               <div className="flex flex-wrap items-start gap-3">
                 <div className="flex items-center gap-1">
@@ -594,7 +697,15 @@ export function CommentaryPanel({
                             ? 'glass-gold-sphere golden-text'
                             : 'border border-border bg-background text-muted-foreground hover:border-[#d4af37]'
                         }`}
-                        aria-label={`Rate ${value} star${value > 1 ? 's' : ''}`}
+                        aria-label={
+                          value > 1
+                            ? formatMessage(t('commentary.feedback.ratePlural', 'Rate {count} stars'), {
+                                count: value,
+                              })
+                            : formatMessage(t('commentary.feedback.rate', 'Rate {count} star'), {
+                                count: value,
+                              })
+                        }
                       >
                         <Star className={`h-4 w-4 ${active ? 'text-[#f8e6a6]' : 'text-current'}`} />
                       </button>
@@ -604,14 +715,21 @@ export function CommentaryPanel({
                 <Textarea
                   value={feedbackNotes}
                   onChange={(event) => setFeedbackNotes(event.target.value)}
-                  placeholder="Optional notes or suggestions..."
+                  placeholder={t(
+                    'commentary.feedback.placeholder',
+                    'Optional notes or suggestions...',
+                  )}
                   className="min-h-[80px] flex-1"
                 />
                 <Button
                   onClick={() => void handleSubmitFeedback()}
                   disabled={feedbackSubmitting || !!feedbackSuccess}
                 >
-                  {feedbackSubmitting ? 'Submitting…' : feedbackSuccess ? 'Submitted' : 'Submit'}
+                  {feedbackSubmitting
+                    ? t('commentary.feedback.submitting', 'Submitting…')
+                    : feedbackSuccess
+                      ? t('commentary.feedback.submitted', 'Submitted')
+                      : t('commentary.feedback.submit', 'Submit')}
                 </Button>
               </div>
               {feedbackError && (
@@ -634,12 +752,14 @@ export function CommentaryPanel({
   )
 }
 
-function renderNoteColumn(title: string, notes: string[]) {
+function renderNoteColumn(title: string, notes: string[], t: PanelTranslate) {
   if (!notes || notes.length === 0) {
     return (
       <div className="rounded-md border border-dashed border-border/60 bg-background/60 p-4">
         <p className="text-sm font-semibold text-muted-foreground mb-1">{title}</p>
-        <p className="text-xs text-muted-foreground">No notes provided.</p>
+        <p className="text-xs text-muted-foreground">
+          {t('commentary.notes.none', 'No notes provided.')}
+        </p>
       </div>
     )
   }
@@ -658,53 +778,68 @@ function renderNoteColumn(title: string, notes: string[]) {
   )
 }
 
-function renderSermonAdaptation(sermon: SermonAdaptation) {
+function renderSermonAdaptation(sermon: SermonAdaptation, t: PanelTranslate) {
   return (
     <div className="space-y-4 rounded-md border border-border/60 bg-background p-4">
       <div>
         <h4 className="text-lg font-serif text-foreground">{sermon.title}</h4>
-        <p className="text-sm text-muted-foreground mt-1">Big Idea: {sermon.bigIdea}</p>
+        <p className="text-sm text-muted-foreground mt-1">
+          {t('commentary.sermon.bigIdea', 'Big Idea')}: {sermon.bigIdea}
+        </p>
       </div>
       <div className="space-y-3">
         {sermon.outline.map((item, idx) => (
           <div key={`outline-${idx}`} className="rounded border border-border/40 bg-muted/30 p-3">
             <p className="font-semibold text-foreground">{item.heading}</p>
             <p className="text-xs text-muted-foreground uppercase tracking-wide">
-              Scriptures: {item.scripture.join(', ')}
+              {t('commentary.sermon.scriptures', 'Scriptures')}: {item.scripture.join(', ')}
             </p>
             <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{item.summary}</p>
-            <p className="mt-1 text-sm text-foreground font-medium">Application: {item.application}</p>
+            <p className="mt-1 text-sm text-foreground font-medium">
+              {t('commentary.sermon.application', 'Application')}: {item.application}
+            </p>
           </div>
         ))}
       </div>
       <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
-        <span className="font-semibold text-emerald-800">Call to Action:</span> {sermon.callToAction}
+        <span className="font-semibold text-emerald-800">
+          {t('commentary.sermon.call', 'Call to Action')}:
+        </span>{' '}
+        {sermon.callToAction}
       </div>
       <div className="rounded-md border border-purple-200 bg-purple-50 p-3 text-sm text-purple-900">
-        <span className="font-semibold text-purple-800">Closing Prayer:</span> {sermon.closingPrayer}
+        <span className="font-semibold text-purple-800">
+          {t('commentary.sermon.prayer', 'Closing Prayer')}:
+        </span>{' '}
+        {sermon.closingPrayer}
       </div>
     </div>
   )
 }
 
-function renderDevotionalAdaptation(devotional: DevotionalAdaptation) {
+function renderDevotionalAdaptation(devotional: DevotionalAdaptation, t: PanelTranslate) {
   return (
     <div className="space-y-3 rounded-md border border-border/60 bg-background p-4">
       <div>
         <h4 className="text-lg font-serif text-foreground">{devotional.title}</h4>
         <p className="text-xs uppercase tracking-wide text-muted-foreground">
-          Passage: {devotional.passage}
+          {t('commentary.devotional.passage', 'Passage')}: {devotional.passage}
         </p>
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap">
         {devotional.reflection}
       </p>
       <div className="rounded-md border border-purple-200 bg-purple-50 p-3 text-sm text-purple-900">
-        <span className="font-semibold text-purple-800">Prayer:</span> {devotional.prayer}
+        <span className="font-semibold text-purple-800">
+          {t('commentary.devotional.prayer', 'Prayer')}:
+        </span>{' '}
+        {devotional.prayer}
       </div>
       {devotional.nextSteps.length > 0 && (
         <div>
-          <p className="text-sm font-semibold text-foreground">Next Steps</p>
+          <p className="text-sm font-semibold text-foreground">
+            {t('commentary.devotional.nextSteps', 'Next Steps')}
+          </p>
           <ul className="mt-2 list-disc pl-5 text-sm text-muted-foreground space-y-1">
             {devotional.nextSteps.map((step, idx) => (
               <li key={`next-step-${idx}`}>{step}</li>
@@ -716,7 +851,7 @@ function renderDevotionalAdaptation(devotional: DevotionalAdaptation) {
   )
 }
 
-function renderSocialAdaptation(social: SocialAdaptation) {
+function renderSocialAdaptation(social: SocialAdaptation, t: PanelTranslate) {
   return (
     <div className="space-y-3 rounded-md border border-border/60 bg-background p-4">
       <div>
@@ -724,7 +859,9 @@ function renderSocialAdaptation(social: SocialAdaptation) {
         <p className="mt-1 text-sm text-muted-foreground whitespace-pre-wrap">{social.twitter}</p>
       </div>
       <div>
-        <p className="text-sm font-semibold text-foreground">Thread Highlights</p>
+        <p className="text-sm font-semibold text-foreground">
+          {t('commentary.social.thread', 'Thread Highlights')}
+        </p>
         <ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground space-y-1">
           {social.threads.map((item, idx) => (
             <li key={`thread-${idx}`}>{item}</li>
@@ -732,9 +869,13 @@ function renderSocialAdaptation(social: SocialAdaptation) {
         </ul>
       </div>
       <div>
-        <p className="text-sm font-semibold text-foreground">Instagram Caption</p>
+        <p className="text-sm font-semibold text-foreground">
+          {t('commentary.social.instagram', 'Instagram Caption')}
+        </p>
         <p className="mt-1 text-sm text-muted-foreground whitespace-pre-wrap">{social.instagramCaption.text}</p>
-        <p className="mt-2 text-sm text-foreground font-medium">CTA: {social.instagramCaption.cta}</p>
+        <p className="mt-2 text-sm text-foreground font-medium">
+          {t('commentary.social.cta', 'CTA')}: {social.instagramCaption.cta}
+        </p>
         <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">
           #{social.instagramCaption.hashtags.join(' #')}
         </p>
@@ -743,13 +884,13 @@ function renderSocialAdaptation(social: SocialAdaptation) {
   )
 }
 
-function renderNewsletterAdaptation(newsletter: NewsletterAdaptation) {
+function renderNewsletterAdaptation(newsletter: NewsletterAdaptation, t: PanelTranslate) {
   return (
     <div className="space-y-4 rounded-md border border-border/60 bg-background p-4">
       <div>
         <h4 className="text-lg font-serif text-foreground">{newsletter.subject}</h4>
         <p className="text-xs text-muted-foreground uppercase tracking-wide">
-          Preview: {newsletter.previewText}
+          {t('commentary.newsletter.preview', 'Preview')}: {newsletter.previewText}
         </p>
       </div>
       <div className="space-y-3">
@@ -764,7 +905,9 @@ function renderNewsletterAdaptation(newsletter: NewsletterAdaptation) {
       </div>
       {newsletter.resources.length > 0 && (
         <div>
-          <p className="text-sm font-semibold text-foreground mb-2">Resources</p>
+          <p className="text-sm font-semibold text-foreground mb-2">
+            {t('commentary.newsletter.resources', 'Resources')}
+          </p>
           <ul className="text-sm text-muted-foreground space-y-1">
             {newsletter.resources.map((resource, idx) => (
               <li key={`resource-${idx}`}>

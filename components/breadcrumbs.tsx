@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSearchParams } from "next/navigation"
 import { ChevronRight, Home } from "lucide-react"
+import { useI18n } from "@/components/i18n-provider"
 
 interface BreadcrumbItem {
   label: string
@@ -11,6 +12,7 @@ interface BreadcrumbItem {
 }
 
 export function Breadcrumbs() {
+  const { t } = useI18n()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const tab = searchParams.get('tab')
@@ -19,7 +21,7 @@ export function Breadcrumbs() {
   const items: BreadcrumbItem[] = []
 
   // Always start with Home
-  items.push({ label: "Home", href: "/" })
+  items.push({ label: t("nav.home", "Home"), href: "/" })
 
   if (pathname === "/search") {
     items.push({ label: "Research", href: "/search" })
@@ -65,7 +67,10 @@ export function Breadcrumbs() {
   }
 
   return (
-    <nav className="bg-background/50 backdrop-blur-sm border-b border-border/40 py-3">
+    <nav
+      aria-label={t("nav.breadcrumb", "Breadcrumb")}
+      className="bg-background/50 backdrop-blur-sm border-b border-border/40 py-3"
+    >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center space-x-2 text-sm">
           {items.map((item, index) => (

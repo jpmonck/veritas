@@ -4,5 +4,17 @@
   "nav.docs": "Documentos",
   "nav.community": "Comunidad",
   "nav.blog": "Blog",
-  "language": "Idioma"
+  "language": "Idioma",
+  "nav.signIn": "Iniciar sesión",
+  "nav.signOut": "Cerrar sesión",
+  "nav.settings": "Ajustes",
+  "nav.myWordStudy": "Mi estudio de palabras",
+  "nav.myResearch": "Mi investigación",
+  "nav.selectLanguage": "Seleccionar idioma",
+  "nav.study": "Estudio",
+  "nav.explore": "Explorar",
+  "nav.create": "Crear",
+  "nav.openMenu": "Abrir menú",
+  "nav.breadcrumb": "Migas de pan",
+  "nav.tools": "Herramientas de {category}"
 }

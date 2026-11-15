@@ -11,6 +11,9 @@ import {
 } from '@/lib/services/personal-lexicon'
 import { GlossLayerBadge } from './personal-lexicon/gloss-layer-badge'
 import { originalLanguageNotice } from './edition-notice'
+import { useI18n } from '@/components/i18n-provider'
+import { localisedBookName } from '@/lib/bible/book-names'
+import { formatMessage } from '@/lib/bible/edition-copy'
 import { TextBaseProvenance } from './text-base-provenance'
 
 interface EnglishVerse {
@@ -100,12 +103,19 @@ export function scriptFor(language: ChapterLexiconWord['language']) {
   return { className: 'font-[family-name:var(--font-script)]', lang: 'la', dir: 'ltr' as const }
 }
 
-function morphemeMarker(morpheme: HebrewMorphemeReading): string | null {
+function morphemeMarker(
+  morpheme: HebrewMorphemeReading,
+  t: (key: string, fallback?: string) => string,
+): string | null {
   // The state is the classifier's verdict. Never soften it into a gloss: an
   // absent entry and an undetermined reading are different absences, and the
   // reader is told which one this is.
-  if (morpheme.state === 'no_lexicon_entry') return 'no lexicon entry'
-  if (morpheme.state === 'unresolved') return 'reading undetermined'
+  if (morpheme.state === 'no_lexicon_entry') {
+    return t('reader.lexicon.noEntry', 'no lexicon entry')
+  }
+  if (morpheme.state === 'unresolved') {
+    return t('reader.lexicon.undetermined', 'reading undetermined')
+  }
   return null
 }
 
@@ -117,13 +127,14 @@ function MorphemeList({
   language: ChapterLexiconWord['language']
 }) {
   const script = scriptFor(language)
+  const { t } = useI18n()
   return (
     <ol
       className="mt-1 flex list-none flex-wrap items-baseline gap-x-2 gap-y-0.5"
       dir={script.dir}
     >
       {morphemes.map((morpheme) => {
-        const marker = morphemeMarker(morpheme)
+        const marker = morphemeMarker(morpheme, t)
         // A linked component's text is the joined lexicon's own definition.
         // `readerGloss` only removes display apparatus; it never supplies text.
         const gloss = marker ? '' : readerGloss(morpheme.definition ?? '')
@@ -147,8 +158,8 @@ function MorphemeList({
             ) : (
               // Linked but no definition survived the join: say so rather than
               // leave an unexplained blank that reads like a gloss.
-              <span className="text-[10px] italic leading-snug text-muted-foreground" dir="ltr" lang="en">
-                no gloss stored
+              <span className="text-[10px] italic leading-snug text-muted-foreground" dir="ltr">
+                {t('reader.lexicon.noGloss', 'no gloss stored')}
               </span>
             )}
           </li>
@@ -166,6 +177,7 @@ function WordChip({
   personal?: LexicalGlossResolution
 }) {
   const script = scriptFor(word.language)
+  const { t } = useI18n()
   // A personal gloss is the user's own words, so it is shown verbatim: the
   // reader-side clean-up below exists to trim core apparatus, not to rewrite
   // what the user wrote. Core text keeps the existing treatment.
@@ -203,8 +215,8 @@ function WordChip({
         // The word exists in `hebrew_occurrences`, not in the Aramaic table.
         // "Table" matters: most backfilled rows are Aramaic words whose lexicon
         // entry lives in the Hebrew table, not Hebrew-language words.
-        <span className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground" dir="ltr" lang="en">
-          borrowed from Hebrew table
+        <span className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground" dir="ltr">
+          {t('reader.lexicon.backfill', 'borrowed from Hebrew table')}
         </span>
       ) : null}
       {personal ? <GlossLayerBadge resolution={personal} className="mt-0.5" /> : null}
@@ -233,6 +245,9 @@ export function ChapterLexicon({
   chapter: number
   english: EnglishVerse[]
 }) {
+  const { t } = useI18n()
+  // The identifier drives the request; the label is what the reader reads.
+  const bookLabel = localisedBookName(book, t)
   const [verses, setVerses] = useState<ChapterLexiconVerse[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -278,13 +293,13 @@ export function ChapterLexicon({
         const data = await response.json()
         if (cancelled) return
         if (!response.ok) {
-          setError(data.error || 'The lexicon for this chapter could not be read.')
+          setError(data.error || t('reader.lexicon.error', 'The lexicon for this chapter could not be read.'))
           setVerses([])
           return
         }
         setVerses(data.chapter?.verses || [])
       } catch {
-        if (!cancelled) setError('The lexicon for this chapter could not be read.')
+        if (!cancelled) setError(t('reader.lexicon.error', 'The lexicon for this chapter could not be read.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -341,30 +356,58 @@ export function ChapterLexicon({
 
   return (
     <section className="rounded-xl border border-border/70 bg-card p-6">
-      <h2 className="font-serif text-2xl">Original language</h2>
+      <h2 className="font-serif text-2xl">{t('reader.lexicon.title', 'Original language')}</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Words stored for {book} {chapter}, with the lexicon gloss and pronunciation. Select a word to open its entry.
-        {ordered && loose ? ' A running line appears where the text order is stored.' : ''}
+        {formatMessage(
+          t(
+            'reader.lexicon.intro',
+            'Words stored for {reference}, with the lexicon gloss and pronunciation. Select a word to open its entry.',
+          ),
+          { reference: `${bookLabel} ${chapter}` },
+        )}{' '}
+        {ordered && loose
+          ? t('reader.lexicon.intro.ordered', 'A running line appears where the text order is stored.')
+          : ''}
       </p>
       {hasMorphemes ? (
-        <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground" dir="ltr" lang="en">
-          A fused form is shown as the parts the source stores. A part with{' '}
-          <span className="font-medium text-foreground">no lexicon entry</span> or{' '}
-          <span className="font-medium text-foreground">reading undetermined</span> is marked rather than glossed.
+        <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+          {formatMessage(
+            t(
+              'reader.lexicon.morphemes',
+              'A fused form is shown as the parts the source stores. A part with {noEntry} or {undetermined} is marked rather than glossed.',
+            ),
+            {
+              noEntry: t('reader.lexicon.noEntry', 'no lexicon entry'),
+              undetermined: t('reader.lexicon.undetermined', 'reading undetermined'),
+            },
+          )}
         </p>
       ) : null}
       {glossOverlays.size > 0 ? (
-        <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground" dir="ltr" lang="en">
-          Glosses marked <span className="font-medium text-foreground">Your gloss</span> come from your personal
-          lexicon. A <span className="font-medium text-foreground">hidden by you</span> marker names a core sense you
-          suppressed for your own view. A personal gloss and a core gloss are never merged into one line.
+        <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+          {formatMessage(
+            t(
+              'reader.lexicon.personal',
+              'Glosses marked {yourGloss} come from your personal lexicon. A {hidden} marker names a core sense you suppressed for your own view. A personal gloss and a core gloss are never merged into one line.',
+            ),
+            {
+              yourGloss: t('reader.gloss.yours', 'Your gloss'),
+              hidden: t('reader.gloss.hiddenMarker', 'hidden by you'),
+            },
+          )}
         </p>
       ) : null}
 
-      {loading ? <p className="mt-6 text-sm text-muted-foreground">Reading the lexicon…</p> : null}
+      {loading ? (
+        <p className="mt-6 text-sm text-muted-foreground">
+          {t('reader.lexicon.loading', 'Reading the lexicon…')}
+        </p>
+      ) : null}
       {error ? <p className="mt-6 text-sm text-destructive">{error}</p> : null}
       {!loading && !error && verses.length === 0 ? (
-        <p className="mt-6 text-sm text-muted-foreground">No lexicon words are stored for this chapter.</p>
+        <p className="mt-6 text-sm text-muted-foreground">
+          {t('reader.lexicon.empty', 'No lexicon words are stored for this chapter.')}
+        </p>
       ) : null}
 
       {verses.length > 0 ? (
@@ -375,8 +418,8 @@ export function ChapterLexicon({
             return (
               <li key={verse.verse} className="py-4">
                 <p className="text-sm" dir="ltr">
-                  <span className="font-medium" lang="en">
-                    {book} {chapter}:{verse.verse}
+                  <span className="font-medium" dir="auto">
+                    {bookLabel} {chapter}:{verse.verse}
                   </span>
                   <TextBaseProvenance
                     textBase={verse.textBase}

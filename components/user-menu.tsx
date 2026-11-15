@@ -14,8 +14,10 @@ import { User, LogOut, Settings, BookOpen, Star } from 'lucide-react'
 import { AuthModal } from './auth-modal'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useI18n } from '@/components/i18n-provider'
 
 export function UserMenu() {
+  const { t } = useI18n()
   const { user, loading, signOut } = useAuth()
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const router = useRouter()
@@ -33,7 +35,7 @@ export function UserMenu() {
       <>
         <Button variant="outline" size="sm" onClick={() => setAuthModalOpen(true)}>
           <User className="h-4 w-4 mr-2" />
-          Sign In
+          {t('nav.signIn', 'Sign In')}
         </Button>
         <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
       </>
@@ -60,20 +62,20 @@ export function UserMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => router.push('/word-study')}>
           <Star className="mr-2 h-4 w-4" />
-          <span>My word study</span>
+          <span>{t('nav.myWordStudy', 'My word study')}</span>
         </DropdownMenuItem>
         <DropdownMenuItem>
           <BookOpen className="mr-2 h-4 w-4" />
-          <span>My Research</span>
+          <span>{t('nav.myResearch', 'My Research')}</span>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push('/settings')}>
           <Settings className="mr-2 h-4 w-4" />
-          <span>Settings</span>
+          <span>{t('nav.settings', 'Settings')}</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => signOut()}>
           <LogOut className="mr-2 h-4 w-4" />
-          <span>Sign Out</span>
+          <span>{t('nav.signOut', 'Sign Out')}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

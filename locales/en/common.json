@@ -4,6 +4,17 @@
   "nav.docs": "Docs",
   "nav.community": "Community",
   "nav.blog": "Blog",
-  "language": "Language"
+  "language": "Language",
+  "nav.signIn": "Sign In",
+  "nav.signOut": "Sign Out",
+  "nav.settings": "Settings",
+  "nav.myWordStudy": "My word study",
+  "nav.myResearch": "My Research",
+  "nav.selectLanguage": "Select language",
+  "nav.study": "Study",
+  "nav.explore": "Explore",
+  "nav.create": "Create",
+  "nav.openMenu": "Open menu",
+  "nav.breadcrumb": "Breadcrumb",
+  "nav.tools": "{category} Tools"
 }
-

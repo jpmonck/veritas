@@ -60,26 +60,52 @@ export function editionUnavailabilityForEnv(
  * can. A code this reader does not know, a code it can never serve, and a code
  * this deployment has no key for are three different refusals; none may
  * quietly become another edition.
+ *
+ * `t` is optional so the pure English wording stays available to callers that
+ * have no catalogue (the tests, and any server path before a locale is known).
+ * `reason` is a deployment fact from `editionUnavailabilityForEnv` and is quoted
+ * inside the localised sentence rather than translated, exactly as
+ * `editionNoteCopy` quotes it: a reader can match it against a log.
  */
 export function editionSelectionProblem(
   code: string,
   unserved: UnservedEditions = {},
+  t?: (key: string, fallback?: string) => string,
 ): string | null {
   const requested = editionForCode(code)
   if (!requested) {
-    return `“${code}” is not a translation this reader serves. Choose an edition from the list.`
+    return format(t, 'reader.error.unknownEdition', '“{code}” is not a translation this reader serves. Choose an edition from the list.', { code })
   }
   if (requested.unavailable) {
-    return `${requested.name} (${requested.code}) cannot be served: ${requested.unavailable}`
+    return format(t, 'reader.error.unavailableEdition', '{name} ({code}) cannot be served: {reason}', {
+      name: requested.name,
+      code: requested.code,
+      reason: requested.unavailable,
+    })
   }
   const reason = unserved[requested.code]
   if (reason) {
-    return (
-      `${requested.name} (${requested.code}) cannot be served on this deployment: ${reason}. ` +
-      `Choose another edition.`
+    return format(
+      t,
+      'reader.error.unservedEdition',
+      '{name} ({code}) cannot be served on this deployment: {reason}. Choose another edition.',
+      { name: requested.name, code: requested.code, reason },
     )
   }
   return null
+}
+
+/** `{name}` substitution shared by the three refusals. */
+function format(
+  t: ((key: string, fallback?: string) => string) | undefined,
+  key: string,
+  fallback: string,
+  values: Record<string, string | number>,
+): string {
+  const template = t ? t(key, fallback) : fallback
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    values[name] !== undefined ? String(values[name]) : match,
+  )
 }
 
 /**

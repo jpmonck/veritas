@@ -23,10 +23,9 @@ import { fetchWordStudyEntry } from '@/components/word-study/api'
 import { WordStudyStarButton } from '@/components/word-study/word-study-star-button'
 import { truncateGloss } from '@/lib/bible/verse-unit'
 import {
-  WORD_MEANING_MORPHEME_NO_GLOSS,
-  WORD_MEANING_READING,
-  WORD_MEANING_TRUNCATED,
-  WORD_MEANING_UNREADABLE,
+  WORD_MEANING_FUSED_NO_ENTRY,
+  WORD_MEANING_NO_GLOSS,
+  WORD_MEANING_NO_STRONGS,
   matchSourceToken,
   morphemeNotice,
   wordMeaningReading,
@@ -39,6 +38,8 @@ import {
   type PopoverPlacement,
 } from '@/lib/bible/word-meaning-position'
 import { scriptFor, readerGloss } from './chapter-lexicon'
+import { useI18n } from '@/components/i18n-provider'
+import { localisedBookName, type BookNameTranslate } from '@/lib/bible/book-names'
 
 /**
  * One token the reader has selected, and the verse it belongs to.
@@ -57,6 +58,21 @@ interface VerseUnitState {
   reference: string | null
   status: 'idle' | 'loading' | 'ready' | 'error'
   unit: VerseUnit | null
+}
+
+/**
+ * The reference as the reader should read it.
+ *
+ * The `reference` the popover is given is the API's key — canonical Latin book
+ * name plus chapter and verse — and it also names the DOM anchor the card is
+ * positioned against. Only this copy is localised: `Genesis 1:1` becomes
+ * 創世記 1:1 for a `zh-Hant` reader, while every request and anchor keeps the
+ * Latin form.
+ */
+function displayReference(reference: string, t: BookNameTranslate): string {
+  const match = /^(.*\S)\s+(\d+):(\d+)$/.exec(reference)
+  if (!match) return reference
+  return `${localisedBookName(match[1], t)} ${match[2]}:${match[3]}`
 }
 
 const IDLE: VerseUnitState = { reference: null, status: 'idle', unit: null }
@@ -206,11 +222,14 @@ function useWordStudyEntry(wordKey: string | null): WordStudyEntryState & {
   return { ...state, remember }
 }
 
-function languageLabel(language: SourceToken['language']): string {
-  if (language === 'hebrew') return 'Hebrew'
-  if (language === 'aramaic') return 'Aramaic'
-  if (language === 'greek') return 'Greek'
-  return 'Language not classified'
+function languageLabel(
+  language: SourceToken['language'],
+  t: (key: string, fallback?: string) => string,
+): string {
+  if (language === 'hebrew') return t('reader.language.hebrew', 'Hebrew')
+  if (language === 'aramaic') return t('reader.language.aramaic', 'Aramaic')
+  if (language === 'greek') return t('reader.language.greek', 'Greek')
+  return t('reader.language.unclassified', 'Language not classified')
 }
 
 function stripScript(language: SourceToken['language']) {
@@ -274,6 +293,7 @@ export function WordMeaningPopover({
   /** Schedule the hover dismissal (the pointer left the token or the link). */
   onHoverEnd: () => void
 }) {
+  const { t } = useI18n()
   const detailState = useVerseUnitDetail(selection?.reference ?? null, version)
   const detail =
     selection && detailState.reference === selection.reference
@@ -409,7 +429,7 @@ export function WordMeaningPopover({
       data-word-meaning-popover
       data-side={placement?.side ?? 'below'}
       role="region"
-      aria-label="Word meaning"
+      aria-label={t('reader.word.aria', 'Word meaning')}
       aria-live="polite"
       aria-atomic="true"
       onBlur={handleBlur}
@@ -469,6 +489,7 @@ function WordStudyControl({
   onHoverRestart: () => void
   onHoverEnd: () => void
 }) {
+  const { t } = useI18n()
   const resolved = tokenWordStudyIdentity(token, detail)
   const study = useWordStudyEntry(resolved?.identity.wordKey ?? null)
   // A Strong's word (or a token that already carries components) needs no
@@ -480,7 +501,6 @@ function WordStudyControl({
     <div
       data-word-study-control
       dir="ltr"
-      lang="en"
       // Matches the star button's own height, so the row does not resize the
       // card when the lazy read lands and the button appears.
       className="mt-2 flex min-h-[34px] flex-wrap items-center gap-2 border-t border-border/60 pt-2"
@@ -505,12 +525,20 @@ function WordStudyControl({
       ) : pending || (resolved && !study.ready) ? (
         // No spinner and no disabled star: the row keeps its height and the
         // screen reader hears the honest reason for the wait.
-        <span className="sr-only">Reading your private study state…</span>
+        <span className="sr-only">
+          {t('reader.word.study.reading', 'Reading your private study state…')}
+        </span>
       ) : (
         <p className="text-[11px] leading-snug text-muted-foreground">
           {status === 'error'
-            ? 'The stored word record could not be read, so this word cannot be saved to your study just now.'
-            : 'This word cannot be saved to your study because the stored record does not identify it precisely enough.'}
+            ? t(
+                'reader.word.study.error',
+                'The stored word record could not be read, so this word cannot be saved to your study just now.',
+              )
+            : t(
+                'reader.word.study.unstable',
+                'This word cannot be saved to your study because the stored record does not identify it precisely enough.',
+              )}
         </p>
       )}
     </div>
@@ -530,6 +558,7 @@ function ActiveWord({
   onHoverRestart: () => void
   onHoverEnd: () => void
 }) {
+  const { t } = useI18n()
   const { token, reference } = selection
   const script = stripScript(token.language ?? detail?.language)
   const reading = wordMeaningReading(token, detail)
@@ -562,7 +591,7 @@ function ActiveWord({
   }
 
   return (
-    <div className="space-y-1.5" dir="ltr" lang="en">
+    <div className="space-y-1.5" dir="ltr">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span
           className={`${script.className} text-xl leading-tight`}
@@ -573,7 +602,9 @@ function ActiveWord({
         </span>
         {lemma && lemma !== token.form ? (
           <span className="flex items-baseline gap-1">
-            <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Lemma</span>
+            <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+              {t('reader.word.lemma', 'Lemma')}
+            </span>
             <span className={`${script.className} text-base leading-snug`} lang={script.lang} dir={script.dir}>
               {lemma}
             </span>
@@ -589,8 +620,8 @@ function ActiveWord({
             {strongs}
           </span>
         ) : (
-          <span className="text-[11px] italic text-amber-700" dir="ltr" lang="en">
-            no Strong’s number recorded
+          <span className="text-[11px] italic text-amber-700" dir="ltr">
+            {t('reader.word.noStrongs', 'no Strong’s number recorded')}
           </span>
         )}
         {morph ? (
@@ -599,10 +630,10 @@ function ActiveWord({
           </span>
         ) : null}
         <span className="text-[10px] uppercase tracking-wide text-muted-foreground" dir="ltr">
-          {languageLabel(token.language ?? detail?.language)}
+          {languageLabel(token.language ?? detail?.language, t)}
         </span>
-        <span className="ml-auto text-[10px] uppercase tracking-wide text-muted-foreground" dir="ltr">
-          {reference}
+        <span className="ml-auto text-[10px] uppercase tracking-wide text-muted-foreground" dir="auto">
+          {displayReference(reference, t)}
         </span>
       </div>
 
@@ -625,21 +656,32 @@ function ActiveWord({
       ) : null}
 
       {reading.notice ? (
-        <p className="flex max-w-4xl items-start gap-1.5 text-xs leading-snug text-amber-800" dir="ltr" lang="en">
+        <p className="flex max-w-4xl items-start gap-1.5 text-xs leading-snug text-amber-800" dir="auto">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>{reading.notice}</span>
+          <span>
+            {reading.noticeKey === 'noStrongs'
+              ? t('reader.word.noStrongsNotice', WORD_MEANING_NO_STRONGS)
+              : reading.noticeKey === 'fusedNoEntry'
+                ? t('reader.word.fusedNoEntry', WORD_MEANING_FUSED_NO_ENTRY)
+                : reading.noticeKey === 'noGloss'
+                  ? t('reader.word.noGloss', WORD_MEANING_NO_GLOSS)
+                  : reading.notice}
+          </span>
         </p>
       ) : null}
 
       {status === 'loading' ? (
-        <p className="text-[11px] italic leading-snug text-muted-foreground" dir="ltr" lang="en">
-          {WORD_MEANING_READING}
+        <p className="text-[11px] italic leading-snug text-muted-foreground" dir="ltr">
+          {t('reader.word.reading', 'Reading the stored word record…')}
         </p>
       ) : null}
 
       {showUnreadable ? (
-        <p className="text-[11px] leading-snug text-muted-foreground" dir="ltr" lang="en">
-          {WORD_MEANING_UNREADABLE}
+        <p className="text-[11px] leading-snug text-muted-foreground" dir="ltr">
+          {t(
+            'reader.word.unreadable',
+            'The full lexicon entry could not be read just now. The stored gloss above is unchanged.',
+          )}
         </p>
       ) : null}
 
@@ -654,16 +696,18 @@ function ActiveWord({
                   {morpheme.surface}
                 </span>
                 {marker ? (
-                  <span className="text-[10px] italic leading-snug text-amber-700" dir="ltr" lang="en">
-                    {marker}
+                  <span className="text-[10px] italic leading-snug text-amber-700" dir="ltr">
+                    {morpheme.state === 'no_lexicon_entry'
+                      ? t('reader.lexicon.noEntry', 'no lexicon entry')
+                      : t('reader.lexicon.undetermined', 'reading undetermined')}
                   </span>
                 ) : definition ? (
                   <span className="max-w-[11rem] text-[10px] leading-snug text-muted-foreground" dir="auto" lang="en">
                     {truncateGloss(readerGloss(definition), 10)}
                   </span>
                 ) : (
-                  <span className="text-[10px] italic leading-snug text-muted-foreground" dir="ltr" lang="en">
-                    {WORD_MEANING_MORPHEME_NO_GLOSS}
+                  <span className="text-[10px] italic leading-snug text-muted-foreground" dir="ltr">
+                    {t('reader.lexicon.noGloss', 'no gloss stored')}
                   </span>
                 )}
               </li>
@@ -672,9 +716,13 @@ function ActiveWord({
         </ol>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground" dir="ltr" lang="en">
-        <span>Lexicon record only; no machine-generated text.</span>
-        {reading.gloss && !reading.notice ? <span className="italic">{WORD_MEANING_TRUNCATED}</span> : null}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground" dir="ltr">
+        <span>{t('reader.word.footer', 'Lexicon record only; no machine-generated text.')}</span>
+        {reading.gloss && !reading.notice ? (
+          <span className="italic">
+            {t('reader.word.truncated', 'stored gloss, six-word chapter scope')}
+          </span>
+        ) : null}
         {lexiconHref ? (
           <Link
             href={lexiconHref}
@@ -683,7 +731,7 @@ function ActiveWord({
             className="pointer-events-auto font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
             {...linkHandlers}
           >
-            Open the full lexicon entry →
+            {t('reader.word.open', 'Open the full lexicon entry →')}
           </Link>
         ) : null}
       </div>

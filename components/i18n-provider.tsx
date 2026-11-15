@@ -20,6 +20,25 @@ export function useI18n() {
   return ctx
 }
 
+/**
+ * The catalogue, or an English-only stand-in when there is no provider.
+ *
+ * Presentational pieces that also render outside the app tree — a badge in a
+ * unit test, a card in a printable proof — must not throw for want of a
+ * context. Every call site still passes a fallback, so the stand-in renders the
+ * same English copy the catalogue's `en` entries carry.
+ */
+export function useOptionalI18n(): I18nContextType {
+  const ctx = useContext(I18nContext)
+  return (
+    ctx ?? {
+      locale: 'en',
+      t: (key: string, defaultText?: string) => defaultText ?? key,
+      setLocale: () => {},
+    }
+  )
+}
+
 interface I18nProviderProps {
   children: React.ReactNode
   initialLocale?: SupportedLocale
@@ -58,7 +77,7 @@ export function I18nProvider({ children, initialLocale }: I18nProviderProps) {
 }
 
 export function LanguageSwitcher({ className }: { className?: string }) {
-  const { locale, setLocale } = useI18n()
+  const { locale, setLocale, t } = useI18n()
   const router = useRouter()
   return (
     <select
@@ -71,7 +90,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         // server-rendered half of the page keeps its old strings.
         router.refresh()
       }}
-      aria-label="Select language"
+      aria-label={t('nav.selectLanguage', 'Select language')}
     >
       {SUPPORTED_LOCALES.map((loc) => {
         const labels: Record<SupportedLocale, string> = {

@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/auth-context'
 import type { WordStudyEntry } from '@/lib/word-study/entry'
 import type { WordStudyWordInput } from '@/lib/word-study/identity'
 import { AuthModal } from '@/components/auth-modal'
+import { useI18n } from '@/components/i18n-provider'
 import { patchWordStudy } from './api'
 
 export interface WordStudyStarButtonProps {
@@ -25,6 +26,7 @@ export function WordStudyStarButton({
   initialFavourited,
   onChanged,
 }: WordStudyStarButtonProps) {
+  const { t } = useI18n()
   const { user, loading } = useAuth()
   const [favourited, setFavourited] = useState(initialFavourited)
   const [busy, setBusy] = useState(false)
@@ -52,7 +54,11 @@ export function WordStudyStarButton({
       setFavourited(Boolean(entry?.favouritedAt))
       onChanged?.(entry)
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not save that word.')
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : t('word.study.error', 'Could not save that word.'),
+      )
     } finally {
       setBusy(false)
     }
@@ -66,7 +72,7 @@ export function WordStudyStarButton({
         className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground"
       >
         <Star className="h-4 w-4" aria-hidden="true" />
-        Checking sign-in…
+        {t('word.study.checking', 'Checking sign-in…')}
       </button>
     )
   }
@@ -88,7 +94,11 @@ export function WordStudyStarButton({
           className={`h-4 w-4 ${favourited ? 'fill-current' : ''}`}
           aria-hidden="true"
         />
-        {favourited ? 'In my word study' : user ? 'Save to my word study' : 'Sign in to save this word'}
+        {favourited
+          ? t('word.study.inStudy', 'In my word study')
+          : user
+            ? t('word.study.save', 'Save to my word study')
+            : t('word.study.signIn', 'Sign in to save this word')}
       </button>
       {error && (
         <p className="text-[11px] text-destructive" role="alert">

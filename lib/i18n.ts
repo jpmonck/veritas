@@ -55,6 +55,11 @@ export type TranslationNamespace =
   | 'editions'
   | 'translate'
   | 'docs'
+  // The canon's display names, one key per book, plus the two testament
+  // headings. It is a namespace of its own because it is a closed list of
+  // data-shaped strings: 66 keys that every locale must carry exactly, and
+  // that no chrome key should ever shadow.
+  | 'books'
 
 export async function loadMessages(
   locale: SupportedLocale,
@@ -87,7 +92,15 @@ export async function loadMessages(
 }
 
 export async function loadAllMessages(locale: SupportedLocale): Promise<Record<string, string>> {
-  const namespaces: TranslationNamespace[] = ['common', 'home', 'search', 'components', 'editions', 'translate']
+  const namespaces: TranslationNamespace[] = [
+    'common',
+    'home',
+    'search',
+    'components',
+    'editions',
+    'translate',
+    'books',
+  ]
   const allMessages: Record<string, string> = {}
 
   for (const namespace of namespaces) {
