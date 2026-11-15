@@ -8,6 +8,12 @@ import {
   unavailableEditions,
   type BibleEdition,
 } from '@/lib/bible/versions'
+import { useI18n } from '@/components/i18n-provider'
+import {
+  formatMessage,
+  notOfferedCopy,
+  type EditionTranslate,
+} from '@/lib/bible/edition-copy'
 
 /**
  * The translation chooser page.
@@ -16,16 +22,24 @@ import {
  * first and describing editions the reader could not serve. Every card is now
  * generated from `BIBLE_EDITIONS`; the only copy that lives here is layout.
  */
-function featuresFor(edition: BibleEdition): string[] {
+function featuresFor(edition: BibleEdition, t: EditionTranslate): string[] {
   const features = [edition.languageLabel]
   if (edition.aiGenerated) {
-    features.push('Machine-generated')
+    features.push(t('edition.selector.feature.machine', 'Machine-generated'))
   } else if (!edition.served) {
-    features.push(`Reads ${edition.servedFrom}`)
+    features.push(
+      formatMessage(t('edition.selector.feature.reads', 'Reads {code}'), {
+        code: edition.servedFrom ?? '',
+      }),
+    )
   } else if (edition.cost === 'per-verse') {
-    features.push('One upstream call per verse')
+    features.push(
+      t('edition.selector.feature.perVerse', 'One upstream call per verse'),
+    )
   } else {
-    features.push('One upstream call per chapter')
+    features.push(
+      t('edition.selector.feature.chapter', 'One upstream call per chapter'),
+    )
   }
   return features
 }
@@ -44,6 +58,15 @@ export function TranslationSelector() {
   const missing = unavailableEditions()
   const [selectedTranslation, setSelectedTranslation] = useState<string>('ESV')
   const selected = editionForCode(selectedTranslation)
+  const { t } = useI18n()
+  const notOffered = notOfferedCopy(
+    missing.map((edition) => ({
+      code: edition.code,
+      name: edition.name,
+      reason: edition.unavailable ?? 'unavailable',
+    })),
+    t,
+  )
 
   return (
     <div className="max-w-6xl mx-auto p-6">
@@ -51,8 +74,10 @@ export function TranslationSelector() {
       <div className="text-center mb-8">
         <h1 className="text-5xl font-serif font-bold text-accent mb-4">The Word</h1>
         <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-          Read the editions this app actually serves. Where an edition has no text source, the
-          chooser says so instead of showing another edition&apos;s words under its name.
+          {t(
+            'edition.selector.intro',
+            "Read the editions this app actually serves. Where an edition has no text source, the chooser says so instead of showing another edition's words under its name.",
+          )}
         </p>
       </div>
 
@@ -64,16 +89,16 @@ export function TranslationSelector() {
               <div className="flex-1">
                 <div className="flex items-center mb-3">
                   <span className="bg-white text-purple-600 px-3 py-1 rounded-full text-sm font-semibold mr-3">
-                    MACHINE-GENERATED
+                    {t('edition.machineBadge', 'MACHINE-GENERATED')}
                   </span>
                   <span className="bg-white/20 px-3 py-1 rounded-full text-sm">
-                    Not a published edition
+                    {t('edition.notPublished', 'Not a published edition')}
                   </span>
                 </div>
                 <h2 className="text-3xl font-serif font-bold mb-3">{aiEdition.name}</h2>
                 <p className="text-purple-100 mb-4 text-lg">{aiEdition.description}</p>
                 <div className="flex flex-wrap gap-2">
-                  {featuresFor(aiEdition).map((feature) => (
+                  {featuresFor(aiEdition, t).map((feature) => (
                     <span key={feature} className="bg-white/20 px-3 py-1 rounded-full text-sm">
                       {feature}
                     </span>
@@ -89,7 +114,9 @@ export function TranslationSelector() {
                     : 'bg-white/20 text-white hover:bg-white/30'
                 }`}
               >
-                {selectedTranslation === aiEdition.code ? 'Selected' : 'Use This Translation'}
+                {selectedTranslation === aiEdition.code
+                  ? t('edition.selector.selected', 'Selected')
+                  : t('edition.selector.use', 'Use This Translation')}
               </button>
             </div>
           </div>
@@ -132,12 +159,12 @@ export function TranslationSelector() {
 
             {!edition.served && (
               <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1 mb-3">
-                {edition.disclosure}
+                {t(`edition.disclosure.${edition.code}`, edition.disclosure)}
               </p>
             )}
 
             <div className="flex flex-wrap gap-1 mb-3">
-              {featuresFor(edition).map((feature) => (
+              {featuresFor(edition, t).map((feature) => (
                 <span
                   key={feature}
                   className="px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs"
@@ -149,7 +176,7 @@ export function TranslationSelector() {
 
             <div className="flex items-center justify-between text-sm">
               <span className={`px-2 py-1 rounded ${TYPE_STYLES[edition.kind]}`}>
-                {edition.kind}
+                {t(`edition.kind.${edition.kind}`, edition.kind)}
               </span>
               <span className="text-gray-500">{edition.languageLabel}</span>
             </div>
@@ -157,14 +184,7 @@ export function TranslationSelector() {
         ))}
       </div>
 
-      {missing.length > 0 && (
-        <p className="mb-8 text-sm text-gray-500">
-          Not offered:{' '}
-          {missing
-            .map((edition) => `${edition.name} (${edition.code}) — ${edition.unavailable}`)
-            .join('; ')}
-        </p>
-      )}
+      {notOffered && <p className="mb-8 text-sm text-gray-500">{notOffered}</p>}
 
       {/* Translation Comparison Preview */}
       <div className="mt-12 bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-8">
@@ -226,7 +246,9 @@ export function TranslationSelector() {
           href={`/word/read?translation=${selectedTranslation}`}
           className="bg-burgundy text-white px-6 py-3 rounded-lg font-semibold hover:bg-burgundy/90 transition-colors"
         >
-          Read Bible with {selected?.code ?? selectedTranslation}
+          {formatMessage(t('edition.selector.readWith', 'Read the Bible with {code}'), {
+            code: selected?.code ?? selectedTranslation,
+          })}
         </Link>
         <Link
           href="/documentation"

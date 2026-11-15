@@ -993,5 +993,7 @@
   "placeholder.e.g.romans.8.28.psalm.23.leave.blank.if.theme.based": "例如：罗马书 8:28, 诗篇 23（若基于主题可留空）",
   "text.email.newsletter": "电子邮件通讯",
   "text.biblical.references": "圣经引用",
-  "text.semantically.related.words": "语义相关词"
+  "text.semantically.related.words": "语义相关词",
+  "text.nasb.new.american.standard.bible.no.nasb.source.served.from.web": "NASB - 新美国标准圣经（无 NASB 来源；由 WEB 提供）",
+  "text.csb.christian.standard.bible.no.csb.source.served.from.web": "CSB - 基督教标准圣经（无 CSB 来源；由 WEB 提供）"
 }

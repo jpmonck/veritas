@@ -7,7 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { BibleDataService, type VerseText } from '@/lib/services/bible-data-service';
 import { isUsableVerse } from '@/lib/bible/verse-text';
-import { servedEditionNotice } from '@/components/edition-notice';
+import { servedEditionNoticeFor } from '@/lib/bible/edition-copy';
+import { useI18n } from '@/components/i18n-provider';
 
 interface Props {
   reference: string;
@@ -20,6 +21,7 @@ export function DynamicVerseViewer({ reference, onWordClick, highlightWords = []
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState<'ESV' | 'KJV' | 'NIV' | 'NASB'>('ESV')
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!reference) {
@@ -88,7 +90,7 @@ export function DynamicVerseViewer({ reference, onWordClick, highlightWords = []
   // `verse.version` is the served edition, not the selected one. NASB (and an
   // ESV without a key) can be served from WEB, so say so instead of leaving a
   // bare `NASB*` badge to carry the whole disclosure.
-  const editionNotice = servedEditionNotice(verse.version, version, 'verse');
+  const editionNotice = servedEditionNoticeFor(verse.version, version, 'verse', t);
   const commonWords = new Set(['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'were', 'be', 'been', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'can', 'this', 'that', 'these', 'those', 'i', 'he', 'she', 'it', 'we', 'they', 'his', 'her', 'its', 'our', 'their']);
 
   return (

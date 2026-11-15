@@ -4,29 +4,36 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/contexts/auth-context'
 import { logger } from '@/lib/logger'
+import { normalizeLocale, type SupportedLocale } from '@/lib/i18n'
 
 const LOCAL_STORAGE_KEY = 'veritas.preferredUiLanguage'
 const DEFAULT_LANGUAGE = 'en'
 
-function getNavigatorLanguage() {
+/**
+ * The browser's own preference, canonicalised.
+ *
+ * `navigator.language` can be `zh-TW`, `zh-HK` or `zh-Hans`; truncating at the
+ * hyphen (the old behaviour) turned all of them into the Simplified `zh`
+ * locale. `normalizeLocale` keeps the script/region decision in one place.
+ */
+function getNavigatorLanguage(): SupportedLocale {
   if (typeof window === 'undefined') return DEFAULT_LANGUAGE
   const lang = navigator.language || navigator.languages?.[0]
-  if (!lang) return DEFAULT_LANGUAGE
-  return lang.split('-')[0]?.toLowerCase() || DEFAULT_LANGUAGE
+  return normalizeLocale(lang) ?? DEFAULT_LANGUAGE
 }
 
 export function usePreferredUiLanguage() {
   const { user } = useAuth()
   const supabase = useMemo(() => createClient(), [])
-  const [language, setLanguageState] = useState<string>(DEFAULT_LANGUAGE)
+  const [language, setLanguageState] = useState<SupportedLocale>(DEFAULT_LANGUAGE)
   const [loading, setLoading] = useState<boolean>(true)
 
-  const loadFromLocalStorage = useCallback(() => {
+  const loadFromLocalStorage = useCallback((): SupportedLocale => {
     if (typeof window === 'undefined') return DEFAULT_LANGUAGE
     const stored = window.localStorage.getItem(LOCAL_STORAGE_KEY)
-    if (stored && stored.trim().length > 0) {
-      return stored
-    }
+    // An unknown stored value (an older build, a hand-edited key) falls back to
+    // the browser rather than being trusted into a locale that has no strings.
+    if (stored) return normalizeLocale(stored) ?? getNavigatorLanguage()
     return getNavigatorLanguage()
   }, [])
 
@@ -58,7 +65,8 @@ export function usePreferredUiLanguage() {
         return fallback
       }
 
-      const nextLang = (data?.preferred_ui_language || loadFromLocalStorage()).toLowerCase()
+      const nextLang =
+        normalizeLocale(data?.preferred_ui_language) ?? loadFromLocalStorage()
       setLanguageState(nextLang)
       if (typeof window !== 'undefined') {
         window.localStorage.setItem(LOCAL_STORAGE_KEY, nextLang)
@@ -85,7 +93,9 @@ export function usePreferredUiLanguage() {
 
   const updateLanguage = useCallback(
     async (nextLanguage: string) => {
-      const normalized = nextLanguage.trim().toLowerCase() || DEFAULT_LANGUAGE
+      // Canonical, not lower-cased: `zh-Hant` is a script subtag, and writing
+      // `zh-hant` to the profile would be a value no reader resolves.
+      const normalized: SupportedLocale = normalizeLocale(nextLanguage) ?? DEFAULT_LANGUAGE
       setLanguageState(normalized)
 
       if (typeof window !== 'undefined') {

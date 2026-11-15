@@ -1,5 +1,5 @@
 /**
- * Whole-chapter reads for the public-domain English editions.
+ * Whole-chapter reads for the public-domain editions.
  *
  * WEB and KJV used to be fetched one verse at a time from bible-api.com. That
  * is an N-call request (Psalm 119 = 176 calls), and on 2026-11-14 the provider
@@ -15,6 +15,12 @@
  *   - eng_kjv Romans 14 = 23 and Romans 16 = 27, matching the KJV overrides.
  *   - eng_kjv Matthew 17 = 27, so the Textus Receptus-only verse 21 is present.
  *
+ * The module's name is historical: it now carries every public-domain edition
+ * the reader offers from this host, including the Chinese Union Version in both
+ * scripts, Louis Segond 1910, Reina Valera 1909 and the Douay-Rheims. Each id
+ * below was verified on 2026-11-15 to be a 66-book text whose licence record
+ * states `publicDomain: true` (see the edition table's attribution).
+ *
  * Nothing here invents a verse: a chapter the provider does not return is
  * `null`, and the route reports it instead of assembling a short chapter.
  */
@@ -22,13 +28,39 @@ import { scriptureCode } from './licensed-english'
 
 const API = 'https://bible.helloao.org/api'
 
-/** The two editions the repository itself serves. NASB/CSB stand in with WEB. */
+/**
+ * The ids every public-domain edition is read from. NASB/CSB stand in with WEB.
+ *
+ * Latin is deliberately absent: `lib/services/vulgate.ts` is its established
+ * path and the two must not diverge.
+ */
 export const PUBLIC_DOMAIN_TRANSLATION_IDS = {
   WEB: 'ENGWEBP',
   KJV: 'eng_kjv',
+  DRA: 'eng_dra',
+  CUVT: 'cmn_cuv',
+  CUVS: 'cmn_cu1',
+  LSG: 'fra_lsg',
+  RV1909: 'spa_r09',
 } as const
 
-export type PublicDomainEnglishCode = keyof typeof PUBLIC_DOMAIN_TRANSLATION_IDS
+export type PublicDomainEditionCode = keyof typeof PUBLIC_DOMAIN_TRANSLATION_IDS
+
+/**
+ * The helloao document id for an edition table code, or `null`.
+ *
+ * The parameter is a `string` on purpose: callers hold the code from
+ * `editionForCode`, and the edition table's `upstreamId` field is what declares
+ * an edition as a helloao chapter read. A code with `upstreamId` but no id in
+ * this map is a table/map disagreement, and answering `null` makes the caller
+ * report an outage rather than inventing text.
+ */
+export function publicDomainTranslationId(code: string): string | null {
+  return PUBLIC_DOMAIN_TRANSLATION_IDS[code as PublicDomainEditionCode] ?? null
+}
+
+/** Pre-2026-11-15 name, kept so existing imports keep compiling. */
+export type PublicDomainEnglishCode = PublicDomainEditionCode
 
 type VersePiece = string | { text?: string; noteId?: unknown }
 
@@ -67,10 +99,10 @@ export function helloaoVerseText(pieces: VersePiece[] | undefined): string {
  */
 export async function fetchPublicDomainChapter(
   reference: string,
-  code: PublicDomainEnglishCode,
+  code: string,
   options: { timeoutMs?: number; fetchImpl?: typeof fetch } = {},
 ): Promise<Array<{ verse: number; text: string }> | null> {
-  const translationId = PUBLIC_DOMAIN_TRANSLATION_IDS[code]
+  const translationId = publicDomainTranslationId(code)
   if (!translationId) return null
 
   const chapterReference = reference.includes(':')
@@ -105,7 +137,7 @@ export async function fetchPublicDomainChapter(
 /** One verse from the same single chapter call. */
 export async function fetchPublicDomainVerse(
   reference: string,
-  code: PublicDomainEnglishCode,
+  code: string,
   options: { timeoutMs?: number; fetchImpl?: typeof fetch } = {},
 ): Promise<{ reference: string; text: string; version: string } | null> {
   const match = reference.match(/:(\d+)\s*$/)

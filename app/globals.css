@@ -199,3 +199,20 @@
   animation: scale-in 0.6s ease-out forwards;
   opacity: 0;
 }
+
+/* CJK scripture typography.
+   Han characters are unified across Chinese, Japanese and Korean, so a generic
+   sans stack can resolve a Traditional Chinese verse to Japanese glyph forms
+   (the CJK unification problem). These stacks name Chinese families only, with
+   the Chinese-specific families ahead of any system fallback, and the element
+   also carries lang="zh-Hant"/"zh-Hans" so the font matcher agrees with the
+   stack. No Japanese family is named in either stack. */
+.scripture-han-tc {
+  font-family: "Songti TC", "Noto Serif CJK TC", "Noto Serif TC", "PingFang TC",
+    "Hiragino Sans CNS", "Microsoft JhengHei", "PMingLiU", serif;
+}
+
+.scripture-han-sc {
+  font-family: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "SimSun", serif;
+}

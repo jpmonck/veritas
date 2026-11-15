@@ -34,7 +34,7 @@ export function originalLanguageNotice(textBase: TextBase | null): string | null
 }
 
 /** Raw served codes, e.g. `['ESV', 'WEB']` for a per-verse mixed chapter. */
-function servedCodes(servedVersion: unknown): string[] {
+export function parseServedCodes(servedVersion: unknown): string[] {
   if (typeof servedVersion !== 'string') return []
   return servedVersion
     .split('+')
@@ -54,7 +54,7 @@ function isWebStandIn(code: string): boolean {
  * echoing a bare `CSB*` label.
  */
 export function servedEditionName(servedVersion: unknown): string {
-  const codes = Array.from(new Set(servedCodes(servedVersion)))
+  const codes = Array.from(new Set(parseServedCodes(servedVersion)))
   if (codes.length === 0) return ''
   if (codes.length === 1) {
     return isWebStandIn(codes[0]) ? WEB_EDITION_NAME : codes[0]
@@ -86,7 +86,7 @@ export function servedEditionNotice(
 
   // Compare the raw served codes, not the prose name, so a genuine `ESV`
   // response stays silent while `ESV*` (a WEB stand-in) does not.
-  const codes = servedCodes(servedVersion)
+  const codes = parseServedCodes(servedVersion)
   if (codes.length === 1 && codes[0] === requested) return null
 
   if (scope === 'verse') {

@@ -993,5 +993,7 @@
   "placeholder.e.g.romans.8.28.psalm.23.leave.blank.if.theme.based": "p. ex., Romains 8:28, Psaume 23 (laisser vide si basé sur un thème)",
   "text.email.newsletter": "Infolettre par e-mail",
   "text.biblical.references": "Références bibliques",
-  "text.semantically.related.words": "Mots sémantiquement liés"
+  "text.semantically.related.words": "Mots sémantiquement liés",
+  "text.nasb.new.american.standard.bible.no.nasb.source.served.from.web": "NASB - New American Standard Bible (aucune source NASB ; servie depuis WEB)",
+  "text.csb.christian.standard.bible.no.csb.source.served.from.web": "CSB - Christian Standard Bible (aucune source CSB ; servie depuis WEB)"
 }

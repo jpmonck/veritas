@@ -535,16 +535,21 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      // WEB and KJV — and the WEB text that stands in for NASB/CSB — are one
-      // chapter document at bible.helloao.org. This replaces the bible-api.com
-      // per-verse loop: that provider rate-limits by IP (429 on 2026-11-14 for
-      // every request), and one chapter cost up to 176 upstream calls. One
-      // document is both faster and impossible to amplify.
+      // Every public-domain edition read from bible.helloao.org as ONE chapter
+      // document. This replaces the bible-api.com per-verse loop: that provider
+      // rate-limits by IP (429 on 2026-11-14 for every request), and one
+      // chapter cost up to 176 upstream calls. One document is both faster and
+      // impossible to amplify.
+      //
+      // The edition's `upstreamId` is the single declaration of that source,
+      // so the Chinese Union Version (both scripts), Segond 1910, Reina Valera
+      // 1909 and the Douay-Rheims are served here without a second list.
       const publicDomainCode =
         versionCode === 'NASB' || versionCode === 'CSB' ? 'WEB' : versionCode
-      if (publicDomainCode === 'WEB' || publicDomainCode === 'KJV') {
+      const publicDomainEdition = editionForCode(publicDomainCode)
+      if (publicDomainEdition?.upstreamId) {
         const { fetchPublicDomainChapter } = await import('@/lib/services/public-domain-english')
-        const fetched = await fetchPublicDomainChapter(reference, publicDomainCode)
+        const fetched = await fetchPublicDomainChapter(reference, publicDomainEdition.code)
         if (!fetched) {
           return NextResponse.json(
             {
@@ -556,8 +561,18 @@ export async function POST(request: NextRequest) {
         }
 
         const canonicalBook = canonicalBookKey(book)
-        const expected = expectedVerseCount(canonicalBook, chapter, versionCode)
-        const omitted = omittedVerseNumbers(canonicalBook, chapter, versionCode)
+        // The count map was generated from the WEB USFM, and only WEB/KJV are
+        // pinned to it. The other editions have their own versification: the
+        // Chinese Union Version prints Romans 14 as 23 verses and Revelation
+        // 12 as 18, so judging it against the WEB map would report genuine
+        // verses as missing. No count is claimed for those editions.
+        const counted = publicDomainCode === 'WEB' || publicDomainCode === 'KJV'
+        const expected = counted
+          ? expectedVerseCount(canonicalBook, chapter, publicDomainCode)
+          : null
+        const omitted = counted
+          ? omittedVerseNumbers(canonicalBook, chapter, publicDomainCode)
+          : new Set<number>()
         const returned = new Set(fetched.map((entry) => entry.verse))
         const missing: number[] = []
         if (expected !== null) {

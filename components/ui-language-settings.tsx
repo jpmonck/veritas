@@ -11,7 +11,10 @@ const UI_LANGUAGE_OPTIONS = [
   { code: 'en', label: 'English' },
   { code: 'es', label: 'Español (Spanish)' },
   { code: 'fr', label: 'Français (French)' },
-  { code: 'zh', label: '中文 (Chinese)' },
+  // Simplified keeps its existing code `zh`, so a stored preference of `zh`
+  // continues to select exactly the strings it always did.
+  { code: 'zh', label: '简体中文 (Chinese, Simplified)' },
+  { code: 'zh-Hant', label: '繁體中文 (Chinese, Traditional)' },
 ]
 
 export function UiLanguageSettings() {

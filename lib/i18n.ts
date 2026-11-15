@@ -1,11 +1,60 @@
-export const SUPPORTED_LOCALES = ['en', 'es', 'fr', 'zh'] as const
+export const SUPPORTED_LOCALES = ['en', 'es', 'fr', 'zh', 'zh-Hant'] as const
 export type SupportedLocale = typeof SUPPORTED_LOCALES[number]
 
-export function isSupportedLocale(locale: string | null | undefined): locale is SupportedLocale {
-  return !!locale && (SUPPORTED_LOCALES as readonly string[]).includes(locale)
+/**
+ * Canonical UI locales.
+ *
+ * `zh` is the EXISTING Simplified Chinese locale. It is not renamed and not
+ * repurposed: every stored preference, cookie and `accept-language` value that
+ * said `zh` keeps resolving to the same strings it always did. `zh-Hant` is a
+ * separate locale added beside it.
+ *
+ * Region and script subtags are folded deliberately:
+ * - `zh-TW`, `zh-HK`, `zh-MO`, `zh-Hant` are Traditional (`zh-Hant`);
+ * - `zh-CN`, `zh-SG`, `zh-Hans`, plain `zh` are Simplified (`zh`).
+ *
+ * This is the one place that decision is made, so a Taiwanese visitor cannot
+ * land on Simplified glyphs, and an existing Simplified user cannot be silently
+ * moved to Traditional.
+ */
+const LOCALE_ALIASES: Record<string, SupportedLocale> = {
+  en: 'en',
+  es: 'es',
+  fr: 'fr',
+  zh: 'zh',
+  'zh-hans': 'zh',
+  'zh-cn': 'zh',
+  'zh-sg': 'zh',
+  'zh-hant': 'zh-Hant',
+  'zh-tw': 'zh-Hant',
+  'zh-hk': 'zh-Hant',
+  'zh-mo': 'zh-Hant',
 }
 
-export type TranslationNamespace = 'common' | 'home' | 'search' | 'components' | 'docs' | 'word'
+/** Canonical locale for any tag this app understands, or null. */
+export function normalizeLocale(locale: string | null | undefined): SupportedLocale | null {
+  if (!locale) return null
+  const normalized = locale.trim().toLowerCase()
+  return LOCALE_ALIASES[normalized] ?? null
+}
+
+export function isSupportedLocale(locale: string | null | undefined): locale is SupportedLocale {
+  return normalizeLocale(locale) !== null
+}
+
+/** The locale's own BCP-47 tag, used on `<html lang>`. */
+export function localeHtmlLang(locale: SupportedLocale): string {
+  return locale
+}
+
+export type TranslationNamespace =
+  | 'common'
+  | 'home'
+  | 'search'
+  | 'components'
+  | 'editions'
+  | 'translate'
+  | 'docs'
 
 export async function loadMessages(
   locale: SupportedLocale,
@@ -16,10 +65,12 @@ export async function loadMessages(
     es: () => import(`../locales/es/${namespace}.json`),
     fr: () => import(`../locales/fr/${namespace}.json`),
     zh: () => import(`../locales/zh/${namespace}.json`),
+    'zh-Hant': () => import(`../locales/zh-Hant/${namespace}.json`),
   }
 
   try {
-    const translationModule = await localeMap[locale]?.() ?? localeMap.en()
+    const loader = localeMap[locale] ?? localeMap.en
+    const translationModule = await loader()
     return translationModule.default
   } catch {
     // Fallback to English if translation file doesn't exist
@@ -36,7 +87,7 @@ export async function loadMessages(
 }
 
 export async function loadAllMessages(locale: SupportedLocale): Promise<Record<string, string>> {
-  const namespaces: TranslationNamespace[] = ['common', 'home', 'search', 'components']
+  const namespaces: TranslationNamespace[] = ['common', 'home', 'search', 'components', 'editions', 'translate']
   const allMessages: Record<string, string> = {}
 
   for (const namespace of namespaces) {
@@ -54,11 +105,10 @@ export async function loadAllMessages(locale: SupportedLocale): Promise<Record<s
 export function detectLocaleFromCookie(): SupportedLocale {
   if (typeof document !== 'undefined') {
     const match = document.cookie.match(/(?:^|; )locale=([^;]+)/)
-    if (match && isSupportedLocale(decodeURIComponent(match[1]))) {
-      return decodeURIComponent(match[1]) as SupportedLocale
+    const normalized = match ? normalizeLocale(decodeURIComponent(match[1])) : null
+    if (normalized) {
+      return normalized
     }
   }
   return 'en'
 }
-
-

@@ -7,10 +7,15 @@ import {
   unavailableEditions,
   type BibleEdition,
 } from '@/lib/bible/versions'
+import type { UnservedEditions } from '@/lib/bible/edition-availability'
+import { useI18n } from '@/components/i18n-provider'
 import {
-  editionOptionLabel,
-  type UnservedEditions,
-} from '@/lib/bible/edition-availability'
+  editionGroupLabel,
+  editionNoteCopy,
+  editionOptionText,
+  formatMessage,
+  notOfferedCopy,
+} from '@/lib/bible/edition-copy'
 
 /**
  * The one translation picker.
@@ -25,6 +30,10 @@ import {
  * provider key is absent). Those codes are removed from the selectable groups
  * and listed with NRSVue, so NIV/NLT can never be advertised as ordinary
  * published editions on a deployment where choosing them is a hard failure.
+ *
+ * Every sentence comes from the `editions` messages namespace, so the picker is
+ * localised with the rest of the chrome. Edition codes and names are facts and
+ * stay as they are.
  */
 function EditionNote({
   edition,
@@ -33,46 +42,30 @@ function EditionNote({
   edition: BibleEdition
   runtimeReason?: string
 }) {
-  if (runtimeReason) {
+  const { t } = useI18n()
+  const note = editionNoteCopy(edition, runtimeReason, t)
+  if (!note) return null
+
+  if (note.tone === 'warning') {
     return (
       <p className="mt-2 flex items-start gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-[11px] leading-snug text-amber-900">
         <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-        <span>
-          {edition.code} cannot load on this deployment: {runtimeReason}. This is a configuration
-          limit, not a temporary outage — choose another edition.
-        </span>
+        <span>{note.text}</span>
       </p>
     )
   }
 
-  if (!edition.served && edition.disclosure) {
-    return (
-      <p className="mt-2 flex items-start gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-[11px] leading-snug text-amber-900">
-        <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-        <span>{edition.disclosure}</span>
-      </p>
-    )
-  }
-
-  if (edition.aiGenerated) {
+  if (note.tone === 'machine') {
     return (
       <p className="mt-2 rounded border border-purple-300 bg-purple-50 px-2 py-1.5 text-[11px] leading-snug text-purple-900">
-        Machine-generated text. This is not a published edition and has had no human editorial
-        review.
+        {note.text}
       </p>
     )
   }
 
-  if (edition.cost === 'per-verse') {
-    return (
-      <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-        This edition loads one request per verse from the provider. A long chapter (Psalm 119 has
-        176 verses) can take a while.
-      </p>
-    )
-  }
-
-  return null
+  return (
+    <p className="mt-2 text-[11px] leading-snug text-muted-foreground">{note.text}</p>
+  )
 }
 
 export interface EditionPickerProps {
@@ -89,6 +82,7 @@ export function EditionPicker({
   id = 'edition-picker',
   unserved = {},
 }: EditionPickerProps) {
+  const { t } = useI18n()
   const selected = editionForCode(value)
   const selectedRuntimeReason = selected ? unserved[selected.code] : undefined
   // Static unavailability is decided in the table; runtime unavailability is
@@ -96,17 +90,23 @@ export function EditionPicker({
   const missing = [
     ...unavailableEditions().map((edition) => ({
       code: edition.code,
+      name: edition.name,
       reason: edition.unavailable ?? 'unavailable',
     })),
     ...Object.entries(unserved)
       .filter(([code]) => !unavailableEditions().some((edition) => edition.code === code))
-      .map(([code, reason]) => ({ code, reason })),
+      .map(([code, reason]) => ({
+        code,
+        name: editionForCode(code)?.name ?? code,
+        reason,
+      })),
   ]
+  const notOffered = notOfferedCopy(missing, t)
 
   return (
     <div>
       <label htmlFor={id} className="text-sm font-semibold text-gray-700 mb-2 block">
-        Translation
+        {t('edition.label', 'Translation')}
       </label>
       <select
         id={id}
@@ -116,18 +116,21 @@ export function EditionPicker({
       >
         {selected && selectedRuntimeReason ? (
           <option value={selected.code} disabled>
-            {editionOptionLabel(selected, unserved)}
+            {editionOptionText(selected, unserved, t)}
           </option>
         ) : !selected ? (
           <option value={value} disabled>
-            {value} — not offered
+            {formatMessage(t('edition.option.unknown', '{code} — not offered'), { code: value })}
           </option>
         ) : null}
         {editionGroups(unserved).map((group) => (
-          <optgroup key={group.label} label={group.label}>
+          <optgroup
+            key={group.id}
+            label={editionGroupLabel(group.id, t, group.label)}
+          >
             {group.editions.map((edition) => (
               <option key={edition.code} value={edition.code}>
-                {editionOptionLabel(edition, unserved)}
+                {editionOptionText(edition, unserved, t)}
               </option>
             ))}
           </optgroup>
@@ -136,11 +139,8 @@ export function EditionPicker({
       {selected && (
         <EditionNote edition={selected} runtimeReason={selectedRuntimeReason} />
       )}
-      {missing.length > 0 && (
-        <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-          Not offered:{' '}
-          {missing.map((entry) => `${entry.code} (${entry.reason})`).join('; ')}
-        </p>
+      {notOffered && (
+        <p className="mt-2 text-[11px] leading-snug text-muted-foreground">{notOffered}</p>
       )}
     </div>
   )

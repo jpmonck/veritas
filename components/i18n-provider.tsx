@@ -1,6 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useMemo, useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { detectLocaleFromCookie, loadAllMessages, SUPPORTED_LOCALES, type SupportedLocale } from '@/lib/i18n'
 
 type Messages = Record<string, string>
@@ -41,6 +42,9 @@ export function I18nProvider({ children, initialLocale }: I18nProviderProps) {
 
   const setLocale = (next: SupportedLocale) => {
     document.cookie = `locale=${encodeURIComponent(next)}; path=/; max-age=31536000`
+    // The document language is what makes the browser pick Traditional glyph
+    // forms instead of Japanese ones for shared Han codepoints.
+    document.documentElement.lang = next
     setLocaleState(next)
   }
 
@@ -55,11 +59,18 @@ export function I18nProvider({ children, initialLocale }: I18nProviderProps) {
 
 export function LanguageSwitcher({ className }: { className?: string }) {
   const { locale, setLocale } = useI18n()
+  const router = useRouter()
   return (
     <select
       className={className ?? 'border rounded px-2 py-1 text-sm'}
       value={locale}
-      onChange={(e) => setLocale(e.target.value as SupportedLocale)}
+      onChange={(event) => {
+        setLocale(event.target.value as SupportedLocale)
+        // Server components (the translate page among them) read the locale from
+        // the cookie. Without a refresh the client switches language while the
+        // server-rendered half of the page keeps its old strings.
+        router.refresh()
+      }}
       aria-label="Select language"
     >
       {SUPPORTED_LOCALES.map((loc) => {
@@ -67,7 +78,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           en: 'English',
           es: 'Español',
           fr: 'Français',
-          zh: '中文'
+          zh: '简体中文',
+          'zh-Hant': '繁體中文',
         }
         return (
           <option key={loc} value={loc}>

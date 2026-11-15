@@ -8,6 +8,7 @@ import { englishToHebrewVerse } from '@/lib/bible/hebrew-versification';
 import { englishToGreekVerse } from '@/lib/bible/greek-versification';
 import { normalizeBookName } from '@/utils/book-helpers';
 import { canonicalBookKey, referenceMatchesCanonical } from '@/lib/bible/verse-text';
+import { editionForCode } from '@/lib/bible/versions';
 import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts';
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge';
 import { fetchMorphemesForOccurrences } from '@/lib/services/hebrew-morphemes';
@@ -515,6 +516,20 @@ export class BibleDataService {
       const { fetchVulgateVerse } = await import('@/lib/services/vulgate')
       const verse = await fetchVulgateVerse(reference)
       return verse ? { ok: true, verse } : { ok: false, reason: 'absent' }
+    }
+
+    // Every public-domain edition read from bible.helloao.org. The id lives on
+    // the edition table (`upstreamId`), so adding an edition there is enough to
+    // make it readable here; this branch is the one place the provider is
+    // named. WEB, KJV, NASB, CSB and VUL are answered above by their own
+    // chains, so only the editions without a legacy path reach it.
+    if (editionForCode(normalizedVersion)?.upstreamId) {
+      const edition = editionForCode(normalizedVersion)!
+      const { fetchPublicDomainVerse } = await import('@/lib/services/public-domain-english')
+      const verse = await fetchPublicDomainVerse(reference, edition.code)
+      return verse
+        ? { ok: true, verse: { ...verse, version: edition.code } }
+        : { ok: false, reason: 'transient' }
     }
 
     return this.fetchFromBibleApiResult(reference, normalizedVersion)

@@ -1,13 +1,30 @@
 import { headers, cookies } from 'next/headers'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
-import { isSupportedLocale, type SupportedLocale } from '@/lib/i18n'
+import { normalizeLocale, type SupportedLocale } from '@/lib/i18n'
 
 const DEFAULT_LANGUAGE: SupportedLocale = 'en'
 
 function normalize(language: string | null | undefined): SupportedLocale {
-  if (!language) return DEFAULT_LANGUAGE
-  const candidate = language.trim().toLowerCase()
-  return isSupportedLocale(candidate) ? candidate : DEFAULT_LANGUAGE
+  return normalizeLocale(language) ?? DEFAULT_LANGUAGE
+}
+
+/**
+ * The first `accept-language` tag this app understands.
+ *
+ * The tag is normalized whole, not truncated at the first hyphen: truncating
+ * `zh-TW` to `zh` would hand a Taiwanese visitor the Simplified locale. The
+ * alias table in `lib/i18n.ts` owns the script/region decision.
+ */
+function fromAcceptLanguage(header: string): SupportedLocale | null {
+  const tags = header
+    .split(',')
+    .map((part) => part.split(';')[0]?.trim())
+    .filter((tag): tag is string => Boolean(tag))
+  for (const tag of tags) {
+    const normalized = normalizeLocale(tag)
+    if (normalized) return normalized
+  }
+  return null
 }
 
 async function detectFromHeaders(): Promise<SupportedLocale> {
@@ -16,18 +33,17 @@ async function detectFromHeaders(): Promise<SupportedLocale> {
   // union and silently accepted a Promise where a store was expected.
   const cookieStore = await cookies()
   const cookieLocale = cookieStore.get('locale')?.value
-  if (cookieLocale && isSupportedLocale(cookieLocale)) {
-    return cookieLocale
+  const fromCookie = normalizeLocale(cookieLocale)
+  if (fromCookie) {
+    return fromCookie
   }
 
   const headersList = await headers()
   const headerLocale = headersList.get('accept-language')
 
   if (headerLocale) {
-    const first = headerLocale.split(',')[0]?.split('-')[0]
-    if (first && isSupportedLocale(first.toLowerCase())) {
-      return first.toLowerCase() as SupportedLocale
-    }
+    const detected = fromAcceptLanguage(headerLocale)
+    if (detected) return detected
   }
 
   return DEFAULT_LANGUAGE

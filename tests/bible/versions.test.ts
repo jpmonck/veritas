@@ -103,17 +103,37 @@ describe('the reconciled edition list', () => {
 })
 
 describe('non-English editions', () => {
-  it('has exactly one real non-English edition and it is Latin', () => {
+  it('serves a real edition for every user language', () => {
     const nonEnglish = editions.filter((edition) => edition.language !== 'en')
-    expect(nonEnglish.map((edition) => edition.code)).toEqual(['VUL'])
-    expect(nonEnglish[0].languageLabel).toBe('Latin')
-    expect(nonEnglish[0].served).toBe(true)
+    // Latin was the only non-English edition before the translate feature. The
+    // Chinese Union Version (both scripts), Segond 1910 and Reina Valera 1909
+    // are now real, served public-domain editions — this list is the guard
+    // against one of them being dropped or quietly replaced.
+    expect(nonEnglish.map((edition) => edition.code)).toEqual([
+      'VUL',
+      'CUVT',
+      'CUVS',
+      'LSG',
+      'RV1909',
+    ])
+    for (const edition of nonEnglish) {
+      expect(edition.served, edition.code).toBe(true)
+      expect(edition.attribution.length, edition.code).toBeGreaterThan(0)
+    }
+    expect(editionForCode('VUL')?.languageLabel).toBe('Latin')
+    expect(editionForCode('CUVT')?.languageLabel).toBe('繁體中文')
+    expect(editionForCode('CUVS')?.languageLabel).toBe('简体中文')
   })
 
   it('tags the Latin verse line with lang="la" and leaves English as "en"', () => {
     expect(editionTextLanguage('VUL')).toBe('la')
     expect(editionTextLanguage('CSB')).toBe('en')
     expect(editionTextLanguage('not-a-code')).toBe('en')
+  })
+
+  it('tags each Chinese edition with its own script, never bare zh', () => {
+    expect(editionTextLanguage('CUVT')).toBe('zh-Hant')
+    expect(editionTextLanguage('CUVS')).toBe('zh-Hans')
   })
 })
 

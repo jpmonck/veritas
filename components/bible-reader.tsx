@@ -40,10 +40,16 @@ import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts'
 import { EditionPicker } from '@/components/edition-picker'
 import {
   editionForCode,
-  editionTextLanguage,
   sourceLineVersionFor,
 } from '@/lib/bible/versions'
-import { servedEditionNotice, servedEditionName } from './edition-notice'
+import { editionTypography } from '@/lib/bible/edition-typography'
+import { parseServedCodes } from './edition-notice'
+import {
+  formatMessage,
+  servedEditionNameLocalised,
+  servedEditionNoticeFor,
+} from '@/lib/bible/edition-copy'
+import { useI18n } from '@/components/i18n-provider'
 import {
   editionSelectionProblem,
   type UnservedEditions,
@@ -686,9 +692,27 @@ export function BibleReader({
     editionSelectionProblem(requestedInitial, unservedEditions),
   )
   const [chapterNotice, setChapterNotice] = useState<string | null>(null)
+  // Notices are produced inside async chapter loads, so they read the current
+  // translator through a ref. Putting `t` in a dependency array would re-run the
+  // chapter request when the reader switches UI language — the request must not
+  // depend on the chrome.
+  const { t } = useI18n()
+  const translateRef = useRef(t)
+  useEffect(() => {
+    translateRef.current = t
+  }, [t])
   const router = useRouter()
   const pathname = usePathname()
   const edition = editionForCode(translation)
+  // The verse line's face, direction and BCP-47 tag. Latin keeps its serif
+  // italic (a different language, not a different function); Han text gets the
+  // script-specific family so Traditional glyph forms win over Japanese ones.
+  const verseTypography = useMemo(() => {
+    const base = editionTypography(translation)
+    return edition?.language === 'la'
+      ? { ...base, className: 'font-serif italic leading-relaxed' }
+      : base
+  }, [translation, edition?.language])
   // The source line is edition-independent. VUL, AIV, WEB and ESV all read the
   // same critical-text rows with English versification; only KJV opts in to
   // Textus Receptus rows for the verses the critical text omits.
@@ -1365,7 +1389,20 @@ export function BibleReader({
           if (data.complete === false) {
             const missing = Array.isArray(data.missing) ? data.missing : []
             setChapterNotice(
-              `This chapter is incomplete: ${formatMissingVerses(missing)} could not be loaded from ${servedEditionName(data.version) || translation}. The verses shown are genuine; missing text has not been invented.`
+              formatMessage(
+                translateRef.current(
+                  'edition.notice.incomplete',
+                  'This chapter is incomplete: {missing} could not be loaded from {served}. The verses shown are genuine; missing text has not been invented.',
+                ),
+                {
+                  missing: formatMissingVerses(missing),
+                  served:
+                    servedEditionNameLocalised(
+                      parseServedCodes(data.version),
+                      translateRef.current,
+                    ) || translation,
+                },
+              )
             )
           } else {
             // A complete chapter can still contain a different translation:
@@ -1373,7 +1410,14 @@ export function BibleReader({
             // Naming the served edition keeps the selector's label honest.
             // `servedEditionNotice` returns null when the requested edition was
             // served, which clears any notice left by a previous chapter.
-            setChapterNotice(servedEditionNotice(data.version, translation))
+            setChapterNotice(
+              servedEditionNoticeFor(
+                data.version,
+                translation,
+                'chapter',
+                translateRef.current,
+              )
+            )
           }
         }
       } else if (data.success && data.verse) {
@@ -1382,7 +1426,9 @@ export function BibleReader({
           // The single-verse branch carries its provenance on `verse.version`
           // (e.g. `CSB*`). Discarding it would show WEB text under a CSB label
           // with none of the disclosure the chapter path gives.
-          setChapterNotice(servedEditionNotice(data.verse.version, translation, 'verse'))
+          setChapterNotice(
+            servedEditionNoticeFor(data.verse.version, translation, 'verse', translateRef.current)
+          )
         }
       } else {
         throw new Error(`No verses found in response: ${JSON.stringify(data).substring(0, 200)}`)
@@ -1738,13 +1784,9 @@ export function BibleReader({
                               serif italic separates it from the English
                               editions without implying a different function. */}
                           <div
-                            lang={editionTextLanguage(translation)}
-                            dir="ltr"
-                            className={
-                              edition?.language === 'la'
-                                ? 'font-serif italic leading-relaxed'
-                                : undefined
-                            }
+                            lang={verseTypography.lang}
+                            dir={verseTypography.dir}
+                            className={verseTypography.className}
                           >
                             {renderWordStudies(verseData.text, verseData.wordStudies)}
                           </div>
