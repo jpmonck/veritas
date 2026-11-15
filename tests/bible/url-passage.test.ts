@@ -110,3 +110,30 @@ describe('the reader applies the URL after mount', () => {
     expect(source).toContain('value={selectedBook}')
   })
 })
+
+/**
+ * Browser-verified 2026-11-15, `next start` on a throwaway port, request
+ * counts read from `performance.getEntriesByType('resource')` rather than
+ * inferred from the dependency arrays.
+ *
+ * - Deep link `/word/read?book=Genesis&chapter=1` in en, es, fr, zh and
+ *   zh-Hant: Genesis 1, the locale's `<html lang>`, and the localised book
+ *   label.
+ * - en, real in-app clicks: lesson -> reader (Daniel 2) -> chapter 5 (one
+ *   verse request) -> the bare `/word/read` nav link (passage kept, zero
+ *   requests) -> browser Back: title `Daniel 2`, book select `Daniel`,
+ *   chapter button 2, and exactly one `/api/bible/verse` plus one
+ *   `/api/bible/chapter-unit` request for the return. Forward restores the
+ *   later step the same way.
+ * - zh-Hant, starting from a URL/reader mismatch: the same sequence restored
+ *   `但以理書 2` with the book label `但以理書`, one verse and one chapter-unit
+ *   request. No double fetch in either locale.
+ * - `?book=Ezra` with no chapter opened Ezra 1; the edition control then
+ *   rewrote the query to `?book=Ezra&translation=KJV`, kept chapter 1 and
+ *   issued one verse request — the absent-parameter rule survives the rewrite.
+ * - The interlinear control rewrote the query, kept the passage, rendered no
+ *   tokens when off, and made no request.
+ *
+ * So the same-route navigation, Back, Forward and both query-rewriting
+ * controls are observed, not only asserted here.
+ */
