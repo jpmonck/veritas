@@ -37,6 +37,7 @@ import type { TranslationQualityReport } from '@/lib/types/translation-quality'
 import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { localisedBookName, testamentLabel } from '@/lib/bible/book-names'
 import { canonicalBookKey } from '@/lib/bible/verse-text'
+import { DEFAULT_BOOK, DEFAULT_CHAPTER, passageFromQuery } from '@/lib/bible/url-passage'
 import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts'
 import { EditionPicker } from '@/components/edition-picker'
 import {
@@ -414,7 +415,14 @@ function normalizeAiPayload(raw: any) {
 
 interface BibleReaderProps {
   translation: string
+  /**
+   * The raw `?book=` value. `undefined` means the URL names no book, which is
+   * a weaker statement than "the reader should be in John": the reader keeps
+   * the passage it is showing, so an edition change that rewrites the query
+   * string cannot throw the reader back to the default book.
+   */
   initialBook?: string
+  /** The raw `?chapter=` value; `undefined` when the URL names no chapter. */
   initialChapter?: number
   /**
    * The raw `?interlinear=` value. `null`/absent means "no URL opinion": the
@@ -740,14 +748,14 @@ const SourceLanguageLine = memo(function SourceLanguageLine({
 
 export function BibleReader({
   translation: initialTranslation,
-  initialBook = 'John',
-  initialChapter = 1,
+  initialBook: urlBook,
+  initialChapter: urlChapter,
   initialInterlinear = null,
   unservedEditions = {},
 }: BibleReaderProps) {
   const requestedInitial = (initialTranslation || 'ESV').trim() || 'ESV'
-  const [selectedBook, setSelectedBook] = useState(initialBook)
-  const [selectedChapter, setSelectedChapter] = useState(initialChapter)
+  const [selectedBook, setSelectedBook] = useState(urlBook ?? DEFAULT_BOOK)
+  const [selectedChapter, setSelectedChapter] = useState(urlChapter ?? DEFAULT_CHAPTER)
   const [translation, setTranslation] = useState(requestedInitial)
   const [verses, setVerses] = useState<VerseDisplay[]>([])
   const [loading, setLoading] = useState(false)
@@ -757,6 +765,27 @@ export function BibleReader({
   const [superscriptions, setSuperscriptions] = useState<
     Array<{ chapter: number; verse: number; text: string }>
   >([])
+  /**
+   * The address bar wins.
+   *
+   * `useState` reads its argument once, so a client navigation to this route
+   * (a link, or a history move the router intercepts) hands new search params
+   * to a component that is already mounted and nothing would apply them: the
+   * reader would keep showing John 3 while the URL said Genesis 1. The rule
+   * itself lives in `passageFromQuery`, which returns null when the URL names
+   * no passage — an edition change rewrites the query string with only the
+   * parameters that were already there, and that must not reset the chapter.
+   *
+   * This effect runs above the chapter request but cannot double-fetch: the
+   * request's dependencies are the selected passage, which this render has not
+   * changed yet, so it fires once — on the re-render this state update causes.
+   */
+  useEffect(() => {
+    const requested = passageFromQuery({ book: urlBook, chapter: urlChapter })
+    if (!requested) return
+    if (requested.book !== null) setSelectedBook(requested.book)
+    if (requested.chapter !== null) setSelectedChapter(requested.chapter)
+  }, [urlBook, urlChapter])
   // Notices are produced inside async chapter loads, so they read the current
   // translator through a ref. Putting `t` in a dependency array would re-run the
   // chapter request when the reader switches UI language — the request must not
