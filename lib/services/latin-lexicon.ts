@@ -192,3 +192,87 @@ export function curatedLatinIds(): string[] {
     .map((word) => word.id)
     .filter(Boolean)
 }
+
+/**
+ * One attested Vulgate surface form, for the heard-word surface.
+ *
+ * Latin has no lexicon entry to attach a sound to in the Hebrew/Greek sense:
+ * the corpus stores the Clementine *text*, and this file is the 46k-form
+ * vocabulary imported from it. So a heard-word match here can only say "this
+ * form is attested in the Vulgate", never "this is what it means".
+ *
+ * `frequency` is the form's own recorded count for a corpus form. It is `null`
+ * for an inflected form listed under a curated entry, because the curated
+ * record's frequency counts the whole headword and attributing it to one
+ * inflection would be a false count.
+ */
+export interface LatinAttestedForm {
+  form: string
+  frequency: number | null
+  example: string | null
+  curatedId: string | null
+}
+
+let attested: LatinAttestedForm[] | null = null
+
+/**
+ * Every surface form this corpus records, deduplicated by folded spelling.
+ *
+ * Two records can carry the same spelling (the import split one headword across
+ * several rows — `sum` appears six times). The merged row keeps the highest
+ * recorded count and the first example, so the card never shows one spelling
+ * twice with two different counts.
+ */
+export function latinAttestedForms(): LatinAttestedForm[] {
+  if (attested) return attested
+  const merged = new Map<string, LatinAttestedForm>()
+  const remember = (candidate: LatinAttestedForm): void => {
+    const key = latinKey(candidate.form)
+    if (!key) return
+    const existing = merged.get(key)
+    if (!existing) {
+      merged.set(key, candidate)
+      return
+    }
+    merged.set(key, {
+      form: existing.form.length <= candidate.form.length ? existing.form : candidate.form,
+      frequency:
+        candidate.frequency === null
+          ? existing.frequency
+          : existing.frequency === null
+            ? candidate.frequency
+            : Math.max(existing.frequency, candidate.frequency),
+      example: existing.example ?? candidate.example,
+      curatedId: existing.curatedId ?? candidate.curatedId,
+    })
+  }
+
+  for (const word of load()) {
+    if (word.curated) {
+      // A curated entry knows its own inflected forms and the verse each was
+      // read in, so those forms are attested even though the corpus vocabulary
+      // list does not enumerate every one of them.
+      const forms = word.occurrences.length > 0
+        ? word.occurrences.map((item) => ({ form: item.form, example: item.passage }))
+        : [{ form: word.lemma, example: null }]
+      for (const item of forms) {
+        remember({
+          form: item.form,
+          frequency: null,
+          example: item.example,
+          curatedId: word.id || null,
+        })
+      }
+    } else {
+      remember({
+        form: word.lemma,
+        frequency: word.frequency,
+        example: word.occurrences[0]?.passage ?? null,
+        curatedId: null,
+      })
+    }
+  }
+
+  attested = [...merged.values()]
+  return attested
+}

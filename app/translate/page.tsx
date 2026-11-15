@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { BookOpen, Languages } from 'lucide-react'
+import { AudioLines, BookOpen, Languages } from 'lucide-react'
 import { getServerPreferredUiLanguage } from '@/lib/preferences/get-ui-language'
 import { loadMessages } from '@/lib/i18n'
 import { translateVerse } from '@/lib/services/translate-view'
+import { lookupHeardWord } from '@/lib/services/heard-word-search'
 import { editionTypography } from '@/lib/bible/edition-typography'
 import {
   TRANSLATE_TARGET_LANGUAGES,
@@ -12,11 +13,12 @@ import {
 import type { AttestedToken, TranslateLayers } from '@/lib/bible/translate-layers'
 import type { TranslateViewPayload } from '@/lib/services/translate-view'
 import { TranslateFreeText } from '@/components/translate-free-text'
+import { HeardWordLookup } from '@/components/heard-word'
 
 export const metadata: Metadata = {
   title: 'Translate — Veritas',
   description:
-    'Read a verse as layers: stored source words with Strong’s numbers, attested lexicon glosses, the published edition in your language, and a labelled machine rendering only where no edition exists.',
+    'Read a verse as layers, or type a word you only heard and see which biblical words sound like it. Stored source words with Strong’s numbers, attested lexicon glosses, the published edition in your language, and a labelled machine rendering only where no edition exists.',
 }
 
 type TranslateTranslate = (key: string, fallback?: string) => string
@@ -36,6 +38,11 @@ export default async function TranslatePage({ searchParams }: PageProps) {
   const sourceParam = first(params.source)
   const sourceMode = sourceParam === 'latin' ? 'latin' : 'auto'
   const target = translationTarget(targetParam) ?? translationTarget('en')!
+  const heardQuery = first(params.heard).trim()
+  const heardLanguageParam = first(params.heardLang)
+  const heardLanguage = ['hebrew', 'aramaic', 'greek', 'latin'].includes(heardLanguageParam)
+    ? heardLanguageParam
+    : 'auto'
 
   // The chrome is rendered on the server, so the messages are read directly
   // rather than through the client provider. The /translate page is a document
@@ -45,10 +52,13 @@ export default async function TranslatePage({ searchParams }: PageProps) {
   const t: TranslateTranslate = (key, fallback) => messages[key] ?? fallback ?? key
 
   const result = reference ? await translateVerse({ reference, target: target.language, source: sourceMode }) : null
+  // The heard-word lookup is an explicit submit, not a per-keystroke scan: the
+  // pass reads three catalogues and ~46k attested Latin forms.
+  const heard = heardQuery ? await lookupHeardWord({ q: heardQuery, language: heardLanguage }) : null
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
-      <header className="mb-8">
+      <header className="mb-6">
         <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-burgundy">
           <Languages className="h-4 w-4" aria-hidden="true" />
           {t('translate.nav', 'Translate')}
@@ -59,6 +69,26 @@ export default async function TranslatePage({ searchParams }: PageProps) {
         <p className="text-gray-600">{t('translate.subtitle')}</p>
       </header>
 
+      {/* Two questions, named so they cannot be confused. The first reads a
+          verse as layers; the second asks only what a word sounded like. */}
+      <nav aria-label={t('translate.nav.sections', 'Sections')} className="mb-8 flex flex-wrap gap-2 text-sm">
+        <a
+          href="#verse-layers"
+          className="inline-flex items-center gap-2 rounded-full border border-gray-300 px-3 py-1.5 font-semibold text-gray-700 hover:border-burgundy hover:text-burgundy"
+        >
+          <BookOpen className="h-4 w-4" aria-hidden="true" />
+          {t('translate.tab.verse', 'Translate a verse')}
+        </a>
+        <a
+          href="#heard-a-word"
+          className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 font-semibold text-amber-900 hover:border-amber-500"
+        >
+          <AudioLines className="h-4 w-4" aria-hidden="true" />
+          {t('translate.heard.tab', 'Heard a word?')}
+        </a>
+      </nav>
+
+      <div id="verse-layers">
       {/* A plain GET form: the reference, target and source live in the URL, so
           a result is linkable and the page works without client JavaScript. */}
       <form method="get" action="/translate" className="mb-10 grid gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-[2fr_1fr_1fr_auto]">
@@ -113,6 +143,10 @@ export default async function TranslatePage({ searchParams }: PageProps) {
       {result && result.ok && (
         <TranslateLayersView payload={result.payload} t={t} />
       )}
+
+      </div>
+
+      <HeardWordLookup t={t} query={heardQuery} language={heardLanguage} payload={heard} />
 
       <TranslateFreeText />
 

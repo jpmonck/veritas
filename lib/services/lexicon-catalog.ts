@@ -328,6 +328,27 @@ export async function loadCatalogForPhrase(
   return catalog.words
 }
 
+/**
+ * The cached catalogue rows for the heard-word surface.
+ *
+ * It needs the same rows, the same ten-minute lifetime and the same identity
+ * trick as phrase search: the heard-word index is keyed on the array's
+ * identity, so a refreshed catalogue gets a fresh index and the old one is
+ * collected. Aramaic is served from its own 674-row table, but every one of
+ * those numbers also exists in `hebrew_words`; the heard-word surface therefore
+ * scans Hebrew once and uses the Aramaic table only to label which entries are
+ * Aramaic (see `heard-word-search.ts`).
+ */
+export async function loadCatalogForHeardWord(
+  language: LexiconLanguage,
+): Promise<LexiconEntry[]> {
+  if (language === 'latin') return []
+  const client = corpus()
+  if (!client) return []
+  const catalog = await loadCatalog(client, language)
+  return catalog.words
+}
+
 export function cleanLexiconQuery(raw: string): string {
   // An apostrophe is a transliteration mark (`b'reshit`, `ha'aretz`), not a
   // word boundary. Deleting it keeps the typed form one token, which is how
