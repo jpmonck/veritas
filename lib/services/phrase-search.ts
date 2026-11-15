@@ -66,6 +66,13 @@ import { greekInflectedSpellings } from '@/lib/services/greek-inflection'
 import { greekStoredVerseCitation } from '@/lib/services/greek-citation'
 import { hebrewStoredVerseCitation } from '@/lib/services/hebrew-citation'
 import {
+  attestationCount,
+  formOwnersFor,
+  loadCorpusAttestation,
+  splitAttested,
+  type CorpusAttestation,
+} from '@/lib/services/corpus-attestation'
+import {
   cleanLexiconQuery,
   getLexiconCorpusClient,
   loadCatalogForPhrase,
@@ -86,8 +93,6 @@ export type PhraseScript = 'latin' | 'hebrew' | 'greek'
 export const MAX_PHRASE_COMPONENTS = 6
 /** Candidate numbers kept per component. Adjacency filters the rest. */
 const MAX_CANDIDATES = 12
-/** Verses read from the adjacency query per request, before paging. */
-const QUERY_LIMIT = 200
 /** Verses shown on one page. */
 export const PHRASE_PAGE_SIZE = 20
 /** Tokens of verse reading shown either side of the phrase. */
@@ -339,6 +344,12 @@ export type PhraseResolutionVia =
   | 'lemma'
   | 'prefix'
   | 'gloss'
+  /**
+   * The word resolved to a lexicon row the corpus never carries, and the
+   * written form is filed under a different number. See
+   * `lib/services/corpus-attestation.ts`.
+   */
+  | 'form'
 
 export interface PhraseCandidate {
   strongsNumber: string
@@ -607,12 +618,24 @@ function spellingCandidates(
  * English gloss words. The substring pre-filter only skips rows
  * `locateGlossMatch` would reject anyway; the structured check decides.
  *
- * Only the strongest bands are kept. A word mentioned in an entry's reference
- * apparatus is not that entry's meaning: `shepherd` appears in H7626 שֵׁבֶט
- * (“rod, tribe”) only in prose about a staff, and admitting band 10 made
- * “the lord is my shepherd” return verses where the Hebrew is “the LORD” next
- * to “your tribes”. The bands kept here are the entry's own gloss — its leading
- * gloss (or, for Greek, its KJV rendering list) and a mention in the head line.
+ * Which bands are admitted
+ * ------------------------
+ * A Hebrew row's own sense text is its head gloss, then its numbered sense
+ * outline. Both are statements about what the word means, so both may name a
+ * gloss component: H7462 רָעָה says “to shepherd” in its outline, and refusing
+ * that band is why `the lord is my shepherd` missed Psalm 23:1 (יְהוָה רֹעִי).
+ * The adjacency test, not the gloss band, is what keeps a hit honest.
+ *
+ * Two other bands are **not** admitted. The `Usage:` list is KJV renderings and
+ * apparatus (`× still`, `× fail`), where a word appears as an alternative
+ * gloss of something unrelated; the reference prose is worse. Admitting band
+ * 10 once turned “the lord is my shepherd” into verses where the Hebrew is “the
+ * LORD” next to “your tribes”, because `shepherd` occurs in H7626 שֵׁבֶט (“rod,
+ * tribe”) only in prose about a staff. A mention in a cross-reference or an
+ * encyclopaedic note is not the entry's meaning.
+ *
+ * Greek keeps its own order: the `KJV:` rendering list is the gloss list there
+ * (the head is a paraphrase), and it is band 2.
  */
 function glossCandidates(
   words: readonly PhraseWord[],
@@ -622,13 +645,20 @@ function glossCandidates(
   const needle = token.core.toLowerCase()
   if (!/^[a-z]{3,}$/.test(needle)) return []
   const maxTier =
-    language === 'greek' ? LEXICON_RANK.greekRendering : LEXICON_RANK.headMention
+    language === 'greek' ? LEXICON_RANK.greekRendering : LEXICON_RANK.outlineSense
   const matches: PhraseCandidate[] = []
   for (const word of words) {
     if (BOUND_PREFIX_NUMBER.test(word.strongsNumber)) continue
     const definition = word.definition
     if (!definition || !definition.toLowerCase().includes(needle)) continue
-    const gloss = locateGlossMatch(definition, needle, language === 'greek' ? 'greek' : 'hebrew')
+    // A possessive names a different thing. H7626 שֵׁבֶט means “rod, tribe”, and
+    // its outline mentions a shepherd only as “club (of shepherd’s implement)”;
+    // reading that as the entry’s gloss put 1 Samuel 10:19 (“the LORD … your
+    // tribes”) under “the lord is my shepherd”. Dropping possessive words
+    // before the structured match keeps the entry's own senses and loses only
+    // the possessive compounds.
+    const unpossessed = definition.replace(/\b([A-Za-z]+)['’]s\b/g, ' ')
+    const gloss = locateGlossMatch(unpossessed, needle, language === 'greek' ? 'greek' : 'hebrew')
     if (!gloss) continue
     const tier = glossTier(gloss, language === 'greek')
     if (tier > maxTier) continue
@@ -669,6 +699,56 @@ function toComponent(
 }
 
 /**
+ * The failures a word can have, kept apart because they mean different things.
+ *
+ * `not-in-catalogue` — nothing in the lexicon reads this spelling at all.
+ * `not-in-corpus` — the lexicon resolves it, but only to entries the corpus
+ * never carries (a ghost row such as G2258 ἦν, whose occurrences are filed
+ * under G1510). Neither is "the phrase is absent from the text", and neither
+ * may be reported as `not-adjacent`.
+ */
+export const PHRASE_UNRESOLVED_NOT_IN_CATALOGUE =
+  'not a spelling, inflection, or gloss in this catalogue'
+export const PHRASE_UNRESOLVED_NOT_IN_CORPUS =
+  'no entry the corpus carries writes this word'
+
+/**
+ * Keep only candidates the corpus carries.
+ *
+ * A candidate measured at zero occurrences (a **ghost**) is replaced by the
+ * attested entries that write its own form — the corpus's own answer to "who
+ * carries ἦν?" (G1510) — and then dropped. The replacement takes the ghost's
+ * tier minus nothing: it is the same written form, so it competes in the same
+ * band, while a literal spelling of the query still leads.
+ *
+ * If every candidate is a ghost with no attested owner the result is empty, and
+ * the word is reported as `PHRASE_UNRESOLVED_NOT_IN_CORPUS`. It is never
+ * resolved to the ghost and never silently dropped into a false zero.
+ *
+ * `attestation` is `null` when the measurement could not be made; then nothing
+ * is filtered and behaviour is exactly what it was before attestation existed.
+ */
+function attestedCandidates(
+  candidates: readonly PhraseCandidate[],
+  index: PhraseIndex,
+  attestation: CorpusAttestation | null,
+): PhraseCandidate[] {
+  if (!attestation || candidates.length === 0) return [...candidates]
+  const { attested, ghosts } = splitAttested(candidates, attestation)
+  if (ghosts.length === 0) return attested
+  const kept = [...attested]
+  for (const ghost of ghosts) {
+    for (const owner of formOwnersFor(attestation, ghost.strongsNumber)) {
+      const word = index.byNumber.get(owner.strongsNumber)
+      if (!word) continue
+      if (kept.some((candidate) => candidate.strongsNumber.toUpperCase() === owner.strongsNumber)) continue
+      kept.push(toCandidate(word, ghost.tier, 'form'))
+    }
+  }
+  return kept
+}
+
+/**
  * Turn parsed words into components, deciding along the way whether the query
  * is an English gloss phrase.
  *
@@ -690,8 +770,21 @@ export function planPhrase(
   index: PhraseIndex,
   words: readonly PhraseWord[],
   language: PhraseLanguage,
+  attestation: CorpusAttestation | null = null,
 ): PhrasePlan {
-  const spelling = tokens.map((token) => spellingCandidates(index, words, token, language))
+  // Spelling resolution runs first, then the corpus says whether the entry it
+  // named is one the text actually carries. A ghost never holds a slot: it is
+  // replaced by the entries that write its form, or the word is unresolved.
+  const rawSpelling = tokens.map((token) => spellingCandidates(index, words, token, language))
+  const spelling = rawSpelling.map((result) => ({
+    ...result,
+    candidates: attestedCandidates(result.candidates, index, attestation),
+  }))
+  // The lexicon knew this spelling, but only as entries the corpus never
+  // carries. That is a resolution failure, not a phrase the text lacks.
+  const lostToCorpus = rawSpelling.map(
+    (result, position) => result.candidates.length > 0 && spelling[position].candidates.length === 0,
+  )
   const spelled = spelling.map((result) => result.candidates.length > 0)
   const stronglySpelled = spelling.map((result) =>
     result.candidates.some((candidate) => candidate.tier <= 2),
@@ -724,12 +817,17 @@ export function planPhrase(
         slots.push({ token, candidates: spelling[position].candidates, article: spelling[position].article })
         continue
       }
-      const gloss = glossCandidates(words, token, language)
+      const gloss = attestedCandidates(glossCandidates(words, token, language), index, attestation)
       if (gloss.length > 0) {
         slots.push({ token, candidates: gloss, article: false })
         continue
       }
-      unresolved.push({ raw: token.raw, reason: 'not a meaning in this catalogue' })
+      unresolved.push({
+        raw: token.raw,
+        reason: lostToCorpus[position]
+          ? PHRASE_UNRESOLVED_NOT_IN_CORPUS
+          : 'not a meaning in this catalogue',
+      })
       continue
     }
     if (spelled[position]) {
@@ -738,7 +836,7 @@ export function planPhrase(
     }
     unresolved.push({
       raw: token.raw,
-      reason: 'not a spelling, inflection, or gloss in this catalogue',
+      reason: lostToCorpus[position] ? PHRASE_UNRESOLVED_NOT_IN_CORPUS : PHRASE_UNRESOLVED_NOT_IN_CATALOGUE,
     })
   }
 
@@ -821,10 +919,27 @@ export interface PhraseSearchResult {
   /** Function words the text fuses into a neighbour (English gloss queries). */
   dropped: PhrasePlan['dropped']
   hits: PhraseVerse[]
-  /** Verses the adjacency query returned, before citation filtering. */
+  /** Rows this page asked the database for, before citation filtering. */
   matchedVerses: number
+  /**
+   * Verses the corpus has for this phrase, counted by the database across the
+   * whole window — never the length of `hits`, never this page's row count.
+   */
+  totalVerses: number
+  /** Rows skipped before this page. */
+  offset: number
+  /** Rows this page asked for. */
+  pageSize: number
+  /** The offset that continues where this page's last row ended. */
+  nextOffset: number
   showing: number
   hasMore: boolean
+  /**
+   * True when the page is empty because there is nothing to show for this query
+   * — a zero, a suppressed tradition name, an unresolved word. The caller must
+   * not append to it.
+   */
+  zeroOnly?: boolean
   /** Hits dropped because the versification table could not confirm a citation. */
   uncited: number
   tradition?: PhraseTraditionNote
@@ -842,6 +957,8 @@ interface RawPhraseRow {
   chapter: number
   verse: number
   tokens: Array<{ position: number; form: string; strongs: string; code: string | null }>
+  /** `count(*) over ()` — every row of the window carries the same total. */
+  total?: number
 }
 
 const BOOK_ORDER = BIBLE_BOOKS.map((book) => book.name)
@@ -876,6 +993,10 @@ export async function searchPhrase(
     dropped: [],
     hits: [],
     matchedVerses: 0,
+    totalVerses: 0,
+    offset,
+    pageSize,
+    nextOffset: offset,
     showing: 0,
     hasMore: false,
     uncited: 0,
@@ -884,13 +1005,18 @@ export async function searchPhrase(
   }
 
   if (!parsed.query || parsed.tokens.length === 0) {
-    return { ...empty, zero: { kind: 'single-token', title: 'Type a phrase', body: 'A phrase needs at least two words.' } }
+    return {
+      ...empty,
+      zeroOnly: true,
+      zero: { kind: 'single-token', title: 'Type a phrase', body: 'A phrase needs at least two words.' },
+    }
   }
 
   if (parsed.tokens.length < 2) {
     return {
       ...empty,
       intent: 'single-token',
+      zeroOnly: true,
       zero: {
         kind: 'single-token',
         title: 'That is one word',
@@ -903,14 +1029,23 @@ export async function searchPhrase(
   }
 
   const tradition = traditionNameFor(parsed.query)
+  const client = getLexiconCorpusClient()
 
-  const plans: Array<{ language: PhraseLanguage; plan: PhrasePlan }> = []
+  const plans: Array<{
+    language: PhraseLanguage
+    plan: PhrasePlan
+    attestation: CorpusAttestation | null
+  }> = []
   for (const language of LANGUAGES_FOR_SCRIPT[parsed.script]) {
     const words = await loadCatalogForPhrase(language)
     if (words.length === 0) continue
     const index = phraseIndexFor(words, language)
-    const plan = planPhrase(parsed.tokens, index, words, language)
-    plans.push({ language, plan })
+    // Measured once per cached catalogue: which entries the corpus carries, and
+    // which entry it files a ghost row's written form under. `null` (an RPC
+    // failure) means "no filtering", never "everything is a ghost".
+    const attestation = await loadCorpusAttestation(client, language, words)
+    const plan = planPhrase(parsed.tokens, index, words, language, attestation)
+    plans.push({ language, plan, attestation })
   }
 
   // One language answers a Latin query. Searching both turned “in the beginning”
@@ -934,18 +1069,30 @@ export async function searchPhrase(
 
   if (usable.length === 0) {
     if (failed) {
+      const lostToCorpus = failed.plan.unresolved.some(
+        (item) => item.reason === PHRASE_UNRESOLVED_NOT_IN_CORPUS,
+      )
       return {
         ...empty,
         intent: 'phrase',
         components: failed.plan.components,
         dropped: failed.plan.dropped,
         tradition: tradition ? traditionNote(tradition) : undefined,
+        zeroOnly: true,
         zero: {
           kind: 'unresolved',
-          title: 'Some words in this phrase are not in the corpus',
+          title: lostToCorpus
+            ? 'One or more words could not be resolved to an entry the corpus carries'
+            : 'One or more words could not be resolved',
           body:
-            'Phrase search can only look for words the lexicon knows. These were not found, so nothing was ' +
-            'searched for — guessing at a neighbour would be a different phrase, not this one.',
+            'This is not a statement that the phrase is absent from the text. Phrase search can only look ' +
+            'for words it can tie to an entry the corpus actually contains; these words could not be tied ' +
+            'to one, so nothing was searched for. Guessing at a neighbour would be a different phrase, not ' +
+            'this one.' +
+            (lostToCorpus
+              ? ' A catalogue row exists for the word, but the corpus links no occurrence to it — the written ' +
+                'form may be filed under another entry, and that was not assumed here.'
+              : ''),
           unresolved: failed.plan.unresolved,
         },
         elapsedMs: Date.now() - started,
@@ -961,6 +1108,7 @@ export async function searchPhrase(
       dropped: single?.plan.dropped ?? [],
       components: single?.plan.components ?? [],
       tradition: tradition ? traditionNote(tradition) : undefined,
+      zeroOnly: true,
       zero: {
         kind: 'single-token',
         title: 'These words are one token',
@@ -982,11 +1130,13 @@ export async function searchPhrase(
     raw: RawPhraseRow[]
   }> = []
 
-  const client = getLexiconCorpusClient()
   if (!client) {
     throw new Error('Supabase is not configured')
   }
 
+  // Ask for one row beyond the page: `has_more` and `next_offset` come from the
+  // rows the database actually returned, never from arithmetic on the count.
+  const fetchLimit = pageSize + 1
   for (const entry of usable) {
     const anchor = anchorIndex(entry.plan.components)
     const { data, error } = await client.rpc('search_phrase_tokens', {
@@ -999,7 +1149,8 @@ export async function searchPhrase(
       p_anchor: anchor,
       p_book_order: BOOK_ORDER,
       p_max_gap: 0,
-      p_limit: Math.min(offset + pageSize + 1, QUERY_LIMIT),
+      p_offset: offset,
+      p_limit: fetchLimit,
     })
     if (error) throw new Error(error.message)
     languageResults.push({
@@ -1013,11 +1164,22 @@ export async function searchPhrase(
   const components = primary?.components ?? []
 
   const cited: PhraseVerse[] = []
+  // A verse is cited once. The database already returns one row per verse
+  // (`distinct on (book, chapter, verse)` in `search_phrase_tokens`), so this
+  // set is defence in depth: if a row ever repeats, the page must not cite the
+  // same verse twice, and `total` — the database's verse count — must not be
+  // contradicted by a longer list.
+  const seenCitations = new Set<string>()
   let matched = 0
+  let total = 0
   let uncited = 0
   for (const result of languageResults) {
     for (const row of result.raw) {
       matched += 1
+      // The database's own window count, repeated on every row of the window.
+      // It is the number of verses the corpus has for this phrase, not the
+      // number of rows this page asked for.
+      if (typeof row.total === 'number' && row.total > total) total = row.total
       const citation =
         result.language === 'hebrew'
           ? hebrewStoredVerseCitation(row)
@@ -1026,6 +1188,9 @@ export async function searchPhrase(
         uncited += 1
         continue
       }
+      const key = `${result.language}-${citation}`
+      if (seenCitations.has(key)) continue
+      seenCitations.add(key)
       cited.push({
         language: result.language,
         citation,
@@ -1048,9 +1213,16 @@ export async function searchPhrase(
   // a result even when its bare words are adjacent somewhere. The adjacent
   // verses are reported in `zero.literal`, labelled for what they are.
   const suppressed = tradition?.status === 'not-in-tanakh'
-  const visible = suppressed ? [] : cited.slice(offset, offset + pageSize)
-  const hasMore = !suppressed && cited.length > offset + pageSize
+  const visible = suppressed ? [] : cited.slice(0, pageSize)
+  const hasMore = !suppressed && matched > pageSize
+  // The page was read at `offset`; it asked for `fetchLimit` rows and got at
+  // most one more than it shows, so the next page starts after the rows this
+  // page actually holds. Paging position comes from the rows served, never from
+  // the count.
+  const nextOffset = offset + Math.min(matched, pageSize)
   const dropped = usable[0]?.plan.dropped ?? []
+  const primaryAttestation =
+    plans.find((item) => item.language === usable[0]?.language)?.attestation ?? null
 
   if (visible.length > 0) {
     const contexts = await loadVerseContext(client, visible)
@@ -1070,9 +1242,14 @@ export async function searchPhrase(
       components,
       dropped,
       matchedVerses: matched,
+      totalVerses: total,
+      offset,
+      pageSize,
+      nextOffset: offset,
       uncited,
       tradition: traditionNote(tradition),
       zero: await explainTradition(tradition, cited),
+      zeroOnly: true,
       notes,
       elapsedMs: Date.now() - started,
     }
@@ -1086,9 +1263,14 @@ export async function searchPhrase(
       components,
       dropped,
       matchedVerses: matched,
+      totalVerses: total,
+      offset,
+      pageSize,
+      nextOffset: offset,
       uncited,
       tradition: tradition ? traditionNote(tradition) : undefined,
-      zero: explainZero(components, languageResults),
+      zero: explainZero(components, languageResults, primaryAttestation),
+      zeroOnly: true,
       notes,
       elapsedMs: Date.now() - started,
     }
@@ -1111,6 +1293,10 @@ export async function searchPhrase(
     dropped,
     hits: visible,
     matchedVerses: matched,
+    totalVerses: total,
+    offset,
+    pageSize,
+    nextOffset,
     showing: visible.length,
     hasMore,
     uncited,
@@ -1279,6 +1465,7 @@ function formOf(hit: PhraseVerse): string {
 function explainZero(
   components: readonly ResolvedPhraseComponent[],
   results: ReadonlyArray<{ language: PhraseLanguage }>,
+  attestation: CorpusAttestation | null,
 ): PhraseZeroExplanation {
   const words = components
     .map((component) => {
@@ -1289,11 +1476,23 @@ function explainZero(
   const corpora = [...new Set(results.map((result) => result.language))].map((language) =>
     language === 'hebrew' ? 'the Hebrew Bible' : 'the Greek New Testament',
   )
+  // “Each word is in the corpus” is only stated when it was measured. Without
+  // the attestation read, the most that can be said is that each word resolves.
+  const carried =
+    attestation !== null &&
+    components.every((component) =>
+      component.candidates.some(
+        (candidate) => (attestationCount(attestation, candidate.strongsNumber) ?? 0) > 0,
+      ),
+    )
   return {
     kind: 'not-adjacent',
     title: 'No verse has these words next to each other',
     body:
-      `Each word is in the corpus — ${words} — but no verse in ${corpora.join(' or ')} writes them as ` +
+      (carried
+        ? `Each word is an entry the corpus carries — ${words} — but `
+        : `Each word resolves to an entry — ${words} — but `) +
+      `no verse in ${corpora.join(' or ')} writes them as ` +
       'consecutive tokens in this order. Phrase search never fills a gap and never reorders the words, so ' +
       'this is a real zero, not a failure to find them.',
   }

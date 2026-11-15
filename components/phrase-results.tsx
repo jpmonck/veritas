@@ -43,7 +43,14 @@ export function PhraseResults({ query }: { query: string }) {
         }
         const next = data as PhraseSearchResult
         setResult(next)
-        setHits((current) => (offset > 0 ? [...current, ...next.hits] : next.hits))
+        // A page with nothing to show (a zero, a suppressed name, an unresolved
+        // word) replaces the list; it is never appended to.
+        if (offset > 0 && next.zeroOnly) return
+        setHits((current) => {
+          if (offset === 0) return next.hits
+          const seen = new Set(current.map((hit) => `${hit.language}-${hit.citation}`))
+          return [...current, ...next.hits.filter((hit) => !seen.has(`${hit.language}-${hit.citation}`))]
+        })
       } catch {
         setError('The phrase could not be searched')
         setHits([])
@@ -78,14 +85,23 @@ export function PhraseResults({ query }: { query: string }) {
   }
 
   const found = result.intent === 'phrase' && hits.length > 0
+  // The number the database counted across the whole window. Never `hits.length`
+  // and never `matchedVerses`, which is only the rows this page asked for.
+  const total = result.totalVerses > 0 ? result.totalVerses : result.matchedVerses
   const heading = found
-    ? `${result.matchedVerses} verse${result.matchedVerses === 1 ? '' : 's'} contain this phrase`
+    ? `${total} ${total === 1 ? 'verse contains' : 'verses contain'} this phrase`
     : result.zero?.title ?? 'No verse contains this phrase'
+  const paging = found && total > hits.length
 
   return (
     <section className="mt-6 rounded-lg border border-border/60 bg-muted/20 px-4 py-4">
       <p className="text-xs uppercase tracking-wide text-muted-foreground">Phrase search · consecutive tokens only</p>
       <h2 className="mt-1 font-serif text-2xl leading-tight">{heading}</h2>
+      {paging ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Showing 1–{hits.length} of {total}.
+        </p>
+      ) : null}
 
       {result.components.length > 0 ? (
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs">
@@ -139,7 +155,13 @@ export function PhraseResults({ query }: { query: string }) {
 
       {result.hasMore ? (
         <div className="mt-3">
-          <Button type="button" variant="outline" size="sm" disabled={loading} onClick={() => load(hits.length)}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={loading}
+            onClick={() => load(result.nextOffset)}
+          >
             {loading ? 'Reading…' : 'More verses'}
           </Button>
         </div>

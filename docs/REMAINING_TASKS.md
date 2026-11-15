@@ -105,7 +105,10 @@ The 525 absent positions break down as:
 
 The union (`public.aramaic_occurrence_union`) is **4,830 rows with zero holes**
 and is the documented source of truth for reading Aramaic *text*; the standalone
-table is not. Its row count is a positional union, not an Aramaic token census:
+table is not. Phrase search reads **neither**: it runs over
+`hebrew_occurrences`, whose 23,213 verses are all contiguous and which carries
+these 268 verses and their positions — see “Aramaic phrase search” under the
+phrase section. Its row count is a positional union, not an Aramaic token census:
 it includes backfilled H-coded rows and omits Genesis 31:47, so do not quote
 4,830 as a language count. See the lexicon section at the end for the three
 denominators. Completing the standalone table would require fabricating 521
@@ -696,6 +699,13 @@ Both need editorial judgement, so neither was changed:
   occurrences) and `G3306` μένω (119). Remapping the bogus numbers would be a
   guess: the Strong's-keyed reference works also carry entries under G3203 and
   G3207, and merging them could attach the wrong text.
+- `greek_words` also files an **inflected form as its own entry**: `G2258` ἦν
+  (“was”, the imperfect of εἰμί) with `frequency = 0` and **0** linked
+  occurrences, while all 317 tokens written ἦν are linked to `G1510` εἰμί
+  (2,412 occurrences). This row is a *ghost*: a resolver that names it searches
+  for a token the corpus never writes and returns zero for a phrase the text
+  contains (`en arche en ho logos` → John 1:1). It is measured, not remapped —
+  see “A component the corpus does not carry” below.
 
 Related to the Tattenai row: the correct number is almost certainly H8674
 (Tattenai), but that is a textual determination, not a bulk renumbering rule.
@@ -1003,8 +1013,10 @@ shared folds were not touched, so single-word search is byte-identical.
 ### Performance and the plan fix
 
 `public.search_phrase_tokens(p_language, p_components, p_anchor, p_book_order,
-p_max_gap, p_limit)` (`20261115140000_phrase_search.sql`, replaced by
-`20261115170000_phrase_search_literal_plan.sql`) joins the occurrence table to
+p_max_gap, p_limit, p_offset)` (`20261115140000_phrase_search.sql`, replaced by
+`20261115170000_phrase_search_literal_plan.sql`, then by
+`20261115180000_phrase_search_total_and_offset.sql` for the offset and `total`)
+joins the occurrence table to
 itself, growing outwards from the rarest component. No new index: the existing
 `hebrew_occurrences_verse_word_index_key (book, chapter, verse, word_index)` and
 `greek_occurrences_verse_position_key (book, chapter, verse, position)` cover it.
@@ -1054,3 +1066,111 @@ and a psalm-superscription hit being dropped.
 6. Single-word search is untouched: `tests/services/lexicon-search-regression.test.ts`
    remains the guard, and every phrase test asserts against a hand-built
    catalogue rather than the live one.
+7. A component never names an entry the corpus does not carry when another
+   candidate does (see below).
+8. A number stated to the reader is a count of matches, never a page size.
+
+### A component the corpus does not carry (2026-11-15)
+
+`20261115181000_lexicon_occurrence_attestation.sql` adds two measurement RPCs,
+and `lib/services/corpus-attestation.ts` caches their answers per cached
+catalogue for ten minutes:
+
+- `lexicon_occurrence_counts(language)` — linked occurrence count per Strong's
+  number (Greek 5,699 rows; Hebrew 8,724). This is deliberately **not** the
+  `frequency` column: 25 Greek rows have `frequency = 0` and do occur, and 92
+  Hebrew rows have no linked occurrence at all.
+- `lexicon_form_owners(language, forms)` — for each written form, the numbers
+  the corpus links that exact form to. Sent only the lemmas of measured ghosts.
+
+The rule (`attestedCandidates` in `phrase-search.ts`):
+
+1. A candidate measured at **0** occurrences is a ghost.
+2. A ghost is replaced by the attested entries that write its own form — the
+   corpus's own answer to “who carries ἦν?” (G1510, 317 tokens) — and is then
+   dropped. The replacement keeps the ghost's band, so a literal spelling still
+   leads. No lexicon row is edited: `G2258` and `G1510` stay as they are.
+3. A ghost with no attested owner is dropped when the word has any attested
+   candidate; if it was the word's only candidate, the word is **unresolved**.
+4. Both outcomes are distinct from “the text does not have these words
+   adjacent”: `zero.kind` is `unresolved` with the words listed and their
+   reason, or `not-adjacent` with “Each word is an entry the corpus carries”.
+   A test asserts the two titles and bodies differ.
+
+`en arche en ho logos` and `ἐν ἀρχῇ ἦν ὁ λόγος` now both return John 1:1. The
+single-word path is unchanged: it returns a ranked list of entries, where
+G1722 ἐν (2,752) already outranks the ghost at the same band by frequency, and
+no entry is hidden.
+
+### The heading states the true total (2026-11-15)
+
+`20261115180000_phrase_search_total_and_offset.sql` adds `p_offset` and
+`count(*) over ()` as `total` on every returned row. The previous caller asked
+for `offset + page + 1` rows and the UI printed that length as “N verses contain
+this phrase”, so the heading showed the page size (21) and grew by 20 per click
+while the true counts were 407 / 216 / 768.
+
+- `total` comes from the database window count, computed over the whole match
+  set before `LIMIT`/`OFFSET`; `nextOffset` comes from the rows served.
+- The heading prints `totalVerses`; when more exist the block adds
+  “Showing 1–20 of N.” Neither ever uses `hits.length`.
+- **The count is verses, not match rows** (`20261115200000_…distinct_verses.sql`).
+  A row of the match set is one *occurrence*, and a verse can carry the same
+  phrase twice: H3068 + H430 measured 903 rows over **828** distinct verses, so
+  `count(*) over ()` alone overstated the heading by 75 on the commonest pair.
+  The function now reduces the match set to one row per (book, chapter, verse)
+  — the leftmost occurrence, whose token order the citation shows — and runs the
+  window over that, so `total` and the page both count verses.
+- Cost: the window is computed over rows the ordered join already produces, so
+  there is no second scan and no second query. On H3068 + H430 (903 match rows,
+  828 verses), four timed runs each via `clock_timestamp()` in `execute_sql` on
+  2026-11-15: **11.5 ms average** with `count(*) over ()` (4.0–21.1, shared CPU)
+  against **4.9 ms average** without (3.9–6.7). The window adds roughly **6–7 ms**
+  for the worst pair in the corpus, and the plan is the same ordered join with a
+  `WindowAgg` above it. (An earlier note in this file recorded 11.4 / 24.5 ms;
+  the 24.5 was single-run noise on a loaded instance and is replaced by the
+  four-run figures above.) The whole function call measures **105 ms** page 1 /
+  **100 ms** at offset 400 for that pair — the pre-existing dynamic join and the
+  canonical book sort, not the count, and the same order of magnitude as the
+  ~122 ms recorded before the dedupe.
+
+### Aramaic phrase search (corrected 2026-11-15)
+
+The earlier note in this document and the comment on
+`20261115170000_phrase_search_literal_plan.sql` said Aramaic phrase search was
+refused “because `aramaic_occurrence_union` has non-contiguous positions in 193
+of 268 verses”. **That reason was false.** Measured 2026-11-15 with
+`execute_sql`:
+
+| measurement | result |
+| --- | --- |
+| `aramaic_occurrence_union` | 4,830 rows, 268 verses, **0** verses whose `word_index` is not 1..n |
+| `hebrew_occurrences` | 23,213 verses, **0** non-contiguous |
+| Aramaic verses present in `hebrew_occurrences` | 268 (the union's whole set) |
+
+The 193-of-268 figure belongs to the standalone `aramaic_occurrences` table,
+which no adjacency path reads (it is partial by construction — see §2 above).
+The verses themselves live in `hebrew_occurrences`, contiguous, linked to the
+H-numbered entries (`Daniel 2:4` word 5 is מַלְכָּא = H4430), so Aramaic phrases
+work through the Hebrew table: H4430 + H5957 (מַלְכָּא לְעָלְמִין) returns
+Daniel 2:4, 3:9, 5:10, 6:7, 6:22, `total = 5`. There is no third `p_language`
+because a second table would count the same verses twice.
+
+Two limits measured end-to-end on the running app (2026-11-15), so the next
+person does not mistake them for the old contiguity claim:
+
+- **The path works.** `bar enash` (H1247 + H606) cites Daniel 7:13; `qodam elah`
+  (H6925 + H426) returns 5 verses including Daniel 2:18; the pointed script
+  phrase `מִן קֳדָם` (H4481/H4480 + H6925) returns 11 verses including Daniel
+  2:6, 2:15 and 2:18. All of those are Aramaic verses served from
+  `hebrew_occurrences`.
+- **Transliteration, not the path, is the weak point.** `malka le'almim` — the
+  Daniel 2:4 formula by sound — does not resolve: the catalogue files the
+  transliteration `malka` under `H4436`/`H4433` (מַלְכָּה, “queen”), and the
+  Aramaic king is `H4430`, whose transliteration is `melek`. So `ant malka`
+  resolves to H607 + H4436 and honestly reports `not-adjacent`, even though
+  Daniel 5:18 writes אַנְתְּ מַלְכָּא. That is a catalogue transliteration gap to
+  be closed editorially (add the Aramaic emphatic reading to H4430's searchable
+  forms); it is not a reason to refuse Aramaic, and the zero state names the
+  entries it used, so the reader is not told the words are absent from the text.
+

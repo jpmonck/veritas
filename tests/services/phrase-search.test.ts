@@ -8,6 +8,10 @@ import {
   traditionNameFor,
   type PhraseWord,
 } from '@/lib/services/phrase-search'
+import {
+  resetCorpusAttestationCache,
+  type CorpusAttestation,
+} from '@/lib/services/corpus-attestation'
 
 /**
  * Phrase search is adjacency in the corpus, and these tests pin the parts of
@@ -36,6 +40,21 @@ const HEBREW: PhraseWord[] = [
   { strongsNumber: 'H3068', lemma: 'יְהוָה', transliteration: 'YHWH', definition: 'the LORD', frequency: 6828 },
   { strongsNumber: 'H376', lemma: 'אִישׁ', transliteration: 'ish', definition: 'man, husband', frequency: 1638 },
   { strongsNumber: 'H5349', lemma: 'נֹקֵד', transliteration: 'noqed', definition: 'shepherd, sheep raiser', frequency: 2 },
+  // The row that `the lord is my shepherd` needs: its own sense outline says
+  // “to shepherd”, but its head line says “Shepherds”, so only the outline band
+  // reaches Psalm 23:1 (יְהוָה רֹעִי).
+  {
+    strongsNumber: 'H7462',
+    lemma: 'רָעָה',
+    transliteration: "ra'ah",
+    definition:
+      'House of Shepherds; to pasture; to accompany; to befriend\n\n1) to pasture, tend, graze, feed 1a) (Qal) to tend, pasture 1a1) to shepherd',
+    frequency: 164,
+  },
+  { strongsNumber: 'H4325', lemma: 'מַיִם', transliteration: 'ma.yim', definition: 'water; Water (Gate)\n\n1) water, waters 1a) water', frequency: 579 },
+  // Mentions a shepherd only in a possessive compound, so it is not a gloss.
+  { strongsNumber: 'H7626', lemma: 'שֵׁבֶט', transliteration: 'she.vet', definition: 'tribe: staff; tribe; tribe: javelin\n\n1) rod, staff, sceptre, tribe 1c) club (of shepherd\u2019s implement)', frequency: 189 },
+  { strongsNumber: 'H216', lemma: 'אוֹר', transliteration: 'or', definition: 'light\n\n1) light 1a) light of day 1b) light of heavenly luminaries', frequency: 123 },
   { strongsNumber: 'H7225', lemma: 'רֵאשִׁית', transliteration: 'reshit', definition: 'beginning, firstfruits', frequency: 51 },
   { strongsNumber: 'H2896', lemma: 'טוֹב', transliteration: 'tov', definition: 'good', frequency: 559 },
   { strongsNumber: 'H9003', lemma: 'בְּ', transliteration: 'be', definition: 'in, with (bound preposition)', frequency: 15000 },
@@ -46,14 +65,23 @@ const GREEK: PhraseWord[] = [
   { strongsNumber: 'G746', lemma: 'ἀρχή', transliteration: 'archē', definition: 'beginning, first', frequency: 55 },
   { strongsNumber: 'G3056', lemma: 'λόγος', transliteration: 'logos', definition: 'word, saying', frequency: 330 },
   { strongsNumber: 'G3588', lemma: 'ὁ', transliteration: 'ho', definition: 'the', frequency: 19867 },
+  // The ghost and the entry the corpus actually links: G2258 is the imperfect
+  // ἦν with ZERO linked occurrences; every ἦν in the corpus is filed under
+  // G1510. `en arche en ho logos` needs the second `en` to reach G1510.
+  { strongsNumber: 'G2258', lemma: 'ἦν', transliteration: 'ēn', definition: 'was, were (imperfect of εἰμί)', frequency: 0 },
+  { strongsNumber: 'G1510', lemma: 'εἰμί', transliteration: 'eimi', definition: 'to be, I am', frequency: 2338 },
 ]
 
 const rpcCalls: Array<Record<string, unknown>> = []
 const rpcRows: unknown[] = []
+let countRows: Array<{ counts: Record<string, number> }> = []
+let ownerRows: Array<{ form: string; strongs_number: string; occurrences: number }> = []
 
 const fakeClient = {
   rpc: async (name: string, params: Record<string, unknown>) => {
     rpcCalls.push({ name, ...params })
+    if (name === 'lexicon_occurrence_counts') return { data: countRows, error: null }
+    if (name === 'lexicon_form_owners') return { data: ownerRows, error: null }
     return { data: rpcRows, error: null }
   },
   from: () => {
@@ -80,6 +108,34 @@ vi.mock('@/lib/services/lexicon-catalog', async (importOriginal) => {
 
 const hebrewIndex = buildPhraseIndex(HEBREW, 'hebrew')
 const greekIndex = buildPhraseIndex(GREEK, 'greek')
+
+beforeEach(() => {
+  // The attestation cache is keyed on the catalogue array and lives ten
+  // minutes, so every test must drop it or it would reuse another test's
+  // occurrence counts.
+  resetCorpusAttestationCache()
+  countRows = []
+  ownerRows = []
+  rpcCalls.length = 0
+  rpcRows.length = 0
+})
+
+/**
+ * The measurement the live database returns for the Greek catalogue: G2258 ἦν
+ * is a ghost (zero linked occurrences) and the corpus files its every written
+ * form under G1510.
+ */
+const GREEK_ATTESTATION: CorpusAttestation = {
+  counts: new Map([
+    ['G1722', 2752],
+    ['G746', 55],
+    ['G3056', 330],
+    ['G3588', 19867],
+    ['G2258', 0],
+    ['G1510', 2412],
+  ]),
+  forms: new Map([['G2258', [{ strongsNumber: 'G1510', occurrences: 317 }]]]),
+}
 
 function plan(query: string, language: 'hebrew' | 'greek' = 'hebrew') {
   const parsed = parsePhraseQuery(query)
@@ -264,10 +320,11 @@ describe('searching the corpus', () => {
     })
 
     const result = await searchPhrase('yom kippur')
-    expect(rpcCalls).toHaveLength(1)
-    expect(rpcCalls[0].p_max_gap).toBe(0)
-    expect(rpcCalls[0].p_language).toBe('hebrew')
-    const components = rpcCalls[0].p_components as Array<{ numbers: string[]; article: boolean }>
+    const phraseCalls = rpcCalls.filter((call) => call.name === 'search_phrase_tokens')
+    expect(phraseCalls).toHaveLength(1)
+    expect(phraseCalls[0].p_max_gap).toBe(0)
+    expect(phraseCalls[0].p_language).toBe('hebrew')
+    const components = phraseCalls[0].p_components as Array<{ numbers: string[]; article: boolean }>
     expect(components[0].numbers[0]).toBe('H3117')
     expect(components[1].numbers).toEqual(['H3725'])
     expect(result.hits[0].citation).toBe('Leviticus 23:27')
@@ -324,5 +381,269 @@ describe('searching the corpus', () => {
     expect(result.intent).toBe('single-token')
     expect(result.hits).toHaveLength(0)
     expect(rpcCalls).toHaveLength(0)
+  })
+})
+
+describe('a component the corpus does not carry', () => {
+  // `en archē ēn ho logos` is John 1:1. The second `en` is the verb ἦν, and the
+  // catalogue has a row for it (G2258) with zero linked occurrences. Resolving
+  // to that row searched for a token the corpus never writes, so the phrase
+  // returned zero while John 1:1 contains it.
+  const john = parsePhraseQuery('en arche en ho logos')
+
+  it('never leaves a ghost entry holding a component', () => {
+    const plan = planPhrase(john.tokens, greekIndex, GREEK, 'greek', GREEK_ATTESTATION)
+    expect(plan.unresolved).toHaveLength(0)
+    expect(plan.components).toHaveLength(5)
+    const verb = plan.components[2]
+    expect(verb.raw).toBe('en')
+    expect(verb.numbers).not.toContain('G2258')
+    expect(verb.numbers).toContain('G1510')
+  })
+
+  it('does the same for the Greek script form', () => {
+    const script = parsePhraseQuery('ἐν ἀρχῇ ἦν ὁ λόγος')
+    const plan = planPhrase(script.tokens, greekIndex, GREEK, 'greek', GREEK_ATTESTATION)
+    expect(plan.unresolved).toHaveLength(0)
+    const verb = plan.components[2]
+    expect(verb.numbers).not.toContain('G2258')
+    expect(verb.numbers).toContain('G1510')
+  })
+
+  it('replaces the ghost with its owner and never re-adds the ghost', () => {
+    // G2258 is measured at zero, so it is removed from the candidate list; the
+    // entries it is ranked against are untouched.
+    const attestation: CorpusAttestation = {
+      counts: new Map([
+        ['G1722', 2752],
+        ['G746', 55],
+        ['G2258', 0],
+        ['G1510', 2412],
+      ]),
+      forms: new Map([['G2258', [{ strongsNumber: 'G1510', occurrences: 317 }]]]),
+    }
+    const parsed = parsePhraseQuery('en arche')
+    const plan = planPhrase(parsed.tokens, greekIndex, GREEK, 'greek', attestation)
+    const verb = plan.components[0]
+    expect(verb.numbers[0]).toBe('G1722')
+    expect(verb.numbers).toContain('G1510')
+    expect(verb.numbers).not.toContain('G2258')
+  })
+
+  it('reports the word as unresolved when the form has no owner either', () => {
+    const attestation: CorpusAttestation = {
+      counts: new Map([
+        ['G1722', 0],
+        ['G746', 0],
+        ['G3056', 0],
+        ['G3588', 0],
+        ['G2258', 0],
+        ['G1510', 0],
+      ]),
+      forms: new Map(),
+    }
+    const plan = planPhrase(john.tokens, greekIndex, GREEK, 'greek', attestation)
+    expect(plan.components).toHaveLength(0)
+    expect(plan.unresolved.map((item) => item.raw)).toContain('en')
+    expect(plan.unresolved[0].reason).toBe('no entry the corpus carries writes this word')
+  })
+
+  it('filters through the live RPC the same way', async () => {
+    countRows = [
+      {
+        counts: {
+          G1722: 2752,
+          G746: 55,
+          G3056: 330,
+          G3588: 19867,
+          G2258: 0,
+          G1510: 2412,
+        },
+      },
+    ]
+    ownerRows = [{ form: 'ἦν', strongs_number: 'G1510', occurrences: 317 }]
+    rpcRows.push({
+      book: 'John',
+      chapter: 1,
+      verse: 1,
+      total: 1,
+      tokens: [
+        { position: 1, form: 'ἐν', strongs: 'G1722', code: 'PREP' },
+        { position: 2, form: 'ἀρχῇ', strongs: 'G746', code: 'N-DSF' },
+        { position: 3, form: 'ἦν', strongs: 'G1510', code: 'V-IAI-3S' },
+        { position: 4, form: 'ὁ', strongs: 'G3588', code: 'T-NSM' },
+        { position: 5, form: 'λόγος', strongs: 'G3056', code: 'N-NSM' },
+      ],
+    })
+
+    const result = await searchPhrase('en arche en ho logos')
+    expect(result.hits[0]?.citation).toBe('John 1:1')
+    expect(result.totalVerses).toBe(1)
+    const components = rpcCalls.find((call) => call.name === 'search_phrase_tokens')
+      ?.p_components as Array<{ numbers: string[] }>
+    expect(components[2].numbers).toContain('G1510')
+    expect(components[2].numbers).not.toContain('G2258')
+  })
+})
+
+describe('the two zero messages', () => {
+  it('never says a phrase is absent when a word could not be resolved', async () => {
+    const unresolved = await searchPhrase('zzzzz qqqq')
+    expect(unresolved.zero?.kind).toBe('unresolved')
+    expect(unresolved.zero?.body).toMatch(/not a statement that the phrase is absent/)
+
+    rpcRows.length = 0
+    const adjacent = await searchPhrase('el shaddai')
+    expect(adjacent.zero?.kind).toBe('not-adjacent')
+    expect(adjacent.zero?.body).toMatch(/consecutive tokens/)
+
+    expect(unresolved.zero?.title).not.toBe(adjacent.zero?.title)
+    expect(unresolved.zero?.body).not.toBe(adjacent.zero?.body)
+    expect(unresolved.zero?.body).not.toMatch(/no verse/i)
+    expect(adjacent.zero?.body).not.toMatch(/could not be resolved/i)
+  })
+
+  it('says a word exists in the catalogue but not in the corpus when that is why', async () => {
+    const attestation: CorpusAttestation = {
+      counts: new Map([
+        ['G1722', 0],
+        ['G2258', 0],
+      ]),
+      forms: new Map(),
+    }
+    const john = parsePhraseQuery('en arche en ho logos')
+    const plan = planPhrase(john.tokens, greekIndex, GREEK, 'greek', attestation)
+    expect(plan.components).toHaveLength(0)
+    expect(plan.unresolved[0].reason).toBe('no entry the corpus carries writes this word')
+    // The catalogue-only failure keeps its own wording, so the two are never
+    // conflated in `zero.unresolved`.
+    const missing = planPhrase(parsePhraseQuery('zzzzz qqqq').tokens, greekIndex, GREEK, 'greek', attestation)
+    expect(missing.unresolved[0].reason).toBe('not a spelling, inflection, or gloss in this catalogue')
+  })
+})
+
+describe('the number in the heading', () => {
+  it('is the database total, not the rows this page returned', async () => {
+    const rows = Array.from({ length: 21 }, (_, index) => ({
+      book: 'Genesis',
+      chapter: 1,
+      verse: index + 1,
+      total: 407,
+      tokens: [
+        { position: 1, form: 'יוֹם', strongs: 'H3117', code: 'HNcmsa' },
+        { position: 2, form: 'הַ/כִּפֻּרִים', strongs: 'H3725', code: 'HTd/Ncmpa' },
+      ],
+    }))
+    rpcRows.push(...rows)
+
+    const first = await searchPhrase('yom kippur', { limit: 20 })
+    expect(first.hits).toHaveLength(20)
+    expect(first.matchedVerses).toBe(21)
+    expect(first.totalVerses).toBe(407)
+    expect(first.totalVerses).not.toBe(first.hits.length)
+    expect(first.totalVerses).not.toBe(first.pageSize)
+    expect(first.hasMore).toBe(true)
+    expect(first.nextOffset).toBe(20)
+    expect(rpcCalls.find((call) => call.name === 'search_phrase_tokens')?.p_offset).toBe(0)
+  })
+
+  it('keeps the same total on the next page', async () => {
+    rpcRows.push(
+      ...Array.from({ length: 21 }, (_, index) => ({
+        book: 'Genesis',
+        chapter: 1,
+        verse: index + 1,
+        total: 407,
+        tokens: [
+          { position: 1, form: 'יוֹם', strongs: 'H3117', code: 'HNcmsa' },
+          { position: 2, form: 'הַ/כִּפֻּרִים', strongs: 'H3725', code: 'HTd/Ncmpa' },
+        ],
+      })),
+    )
+    const second = await searchPhrase('yom kippur', { limit: 20, offset: 20 })
+    expect(second.totalVerses).toBe(407)
+    expect(rpcCalls.find((call) => call.name === 'search_phrase_tokens')?.p_offset).toBe(20)
+  })
+
+  it('counts verses, not match rows: the same verse is cited once', async () => {
+    // The RPC returns one row per verse, but a verse holding the phrase twice
+    // used to come back twice and the list cited it twice while the heading
+    // counted occurrences (903 rows over 828 verses for H3068 + H430).
+    const tokens = [
+      { position: 1, form: 'יוֹם', strongs: 'H3117', code: 'HNcmsa' },
+      { position: 2, form: 'הַ/כִּפֻּרִים', strongs: 'H3725', code: 'HTd/Ncmpa' },
+    ]
+    rpcRows.push(
+      { book: 'Leviticus', chapter: 23, verse: 27, total: 3, tokens },
+      { book: 'Leviticus', chapter: 23, verse: 27, total: 3, tokens },
+      { book: 'Leviticus', chapter: 25, verse: 9, total: 3, tokens },
+    )
+    const result = await searchPhrase('yom kippur')
+    expect(result.totalVerses).toBe(3)
+    expect(result.hits.map((hit) => hit.citation)).toEqual(['Leviticus 23:27', 'Leviticus 25:9'])
+  })
+
+  it('does not print a total when the page is only a zero explanation', async () => {
+    const result = await searchPhrase('zzzzz qqqq')
+    expect(result.zeroOnly).toBe(true)
+    expect(result.totalVerses).toBe(0)
+    expect(result.hasMore).toBe(false)
+  })
+})
+
+describe('English gloss words that the head line does not spell', () => {
+  it('reaches H7462 through its own sense outline', () => {
+    const { components } = plan('the lord is my shepherd')
+    expect(components.map((component) => component.raw)).toEqual(['lord', 'shepherd'])
+    expect(components[1].numbers).toContain('H7462')
+  })
+
+  it('does not read a possessive compound as a gloss', () => {
+    // H7626 “rod, tribe” mentions a shepherd only in “club (of shepherd’s
+    // implement)”. Admitting that put 1 Samuel 10:19 (“the LORD … your tribes”)
+    // under this phrase.
+    const { components } = plan('the lord is my shepherd')
+    expect(components[1].numbers).not.toContain('H7626')
+  })
+
+  it('finds Psalm 23:1', async () => {
+    rpcRows.push({
+      book: 'Psalms',
+      chapter: 23,
+      verse: 1,
+      total: 1,
+      tokens: [
+        { position: 1, form: 'יְהוָה', strongs: 'H3068', code: 'HNp' },
+        { position: 4, form: 'רֹעִ/י', strongs: 'H7462', code: 'HVqrmsc/Sp1cs' },
+      ],
+    })
+    const result = await searchPhrase('the lord is my shepherd')
+    expect(result.hits[0]?.citation).toBe('Psalms 23:1')
+    expect(result.components.at(-1)?.numbers).toContain('H7462')
+  })
+
+  it('reports `still waters` as unresolved, which is what it is', () => {
+    // No function word, so the query reads as transliterations — and neither
+    // `still` nor `waters` is one. The honest state is "not resolved", never
+    // "the text does not contain it".
+    const { components, unresolved } = plan('still waters')
+    expect(components).toHaveLength(0)
+    expect(unresolved.map((item) => item.raw)).toEqual(['still', 'waters'])
+  })
+
+  it('finds Psalm 27:1 for `the lord is my light`', async () => {
+    rpcRows.push({
+      book: 'Psalms',
+      chapter: 27,
+      verse: 1,
+      total: 1,
+      tokens: [
+        { position: 1, form: 'יְהוָה', strongs: 'H3068', code: 'HNp' },
+        { position: 2, form: 'אוֹרִ/י', strongs: 'H216', code: 'HNcbsc/Sp1cs' },
+      ],
+    })
+    const result = await searchPhrase('the lord is my light')
+    expect(result.hits[0]?.citation).toBe('Psalms 27:1')
+    expect(result.components.map((component) => component.raw)).toEqual(['lord', 'light'])
   })
 })

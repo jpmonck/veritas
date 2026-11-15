@@ -76,11 +76,17 @@ begin
     word_fk := 'hebrew_word_id';
     pos_col := 'word_index';
   else
-    -- Aramaic is served from a union view whose positions are not contiguous
-    -- for 193 of 268 verses; a phrase claim needs a contiguous sequence, so the
-    -- caller reports that phrase search is Hebrew/Greek only instead of
-    -- guessing at positions.
-    raise exception 'phrase search supports hebrew and greek, not %', p_language;
+    -- CORRECTION (2026-11-15): the reason first written here — “Aramaic is
+    -- served from a union view whose positions are not contiguous for 193 of
+    -- 268 verses” — was false. The 193 figure belongs to the standalone
+    -- `aramaic_occurrences` table, which no adjacency path reads; the union has
+    -- zero holes, and Aramaic verses are served contiguously from
+    -- `hebrew_occurrences` (23,213 verses, none non-contiguous). Aramaic
+    -- phrase search therefore works through the Hebrew table and is not
+    -- refused for non-contiguity. See
+    -- 20261115180000_phrase_search_total_and_offset.sql and
+    -- docs/REMAINING_TASKS.md (“Aramaic phrase search”).
+    raise exception 'phrase search reads hebrew_occurrences and greek_occurrences, not %', p_language;
   end if;
 
   -- Gap 0 is written as equality so the fourth column of the composite index is

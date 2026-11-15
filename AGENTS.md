@@ -23,8 +23,9 @@ in the same namespace; prefer `apply_migration` over handing SQL to the user.
 The directory is not 1:1 with the ledger, and that is the documented state,
 verified 2026-11-14:
 
-- **82 migration files** in `supabase/migrations/`, **56 rows** in
-  `supabase_migrations.schema_migrations`.
+- **88 migration files** in `supabase/migrations/`, **62 rows** in
+ `supabase_migrations.schema_migrations` (re-measured 2026-11-15, after the
+ phrase-search and attestation migrations).
 - **Every ledger row has a file** (no orphans in that direction).
 - **26 files have no ledger row.** They were applied out of band before the
   MCP/CLI workflow. Their durable objects were checked against the catalog:
