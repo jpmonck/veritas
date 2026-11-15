@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { createClient } from '@/lib/supabase/client'
 import type { User } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
+import { authCallbackUrl } from '@/lib/auth/redirect'
 import { signOutWithTimeout } from '@/lib/auth/sign-out'
 
 interface AuthContextType {
@@ -148,10 +149,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
+      // The link must return the reader to the host they are on, not to the
+      // project's dashboard Site URL — which ships as `http://127.0.0.1:3000`,
+      // so a defaulted link strands every reader on a dead host. The current
+      // path is carried as `next` so a link requested from `/word-study`
+      // comes back to `/word-study`; the callback sanitises it server-side.
+      // `undefined` means "send no override", which is the right answer when
+      // the origin is not a usable http(s) address (a sandboxed frame reports
+      // the literal `"null"`).
+      const emailRedirectTo = authCallbackUrl(
+        window.location.origin,
+        `${window.location.pathname}${window.location.search}`,
+      )
+
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          ...(emailRedirectTo ? { emailRedirectTo } : {}),
           // Sign-in only. Allowing this call to create a user would let anyone
           // mint an account without passing the CAPTCHA on /api/auth/signup,
           // which is the whole point of the bot check.
