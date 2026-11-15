@@ -34,15 +34,27 @@ const HEBREW: PhraseWord[] = [
   { strongsNumber: 'H3117', lemma: 'יוֹם', transliteration: 'yom', definition: 'day', frequency: 2287 },
   { strongsNumber: 'H3118', lemma: 'יוֹם', transliteration: 'yom', definition: 'day (Aramaic)', frequency: 16 },
   { strongsNumber: 'H3725', lemma: 'כִּפֻּרִים', transliteration: 'kippurim', definition: 'atonement', frequency: 8 },
-  { strongsNumber: 'H7218', lemma: 'רֹאשׁ', transliteration: 'rosh', definition: 'head, beginning', frequency: 596 },
+  // The live head lines, verbatim enough to behave the same: H7218's head is
+  // “head: first”, and “beginning” is only in its outline — which is why
+  // `beginning` resolves to H7225 and not to רֹאשׁ.
+  {
+    strongsNumber: 'H7218',
+    lemma: 'רֹאשׁ',
+    transliteration: 'rosh',
+    definition:
+      'head; prince; head: leader; head: top; head: first; head: group\n\n: head 1) head, top, summit, upper part, chief, total, sum, height, front, beginning',
+    frequency: 599,
+  },
   { strongsNumber: 'H8141', lemma: 'שָׁנָה', transliteration: 'shanah', definition: 'year', frequency: 875 },
   { strongsNumber: 'H7676', lemma: 'שַׁבָּת', transliteration: 'shabbat', definition: 'sabbath', frequency: 111 },
-  { strongsNumber: 'H3068', lemma: 'יְהוָה', transliteration: 'YHWH', definition: 'the LORD', frequency: 6828 },
+  { strongsNumber: 'H3068', lemma: 'יְהֹוָה', transliteration: 'YHWH', definition: 'LORD, Yahweh, the covenant name of God, I AM', frequency: 6523 },
+  { strongsNumber: 'H136', lemma: 'אֲדֹנָי', transliteration: 'a.do.nai', definition: 'Lord\n\nLord - a title, spoken in place of Yahweh in Jewish display of reverence', frequency: 445 },
   { strongsNumber: 'H376', lemma: 'אִישׁ', transliteration: 'ish', definition: 'man, husband', frequency: 1638 },
   { strongsNumber: 'H5349', lemma: 'נֹקֵד', transliteration: 'noqed', definition: 'shepherd, sheep raiser', frequency: 2 },
-  // The row that `the lord is my shepherd` needs: its own sense outline says
-  // “to shepherd”, but its head line says “Shepherds”, so only the outline band
-  // reaches Psalm 23:1 (יְהוָה רֹעִי).
+  // The row that `the lord is my shepherd` needs: its own numbered sense says
+  // “to shepherd”, and its head line says “House of Shepherds”. Only the
+  // mention bands reach it, so Psalm 23:1 (יְהוָה רֹעִי) is reported as a wider
+  // reading and never counted as the phrase.
   {
     strongsNumber: 'H7462',
     lemma: 'רָעָה',
@@ -57,6 +69,70 @@ const HEBREW: PhraseWord[] = [
   { strongsNumber: 'H216', lemma: 'אוֹר', transliteration: 'or', definition: 'light\n\n1) light 1a) light of day 1b) light of heavenly luminaries', frequency: 123 },
   { strongsNumber: 'H7225', lemma: 'רֵאשִׁית', transliteration: 'reshit', definition: 'beginning, firstfruits', frequency: 51 },
   { strongsNumber: 'H2896', lemma: 'טוֹב', transliteration: 'tov', definition: 'good', frequency: 559 },
+  // The two Hebrew words behind “still waters”. H5750's own head line is
+  // “still” — the adverb, `yet/again` — and H4496's head line is “resting”,
+  // with the KJV's “still” only in its `Usage:` list. That band is a mention,
+  // so `still waters` may not count Psalm 23:2 as the phrase; `waters of rest`
+  // does, because “rest” is H4496's own head gloss.
+  {
+    strongsNumber: 'H5750',
+    lemma: 'עוֹד',
+    transliteration: 'od',
+    definition: 'still\n\nadv 1) still, yet, again, besides 2) still, yet (of continuance)',
+    frequency: 491,
+  },
+  {
+    strongsNumber: 'H4496',
+    lemma: 'מְנוּחָה',
+    transliteration: 'me.nu.chah',
+    definition:
+      'Nohah; resting\n\nThis name means rest, resting place 1) resting place, rest 1a) resting place 1b) rest, quietness. Usage: comfortable, ease, quiet, rest(-ing place), still.',
+    frequency: 22,
+  },
+  // “everlasting love” is Jeremiah 31:3: עוֹלָם next to אָהַב.
+  {
+    strongsNumber: 'H5769',
+    lemma: 'עוֹלָם',
+    transliteration: 'o.lam',
+    definition: 'forever, everlasting, eternal, ancient, perpetual',
+    frequency: 439,
+  },
+  {
+    strongsNumber: 'H157',
+    lemma: 'אָהַב',
+    transliteration: 'a.hav',
+    definition: 'to love: lover; to love: friend',
+    frequency: 214,
+  },
+  { strongsNumber: 'H160', lemma: 'אַהֲבָה', transliteration: 'a.ha.vah', definition: 'love', frequency: 40 },
+  // “loving kindness” is one word of the text, and its own head gloss is the
+  // compound spelling a reader may type as two words.
+  {
+    strongsNumber: 'H2617',
+    lemma: 'חֶסֶד',
+    transliteration: 'che.sed',
+    definition: 'lovingkindness, mercy, kindness, steadfast love',
+    frequency: 248,
+  },
+  // The over-expansion this round removed: “light” is only in this row's
+  // numbered outline, so it may not make the row a candidate for the word.
+  {
+    strongsNumber: 'H7200',
+    lemma: 'רָאָה',
+    transliteration: 'ra.ah',
+    definition: 'to see\n\n1) to see 1a) to look at 1b) to see the light (fig.)',
+    frequency: 1300,
+  },
+  // A row whose only “goblet” is a numbered sense: the third failure message.
+  // The number is deliberately not H9xxx — that range is the bound-prefix
+  // inventory, and such a row is never a component at all.
+  {
+    strongsNumber: 'H8400',
+    lemma: 'גָּבִיעַ',
+    transliteration: 'ga.vi.a',
+    definition: 'cup\n\n1) cup 1a) a goblet',
+    frequency: 5,
+  },
   { strongsNumber: 'H9003', lemma: 'בְּ', transliteration: 'be', definition: 'in, with (bound preposition)', frequency: 15000 },
 ]
 
@@ -77,11 +153,48 @@ const rpcRows: unknown[] = []
 let countRows: Array<{ counts: Record<string, number> }> = []
 let ownerRows: Array<{ form: string; strongs_number: string; occurrences: number }> = []
 
+/**
+ * What `search_phrase_tokens` would answer for the rows pushed by a test.
+ *
+ * The fixture rows are written with the numbers the verse actually carries, so
+ * the fake RPC has to read `p_components` the way the SQL does — a contiguous
+ * run of tokens whose Strong's numbers are in the component's list. Without
+ * that, a test could not tell a verse reached through a word's identity band
+ * from one reached only through a mention, which is the distinction this suite
+ * exists to pin. A component with an empty list matches nothing, exactly like
+ * the real function.
+ */
+function rowMatches(tokens: Array<{ strongs?: string }>, components: Array<{ numbers: string[] }>): boolean {
+  if (components.length === 0) return false
+  if (components.some((component) => component.numbers.length === 0)) return false
+  for (let start = 0; start + components.length <= tokens.length; start += 1) {
+    let matched = true
+    for (let index = 0; index < components.length; index += 1) {
+      const strongs = String(tokens[start + index]?.strongs ?? '').toUpperCase()
+      if (!components[index].numbers.some((number) => number.toUpperCase() === strongs)) {
+        matched = false
+        break
+      }
+    }
+    if (matched) return true
+  }
+  return false
+}
+
 const fakeClient = {
   rpc: async (name: string, params: Record<string, unknown>) => {
     rpcCalls.push({ name, ...params })
     if (name === 'lexicon_occurrence_counts') return { data: countRows, error: null }
     if (name === 'lexicon_form_owners') return { data: ownerRows, error: null }
+    if (name === 'search_phrase_tokens') {
+      const components = (params.p_components ?? []) as Array<{ numbers: string[] }>
+      const offset = Number(params.p_offset ?? 0)
+      const limit = Number(params.p_limit ?? 20)
+      const matched = (rpcRows as Array<{ tokens?: Array<{ strongs?: string }> }>).filter((row) =>
+        rowMatches(row.tokens ?? [], components),
+      )
+      return { data: matched.slice(offset, offset + limit), error: null }
+    }
     return { data: rpcRows, error: null }
   },
   from: () => {
@@ -89,6 +202,9 @@ const fakeClient = {
       select: () => chain,
       or: () => chain,
       not: () => chain,
+      in: () => chain,
+      eq: () => chain,
+      limit: () => chain,
       then: (resolve: (value: { data: unknown[]; error: null }) => unknown) =>
         resolve({ data: [], error: null }),
     }
@@ -216,10 +332,14 @@ describe('turning a word into candidate numbers', () => {
   it('never treats a bound prefix as a component', () => {
     // H9003 is a lexicon row for the preposition בְּ, and `be` spells it. It is
     // still not a word of the text: the corpus stores it fused inside the token
-    // that carries it, so a component for it could only ever return zero.
+    // that carries it, so a component for it could only ever return zero. Here
+    // `be` reads as the English copula and is dropped, which is also not a
+    // component — the claim under test is that neither reading searches H9003.
     const result = plan('be el')
-    expect(result.components).toHaveLength(0)
-    expect(result.unresolved.map((item) => item.raw)).toEqual(['be'])
+    for (const component of result.components) {
+      expect(component.raw).not.toBe('be')
+      expect(component.numbers).not.toContain('H9003')
+    }
   })
 })
 
@@ -245,7 +365,10 @@ describe('English gloss phrases', () => {
     const { components, dropped } = plan('in the beginning')
     expect(dropped.map((item) => item.raw)).toEqual(['in', 'the'])
     expect(components).toHaveLength(1)
-    expect(components[0].numbers[0]).toBe('H7225')
+    // רֵאשִׁית is the word; רֹאשׁ “head” only mentions “beginning” in its
+    // outline, so it is a wider reading and never the identity of the word.
+    expect(components[0].identifyingNumbers).toContain('H7225')
+    expect(components[0].identifyingNumbers).not.toContain('H7218')
   })
 })
 
@@ -336,6 +459,7 @@ describe('searching the corpus', () => {
       book: 'Nehemiah',
       chapter: 10,
       verse: 32,
+      total: 2,
       tokens: [
         { position: 3, form: 'יוֹם', strongs: 'H3117', code: 'HNcmsa' },
         { position: 4, form: 'הַ/שַּׁבָּת', strongs: 'H7676', code: 'HTd/Ncfsa' },
@@ -346,6 +470,7 @@ describe('searching the corpus', () => {
       book: 'Psalms',
       chapter: 3,
       verse: 1,
+      total: 2,
       tokens: [
         { position: 1, form: 'יוֹם', strongs: 'H3117', code: 'HNcmsa' },
         { position: 2, form: 'שַׁבָּת', strongs: 'H7676', code: 'HNcfsa' },
@@ -354,7 +479,11 @@ describe('searching the corpus', () => {
 
     const result = await searchPhrase('yom shabbat')
     expect(result.hits.map((hit) => hit.citation)).toEqual(['Nehemiah 10:31'])
-    expect(result.matchedVerses).toBe(2)
+    // The count is the database's verse count, so it counts the superscriptioned
+    // verse too — the page says one verse could not be cited rather than
+    // pretending the match did not happen.
+    expect(result.totalVerses).toBe(2)
+    expect(result.matchedVerses).toBe(result.totalVerses)
     expect(result.uncited).toBe(1)
     expect(result.notes.join(' ')).toMatch(/could not be cited/)
   })
@@ -538,7 +667,12 @@ describe('the number in the heading', () => {
 
     const first = await searchPhrase('yom kippur', { limit: 20 })
     expect(first.hits).toHaveLength(20)
-    expect(first.matchedVerses).toBe(21)
+    // P1-b: this field used to be the number of rows this page fetched, so it
+    // reported `limit + 1` (5 → 6, 8 → 9, 20 → 21). It is a count now.
+    expect(first.matchedVerses).not.toBe(21)
+    expect(first.matchedVerses).not.toBe(first.pageSize + 1)
+    expect(first.matchedVerses).toBe(first.totalVerses)
+    expect(first.matchedVerses).toBe(407)
     expect(first.totalVerses).toBe(407)
     expect(first.totalVerses).not.toBe(first.hits.length)
     expect(first.totalVerses).not.toBe(first.pageSize)
@@ -589,13 +723,155 @@ describe('the number in the heading', () => {
     expect(result.totalVerses).toBe(0)
     expect(result.hasMore).toBe(false)
   })
+
+  it('counts 0 for a suppressed tradition name, and reports the adjacent words separately', async () => {
+    // Ezekiel 40:1 writes רֹאשׁ הַשָּׁנָה as an ordinary calendar phrase. The
+    // heading says “No verse contains this phrase”, so the count field must say
+    // 0 too; the adjacent verse lives in `zero.literal`, labelled as not this
+    // name. Carrying the adjacency count in `totalVerses` made the number
+    // contradict the sentence above it.
+    rpcRows.push({
+      book: 'Ezekiel',
+      chapter: 40,
+      verse: 1,
+      total: 1,
+      tokens: [
+        { position: 2, form: 'רֹאשׁ', strongs: 'H7218', code: 'HNcmsa' },
+        { position: 3, form: 'הַ/שָּׁנָה', strongs: 'H8141', code: 'HTd/Ncfsa' },
+      ],
+    })
+    const result = await searchPhrase('rosh hashanah')
+    expect(result.zero?.kind).toBe('tradition-name')
+    expect(result.zero?.title).toBe('No verse contains this phrase')
+    expect(result.totalVerses).toBe(0)
+    expect(result.matchedVerses).toBe(0)
+    expect(result.hits).toHaveLength(0)
+    expect(result.zero?.literal?.count).toBe(1)
+    expect(result.zero?.literal?.examples[0]?.citation).toBe('Ezekiel 40:1')
+    expect(result.zero?.body).toMatch(/not the festival/)
+  })
 })
 
-describe('English gloss words that the head line does not spell', () => {
-  it('reaches H7462 through its own sense outline', () => {
-    const { components } = plan('the lord is my shepherd')
-    expect(components.map((component) => component.raw)).toEqual(['lord', 'shepherd'])
-    expect(components[1].numbers).toContain('H7462')
+describe('English gloss words, with and without a function word', () => {
+  it('reads a phrase with no function word as English', () => {
+    // These all used to fall through to the spelling-only path and then be told
+    // they were “not a spelling, inflection, or gloss in this catalogue”.
+    for (const query of ['lord light', 'still waters', 'everlasting love', 'waters of rest']) {
+      const { components, unresolved } = plan(query)
+      expect(unresolved).toHaveLength(0)
+      expect(components).toHaveLength(2)
+    }
+  })
+
+  it('keeps a transliteration that no gloss resolves out of English mode', () => {
+    expect(plan('el shaddai').english).toBe(false)
+    expect(plan('yom kippur').english).toBe(false)
+  })
+
+  it('counts a bare head-line gloss, and only MENTIONS what is in the outline', () => {
+    const { components } = plan('the lord is my light')
+    const light = components.find((component) => component.raw === 'light')
+    expect(light?.identifyingNumbers).toContain('H216')
+    // H7200 “to see” mentions light only in its numbered outline.
+    expect(light?.identifyingNumbers).not.toContain('H7200')
+    expect(light?.mentionNumbers).toContain('H7200')
+    // The bands are never summed into one list: the count reads the first only.
+    expect(light?.numbers).toEqual([...(light?.identifyingNumbers ?? []), ...(light?.mentionNumbers ?? [])])
+  })
+
+  it('reaches H4496 in `waters of rest`, and only as a mention in `still waters`', () => {
+    // “rest” is H4496's own head gloss; “still” is H5750's, and H4496 carries
+    // “still” only in its `Usage:` list. That is why one phrasing finds Psalm
+    // 23:2 as the phrase and the other does not.
+    const rest = plan('waters of rest')
+    expect(rest.components.map((component) => component.raw)).toEqual(['waters', 'rest'])
+    expect(rest.components[1].identifyingNumbers).toContain('H4496')
+
+    const still = plan('still waters')
+    expect(still.components.map((component) => component.raw)).toEqual(['still', 'waters'])
+    expect(still.components[0].identifyingNumbers).toContain('H5750')
+    expect(still.components[0].identifyingNumbers).not.toContain('H4496')
+    expect(still.components[0].mentionNumbers).toContain('H4496')
+  })
+
+  it('finds Psalm 23:2 for `waters of rest`', async () => {
+    rpcRows.push({
+      book: 'Psalms',
+      chapter: 23,
+      verse: 2,
+      total: 1,
+      tokens: [
+        { position: 5, form: 'מֵי', strongs: 'H4325', code: 'HNcmpc' },
+        { position: 6, form: 'מְנֻחוֹת', strongs: 'H4496', code: 'HNcfpa' },
+      ],
+    })
+    const result = await searchPhrase('waters of rest')
+    expect(result.hits.map((hit) => hit.citation)).toEqual(['Psalms 23:2'])
+    expect(result.totalVerses).toBe(1)
+  })
+
+  it('does not reorder `still waters`, so Psalm 23:2 is not a hit — `waters of rest` is', async () => {
+    // Psalm 23:2 is מֵי מְנֻחוֹת — waters, THEN rest. “still waters” types the
+    // two words the other way round, and phrase search refuses to reorder, so
+    // the verse is not a match for this phrasing and the wider class must not
+    // claim it either. “still” reaches H4496 only through the entry's `Usage:`
+    // list (a mention), which is why the phrasing that keeps the text's order,
+    // `waters of rest` (asserted above), is the one that finds Psalm 23:2.
+    const tokens = [
+      { position: 3, form: 'עוֹד', strongs: 'H5750', code: 'HNcmpa' },
+      { position: 4, form: 'הַ/מַּיִם', strongs: 'H4325', code: 'HTd/Ncmpa' },
+    ]
+    rpcRows.push(
+      { book: 'Genesis', chapter: 9, verse: 11, total: 2, tokens },
+      { book: 'Genesis', chapter: 9, verse: 15, total: 2, tokens },
+      {
+        book: 'Psalms',
+        chapter: 23,
+        verse: 2,
+        total: 2,
+        tokens: [
+          { position: 5, form: 'מֵי', strongs: 'H4325', code: 'HNcmpc' },
+          { position: 6, form: 'מְנֻחוֹת', strongs: 'H4496', code: 'HNcfpa' },
+        ],
+      },
+    )
+    const result = await searchPhrase('still waters')
+    expect(result.totalVerses).toBe(2)
+    expect(result.hits.map((hit) => hit.citation)).toEqual(['Genesis 9:11', 'Genesis 9:15'])
+    const claimed = [
+      ...result.hits.map((hit) => hit.citation),
+      ...(result.wider?.examples ?? []).map((hit) => hit.citation),
+      ...(result.wider?.readings ?? []).map((item) => item.example.citation),
+    ]
+    expect(claimed).not.toContain('Psalms 23:2')
+    // The wider class names only entries a verse in the window actually used.
+    expect(result.wider?.readings?.some((item) => item.strongs === 'H4496')).toBeFalsy()
+  })
+
+  it('finds Jeremiah 31:3 for `everlasting love`', async () => {
+    rpcRows.push({
+      book: 'Jeremiah',
+      chapter: 31,
+      verse: 3,
+      total: 1,
+      tokens: [
+        { position: 6, form: 'עוֹלָם', strongs: 'H5769', code: 'HNcmsa' },
+        { position: 7, form: 'אֲהַבְתִּ/יךְ', strongs: 'H157', code: 'HVqp1cs/Sp2fs' },
+      ],
+    })
+    const result = await searchPhrase('everlasting love')
+    expect(result.hits.map((hit) => hit.citation)).toEqual(['Jeremiah 31:3'])
+    const love = result.components.find((component) => component.raw === 'love')
+    expect(love?.identifyingNumbers).toEqual(expect.arrayContaining(['H157', 'H160']))
+  })
+
+  it('reads `loving kindness` as one word of the text', () => {
+    // חֶסֶד is one token; no adjacency of two tokens can ever answer it.
+    const { components, unresolved } = plan('loving kindness')
+    expect(unresolved).toHaveLength(0)
+    expect(components).toHaveLength(1)
+    expect(components[0].compound).toBe(true)
+    expect(components[0].identifyingNumbers).toEqual(['H2617'])
   })
 
   it('does not read a possessive compound as a gloss', () => {
@@ -606,7 +882,7 @@ describe('English gloss words that the head line does not spell', () => {
     expect(components[1].numbers).not.toContain('H7626')
   })
 
-  it('finds Psalm 23:1', async () => {
+  it('puts Psalm 23:1 in the wider class, never in the phrase count', async () => {
     rpcRows.push({
       book: 'Psalms',
       chapter: 23,
@@ -618,17 +894,21 @@ describe('English gloss words that the head line does not spell', () => {
       ],
     })
     const result = await searchPhrase('the lord is my shepherd')
-    expect(result.hits[0]?.citation).toBe('Psalms 23:1')
-    expect(result.components.at(-1)?.numbers).toContain('H7462')
-  })
-
-  it('reports `still waters` as unresolved, which is what it is', () => {
-    // No function word, so the query reads as transliterations — and neither
-    // `still` nor `waters` is one. The honest state is "not resolved", never
-    // "the text does not contain it".
-    const { components, unresolved } = plan('still waters')
-    expect(components).toHaveLength(0)
-    expect(unresolved.map((item) => item.raw)).toEqual(['still', 'waters'])
+    // H7462's head line does not state “shepherd” (its head is the place name
+    // “House of Shepherds”); only its numbered sense does. So the phrase is not
+    // counted, and the verse that reaches it is labelled for what it is.
+    expect(result.hits).toHaveLength(0)
+    expect(result.totalVerses).toBe(0)
+    expect(result.matchedVerses).toBe(0)
+    expect(result.wider?.examples[0]?.citation).toBe('Psalms 23:1')
+    expect(result.wider?.words.every((word) => word.tier > 2)).toBe(true)
+    expect(result.wider?.note).toMatch(/not part of the count above/)
+    // The class says WHICH entry it rests on, and shows the verse under it.
+    const reading = result.wider?.readings?.find((item) => item.strongs === 'H7462')
+    expect(reading?.raw).toBe('shepherd')
+    expect(reading?.example.citation).toBe('Psalms 23:1')
+    expect(reading?.wording).toBeTruthy()
+    expect(result.wider?.words.map((word) => word.entry)).toContain(reading?.entry)
   })
 
   it('finds Psalm 27:1 for `the lord is my light`', async () => {
@@ -645,5 +925,28 @@ describe('English gloss words that the head line does not spell', () => {
     const result = await searchPhrase('the lord is my light')
     expect(result.hits[0]?.citation).toBe('Psalms 27:1')
     expect(result.components.map((component) => component.raw)).toEqual(['lord', 'light'])
+  })
+})
+
+describe('the three failure messages', () => {
+  it('are three different strings, and none claims a catalogue miss it did not measure', async () => {
+    // (b) nothing in the catalogue reads the word.
+    const missing = await searchPhrase('zzzzz qqqq')
+    const missingReason = missing.zero?.unresolved?.[0]?.reason ?? ''
+    expect(missingReason).toBe('not a spelling, inflection, or gloss in this catalogue')
+
+    // (c) the word is in the catalogue, but only as a mention of an entry.
+    const below = await searchPhrase('goblet light')
+    const belowReason = below.zero?.unresolved?.[0]?.reason ?? ''
+    expect(below.zero?.kind).toBe('below-identity')
+    expect(belowReason).toMatch(/band 4/)
+    expect(belowReason).not.toMatch(/not a spelling, inflection, or gloss/)
+
+    expect(missingReason).not.toBe(belowReason)
+    // (a) is the zero itself: the words resolve, the text has no such sequence.
+    const adjacent = await searchPhrase('el shaddai')
+    expect(adjacent.zero?.kind).toBe('not-adjacent')
+    expect(adjacent.zero?.title).not.toBe(below.zero?.title)
+    expect(adjacent.zero?.body).not.toMatch(/could not be resolved/)
   })
 })

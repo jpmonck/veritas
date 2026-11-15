@@ -970,7 +970,7 @@ before).
 | --- | --- |
 | `el shaddai` | 11 verses: Gen 17:1, 28:3, 35:11, 43:14, 48:3, Exod 6:3 (אֵל שַׁדַּי) plus Job 8:5, 13:3, 15:25, 35:13, Ezek 10:5 (prepositional וְ/אֶל שַׁדַּי). |
 | `yom kippur` | 3 verses: Lev 23:27, 23:28, 25:9. `yom hakippurim` narrows to 2 (23:27, 25:9) by requiring the article. |
-| `rosh hashanah` | **0 verses.** One verse has the two words adjacent (Ezek 40:1, בְּ/רֹאשׁ הַ/שָּׁנָה) and is shown only as an explanation of the zero. |
+| `rosh hashanah` | **0 verses.** One verse has the two words adjacent (Ezek 40:1, בְּ/רֹאשׁ הַ/שָּׁנָה) and is shown only as an explanation of the zero. `totalVerses`/`matchedVerses` are **0** for it too: the count once carried the adjacency total (1) while the heading said “No verse contains this phrase”, so the field contradicted the sentence above it. The adjacent verse now lives only in `zero.literal`, labelled “they are not this name”. |
 
 `el` is one Latin string for two words — אֵל “God” (H410) and the preposition
 אֶל (H413). Both are searched, each line prints the pointed form and number the
@@ -1102,13 +1102,25 @@ single-word path is unchanged: it returns a ranked list of entries, where
 G1722 ἐν (2,752) already outranks the ghost at the same band by frequency, and
 no entry is hidden.
 
-### The heading states the true total (2026-11-15)
+### The heading states the true total — of what, exactly (corrected 2026-11-15)
 
 `20261115180000_phrase_search_total_and_offset.sql` adds `p_offset` and
 `count(*) over ()` as `total` on every returned row. The previous caller asked
 for `offset + page + 1` rows and the UI printed that length as “N verses contain
-this phrase”, so the heading showed the page size (21) and grew by 20 per click
-while the true counts were 407 / 216 / 768.
+this phrase”, so the heading showed the page size (21) and grew by 20 per click.
+That defect was **paging**, and it was fixed.
+
+**It did not make the heading truthful about the phrase.** The number was a
+count of verses in which *any candidate number of each word* stood next to any
+candidate of the next — and each word expanded to as many as twelve numbers
+down to the entry's numbered sense outline (`LEXICON_RANK.usageMention`, band 4).
+So `the lord is my light` printed **66** verses while independent strict
+token-adjacency over the words' own identity bands returns **5** (Psalm 27:1,
+89:16, 118:27, Isaiah 60:19, Micah 7:8), and Psalm 27:1 sat at position 29 behind
+Genesis 8:8, 24:27, 32:5 and 1 Samuel 25:28. The same over-count printed 81 for
+`water of life` (identity: **13**) and 1,349 for `the lord god` (identity:
+**844**). A count of loose candidates is not a count of the phrase, however
+steadily it pages. The fix is the next section.
 
 - `total` comes from the database window count, computed over the whole match
   set before `LIMIT`/`OFFSET`; `nextOffset` comes from the rows served.
@@ -1133,6 +1145,160 @@ while the true counts were 407 / 216 / 768.
   **100 ms** at offset 400 for that pair — the pre-existing dynamic join and the
   canonical book sort, not the count, and the same order of magnitude as the
   ~122 ms recorded before the dedupe.
+
+### The headline counts the phrase, not its candidate list (2026-11-15)
+
+The count defect was not paging (that was the previous round); it was what the
+count counted. `planPhrase` gave each English word every band down to the
+entry's numbered sense outline, and any adjacent pair of candidates counted, so
+the heading was a count of loose candidates. `the lord is my light` measured:
+
+| word | identity (bands 0–2) | mentions (bands 3–5) |
+| --- | --- | --- |
+| `lord` | 7 — H3068, H136, H113, H3050, H5633, H4756, H1376 | 29 — H5945 (band 3); H7200 “to see”, H6635 “host”, H410, H3069, H7706… (band 4); H8269, H7991, H7229, H7300 (band 5) |
+| `light` | 6 — H216, H215, H3974, H219, H5094, H5105 | 29 — H1004 “house”, H4672, H1984, H7043… (band 4); H5927, H5307, H3381, H5216… (band 5) |
+
+**The rule now.** A component is counted only through `identifyingNumbers`:
+Strong's number, stored spelling/alias, prefix, plural, the entry's **own bare
+head gloss** (one word, or `to <verb>` — `water`, `to love`, `first: beginning`),
+and for Greek the single-word `KJV:` rendering. Bands 3–5 (another head-line
+term, the numbered sense outline, the `Usage:` rendering list) become
+`mentionNumbers`, are searched **separately**, and appear as a distinct
+`wider` class with its own count, its own label, and never a digit in the
+headline. The reference prose (band 10) is not read at all.
+
+Why this cannot silently drop a real word: the bands it removes are exactly the
+ones whose text is about *other* things. H7200 רָאָה “to see” mentions light in
+“1b) to see the light (fig.)”; H1004 “house” mentions it in “house of light”;
+H7462's head is the place name **House of Shepherds**, and only its outline says
+“to shepherd”. A verse reached through such a mention can be listed, with its
+band named, but it cannot be counted as the phrase the reader typed — and the
+counts below show the difference is 62 verses on one phrase.
+
+| query | before (candidates) | after: counted (identity) | after: wider class |
+| --- | --- | --- | --- |
+| `the lord is my light` | 66, Psalm 27:1 at #29 | **5** — Psalm 27:1 (#1), 89:16, 118:27, Isaiah 60:19, Micah 7:8 | 129 |
+| `the lord god` | 1,349 | **844** | 1,814 |
+| `water of life` | 81, first hit Genesis 12:5 | **13** | 112 |
+| `waters of rest` | Exodus 17:3 (H3885 לוּן) | **1** — Psalm 23:2 (H4325 + H4496) | 94 |
+| `still waters` | 0, both words “unresolved” | **2** — Genesis 9:11, 9:15 (H5750 + H4325) | 77 |
+| `everlasting love` | 0, both words “unresolved” | **1** — Jeremiah 31:3 (H5769 + H157) | 46 |
+| `loving kindness` | 0, both words “unresolved” | one token: חֶסֶד H2617 (Lev 20:17, Num 14:18, 14:19 named) | — |
+| `the lord is my shepherd` | shipped count mixed the outline | **0** | 3 — Psalm 23:1 (#1), Jeremiah 31:23, 50:7 |
+| `lord light` | 0, “not a spelling, inflection, or gloss” | **5**, same as `the lord is my light` | 129 |
+
+The 5 for `the lord is my light` is a superset of the verifier's 4: the fifth is
+Psalm 118:27, where the adjacent word is the verb H215 אוֹר “to give light”, whose
+own head gloss is `light`. Read `light` as the noun H216 alone and the count is
+4. (The table's `89:16` is the verse's Hebrew number; the UI cites the same verse
+as Psalm 89:15.)
+
+`the lord god` measures **844**, not the verifier's 829, and the difference is
+the identity set, not looseness. Adjacent pairs by number, measured with
+`execute_sql`: H3068 + H430 = 828, H3068 + H410 = 8, H136 אֲדֹנָי + H430 = 6,
+H136 + H410 = 2, H113 + H410 = 1, H3050 יָהּ + H430 = 1 (two verses overlap, so
+the union is 844). Adonai and Yah are entries whose own head gloss is `Lord`,
+which is the rule; a count keyed to H3068 + H430 alone is the 829.
+
+`matchedVerses` was the same kind of falsehood in another field: it was the
+number of rows the page fetched, so it reported `limit + 1` (5 → 6, 8 → 9,
+20 → 21). Nothing rendered it, which is the only reason no reader saw it. It is
+`totalVerses` now, and `tests/services/phrase-search.test.ts` asserts
+`matchedVerses === totalVerses` and `!== pageSize + 1` on a fixture whose total
+(407) is far larger than the page.
+
+`still waters` cannot reach Psalm 23:2 in this engine, and that is not a missing
+sense: the Hebrew is מֵי מְנֻחוֹת, **waters then rest**, and phrase search never
+reorders the reader's words. `waters of rest` — the order the text writes — finds
+Psalm 23:2 as its only counted verse. `still` is H4496's KJV `Usage:` rendering,
+not its head gloss (`resting`), so the verses where a “still”-rendered word
+precedes a water word (Genesis 9:11, 9:15 for the adverb H5750) are what the two
+words actually say; the 77 verses where the mention band reaches a pairing are
+listed as the wider class.
+
+#### The wider class now names the entry that widened it (2026-11-15)
+
+A count and four canonically-early examples were not checkable: for
+`the lord is my light` the block showed Genesis 8:8 etc. and said “H7200”, with
+no way to see which of the 29 mention candidates each verse rested on. The class
+now reads `WIDER_READ_ROWS = 160` rows and attributes each one to the token whose
+number is a **mention** of its component — never an identity number, so a verse
+the headline already counts can never be claimed twice. `wider.readings` is one
+verse per entry found (max 6) and the block prints:
+
+```
+ONE VERSE PER READING THE CLASS RESTS ON
+lord → רָאָה (H7200) · the entry's numbered sense outline (band 4) — Genesis 8:8
+light → בֵּית (H1004) · the entry's numbered sense outline (band 4) — Genesis 24:27
+```
+
+`wider.words` is derived from those same readings, so it names only entries a
+verse in the window actually used. Naming the first mention candidate instead had
+credited H4496 for `still waters`, where no verse in the class rests on it.
+
+#### Two copy falsehoods on the same page
+
+- The entry list under a phrase result said **“No entry matched”** while five
+  verses were shown above it. The list answers one word at a time, so the
+  sentence is now only printed when the query is one word, and the page
+  description says “the entry list below answers one word at a time” instead of
+  “still answers the words on their own” (which the multi-word path never did).
+- `rosh hashanah`'s `totalVerses` was 1 under a heading that said “No verse
+  contains this phrase”; it is 0 now (see the table above).
+
+#### The three zero messages, verbatim
+
+Each reason is measured before it is printed; none may claim the catalogue
+lacks a word that was found.
+
+| case | `zero.kind` | title | what it says about the word |
+| --- | --- | --- | --- |
+| resolved, but no verse has them adjacent | `not-adjacent` | No verse has these words next to each other | — (names the entries and says the corpus writes no such sequence) |
+| not in the catalogue at all | `unresolved` | One or more words could not be resolved | `not a spelling, inflection, or gloss in this catalogue` |
+| in the catalogue, but only to an entry the corpus never carries | `unresolved` | One or more words could not be resolved to an entry the corpus carries | `no entry the corpus carries writes this word` |
+| found only in a mention band | `below-identity` | One word is not counted at the entry’s own sense | `found in גָּבִיעַ (H8400), at the entry's numbered sense outline (band 4) — a mention, not the entry stating the word, so it is not counted as this word` |
+
+The fourth is `phraseUnresolvedBelowIdentity(tier, entry)` and names both the
+entry and the band, so the reader can check the claim. The catalogue-miss
+wording is only printed when both the spelling and the gloss search actually
+returned nothing.
+
+#### The English gate no longer needs a function word
+
+`english` used to require a particle (`the`, `is`, `my`, `of`), so `lord light`,
+`still waters`, `living water`, `loving kindness` and `everlasting love` fell
+through to the spelling-only path and were then told they were “not a spelling,
+inflection, or gloss in this catalogue” — about words the same build had just
+glossed inside `the lord is my light`. The rule is now: a Latin query is English
+when **two or more of its words resolve to a gloss and not to a strong spelling**,
+or when it contains a function word at all. Two, because one gloss hit does not
+distinguish English from a transliteration the catalogue happens to gloss; and a
+query whose words are all spellings (`el shaddai`, `yom kippur`, `bar enash`)
+never reaches the threshold, so those keep their Hebrew reading.
+
+#### Why H4496's “rest” was rejected and לוּן's was not
+
+`waters of rest` returned Exodus 17:3 (the wilderness thirst-murmuring) because
+“rest” was not found where the entry *states* it. H4496's head line is
+**`Nohah; resting`**, its middle is prose (“This name means rest, resting
+place …”), and “rest” appears as a `Usage:` rendering. The old locator read one
+`gloss` string and placed the hit in the prose band (rejected) or in the outline
+band (admitted at the same weight as a head gloss), while H3885 לוּן “to lodge”
+carries “rest” in its numbered outline and so won the slot. Two changes fixed it:
+
+1. `glossStems` folds English inflection on **both** sides, so `rest` reaches
+   `resting` — the entry's own leading head gloss — and H4496 becomes an
+   identity candidate (`identifying: true`, band 1, `principal`).
+2. The head line is read as **bare gloss terms** (`headGlossMatch`), not as free
+   prose, and the outline/`Usage:` bands no longer compete for a counted slot.
+   H3885's “rest” stays a mention, so Exodus 17:3 moves to the wider class and
+   Psalm 23:2 is the one counted verse.
+
+`loving kindness` is the same lesson in another shape: חֶסֶד is **one token**, so
+no two-token adjacency can ever answer it. Adjacent Latin words are now tried as
+one word (`loving` + `kindness` → `lovingkindness`, H2617's leading gloss) before
+resolution, and the merge happens only when the joined spelling identifies an
+entry.
 
 ### Aramaic phrase search (corrected 2026-11-15)
 

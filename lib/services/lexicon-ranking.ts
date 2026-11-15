@@ -563,6 +563,207 @@ export function locateGlossMatch(
   return null
 }
 
+/* ---------------------------------------------------------------------------
+ * The band a *phrase component* earns from an English gloss word
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Why this is a separate function from `locateGlossMatch`
+ * ------------------------------------------------------
+ * Single-word search may rank a word on *any* part of the entry, because its
+ * answer is a ranked list: the reader sees the order and decides. A phrase
+ * component is different in kind — it is **a claim that the text's token is
+ * this word**, and the verse is cited without a ranking to soften it. So the
+ * only bands a phrase component may count on are the ones that state an
+ * identity:
+ *
+ *   · a **head gloss term that is one bare word** (or `to <verb>`, this
+ *     corpus's shape for a verb's gloss, or `word: qualifier`). A head line is
+ *     a gloss list; a term of one word is a gloss, not prose. This is why
+ *     H5769's `forever, everlasting, eternal, ancient, perpetual` identifies
+ *     `everlasting`, and why a *mention* inside `the covenant name of God`
+ *     does not identify `god` for H3068;
+ *   · the **exact spelling / number**, handled by the caller in band 0–2;
+ *   · Greek's `KJV:` **rendering list**, which for Greek rows *is* the gloss
+ *     list (a single-word item is a rendering; `locateGlossMatch` already
+ *     ranks it at band 2).
+ *
+ * Every other place the word can appear — a head term of two or more words, a
+ * numbered sense outline, the `Usage:` rendering list of a Hebrew row, the
+ * reference prose — is a **mention**. Those are not dropped: the caller keeps
+ * them in a separate, separately-labelled class, never in the headline count.
+ *
+ * The distinction is textual (the shape of the term), not per-word, and it
+ * cannot drop a real word silently: a word reachable only through a mention is
+ * reported as such, with its band, instead of being counted as the word.
+ */
+export interface PhraseGlossMatch {
+  /** Relevance band, same scale as `LEXICON_RANK`. */
+  tier: number
+  region: GlossRegion
+  /** True when the band states an identity (bands 1–2), not a mention (3–10). */
+  identifying: boolean
+  /** The entry's own leading gloss, for the wider-class note. */
+  principal: boolean
+}
+
+/** Bands at or below this one are an identity claim, not a mention. */
+export const PHRASE_IDENTITY_MAX_TIER = 2
+
+/**
+ * The English lemma forms a gloss word may stand for.
+ *
+ * The catalogue writes a head gloss in the lemma (`water`, `resting`,
+ * `shepherd`) while a reader types the inflected form (`waters`) or the base
+ * (`rest`). Folding **both sides** to the same small set is what lets
+ * `waters` reach H4325's `water` and `rest` reach H4496's `resting` without
+ * any hand-written synonym list. Only the productive English endings are
+ * folded; a word under three letters is not a gloss at all.
+ */
+export function glossStems(value: string): Set<string> {
+  const word = foldGlossWord(value)
+  const stems = new Set<string>()
+  if (word.length < 3) return stems
+  const add = (stem: string) => {
+    if (stem.length >= 3) stems.add(stem)
+  }
+  stems.add(word)
+  if (word.length >= 5 && word.endsWith('ies')) add(`${word.slice(0, -3)}y`)
+  if (word.length >= 5 && word.endsWith('es')) add(word.slice(0, -2))
+  if (word.length >= 4 && word.endsWith('s') && !word.endsWith('ss')) add(word.slice(0, -1))
+  if (word.length >= 6 && word.endsWith('ing')) {
+    const base = word.slice(0, -3)
+    add(base)
+    add(`${base}e`)
+  }
+  if (word.length >= 5 && word.endsWith('ed')) {
+    const base = word.slice(0, -2)
+    add(base)
+    add(`${base}e`)
+  }
+  return stems
+}
+
+/** True when two gloss words are the same English word in another form. */
+export function sameGlossWord(left: string, right: string): boolean {
+  const first = glossStems(left)
+  if (first.size === 0) return false
+  for (const stem of glossStems(right)) {
+    if (first.has(stem)) return true
+  }
+  return false
+}
+
+/**
+ * The words of one head term, when that term is a bare gloss.
+ *
+ * `water` → `water`; `to love` → `love` (this corpus writes a verb's gloss with
+ * `to`); `first: beginning` → both segments are read the same way. A term of
+ * two or more words that is not `to <verb>` is prose (`the covenant name of
+ * God`, `divine beings`, `his father`) and is not a gloss.
+ */
+function bareGlossWords(term: string): string[] {
+  const words: string[] = []
+  for (const segment of term.split(':')) {
+    const tokens = foldGlossText(segment).match(/[a-z]+/g) ?? []
+    if (tokens.length === 0) continue
+    if (tokens.length === 1) {
+      words.push(tokens[0])
+      continue
+    }
+    if (tokens.length === 2 && tokens[0] === 'to') words.push(tokens[1])
+  }
+  return words
+}
+
+/**
+ * Does a head line contain the query as one of its bare gloss terms?
+ */
+function headGlossMatch(head: string, stems: Set<string>): boolean {
+  if (!head || stems.size === 0) return false
+  for (const term of head.split(/[,;|]/)) {
+    for (const word of bareGlossWords(term)) {
+      for (const stem of glossStems(word)) {
+        if (stems.has(stem)) return true
+      }
+    }
+  }
+  return false
+}
+
+/** Does a region contain the query as a whole word, in any English form? */
+function regionGlossMatch(region: string, stems: Set<string>): boolean {
+  if (!region || stems.size === 0) return false
+  for (const token of foldGlossText(region).split(/[^a-z]+/)) {
+    if (token.length < 3) continue
+    for (const stem of glossStems(token)) {
+      if (stems.has(stem)) return true
+    }
+  }
+  return false
+}
+
+export function locatePhraseGloss(
+  definition: string,
+  query: string,
+  language: 'greek' | 'hebrew' = 'hebrew',
+): PhraseGlossMatch | null {
+  if (!definition) return null
+  const stems = glossStems(query)
+  if (stems.size === 0) return null
+  // Cheap filter: the word has to be somewhere in the field for any band to
+  // fire. A stem is a prefix of the word in every case this function handles,
+  // so testing the full word would miss `rest`/`resting`; test the region for
+  // any of the stems instead.
+  const folded = foldGlossText(definition)
+  let present = false
+  for (const stem of stems) {
+    if (folded.includes(stem)) {
+      present = true
+      break
+    }
+  }
+  if (!present) return null
+
+  const regions = splitGlossRegions(definition)
+
+  if (language === 'greek') {
+    // Greek rows: the rendering list is the gloss list (see `locateGlossMatch`).
+    const gloss = locateGlossMatch(definition, query, 'greek')
+    if (!gloss) return null
+    const tier = glossTier(gloss, true)
+    return {
+      tier,
+      region: gloss.region,
+      identifying: tier <= PHRASE_IDENTITY_MAX_TIER,
+      principal: gloss.principal,
+    }
+  }
+
+  const principal = principalHeadWords(regions.head)
+  const bare = headGlossMatch(regions.head, stems)
+  if (bare) {
+    let leading = false
+    for (const word of principal) {
+      if (sameGlossWord(word, query)) leading = true
+    }
+    return { tier: LEXICON_RANK.headSense, region: 'head', identifying: true, principal: leading }
+  }
+  if (regionGlossMatch(regions.head, stems)) {
+    return { tier: LEXICON_RANK.headMention, region: 'head', identifying: false, principal: false }
+  }
+  if (regionGlossMatch(regions.outline, stems)) {
+    return { tier: LEXICON_RANK.outlineSense, region: 'outline', identifying: false, principal: false }
+  }
+  if (regionGlossMatch(regions.usage, stems)) {
+    return { tier: LEXICON_RANK.usageSense, region: 'usage', identifying: false, principal: false }
+  }
+  if (regionGlossMatch(regions.reference, stems)) {
+    return { tier: LEXICON_RANK.referenceMention, region: 'reference', identifying: false, principal: false }
+  }
+  return null
+}
+
 /** The region a single-word gloss query matches, strongest first, or `null`. */
 export function matchingGlossRegion(
   definition: string,

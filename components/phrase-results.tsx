@@ -86,8 +86,9 @@ export function PhraseResults({ query }: { query: string }) {
 
   const found = result.intent === 'phrase' && hits.length > 0
   // The number the database counted across the whole window. Never `hits.length`
-  // and never `matchedVerses`, which is only the rows this page asked for.
-  const total = result.totalVerses > 0 ? result.totalVerses : result.matchedVerses
+  // and never `matchedVerses`, which is now the same count but was once the page
+  // length; `totalVerses` is the field with that meaning and no other history.
+  const total = result.totalVerses
   const heading = found
     ? `${total} ${total === 1 ? 'verse contains' : 'verses contain'} this phrase`
     : result.zero?.title ?? 'No verse contains this phrase'
@@ -143,6 +144,10 @@ export function PhraseResults({ query }: { query: string }) {
         </ol>
       ) : null}
 
+      {result.wider && result.wider.totalVerses > 0 ? (
+        <WiderClass wider={result.wider} />
+      ) : null}
+
       {result.notes.length > 0 ? (
         <ul className="mt-3 space-y-1">
           {result.notes.map((note) => (
@@ -167,6 +172,64 @@ export function PhraseResults({ query }: { query: string }) {
         </div>
       ) : null}
     </section>
+  )
+}
+
+/**
+ * Verses that match only a band that MENTIONS a word — never part of the count
+ * above.
+ *
+ * The number here is the database's count for that wider reading, so it is a
+ * count of something that was actually searched. The block exists because the
+ * count above it used to include these verses: “the lord is my light” said 66
+ * when 4 contain the phrase, and the other 62 were verses where an entry's
+ * outline happens to mention “light”. Saying so, with the band and examples, is
+ * the honest version of that number — not deleting it.
+ */
+function WiderClass({ wider }: { wider: NonNullable<PhraseSearchResult['wider']> }) {
+  return (
+    <div className="mt-4 rounded-md border border-dashed border-border/60 px-3 py-3">
+      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+        Read wider — not counted above
+      </p>
+      <p className="mt-1 text-xs leading-relaxed">{wider.note}</p>
+      <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+        {wider.words.map((word) => (
+          <li key={`${word.raw}-${word.entry}`}>
+            <span className="font-medium text-foreground">{word.raw}</span> → {word.entry} ·{' '}
+            {word.region.replace('_', ' ')} (band {word.tier}) · {word.numbers.length}{' '}
+            {word.numbers.length === 1 ? 'entry' : 'entries'}
+          </li>
+        ))}
+      </ul>
+      {wider.readings && wider.readings.length > 0 ? (
+        <div className="mt-3">
+          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+            One verse per reading the class rests on
+          </p>
+          <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
+            {wider.readings.map((reading) => (
+              <li key={`${reading.raw}-${reading.entry}`}>
+                <span className="font-medium text-foreground">{reading.raw}</span> → {reading.entry} ·{' '}
+                {reading.wording} (band {reading.tier}) — {reading.example.citation}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {wider.examples.length > 0 ? (
+        <>
+          <p className="mt-2 text-[11px] uppercase tracking-wide text-muted-foreground">
+            Examples of that wider reading
+          </p>
+          <ol className="mt-1 divide-y divide-border/60 border-y border-border/60">
+            {wider.examples.map((hit) => (
+              <PhraseHit key={`wider-${hit.language}-${hit.citation}`} hit={hit} />
+            ))}
+          </ol>
+        </>
+      ) : null}
+    </div>
   )
 }
 
@@ -256,6 +319,27 @@ function ZeroState({ result }: { result: PhraseSearchResult }) {
                     </li>
                   ))}
                 </ul>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {zero.occurrences ? (
+        <div className="mt-3">
+          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+            {zero.occurrences.label}
+          </p>
+          <ul className="mt-1 text-xs text-muted-foreground">
+            {zero.occurrences.verses.map((verse) => (
+              <li key={verse.citation}>
+                {verse.citation}
+                <span
+                  className="ml-2 font-serif text-sm"
+                  dir={/[\u0590-\u05FF]/.test(verse.form) ? 'rtl' : 'ltr'}
+                >
+                  {verse.form}
+                </span>
               </li>
             ))}
           </ul>

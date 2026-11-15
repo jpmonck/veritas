@@ -101,8 +101,8 @@ export function LexiconBrowser() {
           </p>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Two or more words are read as a phrase: the verses where those words are consecutive tokens, in that
-            order, with the article and other bound prefixes allowed inside a token. The entry list below still
-            answers the words on their own.
+            order, with the article and other bound prefixes allowed inside a token. The entry list below answers
+            one word at a time.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {LANGUAGES.map((item) => (
@@ -185,7 +185,7 @@ export function LexiconBrowser() {
           ))}
         </ul>
 
-        {!loading && words.length === 0 && !error && (
+        {!loading && words.length === 0 && !error && !phraseQuery && (
           <p className="mt-6 text-sm text-muted-foreground">No entry matched. Try another spelling of the sound, a Strong’s number, or the other language.</p>
         )}
         {loading && <p className="mt-4 text-sm text-muted-foreground">Opening the lexicon…</p>}

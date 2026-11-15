@@ -77,7 +77,14 @@ import {
   getLexiconCorpusClient,
   loadCatalogForPhrase,
 } from '@/lib/services/lexicon-catalog'
-import { glossTier, locateGlossMatch, LEXICON_RANK, strongsNumberQuery } from '@/lib/services/lexicon-ranking'
+import {
+  glossStems,
+  LEXICON_RANK,
+  locatePhraseGloss,
+  PHRASE_IDENTITY_MAX_TIER,
+  strongsNumberQuery,
+  type GlossRegion,
+} from '@/lib/services/lexicon-ranking'
 import {
   foldTransliteration,
   hebrewCoreAliasKeys,
@@ -93,6 +100,23 @@ export type PhraseScript = 'latin' | 'hebrew' | 'greek'
 export const MAX_PHRASE_COMPONENTS = 6
 /** Candidate numbers kept per component. Adjacency filters the rest. */
 const MAX_CANDIDATES = 12
+/**
+ * Verses one page of the wider class asks for. The class is an explanation of
+ * the count above it, not a second result set, so a handful is enough and the
+ * count itself comes from the database.
+ */
+const WIDER_EXAMPLES = 4
+/**
+ * Rows the wider class actually reads.
+ *
+ * The count is the database's, so this window is not a count — it is the sample
+ * the per-entry attribution (`readings`) is taken from. Reading only the four
+ * examples in canonical order attributed every wider verse to whichever entries
+ * happened is in Genesis, which is how “still waters” hid Psalm 23:2.
+ */
+const WIDER_READ_ROWS = 160
+/** One attributed verse per entry, at most. */
+const WIDER_READINGS = 6
 /** Verses shown on one page. */
 export const PHRASE_PAGE_SIZE = 20
 /** Tokens of verse reading shown either side of the phrase. */
@@ -249,6 +273,11 @@ export interface ParsedPhraseToken {
   article: boolean
   /** Set when the word is an English function word (see `ENGLISH_PARTICLES`). */
   particle?: EnglishParticleKind
+  /**
+   * Set by `planPhrase` when this slot is two typed words that name one word of
+   * the text (`loving kindness` → חֶסֶד). `raw` then holds both words.
+   */
+  compound?: boolean
 }
 
 export interface ParsedPhrase {
@@ -359,6 +388,14 @@ export interface PhraseCandidate {
   /** Lower is stronger. Same bands as single-word search, plus 2 for composition. */
   tier: number
   via: PhraseResolutionVia
+  /** For a gloss candidate: the part of the entry the word was found in. */
+  region?: GlossRegion
+  /**
+   * For a gloss candidate: the band states the word's identity (bands 0–2)
+   * rather than mentioning it somewhere in the entry (bands 3–5). Only an
+   * identifying candidate may be counted as the word; see `PHRASE_IDENTITY_MAX_TIER`.
+   */
+  identifying?: boolean
 }
 
 export interface ResolvedPhraseComponent {
@@ -368,11 +405,32 @@ export interface ResolvedPhraseComponent {
   script: PhraseScript
   /** The stored token must carry the article for this component to match. */
   article: boolean
-  /** Candidate numbers, strongest first, capped at `MAX_CANDIDATES`. */
+  /**
+   * Every candidate number, strongest first. `identifyingNumbers` first, then
+   * `mentionNumbers`; the two are kept apart so no caller can accidentally sum
+   * them into one count.
+   */
   numbers: string[]
+  /**
+   * Numbers that state the word's identity (bands 0–2). These are the only ones
+   * the headline count uses, so the total is a count of verses that contain the
+   * phrase as this word — not of verses that mention it somewhere.
+   */
+  identifyingNumbers: string[]
+  /**
+   * Numbers that merely mention the word (bands 3–5: another head-line term, a
+   * numbered sense outline, a `Usage:` rendering). A verse reached through one
+   * of these is reported separately, never added to `identifyingNumbers`.
+   */
+  mentionNumbers: string[]
   /** Sum of the candidates' corpus frequencies; the anchor is the smallest. */
   cost: number
   candidates: PhraseCandidate[]
+  /**
+   * Two typed words that name ONE word of the text (`loving kindness` →
+   * חֶסֶד). The component's `raw` then holds both words.
+   */
+  compound?: boolean
 }
 
 export interface UnresolvedPhraseToken {
@@ -615,27 +673,31 @@ function spellingCandidates(
 }
 
 /**
- * English gloss words. The substring pre-filter only skips rows
- * `locateGlossMatch` would reject anyway; the structured check decides.
+ * English gloss words, with the band each one earns.
  *
  * Which bands are admitted
  * ------------------------
- * A Hebrew row's own sense text is its head gloss, then its numbered sense
- * outline. Both are statements about what the word means, so both may name a
- * gloss component: H7462 רָעָה says “to shepherd” in its outline, and refusing
- * that band is why `the lord is my shepherd` missed Psalm 23:1 (יְהוָה רֹעִי).
- * The adjacency test, not the gloss band, is what keeps a hit honest.
+ * Everything from the head line down to the `Usage:` list is returned, but each
+ * candidate carries its band (`tier`) and whether that band **states the word**
+ * (`identifying`, bands 0–2) or only **mentions** it (bands 3–5). The two are
+ * kept apart from here on: only identifying candidates may make up the headline
+ * count, and mention candidates are searched separately as the wider class.
  *
- * Two other bands are **not** admitted. The `Usage:` list is KJV renderings and
- * apparatus (`× still`, `× fail`), where a word appears as an alternative
- * gloss of something unrelated; the reference prose is worse. Admitting band
- * 10 once turned “the lord is my shepherd” into verses where the Hebrew is “the
- * LORD” next to “your tribes”, because `shepherd` occurs in H7626 שֵׁבֶט (“rod,
- * tribe”) only in prose about a staff. A mention in a cross-reference or an
- * encyclopaedic note is not the entry's meaning.
+ * That split is what the old single `maxTier` could not express. A word's
+ * outline does say what the entry means (H7462's `1a1) to shepherd`), but it
+ * also says a great many other things: H7200 רָאָה “to see” mentions “light” in
+ * a note about Jehovah, H1004 “house” mentions it in a phrase, and admitting
+ * those to the same list as the entry's own gloss turned “the lord is my light”
+ * into 66 verses, 62 of which do not contain the phrase.
+ *
+ * The reference prose (band 10) is **not** returned at all. Admitting it once
+ * turned “the lord is my shepherd” into verses where the Hebrew is “the LORD”
+ * next to “your tribes”, because `shepherd` occurs in H7626 שֵׁבֶט (“rod,
+ * tribe”) only in prose about a staff. A cross-reference is not a sense.
  *
  * Greek keeps its own order: the `KJV:` rendering list is the gloss list there
- * (the head is a paraphrase), and it is band 2.
+ * (the head is a paraphrase), and a single-word rendering is band 2, i.e.
+ * identifying.
  */
 function glossCandidates(
   words: readonly PhraseWord[],
@@ -644,25 +706,43 @@ function glossCandidates(
 ): PhraseCandidate[] {
   const needle = token.core.toLowerCase()
   if (!/^[a-z]{3,}$/.test(needle)) return []
-  const maxTier =
-    language === 'greek' ? LEXICON_RANK.greekRendering : LEXICON_RANK.outlineSense
+  // The typed word and the catalogue's gloss are folded to the same small set
+  // of English lemmas, so `waters` reaches `water` and `rest` reaches `resting`.
+  // Without this the pre-filter below threw away the very rows the structured
+  // check was looking for: `still waters` never reached H4325's `water`.
+  const stems = [...glossStems(needle)]
+  if (stems.length === 0) return []
   const matches: PhraseCandidate[] = []
   for (const word of words) {
     if (BOUND_PREFIX_NUMBER.test(word.strongsNumber)) continue
     const definition = word.definition
-    if (!definition || !definition.toLowerCase().includes(needle)) continue
+    if (!definition) continue
+    // The hyphen is removed on both sides (see `foldGlossText`), so
+    // `daughter-in-law` is one word and does not gloss `law`.
+    const haystack = definition.toLowerCase().replace(/-/g, '')
+    let present = false
+    for (const stem of stems) {
+      if (haystack.includes(stem)) {
+        present = true
+        break
+      }
+    }
+    if (!present) continue
     // A possessive names a different thing. H7626 שֵׁבֶט means “rod, tribe”, and
     // its outline mentions a shepherd only as “club (of shepherd’s implement)”;
-    // reading that as the entry’s gloss put 1 Samuel 10:19 (“the LORD … your
+    // reading that as the entry's gloss put 1 Samuel 10:19 (“the LORD … your
     // tribes”) under “the lord is my shepherd”. Dropping possessive words
     // before the structured match keeps the entry's own senses and loses only
     // the possessive compounds.
     const unpossessed = definition.replace(/\b([A-Za-z]+)['’]s\b/g, ' ')
-    const gloss = locateGlossMatch(unpossessed, needle, language === 'greek' ? 'greek' : 'hebrew')
+    const gloss = locatePhraseGloss(unpossessed, needle, language)
     if (!gloss) continue
-    const tier = glossTier(gloss, language === 'greek')
-    if (tier > maxTier) continue
-    matches.push(toCandidate(word, tier, 'gloss'))
+    if (gloss.tier > LEXICON_RANK.usageSense) continue
+    matches.push({
+      ...toCandidate(word, gloss.tier, 'gloss'),
+      region: gloss.region,
+      identifying: gloss.identifying,
+    })
   }
   return matches
 }
@@ -676,16 +756,42 @@ function strongest(candidates: readonly PhraseCandidate[]): PhraseCandidate[] {
   )
 }
 
+/**
+ * Build one component, keeping the identity band and the mention band apart.
+ *
+ * A spelling component is capped at `MAX_CANDIDATES`: its bands are already
+ * narrow, and adjacency is what decides. A gloss component is not capped,
+ * because the wider class has to be able to say how many verses it found, and a
+ * silent truncation would make that number untrue.
+ */
 function toComponent(
   token: ParsedPhraseToken,
   candidates: readonly PhraseCandidate[],
   article: boolean,
 ): ResolvedPhraseComponent {
-  const ordered = strongest(candidates).slice(0, MAX_CANDIDATES)
-  const numbers: string[] = []
-  for (const candidate of ordered) {
-    if (!numbers.includes(candidate.strongsNumber)) numbers.push(candidate.strongsNumber)
+  const ordered = strongest(candidates)
+  const gloss = ordered.length > 0 && ordered[0].via === 'gloss'
+  const kept = gloss ? ordered : ordered.slice(0, MAX_CANDIDATES)
+  const identifying: string[] = []
+  const mentions: string[] = []
+  let identifyingCost = 0
+  let mentionCost = 0
+  for (const candidate of kept) {
+    // A spelling candidate is an identity claim at every band: the reader wrote
+    // the word's own letters (band 8 is the partial-prefix rule single-word
+    // search uses, `kippur` → `kippurim`). It is the GLOSS mentions that must
+    // stay out of the count, because a word inside an entry's sense outline is
+    // not the entry stating the word.
+    const isIdentity =
+      candidate.via !== 'gloss' || candidate.tier <= PHRASE_IDENTITY_MAX_TIER
+    const list = isIdentity ? identifying : mentions
+    if (!list.includes(candidate.strongsNumber)) {
+      list.push(candidate.strongsNumber)
+      if (isIdentity) identifyingCost += candidate.frequency || 0
+      else mentionCost += candidate.frequency || 0
+    }
   }
+  const numbers = [...identifying, ...mentions.filter((number) => !identifying.includes(number))]
   return {
     raw: token.raw,
     core: token.core,
@@ -693,8 +799,14 @@ function toComponent(
     script: token.script,
     article,
     numbers,
-    cost: ordered.reduce((total, candidate) => total + (candidate.frequency || 0), 0),
-    candidates: ordered,
+    identifyingNumbers: identifying,
+    mentionNumbers: mentions,
+    // The anchor for either search is the smallest candidate mass. When a word
+    // has an identity band that is what gets joined, so that is what `cost`
+    // measures; a word with no identity band is only ever searched wider.
+    cost: identifying.length > 0 ? identifyingCost : mentionCost,
+    candidates: kept,
+    ...(token.compound ? { compound: true } : {}),
   }
 }
 
@@ -752,18 +864,43 @@ function attestedCandidates(
  * Turn parsed words into components, deciding along the way whether the query
  * is an English gloss phrase.
  *
- * The English test is deliberately narrow: it fires only when a word is one of
- * `ENGLISH_PARTICLES` AND another word is not a spelling of anything. A Latin
- * query whose words all read as transliterations (`el shaddai`, `en arche`,
- * `ho logos`) is never treated as English.
+ * The English test does not look for a function word
+ * --------------------------------------------------
+ * It used to: `english` was true only when the query contained one of
+ * `ENGLISH_PARTICLES` *and* another word that was not a spelling. So
+ * `the lord is my light` resolved as English while `lord light` — the same two
+ * words — fell through to the spelling-only path and then reported “not a
+ * spelling, inflection, or gloss in this catalogue”, which was false: both are
+ * glosses the same build had just resolved. The gate is gone.
  *
- * A function word is never allowed to hold a slot on the strength of a weak
- * band. `is` is a prefix of the stored spelling `ish` (H376), and admitting
- * that at the partial-spelling band turned “the lord is my shepherd” into
- * “YHWH, ish, no.qed” — three words the verse does not put together. So in
- * English mode only a direct spelling or alias (tier ≤ 2) keeps a particle;
- * anything weaker is dropped, and the word it was standing in for is looked up
- * as a gloss instead.
+ * The rule now measures the words themselves: a Latin query is an English gloss
+ * phrase when **two or more of its non-particle words resolve to a gloss and do
+ * not resolve as a strong spelling**, or when it contains a function word at all
+ * (the rule the surface already had). No word has to be a function word, so
+ * `lord light`, `still waters`, `loving kindness` and `everlasting love` are
+ * read the same way `the lord is my light` is. Two glosses — not one — because a
+ * single gloss hit is not enough evidence that the query is English rather than
+ * a transliteration with one word the catalogue happens to gloss; and a query
+ * whose words are all spellings (`el shaddai`, `yom kippur`, `bar enash`) never
+ * reaches that threshold. Particles are dropped only in English mode, because a
+ * function word is never a component: `is` is a prefix of the stored spelling
+ * `ish` (H376), and admitting that at the partial-spelling band turned “the lord
+ * is my shepherd” into “YHWH, ish, no.qed”.
+ *
+ * Two typed words that name one word of the text
+ * ----------------------------------------------
+ * `loving kindness` is not a phrase in Hebrew: the text writes חֶסֶד, one token.
+ * Before resolution, adjacent Latin words are tried as one English word
+ * (`loving` + `kindness` → `lovingkindness`, which is H2617's own leading
+ * gloss). The merge only happens when the joined spelling identifies an entry,
+ * so no other query changes shape.
+ *
+ * A word whose only band is a mention never holds a headline slot
+ * --------------------------------------------------------------
+ * Each slot keeps `identifyingNumbers` (bands 0–2) and `mentionNumbers`
+ * (bands 3–5) apart. `searchPhrase` counts only the first. A word that has no
+ * identity band is reported with its band instead of being counted as the word,
+ * and the verses the mention band reaches are listed as a separate class.
  */
 export function planPhrase(
   tokens: readonly ParsedPhraseToken[],
@@ -785,20 +922,25 @@ export function planPhrase(
   const lostToCorpus = rawSpelling.map(
     (result, position) => result.candidates.length > 0 && spelling[position].candidates.length === 0,
   )
-  const spelled = spelling.map((result) => result.candidates.length > 0)
   const stronglySpelled = spelling.map((result) =>
     result.candidates.some((candidate) => candidate.tier <= 2),
   )
-
+  const rawGloss = tokens.map((token, position) =>
+    token.script === 'latin' && token.particle === undefined && !stronglySpelled[position]
+      ? glossCandidates(words, token, language)
+      : [],
+  )
+  const gloss = rawGloss.map((list) => attestedCandidates(list, index, attestation))
+  // English, without requiring a function word: two or more words that resolve
+  // as a gloss and not as a strong spelling are enough evidence on their own
+  // (`lord light`, `still waters`, `everlasting love`). The function word is
+  // still evidence — that is the rule the surface had — so a particle in the
+  // query keeps English mode even when only one word glosses, which is what
+  // makes `the zzzzz` report one unknown word rather than two.
   const hasParticle = tokens.some(
-    (token, position) =>
-      token.script === 'latin' && token.particle !== undefined && !stronglySpelled[position],
+    (token, position) => token.script === 'latin' && token.particle !== undefined && !stronglySpelled[position],
   )
-  const hasPlainUnresolved = tokens.some(
-    (token, position) =>
-      token.script === 'latin' && token.particle === undefined && !stronglySpelled[position],
-  )
-  const english = hasParticle && hasPlainUnresolved
+  const english = hasParticle || gloss.filter((list) => list.length > 0).length >= 2
 
   const slots: Array<{ token: ParsedPhraseToken; candidates: PhraseCandidate[]; article: boolean }> = []
   const dropped: PhrasePlan['dropped'] = []
@@ -806,37 +948,61 @@ export function planPhrase(
 
   for (let position = 0; position < tokens.length; position += 1) {
     const token = tokens[position]
+
+    // Two typed words, one word of the text. Only a joined spelling that
+    // identifies an entry is merged, so this cannot reshape any other query.
+    if (token.script === 'latin' && !token.particle && !stronglySpelled[position]) {
+      const next = tokens[position + 1]
+      if (next && next.script === 'latin' && !next.particle && !stronglySpelled[position + 1]) {
+        const joined = `${foldGlossWordOf(token.core)}${foldGlossWordOf(next.core)}`
+        if (joined.length >= 5) {
+          const probe: ParsedPhraseToken = {
+            raw: `${token.raw} ${next.raw}`,
+            core: joined,
+            script: 'latin',
+            key: '',
+            article: false,
+            compound: true,
+          }
+          const merged = attestedCandidates(
+            glossCandidates(words, probe, language),
+            index,
+            attestation,
+          )
+          if (merged.some((candidate) => candidate.tier <= PHRASE_IDENTITY_MAX_TIER)) {
+            slots.push({ token: probe, candidates: merged, article: false })
+            position += 1
+            continue
+          }
+        }
+      }
+    }
+
     // A function word the text does not write on its own is dropped whenever the
     // query reads as English, even if some weak band claimed to recognise it.
     if (english && token.particle) {
       dropped.push({ raw: token.raw, particle: token.particle })
       continue
     }
-    if (english) {
-      if (stronglySpelled[position]) {
-        slots.push({ token, candidates: spelling[position].candidates, article: spelling[position].article })
-        continue
-      }
-      const gloss = attestedCandidates(glossCandidates(words, token, language), index, attestation)
-      if (gloss.length > 0) {
-        slots.push({ token, candidates: gloss, article: false })
-        continue
-      }
-      unresolved.push({
-        raw: token.raw,
-        reason: lostToCorpus[position]
-          ? PHRASE_UNRESOLVED_NOT_IN_CORPUS
-          : 'not a meaning in this catalogue',
-      })
-      continue
-    }
-    if (spelled[position]) {
+    if (english && stronglySpelled[position]) {
       slots.push({ token, candidates: spelling[position].candidates, article: spelling[position].article })
       continue
     }
+    if (!english && spelling[position].candidates.length > 0) {
+      slots.push({ token, candidates: spelling[position].candidates, article: spelling[position].article })
+      continue
+    }
+    if (gloss[position].length > 0) {
+      slots.push({ token, candidates: gloss[position], article: false })
+      continue
+    }
+    // Neither a spelling nor a gloss in any band: the catalogue was actually
+    // searched for both, so this is the one case where the claim is measured.
     unresolved.push({
       raw: token.raw,
-      reason: lostToCorpus[position] ? PHRASE_UNRESOLVED_NOT_IN_CORPUS : PHRASE_UNRESOLVED_NOT_IN_CATALOGUE,
+      reason: lostToCorpus[position]
+        ? PHRASE_UNRESOLVED_NOT_IN_CORPUS
+        : PHRASE_UNRESOLVED_NOT_IN_CATALOGUE,
     })
   }
 
@@ -848,6 +1014,15 @@ export function planPhrase(
   const truncated = slots.slice(MAX_PHRASE_COMPONENTS).map((slot) => slot.token.raw)
   const components = kept.map((slot) => toComponent(slot.token, slot.candidates, slot.article))
   return { english, components, dropped, unresolved, truncated }
+}
+
+/** One Latin word folded the way a gloss is compared, with nothing else kept. */
+function foldGlossWordOf(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z]/g, '')
 }
 
 /* ---------------------------------------------------------------------------
@@ -880,7 +1055,7 @@ export interface PhraseVerse {
 }
 
 export interface PhraseZeroExplanation {
-  kind: 'single-token' | 'tradition-name' | 'unresolved' | 'not-adjacent'
+  kind: 'single-token' | 'tradition-name' | 'unresolved' | 'not-adjacent' | 'below-identity'
   title: string
   body: string
   /** Words no lexicon entry answered, when that is why the search stopped. */
@@ -901,6 +1076,50 @@ export interface PhraseZeroExplanation {
    * name. Shown only to explain the zero, never as a result.
    */
   literal?: { count: number; examples: Array<{ citation: string; form: string }>; note: string }
+  /**
+   * Where the single word the query reduces to actually occurs. Filled when the
+   * query is one word of the text (`loving kindness` → חֶסֶד) and the entry it
+   * resolves to is one the corpus carries, so the state can name real verses
+   * instead of only naming the entry. Every citation is confirmed by the
+   * versification tables.
+   */
+  occurrences?: { label: string; verses: Array<{ citation: string; form: string }> }
+}
+
+/**
+ * The wider class: verses that match only when a word is read in a band the
+ * entry merely mentions (a numbered sense outline, a `Usage:` rendering, a
+ * later head-line term). It is a *separate* class on purpose.
+ *
+ * `totalVerses` here is never added to `PhraseSearchResult.totalVerses` and is
+ * never the number in the heading. Mixing the two is what made “the lord is my
+ * light” claim 66 verses when 4 contain the phrase; a labelled second class is
+ * how the 62 are still visible without being counted as the phrase.
+ */
+export interface PhraseWiderClass {
+  /** Verses the wider reading returns, counted by the database. */
+  totalVerses: number
+  /** A handful, so the class is checkable; never offered as the phrase. */
+  examples: PhraseVerse[]
+  /** One line per word read wider than identity, with the band it was found at. */
+  words: Array<{ raw: string; tier: number; region: string; entry: string; numbers: string[] }>
+  /**
+   * One verse per entry the wider class actually rests on, taken from the rows
+   * that were read. This is what makes the class checkable word by word: for
+   * `still waters`, “still” is a `Usage:` rendering of מְנוּחָה (H4496), and
+   * Psalm 23:2 is shown under that entry instead of being buried in a
+   * canonical-order example list.
+   */
+  readings?: Array<{
+    raw: string
+    strongs: string
+    entry: string
+    tier: number
+    region: string
+    wording: string
+    example: PhraseVerse
+  }>
+  note: string
 }
 
 export interface PhraseTraditionNote {
@@ -919,7 +1138,15 @@ export interface PhraseSearchResult {
   /** Function words the text fuses into a neighbour (English gloss queries). */
   dropped: PhrasePlan['dropped']
   hits: PhraseVerse[]
-  /** Rows this page asked the database for, before citation filtering. */
+  /**
+   * The true number of verses the corpus has for this phrase — the same value
+   * as `totalVerses`, kept for the callers that already read it.
+   *
+   * It used to be the number of rows this page fetched, so it reported
+   * `limit + 1` (5 → 6, 8 → 9, 20 → 21). Nothing rendered it, which is the only
+   * reason it never printed a falsehood. It is now a count, not a row tally, and
+   * `lib/.../phrase-search.test.ts` asserts the two cannot drift apart.
+   */
   matchedVerses: number
   /**
    * Verses the corpus has for this phrase, counted by the database across the
@@ -944,6 +1171,8 @@ export interface PhraseSearchResult {
   uncited: number
   tradition?: PhraseTraditionNote
   zero?: PhraseZeroExplanation
+  /** Verses that match only a band that mentions the word. Never counted above. */
+  wider?: PhraseWiderClass
   notes: string[]
   elapsedMs: number
 }
@@ -1102,6 +1331,18 @@ export async function searchPhrase(
       chosen && chosen.plan.components.length > 0
         ? chosen
         : await firstPlan(parsed, LANGUAGES_FOR_SCRIPT[parsed.script])
+    const only = single && single.plan.components.length === 1 ? single.plan.components[0] : undefined
+    // The state names the entry; showing where it occurs makes the state
+    // checkable rather than an assertion. Every citation is confirmed by the
+    // versification tables, like every other verse this module prints.
+    const occurrences =
+      single && only && client
+        ? await loadEntryOccurrences(
+            client,
+            single.language,
+            only.identifyingNumbers.length > 0 ? only.identifyingNumbers : only.numbers,
+          )
+        : []
     return {
       ...empty,
       intent: 'single-token',
@@ -1113,55 +1354,76 @@ export async function searchPhrase(
         kind: 'single-token',
         title: 'These words are one token',
         body:
-          single && single.plan.components.length === 1
-            ? `The text writes this as a single word: ${
-                single.plan.components[0].candidates[0]?.lemma ?? single.plan.components[0].raw
-              } (${single.plan.components[0].numbers[0]}). A bound prefix such as the article or a preposition ` +
-              'is fused into that token, so there is no second token for a phrase to span.'
+          single && only
+            ? only.compound
+              ? `“${only.raw}” names one word of the text: ${
+                  only.candidates[0]?.lemma ?? only.raw
+                } (${only.numbers[0]}), which this catalogue gives as its own gloss. Hebrew writes it ` +
+                'as a single token, so there is no second token for a phrase to span.'
+              : `The text writes this as a single word: ${
+                  only.candidates[0]?.lemma ?? only.raw
+                } (${only.numbers[0]}). A bound prefix such as the article or a preposition ` +
+                'is fused into that token, so there is no second token for a phrase to span.'
             : 'The words you typed reduce to fewer than two tokens in the text, so there is no phrase to look for.',
+        ...(occurrences.length > 0 && only
+          ? {
+              occurrences: {
+                label: `Where ${only.candidates[0]?.lemma ?? only.raw} (${only.numbers[0]}) actually occurs`,
+                verses: occurrences,
+              },
+            }
+          : {}),
       },
       elapsedMs: Date.now() - started,
     }
   }
 
-  const languageResults: Array<{
-    language: PhraseLanguage
-    components: ResolvedPhraseComponent[]
-    raw: RawPhraseRow[]
-  }> = []
-
   if (!client) {
     throw new Error('Supabase is not configured')
   }
 
-  // Ask for one row beyond the page: `has_more` and `next_offset` come from the
-  // rows the database actually returned, never from arithmetic on the count.
+  const entry = usable[0]
+  const components = entry.plan.components
+  const language = entry.language
+  const primaryAttestation = entry.attestation
+
+  /**
+   * What the headline count is a count OF
+   * -------------------------------------
+   * Only `identifyingNumbers`. A component with no identity band cannot be
+   * matched as that word at all, so the headline search is not run: a zero
+   * explained as `below-identity` is the truthful answer, and the wider class
+   * (if any) is listed separately.
+   */
+  const blocked = components.filter((component) => component.identifyingNumbers.length === 0)
+  const strictReady = blocked.length === 0
   const fetchLimit = pageSize + 1
-  for (const entry of usable) {
-    const anchor = anchorIndex(entry.plan.components)
+
+  const runTokens = async (
+    numbers: (component: ResolvedPhraseComponent) => string[],
+    take: number,
+    skip: number,
+  ): Promise<RawPhraseRow[]> => {
     const { data, error } = await client.rpc('search_phrase_tokens', {
-      p_language: entry.language,
-      p_components: entry.plan.components.map((component) => ({
-        numbers: component.numbers,
+      p_language: language,
+      p_components: components.map((component) => ({
+        numbers: numbers(component),
         cost: component.cost,
         article: component.article,
       })),
-      p_anchor: anchor,
+      p_anchor: anchorIndex(components),
       p_book_order: BOOK_ORDER,
       p_max_gap: 0,
-      p_offset: offset,
-      p_limit: fetchLimit,
+      p_offset: skip,
+      p_limit: take,
     })
     if (error) throw new Error(error.message)
-    languageResults.push({
-      language: entry.language,
-      components: entry.plan.components,
-      raw: ((data ?? []) as unknown as RawPhraseRow[]).filter((row) => row && row.book),
-    })
+    return ((data ?? []) as unknown as RawPhraseRow[]).filter((row) => row && row.book)
   }
 
-  const primary = languageResults.find((item) => item.raw.length > 0) ?? languageResults[0]
-  const components = primary?.components ?? []
+  const raw: RawPhraseRow[] = strictReady
+    ? await runTokens((component) => component.identifyingNumbers, fetchLimit, offset)
+    : []
 
   const cited: PhraseVerse[] = []
   // A verse is cited once. The database already returns one row per verse
@@ -1170,41 +1432,24 @@ export async function searchPhrase(
   // same verse twice, and `total` — the database's verse count — must not be
   // contradicted by a longer list.
   const seenCitations = new Set<string>()
-  let matched = 0
+  let served = 0
   let total = 0
   let uncited = 0
-  for (const result of languageResults) {
-    for (const row of result.raw) {
-      matched += 1
-      // The database's own window count, repeated on every row of the window.
-      // It is the number of verses the corpus has for this phrase, not the
-      // number of rows this page asked for.
-      if (typeof row.total === 'number' && row.total > total) total = row.total
-      const citation =
-        result.language === 'hebrew'
-          ? hebrewStoredVerseCitation(row)
-          : greekStoredVerseCitation(row)
-      if (!citation) {
-        uncited += 1
-        continue
-      }
-      const key = `${result.language}-${citation}`
-      if (seenCitations.has(key)) continue
-      seenCitations.add(key)
-      cited.push({
-        language: result.language,
-        citation,
-        book: row.book,
-        chapter: row.chapter,
-        verse: row.verse,
-        tokens: row.tokens.map((token) => ({
-          position: token.position,
-          form: token.form,
-          strongs: token.strongs,
-          code: token.code ?? '',
-        })),
-      })
+  for (const row of raw) {
+    served += 1
+    // The database's own window count, repeated on every row of the window. It
+    // is the number of verses the corpus has for this phrase, not the number of
+    // rows this page asked for.
+    if (typeof row.total === 'number' && row.total > total) total = row.total
+    const hit = toCitedVerse(language, row)
+    if (hit === null) {
+      uncited += 1
+      continue
     }
+    const key = `${language}-${hit.citation}`
+    if (seenCitations.has(key)) continue
+    seenCitations.add(key)
+    cited.push(hit)
   }
 
   cited.sort(compareVerses)
@@ -1214,15 +1459,13 @@ export async function searchPhrase(
   // verses are reported in `zero.literal`, labelled for what they are.
   const suppressed = tradition?.status === 'not-in-tanakh'
   const visible = suppressed ? [] : cited.slice(0, pageSize)
-  const hasMore = !suppressed && matched > pageSize
+  const hasMore = !suppressed && total > offset + visible.length
   // The page was read at `offset`; it asked for `fetchLimit` rows and got at
   // most one more than it shows, so the next page starts after the rows this
   // page actually holds. Paging position comes from the rows served, never from
   // the count.
-  const nextOffset = offset + Math.min(matched, pageSize)
-  const dropped = usable[0]?.plan.dropped ?? []
-  const primaryAttestation =
-    plans.find((item) => item.language === usable[0]?.language)?.attestation ?? null
+  const nextOffset = offset + Math.min(served, pageSize)
+  const dropped = entry.plan.dropped
 
   if (visible.length > 0) {
     const contexts = await loadVerseContext(client, visible)
@@ -1238,11 +1481,15 @@ export async function searchPhrase(
     return {
       ...empty,
       intent: 'phrase',
-      languages: languageResults.map((item) => item.language),
+      languages: [language],
       components,
       dropped,
-      matchedVerses: matched,
-      totalVerses: total,
+      // The heading for a suppressed name is “No verse contains this phrase”,
+      // so the count must be 0: the words that coincide at Ezekiel 40:1 are
+      // reported under `zero.literal`, where they are labelled as not this name.
+      // Carrying the adjacency count here made the field contradict the copy.
+      matchedVerses: 0,
+      totalVerses: 0,
       offset,
       pageSize,
       nextOffset: offset,
@@ -1255,21 +1502,28 @@ export async function searchPhrase(
     }
   }
 
+  // The wider class: verses that match only because some entry MENTIONS the
+  // word (a numbered sense outline, a `Usage:` rendering, another head-line
+  // term). It is counted separately, labelled, and never added to `totalVerses`
+  // — that is the whole point of the identity/mention split.
+  const wider = await loadWiderClass(client, language, components, suppressed)
+
   if (visible.length === 0) {
     return {
       ...empty,
       intent: 'phrase',
-      languages: languageResults.map((item) => item.language),
+      languages: [language],
       components,
       dropped,
-      matchedVerses: matched,
+      matchedVerses: total,
       totalVerses: total,
       offset,
       pageSize,
       nextOffset: offset,
       uncited,
+      wider,
       tradition: tradition ? traditionNote(tradition) : undefined,
-      zero: explainZero(components, languageResults, primaryAttestation),
+      zero: explainZero(components, language, primaryAttestation, blocked, wider),
       zeroOnly: true,
       notes,
       elapsedMs: Date.now() - started,
@@ -1288,11 +1542,14 @@ export async function searchPhrase(
   return {
     query: parsed.query,
     intent: 'phrase',
-    languages: languageResults.map((item) => item.language),
+    languages: [language],
     components,
     dropped,
     hits: visible,
-    matchedVerses: matched,
+    // A real count: the database's verse total for the phrase. It used to be the
+    // number of rows this page fetched (`limit + 1`), which is not a match count
+    // and would have printed a falsehood the moment a UI read it.
+    matchedVerses: total,
     totalVerses: total,
     offset,
     pageSize,
@@ -1300,9 +1557,146 @@ export async function searchPhrase(
     showing: visible.length,
     hasMore,
     uncited,
+    wider,
     tradition: tradition ? traditionNote(tradition) : undefined,
     notes,
     elapsedMs: Date.now() - started,
+  }
+}
+
+/** One database row as a cited verse, or `null` when the table cannot confirm it. */
+function toCitedVerse(language: PhraseLanguage, row: RawPhraseRow): PhraseVerse | null {
+  const citation =
+    language === 'hebrew' ? hebrewStoredVerseCitation(row) : greekStoredVerseCitation(row)
+  if (!citation) return null
+  return {
+    language,
+    citation,
+    book: row.book,
+    chapter: row.chapter,
+    verse: row.verse,
+    tokens: row.tokens.map((token) => ({
+      position: token.position,
+      form: token.form,
+      strongs: token.strongs,
+      code: token.code ?? '',
+    })),
+  }
+}
+
+/**
+ * The wider class, read separately from the headline.
+ *
+ * `null` when there is nothing wider to show: every component's identity band is
+ * the whole story, or the query is a suppressed tradition name whose bare words
+ * must not be offered as a result.
+ *
+ * The count is the database's own verse count for the wider reading, so it is a
+ * count of something that was actually searched — not arithmetic (66 − 4) and
+ * not a label on a number nobody measured.
+ */
+async function loadWiderClass(
+  client: NonNullable<ReturnType<typeof getLexiconCorpusClient>>,
+  language: PhraseLanguage,
+  components: readonly ResolvedPhraseComponent[],
+  suppressed: boolean,
+): Promise<PhraseWiderClass | undefined> {
+  if (suppressed) return undefined
+  const widerNumbers = (component: ResolvedPhraseComponent): string[] => [
+    ...component.identifyingNumbers,
+    ...component.mentionNumbers.filter((number) => !component.identifyingNumbers.includes(number)),
+  ]
+  const differs = components.some(
+    (component) => widerNumbers(component).length > component.identifyingNumbers.length,
+  )
+  if (!differs) return undefined
+
+  const { data, error } = await client.rpc('search_phrase_tokens', {
+    p_language: language,
+    p_components: components.map((component) => ({
+      numbers: widerNumbers(component),
+      cost: component.cost,
+      article: component.article,
+    })),
+    p_anchor: anchorIndex(components),
+    p_book_order: BOOK_ORDER,
+    p_max_gap: 0,
+    p_offset: 0,
+    // More than the examples need: the extra rows are what lets a verse be
+    // attributed to the entry that widened the class, instead of the block
+    // showing four canonically-early verses and nothing about the rest.
+    p_limit: WIDER_READ_ROWS,
+  })
+  // A failure here must not take the headline with it: the class is an
+  // explanation, and the honest answer to "no explanation" is to show none.
+  if (error) return undefined
+  const rows = ((data ?? []) as unknown as RawPhraseRow[]).filter((row) => row && row.book)
+  let total = 0
+  const examples: PhraseVerse[] = []
+  const readings: NonNullable<PhraseWiderClass['readings']> = []
+  const seenReadings = new Set<string>()
+  for (const row of rows) {
+    if (typeof row.total === 'number' && row.total > total) total = row.total
+    const hit = toCitedVerse(language, row)
+    if (!hit) continue
+    if (examples.length < WIDER_EXAMPLES) examples.push(hit)
+    // Which entry is it that makes this verse *wider* than the phrase? Only a
+    // token whose number is a mention of its component — never its identity —
+    // answers that, so the attribution cannot credit a word the headline counts.
+    for (const token of hit.tokens) {
+      const owner = components.find(
+        (component) =>
+          component.mentionNumbers.includes(token.strongs) &&
+          !component.identifyingNumbers.includes(token.strongs),
+      )
+      if (!owner) continue
+      const key = `${owner.raw}|${token.strongs}`
+      if (seenReadings.has(key)) continue
+      const candidate = owner.candidates.find((item) => item.strongsNumber === token.strongs)
+      if (!candidate) continue
+      seenReadings.add(key)
+      if (readings.length >= WIDER_READINGS) continue
+      readings.push({
+        raw: owner.raw,
+        strongs: token.strongs,
+        entry: `${candidate.lemma} (${candidate.strongsNumber})`,
+        tier: candidate.tier,
+        region: candidate.region ?? 'entry',
+        wording: bandLabel(candidate.tier),
+        example: hit,
+      })
+    }
+  }
+  if (total === 0) return undefined
+
+  // Only entries a verse in this window actually rested on are named. Naming
+  // the first mention candidate instead would credit a word no verse in the
+  // class used — for `still waters` that would be H4496, which mentions “still”
+  // but never stands beside “waters” in this order anywhere in the corpus.
+  const words: PhraseWiderClass['words'] = readings.map((reading) => ({
+    raw: reading.raw,
+    tier: reading.tier,
+    region: reading.region,
+    entry: reading.entry,
+    numbers: [reading.strongs],
+  }))
+
+  const listed = words
+    .map((word) => `${word.raw} → ${word.entry}, ${bandLabel(word.tier)}`)
+    .join('; ')
+  const measured =
+    `${total} ${total === 1 ? 'verse matches' : 'verses match'} a reading of one word that the entry ` +
+    'only MENTIONS, not one it gives as the word'
+  return {
+    totalVerses: total,
+    examples,
+    words,
+    ...(readings.length > 0 ? { readings } : {}),
+    note:
+      (words.length > 0 ? `Read wider — ${listed} — ${measured}` : `Read wider — ${measured}`) +
+      '. The words must still stand next to each other, in the order typed: phrase search never fills ' +
+      `a gap and never reorders. ${total === 1 ? 'It is' : 'They are'} not part of the count above and ` +
+      'not offered as the phrase; the examples are here so the difference is checkable.',
   }
 }
 
@@ -1462,20 +1856,139 @@ function formOf(hit: PhraseVerse): string {
   return hit.tokens.map((token) => token.form).join(' ')
 }
 
+/**
+ * Where one entry actually occurs, for the state that says the query is a single
+ * word of the text (`loving kindness` → חֶסֶד).
+ *
+ * The state names an entry; naming a few verses makes it checkable. Only
+ * citations the versification tables confirm are returned, so this cannot print
+ * a stored coordinate as if it were the reader's.
+ */
+async function loadEntryOccurrences(
+  client: NonNullable<ReturnType<typeof getLexiconCorpusClient>>,
+  language: PhraseLanguage,
+  numbers: readonly string[],
+  limit = 3,
+): Promise<Array<{ citation: string; form: string }>> {
+  if (numbers.length === 0) return []
+  const query =
+    language === 'hebrew'
+      ? client
+          .from('hebrew_occurrences')
+          .select('book,chapter,verse,form,hebrew_words!inner(strongs_number)')
+          .in('hebrew_words.strongs_number', numbers as string[])
+          .not('word_index', 'is', null)
+      : client
+          .from('greek_occurrences')
+          .select('book,chapter,verse,form,strongs_number')
+          .in('strongs_number', numbers as string[])
+  // Read a window wide enough to survive citation filtering, then sort
+  // canonically: PostgREST would order `book` alphabetically, which is not the
+  // order a reader sees.
+  const { data, error } = await query.limit(limit * 12)
+  if (error || !data) return []
+  const rows = (data as unknown as Array<Record<string, unknown>>)
+    .map((row) => ({
+      book: typeof row.book === 'string' ? row.book : '',
+      chapter: Number(row.chapter),
+      verse: Number(row.verse),
+      form: typeof row.form === 'string' ? row.form : '',
+    }))
+    .filter((row) => row.book)
+  rows.sort(comparePlace)
+  const found: Array<{ citation: string; form: string }> = []
+  const seen = new Set<string>()
+  for (const row of rows) {
+    const citation =
+      language === 'hebrew' ? hebrewStoredVerseCitation(row) : greekStoredVerseCitation(row)
+    if (!citation || seen.has(citation)) continue
+    seen.add(citation)
+    found.push({ citation, form: row.form })
+    if (found.length >= limit) break
+  }
+  return found
+}
+
+function comparePlace(
+  left: { book: string; chapter: number; verse: number },
+  right: { book: string; chapter: number; verse: number },
+): number {
+  const book = (BOOK_INDEX.get(left.book) ?? 999) - (BOOK_INDEX.get(right.book) ?? 999)
+  return book || left.chapter - right.chapter || left.verse - right.verse
+}
+
+/**
+ * The band names, so a message can say *where* a word was found instead of only
+ * quoting a number. A band number alone is not an explanation a reader can check.
+ */
+export function bandLabel(tier: number): string {
+  if (tier <= PHRASE_IDENTITY_MAX_TIER) return 'its own spelling or gloss'
+  if (tier === LEXICON_RANK.headMention) return "a multi-word term of the entry's head line"
+  if (tier === LEXICON_RANK.outlineSense) return "the entry's numbered sense outline"
+  if (tier === LEXICON_RANK.usageSense) return "the entry's `Usage:` rendering list"
+  return 'the entry’s reference prose'
+}
+
+/**
+ * The third failure reason: the word **was** found, but only in a band that
+ * mentions it rather than stating it, so it is not counted as the word.
+ *
+ * This message names the entry and the band. It is deliberately not the
+ * catalogue-miss wording: saying “not a spelling, inflection, or gloss in this
+ * catalogue” about a word that is right there in an entry's outline would be
+ * false, and it is exactly the falsehood this round removed.
+ */
+export function phraseUnresolvedBelowIdentity(tier: number, entry: string): string {
+  return (
+    `found in ${entry}, at ${bandLabel(tier)} (band ${tier}) — a mention, not the entry stating ` +
+    'the word, so it is not counted as this word'
+  )
+}
+
+/**
+ * `null` when the query's words are all identities (`not-adjacent` is then the
+ * answer) and a `below-identity` explanation when one word has no identity band.
+ */
 function explainZero(
   components: readonly ResolvedPhraseComponent[],
-  results: ReadonlyArray<{ language: PhraseLanguage }>,
+  language: PhraseLanguage,
   attestation: CorpusAttestation | null,
+  blocked: readonly ResolvedPhraseComponent[],
+  wider: PhraseWiderClass | undefined,
 ): PhraseZeroExplanation {
+  const corpora = language === 'hebrew' ? 'the Hebrew Bible' : 'the Greek New Testament'
+  if (blocked.length > 0) {
+    const below = blocked.map((component) => {
+      const mention = component.candidates[0]
+      const entry = mention ? `${mention.lemma} (${mention.strongsNumber})` : component.raw
+      return {
+        raw: component.raw,
+        reason: phraseUnresolvedBelowIdentity(mention ? mention.tier : LEXICON_RANK.headMention, entry),
+      }
+    })
+    const listed = below.map((item) => `“${item.raw}” — ${item.reason}`).join('; ')
+    return {
+      kind: 'below-identity',
+      title: 'One word is not counted at the entry’s own sense',
+      body:
+        `Phrase search counts a word only when an entry states it as the word: its spelling, or a gloss ` +
+        `in the entry's head line. ${listed}. Nothing was counted as this phrase, and the zero is not a ` +
+        `statement that the words never stand together — it is a statement about which word was searched for.` +
+        (wider
+          ? ` The ${wider.totalVerses} ${wider.totalVerses === 1 ? 'verse' : 'verses'} that reading reaches ` +
+            `${wider.totalVerses === 1 ? 'is' : 'are'} listed separately below and ` +
+            `${wider.totalVerses === 1 ? 'is' : 'are'} not part of any count above.`
+          : ''),
+      unresolved: below,
+    }
+  }
+
   const words = components
     .map((component) => {
       const top = component.candidates[0]
       return top ? `${top.transliteration || top.lemma} (${top.strongsNumber})` : component.raw
     })
     .join(', ')
-  const corpora = [...new Set(results.map((result) => result.language))].map((language) =>
-    language === 'hebrew' ? 'the Hebrew Bible' : 'the Greek New Testament',
-  )
   // “Each word is in the corpus” is only stated when it was measured. Without
   // the attestation read, the most that can be said is that each word resolves.
   const carried =
@@ -1492,9 +2005,14 @@ function explainZero(
       (carried
         ? `Each word is an entry the corpus carries — ${words} — but `
         : `Each word resolves to an entry — ${words} — but `) +
-      `no verse in ${corpora.join(' or ')} writes them as ` +
+      `no verse in ${corpora} writes them as ` +
       'consecutive tokens in this order. Phrase search never fills a gap and never reorders the words, so ' +
-      'this is a real zero, not a failure to find them.',
+      'this is a real zero, not a failure to find them.' +
+      (wider
+        ? ` A wider reading of one word (${wider.words.map((word) => `${word.raw} → ${word.entry}, ${bandLabel(word.tier)}`).join('; ')}) ` +
+          `reaches ${wider.totalVerses} ${wider.totalVerses === 1 ? 'verse' : 'verses'}; they are listed ` +
+          'separately below and are not part of this count.'
+        : ''),
   }
 }
 
