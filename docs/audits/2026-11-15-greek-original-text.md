@@ -10,13 +10,16 @@ verse. It is missing repeated words, and what remains is out of order:
 
 ```
 John 10:23  stored   καὶ Ἰησοῦς ἐν στοᾷ ἱερῷ περιεπάτει Σολομῶνος ⸀τοῦ   (8)
-            oracle   ⸀καὶ περιεπάτει ⸀ὁ Ἰησοῦς ἐν ⸀τῇ στοᾷ ⸀τοῦ ἱεροῦ ⸀τοῦ Σολομῶνος   (12)
+            oracle   καὶ περιεπάτει ὁ Ἰησοῦς ἐν τῷ ἱερῷ ἐν τῇ στοᾷ τοῦ Σολομῶνος   (12)
 
 2 Cor 1:7   stored   κοινωνοί βεβαία ἐλπὶς παθημάτων ⸀ὑμῶν παρακλήσεως ἡμῶν οὕτως
                     ὑπὲρ ὅτι καὶ ἐστε ⸀ὡς τῆς   (14)
-            oracle   καὶ ἡ ἐλπὶς ἡμῶν βεβαία ὑπὲρ ὑμῶν εἰδότες ὅτι ὡς κοινωνοί ἐστε
-                    τῶν παθημάτων οὕτως καὶ τῆς παρακλήσεως   (18)
+            oracle   καὶ ἡ ἐλπὶς ἡμῶν βεβαία ὑπὲρ ὑμῶν εἰδότες ὅτι ὡς κοινωνοί ἐστε
+                    τῶν παθημάτων οὕτως καὶ τῆς παρακλήσεως.¶   (18)
 ```
+
+John 10:23 also shows the truncation's other face: `ὁ`, `τῷ`, `ἐν` (second) and `τοῦ`
+survive once each instead of four separate articles/prepositions.
 
 ## Root cause
 
@@ -31,13 +34,23 @@ backfilled into the cache.
    single Strong's number per verse, so a repeated article or conjunction was
    discarded."* That is the truncation: 6,096 of 6,522 repairable rows are strict
    subsets of the verse.
-2. **`position` was NULL on those rows**, so `fetchWordsFromSupabase`'
-   `.order('position', { ascending: true })` was inert — every row sorted equal,
-   PostgREST returned heap order, and the verse was concatenated in insertion
-   order. 426 rows hold every token but in the wrong order; only **11 of 6,522**
-   stored texts were already in position order. Against the current corpus,
-   3,103 of 6,522 stored texts are exactly one token per distinct Strong's, so
-   the shape of the old key is still visible in the data.
+2. **The sort did not order those rows.** The write path already asked for
+   `.order('position', { ascending: true })`, yet only **11 of 6,522** stored
+   texts are in position order, so the sort was inert for them — the signature
+   of `position` being NULL (NULLs sort equal, last, and PostgREST then returns
+   heap order). The column was only added by
+   `20250105000000_add_grammatical_analysis.sql`, and it is filled by the
+   `scripts/load-stepbible-greek.ts` import; rows written outside that import
+   carry no position. Against today's corpus, **3,103** of the 6,522 stored
+   texts have exactly as many tokens as their verse has distinct Strong's
+   numbers, and **904** are precisely the first occurrence of each — the old
+   key's shape is still legible in the data.
+
+Caveat: the corpus was re-imported from TAGNT on 2026-10-21, so today's per-verse
+Strong's census is not guaranteed to equal the one the old rows were deduplicated
+against. The 904 exact matches and the 11-in-6,522 ordering figure are the hard
+measurements; the mechanism is the repository's own migration header, not an
+inference from those counts.
 
 Hebrew never had the per-Strong's key: `hebrew_occurrences` was keyed by
 `word_index` from WLC, which is why only Greek rows carry this defect.
@@ -95,10 +108,11 @@ shorten, never invent, require a complete 1..N position run.
 
 `transliteration` on the 6,522 rows is still the transliteration of the *old*
 scrambled text — it has one word per old token, so it no longer aligns with the
-corrected Greek (e.g. 8 words against 12). Writing only `original_text` was a
-hard constraint of this repair; the pre-repair values are preserved in
-`2026-11-15-greek-original-text-backup.json` (which carries `transliteration`)
-so a follow-up can re-derive it from the oracle without re-reading history.
+corrected Greek (John 10:23: 8 transliterated words against 12 Greek tokens).
+Writing only `original_text` was a hard constraint of this repair; the pre-repair
+values are preserved in `2026-11-15-greek-original-text-backup.json` (which
+carries `transliteration`) so a follow-up can re-derive it from the oracle
+without re-reading history.
 
 ## Artefacts
 
