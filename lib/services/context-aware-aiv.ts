@@ -56,6 +56,32 @@ interface WordContext {
   bhsaPhraseFunctions?: string[]
 }
 
+/** A word sense plus where it came from (see `disambiguateWordSense`). */
+export interface CollectedWordSense {
+  sense: string
+  source: 'stored' | 'domain' | 'definition'
+}
+
+/** One word's diachronic meanings, as `semantic_evolution` stores them. */
+export interface CollectedSemanticEvolution {
+  lemma: string
+  strongsNumber: string
+  periods: Array<{ period: string; meaning: string }>
+}
+
+/**
+ * Everything the prompt needs to know about a verse's words, as data.
+ *
+ * `senses` is parallel to the `words` array handed in; the renderer pairs them
+ * by index so a word's stored sense cannot drift onto its neighbour.
+ */
+export interface WordIntelligence {
+  semanticDomainsPresent: string[]
+  senses: CollectedWordSense[]
+  semanticEvolution: CollectedSemanticEvolution[]
+  grammaticalFeatures: Array<{ lemma: string; features: string }>
+}
+
 export class ContextAwareAIVService {
   private supabase = createClient(supabaseUrl, supabaseKey)
 
@@ -144,7 +170,13 @@ export class ContextAwareAIVService {
   }
 
   /**
-   * Determine word sense based on context signals
+   * Determine word sense based on context signals.
+   *
+   * `source` is not cosmetic. Only `stored` names a sense that exists nowhere
+   * else in the prompt: a `domain` sense is already one of the word's semantic
+   * domains, and a `definition` sense is a prefix of the definition itself. The
+   * prompt renderer prints the sense only for `stored`, which is what stops the
+   * old triple-printing of the lexicon from coming back one block at a time.
    */
   async disambiguateWordSense(
     word: WordContext,
@@ -153,6 +185,7 @@ export class ContextAwareAIVService {
     sense: string
     confidence: number
     reasoning: string
+    source: 'stored' | 'domain' | 'definition'
   }> {
     try {
       // Check for existing disambiguation
@@ -174,6 +207,7 @@ export class ContextAwareAIVService {
             sense: best.sense,
             confidence: best.confidence,
             reasoning: `Matched existing disambiguation based on context signals`,
+            source: 'stored',
           }
         }
       }
@@ -186,6 +220,7 @@ export class ContextAwareAIVService {
           sense: primaryDomain,
           confidence: 0.7,
           reasoning: `Determined from primary semantic domain: ${primaryDomain}`,
+          source: 'domain',
         }
       }
 
@@ -194,6 +229,7 @@ export class ContextAwareAIVService {
         sense: word.definition.split(',')[0].trim(),
         confidence: 0.5,
         reasoning: 'Using primary definition from lexicon',
+        source: 'definition',
       }
     } catch (error) {
       logger.warn('Error disambiguating word sense:', error)
@@ -201,117 +237,82 @@ export class ContextAwareAIVService {
         sense: word.definition.split(',')[0].trim(),
         confidence: 0.5,
         reasoning: 'Fallback to lexicon definition',
+        source: 'definition',
       }
     }
   }
 
   /**
-   * Build comprehensive context for AI translation
+   * Collect the per-word intelligence that used to be *rendered* here.
+   *
+   * This method used to return a `=== CONTEXTUAL INTELLIGENCE ===` string that
+   * re-printed every definition a second time under `**Key Words**`. It now
+   * returns data, and `lib/aiv/prompt.ts` decides where each field is printed
+   * exactly once. Behaviour is otherwise unchanged: the same queries run, the
+   * same words are considered, and every distinct value still reaches the
+   * prompt.
    */
-  async buildTranslationContext(
+  async collectWordIntelligence(
     words: WordContext[],
     passageContext: TranslationContext
-  ): Promise<string> {
-    let context = '\n\n=== CONTEXTUAL INTELLIGENCE ===\n\n'
-
-    // 1. Passage Context
-    context += `**Passage Context:**\n`
-    context += `- Book: ${passageContext.book || 'Unknown'}\n`
-    context += `- Author: ${passageContext.author || 'Unknown'}\n`
-    if (passageContext.date) context += `- Date: ${passageContext.date}\n`
-    if (passageContext.genre) context += `- Genre: ${passageContext.genre}\n`
-    if (passageContext.audience) context += `- Audience: ${passageContext.audience}\n`
-    context += '\n'
-
-    // 2. Semantic Domain Analysis
+  ): Promise<WordIntelligence> {
+    // Domains are unioned over *all* words, not just the ones the lexicon
+    // section prints: that is what the old `Semantic Domains Present` list
+    // carried, and dropping it would lose the tail words' domains.
     const allDomains = new Set<string>()
     words.forEach(w => {
       w.semanticDomains?.forEach(d => allDomains.add(d))
     })
-    
-    if (allDomains.size > 0) {
-      context += `**Semantic Domains Present:**\n`
-      Array.from(allDomains).forEach(domain => {
-        context += `- ${domain}\n`
-      })
-      context += '\n'
-    }
 
-    // 3. BHSA Discourse Highlights (if available)
-    const bhsaWords = words.filter(w => 
-      (w.bhsaClauseDomains && w.bhsaClauseDomains.length > 0) ||
-      (w.bhsaClauseRelations && w.bhsaClauseRelations.length > 0) ||
-      (w.bhsaPhraseFunctions && w.bhsaPhraseFunctions.length > 0)
-    )
-
-    if (bhsaWords.length > 0) {
-      context += `**BHSA Discourse Highlights:**\n`
-      bhsaWords.slice(0, 12).forEach(w => {
-        context += `- ${w.lemma} (${w.strongsNumber}):\n`
-        if (w.bhsaClauseDomains && w.bhsaClauseDomains.length > 0) {
-          context += `  Clause Domains: ${w.bhsaClauseDomains.join(', ')}\n`
-        }
-        if (w.bhsaClauseRelations && w.bhsaClauseRelations.length > 0) {
-          context += `  Clause Relations: ${w.bhsaClauseRelations.join(', ')}\n`
-        }
-        if (w.bhsaPhraseFunctions && w.bhsaPhraseFunctions.length > 0) {
-          context += `  Phrase Functions: ${w.bhsaPhraseFunctions.join(', ')}\n`
-        }
-        if (w.contextWindow) {
-          context += `  Context Window: ${w.contextWindow}\n`
-        }
-      })
-      context += '\n'
-    }
-
-    // 3. Key Words Analysis
-    context += `**Key Words (with Contextual Meanings):**\n`
-    for (const word of words.slice(0, 10)) { // Top 10 words
+    const senses: CollectedWordSense[] = []
+    // `word_sense_disambiguation` is keyed on the Strong's number alone, so two
+    // occurrences of one word have one answer. Memoising keeps the query count
+    // at one per distinct word instead of one per occurrence.
+    const senseByStrongs = new Map<string, CollectedWordSense>()
+    for (const word of words) {
+      const cached = word.strongsNumber ? senseByStrongs.get(word.strongsNumber) : undefined
+      if (cached) {
+        senses.push(cached)
+        continue
+      }
       const sense = await this.disambiguateWordSense(word, passageContext)
-      context += `- ${word.lemma} (${word.strongsNumber}): ${sense.sense}\n`
-      context += `  Definition: ${word.definition}\n`
-      if (word.semanticDomains && word.semanticDomains.length > 0) {
-        context += `  Semantic Domains: ${word.semanticDomains.join(', ')}\n`
-      }
-      if (word.frequency) {
-        context += `  Frequency: ${word.frequency} occurrences in NT\n`
-      }
-      context += '\n'
+      const collected = { sense: sense.sense, source: sense.source } as CollectedWordSense
+      if (word.strongsNumber) senseByStrongs.set(word.strongsNumber, collected)
+      senses.push(collected)
     }
 
-    // 4. Semantic Evolution (if available)
+    const semanticEvolution: CollectedSemanticEvolution[] = []
     const uniqueStrongs = [...new Set(words.map(w => w.strongsNumber))]
     for (const strongs of uniqueStrongs.slice(0, 5)) { // Check top 5 words
       const evolution = await this.getSemanticEvolution(strongs)
       if (evolution.length > 0) {
         const word = words.find(w => w.strongsNumber === strongs)
-        context += `**Semantic Evolution: ${word?.lemma} (${strongs})**\n`
-        evolution.forEach(e => {
-          context += `- ${e.period}: ${e.meaning}\n`
+        semanticEvolution.push({
+          lemma: word?.lemma ?? '',
+          strongsNumber: strongs,
+          periods: evolution.map(e => ({ period: e.period, meaning: e.meaning })),
         })
-        context += '\n'
       }
     }
 
-    // 5. Grammatical Features
-    const hasGrammaticalFeatures = words.some(w => w.grammaticalFeatures)
-    if (hasGrammaticalFeatures) {
-      context += `**Notable Grammatical Features:**\n`
+    const grammaticalFeatures: Array<{ lemma: string; features: string }> = []
+    if (words.some(w => w.grammaticalFeatures)) {
       words.forEach(w => {
-        if (w.grammaticalFeatures) {
-          const features = Object.entries(w.grammaticalFeatures)
-            .filter(([_, v]) => v)
-            .map(([k, v]) => `${k}: ${v}`)
-            .join(', ')
-          if (features) {
-            context += `- ${w.lemma}: ${features}\n`
-          }
-        }
+        if (!w.grammaticalFeatures) return
+        const features = Object.entries(w.grammaticalFeatures)
+          .filter(([_, v]) => v)
+          .map(([k, v]) => `${k}: ${v}`)
+          .join(', ')
+        if (features) grammaticalFeatures.push({ lemma: w.lemma, features })
       })
-      context += '\n'
     }
 
-    return context
+    return {
+      semanticDomainsPresent: Array.from(allDomains),
+      senses,
+      semanticEvolution,
+      grammaticalFeatures,
+    }
   }
 
   /**

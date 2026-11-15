@@ -13,6 +13,7 @@
  */
 import type { NextRequest } from 'next/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AIV_PROMPT_VERSION, aivPromptProvenance } from '@/lib/aiv/prompt'
 
 type Row = Record<string, unknown>
 
@@ -638,6 +639,15 @@ describe('POST /api/translation/ai success path', () => {
     expect(body.cached).toBe(false)
     expect(state.upserts).toHaveLength(1)
     expect(state.upserts[0].payload.metadata).toMatchObject({ fallback: false })
+    // Every fresh generation names the prompt that produced it, so a row's
+    // provenance survives the cache. Without this, a prompt change silently
+    // mixes generations under one `(reference, source_language, …)` key.
+    expect(state.upserts[0].payload.metadata).toMatchObject({
+      promptVersion: AIV_PROMPT_VERSION,
+    })
+    expect(String((state.upserts[0].payload.metadata as Row).promptFingerprint)).toMatch(
+      /^[0-9a-f]{8}$/,
+    )
   })
 
   it('still accepts a fenced JSON reply, the shape the model usually uses', async () => {
@@ -1339,5 +1349,147 @@ describe('POST /api/translation/ai locale cache key', () => {
     // cannot be handed this row by the database.
     expect(cacheRead()?.filters.ui_language).toBe('zh-Hant')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * The prompt's cost and its provenance.
+ *
+ * The prompt used to print every lexicon definition two or three times, in
+ * `Lexical Highlights`, `Temporal Word Meanings` and `Key Words`. Measured live
+ * on 2026-11-15, that was 94.8% of the Hebrew prompt for Isaiah 53:5. These
+ * tests read the body the route actually posted to the model, so a future
+ * block cannot quietly reintroduce the duplication, and they pin the stamp that
+ * says which prompt wrote a cache row.
+ */
+describe('POST /api/translation/ai prompt cost and provenance', () => {
+  const DISTINCTIVE = 'covenant loyalty shown by keeping faith with a sworn agreement'
+
+  function wordRow(wordIndex: number, strongs: string, lemma: string, definition: string): Row {
+    return {
+      book: 'Joel',
+      chapter: 3,
+      verse: 1,
+      form: lemma,
+      word_index: wordIndex,
+      position: null,
+      hebrew_words: {
+        lemma,
+        transliteration: 'x',
+        strongs_number: strongs,
+        definition,
+        part_of_speech: 'noun',
+        semantic_domain: ['Covenant'],
+        frequency: 40 + wordIndex,
+      },
+    }
+  }
+
+  function postedPrompt(fetchMock: ReturnType<typeof vi.fn>): string {
+    const call = fetchMock.mock.calls[0]
+    const body = JSON.parse(String((call?.[1] as { body?: string } | undefined)?.body ?? '{}'))
+    return body.messages?.[1]?.content ?? ''
+  }
+
+  it('sends each definition once, and none of the three old blocks', async () => {
+    // The same word three times, then a second word: the repeated occurrences
+    // are one lexicon row, not three copies of the same paragraph.
+    state.rows.hebrew_occurrences = [
+      wordRow(1, 'H1285', 'בְּרִית', `${DISTINCTIVE} (covenant)`),
+      wordRow(2, 'H1285', 'בְּרִית', `${DISTINCTIVE} (covenant)`),
+      wordRow(3, 'H1285', 'בְּרִית', `${DISTINCTIVE} (covenant)`),
+      wordRow(4, 'H2617', 'חֶסֶד', `${DISTINCTIVE} (steadfast love)`),
+    ]
+    const fetchMock = mockDeepSeek(JSON.stringify({ translation: 'And it shall come to pass.' }))
+
+    const { POST } = await loadRoute()
+    await POST(request(PASSAGE_REQUEST))
+
+    const prompt = postedPrompt(fetchMock)
+    expect(prompt).toContain('**Lexicon (one entry per word; every field is stated once):**')
+    expect(prompt.split(DISTINCTIVE).length - 1).toBe(2)
+    expect(prompt).not.toContain('Lexical Highlights')
+    expect(prompt).not.toContain('Temporal Word Meanings')
+    expect(prompt).not.toContain('Key Words')
+    // The output language is unchanged by this job; only the size moved.
+    expect(prompt).toContain('into English')
+  })
+
+  it('reads a legacy row without a stamp, and does not stamp it retroactively', async () => {
+    state.cacheHit = {
+      id: 'row-legacy',
+      reference: 'Joel 2:28',
+      source_language: 'hebrew',
+      ui_language: 'en',
+      translation_style: 'theological',
+      generation_mode: 'auto',
+      original_text: 'וְהָיָה',
+      transliteration: 'x',
+      translation: 'And it shall come to pass afterward.',
+      insights: [],
+      word_studies: [],
+      confidence: null,
+      confidence_breakdown: null,
+      // Written before prompt provenance existed: no promptVersion key.
+      metadata: { fallback: false },
+      usage_count: 1,
+      last_accessed: null,
+    }
+    state.rows.hebrew_occurrences = [occurrenceRow('וְהָיָה')]
+    const fetchMock = mockDeepSeek('unused')
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(PASSAGE_REQUEST))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.cached).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+    // The row is readable and its provenance says exactly what is true: it is
+    // not attributable to a named prompt.
+    expect(aivPromptProvenance(state.cacheHit.metadata)).toEqual({
+      status: 'legacy',
+      version: null,
+      fingerprint: null,
+    })
+
+    // Re-verification may rewrite the payload, but it must not claim the row
+    // came from the current prompt: those bytes were generated by another one.
+    expect(JSON.stringify(state.updates)).not.toContain('promptVersion')
+    for (const write of state.updates.filter((entry) => entry.table === 'cached_translations')) {
+      const metadata = write.payload.metadata as Row | undefined
+      if (!metadata) continue
+      expect(metadata.promptVersion).toBeUndefined()
+    }
+  })
+
+  it('distinguishes a stamped row from a legacy one in the same column', async () => {
+    const stamped = { fallback: false, promptVersion: AIV_PROMPT_VERSION, promptFingerprint: 'cafebabe' }
+    state.cacheHit = {
+      id: 'row-current',
+      reference: 'Joel 2:28',
+      source_language: 'hebrew',
+      ui_language: 'en',
+      translation_style: 'theological',
+      generation_mode: 'auto',
+      original_text: 'וְהָיָה',
+      transliteration: 'x',
+      translation: 'And it shall come to pass afterward.',
+      insights: [],
+      word_studies: [],
+      confidence: null,
+      confidence_breakdown: null,
+      metadata: stamped,
+      usage_count: 2,
+      last_accessed: null,
+    }
+    mockDeepSeek('unused')
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(PASSAGE_REQUEST))
+
+    expect(response.status).toBe(200)
+    expect(aivPromptProvenance(stamped).status).toBe('current')
+    expect(aivPromptProvenance({ fallback: false }).status).toBe('legacy')
   })
 })

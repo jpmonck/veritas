@@ -10,7 +10,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
-import { contextAwareAIV, type TranslationContext as FlatPassageContext } from './context-aware-aiv'
+import type { TranslationContext as FlatPassageContext } from './context-aware-aiv'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseKey =
@@ -85,6 +85,41 @@ export interface TranslationContext {
     ruling_power?: string
     local_governance?: any
     religious_tensions?: any
+  }
+}
+
+/**
+ * One word's temporal layer, with the provenance of the value.
+ *
+ * `source: 'lexicon'` means no stored row answered and `meaning` is the base
+ * definition. That is a fallback, not a temporal meaning, so the prompt
+ * renderer does not print it again.
+ */
+export interface CollectedTemporalMeaning {
+  meaning: string
+  source: 'evolution' | 'political' | 'lexicon'
+  period?: string
+  note?: string
+}
+
+/** The enhanced context as data, ready for `lib/aiv/prompt.ts`. */
+export interface CollectedEnhancedContext {
+  historical?: TranslationContext['temporal']
+  authorial?: TranslationContext['authorial']
+  political?: TranslationContext['political']
+  culturalConcepts: Array<{
+    concept: string
+    ancient_definition?: string
+    modern_bridge?: string
+    translation_note?: string
+  }>
+  temporalMeanings: CollectedTemporalMeaning[]
+  passage: {
+    book?: string
+    author?: string
+    date?: string
+    genre?: string
+    audience?: string
   }
 }
 
@@ -342,7 +377,13 @@ export class EnhancedAIVService {
   }
 
   /**
-   * Apply temporal translation layer
+   * Apply temporal translation layer.
+   *
+   * `source` says whether a stored row answered (a diachronic meaning from
+   * `semantic_evolution` or a shift from `political_semantics`) or whether the
+   * function fell back to the lexicon. The fallback is *not* a temporal
+   * meaning — it is the definition the prompt already prints — and the renderer
+   * uses this field to avoid printing it a second time under that heading.
    */
   async applyTemporalTranslation(
     word: any,
@@ -350,6 +391,8 @@ export class EnhancedAIVService {
   ): Promise<{
     meaning: string
     temporal_note?: string
+    source: 'evolution' | 'political' | 'lexicon'
+    period?: string
   }> {
     const period = context.temporal?.historical_period || '1st Century Palestine'
 
@@ -366,6 +409,8 @@ export class EnhancedAIVService {
         return {
           meaning: evolution.dominant_meaning || word.definition,
           temporal_note: `Temporal meaning for ${period}`,
+          source: 'evolution',
+          period,
         }
       }
     } catch (error) {
@@ -380,6 +425,8 @@ export class EnhancedAIVService {
         return {
           meaning: best.affected_meaning || word.definition,
           temporal_note: `Political context: ${best.semantic_shift_description}`,
+          source: 'political',
+          period,
         }
       }
     }
@@ -387,92 +434,62 @@ export class EnhancedAIVService {
     // Default: use base definition
     return {
       meaning: word.definition,
+      source: 'lexicon',
+      period,
     }
   }
 
   /**
-   * Build enhanced translation context for AI
+   * Collect the enhanced context as data instead of a prompt string.
+   *
+   * This used to return `=== ENHANCED CONTEXTUAL INTELLIGENCE ===` text with a
+   * `**Temporal Word Meanings:**` block that printed each definition again.
+   * The structured shape lets `lib/aiv/prompt.ts` print the historical,
+   * authorial, political and cultural sections once and fold each word's
+   * *stored* temporal meaning into its single lexicon entry.
    *
    * The structured context (temporal/authorial/political) and the flat passage
    * context (book/date/genre/audience) are different shapes that share field
    * names, so they are passed separately instead of being spread into one
    * object: `audience` is a string in `FlatPassageContext` and an object here.
    */
-  async buildEnhancedContext(
+  async collectEnhancedContext(
     words: any[],
     passageContext: TranslationContext,
     flatContext: FlatPassageContext = {}
-  ): Promise<string> {
-    let context = '\n\n=== ENHANCED CONTEXTUAL INTELLIGENCE ===\n\n'
-
-    // 1. Historical Context
-    if (passageContext.temporal) {
-      context += `**Historical Context:**\n`
-      context += `- Period: ${passageContext.temporal.historical_period}\n`
-      context += `- Writing Date: ${passageContext.temporal.writing_date || 'Unknown'}\n`
-      context += `- Cultural Moment: ${passageContext.temporal.cultural_moment || 'Unknown'}\n`
-      context += '\n'
-    }
-
-    // 2. Authorial Context
-    if (passageContext.authorial) {
-      context += `**Authorial Context:**\n`
-      context += `- Author: ${passageContext.authorial.author}\n`
-      if (passageContext.authorial.education) {
-        context += `- Education: ${passageContext.authorial.education}\n`
-      }
-      if (passageContext.authorial.rhetorical_style) {
-        context += `- Rhetorical Style: ${passageContext.authorial.rhetorical_style}\n`
-      }
-      if (passageContext.authorial.theological_concerns && passageContext.authorial.theological_concerns.length > 0) {
-        context += `- Theological Concerns: ${passageContext.authorial.theological_concerns.join(', ')}\n`
-      }
-      context += '\n'
-    }
-
-    // 3. Political Context
-    if (passageContext.political) {
-      context += `**Political Context:**\n`
-      context += `- Ruling Power: ${passageContext.political.ruling_power || 'Unknown'}\n`
-      if (passageContext.political.religious_tensions) {
-        context += `- Religious Tensions: Present\n`
-      }
-      context += '\n'
-    }
-
-    // 4. Cultural Concepts
+  ): Promise<CollectedEnhancedContext> {
     const culturalConcepts = await this.detectCulturalConcepts(words)
-    if (culturalConcepts.length > 0) {
-      context += `**Cultural Concepts Detected:**\n`
-      for (const concept of culturalConcepts) {
-        context += `- ${concept.concept}: ${concept.mapping?.ancient_definition || 'N/A'}\n`
-        context += `  Modern Bridge: ${concept.mapping?.modern_bridge || 'N/A'}\n`
-        context += `  Translation Note: ${concept.mapping?.translation_note || 'N/A'}\n`
-      }
-      context += '\n'
-    }
 
-    // 5. Temporal Word Meanings
-    context += `**Temporal Word Meanings:**\n`
+    const temporalMeanings: CollectedTemporalMeaning[] = []
     for (const word of words.slice(0, 10)) {
       const temporal = await this.applyTemporalTranslation(word, passageContext)
-      context += `- ${word.lemma} (${word.strongsNumber}): ${temporal.meaning}\n`
-      if (temporal.temporal_note) {
-        context += `  Note: ${temporal.temporal_note}\n`
-      }
+      temporalMeanings.push({
+        meaning: temporal.meaning,
+        source: temporal.source,
+        period: temporal.period,
+        note: temporal.temporal_note,
+      })
     }
-    context += '\n'
 
-    // 6. Semantic Domain Analysis (from context-aware service)
-    const semanticContext = await contextAwareAIV.buildTranslationContext(words, {
-      ...flatContext,
-      author: flatContext.author ?? passageContext.authorial?.author,
-      date: flatContext.date ?? passageContext.temporal?.writing_date,
-      genre: flatContext.genre ?? passageContext.literary?.genre,
-    })
-    context += semanticContext
-
-    return context
+    return {
+      historical: passageContext.temporal,
+      authorial: passageContext.authorial,
+      political: passageContext.political,
+      culturalConcepts: culturalConcepts.map(concept => ({
+        concept: String(concept.concept ?? ''),
+        ancient_definition: concept.mapping?.ancient_definition,
+        modern_bridge: concept.mapping?.modern_bridge,
+        translation_note: concept.mapping?.translation_note,
+      })),
+      temporalMeanings,
+      passage: {
+        book: flatContext.book,
+        author: flatContext.author ?? passageContext.authorial?.author,
+        date: flatContext.date ?? passageContext.temporal?.writing_date,
+        genre: flatContext.genre ?? passageContext.literary?.genre,
+        audience: flatContext.audience,
+      },
+    }
   }
 }
 
