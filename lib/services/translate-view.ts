@@ -17,6 +17,11 @@
  */
 import { editionForCode, type BibleEdition } from '@/lib/bible/versions'
 import {
+  vulgatePsalmDisclosure,
+  vulgatePsalmPlan,
+  type VulgatePsalmDisclosure,
+} from '@/lib/bible/vulgate-versification'
+import {
   detectSourceLanguage,
   translationTarget,
   type TranslateSourceLanguage,
@@ -50,6 +55,12 @@ export interface TranslateViewPayload {
     editionCode: string | null
   }
   layers: TranslateLayers
+  /**
+   * The Vulgate's own citation for the requested psalm, when the Latin source
+   * is being translated. The page shows both numbers so a reader is not told
+   * "Psalms 23" while reading Vulgate 22 without being told.
+   */
+  versification: VulgatePsalmDisclosure | null
   diagnostics: {
     readVersion: string
     machineLatencyMs: number | null
@@ -213,6 +224,10 @@ export async function translateVerse(input: TranslateViewInput): Promise<Transla
       machineReason,
     })
 
+    const psalmPlan =
+      latin && book.name === 'Psalms' ? vulgatePsalmPlan(resolved.chapter, 'VUL') : null
+    const versification = psalmPlan ? vulgatePsalmDisclosure(psalmPlan) : null
+
     return {
       ok: true,
       payload: {
@@ -224,6 +239,7 @@ export async function translateVerse(input: TranslateViewInput): Promise<Transla
           editionCode: publishedEdition?.code ?? null,
         },
         layers,
+        versification,
         diagnostics: {
           readVersion,
           machineLatencyMs,

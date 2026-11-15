@@ -41,5 +41,11 @@
   "edition.selector.feature.chapter": "One upstream call per chapter",
   "edition.selector.use": "Use This Translation",
   "edition.selector.selected": "Selected",
-  "edition.selector.readWith": "Read the Bible with {code}"
+  "edition.selector.readWith": "Read the Bible with {code}",
+  "edition.versification.separator": " & ",
+  "edition.versification.range": "{chapter}:{from}–{to}",
+  "edition.versification.vulgate.label": "Vulgate {chapters}",
+  "edition.versification.vulgate.titleSuffix": "({label})",
+  "edition.versification.vulgate.notice": "This edition follows the Vulgate’s Psalm numbering: the psalm requested as {book} {psalm} is {label}. The verses below are the ones this edition holds under that reference.",
+  "edition.note.vulgatePsalter": "This edition follows the Vulgate Psalter: in the Psalms the chapter numbers and verse boundaries can differ from the Hebrew/Protestant numbering. The reader shows both numbers when it does."
 }

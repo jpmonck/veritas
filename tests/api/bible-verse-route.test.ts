@@ -62,11 +62,51 @@ vi.mock('@/lib/services/bible-data-service', () => {
 vi.mock('@/lib/services/vulgate', () => ({
   fetchVulgateChapter: async () => [{ verse: 1, text: 'In principio erat Verbum' }],
   fetchVulgateVerse: async () => null,
+  fetchVulgatePsalmChapter: async () => null,
 }))
 
 vi.mock('@/lib/services/public-domain-english', () => ({
   // Feed the one-document chapter read from the same table `serve()` fills, so
   // the NASB/CSB completeness cases still exercise the real route logic.
+  fetchPublicDomainPsalmChapter: async (chapter: number) => {
+    const { vulgatePsalmPlan, vulgatePsalmVerseSources } = await import(
+      '@/lib/bible/vulgate-versification'
+    )
+    const plan = vulgatePsalmPlan(chapter, 'DRA')
+    if (!plan) return null
+    const anySource = plan.sources.some((range) => {
+      for (let verse = range.verseFrom; verse <= range.verseTo; verse++) {
+        if (state.results.has(`Psalms ${range.chapter}:${verse}`)) return true
+      }
+      return false
+    })
+    if (!anySource) return null
+    const verses: Array<{ verse: number; text: string; sources: unknown[] }> = []
+    const missing: number[] = []
+    for (let verse = 1; verse <= plan.verseCount; verse++) {
+      const sources = vulgatePsalmVerseSources(plan, verse) ?? []
+      const parts = sources.map((source) =>
+        state.results.get(`Psalms ${source.chapter}:${source.verse}`),
+      )
+      if (parts.length === 0 || parts.some((part) => !part?.ok)) {
+        missing.push(verse)
+        continue
+      }
+      verses.push({
+        verse,
+        text: parts.map((part) => (part!.ok ? part!.verse.text : '')).join(' '),
+        sources,
+      })
+    }
+    return {
+      englishChapter: chapter,
+      edition: 'DRA',
+      verses,
+      titles: [],
+      missing,
+      complete: missing.length === 0,
+    }
+  },
   fetchPublicDomainChapter: async (reference: string) => {
     const prefix = `${reference}:`
     const rows: Array<{ verse: number; text: string }> = []
@@ -199,5 +239,42 @@ describe('POST /api/bible/verse chapter completeness', () => {
     expect(response.status).toBe(200)
     expect(body.verses).toHaveLength(1)
     expect(body.version).toBe('VUL')
+  })
+
+  it('serves DRA Psalms 23 from Vulgate 22 and discloses both numbers', async () => {
+    // Vulgate Psalm 22 is the Good Shepherd. Psalm 23 in the Vulgate is the
+    // earth-is-the-Lord's psalm, which is exactly the text this test must not
+    // see under the "Psalms 23" reference.
+    serve('Psalms', 22, Array.from({ length: 6 }, (_, i) => i + 1), 'DRA')
+
+    const { POST } = await loadRoute()
+    const response = await POST(chapterRequest('Psalms 23', 'DRA'))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.reference).toBe('Psalms 23')
+    expect(body.complete).toBe(true)
+    expect(body.verses[0].text).toBe('DRA Psalms 22:1')
+    expect(body.versification).toMatchObject({
+      edition: 'DRA',
+      englishChapter: 23,
+      sourceChapters: [22],
+      sourceLabel: '22',
+      renumbered: true,
+    })
+  })
+
+  it('refuses an unreadable DRA psalm instead of falling back to the English chapter', async () => {
+    const { POST } = await loadRoute()
+    const response = await POST(chapterRequest('Psalms 23', 'DRA'))
+    const body = await response.json()
+
+    // No `Psalms 22` rows were served, so the Vulgate chapter cannot be read.
+    // The route must refuse, not return the provider's chapter 23 (the
+    // earth-is-the-Lord's psalm) under the "Psalms 23" reference.
+    expect(response.status).toBe(503)
+    expect(body.success).toBe(false)
+    expect(body.error).toContain('Psalms 23')
+    expect(body.verses).toBeUndefined()
   })
 })

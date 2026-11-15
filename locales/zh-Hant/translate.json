@@ -109,5 +109,6 @@
   "translate.heard.region.usage": "用法列表",
   "translate.heard.region.reference": "參考資料",
   "translate.heard.diagnostics": "在 {ms} 毫秒內評分了 {scanned} 個條目。",
-  "translate.heard.footnote": "讀音相符不等於定義。當一個詞確實存在多義時——barak 既是「祝福」，也是「閃電」，還是人名巴拉——每個候選都會連同相符原因一併列出，我們不會替您選定一個。"
+  "translate.heard.footnote": "讀音相符不等於定義。當一個詞確實存在多義時——barak 既是「祝福」，也是「閃電」，還是人名巴拉——每個候選都會連同相符原因一併列出，我們不會替您選定一個。",
+  "translate.versification.vulgate": "拉丁武加大譯本將這篇詩篇編為 {label}；上方的引用採用英文編號。"
 }

@@ -109,5 +109,6 @@
   "translate.heard.region.usage": "lista de usos",
   "translate.heard.region.reference": "aparato de referencias",
   "translate.heard.diagnostics": "Se puntuaron {scanned} entradas en {ms} ms.",
-  "translate.heard.footnote": "Una coincidencia de sonido no es una definición. Cuando una palabra es genuinamente ambigua — barak es «bendecir», «relámpago» y el nombre Barac — se muestra cada candidato con la razón por la que coincidió, y no se elige ninguno por usted."
+  "translate.heard.footnote": "Una coincidencia de sonido no es una definición. Cuando una palabra es genuinamente ambigua — barak es «bendecir», «relámpago» y el nombre Barac — se muestra cada candidato con la razón por la que coincidió, y no se elige ninguno por usted.",
+  "translate.versification.vulgate": "La Vulgata latina cita este salmo como {label}; la referencia de arriba usa la numeración inglesa."
 }

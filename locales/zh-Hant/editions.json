@@ -41,5 +41,11 @@
   "edition.selector.feature.chapter": "每章向上游發出一次請求",
   "edition.selector.use": "使用此譯本",
   "edition.selector.selected": "已選擇",
-  "edition.selector.readWith": "使用 {code} 閱讀聖經"
+  "edition.selector.readWith": "使用 {code} 閱讀聖經",
+  "edition.versification.separator": "、",
+  "edition.versification.range": "{chapter}:{from}–{to}",
+  "edition.versification.vulgate.label": "武加大譯本 {chapters}",
+  "edition.versification.vulgate.titleSuffix": "（{label}）",
+  "edition.versification.vulgate.notice": "本譯本遵循武加大譯本的《詩篇》編號：所請求的 {book} {psalm} 是{label}。下列經文就是本譯本在該引用下的經文。",
+  "edition.note.vulgatePsalter": "本譯本遵循武加大譯本的《詩篇》編號：在《詩篇》中，章號和節界可能與希伯來/新教編號不同。出現這種情況時，閱讀器會同時顯示兩種編號。"
 }

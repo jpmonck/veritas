@@ -8,6 +8,10 @@ import { canonicalBookKey, isUsableVerse, referenceMatchesCanonical } from '@/li
 import { expectedVerseCount, omittedVerseNumbers } from '@/lib/bible/chapter-verse-counts'
 import { textBaseRequestForTranslation } from '@/lib/bible/text-base'
 import { editionForCode } from '@/lib/bible/versions'
+import {
+  vulgatePsalmDisclosure,
+  vulgatePsalmPlan,
+} from '@/lib/bible/vulgate-versification'
 import { RATE_LIMIT_POLICIES } from '@/lib/rate-limit/policies'
 import { policyIdentity } from '@/lib/rate-limit/identity'
 import { consumePolicy } from '@/lib/rate-limit/limiter'
@@ -477,7 +481,47 @@ export async function POST(request: NextRequest) {
       const versionCode = String(version).toUpperCase()
 
       if (versionCode === 'VUL' || versionCode === 'VULGATE' || versionCode === 'CLEMENTINE') {
-        const { fetchVulgateChapter } = await import('@/lib/services/vulgate')
+        const { fetchVulgateChapter, fetchVulgatePsalmChapter } = await import(
+          '@/lib/services/vulgate'
+        )
+        const psalmPlan =
+          canonicalBookKey(book) === 'psalms' ? vulgatePsalmPlan(chapter, 'VUL') : null
+        if (psalmPlan) {
+          // The Vulgate Psalter is not English-numbered. Ask the provider for
+          // the Vulgate chapter this English psalm names (see
+          // `lib/bible/vulgate-versification.ts`) and return it under the
+          // English number, with the dual numbering disclosed.
+          const assembled = await fetchVulgatePsalmChapter(chapter)
+          if (!assembled) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: `The Clementine Vulgate source for Psalms ${chapter} could not be read, so no text is shown under that reference.`,
+              },
+              { status: 503 },
+            )
+          }
+          const verses = assembled.verses.map(({ verse, text }) => ({ verse, text }))
+          const personalGlosses = await personalGlossesForChapter(
+            request,
+            book,
+            chapter,
+            verses,
+            version,
+          )
+          return NextResponse.json({
+            success: true,
+            verses,
+            reference,
+            version: 'VUL',
+            complete: assembled.complete,
+            missing: assembled.missing,
+            expectedVerses: psalmPlan.verseCount,
+            versification: vulgatePsalmDisclosure(psalmPlan, assembled.missing),
+            titles: assembled.titles,
+            ...(personalGlosses ? { personalGlosses } : {}),
+          })
+        }
         const verses = await fetchVulgateChapter(reference)
         if (verses) {
           const personalGlosses = await personalGlossesForChapter(request, book, chapter, verses, version)
@@ -548,8 +592,23 @@ export async function POST(request: NextRequest) {
         versionCode === 'NASB' || versionCode === 'CSB' ? 'WEB' : versionCode
       const publicDomainEdition = editionForCode(publicDomainCode)
       if (publicDomainEdition?.upstreamId) {
-        const { fetchPublicDomainChapter } = await import('@/lib/services/public-domain-english')
-        const fetched = await fetchPublicDomainChapter(reference, publicDomainEdition.code)
+        const { fetchPublicDomainChapter, fetchPublicDomainPsalmChapter } = await import(
+          '@/lib/services/public-domain-english'
+        )
+        const canonicalBook = canonicalBookKey(book)
+        // The Douay-Rheims is the one public-domain edition on the Vulgate
+        // Psalter. Its psalm chapters are fetched by the Vulgate's number and
+        // returned under the English number the reader asked for.
+        const psalmPlan =
+          publicDomainEdition.code === 'DRA' && canonicalBook === 'psalms'
+            ? vulgatePsalmPlan(chapter, 'DRA')
+            : null
+        const psalmChapter = psalmPlan
+          ? await fetchPublicDomainPsalmChapter(chapter, 'DRA')
+          : null
+        const fetched = psalmPlan
+          ? (psalmChapter?.verses.map(({ verse, text }) => ({ verse, text })) ?? null)
+          : await fetchPublicDomainChapter(reference, publicDomainEdition.code)
         if (!fetched) {
           return NextResponse.json(
             {
@@ -560,22 +619,23 @@ export async function POST(request: NextRequest) {
           )
         }
 
-        const canonicalBook = canonicalBookKey(book)
         // The count map was generated from the WEB USFM, and only WEB/KJV are
         // pinned to it. The other editions have their own versification: the
         // Chinese Union Version prints Romans 14 as 23 verses and Revelation
         // 12 as 18, so judging it against the WEB map would report genuine
-        // verses as missing. No count is claimed for those editions.
+        // verses as missing. No count is claimed for those editions. A DRA
+        // psalm has its own measured count, and its missing verses come from
+        // the measured assembly rather than the WEB map.
         const counted = publicDomainCode === 'WEB' || publicDomainCode === 'KJV'
         const expected = counted
           ? expectedVerseCount(canonicalBook, chapter, publicDomainCode)
-          : null
+          : (psalmPlan?.verseCount ?? null)
         const omitted = counted
           ? omittedVerseNumbers(canonicalBook, chapter, publicDomainCode)
           : new Set<number>()
         const returned = new Set(fetched.map((entry) => entry.verse))
-        const missing: number[] = []
-        if (expected !== null) {
+        const missing: number[] = psalmChapter ? [...psalmChapter.missing] : []
+        if (!psalmPlan && expected !== null) {
           for (let v = 1; v <= expected; v++) {
             // A footnote-only WEB slot is intentionally empty, not missing.
             if (!omitted.has(v) && !returned.has(v)) missing.push(v)
@@ -604,6 +664,12 @@ export async function POST(request: NextRequest) {
           complete: missing.length === 0,
           missing,
           ...(expected !== null ? { expectedVerses: expected } : {}),
+          ...(psalmPlan
+            ? {
+                versification: vulgatePsalmDisclosure(psalmPlan, missing),
+                titles: psalmChapter?.titles ?? [],
+              }
+            : {}),
           ...(personalGlosses ? { personalGlosses } : {}),
         })
       }

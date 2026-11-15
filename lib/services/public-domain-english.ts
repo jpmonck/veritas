@@ -24,6 +24,11 @@
  * Nothing here invents a verse: a chapter the provider does not return is
  * `null`, and the route reports it instead of assembling a short chapter.
  */
+import {
+  assembleVulgatePsalmChapter,
+  vulgatePsalmPlan,
+  type VulgatePsalmChapter,
+} from '@/lib/bible/vulgate-versification'
 import { scriptureCode } from './licensed-english'
 
 const API = 'https://bible.helloao.org/api'
@@ -93,23 +98,15 @@ export function helloaoVerseText(pieces: VersePiece[] | undefined): string {
 /**
  * One provider call for one whole chapter, or `null`.
  *
- * A chapter reference (`John 1`) and a verse reference (`John 1:1`) both read
- * the chapter document; the caller picks the verse. That keeps a single-verse
- * read at one call instead of one call per verse.
+ * This is the raw, unversified read. Psalm calls go through
+ * `fetchPublicDomainPsalmChapter` so that a chapter is requested by the
+ * Vulgate's own number and returned under the reader's English number.
  */
-export async function fetchPublicDomainChapter(
-  reference: string,
-  code: string,
-  options: { timeoutMs?: number; fetchImpl?: typeof fetch } = {},
+async function readPublicDomainChapter(
+  passage: string,
+  translationId: string,
+  options: { timeoutMs?: number; fetchImpl?: typeof fetch },
 ): Promise<Array<{ verse: number; text: string }> | null> {
-  const translationId = publicDomainTranslationId(code)
-  if (!translationId) return null
-
-  const chapterReference = reference.includes(':')
-    ? reference.replace(/:\d+.*$/, '')
-    : reference
-  const passage = scriptureCode(chapterReference, 'chapter')
-  if (!passage) return null
   const [book, chapter] = passage.split('.')
 
   const fetchImpl = options.fetchImpl ?? fetch
@@ -132,6 +129,83 @@ export async function fetchPublicDomainChapter(
   } catch {
     return null
   }
+}
+
+/**
+ * The English psalm number a reference asks for, when that reference is a
+ * psalm in a Vulgate-numbered edition. `null` for every other reference.
+ *
+ * Only `DRA` among the public-domain editions is Vulgate-numbered; the
+ * Protestant editions keep English numbering and are read straight through.
+ */
+function vulgatePsalmNumber(reference: string, code: string): number | null {
+  if (code !== 'DRA') return null
+
+  const chapterReference = reference.includes(':')
+    ? reference.replace(/:\d+.*$/, '')
+    : reference
+  const passage = scriptureCode(chapterReference, 'chapter')
+  if (!passage) return null
+  const [book, chapter] = passage.split('.')
+  if (book !== 'PSA') return null
+  const number = Number(chapter)
+  return Number.isInteger(number) && number >= 1 && number <= 150 ? number : null
+}
+
+/**
+ * The Douay-Rheims Psalter under English numbering.
+ *
+ * The Vulgate's Psalter is not a constant offset from the Hebrew/Protestant
+ * one: chapters merge (English 9+10, 114+115), split (English 116, 147) and
+ * shift their titles into verses. `vulgatePsalmPlan` carries the measured
+ * coordinates and this function asks the provider for the Vulgate chapters
+ * those coordinates name, then assembles the English-numbered chapter.
+ *
+ * Returns `null` when a source chapter could not be read at all. A partial
+ * chapter is returned with `missing` populated so the caller can say which
+ * verses are unavailable instead of showing the wrong verse under a reference.
+ */
+export async function fetchPublicDomainPsalmChapter(
+  englishChapter: number,
+  code: string,
+  options: { timeoutMs?: number; fetchImpl?: typeof fetch } = {},
+): Promise<VulgatePsalmChapter | null> {
+  const translationId = publicDomainTranslationId(code)
+  if (!translationId) return null
+  const plan = vulgatePsalmPlan(englishChapter, 'DRA')
+  if (!plan) return null
+
+  return assembleVulgatePsalmChapter(plan, (chapter) =>
+    readPublicDomainChapter(`PSA.${chapter}`, translationId, options),
+  )
+}
+
+/**
+ * One chapter read. For DRA psalms this is the versified read above; every
+ * other reference is the provider's chapter document untouched.
+ */
+export async function fetchPublicDomainChapter(
+  reference: string,
+  code: string,
+  options: { timeoutMs?: number; fetchImpl?: typeof fetch } = {},
+): Promise<Array<{ verse: number; text: string }> | null> {
+  const translationId = publicDomainTranslationId(code)
+  if (!translationId) return null
+
+  const psalm = vulgatePsalmNumber(reference, code)
+  if (psalm) {
+    const assembled = await fetchPublicDomainPsalmChapter(psalm, code, options)
+    return assembled
+      ? assembled.verses.map(({ verse, text }) => ({ verse, text }))
+      : null
+  }
+
+  const chapterReference = reference.includes(':')
+    ? reference.replace(/:\d+.*$/, '')
+    : reference
+  const passage = scriptureCode(chapterReference, 'chapter')
+  if (!passage) return null
+  return readPublicDomainChapter(passage, translationId, options)
 }
 
 /** One verse from the same single chapter call. */

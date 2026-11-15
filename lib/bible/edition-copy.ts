@@ -13,6 +13,12 @@
  */
 import type { BibleEdition, EditionGroupId } from './versions'
 import type { UnservedEditions } from './edition-availability'
+import {
+  isVulgatePsalterEdition,
+  vulgatePsalmIsRenumbered,
+  vulgatePsalmSourceParts,
+  type VulgatePsalmPlan,
+} from './vulgate-versification'
 import { parseServedCodes } from '@/components/edition-notice'
 
 /** The `t(key, fallback)` signature `useI18n()` already provides. */
@@ -148,6 +154,16 @@ export function editionNoteCopy(
     }
   }
 
+  if (isVulgatePsalterEdition(edition.code)) {
+    return {
+      tone: 'muted',
+      text: t(
+        'edition.note.vulgatePsalter',
+        'This edition follows the Vulgate Psalter: in the Psalms the chapter numbers and verse boundaries can differ from the Hebrew/Protestant numbering. The reader shows both numbers when it does.',
+      ),
+    }
+  }
+
   return null
 }
 
@@ -232,4 +248,63 @@ export function servedEditionNoticeFor(
     scope,
     t,
   })
+}
+
+/**
+ * The source chapters of an English psalm in the edition's own numbering, as
+ * the reader writes them: `22`, `113:1–8`, `146 & 147`.
+ *
+ * `vulgatePsalmSourceParts` is the measured fact; this function only formats
+ * it. The separator and the range dash are message keys so a translator can
+ * choose the convention their readers expect.
+ */
+export function vulgatePsalmSourceText(plan: VulgatePsalmPlan, t: EditionTranslate): string {
+  const separator = t('edition.versification.separator', ' & ')
+  const range = t('edition.versification.range', '{chapter}:{from}–{to}')
+  return vulgatePsalmSourceParts(plan)
+    .map((part) =>
+      part.wholeChapter
+        ? String(part.chapter)
+        : formatMessage(range, {
+            chapter: part.chapter,
+            from: part.verseFrom,
+            to: part.verseTo,
+          }),
+    )
+    .join(separator)
+}
+
+/**
+ * `(Vulgate 22)` — the parenthetical that sits beside the reader's chapter
+ * title so the same psalm has both citations on screen.
+ */
+export function vulgatePsalmTitleSuffix(plan: VulgatePsalmPlan, t: EditionTranslate): string {
+  const label = formatMessage(
+    t('edition.versification.vulgate.label', 'Vulgate {chapters}'),
+    { chapters: vulgatePsalmSourceText(plan, t) },
+  )
+  return formatMessage(t('edition.versification.vulgate.titleSuffix', '({label})'), { label })
+}
+
+/**
+ * The sentence above the chapter. Returns null for a psalm whose Vulgate
+ * chapter number is the English one: there is nothing to disclose there.
+ */
+export function vulgatePsalmNotice(
+  plan: VulgatePsalmPlan,
+  book: string,
+  t: EditionTranslate,
+): string | null {
+  if (!vulgatePsalmIsRenumbered(plan.englishChapter)) return null
+  const label = formatMessage(
+    t('edition.versification.vulgate.label', 'Vulgate {chapters}'),
+    { chapters: vulgatePsalmSourceText(plan, t) },
+  )
+  return formatMessage(
+    t(
+      'edition.versification.vulgate.notice',
+      'This edition follows the Vulgate’s Psalm numbering: the psalm requested as {book} {psalm} is {label}. The verses below are the ones this edition holds under that reference.',
+    ),
+    { book, psalm: plan.englishChapter, label },
+  )
 }

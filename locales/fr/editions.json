@@ -41,5 +41,11 @@
   "edition.selector.feature.chapter": "Un appel au fournisseur par chapitre",
   "edition.selector.use": "Utiliser cette traduction",
   "edition.selector.selected": "Sélectionnée",
-  "edition.selector.readWith": "Lire la Bible avec {code}"
+  "edition.selector.readWith": "Lire la Bible avec {code}",
+  "edition.versification.separator": " et ",
+  "edition.versification.range": "{chapter}:{from}–{to}",
+  "edition.versification.vulgate.label": "Vulgate {chapters}",
+  "edition.versification.vulgate.titleSuffix": "({label})",
+  "edition.versification.vulgate.notice": "Cette édition suit la numérotation des Psaumes de la Vulgate : le psaume demandé comme {book} {psalm} est {label}. Les versets ci-dessous sont ceux que cette édition contient sous cette référence.",
+  "edition.note.vulgatePsalter": "Cette édition suit le Psautier de la Vulgate : dans les Psaumes, les numéros de chapitre et les limites de verset peuvent différer de la numérotation hébraïque/protestante. Le lecteur affiche les deux numéros lorsque c’est le cas."
 }

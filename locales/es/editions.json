@@ -41,5 +41,11 @@
   "edition.selector.feature.chapter": "Una llamada al proveedor por capítulo",
   "edition.selector.use": "Usar esta traducción",
   "edition.selector.selected": "Seleccionada",
-  "edition.selector.readWith": "Leer la Biblia con {code}"
+  "edition.selector.readWith": "Leer la Biblia con {code}",
+  "edition.versification.separator": " y ",
+  "edition.versification.range": "{chapter}:{from}–{to}",
+  "edition.versification.vulgate.label": "Vulgata {chapters}",
+  "edition.versification.vulgate.titleSuffix": "({label})",
+  "edition.versification.vulgate.notice": "Esta edición sigue la numeración de los Salmos de la Vulgata: el salmo solicitado como {book} {psalm} es {label}. Los versículos siguientes son los que esta edición contiene bajo esa referencia.",
+  "edition.note.vulgatePsalter": "Esta edición sigue el Salterio de la Vulgata: en los Salmos, los números de capítulo y los límites de versículo pueden diferir de la numeración hebrea/protestante. El lector muestra ambos números cuando ocurre."
 }

@@ -109,5 +109,6 @@
   "translate.heard.region.usage": "liste d'usages",
   "translate.heard.region.reference": "appareil de références",
   "translate.heard.diagnostics": "{scanned} entrées évaluées en {ms} ms.",
-  "translate.heard.footnote": "Une correspondance sonore n'est pas une définition. Lorsqu'un mot est réellement ambigu — barak signifie « bénir », « éclair » et est le nom de Baraq — chaque candidat est affiché avec la raison de sa correspondance, et rien n'est choisi à votre place."
+  "translate.heard.footnote": "Une correspondance sonore n'est pas une définition. Lorsqu'un mot est réellement ambigu — barak signifie « bénir », « éclair » et est le nom de Baraq — chaque candidat est affiché avec la raison de sa correspondance, et rien n'est choisi à votre place.",
+  "translate.versification.vulgate": "La Vulgate latine cite ce psaume comme {label} ; la référence ci-dessus suit la numérotation anglaise."
 }

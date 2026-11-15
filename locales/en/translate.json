@@ -109,5 +109,6 @@
   "translate.heard.region.usage": "usage list",
   "translate.heard.region.reference": "reference apparatus",
   "translate.heard.diagnostics": "Scored {scanned} entries in {ms} ms.",
-  "translate.heard.footnote": "A sound match is not a definition. Where a word is genuinely ambiguous — barak is “bless”, “lightning” and the name Barak — every candidate is shown with the reason it matched, and nothing is chosen for you."
+  "translate.heard.footnote": "A sound match is not a definition. Where a word is genuinely ambiguous — barak is “bless”, “lightning” and the name Barak — every candidate is shown with the reason it matched, and nothing is chosen for you.",
+  "translate.versification.vulgate": "The Latin Vulgate cites this psalm as {label}; the reference above uses English numbering."
 }

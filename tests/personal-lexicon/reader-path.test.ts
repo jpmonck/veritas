@@ -36,6 +36,7 @@ vi.mock('@/lib/services/personal-lexicon-viewer', () => ({
 // WEB/KJV chapter reads are one helloao document now, not a per-verse loop.
 // Serve the same pinned chapter length the personal-overlay tests expect.
 vi.mock('@/lib/services/public-domain-english', () => ({
+  fetchPublicDomainPsalmChapter: async () => null,
   fetchPublicDomainChapter: async () =>
     Array.from({ length: state.expectedVerses }, (_, index) => ({
       verse: index + 1,
