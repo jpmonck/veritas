@@ -1,0 +1,3342 @@
+{
+  "measured_at": "2026-11-16",
+  "project_id": "quxkresmbyfgfzaemadj",
+  "table": "public.cached_translations",
+  "predicate": "translation like '{%' and translation ~ '^\\{\\s*\"translation\"\\s*:'",
+  "cause": "pre-8b98fb5 interpretAiResponse substituted the whitespace-collapsed whole model reply as `translation` when JSON.parse failed (metadata.fallback = true)",
+  "counts": {
+    "envelope_rows": 51,
+    "readable": 51,
+    "truncated": 1,
+    "unreadable": 0
+  },
+  "salvage": {
+    "insights": 153,
+    "word_studies": 201,
+    "model_confidence_rows": 50
+  },
+  "rows": [
+    {
+      "id": "94c9b811-6477-4964-96b8-5bf4490ebaf8",
+      "reference": "1 Kings 1:13",
+      "stored_length": 2568,
+      "verse": "Go now and enter into the presence of King David, and say to him: 'My lord the king, did you not yourself swear to your maidservant, saying: \"Surely Solomon your son shall reign after me, and he shall sit upon my throne\"? Why then has Adonijah become king?'",
+      "verse_length": 257,
+      "insights": [
+        "Theologically, this passage highlights the divine covenant succession through Solomon, establishing the Davidic line that becomes crucial for messianic expectation. The oath sworn by David carries covenantal weight, binding God's promise to the royal succession.",
+        "Historically, this reflects the intense political intrigue surrounding royal succession in ancient Israel, where multiple sons often contended for the throne, requiring clear divine and royal affirmation of the chosen heir.",
+        "Literarily, the passage employs direct speech within direct speech, creating a layered rhetorical structure that emphasizes the urgency and legitimacy of the appeal to David's sworn promise."
+      ],
+      "word_studies": [
+        {
+          "word": "לְכִי",
+          "transliteration": "lekhi",
+          "definition": "to go, walk, come, proceed",
+          "contextualMeaning": "Imperative command with urgency, indicating immediate action required in a critical political situation",
+          "semanticDomains": [
+            "movement",
+            "command",
+            "urgency"
+          ],
+          "significance": "The imperative form conveys the critical nature of the moment in securing the divinely ordained succession"
+        },
+        {
+          "word": "נִשְׁבַּעְתָּ",
+          "transliteration": "nishba'ta",
+          "definition": "to swear, take an oath, vow",
+          "contextualMeaning": "A binding royal oath that establishes covenantal succession rights",
+          "semanticDomains": [
+            "oath",
+            "covenant",
+            "promise",
+            "authority"
+          ],
+          "significance": "The sworn oath represents both human commitment and divine sanction, foundational to the Davidic covenant"
+        },
+        {
+          "word": "יִמְלֹךְ",
+          "transliteration": "yimloch",
+          "definition": "to reign, rule, become king",
+          "contextualMeaning": "Divinely authorized royal succession establishing legitimate kingship",
+          "semanticDomains": [
+            "kingship",
+            "leadership",
+            "authority",
+            "messiah"
+          ],
+          "significance": "This verb carries theological weight as it establishes the pattern for messianic kingship through the Davidic line"
+        },
+        {
+          "word": "יֵשֵׁב",
+          "transliteration": "yeshev",
+          "definition": "to sit, dwell, remain",
+          "contextualMeaning": "To occupy the royal throne with permanent authority",
+          "semanticDomains": [
+            "rule",
+            "authority",
+            "establishment",
+            "permanence"
+          ],
+          "significance": "The sitting on the throne symbolizes not just temporary rule but established, enduring royal authority"
+        }
+      ],
+      "model_confidence": 0.96,
+      "calibrated_confidence": 0.6,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "2cf3fd92-770e-495a-a658-ce199fa77c42",
+      "reference": "1 Kings 1:17",
+      "stored_length": 2244,
+      "verse": "And she said, 'My lord, you yourself swore by Yahweh your God to your maidservant, saying: \"Surely Solomon your son shall reign after me, and he shall sit upon my throne.\"'",
+      "verse_length": 172,
+      "insights": [
+        "Theologically, this passage demonstrates the binding nature of divine oaths in Israelite covenant theology - an oath sworn by Yahweh's name creates an unbreakable divine obligation",
+        "Historically, this reflects the political tension during David's final days, where royal succession was contested despite previous divine promises",
+        "Literarily, the repetition of 'my lord' and 'your maidservant' creates a formal, deferential tone appropriate for addressing a king while making a bold claim"
+      ],
+      "word_studies": [
+        {
+          "word": "אֲדֹנִי",
+          "transliteration": "adoni",
+          "definition": "lord, master, sovereign (human or divine)",
+          "contextualMeaning": "Deferential address to King David, acknowledging his royal authority while making a bold petition",
+          "semanticDomains": [
+            "authority",
+            "kingship",
+            "relationship"
+          ],
+          "significance": "Establishes the hierarchical relationship while preparing to remind the king of his divine obligation"
+        },
+        {
+          "word": "נִשְׁבַּעְתָּ",
+          "transliteration": "nishba'ta",
+          "definition": "to swear, take an oath, vow",
+          "contextualMeaning": "A binding oath sworn in Yahweh's name, creating divine obligation",
+          "semanticDomains": [
+            "oath",
+            "covenant",
+            "promise"
+          ],
+          "significance": "Theological weight - oaths by Yahweh's name were considered irrevocable in Israelite covenant theology"
+        },
+        {
+          "word": "יְהוָה אֱלֹהֶיךָ",
+          "transliteration": "YHWH eloheykha",
+          "definition": "Yahweh your God",
+          "contextualMeaning": "The covenant name of Israel's God in relationship to David personally",
+          "semanticDomains": [
+            "divine_name",
+            "covenant",
+            "theology"
+          ],
+          "significance": "Emphasizes the personal covenant relationship between David and Yahweh that gives authority to the oath"
+        },
+        {
+          "word": "יִמְלֹךְ",
+          "transliteration": "yimlokh",
+          "definition": "shall reign, shall be king",
+          "contextualMeaning": "Future royal succession with divine sanction",
+          "semanticDomains": [
+            "kingship",
+            "rule",
+            "authority"
+          ],
+          "significance": "Affirms the divinely ordained nature of Solomon's succession against human political maneuvering"
+        }
+      ],
+      "model_confidence": 0.96,
+      "calibrated_confidence": 0.6,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "7929e110-742a-4425-9d29-3ad117df68e3",
+      "reference": "1 Kings 1:51",
+      "stored_length": 2401,
+      "verse": "And it was reported to Solomon, saying, 'Behold, Adonijah fears King Solomon, and behold, he has taken hold of the horns of the altar, saying, \"Let King Solomon swear to me today that he will not put his servant to death with the sword.\"'",
+      "verse_length": 238,
+      "insights": [
+        "Theologically, this passage demonstrates the ancient Near Eastern practice of seeking asylum at the altar (Exodus 21:13-14), showing how sacred spaces provided protection and how oaths functioned as divine guarantees in Israelite society.",
+        "Historically, this reflects the political tension during Solomon's succession, where Adonijah (as David's older surviving son) feared retribution after his failed attempt to claim the throne, revealing the precarious nature of royal transitions in ancient Israel.",
+        "Literarily, the double use of 'behold' (hinnēh) creates dramatic emphasis, while the altar imagery connects physical sanctuary with spiritual appeal, creating a powerful narrative moment of desperation and royal mercy."
+      ],
+      "word_studies": [
+        {
+          "word": "יָרֵא",
+          "transliteration": "yārē",
+          "definition": "to fear, revere, be afraid, stand in awe",
+          "contextualMeaning": "Here indicates both terror of physical punishment and reverential fear of royal authority, combining the semantic domains of worship and fear in a political context",
+          "semanticDomains": [
+            "worship",
+            "fear",
+            "reverence"
+          ],
+          "significance": "Demonstrates how fear of human authority was understood in relation to divine authority in Israelite thought"
+        },
+        {
+          "word": "אָחַז בְּקַרְנוֹת",
+          "transliteration": "āḥaz bəqarnōt",
+          "definition": "to grasp/take hold of the horns",
+          "contextualMeaning": "A ritual act of seeking asylum at the altar, where the horns represented both physical protection and divine jurisdiction",
+          "semanticDomains": [
+            "worship",
+            "covenant",
+            "protection"
+          ],
+          "significance": "Shows the intersection of cultic practice and legal protection in ancient Israel, where sacred spaces functioned as places of refuge"
+        },
+        {
+          "word": "יִשָּׁבַע",
+          "transliteration": "yiššābaʿ",
+          "definition": "to swear, take an oath",
+          "contextualMeaning": "A formal, binding promise invoking divine witness, here used as a plea for royal clemency",
+          "semanticDomains": [
+            "covenant",
+            "promise",
+            "oath"
+          ],
+          "significance": "Reveals how oaths functioned as the ultimate guarantee in Israelite society, bridging human agreements with divine oversight"
+        }
+      ],
+      "model_confidence": 0.95,
+      "calibrated_confidence": 0.59,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "8b28ac4b-136e-434a-b823-2721c42e0b2e",
+      "reference": "1 Kings 12:9",
+      "stored_length": 2381,
+      "verse": "And he said to them, 'What counsel do you advise that we should return as an answer to this people who have spoken to me, saying, \"Lighten the yoke that your father placed upon us\"?'",
+      "verse_length": 182,
+      "insights": [
+        "Theologically, this passage reveals the tension between royal authority and the people's cry for liberation, foreshadowing themes of divine justice and the consequences of oppressive leadership",
+        "Historically, this represents the critical moment when Rehoboam seeks counsel about governing, ultimately leading to the division of Israel's kingdom",
+        "Literarily, the passage uses direct speech within direct speech, creating dramatic immediacy and emphasizing the people's specific grievance"
+      ],
+      "word_studies": [
+        {
+          "word": "נֽוֹעָצִ֔ים",
+          "transliteration": "no'atsim",
+          "definition": "to advise, counsel, give counsel, consult, purpose, devise, plan",
+          "contextualMeaning": "In this context, refers to the formal counsel being sought from advisors about a critical governance decision",
+          "semanticDomains": [
+            "leadership",
+            "wisdom",
+            "decision-making"
+          ],
+          "significance": "Highlights the importance of seeking wise counsel in leadership, a recurring biblical theme"
+        },
+        {
+          "word": "וְ/נָשִׁ֥יב",
+          "transliteration": "venashiv",
+          "definition": "to return, turn back, restore, repent, answer",
+          "contextualMeaning": "Here means 'to give back' or 'respond with' an answer to the people's request",
+          "semanticDomains": [
+            "response",
+            "restoration",
+            "repentance"
+          ],
+          "significance": "Suggests the need for a measured response that addresses the people's legitimate concerns"
+        },
+        {
+          "word": "הָקֵל֙",
+          "transliteration": "haqel",
+          "definition": "to be light, slight, swift, trifling, to lighten",
+          "contextualMeaning": "The people's specific request to make the burden of governance lighter and less oppressive",
+          "semanticDomains": [
+            "justice",
+            "liberation",
+            "mercy"
+          ],
+          "significance": "Represents the biblical concern for just governance and protection from oppressive rulers"
+        },
+        {
+          "word": "עֹ֔ל",
+          "transliteration": "ol",
+          "definition": "yoke, burden, service, bondage",
+          "contextualMeaning": "Metaphor for the heavy demands and oppressive policies of Solomon's administration",
+          "semanticDomains": [
+            "oppression",
+            "servitude",
+            "governance"
+          ],
+          "significance": "Evokes the contrast between righteous leadership that serves the people and oppressive rule that burdens them"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.59,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "b33247fb-e368-4be0-8c43-932b551b1ac2",
+      "reference": "1 Kings 18:11",
+      "stored_length": 2127,
+      "verse": "Now you are saying, 'Go, tell your master, \"Behold, Elijah!\"'",
+      "verse_length": 61,
+      "insights": [
+        "Theological insight based on semantic domains: The passage demonstrates the prophetic authority structure where God's messenger (Elijah) commands a subordinate to deliver a message to a superior (Ahab), showing divine authority superseding human hierarchy.",
+        "Historical/cultural insight: In the context of 1 Kings 18, this represents a direct confrontation between prophetic authority (Elijah) and royal authority (Ahab), occurring during a severe drought that Elijah had declared as judgment against Baal worship.",
+        "Literary or stylistic insight: The Hebrew uses direct speech within direct speech, creating a layered communication structure that emphasizes the urgency and importance of the message being delivered."
+      ],
+      "word_studies": [
+        {
+          "word": "עַתָּ֫ה",
+          "transliteration": "attah",
+          "definition": "now, at this time",
+          "contextualMeaning": "Indicates immediate temporal context and urgency of the command",
+          "semanticDomains": [
+            "time",
+            "urgency"
+          ],
+          "significance": "Establishes the critical timing of this prophetic confrontation"
+        },
+        {
+          "word": "אָמַר",
+          "transliteration": "amar",
+          "definition": "to say, speak, command",
+          "contextualMeaning": "Expressing a command or instruction that carries authority",
+          "semanticDomains": [
+            "speech",
+            "command",
+            "revelation"
+          ],
+          "significance": "The repeated use emphasizes the authoritative nature of the prophetic message"
+        },
+        {
+          "word": "אָדוֹן",
+          "transliteration": "adon",
+          "definition": "lord, master, sovereign",
+          "contextualMeaning": "Refers to King Ahab as the human authority being addressed",
+          "semanticDomains": [
+            "authority",
+            "social structure"
+          ],
+          "significance": "Highlights the tension between divine prophetic authority and human royal authority"
+        },
+        {
+          "word": "הִנֵּה",
+          "transliteration": "hinneh",
+          "definition": "behold, lo, see",
+          "contextualMeaning": "A dramatic particle drawing attention to Elijah's presence and availability",
+          "semanticDomains": [
+            "attention",
+            "revelation"
+          ],
+          "significance": "Emphasizes the boldness of Elijah's confrontation with royal power"
+        }
+      ],
+      "model_confidence": 0.95,
+      "calibrated_confidence": 0.59,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "3b20c8b7-d3bf-4a46-9653-5e26a2dbe7f5",
+      "reference": "1 Kings 18:14",
+      "stored_length": 2287,
+      "verse": "And now you are saying, 'Go, tell your master, \"Behold, Elijah is here,\"' and he will kill me.",
+      "verse_length": 94,
+      "insights": [
+        "Theologically, this passage reveals the tension between divine prophetic authority and human political power, showing how obedience to God's messengers can conflict with earthly loyalties and self-preservation.",
+        "Historically, this reflects the dangerous political climate during Ahab's reign where prophets like Elijah faced execution for confronting royal authority, demonstrating the high stakes of prophetic ministry in divided monarchy Israel.",
+        "Literarily, the passage uses direct speech within direct speech to create dramatic intensity, emphasizing the speaker's fear and the life-or-death consequences of revealing Elijah's presence to King Ahab."
+      ],
+      "word_studies": [
+        {
+          "word": "עַתָּ֫ה",
+          "transliteration": "attah",
+          "definition": "now, at this time",
+          "contextualMeaning": "Temporal marker emphasizing the immediate consequence of the proposed action",
+          "semanticDomains": [
+            "time",
+            "transition"
+          ],
+          "significance": "Marks a critical turning point in the narrative where obedience becomes a matter of life and death"
+        },
+        {
+          "word": "אָדוֹן",
+          "transliteration": "adon",
+          "definition": "lord, master, sovereign",
+          "contextualMeaning": "Human master/king (referring to Ahab) rather than divine Lord",
+          "semanticDomains": [
+            "authority",
+            "social structure",
+            "leadership"
+          ],
+          "significance": "Highlights the conflict between earthly and divine authority that characterizes Elijah's prophetic ministry"
+        },
+        {
+          "word": "הִנֵּה",
+          "transliteration": "hinneh",
+          "definition": "behold, lo, see",
+          "contextualMeaning": "Attention-getting particle emphasizing the dramatic revelation of Elijah's presence",
+          "semanticDomains": [
+            "revelation",
+            "attention",
+            "presence"
+          ],
+          "significance": "Used to mark significant theophanic or prophetic appearances, here emphasizing the dangerous nature of Elijah's revelation"
+        },
+        {
+          "word": "הָרַג",
+          "transliteration": "harag",
+          "definition": "to kill, slay, put to death",
+          "contextualMeaning": "Violent execution as punishment or elimination",
+          "semanticDomains": [
+            "violence",
+            "judgment",
+            "warfare"
+          ],
+          "significance": "Reveals the deadly consequences of prophetic ministry in a context of spiritual and political conflict"
+        }
+      ],
+      "model_confidence": 0.95,
+      "calibrated_confidence": 0.6,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "4dbc46aa-46bd-4756-83e4-e4e6260c0ec1",
+      "reference": "1 Kings 18:44",
+      "stored_length": 2627,
+      "verse": "And it came to pass at the seventh time that he said, 'Behold, a small cloud like a man's hand is rising from the sea.' And he said, 'Go up, say to Ahab, \"Harness your chariot and go down, lest the rain stop you.\"'",
+      "verse_length": 214,
+      "insights": [
+        "Theologically, this passage demonstrates God's faithfulness in answering Elijah's prayer for rain after the dramatic confrontation with Baal's prophets, showing that God works through both miraculous signs and natural phenomena",
+        "Historically, the 'seventh time' represents completion and divine timing in Hebrew numerology, while the cloud rising from the Mediterranean Sea signals the end of the three-year drought God had declared through Elijah",
+        "Literarily, the progression from a 'small cloud like a man's hand' to the coming deluge creates dramatic tension and emphasizes that God often begins His work with small, seemingly insignificant signs that rapidly escalate into major interventions"
+      ],
+      "word_studies": [
+        {
+          "word": "שְׁבִיעִי",
+          "transliteration": "shevi'i",
+          "definition": "seventh, ordinal number",
+          "contextualMeaning": "The seventh time Elijah's servant looked for rain, representing completion and divine timing in Hebrew thought",
+          "semanticDomains": [
+            "time",
+            "numerical",
+            "completion"
+          ],
+          "significance": "The number seven carries theological weight as a number of completion and perfection throughout Scripture"
+        },
+        {
+          "word": "עָב",
+          "transliteration": "av",
+          "definition": "cloud, cloud mass, thick cloud",
+          "contextualMeaning": "A small but significant rain cloud emerging from the sea, signaling the end of the drought",
+          "semanticDomains": [
+            "weather",
+            "natural phenomena",
+            "divine sign"
+          ],
+          "significance": "Represents God's faithfulness in sending rain after Elijah's prayer, contrasting with Baal's inability to control weather"
+        },
+        {
+          "word": "כַּף",
+          "transliteration": "kaf",
+          "definition": "palm, hand, hollow or flat of the hand",
+          "contextualMeaning": "Used metaphorically to describe the small size of the initial cloud",
+          "semanticDomains": [
+            "measurement",
+            "body parts",
+            "comparison"
+          ],
+          "significance": "Emphasizes how God often begins His work with small, seemingly insignificant signs that grow into major interventions"
+        },
+        {
+          "word": "עָלָה",
+          "transliteration": "alah",
+          "definition": "to go up, ascend, rise",
+          "contextualMeaning": "Describes both the cloud rising from the sea and Elijah's instruction to go up to Ahab",
+          "semanticDomains": [
+            "movement",
+            "ascent",
+            "natural phenomena"
+          ],
+          "significance": "Creates a thematic connection between the natural rising of the cloud and the spiritual authority of Elijah's prophetic command"
+        }
+      ],
+      "model_confidence": 0.95,
+      "calibrated_confidence": 0.57,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "d9298eda-c926-4cae-961e-e8913bfea59a",
+      "reference": "1 Kings 2:30",
+      "stored_length": 2218,
+      "verse": "So Benaiah came to the tent of the LORD and said to him, 'Thus says the king: \"Come out!\"' But he said, 'No, for here I will die.' Then Benaiah brought back word to the king, saying, 'Thus spoke Joab, and thus he answered me.'",
+      "verse_length": 226,
+      "insights": [
+        "Theologically, this passage demonstrates the tension between human authority (Solomon's command) and sacred space (the LORD's tent), showing Joab's desperate attempt to claim sanctuary at the altar",
+        "Historically, this represents the violent transition of power from David to Solomon, where Joab (David's former commander) is executed for his past murders despite seeking refuge",
+        "Literarily, the repetition of 'thus says/spoke' creates a formal legal tone, emphasizing the official nature of this royal decree and its execution"
+      ],
+      "word_studies": [
+        {
+          "word": "אֹהֶל",
+          "transliteration": "ohel",
+          "definition": "tent, dwelling, tabernacle - specifically the sacred tent where the ark was kept before the temple construction",
+          "contextualMeaning": "The sacred tent of Yahweh where Joab sought asylum, representing divine protection",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "divine_name"
+          ],
+          "significance": "Joab's choice to flee to the LORD's tent rather than the temple shows this occurred before Solomon built the permanent temple, and demonstrates his understanding of ancient sanctuary rights"
+        },
+        {
+          "word": "יְהוָה",
+          "transliteration": "YHWH",
+          "definition": "LORD, Yahweh - the covenant name of God",
+          "contextualMeaning": "The divine name emphasizing God's covenant relationship with Israel, invoked in this sacred space",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "divine_name"
+          ],
+          "significance": "The use of Yahweh's name underscores the gravity of Joab's attempt to claim divine protection against royal judgment"
+        },
+        {
+          "word": "מֶלֶךְ",
+          "transliteration": "melek",
+          "definition": "king, ruler, monarch",
+          "contextualMeaning": "Solomon exercising his royal authority to execute justice for past crimes",
+          "semanticDomains": [
+            "kingship",
+            "leadership",
+            "messiah"
+          ],
+          "significance": "Demonstrates the establishment of Solomon's kingdom as one of justice, fulfilling David's deathbed instruction to deal with Joab's bloodguilt"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.61,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "33e0e378-7d56-4ac2-880b-17ca54441171",
+      "reference": "1 Kings 2:42",
+      "stored_length": 2332,
+      "verse": "So the king sent and summoned Shimei and said to him, 'Did I not make you swear by the LORD and solemnly warn you, saying, \"On the day you go out and travel anywhere, know for certain that you shall surely die\"? And you said to me, \"The word I have heard is good.\"'",
+      "verse_length": 265,
+      "insights": [
+        "Theological insight: This passage demonstrates the sacred nature of oaths sworn in Yahweh's name and the serious consequences of violating divine covenants, reflecting the biblical principle that words spoken before God carry eternal weight",
+        "Historical/cultural insight: The context reveals Solomon's consolidation of royal authority through enforcement of previous oaths, showing the transition from David's more lenient reign to Solomon's strict administration of justice",
+        "Literary or stylistic insight: The passage employs legal language with formal oath terminology, creating a judicial atmosphere that emphasizes the binding nature of covenantal agreements in ancient Israelite society"
+      ],
+      "word_studies": [
+        {
+          "word": "שָׁבַע",
+          "transliteration": "shaba",
+          "definition": "to swear, take an oath, vow, seven oneself",
+          "contextualMeaning": "In this context, refers to a solemn oath sworn before Yahweh, invoking divine witness and consequences",
+          "semanticDomains": [
+            "oath",
+            "covenant",
+            "promise"
+          ],
+          "significance": "Theologically significant as it demonstrates the binding nature of oaths made in God's name and the serious consequences of breaking them"
+        },
+        {
+          "word": "יְהֹוָה",
+          "transliteration": "YHWH",
+          "definition": "LORD, Yahweh, the covenant name of God, I AM",
+          "contextualMeaning": "Used as the divine witness and guarantor of the oath, emphasizing the sacred nature of the commitment",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "divine_name"
+          ],
+          "significance": "The use of the covenant name underscores the theological gravity of oath-breaking as a violation of relationship with God"
+        },
+        {
+          "word": "עוּד",
+          "transliteration": "ud",
+          "definition": "to testify, bear witness, affirm solemnly, warn",
+          "contextualMeaning": "Indicates a formal, legally binding warning given with divine authority",
+          "semanticDomains": [
+            "testimony",
+            "warning",
+            "solemn declaration"
+          ],
+          "significance": "Highlights the formal legal and covenantal nature of the warning, making Shimei's violation deliberate and culpable"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.61,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "8b05ba14-77aa-46e0-ba6a-d319c94e87a3",
+      "reference": "1 Kings 20:32",
+      "stored_length": 3262,
+      "verse": "So they girded sackcloth around their loins and ropes upon their heads, and came to the king of Israel and said, 'Your servant Ben-hadad says, \"Please let my soul live.\"' And he said, 'Is he still alive? He is my brother.'",
+      "verse_length": 222,
+      "insights": [
+        "Theological insight: The sackcloth and ropes symbolize complete submission and surrender, representing a posture of humility before divine authority through the Israelite king, while the plea for 'soul' (nephesh) preservation emphasizes the sanctity of life as God's creation.",
+        "Historical/cultural insight: In ancient Near Eastern diplomacy, the wearing of sackcloth and ropes signified total defeat and submission, while the term 'brother' reflects covenant language used between rulers of equal status, indicating Ahab's surprising willingness to restore Ben-hadad's royal standing.",
+        "Literary or stylistic insight: The passage employs vivid physical imagery (girding, ropes) to convey spiritual and political realities, creating a powerful visual representation of humility and surrender that would have resonated deeply with ancient audiences."
+      ],
+      "word_studies": [
+        {
+          "word": "חָגַר",
+          "transliteration": "chagar",
+          "definition": "to gird, bind on, put on a belt",
+          "contextualMeaning": "In this context, the girding of sackcloth represents a deliberate act of humiliation and mourning, indicating complete submission and recognition of defeat",
+          "semanticDomains": [
+            "preparation",
+            "submission",
+            "mourning"
+          ],
+          "significance": "Theologically, girding sackcloth recalls prophetic traditions of repentance and humility before God, while historically it demonstrates the cultural practices of surrender in ancient warfare"
+        },
+        {
+          "word": "שַׂק",
+          "transliteration": "saq",
+          "definition": "sackcloth, coarse cloth worn in mourning or humiliation",
+          "contextualMeaning": "Here sackcloth functions as a visible sign of penitence and submission, indicating the messengers represent Ben-hadad in a state of complete surrender",
+          "semanticDomains": [
+            "mourning",
+            "humiliation",
+            "repentance"
+          ],
+          "significance": "Sackcloth appears throughout Scripture as the garment of repentance and mourning, connecting this political surrender to broader biblical themes of humility before divine authority"
+        },
+        {
+          "word": "נֶפֶשׁ",
+          "transliteration": "nephesh",
+          "definition": "soul, life, person, self",
+          "contextualMeaning": "In Ben-hadad's plea, 'nephesh' represents his very life and being, emphasizing the desperation of his request for preservation",
+          "semanticDomains": [
+            "life",
+            "personhood",
+            "existence"
+          ],
+          "significance": "Theologically, the preservation of nephesh reflects the biblical value of life as sacred to God, while the plea demonstrates recognition that life ultimately belongs to divine authority"
+        },
+        {
+          "word": "אָח",
+          "transliteration": "ach",
+          "definition": "brother, kinsman, ally",
+          "contextualMeaning": "Ahab's designation of Ben-hadad as 'brother' represents a dramatic shift from enemy to covenant partner, indicating restoration of royal status",
+          "semanticDomains": [
+            "relationship",
+            "covenant",
+            "kinship"
+          ],
+          "significance": "The term 'brother' in diplomatic contexts carried significant theological weight, often implying covenant relationship and mutual obligations under divine oversight"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.59,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "69165eea-d9e8-47da-ab95-8ffa81d32555",
+      "reference": "1 Samuel 14:34",
+      "stored_length": 2186,
+      "verse": "Then Saul said, 'Disperse among the people and say to them: \"Bring each man his ox and each man his sheep, and slaughter them here and eat, so that you do not sin against the LORD by eating with the blood.\"' So all the people brought each man his ox in his hand that night and slaughtered them there.",
+      "verse_length": 300,
+      "insights": [
+        "Theologically, this passage emphasizes the importance of proper ritual slaughter to avoid consuming blood, which was strictly forbidden in Levitical law as blood represented life belonging to God alone",
+        "Historically, this reflects Saul's attempt to enforce religious purity among his troops during military campaign, showing his concern for proper worship even in wartime conditions",
+        "Literarily, the repetition of 'each man' (אִישׁ) emphasizes individual responsibility in maintaining covenant faithfulness, while the nighttime setting creates urgency and immediacy"
+      ],
+      "word_studies": [
+        {
+          "word": "פּוּץ",
+          "transliteration": "puts",
+          "definition": "to scatter, disperse, spread abroad",
+          "contextualMeaning": "Saul commands his messengers to spread out among the people to deliver his urgent instruction",
+          "semanticDomains": [
+            "movement",
+            "distribution",
+            "command"
+          ],
+          "significance": "Indicates the urgency and widespread nature of Saul's command to address a critical religious violation"
+        },
+        {
+          "word": "שָׁחַט",
+          "transliteration": "shachat",
+          "definition": "to slaughter, kill, sacrifice",
+          "contextualMeaning": "Proper ritual slaughter that allows blood to drain, contrasting with improper consumption of meat with blood",
+          "semanticDomains": [
+            "sacrifice",
+            "ritual",
+            "food preparation"
+          ],
+          "significance": "Central to the theological concern - proper slaughter prevents the sin of consuming blood, which belongs to God"
+        },
+        {
+          "word": "חָטָא",
+          "transliteration": "chata",
+          "definition": "to sin, miss the mark, offend",
+          "contextualMeaning": "Specifically sinning against Yahweh by violating dietary laws concerning blood consumption",
+          "semanticDomains": [
+            "sin",
+            "covenant violation",
+            "religious offense"
+          ],
+          "significance": "Highlights the serious nature of blood consumption as a direct offense against God's covenant requirements"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "4cf8056f-b643-44d9-bdad-59d14ca686f6",
+      "reference": "1 Samuel 16:2",
+      "stored_length": 2520,
+      "verse": "And Samuel said, 'How can I go? For Saul will hear of it and kill me.' And the LORD said, 'Take a heifer in your hand and say, \"I have come to sacrifice to the LORD.\"'",
+      "verse_length": 167,
+      "insights": [
+        "Theologically, this passage reveals God's protective guidance for His prophets even in dangerous political situations, demonstrating divine sovereignty over human rulers",
+        "Historically, this reflects the tension between prophetic authority and royal power during the United Monarchy period, where prophets risked execution for challenging kings",
+        "Literarily, the dialogue structure creates dramatic tension between human fear and divine reassurance, with the sacrificial pretext serving as both practical protection and theological symbolism"
+      ],
+      "word_studies": [
+        {
+          "word": "אָמַר",
+          "transliteration": "amar",
+          "definition": "to say, speak, command, promise, think",
+          "contextualMeaning": "Divine command and human response in prophetic dialogue",
+          "semanticDomains": [
+            "speech",
+            "revelation",
+            "command"
+          ],
+          "significance": "Establishes the authority structure - Samuel questions, God commands"
+        },
+        {
+          "word": "יְהֹוָה",
+          "transliteration": "YHWH",
+          "definition": "LORD, Yahweh, the covenant name of God",
+          "contextualMeaning": "The covenant-keeping God who directs and protects His servants",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "divine_name"
+          ],
+          "significance": "Reveals God's personal involvement and authority over the political situation"
+        },
+        {
+          "word": "הָרַג",
+          "transliteration": "harag",
+          "definition": "to kill, slay, murder, put to death",
+          "contextualMeaning": "Samuel's legitimate fear of royal execution for anointing a new king",
+          "semanticDomains": [
+            "violence",
+            "judgment",
+            "warfare"
+          ],
+          "significance": "Highlights the political danger and cost of prophetic obedience"
+        },
+        {
+          "word": "עֶגְלַת בָּקָר",
+          "transliteration": "eglat baqar",
+          "definition": "heifer of cattle",
+          "contextualMeaning": "A sacrificial animal providing legitimate cover for Samuel's mission",
+          "semanticDomains": [
+            "worship",
+            "sacrifice",
+            "provision"
+          ],
+          "significance": "God provides both spiritual purpose and practical protection through worship"
+        },
+        {
+          "word": "זָבַח",
+          "transliteration": "zavach",
+          "definition": "to sacrifice, slaughter for sacrifice",
+          "contextualMeaning": "Legitimate religious activity that conceals the true prophetic mission",
+          "semanticDomains": [
+            "worship",
+            "covenant",
+            "fulfillment"
+          ],
+          "significance": "Demonstrates how God uses established religious practices to accomplish His sovereign purposes"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.61,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "dee03dcd-0c90-4cdd-951d-648310bc882f",
+      "reference": "1 Samuel 19:17",
+      "stored_length": 2477,
+      "verse": "And Saul said to Michal, 'Why have you thus deceived me and sent away my enemy, so that he escaped?' And Michal said to Saul, 'He said to me, \"Let me go! Why should I kill you?\"'",
+      "verse_length": 178,
+      "insights": [
+        "Theologically, this passage reveals the tension between human authority (Saul's kingship) and divine protection (David's preservation), showing how God works through human relationships and deception to accomplish His purposes",
+        "Historically, this reflects the dangerous political dynamics of the early monarchy where family loyalties were tested by royal power struggles",
+        "Literarily, the dialogue creates dramatic tension through contrasting perspectives - Saul's accusation of betrayal versus Michal's claim of self-preservation"
+      ],
+      "word_studies": [
+        {
+          "word": "רָמָה",
+          "transliteration": "ramah",
+          "definition": "to beguile, deceive, mislead, deal treacherously",
+          "contextualMeaning": "In this context, the Piel form indicates intentional deception - Michal's calculated action to protect David by misleading Saul",
+          "semanticDomains": [
+            "deception",
+            "betrayal",
+            "treachery"
+          ],
+          "significance": "This deception, while morally ambiguous, serves the larger theological purpose of preserving David, God's anointed"
+        },
+        {
+          "word": "שָׁלַח",
+          "transliteration": "shalach",
+          "definition": "to send, send away, let go, release",
+          "contextualMeaning": "Michal's action of sending David away represents both disobedience to her father and faithfulness to her husband",
+          "semanticDomains": [
+            "release",
+            "dismissal",
+            "liberation"
+          ],
+          "significance": "The verb highlights the tension between familial and marital obligations in ancient Israelite society"
+        },
+        {
+          "word": "אֹיֵב",
+          "transliteration": "oyev",
+          "definition": "enemy, foe, adversary",
+          "contextualMeaning": "Saul's designation of David as 'my enemy' reveals his distorted perspective, as David remained loyal while Saul pursued him unjustly",
+          "semanticDomains": [
+            "hostility",
+            "opposition",
+            "enmity"
+          ],
+          "significance": "Shows how sin distorts relationships and perceptions, turning a faithful servant into a perceived threat"
+        },
+        {
+          "word": "מָלַט",
+          "transliteration": "malat",
+          "definition": "to escape, slip away, be delivered",
+          "contextualMeaning": "David's successful escape demonstrates divine protection despite human opposition",
+          "semanticDomains": [
+            "deliverance",
+            "escape",
+            "preservation"
+          ],
+          "significance": "Reinforces the theme of God's providential care for His anointed despite human opposition"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.57,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "9c916b98-2b81-466d-9ddd-50e5e325e40e",
+      "reference": "1 Samuel 20:3",
+      "stored_length": 3277,
+      "verse": "And David swore again, saying, 'Your father knows full well that I have found favor in your eyes, and he has said, \"Let not Jonathan know this, lest he be grieved.\" But as the LORD lives and as your soul lives, there is but a step between me and death.'",
+      "verse_length": 253,
+      "insights": [
+        "Theologically, this passage demonstrates the covenantal relationship between David and Jonathan, framed by sacred oaths invoking divine witness (YHWH) and human life (soul), establishing both vertical and horizontal dimensions of covenant fidelity",
+        "Historically, this reflects the intense political danger David faced from Saul, where even Jonathan's loyalty couldn't guarantee safety, showing the precarious nature of royal succession in ancient Israel",
+        "Literarily, the passage employs dramatic contrast between the intimate knowledge shared between friends and the mortal danger David faces, heightening emotional tension through the 'step between me and death' metaphor"
+      ],
+      "word_studies": [
+        {
+          "word": "וַיִּשָּׁבַע",
+          "transliteration": "vayishava",
+          "definition": "to swear, take an oath, vow",
+          "contextualMeaning": "David reinforces his previous statement with a solemn oath, indicating the seriousness and truthfulness of his claim about Saul's knowledge",
+          "semanticDomains": [
+            "oath",
+            "covenant",
+            "promise"
+          ],
+          "significance": "The oath formula establishes this as a binding declaration before God, typical of covenant-making contexts in ancient Israel"
+        },
+        {
+          "word": "יָדֹעַ יָדַע",
+          "transliteration": "yadoa yada",
+          "definition": "to know, perceive, understand (repeated for emphasis)",
+          "contextualMeaning": "Intensive knowledge - Saul knows with certainty and full awareness of David's favored status with Jonathan",
+          "semanticDomains": [
+            "knowledge",
+            "relationship",
+            "intimacy"
+          ],
+          "significance": "The repetition emphasizes the certainty of Saul's knowledge, making his hostility toward David even more deliberate and culpable"
+        },
+        {
+          "word": "חֵן",
+          "transliteration": "chen",
+          "definition": "favor, grace, acceptance",
+          "contextualMeaning": "The special favor and acceptance David has found in Jonathan's eyes, creating a bond that threatens Saul's dynastic plans",
+          "semanticDomains": [
+            "relationship",
+            "favor",
+            "acceptance"
+          ],
+          "significance": "This favor establishes the basis for the covenant friendship that will protect David and ultimately affect the royal succession"
+        },
+        {
+          "word": "חַי יְהוָה וְחֵי נַפְשֶׁךָ",
+          "transliteration": "chai YHWH vechei nafshecha",
+          "definition": "As the LORD lives and as your soul lives",
+          "contextualMeaning": "A solemn oath formula invoking both divine and human life as witnesses to the truth of the statement",
+          "semanticDomains": [
+            "oath",
+            "divine_name",
+            "life",
+            "personhood"
+          ],
+          "significance": "This double invocation shows the supreme seriousness of David's declaration, binding both divine and human accountability to his words"
+        },
+        {
+          "word": "כְפֶשַׂע",
+          "transliteration": "chefesa",
+          "definition": "a step, short distance",
+          "contextualMeaning": "A metaphorical expression indicating imminent danger and the narrow margin between life and death",
+          "semanticDomains": [
+            "danger",
+            "proximity",
+            "mortality"
+          ],
+          "significance": "This vivid metaphor conveys the extreme peril David faces and the urgency of his situation before Saul"
+        }
+      ],
+      "model_confidence": 0.95,
+      "calibrated_confidence": 0.59,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "3ec77a0f-b694-4b58-b6f8-80a4df95c38f",
+      "reference": "1 Samuel 20:42",
+      "stored_length": 2881,
+      "verse": "And Jonathan said to David, 'Go in peace, for we have sworn, both of us, in the name of the LORD, saying, \"The LORD shall be between me and you, and between my offspring and your offspring, forever.\"'",
+      "verse_length": 200,
+      "insights": [
+        "Theologically, this passage establishes a divinely-witnessed covenant relationship that transcends the immediate political conflict between Saul's house and David, emphasizing God's role as the eternal guarantor of the covenant between Jonathan and David's lineages.",
+        "Historically, this represents a formal oath-swearing ceremony typical of ancient Near Eastern covenant practices, where divine witnesses were invoked to establish binding agreements between parties.",
+        "Literarily, the repetition of 'between...and...' creates a powerful rhetorical structure that emphasizes the comprehensive and enduring nature of this covenant relationship across generations."
+      ],
+      "word_studies": [
+        {
+          "word": "שָׁלוֹם",
+          "transliteration": "shalom",
+          "definition": "completeness, soundness, welfare, peace, friendship",
+          "contextualMeaning": "In this farewell context, 'shalom' carries the full weight of covenantal peace - not merely absence of conflict but wholeness, safety, and the preservation of relationship despite physical separation.",
+          "semanticDomains": [
+            "covenant",
+            "friendship",
+            "well-being"
+          ],
+          "significance": "This represents the ideal state of covenantal relationship that Jonathan desires for David despite their forced separation."
+        },
+        {
+          "word": "שָׁבַע",
+          "transliteration": "shava",
+          "definition": "to swear, take an oath, vow",
+          "contextualMeaning": "A formal oath-taking ceremony invoking divine witness, establishing a binding covenant relationship that carries theological weight beyond mere human agreement.",
+          "semanticDomains": [
+            "oath",
+            "covenant",
+            "promise"
+          ],
+          "significance": "The oath establishes this as a divinely sanctioned relationship that transcends human political circumstances."
+        },
+        {
+          "word": "יְהֹוָה",
+          "transliteration": "YHWH",
+          "definition": "LORD, Yahweh, the covenant name of God",
+          "contextualMeaning": "The invocation of the divine name establishes this as a covenant made under God's authority and witnessed by Him, giving it eternal validity.",
+          "semanticDomains": [
+            "divine_name",
+            "covenant",
+            "theology"
+          ],
+          "significance": "The use of the covenant name YHWH emphasizes the theological gravity and permanence of this agreement."
+        },
+        {
+          "word": "עַד עוֹלָֽם",
+          "transliteration": "ad olam",
+          "definition": "forever, perpetually, unto eternity",
+          "contextualMeaning": "Indicates the eternal, unbreakable nature of this covenant relationship, extending beyond the lifetimes of the immediate parties to their descendants.",
+          "semanticDomains": [
+            "eternity",
+            "time",
+            "covenant"
+          ],
+          "significance": "Establishes the covenant as having permanent theological significance, not merely temporary political importance."
+        }
+      ],
+      "model_confidence": 0.95,
+      "calibrated_confidence": 0.59,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "14c3cfc2-57d6-4c27-b2bc-1bde838fb8da",
+      "reference": "1 Samuel 9:23",
+      "stored_length": 2363,
+      "verse": "Then Samuel said to the cook, 'Bring the portion which I gave you, of which I said to you, \"Set it aside with you.\"'",
+      "verse_length": 116,
+      "insights": [
+        "Theologically, this passage demonstrates Samuel's authority as God's prophet in directing ceremonial preparations, showing how divine guidance extends even to practical matters of hospitality and provision",
+        "Historically, the cook (טַבָּח) served as both food preparer and royal guard, indicating this was likely a formal ceremonial meal with security implications",
+        "Literarily, the repetition of 'which I gave you... of which I said to you' emphasizes Samuel's previous instructions and the cook's responsibility to follow prophetic directions precisely"
+      ],
+      "word_studies": [
+        {
+          "word": "טַבָּח",
+          "transliteration": "ṭab·bāḥ",
+          "definition": "cook, butcher, executioner, bodyguard",
+          "contextualMeaning": "A royal servant responsible for food preparation who also served security functions, indicating this was an official ceremonial context",
+          "semanticDomains": [
+            "occupations",
+            "royal court",
+            "food preparation"
+          ],
+          "significance": "Shows the formal, royal nature of this meal and Samuel's authority to command even royal servants"
+        },
+        {
+          "word": "מָנָה",
+          "transliteration": "mā·nāh",
+          "definition": "portion, part, ration, lot",
+          "contextualMeaning": "A specially designated portion set aside for a specific purpose, likely the reserved portion for the guest of honor",
+          "semanticDomains": [
+            "food",
+            "allotment",
+            "ceremonial"
+          ],
+          "significance": "Indicates divine provision and the special status being accorded to Saul as the chosen king"
+        },
+        {
+          "word": "נָתַן",
+          "transliteration": "nā·ṯan",
+          "definition": "to give, put, set, appoint",
+          "contextualMeaning": "Samuel's authoritative act of designating and providing the special portion",
+          "semanticDomains": [
+            "authority",
+            "provision",
+            "appointment"
+          ],
+          "significance": "Demonstrates prophetic authority in directing God's provision and establishing ceremonial order"
+        },
+        {
+          "word": "שׂוּם",
+          "transliteration": "śûm",
+          "definition": "to put, place, set, appoint",
+          "contextualMeaning": "The specific instruction to reserve and set aside the portion for future use",
+          "semanticDomains": [
+            "preparation",
+            "reservation",
+            "obedience"
+          ],
+          "significance": "Shows the importance of following divine instructions precisely and preparing in advance for God's purposes"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.57,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "3fd2454a-ab27-4ae5-bf66-2cfc21d04d0d",
+      "reference": "2 Chronicles 18:16",
+      "stored_length": 2693,
+      "verse": "Then he said, 'I saw all Israel scattered upon the mountains like sheep that have no shepherd. And the LORD said, \"These have no master; let each return to his house in peace.\"'",
+      "verse_length": 177,
+      "insights": [
+        "Theologically, this passage reveals God's sovereignty over military outcomes and His protective concern for His people even in judgment - the scattering represents divine discipline but the return in peace demonstrates covenant mercy",
+        "Historically, this reflects the ancient Near Eastern military context where defeated armies without leadership would scatter and face destruction, making the promise of safe return particularly significant",
+        "Literarily, the shepherd-sheep metaphor powerfully conveys both the vulnerability of Israel without proper leadership and God's role as the ultimate Shepherd who preserves His flock"
+      ],
+      "word_studies": [
+        {
+          "word": "רָאָה",
+          "transliteration": "ra'ah",
+          "definition": "to see, perceive, have vision, behold, provide",
+          "contextualMeaning": "Prophetic vision - the prophet Micaiah is describing a divine revelation he received, not merely physical sight",
+          "semanticDomains": [
+            "revelation",
+            "vision",
+            "divine_communication"
+          ],
+          "significance": "Establishes this as authoritative divine revelation rather than human opinion"
+        },
+        {
+          "word": "נְפוֹצִים",
+          "transliteration": "nəp̄ōṣîm",
+          "definition": "scattered, dispersed, spread abroad",
+          "contextualMeaning": "Military defeat and disarray - describes an army broken and fleeing without organization",
+          "semanticDomains": [
+            "judgment",
+            "warfare",
+            "discipline"
+          ],
+          "significance": "Represents both the consequence of bad leadership and God's disciplinary action"
+        },
+        {
+          "word": "צֹאן",
+          "transliteration": "ṣō'n",
+          "definition": "flock, sheep, small cattle",
+          "contextualMeaning": "Metaphor for God's people under care and protection",
+          "semanticDomains": [
+            "covenant",
+            "protection",
+            "leadership"
+          ],
+          "significance": "Deeply theological image of Israel as God's flock, emphasizing their dependence on divine leadership"
+        },
+        {
+          "word": "אֵין רֹעֶה",
+          "transliteration": "ʾên rōʿeh",
+          "definition": "no shepherd, without one who tends",
+          "contextualMeaning": "Lack of proper leadership and protection",
+          "semanticDomains": [
+            "leadership",
+            "protection",
+            "covenant"
+          ],
+          "significance": "Critique of failed human leadership while pointing to God as the true Shepherd"
+        },
+        {
+          "word": "יָשׁוּבוּ",
+          "transliteration": "yāšûḇû",
+          "definition": "return, turn back, restore",
+          "contextualMeaning": "Safe return from battle despite military defeat",
+          "semanticDomains": [
+            "restoration",
+            "mercy",
+            "deliverance"
+          ],
+          "significance": "Demonstrates God's mercy in preserving life even through disciplinary circumstances"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "beb11d6a-7c9a-41ed-be48-8a3c695fe426",
+      "reference": "2 Chronicles 35:3",
+      "stored_length": 2901,
+      "verse": "And he said to the Levites who were teaching all Israel, those consecrated to the LORD: 'Place the holy ark in the house that Solomon son of David, king of Israel, built. There is no longer any need to carry it on your shoulders. Now serve the LORD your God and his people Israel.'",
+      "verse_length": 281,
+      "insights": [
+        "Theological insight: This passage marks a significant transition in Israel's worship - the ark's permanent placement in the temple symbolizes God's settled presence among His people, ending the wilderness-era practice of portable transport",
+        "Historical/cultural insight: The reference to Solomon's temple construction connects this moment to Israel's golden age, while the instruction to stop carrying the ark reflects the transition from mobile tabernacle worship to established temple worship",
+        "Literary or stylistic insight: The text uses formal priestly language with clear imperatives, emphasizing the authoritative nature of this liturgical instruction to the Levitical priesthood"
+      ],
+      "word_studies": [
+        {
+          "word": "לְוִיִּם",
+          "transliteration": "leviyim",
+          "definition": "Levites, descendants of Levi specially set apart for God's service",
+          "contextualMeaning": "The priestly tribe responsible for temple service and religious instruction",
+          "semanticDomains": [
+            "Priesthood",
+            "Temple Service",
+            "Religious Leadership"
+          ],
+          "significance": "Highlights the continuity of priestly ministry from wilderness to temple periods"
+        },
+        {
+          "word": "קָדוֹשׁ",
+          "transliteration": "qadosh",
+          "definition": "Holy, sacred, set apart, consecrated",
+          "contextualMeaning": "Those set apart for divine service, specifically the Levites dedicated to the LORD",
+          "semanticDomains": [
+            "Holiness",
+            "Consecration",
+            "Divine Service"
+          ],
+          "significance": "Emphasizes the sacred nature of priestly ministry and the holiness required for handling sacred objects"
+        },
+        {
+          "word": "אֲרוֹן הַקֹּדֶשׁ",
+          "transliteration": "aron haqodesh",
+          "definition": "The holy ark, chest containing the tablets of the covenant",
+          "contextualMeaning": "The sacred container representing God's presence and covenant with Israel",
+          "semanticDomains": [
+            "Sacred Objects",
+            "Divine Presence",
+            "Covenant"
+          ],
+          "significance": "Central symbol of God's covenant relationship with Israel, now permanently housed in the temple"
+        },
+        {
+          "word": "מַשָּׂא בַּכָּתֵף",
+          "transliteration": "masa bakateph",
+          "definition": "Burden on the shoulder, carrying load",
+          "contextualMeaning": "The physical act of transporting the ark, which is no longer necessary",
+          "semanticDomains": [
+            "Transport",
+            "Service",
+            "Physical Labor"
+          ],
+          "significance": "Marks the end of the wilderness era and the beginning of settled worship in the temple"
+        }
+      ],
+      "model_confidence": null,
+      "calibrated_confidence": 0.55,
+      "truncated": true,
+      "problem": null
+    },
+    {
+      "id": "869401c8-227f-435e-9296-4a2fab5ac606",
+      "reference": "2 Kings 6:28",
+      "stored_length": 2720,
+      "verse": "And the king said, 'What?' And the woman said, 'This woman said to me, \"Give your son that we may eat him today, and we will eat my son tomorrow.\"'",
+      "verse_length": 147,
+      "insights": [
+        "Theologically, this passage reveals the extreme desperation and moral collapse during the siege of Samaria, showing how covenant disobedience leads to societal breakdown where even the sanctity of motherhood is violated",
+        "Historically, this reflects the brutal reality of ancient Near Eastern siege warfare where famine could drive people to cannibalism, demonstrating the consequences of Israel's departure from covenant faithfulness",
+        "Literarily, the repetition of 'said' (amar) creates a chilling narrative rhythm that emphasizes the horror of the situation while the direct speech within direct speech creates dramatic immediacy"
+      ],
+      "word_studies": [
+        {
+          "word": "אָמַר",
+          "transliteration": "amar",
+          "definition": "to say, speak, command, promise, think",
+          "contextualMeaning": "In this context, the repeated use indicates both royal inquiry and desperate testimony, creating a dialogue structure that heightens the emotional impact",
+          "semanticDomains": [
+            "speech",
+            "revelation",
+            "command"
+          ],
+          "significance": "The verb appears three times, showing the transmission of horrific information through multiple speakers, emphasizing the breakdown of normal communication in crisis"
+        },
+        {
+          "word": "מֶלֶךְ",
+          "transliteration": "melek",
+          "definition": "king, ruler, monarch",
+          "contextualMeaning": "The king's role as judge and protector is being tested by this extreme situation, revealing the limits of human authority in times of divine judgment",
+          "semanticDomains": [
+            "kingship",
+            "leadership",
+            "messiah"
+          ],
+          "significance": "The king's inability to prevent such horror demonstrates the consequences of failed leadership and covenant disobedience"
+        },
+        {
+          "word": "אָכַל",
+          "transliteration": "akal",
+          "definition": "to eat, consume, devour, burn up",
+          "contextualMeaning": "Here used in the most horrific sense of cannibalism, representing the ultimate breakdown of social and moral order",
+          "semanticDomains": [
+            "eating",
+            "consumption",
+            "sacrifice"
+          ],
+          "significance": "The consumption of children represents the inversion of the covenant promise of descendants and the complete collapse of societal values"
+        },
+        {
+          "word": "בֵּן",
+          "transliteration": "ben",
+          "definition": "son, child, descendant",
+          "contextualMeaning": "The sons represent both the future generation and the most vulnerable members of society being sacrificed for immediate survival",
+          "semanticDomains": [
+            "family",
+            "covenant",
+            "inheritance"
+          ],
+          "significance": "The destruction of sons represents the ultimate threat to covenant continuity and God's promises to Abraham"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.6,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "0c2b4a94-74cf-4af2-8766-15a824ad713b",
+      "reference": "2 Samuel 12:22",
+      "stored_length": 1919,
+      "verse": "And he said, 'While the child was still alive, I fasted and wept, for I thought, \"Who knows? The LORD may be gracious to me and let the child live.\"'",
+      "verse_length": 149,
+      "insights": [
+        "Theologically, this passage reveals David's understanding of God's gracious character and his hope in divine mercy despite the prophetic judgment pronounced against him",
+        "Historically, this reflects ancient Near Eastern practices of fasting and weeping as religious expressions of repentance and petition before deity",
+        "Literarily, the passage demonstrates the Hebrew narrative technique of direct speech to reveal character motivation and theological perspective"
+      ],
+      "word_studies": [
+        {
+          "word": "חָנַן",
+          "transliteration": "chanan",
+          "definition": "to be gracious, show favor, pity",
+          "contextualMeaning": "David expresses hope that Yahweh might extend unmerited favor and compassion despite the deserved judgment",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "relationship"
+          ],
+          "significance": "This word reveals the core Hebrew understanding of God's character as fundamentally gracious and merciful"
+        },
+        {
+          "word": "יָדַע",
+          "transliteration": "yada",
+          "definition": "to know, perceive, understand, have knowledge",
+          "contextualMeaning": "Used rhetorically to express uncertainty about God's specific actions while maintaining confidence in His character",
+          "semanticDomains": [
+            "knowledge",
+            "relationship",
+            "intimacy"
+          ],
+          "significance": "Shows the tension between human uncertainty and divine sovereignty in biblical faith"
+        },
+        {
+          "word": "יְהוָה",
+          "transliteration": "YHWH",
+          "definition": "LORD, Yahweh, the covenant name of God",
+          "contextualMeaning": "The personal, covenant-keeping God who relates to His people with both justice and mercy",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "divine_name"
+          ],
+          "significance": "David appeals specifically to Yahweh's covenant faithfulness rather than generic divine power"
+        }
+      ],
+      "model_confidence": 0.95,
+      "calibrated_confidence": 0.59,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "63103679-1038-4bd3-915e-948511231c23",
+      "reference": "2 Samuel 13:28",
+      "stored_length": 2423,
+      "verse": "Absalom commanded his young men, saying, 'Please observe when Amnon's heart becomes merry with wine, and when I say to you, \"Strike Amnon and put him to death—do not fear! Is it not I who have commanded you? Be strong and show yourselves to be valiant men!\"'",
+      "verse_length": 258,
+      "insights": [
+        "Theologically, this passage reveals the premeditated nature of Absalom's vengeance against Amnon for raping his sister Tamar, demonstrating how personal sin creates cycles of violence that disrupt God's intended order for family and kingdom",
+        "Historically, the command to wait until Amnon's heart was 'merry with wine' reflects ancient Near Eastern assassination tactics where vulnerability was exploited during feasting, showing Absalom's strategic cunning",
+        "Literarily, the repetition of command language (צָוָה) and the rhetorical question 'Is it not I who have commanded you?' emphasizes Absalom's assumption of royal authority, foreshadowing his later rebellion against David"
+      ],
+      "word_studies": [
+        {
+          "word": "צָוָה",
+          "transliteration": "tsavah",
+          "definition": "to command, charge, give orders, lay charge, give charge to, order",
+          "contextualMeaning": "Absalom's authoritative command to his servants, assuming royal prerogative typically reserved for kings or God",
+          "semanticDomains": [
+            "command",
+            "authority",
+            "commission"
+          ],
+          "significance": "Theologically significant as this verb is often used for divine commands, highlighting Absalom's usurpation of authority"
+        },
+        {
+          "word": "טוֹב לֵב",
+          "transliteration": "tov lev",
+          "definition": "good heart, merry heart, cheerful disposition",
+          "contextualMeaning": "Amnon's state of emotional and physical vulnerability when intoxicated and content",
+          "semanticDomains": [
+            "emotion",
+            "state of being",
+            "vulnerability"
+          ],
+          "significance": "Ironically contrasts with the evil intent behind Absalom's command, showing the deception in waiting for a moment of apparent 'goodness'"
+        },
+        {
+          "word": "בְנֵי חָֽיִל",
+          "transliteration": "benei chayil",
+          "definition": "sons of valor, valiant men, men of strength",
+          "contextualMeaning": "Absalom's exhortation for his servants to demonstrate courage and military prowess in carrying out his murderous command",
+          "semanticDomains": [
+            "warfare",
+            "character",
+            "courage"
+          ],
+          "significance": "Theologically problematic as 'men of valor' typically serve righteous causes, not personal vengeance, showing the corruption of noble concepts"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.57,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "7218975d-060c-447e-9e9e-2d4b28b73202",
+      "reference": "2 Samuel 19:27",
+      "stored_length": 2454,
+      "verse": "And he said, 'My lord the king, your servant has deceived me, for your servant said, \"I will saddle the donkey and ride on it and go with the king,\" because your servant is lame.'",
+      "verse_length": 179,
+      "insights": [
+        "Theologically, this passage reveals the tension between human deception and royal authority, showing how physical limitations (lameness) can lead to moral compromise while maintaining proper deference to God-ordained leadership",
+        "Historically, this reflects the complex social dynamics of David's court where servants navigated political realities while maintaining proper forms of address and submission to royal authority",
+        "Literarily, the repetition of 'your servant' creates a rhetorical pattern emphasizing humility and submission, while the contrast between intention ('I will saddle') and reality ('has deceived me') creates dramatic tension"
+      ],
+      "word_studies": [
+        {
+          "word": "רָמָה",
+          "transliteration": "ramah",
+          "definition": "to beguile, deceive, mislead, deal treacherously",
+          "contextualMeaning": "In this context, the Piel form indicates intentional deception or betrayal, suggesting the servant deliberately misled or failed to follow through on his commitment",
+          "semanticDomains": [
+            "deception",
+            "betrayal",
+            "moral failure"
+          ],
+          "significance": "This verb reveals the moral dimension of the servant's failure, showing how physical limitation led to ethical compromise in his relationship with authority"
+        },
+        {
+          "word": "אָדוֹן",
+          "transliteration": "adon",
+          "definition": "lord, master, sovereign",
+          "contextualMeaning": "Used here in the construct 'my lord the king,' emphasizing both personal relationship ('my lord') and official position ('the king')",
+          "semanticDomains": [
+            "authority",
+            "leadership",
+            "relationship"
+          ],
+          "significance": "The dual address reflects the Hebrew understanding of authority as both personal and institutional, with theological implications for how we understand divine and human leadership"
+        },
+        {
+          "word": "פִסֵּחַ",
+          "transliteration": "pisseach",
+          "definition": "lame, crippled",
+          "contextualMeaning": "Physical disability that prevented the servant from fulfilling his stated intention to accompany the king",
+          "semanticDomains": [
+            "physical limitation",
+            "disability",
+            "human frailty"
+          ],
+          "significance": "The lameness serves as both literal physical limitation and metaphorical representation of human inability to fully keep commitments, pointing to our need for grace in relationships"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "1590109e-1a5c-46d2-83d6-ace18959adb7",
+      "reference": "2 Samuel 20:16",
+      "stored_length": 2062,
+      "verse": "Then a wise woman called out from the city, 'Listen, listen! Please say to Joab, \"Come near here, that I may speak with you.\"'",
+      "verse_length": 126,
+      "insights": [
+        "Theologically, this passage highlights God's use of unexpected instruments - a wise woman intervenes in military conflict, demonstrating that divine wisdom can operate through any vessel regardless of gender or social position.",
+        "Historically, this reflects the role of wise women as mediators in ancient Israelite society, particularly in situations of conflict resolution and civic leadership.",
+        "Literarily, the double imperative 'Listen, listen!' creates urgency and emphasizes the importance of the message, while the polite particle 'please' shows strategic diplomacy in a tense military situation."
+      ],
+      "word_studies": [
+        {
+          "word": "חֲכָמָה",
+          "transliteration": "chakhamah",
+          "definition": "wise, skillful, prudent, ethically and religiously wise",
+          "contextualMeaning": "A woman possessing practical wisdom and diplomatic skill, capable of intervening in military conflict",
+          "semanticDomains": [
+            "wisdom",
+            "leadership",
+            "mediation"
+          ],
+          "significance": "Demonstrates that wisdom in biblical context encompasses both practical skill and ethical discernment, not merely intellectual knowledge"
+        },
+        {
+          "word": "שִׁמְעוּ שִׁמְעוּ",
+          "transliteration": "shim'u shim'u",
+          "definition": "to hear, listen, obey, understand",
+          "contextualMeaning": "An urgent double imperative calling for attentive listening and compliance",
+          "semanticDomains": [
+            "communication",
+            "command",
+            "attention"
+          ],
+          "significance": "The repetition emphasizes the critical nature of the message and the need for immediate, obedient response"
+        },
+        {
+          "word": "קְרַב",
+          "transliteration": "qerav",
+          "definition": "to come near, approach, draw near",
+          "contextualMeaning": "A summons to approach for dialogue and negotiation",
+          "semanticDomains": [
+            "movement",
+            "relationship",
+            "mediation"
+          ],
+          "significance": "In biblical context, 'drawing near' often carries covenantal and relational implications beyond mere physical proximity"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "34c77ce7-0792-4f6d-8fc6-d1aaeb2d1dd3",
+      "reference": "Deuteronomy 31:2",
+      "stored_length": 2858,
+      "verse": "And he said to them, 'I am one hundred and twenty years old today; I am no longer able to go out and come in, and the LORD has said to me, \"You shall not cross over this Jordan.\"'",
+      "verse_length": 179,
+      "insights": [
+        "Theologically, this passage marks a significant transition in leadership from Moses to Joshua, demonstrating God's sovereign timing in leadership succession and the fulfillment of divine purposes despite human limitations.",
+        "Historically, Moses' age of 120 years represents a complete lifespan (Deuteronomy 34:7) and his inability to 'go out and come in' refers to his diminished capacity for military leadership and civic administration.",
+        "Literarily, the passage employs the Hebrew idiom 'go out and come in' which signifies comprehensive leadership activity, creating a poignant contrast between Moses' past vigor and present limitation while emphasizing divine sovereignty over human plans."
+      ],
+      "word_studies": [
+        {
+          "word": "בֵּן",
+          "transliteration": "ben",
+          "definition": "son, child, descendant; in construct state: 'son of' indicating age or characteristic",
+          "contextualMeaning": "Used in the construct state 'ben me'ah v'esrim shanah' meaning 'a son of 120 years' - indicating Moses' age of 120 years",
+          "semanticDomains": [
+            "age",
+            "time",
+            "characteristic"
+          ],
+          "significance": "The construction emphasizes Moses' complete lifespan and serves as a literary device marking the end of an era in Israel's history"
+        },
+        {
+          "word": "יָכֹל",
+          "transliteration": "yakhol",
+          "definition": "to be able, have power, prevail, endure",
+          "contextualMeaning": "Expresses Moses' physical inability to continue leading, acknowledging human limitation while affirming divine sovereignty",
+          "semanticDomains": [
+            "ability",
+            "power",
+            "limitation"
+          ],
+          "significance": "Highlights the theme of human limitation contrasted with divine provision, preparing for the transition to Joshua's leadership"
+        },
+        {
+          "word": "יָצָא...בּוֹא",
+          "transliteration": "yatsa...bo",
+          "definition": "to go out...to come in",
+          "contextualMeaning": "Hebrew idiom meaning to engage in all aspects of leadership - military, judicial, and administrative activities",
+          "semanticDomains": [
+            "leadership",
+            "activity",
+            "movement"
+          ],
+          "significance": "Represents comprehensive leadership capacity, making Moses' admission of inability particularly significant for the transition of authority"
+        },
+        {
+          "word": "יְהוָה",
+          "transliteration": "YHWH",
+          "definition": "The LORD, the divine name representing God's covenant relationship with Israel",
+          "contextualMeaning": "The covenant God who speaks authoritatively about Moses' boundaries and the future of Israel",
+          "semanticDomains": [
+            "divine_name",
+            "covenant",
+            "revelation"
+          ],
+          "significance": "Emphasizes that the limitation on Moses comes from divine decree, not merely human circumstance, maintaining theological focus on God's sovereign plan"
+        }
+      ],
+      "model_confidence": 0.98,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "5a1084cf-a5c8-4f62-8e6b-b66c2de0fb76",
+      "reference": "Deuteronomy 34:4",
+      "stored_length": 2684,
+      "verse": "And the LORD said to him, 'This is the land which I swore to Abraham, to Isaac, and to Jacob, saying, \"To your offspring I will give it.\" I have let you see it with your eyes, but you shall not go over there.'",
+      "verse_length": 209,
+      "insights": [
+        "Theologically, this passage demonstrates God's faithfulness to His covenant promises while simultaneously revealing His sovereign authority to determine human boundaries and limitations, even for His most faithful servants.",
+        "Historically, this represents the climax of Moses' leadership journey - seeing the fulfillment of the patriarchal promises but being prevented from entering due to his earlier disobedience at Meribah, showing the serious consequences of failing to honor God's holiness.",
+        "Literarily, the passage employs a powerful contrast between divine revelation ('I have let you see') and divine restriction ('you shall not go over'), creating a poignant moment of both fulfillment and limitation in Israel's salvation history."
+      ],
+      "word_studies": [
+        {
+          "word": "יְהוָה",
+          "transliteration": "YHWH",
+          "definition": "LORD, Yahweh, the covenant name of God, I AM",
+          "contextualMeaning": "The covenant-keeping God who remains faithful to His sworn promises across generations",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "divine_name"
+          ],
+          "significance": "Emphasizes God's personal, relational nature and His unwavering commitment to the covenant established with the patriarchs"
+        },
+        {
+          "word": "נִשְׁבַּעְתִּי",
+          "transliteration": "nishba'ti",
+          "definition": "I swore, took an oath, made a solemn promise",
+          "contextualMeaning": "God's binding, unilateral commitment to fulfill His land promise to the patriarchal line",
+          "semanticDomains": [
+            "oath",
+            "covenant",
+            "promise"
+          ],
+          "significance": "Highlights the divine reliability and the unconditional nature of God's covenant commitments"
+        },
+        {
+          "word": "זֶרַע",
+          "transliteration": "zera",
+          "definition": "seed, offspring, descendants, posterity",
+          "contextualMeaning": "The collective descendants of the patriarchs who will inherit the promised land",
+          "semanticDomains": [
+            "covenant",
+            "promise",
+            "family"
+          ],
+          "significance": "Demonstrates the corporate dimension of God's promises and their fulfillment across generations"
+        },
+        {
+          "word": "הֶרְאִיתִיךָ",
+          "transliteration": "her'itikha",
+          "definition": "I have caused you to see, shown you, let you behold",
+          "contextualMeaning": "Divine revelation and gracious allowance for Moses to witness the fulfillment of the promise",
+          "semanticDomains": [
+            "revelation",
+            "vision",
+            "divine_action"
+          ],
+          "significance": "Shows God's mercy in granting Moses a visual confirmation of His faithfulness despite the consequences of Moses' actions"
+        }
+      ],
+      "model_confidence": 0.95,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "1392bd5f-2343-41b3-b1f0-fb9851524ed8",
+      "reference": "Exodus 32:27",
+      "stored_length": 3017,
+      "verse": "And he said, 'Thus says the LORD, the God of Israel: \"Let every man strap his sword upon his thigh. Go back and forth from gate to gate throughout the camp, and let every man kill his brother, and every man his companion, and every man his neighbor.\"'",
+      "verse_length": 251,
+      "insights": [
+        "Theologically, this passage demonstrates God's absolute holiness and the severe consequences of covenant violation, particularly idolatry (the golden calf incident). The divine command for Israelites to execute fellow Israelites emphasizes the radical purity required in God's covenant community.",
+        "Historically, this represents a moment of covenant crisis where tribal loyalty must yield to divine allegiance. The command to kill 'brother, companion, and neighbor' underscores the comprehensive nature of the judgment, cutting across all social relationships.",
+        "Literarily, the triple repetition of 'every man' (ish) creates a powerful rhetorical structure emphasizing individual responsibility and the universal scope of the judgment within the community."
+      ],
+      "word_studies": [
+        {
+          "word": "יְהוָה",
+          "transliteration": "YHWH",
+          "definition": "LORD, Yahweh, the covenant name of God, I AM",
+          "contextualMeaning": "The divine name used here emphasizes God's covenant relationship with Israel and His authority to judge covenant violations",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "divine_name"
+          ],
+          "significance": "As the covenant God, Yahweh has both the right and responsibility to judge idolatry within His covenant people"
+        },
+        {
+          "word": "חֶרֶב",
+          "transliteration": "cherev",
+          "definition": "sword, knife, cutting instrument",
+          "contextualMeaning": "Instrument of divine judgment executed through human agency",
+          "semanticDomains": [
+            "violence",
+            "judgment",
+            "warfare"
+          ],
+          "significance": "The sword represents both the severity of God's judgment and the means by which purity is restored to the covenant community"
+        },
+        {
+          "word": "אָח",
+          "transliteration": "ach",
+          "definition": "brother, relative, fellow countryman",
+          "contextualMeaning": "One's closest kin within the covenant community",
+          "semanticDomains": [
+            "family",
+            "covenant",
+            "community"
+          ],
+          "significance": "The command to kill even one's brother demonstrates that covenant loyalty to God supersedes all earthly relationships"
+        },
+        {
+          "word": "רֵעַ",
+          "transliteration": "rea",
+          "definition": "companion, friend, associate",
+          "contextualMeaning": "One's close friend or companion within the community",
+          "semanticDomains": [
+            "relationship",
+            "community",
+            "fellowship"
+          ],
+          "significance": "Even intimate friendships must yield to obedience to God's command in matters of covenant fidelity"
+        },
+        {
+          "word": "קָרוֹב",
+          "transliteration": "qarov",
+          "definition": "near, close, relative, neighbor",
+          "contextualMeaning": "One who is geographically or relationally proximate",
+          "semanticDomains": [
+            "proximity",
+            "relationship",
+            "community"
+          ],
+          "significance": "No relationship—whether familial, friendly, or merely proximate—exempts one from the requirement to uphold God's holiness"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "f4a2dfb9-87a1-475f-a3e3-8c76d93d24db",
+      "reference": "Exodus 33:12",
+      "stored_length": 2426,
+      "verse": "And Moses said to the LORD, 'Behold, You are saying to me, \"Bring up this people,\" yet You have not made known to me whom You will send with me. But You have said, \"I know you by name,\" and also, \"You have found favor in My eyes.\"'",
+      "verse_length": 231,
+      "insights": [
+        "Theologically, this passage reveals Moses' intimate relationship with God, emphasizing divine election ('I know you by name') and divine favor as the basis for Moses' leadership and intercession.",
+        "Historically, this exchange occurs after the golden calf incident, reflecting Moses' role as mediator and his concern for divine presence and guidance during the wilderness journey.",
+        "Literarily, the repetition of 'You' (אתה) creates a powerful rhetorical emphasis on God's personal responsibility and relationship with Moses, heightening the emotional and theological tension."
+      ],
+      "word_studies": [
+        {
+          "word": "יָדַע",
+          "transliteration": "yada",
+          "definition": "to know, perceive, recognize, acknowledge, understand, be acquainted with",
+          "contextualMeaning": "In this context, God's knowing Moses 'by name' signifies intimate, covenantal relationship and personal election, not mere intellectual awareness",
+          "semanticDomains": [
+            "knowledge",
+            "relationship",
+            "covenant",
+            "intimacy"
+          ],
+          "significance": "This establishes the theological foundation for Moses' bold intercession - his authority stems from God's personal knowledge and choice of him"
+        },
+        {
+          "word": "חֵן",
+          "transliteration": "chen",
+          "definition": "favor, grace, acceptance, charm, elegance",
+          "contextualMeaning": "Divine favor that Moses has found in God's sight, indicating unmerited acceptance and special standing before God",
+          "semanticDomains": [
+            "favor",
+            "grace",
+            "relationship",
+            "covenant"
+          ],
+          "significance": "This concept of finding favor becomes central to Israel's understanding of their relationship with God and anticipates later theological developments about grace"
+        },
+        {
+          "word": "רָאָה",
+          "transliteration": "ra'ah",
+          "definition": "to see, look at, inspect, perceive, consider, provide",
+          "contextualMeaning": "Moses uses this imperative ('Behold') to call God's attention to the apparent contradiction in His commands and provisions",
+          "semanticDomains": [
+            "vision",
+            "attention",
+            "perception",
+            "providence"
+          ],
+          "significance": "The word carries the sense of both physical sight and mental consideration, emphasizing Moses' appeal for God to fully comprehend the situation"
+        }
+      ],
+      "model_confidence": 0.96,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "252023ac-ef55-45d2-9910-002a344c6764",
+      "reference": "Exodus 5:1",
+      "stored_length": 2350,
+      "verse": "Afterwards, Moses and Aaron came and said to Pharaoh, 'Thus says the LORD, the God of Israel: \"Let My people go, that they may hold a feast to Me in the wilderness.\"'",
+      "verse_length": 166,
+      "insights": [
+        "Theological insight: The phrase 'Thus says the LORD' establishes divine authority and prophetic declaration, positioning Moses and Aaron as God's messengers rather than acting on their own initiative",
+        "Historical/cultural insight: The demand to worship in the wilderness reflects the Israelite need for separation from Egyptian religious contamination to properly serve Yahweh",
+        "Literary or stylistic insight: The narrative structure emphasizes the sequence of events ('afterwards') and the formal prophetic messenger formula that characterizes divine communications in Exodus"
+      ],
+      "word_studies": [
+        {
+          "word": "אַחַר",
+          "transliteration": "achar",
+          "definition": "after, behind, afterwards",
+          "contextualMeaning": "Temporal sequence indicating this event follows previous divine commissioning and preparation",
+          "semanticDomains": [
+            "Temporal",
+            "Sequential"
+          ],
+          "significance": "Establishes narrative continuity and divine timing in the exodus account"
+        },
+        {
+          "word": "יְהוָה",
+          "transliteration": "YHWH",
+          "definition": "LORD, the proper name of the God of Israel",
+          "contextualMeaning": "The covenant name of God emphasizing His personal relationship with Israel and His faithfulness to His promises",
+          "semanticDomains": [
+            "Divine",
+            "Covenantal",
+            "Personal"
+          ],
+          "significance": "Central theological assertion of Yahweh's authority over Pharaoh and His special relationship with Israel"
+        },
+        {
+          "word": "שַׁלַּח",
+          "transliteration": "shalach",
+          "definition": "send away, let go, release",
+          "contextualMeaning": "Imperative demand for complete liberation from Egyptian bondage",
+          "semanticDomains": [
+            "Freedom",
+            "Liberation",
+            "Command"
+          ],
+          "significance": "The foundational demand of the exodus narrative, establishing God's intent to completely free His people"
+        },
+        {
+          "word": "יָחֹגּוּ",
+          "transliteration": "yachoggu",
+          "definition": "hold a feast, celebrate a pilgrimage festival",
+          "contextualMeaning": "Religious worship involving pilgrimage and communal celebration",
+          "semanticDomains": [
+            "Worship",
+            "Festival",
+            "Pilgrimage"
+          ],
+          "significance": "Reveals the purpose of liberation - not just physical freedom but freedom to worship Yahweh properly"
+        }
+      ],
+      "model_confidence": 0.98,
+      "calibrated_confidence": 0.55,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "6f460ee2-57d2-4866-9b86-5235c8e99068",
+      "reference": "Exodus 7:26",
+      "stored_length": 2969,
+      "verse": "And the LORD said to Moses, 'Go to Pharaoh and say to him, \"Thus says the LORD: Let my people go, that they may serve me.\"'",
+      "verse_length": 123,
+      "insights": [
+        "Theological insight: This passage establishes the divine authority behind Moses' mission - Yahweh speaks directly through Moses to Pharaoh, creating a theological framework where human obedience to divine command confronts earthly power structures.",
+        "Historical/cultural insight: The command structure reflects ancient Near Eastern royal messenger protocols where messengers spoke with the full authority of their sender, using formulaic language ('Thus says...') to authenticate their message.",
+        "Literary or stylistic insight: The Hebrew uses direct speech within direct speech, creating a layered communication structure that emphasizes the precise transmission of divine words without human mediation or interpretation."
+      ],
+      "word_studies": [
+        {
+          "word": "יְהוָה",
+          "transliteration": "YHWH",
+          "definition": "The proper name of the one true God, the self-existent, eternal God of Israel",
+          "contextualMeaning": "In this context, YHWH functions as the sovereign authority who commands both Moses (his prophet) and Pharaoh (the earthly ruler), establishing the theological hierarchy",
+          "semanticDomains": [
+            "Divine Names",
+            "Authority",
+            "Covenant Relationship"
+          ],
+          "significance": "The use of the divine name emphasizes this is not a generic deity but Israel's covenant God making a specific demand for his people's liberation"
+        },
+        {
+          "word": "שַׁלַּח",
+          "transliteration": "shalach",
+          "definition": "To send away, let go, release, set free",
+          "contextualMeaning": "A strong imperative demanding complete liberation, not temporary release; used in legal contexts for manumission of slaves",
+          "semanticDomains": [
+            "Freedom",
+            "Legal Commands",
+            "Liberation"
+          ],
+          "significance": "This verb becomes the central demand of the Exodus narrative, repeated throughout the plagues narrative as the non-negotiable divine requirement"
+        },
+        {
+          "word": "יַעַבְדֻנִי",
+          "transliteration": "ya'avduni",
+          "definition": "That they may serve/worship me",
+          "contextualMeaning": "The purpose clause reveals the theological reason for liberation - not just freedom from oppression but freedom for worship and service to Yahweh",
+          "semanticDomains": [
+            "Worship",
+            "Service",
+            "Covenant Relationship"
+          ],
+          "significance": "This establishes that true freedom in biblical theology is not autonomy but transfer of allegiance from human masters to divine service"
+        },
+        {
+          "word": "כֹּה",
+          "transliteration": "koh",
+          "definition": "Thus, in this manner, here",
+          "contextualMeaning": "Introduces formal prophetic speech, marking what follows as direct divine utterance rather than human message",
+          "semanticDomains": [
+            "Prophetic Formulas",
+            "Divine Speech",
+            "Authority Markers"
+          ],
+          "significance": "This formula ('Thus says the LORD') becomes the standard prophetic authentication throughout the Hebrew Bible, establishing the divine origin of the message"
+        }
+      ],
+      "model_confidence": 0.98,
+      "calibrated_confidence": 0.55,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "aed0690d-5b62-44bd-b916-ea44785bee95",
+      "reference": "Ezekiel 21:33",
+      "stored_length": 2490,
+      "verse": "And you, son of man, prophesy and say: 'Thus says the Lord GOD to the Ammonites and concerning their reproach. And say: \"A sword, a sword is drawn for the slaughter, polished to consume, for flashing lightning.\"'",
+      "verse_length": 212,
+      "insights": [
+        "Theologically, this passage presents God's sovereign judgment against the Ammonites, demonstrating His authority over nations and His role as divine judge who executes justice against those who mock His people",
+        "Historically, this prophecy comes during the Babylonian exile period when Ammonites were gloating over Jerusalem's destruction, showing God's concern for how nations treat His covenant people",
+        "Literarily, the repetition 'sword, sword' creates dramatic emphasis, while the imagery of polishing and flashing conveys both preparation and swift execution of divine judgment"
+      ],
+      "word_studies": [
+        {
+          "word": "בֶן־אָדָם",
+          "transliteration": "ben-adam",
+          "definition": "son of man, human being, mortal",
+          "contextualMeaning": "Divine address emphasizing Ezekiel's humanity and role as God's prophetic messenger to nations",
+          "semanticDomains": [
+            "anthropology",
+            "humanity",
+            "prophetic office"
+          ],
+          "significance": "Highlights the contrast between mortal prophet and divine message, emphasizing God's authority over human messengers"
+        },
+        {
+          "word": "חֶרֶב",
+          "transliteration": "cherev",
+          "definition": "sword, knife, tool for cutting",
+          "contextualMeaning": "Instrument of divine judgment and warfare, representing God's executed justice",
+          "semanticDomains": [
+            "warfare",
+            "judgment",
+            "divine punishment"
+          ],
+          "significance": "Symbolizes God's active intervention in human affairs to bring about justice and fulfill His prophetic word"
+        },
+        {
+          "word": "בָּרָק",
+          "transliteration": "baraq",
+          "definition": "lightning, glitter, flash",
+          "contextualMeaning": "Metaphor for the swift, brilliant, and terrifying execution of divine judgment",
+          "semanticDomains": [
+            "theophany",
+            "divine manifestation",
+            "judgment"
+          ],
+          "significance": "Connects divine judgment with theophanic imagery, showing God's power and the suddenness of His intervention"
+        },
+        {
+          "word": "חֶרְפָּה",
+          "transliteration": "cherpah",
+          "definition": "reproach, scorn, disgrace",
+          "contextualMeaning": "The mocking attitude and taunting behavior of the Ammonites toward Israel",
+          "semanticDomains": [
+            "social relations",
+            "conflict",
+            "divine justice"
+          ],
+          "significance": "Demonstrates God's concern for His people's honor and His judgment against those who mock His covenant community"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "7054f221-92c7-4660-9340-4b4cd6dfafc9",
+      "reference": "Ezekiel 30:2",
+      "stored_length": 2605,
+      "verse": "Son of man, prophesy and say, 'Thus says the Lord GOD: Wail, \"Alas for the day!\"'",
+      "verse_length": 81,
+      "insights": [
+        "Theological insight: The phrase 'Son of man' establishes Ezekiel's role as a human prophet receiving divine revelation, emphasizing the distinction between humanity and divinity while maintaining the authority of the prophetic message.",
+        "Historical/cultural insight: This oracle functions as a divine judgment pronouncement during the Babylonian exile, using the prophetic formula 'Thus says the Lord GOD' to authenticate the message as coming directly from Yahweh rather than human origin.",
+        "Literary or stylistic insight: The passage employs a double imperative structure ('prophesy and say') followed by the wailing cry ('Alas for the day!'), creating a sense of urgency and impending doom through direct divine speech."
+      ],
+      "word_studies": [
+        {
+          "word": "בֶּן־אָדָם",
+          "transliteration": "ben-adam",
+          "definition": "son of man/humanity; mortal human being",
+          "contextualMeaning": "Divine address emphasizing Ezekiel's humanity and role as God's representative",
+          "semanticDomains": [
+            "anthropology",
+            "humanity",
+            "prophetic office"
+          ],
+          "significance": "Establishes the prophet's identity as both representative of humanity and recipient of divine revelation"
+        },
+        {
+          "word": "הִנָּבֵא",
+          "transliteration": "hinnave",
+          "definition": "prophesy, speak by divine inspiration",
+          "contextualMeaning": "Command to deliver God's message under divine influence",
+          "semanticDomains": [
+            "revelation",
+            "speech",
+            "prophecy"
+          ],
+          "significance": "Indicates the message originates from God, not human wisdom"
+        },
+        {
+          "word": "אֲדֹנָי יְהוִה",
+          "transliteration": "Adonai YHWH",
+          "definition": "Lord GOD (sovereign Yahweh)",
+          "contextualMeaning": "Divine self-identification emphasizing God's sovereignty and covenant relationship",
+          "semanticDomains": [
+            "divinity",
+            "covenant",
+            "sovereignty"
+          ],
+          "significance": "Combines the title of sovereignty (Adonai) with the personal covenant name (YHWH)"
+        },
+        {
+          "word": "הֵילִילוּ",
+          "transliteration": "heililu",
+          "definition": "wail, howl, lament loudly",
+          "contextualMeaning": "Command to express intense grief over coming judgment",
+          "semanticDomains": [
+            "lament",
+            "judgment",
+            "emotion"
+          ],
+          "significance": "Conveys the severity of the impending divine judgment"
+        },
+        {
+          "word": "הָהּ",
+          "transliteration": "hah",
+          "definition": "alas! woe! (interjection of grief)",
+          "contextualMeaning": "Exclamation of distress and mourning",
+          "semanticDomains": [
+            "lament",
+            "emotion",
+            "judgment"
+          ],
+          "significance": "Expresses the emotional weight and tragedy of the coming day of judgment"
+        }
+      ],
+      "model_confidence": 0.95,
+      "calibrated_confidence": 0.59,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "44d7efc5-b67c-4db5-8840-5358044bda42",
+      "reference": "Genesis 26:28",
+      "stored_length": 3059,
+      "verse": "And they said, 'We have clearly seen that the LORD has been with you, so we said, \"Let there now be an oath-sworn agreement between us—between us and you—and let us cut a covenant with you.\"'",
+      "verse_length": 191,
+      "insights": [
+        "Theological insight: The passage reveals divine recognition where even non-Israelites acknowledge Yahweh's presence and blessing, demonstrating God's universal sovereignty and the power of divine favor as a witness to outsiders",
+        "Historical/cultural insight: The request for a covenant reflects ancient Near Eastern treaty practices where formal agreements were established through sworn oaths to ensure peaceful coexistence and mutual protection",
+        "Literary or stylistic insight: The Hebrew employs emphatic repetition ('ra'oh ra'inu' - 'we have clearly seen') and parallel structure to emphasize the certainty of their observation and the seriousness of their covenant proposal"
+      ],
+      "word_studies": [
+        {
+          "word": "רָאָה",
+          "transliteration": "ra'ah",
+          "definition": "to see, look at, inspect, perceive, consider, have vision, observe, discern",
+          "contextualMeaning": "In this context, the emphatic repetition 'ra'oh ra'inu' indicates not merely physical sight but profound perception and recognition of divine activity and presence",
+          "semanticDomains": [
+            "Perception",
+            "Recognition",
+            "Divine Revelation",
+            "Cognitive Understanding"
+          ],
+          "significance": "The verb underscores that God's presence with Isaac was so evident that even outsiders could not deny it, serving as a powerful testimony"
+        },
+        {
+          "word": "יְהוָה",
+          "transliteration": "YHWH",
+          "definition": "LORD, the proper name of the one true God, the self-existent Eternal One",
+          "contextualMeaning": "Used here by non-Israelites acknowledging the specific covenantal God of Abraham and Isaac, indicating their recognition goes beyond general deity to the specific God of the patriarchs",
+          "semanticDomains": [
+            "Divine Names",
+            "Covenant Relationship",
+            "Divine Identity"
+          ],
+          "significance": "The use of the tetragrammaton by outsiders demonstrates the compelling nature of God's manifest presence and blessing"
+        },
+        {
+          "word": "אָלָה",
+          "transliteration": "alah",
+          "definition": "oath, curse, imprecation, sworn agreement",
+          "contextualMeaning": "Refers to a formal, binding agreement sealed by an oath, often with curse implications for violation, establishing a treaty relationship",
+          "semanticDomains": [
+            "Covenants/Treaties",
+            "Legal Agreements",
+            "Divine Sanctions"
+          ],
+          "significance": "The request for an 'alah' shows they seek more than a casual agreement—they want a divinely sanctioned, binding covenant"
+        },
+        {
+          "word": "בְּרִית",
+          "transliteration": "berit",
+          "definition": "covenant, alliance, pledge, compact",
+          "contextualMeaning": "A formal, binding relationship establishing terms of peace and mutual obligation, often with religious significance",
+          "semanticDomains": [
+            "Relationships",
+            "Treaties",
+            "Divine-Human Agreements"
+          ],
+          "significance": "The covenant concept is central to biblical theology, here extending divine blessing to peaceful relationships with outsiders"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.55,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "b1a9b2f3-b4a7-472a-bbd9-ecc80095bb35",
+      "reference": "Genesis 31:31",
+      "stored_length": 2454,
+      "verse": "Then Jacob answered and said to Laban, 'Because I was afraid, for I said, \"Lest you take your daughters from me by force.\"'",
+      "verse_length": 123,
+      "insights": [
+        "Theologically, this passage reveals Jacob's protective fear rooted in his covenantal responsibility toward his wives, demonstrating the patriarchal understanding of family protection as a divine mandate",
+        "Historically, this reflects ancient Near Eastern family dynamics where daughters remained under paternal authority even after marriage, creating tension when husbands sought to relocate",
+        "Literarily, the double causal structure ('because...for...') creates a layered psychological portrait of Jacob's internal reasoning and external justification"
+      ],
+      "word_studies": [
+        {
+          "word": "וַיַּעַן",
+          "transliteration": "wayya'an",
+          "definition": "to answer, respond, testify",
+          "contextualMeaning": "Initiates a formal response to Laban's accusation, carrying legal weight as testimony in this confrontation",
+          "semanticDomains": [
+            "Legal Testimony",
+            "Verbal Response",
+            "Witness"
+          ],
+          "significance": "Establishes this as a juridical exchange, not merely personal conversation"
+        },
+        {
+          "word": "יָרֵא",
+          "transliteration": "yare'",
+          "definition": "to fear, revere, be afraid",
+          "contextualMeaning": "Expresses Jacob's legitimate apprehension about Laban's potential actions, combining emotional fear with reverential concern for family protection",
+          "semanticDomains": [
+            "Emotional State",
+            "Protective Concern",
+            "Reverential Fear"
+          ],
+          "significance": "Reveals the complex nature of fear in patriarchal relationships - both protective and reverential"
+        },
+        {
+          "word": "פֶּן",
+          "transliteration": "pen",
+          "definition": "lest, that...not",
+          "contextualMeaning": "Introduces a precautionary clause expressing Jacob's preventive concern about potential future action",
+          "semanticDomains": [
+            "Prevention",
+            "Caution",
+            "Negative Expectation"
+          ],
+          "significance": "Shows Jacob's proactive thinking and his understanding of Laban's character and potential actions"
+        },
+        {
+          "word": "גָּזַל",
+          "transliteration": "gazal",
+          "definition": "to tear away, seize, plunder, take by force",
+          "contextualMeaning": "Describes violent separation or seizure, indicating Jacob feared Laban would use force to reclaim his daughters",
+          "semanticDomains": [
+            "Violent Action",
+            "Property Seizure",
+            "Family Separation"
+          ],
+          "significance": "Reveals the seriousness of the threat Jacob perceived and the potential for violent family conflict"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.55,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "260ef666-8230-439f-867d-f95bb72d7763",
+      "reference": "Genesis 37:17",
+      "stored_length": 3080,
+      "verse": "And the man said, 'They have journeyed from this place, for I heard them saying, \"Let us go to Dothan.\"' So Joseph went after his brothers and found them in Dothan.",
+      "verse_length": 164,
+      "insights": [
+        "Theologically, this passage demonstrates divine providence in Joseph's journey toward his destiny, showing how even human directions can serve God's sovereign plan.",
+        "Historically, the mention of Dothan (meaning 'two wells') as a destination reflects the pastoral nomadic lifestyle where water sources determined travel routes.",
+        "Literarily, the repetition of 'going' (וַ/יֵּ֤לֶךְ) creates narrative momentum, emphasizing Joseph's determined pursuit despite the distance and potential danger."
+      ],
+      "word_studies": [
+        {
+          "word": "אִישׁ",
+          "transliteration": "ish",
+          "definition": "man, husband, human being, person, anyone",
+          "contextualMeaning": "An unidentified man who provides crucial directional information, functioning as an instrument of divine guidance in the narrative",
+          "semanticDomains": [
+            "Human Beings",
+            "Gender",
+            "Social Roles"
+          ],
+          "significance": "The anonymity of this figure highlights that God can use ordinary people to accomplish His purposes without drawing attention to themselves"
+        },
+        {
+          "word": "נָסְעוּ",
+          "transliteration": "nas'u",
+          "definition": "to pull out, set out, journey, depart (from pulling up tent pegs)",
+          "contextualMeaning": "Indicates the brothers have broken camp and moved on, suggesting their nomadic lifestyle and Joseph's need to continue searching",
+          "semanticDomains": [
+            "Travel",
+            "Motion",
+            "Camp Life"
+          ],
+          "significance": "The verb root implies uprooting and movement, reflecting the transient nature of patriarchal life and Joseph's persistent pursuit"
+        },
+        {
+          "word": "שָׁמַעְתִּי",
+          "transliteration": "shama'ti",
+          "definition": "to hear, listen, obey, understand, pay attention",
+          "contextualMeaning": "The man actively listened and understood the brothers' conversation, providing accurate information to Joseph",
+          "semanticDomains": [
+            "Perception",
+            "Communication",
+            "Cognitive Processes"
+          ],
+          "significance": "The act of hearing becomes the means of divine guidance, showing how God works through ordinary human interactions"
+        },
+        {
+          "word": "דֹּתָן",
+          "transliteration": "Dothan",
+          "definition": "'two wells,' a place in northern Palestine known for its water sources",
+          "contextualMeaning": "The destination where Joseph's brothers had gone, about 12 miles north of Samaria",
+          "semanticDomains": [
+            "Geography",
+            "Settlements",
+            "Water Sources"
+          ],
+          "significance": "The location becomes the setting for Joseph's betrayal, yet ultimately serves God's redemptive plan for Israel's preservation"
+        },
+        {
+          "word": "אַחַר",
+          "transliteration": "achar",
+          "definition": "after, behind, following, afterwards",
+          "contextualMeaning": "Joseph pursues his brothers, showing determination and obedience to his father's mission despite the distance",
+          "semanticDomains": [
+            "Spatial Relations",
+            "Time",
+            "Sequence"
+          ],
+          "significance": "Joseph's following after his brothers sets in motion the events that will lead to his elevation in Egypt and Israel's salvation"
+        }
+      ],
+      "model_confidence": 0.97,
+      "calibrated_confidence": 0.55,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "b8c2df21-afdd-4015-bf94-c44e5f5cc426",
+      "reference": "Isaiah 45:14",
+      "stored_length": 2494,
+      "verse": "Thus says the LORD: 'The labor of Egypt and the merchandise of Cush and the Sabeans, men of stature, shall come over to you and be yours; they shall follow you, they shall come over in chains and bow down to you. They will plead with you, saying, \"Surely God is in you, and there is no other, no god besides him.\"'",
+      "verse_length": 314,
+      "insights": [
+        "Theologically, this passage reveals God's sovereignty over nations and His intention to bring Gentile nations to acknowledge Israel's God as the only true God, foreshadowing the inclusion of Gentiles in God's redemptive plan.",
+        "Historically, this reflects the Neo-Assyrian period where Egypt, Cush (Ethiopia), and Sheba were significant powers whose submission to Israel would demonstrate Yahweh's supremacy over their gods.",
+        "Literarily, the passage uses powerful imagery of submission (chains, bowing, pleading) to emphasize the complete recognition of Yahweh's exclusive divinity by formerly powerful nations."
+      ],
+      "word_studies": [
+        {
+          "word": "יְגִיעַ",
+          "transliteration": "yegia",
+          "definition": "toil, work, product, produce, acquired property",
+          "contextualMeaning": "The accumulated wealth and productive output of Egypt, representing their economic and cultural achievements",
+          "semanticDomains": [
+            "economics",
+            "labor",
+            "wealth"
+          ],
+          "significance": "Shows that even the fruits of human labor ultimately belong to God and serve His purposes"
+        },
+        {
+          "word": "מִדָּה",
+          "transliteration": "middah",
+          "definition": "measure, measurement, stature, size, tribute",
+          "contextualMeaning": "People of great stature or importance, likely referring to the elite or nobility of these nations",
+          "semanticDomains": [
+            "status",
+            "measurement",
+            "social_hierarchy"
+          ],
+          "significance": "Even the most prominent and powerful people will acknowledge Yahweh's supremacy"
+        },
+        {
+          "word": "בַּזִּקִּים",
+          "transliteration": "bazziqim",
+          "definition": "in chains, fetters",
+          "contextualMeaning": "Symbolic of complete submission and surrender to divine authority",
+          "semanticDomains": [
+            "submission",
+            "power",
+            "dominion"
+          ],
+          "significance": "Represents the voluntary submission of nations to God's authority, not necessarily literal captivity"
+        },
+        {
+          "word": "אַךְ",
+          "transliteration": "akh",
+          "definition": "surely, only, truly",
+          "contextualMeaning": "Emphatic particle emphasizing the exclusive truth of the confession",
+          "semanticDomains": [
+            "emphasis",
+            "truth",
+            "exclusivity"
+          ],
+          "significance": "Highlights the monotheistic confession that Yahweh alone is God"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.57,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "b11c07ec-46d3-4c01-83c4-680eb93b77ea",
+      "reference": "Isaiah 62:11",
+      "stored_length": 2599,
+      "verse": "Behold, the LORD has proclaimed to the ends of the earth: 'Say to the daughter of Zion, \"Behold, your salvation comes; behold, his reward is with him, and his recompense before him.\"'",
+      "verse_length": 183,
+      "insights": [
+        "Theologically, this passage presents Yahweh as the universal sovereign who announces salvation to Zion, emphasizing the covenantal relationship where God's deliverance is both imminent and accompanied by divine justice",
+        "Historically, the 'ends of the earth' imagery reflects the Neo-Assyrian context where Israel felt threatened by imperial powers, yet Yahweh's proclamation transcends geographical and political boundaries",
+        "Literarily, the triple 'behold' (hinneh) creates a dramatic, prophetic urgency, while the personification of Zion as a 'daughter' conveys intimate covenantal care amid eschatological fulfillment"
+      ],
+      "word_studies": [
+        {
+          "word": "יְהוָה",
+          "transliteration": "YHWH",
+          "definition": "LORD, Yahweh, the covenant name of God, I AM",
+          "contextualMeaning": "The covenant-keeping God who sovereignly initiates and accomplishes salvation",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "divine_name"
+          ],
+          "significance": "Establishes the passage as divine revelation from Israel's covenant God, grounding the salvation promise in Yahweh's faithful character"
+        },
+        {
+          "word": "שָׁמַע",
+          "transliteration": "shama",
+          "definition": "to hear, listen, obey, proclaim, understand",
+          "contextualMeaning": "In Hiphil form: 'has caused to hear' or 'has proclaimed,' emphasizing Yahweh's active revelation",
+          "semanticDomains": [
+            "revelation",
+            "speech",
+            "command"
+          ],
+          "significance": "Highlights divine initiative in revelation - God doesn't just speak but ensures his message is heard to the ends of the earth"
+        },
+        {
+          "word": "יֵשַׁע",
+          "transliteration": "yesha",
+          "definition": "salvation, deliverance, rescue, safety, welfare",
+          "contextualMeaning": "Personal, covenantal salvation that encompasses both spiritual deliverance and concrete restoration",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "fulfillment"
+          ],
+          "significance": "The salvation is both imminent ('comes') and personal ('your salvation'), indicating the messianic fulfillment of God's redemptive promises"
+        },
+        {
+          "word": "שְׂכָר",
+          "transliteration": "sechar",
+          "definition": "reward, wages, recompense",
+          "contextualMeaning": "Divine compensation that accompanies the coming salvation, reflecting God's justice",
+          "semanticDomains": [
+            "covenant",
+            "fulfillment"
+          ],
+          "significance": "Demonstrates that God's salvation includes both deliverance and just recompense, fulfilling the covenant promises completely"
+        }
+      ],
+      "model_confidence": 0.96,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "ad5eead3-87af-4429-b962-49fd8adf765f",
+      "reference": "Jeremiah 27:16",
+      "stored_length": 2563,
+      "verse": "And to the priests and to all this people I have spoken, saying: 'Thus says the LORD: Do not listen to the words of your prophets who are prophesying to you, saying, \"Behold, the vessels of the house of the LORD are about to be brought back from Babylon now quickly,\" for they are prophesying a lie to you.'",
+      "verse_length": 307,
+      "insights": [
+        "Theologically, this passage reveals God's direct intervention against false prophecy that contradicted His judgment through Babylonian exile, emphasizing divine authority over popular but deceptive religious messages",
+        "Historically, this reflects the tension between Jeremiah's message of submission to Babylonian rule as divine judgment and popular prophets promising quick restoration, showing the political and religious conflicts during the exile period",
+        "Literarily, the passage employs prophetic messenger formula ('Thus says the LORD') to establish divine authority while contrasting true and false prophecy through direct divine speech"
+      ],
+      "word_studies": [
+        {
+          "word": "יְהוָה",
+          "transliteration": "YHWH",
+          "definition": "LORD, Yahweh, the covenant name of God",
+          "contextualMeaning": "The divine speaker establishing authority over against false prophets",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "divine_name"
+          ],
+          "significance": "As the covenant God of Israel, YHWH's direct speech authenticates Jeremiah's message against competing prophetic claims"
+        },
+        {
+          "word": "נְבִיאֵיכֶם",
+          "transliteration": "nevi'eychem",
+          "definition": "your prophets",
+          "contextualMeaning": "False prophets among the people who contradicted God's message through Jeremiah",
+          "semanticDomains": [
+            "revelation",
+            "theology"
+          ],
+          "significance": "Highlights the danger of popular religious leaders who speak contrary to God's revealed will, even while using religious language"
+        },
+        {
+          "word": "שֶׁקֶר",
+          "transliteration": "sheqer",
+          "definition": "lie, deception, falsehood",
+          "contextualMeaning": "The fundamental nature of the opposing prophetic message",
+          "semanticDomains": [
+            "theology",
+            "revelation"
+          ],
+          "significance": "Identifies false prophecy not merely as mistaken but as fundamentally deceptive and opposed to divine truth"
+        },
+        {
+          "word": "כְלֵי בֵית יְהוָה",
+          "transliteration": "keley beyt YHWH",
+          "definition": "vessels of the house of the LORD",
+          "contextualMeaning": "Temple articles that symbolized God's presence and covenant relationship",
+          "semanticDomains": [
+            "theology",
+            "covenant"
+          ],
+          "significance": "The false prophets used sacred symbols to lend credibility to their deceptive message about quick restoration"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.59,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "9761606e-7c0e-4ddc-9948-515b76ac0127",
+      "reference": "Jeremiah 31:7",
+      "stored_length": 2388,
+      "verse": "For thus says the LORD: 'Sing aloud with gladness for Jacob, and shout for the chief of the nations; proclaim, give praise, and say, \"O LORD, save your people, the remnant of Israel.\"'",
+      "verse_length": 184,
+      "insights": [
+        "Theologically, this passage reveals God's covenantal faithfulness to preserve a remnant of Israel despite exile, demonstrating His commitment to His promises to Jacob",
+        "Historically, this reflects the prophetic hope during the Babylonian exile where 'the nations' (Gentiles) would witness Israel's restoration",
+        "Literarily, the passage employs a crescendo of joyful imperatives (sing, shout, proclaim, praise) creating an emotional climax of eschatological hope"
+      ],
+      "word_studies": [
+        {
+          "word": "יַעֲקֹב",
+          "transliteration": "ya'aqov",
+          "definition": "Jacob - the patriarch, also used as a name for the nation of Israel",
+          "contextualMeaning": "Represents the entire covenant people of God, emphasizing their ancestral heritage and God's faithfulness to the patriarchal promises",
+          "semanticDomains": [
+            "covenant",
+            "theology",
+            "identity"
+          ],
+          "significance": "Demonstrates continuity of God's covenant relationship from the patriarchs to the exilic community"
+        },
+        {
+          "word": "רֹאשׁ הַגּוֹיִם",
+          "transliteration": "rosh hagoyim",
+          "definition": "head/chief of the nations",
+          "contextualMeaning": "Israel's elevated status among the nations, not in political power but in their covenant relationship with Yahweh",
+          "semanticDomains": [
+            "covenant",
+            "theology",
+            "relationship"
+          ],
+          "significance": "Affirms Israel's priestly role among the nations despite their current exilic condition"
+        },
+        {
+          "word": "שְׁאֵרִית",
+          "transliteration": "she'erit",
+          "definition": "remnant, remainder, survivors",
+          "contextualMeaning": "The faithful portion of Israel that God preserves through judgment for future restoration",
+          "semanticDomains": [
+            "covenant",
+            "theology",
+            "judgment_restoration"
+          ],
+          "significance": "Central to prophetic theology - God always preserves a remnant to fulfill His covenant purposes"
+        },
+        {
+          "word": "הוֹשַׁע",
+          "transliteration": "hoshia",
+          "definition": "save, deliver, preserve",
+          "contextualMeaning": "A cry for Yahweh's saving intervention, echoing the meaning of names like Joshua and Jesus",
+          "semanticDomains": [
+            "salvation",
+            "covenant",
+            "divine_action"
+          ],
+          "significance": "Expresses dependence on God's saving power rather than human effort for deliverance"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "42b04504-cc52-4260-9c33-dd8c135719c8",
+      "reference": "Jeremiah 32:25",
+      "stored_length": 2177,
+      "verse": "And you said to me, 'O Lord GOD, \"Buy the field for money and call witnesses\"—though the city has been given into the hand of the Chaldeans.'",
+      "verse_length": 141,
+      "insights": [
+        "Theologically, this passage highlights the tension between divine command and human perception of reality—God instructs Jeremiah to perform an act of faith (buying land) during national collapse, demonstrating that God's promises transcend present circumstances",
+        "Historically, this reflects the Babylonian siege context where purchasing property seemed irrational, yet served as a prophetic sign of future restoration",
+        "Literarily, the verse employs dramatic irony—the command to secure legal ownership contrasts starkly with the city's imminent capture, emphasizing God's sovereignty over political realities"
+      ],
+      "word_studies": [
+        {
+          "word": "אֲדֹנָי יְהֹוִה",
+          "transliteration": "Adonai YHWH",
+          "definition": "Lord GOD - a reverential combination of the divine title and the sacred name",
+          "contextualMeaning": "Emphasizes God's absolute sovereignty and covenant faithfulness in the midst of national crisis",
+          "semanticDomains": [
+            "divine titles",
+            "covenant relationship",
+            "authority"
+          ],
+          "significance": "The double divine name underscores the gravity of the prophetic instruction and God's authority to command seemingly irrational acts of faith"
+        },
+        {
+          "word": "קְנֵה",
+          "transliteration": "qeneh",
+          "definition": "Buy, acquire, purchase, possess",
+          "contextualMeaning": "Imperative command to perform a concrete economic act as a prophetic sign",
+          "semanticDomains": [
+            "economic action",
+            "prophetic sign",
+            "covenant promise"
+          ],
+          "significance": "The purchase transaction serves as tangible evidence of God's promise to restore the land despite current destruction"
+        },
+        {
+          "word": "נִתְּנָה",
+          "transliteration": "nittənâ",
+          "definition": "Has been given, delivered over",
+          "contextualMeaning": "Passive construction indicating divine permission of Babylonian conquest",
+          "semanticDomains": [
+            "divine sovereignty",
+            "judgment",
+            "historical action"
+          ],
+          "significance": "Shows God's control even over enemy actions, framing the conquest within divine purposes rather than mere political defeat"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.56,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "c36c7487-2af8-43df-a466-6c0ff0573608",
+      "reference": "Jeremiah 36:29",
+      "stored_length": 2402,
+      "verse": "And concerning Jehoiakim king of Judah you shall say: 'Thus says the LORD: You have burned this scroll, saying, \"Why have you written on it, declaring, 'The king of Babylon will surely come and destroy this land, and will cut off from it both man and beast'?\"'",
+      "verse_length": 260,
+      "insights": [
+        "Theologically, this passage demonstrates God's direct confrontation with human authority when it rejects divine revelation, establishing the principle that rejecting God's word brings judgment",
+        "Historically, this represents a pivotal moment in Judah's monarchy where the king's defiance of prophetic warning directly correlates with the Babylonian exile judgment",
+        "Literarily, the passage employs a threefold quotation structure (God speaking to Jeremiah about what to say to Jehoiakim about what he said when burning the scroll) creating dramatic irony and emphasizing the inescapability of divine judgment"
+      ],
+      "word_studies": [
+        {
+          "word": "יְהוֹיָקִים",
+          "transliteration": "yehoyaqim",
+          "definition": "Jehoiakim, meaning 'Yahweh raises up' - the penultimate king of Judah before Babylonian exile",
+          "contextualMeaning": "Represents human kingship in direct opposition to divine sovereignty, embodying the rejection of prophetic authority",
+          "semanticDomains": [
+            "kingship",
+            "leadership"
+          ],
+          "significance": "His name ironically means 'Yahweh raises up' while his actions demonstrate rebellion against Yahweh, highlighting the tension between divine calling and human response"
+        },
+        {
+          "word": "שָׂרַף",
+          "transliteration": "sāraph",
+          "definition": "To burn, consume with fire",
+          "contextualMeaning": "A deliberate act of destroying God's written word, representing ultimate rejection of divine revelation",
+          "semanticDomains": [
+            "destruction",
+            "rejection"
+          ],
+          "significance": "The burning of the scroll symbolizes not just rejection of the message but active opposition to God's communicative act, escalating the theological conflict"
+        },
+        {
+          "word": "בֹּא יָבוֹא",
+          "transliteration": "bō' yābō'",
+          "definition": "Infinitive absolute construction emphasizing certainty - 'will surely come'",
+          "contextualMeaning": "Emphatic declaration of the inevitability of Babylonian invasion despite royal denial",
+          "semanticDomains": [
+            "fulfillment",
+            "judgment"
+          ],
+          "significance": "The grammatical construction underscores the absolute certainty of divine judgment, which cannot be nullified by human opposition"
+        }
+      ],
+      "model_confidence": 0.96,
+      "calibrated_confidence": 0.6,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "dc89a209-b118-4ea5-a592-235561dd1b77",
+      "reference": "Job 30:21",
+      "stored_length": 2703,
+      "verse": "You have turned against me to be cruel; with the strength of your hand you persecute me.",
+      "verse_length": 88,
+      "insights": [
+        "Theologically, this passage depicts Job's profound lament where he perceives God's transformation from benefactor to adversary, reflecting the complex biblical theme of divine hiddenness and human suffering.",
+        "Historically, the imagery of God's 'hand' wielding power reflects ancient Near Eastern conceptions of divine sovereignty where deities exercised direct control over human affairs through symbolic physical manifestations.",
+        "Literarily, the verse employs stark antithesis - the same divine power that once blessed now brings affliction - creating powerful emotional tension characteristic of Job's poetic complaints."
+      ],
+      "word_studies": [
+        {
+          "word": "תֵּהָפֵךְ",
+          "transliteration": "tēhāpēḵ",
+          "definition": "to turn, overthrow, overturn, change, transform",
+          "contextualMeaning": "In this Niphal stem, indicates a passive transformation where God has turned/changed in His disposition toward Job",
+          "semanticDomains": [
+            "divine action",
+            "transformation",
+            "relationship change"
+          ],
+          "significance": "Expresses the shocking reversal Job experiences - the same God who blessed now appears as adversary"
+        },
+        {
+          "word": "אַכְזָר",
+          "transliteration": "aḵzār",
+          "definition": "cruel, fierce, violent",
+          "contextualMeaning": "Describes God's perceived character transformation toward Job - from merciful to harsh",
+          "semanticDomains": [
+            "divine attributes",
+            "suffering",
+            "justice"
+          ],
+          "significance": "One of the strongest terms for cruelty in Biblical Hebrew, showing depth of Job's anguish"
+        },
+        {
+          "word": "עֹצֶם",
+          "transliteration": "ʿōṣem",
+          "definition": "strength, power, might",
+          "contextualMeaning": "The full intensity or overwhelming force of God's power",
+          "semanticDomains": [
+            "divine power",
+            "sovereignty",
+            "strength"
+          ],
+          "significance": "Highlights the terrifying aspect of omnipotence when turned against the sufferer"
+        },
+        {
+          "word": "יָד",
+          "transliteration": "yāḏ",
+          "definition": "hand, power, strength, agency",
+          "contextualMeaning": "God's instrument of power and action, here used in judgment rather than blessing",
+          "semanticDomains": [
+            "divine agency",
+            "power",
+            "action"
+          ],
+          "significance": "Common biblical metaphor for God's direct involvement in human affairs, here turned destructive"
+        },
+        {
+          "word": "תִשְׂטְמֵנִי",
+          "transliteration": "tiśṭəmēnî",
+          "definition": "to hate, bear a grudge, cherish animosity against",
+          "contextualMeaning": "Active persecution or hostile action stemming from divine displeasure",
+          "semanticDomains": [
+            "divine wrath",
+            "persecution",
+            "enmity"
+          ],
+          "significance": "Expresses Job's perception that God has become his personal adversary"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.55,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "775b20f4-76dc-44c4-89f7-7fb1ceed531a",
+      "reference": "Joshua 4:21",
+      "stored_length": 2113,
+      "verse": "And he said to the children of Israel, saying, 'When your children ask their fathers in time to come, saying, \"What do these stones mean?\"'",
+      "verse_length": 139,
+      "insights": [
+        "Theologically, this passage establishes the importance of intergenerational transmission of faith and God's mighty acts, creating a liturgical pattern for remembering divine intervention",
+        "Historically, this reflects ancient Near Eastern memorial practices where physical markers served as teaching tools for covenant remembrance",
+        "Literarily, the double 'saying' construction (לֵ/אמֹ֑ר...לֵ/אמֹ֔ר) creates a nested quotation structure emphasizing the precise preservation of oral tradition"
+      ],
+      "word_studies": [
+        {
+          "word": "אָמַר",
+          "transliteration": "amar",
+          "definition": "to say, speak, command, promise, think",
+          "contextualMeaning": "Divine instruction being communicated with authority for perpetual remembrance",
+          "semanticDomains": [
+            "speech",
+            "revelation",
+            "command"
+          ],
+          "significance": "Establishes this as authoritative teaching rather than casual conversation"
+        },
+        {
+          "word": "שָׁאַל",
+          "transliteration": "sha'al",
+          "definition": "to ask, enquire, borrow, beg",
+          "contextualMeaning": "Inquisitive seeking of understanding about sacred memorials",
+          "semanticDomains": [
+            "inquiry",
+            "learning",
+            "revelation"
+          ],
+          "significance": "Shows God's expectation that future generations will naturally seek understanding of divine acts"
+        },
+        {
+          "word": "מָחָר",
+          "transliteration": "machar",
+          "definition": "tomorrow, in time to come, in the future",
+          "contextualMeaning": "Any future time when the memorial stones provoke curiosity",
+          "semanticDomains": [
+            "time",
+            "future",
+            "generations"
+          ],
+          "significance": "Demonstrates God's foresight in establishing perpetual teaching mechanisms"
+        },
+        {
+          "word": "אָב",
+          "transliteration": "av",
+          "definition": "father, ancestor, head of household",
+          "contextualMeaning": "The responsible generation charged with transmitting covenant history",
+          "semanticDomains": [
+            "family",
+            "authority",
+            "tradition"
+          ],
+          "significance": "Highlights the patriarchal responsibility for spiritual education within the family"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "b285495b-912f-47f6-ab8b-d6660557360f",
+      "reference": "Joshua 6:10",
+      "stored_length": 2587,
+      "verse": "And Joshua commanded the people, saying: 'You shall not shout, nor make your voice heard, nor shall any word proceed from your mouth, until the day I say to you, \"Shout!\" Then you shall shout.'",
+      "verse_length": 193,
+      "insights": [
+        "Theologically, this passage demonstrates the principle of divine timing and obedience - the Israelites were to remain silent until God's appointed moment, showing that victory comes through following divine instruction rather than human initiative",
+        "Historically, this military command reflects ancient Near Eastern siege practices where strategic silence could create psychological tension and surprise, while the eventual shout would function as both battle cry and divine proclamation",
+        "Literarily, the triple prohibition (not shout, not make heard, no word) creates a powerful rhetorical emphasis on complete silence, building anticipation for the climactic command to shout"
+      ],
+      "word_studies": [
+        {
+          "word": "צִוָּה",
+          "transliteration": "tsivah",
+          "definition": "to command, charge, give orders",
+          "contextualMeaning": "Joshua's authoritative military and religious command establishing divine protocol for the conquest of Jericho",
+          "semanticDomains": [
+            "command",
+            "authority",
+            "instruction"
+          ],
+          "significance": "Establishes Joshua's role as God's appointed leader and the importance of precise obedience in divine warfare"
+        },
+        {
+          "word": "רוּעַ",
+          "transliteration": "rua",
+          "definition": "to shout, raise a sound, cry out, give a blast",
+          "contextualMeaning": "A strategic battle shout that would also function as a divine proclamation at God's appointed time",
+          "semanticDomains": [
+            "warfare",
+            "worship",
+            "proclamation"
+          ],
+          "significance": "The shout represents both military action and divine intervention - their obedience releases God's power to bring down the walls"
+        },
+        {
+          "word": "שָׁמַע",
+          "transliteration": "shama",
+          "definition": "to hear, listen, obey, understand",
+          "contextualMeaning": "To make something audible or cause to be heard - here prohibited until the divine timing",
+          "semanticDomains": [
+            "sound",
+            "obedience",
+            "revelation"
+          ],
+          "significance": "Highlights the importance of divine timing - some things must remain unheard until God's appointed moment"
+        },
+        {
+          "word": "דָּבָר",
+          "transliteration": "davar",
+          "definition": "word, matter, thing, affair",
+          "contextualMeaning": "Any utterance or speech completely forbidden during the preparatory period",
+          "semanticDomains": [
+            "speech",
+            "communication",
+            "command"
+          ],
+          "significance": "Emphasizes complete verbal restraint as part of the spiritual discipline required for divine victory"
+        }
+      ],
+      "model_confidence": 0.96,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "1edac22b-364c-4104-91bd-db40c334bfc4",
+      "reference": "Judges 9:38",
+      "stored_length": 2050,
+      "verse": "Then Zebul said to him, 'Where then is your mouth that said, \"Who is Abimelech that we should serve him?\" Is this not the people whom you rejected? Go out now and fight against them!'",
+      "verse_length": 183,
+      "insights": [
+        "Theologically, this passage reveals the consequences of broken oaths and the divine principle that rebellion against legitimate authority (even flawed authority like Abimelech) brings judgment",
+        "Historically, this reflects the political instability during the period of the Judges, where local rulers like Zebul served as administrators under regional strongmen",
+        "Literarily, the rhetorical question 'Where then is your mouth?' creates powerful irony, confronting the speaker with his own boastful words now rendered empty by circumstance"
+      ],
+      "word_studies": [
+        {
+          "word": "פֶּה",
+          "transliteration": "peh",
+          "definition": "mouth, opening, edge, word, command",
+          "contextualMeaning": "Here used metaphorically for boastful speech or arrogant declaration, emphasizing the gap between words and actions",
+          "semanticDomains": [
+            "speech",
+            "command",
+            "revelation"
+          ],
+          "significance": "Highlights the biblical theme that words carry weight and commitments made verbally create binding obligations before God"
+        },
+        {
+          "word": "עָבַד",
+          "transliteration": "avad",
+          "definition": "to serve, work, labor, worship",
+          "contextualMeaning": "In this political context, refers to submission to authority and service to a ruler, though the same word is used for worship of God",
+          "semanticDomains": [
+            "service",
+            "authority",
+            "worship"
+          ],
+          "significance": "Shows how service to human authorities reflects the broader biblical principle of submission to God-ordained structures"
+        },
+        {
+          "word": "מָאַס",
+          "transliteration": "ma'as",
+          "definition": "to reject, despise, refuse",
+          "contextualMeaning": "Active rejection and contempt for authority, not mere passive disregard",
+          "semanticDomains": [
+            "rejection",
+            "judgment",
+            "authority"
+          ],
+          "significance": "Reveals the serious nature of rebellion against established authority in the biblical worldview"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.56,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "f79ae2ef-756a-4675-ab93-210ef12befe6",
+      "reference": "Judges 9:54",
+      "stored_length": 2241,
+      "verse": "Then he called quickly to the young man, his armor-bearer, and said to him, 'Draw your sword and kill me, lest they say of me, \"A woman killed him.\"' So his young man thrust him through, and he died.",
+      "verse_length": 199,
+      "insights": [
+        "Theologically, this passage demonstrates the ancient Near Eastern cultural value of dying with honor in battle rather than suffering the shame of being killed by a woman, reflecting the patriarchal honor-shame dynamics of the period",
+        "Historically, this represents the violent conclusion of Abimelech's story in Judges, showing the fulfillment of Jotham's curse and God's judgment on Abimelech's wicked reign",
+        "Literarily, the passage uses rapid-fire sequential verbs to convey the urgency of Abimelech's final moments and his desperate attempt to control the narrative of his death"
+      ],
+      "word_studies": [
+        {
+          "word": "קָרָא",
+          "transliteration": "qara",
+          "definition": "to call, cry out, summon, proclaim",
+          "contextualMeaning": "Urgent summons in a moment of crisis and impending death",
+          "semanticDomains": [
+            "speech",
+            "summons",
+            "naming"
+          ],
+          "significance": "Demonstrates Abimelech's final attempt to exert authority even in death"
+        },
+        {
+          "word": "נָשָׂא כְּלָיו",
+          "transliteration": "nasa kelayw",
+          "definition": "to lift/bear his articles/utensils",
+          "contextualMeaning": "Armor-bearer, the young man responsible for carrying the warrior's weapons and equipment",
+          "semanticDomains": [
+            "warfare",
+            "service",
+            "equipment"
+          ],
+          "significance": "Highlights the military context and the relationship of loyalty between warrior and attendant"
+        },
+        {
+          "word": "שָׁלַף חַרְבְּךָ",
+          "transliteration": "shalaph charbecha",
+          "definition": "draw your sword",
+          "contextualMeaning": "Command to unsheathe the weapon for immediate use in killing",
+          "semanticDomains": [
+            "violence",
+            "command",
+            "warfare"
+          ],
+          "significance": "Represents a deliberate act of assisted suicide to avoid greater shame"
+        },
+        {
+          "word": "פֶּן־יֹאמְרוּ",
+          "transliteration": "pen-yomru",
+          "definition": "lest they say",
+          "contextualMeaning": "Expressing fear of posthumous reputation and dishonor",
+          "semanticDomains": [
+            "fear",
+            "reputation",
+            "speech"
+          ],
+          "significance": "Reveals the powerful cultural force of honor-shame dynamics in ancient warfare"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.59,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "c4795aea-e4c1-4e3d-8b5b-22ff4a5bbf45",
+      "reference": "Numbers 10:29",
+      "stored_length": 2188,
+      "verse": "Then Moses said to Hobab, son of Reuel the Midianite, Moses' father-in-law: 'We are journeying to the place of which the LORD said, \"I will give it to you.\" Come with us, and we will do you good, for the LORD has promised good concerning Israel.'",
+      "verse_length": 246,
+      "insights": [
+        "Theologically, this passage demonstrates God's faithfulness to His covenant promises and the invitation for outsiders to participate in Israel's divine blessing",
+        "Historically, this reflects the wilderness journey period where Moses seeks guidance from his Midianite relatives who knew the desert terrain",
+        "Literarily, the repetition of 'good' emphasizes God's benevolent character and the certainty of His promises to Israel"
+      ],
+      "word_studies": [
+        {
+          "word": "אָמַר",
+          "transliteration": "amar",
+          "definition": "to say, speak, command, promise, think",
+          "contextualMeaning": "Divine declaration and promise-making, indicating God's authoritative word",
+          "semanticDomains": [
+            "speech",
+            "revelation",
+            "command"
+          ],
+          "significance": "Establishes this as a theological statement about God's faithfulness to His spoken word"
+        },
+        {
+          "word": "נָסַע",
+          "transliteration": "nasa",
+          "definition": "to pull out, pull up, set out, journey, remove, set forward, depart",
+          "contextualMeaning": "Purposeful journey toward a divinely appointed destination",
+          "semanticDomains": [
+            "movement",
+            "pilgrimage"
+          ],
+          "significance": "Emphasizes the wilderness journey as directed movement toward God's promised place"
+        },
+        {
+          "word": "הֵטַבְנוּ",
+          "transliteration": "hetavnu",
+          "definition": "we will do good, treat well",
+          "contextualMeaning": "Promise of reciprocal blessing for participation in God's covenant community",
+          "semanticDomains": [
+            "blessing",
+            "covenant",
+            "relationship"
+          ],
+          "significance": "Shows that God's blessings extend beyond ethnic Israel to those who join themselves to His people"
+        },
+        {
+          "word": "דִּבֶּר",
+          "transliteration": "diber",
+          "definition": "to speak, declare, promise",
+          "contextualMeaning": "God's authoritative declaration of future good",
+          "semanticDomains": [
+            "speech",
+            "revelation",
+            "promise"
+          ],
+          "significance": "Highlights the reliability of God's spoken word as the foundation for Israel's hope"
+        }
+      ],
+      "model_confidence": 0.95,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "f70b720a-54aa-4bf0-a895-05453a3df5e2",
+      "reference": "Numbers 23:26",
+      "stored_length": 2577,
+      "verse": "And Balaam answered and said to Balak, 'Did I not speak to you, saying, \"All that the LORD speaks, that I will do\"?",
+      "verse_length": 115,
+      "insights": [
+        "Theologically, this passage emphasizes Balaam's submission to divine authority despite Balak's pressure, highlighting the prophet's recognition that his prophetic ministry is constrained by Yahweh's direct revelation",
+        "Historically, this reflects the tension between royal authority (Balak) and prophetic authority (Balaam) in ancient Near Eastern contexts, where prophets served as mediators of divine will",
+        "Literarily, the repetition of speech verbs ('answered,' 'said,' 'speak') creates a rhetorical emphasis on the verbal nature of Balaam's prophetic commission and his accountability to God's spoken word"
+      ],
+      "word_studies": [
+        {
+          "word": "וַיַּעַן",
+          "transliteration": "wayya'an",
+          "definition": "to answer, respond, testify, speak, shout",
+          "contextualMeaning": "In this context, indicates a formal, weighty response to Balak's previous statement, carrying judicial or testimonial force",
+          "semanticDomains": [
+            "speech",
+            "revelation",
+            "testimony"
+          ],
+          "significance": "Establishes Balaam's response as more than casual conversation - it carries the authority of one who speaks from divine commission"
+        },
+        {
+          "word": "דִּבַּרְתִּי",
+          "transliteration": "dibbartî",
+          "definition": "to speak, declare, converse, command, promise",
+          "contextualMeaning": "Refers to Balaam's previous declaration of his prophetic limitations and commitment to speak only what Yahweh reveals",
+          "semanticDomains": [
+            "speech",
+            "revelation",
+            "covenant"
+          ],
+          "significance": "Highlights the binding nature of prophetic speech - Balaam's words establish a theological boundary he cannot cross"
+        },
+        {
+          "word": "יְדַבֵּר",
+          "transliteration": "yədabbēr",
+          "definition": "to speak, declare, converse, command, promise",
+          "contextualMeaning": "Refers specifically to Yahweh's active, ongoing speech and revelation to the prophet",
+          "semanticDomains": [
+            "speech",
+            "revelation",
+            "divine_name"
+          ],
+          "significance": "Emphasizes that prophetic authority derives from God's initiative in speaking, not human capacity for divine communication"
+        },
+        {
+          "word": "אֶעֱשֶׂה",
+          "transliteration": "e'ĕśeh",
+          "definition": "to do, make, accomplish",
+          "contextualMeaning": "Indicates Balaam's commitment to actualize or perform whatever Yahweh commands through speech",
+          "semanticDomains": [
+            "action",
+            "work",
+            "covenant"
+          ],
+          "significance": "Shows that prophetic obedience involves both speaking God's words and performing God's will - a holistic response to divine revelation"
+        }
+      ],
+      "model_confidence": 0.95,
+      "calibrated_confidence": 0.61,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "9d7fef7c-2566-44d5-84c2-2c5ed030bb12",
+      "reference": "Psalms 127:2",
+      "stored_length": 2434,
+      "verse": "It is in vain that you rise up early and stay up late, eating the bread of painful toil; for he gives to his beloved sleep.",
+      "verse_length": 123,
+      "insights": [
+        "Theologically, this passage contrasts human striving with divine provision, emphasizing that true rest and provision come from God rather than exhaustive human effort.",
+        "Historically, this reflects ancient agricultural society where early rising and late working were necessary for survival, yet the psalmist challenges this mindset when disconnected from trust in God.",
+        "Literarily, the passage uses parallelism and contrast to create a powerful rhetorical effect - contrasting futile human labor with God's gracious gift of rest."
+      ],
+      "word_studies": [
+        {
+          "word": "שָׁ֤וְא",
+          "transliteration": "shav",
+          "definition": "emptiness, vanity, falsehood, worthlessness",
+          "contextualMeaning": "Futility or emptiness of human effort when disconnected from divine blessing",
+          "semanticDomains": [
+            "vanity",
+            "futility",
+            "worthlessness"
+          ],
+          "significance": "Establishes the central theme - human effort without God's blessing is ultimately meaningless"
+        },
+        {
+          "word": "מַשְׁכִּ֪ימֵי",
+          "transliteration": "mashkimei",
+          "definition": "those who rise early",
+          "contextualMeaning": "People who begin work at dawn, representing extreme human diligence",
+          "semanticDomains": [
+            "action",
+            "diligence",
+            "labor"
+          ],
+          "significance": "Represents human striving and self-reliance rather than trust in God's provision"
+        },
+        {
+          "word": "עֲצָבִ֑ים",
+          "transliteration": "atzavim",
+          "definition": "pain, hurt, toil, sorrow, hardship",
+          "contextualMeaning": "Painful labor or sorrowful toil",
+          "semanticDomains": [
+            "toil",
+            "suffering",
+            "labor"
+          ],
+          "significance": "Describes the quality of work done without God's blessing - characterized by pain rather than fulfillment"
+        },
+        {
+          "word": "יְדִיד֣/וֹ",
+          "transliteration": "yedido",
+          "definition": "his beloved, his loved one",
+          "contextualMeaning": "One who is specially loved and cared for by God",
+          "semanticDomains": [
+            "relationship",
+            "love",
+            "covenant"
+          ],
+          "significance": "Highlights the intimate relationship between God and those who trust in Him"
+        },
+        {
+          "word": "שֵׁנָֽא",
+          "transliteration": "shenah",
+          "definition": "sleep",
+          "contextualMeaning": "Restful sleep as a gift from God",
+          "semanticDomains": [
+            "rest",
+            "provision",
+            "blessing"
+          ],
+          "significance": "Represents God's provision of rest and peace to those who trust in Him rather than their own efforts"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "be9c7d71-2a92-42b2-bb04-8a71ca75bd60",
+      "reference": "Psalms 19:14",
+      "stored_length": 3040,
+      "verse": "Also, keep back your servant from presumptuous sins; let them not have dominion over me. Then I shall be blameless, and I shall be innocent of great transgression.",
+      "verse_length": 163,
+      "insights": [
+        "Theologically, this verse expresses a prayer for both protection from external influences of the arrogant and internal victory over sin, emphasizing human dependence on divine grace for moral perfection.",
+        "Historically, the concept of being 'kept back' from sin reflects Ancient Near Eastern covenant theology where God's protection was essential for maintaining ritual and moral purity in a community context.",
+        "Literarily, the verse employs a cause-effect structure where divine restraint leads to human blamelessness, creating a theological sequence that moves from petition to promised outcome."
+      ],
+      "word_studies": [
+        {
+          "word": "זֵדִים",
+          "transliteration": "zēdîm",
+          "definition": "arrogant, proud, insolent, presumptuous ones",
+          "contextualMeaning": "Those who act with deliberate presumption and rebellion against divine authority, representing both external influences and internal temptations",
+          "semanticDomains": [
+            "ethics",
+            "social behavior",
+            "spiritual condition"
+          ],
+          "significance": "Theologically significant as it distinguishes between unintentional sins and deliberate, prideful rebellion against God"
+        },
+        {
+          "word": "חֲשֹׂךְ",
+          "transliteration": "ḥăśōḵ",
+          "definition": "to withhold, restrain, hold back, keep in check",
+          "contextualMeaning": "Divine action of preventing or restraining from sin, emphasizing God's active role in preserving the faithful",
+          "semanticDomains": [
+            "divine action",
+            "protection",
+            "moral agency"
+          ],
+          "significance": "Highlights the cooperative nature of sanctification where human responsibility meets divine enabling grace"
+        },
+        {
+          "word": "אֵיתָם",
+          "transliteration": "ēṯām",
+          "definition": "to be complete, finished, blameless, perfect",
+          "contextualMeaning": "A state of moral integrity and completeness achieved through divine protection from dominating sin",
+          "semanticDomains": [
+            "completion",
+            "perfection",
+            "ethics"
+          ],
+          "significance": "Represents the ideal covenantal relationship where obedience leads to wholeness before God"
+        },
+        {
+          "word": "נִקֵּיתִי",
+          "transliteration": "niqqêṯî",
+          "definition": "to be clear, pure, free, innocent",
+          "contextualMeaning": "A state of being cleared from guilt and declared innocent, particularly from the weight of major transgressions",
+          "semanticDomains": [
+            "purity",
+            "innocence",
+            "forgiveness"
+          ],
+          "significance": "Emphasizes both forensic justification and practical sanctification in the believer's life"
+        },
+        {
+          "word": "פֶּשַׁע רָב",
+          "transliteration": "pešaʿ rāḇ",
+          "definition": "great transgression, abundant rebellion",
+          "contextualMeaning": "Significant, willful acts of rebellion against God's authority, distinguished from minor or unintentional sins",
+          "semanticDomains": [
+            "transgression",
+            "rebellion",
+            "quantity"
+          ],
+          "significance": "Theologically important for understanding gradations of sin and the particular danger of presumptuous rebellion"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.58,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "91547abb-d899-472e-987b-68e2a6a2b34b",
+      "reference": "Ruth 2:21",
+      "stored_length": 2436,
+      "verse": "And Ruth the Moabitess said, 'Moreover, he said to me, \"You shall keep close to my young men until they have finished all my harvest.\"'",
+      "verse_length": 135,
+      "insights": [
+        "Theologically, this passage demonstrates Ruth's faithful obedience to Boaz's protective instructions, reflecting the biblical theme of covenant loyalty (hesed) between God and His people",
+        "Historically, the agricultural context reveals the vulnerability of foreign women in ancient Israel and the protective measures wealthy landowners could provide",
+        "Literarily, the repetition of 'said' (אמר) creates a framing device that emphasizes the importance of Boaz's spoken instruction and Ruth's faithful reporting"
+      ],
+      "word_studies": [
+        {
+          "word": "אָמַר",
+          "transliteration": "amar",
+          "definition": "to say, speak, command, promise, think",
+          "contextualMeaning": "In this context, functions as both Ruth's speech act and her reporting of Boaz's authoritative instruction",
+          "semanticDomains": [
+            "speech",
+            "revelation",
+            "command"
+          ],
+          "significance": "The double use of אמר emphasizes the importance of spoken instruction and faithful transmission in Israel's wisdom tradition"
+        },
+        {
+          "word": "דָּבַק",
+          "transliteration": "dabaq",
+          "definition": "to cleave, cling, stick, stay close, follow closely",
+          "contextualMeaning": "Indicates Ruth's continuous, protective attachment to Boaz's workers rather than wandering to other fields",
+          "semanticDomains": [
+            "relationship",
+            "loyalty",
+            "protection"
+          ],
+          "significance": "This same verb describes marital commitment (Genesis 2:24) and spiritual devotion to God (Deuteronomy 10:20), elevating Ruth's practical obedience to covenantal significance"
+        },
+        {
+          "word": "נַעַר",
+          "transliteration": "na'ar",
+          "definition": "youth, young man, servant, retainer",
+          "contextualMeaning": "Refers to Boaz's field workers who provide protection and community for Ruth",
+          "semanticDomains": [
+            "social structure",
+            "work",
+            "protection"
+          ],
+          "significance": "Demonstrates the household structure where servants function as extended family, providing safety for vulnerable members"
+        },
+        {
+          "word": "גַּם",
+          "transliteration": "gam",
+          "definition": "also, even, indeed, moreover",
+          "contextualMeaning": "Functions as an emphatic particle highlighting the additional protective provision Boaz offers",
+          "semanticDomains": [
+            "emphasis",
+            "addition"
+          ],
+          "significance": "Shows Ruth's recognition of God's providential care through Boaz's unexpected generosity"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.57,
+      "truncated": false,
+      "problem": null
+    },
+    {
+      "id": "e70ad2a9-0db2-40a3-bd73-0469bd32c6bf",
+      "reference": "Ruth 3:17",
+      "stored_length": 2447,
+      "verse": "And she said, 'He gave these six measures of barley, for he said, \"Do not go empty-handed to your mother-in-law.\"'",
+      "verse_length": 114,
+      "insights": [
+        "Theological insight: This passage demonstrates Boaz's provision and protection as a kinsman-redeemer figure, prefiguring Christ's redemptive work by ensuring Ruth doesn't return empty-handed to Naomi",
+        "Historical/cultural insight: In ancient Near Eastern culture, providing grain represented both physical sustenance and social security, with six measures of barley being a substantial gift that demonstrated Boaz's serious intentions",
+        "Literary or stylistic insight: The repetition of 'said' (אמר) creates a narrative chain of reported speech that emphasizes the reliability of Boaz's character and the significance of his protective instruction"
+      ],
+      "word_studies": [
+        {
+          "word": "שֵׁשׁ",
+          "transliteration": "shesh",
+          "definition": "six (cardinal number)",
+          "contextualMeaning": "Six measures of barley - likely six ephahs, representing abundant provision and completeness in ancient measurement systems",
+          "semanticDomains": [
+            "quantity",
+            "measurement"
+          ],
+          "significance": "The number six may symbolize sufficient provision (one for each day until resolution) or represent a substantial gift worthy of a bride-price"
+        },
+        {
+          "word": "שְׂעֹרִים",
+          "transliteration": "se'orim",
+          "definition": "barley",
+          "contextualMeaning": "Barley grain, representing both immediate sustenance and economic security in agricultural society",
+          "semanticDomains": [
+            "agriculture",
+            "provision"
+          ],
+          "significance": "Barley was the staple grain of the poor but here represents God's provision through human agency"
+        },
+        {
+          "word": "נָתַן",
+          "transliteration": "natan",
+          "definition": "to give, bestow, grant",
+          "contextualMeaning": "Boaz's voluntary giving that demonstrates his commitment and generosity as a redeemer",
+          "semanticDomains": [
+            "provision",
+            "covenant",
+            "relationship"
+          ],
+          "significance": "This giving action establishes Boaz as a provider and protector, mirroring God's gracious giving"
+        },
+        {
+          "word": "רֵיקָם",
+          "transliteration": "reyqam",
+          "definition": "emptily, in empty condition",
+          "contextualMeaning": "Not returning without provision or empty-handed, emphasizing the importance of not coming in a state of lack",
+          "semanticDomains": [
+            "poverty",
+            "provision",
+            "status"
+          ],
+          "significance": "Theological theme of God filling the empty, transforming poverty into provision through redemptive relationships"
+        }
+      ],
+      "model_confidence": 0.92,
+      "calibrated_confidence": 0.59,
+      "truncated": false,
+      "problem": null
+    }
+  ]
+}
