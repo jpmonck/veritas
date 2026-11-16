@@ -13,16 +13,21 @@
  *  1. Nothing here can generate. `fetch` is wrapped and refuses any host that
  *     is not the Supabase project, so a model call fails loudly instead of
  *     spending money.
- *  2. `SUPABASE_SERVICE_ROLE_KEY` is blanked before any module that builds a
- *     client is imported; the anon key has SELECT policies only on
- *     `cached_translations`, so this process cannot write even by accident.
- *  3. The cache is probed before and after the run and the script exits
- *     non-zero if a row was created or updated.
+ *  2. The client is wrapped by `readOnlyClient()`: `insert`/`update`/`upsert`/
+ *     `delete`/`rpc` throw before a request is built, so the process cannot
+ *     write *at all*. `SUPABASE_SERVICE_ROLE_KEY` is blanked and the anon key is
+ *     used as well, but that is no longer the guarantee — the 89-row incident on
+ *     2026-11-16 proved the anon key was not SELECT-only.
+ *  3. The cache is probed before and after the run. This is now a tripwire for
+ *     "the rail was bypassed somehow", not the rail itself; if it fires the
+ *     exit is non-zero.
  *
  * Usage: node node_modules/tsx/dist/cli.mjs scripts/aiv-recheck-stored-reports.ts [--json <path>]
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+
+import { readOnlyClient } from './lib/read-only-client'
 
 function loadEnvFile(): void {
   const text = readFileSync(resolve(process.cwd(), '.env.local'), 'utf8')
@@ -98,7 +103,7 @@ async function main(): Promise<void> {
   const verification = await import('../lib/verification')
   const { verseLanguage } = await import('../lib/bible/verse-language')
 
-  const client = createClient(url!, anonKey!)
+  const client = readOnlyClient(createClient(url!, anonKey!))
   const oracle = verification.createSupabaseOracle(client)
   if (!oracle) throw new Error('could not build the read-only oracle')
 
@@ -186,6 +191,8 @@ async function main(): Promise<void> {
   }
 
   const after = await probeCache(client, stamp)
+  // Tripwire, not rail: `readOnlyClient` already made `update`/`insert`/`rpc`
+  // unreachable. If this fires, something obtained the unwrapped client.
   const wrote = after.total !== before.total || after.updatedOnOrAfterStamp > before.updatedOnOrAfterStamp
 
   const distribution = (key: 'before' | 'after') =>
@@ -227,7 +234,7 @@ async function main(): Promise<void> {
     writeFileSync(JSON_PATH, `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
     process.stdout.write(`wrote ${JSON_PATH}\n`)
   }
-  if (wrote) throw new Error('the run wrote to cached_translations; that is a defect in the rail')
+  if (wrote) throw new Error('the run wrote to cached_translations; the read-only proxy was bypassed')
 }
 
 main().catch((error) => {

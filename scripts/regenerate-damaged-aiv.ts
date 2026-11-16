@@ -52,13 +52,16 @@
  *   ... --run [--batch=100] [--concurrency=3] [--max-usd=3]
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { closeSync, openSync, readFileSync, unlinkSync, writeFileSync, writeSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 import { AIV_PROMPT_VERSION } from '../lib/aiv/prompt'
 import { aivSourceTextProvenance, sourceTextHash } from '../lib/aiv/source-text'
 import { reportIsCurrent } from '../lib/verification'
+import { accumulateUsage, costOf as costOfUsage, UsageLedger, type Usage as TokenUsage } from './lib/aiv-usage'
+import { fileJournal, persistProgress, planResume, readJournal } from './lib/retrying-progress'
+import { acquireLock } from './lib/run-lock'
 process.env.LOG_LEVEL = process.env.LOG_LEVEL || 'error'
 
 const TARGET_LIST = 'docs/audits/2026-11-16-damaged-aiv-targets.json'
@@ -68,6 +71,13 @@ const PROGRESS_TABLE = '_aiv_damaged_regen_progress'
 const RECORD_PATH = 'docs/audits/2026-11-16-damaged-aiv-regeneration.json'
 /** Single-writer guard: two concurrent runs would double-spend and race writes. */
 const LOCK_PATH = '/tmp/aiv-damaged-regen.lock'
+/**
+ * Progress entries that could not reach the table. Replayed at the next start:
+ * a bookkeeping failure must never turn into a second bill.
+ */
+const PROGRESS_JOURNAL = '/tmp/aiv-damaged-regen-progress.jsonl'
+/** Append-only journal of every provider call. `--ledger=` overrides it. */
+const USAGE_LEDGER = '/tmp/aiv-damaged-regen-usage.jsonl'
 const PAGE = 1_000
 const REQUEST_TIMEOUT_MS = 30_000
 const ROW_TIMEOUT_MS = 180_000
@@ -108,6 +118,13 @@ interface Usage {
 }
 
 const usageStore = new AsyncLocalStorage<Usage>()
+/**
+ * Which row and attempt a provider call belongs to. The usage sink above is
+ * per row invocation; this context lets a reply be journaled even when the row
+ * already timed out (the tokens were billed regardless).
+ */
+const callContext = new AsyncLocalStorage<{ id: string; attempt: number }>()
+let usageLedger: UsageLedger | null = null
 
 function credentials(): { url: string; key: string } {
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -155,8 +172,21 @@ function instrumentDeepSeekUsage(): void {
       const data = (await response.clone().json()) as {
         usage?: { prompt_tokens?: number; completion_tokens?: number }
       }
-      sink.prompt += data.usage?.prompt_tokens ?? 0
-      sink.completion += data.usage?.completion_tokens ?? 0
+      const prompt = data.usage?.prompt_tokens ?? 0
+      const completion = data.usage?.completion_tokens ?? 0
+      sink.prompt += prompt
+      sink.completion += completion
+      // Journal the call itself, not the row: every retry and every overlapping
+      // invocation is billed by the provider and must appear in the ledger.
+      const context = callContext.getStore()
+      if (usageLedger && context && (prompt > 0 || completion > 0)) {
+        usageLedger.recordCall({
+          id: context.id,
+          attempt: context.attempt,
+          usage: { prompt, completion },
+          ok: response.ok,
+        })
+      }
     } catch {
       // A non-JSON error body has no usage counters; the row's failure is
       // reported from the status, not from here.
@@ -179,6 +209,22 @@ function promptSourceOf(metadata: unknown): string {
   return typeof record.promptVersion === 'string' ? record.promptVersion : 'legacy'
 }
 
+/**
+ * The target state of a regenerated row, read from the row itself.
+ *
+ * This is the resume truth. The marker table is a cache of it: today's drift
+ * was 18 markers over 20 regenerated rows, and trusting the marker re-billed
+ * the difference.
+ */
+function rowIsCurrent(row: CachedRow): boolean {
+  if (aivSourceTextProvenance(row.metadata, row.original_text).status !== 'current') return false
+  const report = (row.metadata as { verification?: unknown } | null)?.verification
+  if (!reportIsCurrent(report)) return false
+  if ((report as { origin?: string }).origin !== 'generated') return false
+  const promptVersion = (row.metadata as Record<string, unknown> | null)?.promptVersion
+  return promptVersion === AIV_PROMPT_VERSION
+}
+
 function costOf(promptTokens: number, completionTokens: number): number {
   return (promptTokens / 1_000_000) * PRICE_INPUT_PER_M + (completionTokens / 1_000_000) * PRICE_OUTPUT_PER_M
 }
@@ -198,55 +244,6 @@ function sleep(ms: number): Promise<void> {
  * A bare `sleep()` in a race keeps the event loop alive for its whole duration
  * after the row finished, which made a completed run look like a hang.
  */
-/**
- * Exclusive lock file so two runs started by mistake cannot both write: two
- * writers would double-spend and race the same rows. A stale file left by a
- * killed run is reclaimed once its pid is gone.
- */
-function acquireRunLock(): void {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      const fd = openSync(LOCK_PATH, 'wx')
-      writeSync(fd, String(process.pid))
-      closeSync(fd)
-      process.on('exit', () => {
-        try {
-          if (readFileSync(LOCK_PATH, 'utf8') === String(process.pid)) unlinkSync(LOCK_PATH)
-        } catch {
-          // already gone
-        }
-      })
-      process.on('SIGINT', () => process.exit(130))
-      process.on('SIGTERM', () => process.exit(143))
-      return
-    } catch {
-      let holder = 0
-      try {
-        holder = Number(readFileSync(LOCK_PATH, 'utf8').trim())
-      } catch {
-        holder = 0
-      }
-      if (holder > 0 && holder !== process.pid) {
-        let alive = true
-        try {
-          process.kill(holder, 0)
-        } catch {
-          alive = false
-        }
-        if (alive) {
-          throw new Error(`${LOCK_PATH} is held by running pid ${holder}; refusing a second writer`)
-        }
-      }
-      try {
-        unlinkSync(LOCK_PATH)
-      } catch {
-        // racing another reclaimer; the retry resolves it
-      }
-    }
-  }
-  throw new Error(`could not acquire ${LOCK_PATH}`)
-}
-
 async function withTimeout<T>(promise: Promise<T>, ms: number, onTimeout: () => T): Promise<T> {  let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<T>((resolve) => {
     timer = setTimeout(() => resolve(onTimeout()), ms)
@@ -322,11 +319,32 @@ async function readProgress(client: SupabaseClient): Promise<Map<string, Progres
   return byId
 }
 
+const progressJournal = fileJournal(PROGRESS_JOURNAL)
+let journaledWrites = 0
+
+/**
+ * Persists one progress row. Retries transient Supabase failures with backoff
+ * and falls back to the on-disk journal when the table stays unreachable, so a
+ * flaky minute cannot cost a batch or cause a second bill on resume.
+ */
 async function writeProgress(client: SupabaseClient, row: ProgressRow): Promise<void> {
-  const { error } = await client
-    .from(PROGRESS_TABLE)
-    .upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: 'id' })
-  if (error) throw new Error(`progress write for ${row.id}: ${error.message}`)
+  const result = await persistProgress(
+    async (entry: ProgressRow) => {
+      const { error } = await client
+        .from(PROGRESS_TABLE)
+        .upsert({ ...entry, updated_at: new Date().toISOString() }, { onConflict: 'id' })
+      if (error) throw new Error(`progress write for ${entry.id}: ${error.message}`)
+    },
+    row,
+    progressJournal,
+  )
+  if (result.recorded === 'journal') {
+    journaledWrites += 1
+    console.warn(
+      `progress for ${row.id} journaled after ${result.attempts} attempts; ` +
+        `it will be replayed on the next start (${result.error?.message ?? 'unknown error'})`,
+    )
+  }
 }
 
 async function seedTargets(client: SupabaseClient): Promise<number> {
@@ -507,6 +525,10 @@ async function main(): Promise<void> {
   }
 
   instrumentDeepSeekUsage()
+  usageLedger = new UsageLedger({
+    path: flag('ledger') ?? USAGE_LEDGER,
+    runId: `${process.pid}-${new Date().toISOString()}`,
+  })
   const { POST } = (await import('../app/api/translation/ai/route')) as unknown as {
     POST: (request: unknown) => Promise<{ status: number; json: () => Promise<unknown> }>
   }
@@ -514,6 +536,25 @@ async function main(): Promise<void> {
   const targetIds = await readTargetIds(client)
   if (targetIds.length === 0) throw new Error(`public.${TARGET_TABLE} is empty; run --seed first`)
   const progress = await readProgress(client)
+  // Replay anything a previous run could only journal. Journal first, then let
+  // the table win when it has an entry at least as advanced.
+  const journaled = readJournal<ProgressRow>(PROGRESS_JOURNAL)
+  let replayed = 0
+  for (const [id, entry] of journaled) {
+    const tableEntry = progress.get(id)
+    if (!tableEntry || (entry.attempts ?? 0) > (tableEntry.attempts ?? 0)) {
+      progress.set(id, entry)
+      replayed += 1
+    }
+  }
+  if (replayed > 0) {
+    console.log(`replayed ${replayed} journaled progress row(s); trying to flush them to the table`)
+    for (const [id] of journaled) {
+      const entry = progress.get(id)
+      if (!entry) continue
+      await writeProgress(client, entry)
+    }
+  }
   const targetRows = await fetchRowsByIds(client, targetIds)
   targetRows.sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
 
@@ -545,20 +586,41 @@ async function main(): Promise<void> {
 
   const done = targetIds.filter((id) => progress.get(id)?.status === 'done')
   const failed = targetIds.filter((id) => progress.get(id)?.status === 'failed')
-  const pending = targetIds.filter((id) => {
-    if (alreadyWhole.has(id)) return false
-    const entry = progress.get(id)
-    if (!entry) return true
-    return entry.status === 'failed' && entry.attempts < MAX_ATTEMPTS
+  // Resume reconciles against the cache, not the marker. A row that already
+  // carries the target generation is done even without a marker; a `done`
+  // marker over a row that no longer matches is not done.
+  const currentIds = new Set(targetRows.filter(rowIsCurrent).map((row) => row.id))
+  const resume = planResume({
+    targetIds,
+    progress,
+    alreadyWhole,
+    isCurrent: (id) => currentIds.has(id),
+    maxAttempts: MAX_ATTEMPTS,
   })
-  const doneUsage = [...progress.values()].reduce(
-    (total, row) => ({
-      prompt: total.prompt + (row.prompt_tokens ?? 0),
-      completion: total.completion + (row.completion_tokens ?? 0),
-    }),
-    { prompt: 0, completion: 0 },
-  )
-  const spentMeasured = costOf(doneUsage.prompt, doneUsage.completion)
+  const pending = resume.pending
+  if (resume.adopted.length > 0) {
+    console.log(
+      `adopted ${resume.adopted.length} cache-current row(s) with no done marker (bookkeeping drift reconciled from the row)`,
+    )
+  }
+  if (resume.staleDone.length > 0) {
+    console.log(
+      `re-queued ${resume.staleDone.length} row(s) marked done whose cache no longer matches the target`,
+    )
+  }
+  const price = { inputPerM: PRICE_INPUT_PER_M, outputPerM: PRICE_OUTPUT_PER_M }
+  const progressUsage = (): Map<string, TokenUsage> =>
+    new Map(
+      [...progress].map(([id, row]) => [
+        id,
+        { prompt: row.prompt_tokens ?? 0, completion: row.completion_tokens ?? 0 },
+      ]),
+    )
+  // The journal counts calls; the progress table counts rows. Spend is the
+  // journal plus any row history the journal predates, so a retry, a late
+  // timeout or an overlapping invocation cannot be left out.
+  let spendReport = usageLedger.spend(progressUsage(), price)
+  const spentMeasured = spendReport.usd
   const measuredRows = [...progress.values()].filter(
     (row) => (row.prompt_tokens ?? 0) > 0 || (row.completion_tokens ?? 0) > 0,
   ).length
@@ -578,7 +640,9 @@ async function main(): Promise<void> {
   console.log('promptVersion before:', JSON.stringify(promptBefore))
   console.log('source provenance before:', JSON.stringify(provenanceBefore))
   console.log(
-    `measured spend so far: ${doneUsage.prompt} prompt + ${doneUsage.completion} completion tokens = $${spentMeasured.toFixed(4)} over ${measuredRows} rows`,
+    `measured spend so far: ${spendReport.total.prompt} prompt + ${spendReport.total.completion} completion tokens = $${spentMeasured.toFixed(4)} ` +
+      `(${spendReport.callsRecorded} journaled calls $${costOfUsage(spendReport.calls, price).toFixed(4)} + ` +
+      `pre-journal progress $${costOfUsage(spendReport.unjournaled, price).toFixed(4)}) over ${measuredRows} rows`,
   )
   if (measuredRows > 0) {
     const perRow = spentMeasured / measuredRows
@@ -606,8 +670,17 @@ async function main(): Promise<void> {
   }
 
   if (!secret) throw new Error('AIV_REGENERATE_SECRET is not configured; refusing to spend')
-  acquireRunLock()
-  console.log(`run lock acquired (pid ${process.pid})`)
+  const lock = acquireLock({ path: LOCK_PATH })
+  process.on('exit', () => {
+    try {
+      lock.release()
+    } catch {
+      // the exit path must not mask the real failure
+    }
+  })
+  process.on('SIGINT', () => process.exit(130))
+  process.on('SIGTERM', () => process.exit(143))
+  console.log(`run lock acquired (${LOCK_PATH}, pid ${lock.record.pid})`)
 
   const planned = (sample !== null && sample > 0 ? pending.slice(0, sample) : pending).slice(
     0,
@@ -661,7 +734,9 @@ async function main(): Promise<void> {
         const attempts = (entry?.attempts ?? 0) + 1
         let outcome: Outcome
         try {
-          const work = regenerateRow(client, POST, secret, row)
+          const work = callContext.run({ id, attempt: attempts }, () =>
+            regenerateRow(client, POST, secret, row),
+          )
           // A row that loses the timeout race may still reject later; an
           // unhandled rejection would take the whole batch down.
           work.catch(() => {})
@@ -684,15 +759,21 @@ async function main(): Promise<void> {
           }
         }
         spend += costOf(outcome.promptTokens, outcome.completionTokens)
+        // Accumulate across attempts: a row that failed once and succeeded on
+        // the retry was billed twice, so assigning would delete the first bill.
+        const accumulated = accumulateUsage(
+          { prompt_tokens: entry?.prompt_tokens ?? null, completion_tokens: entry?.completion_tokens ?? null },
+          { prompt: outcome.promptTokens, completion: outcome.completionTokens },
+        )
         const next: ProgressRow = {
           id,
           status: outcome.ok ? 'done' : 'failed',
           attempts,
           grade_before: gradeOf(row.metadata),
           grade_after: outcome.gradeAfter ?? null,
-          prompt_tokens: outcome.promptTokens,
-          completion_tokens: outcome.completionTokens,
-          source_text_hash: outcome.ok ? sourceTextHash(row.original_text ?? '') : null,
+          prompt_tokens: accumulated.prompt,
+          completion_tokens: accumulated.completion,
+          source_text_hash: sourceTextHash(row.original_text ?? ''),
           error: outcome.ok ? null : outcome.error ?? 'unknown failure',
         }
         await writeProgress(client, next)
@@ -709,6 +790,10 @@ async function main(): Promise<void> {
 
     await Promise.all(Array.from({ length: Math.min(concurrency, batch.length) }, () => worker()))
 
+    // Re-read the journal after every batch: an overlapping invocation's calls
+    // land in the same file, so the total (and the cap test) includes them.
+    spendReport = usageLedger.spend(progressUsage(), price)
+    spend = spendReport.usd
     const elapsed = ((Date.now() - startedAt) / 1000).toFixed(0)
     console.log(
       `batch ${batchNumber}/${totalBatches}: done ${batch.length - batchFailed}/${batch.length}, ` +
@@ -730,20 +815,24 @@ async function main(): Promise<void> {
 
   const finalProgress = await readProgress(client)
   const finalRows = await fetchRowsByIds(client, targetIds)
-  const finalDone = finalRows.filter((row) => finalProgress.get(row.id)?.status === 'done')
-  const finalFailed = finalRows.filter((row) => finalProgress.get(row.id)?.status === 'failed')
+  // Done is the cache state, not the marker: a journaled or lost marker write
+  // must not make a regenerated row look pending.
+  const finalDone = finalRows.filter(rowIsCurrent)
+  const finalFailed = finalRows.filter(
+    (row) => !rowIsCurrent(row) && finalProgress.get(row.id)?.status === 'failed',
+  )
   const gradeAfter = tally(finalDone.map((row) => gradeOf(row.metadata)))
   const gradeAfterAll = tally(finalRows.map((row) => gradeOf(row.metadata)))
   const provenCurrent = finalDone.filter(
     (row) => aivSourceTextProvenance(row.metadata, row.original_text).status === 'current',
   ).length
-  const totalUsage = [...finalProgress.values()].reduce(
-    (total, row) => ({
-      prompt: total.prompt + (row.prompt_tokens ?? 0),
-      completion: total.completion + (row.completion_tokens ?? 0),
-    }),
-    { prompt: 0, completion: 0 },
+  const finalUsage = new Map(
+    [...finalProgress].map(([id, row]) => [
+      id,
+      { prompt: row.prompt_tokens ?? 0, completion: row.completion_tokens ?? 0 },
+    ]),
   )
+  const finalSpend = usageLedger.spend(finalUsage, price)
 
   console.log('')
   console.log(`regenerated this run: ${completedThisRun}, failed this run: ${failedThisRun}`)
@@ -752,18 +841,23 @@ async function main(): Promise<void> {
   console.log('grade after (done rows):', JSON.stringify(gradeAfter))
   console.log('grade after (all target rows):', JSON.stringify(gradeAfterAll))
   console.log(
-    `spend: ${totalUsage.prompt} prompt + ${totalUsage.completion} completion tokens = $${costOf(totalUsage.prompt, totalUsage.completion).toFixed(4)}`,
+    `spend: ${finalSpend.total.prompt} prompt + ${finalSpend.total.completion} completion tokens = $${finalSpend.usd.toFixed(4)} ` +
+      `(${finalSpend.callsRecorded} journaled calls $${costOfUsage(finalSpend.calls, price).toFixed(4)} + ` +
+      `pre-journal progress $${costOfUsage(finalSpend.unjournaled, price).toFixed(4)})`,
   )
+  if (journaledWrites > 0) {
+    console.log(`${journaledWrites} progress write(s) went to ${PROGRESS_JOURNAL}; they replay on the next start`)
+  }
   const measured = [...finalProgress.values()].filter(
     (row) => (row.prompt_tokens ?? 0) > 0 || (row.completion_tokens ?? 0) > 0,
   )
   if (measured.length > 0) {
-    const perRow = costOf(totalUsage.prompt, totalUsage.completion) / measured.length
+    const perRow = finalSpend.usd / measured.length
     const remaining = targetIds.length - finalDone.length
     console.log(
       `projection from ${measured.length} measured rows: $${perRow.toFixed(5)}/row, ` +
         `$${(perRow * remaining).toFixed(2)} for the ${remaining} still pending, ` +
-        `$${(costOf(totalUsage.prompt, totalUsage.completion) + perRow * remaining).toFixed(2)} total`,
+        `$${(finalSpend.usd + perRow * remaining).toFixed(2)} total`,
     )
   }
   for (const failure of failures.slice(0, 20)) {
@@ -785,8 +879,22 @@ async function main(): Promise<void> {
     ),
     prompt_version_before: promptBefore,
     prompt_version_after: tally(finalRows.map((row) => promptSourceOf(row.metadata))),
-    usage: totalUsage,
-    cost_usd: costOf(totalUsage.prompt, totalUsage.completion),
+    usage: finalSpend.total,
+    /** The journal's view: every billed call, including retries and overlaps. */
+    cost_usd: finalSpend.usd,
+    cost_breakdown: {
+      journaled_calls: finalSpend.calls,
+      journaled_usd: costOfUsage(finalSpend.calls, price),
+      pre_journal_progress: finalSpend.unjournaled,
+      pre_journal_usd: costOfUsage(finalSpend.unjournaled, price),
+      calls_recorded: finalSpend.callsRecorded,
+      journal: usageLedger.path,
+    },
+    reconciled_from_cache: {
+      adopted: resume.adopted.length,
+      stale_done_requeued: resume.staleDone.length,
+      journaled_progress_replayed: replayed,
+    },
     failures,
   }
   writeFileSync(RECORD_PATH, `${JSON.stringify(record, null, 2)}\n`)
