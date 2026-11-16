@@ -1,0 +1,334 @@
+{
+  "generated_at": "2026-11-16T09:57:14.039Z",
+  "run_id": "23611-mwj35x7y-woap67",
+  "head": null,
+  "prompt_version": "aiv-3",
+  "verifier_version": "aiv-10",
+  "targets": [
+    "Ephesians 1:13",
+    "Matthew 26:15",
+    "Luke 17:1"
+  ],
+  "stability_guard": {
+    "required_seconds": 180,
+    "baseline_max_updated_at": "2026-11-16T09:52:58.162+00:00",
+    "first_stable_max_updated_at": "2026-11-16T09:52:58.162+00:00",
+    "first_wait_ms": 181403,
+    "samples": [
+      {
+        "at": "2026-11-16T09:53:37.807Z",
+        "max": "2026-11-16T09:52:58.162+00:00"
+      },
+      {
+        "at": "2026-11-16T09:54:07.995Z",
+        "max": "2026-11-16T09:52:58.162+00:00"
+      },
+      {
+        "at": "2026-11-16T09:54:38.167Z",
+        "max": "2026-11-16T09:52:58.162+00:00"
+      },
+      {
+        "at": "2026-11-16T09:55:08.429Z",
+        "max": "2026-11-16T09:52:58.162+00:00"
+      },
+      {
+        "at": "2026-11-16T09:55:38.838Z",
+        "max": "2026-11-16T09:52:58.162+00:00"
+      },
+      {
+        "at": "2026-11-16T09:56:09.000Z",
+        "max": "2026-11-16T09:52:58.162+00:00"
+      },
+      {
+        "at": "2026-11-16T09:56:39.210Z",
+        "max": "2026-11-16T09:52:58.162+00:00"
+      }
+    ],
+    "paused_ms_later": 0
+  },
+  "results": [
+    {
+      "reference": "Ephesians 1:13",
+      "id": "10f8af77-b39e-49ee-8aa1-1ad937c29e8d",
+      "ok": true,
+      "attempts": 1,
+      "before": {
+        "translation": "The name has been divided—not that Paul was baptized for you into Christ.",
+        "translation_sha256": "2d2b2b25410214551eba22855c0fbc12e3d18e945849f3a043d5d9055adf34c5",
+        "original_text_sha256": "38f2d4a02e9d5d70b505a5ab2613fe9f9a66d850ec3b91f3dd55dc8717efd766",
+        "transliteration_sha256": "00f8980aae8e27afb7bd7b2ac442e9312572c6bd59be55bfce6269f86ef66c25",
+        "grade": "none",
+        "source_provenance": "legacy",
+        "prompt_version": null
+      },
+      "after": {
+        "translation": "In him, you also, when you heard the word of truth—the gospel of your salvation—in him, when you also believed, you were sealed with the Holy Spirit of promise.",
+        "translation_sha256": "e25adc98a4f6a3d7e1d08833da43aa8f3924114b6cd0ebbea6a144ef31366958",
+        "original_text_sha256": "38f2d4a02e9d5d70b505a5ab2613fe9f9a66d850ec3b91f3dd55dc8717efd766",
+        "transliteration_sha256": "00f8980aae8e27afb7bd7b2ac442e9312572c6bd59be55bfce6269f86ef66c25",
+        "grade": "partially_verified",
+        "source_provenance": "current",
+        "prompt_version": "aiv-3",
+        "source_text_hash": "38f2d4a02e9d5d70b505a5ab2613fe9f9a66d850ec3b91f3dd55dc8717efd766",
+        "verifier_version": "aiv-10",
+        "report_origin": "generated",
+        "ledger": {
+          "grade": "partially_verified",
+          "checked": 31,
+          "matched": 31,
+          "version": 1,
+          "categories": {
+            "lemma": {
+              "checked": 0,
+              "matched": 0,
+              "strength": "sound",
+              "unresolved": 0
+            },
+            "strongs": {
+              "checked": 0,
+              "matched": 0,
+              "strength": "sound",
+              "unresolved": 0
+            },
+            "morphology": {
+              "checked": 0,
+              "matched": 0,
+              "strength": "weak",
+              "unresolved": 0
+            },
+            "originalText": {
+              "checked": 26,
+              "matched": 26,
+              "strength": "sound",
+              "unresolved": 0
+            },
+            "transliteration": {
+              "checked": 5,
+              "matched": 5,
+              "strength": "weak",
+              "unresolved": 3
+            }
+          },
+          "oracleRows": 25,
+          "unresolved": 3,
+          "unverifiable": {
+            "total": 14,
+            "senses": 8,
+            "insights": 5,
+            "rendering": 1
+          },
+          "minimumChecked": 4,
+          "unresolvedClaims": [
+            {
+              "note": "ἐν ᾧ occurs in Ephesians 1:13 at token 1, but its transliteration does not match the indexed forms (enhos); schemes vary, so the claim is not contradicted",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[0].transliteration",
+              "strength": "weak"
+            },
+            {
+              "note": "λόγον τῆς ἀληθείας occurs in Ephesians 1:13 at token 7, but its transliteration does not match the indexed forms (logoshoaletheia); schemes vary, so the claim is not contradicted",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[2].transliteration",
+              "strength": "weak"
+            },
+            {
+              "note": "τῷ πνεύματι τῆς ἐπαγγελίας τῷ ἁγίῳ occurs in Ephesians 1:13 at token 20, but its transliteration does not match the indexed forms (hopneumahoepangeliahohagios); schemes vary, so the claim is not contradicted",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[7].transliteration",
+              "strength": "weak"
+            }
+          ]
+        }
+      },
+      "original_text_unchanged": true,
+      "transliteration_unchanged": true,
+      "usage": {
+        "prompt": 1685,
+        "completion": 1975
+      }
+    },
+    {
+      "reference": "Matthew 26:15",
+      "id": "8bb2107e-7659-4371-9b55-3fe2de59de9b",
+      "ok": true,
+      "attempts": 1,
+      "before": {
+        "translation": "You are pursuing me? I am Jesus, the Lord whom you are persecuting.",
+        "translation_sha256": "0fc928c88c81077d0500cca31e892a5ab857da21968928ebeea49eb886339d1b",
+        "original_text_sha256": "c30b69515fa029542366a26bc0a6b6c6710388fad578999bb7018717196af431",
+        "transliteration_sha256": "505f76d2d193d9089fca2fce6e115307e353524552ab450dfd12eebd82cf4048",
+        "grade": "none",
+        "source_provenance": "legacy",
+        "prompt_version": null
+      },
+      "after": {
+        "translation": "and said, \"What are you willing to give me, and I will deliver him to you?\" And they set out for him thirty pieces of silver.",
+        "translation_sha256": "549bb399aea517c71ad47c24461fa8ef60344fcc7b7c6bdf4682e20b954d71e5",
+        "original_text_sha256": "c30b69515fa029542366a26bc0a6b6c6710388fad578999bb7018717196af431",
+        "transliteration_sha256": "505f76d2d193d9089fca2fce6e115307e353524552ab450dfd12eebd82cf4048",
+        "grade": "partially_verified",
+        "source_provenance": "current",
+        "prompt_version": "aiv-3",
+        "source_text_hash": "c30b69515fa029542366a26bc0a6b6c6710388fad578999bb7018717196af431",
+        "verifier_version": "aiv-10",
+        "report_origin": "generated",
+        "ledger": {
+          "grade": "partially_verified",
+          "checked": 15,
+          "matched": 15,
+          "version": 1,
+          "categories": {
+            "lemma": {
+              "checked": 0,
+              "matched": 0,
+              "strength": "sound",
+              "unresolved": 0
+            },
+            "strongs": {
+              "checked": 0,
+              "matched": 0,
+              "strength": "sound",
+              "unresolved": 0
+            },
+            "morphology": {
+              "checked": 0,
+              "matched": 0,
+              "strength": "weak",
+              "unresolved": 0
+            },
+            "originalText": {
+              "checked": 11,
+              "matched": 11,
+              "strength": "sound",
+              "unresolved": 1
+            },
+            "transliteration": {
+              "checked": 4,
+              "matched": 4,
+              "strength": "weak",
+              "unresolved": 0
+            }
+          },
+          "oracleRows": 15,
+          "unresolved": 1,
+          "unverifiable": {
+            "total": 9,
+            "senses": 4,
+            "insights": 4,
+            "rendering": 1
+          },
+          "minimumChecked": 4,
+          "unresolvedClaims": [
+            {
+              "note": "no greek text indexed for Zechariah 11:12 (edition not in the oracle)",
+              "class": "quote-occurrence",
+              "field": "insights[1]",
+              "strength": "sound"
+            }
+          ]
+        }
+      },
+      "original_text_unchanged": true,
+      "transliteration_unchanged": true,
+      "usage": {
+        "prompt": 1752,
+        "completion": 848
+      }
+    },
+    {
+      "reference": "Luke 17:1",
+      "id": "adf0db79-4c2d-46b8-86e3-12227e6ae9b6",
+      "ok": true,
+      "attempts": 1,
+      "before": {
+        "translation": "And having passed through Amphipolis and Thessalonica, they came to Apollonia, where there was a synagogue of the Jews.",
+        "translation_sha256": "bf45f8b030ced319558c0164691add622dacca108973702774f953052e5d09a1",
+        "original_text_sha256": "1e9744bef16dc1933ded7650807dfe400a5aa743d71ce76f0f2e582671640aea",
+        "transliteration_sha256": "503bc36d8d1def6ae3262653d588df4d5e6d82f6884c11af79cf2e6a0c63f8c9",
+        "grade": "none",
+        "source_provenance": "legacy",
+        "prompt_version": null
+      },
+      "after": {
+        "translation": "He said to his disciples, \"It is impossible that stumbling blocks should not come, but woe to the one through whom they come.\"",
+        "translation_sha256": "c5bcb5804b126c87ef973ae9a0b25d36f65ccd4f83fa29ac96bf422f692f27c7",
+        "original_text_sha256": "1e9744bef16dc1933ded7650807dfe400a5aa743d71ce76f0f2e582671640aea",
+        "transliteration_sha256": "503bc36d8d1def6ae3262653d588df4d5e6d82f6884c11af79cf2e6a0c63f8c9",
+        "grade": "verified",
+        "source_provenance": "current",
+        "prompt_version": "aiv-3",
+        "source_text_hash": "1e9744bef16dc1933ded7650807dfe400a5aa743d71ce76f0f2e582671640aea",
+        "verifier_version": "aiv-10",
+        "report_origin": "generated",
+        "ledger": {
+          "grade": "verified",
+          "checked": 14,
+          "matched": 14,
+          "version": 1,
+          "categories": {
+            "lemma": {
+              "checked": 0,
+              "matched": 0,
+              "strength": "sound",
+              "unresolved": 0
+            },
+            "strongs": {
+              "checked": 0,
+              "matched": 0,
+              "strength": "sound",
+              "unresolved": 0
+            },
+            "morphology": {
+              "checked": 0,
+              "matched": 0,
+              "strength": "weak",
+              "unresolved": 0
+            },
+            "originalText": {
+              "checked": 9,
+              "matched": 9,
+              "strength": "sound",
+              "unresolved": 0
+            },
+            "transliteration": {
+              "checked": 5,
+              "matched": 5,
+              "strength": "weak",
+              "unresolved": 0
+            }
+          },
+          "oracleRows": 18,
+          "unresolved": 0,
+          "unverifiable": {
+            "total": 9,
+            "senses": 5,
+            "insights": 3,
+            "rendering": 1
+          },
+          "minimumChecked": 4
+        }
+      },
+      "original_text_unchanged": true,
+      "transliteration_unchanged": true,
+      "usage": {
+        "prompt": 1753,
+        "completion": 945
+      }
+    }
+  ],
+  "success": [
+    "Ephesians 1:13",
+    "Matthew 26:15",
+    "Luke 17:1"
+  ],
+  "failed": [],
+  "spend": {
+    "prompt_tokens": 5190,
+    "completion_tokens": 3768,
+    "usd": 0.005546100000000001,
+    "price_per_million": {
+      "input": 0.27,
+      "output": 1.1
+    }
+  }
+}
