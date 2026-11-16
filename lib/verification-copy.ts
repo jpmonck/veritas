@@ -44,7 +44,9 @@ const GRADE_COPY = {
   verified: ['verification.grade.verified', 'Verified claims'],
   partially_verified: ['verification.grade.partially_verified', 'Partially verified'],
   unverified: ['verification.grade.unverified', 'Not machine-checked'],
-  contradicted: ['verification.grade.contradicted', 'Corrections applied'],
+  // `aiv-6` annotates in place instead of stripping the claim, so the old
+  // "Corrections applied" would be false. The key names the new policy.
+  contradicted: ['verification.grade.contradictedAnnotated', 'Contradicted, shown as written'],
 } as const satisfies Record<VerificationGrade, Copy>
 
 /** The ledger's five categories. */
@@ -85,7 +87,7 @@ export const VERIFICATION_COPY_KEYS = [
   'verification.summary.partiallyVerified.unresolved',
   'verification.summary.partiallyVerified',
   'verification.summary.unverified',
-  'verification.summary.contradicted',
+  'verification.summary.contradictedAnnotated',
   'verification.details',
   'verification.category.line',
   'verification.category.weak',
@@ -133,13 +135,6 @@ export function verificationStatusLabel(status: string, t: VerificationTranslate
 }
 
 export function verificationGradeLabel(grade: string, t: VerificationTranslate): string {
-  // `aiv-6` never edits prose, so the catalogue's "Corrections applied" is now
-  // false. The accurate label is supplied here rather than by re-keying the
-  // locale catalogues, which this change does not touch; a locale that lacks
-  // the new key falls back to this English sentence.
-  if (grade === 'contradicted') {
-    return t('verification.grade.contradictedAnnotated', 'Contradicted, shown as written')
-  }
   // The ledger itself can only carry a VerificationGrade; the cast keeps a
   // hand-edited stored report from rendering `partially_verified` verbatim.
   const entry = (GRADE_COPY as Record<string, Copy | undefined>)[grade]
@@ -202,8 +197,7 @@ export function verificationGradeSummary(
       // The stored prose is never edited by `aiv-6`: the claim stays where the
       // reader can see it and the objection is listed underneath. The old
       // sentence ("corrected or removed before display") described the
-      // destructive policy and is false now. Locale catalogues are outside
-      // this change, so the accurate wording is the fallback.
+      // destructive policy and is false now.
       return t(
         'verification.summary.contradictedAnnotated',
         'A checkable claim contradicts the source index. The prose is shown as written; the flagged claim is listed below.',

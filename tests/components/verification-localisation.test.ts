@@ -60,18 +60,20 @@ function placeholders(value: string): string[] {
   return [...value.matchAll(PLACEHOLDER)].map((match) => match[1]).sort()
 }
 
-/** Label keys must be translated; the separator is punctuation and may match. */
-const LABEL_KEYS = [
-  ...VERIFICATION_STATUSES.map((status) => `verification.status.${status}`),
-  'verification.status.unknown',
-  ...VERIFICATION_GRADES.map((grade) => `verification.grade.${grade}`),
-  'verification.grade.unknown',
-  'verification.category.originalText',
-  'verification.category.strongs',
-  'verification.category.lemma',
-  'verification.category.morphology',
-  'verification.category.transliteration',
-] as const
+/**
+ * Label keys must be translated; the separator is punctuation and may match.
+ *
+ * Derived from `VERIFICATION_COPY_KEYS` rather than re-spelling
+ * `verification.grade.${grade}`: that interpolation silently pointed at the
+ * legacy `verification.grade.contradicted` after the annotated key replaced
+ * it, which is exactly the dead-key guard this file exists to prevent.
+ */
+const LABEL_KEYS = VERIFICATION_COPY_KEYS.filter(
+  (key) =>
+    key.startsWith('verification.status.') ||
+    key.startsWith('verification.grade.') ||
+    key.startsWith('verification.category.'),
+)
 
 function ledger(overrides: Partial<VerificationLedger> = {}): VerificationLedger {
   return {
@@ -254,6 +256,40 @@ describe('verification note: rendered in each locale', () => {
       expect(render(locale)).not.toMatch(/>verification\.[a-zA-Z.]+</)
     },
   )
+})
+
+describe('verification note: contradicted prose is annotated, not corrected', () => {
+  it('lists both annotated keys as keys the module can ask for', () => {
+    expect(VERIFICATION_COPY_KEYS).toContain('verification.grade.contradictedAnnotated')
+    expect(VERIFICATION_COPY_KEYS).toContain('verification.summary.contradictedAnnotated')
+    // The legacy keys described destructive stripping and are no longer asked for.
+    expect(VERIFICATION_COPY_KEYS).not.toContain('verification.grade.contradicted')
+    expect(VERIFICATION_COPY_KEYS).not.toContain('verification.summary.contradicted')
+  })
+
+  it.each(['es', 'fr', 'zh', 'zh-Hant'] as const)(
+    '%s renders the contradicted label and summary from its catalogue',
+    (locale) => {
+      const entries = load(locale)
+      const html = render(locale, ledger({ grade: 'contradicted' }))
+      // The badge and the sentence are the catalogue's, not the English
+      // fallback's: `translator()` returns the fallback only when the key is
+      // missing, so either assertion fails if a catalogue entry disappears.
+      expect(html).toContain(entries['verification.grade.contradictedAnnotated'])
+      expect(html).toContain(entries['verification.summary.contradictedAnnotated'])
+      expect(html).not.toContain('Contradicted, shown as written')
+      expect(html).not.toContain('shown as written')
+      expect(html).not.toContain('Corrections applied')
+    },
+  )
+
+  it('has retired both legacy destructive keys', () => {
+    for (const locale of LOCALES) {
+      const entries = load(locale)
+      expect(entries['verification.grade.contradicted'], locale).toBeUndefined()
+      expect(entries['verification.summary.contradicted'], locale).toBeUndefined()
+    }
+  })
 })
 
 describe('verification note: the grade summary still reports the ledger', () => {
