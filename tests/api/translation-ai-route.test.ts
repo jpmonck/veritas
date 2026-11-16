@@ -1130,6 +1130,10 @@ describe('POST /api/translation/ai stale report re-check', () => {
     expect(write).toBeDefined()
     const report = (write!.payload.metadata as Row).verification as Row
     expect(report.verifierVersion).toBe(VERIFIER_VERSION)
+    // `aiv-10`: provenance describes what happened. This row's report was
+    // stale, so verification ran against the stored payload — that is a
+    // re-check, not a cache hit, and the stored report must say so.
+    expect(report.origin).toBe('cache-recheck')
     // This payload's only claim is `display`, so the new rule refuses the badge
     // the stale report carried.
     expect(report.status).toBe('unverifiable')

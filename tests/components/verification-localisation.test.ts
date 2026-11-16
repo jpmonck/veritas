@@ -293,6 +293,31 @@ describe('verification note: contradicted prose is annotated, not corrected', ()
 })
 
 describe('verification note: the grade summary still reports the ledger', () => {
+  it('renders the claims a partial row could not settle (`aiv-10`)', () => {
+    // 303 stored rows said "Partially verified" with an empty annotation list
+    // because their grade came from claims the oracle could not settle. The
+    // badge must name them, and must not dress them as contradictions.
+    const html = render(
+      'en',
+      ledger({
+        unresolvedClaims: [
+          {
+            field: 'insights[0]',
+            class: 'quote-occurrence',
+            note: 'quotation is not in Acts 7:41; it may belong to an uncited passage',
+            strength: 'sound',
+          },
+        ],
+      }),
+    )
+    expect(html).toContain('data-verification-unresolved="sound"')
+    expect(html).toContain('may belong to an uncited passage')
+    expect(html).toContain('2 of 3 checkable claims matched; 1 could not be settled.')
+    // Slate, not the rose/amber a contradiction carries.
+    expect(html).not.toContain('border-rose-300 bg-rose-50/80')
+    expect(html).not.toContain('data-verification-annotation')
+  })
+
   it('does not outrank the ledger it describes', () => {
     const t = translator('en')
     expect(verificationGradeSummary(ledger({ grade: 'unverified' }), t)).toBe(

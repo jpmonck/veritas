@@ -1000,9 +1000,92 @@ describe('the badge rules from f143ba0 still hold', () => {
     expect(outcome.report.ledger?.grade).toBe('unverified')
   })
 
-  it('reports the current verifier version, so a stored aiv-7 report is stale', () => {
-    // `aiv-8` re-adjudicates a carried annotation instead of trusting it; every
-    // stored report is stale by construction and re-checks without a model call.
-    expect(VERIFIER_VERSION).toBe('aiv-9')
+  it('reports the current verifier version, so a stored aiv-9 report is stale', () => {
+    // `aiv-10` records the assertions the oracle could not settle and matches a
+    // phrase form as a run; every stored report is stale by construction and
+    // re-checks without a model call.
+    expect(VERIFIER_VERSION).toBe('aiv-10')
+  })
+})
+
+/* -------------------------------------------------------------------------- */
+/* `aiv-10`: a phrase form is checked as a run, and a partial row names what  */
+/* the oracle could not settle                                                */
+/* -------------------------------------------------------------------------- */
+
+describe('aiv-10: phrase forms and unresolved claims', () => {
+  /** John 10:9 as `greek_occurrences` joined to `greek_words` gives it. */
+  const john10_9 = (): VerseToken[] => [
+    { form: 'ἐγώ', lemma: 'ἐγώ', strongs: 'G1473', transliteration: 'egō', morph: 'P-1NS' },
+    { form: 'εἰμι', lemma: 'εἰμί', strongs: 'G1510', transliteration: 'eimi', morph: 'V-PAI-1S' },
+    { form: 'ἡ', lemma: 'ὁ', strongs: 'G3588', transliteration: 'ho', morph: 'T-NSF' },
+    { form: 'θύρα', lemma: 'θύρα', strongs: 'G2374', transliteration: 'thyra', morph: 'N-NSF' },
+    { form: 'ἐγώ', lemma: 'ἐγώ', strongs: 'G1473', transliteration: 'egō', morph: 'P-1NS' },
+    { form: 'εἰμι', lemma: 'εἰμί', strongs: 'G1510', transliteration: 'eimi', morph: 'V-PAI-1S' },
+  ]
+
+  it('supports the transliteration of a phrase the verse prints verbatim', async () => {
+    // Before `aiv-10` this claim was `unresolved`: `tokensFor` compares a single
+    // written form, so "ἐγώ εἰμι" was reported as absent from a verse whose
+    // first two words are ἐγώ εἰμι, and the row was left `partially_verified`
+    // by evidence that was false as written.
+    const outcome = await verify(
+      'John 10:9',
+      {
+        translation: 'I am the door.',
+        insights: [],
+        wordStudies: [{ word: 'ἐγώ εἰμι', transliteration: 'egō eimi' }],
+      },
+      john10_9(),
+    )
+    const result = outcome.results.find((entry) => entry.claim.id.includes('lexical-transliteration'))
+    expect(result?.verdict).toBe('supported')
+    expect(result?.evidence).toContain('ἐγώ εἰμι')
+    expect(outcome.report.unresolvedClaims ?? []).toEqual([])
+  })
+
+  it('still reports a phrase the verse does not contain, truthfully', async () => {
+    const outcome = await verify(
+      'John 10:9',
+      {
+        translation: 'I am the door.',
+        insights: [],
+        wordStudies: [{ word: 'ἄρτος τῆς ζωῆς', transliteration: 'artos tēs zōēs' }],
+      },
+      john10_9(),
+    )
+    const result = outcome.results.find((entry) => entry.claim.id.includes('lexical-transliteration'))
+    expect(result?.verdict).toBe('unresolved')
+    expect(result?.evidence).toContain('is not in John 10:9')
+  })
+
+  it('records what could not be settled, without making it a contradiction', async () => {
+    // An unresolved claim is the opposite of a contradiction: no evidence
+    // either way. It explains a partial badge and must never hold one.
+    const outcome = await verify(
+      'John 10:9',
+      {
+        translation: 'I am the door.',
+        insights: ['The same claim appears in Exodus 3:14, where God says ἐγώ εἰμι.'],
+        wordStudies: [
+          { word: 'θύρα', transliteration: 'thyra' },
+          { word: 'ἄρτος τῆς ζωῆς', transliteration: 'artos tēs zōēs' },
+        ],
+      },
+      john10_9(),
+    )
+    const ledger = outcome.report.ledger!
+    expect(ledger.grade).toBe('partially_verified')
+    expect(ledger.annotations ?? []).toEqual([])
+    expect(ledger.unresolvedClaims?.length).toBeGreaterThan(0)
+    for (const record of ledger.unresolvedClaims ?? []) {
+      expect(record.note.length).toBeGreaterThan(0)
+      expect(record.field.length).toBeGreaterThan(0)
+    }
+    // The per-category count names the kind of claim, not just the total.
+    expect(ledger.unresolved).toBe(ledger.unresolvedClaims?.length)
+    expect(
+      Object.values(ledger.categories).reduce((sum, count) => sum + (count.unresolved ?? 0), 0),
+    ).toBe(ledger.unresolved)
   })
 })

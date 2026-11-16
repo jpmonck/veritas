@@ -25,7 +25,7 @@ import {
   verificationUnverifiableSentence,
   type VerificationTranslate,
 } from '@/lib/verification-copy'
-import type { LedgerAnnotation, VerificationGrade, VerificationLedger } from '@/lib/verification/types'
+import type { LedgerAnnotation, LedgerUnresolved, VerificationGrade, VerificationLedger } from '@/lib/verification/types'
 
 /**
  * Emerald and slate are the repo's existing Verified / Unverified-lead
@@ -95,6 +95,52 @@ export function VerificationAnnotationsView({
 }
 
 /**
+ * The claims the source index could not settle (`aiv-10`).
+ *
+ * Rendered beside the annotations and read differently on purpose: slate, not
+ * rose or amber, because nothing here is asserted to be wrong. What it fixes is
+ * a `partially_verified` badge that named nothing — 303 stored rows said
+ * "partially verified" with an empty annotation list, because the annotate
+ * policy only annotates contradictions while their grade came from claims the
+ * oracle could not check. The note is the verifier's own evidence sentence, so
+ * the reader can see which claim is open and why, rather than being asked to
+ * trust a badge.
+ */
+export function VerificationUnresolvedView({
+  unresolvedClaims,
+  t,
+  className = 'mt-1',
+}: {
+  unresolvedClaims: readonly LedgerUnresolved[]
+  t: VerificationTranslate
+  className?: string
+}) {
+  if (unresolvedClaims.length === 0) return null
+  return (
+    <ul className={`${className} space-y-1`}>
+      {unresolvedClaims.map((record, index) => {
+        const category = ledgerCategoryForClass(record.class)
+        return (
+          <li
+            key={`${record.field}:${index}`}
+            data-verification-unresolved={record.strength}
+            className="flex gap-1.5 rounded-md border border-slate-200 bg-slate-50/70 px-2 py-1 text-[0.7rem] leading-relaxed text-slate-700"
+          >
+            <span aria-hidden className="mt-[0.4em] h-1.5 w-1.5 shrink-0 rounded-full border border-slate-500" />
+            <span dir="auto">
+              {category ? (
+                <span className="font-medium">{verificationCategoryLabel(category, t)}: </span>
+              ) : null}
+              {record.note}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/**
  * The note, with its translator supplied.
  *
  * Split from the context wrapper so a test can render it in any locale without
@@ -127,6 +173,9 @@ export function VerificationLedgerNoteView({
           contradiction that a reader has to open is a claim presented as
           settled. See `VerificationAnnotationsView`. */}
       <VerificationAnnotationsView annotations={annotations} t={t} />
+      {/* Also always visible: on a partial row these are the only account of
+          *why* it is partial. Without them the badge named nothing. */}
+      <VerificationUnresolvedView unresolvedClaims={ledger?.unresolvedClaims ?? []} t={t} />
 
       {ledger ? (
         <details>

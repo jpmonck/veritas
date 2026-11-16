@@ -25,7 +25,9 @@ import type {
   LedgerAnnotation,
   LedgerCategory,
   LedgerCount,
+  LedgerUnresolved,
   NormalizedAivPayload,
+  UnresolvedRecord,
   VerificationGrade,
   VerificationLedger,
   VerificationReport,
@@ -88,6 +90,22 @@ function toLedgerAnnotation(record: AnnotationRecord): LedgerAnnotation {
 }
 
 /**
+ * An unresolved claim is shown with the same evidence sentence the verifier
+ * recorded and the same strength split as an annotation, so the two lists
+ * cannot describe one claim differently. It carries no `historical` flag: it
+ * is a statement about the current rules, not about an edit an older verifier
+ * made, and it never holds a badge.
+ */
+function toLedgerUnresolved(record: UnresolvedRecord): LedgerUnresolved {
+  return {
+    field: record.field,
+    class: record.class,
+    note: record.note,
+    strength: record.check === 'sound' ? 'sound' : 'weak',
+  }
+}
+
+/**
  * Morphology attribution and transliteration are the verifier's weak checks
  * (`lib/verification/verify.ts`): a parse can be right while the note names the
  * wrong word, and transliteration schemes differ. They count in the ledger but
@@ -103,11 +121,11 @@ const CATEGORY_STRENGTH: Record<LedgerCategory, LedgerCount['strength']> = {
 
 function emptyCategoryCounts(): Record<LedgerCategory, LedgerCount> {
   return {
-    originalText: { checked: 0, matched: 0, strength: CATEGORY_STRENGTH.originalText },
-    strongs: { checked: 0, matched: 0, strength: CATEGORY_STRENGTH.strongs },
-    lemma: { checked: 0, matched: 0, strength: CATEGORY_STRENGTH.lemma },
-    morphology: { checked: 0, matched: 0, strength: CATEGORY_STRENGTH.morphology },
-    transliteration: { checked: 0, matched: 0, strength: CATEGORY_STRENGTH.transliteration },
+    originalText: { checked: 0, matched: 0, unresolved: 0, strength: CATEGORY_STRENGTH.originalText },
+    strongs: { checked: 0, matched: 0, unresolved: 0, strength: CATEGORY_STRENGTH.strongs },
+    lemma: { checked: 0, matched: 0, unresolved: 0, strength: CATEGORY_STRENGTH.lemma },
+    morphology: { checked: 0, matched: 0, unresolved: 0, strength: CATEGORY_STRENGTH.morphology },
+    transliteration: { checked: 0, matched: 0, unresolved: 0, strength: CATEGORY_STRENGTH.transliteration },
   }
 }
 
@@ -124,6 +142,8 @@ export interface LedgerBuildInput {
   retired?: number
   /** Contradicted claims the payload still contains, shown to the reader. */
   annotations?: AnnotationRecord[]
+  /** Assertions the oracle could not settle, shown to the reader (`aiv-10`). */
+  unresolvedClaims?: UnresolvedRecord[]
 }
 
 /** The surface-neutral core: AIV and commentary both build a ledger from it. */
@@ -137,6 +157,8 @@ export interface LedgerFromResultsInput {
   retired?: number
   /** Contradicted claims the payload still contains, shown to the reader. */
   annotations?: AnnotationRecord[]
+  /** Assertions the oracle could not settle, shown to the reader (`aiv-10`). */
+  unresolvedClaims?: UnresolvedRecord[]
 }
 
 function unverifiableCounts(payload: NormalizedAivPayload, senses: number): VerificationLedger['unverifiable'] {
@@ -230,6 +252,7 @@ function assemble(input: {
   stripped: number
   retired?: number
   annotations?: AnnotationRecord[]
+  unresolvedClaims?: UnresolvedRecord[]
 }): VerificationLedger {
   const checked = LEDGER_CATEGORIES.reduce((sum, key) => sum + input.categories[key].checked, 0)
   const matched = LEDGER_CATEGORIES.reduce((sum, key) => sum + input.categories[key].matched, 0)
@@ -252,6 +275,17 @@ function assemble(input: {
       annotation.check === 'sound' &&
       ledgerCategoryForClass(annotation.class) !== null,
   ).length
+  // Same dedupe for the list that explains a `partially_verified` grade. It is
+  // deliberately NOT folded into `liveAnnotations`: an unsettled claim is not
+  // a contradiction, and making it one would turn every partial row into a
+  // `contradicted` row.
+  const seenUnresolved = new Set<string>()
+  const unresolvedClaims = (input.unresolvedClaims ?? []).filter((record) => {
+    const key = [record.field, record.claimId ?? '', record.class, record.note].join('\u0000')
+    if (seenUnresolved.has(key)) return false
+    seenUnresolved.add(key)
+    return true
+  }).map(toLedgerUnresolved)
   return {
     version: LEDGER_VERSION,
     grade: gradeLedger({
@@ -271,6 +305,7 @@ function assemble(input: {
     minimumChecked: MINIMUM_CHECKED,
     ...(retired > 0 ? { retired } : {}),
     ...(annotations.length > 0 ? { annotations } : {}),
+    ...(unresolvedClaims.length > 0 ? { unresolvedClaims } : {}),
   }
 }
 
@@ -291,6 +326,7 @@ export function buildVerificationLedger(input: LedgerBuildInput): VerificationLe
     stripped: input.stripped,
     retired: input.retired ?? 0,
     annotations: input.annotations,
+    unresolvedClaims: input.unresolvedClaims,
   })
 }
 
@@ -322,6 +358,7 @@ export function buildLedgerFromResults(input: LedgerFromResultsInput): Verificat
       counts.checked += 1
     } else if (result.verdict === 'unresolved') {
       unresolved += 1
+      counts.unresolved = (counts.unresolved ?? 0) + 1
     }
   }
 
@@ -334,6 +371,7 @@ export function buildLedgerFromResults(input: LedgerFromResultsInput): Verificat
     stripped: input.stripped,
     retired: input.retired ?? 0,
     annotations: input.annotations,
+    unresolvedClaims: input.unresolvedClaims,
   })
 }
 
@@ -363,6 +401,12 @@ export function ledgerFromReport(report: VerificationReport, payload: Normalized
     // except through its verdict counts, so settled = supported + contradicted.
     categories[category].checked += counts.supported + counts.contradicted
     categories[category].matched += counts.supported
+    // `aiv-10`: keep the per-category unresolved count, so a report written
+    // before per-claim records existed can still name the *kind* of claim that
+    // kept the row `partially_verified`.
+    if (counts.unresolved > 0) {
+      categories[category].unresolved = (categories[category].unresolved ?? 0) + counts.unresolved
+    }
     unresolved += counts.unresolved
   }
 
@@ -374,6 +418,7 @@ export function ledgerFromReport(report: VerificationReport, payload: Normalized
     blocked: !!report.blocked,
     stripped: report.stripped.length,
     annotations: report.annotations,
+    unresolvedClaims: report.unresolvedClaims,
   })
 }
 
@@ -413,6 +458,7 @@ export function parseVerificationLedger(value: unknown): VerificationLedger | nu
     categories[key] = {
       checked: readCount(raw.checked),
       matched: readCount(raw.matched),
+      unresolved: readCount(raw.unresolved),
       strength: raw.strength === 'weak' ? 'weak' : 'sound',
     }
   }
@@ -439,6 +485,27 @@ export function parseVerificationLedger(value: unknown): VerificationLedger | nu
       })
     }
   }
+  // The unresolved list is validated the same way: a hand-edited stored value
+  // must not reach the page as a half-record.
+  const unresolvedClaims: LedgerUnresolved[] = []
+  const seenUnresolved = new Set<string>()
+  if (Array.isArray(value.unresolvedClaims)) {
+    for (const entry of value.unresolvedClaims) {
+      if (!isRecord(entry)) continue
+      if (typeof entry.field !== 'string' || typeof entry.note !== 'string') continue
+      if (typeof entry.class !== 'string') continue
+      const strength = entry.strength === 'weak' ? 'weak' : 'sound'
+      const key = [entry.field, entry.class, entry.note, strength].join('\u0000')
+      if (seenUnresolved.has(key)) continue
+      seenUnresolved.add(key)
+      unresolvedClaims.push({
+        field: entry.field,
+        class: entry.class as ClaimClass,
+        note: entry.note,
+        strength,
+      })
+    }
+  }
   return {
     version: LEDGER_VERSION,
     grade: value.grade as VerificationGrade,
@@ -456,5 +523,6 @@ export function parseVerificationLedger(value: unknown): VerificationLedger | nu
     minimumChecked: readCount(value.minimumChecked),
     ...(readCount(value.retired) > 0 ? { retired: readCount(value.retired) } : {}),
     ...(annotations.length > 0 ? { annotations } : {}),
+    ...(unresolvedClaims.length > 0 ? { unresolvedClaims } : {}),
   }
 }

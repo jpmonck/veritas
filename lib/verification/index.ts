@@ -34,6 +34,7 @@ import type {
   NormalizedCommentaryPayload,
   Oracle,
   StrippedRecord,
+  UnresolvedRecord,
   VerificationGrade,
   VerificationLedger,
   VerificationReport,
@@ -151,8 +152,35 @@ import { claimClass } from './types'
  *
  * Stored reports resolve through `origin: 'cache-recheck'` again, at zero
  * provider cost.
+ *
+ * `aiv-10`: two defects behind the reader-facing badge, both measured
+ * 2026-11-16.
+ *
+ *  - A `partially_verified` row could name nothing. Of the 391 `aiv-9` partial
+ *    reports, 303 carried an empty `annotations` array, because the annotate
+ *    policy only annotates *contradictions* — and every one of those 303 rows
+ *    had zero contradicted claims. They were partial because 512 claims were
+ *    `unresolved` (259 quotations the oracle could not bind to a verse, 224
+ *    transliterations, and a few others): real assertions the source index
+ *    could not settle. The reader saw "Partially verified" and a count, with
+ *    nothing naming what could not be checked. The report now carries
+ *    `unresolvedClaims` — the field, the class and the verifier's own evidence
+ *    for each one — and the ledger shows them separately from annotations, so
+ *    an unsettled claim explains the grade without ever being spelled as a
+ *    contradiction or holding a badge. The per-category `unresolved` counts
+ *    let a report written without per-claim detail still say *which kind*.
+ *  - A transliteration claim about a phrase was checked one token at a time.
+ *    `tokensFor` compares a single written form, so "ἐγώ εἰμι" and
+ *    "εἰσελεύσεται καὶ ἐξελεύσεται" were reported as "not in John 10:9" — a
+ *    false statement about a verse that prints them verbatim — and every such
+ *    claim was `unresolved`, keeping an otherwise fully matched row partial.
+ *    A multi-word form is now matched as a contiguous run (`verify.ts`
+ *    `phraseRun`), the rule `checkQuote` already used, and its transliteration
+ *    is compared against the indexed transliterations of that run. Only an
+ *    exact match is `supported`: concatenating per-token transliterations is
+ *    our construction, so a mismatch stays `unresolved` and never contradicts.
  */
-export const VERIFIER_VERSION = 'aiv-9'
+export const VERIFIER_VERSION = 'aiv-10'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a
@@ -475,6 +503,23 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
   }
   const annotations = [...retiredAnnotations, ...historyAnnotations, ...policy.annotations]
 
+  /**
+   * `aiv-10`: the assertions the oracle could not settle, recorded for the
+   * reader. A partial grade with no annotation was the badge problem again —
+   * 303 rows said `partially_verified` and named nothing. These are the real
+   * claims behind that grade, with the verifier's own evidence; they are not
+   * annotations and cannot make the row `contradicted`.
+   */
+  const unresolvedClaims: UnresolvedRecord[] = results
+    .filter((result) => result.verdict === 'unresolved')
+    .map((result) => ({
+      claimId: result.claim.id,
+      field: result.claim.field,
+      class: claimClass(result.claim),
+      note: result.evidence,
+      check: result.check,
+    }))
+
   const byClass: Partial<Record<ClaimClass, ClassCounts>> = {}
   let independent = 0
   let echo = 0
@@ -495,6 +540,7 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
     stripped: stripped.length,
     retired: retiredCount,
     annotations,
+    unresolvedClaims,
   })
 
   const warnings = [...extraction.warnings, ...verifier.warningList]
@@ -522,6 +568,7 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
     stripped,
     ...(strippedBy ? { strippedBy } : {}),
     annotations,
+    ...(unresolvedClaims.length > 0 ? { unresolvedClaims } : {}),
     ...(policy.blocked ? { blocked: policy.blocked } : {}),
     warnings,
     ledger,

@@ -249,6 +249,28 @@ export interface AnnotationRecord {
 }
 
 /**
+ * One assertion the oracle could not settle.
+ *
+ * `aiv-10`. This is deliberately NOT an `AnnotationRecord`: an annotation is a
+ * contradiction, and an unresolved claim is the opposite kind of statement —
+ * the verifier has no evidence either way. It is recorded separately so the
+ * reader can be told *what* made the payload `partially_verified` without any
+ * of it counting as a contradiction or holding a badge. Without it, 303
+ * `aiv-9` rows said "partially verified" with nothing named, which is the
+ * badge problem this verifier exists to remove.
+ *
+ * `note` is the verifier's own evidence sentence, stored as data (like an
+ * annotation's note) rather than rewritten into UI copy.
+ */
+export interface UnresolvedRecord {
+  claimId: string
+  field: string
+  class: ClaimClass
+  note: string
+  check?: CheckStrength
+}
+
+/**
  * Whether anything was actually settled. A commentary is mostly persuasive
  * prose; one with no citations and no original-language text must be reported
  * `unverifiable`, never `verified` (design §4.1, §7). `verified` means at least
@@ -293,6 +315,13 @@ export interface VerificationReport {
    */
   strippedBy?: string
   annotations: AnnotationRecord[]
+  /**
+   * Assertions the oracle could not settle (`aiv-10`). They are not
+   * contradictions and never hold a badge; they are recorded so a
+   * `partially_verified` row can name what is unresolved instead of showing a
+   * vague badge. Absent when there are none.
+   */
+  unresolvedClaims?: UnresolvedRecord[]
   /**
    * Set when a claim class was contradicted with `action: 'block'`. The route
    * turns this into a controlled failure response; it never displays the
@@ -347,6 +376,21 @@ export interface LedgerAnnotation {
   historical?: true
 }
 
+/**
+ * One assertion the oracle could not settle, in the reader's hands (`aiv-10`).
+ *
+ * The sibling of `LedgerAnnotation`: an annotation says "this contradicts the
+ * source", this says "the source could not settle this". Keeping them apart is
+ * the point — a payload with unresolved claims is `partially_verified`, not
+ * `contradicted`, and the reader must be able to see which is which.
+ */
+export interface LedgerUnresolved {
+  field: string
+  class: ClaimClass
+  note: string
+  strength: 'sound' | 'weak'
+}
+
 export interface LedgerCount {
   /**
    * Assertions the oracle actually settled (supported or contradicted). An
@@ -356,6 +400,13 @@ export interface LedgerCount {
   checked: number
   /** Assertions the oracle confirmed. `checked - matched` failed or was weak. */
   matched: number
+  /**
+   * Assertions in this category the oracle could not settle (`aiv-10`). Held
+   * per category so a stored report without per-claim detail can still say
+   * *which kind* of claim kept the payload `partially_verified`. Optional
+   * because a ledger written before `aiv-10` carries only the total.
+   */
+  unresolved?: number
   /**
    * `weak` checks (transliteration, morphology attribution) annotate but never
    * strip; they cannot carry a `verified` grade on their own.
@@ -378,6 +429,14 @@ export interface VerificationLedger {
    * why. Absent (or empty) when nothing was annotated.
    */
   annotations?: LedgerAnnotation[]
+  /**
+   * Assertions the oracle could not settle (`aiv-10`), one per claim, with the
+   * verifier's own evidence. They explain a `partially_verified` grade without
+   * asserting anything is wrong: the reader sees *which* claim could not be
+   * checked and why. Never counted as contradictions and never part of
+   * `unresolved` arithmetic twice. Absent when nothing was left unsettled.
+   */
+  unresolvedClaims?: LedgerUnresolved[]
   /**
    * Assertions with no oracle at all. `rendering` is the English translation
    * (0 or 1); `insights` counts insight prose items; `senses` counts word-study

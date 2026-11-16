@@ -39,6 +39,7 @@ import { hasApparatusMarker, stripApparatusMarkers } from './apparatus'
 import { transliterateForm, transliterationKey } from './transliterate'
 import {
   analyseQuote,
+  contiguousOffset,
   detectScript,
   formsMatch,
   quoteOverlap,
@@ -859,6 +860,36 @@ export class ClaimVerifier {
   }
 
   /**
+   * The verse tokens a multi-word form covers, when it occurs contiguously.
+   *
+   * `aiv-10`. A word study may name a phrase rather than a word — John 10:9's
+   * "ἐγώ εἰμι", "εἰσελεύσεται καὶ ἐξελεύσεται" — and the occurrence rows index
+   * one token per row, so `tokensFor`' single-form comparison reported the
+   * phrase as absent from a verse that prints it verbatim. That produced
+   * evidence that was false as written ("ἐγώ εἰμι is not in John 10:9") and
+   * left an otherwise fully matched row `partially_verified`. A phrase is
+   * matched the way `checkQuote` matches a quotation: as a contiguous run of
+   * normalised tokens, in order, with nothing between them.
+   *
+   * Returns null for a single-token form (handled by `tokensFor`) and for a
+   * phrase the verse does not contain as a run.
+   */
+  private phraseRun(
+    evidence: VerseEvidence,
+    script: Script,
+    form: string,
+  ): Array<{ token: VerseToken; index: number }> | null {
+    const parts = tokensForScript(script, form)
+    if (parts.length < 2) return null
+    const verse = evidence.tokens.map((token) => normaliseForm(script, token.form))
+    const offset = contiguousOffset(verse, parts)
+    if (offset === null) return null
+    return evidence.tokens
+      .slice(offset, offset + parts.length)
+      .map((token, index) => ({ token, index: offset + index }))
+  }
+
+  /**
    * The word a claim names, recorded here under another headword.
    *
    * John 1:46 stores ἴδε (G1492, lemma εἴδω); most lexica file the aorist
@@ -1227,6 +1258,44 @@ export class ClaimVerifier {
     }
     const matches = this.tokensFor(evidence, script, form)
     if (!matches.length) {
+      // `aiv-10`: a phrase form is not a single written token, so the check
+      // above cannot see it. Match the run before declaring it absent — the
+      // verse may print it verbatim, and "X is not in <verse>" would then be a
+      // false sentence about the source.
+      const phrase = this.phraseRun(evidence, script, form)
+      if (phrase) {
+        const asserted = normaliseTransliteration(claim.transliteration ?? '')
+        const indexed = phrase
+          .map(({ token }) => token.transliteration)
+          .filter((value): value is string => !!value)
+          .map(normaliseTransliteration)
+        const joined = indexed.join('')
+        const forms = phrase.map(({ token }) => token.form).join(' ')
+        if (asserted && indexed.length === phrase.length && asserted === joined) {
+          return {
+            claim,
+            verdict: 'supported',
+            check: 'weak',
+            oracle: isCurrent || this.isSupplied(parts.book, parts.chapter, parts.verse) ? 'supplied' : 'lexicon',
+            action: 'keep',
+            evidence: `${claim.transliteration} matches the indexed transliteration of ${forms} (${joined})`,
+          }
+        }
+        // Concatenating per-token transliterations is this verifier's own
+        // construction, not an indexed reading of the phrase, so a mismatch is
+        // not adjudicable: it is unresolved, never contradicted.
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'weak',
+          oracle: 'occurrences',
+          action: 'keep',
+          evidence:
+            `${forms} occurs in ${claim.verse} at token ${(phrase[0]?.index ?? 0) + 1}, but its ` +
+            `transliteration does not match the indexed forms${joined ? ` (${joined})` : ''}; ` +
+            'schemes vary, so the claim is not contradicted',
+        }
+      }
       return {
         claim,
         verdict: 'unresolved',

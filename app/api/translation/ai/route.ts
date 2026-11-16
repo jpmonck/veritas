@@ -309,7 +309,11 @@ async function loadVerificationEvidence(
   return { oracle: null, tokens: routeTokens, chapterLastVerse: null, tokenSource: 'route' }
 }
 
-function logVerification(reference: string, origin: 'generated' | 'cache', report: VerificationReport): void {
+function logVerification(
+  reference: string,
+  origin: VerificationReport['origin'],
+  report: VerificationReport,
+): void {
   const counts = Object.entries(report.byClass)
     .map(([cls, value]) => `${cls}:${value.checked}`)
     .join(' ')
@@ -397,6 +401,13 @@ async function verifyAivPayload(input: {
   }
   try {
     const evidence = await loadVerificationEvidence(input.reference, input.language, input.words)
+    // `aiv-10` provenance fix: `cache` means "the stored report was reused,
+    // no verification ran". A cache read whose report is stale (or absent)
+    // re-verifies the stored payload below, and that is a re-check — stamping it
+    // `cache` claimed a cache hit that did not happen. `generated` stays
+    // `generated`: that path verified a fresh model response.
+    const origin: VerificationReport['origin'] =
+      input.origin === 'cache' ? 'cache-recheck' : 'generated'
     const outcome = await verifyAivTranslation({
       payload: input.payload,
       reference: input.reference,
@@ -404,14 +415,14 @@ async function verifyAivPayload(input: {
       tokens: evidence.tokens,
       chapterLastVerse: evidence.chapterLastVerse,
       oracle: evidence.oracle,
-      origin: input.origin,
+      origin,
       // A stale report describes this same row. Its removals already happened
       // to the stored payload, so a re-check must carry them or the row both
       // loses its audit trail and can be re-badged `verified`.
       ...(input.storedReport ? { prior: priorRecords(input.storedReport) } : {}),
       ...(input.originalText ? { suppliedText: input.originalText } : {}),
     })
-    logVerification(input.reference, input.origin, outcome.report)
+    logVerification(input.reference, origin, outcome.report)
     return {
       payload: outcome.payload,
       report: outcome.report,
