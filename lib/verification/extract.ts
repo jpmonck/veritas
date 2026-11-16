@@ -29,7 +29,7 @@ import type {
 } from './types'
 import { extractCitations } from './references'
 import { morphTerms } from './morphology'
-import { formsMatch, scriptSpans, tokensForScript, type Script } from './quote'
+import { formsMatch, scriptSpans, tokensForScript, type Script, type ScriptSpan } from './quote'
 
 export interface ExtractionContext {
   reference: string
@@ -92,9 +92,74 @@ const ELLIPSIS = /…|\.\.\./
  * either: naming a contrast is not denying a presence.
  */
 const CONTRAST_FRAME = new RegExp(
-  String.raw`(?:^|[^\p{L}\p{N}])(?:rather\s+than|instead\s+of|in\s+contrast(?:\s+to)?|as\s+opposed\s+to|chosen\s+over|preferred\s+over|distinct\s+from|not(?:\s+only)?|οὐ[κχ]?)[\s(\[{"'“‘-]*$`,
+  String.raw`(?:^|[^\p{L}\p{N}])(?:rather\s+than|instead\s+of|in\s+contrast(?:\s+to)?|as\s+opposed\s+to|chosen\s+over|preferred\s+over|distinct\s+from|not(?!\s+only\b)|οὐ[κχ]?)[\s(\[{"'“‘-]*$`,
   'iu',
 )
+
+/**
+ * `aiv-11`: the strict frame only matched when the marker ended immediately
+ * before the word. Real prose puts the English gloss of the denied word
+ * between them — "not merely the sanctuary (ναός)", "distinct from Hellenistic
+ * ἔρως" — so the word was extracted as a presence claim and contradicted.
+ *
+ * Two shapes are admitted, both deliberately narrow. A parenthetical gloss may
+ * hold up to four English words ("not merely the inner sanctuary"); a bare
+ * gloss may hold up to two. Neither may cross a comma or hold a second
+ * original-language word: a list member is handled by `namesContrastedWord`'s
+ * continuation rule, not by this frame. The caps matter in the other
+ * direction — "it is not immediately clear that the sanctuary (ναός) is meant"
+ * is a five-word gap and keeps its claim, so the frame cannot silently swallow
+ * an assertion.
+ *
+ * "not only" is excluded from both frames: it affirms the word that follows,
+ * so suppressing it would hide a real presence claim. "not … but" likewise
+ * leaves the word after "but" checked.
+ */
+const ENGLISH_GAP = String.raw`(?:\s+[A-Za-z][A-Za-z'’-]*){0,4}`
+const CONTRAST_MARKER = String.raw`(?:^|[^\p{L}\p{N}])(?:rather\s+than|instead\s+of|in\s+contrast(?:\s+to)?|as\s+opposed\s+to|chosen\s+over|preferred\s+over|distinct\s+from|not(?!\s+only\b))`
+const CONTRAST_GLOSS_FRAME = new RegExp(
+  CONTRAST_MARKER + String.raw`(?:\s+[A-Za-z][A-Za-z'’-]*){0,2}\s*$`,
+  'iu',
+)
+const CONTRAST_PAREN_FRAME = new RegExp(
+  CONTRAST_MARKER + ENGLISH_GAP + String.raw`\s*[([]\s*$`,
+  'iu',
+)
+
+/** A list continued after a denied word: "… υἱοί (sons) or παῖδες". */
+const DENIED_LIST_CONNECTOR = /^[\s,]*(?:\([^)]{0,40}\)[\s,]*)?(?:or|nor)\b[\s,]*$/i
+const DENIED_COMMA_CONNECTOR = /^[\s,]*,[\s,]*$/
+
+/**
+ * `aiv-11`: frames that name a word in order to say the verse does NOT use it,
+ * or that it is not the text being quoted. Each is narrow enough to read as a
+ * denial on its own:
+ *
+ *  - "some manuscripts read Ἰησοῦς" (a textual variant is not the edition);
+ *  - "without an explicit δέ", "here only μέν" (the model says it is absent);
+ *  - "implied in ἀνέβη", "γέγραπται language implied by ἔγραψεν";
+ *  - "in the preceding verse", "in v.8", "the earlier command", "following in
+ *    v. 23" (the word is scoped to another verse, not this one).
+ *
+ * Suppressing the claim is the only safe outcome: the model did not assert
+ * presence here, and a wrong verse binding must not become a contradiction.
+ */
+const VARIANT_BEFORE =
+  /(?:(?:some|other|several|a\s+few)\s+manuscripts?\s+(?:read|reads|have|omit|add)|textual\s+variant|the\s+variant)\b[^.;,]{0,40}$/iu
+const ABSENCE_BEFORE =
+  /(?:without\s+(?:an?\s+)?explicit|no\s+explicit|there\s+is\s+no|not\s+(?:directly\s+)?in\s+this\s+verse|absent\s+from\s+this\s+verse)\b[^.;,]{0,40}$/iu
+const ABSENCE_AFTER =
+  /^[^.;]{0,80}\b(?:is\s+absent|does\s+not\s+(?:occur|appear)|is\s+not\s+(?:present|in\s+this\s+verse)|not\s+in\s+this\s+verse)\b/iu
+const IMPLIED_BEFORE =
+  /(?:implied\s+(?:in|by)|implicit\s+in|language\s+implied\s+by)\b[^.;,]{0,40}$/iu
+const IMPLIED_AFTER = /^[^.;]{0,40}\b(?:implied\s+(?:in|by)|is\s+implied|language\s+implied\s+by)\b/iu
+const OTHER_VERSE_BEFORE =
+  /(?:^|[^\p{L}\p{N}])(?:in\s+the\s+(?:preceding|previous|following)\s+verse|(?:in\s+)?v(?:erse)?\.?\s*\d+|the\s+earlier\s+(?:command|occurrence|verse|saying)|following\s+in\s+v(?:erse)?\.?\s*\d+)\b[^.;]{0,30}$/iu
+const OTHER_VERSE_AFTER =
+  /^[^.;]{0,60}\b(?:in\s+the\s+(?:preceding|previous|following)\s+verse|in\s+v(?:erse)?\.?\s*\d+|following\s+in\s+v(?:erse)?\.?\s*\d+)\b/iu
+
+/** How much text before a span may hold a denial or scope marker. */
+const DENIAL_WINDOW = 120
 
 /** How much text before a span may hold the frame's marker. */
 const CONTRAST_WINDOW = 48
@@ -165,14 +230,43 @@ function quotationFrame(
   return !/[\p{L}\p{N}]/u.test(gap)
 }
 
-function namesContrastedWord(text: string, start: number): boolean {
-  return CONTRAST_FRAME.test(text.slice(Math.max(0, start - CONTRAST_WINDOW), start))
+/** The text since the last sentence boundary, bounded by `limit`. */
+function clauseBefore(text: string, start: number, limit: number): string {
+  const before = text.slice(Math.max(0, start - limit), start)
+  const boundary = Math.max(
+    before.lastIndexOf('. '),
+    before.lastIndexOf(';'),
+    before.lastIndexOf('! '),
+    before.lastIndexOf('? '),
+    before.lastIndexOf('\n'),
+  )
+  return before.slice(boundary + 1)
+}
+
+function namesContrastedWord(text: string, start: number, depth = 0): boolean {
+  if (depth > 8) return false
+  const before = clauseBefore(text, start, DENIAL_WINDOW)
+  if (CONTRAST_FRAME.test(before.slice(-CONTRAST_WINDOW))) return true
+  if (CONTRAST_GLOSS_FRAME.test(before) || CONTRAST_PAREN_FRAME.test(before)) return true
+  // A list continuation after a denied word: "rather than υἱοί (sons) or
+  // παῖδες". The comma form is included because a model may write
+  // "not ἔρως, φιλία"; "and"/"but" deliberately are not, because "not only A
+  // but also B" and "not A and B" affirm something about B.
+  const previous = scriptSpans(text.slice(0, start)).at(-1)
+  if (!previous) return false
+  const connector = text.slice(previous.end, start)
+  if (!DENIED_LIST_CONNECTOR.test(connector) && !DENIED_COMMA_CONNECTOR.test(connector)) return false
+  return namesContrastedWord(text, previous.start, depth + 1)
 }
 
 /**
  * True when the span is named as a component, cognate or derivative of another
  * word. A "+" join between two Greek spans is the model's own composition
  * notation ("σύν + ὀμνύω"), so both sides are constituents by definition.
+ *
+ * `aiv-11` adds the following forms: "the διά prefix", "the noun ἀποστασία
+ * (apostasy) derives", "the repetition of 'with' (σύν) in both verbs". The
+ * marker follows the word, so a before-only check missed the component.
  */
 function namesDerivationComponent(text: string, span: { start: number; end: number }): boolean {
   const near = text.slice(Math.max(0, span.start - 3), Math.min(text.length, span.end + 3))
@@ -186,7 +280,32 @@ function namesDerivationComponent(text: string, span: { start: number; end: numb
     before.lastIndexOf('! '),
     before.lastIndexOf('? '),
   )
-  return DERIVATION_FRAME.test(before.slice(boundary + 1))
+  if (DERIVATION_FRAME.test(before.slice(boundary + 1))) return true
+  const after = text.slice(span.end, Math.min(text.length, span.end + 64))
+  return (
+    /^[^.;]{0,40}\b(?:is\s+a\s+prefix|prefix|in\s+both\s+verbs|derives?|is\s+the\s+same\s+root)\b/iu.test(after)
+  )
+}
+
+/**
+ * `aiv-11`: the word is named to deny it, to report another verse, to record a
+ * textual variant, or to say its meaning is implied rather than written. No
+ * presence claim was made, so none is extracted.
+ */
+function namesDeniedOrElsewhere(text: string, span: { start: number; end: number }): boolean {
+  if (namesContrastedWord(text, span.start)) return true
+  if (namesDerivationComponent(text, span)) return true
+  const before = clauseBefore(text, span.start, DENIAL_WINDOW)
+  if (
+    VARIANT_BEFORE.test(before) ||
+    ABSENCE_BEFORE.test(before) ||
+    IMPLIED_BEFORE.test(before) ||
+    OTHER_VERSE_BEFORE.test(text.slice(Math.max(0, span.start - DENIAL_WINDOW), span.start))
+  ) {
+    return true
+  }
+  const after = text.slice(span.end, Math.min(text.length, span.end + 80))
+  return ABSENCE_AFTER.test(after) || IMPLIED_AFTER.test(after) || OTHER_VERSE_AFTER.test(after)
 }
 
 function idFactory() {
@@ -254,6 +373,32 @@ export function citationClaims(
   return { claims, citations }
 }
 
+/**
+ * `aiv-11`: a comma-separated enumeration of short original-language items.
+ *
+ * "The aorist verbs (λαβών, εὐλογήσας, ἔκλασεν, ἔδωκεν, εἶπεν) present the main
+ * actions as a sequence" lists five words; it does not quote the words between
+ * them ("ὁ Ἰησοῦς ἄρτον …"). Reading the list as one contiguous quotation
+ * contradicted a true statement for text the model never claimed to quote.
+ * Splitting is conservative: the list must sit in the model's own brackets —
+ * "(λαβών, εὐλογήσας, …)" — and every item must be 1–3 tokens. So an ordinary
+ * quoted sentence with a comma (whose clauses are longer) stays one quote, and
+ * a bare "λόγος, σάρξ" is still read as a two-word quotation, not two claims.
+ */
+function listSegments(text: string, span: ScriptSpan): string[] | null {
+  const open = span.start > 0 ? text[span.start - 1] : ''
+  const close = text[span.end] ?? ''
+  if (!'([{'.includes(open) || !')]}'.includes(close)) return null
+  const parts = span.text
+    .split(/\s*,\s*/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0)
+  if (parts.length < 2) return null
+  const counts = parts.map((part) => tokensForScript(span.script, part).length)
+  if (!counts.every((count) => count >= 1 && count <= 3)) return null
+  return parts
+}
+
 export function quoteClaims(
   text: string,
   field: string,
@@ -275,9 +420,42 @@ export function quoteClaims(
   for (const span of scriptSpans(text)) {
     const tokens = tokensForScript(span.script, span.text)
     if (!tokens.length) continue
+    // `aiv-11`: a mixed-script transliteration such as "klaiouσιν" leaves its
+    // Greek tail as a span of its own. A fragment that begins inside a Latin
+    // word is not a Greek word the model asserted; reading it produced the
+    // Mark 16:10 claim that "σιν" is absent from the verse.
+    if (span.start > 0 && /[A-Za-z]/.test(text[span.start - 1])) continue
     const citation = bindCitation(span, citations)
     const ref = citation ? `${citation.book} ${citation.chapter}:${citation.verse}` : defaultRef
     const framed = citation ? quotationFrame(text, span, citation) : false
+    // `aiv-11`: a comma-separated list of short original-language items is the
+    // model's own enumeration ("λαβών, εὐλογήσας, ἔκλασεν, ἔδωκεν, εἶπεν"),
+    // not one verbatim quotation. Each item is checked on its own, so a false
+    // item still contradicts; the enumeration no longer fails for the words
+    // between the items, which the model never claimed to quote.
+    const segments = listSegments(text, span)
+    if (segments) {
+      let cursor = span.start
+      for (const segment of segments) {
+        const at = text.indexOf(segment, cursor)
+        const segmentStart = at >= 0 ? at : cursor
+        cursor = segmentStart + segment.length
+        claims.push({
+          id: nextId(field, 'quote-occurrence'),
+          surface,
+          kind: 'quote',
+          field,
+          text: segment,
+          span: [segmentStart, cursor],
+          quote: segment,
+          ref,
+          bound: ref !== null,
+          script: span.script,
+          ...(framed ? { framed: true } : {}),
+        })
+      }
+      continue
+    }
     // A discontinuous citation is decided by `splitRuns` on the quote path, not
     // by the single-token identity check, however few whitespace-separated
     // tokens it has.
@@ -288,11 +466,10 @@ export function quoteClaims(
       // there is no presence claim to check.
       if (text[span.end] === '-') continue
       // A word named inside a contrast frame is named in order to deny it is
-      // the word used. No presence claim was made, so none is extracted.
-      if (namesContrastedWord(text, span.start)) continue
-      // A word named as a compound's component, a cognate or a derivative
-      // explains another word's formation; it is not a presence claim either.
-      if (namesDerivationComponent(text, span)) continue
+      // the word used. No presence claim was made, so none is extracted. The
+      // same rule covers a component, a textual variant, an explicitly absent
+      // word, a form "implied" by another, and a word scoped to another verse.
+      if (namesDeniedOrElsewhere(text, span)) continue
       // A single word that occurs in the verse under study is about that verse,
       // even when a citation later in the sentence names another one. The July
       // capture "The threefold repetition of ἦν … contrasting with the aorist
@@ -348,6 +525,26 @@ function sentences(text: string): Array<{ text: string; start: number }> {
   return out.filter((sentence) => sentence.text.trim().length > 0)
 }
 
+/**
+ * `aiv-11`: the phrase a grammar note attributes a construction to.
+ *
+ * "the phrase τὰ κατώτερα μέρη τῆς γῆς is a genitive of apposition" names the
+ * phrase, and the genitive belongs to τῆς γῆς, not to the first adjective the
+ * word study happens to be about. Storing the phrase lets the check read every
+ * token of the run instead of only the headword, which is what the sentence
+ * actually asserts. Absent when the sentence does not say "the phrase …".
+ */
+function phraseFor(text: string, form: string): string | undefined {
+  const script = scriptOfText(form)
+  if (!script) return undefined
+  for (const span of scriptSpans(text)) {
+    if (!tokensForScript(script, span.text).some((token) => formsMatch(script, token, form))) continue
+    const before = text.slice(Math.max(0, span.start - 24), span.start)
+    if (/(?:^|[^\p{L}\p{N}])(?:the\s+)?phrase\s*$/iu.test(before)) return span.text
+  }
+  return undefined
+}
+
 function grammarClaims(
   text: string,
   field: string,
@@ -374,6 +571,7 @@ function grammarClaims(
     for (const term of morphTerms(ctx.language)) {
       if (seen.has(term.id)) continue
       if (!term.pattern.test(sentence.text)) continue
+      const phrase = phraseFor(sentence.text, form)
       seen.add(term.id)
       claims.push({
         id: nextId(field, 'morphology'),
@@ -385,6 +583,7 @@ function grammarClaims(
         verse: ctx.reference,
         language: ctx.language,
         form,
+        ...(phrase ? { phrase } : {}),
         ...(strongs ? { strongs } : {}),
         construction: term.id,
         assertedLabel: term.label,
@@ -409,6 +608,23 @@ function wordStudyClaims(
   const field = `wordStudies[${index}]`
   const claims: Claim[] = []
 
+  // `aiv-11`: a word study may say in its own prose that the word is not in the
+  // verse — Luke 3:1's εὐαγγέλιον entry reads "While not in this verse, the
+  // historical setting prepares for the proclamation of the gospel." The model
+  // did not assert presence, so the header's identity claims are not extracted
+  // and cannot contradict. The admission is explicit and local to this entry;
+  // an ordinary study keeps every claim.
+  const declaresAbsence = [study.definition, study.significance, study.contextualMeaning]
+    .some(
+      (value) =>
+        typeof value === 'string' && /\bnot\s+(?:directly\s+)?in\s+this\s+verse\b/i.test(value),
+    )
+  if (declaresAbsence) {
+    warnings.push(
+      `${field} says the word is not in this verse; its identity claims were not treated as presence claims`,
+    )
+  }
+
   const rawWord = nonEmptyString(study.word) ?? nonEmptyString(study.form) ?? nonEmptyString(study.term)
   let form: string | null = null
   let inlineStrongs: string | null = null
@@ -420,7 +636,7 @@ function wordStudyClaims(
     if (!form) form = null
   }
 
-  if (form) {
+  if (form && !declaresAbsence) {
     // `aiv-9`: a headword field may list alternatives — "δεδόξασται /
     // δεδοξασμένον" pairs the two forms of 2 Corinthians 3:10's verb. That is
     // not one quotation with a word missing; the slash is the model's own
@@ -470,7 +686,7 @@ function wordStudyClaims(
         })
       }
     }
-  } else if (rawWord) {
+  } else if (rawWord && !declaresAbsence) {
     warnings.push(`${field}.word has no original-language form (${rawWord}); identity not checked`)
   }
 
@@ -479,7 +695,7 @@ function wordStudyClaims(
     nonEmptyString(study.strongs) ??
     nonEmptyString(study.strongsNumber) ??
     nonEmptyString(study.strongs_number)
-  if (declaredStrongs) {
+  if (!declaresAbsence && declaredStrongs) {
     claims.push({
       id: nextId(field, 'lexical-strongs'),
       surface: 'aiv',
@@ -495,7 +711,7 @@ function wordStudyClaims(
   }
 
   const lemma = nonEmptyString(study.lemma)
-  if (lemma) {
+  if (!declaresAbsence && lemma) {
     claims.push({
       id: nextId(field, 'lexical-lemma'),
       surface: 'aiv',
@@ -511,7 +727,7 @@ function wordStudyClaims(
   }
 
   const transliteration = nonEmptyString(study.transliteration)
-  if (transliteration && !scriptOfText(transliteration)) {
+  if (!declaresAbsence && transliteration && !scriptOfText(transliteration)) {
     claims.push({
       id: nextId(field, 'lexical-transliteration'),
       surface: 'aiv',
@@ -560,7 +776,7 @@ function wordStudyClaims(
       singleTokenLanguage: ctx.language,
       studyForms: ctx.verseForms,
     }))
-    if (form) {
+    if (form && !declaresAbsence) {
       claims.push(...grammarClaims(text, path, form, ctx, nextId, study))
     }
   }

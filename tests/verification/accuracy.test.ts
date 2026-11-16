@@ -1004,7 +1004,7 @@ describe('the badge rules from f143ba0 still hold', () => {
     // `aiv-10` records the assertions the oracle could not settle and matches a
     // phrase form as a run; every stored report is stale by construction and
     // re-checks without a model call.
-    expect(VERIFIER_VERSION).toBe('aiv-10')
+    expect(VERIFIER_VERSION).toBe('aiv-11')
   })
 })
 

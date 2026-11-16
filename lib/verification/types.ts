@@ -124,6 +124,14 @@ export interface MorphologyClaim extends ClaimBase {
   language: Language
   form: string
   strongs?: string
+  /**
+   * The phrase the note attributes the construction to, when the sentence says
+   * "the phrase τὰ κατώτερα μέρη τῆς γῆς is a genitive …" (`aiv-11`). The case
+   * belongs to a word inside the phrase, not necessarily to the headword, so
+   * the check reads every token of the run. Absent means the note is about
+   * `form` alone.
+   */
+  phrase?: string
   /** A construction id from the shared catalogue, e.g. `greek.tense.aorist`. */
   construction: string
   /** How the note phrased it, e.g. "aorist". */

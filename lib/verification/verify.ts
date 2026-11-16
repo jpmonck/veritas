@@ -1365,7 +1365,22 @@ export class ClaimVerifier {
     }
     const incomplete = this.incompleteGreekEvidence(claim, evidence, 'weak')
     if (incomplete) return incomplete
-    const matches = this.tokensFor(evidence, script, claim.form)
+    // `aiv-11`: a note about "the phrase τὰ κατώτερα μέρη τῆς γῆς is a genitive"
+    // attributes the case to the phrase, not to the headword. Read the whole
+    // contiguous run, so τῆς can carry the genitive the sentence names.
+    const phraseMatches = claim.phrase ? this.phraseRun(evidence, script, claim.phrase) : null
+    if (claim.phrase && !phraseMatches) {
+      return {
+        claim,
+        verdict: 'unresolved',
+        check: 'weak',
+        oracle: 'occurrences',
+        action: 'keep',
+        evidence: `the phrase ${claim.phrase} is not a contiguous run in ${claim.verse}; the grammar note cannot be attributed`,
+      }
+    }
+    const matches = phraseMatches ?? this.tokensFor(evidence, script, claim.form)
+    const subject = claim.phrase ?? claim.form
     if (!matches.length) {
       return {
         claim,
@@ -1373,7 +1388,7 @@ export class ClaimVerifier {
         check: 'weak',
         oracle: 'occurrences',
         action: 'keep',
-        evidence: `${claim.form} is not in ${claim.verse}; the grammar note cannot be attributed`,
+        evidence: `${subject} is not in ${claim.verse}; the grammar note cannot be attributed`,
       }
     }
     const morphs = matches.map(({ token }) => token.morph).filter((value): value is string => !!value)
@@ -1384,7 +1399,7 @@ export class ClaimVerifier {
         check: 'weak',
         oracle: 'occurrences',
         action: 'keep',
-        evidence: `no parsing stored for ${claim.form}`,
+        evidence: `no parsing stored for ${subject}`,
       }
     }
     const constructions = new Set(morphs.flatMap((morph) => constructionsForMorph(language, morph)))
@@ -1395,7 +1410,7 @@ export class ClaimVerifier {
         check: 'sound',
         oracle: 'occurrences',
         action: 'keep',
-        evidence: `${claim.form} is parsed ${morphs.map((morph) => describeMorph(language, morph)).join('; ')}`,
+        evidence: `${subject} is parsed ${morphs.map((morph) => describeMorph(language, morph)).join('; ')}`,
       }
     }
     // Attribution, not truth. A preposition's parsing never carries a case and
@@ -1411,7 +1426,7 @@ export class ClaimVerifier {
         check: 'weak',
         oracle: 'occurrences',
         action: 'keep',
-        evidence: `${claim.form} is parsed ${morphs.map((morph) => describeMorph(language, morph)).join('; ')}; ${claim.assertedLabel} describes the construction, not this token`,
+        evidence: `${subject} is parsed ${morphs.map((morph) => describeMorph(language, morph)).join('; ')}; ${claim.assertedLabel} describes the construction, not this token`,
       }
     }
     return {
@@ -1420,7 +1435,7 @@ export class ClaimVerifier {
       check: 'weak',
       oracle: 'occurrences',
       action: 'annotate',
-      evidence: `${claim.form} is parsed ${morphs.map((morph) => describeMorph(language, morph)).join('; ')}, not ${claim.assertedLabel}`,
+      evidence: `${subject} is parsed ${morphs.map((morph) => describeMorph(language, morph)).join('; ')}, not ${claim.assertedLabel}`,
     }
   }
 
