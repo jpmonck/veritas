@@ -112,7 +112,7 @@ async function main(): Promise<void> {
 
   const { data, error } = await client
     .from('cached_translations')
-    .select('id, reference, translation_style, generation_mode, translation, insights, word_studies, metadata')
+    .select('id, reference, translation_style, generation_mode, translation, insights, word_studies, metadata, updated_at')
     // PostgREST filters on the JSON path, so the run reads 24 rows rather than
     // paging the whole cache to find them.
     .filter('metadata->verification->>status', 'in', '(contradicted,partial)')
@@ -122,6 +122,14 @@ async function main(): Promise<void> {
     const status = row.metadata?.verification?.status
     return status === 'contradicted' || status === 'partial'
   })
+
+  // Tripwire, scoped to the rows this run reads. A table-wide `updated_at`
+  // probe is unsound: other writers (the source-repair and re-grade scripts)
+  // legitimately touch the table while this runs, and the first version of
+  // this rail mistook their writes for ours. Watching the exact ids this run
+  // read is the narrowest question that can only be true if *this* process
+  // wrote.
+  const watched = new Map((rows as any[]).map((row) => [row.id as string, row.updated_at as string | null]))
 
   const records: any[] = []
   for (const row of rows as any[]) {
@@ -193,7 +201,17 @@ async function main(): Promise<void> {
   const after = await probeCache(client, stamp)
   // Tripwire, not rail: `readOnlyClient` already made `update`/`insert`/`rpc`
   // unreachable. If this fires, something obtained the unwrapped client.
-  const wrote = after.total !== before.total || after.updatedOnOrAfterStamp > before.updatedOnOrAfterStamp
+  const touched: string[] = []
+  const watchedIds = [...watched.keys()]
+  for (let index = 0; index < watchedIds.length; index += 100) {
+    const batch = watchedIds.slice(index, index + 100)
+    const probe = await client.from('cached_translations').select('id, updated_at').in('id', batch)
+    if (probe.error) throw new Error(`post-run probe failed: ${probe.error.message}`)
+    for (const row of (probe.data ?? []) as Array<{ id: string; updated_at: string | null }>) {
+      if (watched.get(row.id) !== row.updated_at) touched.push(row.id)
+    }
+  }
+  const wrote = touched.length > 0
 
   const distribution = (key: 'before' | 'after') =>
     records.reduce<Record<string, number>>((totals, record) => {
@@ -220,6 +238,7 @@ async function main(): Promise<void> {
     cache: {
       before,
       after,
+      rowsReadThatChanged: touched,
       wroteAnything: wrote,
     },
     records,
@@ -228,13 +247,20 @@ async function main(): Promise<void> {
   process.stdout.write(`flipped: ${summary.flipped.join(', ') || 'none'}\n`)
   process.stdout.write(`fixed output held only ${records.length} rows\n`)
   process.stdout.write(`refused non-Supabase requests: ${refused}\n`)
-  process.stdout.write(`cache rows written: ${wrote ? 'YES (unexpected)' : 'no'}\n`)
+  process.stdout.write(
+    `rows this run read that changed: ${touched.length}${touched.length > 0 ? ` (${touched.slice(0, 5).join(', ')})` : ''}\n`,
+  )
 
   if (JSON_PATH) {
     writeFileSync(JSON_PATH, `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
     process.stdout.write(`wrote ${JSON_PATH}\n`)
   }
-  if (wrote) throw new Error('the run wrote to cached_translations; the read-only proxy was bypassed')
+  if (wrote) {
+    throw new Error(
+      `the read rows changed during the run (${touched.length}: ${touched.slice(0, 5).join(', ')}); ` +
+        'the read-only proxy was bypassed or another writer touched the same rows',
+    )
+  }
 }
 
 main().catch((error) => {
