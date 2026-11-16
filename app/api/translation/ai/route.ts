@@ -211,6 +211,28 @@ function isStoredFallbackRow(row: CachedTranslationRow): boolean {
   return flaggedFallback || isPlaceholderVerseText(row.translation)
 }
 
+/**
+ * Rows whose reference does not exist in the source edition and whose stored
+ * text is foreign to the book. They are kept, not deleted (deleting destroys
+ * the evidence of what happened), but they must never be served.
+ *
+ * The 65 `Song Of Songs` rows at 1:18-31, 3:12-23, 4:17-21, 6:14-20 and
+ * 7:14-40 are this case: they hold 1 Corinthians text under Song of Songs
+ * references that English Song of Songs does not have. Treating the row as a
+ * cache miss is deliberate — generation then refuses the out-of-range
+ * reference (404) exactly as it does for any other non-existent verse. No text
+ * is invented and no row is deleted; the reader gets the same "that verse does
+ * not exist" answer it gets for John 3:37, instead of Paul's prose.
+ */
+function isUnservableRow(row: CachedTranslationRow): boolean {
+  const metadata = row.metadata
+  return (
+    !!metadata &&
+    typeof metadata === 'object' &&
+    (metadata as { unservable?: unknown }).unservable === true
+  )
+}
+
 function canonicalizeReference(passage: string): string {
   const match = passage.match(/^(.+?)\s+(\d+):(\d+)$/i)
   if (!match) {
@@ -650,7 +672,18 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    if (cachedRow && !regenerate && !isStoredFallbackRow(cachedRow)) {
+    if (cachedRow && !regenerate && isUnservableRow(cachedRow)) {
+      logger.warn(
+        `Quarantined cache row for ${canonicalReference}: the reference has no verse in the source edition; rebuilding refused`,
+      )
+    }
+
+    if (
+      cachedRow &&
+      !regenerate &&
+      !isStoredFallbackRow(cachedRow) &&
+      !isUnservableRow(cachedRow)
+    ) {
       const normalized = normalizeTranslationPayload({
         translation: cachedRow.translation,
         insights: cachedRow.insights,

@@ -130,11 +130,15 @@ export function englishVerseRangeViolation(
   version?: string,
 ): VerseRangeViolation | null {
   // The two maps use different spellings for the same canon: the verse-count
-  // map is keyed by lowercase names (`genesis`, `1 corinthians`) while
-  // `englishToHebrewVerse` compares against display names (`Joel`, `Malachi`).
-  // This is the one place the conventions meet, so normalise here rather than
-  // asking every caller to remember which spelling each function wants.
-  const maxVerse = expectedVerseCount(canonicalBook.toLowerCase(), chapter, version)
+  // map is keyed by lowercase names (`genesis`, `1 corinthians`, `song of
+  // solomon`) while `englishToHebrewVerse` compares against display names
+  // (`Joel`, `Malachi`). This is the one place the conventions meet, so
+  // normalise here rather than asking every caller to remember which spelling
+  // each function wants. The Song has two: the corpus/reader spelling "song of
+  // songs" and the verse-count spelling "song of solomon".
+  const name = canonicalBook.toLowerCase()
+  const countsBook = name === 'song of songs' ? 'song of solomon' : name
+  const maxVerse = expectedVerseCount(countsBook, chapter, version)
   if (maxVerse === null) return null
   return verse > maxVerse ? { maxVerse } : null
 }

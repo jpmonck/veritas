@@ -1,0 +1,3216 @@
+{
+  "generated_at": "2026-11-16T09:32:46.349Z",
+  "oracle_book": "Song of Songs",
+  "cached_book_spelling": "Song Of Songs",
+  "total": 177,
+  "repairable": 112,
+  "phantom": 65,
+  "one_corinthians_chapter_max": {
+    "1": 31,
+    "2": 16,
+    "3": 23,
+    "4": 21,
+    "5": 13,
+    "6": 20,
+    "7": 40,
+    "8": 13
+  },
+  "cache_rows_per_chapter": {
+    "1": 31,
+    "2": 16,
+    "3": 23,
+    "4": 21,
+    "5": 13,
+    "6": 20,
+    "7": 40,
+    "8": 13
+  },
+  "rows": [
+    {
+      "id": "f989506b-5c8e-4d38-a9d2-c656ec41a2a0",
+      "reference": "Song Of Songs 1:1",
+      "chapter": 1,
+      "verse": 1,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:1",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "4a05e387-4075-4890-9ffe-b4b0f3a4a955",
+      "reference": "Song Of Songs 1:10",
+      "chapter": 1,
+      "verse": 10,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:10",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "611b8ced-5ee4-4033-8f4a-a6d37bc97f23",
+      "reference": "Song Of Songs 1:11",
+      "chapter": 1,
+      "verse": 11,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:11",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "71d1cf0a-61e9-47d3-9817-a1272f1bdb35",
+      "reference": "Song Of Songs 1:12",
+      "chapter": 1,
+      "verse": 12,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:12",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "bc91a10b-8608-45e1-8928-638a0eda1d52",
+      "reference": "Song Of Songs 1:13",
+      "chapter": 1,
+      "verse": 13,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:13",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "88e6fc76-0403-4942-ab8d-ef5bedbcabc1",
+      "reference": "Song Of Songs 1:14",
+      "chapter": 1,
+      "verse": 14,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:14",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "7c3a9c16-00e2-4d76-a5d2-d8ca95267727",
+      "reference": "Song Of Songs 1:15",
+      "chapter": 1,
+      "verse": 15,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:15",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "ddd68c9d-3e17-444e-86a1-4cbb51bd6022",
+      "reference": "Song Of Songs 1:16",
+      "chapter": 1,
+      "verse": 16,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:16",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "c4ef2057-71d9-4baa-be6f-7fe091b338c1",
+      "reference": "Song Of Songs 1:17",
+      "chapter": 1,
+      "verse": 17,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:17",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "ed2d12ee-4424-407e-8c0c-a2eaa90f5bd2",
+      "reference": "Song Of Songs 1:18",
+      "chapter": 1,
+      "verse": 18,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:18",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "522dabe2-95a4-4f82-990b-d99394849974",
+      "reference": "Song Of Songs 1:19",
+      "chapter": 1,
+      "verse": 19,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:19",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "b7e77a61-56c8-4de7-a9ed-d6c532e2d1d3",
+      "reference": "Song Of Songs 1:2",
+      "chapter": 1,
+      "verse": 2,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:2",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "d8a9ffc6-a6ae-450a-b3d0-ff7eee57a80a",
+      "reference": "Song Of Songs 1:20",
+      "chapter": 1,
+      "verse": 20,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:20",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "63237f4e-57d5-44fe-ae51-62c7b64eb4e0",
+      "reference": "Song Of Songs 1:21",
+      "chapter": 1,
+      "verse": 21,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:21",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "52836711-292b-4831-92c9-b69d231e78e1",
+      "reference": "Song Of Songs 1:22",
+      "chapter": 1,
+      "verse": 22,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:22",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "bc6bba4f-9d67-4915-b518-3c4e395b8e6a",
+      "reference": "Song Of Songs 1:23",
+      "chapter": 1,
+      "verse": 23,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:23",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "012d5aa5-394b-49d1-bdc0-c041203f98a5",
+      "reference": "Song Of Songs 1:24",
+      "chapter": 1,
+      "verse": 24,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:24",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "89da00bc-e918-4e55-9953-ce8b0faec13b",
+      "reference": "Song Of Songs 1:25",
+      "chapter": 1,
+      "verse": 25,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:25",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "992d72ad-88c2-4100-a68f-abee68b61e3a",
+      "reference": "Song Of Songs 1:26",
+      "chapter": 1,
+      "verse": 26,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:26",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "1181ae00-3fce-4c2a-b9d8-e90c24710ed6",
+      "reference": "Song Of Songs 1:27",
+      "chapter": 1,
+      "verse": 27,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:27",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "64ea3732-a4be-4380-94d0-e68a992d42ab",
+      "reference": "Song Of Songs 1:28",
+      "chapter": 1,
+      "verse": 28,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:28",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "615bdb81-30ad-4ec0-8be9-a10544d8f898",
+      "reference": "Song Of Songs 1:29",
+      "chapter": 1,
+      "verse": 29,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:29",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "595ad406-b7c4-4b9a-b06e-5f1551b1ee20",
+      "reference": "Song Of Songs 1:3",
+      "chapter": 1,
+      "verse": 3,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:3",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "501ee259-84ee-449d-9774-f00fc5e38a1f",
+      "reference": "Song Of Songs 1:30",
+      "chapter": 1,
+      "verse": 30,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:30",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "ebbdd6ef-cd20-40f1-a5d8-568fb7c11d6d",
+      "reference": "Song Of Songs 1:31",
+      "chapter": 1,
+      "verse": 31,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:31",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "bf53313e-f154-4bfc-bc83-927d8cffcfcb",
+      "reference": "Song Of Songs 1:4",
+      "chapter": 1,
+      "verse": 4,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:4",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "a8cddd48-b926-432f-ba19-9cfe95f64616",
+      "reference": "Song Of Songs 1:5",
+      "chapter": 1,
+      "verse": 5,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:5",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "33599402-d519-4593-a144-e537138174da",
+      "reference": "Song Of Songs 1:6",
+      "chapter": 1,
+      "verse": 6,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:6",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "f19c134f-2814-4d81-ba10-75a68bd568c6",
+      "reference": "Song Of Songs 1:7",
+      "chapter": 1,
+      "verse": 7,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:7",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "e8a1a00c-87ae-45e4-958e-e1f06d382b93",
+      "reference": "Song Of Songs 1:8",
+      "chapter": 1,
+      "verse": 8,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:8",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "139dc623-c522-40d6-81ae-f2f2b3e52c31",
+      "reference": "Song Of Songs 1:9",
+      "chapter": 1,
+      "verse": 9,
+      "english_verse_exists": true,
+      "stored_hebrew": "1:9",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 31,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "03233453-b76a-4974-847c-fa5b0f23a538",
+      "reference": "Song Of Songs 2:1",
+      "chapter": 2,
+      "verse": 1,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:1",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "61071a7c-cd74-4636-99b9-bd1f5ef80c7b",
+      "reference": "Song Of Songs 2:10",
+      "chapter": 2,
+      "verse": 10,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:10",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "d85076e0-cddd-49bf-913b-fbd159a59c64",
+      "reference": "Song Of Songs 2:11",
+      "chapter": 2,
+      "verse": 11,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:11",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "fc234788-2864-46e5-831a-3ac878479fd0",
+      "reference": "Song Of Songs 2:12",
+      "chapter": 2,
+      "verse": 12,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:12",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "ab7a09a4-fcf7-4273-af5b-34efb0d0d0d9",
+      "reference": "Song Of Songs 2:13",
+      "chapter": 2,
+      "verse": 13,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:13",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "0a9d0e84-f54b-467e-8266-81fc18116f8e",
+      "reference": "Song Of Songs 2:14",
+      "chapter": 2,
+      "verse": 14,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:14",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "344fa8eb-7477-4fd0-81cc-8ceac622c154",
+      "reference": "Song Of Songs 2:15",
+      "chapter": 2,
+      "verse": 15,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:15",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "ce2ecc9b-8352-49b8-98d4-f7d1e94219e9",
+      "reference": "Song Of Songs 2:16",
+      "chapter": 2,
+      "verse": 16,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:16",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "b8711015-785e-4a7d-b0fd-9ca647709f85",
+      "reference": "Song Of Songs 2:2",
+      "chapter": 2,
+      "verse": 2,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:2",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "07b6cefe-530b-47bd-8c59-22ca192c2a01",
+      "reference": "Song Of Songs 2:3",
+      "chapter": 2,
+      "verse": 3,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:3",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "57554cbb-5411-4c4b-b898-9307f8a8398e",
+      "reference": "Song Of Songs 2:4",
+      "chapter": 2,
+      "verse": 4,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:4",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "fe03757e-5130-4725-88a2-793e8d239430",
+      "reference": "Song Of Songs 2:5",
+      "chapter": 2,
+      "verse": 5,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:5",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "9497b61c-2a3e-4c13-af41-d7f8e8e86269",
+      "reference": "Song Of Songs 2:6",
+      "chapter": 2,
+      "verse": 6,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:6",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "668e6346-01e9-4668-93c4-7cf1f222c72e",
+      "reference": "Song Of Songs 2:7",
+      "chapter": 2,
+      "verse": 7,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:7",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "2f66f001-72cd-44ae-8034-80e55eba6d64",
+      "reference": "Song Of Songs 2:8",
+      "chapter": 2,
+      "verse": 8,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:8",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "06bd1f4f-c0c9-42b4-a1d1-faf0398c43dc",
+      "reference": "Song Of Songs 2:9",
+      "chapter": 2,
+      "verse": 9,
+      "english_verse_exists": true,
+      "stored_hebrew": "2:9",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 16,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "b2be588d-a037-43ca-80c8-d4c0a1177a70",
+      "reference": "Song Of Songs 3:1",
+      "chapter": 3,
+      "verse": 1,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:1",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "e5584ebf-5181-4d08-b117-c804b850361d",
+      "reference": "Song Of Songs 3:10",
+      "chapter": 3,
+      "verse": 10,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:10",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "0e4dca6f-d2c2-4953-b8bf-f0341342364e",
+      "reference": "Song Of Songs 3:11",
+      "chapter": 3,
+      "verse": 11,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:11",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "7e197d12-ed23-4a85-b3db-42b4dd0b24a6",
+      "reference": "Song Of Songs 3:12",
+      "chapter": 3,
+      "verse": 12,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:12",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "951ddfb2-8bd1-4d56-9e7a-61ec90df4e69",
+      "reference": "Song Of Songs 3:13",
+      "chapter": 3,
+      "verse": 13,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:13",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "6ee0b5b7-97d9-45c2-b80d-8af837f2de1d",
+      "reference": "Song Of Songs 3:14",
+      "chapter": 3,
+      "verse": 14,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:14",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "b5b45e2a-a7c5-44bf-8852-6e9a883e81cb",
+      "reference": "Song Of Songs 3:15",
+      "chapter": 3,
+      "verse": 15,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:15",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "b7bedadc-6e11-49ba-bb32-1ef62407497a",
+      "reference": "Song Of Songs 3:16",
+      "chapter": 3,
+      "verse": 16,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:16",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "99827562-41dc-49b9-a1b4-556df2a78447",
+      "reference": "Song Of Songs 3:17",
+      "chapter": 3,
+      "verse": 17,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:17",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "1a79210e-785f-43bd-933a-5400e4ba0397",
+      "reference": "Song Of Songs 3:18",
+      "chapter": 3,
+      "verse": 18,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:18",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "7f84802d-14c1-486f-b5e3-b5b2ece64192",
+      "reference": "Song Of Songs 3:19",
+      "chapter": 3,
+      "verse": 19,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:19",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "0c47a536-24b8-4fb7-bb80-19a676747305",
+      "reference": "Song Of Songs 3:2",
+      "chapter": 3,
+      "verse": 2,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:2",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "29e91d2b-9ceb-4a76-aaef-435cab6feaac",
+      "reference": "Song Of Songs 3:20",
+      "chapter": 3,
+      "verse": 20,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:20",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "5bf68978-0de0-4da8-88e2-7676fbebb180",
+      "reference": "Song Of Songs 3:21",
+      "chapter": 3,
+      "verse": 21,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:21",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "a8e4bcc8-240a-4404-a1d9-47c347a85f55",
+      "reference": "Song Of Songs 3:22",
+      "chapter": 3,
+      "verse": 22,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:22",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "a16a5ecd-7adb-4f57-b77a-d848bffd32f0",
+      "reference": "Song Of Songs 3:23",
+      "chapter": 3,
+      "verse": 23,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:23",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "4707cb80-d9a3-4640-8c26-e87090ae4aa0",
+      "reference": "Song Of Songs 3:3",
+      "chapter": 3,
+      "verse": 3,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:3",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "17a2a4e5-3efe-4968-bc2e-acc4c701f8ea",
+      "reference": "Song Of Songs 3:4",
+      "chapter": 3,
+      "verse": 4,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:4",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "d562da32-6db1-4b99-867b-742ede0ae545",
+      "reference": "Song Of Songs 3:5",
+      "chapter": 3,
+      "verse": 5,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:5",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "19dac4e9-3cdc-48b1-906e-416075c08962",
+      "reference": "Song Of Songs 3:6",
+      "chapter": 3,
+      "verse": 6,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:6",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "3424a5cc-1341-4a74-aa25-4850980b7a07",
+      "reference": "Song Of Songs 3:7",
+      "chapter": 3,
+      "verse": 7,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:7",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "47dcad1a-3df8-4dd2-a276-28989c6c8d7c",
+      "reference": "Song Of Songs 3:8",
+      "chapter": 3,
+      "verse": 8,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:8",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "623eac1e-db45-429b-9cd8-8a5bb20e41ee",
+      "reference": "Song Of Songs 3:9",
+      "chapter": 3,
+      "verse": 9,
+      "english_verse_exists": true,
+      "stored_hebrew": "3:9",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 23,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "bf55c5ad-7892-4617-abe4-7261357287ad",
+      "reference": "Song Of Songs 4:1",
+      "chapter": 4,
+      "verse": 1,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:1",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "68d55c67-f328-4a84-8989-8966ef0e84ef",
+      "reference": "Song Of Songs 4:10",
+      "chapter": 4,
+      "verse": 10,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:10",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "b88fadc6-90aa-40da-a329-0b8e12297085",
+      "reference": "Song Of Songs 4:11",
+      "chapter": 4,
+      "verse": 11,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:11",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "784a3e52-0579-4d20-a4df-46a4c47c2cdf",
+      "reference": "Song Of Songs 4:12",
+      "chapter": 4,
+      "verse": 12,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:12",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "ad671c53-fc24-49d6-893b-538a1cf651fd",
+      "reference": "Song Of Songs 4:13",
+      "chapter": 4,
+      "verse": 13,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:13",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "33175686-787d-4047-b9cc-8e896c09bd82",
+      "reference": "Song Of Songs 4:14",
+      "chapter": 4,
+      "verse": 14,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:14",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "4d6645ff-3b20-4046-b139-09af707c7d5a",
+      "reference": "Song Of Songs 4:15",
+      "chapter": 4,
+      "verse": 15,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:15",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "55ca1dd8-fd58-45f4-b763-c2bff67e111a",
+      "reference": "Song Of Songs 4:16",
+      "chapter": 4,
+      "verse": 16,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:16",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "0d3a832f-9a32-493e-be72-9a60672bab21",
+      "reference": "Song Of Songs 4:17",
+      "chapter": 4,
+      "verse": 17,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:17",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "5003a78a-6951-42ac-9874-dd858b86a636",
+      "reference": "Song Of Songs 4:18",
+      "chapter": 4,
+      "verse": 18,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:18",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "613751b7-aa27-414b-99f4-155eae381ab0",
+      "reference": "Song Of Songs 4:19",
+      "chapter": 4,
+      "verse": 19,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:19",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "5fa048e9-8bf4-440e-a110-41dc09574ea5",
+      "reference": "Song Of Songs 4:2",
+      "chapter": 4,
+      "verse": 2,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:2",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "fdc1cacc-6f93-4efc-9254-b9e47bcf8793",
+      "reference": "Song Of Songs 4:20",
+      "chapter": 4,
+      "verse": 20,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:20",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "4cd47e06-70cb-4127-b286-a53943de3298",
+      "reference": "Song Of Songs 4:21",
+      "chapter": 4,
+      "verse": 21,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:21",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "94e77f5b-71ac-4912-8bd3-ddf2c3bc5d55",
+      "reference": "Song Of Songs 4:3",
+      "chapter": 4,
+      "verse": 3,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:3",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "505f1507-e39c-4735-a1a8-a93b108d71ae",
+      "reference": "Song Of Songs 4:4",
+      "chapter": 4,
+      "verse": 4,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:4",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "ea183078-c293-4280-be69-542f05d09aaf",
+      "reference": "Song Of Songs 4:5",
+      "chapter": 4,
+      "verse": 5,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:5",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "613a1590-9ad6-4cec-a322-4c15013185de",
+      "reference": "Song Of Songs 4:6",
+      "chapter": 4,
+      "verse": 6,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:6",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "9dd630e5-f18e-4391-b877-87302ec7b216",
+      "reference": "Song Of Songs 4:7",
+      "chapter": 4,
+      "verse": 7,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:7",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "a981949b-9f9f-46e1-a25e-a92ec5c668cc",
+      "reference": "Song Of Songs 4:8",
+      "chapter": 4,
+      "verse": 8,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:8",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "8980cd75-9c80-4e86-9b50-634fd04f0f55",
+      "reference": "Song Of Songs 4:9",
+      "chapter": 4,
+      "verse": 9,
+      "english_verse_exists": true,
+      "stored_hebrew": "4:9",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 21,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "0466a87d-fac4-4727-852d-331ad569b9ac",
+      "reference": "Song Of Songs 5:1",
+      "chapter": 5,
+      "verse": 1,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:1",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "25248693-a906-40da-8a0f-7ce1a8946fa4",
+      "reference": "Song Of Songs 5:10",
+      "chapter": 5,
+      "verse": 10,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:10",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "f0a06d06-247f-4752-9ec8-ba270f3c20fa",
+      "reference": "Song Of Songs 5:11",
+      "chapter": 5,
+      "verse": 11,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:11",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "53edac02-1bfc-4ddf-a93d-71294a2c8772",
+      "reference": "Song Of Songs 5:12",
+      "chapter": 5,
+      "verse": 12,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:12",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "e6d28f5b-05d7-4588-b6a0-5819782aecbc",
+      "reference": "Song Of Songs 5:13",
+      "chapter": 5,
+      "verse": 13,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:13",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "f964b1af-14a3-4b59-bcb1-fba6214fe859",
+      "reference": "Song Of Songs 5:2",
+      "chapter": 5,
+      "verse": 2,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:2",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "8d435b62-4974-48b7-b5ea-639b1a8ed356",
+      "reference": "Song Of Songs 5:3",
+      "chapter": 5,
+      "verse": 3,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:3",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "86778ac7-b3a4-4d8c-91d2-39bbb0e2870b",
+      "reference": "Song Of Songs 5:4",
+      "chapter": 5,
+      "verse": 4,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:4",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "3a05376b-d5a1-4085-b030-f7d90ee4881d",
+      "reference": "Song Of Songs 5:5",
+      "chapter": 5,
+      "verse": 5,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:5",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "272fcf1f-b90f-4d64-b7ab-7f839b1d0ed4",
+      "reference": "Song Of Songs 5:6",
+      "chapter": 5,
+      "verse": 6,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:6",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "197eb561-71a1-47ef-81fe-eed463984e43",
+      "reference": "Song Of Songs 5:7",
+      "chapter": 5,
+      "verse": 7,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:7",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "ba8fbb00-e597-4a85-938d-1a13dbd97d1e",
+      "reference": "Song Of Songs 5:8",
+      "chapter": 5,
+      "verse": 8,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:8",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "b186808a-ed4a-45f4-836b-c198dc355768",
+      "reference": "Song Of Songs 5:9",
+      "chapter": 5,
+      "verse": 9,
+      "english_verse_exists": true,
+      "stored_hebrew": "5:9",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "e96573b6-186e-4f4f-befd-14a2919a69ac",
+      "reference": "Song Of Songs 6:1",
+      "chapter": 6,
+      "verse": 1,
+      "english_verse_exists": true,
+      "stored_hebrew": "6:1",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "3cb37f3d-e029-4c1e-aa64-87ab44b4fdc6",
+      "reference": "Song Of Songs 6:10",
+      "chapter": 6,
+      "verse": 10,
+      "english_verse_exists": true,
+      "stored_hebrew": "6:10",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "d88500c6-9649-4fc8-873d-36f2a531d112",
+      "reference": "Song Of Songs 6:11",
+      "chapter": 6,
+      "verse": 11,
+      "english_verse_exists": true,
+      "stored_hebrew": "6:11",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "8dede5b7-bd4b-4b26-afce-1339460ba4ae",
+      "reference": "Song Of Songs 6:12",
+      "chapter": 6,
+      "verse": 12,
+      "english_verse_exists": true,
+      "stored_hebrew": "6:12",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "c09a1dfe-d81a-41a0-9616-48d31bab0e6b",
+      "reference": "Song Of Songs 6:13",
+      "chapter": 6,
+      "verse": 13,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:1",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "30b86f31-0802-43c9-a16e-28f40784a1d2",
+      "reference": "Song Of Songs 6:14",
+      "chapter": 6,
+      "verse": 14,
+      "english_verse_exists": false,
+      "stored_hebrew": "6:14",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "5807cc9f-e44f-4079-8295-958313e2bade",
+      "reference": "Song Of Songs 6:15",
+      "chapter": 6,
+      "verse": 15,
+      "english_verse_exists": false,
+      "stored_hebrew": "6:15",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "4f54bdea-0406-4426-88a0-9d271aeee567",
+      "reference": "Song Of Songs 6:16",
+      "chapter": 6,
+      "verse": 16,
+      "english_verse_exists": false,
+      "stored_hebrew": "6:16",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "45f6b72e-1e75-48ff-bd59-cc19e4b94af6",
+      "reference": "Song Of Songs 6:17",
+      "chapter": 6,
+      "verse": 17,
+      "english_verse_exists": false,
+      "stored_hebrew": "6:17",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "50129e6e-e522-4425-a7b8-77bcc63af1e8",
+      "reference": "Song Of Songs 6:18",
+      "chapter": 6,
+      "verse": 18,
+      "english_verse_exists": false,
+      "stored_hebrew": "6:18",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "8a269953-f536-402e-ad8c-2c0d8b214099",
+      "reference": "Song Of Songs 6:19",
+      "chapter": 6,
+      "verse": 19,
+      "english_verse_exists": false,
+      "stored_hebrew": "6:19",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "89e95c02-8623-4c7c-b1b0-86d3a47afde0",
+      "reference": "Song Of Songs 6:2",
+      "chapter": 6,
+      "verse": 2,
+      "english_verse_exists": true,
+      "stored_hebrew": "6:2",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "1fa254e9-43c3-4972-8d90-26256699d3c2",
+      "reference": "Song Of Songs 6:20",
+      "chapter": 6,
+      "verse": 20,
+      "english_verse_exists": false,
+      "stored_hebrew": "6:20",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "0239abde-3bf6-4ca8-b000-d0d525a97bc1",
+      "reference": "Song Of Songs 6:3",
+      "chapter": 6,
+      "verse": 3,
+      "english_verse_exists": true,
+      "stored_hebrew": "6:3",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "8e4c1b30-9fdf-4210-b079-2203e8a47330",
+      "reference": "Song Of Songs 6:4",
+      "chapter": 6,
+      "verse": 4,
+      "english_verse_exists": true,
+      "stored_hebrew": "6:4",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "24e29ec7-5a42-4036-83ff-1782c90ae189",
+      "reference": "Song Of Songs 6:5",
+      "chapter": 6,
+      "verse": 5,
+      "english_verse_exists": true,
+      "stored_hebrew": "6:5",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "47816803-1315-442c-a6bc-c2b43d5078d8",
+      "reference": "Song Of Songs 6:6",
+      "chapter": 6,
+      "verse": 6,
+      "english_verse_exists": true,
+      "stored_hebrew": "6:6",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "b7be7b66-1bc4-4bd3-b1fb-9882469cea50",
+      "reference": "Song Of Songs 6:7",
+      "chapter": 6,
+      "verse": 7,
+      "english_verse_exists": true,
+      "stored_hebrew": "6:7",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "0e15d40e-7a05-4745-a9e2-6fd122c4052c",
+      "reference": "Song Of Songs 6:8",
+      "chapter": 6,
+      "verse": 8,
+      "english_verse_exists": true,
+      "stored_hebrew": "6:8",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "0d2a262f-b3e2-4737-a18f-99505e5d4e1c",
+      "reference": "Song Of Songs 6:9",
+      "chapter": 6,
+      "verse": 9,
+      "english_verse_exists": true,
+      "stored_hebrew": "6:9",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 20,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "484c209a-b7a6-47a3-82f5-4145f65310c5",
+      "reference": "Song Of Songs 7:1",
+      "chapter": 7,
+      "verse": 1,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:2",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "88fe0f9a-f067-4308-ba24-4acef856c5bf",
+      "reference": "Song Of Songs 7:10",
+      "chapter": 7,
+      "verse": 10,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:11",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "6ed399ce-c20c-437f-bdf1-dfd7eba30e49",
+      "reference": "Song Of Songs 7:11",
+      "chapter": 7,
+      "verse": 11,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:12",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "6b1224ab-5c1c-4e88-88b8-789d571aa360",
+      "reference": "Song Of Songs 7:12",
+      "chapter": 7,
+      "verse": 12,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:13",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "3f34d15c-c38c-45fc-a115-215af10d4817",
+      "reference": "Song Of Songs 7:13",
+      "chapter": 7,
+      "verse": 13,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:14",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "b7b5e905-115e-4f5c-9e27-5119fee2aa30",
+      "reference": "Song Of Songs 7:14",
+      "chapter": 7,
+      "verse": 14,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:14",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "de1abc7f-6181-4124-bb9b-c5d862eb59aa",
+      "reference": "Song Of Songs 7:15",
+      "chapter": 7,
+      "verse": 15,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:15",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "41167e6f-0095-48f2-997e-badecc28c1a4",
+      "reference": "Song Of Songs 7:16",
+      "chapter": 7,
+      "verse": 16,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:16",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "138acbc7-cb40-4073-9a8c-7c4fd360d4f2",
+      "reference": "Song Of Songs 7:17",
+      "chapter": 7,
+      "verse": 17,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:17",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "0170702c-9734-444d-8c14-d546042d318a",
+      "reference": "Song Of Songs 7:18",
+      "chapter": 7,
+      "verse": 18,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:18",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "f577e47d-57c7-42dc-85b8-9c9c0eb99b05",
+      "reference": "Song Of Songs 7:19",
+      "chapter": 7,
+      "verse": 19,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:19",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "2979a7f2-751c-4c72-8a95-9a8fd631ee9c",
+      "reference": "Song Of Songs 7:2",
+      "chapter": 7,
+      "verse": 2,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:3",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "98541cfc-aa4e-4c04-820e-33b9f4c429fd",
+      "reference": "Song Of Songs 7:20",
+      "chapter": 7,
+      "verse": 20,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:20",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "1bf7e741-38ca-46fb-ad08-5faf253a1bdc",
+      "reference": "Song Of Songs 7:21",
+      "chapter": 7,
+      "verse": 21,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:21",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "30a861a5-2287-492d-9dd2-e3500fbf4f3e",
+      "reference": "Song Of Songs 7:22",
+      "chapter": 7,
+      "verse": 22,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:22",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "ac0ed4bf-1524-4936-a26a-6be1e958f7d2",
+      "reference": "Song Of Songs 7:23",
+      "chapter": 7,
+      "verse": 23,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:23",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "ea4a1c23-9876-4459-b973-d09ba1573268",
+      "reference": "Song Of Songs 7:24",
+      "chapter": 7,
+      "verse": 24,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:24",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "b47bf83a-b3b7-453c-81e0-14ed74be36ca",
+      "reference": "Song Of Songs 7:25",
+      "chapter": 7,
+      "verse": 25,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:25",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "964d35ba-7af8-41b3-96cf-e8fe1a65b9b4",
+      "reference": "Song Of Songs 7:26",
+      "chapter": 7,
+      "verse": 26,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:26",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "0adac1ee-9b37-474e-ac57-ad558940223c",
+      "reference": "Song Of Songs 7:27",
+      "chapter": 7,
+      "verse": 27,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:27",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "c5824b4e-7e73-4f07-98a0-1b550b3c2855",
+      "reference": "Song Of Songs 7:28",
+      "chapter": 7,
+      "verse": 28,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:28",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "3e5b3a42-95f5-4387-b38e-c18baf74035a",
+      "reference": "Song Of Songs 7:29",
+      "chapter": 7,
+      "verse": 29,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:29",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "9eb46a10-e737-4fe9-9682-fefd1a0092e8",
+      "reference": "Song Of Songs 7:3",
+      "chapter": 7,
+      "verse": 3,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:4",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "efcc0888-809b-4830-a117-7ce4e14e0d65",
+      "reference": "Song Of Songs 7:30",
+      "chapter": 7,
+      "verse": 30,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:30",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "56d3fd96-0167-4bb2-a068-df4bb7ef94c0",
+      "reference": "Song Of Songs 7:31",
+      "chapter": 7,
+      "verse": 31,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:31",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "ee2bf390-9f45-42f2-aa29-801f125cd877",
+      "reference": "Song Of Songs 7:32",
+      "chapter": 7,
+      "verse": 32,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:32",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "9f239b13-46f4-49f7-8d5a-4fd62d942e2a",
+      "reference": "Song Of Songs 7:33",
+      "chapter": 7,
+      "verse": 33,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:33",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "78d277aa-6a35-475e-ab7b-46ffa848aeb5",
+      "reference": "Song Of Songs 7:34",
+      "chapter": 7,
+      "verse": 34,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:34",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "eb450700-7bb2-4a53-84e6-8df7c2b42ebb",
+      "reference": "Song Of Songs 7:35",
+      "chapter": 7,
+      "verse": 35,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:35",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "767666fd-97b1-4d0a-a3fd-77a62bb4eb06",
+      "reference": "Song Of Songs 7:36",
+      "chapter": 7,
+      "verse": 36,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:36",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "f8e0b38c-056c-44db-9f03-0f1ad7341272",
+      "reference": "Song Of Songs 7:37",
+      "chapter": 7,
+      "verse": 37,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:37",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "219874ae-c0c5-4be5-8c6d-75bf80cf8f12",
+      "reference": "Song Of Songs 7:38",
+      "chapter": 7,
+      "verse": 38,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:38",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "2aa59480-5d63-4de9-b369-6fd389e306ad",
+      "reference": "Song Of Songs 7:39",
+      "chapter": 7,
+      "verse": 39,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:39",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "ef477cd7-3d89-4ef2-98f7-91d6431d89fc",
+      "reference": "Song Of Songs 7:4",
+      "chapter": 7,
+      "verse": 4,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:5",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "8db99c6f-7934-485c-bb2f-90b197f8f3c9",
+      "reference": "Song Of Songs 7:40",
+      "chapter": 7,
+      "verse": 40,
+      "english_verse_exists": false,
+      "stored_hebrew": "7:40",
+      "has_oracle": false,
+      "category": "phantom",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "cc96cb1a-9828-4c94-b896-a3eebe2cf25f",
+      "reference": "Song Of Songs 7:5",
+      "chapter": 7,
+      "verse": 5,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:6",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "3843af56-5e5d-4ba2-8270-fa878dfe7cdb",
+      "reference": "Song Of Songs 7:6",
+      "chapter": 7,
+      "verse": 6,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:7",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "9f406ea1-fb56-4b4f-bf2a-cbdaa63fc1b9",
+      "reference": "Song Of Songs 7:7",
+      "chapter": 7,
+      "verse": 7,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:8",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "3ca92ada-1ff9-4522-af6b-f67e5dde14a8",
+      "reference": "Song Of Songs 7:8",
+      "chapter": 7,
+      "verse": 8,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:9",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "2aa0a1f8-146e-4504-b97f-237172a97a4e",
+      "reference": "Song Of Songs 7:9",
+      "chapter": 7,
+      "verse": 9,
+      "english_verse_exists": true,
+      "stored_hebrew": "7:10",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 40,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "6c3f063c-b805-4de1-b217-d811cb37f2cd",
+      "reference": "Song Of Songs 8:1",
+      "chapter": 8,
+      "verse": 1,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:1",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "b74f14a2-47af-40b2-bc63-e5578d42bd80",
+      "reference": "Song Of Songs 8:10",
+      "chapter": 8,
+      "verse": 10,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:10",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "1be2a4e0-6bdd-4c96-a996-4534b736e797",
+      "reference": "Song Of Songs 8:11",
+      "chapter": 8,
+      "verse": 11,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:11",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "9c5c5e7a-ae83-4dac-8fb9-5dbbf606bb2e",
+      "reference": "Song Of Songs 8:12",
+      "chapter": 8,
+      "verse": 12,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:12",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "24733741-e70b-4dfe-8ba1-7926490e71a1",
+      "reference": "Song Of Songs 8:13",
+      "chapter": 8,
+      "verse": 13,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:13",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "c7822d87-9490-42e9-9f30-2806ddf0b306",
+      "reference": "Song Of Songs 8:2",
+      "chapter": 8,
+      "verse": 2,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:2",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "1d6b6cc8-3a11-4598-b55e-e6592f301b91",
+      "reference": "Song Of Songs 8:3",
+      "chapter": 8,
+      "verse": 3,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:3",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "e003c80a-0fb3-406e-aad1-e61790455ef2",
+      "reference": "Song Of Songs 8:4",
+      "chapter": 8,
+      "verse": 4,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:4",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "59bf7ace-bf2e-4a3b-95d5-7105cad6fdd1",
+      "reference": "Song Of Songs 8:5",
+      "chapter": 8,
+      "verse": 5,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:5",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "c4e34882-a2e6-4975-944d-4547c069b2fd",
+      "reference": "Song Of Songs 8:6",
+      "chapter": 8,
+      "verse": 6,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:6",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "2d22e964-0664-4e17-b783-d286b469bf23",
+      "reference": "Song Of Songs 8:7",
+      "chapter": 8,
+      "verse": 7,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:7",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "7f537254-9004-48e7-bf0e-76088481f2bf",
+      "reference": "Song Of Songs 8:8",
+      "chapter": 8,
+      "verse": 8,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:8",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    },
+    {
+      "id": "72c2de69-2766-4ead-850d-4dd631dc7ca6",
+      "reference": "Song Of Songs 8:9",
+      "chapter": 8,
+      "verse": 9,
+      "english_verse_exists": true,
+      "stored_hebrew": "8:9",
+      "has_oracle": true,
+      "category": "repairable",
+      "one_corinthians_max_verse": 13,
+      "source_language": "hebrew",
+      "translation_style": "theological",
+      "generation_mode": "auto",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      }
+    }
+  ]
+}

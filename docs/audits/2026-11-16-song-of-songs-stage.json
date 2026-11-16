@@ -1,0 +1,1014 @@
+{
+  "generated_at": "2026-11-16T09:52:10.407Z",
+  "table": "_aiv_song_stage",
+  "rows": [
+    {
+      "id": "f989506b-5c8e-4d38-a9d2-c656ec41a2a0",
+      "reference": "Song Of Songs 1:1",
+      "original_text": "שִׁ֥יר הַ/שִּׁירִ֖ים אֲשֶׁ֥ר לִ/שְׁלֹמֹֽה",
+      "transliteration": "shir shir a.sher she.lo.moh",
+      "stored_chapter": 1,
+      "stored_verse": 1,
+      "token_count": 4
+    },
+    {
+      "id": "4a05e387-4075-4890-9ffe-b4b0f3a4a955",
+      "reference": "Song Of Songs 1:10",
+      "original_text": "נָאו֤וּ לְחָיַ֨יִ/ךְ֙ בַּ/תֹּרִ֔ים צַוָּארֵ֖/ךְ בַּ/חֲרוּזִֽים",
+      "transliteration": "na.ah le.chi tor tsav.var cha.ruz",
+      "stored_chapter": 1,
+      "stored_verse": 10,
+      "token_count": 5
+    },
+    {
+      "id": "611b8ced-5ee4-4033-8f4a-a6d37bc97f23",
+      "reference": "Song Of Songs 1:11",
+      "original_text": "תּוֹרֵ֤י זָהָב֙ נַעֲשֶׂה לָּ֔/ךְ עִ֖ם נְקֻדּ֥וֹת הַ/כָּֽסֶף",
+      "transliteration": "tor za.hav asah im ne.qud.dah ke.seph",
+      "stored_chapter": 1,
+      "stored_verse": 11,
+      "token_count": 7
+    },
+    {
+      "id": "71d1cf0a-61e9-47d3-9817-a1272f1bdb35",
+      "reference": "Song Of Songs 1:12",
+      "original_text": "עַד שֶׁ֤/הַ/מֶּ֨לֶךְ֙ בִּ/מְסִבּ֔/וֹ נִרְדִּ֖/י נָתַ֥ן רֵיחֽ/וֹ",
+      "transliteration": "ad melek me.sav ne.red natan re.ach",
+      "stored_chapter": 1,
+      "stored_verse": 12,
+      "token_count": 6
+    },
+    {
+      "id": "bc91a10b-8608-45e1-8928-638a0eda1d52",
+      "reference": "Song Of Songs 1:13",
+      "original_text": "צְר֨וֹר הַ/מֹּ֤ר דּוֹדִ/י֙ לִ֔/י בֵּ֥ין שָׁדַ֖/י יָלִֽין",
+      "transliteration": "tse.ror mor dod ba.yin shad lun",
+      "stored_chapter": 1,
+      "stored_verse": 13,
+      "token_count": 7
+    },
+    {
+      "id": "88e6fc76-0403-4942-ab8d-ef5bedbcabc1",
+      "reference": "Song Of Songs 1:14",
+      "original_text": "אֶשְׁכֹּ֨ל הַ/כֹּ֤פֶר דּוֹדִ/י֙ לִ֔/י בְּ/כַרְמֵ֖י עֵ֥ין גֶּֽדִי",
+      "transliteration": "esh.kol kopher dod ke.rem en ge.di en ge.di",
+      "stored_chapter": 1,
+      "stored_verse": 14,
+      "token_count": 7
+    },
+    {
+      "id": "7c3a9c16-00e2-4d76-a5d2-d8ca95267727",
+      "reference": "Song Of Songs 1:15",
+      "original_text": "הִנָּ֤/ךְ יָפָה֙ רַעְיָתִ֔/י הִנָּ֥/ךְ יָפָ֖ה עֵינַ֥יִ/ךְ יוֹנִֽים",
+      "transliteration": "hen ya.pheh ra.yah hen ya.pheh a.yin yo.nah",
+      "stored_chapter": 1,
+      "stored_verse": 15,
+      "token_count": 7
+    },
+    {
+      "id": "ddd68c9d-3e17-444e-86a1-4cbb51bd6022",
+      "reference": "Song Of Songs 1:16",
+      "original_text": "הִנְּ/ךָ֨ יָפֶ֤ה דוֹדִ/י֙ אַ֣ף נָעִ֔ים אַף עַרְשֵׂ֖/נוּ רַעֲנָנָֽה",
+      "transliteration": "hen ya.pheh dod aph na.im aph e.re.s ra.an",
+      "stored_chapter": 1,
+      "stored_verse": 16,
+      "token_count": 8
+    },
+    {
+      "id": "c4ef2057-71d9-4baa-be6f-7fe091b338c1",
+      "reference": "Song Of Songs 1:17",
+      "original_text": "קֹר֤וֹת בָּתֵּ֨י/נוּ֙ אֲרָזִ֔ים רחיט/נו בְּרוֹתִֽים",
+      "transliteration": "qo.rah bayit e.rez re.chit be.rot",
+      "stored_chapter": 1,
+      "stored_verse": 17,
+      "token_count": 5
+    },
+    {
+      "id": "b7e77a61-56c8-4de7-a9ed-d6c532e2d1d3",
+      "reference": "Song Of Songs 1:2",
+      "original_text": "יִשָּׁקֵ֨/נִי֙ מִ/נְּשִׁיק֣וֹת פִּ֔י/הוּ כִּֽי טוֹבִ֥ים דֹּדֶ֖י/ךָ מִ/יָּֽיִן",
+      "transliteration": "na.shaq ne.shi.qah peh ki tov dod ya.yin",
+      "stored_chapter": 1,
+      "stored_verse": 2,
+      "token_count": 7
+    },
+    {
+      "id": "595ad406-b7c4-4b9a-b06e-5f1551b1ee20",
+      "reference": "Song Of Songs 1:3",
+      "original_text": "לְ/רֵ֨יחַ֙ שְׁמָנֶ֣י/ךָ טוֹבִ֔ים שֶׁ֖מֶן תּוּרַ֣ק שְׁמֶ֑/ךָ עַל כֵּ֖ן עֲלָמ֥וֹת אֲהֵבֽוּ/ךָ",
+      "transliteration": "re.ach she.men tov she.men ruq shem al ken al.mah a.hav",
+      "stored_chapter": 1,
+      "stored_verse": 3,
+      "token_count": 10
+    },
+    {
+      "id": "bf53313e-f154-4bfc-bc83-927d8cffcfcb",
+      "reference": "Song Of Songs 1:4",
+      "original_text": "מָשְׁכֵ֖/נִי אַחֲרֶ֣י/ךָ נָּר֑וּצָה הֱבִיאַ֨/נִי הַ/מֶּ֜לֶךְ חֲדָרָ֗י/ו נָגִ֤ילָה וְ/נִשְׂמְחָה֙ בָּ֔/ךְ נַזְכִּ֤ירָה דֹדֶ֨י/ךָ֙ מִ/יַּ֔יִן מֵישָׁרִ֖ים אֲהֵבֽוּ/ךָ",
+      "transliteration": "ma.shakh a.char ruts bo melek che.der gil samach za.khar dod ya.yin me.shar a.hav",
+      "stored_chapter": 1,
+      "stored_verse": 4,
+      "token_count": 14
+    },
+    {
+      "id": "a8cddd48-b926-432f-ba19-9cfe95f64616",
+      "reference": "Song Of Songs 1:5",
+      "original_text": "שְׁחוֹרָ֤ה אֲנִי֙ וְֽ/נָאוָ֔ה בְּנ֖וֹת יְרוּשָׁלִָ֑ם כְּ/אָהֳלֵ֣י קֵדָ֔ר כִּ/ירִיע֖וֹת שְׁלֹמֹֽה",
+      "transliteration": "sha.chor a.ni na.eh bat ye.ru.sha.laim o.hel qe.dar ye.ri.ah she.lo.moh",
+      "stored_chapter": 1,
+      "stored_verse": 5,
+      "token_count": 9
+    },
+    {
+      "id": "33599402-d519-4593-a144-e537138174da",
+      "reference": "Song Of Songs 1:6",
+      "original_text": "אַל תִּרְא֨וּ/נִי֙ שֶׁ/אֲנִ֣י שְׁחַרְחֹ֔רֶת שֶׁ/שֱּׁזָפַ֖תְ/נִי הַ/שָּׁ֑מֶשׁ בְּנֵ֧י אִמִּ֣/י נִֽחֲרוּ בִ֗/י שָׂמֻ֨/נִי֙ נֹטֵרָ֣ה אֶת הַ/כְּרָמִ֔ים כַּרְמִ֥/י שֶׁ/לִּ֖/י לֹ֥א נָטָֽרְתִּי",
+      "transliteration": "al raah a.ni she.char.cho.ret sha.zaph she.mesh ben em cha.rar sum na.tar et ke.rem ke.rem lo na.tar",
+      "stored_chapter": 1,
+      "stored_verse": 6,
+      "token_count": 18
+    },
+    {
+      "id": "f19c134f-2814-4d81-ba10-75a68bd568c6",
+      "reference": "Song Of Songs 1:7",
+      "original_text": "הַגִּ֣ידָ/ה לִּ֗/י שֶׁ֤/אָהֲבָה֙ נַפְשִׁ֔/י אֵיכָ֣ה תִרְעֶ֔ה אֵיכָ֖ה תַּרְבִּ֣יץ בַּֽ/צָּהֳרָ֑יִם שַׁ/לָּ/מָ֤ה אֶֽהְיֶה֙ כְּ/עֹ֣טְיָ֔ה עַ֖ל עֶדְרֵ֥י חֲבֵרֶֽי/ךָ",
+      "transliteration": "na.gad a.hav nephesh ekh bet-e.qed ha.ro.im ekh ra.vats tso.har mah hayah a.tah al e.der cha.ver",
+      "stored_chapter": 1,
+      "stored_verse": 7,
+      "token_count": 15
+    },
+    {
+      "id": "e8a1a00c-87ae-45e4-958e-e1f06d382b93",
+      "reference": "Song Of Songs 1:8",
+      "original_text": "אִם לֹ֤א תֵדְעִי֙ לָ֔/ךְ הַ/יָּפָ֖ה בַּ/נָּשִׁ֑ים צְֽאִי לָ֞/ךְ בְּ/עִקְבֵ֣י הַ/צֹּ֗אן וּ/רְעִי֙ אֶת גְּדִיֹּתַ֔יִ/ךְ עַ֖ל מִשְׁכְּנ֥וֹת הָ/רֹעִֽים",
+      "transliteration": "im lo yada ya.pheh ishah ya.tsa a.qev tson bet-e.qed ha.ro.im et ge.diy.yah al mish.kan bet-e.qed ha.ro.im",
+      "stored_chapter": 1,
+      "stored_verse": 8,
+      "token_count": 16
+    },
+    {
+      "id": "139dc623-c522-40d6-81ae-f2f2b3e52c31",
+      "reference": "Song Of Songs 1:9",
+      "original_text": "לְ/סֻסָתִ/י֙ בְּ/רִכְבֵ֣י פַרְעֹ֔ה דִּמִּיתִ֖י/ךְ רַעְיָתִֽ/י",
+      "transliteration": "su.sah re.khev par.oh da.mah ra.yah",
+      "stored_chapter": 1,
+      "stored_verse": 9,
+      "token_count": 5
+    },
+    {
+      "id": "03233453-b76a-4974-847c-fa5b0f23a538",
+      "reference": "Song Of Songs 2:1",
+      "original_text": "אֲנִי֙ חֲבַצֶּ֣לֶת הַ/שָּׁר֔וֹן שֽׁוֹשַׁנַּ֖ת הָ/עֲמָקִֽים",
+      "transliteration": "a.ni cha.vats.tse.let sha.ron shu.shan e.meq",
+      "stored_chapter": 2,
+      "stored_verse": 1,
+      "token_count": 5
+    },
+    {
+      "id": "61071a7c-cd74-4636-99b9-bd1f5ef80c7b",
+      "reference": "Song Of Songs 2:10",
+      "original_text": "עָנָ֥ה דוֹדִ֖/י וְ/אָ֣מַר לִ֑/י ק֥וּמִי לָ֛/ךְ רַעְיָתִ֥/י יָפָתִ֖/י וּ/לְכִי לָֽ/ךְ",
+      "transliteration": "anah dod amar qum ra.yah ya.pheh ya.lakh",
+      "stored_chapter": 2,
+      "stored_verse": 10,
+      "token_count": 10
+    },
+    {
+      "id": "d85076e0-cddd-49bf-913b-fbd159a59c64",
+      "reference": "Song Of Songs 2:11",
+      "original_text": "כִּֽי הִנֵּ֥ה ה/סתו עָבָ֑ר הַ/גֶּ֕שֶׁם חָלַ֖ף הָלַ֥ךְ לֽ/וֹ",
+      "transliteration": "ki hin.neh se.tav a.var ge.shem chalaph halak",
+      "stored_chapter": 2,
+      "stored_verse": 11,
+      "token_count": 8
+    },
+    {
+      "id": "fc234788-2864-46e5-831a-3ac878479fd0",
+      "reference": "Song Of Songs 2:12",
+      "original_text": "הַ/נִּצָּנִים֙ נִרְא֣וּ בָ/אָ֔רֶץ עֵ֥ת הַ/זָּמִ֖יר הִגִּ֑יעַ וְ/ק֥וֹל הַ/תּ֖וֹר נִשְׁמַ֥ע בְּ/אַרְצֵֽ/נוּ",
+      "transliteration": "nits.tsan raah erets et za.mir na.ga qol tor shama erets",
+      "stored_chapter": 2,
+      "stored_verse": 12,
+      "token_count": 10
+    },
+    {
+      "id": "ab7a09a4-fcf7-4273-af5b-34efb0d0d0d9",
+      "reference": "Song Of Songs 2:13",
+      "original_text": "הַ/תְּאֵנָה֙ חָֽנְטָ֣ה פַגֶּ֔י/הָ וְ/הַ/גְּפָנִ֥ים סְמָדַ֖ר נָ֣תְנוּ רֵ֑יחַ ק֥וּמִי לכי רַעְיָתִ֥/י יָפָתִ֖/י וּ/לְכִי לָֽ/ךְ",
+      "transliteration": "te.e.nah cha.nat pa.gah ge.phen se.ma.dar natan re.ach qum ya.lakh ra.yah ya.pheh ya.lakh",
+      "stored_chapter": 2,
+      "stored_verse": 13,
+      "token_count": 13
+    },
+    {
+      "id": "0a9d0e84-f54b-467e-8266-81fc18116f8e",
+      "reference": "Song Of Songs 2:14",
+      "original_text": "יוֹנָתִ֞/י בְּ/חַגְוֵ֣י הַ/סֶּ֗לַע בְּ/סֵ֨תֶר֙ הַ/מַּדְרֵגָ֔ה הַרְאִ֨י/נִי֙ אֶתּ מַרְאַ֔יִ/ךְ הַשְׁמִיעִ֖י/נִי אֶת קוֹלֵ֑/ךְ כִּי קוֹלֵ֥/ךְ עָרֵ֖ב וּ/מַרְאֵ֥י/ךְ נָאוֶֽה",
+      "transliteration": "yo.nah cha.gav se.la se.ter mad.re.gah raah et mar.eh shama et qol ki qol a.rev mar.eh na.eh",
+      "stored_chapter": 2,
+      "stored_verse": 14,
+      "token_count": 16
+    },
+    {
+      "id": "344fa8eb-7477-4fd0-81cc-8ceac622c154",
+      "reference": "Song Of Songs 2:15",
+      "original_text": "אֶֽחֱזוּ לָ֨/נוּ֙ שֽׁוּעָלִ֔ים שֽׁוּעָלִ֥ים קְטַנִּ֖ים מְחַבְּלִ֣ים כְּרָמִ֑ים וּ/כְרָמֵ֖י/נוּ סְמָדַֽר",
+      "transliteration": "a.chaz shu.al shu.al qa.tan cha.val ke.rem ke.rem se.ma.dar",
+      "stored_chapter": 2,
+      "stored_verse": 15,
+      "token_count": 9
+    },
+    {
+      "id": "ce2ecc9b-8352-49b8-98d4-f7d1e94219e9",
+      "reference": "Song Of Songs 2:16",
+      "original_text": "דּוֹדִ֥/י לִ/י֙ וַ/אֲנִ֣י ל֔/וֹ הָ/רֹעֶ֖ה בַּ/שּׁוֹשַׁנִּֽים",
+      "transliteration": "dod a.ni bet-e.qed ha.ro.im shu.shan",
+      "stored_chapter": 2,
+      "stored_verse": 16,
+      "token_count": 6
+    },
+    {
+      "id": "b8711015-785e-4a7d-b0fd-9ca647709f85",
+      "reference": "Song Of Songs 2:2",
+      "original_text": "כְּ/שֽׁוֹשַׁנָּה֙ בֵּ֣ין הַ/חוֹחִ֔ים כֵּ֥ן רַעְיָתִ֖/י בֵּ֥ין הַ/בָּנֽוֹת",
+      "transliteration": "shu.shan ba.yin cho.ach ken ra.yah ba.yin bat",
+      "stored_chapter": 2,
+      "stored_verse": 2,
+      "token_count": 7
+    },
+    {
+      "id": "07b6cefe-530b-47bd-8c59-22ca192c2a01",
+      "reference": "Song Of Songs 2:3",
+      "original_text": "כְּ/תַפּ֨וּחַ֙ בַּ/עֲצֵ֣י הַ/יַּ֔עַר כֵּ֥ן דּוֹדִ֖/י בֵּ֣ין הַ/בָּנִ֑ים בְּ/צִלּ/וֹ֙ חִמַּ֣דְתִּי וְ/יָשַׁ֔בְתִּי וּ/פִרְי֖/וֹ מָת֥וֹק לְ/חִכִּֽ/י",
+      "transliteration": "tap.pu.ach ets ya.ar ken dod ba.yin ben tsel cha.mad yashav pe.ri ma.toq chekh",
+      "stored_chapter": 2,
+      "stored_verse": 3,
+      "token_count": 13
+    },
+    {
+      "id": "57554cbb-5411-4c4b-b898-9307f8a8398e",
+      "reference": "Song Of Songs 2:4",
+      "original_text": "הֱבִיאַ֨/נִי֙ אֶל בֵּ֣ית הַ/יָּ֔יִן וְ/דִגְל֥/וֹ עָלַ֖/י אַהֲבָֽה",
+      "transliteration": "bo el bayit ya.yin de.gel al a.ha.vah",
+      "stored_chapter": 2,
+      "stored_verse": 4,
+      "token_count": 7
+    },
+    {
+      "id": "fe03757e-5130-4725-88a2-793e8d239430",
+      "reference": "Song Of Songs 2:5",
+      "original_text": "סַמְּכ֨וּ/נִי֙ בָּֽ/אֲשִׁישׁ֔וֹת רַפְּד֖וּ/נִי בַּ/תַּפּוּחִ֑ים כִּי חוֹלַ֥ת אַהֲבָ֖ה אָֽנִי",
+      "transliteration": "sa.makh a.shi.shah ra.phad tap.pu.ach ki cha.lah a.ha.vah a.ni",
+      "stored_chapter": 2,
+      "stored_verse": 5,
+      "token_count": 8
+    },
+    {
+      "id": "9497b61c-2a3e-4c13-af41-d7f8e8e86269",
+      "reference": "Song Of Songs 2:6",
+      "original_text": "שְׂמֹאל/וֹ֙ תַּ֣חַת לְ/רֹאשִׁ֔/י וִ/ימִינ֖/וֹ תְּחַבְּקֵֽ/נִי",
+      "transliteration": "se.mo.l ta.chat rosh ya.min cha.vaq",
+      "stored_chapter": 2,
+      "stored_verse": 6,
+      "token_count": 5
+    },
+    {
+      "id": "668e6346-01e9-4668-93c4-7cf1f222c72e",
+      "reference": "Song Of Songs 2:7",
+      "original_text": "הִשְׁבַּ֨עְתִּי אֶתְ/כֶ֜ם בְּנ֤וֹת יְרוּשָׁלִַ֨ם֙ בִּ/צְבָא֔וֹת א֖וֹ בְּ/אַיְל֣וֹת הַ/שָּׂדֶ֑ה אִם תָּעִ֧ירוּ וְֽ/אִם תְּעֽוֹרְר֛וּ אֶת הָ/אַהֲבָ֖ה עַ֥ד שֶׁ/תֶּחְפָּֽץ",
+      "transliteration": "shaba et bat ye.ru.sha.laim tse.vi o ay.ya.lah sa.day im ur im ur et a.ha.vah ad cha.phets",
+      "stored_chapter": 2,
+      "stored_verse": 7,
+      "token_count": 16
+    },
+    {
+      "id": "2f66f001-72cd-44ae-8034-80e55eba6d64",
+      "reference": "Song Of Songs 2:8",
+      "original_text": "ק֣וֹל דּוֹדִ֔/י הִנֵּה זֶ֖ה בָּ֑א מְדַלֵּג֙ עַל הֶ֣/הָרִ֔ים מְקַפֵּ֖ץ עַל הַ/גְּבָעֽוֹת",
+      "transliteration": "qol dod hin.neh zeh bo da.lag al har qa.phats al giv.ah",
+      "stored_chapter": 2,
+      "stored_verse": 8,
+      "token_count": 11
+    },
+    {
+      "id": "06bd1f4f-c0c9-42b4-a1d1-faf0398c43dc",
+      "reference": "Song Of Songs 2:9",
+      "original_text": "דּוֹמֶ֤ה דוֹדִ/י֙ לִ/צְבִ֔י א֖וֹ לְ/עֹ֣פֶר הָֽ/אַיָּלִ֑ים הִנֵּה זֶ֤ה עוֹמֵד֙ אַחַ֣ר כָּתְלֵ֔/נוּ מַשְׁגִּ֨יחַ֙ מִן הַֽ/חֲלֹּנ֔וֹת מֵצִ֖יץ מִן הַֽ/חֲרַכִּֽים",
+      "transliteration": "da.mah dod tse.vi o o.pher ay.yal hin.neh zeh amad a.char ko.tel sha.gach min chal.lon tsuts min che.rekh",
+      "stored_chapter": 2,
+      "stored_verse": 9,
+      "token_count": 17
+    },
+    {
+      "id": "b2be588d-a037-43ca-80c8-d4c0a1177a70",
+      "reference": "Song Of Songs 3:1",
+      "original_text": "עַל מִשְׁכָּבִ/י֙ בַּ/לֵּיל֔וֹת בִּקַּ֕שְׁתִּי אֵ֥ת שֶׁ/אָהֲבָ֖ה נַפְשִׁ֑/י בִּקַּשְׁתִּ֖י/ו וְ/לֹ֥א מְצָאתִֽי/ו",
+      "transliteration": "al mish.kav laylah baqash et a.hav nephesh baqash lo matsa",
+      "stored_chapter": 3,
+      "stored_verse": 1,
+      "token_count": 10
+    },
+    {
+      "id": "e5584ebf-5181-4d08-b117-c804b850361d",
+      "reference": "Song Of Songs 3:10",
+      "original_text": "עַמּוּדָי/ו֙ עָ֣שָׂה כֶ֔סֶף רְפִידָת֣/וֹ זָהָ֔ב מֶרְכָּב֖/וֹ אַרְגָּמָ֑ן תּוֹכ/וֹ֙ רָצ֣וּף אַהֲבָ֔ה מִ/בְּנ֖וֹת יְרוּשָׁלִָֽם",
+      "transliteration": "am.mud asah ke.seph re.phi.dah za.hav mer.kav ar.ga.man ta.vekh ra.tsaph a.ha.vah bat ye.ru.sha.laim",
+      "stored_chapter": 3,
+      "stored_verse": 10,
+      "token_count": 12
+    },
+    {
+      "id": "0e4dca6f-d2c2-4953-b8bf-f0341342364e",
+      "reference": "Song Of Songs 3:11",
+      "original_text": "צְאֶ֧ינָה וּֽ/רְאֶ֛ינָה בְּנ֥וֹת צִיּ֖וֹן בַּ/מֶּ֣לֶךְ שְׁלֹמֹ֑ה בָּ/עֲטָרָ֗ה שֶׁ/עִטְּרָה לּ֤/וֹ אִמּ/וֹ֙ בְּ/י֣וֹם חֲתֻנָּת֔/וֹ וּ/בְ/י֖וֹם שִׂמְחַ֥ת לִבּֽ/וֹ",
+      "transliteration": "ya.tsa raah bat tsiy.yon melek she.lo.moh a.ta.rah a.tar em yom cha.tun.nah yom sim.chah lev",
+      "stored_chapter": 3,
+      "stored_verse": 11,
+      "token_count": 15
+    },
+    {
+      "id": "0c47a536-24b8-4fb7-bb80-19a676747305",
+      "reference": "Song Of Songs 3:2",
+      "original_text": "אָק֨וּמָה נָּ֜א וַ/אֲסוֹבְבָ֣ה בָ/עִ֗יר בַּ/שְּׁוָקִים֙ וּ/בָ֣/רְחֹב֔וֹת אֲבַקְשָׁ֕ה אֵ֥ת שֶׁ/אָהֲבָ֖ה נַפְשִׁ֑/י בִּקַּשְׁתִּ֖י/ו וְ/לֹ֥א מְצָאתִֽי/ו",
+      "transliteration": "qum na sa.vav ir shuq re.chov baqash et a.hav nephesh baqash lo matsa",
+      "stored_chapter": 3,
+      "stored_verse": 2,
+      "token_count": 13
+    },
+    {
+      "id": "4707cb80-d9a3-4640-8c26-e87090ae4aa0",
+      "reference": "Song Of Songs 3:3",
+      "original_text": "מְצָא֨וּ/נִי֙ הַ/שֹּׁ֣מְרִ֔ים הַ/סֹּבְבִ֖ים בָּ/עִ֑יר אֵ֛ת שֶׁ/אָהֲבָ֥ה נַפְשִׁ֖/י רְאִיתֶֽם",
+      "transliteration": "matsa shamar sa.vav ir et a.hav nephesh raah",
+      "stored_chapter": 3,
+      "stored_verse": 3,
+      "token_count": 8
+    },
+    {
+      "id": "17a2a4e5-3efe-4968-bc2e-acc4c701f8ea",
+      "reference": "Song Of Songs 3:4",
+      "original_text": "כִּ/מְעַט֙ שֶׁ/עָבַ֣רְתִּי מֵ/הֶ֔ם עַ֣ד שֶֽׁ/מָּצָ֔אתִי אֵ֥ת שֶׁ/אָהֲבָ֖ה נַפְשִׁ֑/י אֲחַזְתִּי/ו֙ וְ/לֹ֣א אַרְפֶּ֔/נּוּ עַד שֶׁ֤/הֲבֵיאתִי/ו֙ אֶל בֵּ֣ית אִמִּ֔/י וְ/אֶל חֶ֖דֶר הוֹרָתִֽ/י",
+      "transliteration": "me.at a.var ad matsa et a.hav nephesh a.chaz lo ra.phah ad bo el bayit em el che.der ha.rah",
+      "stored_chapter": 3,
+      "stored_verse": 4,
+      "token_count": 19
+    },
+    {
+      "id": "d562da32-6db1-4b99-867b-742ede0ae545",
+      "reference": "Song Of Songs 3:5",
+      "original_text": "הִשְׁבַּ֨עְתִּי אֶתְ/כֶ֜ם בְּנ֤וֹת יְרוּשָׁלִַ֨ם֙ בִּ/צְבָא֔וֹת א֖וֹ בְּ/אַיְל֣וֹת הַ/שָּׂדֶ֑ה אִם תָּעִ֧ירוּ וְֽ/אִם תְּעֽוֹרְר֛וּ אֶת הָ/אַהֲבָ֖ה עַ֥ד שֶׁ/תֶּחְפָּֽץ",
+      "transliteration": "shaba et bat ye.ru.sha.laim tse.vi o ay.ya.lah sa.day im ur im ur et a.ha.vah ad cha.phets",
+      "stored_chapter": 3,
+      "stored_verse": 5,
+      "token_count": 16
+    },
+    {
+      "id": "19dac4e9-3cdc-48b1-906e-416075c08962",
+      "reference": "Song Of Songs 3:6",
+      "original_text": "מִ֣י זֹ֗את עֹלָה֙ מִן הַ/מִּדְבָּ֔ר כְּ/תִֽימֲר֖וֹת עָשָׁ֑ן מְקֻטֶּ֤רֶת מוֹר֙ וּ/לְבוֹנָ֔ה מִ/כֹּ֖ל אַבְקַ֥ת רוֹכֵֽל",
+      "transliteration": "mi zot a.lah min mid.bar ti.ma.rah a.shan qa.tar mor le.vo.nah kol a.va.qah ra.khal",
+      "stored_chapter": 3,
+      "stored_verse": 6,
+      "token_count": 13
+    },
+    {
+      "id": "3424a5cc-1341-4a74-aa25-4850980b7a07",
+      "reference": "Song Of Songs 3:7",
+      "original_text": "הִנֵּ֗ה מִטָּת/וֹ֙ שֶׁ/לִּ/שְׁלֹמֹ֔ה שִׁשִּׁ֥ים גִּבֹּרִ֖ים סָבִ֣יב לָ֑/הּ מִ/גִּבֹּרֵ֖י יִשְׂרָאֵֽל",
+      "transliteration": "hin.neh mit.tah she.lo.moh shish.shim gib.bor sa.viv gib.bor yisrael",
+      "stored_chapter": 3,
+      "stored_verse": 7,
+      "token_count": 9
+    },
+    {
+      "id": "47dcad1a-3df8-4dd2-a276-28989c6c8d7c",
+      "reference": "Song Of Songs 3:8",
+      "original_text": "כֻּלָּ/ם֙ אֲחֻ֣זֵי חֶ֔רֶב מְלֻמְּדֵ֖י מִלְחָמָ֑ה אִ֤ישׁ חַרְבּ/וֹ֙ עַל יְרֵכ֔/וֹ מִ/פַּ֖חַד בַּ/לֵּילּֽוֹת",
+      "transliteration": "kol a.chaz che.rev lamad mil.cha.mah ish che.rev al ya.rekh pa.chad laylah",
+      "stored_chapter": 3,
+      "stored_verse": 8,
+      "token_count": 11
+    },
+    {
+      "id": "623eac1e-db45-429b-9cd8-8a5bb20e41ee",
+      "reference": "Song Of Songs 3:9",
+      "original_text": "אַפִּרְי֗וֹן עָ֤שָׂה ל/וֹ֙ הַ/מֶּ֣לֶךְ שְׁלֹמֹ֔ה מֵ/עֲצֵ֖י הַ/לְּבָנֽוֹן",
+      "transliteration": "ap.pir.yon asah melek she.lo.moh ets le.va.non",
+      "stored_chapter": 3,
+      "stored_verse": 9,
+      "token_count": 7
+    },
+    {
+      "id": "bf55c5ad-7892-4617-abe4-7261357287ad",
+      "reference": "Song Of Songs 4:1",
+      "original_text": "הִנָּ֨/ךְ יָפָ֤ה רַעְיָתִ/י֙ הִנָּ֣/ךְ יָפָ֔ה עֵינַ֣יִ/ךְ יוֹנִ֔ים מִ/בַּ֖עַד לְ/צַמָּתֵ֑/ךְ שַׂעְרֵ/ךְ֙ כְּ/עֵ֣דֶר הָֽ/עִזִּ֔ים שֶׁ/גָּלְשׁ֖וּ מֵ/הַ֥ר גִּלְעָֽד",
+      "transliteration": "hen ya.pheh ra.yah hen ya.pheh a.yin yo.nah be.ad tsam.mah se.ar e.der ez ga.lash har gil.ad",
+      "stored_chapter": 4,
+      "stored_verse": 1,
+      "token_count": 15
+    },
+    {
+      "id": "68d55c67-f328-4a84-8989-8966ef0e84ef",
+      "reference": "Song Of Songs 4:10",
+      "original_text": "מַה יָּפ֥וּ דֹדַ֖יִ/ךְ אֲחֹתִ֣/י כַלָּ֑ה מַה טֹּ֤בוּ דֹדַ֨יִ/ךְ֙ מִ/יַּ֔יִן וְ/רֵ֥יחַ שְׁמָנַ֖יִ/ךְ מִ/כָּל בְּשָׂמִֽים",
+      "transliteration": "mah ya.phah dod a.chot kal.lah mah tov dod ya.yin re.ach she.men kol be.sem",
+      "stored_chapter": 4,
+      "stored_verse": 10,
+      "token_count": 13
+    },
+    {
+      "id": "b88fadc6-90aa-40da-a329-0b8e12297085",
+      "reference": "Song Of Songs 4:11",
+      "original_text": "נֹ֛פֶת תִּטֹּ֥פְנָה שִׂפְתוֹתַ֖יִ/ךְ כַּלָּ֑ה דְּבַ֤שׁ וְ/חָלָב֙ תַּ֣חַת לְשׁוֹנֵ֔/ךְ וְ/רֵ֥יחַ שַׂלְמֹתַ֖יִ/ךְ כְּ/רֵ֥יחַ לְבָנֽוֹן",
+      "transliteration": "no.phet na.taph sa.phah kal.lah de.vash cha.lav ta.chat la.shon re.ach sal.mah re.ach le.va.non",
+      "stored_chapter": 4,
+      "stored_verse": 11,
+      "token_count": 12
+    },
+    {
+      "id": "784a3e52-0579-4d20-a4df-46a4c47c2cdf",
+      "reference": "Song Of Songs 4:12",
+      "original_text": "גַּ֥ן נָע֖וּל אֲחֹתִ֣/י כַלָּ֑ה גַּ֥ל נָע֖וּל מַעְיָ֥ן חָתֽוּם",
+      "transliteration": "gan na.al a.chot kal.lah gal na.al ma.yan cha.tam",
+      "stored_chapter": 4,
+      "stored_verse": 12,
+      "token_count": 8
+    },
+    {
+      "id": "ad671c53-fc24-49d6-893b-538a1cf651fd",
+      "reference": "Song Of Songs 4:13",
+      "original_text": "שְׁלָחַ֨יִ/ךְ֙ פַּרְדֵּ֣ס רִמּוֹנִ֔ים עִ֖ם פְּרִ֣י מְגָדִ֑ים כְּפָרִ֖ים עִם נְרָדִֽים",
+      "transliteration": "she.lach par.des rim.mon im pe.ri me.ged kopher im ne.red",
+      "stored_chapter": 4,
+      "stored_verse": 13,
+      "token_count": 9
+    },
+    {
+      "id": "33175686-787d-4047-b9cc-8e896c09bd82",
+      "reference": "Song Of Songs 4:14",
+      "original_text": "נֵ֣רְדְּ וְ/כַרְכֹּ֗ם קָנֶה֙ וְ/קִנָּמ֔וֹן עִ֖ם כָּל עֲצֵ֣י לְבוֹנָ֑ה מֹ֚ר וַ/אֲהָל֔וֹת עִ֖ם כָּל רָאשֵׁ֥י בְשָׂמִֽים",
+      "transliteration": "ne.red kar.kom qa.neh qin.na.mon im kol ets le.vo.nah mor a.ha.lim im kol rosh be.sem",
+      "stored_chapter": 4,
+      "stored_verse": 14,
+      "token_count": 14
+    },
+    {
+      "id": "4d6645ff-3b20-4046-b139-09af707c7d5a",
+      "reference": "Song Of Songs 4:15",
+      "original_text": "מַעְיַ֣ן גַּנִּ֔ים בְּאֵ֖ר מַ֣יִם חַיִּ֑ים וְ/נֹזְלִ֖ים מִן לְבָנֽוֹן",
+      "transliteration": "ma.yan gan be.er ma.yim chay na.zal min le.va.non",
+      "stored_chapter": 4,
+      "stored_verse": 15,
+      "token_count": 8
+    },
+    {
+      "id": "55ca1dd8-fd58-45f4-b763-c2bff67e111a",
+      "reference": "Song Of Songs 4:16",
+      "original_text": "ע֤וּרִי צָפוֹן֙ וּ/ב֣וֹאִי תֵימָ֔ן הָפִ֥יחִי גַנִּ֖/י יִזְּל֣וּ בְשָׂמָ֑י/ו יָבֹ֤א דוֹדִ/י֙ לְ/גַנּ֔/וֹ וְ/יֹאכַ֖ל פְּרִ֥י מְגָדָֽי/ו",
+      "transliteration": "ur tsa.phon bo te.man pu.ach gan na.zal be.sem bo dod gan akal pe.ri me.ged",
+      "stored_chapter": 4,
+      "stored_verse": 16,
+      "token_count": 14
+    },
+    {
+      "id": "5fa048e9-8bf4-440e-a110-41dc09574ea5",
+      "reference": "Song Of Songs 4:2",
+      "original_text": "שִׁנַּ֨יִ/ךְ֙ כְּ/עֵ֣דֶר הַ/קְּצוּב֔וֹת שֶׁ/עָל֖וּ מִן הָ/רַחְצָ֑ה שֶׁ/כֻּלָּ/ם֙ מַתְאִימ֔וֹת וְ/שַׁכֻּלָ֖ה אֵ֥ין בָּ/הֶֽם",
+      "transliteration": "shen e.der qa.tsav a.lah min rach.tsah kol ta.am shak.kul a.yin",
+      "stored_chapter": 4,
+      "stored_verse": 2,
+      "token_count": 11
+    },
+    {
+      "id": "94e77f5b-71ac-4912-8bd3-ddf2c3bc5d55",
+      "reference": "Song Of Songs 4:3",
+      "original_text": "כְּ/ח֤וּט הַ/שָּׁנִי֙ שִׂפְתֹתַ֔יִ/ךְ וּ/מִדְבָּרֵ֖י/ךְ נָאוֶ֑ה כְּ/פֶ֤לַח הָֽ/רִמּוֹן֙ רַקָּתֵ֔/ךְ מִ/בַּ֖עַד לְ/צַמָּתֵֽ/ךְ",
+      "transliteration": "chut sha.ni sa.phah mid.bar na.eh pe.lach rim.mon raq.qah be.ad tsam.mah",
+      "stored_chapter": 4,
+      "stored_verse": 3,
+      "token_count": 10
+    },
+    {
+      "id": "505f1507-e39c-4735-a1a8-a93b108d71ae",
+      "reference": "Song Of Songs 4:4",
+      "original_text": "כְּ/מִגְדַּ֤ל דָּוִיד֙ צַוָּארֵ֔/ךְ בָּנ֖וּי לְ/תַלְפִּיּ֑וֹת אֶ֤לֶף הַ/מָּגֵן֙ תָּל֣וּי עָלָ֔י/ו כֹּ֖ל שִׁלְטֵ֥י הַ/גִּבּוֹרִֽים",
+      "transliteration": "mig.dal david tsav.var ba.nah tal.piy.yah e.leph ma.gen ta.lah al kol she.let gib.bor",
+      "stored_chapter": 4,
+      "stored_verse": 4,
+      "token_count": 12
+    },
+    {
+      "id": "ea183078-c293-4280-be69-542f05d09aaf",
+      "reference": "Song Of Songs 4:5",
+      "original_text": "שְׁנֵ֥י שָׁדַ֛יִ/ךְ כִּ/שְׁנֵ֥י עֳפָרִ֖ים תְּאוֹמֵ֣י צְבִיָּ֑ה הָ/רוֹעִ֖ים בַּ/שּׁוֹשַׁנִּֽים",
+      "transliteration": "she.na.yim shad she.na.yim o.pher ta.om tse.viy.yah bet-e.qed ha.ro.im shu.shan",
+      "stored_chapter": 4,
+      "stored_verse": 5,
+      "token_count": 8
+    },
+    {
+      "id": "613a1590-9ad6-4cec-a322-4c15013185de",
+      "reference": "Song Of Songs 4:6",
+      "original_text": "עַ֤ד שֶׁ/יָּפ֨וּחַ֙ הַ/יּ֔וֹם וְ/נָ֖סוּ הַ/צְּלָלִ֑ים אֵ֤לֶךְ לִ/י֙ אֶל הַ֣ר הַ/מּ֔וֹר וְ/אֶל גִּבְעַ֖ת הַ/לְּבוֹנָֽה",
+      "transliteration": "ad pu.ach yom nus tse.lel ya.lakh el har mor el giv.ah le.vo.nah",
+      "stored_chapter": 4,
+      "stored_verse": 6,
+      "token_count": 13
+    },
+    {
+      "id": "9dd630e5-f18e-4391-b877-87302ec7b216",
+      "reference": "Song Of Songs 4:7",
+      "original_text": "כֻּלָּ֤/ךְ יָפָה֙ רַעְיָתִ֔/י וּ/מ֖וּם אֵ֥ין בָּֽ/ךְ",
+      "transliteration": "kol ya.pheh ra.yah m.um a.yin",
+      "stored_chapter": 4,
+      "stored_verse": 7,
+      "token_count": 6
+    },
+    {
+      "id": "a981949b-9f9f-46e1-a25e-a92ec5c668cc",
+      "reference": "Song Of Songs 4:8",
+      "original_text": "אִתִּ֤/י מִ/לְּבָנוֹן֙ כַּלָּ֔ה אִתִּ֖/י מִ/לְּבָנ֣וֹן תָּב֑וֹאִי תָּשׁ֣וּרִי מֵ/רֹ֣אשׁ אֲמָנָ֗ה מֵ/רֹ֤אשׁ שְׂנִיר֙ וְ/חֶרְמ֔וֹן מִ/מְּעֹנ֣וֹת אֲרָי֔וֹת מֵֽ/הַרְרֵ֖י נְמֵרִֽים",
+      "transliteration": "et le.va.non kal.lah et le.va.non bo shur rosh a.ma.nah rosh she.nir cher.mon me.o.nah a.ri ha.rar na.mer",
+      "stored_chapter": 4,
+      "stored_verse": 8,
+      "token_count": 16
+    },
+    {
+      "id": "8980cd75-9c80-4e86-9b50-634fd04f0f55",
+      "reference": "Song Of Songs 4:9",
+      "original_text": "לִבַּבְתִּ֖/נִי אֲחֹתִ֣/י כַלָּ֑ה לִבַּבְתִּ֨י/נִי֙ ב/אחד מֵ/עֵינַ֔יִ/ךְ בְּ/אַחַ֥ד עֲנָ֖ק מִ/צַּוְּרֹנָֽיִ/ךְ",
+      "transliteration": "la.vav a.chot kal.lah la.vav e.chad a.yin e.chad a.naq tsav.var",
+      "stored_chapter": 4,
+      "stored_verse": 9,
+      "token_count": 9
+    },
+    {
+      "id": "0466a87d-fac4-4727-852d-331ad569b9ac",
+      "reference": "Song Of Songs 5:1",
+      "original_text": "בָּ֣אתִי לְ/גַנִּ/י֮ אֲחֹתִ֣/י כַלָּה֒ אָרִ֤יתִי מוֹרִ/י֙ עִם בְּשָׂמִ֔/י אָכַ֤לְתִּי יַעְרִ/י֙ עִם דִּבְשִׁ֔/י שָׁתִ֥יתִי יֵינִ֖/י עִם חֲלָבִ֑/י אִכְל֣וּ רֵעִ֔ים שְׁת֥וּ וְ/שִׁכְר֖וּ דּוֹדִֽים",
+      "transliteration": "bo gan a.chot kal.lah a.rah mor im ba.sam akal ya.ar im de.vash shatah ya.yin im cha.lav akal re.a shatah sha.khar dod",
+      "stored_chapter": 5,
+      "stored_verse": 1,
+      "token_count": 21
+    },
+    {
+      "id": "25248693-a906-40da-8a0f-7ce1a8946fa4",
+      "reference": "Song Of Songs 5:10",
+      "original_text": "דּוֹדִ֥/י צַח֙ וְ/אָד֔וֹם דָּג֖וּל מֵ/רְבָבָֽה",
+      "transliteration": "dod tsach a.dom da.gal re.va.vah",
+      "stored_chapter": 5,
+      "stored_verse": 10,
+      "token_count": 5
+    },
+    {
+      "id": "f0a06d06-247f-4752-9ec8-ba270f3c20fa",
+      "reference": "Song Of Songs 5:11",
+      "original_text": "רֹאשׁ֖/וֹ כֶּ֣תֶם פָּ֑ז קְוּצּוֹתָי/ו֙ תַּלְתַּלִּ֔ים שְׁחֹר֖וֹת כָּ/עוֹרֵֽב",
+      "transliteration": "rosh ke.tem paz qe.vuts.tsah tal.tal sha.chor o.rev",
+      "stored_chapter": 5,
+      "stored_verse": 11,
+      "token_count": 7
+    },
+    {
+      "id": "53edac02-1bfc-4ddf-a93d-71294a2c8772",
+      "reference": "Song Of Songs 5:12",
+      "original_text": "עֵינָ֕י/ו כְּ/יוֹנִ֖ים עַל אֲפִ֣יקֵי מָ֑יִם רֹֽחֲצוֹת֙ בֶּֽ/חָלָ֔ב יֹשְׁב֖וֹת עַל מִלֵּֽאת",
+      "transliteration": "a.yin yo.nah al a.phiq ma.yim ra.chats cha.lav yashav al mil.let",
+      "stored_chapter": 5,
+      "stored_verse": 12,
+      "token_count": 10
+    },
+    {
+      "id": "e6d28f5b-05d7-4588-b6a0-5819782aecbc",
+      "reference": "Song Of Songs 5:13",
+      "original_text": "לְחָיָ/ו֙ כַּ/עֲרוּגַ֣ת הַ/בֹּ֔שֶׂם מִגְדְּל֖וֹת מֶרְקָחִ֑ים שִׂפְתוֹתָי/ו֙ שֽׁוֹשַׁנִּ֔ים נֹטְפ֖וֹת מ֥וֹר עֹבֵֽר",
+      "transliteration": "le.chi a.ru.gah be.sem mig.dal mer.qach sa.phah shu.shan na.taph mor a.var",
+      "stored_chapter": 5,
+      "stored_verse": 13,
+      "token_count": 10
+    },
+    {
+      "id": "f964b1af-14a3-4b59-bcb1-fba6214fe859",
+      "reference": "Song Of Songs 5:2",
+      "original_text": "אֲנִ֥י יְשֵׁנָ֖ה וְ/לִבִּ֣/י עֵ֑ר ק֣וֹל דּוֹדִ֣/י דוֹפֵ֗ק פִּתְחִי לִ֞/י אֲחֹתִ֤/י רַעְיָתִ/י֙ יוֹנָתִ֣/י תַמָּתִ֔/י שֶׁ/רֹּאשִׁ/י֙ נִמְלָא טָ֔ל קְוֻּצּוֹתַ֖/י רְסִ֥יסֵי לָֽיְלָה",
+      "transliteration": "a.ni ya.shen lev ur qol dod da.phaq pa.tach a.chot ra.yah yo.nah tam rosh ma.le tal qe.vuts.tsah ra.sis laylah",
+      "stored_chapter": 5,
+      "stored_verse": 2,
+      "token_count": 19
+    },
+    {
+      "id": "8d435b62-4974-48b7-b5ea-639b1a8ed356",
+      "reference": "Song Of Songs 5:3",
+      "original_text": "פָּשַׁ֨טְתִּי֙ אֶת כֻּתָּנְתִּ֔/י אֵיכָ֖כָה אֶלְבָּשֶׁ֑/נָּה רָחַ֥צְתִּי אֶת רַגְלַ֖/י אֵיכָ֥כָה אֲטַנְּפֵֽ/ם",
+      "transliteration": "pa.shat et ke.to.net ekh la.vash ra.chats et re.gel ekh ta.naph",
+      "stored_chapter": 5,
+      "stored_verse": 3,
+      "token_count": 10
+    },
+    {
+      "id": "86778ac7-b3a4-4d8c-91d2-39bbb0e2870b",
+      "reference": "Song Of Songs 5:4",
+      "original_text": "דּוֹדִ֗/י שָׁלַ֤ח יָד/וֹ֙ מִן הַ/חֹ֔ר וּ/מֵעַ֖/י הָמ֥וּ עָלָֽי/ו",
+      "transliteration": "dod sha.lach yad min chor me.eh ha.mah al",
+      "stored_chapter": 5,
+      "stored_verse": 4,
+      "token_count": 8
+    },
+    {
+      "id": "3a05376b-d5a1-4085-b030-f7d90ee4881d",
+      "reference": "Song Of Songs 5:5",
+      "original_text": "קַ֥מְתִּֽי אֲנִ֖י לִ/פְתֹּ֣חַ לְ/דוֹדִ֑/י וְ/יָדַ֣/י נָֽטְפוּ מ֗וֹר וְ/אֶצְבְּעֹתַ/י֙ מ֣וֹר עֹבֵ֔ר עַ֖ל כַּפּ֥וֹת הַ/מַּנְעֽוּל",
+      "transliteration": "qum a.ni pa.tach dod yad na.taph mor ets.ba mor a.var al kaph man.ul",
+      "stored_chapter": 5,
+      "stored_verse": 5,
+      "token_count": 13
+    },
+    {
+      "id": "272fcf1f-b90f-4d64-b7ab-7f839b1d0ed4",
+      "reference": "Song Of Songs 5:6",
+      "original_text": "פָּתַ֤חְתִּֽי אֲנִי֙ לְ/דוֹדִ֔/י וְ/דוֹדִ֖/י חָמַ֣ק עָבָ֑ר נַפְשִׁ/י֙ יָֽצְאָ֣ה בְ/דַבְּר֔/וֹ בִּקַּשְׁתִּ֨י/הוּ֙ וְ/לֹ֣א מְצָאתִ֔י/הוּ קְרָאתִ֖י/ו וְ/לֹ֥א עָנָֽ/נִי",
+      "transliteration": "pa.tach a.ni dod dod cha.maq a.var nephesh ya.tsa dabar baqash lo matsa qara lo anah",
+      "stored_chapter": 5,
+      "stored_verse": 6,
+      "token_count": 15
+    },
+    {
+      "id": "197eb561-71a1-47ef-81fe-eed463984e43",
+      "reference": "Song Of Songs 5:7",
+      "original_text": "מְצָאֻ֧/נִי הַ/שֹּׁמְרִ֛ים הַ/סֹּבְבִ֥ים בָּ/עִ֖יר הִכּ֣וּ/נִי פְצָע֑וּ/נִי נָשְׂא֤וּ אֶת רְדִידִ/י֙ מֵֽ/עָלַ֔/י שֹׁמְרֵ֖י הַ/חֹמֽוֹת",
+      "transliteration": "matsa shamar sa.vav ir na.khah pa.tsa na.sa et ra.did al shamar cho.mah",
+      "stored_chapter": 5,
+      "stored_verse": 7,
+      "token_count": 12
+    },
+    {
+      "id": "ba8fbb00-e597-4a85-938d-1a13dbd97d1e",
+      "reference": "Song Of Songs 5:8",
+      "original_text": "הִשְׁבַּ֥עְתִּי אֶתְ/כֶ֖ם בְּנ֣וֹת יְרוּשָׁלִָ֑ם אִֽם תִּמְצְאוּ֙ אֶת דּוֹדִ֔/י מַה תַּגִּ֣ידוּ ל֔/וֹ שֶׁ/חוֹלַ֥ת אַהֲבָ֖ה אָֽנִי",
+      "transliteration": "shaba et bat ye.ru.sha.laim im matsa et dod mah na.gad cha.lah a.ha.vah a.ni",
+      "stored_chapter": 5,
+      "stored_verse": 8,
+      "token_count": 14
+    },
+    {
+      "id": "b186808a-ed4a-45f4-836b-c198dc355768",
+      "reference": "Song Of Songs 5:9",
+      "original_text": "מַה דּוֹדֵ֣/ךְ מִ/דּ֔וֹד הַ/יָּפָ֖ה בַּ/נָּשִׁ֑ים מַה דּוֹדֵ֣/ךְ מִ/דּ֔וֹד שֶׁ/כָּ֖כָה הִשְׁבַּעְתָּֽ/נוּ",
+      "transliteration": "mah dod dod ya.pheh ishah mah dod dod ka.khah shaba",
+      "stored_chapter": 5,
+      "stored_verse": 9,
+      "token_count": 10
+    },
+    {
+      "id": "e96573b6-186e-4f4f-befd-14a2919a69ac",
+      "reference": "Song Of Songs 6:1",
+      "original_text": "אָ֚נָה הָלַ֣ךְ דּוֹדֵ֔/ךְ הַ/יָּפָ֖ה בַּ/נָּשִׁ֑ים אָ֚נָה פָּנָ֣ה דוֹדֵ֔/ךְ וּ/נְבַקְשֶׁ֖/נּוּ עִמָּֽ/ךְ",
+      "transliteration": "an halak dod ya.pheh ishah an pa.nah dod baqash im",
+      "stored_chapter": 6,
+      "stored_verse": 1,
+      "token_count": 10
+    },
+    {
+      "id": "3cb37f3d-e029-4c1e-aa64-87ab44b4fdc6",
+      "reference": "Song Of Songs 6:10",
+      "original_text": "מִי זֹ֥את הַ/נִּשְׁקָפָ֖ה כְּמוֹ שָׁ֑חַר יָפָ֣ה כַ/לְּבָנָ֗ה בָּרָה֙ כַּֽ/חַמָּ֔ה אֲיֻמָּ֖ה כַּ/נִּדְגָּלֽוֹת",
+      "transliteration": "mi zot sha.qaph ke.mo sha.char ya.pheh le.va.nah bar cham.mah a.yom da.gal",
+      "stored_chapter": 6,
+      "stored_verse": 10,
+      "token_count": 11
+    },
+    {
+      "id": "d88500c6-9649-4fc8-873d-36f2a531d112",
+      "reference": "Song Of Songs 6:11",
+      "original_text": "אֶל גִּנַּ֤ת אֱגוֹז֙ יָרַ֔דְתִּי לִ/רְא֖וֹת בְּ/אִבֵּ֣י הַ/נָּ֑חַל לִ/רְאוֹת֙ הֲ/פָֽרְחָ֣ה הַ/גֶּ֔פֶן הֵנֵ֖צוּ הָ/רִמֹּנִֽים",
+      "transliteration": "el gin.nah e.goz ya.rad raah eb nachal raah pa.rach ge.phen na.tsah rim.mon",
+      "stored_chapter": 6,
+      "stored_verse": 11,
+      "token_count": 12
+    },
+    {
+      "id": "8dede5b7-bd4b-4b26-afce-1339460ba4ae",
+      "reference": "Song Of Songs 6:12",
+      "original_text": "לֹ֣א יָדַ֔עְתִּי נַפְשִׁ֣/י שָׂמַ֔תְ/נִי מַרְכְּב֖וֹת עַמִּ/י נָדִֽיב",
+      "transliteration": "lo yada nephesh sum mer.ka.vah am na.div",
+      "stored_chapter": 6,
+      "stored_verse": 12,
+      "token_count": 7
+    },
+    {
+      "id": "c09a1dfe-d81a-41a0-9616-48d31bab0e6b",
+      "reference": "Song Of Songs 6:13",
+      "original_text": "שׁ֤וּבִי שׁ֨וּבִי֙ הַ/שּׁ֣וּלַמִּ֔ית שׁ֥וּבִי שׁ֖וּבִי וְ/נֶחֱזֶה בָּ֑/ךְ מַֽה תֶּחֱזוּ֙ בַּ/שּׁ֣וּלַמִּ֔ית כִּ/מְחֹלַ֖ת הַֽ/מַּחֲנָֽיִם",
+      "transliteration": "shuv shuv shu.lam.mit shuv shuv cha.zah mah cha.zah shu.lam.mit me.cho.lah ma.cha.neh",
+      "stored_chapter": 7,
+      "stored_verse": 1,
+      "token_count": 12
+    },
+    {
+      "id": "89e95c02-8623-4c7c-b1b0-86d3a47afde0",
+      "reference": "Song Of Songs 6:2",
+      "original_text": "דּוֹדִ/י֙ יָרַ֣ד לְ/גַנּ֔/וֹ לַ/עֲרוּג֖וֹת הַ/בֹּ֑שֶׂם לִ/רְעוֹת֙ בַּ/גַּנִּ֔ים וְ/לִ/לְקֹ֖ט שֽׁוֹשַׁנִּֽים",
+      "transliteration": "dod ya.rad gan a.ru.gah be.sem bet-e.qed ha.ro.im gan la.qat shu.shan",
+      "stored_chapter": 6,
+      "stored_verse": 2,
+      "token_count": 9
+    },
+    {
+      "id": "0239abde-3bf6-4ca8-b000-d0d525a97bc1",
+      "reference": "Song Of Songs 6:3",
+      "original_text": "אֲנִ֤י לְ/דוֹדִ/י֙ וְ/דוֹדִ֣/י לִ֔/י הָ/רֹעֶ֖ה בַּ/שׁוֹשַׁנִּֽים",
+      "transliteration": "a.ni dod dod bet-e.qed ha.ro.im shu.shan",
+      "stored_chapter": 6,
+      "stored_verse": 3,
+      "token_count": 6
+    },
+    {
+      "id": "8e4c1b30-9fdf-4210-b079-2203e8a47330",
+      "reference": "Song Of Songs 6:4",
+      "original_text": "יָפָ֨ה אַ֤תְּ רַעְיָתִ/י֙ כְּ/תִרְצָ֔ה נָאוָ֖ה כִּ/ירוּשָׁלִָ֑ם אֲיֻמָּ֖ה כַּ/נִּדְגָּלֽוֹת",
+      "transliteration": "ya.pheh at.tah ra.yah tir.tsah na.eh ye.ru.sha.laim a.yom da.gal",
+      "stored_chapter": 6,
+      "stored_verse": 4,
+      "token_count": 8
+    },
+    {
+      "id": "24e29ec7-5a42-4036-83ff-1782c90ae189",
+      "reference": "Song Of Songs 6:5",
+      "original_text": "הָסֵ֤בִּי עֵינַ֨יִ/ךְ֙ מִ/נֶּגְדִּ֔/י שֶׁ֥/הֵ֖ם הִרְהִיבֻ֑/נִי שַׂעְרֵ/ךְ֙ כְּ/עֵ֣דֶר הָֽ/עִזִּ֔ים שֶׁ/גָּלְשׁ֖וּ מִן הַ/גִּלְעָֽד",
+      "transliteration": "sa.vav a.yin ne.ged hem.mah ra.hav se.ar e.der ez ga.lash min gil.ad",
+      "stored_chapter": 6,
+      "stored_verse": 5,
+      "token_count": 11
+    },
+    {
+      "id": "47816803-1315-442c-a6bc-c2b43d5078d8",
+      "reference": "Song Of Songs 6:6",
+      "original_text": "שִׁנַּ֨יִ/ךְ֙ כְּ/עֵ֣דֶר הָֽ/רְחֵלִ֔ים שֶׁ/עָל֖וּ מִן הָ/רַחְצָ֑ה שֶׁ/כֻּלָּ/ם֙ מַתְאִימ֔וֹת וְ/שַׁכֻּלָ֖ה אֵ֥ין בָּ/הֶֽם",
+      "transliteration": "shen e.der ra.chel a.lah min rach.tsah kol ta.am shak.kul a.yin",
+      "stored_chapter": 6,
+      "stored_verse": 6,
+      "token_count": 11
+    },
+    {
+      "id": "b7be7b66-1bc4-4bd3-b1fb-9882469cea50",
+      "reference": "Song Of Songs 6:7",
+      "original_text": "כְּ/פֶ֤לַח הָ/רִמּוֹן֙ רַקָּתֵ֔/ךְ מִ/בַּ֖עַד לְ/צַמָּתֵֽ/ךְ",
+      "transliteration": "pe.lach rim.mon raq.qah be.ad tsam.mah",
+      "stored_chapter": 6,
+      "stored_verse": 7,
+      "token_count": 5
+    },
+    {
+      "id": "0e15d40e-7a05-4745-a9e2-6fd122c4052c",
+      "reference": "Song Of Songs 6:8",
+      "original_text": "שִׁשִּׁ֥ים הֵ֨מָּה֙ מְּלָכ֔וֹת וּ/שְׁמֹנִ֖ים פִּֽילַגְשִׁ֑ים וַ/עֲלָמ֖וֹת אֵ֥ין מִסְפָּֽר",
+      "transliteration": "shish.shim hem.mah mal.kah she.mo.nim pi.le.gesh al.mah a.yin mis.par",
+      "stored_chapter": 6,
+      "stored_verse": 8,
+      "token_count": 8
+    },
+    {
+      "id": "0d2a262f-b3e2-4737-a18f-99505e5d4e1c",
+      "reference": "Song Of Songs 6:9",
+      "original_text": "אַחַ֥ת הִיא֙ יוֹנָתִ֣/י תַמָּתִ֔/י אַחַ֥ת הִיא֙ לְ/אִמָּ֔/הּ בָּרָ֥ה הִ֖יא לְ/יֽוֹלַדְתָּ֑/הּ רָא֤וּ/הָ בָנוֹת֙ וַֽ/יְאַשְּׁר֔וּ/הָ מְלָכ֥וֹת וּ/פִֽילַגְשִׁ֖ים וַֽ/יְהַלְלֽוּ/הָ",
+      "transliteration": "e.chad hu yo.nah tam e.chad hu em bar hu ya.lad raah bat a.shar mal.kah pi.le.gesh ha.lal",
+      "stored_chapter": 6,
+      "stored_verse": 9,
+      "token_count": 16
+    },
+    {
+      "id": "484c209a-b7a6-47a3-82f5-4145f65310c5",
+      "reference": "Song Of Songs 7:1",
+      "original_text": "מַה יָּפ֧וּ פְעָמַ֛יִ/ךְ בַּ/נְּעָלִ֖ים בַּת נָדִ֑יב חַמּוּקֵ֣י יְרֵכַ֔יִ/ךְ כְּמ֣וֹ חֲלָאִ֔ים מַעֲשֵׂ֖ה יְדֵ֥י אָמָּֽן",
+      "transliteration": "mah ya.pheh pa.am na.al bat na.div cham.muq ya.rekh ke.mo cha.li ma.a.seh yad a.man",
+      "stored_chapter": 7,
+      "stored_verse": 2,
+      "token_count": 13
+    },
+    {
+      "id": "88fe0f9a-f067-4308-ba24-4acef856c5bf",
+      "reference": "Song Of Songs 7:10",
+      "original_text": "אֲנִ֣י לְ/דוֹדִ֔/י וְ/עָלַ֖/י תְּשׁוּקָתֽ/וֹ",
+      "transliteration": "a.ni dod al te.shu.qah",
+      "stored_chapter": 7,
+      "stored_verse": 11,
+      "token_count": 4
+    },
+    {
+      "id": "6ed399ce-c20c-437f-bdf1-dfd7eba30e49",
+      "reference": "Song Of Songs 7:11",
+      "original_text": "לְכָ֤/ה דוֹדִ/י֙ נֵצֵ֣א הַ/שָּׂדֶ֔ה נָלִ֖ינָה בַּ/כְּפָרִֽים",
+      "transliteration": "ya.lakh dod ya.tsa sa.day lun ka.phar",
+      "stored_chapter": 7,
+      "stored_verse": 12,
+      "token_count": 6
+    },
+    {
+      "id": "6b1224ab-5c1c-4e88-88b8-789d571aa360",
+      "reference": "Song Of Songs 7:12",
+      "original_text": "נַשְׁכִּ֨ימָה֙ לַ/כְּרָמִ֔ים נִרְאֶ֞ה אִם פָּֽרְחָ֤ה הַ/גֶּ֨פֶן֙ פִּתַּ֣ח הַ/סְּמָדַ֔ר הֵנֵ֖צוּ הָ/רִמּוֹנִ֑ים שָׁ֛ם אֶתֵּ֥ן אֶת דֹּדַ֖/י לָֽ/ךְ",
+      "transliteration": "sha.kham ke.rem raah im pa.rach ge.phen pa.tach se.ma.dar na.tsah rim.mon sham natan et dod",
+      "stored_chapter": 7,
+      "stored_verse": 13,
+      "token_count": 15
+    },
+    {
+      "id": "3f34d15c-c38c-45fc-a115-215af10d4817",
+      "reference": "Song Of Songs 7:13",
+      "original_text": "הַֽ/דּוּדָאִ֣ים נָֽתְנוּ רֵ֗יחַ וְ/עַל פְּתָחֵ֨י/נוּ֙ כָּל מְגָדִ֔ים חֲדָשִׁ֖ים גַּם יְשָׁנִ֑ים דּוֹדִ֖/י צָפַ֥נְתִּי לָֽ/ךְ",
+      "transliteration": "du.day natan re.ach al pe.tach kol me.ged cha.dash gam ya.shan dod tsa.phan",
+      "stored_chapter": 7,
+      "stored_verse": 14,
+      "token_count": 13
+    },
+    {
+      "id": "2979a7f2-751c-4c72-8a95-9a8fd631ee9c",
+      "reference": "Song Of Songs 7:2",
+      "original_text": "שָׁרְרֵ/ךְ֙ אַגַּ֣ן הַ/סַּ֔הַר אַל יֶחְסַ֖ר הַ/מָּ֑זֶג בִּטְנֵ/ךְ֙ עֲרֵמַ֣ת חִטִּ֔ים סוּגָ֖ה בַּ/שּׁוֹשַׁנִּֽים",
+      "transliteration": "sho.rer ag.gan sa.har al cha.ser me.zeg be.ten a.re.mah chit.tah sug shu.shan",
+      "stored_chapter": 7,
+      "stored_verse": 3,
+      "token_count": 11
+    },
+    {
+      "id": "9eb46a10-e737-4fe9-9682-fefd1a0092e8",
+      "reference": "Song Of Songs 7:3",
+      "original_text": "שְׁנֵ֥י שָׁדַ֛יִ/ךְ כִּ/שְׁנֵ֥י עֳפָרִ֖ים תָּאֳמֵ֥י צְבִיָּֽה",
+      "transliteration": "she.na.yim shad she.na.yim o.pher ta.om tse.viy.yah",
+      "stored_chapter": 7,
+      "stored_verse": 4,
+      "token_count": 6
+    },
+    {
+      "id": "ef477cd7-3d89-4ef2-98f7-91d6431d89fc",
+      "reference": "Song Of Songs 7:4",
+      "original_text": "צַוָּארֵ֖/ךְ כְּ/מִגְדַּ֣ל הַ/שֵּׁ֑ן עֵינַ֜יִ/ךְ בְּרֵכ֣וֹת בְּ/חֶשְׁבּ֗וֹן עַל שַׁ֨עַר֙ בַּת רַבִּ֔ים אַפֵּ/ךְ֙ כְּ/מִגְדַּ֣ל הַ/לְּבָנ֔וֹן צוֹפֶ֖ה פְּנֵ֥י דַמָּֽשֶׂק",
+      "transliteration": "tsav.var mig.dal shen a.yin be.re.khah chesh.bon al sha.ar bat rab.bim bat rab.bim aph mig.dal le.va.non tsa.phah panim dam.me.seq",
+      "stored_chapter": 7,
+      "stored_verse": 5,
+      "token_count": 16
+    },
+    {
+      "id": "cc96cb1a-9828-4c94-b896-a3eebe2cf25f",
+      "reference": "Song Of Songs 7:5",
+      "original_text": "רֹאשֵׁ֤/ךְ עָלַ֨יִ/ךְ֙ כַּ/כַּרְמֶ֔ל וְ/דַלַּ֥ת רֹאשֵׁ֖/ךְ כָּ/אַרְגָּמָ֑ן מֶ֖לֶךְ אָס֥וּר בָּ/רְהָטִֽים",
+      "transliteration": "rosh al kar.mel dal.lah rosh ar.ga.man melek a.sar ra.hat",
+      "stored_chapter": 7,
+      "stored_verse": 6,
+      "token_count": 9
+    },
+    {
+      "id": "3843af56-5e5d-4ba2-8270-fa878dfe7cdb",
+      "reference": "Song Of Songs 7:6",
+      "original_text": "מַה יָּפִית֙ וּ/מַה נָּעַ֔מְתְּ אַהֲבָ֖ה בַּ/תַּֽעֲנוּגִֽים",
+      "transliteration": "mah ya.phah mah na.em a.ha.vah ta.a.nug",
+      "stored_chapter": 7,
+      "stored_verse": 7,
+      "token_count": 6
+    },
+    {
+      "id": "9f406ea1-fb56-4b4f-bf2a-cbdaa63fc1b9",
+      "reference": "Song Of Songs 7:7",
+      "original_text": "זֹ֤את קֽוֹמָתֵ/ךְ֙ דָּֽמְתָ֣ה לְ/תָמָ֔ר וְ/שָׁדַ֖יִ/ךְ לְ/אַשְׁכֹּלֽוֹת",
+      "transliteration": "zot qo.mah da.mah ta.mar shad esh.kol",
+      "stored_chapter": 7,
+      "stored_verse": 8,
+      "token_count": 6
+    },
+    {
+      "id": "3ca92ada-1ff9-4522-af6b-f67e5dde14a8",
+      "reference": "Song Of Songs 7:8",
+      "original_text": "אָמַ֨רְתִּי֙ אֶעֱלֶ֣ה בְ/תָמָ֔ר אֹֽחֲזָ֖ה בְּ/סַנְסִנָּ֑י/ו וְ/יִֽהְיוּ נָ֤א שָׁדַ֨יִ/ךְ֙ כְּ/אֶשְׁכְּל֣וֹת הַ/גֶּ֔פֶן וְ/רֵ֥יחַ אַפֵּ֖/ךְ כַּ/תַּפּוּחִֽים",
+      "transliteration": "amar a.lah ta.mar a.chaz san.sin hayah na shad esh.kol ge.phen re.ach aph tap.pu.ach",
+      "stored_chapter": 7,
+      "stored_verse": 9,
+      "token_count": 13
+    },
+    {
+      "id": "2aa0a1f8-146e-4504-b97f-237172a97a4e",
+      "reference": "Song Of Songs 7:9",
+      "original_text": "וְ/חִכֵּ֕/ךְ כְּ/יֵ֥ין הַ/טּ֛וֹב הוֹלֵ֥ךְ לְ/דוֹדִ֖/י לְ/מֵישָׁרִ֑ים דּוֹבֵ֖ב שִׂפְתֵ֥י יְשֵׁנִֽים",
+      "transliteration": "chekh ya.yin tov halak dod me.shar da.vav sa.phah ya.shen",
+      "stored_chapter": 7,
+      "stored_verse": 10,
+      "token_count": 9
+    },
+    {
+      "id": "6c3f063c-b805-4de1-b217-d811cb37f2cd",
+      "reference": "Song Of Songs 8:1",
+      "original_text": "מִ֤י יִתֶּנְ/ךָ֙ כְּ/אָ֣ח לִ֔/י יוֹנֵ֖ק שְׁדֵ֣י אִמִּ֑/י אֶֽמְצָאֲ/ךָ֤ בַ/חוּץ֙ אֶשָׁ֣קְ/ךָ֔ גַּ֖ם לֹא יָב֥וּזוּ לִֽ/י",
+      "transliteration": "mi natan ach ya.naq shad em matsa chuts na.shaq gam lo buz",
+      "stored_chapter": 8,
+      "stored_verse": 1,
+      "token_count": 14
+    },
+    {
+      "id": "b74f14a2-47af-40b2-bc63-e5578d42bd80",
+      "reference": "Song Of Songs 8:10",
+      "original_text": "אֲנִ֣י חוֹמָ֔ה וְ/שָׁדַ֖/י כַּ/מִּגְדָּל֑וֹת אָ֛ז הָיִ֥יתִי בְ/עֵינָ֖י/ו כְּ/מוֹצְאֵ֥ת שָׁלֽוֹם",
+      "transliteration": "a.ni cho.mah shad mig.dal az hayah a.yin matsa sha.lom",
+      "stored_chapter": 8,
+      "stored_verse": 10,
+      "token_count": 9
+    },
+    {
+      "id": "1be2a4e0-6bdd-4c96-a996-4534b736e797",
+      "reference": "Song Of Songs 8:11",
+      "original_text": "כֶּ֣רֶם הָיָ֤ה לִ/שְׁלֹמֹה֙ בְּ/בַ֣עַל הָמ֔וֹן נָתַ֥ן אֶת הַ/כֶּ֖רֶם לַ/נֹּטְרִ֑ים אִ֛ישׁ יָבִ֥א בְּ/פִרְי֖/וֹ אֶ֥לֶף כָּֽסֶף",
+      "transliteration": "ke.rem hayah she.lo.moh ba.al ha.mon ba.al ha.mon natan et ke.rem na.tar ish bo pe.ri e.leph ke.seph",
+      "stored_chapter": 8,
+      "stored_verse": 11,
+      "token_count": 14
+    },
+    {
+      "id": "9c5c5e7a-ae83-4dac-8fb9-5dbbf606bb2e",
+      "reference": "Song Of Songs 8:12",
+      "original_text": "כָּרְמִ֥/י שֶׁ/לִּ֖/י לְ/פָנָ֑/י הָ/אֶ֤לֶף לְ/ךָ֙ שְׁלֹמֹ֔ה וּ/מָאתַ֖יִם לְ/נֹטְרִ֥ים אֶת פִּרְיֽ/וֹ",
+      "transliteration": "ke.rem panim e.leph she.lo.moh me.ah na.tar et pe.ri",
+      "stored_chapter": 8,
+      "stored_verse": 12,
+      "token_count": 10
+    },
+    {
+      "id": "24733741-e70b-4dfe-8ba1-7926490e71a1",
+      "reference": "Song Of Songs 8:13",
+      "original_text": "הַ/יוֹשֶׁ֣בֶת בַּ/גַּנִּ֗ים חֲבֵרִ֛ים מַקְשִׁיבִ֥ים לְ/קוֹלֵ֖/ךְ הַשְׁמִיעִֽי/נִי",
+      "transliteration": "yashav gan cha.ver qa.shav qol shama",
+      "stored_chapter": 8,
+      "stored_verse": 13,
+      "token_count": 6
+    },
+    {
+      "id": "c7822d87-9490-42e9-9f30-2806ddf0b306",
+      "reference": "Song Of Songs 8:2",
+      "original_text": "אֶנְהָֽגֲ/ךָ֗ אֲבִֽיאֲ/ךָ֛ אֶל בֵּ֥ית אִמִּ֖/י תְּלַמְּדֵ֑/נִי אַשְׁקְ/ךָ֙ מִ/יַּ֣יִן הָ/רֶ֔קַח מֵ/עֲסִ֖יס רִמֹּנִֽ/י",
+      "transliteration": "na.hag bo el bayit em lamad sha.qah ya.yin re.qach a.sis rim.mon",
+      "stored_chapter": 8,
+      "stored_verse": 2,
+      "token_count": 11
+    },
+    {
+      "id": "1d6b6cc8-3a11-4598-b55e-e6592f301b91",
+      "reference": "Song Of Songs 8:3",
+      "original_text": "שְׂמֹאל/וֹ֙ תַּ֣חַת רֹאשִׁ֔/י וִֽ/ימִינ֖/וֹ תְּחַבְּקֵֽ/נִי",
+      "transliteration": "se.mo.l ta.chat rosh ya.min cha.vaq",
+      "stored_chapter": 8,
+      "stored_verse": 3,
+      "token_count": 5
+    },
+    {
+      "id": "e003c80a-0fb3-406e-aad1-e61790455ef2",
+      "reference": "Song Of Songs 8:4",
+      "original_text": "הִשְׁבַּ֥עְתִּי אֶתְ/כֶ֖ם בְּנ֣וֹת יְרוּשָׁלִָ֑ם מַה תָּעִ֧ירוּ וּֽ/מַה תְּעֹֽרְר֛וּ אֶת הָ/אַהֲבָ֖ה עַ֥ד שֶׁ/תֶּחְפָּֽץ",
+      "transliteration": "shaba et bat ye.ru.sha.laim mah ur mah ur et a.ha.vah ad cha.phets",
+      "stored_chapter": 8,
+      "stored_verse": 4,
+      "token_count": 12
+    },
+    {
+      "id": "59bf7ace-bf2e-4a3b-95d5-7105cad6fdd1",
+      "reference": "Song Of Songs 8:5",
+      "original_text": "מִ֣י זֹ֗את עֹלָה֙ מִן הַ/מִּדְבָּ֔ר מִתְרַפֶּ֖קֶת עַל דּוֹדָ֑/הּ תַּ֤חַת הַ/תַּפּ֨וּחַ֙ עֽוֹרַרְתִּ֔י/ךָ שָׁ֚מָּ/ה חִבְּלַ֣תְ/ךָ אִמֶּ֔/ךָ שָׁ֖מָּ/ה חִבְּלָ֥ה יְלָדַֽתְ/ךָ",
+      "transliteration": "mi zot a.lah min mid.bar ra.phaq al dod ta.chat tap.pu.ach ur sham cha.val em sham cha.val ya.lad",
+      "stored_chapter": 8,
+      "stored_verse": 5,
+      "token_count": 17
+    },
+    {
+      "id": "c4e34882-a2e6-4975-944d-4547c069b2fd",
+      "reference": "Song Of Songs 8:6",
+      "original_text": "שִׂימֵ֨/נִי כַֽ/חוֹתָ֜ם עַל לִבֶּ֗/ךָ כַּֽ/חוֹתָם֙ עַל זְרוֹעֶ֔/ךָ כִּֽי עַזָּ֤ה כַ/מָּ֨וֶת֙ אַהֲבָ֔ה קָשָׁ֥ה כִ/שְׁא֖וֹל קִנְאָ֑ה רְשָׁפֶ֕י/הָ רִשְׁפֵּ֕י אֵ֖שׁ שַׁלְהֶ֥בֶתְ יָֽה",
+      "transliteration": "sum cho.tam al lev cho.tam al ze.ro.a ki az ma.vet a.ha.vah qa.sheh she.ol qin.ah re.sheph re.sheph esh shal.he.vet yah",
+      "stored_chapter": 8,
+      "stored_verse": 6,
+      "token_count": 19
+    },
+    {
+      "id": "2d22e964-0664-4e17-b783-d286b469bf23",
+      "reference": "Song Of Songs 8:7",
+      "original_text": "מַ֣יִם רַבִּ֗ים לֹ֤א יֽוּכְלוּ֙ לְ/כַבּ֣וֹת אֶת הָֽ/אַהֲבָ֔ה וּ/נְהָר֖וֹת לֹ֣א יִשְׁטְפ֑וּ/הָ אִם יִתֵּ֨ן אִ֜ישׁ אֶת כָּל ה֤וֹן בֵּית/וֹ֙ בָּ/אַהֲבָ֔ה בּ֖וֹז יָב֥וּזוּ לֽ/וֹ",
+      "transliteration": "ma.yim rab lo ya.khol ka.vah et a.ha.vah na.har lo sha.taph im natan ish et kol hon bayit a.ha.vah buz buz",
+      "stored_chapter": 8,
+      "stored_verse": 7,
+      "token_count": 21
+    },
+    {
+      "id": "7f537254-9004-48e7-bf0e-76088481f2bf",
+      "reference": "Song Of Songs 8:8",
+      "original_text": "אָח֥וֹת לָ֨/נוּ֙ קְטַנָּ֔ה וְ/שָׁדַ֖יִם אֵ֣ין לָ֑/הּ מַֽה נַּעֲשֶׂה֙ לַ/אֲחֹתֵ֔/נוּ בַּ/יּ֖וֹם שֶׁ/יְּדֻבַּר בָּֽ/הּ",
+      "transliteration": "a.chot qa.tan shad a.yin mah asah a.chot yom dabar",
+      "stored_chapter": 8,
+      "stored_verse": 8,
+      "token_count": 12
+    },
+    {
+      "id": "72c2de69-2766-4ead-850d-4dd631dc7ca6",
+      "reference": "Song Of Songs 8:9",
+      "original_text": "אִם חוֹמָ֣ה הִ֔יא נִבְנֶ֥ה עָלֶ֖י/הָ טִ֣ירַת כָּ֑סֶף וְ/אִם דֶּ֣לֶת הִ֔יא נָצ֥וּר עָלֶ֖י/הָ ל֥וּחַ אָֽרֶז",
+      "transliteration": "im cho.mah hu ba.nah al ti.rah ke.seph im dal hu tsur al lu.ach e.rez",
+      "stored_chapter": 8,
+      "stored_verse": 9,
+      "token_count": 14
+    }
+  ]
+}

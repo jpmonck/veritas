@@ -621,6 +621,50 @@ describe('POST /api/translation/ai unparseable responses', () => {
     expect(body.translation).toBeUndefined()
     expect(state.updates).toEqual([])
   })
+
+  it('never serves a quarantined row whose reference has no verse', async () => {
+    // A real row from the Song of Songs contamination: 1 Corinthians 1:18's
+    // prose under a reference English Song of Songs does not have (chapter 1
+    // ends at verse 17). The row is kept as evidence but must not be served.
+    state.cacheHit = {
+      id: 'row-quarantined',
+      reference: 'Song Of Songs 1:18',
+      source_language: 'hebrew',
+      ui_language: 'en',
+      translation_style: 'theological',
+      generation_mode: 'auto',
+      original_text: 'Ὁ λόγος γὰρ ὁ τοῦ σταυροῦ τοῖς μὲν ἀπολλυμένοις μωρία ἐστίν',
+      transliteration: 'Ho logos gar ho tou staurou',
+      translation: 'For the word of the cross is foolishness to those who are perishing.',
+      insights: [],
+      word_studies: [],
+      confidence: 0.43,
+      confidence_breakdown: null,
+      metadata: { fallback: false, unservable: true, reason: 'no verse at this reference' },
+      usage_count: 1,
+      last_accessed: null,
+    }
+    const fetchMock = mockDeepSeek('unused')
+
+    const { POST } = await loadRoute()
+    const response = await POST(
+      request({
+        passage: 'Song Of Songs 1:18',
+        sourceLanguage: 'hebrew',
+        translationStyle: 'theological',
+        mode: 'auto',
+      }),
+    )
+
+    expect(response.status).toBe(404)
+    const body = await response.json()
+    expect(body.success).toBe(false)
+    expect(body.translation).toBeUndefined()
+    expect(body.message).toContain('only has 17 verses')
+    // The quarantined prose never reaches the model either: this is a refused
+    // reference, not a cache miss that spends money re-deriving it.
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 })
 
 describe('POST /api/translation/ai success path', () => {

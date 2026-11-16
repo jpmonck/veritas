@@ -472,9 +472,14 @@ function danielHebrewToEnglish(chapter: number, verse: number): HebrewVerse {
  * `chapter-lexicon.ts` validates against `BIBLE_BOOKS`, which spells the book
  * "Song of Songs"; the repository's canonical name everywhere else is
  * "Song of Solomon". Normalise once here rather than at each call site.
+ *
+ * `normalizeBookName` title-cases the display spelling to "Song Of Songs",
+ * which is also the `cached_translations` key, so both spellings must reach
+ * the measured table or English 6:13 would be looked up as stored 6:13 (a
+ * verse this book does not have) instead of stored 7:1.
  */
 function canonicalBook(book: string): string {
-  return book === 'Song of Songs' ? 'Song of Solomon' : book
+  return book === 'Song of Songs' || book === 'Song Of Songs' ? 'Song of Solomon' : book
 }
 
 function verseKey(book: string, chapter: number, verse: number): string {

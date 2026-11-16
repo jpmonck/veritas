@@ -3,7 +3,7 @@ const HEBREW_BOOKS = [
   'Joshua', 'Judges', 'Ruth', '1 Samuel', '2 Samuel',
   '1 Kings', '2 Kings', '1 Chronicles', '2 Chronicles',
   'Ezra', 'Nehemiah', 'Esther', 'Job', 'Psalms',
-  'Proverbs', 'Ecclesiastes', 'Song of Solomon', 'Isaiah',
+  'Proverbs', 'Ecclesiastes', 'Song of Solomon', 'Song Of Songs', 'Isaiah',
   'Jeremiah', 'Lamentations', 'Ezekiel', 'Daniel',
   'Hosea', 'Joel', 'Amos', 'Obadiah', 'Jonah',
   'Micah', 'Nahum', 'Habakkuk', 'Zephaniah',
@@ -42,6 +42,23 @@ const BOOK_NAME_MAP: Record<string, string> = {
   jud: 'Jude', rev: 'Revelation'
 };
 
+/**
+ * Both spellings of the Song, in every abbreviation the app emits. The corpus
+ * stores "Song of Songs"; `normalizeBookName` title-cases that input to
+ * "Song Of Songs" (the cache key), which is in neither spelling's case; and
+ * most reference works use "Song of Solomon".
+ */
+function isSongFamily(book: string): boolean {
+  const key = book.toLowerCase().replace(/\s+/g, '')
+  return (
+    key === 'songofsongs' ||
+    key === 'songofsolomon' ||
+    key === 'song' ||
+    key === 'sng' ||
+    key === 'canticles'
+  )
+}
+
 export function normalizeBookName(book: string): string {
   if (!book) return book;
   const key = book.toLowerCase().replace(/\s+/g, '');
@@ -67,10 +84,20 @@ export function getAllPossibleBookNames(book: string): string[] {
     variants.add('ps');
     variants.add('psa');
   }
-  if (normalized === 'Song of Solomon') {
+  // The corpus and `BIBLE_BOOKS` spell this book "Song of Songs"; older cache
+  // rows, `chapter-lexicon` and most reference works spell it "Song of
+  // Solomon". `normalizeBookName` title-cases the former to "Song Of Songs"
+  // (which is also the cache key), and that spelling used to match *none* of
+  // the corpus variants. The oracle then returned no rows and a generation
+  // could fall through to a source that did not have this book at all. Add
+  // every spelling at the one place lookups ask for them.
+  if (isSongFamily(book)) {
     variants.add('Song');
     variants.add('Song of Songs');
+    variants.add('Song Of Songs');
+    variants.add('Song of Solomon');
     variants.add('songofsolomon');
+    variants.add('Canticles');
   }
 
   variants.add(book);
@@ -86,6 +113,7 @@ export function isGreekBook(book: string): boolean {
 }
 
 export function isHebrewBook(book: string): boolean {
+  if (isSongFamily(book)) return true;
   const normalized = normalizeBookName(book);
   return HEBREW_BOOKS.includes(normalized);
 }
