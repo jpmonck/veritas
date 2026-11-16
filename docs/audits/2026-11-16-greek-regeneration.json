@@ -1,0 +1,70 @@
+{
+  "job": "regenerate AIV translations whose Greek source text was repaired (1107e4b)",
+  "generated_at": "2026-11-16T02:10:00Z",
+  "note": "Merges the runner's final output with database-derived proof. grade_before is the per-row grade recorded before regeneration; grade_after is read from the live rows after it.",
+  "targets": {
+    "repair_set": 6522,
+    "regenerated": 6520,
+    "failed": 2,
+    "failed_rows": [
+      {
+        "reference": "Acts 20:4",
+        "id": "9a4aa9e6-e6a9-4875-9fc2-e76722e2e702",
+        "attempts": 3,
+        "error": "502 AI response was not a usable translation"
+      },
+      {
+        "reference": "Revelation 18:12",
+        "id": "af26e0b8-6263-45e5-91ea-8c1623bafc5a",
+        "attempts": 3,
+        "error": "502 AI response was not a usable translation"
+      }
+    ]
+  },
+  "excluded_foreign_tokens": {
+    "rows": 916,
+    "regenerated": 0,
+    "reason": "source text is still contaminated (cross-verse vocabulary); regenerating would translate corrupt text and destroy the evidence that it is corrupt",
+    "all_excluded_classes_rows": 1057,
+    "excluded_rows_with_source_text_hash": 0,
+    "excluded_rows_updated_since_regeneration_start": 0,
+    "excluded_translation_sha256": "cdd7882fe727da948ae9afd9dc1e5865c8dcc49f9741bbc88a2d23b4527012d3"
+  },
+  "grade_before": {
+    "none": 6514,
+    "verified": 3,
+    "partially_verified": 3,
+    "contradicted": 2
+  },
+  "grade_after": {
+    "verified": 3155,
+    "partially_verified": 2170,
+    "contradicted": 1184,
+    "unverified": 11,
+    "none": 2
+  },
+  "provenance_after": {
+    "source_text_hash_current": 6520,
+    "source_text_hash_legacy": 2,
+    "prompt_version_aiv_3": 6520,
+    "prompt_version_legacy": 2
+  },
+  "usage": {
+    "prompt_tokens": 10271575,
+    "completion_tokens": 6597700,
+    "cost_usd": 10.0308,
+    "price_in_per_million": 0.27,
+    "price_out_per_million": 1.1
+  },
+  "invariants": {
+    "cached_translations_total": 29386,
+    "cached_translations_english": 29372,
+    "cached_translations_english_greek": 7579,
+    "auth_users": 5,
+    "word_study_entries": 1,
+    "original_text_mismatches_vs_repaired_backup": 0,
+    "transliteration_mismatches_vs_repaired_backup": 0,
+    "translation_sha256_all_english_greek": "90a05d941f05aee3c16407484e4a4398a89aece7fd3277c28294f909b762c4df",
+    "translation_sha256_regenerated_targets": "c6ea89b328c759efd66f578dc42d9372ba8c55c2f38d28621d8c3c7a3dd77b41"
+  }
+}

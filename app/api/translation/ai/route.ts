@@ -13,6 +13,7 @@ import {
   type AivPromptWord,
   type AivPromptWordIntelligence,
 } from '@/lib/aiv/prompt'
+import { aivSourceTextStamp } from '@/lib/aiv/source-text'
 import { transliterate as generalTransliterate } from 'transliteration'
 import { transliterate as greekTransliterate } from 'greek-transliteration'
 import { transliterate as hebrewTransliterate } from 'hebrew-transliteration'
@@ -86,6 +87,34 @@ const bibleService = new BibleDataService()
 const HOT_PASSAGE_WARM_HEADER = 'x-hot-passage-warm'
 const HOT_PASSAGE_WARM_INTERVAL_MS = 15 * 60 * 1000
 const warmState = globalThis as typeof globalThis & { __lastHotPassageWarm?: number }
+
+/**
+ * Operator-only cache regeneration.
+ *
+ * Regeneration re-spends on a row the cache would otherwise serve for free, so
+ * this is not a client feature: a public flag would be a spend button. The
+ * header is honoured only when it carries the shared secret held by a
+ * server-side batch script (`AIV_REGENERATE_SECRET`), and absent, empty or
+ * mismatched it is ignored — the request is then an ordinary read with exactly
+ * the previous behaviour. A cached row is skipped so `POST` rebuilds the verse
+ * from the occurrence tables and overwrites the same cache key through the
+ * normal write path.
+ */
+function regenerationRequested(request: NextRequest): boolean {
+  const expected = process.env.AIV_REGENERATE_SECRET
+  if (!expected) return false
+  const supplied = request.headers.get('x-aiv-regenerate')
+  if (!supplied) return false
+  const suppliedBytes = Buffer.from(supplied, 'utf8')
+  const expectedBytes = Buffer.from(expected, 'utf8')
+  if (suppliedBytes.length !== expectedBytes.length) return false
+  // No early exit, so the compare does not leak the matching prefix length.
+  let difference = 0
+  for (let index = 0; index < suppliedBytes.length; index += 1) {
+    difference |= suppliedBytes[index] ^ expectedBytes[index]
+  }
+  return difference === 0
+}
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -593,14 +622,18 @@ export async function POST(request: NextRequest) {
       translationStyle,
       mode
     )
+    // A regeneration request deliberately ignores the cache: the row is
+    // rebuilt from the same source and overwritten via the normal upsert, so
+    // provenance, verification and caching all still apply.
+    const regenerate = regenerationRequested(request)
 
-    if (cachedRow && isStoredFallbackRow(cachedRow)) {
+    if (cachedRow && !regenerate && isStoredFallbackRow(cachedRow)) {
       logger.warn(
         `Ignoring cached translation for ${canonicalReference}: it is placeholder text or was stored from an unparseable model response and is not Scripture`,
       )
     }
 
-    if (cachedRow && !isStoredFallbackRow(cachedRow)) {
+    if (cachedRow && !regenerate && !isStoredFallbackRow(cachedRow)) {
       const normalized = normalizeTranslationPayload({
         translation: cachedRow.translation,
         insights: cachedRow.insights,
@@ -871,6 +904,9 @@ export async function POST(request: NextRequest) {
         uiLanguage,
         translationStyle,
         generationMode: mode,
+        // A regeneration overwrites an existing key, so the row's usage
+        // history must survive it. A fresh generation starts at 1.
+        usageCount: regenerate ? cachedRow?.usage_count ?? 1 : 1,
         originalText: originalText.text,
         transliteration: originalText.transliteration,
         translation: verified.payload.translation,
@@ -891,6 +927,13 @@ export async function POST(request: NextRequest) {
             version: aiTranslation.promptVersion,
             fingerprint: aiTranslation.promptFingerprint,
           }),
+          // The source these bytes were translated from. Without it a source
+          // repair makes the row unattributable: the stored `original_text` is
+          // corrected, the translation beside it is not, and nothing says which
+          // text the model actually saw. Rows without this key are `legacy`; a
+          // stamp that no longer matches the stored text is `superseded` — see
+          // `aivSourceTextProvenance`. Never backfilled.
+          ...aivSourceTextStamp(originalText.text),
           verification: verified.report,
           // The text written here came from a coverage-complete occurrence
           // read, so it needs no oracle audit on its first cache hit. Without
@@ -2086,6 +2129,8 @@ interface SaveCachedTranslationInput {
   uiLanguage: string
   translationStyle: string
   generationMode: TranslationMode
+  /** Existing usage count when a regeneration overwrites the same key. */
+  usageCount?: number
   originalText: string
   transliteration: string
   translation: string
@@ -2112,7 +2157,7 @@ async function saveCachedTranslation(input: SaveCachedTranslationInput): Promise
     confidence: typeof input.confidence === 'number' ? input.confidence : null,
     confidence_breakdown: input.confidenceBreakdown ?? null,
     metadata: input.metadata ?? {},
-    usage_count: 1,
+    usage_count: input.usageCount ?? 1,
     last_accessed: now,
     updated_at: now,
   }
