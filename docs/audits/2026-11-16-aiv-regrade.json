@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-11-16T06:31:52.313Z",
+  "verifier": "aiv-9",
+  "targets": 1184,
+  "stale_regraded": 1184,
+  "failures": [],
+  "before": {
+    "status": {
+      "verified": 418,
+      "contradicted": 388,
+      "partial": 377,
+      "unverifiable": 1
+    },
+    "grade": {
+      "verified": 418,
+      "contradicted": 388,
+      "partially_verified": 377,
+      "unverified": 1
+    },
+    "version": {
+      "aiv-8": 1184
+    }
+  },
+  "after": {
+    "status": {
+      "verified": 418,
+      "partial": 392,
+      "contradicted": 373,
+      "unverifiable": 1
+    },
+    "grade": {
+      "verified": 418,
+      "partially_verified": 392,
+      "contradicted": 373,
+      "unverified": 1
+    },
+    "version": {
+      "aiv-9": 1184
+    }
+  },
+  "model_requests_attempted": 0,
+  "text_moved": [],
+  "text_signature_stable": true
+}

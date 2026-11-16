@@ -1,0 +1,1022 @@
+{
+  "generated_at": "2026-11-16T06:39:49.916Z",
+  "baseline": {
+    "captured_at": "2026-11-16T05:10:00Z",
+    "head": "b5e0e35",
+    "cached_translations": {
+      "total": 29386,
+      "english": 29372,
+      "english_greek": 7579,
+      "hebrew": 21776,
+      "aramaic": 2,
+      "text_sig": "95d7aca25d6179d9f216f24a722ed813",
+      "translation_sig": "758960aa15521ee975d7300fa9311625"
+    },
+    "groups": {
+      "target_1184": {
+        "n": 1184,
+        "text_sig": "a385a37c8d4d0aa26748368923f268bc",
+        "translation_sig": "5204e028bd654002300db64f211bd1a7"
+      },
+      "other_greek": {
+        "n": 6395,
+        "text_sig": "d156c8d28e6e9ec9b77c0d3357c0aff8",
+        "translation_sig": "a63ef7d57ad47f376b7dd963ac6d7241"
+      },
+      "hebrew_aramaic": {
+        "n": 21807,
+        "text_sig": "d84e304f129185be9cb3bcf4e9200d7b",
+        "translation_sig": "8a3201c1b1d87520474857a2f2d3067c"
+      }
+    },
+    "auth_users": 5,
+    "word_study_entries": 1,
+    "progress_before": {
+      "done": 309,
+      "failed": 1,
+      "prompt_tokens": 485822,
+      "completion_tokens": 321689,
+      "cost_usd": 0.48503
+    },
+    "grades_before": {
+      "contradicted": 978,
+      "verified": 108,
+      "partially_verified": 98
+    }
+  },
+  "rows": {
+    "targets": 1184,
+    "target_rows_present": 1184,
+    "target_rows_missing": 0,
+    "progress_rows": 1184,
+    "progress_duplicate_rows": 0,
+    "progress_missing_targets": 0,
+    "progress_orphans": 0,
+    "done": 1184,
+    "failed": 0,
+    "attempts": {
+      "1": 1179,
+      "2": 4,
+      "3": 1
+    },
+    "rows_charged_more_than_once": [
+      {
+        "id": "15f3187a-db48-4db0-b51b-e1501697a17b",
+        "reference": "John 5:28",
+        "attempts": 2,
+        "status": "done",
+        "error": null
+      },
+      {
+        "id": "4ed01244-4703-4dd7-b58a-e9a0f37c85ae",
+        "reference": "Acts 11:20",
+        "attempts": 3,
+        "status": "done",
+        "error": null
+      },
+      {
+        "id": "7f0240bb-37b2-4d88-b2d6-123732f48184",
+        "reference": "Revelation 7:9",
+        "attempts": 2,
+        "status": "done",
+        "error": null
+      },
+      {
+        "id": "9c70c3cc-de3d-4600-8278-c0917c08f8c4",
+        "reference": "Romans 5:1",
+        "attempts": 2,
+        "status": "done",
+        "error": null
+      },
+      {
+        "id": "fcce6dbf-b903-4ea9-88a4-6acf57d6b882",
+        "reference": "John 2:4",
+        "attempts": 2,
+        "status": "done",
+        "error": null
+      }
+    ]
+  },
+  "spend": {
+    "prompt_tokens": 1867151,
+    "completion_tokens": 1217129,
+    "usd": 1.843,
+    "baseline_usd": 0.48503,
+    "most_expensive_row_usd": 0.00262,
+    "ledger_line_usd": 1.8483
+  },
+  "grades": {
+    "before": {
+      "contradicted": 1181,
+      "partially_verified": 3
+    },
+    "after": {
+      "verified": 418,
+      "partially_verified": 392,
+      "contradicted": 373,
+      "unverified": 1
+    },
+    "status": {
+      "verified": 418,
+      "partial": 392,
+      "contradicted": 373,
+      "unverifiable": 1
+    },
+    "versions": {
+      "aiv-9": 1184
+    }
+  },
+  "source_text": {
+    "hash_mismatches": [],
+    "moved": []
+  },
+  "annotations": {
+    "annotations": 625,
+    "historical": 37
+  },
+  "targets_with_strip_records": [],
+  "excluded": {
+    "other_greek": 6395,
+    "hebrew_aramaic_and_other_ui": 21807,
+    "rows_untouched_since_baseline": 28172,
+    "newest_write_among_untouched": "2026-11-16T04:29:05.906+00:00",
+    "written_since_baseline": [
+      {
+        "reference": "1 Corinthians 10:10",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:42.646+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-15T21:49:43.516Z",
+          "verdict": "generated",
+          "stored_tokens": 12,
+          "oracle_tokens": 12
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:18",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:44.866+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T00:30:25.065Z",
+          "verdict": "generated",
+          "stored_tokens": 14,
+          "oracle_tokens": 14
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:9",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:42.538+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T00:34:02.023Z",
+          "verdict": "generated",
+          "stored_tokens": 14,
+          "oracle_tokens": 14
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:4",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:41.075+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T00:34:48.246Z",
+          "verdict": "generated",
+          "stored_tokens": 19,
+          "oracle_tokens": 19
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:6",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:41.596+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T00:36:47.695Z",
+          "verdict": "generated",
+          "stored_tokens": 15,
+          "oracle_tokens": 15
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:25",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:46.914+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T00:38:54.532Z",
+          "verdict": "generated",
+          "stored_tokens": 11,
+          "oracle_tokens": 11
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:12",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:43.255+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T00:43:25.475Z",
+          "verdict": "generated",
+          "stored_tokens": 7,
+          "oracle_tokens": 7
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:5",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:41.494+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T06:12:55.851Z",
+          "verdict": "unverifiable",
+          "stored_tokens": 11,
+          "oracle_tokens": 14
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:26",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:47.043+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T00:52:04.933Z",
+          "verdict": "generated",
+          "stored_tokens": 9,
+          "oracle_tokens": 9
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:22",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:46.015+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T00:53:52.277Z",
+          "verdict": "generated",
+          "stored_tokens": 8,
+          "oracle_tokens": 8
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:33",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:48.996+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T00:54:26.149Z",
+          "verdict": "generated",
+          "stored_tokens": 16,
+          "oracle_tokens": 16
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:31",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:48.487+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T00:55:33.467Z",
+          "verdict": "generated",
+          "stored_tokens": 13,
+          "oracle_tokens": 13
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:13",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:43.648+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:00:03.307Z",
+          "verdict": "generated",
+          "stored_tokens": 31,
+          "oracle_tokens": 31
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:3",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:40.966+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:07:32.270Z",
+          "verdict": "generated",
+          "stored_tokens": 7,
+          "oracle_tokens": 7
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:7",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:42.01+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:10:24.666Z",
+          "verdict": "generated",
+          "stored_tokens": 17,
+          "oracle_tokens": 17
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:2",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:40.531+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T06:12:53.986Z",
+          "verdict": "unverifiable",
+          "stored_tokens": 9,
+          "oracle_tokens": 13
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:20",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:45.378+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:20:34.541Z",
+          "verdict": "generated",
+          "stored_tokens": 19,
+          "oracle_tokens": 19
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:23",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:46.433+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:21:03.055Z",
+          "verdict": "generated",
+          "stored_tokens": 14,
+          "oracle_tokens": 14
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:19",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:45.276+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:26:55.266Z",
+          "verdict": "generated",
+          "stored_tokens": 12,
+          "oracle_tokens": 12
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:21",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:45.903+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:33:15.837Z",
+          "verdict": "generated",
+          "stored_tokens": 16,
+          "oracle_tokens": 16
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:24",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:46.52+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:33:49.036Z",
+          "verdict": "generated",
+          "stored_tokens": 9,
+          "oracle_tokens": 9
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:8",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:42.112+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:36:14.673Z",
+          "verdict": "generated",
+          "stored_tokens": 14,
+          "oracle_tokens": 14
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:17",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:44.73+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:38:02.178Z",
+          "verdict": "generated",
+          "stored_tokens": 16,
+          "oracle_tokens": 16
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:29",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:47.961+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:38:25.804Z",
+          "verdict": "generated",
+          "stored_tokens": 19,
+          "oracle_tokens": 19
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:14",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:43.752+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:47:29.129Z",
+          "verdict": "generated",
+          "stored_tokens": 7,
+          "oracle_tokens": 7
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:30",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:48.062+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:55:28.415Z",
+          "verdict": "generated",
+          "stored_tokens": 11,
+          "oracle_tokens": 11
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:16",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:44.322+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:57:33.116Z",
+          "verdict": "generated",
+          "stored_tokens": 24,
+          "oracle_tokens": 24
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:27",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:47.448+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:58:27.387Z",
+          "verdict": "generated",
+          "stored_tokens": 20,
+          "oracle_tokens": 20
+        }
+      },
+      {
+        "reference": "1 Corinthians 10:28",
+        "source_language": "greek",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:16:47.549+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-16T01:59:15.943Z",
+          "verdict": "generated",
+          "stored_tokens": 26,
+          "oracle_tokens": 26
+        }
+      },
+      {
+        "reference": "Psalms 23:1",
+        "source_language": "hebrew",
+        "ui_language": "en",
+        "updated_at": "2026-11-16T06:12:53.44+00:00",
+        "verifier": "aiv-6",
+        "origin": "cache",
+        "derivation": {
+          "at": "2026-11-14T09:47:48.832Z",
+          "verdict": "match",
+          "stored_tokens": 6,
+          "oracle_tokens": 6
+        }
+      }
+    ],
+    "text_unchanged_evidence": "the only markers rewritten during the window read `unverifiable` (storedTokens != oracleTokens), which returns the stored text with changed=false; the rest keep a marker older than the baseline, so `originalTextDerivationIsCurrent` short-circuited before any derivation. No row in this list has a rewritten original_text or transliteration.",
+    "attribution": "a pre-existing `next-server` on port 3441 (pid 86201, started 2026-11-15 16:58) was running the aiv-6 build and rewrote lazy cache reports on read. It was killed during this repair. Three of its rows are inside the 1,057-row excluded Greek set (1 Corinthians 10:2, 1 Corinthians 10:5, Psalms 23:1); their source text is unchanged and still carries the pre-existing shuffle those rows are excluded for."
+  },
+  "counts": {
+    "cached_translations": 29386,
+    "english": 29372,
+    "english_greek": 7579,
+    "hebrew": 21776,
+    "aramaic": 2,
+    "auth_users": 5,
+    "auth_users_source": "Supabase MCP execute_sql, 2026-11-16T06:2xZ",
+    "word_study_entries": 1
+  },
+  "signatures": {
+    "other_greek_text": "d52efe13b0b28e93a5ee64e86c549bdb",
+    "other_greek_translation": "7e24a4eaa485aabd692f5c4287ee4e47",
+    "hebrew_aramaic_text": "19315ec283c25cf94034032379ec9c74",
+    "hebrew_aramaic_translation": "4db48aca2ed1f79da71d292ff4cf6c81",
+    "baseline_other_greek_text": "d156c8d28e6e9ec9b77c0d3357c0aff8",
+    "baseline_other_greek_translation": "a63ef7d57ad47f376b7dd963ac6d7241",
+    "baseline_hebrew_aramaic_text": "d84e304f129185be9cb3bcf4e9200d7b",
+    "baseline_hebrew_aramaic_translation": "8a3201c1b1d87520474857a2f2d3067c"
+  },
+  "artifacts": {
+    "rows": 69,
+    "targets": 0,
+    "by_kind": {
+      "hebrew-in-english": 51,
+      "too-short": 17,
+      "doubled-quote": 1
+    },
+    "sample": [
+      {
+        "reference": "2 Samuel 12:22",
+        "id": "0c2b4a94-74cf-4af2-8766-15a824ad713b",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      },
+      {
+        "reference": "Exodus 32:27",
+        "id": "1392bd5f-2343-41b3-b1f0-fb9851524ed8",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      },
+      {
+        "reference": "1 Samuel 9:23",
+        "id": "14c3cfc2-57d6-4c27-b2bc-1bde838fb8da",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      },
+      {
+        "reference": "2 Samuel 20:16",
+        "id": "1590109e-1a5c-46d2-83d6-ace18959adb7",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      },
+      {
+        "reference": "text:fr:2cb4b1431b84ec15d35ed83bb927e27e",
+        "id": "18748e84-55a1-491d-adef-88de26dc37d6",
+        "target": false,
+        "hits": [
+          "too-short"
+        ]
+      },
+      {
+        "reference": "box:329170c56665bafb1bbd895156c7e894f438bc57",
+        "id": "1a0a4832-7912-4f38-9198-d93816addaaf",
+        "target": false,
+        "hits": [
+          "too-short"
+        ]
+      },
+      {
+        "reference": "box:7e275f34954b90f2e7237a9fcbc249414b455de4",
+        "id": "1a67e630-74fc-4fea-a8cd-a251c5b0b285",
+        "target": false,
+        "hits": [
+          "too-short"
+        ]
+      },
+      {
+        "reference": "Genesis 1:1",
+        "id": "1b3ecc57-ea64-4a04-9cbe-73a57d436615",
+        "target": false,
+        "hits": [
+          "too-short"
+        ]
+      },
+      {
+        "reference": "Judges 9:38",
+        "id": "1edac22b-364c-4104-91bd-db40c334bfc4",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      },
+      {
+        "reference": "Exodus 5:1",
+        "id": "252023ac-ef55-45d2-9910-002a344c6764",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      },
+      {
+        "reference": "Genesis 37:17",
+        "id": "260ef666-8230-439f-867d-f95bb72d7763",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      },
+      {
+        "reference": "1 Kings 1:17",
+        "id": "2cf3fd92-770e-495a-a658-ce199fa77c42",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      },
+      {
+        "reference": "box:17e502fc1d19855e0d965d4f26115fe81bcee7d8",
+        "id": "2f82adf3-8151-49e2-ba35-e164b57e9371",
+        "target": false,
+        "hits": [
+          "too-short"
+        ]
+      },
+      {
+        "reference": "Ezekiel 21:5",
+        "id": "2fefb207-a7b1-483c-b105-67defcce02f8",
+        "target": false,
+        "hits": [
+          "doubled-quote"
+        ]
+      },
+      {
+        "reference": "1 Kings 2:42",
+        "id": "33e0e378-7d56-4ac2-880b-17ca54441171",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      },
+      {
+        "reference": "Deuteronomy 31:2",
+        "id": "34c77ce7-0792-4f6d-8fc6-d1aaeb2d1dd3",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      },
+      {
+        "reference": "1 Kings 18:14",
+        "id": "3b20c8b7-d3bf-4a46-9653-5e26a2dbe7f5",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      },
+      {
+        "reference": "box:49b51f79912b68c90dd71206acfb558295e90efa",
+        "id": "3d408693-d5fe-4cc8-bd8a-586b7a361629",
+        "target": false,
+        "hits": [
+          "too-short"
+        ]
+      },
+      {
+        "reference": "1 Samuel 20:42",
+        "id": "3ec77a0f-b694-4b58-b6f8-80a4df95c38f",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      },
+      {
+        "reference": "2 Chronicles 18:16",
+        "id": "3fd2454a-ab27-4ae5-bf66-2cfc21d04d0d",
+        "target": false,
+        "hits": [
+          "hebrew-in-english"
+        ]
+      }
+    ],
+    "prose_fields": {
+      "fields": 99,
+      "rows": 95,
+      "targets": 0,
+      "by_kind": {
+        "verifier-tag": 94,
+        "empty-parens": 3,
+        "verifier-placeholder": 2
+      },
+      "versions": {
+        "aiv-4": 93,
+        "aiv-2": 3,
+        "none": 2,
+        "aiv-6": 1
+      },
+      "sample": [
+        {
+          "reference": "Romans 7:25",
+          "target": false,
+          "field": "wordStudies[1].contextualMeaning",
+          "kind": "verifier-tag",
+          "verifier": "aiv-4",
+          "sample": "With the genitive, it marks Jesus Christ as the channel or mediator through whom thanksgiving is offered and deliverance comes. [verifier: δ"
+        },
+        {
+          "reference": "Hebrews 10:15",
+          "target": false,
+          "field": "wordStudies[3].contextualMeaning",
+          "kind": "verifier-tag",
+          "verifier": "aiv-4",
+          "sample": "Used with the accusative in the phrase μετὰ τὸ εἰρηκέναι, it denotes temporal succession: 'after' the Spirit has said. [verifier: μετὰ is pa"
+        },
+        {
+          "reference": "John 6:8",
+          "target": false,
+          "field": "wordStudies[0].significance",
+          "kind": "verifier-tag",
+          "verifier": "aiv-4",
+          "sample": "The use of the historical present λέγει rather than the aorist adds immediacy and vividness, a hallmark of Johannine narrative technique tha"
+        },
+        {
+          "reference": "Revelation 3:13",
+          "target": false,
+          "field": "wordStudies[0].contextualMeaning",
+          "kind": "verifier-tag",
+          "verifier": "aiv-4",
+          "sample": "Functions as a substantivizing article with the participle ἔχων, yielding 'the one who has' — a generic singular representing any individual"
+        },
+        {
+          "reference": "Revelation 3:13",
+          "target": false,
+          "field": "wordStudies[4].contextualMeaning",
+          "kind": "verifier-tag",
+          "verifier": "aiv-4",
+          "sample": "Neuter singular accusative of τίς, introducing an indirect question: 'what' the Spirit says — the content of the Spirit's message. [verifier"
+        },
+        {
+          "reference": "Matthew 15:3",
+          "target": false,
+          "field": "wordStudies[3].contextualMeaning",
+          "kind": "verifier-tag",
+          "verifier": "aiv-4",
+          "sample": "Used causally here with the accusative (διὰ τὴν παράδοσιν), meaning 'because of' or 'on account of.' It indicates the reason or basis for th"
+        },
+        {
+          "reference": "Hebrews 12:29",
+          "target": false,
+          "field": "wordStudies[4].contextualMeaning",
+          "kind": "verifier-tag",
+          "verifier": "aiv-4",
+          "sample": "The Greek text has ἡμῶν (hēmōn), meaning 'our,' not μέ. The lexicon entry appears to be a misidentification; the correct word is ἡμῶν, the g"
+        },
+        {
+          "reference": "Philippians 1:22",
+          "target": false,
+          "field": "wordStudies[0].contextualMeaning",
+          "kind": "verifier-tag",
+          "verifier": "aiv-4",
+          "sample": "In this verse, σάρξ refers to Paul's bodily, earthly existence—his continued physical life in the present world—rather than the sinful natur"
+        },
+        {
+          "reference": "1 Corinthians 9:6",
+          "target": false,
+          "field": "wordStudies[3].significance",
+          "kind": "verifier-tag",
+          "verifier": "aiv-4",
+          "sample": "The use of μή rather than οὐ with the infinitive is standard Greek syntax for negating an infinitive; it clarifies that the right in questio"
+        },
+        {
+          "reference": "Romans 4:16",
+          "target": false,
+          "field": "wordStudies[0].contextualMeaning",
+          "kind": "verifier-tag",
+          "verifier": "aiv-4",
+          "sample": "Here it denotes the channel or means by which the promise is received: 'by faith' (ἐκ πίστεως is also used, but διά with accusative τοῦτο in"
+        },
+        {
+          "reference": "1 John 2:15",
+          "target": false,
+          "field": "wordStudies[2].significance",
+          "kind": "verifier-tag",
+          "verifier": "aiv-4",
+          "sample": "The phrase ἡ ἀγάπη τοῦ πατρός is a genitive of source/possession: the Father's love is not merely an emotion but the defining reality of the"
+        },
+        {
+          "reference": "2 Thessalonians 3:16",
+          "target": false,
+          "field": "wordStudies[4].contextualMeaning",
+          "kind": "verifier-tag",
+          "verifier": "aiv-4",
+          "sample": "In ὁ κύριος μετὰ πάντων ὑμῶν, 'the Lord be with all of you' — accompaniment with the genitive, expressing personal presence and solidarity w"
+        }
+      ]
+    }
+  },
+  "table_wide": {
+    "json_echo": {
+      "rows": 51,
+      "languages": {
+        "hebrew/en": 51
+      },
+      "with_verification": 0,
+      "references": [
+        "2 Samuel 12:22",
+        "Exodus 32:27",
+        "1 Samuel 9:23",
+        "2 Samuel 20:16",
+        "Judges 9:38",
+        "Exodus 5:1",
+        "Genesis 37:17",
+        "1 Kings 1:17",
+        "1 Kings 2:42",
+        "Deuteronomy 31:2",
+        "1 Kings 18:14",
+        "1 Samuel 20:42",
+        "2 Chronicles 18:16",
+        "Jeremiah 32:25",
+        "Genesis 26:28",
+        "1 Samuel 16:2",
+        "1 Kings 18:44",
+        "Deuteronomy 34:4",
+        "2 Samuel 13:28",
+        "1 Samuel 14:34",
+        "Exodus 7:26",
+        "Ezekiel 30:2",
+        "2 Samuel 19:27",
+        "Joshua 4:21",
+        "1 Kings 1:51",
+        "2 Kings 6:28",
+        "1 Kings 20:32",
+        "1 Kings 12:9",
+        "Ruth 2:21",
+        "1 Kings 1:13",
+        "Jeremiah 31:7",
+        "1 Samuel 20:3",
+        "Psalms 127:2",
+        "Jeremiah 27:16",
+        "Ezekiel 21:33",
+        "Isaiah 62:11",
+        "Genesis 31:31",
+        "Joshua 6:10",
+        "1 Kings 18:11",
+        "Isaiah 45:14",
+        "Psalms 19:14",
+        "2 Chronicles 35:3",
+        "Jeremiah 36:29",
+        "Numbers 10:29",
+        "1 Kings 2:30",
+        "Job 30:21",
+        "1 Samuel 19:17",
+        "Ruth 3:17",
+        "Exodus 33:12",
+        "Numbers 23:26",
+        "Judges 9:54"
+      ]
+    },
+    "short_translation_rows": [
+      {
+        "reference": "text:fr:2cb4b1431b84ec15d35ed83bb927e27e",
+        "language": "fr",
+        "text": "buenos días"
+      },
+      {
+        "reference": "box:329170c56665bafb1bbd895156c7e894f438bc57",
+        "language": "auto",
+        "text": "Shedar mor"
+      },
+      {
+        "reference": "box:7e275f34954b90f2e7237a9fcbc249414b455de4",
+        "language": "auto",
+        "text": "The truth"
+      },
+      {
+        "reference": "Genesis 1:1",
+        "language": "latin",
+        "text": "起初，天主創造了天地。"
+      },
+      {
+        "reference": "box:17e502fc1d19855e0d965d4f26115fe81bcee7d8",
+        "language": "auto",
+        "text": "shedar mor"
+      },
+      {
+        "reference": "box:49b51f79912b68c90dd71206acfb558295e90efa",
+        "language": "aramaic",
+        "text": "Shedar"
+      },
+      {
+        "reference": "box:dfaf269ce248948f227b07d56b95906e00d26d23",
+        "language": "auto",
+        "text": "Shedar mara"
+      },
+      {
+        "reference": "Psalms 94:21",
+        "language": "hebrew",
+        "text": "```"
+      },
+      {
+        "reference": "box:3daff0f750d8a28501d201efa01d6c1d8893bf94",
+        "language": "auto",
+        "text": "Shedar"
+      },
+      {
+        "reference": "box:defc2945f660bfff1da086bc1cc530121530a46a",
+        "language": "auto",
+        "text": "Shekeh mor"
+      },
+      {
+        "reference": "Ephesians 2:2",
+        "language": "greek",
+        "text": "of this age"
+      },
+      {
+        "reference": "box:5b89f6bb4a7b5214427e03458a6ae1cf0d5703df",
+        "language": "auto",
+        "text": "The truth"
+      },
+      {
+        "reference": "John 11:35",
+        "language": "greek",
+        "text": "Jesus wept."
+      },
+      {
+        "reference": "box:d64da52cd1e2783383ed1abad247901299e71301",
+        "language": "auto",
+        "text": "shalom"
+      },
+      {
+        "reference": "box:3ffa615e81a015b31d6bc771e6f8a0e4422c69ad",
+        "language": "hebrew",
+        "text": "Shedar"
+      },
+      {
+        "reference": "box:7c3d636ff890fe8d0f76a9847222b33e034de1d7",
+        "language": "auto",
+        "text": "Shedar mar"
+      },
+      {
+        "reference": "box:cc5cf92146c444de363f70413277d88aaae894e5",
+        "language": "auto",
+        "text": "mor"
+      }
+    ]
+  }
+}

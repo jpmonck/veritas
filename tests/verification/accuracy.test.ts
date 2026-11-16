@@ -289,6 +289,131 @@ describe('a contrast framing produces no presence claim', () => {
 })
 
 /* -------------------------------------------------------------------------- */
+/* `aiv-7`: a word-formation frame names a part, not a presence                */
+/* -------------------------------------------------------------------------- */
+
+describe('a word named as a component or a cognate produces no presence claim', () => {
+  // John 1:10 as the oracle serves it.
+  const john = tokens(
+    greekWithLemmas([
+      ['ἐν', 'ἐν', 'G1722'],
+      ['τῷ', 'ὁ', 'G3588'],
+      ['κόσμῳ', 'κόσμος', 'G2889'],
+      ['ἦν', 'εἰμί', 'G1510'],
+      ['καὶ', 'καί', 'G2532'],
+      ['ὁ', 'ὁ', 'G3588'],
+      ['κόσμος', 'κόσμος', 'G2889'],
+      ['δι᾽', 'διά', 'G1223'],
+      ['αὐτοῦ', 'αὐτός', 'G846'],
+      ['ἐγένετο', 'γίνομαι', 'G1096'],
+      ['καὶ', 'καί', 'G2532'],
+      ['ὁ', 'ὁ', 'G3588'],
+      ['κόσμος', 'κόσμος', 'G2889'],
+      ['αὐτὸν', 'αὐτός', 'G846'],
+      ['οὐκ', 'οὐ', 'G3756'],
+      ['ἔγνω', 'γινώσκω', 'G1097'],
+    ]),
+  )
+  // Acts 23:13's own noun. The insight explains how συνωμοσία was formed; it
+  // does not say σύν or ὀμνύω is written in the verse.
+  const conspiracy = tokens(
+    greekWithLemmas([
+      ['συνωμοσίαν', 'συνωμοσία', 'G4945'],
+      ['ποιήσαντες', 'ποιέω', 'G4160'],
+      ['οἱ', 'ὁ', 'G3588'],
+      ['Ἰουδαῖοι', 'Ἰουδαῖος', 'G2453'],
+    ]),
+  )
+
+  it('does not contradict the components of a compound (John 1:10 / Acts 23:13)', async () => {
+    const insight =
+      "The noun συνωμοσία (from σύν + ὀμνύω, 'to swear together') denotes a sworn conspiracy or oath-bound plot."
+    const outcome = await verify(
+      'Acts 23:13',
+      { translation: 'And they formed a conspiracy.', insights: [insight], wordStudies: [] },
+      conspiracy,
+    )
+    expect(outcome.results.some((result) => result.verdict === 'contradicted')).toBe(false)
+    // The compound itself is asserted and still checked.
+    const presence = outcome.results.find(
+      (result) => result.claim.kind === 'lexical' && 'form' in result.claim && result.claim.form === 'συνωμοσία',
+    )
+    expect(presence?.verdict).toBe('supported')
+    // Neither constituent yields a claim at all.
+    const forms = outcome.results
+      .filter((result) => 'form' in result.claim)
+      .map((result) => (result.claim as { form?: string }).form)
+    expect(forms).not.toContain('σύν')
+    expect(forms).not.toContain('ὀμνύω')
+    expect(outcome.payload.insights).toEqual([insight])
+  })
+
+  it('does not contradict a cognate named to explain the verse’s word', async () => {
+    const insight =
+      'The Septuagint employs the cognate κτίζω for the OT creation verb, which explains the choice of ἐγένετο here.'
+    const outcome = await verify(
+      'John 1:10',
+      { translation: 'He was in the world.', insights: [insight], wordStudies: [] },
+      john,
+    )
+    expect(outcome.results.some((result) => result.verdict === 'contradicted')).toBe(false)
+    expect(outcome.payload.insights).toEqual([insight])
+  })
+
+  it('still contradicts a word that a "combines" sentence merely lists', async () => {
+    // The proof the suppression is not a blanket: "combines" is not a
+    // word-formation marker, so both named words are still presence claims.
+    const outcome = await verify(
+      'John 1:10',
+      {
+        translation: 'He was in the world.',
+        insights: ['The passage combines δικαιοσύνη and εἰρήνη into one picture.'],
+        wordStudies: [],
+      },
+      john,
+    )
+    const contradicted = outcome.results.filter((result) => result.verdict === 'contradicted')
+    expect(contradicted.map((result) => (result.claim as { form?: string }).form).sort()).toEqual([
+      'δικαιοσύνη',
+      'εἰρήνη',
+    ])
+  })
+
+  it('does not contradict a word denied by "chosen over"', async () => {
+    const good = tokens(greekWithLemmas([['καλός', 'καλός', 'G2570']]))
+    const insight = 'The adjective καλός (noble) is chosen over ἀγαθός (good): the shepherd is excellent, not merely upright.'
+    const outcome = await verify(
+      'John 10:11',
+      { translation: 'I am the good shepherd.', insights: [insight], wordStudies: [] },
+      good,
+    )
+    expect(outcome.results.some((result) => result.verdict === 'contradicted')).toBe(false)
+    expect(outcome.payload.insights).toEqual([insight])
+  })
+
+  it('does not contradict a word a note distinguishes from the verse’s word', async () => {
+    // Matthew 21:29's μεταμέλομαι note: "distinct from μετανοέω (repent)". The
+    // second verb is named to deny it is the word used, exactly like "rather
+    // than"; the verse does not contain it.
+    const twoSons = tokens(
+      greekWithLemmas([
+        ['μεταμεληθεὶς', 'μεταμέλομαι', 'G3338'],
+        ['ἀπῆλθεν', 'ἀπέρχομαι', 'G565'],
+      ]),
+    )
+    const insight =
+      'The Greek μεταμέλομαι (regret) is distinct from μετανοέω (repent); it denotes a change of feeling that issues in changed action.'
+    const outcome = await verify(
+      'Matthew 21:29',
+      { translation: 'But he answered and said, I will not; but afterward he repented and went.', insights: [insight], wordStudies: [] },
+      twoSons,
+    )
+    expect(outcome.results.some((result) => result.verdict === 'contradicted')).toBe(false)
+    expect(outcome.payload.insights).toEqual([insight])
+  })
+})
+
+/* -------------------------------------------------------------------------- */
 /* Fix 4: a lexicographic convention is not a contradiction                   */
 /* -------------------------------------------------------------------------- */
 
@@ -780,6 +905,87 @@ describe('the two genuine model errors stay contradicted', () => {
 })
 
 /* -------------------------------------------------------------------------- */
+/* `aiv-9`: a construction name and an alternative headword are not misquotes  */
+/* -------------------------------------------------------------------------- */
+
+describe('aiv-9 extraction corrections', () => {
+  it('reads an ellipsis-joined construction as unresolved, not out of order', async () => {
+    // Hebrews 9:6 puts δέ in its first clause and μέν in its second, so the
+    // model's "μέν…δέ" cannot be in verse order — and it is naming the
+    // construction, not quoting the verse.
+    const verse = tokens(
+      greek('Τούτων δὲ οὕτως κατεσκευασμένων εἰς μὲν τὴν πρώτην σκηνὴν'),
+    )
+    const outcome = await verify(
+      'Hebrews 9:6',
+      {
+        translation: 'These things being thus prepared, the priests enter.',
+        insights: [
+          'The genitive absolute sets the stage, followed by a μέν...δέ contrast in the next clause.',
+        ],
+        wordStudies: [],
+      },
+      verse,
+    )
+    const quote = outcome.results.find((result) => result.claim.kind === 'quote')
+    expect(quote?.verdict).toBe('unresolved')
+    expect(quote?.evidence).toContain('construction')
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations.filter((annotation) => annotation.check === 'sound')).toEqual([])
+  })
+
+  it('still contradicts a reordered quotation that carries no ellipsis', async () => {
+    // John 8:51 writes θάνατον οὐ μὴ θεωρήσῃ; "θεωρήσῃ θάνατον" is a plain
+    // quotation in the wrong order. Nothing about the model's text says it is
+    // naming a construction, so the contradiction stands.
+    const verse = tokens(greek('Ἀμὴν ἀμὴν λέγω ὑμῖν ἐάν τις τὸν ἐμὸν λόγον τηρήσῃ θάνατον οὐ μὴ θεωρήσῃ'))
+    const outcome = await verify(
+      'John 8:51',
+      {
+        translation: 'He will never see death.',
+        insights: ["The phrase 'see death' (θεωρήσῃ θάνατον) uses θεωρέω of firsthand experience."],
+        wordStudies: [],
+      },
+      verse,
+    )
+    const quote = outcome.results.find((result) => result.claim.kind === 'quote')
+    expect(quote?.verdict).toBe('contradicted')
+  })
+
+  it('checks each slash-separated headword alternative on its own', async () => {
+    // 2 Corinthians 3:10's verb has two forms, and the stored study lists both
+    // in its headword. Read as one span, the pair "skipped" the τό between them.
+    const verse = tokens(
+      greekWithLemmas([
+        ['καὶ', 'καί', 'G2532'],
+        ['γὰρ', 'γάρ', 'G1063'],
+        ['οὐ', 'οὐ', 'G3756'],
+        ['δεδόξασται', 'δοξάζω', 'G1392'],
+        ['τὸ', 'ὁ', 'G3588'],
+        ['δεδοξασμένον', 'δοξάζω', 'G1392'],
+        ['ἐν', 'ἐν', 'G1722'],
+        ['τούτῳ', 'οὗτος', 'G3778'],
+        ['τῷ', 'ὁ', 'G3588'],
+        ['μέρει', 'μέρος', 'G3313'],
+      ]),
+    )
+    const outcome = await verify(
+      '2 Corinthians 3:10',
+      {
+        translation: 'What was glorious has no glory now in this respect.',
+        insights: [],
+        wordStudies: [{ word: 'δεδόξασται / δεδοξασμένον', definition: 'to glorify' }],
+      },
+      verse,
+    )
+    const words = outcome.results.filter((result) => result.claim.field === 'wordStudies[0].word')
+    expect(words).toHaveLength(2)
+    expect(words.map((result) => result.verdict)).toEqual(['supported', 'supported'])
+    expect(outcome.report.stripped).toEqual([])
+  })
+})
+
+/* -------------------------------------------------------------------------- */
 /* The settled rules from `f143ba0` must not regress                           */
 /* -------------------------------------------------------------------------- */
 
@@ -794,9 +1000,9 @@ describe('the badge rules from f143ba0 still hold', () => {
     expect(outcome.report.ledger?.grade).toBe('unverified')
   })
 
-  it('reports the current verifier version, so a stored aiv-5 report is stale', () => {
-    // `aiv-6` stops the destructive policy; every stored report is stale by
-    // construction and re-checks without a model call.
-    expect(VERIFIER_VERSION).toBe('aiv-6')
+  it('reports the current verifier version, so a stored aiv-7 report is stale', () => {
+    // `aiv-8` re-adjudicates a carried annotation instead of trusting it; every
+    // stored report is stale by construction and re-checks without a model call.
+    expect(VERIFIER_VERSION).toBe('aiv-9')
   })
 })

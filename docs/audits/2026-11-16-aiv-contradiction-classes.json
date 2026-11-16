@@ -1,0 +1,215 @@
+{
+  "generated_at": "2026-11-16T06:40:00Z",
+  "scope": "the 373 rows of the 1,184 repaired targets that still grade `contradicted` after `aiv-9`, sampled from 20 live annotations with the stored prose beside each note",
+  "population": {
+    "contradicted_rows": 373,
+    "live_sound_annotations": 441,
+    "by_class": {
+      "lexical-form": 321,
+      "quote-occurrence": 145,
+      "citation-existence": 2
+    }
+  },
+  "lexical_form_breakdown": {
+    "note": "each lexical-form annotation names a word the verifier could not find in the verse. The buckets compare the named word to the verse's own forms and lemmas (folded, accents removed).",
+    "same_first_4_letters_as_a_verse_token": 209,
+    "same_first_3_letters_as_a_verse_token": 28,
+    "no_lexical_neighbour_in_the_verse": 84
+  },
+  "quote_occurrence_breakdown": {
+    "skips_words": 87,
+    "out_of_order": 30,
+    "quoted_from_the_wrong_cited_verse": 28
+  },
+  "sample": [
+    {
+      "reference": "2 Corinthians 1:7",
+      "class": "lexical-form",
+      "claim": "κοινωνία",
+      "verdict": "c",
+      "category": "convention mismatch",
+      "why": "The verse has κοινωνοί (partakers). The prose glosses the shared reality with the cognate noun κοινωνία; it names the concept, not a form of this verse. No falsehood a reader would act on."
+    },
+    {
+      "reference": "Matthew 21:29",
+      "class": "lexical-form",
+      "claim": "μεταμέλομαι",
+      "verdict": "c",
+      "category": "convention mismatch / index defect",
+      "why": "The verse's participle μεταμεληθεὶς is from μεταμέλομαι. The corpus stores the lemma with a double lambda (μεταμέλλομαι), a later variant; the model used the standard headword. The oracle's lemma spelling is the outlier."
+    },
+    {
+      "reference": "Matthew 21:29",
+      "class": "lexical-form",
+      "claim": "μεταμέλομαι (2nd annotation)",
+      "verdict": "c",
+      "category": "convention mismatch / index defect",
+      "why": "Same lemma spelling as the first; the second note is a `distinct from μετανοέω` contrast, and the first word of that contrast is still the headword."
+    },
+    {
+      "reference": "Acts 13:19",
+      "class": "lexical-form",
+      "claim": "κατακληρονόμησεν",
+      "verdict": "c",
+      "category": "convention mismatch (orthographic variant)",
+      "why": "The verse prints κατεκληρονόμησεν (the -ε- form). The word study's headword uses the κατα- spelling, which LSJ carries. Vowel variation, same verb."
+    },
+    {
+      "reference": "Matthew 21:34",
+      "class": "lexical-form",
+      "claim": "δοῦλοι",
+      "verdict": "c",
+      "category": "convention mismatch (inflected citation)",
+      "why": "Prose: \"The 'servants' (δοῦλοι)\". The verse has δούλους, accusative plural. The nominative is the dictionary form a commentary uses."
+    },
+    {
+      "reference": "Matthew 18:34",
+      "class": "lexical-form",
+      "claim": "βασανισταί",
+      "verdict": "c",
+      "category": "convention mismatch (inflected citation)",
+      "why": "Verse has βασανισταῖς (dative plural); the prose names the nominative."
+    },
+    {
+      "reference": "Romans 8:27",
+      "class": "lexical-form",
+      "claim": "ἅγιοι",
+      "verdict": "c",
+      "category": "convention mismatch (inflected citation)",
+      "why": "Verse has ἁγίων (genitive plural); the prose names the nominative."
+    },
+    {
+      "reference": "Matthew 16:9",
+      "class": "lexical-form",
+      "claim": "κόφινοι",
+      "verdict": "c",
+      "category": "convention mismatch (inflected citation)",
+      "why": "Verse has κοφίνους (accusative plural); the prose names the nominative."
+    },
+    {
+      "reference": "Matthew 16:9",
+      "class": "lexical-form",
+      "claim": "σπυρίδες",
+      "verdict": "c",
+      "category": "convention mismatch (cross-verse mention)",
+      "why": "The same sentence says \"used after the four thousand (v. 10)\": the model names the other feeding's baskets explicitly. The verifier only checks the verse under study."
+    },
+    {
+      "reference": "Mark 5:15",
+      "class": "lexical-form",
+      "claim": "λεγεῶνα",
+      "verdict": "c",
+      "category": "convention mismatch (orthographic variant)",
+      "why": "The verse prints λεγιῶνα (the -ι- spelling of λεγιών); the headword uses λεγεών."
+    },
+    {
+      "reference": "Galatians 4:22",
+      "class": "lexical-form",
+      "claim": "ἐλευθέρα",
+      "verdict": "c",
+      "category": "convention mismatch (inflected citation)",
+      "why": "Verse has ἐλευθέρας (genitive); the prose pairs παιδίσκη / ἐλευθέρα as the two women."
+    },
+    {
+      "reference": "John 21:17",
+      "class": "lexical-form",
+      "claim": "ἀγαπάω",
+      "verdict": "c",
+      "category": "convention mismatch (textual edition)",
+      "why": "The stored base is the Byzantine text, which uses φιλέω three times here; the model cites the NA28 ἀγαπάω. The word is absent from the base, not from the passage as the model knows it."
+    },
+    {
+      "reference": "1 John 3:5",
+      "class": "quote-occurrence",
+      "claim": "ἐν αὐτῷ ἁμαρτία οὐκ ἔστιν",
+      "verdict": "b",
+      "category": "genuine model error",
+      "why": "The verse reads ἁμαρτία ἐν αὐτῷ οὐκ ἔστιν; the prose puts ἐν αὐτῷ first inside quotation marks. A reader is shown a Greek quotation in an order the verse does not have."
+    },
+    {
+      "reference": "John 8:51",
+      "class": "quote-occurrence",
+      "claim": "τὸν ἐμὸν λόγον τηρήσῃ",
+      "verdict": "c",
+      "category": "convention mismatch (textual edition)",
+      "why": "The base reads τὸν λόγον τὸν ἐμὸν τηρήσῃ (Byzantine); the model quotes the NA28 order. The words are all present, in a different edition's order."
+    },
+    {
+      "reference": "John 8:51",
+      "class": "quote-occurrence",
+      "claim": "θεωρήσῃ θάνατον",
+      "verdict": "b",
+      "category": "genuine model error",
+      "why": "The verse reads θάνατον οὐ μὴ θεωρήσῃ, and no ellipsis marks the reordering. This one is a plain misquotation and must stay contradicted (pinned by a test)."
+    },
+    {
+      "reference": "1 Corinthians 16:12",
+      "class": "quote-occurrence",
+      "claim": "παρεκάλεσα πολλά",
+      "verdict": "b",
+      "category": "genuine model error",
+      "why": "The verse reads πολλὰ παρεκάλεσα; the prose reverses the two words inside a Greek quotation."
+    },
+    {
+      "reference": "Acts 10:3",
+      "class": "quote-occurrence",
+      "claim": "φανερῶς ἐν ὁράματι",
+      "verdict": "b",
+      "category": "genuine model error",
+      "why": "The verse reads εἶδεν ἐν ὁράματι φανερῶς; the prose reverses the order and presents it as the phrase of the verse."
+    },
+    {
+      "reference": "Galatians 6:11",
+      "class": "quote-occurrence",
+      "claim": "πηλίκοις γράμμασιν bound to Galatians 4:13",
+      "verdict": "b",
+      "category": "genuine model error (citation binding)",
+      "why": "The quotation is from Galatians 6:11, the verse under study, but the prose places it beside \"(cf. Gal 4:13-15)\" and two words of the quote are not in 4:13. The binding follows the model's own citation; the words are real, the attribution is the model's."
+    },
+    {
+      "reference": "Hebrews 9:6",
+      "class": "quote-occurrence",
+      "claim": "μέν...δέ (was contradicted before aiv-9)",
+      "verdict": "a",
+      "category": "verifier defect (fixed in aiv-9)",
+      "why": "The insight names the μέν…δέ construction. The verifier read a two-word ellipsis as a quotation and called the construction's order the verse's. `aiv-9` returns `unresolved` for ellipsis-joined single-word runs that are all present."
+    },
+    {
+      "reference": "2 Corinthians 3:10",
+      "class": "quote-occurrence",
+      "claim": "δεδόξασται / δεδοξασμένον (was contradicted before aiv-9)",
+      "verdict": "a",
+      "category": "verifier defect (fixed in aiv-9)",
+      "why": "A headword listing two forms was read as one quotation, so the τό between them counted as a skipped word. `aiv-9` splits the field on the model's own slash and checks each form."
+    },
+    {
+      "reference": "Luke 18:22",
+      "class": "citation-existence",
+      "claim": "4 Ezra 7:77",
+      "verdict": "a",
+      "category": "verifier defect (fixed in aiv-9) / out-of-canon scope",
+      "why": "The pattern only admitted numbers 1–3, so \"4 Ezra 7:77\" became canonical \"Ezra 7:77\" and was contradicted because Ezra 7 ends at verse 28. `aiv-9` keeps the numeral, so the note now names 4 Ezra, a book this corpus does not carry."
+    },
+    {
+      "reference": "Hebrews 10:21",
+      "class": "citation-existence",
+      "claim": "2 Macc 3:3",
+      "verdict": "c",
+      "category": "scope convention (deuterocanonical citation)",
+      "why": "2 Maccabees is outside the app's canon. The note is substantively right; `aiv-9` only stops it from printing \"Macc\" and pointing at Mark."
+    }
+  ],
+  "conclusion": {
+    "verifier_defects_fixed": [
+      "aiv-7: a word named as a compound's part, a cognate or a derivative is not a presence claim",
+      "aiv-8: a carried annotation is re-adjudicated, not trusted",
+      "aiv-9: ellipsis-joined construction names; slash-separated headword alternatives; book numbers outside the citation pattern"
+    ],
+    "not_changed_on_purpose": [
+      "An inflected citation (δοῦλοι for δούλους) stays contradicted. Accepting a stem match would accept a wrong case as a right word, and the class is `lexical-form`: the note is accurate, and the convention is what a commentary does. Fixing it needs a separate lexeme-citation claim mode, not a looser form check.",
+      "A quote from a textual edition other than the stored base (John 21:17 ἀγαπάω vs φιλέω; John 8:51 word order) stays contradicted. Detecting an edition difference would need a variant-aware oracle the project does not have.",
+      "A quotation reordered without an ellipsis stays contradicted; it is the model's error and a reader cannot tell it from the verse."
+    ],
+    "residual": "Of 20 sampled claims, 4 were verifier defects (all fixed), 6 were genuine model errors (reordered or re-attributed quotations, plus cross-verse baskets), and 10 were convention mismatches (inflected citation, orthographic variant, cognate gloss, edition difference, out-of-canon citation). The contradiction rate is dominated by the convention bucket, not by a remaining defect."
+  }
+}

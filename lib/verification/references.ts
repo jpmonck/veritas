@@ -82,12 +82,25 @@ export function extractCitations(text: string): CitationSpan[] {
     if (chapter < 1 || verse < 1) continue
     const phraseStart = match.index ?? 0
     const words = phrase.split(/\s+/)
+    // `aiv-9`: a book number outside the citation phrase. The pattern admits
+    // 1–3 before a book, so "4 Ezra 7:77" matches only "Ezra 7:77" and "Ezra 7"
+    // really does end at verse 28 — the verifier then contradicted a verse the
+    // model never cited. A numeral immediately before the phrase makes the
+    // citation a book that is not in the canon, and the assertion has to keep
+    // the numeral.
+    const before = text.slice(Math.max(0, phraseStart - 4), phraseStart)
+    const leadingNumber = before.match(/(?:^|[^\p{L}\p{N}])([1-4])\s*$/u)?.[1]
     let resolved: { book: string; consumed: string } | null = null
     // Trim leading words: "See Isaiah" -> "Isaiah"; "Song of Songs" stays whole.
     for (let drop = 0; drop < words.length; drop += 1) {
       const candidate = words.slice(drop).join(' ')
       const canonical = canonicalBook(candidate)
       if (CANONICAL_BOOKS.has(canonical)) {
+        // A dropped prefix that is a book number ("2" in "2 Macc") or a number
+        // outside the match ("4" before "Ezra") means the numbered book is the
+        // asserted one, and it is not in this canon.
+        const droppedNumber = drop > 0 && /^(?:[1-4]|1st|2nd|3rd|4th)$/.test(words[drop - 1] ?? '')
+        if (leadingNumber || droppedNumber) break
         resolved = { book: canonical, consumed: candidate }
         break
       }
@@ -96,12 +109,16 @@ export function extractCitations(text: string): CitationSpan[] {
       const near = nearBookName(words[words.length - 1])
       if (!near) continue
       const raw = full
+      // Keep a book number the citation wrote, whether the pattern carried it
+      // ("2 Macc") or it sat immediately before the match ("4 Ezra"); drop the
+      // prose word that led the phrase ("See Isiah" asserts "Isiah").
+      const leadingWord = words.length > 1 && /^(?:[1-4]|1st|2nd|3rd|4th)$/.test(words[0] ?? '') ? words[0] : null
       out.push({
         raw,
         start: phraseStart,
         end: phraseStart + full.length,
         book: near,
-        assertedBook: words[words.length - 1],
+        assertedBook: [leadingNumber ?? leadingWord, words[words.length - 1]].filter(Boolean).join(' '),
         chapter,
         verse,
         ...(endVerse ? { endVerse } : {}),

@@ -263,8 +263,12 @@ describe('verification note: the grade summary still reports the ledger', () => 
       'No checkable claim was confirmed for this verse.',
     )
     expect(verificationGradeSummary(ledger({ grade: 'contradicted' }), t)).toContain(
-      'contradicted the source index',
+      'contradicts the source index',
     )
+    expect(verificationGradeSummary(ledger({ grade: 'contradicted' }), t)).toContain(
+      'shown as written',
+    )
+    expect(verificationGradeLabel('contradicted', t)).toBe('Contradicted, shown as written')
     expect(verificationGradeSummary(null, t)).toBe(
       'Verification could not run for this verse.',
     )

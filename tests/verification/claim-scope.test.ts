@@ -329,7 +329,7 @@ describe('cost guard: a version bump must not buy a generation', () => {
       stripped: [{ class: 'lexical-form', field: 'wordStudies[2].word', removed: 'ἐκλεκτός' }],
       annotations: [],
     }
-    expect(VERIFIER_VERSION).toBe('aiv-6')
+    expect(VERIFIER_VERSION).toBe('aiv-9')
     expect(reportIsCurrent(stored)).toBe(false)
 
     // Any HTTP request at all fails this test: the stale path is a re-check of
@@ -356,6 +356,96 @@ describe('cost guard: a version bump must not buy a generation', () => {
     }
     expect(contacted).toEqual([])
     expect(contacted.filter((url) => !/\.supabase\.co/.test(url))).toEqual([])
-    expect(outcome?.report.verifierVersion).toBe('aiv-6')
+    expect(outcome?.report.verifierVersion).toBe('aiv-9')
+  })
+})
+
+/**
+ * `aiv-8`: a stored annotation is a verdict, and a verdict belongs to the rules
+ * that reached it.
+ *
+ * The cached path carries the prior report into a re-check so that `stripped`
+ * history survives. It used to carry every annotation forward unchanged too, and
+ * a live `sound` annotation is enough to make a ledger `contradicted` — so a
+ * rule fix that stopped extracting a claim changed nothing for a row that
+ * already held the annotation. Re-grading 440 `aiv-6` rows under `aiv-7` moved
+ * the distribution by zero. These pin the retirement that fixes it.
+ */
+describe('a carried annotation is re-adjudicated, not trusted (aiv-8)', () => {
+  it('retires a stored annotation the current rules no longer reach', async () => {
+    const claimId = 'wordStudies[1].word#lexical-form:σύν'
+    const outcome = await run({
+      reference: 'John 1:34',
+      tokens: JOHN_1_34,
+      payload: asserting('ἑώρακα'),
+      prior: {
+        annotations: [
+          {
+            claimId,
+            field: 'wordStudies[1].word',
+            class: 'lexical-form',
+            note: 'σύν is not in John 1:34',
+            check: 'sound',
+          },
+        ],
+      },
+    })
+    // The claim is not extracted any more, so it may not keep the row
+    // contradicted; the record stays as history instead of being deleted.
+    expect(outcome.report.status).not.toBe('contradicted')
+    expect(outcome.report.ledger?.grade).not.toBe('contradicted')
+    const carried = outcome.report.annotations?.find((annotation) => annotation.claimId === claimId)
+    expect(carried?.historical).toBe(true)
+    expect(carried?.check).toBe('weak')
+  })
+
+  it('keeps a contradiction the current rules still reach, exactly once', async () => {
+    const first = await run({
+      reference: 'John 1:34',
+      tokens: JOHN_1_34,
+      payload: asserting('ἀγάπη'),
+    })
+    expect(first.report.status).toBe('contradicted')
+    const live = (first.report.annotations ?? []).filter((annotation) => !annotation.historical)
+    expect(live.length).toBeGreaterThan(0)
+
+    const second = await run({
+      reference: 'John 1:34',
+      tokens: JOHN_1_34,
+      payload: asserting('ἀγάπη'),
+      prior: { annotations: first.report.annotations },
+    })
+    expect(second.report.status).toBe('contradicted')
+    for (const annotation of live) {
+      const matching = (second.report.annotations ?? []).filter(
+        (candidate) => candidate.claimId === annotation.claimId,
+      )
+      expect(matching).toHaveLength(1)
+      expect(matching[0]?.historical).toBeUndefined()
+    }
+  })
+
+  it('keeps a historical record historical instead of laundering it live', async () => {
+    const claimId = 'insights[0]#quote-occurrence:0'
+    const outcome = await run({
+      reference: 'John 1:34',
+      tokens: JOHN_1_34,
+      payload: asserting('ἑώρακα'),
+      prior: {
+        annotations: [
+          {
+            claimId,
+            field: 'insights[0]',
+            class: 'quote-occurrence',
+            note: 'an earlier verifier removed this quotation',
+            check: 'weak',
+            historical: true,
+          },
+        ],
+      },
+    })
+    const carried = outcome.report.annotations?.find((annotation) => annotation.claimId === claimId)
+    expect(carried?.historical).toBe(true)
+    expect(outcome.report.status).not.toBe('contradicted')
   })
 })

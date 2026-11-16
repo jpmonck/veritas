@@ -133,6 +133,13 @@ export function verificationStatusLabel(status: string, t: VerificationTranslate
 }
 
 export function verificationGradeLabel(grade: string, t: VerificationTranslate): string {
+  // `aiv-6` never edits prose, so the catalogue's "Corrections applied" is now
+  // false. The accurate label is supplied here rather than by re-keying the
+  // locale catalogues, which this change does not touch; a locale that lacks
+  // the new key falls back to this English sentence.
+  if (grade === 'contradicted') {
+    return t('verification.grade.contradictedAnnotated', 'Contradicted, shown as written')
+  }
   // The ledger itself can only carry a VerificationGrade; the cast keeps a
   // hand-edited stored report from rendering `partially_verified` verbatim.
   const entry = (GRADE_COPY as Record<string, Copy | undefined>)[grade]
@@ -192,9 +199,14 @@ export function verificationGradeSummary(
     case 'unverified':
       return t('verification.summary.unverified', 'No checkable claim was confirmed for this verse.')
     case 'contradicted':
+      // The stored prose is never edited by `aiv-6`: the claim stays where the
+      // reader can see it and the objection is listed underneath. The old
+      // sentence ("corrected or removed before display") described the
+      // destructive policy and is false now. Locale catalogues are outside
+      // this change, so the accurate wording is the fallback.
       return t(
-        'verification.summary.contradicted',
-        'A checkable claim contradicted the source index and was corrected or removed before display.',
+        'verification.summary.contradictedAnnotated',
+        'A checkable claim contradicts the source index. The prose is shown as written; the flagged claim is listed below.',
       )
   }
 }

@@ -134,6 +134,26 @@ describe('extraction', () => {
     expect(near).toMatchObject({ book: 'Isaiah', assertedBook: 'Isiah', knownBook: false, nearBook: 'Isaiah' })
   })
 
+  it('keeps a book number outside the citation phrase', () => {
+    // `aiv-9`: the pattern admits 1–3, so "4 Ezra 7:77" used to match "Ezra
+    // 7:77" and be contradicted because canonical Ezra 7 ends at verse 28. The
+    // model never cited canonical Ezra.
+    const [ezra] = extractCitations('cf. Tobit 4:8–9; 4 Ezra 7:77')
+    expect(ezra).toMatchObject({ assertedBook: 'Tobit', knownBook: true })
+    const [fourth] = extractCitations('cf. 4 Ezra 7:77')
+    expect(fourth).toMatchObject({ assertedBook: '4 Ezra', knownBook: false })
+    expect(fourth?.book).not.toBe('Ezra 7:77')
+    // "2 Macc 3:3" keeps its numeral in the diagnostic instead of "Macc".
+    const [macc] = extractCitations('cf. 2 Macc 3:3')
+    expect(macc).toMatchObject({ assertedBook: '2 Macc', knownBook: false })
+    // Numbered canonical books are unaffected, inside and outside the pattern.
+    expect(extractCitations('in 1 Corinthians 13:4')[0]).toMatchObject({
+      book: '1 Corinthians',
+      assertedBook: '1 Corinthians',
+      knownBook: true,
+    })
+  })
+
   it('normalises Strong\'s numbers without dropping disambiguation letters', () => {
     expect(normaliseStrongs('G 3056')).toBe('G3056')
     expect(normaliseStrongs('g03056')).toBe('G3056')

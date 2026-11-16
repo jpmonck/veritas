@@ -43,6 +43,7 @@ import {
   formsMatch,
   quoteOverlap,
   scriptForLanguage,
+  splitRuns,
   tokensForScript,
   weakSegmentMatch,
   type QuoteAnalysis,
@@ -133,6 +134,33 @@ function isCompressedReference(analysis: QuoteAnalysis, claim: QuoteClaim, scrip
   if (!PROSE_FIELD.test(claim.field)) return false
   const tokens = tokensForScript(script, claim.quote)
   return tokens.length > 1 && tokens.length <= COMPRESSED_CITATION_MAX_TOKENS
+}
+
+/**
+ * A construction named with its own ellipsis: "a μέν…δέ contrast", "οὐ…μή".
+ *
+ * The model wrote the discontinuity marker itself, and every word it listed is
+ * in the verse. The order of a two-part connective is the *construction's*
+ * order, not the verse's — Hebrews 9:6 puts δέ in its first clause and μέν in
+ * its second, so reading "μέν…δέ" as a misordered quotation contradicts prose
+ * that is correct. `aiv-9`: a span joined by an ellipsis, made only of single
+ * words (2–4 of them), all present in the verse, is a name for a construction.
+ * It is `unresolved`, never `supported`: the verifier cannot confirm that the
+ * model meant to quote, only that it did not misquote.
+ *
+ * A reordered quotation without an ellipsis stays contradicted — John 8:51's
+ * "θεωρήσῃ θάνατον" is a plain quote in the wrong order, and nothing about the
+ * model's text says otherwise.
+ */
+const CONSTRUCTION_MAX_PARTS = 4
+
+function isConstructionLabel(analysis: QuoteAnalysis, claim: QuoteClaim, script: Script): boolean {
+  if (analysis.status !== 'scrambled') return false
+  if (analysis.missing.length > 0) return false
+  if (!DISCONTINUOUS.test(claim.quote)) return false
+  const runs = splitRuns(script, claim.quote)
+  if (runs.length < 2 || runs.length > CONSTRUCTION_MAX_PARTS) return false
+  return runs.every((run) => run.length === 1)
 }
 
 /**
@@ -703,6 +731,18 @@ export class ClaimVerifier {
               'rather than quoting the verse',
           }
         }
+        if (isConstructionLabel(analysis, claim, script)) {
+          return {
+            claim,
+            verdict: 'unresolved',
+            check: 'sound',
+            oracle: 'occurrences',
+            action: 'keep',
+            evidence:
+              `the ellipsis-joined words all occur in ${claim.ref}; the span names a construction, ` +
+              'and its order is the construction\u2019s rather than the verse\u2019s',
+          }
+        }
         return {
           claim,
           verdict: 'contradicted',
@@ -766,6 +806,18 @@ export class ClaimVerifier {
             `the cited word(s) occur in ${claim.ref} in this order but not adjacently ` +
             `(${analysis.dropped.join(' ')} between them); a citation this short names a construction ` +
             'rather than quoting the verse',
+        }
+      }
+      if (isConstructionLabel(analysis, claim, script)) {
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'sound',
+          oracle: 'supplied',
+          action: 'keep',
+          evidence:
+            `the ellipsis-joined words all occur in ${claim.ref}; the span names a construction, ` +
+            'and its order is the construction\u2019s rather than the verse\u2019s',
         }
       }
       return {

@@ -237,6 +237,24 @@ the claim class and the oracle's evidence, and the reader sees it beside the pro
 remains in the report as history for rows an earlier destructive policy already edited, and it is
 never applied again.
 
+`aiv-7` keeps that policy and narrows one attribution rule. A word named as a compound's component,
+a cognate or a derivative — "συνωμοσία (from σύν + ὀμνύω)", "the cognate ἱλάσκεσθαι", "derived from
+τρυφή" — is not asserted to occur in the verse, so it yields no presence claim; and "chosen over" /
+"distinct from" deny a word the way "rather than" already did. The change is in extraction
+(`extract.ts`), so it changes *which* claims are checked, not what a contradiction means: the
+severity table below is unchanged.
+
+`aiv-8` re-adjudicates a stored annotation instead of trusting it. A carried annotation the current
+rules still produce is superseded by the fresh one; any other is retired into `historical`, where the
+reader still sees it but it no longer holds a badge. Without this a rules fix could not clear a row
+that already held the annotation, and a `cache-recheck` would report the previous rules forever.
+
+`aiv-9` fixes three extractor overreaches: an ellipsis-joined construction ("μέν…δέ") is a name, not
+a misordered quotation, so it is `unresolved`; a slash-separated headword ("δεδόξασται /
+δεδοξασμένον") is a list of alternatives, so each is its own claim; and a book number outside the
+citation pattern ("4 Ezra 7:77", "2 Macc 3:3") stays part of the asserted book instead of resolving
+to a canonical book the model never cited.
+
 | Claim | Check | On contradiction | Why |
 |---|---|---|---|
 | Citation out of range / book absent | Sound | Annotate the claim; never 500 | Deterministic; no false positives |

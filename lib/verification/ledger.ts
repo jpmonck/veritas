@@ -234,8 +234,19 @@ function assemble(input: {
   const checked = LEDGER_CATEGORIES.reduce((sum, key) => sum + input.categories[key].checked, 0)
   const matched = LEDGER_CATEGORIES.reduce((sum, key) => sum + input.categories[key].matched, 0)
   const retired = input.retired ?? 0
-  const annotations = (input.annotations ?? []).map(toLedgerAnnotation)
-  const liveAnnotations = (input.annotations ?? []).filter(
+  // A report written by a build that carried prior annotations forward can hold
+  // the same annotation several times. The reader is shown one row per claim,
+  // so the duplicate is dropped here rather than rendered twice; the first
+  // occurrence wins because it preserves the original verdict order.
+  const seenAnnotations = new Set<string>()
+  const uniqueAnnotations = (input.annotations ?? []).filter((annotation) => {
+    const key = [annotation.field, annotation.claimId ?? '', annotation.class, annotation.note].join('\u0000')
+    if (seenAnnotations.has(key)) return false
+    seenAnnotations.add(key)
+    return true
+  })
+  const annotations = uniqueAnnotations.map(toLedgerAnnotation)
+  const liveAnnotations = uniqueAnnotations.filter(
     (annotation) =>
       !annotation.historical &&
       annotation.check === 'sound' &&
@@ -408,17 +419,23 @@ export function parseVerificationLedger(value: unknown): VerificationLedger | nu
 
   const rawUnverifiable = isRecord(value.unverifiable) ? value.unverifiable : {}
   const annotations: LedgerAnnotation[] = []
+  const seenAnnotations = new Set<string>()
   if (Array.isArray(value.annotations)) {
     for (const entry of value.annotations) {
       if (!isRecord(entry)) continue
       if (typeof entry.field !== 'string' || typeof entry.note !== 'string') continue
       if (typeof entry.class !== 'string') continue
+      const strength = entry.strength === 'weak' ? 'weak' : 'sound'
+      const historical = entry.historical === true
+      const key = [entry.field, entry.class, entry.note, strength, historical ? 'h' : 'l'].join('\u0000')
+      if (seenAnnotations.has(key)) continue
+      seenAnnotations.add(key)
       annotations.push({
         field: entry.field,
         class: entry.class as ClaimClass,
         note: entry.note,
-        strength: entry.strength === 'weak' ? 'weak' : 'sound',
-        ...(entry.historical === true ? { historical: true as const } : {}),
+        strength,
+        ...(historical ? { historical: true as const } : {}),
       })
     }
   }
