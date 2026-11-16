@@ -51,6 +51,21 @@ const STRONG_PATTERN = /\b([GHA])\s?(\d{1,5})([A-Z]?)\b/
 const PROSE_FIELDS = ['contextualMeaning', 'significance'] as const
 
 /**
+ * The verifier's own annotations.
+ *
+ * `policy.ts` appends `[verifier: ...]` to the prose it decided on, and the
+ * stored payload is what a re-check re-extracts. Without masking, the
+ * annotation becomes a model assertion: "διά is parsed PREP, not genitive"
+ * reads as a claim that διά is genitive, and the verifier grades its own note.
+ * Masking preserves length, so a span still addresses the stored field.
+ */
+const VERIFIER_NOTE = /\[verifier:[^\]]*\]/g
+
+function maskVerifierNotes(text: string): string {
+  return text.replace(VERIFIER_NOTE, (match) => ' '.repeat(match.length))
+}
+
+/**
  * An explicit ellipsis inside a citation ("οὐ...ἀλλά", "ἐγένετο … ἐγένετο").
  *
  * `scriptSpans` admits `.` as inner punctuation, so a discontinuous citation is
@@ -81,6 +96,47 @@ const CONTRAST_FRAME = new RegExp(
 
 /** How much text before a span may hold the frame's marker. */
 const CONTRAST_WINDOW = 48
+
+/**
+ * Verbs that introduce a quotation. "Romans 3:24 says, …" and "John 1:2 reads
+ * …" assert that the words are in that verse; "cf. Acts 1:19" and "echoes John
+ * 1:1" only point at a parallel. The distinction decides whether a quotation
+ * that occurs in the verse under study can be contradicted at the citation
+ * (`aiv-5`).
+ */
+const QUOTE_VERB =
+  /\b(?:reads?|says?|said|states?|writes?|wrote|records?|declares?|quotes?|opens?|begins?|continues?|contains?|asks?|cries?|exclaims?)\b/i
+
+/** The longest gap between a citation and a quote that can still frame it. */
+const FRAME_WINDOW = 48
+
+/**
+ * Does this citation introduce the quotation, or merely sit beside it?
+ *
+ * A citation with only punctuation between it and the quote frames the quote
+ * ("… Ἐν ἀρχῇ ἦν ὁ λόγος" (John 1:1), "John 1:2: Ἐν ἀρχῇ …"), and so does a
+ * reading verb in the first few words after it ("John 1:2 opens with …").
+ * Anything else is a reference: "the phrase … (cf. Acts 1:19)" cites a parallel,
+ * it does not claim the words are there.
+ */
+function quotationFrame(
+  text: string,
+  span: { start: number; end: number },
+  citation: { start: number; end: number },
+): boolean {
+  if (citation.end <= span.start) {
+    const gap = text.slice(citation.end, span.start)
+    if (gap.length > FRAME_WINDOW) return false
+    if (/^[\s,:;—–-]*$/.test(gap)) return true
+    return QUOTE_VERB.test(gap)
+  }
+  if (citation.start < span.end) return false
+  const gap = text.slice(span.end, citation.start)
+  if (gap.length > FRAME_WINDOW) return false
+  // A parenthetical citation is punctuation only; any prose means the citation
+  // is a reference beside the quote, not an attribution of it.
+  return !/[\p{L}\p{N}]/u.test(gap)
+}
 
 function namesContrastedWord(text: string, start: number): boolean {
   return CONTRAST_FRAME.test(text.slice(Math.max(0, start - CONTRAST_WINDOW), start))
@@ -174,11 +230,16 @@ export function quoteClaims(
     if (!tokens.length) continue
     const citation = bindCitation(span, citations)
     const ref = citation ? `${citation.book} ${citation.chapter}:${citation.verse}` : defaultRef
+    const framed = citation ? quotationFrame(text, span, citation) : false
     // A discontinuous citation is decided by `splitRuns` on the quote path, not
     // by the single-token identity check, however few whitespace-separated
     // tokens it has.
     if (tokens.length === 1 && !ELLIPSIS.test(span.text)) {
       if (options.skipSingleToken) continue
+      // "παρακαλ-" and "ἀ-" write a stem or a prefix, not a form the verse is
+      // being claimed to contain; the hyphen is the model's own notation, so
+      // there is no presence claim to check.
+      if (text[span.end] === '-') continue
       // A word named inside a contrast frame is named in order to deny it is
       // the word used. No presence claim was made, so none is extracted.
       if (namesContrastedWord(text, span.start)) continue
@@ -214,6 +275,7 @@ export function quoteClaims(
       ref,
       bound: ref !== null,
       script: span.script,
+      ...(framed ? { framed: true } : {}),
     })
   }
   return claims
@@ -421,8 +483,9 @@ function wordStudyClaims(
 
   // Prose fields: citations and quotes, then grammar terms.
   for (const proseField of PROSE_FIELDS) {
-    const text = nonEmptyString(study[proseField])
-    if (!text) continue
+    const raw = nonEmptyString(study[proseField])
+    if (!raw) continue
+    const text = maskVerifierNotes(raw)
     const path = `${field}.${proseField}`
     const { claims: cites, citations } = citationClaims(text, path, nextId)
     claims.push(...cites)
@@ -494,13 +557,14 @@ export function extractAivClaims(payload: NormalizedAivPayload, ctx: ExtractionC
     : []
   insights.forEach((text, index) => {
     const field = `insights[${index}]`
-    const { claims: cites, citations } = citationClaims(text, field, nextId)
+    const masked = maskVerifierNotes(text)
+    const { claims: cites, citations } = citationClaims(masked, field, nextId)
     claims.push(...cites)
     // An insight may discuss another verse, but a quotation that occurs in the
     // verse under study is about it. Binding to the study verse is safe in both
     // directions: a phrase that occurs is supported, and one that does not is
     // unresolved (never stripped) because it may belong to an uncited passage.
-    claims.push(...quoteClaims(text, field, citations, ctx.reference, nextId, {
+    claims.push(...quoteClaims(masked, field, citations, ctx.reference, nextId, {
       skipSingleToken: false,
       singleTokenRef: ctx.reference,
       singleTokenLanguage: ctx.language,

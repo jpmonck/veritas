@@ -34,7 +34,7 @@ import type {
   VerseEvidence,
   VerseToken,
 } from './types'
-import { constructionsForMorph, describeMorph } from './morphology'
+import { constructionsForMorph, describeMorph, morphCarriesConstruction } from './morphology'
 import { hasApparatusMarker, stripApparatusMarkers } from './apparatus'
 import { transliterateForm, transliterationKey } from './transliterate'
 import {
@@ -171,7 +171,14 @@ const DISCONTINUOUS = /…|\.\.\./
  * claim this function cannot describe must never be retired by guesswork.
  */
 export function claimForRemovedRecord(
-  record: { class?: unknown; field?: unknown; claimId?: unknown; removed?: unknown },
+  record: {
+    class?: unknown
+    field?: unknown
+    claimId?: unknown
+    removed?: unknown
+    ref?: unknown
+    framed?: unknown
+  },
   options: { reference: string; language: Language },
 ): Claim | null {
   const removed = removedText(record.removed)
@@ -194,10 +201,13 @@ export function claimForRemovedRecord(
       text: removed,
       quote: removed,
       // The verse under study is the default binding for a removal, exactly as
-      // it is for an unnamed quotation in an insight.
-      ref: options.reference,
+      // it is for an unnamed quotation in an insight; a removal recorded
+      // against a named cross-reference keeps that reference, so the re-check
+      // asks the question the first pass asked.
+      ref: recordedRef(record.ref, options.reference),
       bound: true,
       script,
+      ...(record.framed === true ? { framed: true } : {}),
     }
   }
   if (cls === 'lexical-form') {
@@ -214,6 +224,18 @@ export function claimForRemovedRecord(
     }
   }
   return null
+}
+
+/**
+ * The verse a removal was recorded against. An unreadable or absent value falls
+ * back to the verse under study, which is the only verse a removal can name
+ * safely.
+ */
+function recordedRef(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback
+  const trimmed = value.trim()
+  if (!trimmed) return fallback
+  return parseReferenceParts(trimmed) ? trimmed : fallback
 }
 
 /**
@@ -637,13 +659,30 @@ export class ClaimVerifier {
       if (this.current) {
         const current = this.current
         if (await this.quoteMatches(claim, current.book, current.chapter, current.verse, this.options.language)) {
+          // The quotation is verbatim from the verse under study. An insight
+          // routinely names a cross-reference and then quotes the study verse
+          // ("as in Isaiah 5:14, the same word occurs here: ἐταπεινώθη"); the
+          // extractor binds the nearest citation, which is the cross-reference.
+          // The words are real and in the text, so an unframed binding is
+          // unresolved — never stripped. A framed one ("Romans 3:24 says, …")
+          // does assert where the words are, so it stays a contradiction.
+          if (!claim.framed) {
+            return {
+              claim,
+              verdict: 'unresolved',
+              check: 'sound',
+              oracle: 'occurrences',
+              action: 'keep',
+              evidence: `quotation occurs in ${this.options.reference}, not ${claim.ref}; the citation binding is not established`,
+            }
+          }
           return {
             claim,
             verdict: 'contradicted',
             check: 'sound',
             oracle: 'occurrences',
             action: 'strip',
-            evidence: `quotation belongs to ${this.options.reference}, not ${claim.ref}`,
+            evidence: `quotation belongs to ${this.options.reference}, not ${claim.ref}, which the text frames as its source`,
           }
         }
       }
@@ -1236,6 +1275,22 @@ export class ClaimVerifier {
         oracle: 'occurrences',
         action: 'keep',
         evidence: `${claim.form} is parsed ${morphs.map((morph) => describeMorph(language, morph)).join('; ')}`,
+      }
+    }
+    // Attribution, not truth. A preposition's parsing never carries a case and
+    // an article's never carries a mood, so "διά with the genitive" and "the
+    // article with the participle" are notes about the construction or the
+    // governed word, not claims that the named token is genitive or a
+    // participle. Only a token whose parse could express the construction at
+    // all can be contradicted on it.
+    if (!morphs.some((morph) => morphCarriesConstruction(language, morph, claim.construction))) {
+      return {
+        claim,
+        verdict: 'unresolved',
+        check: 'weak',
+        oracle: 'occurrences',
+        action: 'keep',
+        evidence: `${claim.form} is parsed ${morphs.map((morph) => describeMorph(language, morph)).join('; ')}; ${claim.assertedLabel} describes the construction, not this token`,
       }
     }
     return {

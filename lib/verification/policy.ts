@@ -141,6 +141,8 @@ export function applyPolicy(source: NormalizedAivPayload, results: ClaimResult[]
       reason,
       evidence: result.evidence,
       removed,
+      ...(result.claim.kind === 'quote' && result.claim.ref ? { ref: result.claim.ref } : {}),
+      ...(result.claim.kind === 'quote' && result.claim.framed ? { framed: true } : {}),
     })
   }
 
@@ -400,6 +402,8 @@ export function applyCommentaryPolicy(
       reason,
       evidence: result.evidence,
       removed,
+      ...(result.claim.kind === 'quote' && result.claim.ref ? { ref: result.claim.ref } : {}),
+      ...(result.claim.kind === 'quote' && result.claim.framed ? { framed: true } : {}),
     })
   }
 

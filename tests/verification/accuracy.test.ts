@@ -817,8 +817,9 @@ describe('the badge rules from f143ba0 still hold', () => {
   })
 
   it('reports the current verifier version, so a stored aiv-2 report is stale', () => {
-    // `aiv-4` adds the claim-scoped supplied-text rule; every earlier stored
-    // report is stale by construction and re-checks without a model call.
-    expect(VERIFIER_VERSION).toBe('aiv-4')
+    // `aiv-5` fixes the three attribution defects the Greek audit found; every
+    // earlier stored report is stale by construction and re-checks without a
+    // model call.
+    expect(VERIFIER_VERSION).toBe('aiv-5')
   })
 })

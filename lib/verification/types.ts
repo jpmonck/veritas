@@ -95,6 +95,15 @@ export interface QuoteClaim extends ClaimBase {
    */
   bound: boolean
   script: 'greek' | 'hebrew'
+  /**
+   * True when the binding is not merely proximity: the citation introduces this
+   * very text with a quotation frame ("Romans 3:24 says, …", "John 1:2 reads …")
+   * or with no words at all between them ("… Ἐν ἀρχῇ …" (John 1:1)). A framed
+   * citation asserts where the words are, so a quotation from another verse can
+   * be contradicted; an unframed one — "cf. Luke 14:11" beside a quotation of
+   * the study verse — is a cross-reference and cannot (`aiv-5`).
+   */
+  framed?: boolean
 }
 
 export interface LexicalClaim extends ClaimBase {
@@ -198,6 +207,18 @@ export interface StrippedRecord {
   evidence: string
   /** What was removed, so "the model did not say it" is distinguishable later. */
   removed: string
+  /**
+   * The verse a removed quotation was checked against, when it was not the verse
+   * under study. A re-check must ask the same question the first pass asked.
+   */
+  ref?: string
+  /**
+   * Whether a named citation *introduced* the removed quotation (see
+   * `QuoteClaim.framed`). Absent means the first pass could not establish it —
+   * a record written before `aiv-5` — and a re-check then treats the binding as
+   * unresolved rather than re-asserting a contradiction it cannot prove.
+   */
+  framed?: boolean
 }
 
 export interface AnnotationRecord {

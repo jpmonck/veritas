@@ -97,9 +97,43 @@ function stemMap(language: Language): Map<string, string> {
   return new Map(table)
 }
 
+/**
+ * Every TAGNT part of speech that can carry a case ending.
+ *
+ * The list is exact, not a prefix test: `PRT-N` (the negative particle) and
+ * `PREP` both start with `P`, and reading the `N` of `PRT-N` as a case was how
+ * μή came to be "parsed PRT-N (case nominative)" in every stored annotation.
+ */
+const GREEK_CASE_HEADS: ReadonlySet<string> = new Set([
+  'N',
+  'A',
+  'T',
+  'D',
+  'R',
+  'I',
+  'X',
+  'K',
+  'C',
+  'Q',
+  'F',
+  'S',
+  'P',
+])
+
+/**
+ * The case a TAGNT chunk names.
+ *
+ * Nouns, articles and most pronouns put the case first (`N-NSF`, `T-NSM`,
+ * `D-GPN`, `R-ASN`, `I-ASN`). Personal and possessive pronouns put person
+ * first (`P-1AS`, `F-3NSM`, `S-2SNSN`), so the case is the first case letter
+ * after the person digit rather than the first character. Both shapes are read
+ * by looking for the first case letter in the chunk; the six case letters do
+ * not occur in these chunks for anything else.
+ */
 function greekCase(chunk: string | undefined): string | null {
   if (!chunk) return null
-  const name = GREEK_CASE[chunk[0]]
+  const letter = chunk.match(/[NGDAV]/)?.[0]
+  const name = letter ? GREEK_CASE[letter] : null
   return name ? `greek.case.${name}` : null
 }
 
@@ -122,12 +156,76 @@ export function greekConstructions(morph: string): string[] {
     }
     return [...out]
   }
-  const pos = code[0]
-  if (pos === 'N' || pos === 'A' || pos === 'P' || pos === 'T' || pos === 'R') {
-    const kase = greekCase(code.split('-')[1])
-    if (kase) out.add(kase)
-  }
+  const [head, chunk] = code.split('-')
+  if (!head || !GREEK_CASE_HEADS.has(head)) return []
+  const kase = greekCase(chunk)
+  if (kase) out.add(kase)
   return [...out]
+}
+
+/** True when the mood field of a Greek verb code is participle (`P`). */
+function isGreekParticiple(code: string): boolean {
+  if (!code.startsWith('V-')) return false
+  const tvm = (code.split('-')[1] ?? '').replace(/^\d+/, '')
+  return tvm[2] === 'P'
+}
+
+/**
+ * Can this parsing carry this construction at all?
+ *
+ * The check answers attribution, not truth: a preposition's parsing never
+ * carries a case, so "διά with the genitive" cannot be a claim about διά — the
+ * genitive belongs to the noun it governs. Likewise an article's parsing never
+ * carries a mood, so "the article with the participle" is not a claim that ὁ is
+ * a participle. When no matched token could express the construction, the note
+ * is about another word and the honest verdict is unresolved, not false.
+ */
+export function morphCarriesConstruction(
+  language: Language,
+  morph: string,
+  construction: string,
+): boolean {
+  const code = morph.trim()
+  if (!code) return false
+  if (language === 'greek') {
+    const head = code.split('-')[0] ?? ''
+    if (construction.startsWith('greek.case.')) {
+      if (head === 'V') return isGreekParticiple(code)
+      return GREEK_CASE_HEADS.has(head)
+    }
+    if (
+      construction.startsWith('greek.tense.') ||
+      construction.startsWith('greek.voice.') ||
+      construction.startsWith('greek.mood.')
+    ) {
+      return head === 'V'
+    }
+    return false
+  }
+
+  const segments = code.split('/').map((segment, index) => {
+    let text = segment
+    if (index === 0 && (text.startsWith('H') || text.startsWith('A'))) text = text.slice(1)
+    return text
+  })
+  if (/\.(stem|conjugation)\./.test(construction)) {
+    return segments.some((text) => text[0] === 'V')
+  }
+  if (/\.state\.(construct|absolute|determined)$/.test(construction)) {
+    return segments.some(
+      (text) => text[0] === 'N' || text[0] === 'A' || (text[0] === 'V' && (text[2] === 'r' || text[2] === 's')),
+    )
+  }
+  if (construction.endsWith('.article.definite')) {
+    return segments.some((text) => (text[0] === 'T' || text[0] === 'R') && text[1] === 'd')
+  }
+  if (construction.endsWith('.particle.object-marker')) {
+    return segments.some((text) => text[0] === 'T' && text[1] === 'o')
+  }
+  if (construction.endsWith('.suffix.pronominal')) {
+    return segments.some((text) => text[0] === 'S')
+  }
+  return false
 }
 
 function nounState(letter: string | undefined, language: Language): string | null {

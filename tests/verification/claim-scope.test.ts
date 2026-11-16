@@ -326,7 +326,7 @@ describe('cost guard: a version bump must not buy a generation', () => {
       stripped: [{ class: 'lexical-form', field: 'wordStudies[2].word', removed: 'ἐκλεκτός' }],
       annotations: [],
     }
-    expect(VERIFIER_VERSION).toBe('aiv-4')
+    expect(VERIFIER_VERSION).toBe('aiv-5')
     expect(reportIsCurrent(stored)).toBe(false)
 
     // Any HTTP request at all fails this test: the stale path is a re-check of
@@ -353,6 +353,6 @@ describe('cost guard: a version bump must not buy a generation', () => {
     }
     expect(contacted).toEqual([])
     expect(contacted.filter((url) => !/\.supabase\.co/.test(url))).toEqual([])
-    expect(outcome?.report.verifierVersion).toBe('aiv-4')
+    expect(outcome?.report.verifierVersion).toBe('aiv-5')
   })
 })

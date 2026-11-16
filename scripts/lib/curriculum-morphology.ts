@@ -411,11 +411,42 @@ export const CONSTRUCTION_BY_ID: Record<MorphLanguage, Map<string, Construction>
 
 /* Morphology -> construction ids */
 
+/**
+ * The case a TAGNT chunk names.
+ *
+ * Nouns, articles and most pronouns put the case first (`N-NSF`, `D-GPN`,
+ * `I-ASN`); personal and possessive pronouns put person first (`P-1AS`), so the
+ * case is the first case letter in the chunk either way. Mirrors
+ * `lib/verification/morphology.ts`; the equivalence test keeps them equal.
+ */
 function greekCase(chunk: string | undefined): string | null {
   if (!chunk) return null
-  const name = GREEK_CASE[chunk[0]]
+  const letter = chunk.match(/[NGDAV]/)?.[0]
+  const name = letter ? GREEK_CASE[letter] : null
   return name ? `greek.case.${name}` : null
 }
+
+/**
+ * TAGNT parts of speech that carry a case ending. Exact, not a prefix test:
+ * `PRT-N` and `PREP` both start with `P`, and reading `PRT-N`'s `N` as a case
+ * was a verifier defect (the negative particle μή was "parsed case
+ * nominative").
+ */
+const GREEK_CASE_HEADS: ReadonlySet<string> = new Set([
+  'N',
+  'A',
+  'T',
+  'D',
+  'R',
+  'I',
+  'X',
+  'K',
+  'C',
+  'Q',
+  'F',
+  'S',
+  'P',
+])
 
 /** Constructions one TAGNT parsing string exhibits. */
 export function greekConstructions(morph: string): string[] {
@@ -439,9 +470,9 @@ export function greekConstructions(morph: string): string[] {
     }
     return [...out]
   }
-  const pos = code[0]
-  if (pos === 'N' || pos === 'A' || pos === 'P' || pos === 'T' || pos === 'R') {
-    const kase = greekCase(code.split('-')[1])
+  const [pos, chunk] = code.split('-')
+  if (pos && GREEK_CASE_HEADS.has(pos)) {
+    const kase = greekCase(chunk)
     if (kase) out.add(kase)
   }
   return [...out]
