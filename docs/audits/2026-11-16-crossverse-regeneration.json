@@ -1,0 +1,63 @@
+{
+  "generated_at": "2026-11-16T09:46:03.220Z",
+  "run_id": "4109-mwj1z1pp-jhhbec",
+  "targets": 515,
+  "done": 514,
+  "failed": 1,
+  "current": 514,
+  "regenerated_this_run": 511,
+  "adopted": 0,
+  "stale_done": 0,
+  "exhausted": 0,
+  "failures": [
+    {
+      "id": "10f8af77-b39e-49ee-8aa1-1ad937c29e8d",
+      "reference": "Ephesians 1:13",
+      "error": "502 AI response was not a usable translation The translation service returned a response that could not be read as a verse translation. Please try again."
+    }
+  ],
+  "grade_before": {
+    "none": 499,
+    "contradicted": 10,
+    "unverified": 4,
+    "partially_verified": 1,
+    "verified": 1
+  },
+  "grade_after": {
+    "verified": 254,
+    "partially_verified": 188,
+    "contradicted": 70,
+    "unverified": 2,
+    "none": 1
+  },
+  "prompt_version_before": {
+    "legacy": 512,
+    "aiv-3": 3
+  },
+  "source_provenance_after": {
+    "current": 514,
+    "legacy": 1
+  },
+  "verification_report_after": {
+    "current": 514,
+    "missing-or-stale": 1
+  },
+  "spend": {
+    "prompt_tokens": 833465,
+    "completion_tokens": 523122,
+    "usd": 0.80046975,
+    "journaled_calls": 519,
+    "unjournaled_tokens": {
+      "prompt": 0,
+      "completion": 0
+    },
+    "price_per_million": {
+      "input": 0.27,
+      "output": 1.1
+    },
+    "rows_with_more_than_one_success": []
+  },
+  "unresolved": [
+    "Ephesians 1:13 (10f8af77-b39e-49ee-8aa1-1ad937c29e8d): 502 AI response was not a usable translation The translation service returned a response that could not be read as a verse translation. Please try again."
+  ]
+}
