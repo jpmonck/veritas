@@ -199,6 +199,12 @@ export interface ClassCounts {
   echo: number
 }
 
+/**
+ * A removal that was applied to this row's stored prose by an *earlier*
+ * verifier. Since `aiv-6` the verifier never edits prose, so a record here is
+ * provenance — the text it names is still missing — and never a removal this
+ * pass made. `report.strippedBy` names the version that made them.
+ */
 export interface StrippedRecord {
   claimId: string
   field: string
@@ -226,6 +232,20 @@ export interface AnnotationRecord {
   field: string
   class: ClaimClass
   note: string
+  /**
+   * How strong the check was. A `sound` contradiction is a settled fact about
+   * the source; a `weak` one is an annotation whose oracle is ambiguous
+   * (transliteration schemes, morphology attribution) or a historical removal
+   * the current rules no longer call a contradiction. The strength is the same
+   * `CheckStrength` the verifier already assigns, not a second judgement.
+   */
+  check?: CheckStrength
+  /**
+   * True when this record reports a removal an *earlier* verifier made to the
+   * stored prose. The text is still missing; the annotation is the reader's
+   * only account of it.
+   */
+  historical?: true
 }
 
 /**
@@ -260,7 +280,18 @@ export interface VerificationReport {
   independent: number
   echo: number
   byClass: Partial<Record<ClaimClass, ClassCounts>>
+  /**
+   * Removals that were applied to this row's prose by an earlier verifier.
+   * From `aiv-6` on the verifier never edits prose, so this list is history,
+   * not an action this pass took. It is never emptied on a re-check: the text
+   * it names is still missing, and erasing the record would hide that.
+   */
   stripped: StrippedRecord[]
+  /**
+   * The verifier version that made the removals in `stripped`. Present only
+   * when that list is non-empty; `aiv-6` never adds to it.
+   */
+  strippedBy?: string
   annotations: AnnotationRecord[]
   /**
    * Set when a claim class was contradicted with `action: 'block'`. The route
@@ -299,6 +330,23 @@ export type VerificationGrade = 'verified' | 'partially_verified' | 'unverified'
  */
 export type LedgerCategory = 'originalText' | 'strongs' | 'lemma' | 'morphology' | 'transliteration'
 
+/**
+ * One contradicted claim, in the reader's hands.
+ *
+ * `note` is the verifier's own evidence sentence. It is data, not UI copy: it
+ * names the text and the oracle reading, and is deliberately not rewritten for
+ * display. `strength` distinguishes a settled contradiction from a weak
+ * (annotate-only) check; `historical` marks a removal an earlier verifier made,
+ * whose text is still missing from the stored prose.
+ */
+export interface LedgerAnnotation {
+  field: string
+  class: ClaimClass
+  note: string
+  strength: 'sound' | 'weak'
+  historical?: true
+}
+
 export interface LedgerCount {
   /**
    * Assertions the oracle actually settled (supported or contradicted). An
@@ -323,6 +371,13 @@ export interface VerificationLedger {
   matched: number
   /** Claims the oracle could not settle; never counted as matched. */
   unresolved: number
+  /**
+   * Claims the rules contradicted and the payload still contains, one per
+   * annotation. From `aiv-6` the verifier annotates instead of editing prose,
+   * so this list is the reader's account of *which* prose is contradicted and
+   * why. Absent (or empty) when nothing was annotated.
+   */
+  annotations?: LedgerAnnotation[]
   /**
    * Assertions with no oracle at all. `rendering` is the English translation
    * (0 or 1); `insights` counts insight prose items; `senses` counts word-study

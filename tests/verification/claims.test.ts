@@ -190,38 +190,41 @@ describe('severity policy', () => {
     return outcome
   }
 
-  it('removes the contradicted quotation and leaves the sentence readable', async () => {
+  it('annotates the contradicted quotation and leaves the sentence readable', async () => {
     const outcome = await verify('john-1-1-dropped-word')
     const insights = outcome.payload.insights as string[]
-    expect(insights[0]).not.toContain('λόγος')
+    expect(insights[0]).toContain('λόγος')
     expect(insights[0]).toContain('John 1:1 opens with')
-    expect(outcome.report.stripped[0]).toMatchObject({
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations[0]).toMatchObject({
       class: 'quote-occurrence',
       field: 'insights[0]',
-      removed: 'Ἐν ἀρχῇ ἦν λόγος',
     })
   })
 
-  it('replaces a wrong Strong\'s number in place', async () => {
+  it('annotates a wrong Strong\'s number and leaves the model text in place', async () => {
     const outcome = await verify('john-1-1-wrong-strongs')
     const studies = outcome.payload.wordStudies as Array<Record<string, unknown>>
-    expect(studies[0].word).toBe('λόγος (G3056)')
-    expect(outcome.report.stripped[0]).toMatchObject({ class: 'lexical-strongs', reason: 'contradicted' })
+    expect(studies[0].word).toBe('λόγος (G2316)')
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations[0]).toMatchObject({ class: 'lexical-strongs' })
+    expect(outcome.report.annotations[0].note).toContain('G3056')
   })
 
-  it('drops the whole study when the asserted form is absent', async () => {
+  it('annotates an absent form instead of dropping the study', async () => {
     const outcome = await verify('john-1-1-absent-form')
-    expect(outcome.payload.wordStudies).toEqual([])
-    expect(outcome.report.stripped[0].class).toBe('lexical-form')
+    expect(outcome.payload.wordStudies).toHaveLength(1)
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations[0].class).toBe('lexical-form')
   })
 
   it('annotates a wrong morphology instead of deleting it', async () => {
     const outcome = await verify('john-1-1-aorist')
     const studies = outcome.payload.wordStudies as Array<Record<string, unknown>>
-    expect(studies[0].contextualMeaning).toContain('[verifier:')
-    expect(studies[0].contextualMeaning).toContain('not aorist')
+    expect(studies[0].contextualMeaning).not.toContain('[verifier:')
     expect(outcome.report.stripped).toEqual([])
     expect(outcome.report.annotations[0].class).toBe('morphology')
+    expect(outcome.report.annotations[0].note).toContain('not aorist')
   })
 
   it('never touches a sense claim', async () => {
@@ -234,16 +237,18 @@ describe('severity policy', () => {
     }
   })
 
-  it('blocks a JSON echo and records it as stripped', async () => {
+  it('blocks a JSON echo without editing anything', async () => {
     const outcome = await verify('john-1-1-json-echo')
     expect(outcome.report.blocked).toBeDefined()
-    expect(outcome.report.stripped.some((record) => record.class === 'display')).toBe(true)
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations).toEqual([])
   })
 
-  it('strips an out-of-range citation', async () => {
+  it('annotates an out-of-range citation and leaves the insight intact', async () => {
     const outcome = await verify('john-1-1-out-of-range')
-    expect(outcome.payload.insights).toEqual([])
-    expect(outcome.report.stripped[0]).toMatchObject({ class: 'citation-existence', field: 'insights[0]' })
+    expect(outcome.payload.insights).toHaveLength(1)
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations[0]).toMatchObject({ class: 'citation-existence', field: 'insights[0]' })
   })
 
   it('does not add a verifier note to a clean payload', async () => {
@@ -286,8 +291,8 @@ describe('severity policy', () => {
   })
 })
 
-describe('policy application is order-independent', () => {
-  it('applies span edits without shifting earlier indices', () => {
+describe('policy application never edits the payload', () => {
+  it('records both contradictions and leaves the sentence byte-identical', () => {
     const sentence = 'α word, β word, γ word.'
     const payload: NormalizedAivPayload = {
       translation: 'ok',
@@ -305,12 +310,13 @@ describe('policy application is order-independent', () => {
       bound: false,
       script: 'greek' as const,
     })
-    // Two contradictions on one field: the edits are applied right to left, so
-    // the second does not corrupt the first.
+    // Two contradictions on one field: both are annotated, neither edits.
     const outcome = applyPolicy(payload, [
       { claim: claim('a', 'α'), verdict: 'contradicted', check: 'sound', oracle: 'occurrences', action: 'strip', evidence: 'test' },
       { claim: claim('b', 'γ'), verdict: 'contradicted', check: 'sound', oracle: 'occurrences', action: 'strip', evidence: 'test' },
     ])
-    expect((outcome.payload.insights as string[])[0]).toBe('word, β word, word.')
+    expect((outcome.payload.insights as string[])[0]).toBe(sentence)
+    expect(outcome.payload).toBe(payload)
+    expect(outcome.annotations.map((record) => record.claimId)).toEqual(['a', 'b'])
   })
 })

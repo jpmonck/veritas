@@ -242,7 +242,7 @@ describe('aiv-5 a quotation from the study verse is not a false citation', () =>
     expect(outcome.report.ledger?.grade).not.toBe('contradicted')
   })
 
-  it('still strips a quotation the citation introduces as its source', async () => {
+  it('still annotates a quotation the citation introduces as its source', async () => {
     const outcome = await verify({
       translation: 'Humble yourselves under God’s hand.',
       insights: ['Luke 14:11 reads "ἵνα ὑμᾶς ὑψώσῃ", giving the purpose of the command.'],
@@ -250,20 +250,22 @@ describe('aiv-5 a quotation from the study verse is not a false citation', () =>
     const quotes = outcome.results.filter((result) => result.claim.kind === 'quote')
     expect(quotes[0].claim.kind === 'quote' && quotes[0].claim.framed).toBe(true)
     expect(quotes[0].verdict).toBe('contradicted')
-    expect(outcome.report.stripped.map((record) => record.class)).toEqual(['quote-occurrence'])
-    expect(outcome.report.stripped[0]).toMatchObject({ ref: 'Luke 14:11', framed: true })
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations.map((record) => record.class)).toEqual(['quote-occurrence'])
+    expect(outcome.report.annotations[0].note).toContain('Luke 14:11')
     expect(outcome.report.ledger?.grade).toBe('contradicted')
   })
 
-  it('still strips a quotation found in neither verse', async () => {
+  it('still annotates a quotation found in neither verse', async () => {
     const outcome = await verify({
       translation: 'Humble yourselves under God’s hand.',
       insights: ['Luke 14:11 says "ἀγάπη ἀγάπη" and the point is the same.'],
     })
-    expect(outcome.report.stripped.map((record) => record.class)).toEqual(['quote-occurrence'])
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations.map((record) => record.class)).toEqual(['quote-occurrence'])
     expect(outcome.report.ledger?.grade).toBe('contradicted')
-    // The re-check rebuilds the claim against the same verse, not the study verse.
-    expect(outcome.report.stripped[0].ref).toBe('Luke 14:11')
+    // The check rebuilds the claim against the cited verse, not the study verse.
+    expect(outcome.report.annotations[0].note).toContain('Luke 14:11')
   })
 })
 

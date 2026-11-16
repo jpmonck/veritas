@@ -231,14 +231,20 @@ the prompt, and `lexicon` for a word outside the first 12 count as independent.
 
 ### 3.4 Severity policy
 
+`aiv-6`: a contradiction is **annotated in place**, never edited out of the prose. The verifier may
+say a claim is contradicted; it may not rewrite what the model wrote. An annotation names the field,
+the claim class and the oracle's evidence, and the reader sees it beside the prose. `stripped`
+remains in the report as history for rows an earlier destructive policy already edited, and it is
+never applied again.
+
 | Claim | Check | On contradiction | Why |
 |---|---|---|---|
-| Citation out of range / book absent | Sound | Strip the claim and dependent field; never 500 | Deterministic; no false positives |
-| Quoted text not in the cited verse | Sound | Strip the quote, keep the reference, mark the field | This is the offline gate's core rule |
-| Form/lemma/Strong's not in this verse | Sound | Strip that word study; keep the translation | A learner cannot recover from a fabricated form |
-| Strong's/lemma mismatch | Sound | Replace with the oracle value when unambiguous, else strip | Correction is better than removal |
-| Morphology contradicted | Sound on the code, ambiguous on naming | Annotate "grammar note unverified"; do not strip | Middle/passive and stem naming have legitimate ambiguity |
-| Gloss/sense vs lexicon | Weak | Append the lexicon gloss; flag for review; never block | The repo measured 0.97% precision on this class (`scripts/check-glosses.ts:37-43`) |
+| Citation out of range / book absent | Sound | Annotate the claim; never 500 | Deterministic; no false positives |
+| Quoted text not in the cited verse | Sound | Annotate the quote, keep the reference, mark the field | This is the offline gate's core rule |
+| Form/lemma/Strong's not in this verse | Sound | Annotate the word study; keep the translation | A learner can see the note and the model's claim |
+| Strong's/lemma mismatch | Sound | Annotate with the oracle value; leave the prose unchanged | The reader needs both values, not a silent edit |
+| Morphology contradicted | Sound on the code, ambiguous on naming | Annotate "grammar note unverified" | Middle/passive and stem naming have legitimate ambiguity |
+| Gloss/sense vs lexicon | Weak | Keep; flag for review; never block | The repo measured 0.97% precision on this class (`scripts/check-glosses.ts:37-43`) |
 | Translation coverage | Weak | Internal metric only | Lexical string matching is not translation quality |
 | Crossref `direct-quote` with no shared run | Weak | Downgrade the label to thematic, or strip | Allusion is a judgement |
 | Crossref target invalid | Sound | Strip the reference before it is saved or shown | Prevents propagation |
@@ -263,8 +269,10 @@ a loose dynamic paraphrase is a translation choice. Block identity claims; annot
   "Unverified lead" badge instead of evidence; the write path still labels every row
   `api_generated` (`lib/services/bible-data-service.ts:3478`), so the DB cannot yet be sampled by
   source.
-- Never cache a stripped payload without recording what was removed; a later run must distinguish
-  "the model did not say it" from "the verifier deleted it".
+- Never edit stored prose on a re-check. `aiv-6` returns the payload byte-identical, records every
+  contradiction as an annotation, and keeps `stripped` only as history for rows an earlier policy
+  already edited; a later run must still distinguish "the model did not say it" from "the verifier
+  deleted it".
 
 ### 3.6 UI
 

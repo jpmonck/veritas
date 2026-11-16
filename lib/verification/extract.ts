@@ -53,10 +53,12 @@ const PROSE_FIELDS = ['contextualMeaning', 'significance'] as const
 /**
  * The verifier's own annotations.
  *
- * `policy.ts` appends `[verifier: ...]` to the prose it decided on, and the
- * stored payload is what a re-check re-extracts. Without masking, the
- * annotation becomes a model assertion: "διά is parsed PREP, not genitive"
- * reads as a claim that διά is genitive, and the verifier grades its own note.
+ * Before `aiv-6`, `policy.ts` appended `[verifier: ...]` to the prose it
+ * decided on, and the stored payload is what a re-check re-extracts. Those
+ * notes are still in stored rows, so they must stay masked: without masking,
+ * the annotation becomes a model assertion — "διά is parsed PREP, not
+ * genitive" reads as a claim that διά is genitive — and the verifier grades
+ * its own note. `aiv-6` no longer writes them; masking is for history.
  * Masking preserves length, so a span still addresses the stored field.
  */
 const VERIFIER_NOTE = /\[verifier:[^\]]*\]/g

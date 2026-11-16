@@ -196,7 +196,8 @@ describe('a claim that repeats the supplied text', () => {
     const result = outcome.results.find((entry) => entry.claim.field === 'wordStudies[0].word')
     expect(result?.verdict).toBe('contradicted')
     expect(result?.action).toBe('strip')
-    expect(outcome.report.stripped).toHaveLength(1)
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations).toHaveLength(1)
   })
 
   it('does not downgrade a word the index does contain, marker or not', async () => {
@@ -221,8 +222,8 @@ describe('a claim that repeats the supplied text', () => {
     })
     const result = outcome.results.find((entry) => entry.claim.field === 'wordStudies[0].word')
     expect(result?.verdict).toBe('contradicted')
-    expect(outcome.report.stripped).toHaveLength(1)
-    expect(outcome.report.annotations).toEqual([])
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations).toHaveLength(1)
   })
 
   it('does not excuse a word asserted against a verse whose text we did not supply', async () => {
@@ -250,14 +251,15 @@ describe('the three stored John 1 rows', () => {
     })
     const result = outcome.results.find((entry) => entry.claim.field === 'wordStudies[0].word')
     expect(result?.verdict).toBe('contradicted')
-    expect(outcome.report.stripped).toHaveLength(1)
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations).toHaveLength(1)
     // ... and unchanged when the text is not passed at all.
     const withoutText = await run({
       reference: 'John 1:20',
       tokens: JOHN_1_20,
       payload: asserting('ὁμολόγησεν'),
     })
-    expect(withoutText.report.stripped).toHaveLength(1)
+    expect(withoutText.report.annotations).toHaveLength(1)
   })
 
   it('John 1:35 stays contradicted: reversed order, words present', async () => {
@@ -292,11 +294,12 @@ describe('the three stored John 1 rows', () => {
         ],
       },
     })
-    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.stripped).toHaveLength(2)
     expect(outcome.report.status).not.toBe('contradicted')
     // The removals already happened; they are recorded, not restored.
     expect(outcome.report.annotations).toHaveLength(2)
     for (const annotation of outcome.report.annotations) {
+      expect(annotation.historical).toBe(true)
       expect(annotation.note).toContain('removal already happened')
     }
   })
@@ -326,7 +329,7 @@ describe('cost guard: a version bump must not buy a generation', () => {
       stripped: [{ class: 'lexical-form', field: 'wordStudies[2].word', removed: 'ἐκλεκτός' }],
       annotations: [],
     }
-    expect(VERIFIER_VERSION).toBe('aiv-5')
+    expect(VERIFIER_VERSION).toBe('aiv-6')
     expect(reportIsCurrent(stored)).toBe(false)
 
     // Any HTTP request at all fails this test: the stale path is a re-check of
@@ -353,6 +356,6 @@ describe('cost guard: a version bump must not buy a generation', () => {
     }
     expect(contacted).toEqual([])
     expect(contacted.filter((url) => !/\.supabase\.co/.test(url))).toEqual([])
-    expect(outcome?.report.verifierVersion).toBe('aiv-5')
+    expect(outcome?.report.verifierVersion).toBe('aiv-6')
   })
 })

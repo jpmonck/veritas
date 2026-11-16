@@ -29,10 +29,10 @@ import { logger } from '@/lib/logger'
 import { usePreferredUiLanguage } from '@/hooks/use-preferred-ui-language'
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { CommentaryPanel } from '@/components/commentary-panel'
-import { VerificationLedgerNote } from '@/components/verification-ledger'
+import { VerificationLedgerNote, VerificationAnnotationsView } from '@/components/verification-ledger'
 import { TranslationQualityReportNote } from '@/components/translation-quality-report'
 import { parseVerificationLedger } from '@/lib/verification/ledger'
-import type { VerificationLedger } from '@/lib/verification/types'
+import type { LedgerAnnotation, VerificationLedger } from '@/lib/verification/types'
 import type { TranslationQualityReport } from '@/lib/types/translation-quality'
 import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { localisedBookName, testamentLabel } from '@/lib/bible/book-names'
@@ -216,7 +216,12 @@ function computeHighlights(text: string, studies: WordStudyNote[]): HighlightTok
   return highlights.sort((a, b) => a.start - b.start)
 }
 
-function renderWordStudies(text: string, studies?: WordStudyNote[]) {
+function renderWordStudies(
+  text: string,
+  studies?: WordStudyNote[],
+  annotations: readonly LedgerAnnotation[] = [],
+  t?: (key: string, defaultText?: string) => string,
+) {
   if (!studies || studies.length === 0) {
     return text
   }
@@ -234,6 +239,13 @@ function renderWordStudies(text: string, studies?: WordStudyNote[]) {
       segments.push(<Fragment key={`text-${idx}`}>{text.slice(cursor, highlight.start)}</Fragment>)
     }
 
+    const studyIndex = studies ? studies.indexOf(highlight.study) : -1
+    const studyAnnotations =
+      t && studyIndex >= 0
+        ? annotations.filter((annotation) =>
+            annotation.field.startsWith(`wordStudies[${studyIndex}]`),
+          )
+        : []
     // The API tags the study with the verse's own language. `word` can be
     // Hebrew, Aramaic or Greek despite its "original_greek_word" field name,
     // so the face, direction and BCP-47 tag all come from scriptFor(); the
@@ -261,6 +273,9 @@ function renderWordStudies(text: string, studies?: WordStudyNote[]) {
           </span>
         </TooltipTrigger>
         <TooltipContent className="max-w-[calc(100vw-2rem)] space-y-2 md:max-w-md">
+          {t && studyAnnotations.length > 0 ? (
+            <VerificationAnnotationsView annotations={studyAnnotations} t={t} className="space-y-1" />
+          ) : null}
           <div>
             <p
               className={`font-semibold text-accent${script ? ` ${script.className}` : ''}`}
@@ -2037,11 +2052,23 @@ export function BibleReader({
                         )}
                         {hasInsights ? (
                           <ul className="list-disc pl-4 space-y-1">
-                            {verseData.insights!.map((insight, idx) => (
-                              <li key={idx} className="text-sm text-muted-foreground">
-                                {insight}
-                              </li>
-                            ))}
+                            {verseData.insights!.map((insight, idx) => {
+                              const insightAnnotations = (verseData.verification?.annotations ?? []).filter(
+                                (annotation) => annotation.field === `insights[${idx}]`,
+                              )
+                              return (
+                                <li key={idx} className="text-sm text-muted-foreground">
+                                  {insight}
+                                  {insightAnnotations.length > 0 ? (
+                                    <VerificationAnnotationsView
+                                      annotations={insightAnnotations}
+                                      t={t}
+                                      className="mt-1 list-none space-y-1 pl-0"
+                                    />
+                                  ) : null}
+                                </li>
+                              )
+                            })}
                           </ul>
                         ) : (
                           <p className="text-sm text-muted-foreground">
@@ -2088,7 +2115,12 @@ export function BibleReader({
                             dir={verseTypography.dir}
                             className={verseTypography.className}
                           >
-                            {renderWordStudies(verseData.text, verseData.wordStudies)}
+                            {renderWordStudies(
+                              verseData.text,
+                              verseData.wordStudies,
+                              verseData.verification?.annotations,
+                              t,
+                            )}
                           </div>
                           {/* Only the signed-in reader's own glosses arrive
                               here; anonymous chapters render nothing extra. */}

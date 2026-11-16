@@ -15,16 +15,17 @@
  */
 import { Badge } from '@/components/ui/badge'
 import { useOptionalI18n } from '@/components/i18n-provider'
-import { LEDGER_CATEGORIES } from '@/lib/verification/ledger'
+import { LEDGER_CATEGORIES, ledgerCategoryForClass } from '@/lib/verification/ledger'
 import {
   formatVerificationMessage,
+  verificationCategoryLabel,
   verificationCategoryLine,
   verificationGradeLabel,
   verificationGradeSummary,
   verificationUnverifiableSentence,
   type VerificationTranslate,
 } from '@/lib/verification-copy'
-import type { VerificationGrade, VerificationLedger } from '@/lib/verification/types'
+import type { LedgerAnnotation, VerificationGrade, VerificationLedger } from '@/lib/verification/types'
 
 /**
  * Emerald and slate are the repo's existing Verified / Unverified-lead
@@ -37,6 +38,60 @@ const GRADE_CLASS: Record<VerificationGrade, string> = {
   partially_verified: 'border-amber-300 text-amber-800',
   unverified: 'border-slate-300 text-slate-600',
   contradicted: 'border-rose-300 text-rose-800',
+}
+
+/**
+ * The contradicted claims, in the reader's hands.
+ *
+ * This is the point of the `aiv-6` policy. Choosing to annotate instead of
+ * delete only helps if the annotation is *seen*: prose that silently keeps a
+ * claim the source contradicts is the badge-lie in reverse. So the list is
+ * rendered outside `<details>` — always visible, directly under the verse —
+ * with a rose rule for a settled contradiction and amber for a weak check or a
+ * removal an earlier verifier made. The evidence sentence is the verifier's
+ * own, not a rewrite; the category label is localised.
+ */
+export function VerificationAnnotationsView({
+  annotations,
+  t,
+  className = 'mt-1',
+}: {
+  annotations: readonly LedgerAnnotation[]
+  t: VerificationTranslate
+  className?: string
+}) {
+  if (annotations.length === 0) return null
+  return (
+    <ul className={`${className} space-y-1`}>
+      {annotations.map((annotation, index) => {
+        const category = ledgerCategoryForClass(annotation.class)
+        const historical = annotation.historical === true
+        const weak = annotation.strength === 'weak'
+        const tone = historical
+          ? 'border-amber-300 bg-amber-50/80 text-amber-900'
+          : weak
+            ? 'border-amber-300 bg-amber-50/60 text-amber-900'
+            : 'border-rose-300 bg-rose-50/80 text-rose-900'
+        const dot = historical || weak ? 'bg-amber-600' : 'bg-rose-600'
+        return (
+          <li
+            key={`${annotation.field}:${index}`}
+            data-verification-annotation={annotation.strength}
+            data-verification-historical={historical ? 'true' : undefined}
+            className={`flex gap-1.5 rounded-md border px-2 py-1 text-[0.7rem] leading-relaxed ${tone}`}
+          >
+            <span aria-hidden className={`mt-[0.4em] h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
+            <span dir="auto">
+              {category ? (
+                <span className="font-medium">{verificationCategoryLabel(category, t)}: </span>
+              ) : null}
+              {annotation.note}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
 }
 
 /**
@@ -57,6 +112,7 @@ export function VerificationLedgerNoteView({
   const present = ledger
     ? LEDGER_CATEGORIES.filter((key) => ledger.categories[key].checked > 0)
     : []
+  const annotations = ledger?.annotations ?? []
 
   return (
     <div className="mt-1 space-y-1 text-[0.7rem] leading-relaxed text-muted-foreground">
@@ -66,6 +122,11 @@ export function VerificationLedgerNoteView({
         </Badge>
         <span>{verificationGradeSummary(ledger, t)}</span>
       </div>
+
+      {/* Always visible, never behind the details disclosure: an annotated
+          contradiction that a reader has to open is a claim presented as
+          settled. See `VerificationAnnotationsView`. */}
+      <VerificationAnnotationsView annotations={annotations} t={t} />
 
       {ledger ? (
         <details>

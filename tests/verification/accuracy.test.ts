@@ -15,7 +15,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { VERIFIER_VERSION, verifyAivTranslation } from '../../lib/verification'
-import { applyPolicy, stripEmptiedBrackets } from '../../lib/verification/policy'
+import { applyPolicy } from '../../lib/verification/policy'
 import type { Claim, NormalizedAivPayload, VerseToken } from '../../lib/verification/types'
 
 /**
@@ -68,67 +68,36 @@ async function verify(
 }
 
 /* -------------------------------------------------------------------------- */
-/* Fix 1: an emptied bracket pair is never emitted                            */
+/* `aiv-6`: verification annotates; it never edits prose                      */
 /* -------------------------------------------------------------------------- */
 
-describe('the sanitiser never emits an emptied bracket pair', () => {
-  const PAIRS = ['()', '( )', '[]', '[ ]', '{}', '（ ）', '（）', '［ ］', '｛｝', '【 】']
-
-  it.each(PAIRS)('removes an emptied %s pair at the start, middle and end', (pair) => {
-    expect(stripEmptiedBrackets(`${pair} the word means this`)).toBe('the word means this')
-    expect(stripEmptiedBrackets(`the word ${pair} means this`)).toBe('the word means this')
-    expect(stripEmptiedBrackets(`the word means this ${pair}`)).toBe('the word means this')
+describe('verification never edits the prose', () => {
+  it('returns the payload byte-identical when a claim is contradicted', async () => {
+    // 1 Corinthians 16:9 read `(from +, 'in-work')` because the old policy
+    // deleted the Greek words a mis-bound cross-reference contradicted. Under
+    // `aiv-6` a contradiction is recorded and the prose is returned untouched.
+    const stored: NormalizedAivPayload = {
+      translation: 'Without him not even one thing came into being.',
+      insights: ['John uses a double negative construction (χωρὶς οὐδέ) for emphatic negation.'],
+      wordStudies: [{ word: 'χωρίς', definition: 'without, apart from' }],
+    }
+    const before = JSON.stringify(stored)
+    const outcome = await verify('John 1:3', stored, tokens(greek('πάντα δι᾽ αὐτοῦ ἐγένετο')))
+    expect(JSON.stringify(outcome.payload)).toBe(before)
+    expect(outcome.report.stripped).toEqual([])
   })
 
-  it('keeps a bracket pair that still holds something', () => {
-    expect(stripEmptiedBrackets('a construction (χωρὶς οὐδέ) for emphasis')).toBe(
-      'a construction (χωρὶς οὐδέ) for emphasis',
-    )
-    expect(stripEmptiedBrackets('λόγος (G3056) means word')).toBe('λόγος (G3056) means word')
-  })
-
-  it('does not leave a double space or a dangling comma where the pair was', () => {
-    expect(stripEmptiedBrackets("John uses a double negative construction () for emphasis")).toBe(
-      'John uses a double negative construction for emphasis',
-    )
-    expect(stripEmptiedBrackets("God's 'Chosen One' () , emphasizing revelation")).toBe(
-      "God's 'Chosen One', emphasizing revelation",
-    )
-  })
-
-  it('removes a pair the removal emptied inside quotation marks (John 1:35)', () => {
-    // The stored insight reads `a genitive absolute ('')` because the quotation
-    // was removed from inside single quotes. The pair, not only the bracket, is
-    // what reaches the reader.
-    expect(stripEmptiedBrackets("John uses a genitive absolute ('') to emphasize the relationship")).toBe(
-      'John uses a genitive absolute to emphasize the relationship',
-    )
-    expect(stripEmptiedBrackets('A contrast ("") matters here')).toBe('A contrast matters here')
-    expect(stripEmptiedBrackets('A contrast (“”) matters here')).toBe('A contrast matters here')
-    expect(stripEmptiedBrackets('A contrast (「」) matters here')).toBe('A contrast matters here')
-  })
-
-  it('keeps quotation marks that still hold text', () => {
-    expect(stripEmptiedBrackets("God's 'Chosen One' of God")).toBe("God's 'Chosen One' of God")
-    expect(stripEmptiedBrackets('the phrase “come and see” is an invitation')).toBe(
-      'the phrase “come and see” is an invitation',
-    )
-  })
-
-  it('clears a pair an earlier run emptied, on a payload that is re-checked as-is', async () => {
-    // The three payloads a reader currently sees carry the emptied pair in the
-    // STORED text: the claim that emptied it is already gone, so no strip will
-    // run again. The final pass over the emitted payload is what repairs them.
+  it('leaves an already-emptied bracket pair exactly as stored', async () => {
+    // The pair is damage `07d70b1` already applied. `aiv-6` must not "repair"
+    // it by editing the text again; the repair is the paid regeneration.
     const stored: NormalizedAivPayload = {
       translation: 'Without him not even one thing came into being.',
       insights: ['John uses a double negative construction () for emphatic negation.'],
       wordStudies: [{ word: 'χωρίς', definition: 'without, apart from' }],
     }
     const outcome = await verify('John 1:3', stored, tokens(greek('πάντα δι᾽ αὐτοῦ ἐγένετο')))
-    expect(JSON.stringify(outcome.payload)).not.toContain('()')
-    expect((outcome.payload.insights as string[])[0]).toBe(
-      'John uses a double negative construction for emphatic negation.',
-    )
+    expect(JSON.stringify(outcome.payload)).toBe(JSON.stringify(stored))
+    expect((outcome.payload.insights as string[])[0]).toContain('()')
   })
 })
 
@@ -209,7 +178,11 @@ describe('a discontinuous citation routes to the quote path', () => {
     const claim = outcome.results.find((result) => result.claim.field === 'insights[0]')
     expect(claim?.claim.kind).toBe('quote')
     expect(claim?.verdict).toBe('contradicted')
-    expect(outcome.report.stripped).toHaveLength(1)
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations.map((record) => record.field)).toEqual(['insights[0]'])
+    expect(outcome.payload.insights).toEqual([
+      'John writes πάντα ἐγένετο χωρὶς ἓν as a single clause.',
+    ])
   })
 
   it('still leaves an absent word in a bound quotation unresolved, not stripped', async () => {
@@ -309,7 +282,9 @@ describe('a contrast framing produces no presence claim', () => {
       (result) => result.claim.kind === 'lexical' && 'form' in result.claim && result.claim.form === 'κτίζω',
     )
     expect(claim?.verdict).toBe('contradicted')
-    expect(outcome.report.stripped.map((record) => record.removed)).toContain('κτίζω')
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations.map((record) => record.note).join(' ')).toContain('κτίζω')
+    expect(outcome.payload.insights).toEqual(['The verb κτίζω is the theological centre of this verse.'])
   })
 })
 
@@ -461,26 +436,26 @@ describe('a contradicted claim always reaches the payload', () => {
     ]),
   )
 
-  it('strips the multi-word word of John 1:39 instead of leaving it on screen', async () => {
-    const outcome = await verify(
-      'John 1:39',
-      {
-        translation: 'They came and saw where he was staying, and remained with him that day.',
-        insights: ["The 'tenth hour' indicates they spent the rest of the day with Jesus."],
-        wordStudies: [
-          { word: 'εἶδαν', definition: 'they saw' },
-          { word: 'ἔμειναν', definition: 'they remained' },
-          { word: 'ὥρα δεκάτη', definition: 'tenth hour', transliteration: 'hōra dekatē' },
-        ],
-      },
-      JOHN_1_39,
-    )
+  it('annotates the multi-word word of John 1:39 and leaves it on screen', async () => {
+    const payload: NormalizedAivPayload = {
+      translation: 'They came and saw where he was staying, and remained with him that day.',
+      insights: ["The 'tenth hour' indicates they spent the rest of the day with Jesus."],
+      wordStudies: [
+        { word: 'εἶδαν', definition: 'they saw' },
+        { word: 'ἔμειναν', definition: 'they remained' },
+        { word: 'ὥρα δεκάτη', definition: 'tenth hour', transliteration: 'hōra dekatē' },
+      ],
+    }
+    const outcome = await verify('John 1:39', payload, JOHN_1_39)
     const claim = outcome.results.find((result) => result.claim.field === 'wordStudies[2].word')
     expect(claim?.claim.kind).toBe('quote')
     expect(claim?.verdict).toBe('contradicted')
-    // Before the fix this claim produced `stripped: []` and `annotations: []`.
-    expect(outcome.report.stripped.some((record) => record.claimId === claim!.claim.id)).toBe(true)
-    expect(outcome.payload.wordStudies).toHaveLength(2)
+    // Before `aiv-6` this claim produced `stripped: []` and `annotations: []`,
+    // or deleted the study; now it is recorded and the prose is untouched.
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations.some((record) => record.claimId === claim!.claim.id)).toBe(true)
+    expect(outcome.payload.wordStudies).toHaveLength(3)
+    expect(JSON.stringify(outcome.payload)).toBe(JSON.stringify(payload))
   })
 
   it('records an annotation when a contradicted claim cannot be located at all', () => {
@@ -514,7 +489,8 @@ describe('a contradicted claim always reaches the payload', () => {
     ])
     expect(outcome.stripped).toEqual([])
     expect(outcome.annotations).toHaveLength(1)
-    expect(outcome.annotations[0].note).toContain('could not be located')
+    expect(outcome.annotations[0].note).toBe('test: the quotation is not in the verse')
+    expect(outcome.payload).toBe(payload)
   })
 
   it('holds the invariant across the eight contradicted payload shapes', async () => {
@@ -620,8 +596,17 @@ describe('a stale removal is re-adjudicated on the cached path', () => {
   it('retires a removal the current rules would not make, without restoring the text', async () => {
     // `aiv-2` recorded `οὐ...ἀλλά` as a contradicted lexical form. `aiv-3`
     // routes an ellipsis to the quote path, where the same text is not
-    // contradicted. The removal already happened, so it is annotated, not
-    // undone — and the row is not upgraded to `verified` over the gap.
+    // contradicted. The removal already happened, so the record stays in
+    // `stripped` as history and is annotated as retired — never restored — and
+    // the row is not upgraded to `verified` over the gap.
+    const record = {
+      claimId: 'insights[0]#lexical-form:0',
+      field: 'insights[0]',
+      class: 'lexical-form' as const,
+      reason: 'contradicted',
+      evidence: 'aiv-2: οὐ...ἀλλά is not a form of any token',
+      removed: 'οὐ...ἀλλά',
+    }
     const outcome = await verifyAivTranslation({
       payload: {
         translation: 'He confessed and did not deny it.',
@@ -634,24 +619,15 @@ describe('a stale removal is re-adjudicated on the cached path', () => {
       chapterLastVerse: 51,
       oracle: null,
       origin: 'cache-recheck',
-      prior: {
-        stripped: [
-          {
-            claimId: 'insights[0]#lexical-form:0',
-            field: 'insights[0]',
-            class: 'lexical-form',
-            reason: 'contradicted',
-            evidence: 'aiv-2: οὐ...ἀλλά is not a form of any token',
-            removed: 'οὐ...ἀλλά',
-          },
-        ],
-      },
+      prior: { stripped: [record] },
     })
-    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.stripped).toEqual([record])
+    expect(outcome.report.strippedBy).toBeUndefined()
     expect(outcome.report.annotations).toHaveLength(1)
+    expect(outcome.report.annotations[0].historical).toBe(true)
     expect(outcome.report.annotations[0].note).toContain('no longer holds a contradiction')
     expect(outcome.report.ledger?.retired).toBe(1)
-    expect(outcome.report.ledger?.grade).not.toBe('verified')
+    expect(outcome.report.ledger?.grade).toBe('partially_verified')
     expect(outcome.report.status).not.toBe('verified')
   })
 
@@ -760,12 +736,13 @@ describe('the two genuine model errors stay contradicted', () => {
     )
     const claim = outcome.results.find((result) => result.claim.field === 'wordStudies[0].word')
     expect(claim?.verdict).toBe('contradicted')
-    expect(outcome.report.stripped[0]).toMatchObject({
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations[0]).toMatchObject({
       class: 'lexical-form',
       field: 'wordStudies[0].word',
-      reason: 'contradicted',
     })
-    expect(outcome.report.stripped[0].evidence).toContain('ὁμολόγησεν is not a form or lemma')
+    expect(outcome.report.annotations[0].note).toContain('ὁμολόγησεν is not a form or lemma')
+    expect(outcome.payload.wordStudies).toHaveLength(1)
   })
 
   it('John 1:35: τῶν αὐτοῦ...μαθητῶν reverses τῶν μαθητῶν αὐτοῦ', async () => {
@@ -797,7 +774,8 @@ describe('the two genuine model errors stay contradicted', () => {
     const claim = outcome.results.find((result) => result.claim.kind === 'quote')
     expect(claim?.verdict).toBe('contradicted')
     expect(claim?.evidence).toContain('out of order')
-    expect(outcome.report.stripped.length).toBe(1)
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations).toHaveLength(1)
   })
 })
 
@@ -816,10 +794,9 @@ describe('the badge rules from f143ba0 still hold', () => {
     expect(outcome.report.ledger?.grade).toBe('unverified')
   })
 
-  it('reports the current verifier version, so a stored aiv-2 report is stale', () => {
-    // `aiv-5` fixes the three attribution defects the Greek audit found; every
-    // earlier stored report is stale by construction and re-checks without a
-    // model call.
-    expect(VERIFIER_VERSION).toBe('aiv-5')
+  it('reports the current verifier version, so a stored aiv-5 report is stale', () => {
+    // `aiv-6` stops the destructive policy; every stored report is stale by
+    // construction and re-checks without a model call.
+    expect(VERIFIER_VERSION).toBe('aiv-6')
   })
 })

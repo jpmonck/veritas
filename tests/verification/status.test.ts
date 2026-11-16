@@ -90,8 +90,9 @@ describe('the report may not outrank its own ledger', () => {
     expect(outcome.report.ledger?.grade).toBe('contradicted')
     expect(outcome.report.status).not.toBe('verified')
     expect(outcome.report.status).toBe('contradicted')
-    // A contradicted payload was stripped; it is still not a pass.
-    expect(outcome.report.stripped.length).toBeGreaterThan(0)
+    // `aiv-6`: the contradiction is annotated, not deleted from the prose.
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations).toHaveLength(1)
   })
 
   it('never reports verified when the ledger grades the payload partially_verified', async () => {
@@ -112,22 +113,28 @@ describe('the report may not outrank its own ledger', () => {
     expect(outcome.report.status).toBe('verified')
   })
 
-  it('carries a stored removal into a stale re-check of the sanitized payload', async () => {
-    // The row was written after the verifier stripped a claim, so the stored
-    // payload no longer contains it. Re-checking that payload without the
-    // removed record would find nothing wrong and could earn the badge back.
-    const first = await run('john-1-1-wrong-strongs')
-    expect(first.report.stripped).toHaveLength(1)
+  it('carries a stored removal into a stale re-check, as history and a live contradiction', async () => {
+    // A row written under the old destructive policy has text missing that its
+    // payload no longer contains a claim for. Re-checking that payload alone
+    // would find nothing wrong and could earn the badge back, so the stored
+    // record is carried: it stays in `stripped` as history and is re-asserted
+    // as a historical annotation.
+    const storedRecord = {
+      claimId: 'wordStudies[0].word#lexical-strongs:0',
+      field: 'wordStudies[0].word',
+      class: 'lexical-strongs' as const,
+      reason: 'contradicted',
+      evidence: 'aiv-4: the source index gives G3056, not G2316',
+      removed: 'λόγος (G2316)',
+    }
 
-    const bare = await run('john-1-1-clean', first.payload)
+    const bare = await run('john-1-1-clean')
     expect(bare.report.stripped).toEqual([])
-    expect(bare.report.status).not.toBe('contradicted')
+    expect(bare.report.status).toBe('verified')
 
-    const carried = await run('john-1-1-clean', first.payload, {
-      stripped: first.report.stripped,
-      annotations: first.report.annotations,
-    })
-    expect(carried.report.stripped).toHaveLength(1)
+    const carried = await run('john-1-1-clean', undefined, { stripped: [storedRecord] })
+    expect(carried.report.stripped).toEqual([storedRecord])
+    expect(carried.report.annotations.some((record) => record.historical === true)).toBe(true)
     expect(carried.report.ledger?.grade).toBe('contradicted')
     expect(carried.report.status).toBe('contradicted')
     expect(carried.report.status).not.toBe('verified')

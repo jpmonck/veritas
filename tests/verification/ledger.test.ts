@@ -75,9 +75,10 @@ describe('verification ledger grades', () => {
     expect(ledger!.checked).toBeGreaterThanOrEqual(ledger!.minimumChecked)
   })
 
-  it('grades a payload with a stripped contradiction contradicted', async () => {
+  it('grades a payload with an annotated contradiction contradicted', async () => {
     const outcome = await run('john-1-1-wrong-strongs')
-    expect(outcome.report.stripped.length).toBeGreaterThan(0)
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations.length).toBeGreaterThan(0)
     expect(outcome.report.ledger?.grade).toBe('contradicted')
   })
 
@@ -204,34 +205,35 @@ describe('structural word-study assertions', () => {
     expect(outcome.report.ledger?.grade).toBe('unverified')
   })
 
-  it('still strips an unbound Strong\'s number that occurs nowhere in the verse', async () => {
+  it('still annotates an unbound Strong\'s number that occurs nowhere in the verse', async () => {
     // Before attribution was tightened this was contradicted and stripped. It
-    // must stay that way: "absent from the verse" is settled, not unresolved.
-    const outcome = await run('genesis-1-1-clean', {
-      payload: {
-        translation: 'In the beginning God created the heavens and the earth.',
-        insights: [],
-        wordStudies: [{ strongs: 'H9999', definition: 'to create' }],
-      },
-    })
-    expect(outcome.report.stripped).toHaveLength(1)
-    expect(outcome.report.stripped[0].field).toBe('wordStudies[0].strongs')
-    expect(outcome.payload.wordStudies).toEqual([])
+    // must stay contradicted: "absent from the verse" is settled, not unresolved.
+    const payload: NormalizedAivPayload = {
+      translation: 'In the beginning God created the heavens and the earth.',
+      insights: [],
+      wordStudies: [{ strongs: 'H9999', definition: 'to create' }],
+    }
+    const outcome = await run('genesis-1-1-clean', { payload })
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations).toHaveLength(1)
+    expect(outcome.report.annotations[0].field).toBe('wordStudies[0].strongs')
+    expect(outcome.payload.wordStudies).toHaveLength(1)
+    expect(JSON.stringify(outcome.payload)).toBe(JSON.stringify(payload))
     expect(outcome.report.ledger?.categories.strongs).toMatchObject({ checked: 1, matched: 0 })
     expect(outcome.report.ledger?.grade).toBe('contradicted')
   })
 
-  it('still strips an unbound lemma that occurs nowhere in the verse', async () => {
-    const outcome = await run('genesis-1-1-clean', {
-      payload: {
-        translation: 'In the beginning God created the heavens and the earth.',
-        insights: [],
-        wordStudies: [{ lemma: 'שָׁלוֹם', definition: 'peace' }],
-      },
-    })
-    expect(outcome.report.stripped).toHaveLength(1)
-    expect(outcome.report.stripped[0].field).toBe('wordStudies[0].lemma')
-    expect(outcome.payload.wordStudies).toEqual([])
+  it('still annotates an unbound lemma that occurs nowhere in the verse', async () => {
+    const payload: NormalizedAivPayload = {
+      translation: 'In the beginning God created the heavens and the earth.',
+      insights: [],
+      wordStudies: [{ lemma: 'שָׁלוֹם', definition: 'peace' }],
+    }
+    const outcome = await run('genesis-1-1-clean', { payload })
+    expect(outcome.report.stripped).toEqual([])
+    expect(outcome.report.annotations).toHaveLength(1)
+    expect(outcome.report.annotations[0].field).toBe('wordStudies[0].lemma')
+    expect(outcome.payload.wordStudies).toHaveLength(1)
     expect(outcome.report.ledger?.categories.lemma).toMatchObject({ checked: 1, matched: 0 })
     expect(outcome.report.ledger?.grade).toBe('contradicted')
   })

@@ -89,8 +89,21 @@ import { claimClass } from './types'
  *    (`extract.ts` `maskVerifierNotes`).
  *
  * Stored reports are stale again and resolve through `origin: 'cache-recheck'`.
+ *
+ * `aiv-6`: verification no longer edits prose. `aiv-5` fixed three attribution
+ * defects, but it could not restore what the destructive policy had already
+ * deleted: 1,474 spans across 1,188 stored rows were removed by `07d70b1`, and
+ * a re-grade can only rebuild a claim from the word that is now gone. So the
+ * policy annotates in place (`policy.ts`): a contradicted claim becomes an
+ * annotation naming the field, the claim and the oracle's evidence, and the
+ * payload is returned byte-identical. The removals already applied to stored
+ * rows stay in `stripped` as history — they are never emptied on a re-check,
+ * because the text is still missing — and `strippedBy` names the version that
+ * made them. No stored report is trusted without a re-check; aiv-6 reports are
+ * written lazily on read, with zero provider calls. The repair of the damaged
+ * prose is a separate, paid regeneration, not a verifier side effect.
  */
-export const VERIFIER_VERSION = 'aiv-5'
+export const VERIFIER_VERSION = 'aiv-6'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a
@@ -182,6 +195,11 @@ export interface AivVerificationInput {
   prior?: {
     stripped?: unknown
     annotations?: unknown
+    /**
+     * The version that wrote the stored report. The removals it lists were
+     * applied by that version, not by this pass, and `strippedBy` says so.
+     */
+    verifierVersion?: unknown
   }
 }
 
@@ -305,23 +323,57 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
   // silently restored.
   const carriedStripped = arrayOf<StrippedRecord>(input.prior?.stripped)
   const carriedAnnotations = arrayOf<AnnotationRecord>(input.prior?.annotations)
+  const strippedBy =
+    carriedStripped.length > 0 && typeof input.prior?.verifierVersion === 'string'
+      ? input.prior.verifierVersion
+      : undefined
+  /**
+   * Every carried record stays in `stripped`: it describes text that is still
+   * missing from the stored payload, and deleting the record would erase the
+   * only account of what was removed. Each one is re-adjudicated only to decide
+   * whether it is still a live contradiction (`retained`) or a historical
+   * removal the current rules would not make (`retired`). Neither outcome
+   * restores the text — `aiv-6` never writes prose.
+   */
   const retained: StrippedRecord[] = []
-  const retired: AnnotationRecord[] = []
+  const historyAnnotations: AnnotationRecord[] = []
+  let retiredCount = 0
   for (const record of carriedStripped) {
+    retained.push(record)
     const claim = claimForRemovedRecord(record, {
       reference: input.reference,
       language: input.language,
     })
     if (!claim) {
-      retained.push(record)
+      historyAnnotations.push({
+        claimId: record.claimId,
+        field: record.field,
+        class: record.class,
+        note:
+          `an earlier verifier removed ${JSON.stringify(record.removed)} here and the record cannot ` +
+          'be re-checked; the removal already happened and the text is not restored',
+        check: 'weak',
+        historical: true,
+      })
       continue
     }
     const [recheck] = await verifier.verify([claim])
     if (!recheck || recheck.verdict === 'contradicted') {
-      retained.push(record)
+      historyAnnotations.push({
+        claimId: record.claimId,
+        field: record.field,
+        class: record.class,
+        note:
+          `an earlier verifier removed ${JSON.stringify(record.removed)} here and the current rules ` +
+          `still contradict it (${recheck?.evidence ?? 'no re-check evidence'}); the removal already ` +
+          'happened and the text is not restored',
+        check: 'sound',
+        historical: true,
+      })
       continue
     }
-    retired.push({
+    retiredCount += 1
+    historyAnnotations.push({
       claimId: record.claimId,
       field: record.field,
       class: record.class,
@@ -329,10 +381,12 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
         `an earlier verifier removed ${JSON.stringify(record.removed)} here; re-checking it under ` +
         `${VERIFIER_VERSION} returns ${recheck.verdict} (${recheck.evidence}), so it no longer holds a ` +
         'contradiction — the removal already happened and the text is not restored',
+      check: 'weak',
+      historical: true,
     })
   }
-  const stripped = [...retained, ...policy.stripped]
-  const annotations = [...carriedAnnotations, ...policy.annotations, ...retired]
+  const stripped = retained
+  const annotations = [...carriedAnnotations, ...historyAnnotations, ...policy.annotations]
 
   const byClass: Partial<Record<ClaimClass, ClassCounts>> = {}
   let independent = 0
@@ -352,7 +406,8 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
     oracleRows: input.tokens.length,
     blocked: !!policy.blocked,
     stripped: stripped.length,
-    retired: retired.length,
+    retired: retiredCount,
+    annotations,
   })
 
   const warnings = [...extraction.warnings, ...verifier.warningList]
@@ -378,6 +433,7 @@ export async function verifyAivTranslation(input: AivVerificationInput): Promise
     echo,
     byClass,
     stripped,
+    ...(strippedBy ? { strippedBy } : {}),
     annotations,
     ...(policy.blocked ? { blocked: policy.blocked } : {}),
     warnings,
@@ -467,10 +523,11 @@ export async function verifyCommentary(
   // the ledger yet, so the counts are informational and the grade is not.
   const ledger = buildLedgerFromResults({
     results,
-    unverifiable: commentaryUnverifiable(input.payload),
+    unverifiable: commentaryUnverifiable(policy.payload),
     oracleRows: input.tokens.length,
     blocked: !!policy.blocked,
     stripped: policy.stripped.length,
+    annotations: policy.annotations,
   })
 
   const report: VerificationReport = {

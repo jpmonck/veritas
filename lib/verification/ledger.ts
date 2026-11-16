@@ -18,9 +18,11 @@
 import { claimClass } from './types'
 
 import type {
+  AnnotationRecord,
   ClaimClass,
   ClaimResult,
   ClassCounts,
+  LedgerAnnotation,
   LedgerCategory,
   LedgerCount,
   NormalizedAivPayload,
@@ -66,6 +68,26 @@ const CATEGORY_BY_CLASS: Partial<Record<ClaimClass, LedgerCategory>> = {
 }
 
 /**
+ * The reader-facing category an annotated claim belongs to. The verification
+ * note labels an annotation with the same category the expanded details use,
+ * so the two cannot describe one claim differently. Returns null for a class
+ * with no category (`display`, `sense`), which is never annotated.
+ */
+export function ledgerCategoryForClass(cls: ClaimClass): LedgerCategory | null {
+  return CATEGORY_BY_CLASS[cls] ?? null
+}
+
+function toLedgerAnnotation(record: AnnotationRecord): LedgerAnnotation {
+  return {
+    field: record.field,
+    class: record.class,
+    note: record.note,
+    strength: record.check === 'sound' ? 'sound' : 'weak',
+    ...(record.historical ? { historical: true as const } : {}),
+  }
+}
+
+/**
  * Morphology attribution and transliteration are the verifier's weak checks
  * (`lib/verification/verify.ts`): a parse can be right while the note names the
  * wrong word, and transliteration schemes differ. They count in the ledger but
@@ -100,6 +122,8 @@ export interface LedgerBuildInput {
   stripped: number
   /** Removals an earlier verifier made that the current rules do not justify. */
   retired?: number
+  /** Contradicted claims the payload still contains, shown to the reader. */
+  annotations?: AnnotationRecord[]
 }
 
 /** The surface-neutral core: AIV and commentary both build a ledger from it. */
@@ -111,6 +135,8 @@ export interface LedgerFromResultsInput {
   blocked: boolean
   stripped: number
   retired?: number
+  /** Contradicted claims the payload still contains, shown to the reader. */
+  annotations?: AnnotationRecord[]
 }
 
 function unverifiableCounts(payload: NormalizedAivPayload, senses: number): VerificationLedger['unverifiable'] {
@@ -148,10 +174,20 @@ export function gradeLedger(input: {
   stripped: number
   /** Removals an earlier verifier made that the current rules do not justify. */
   retired?: number
+  /**
+   * Contradictions the payload still carries and the reader is shown. `aiv-6`
+   * never deletes prose, so this — not `stripped` — is the live contradiction
+   * count on a fresh payload.
+   */
+  annotated?: number
 }): VerificationGrade {
-  // A blocked or stripped payload is not merely incomplete: the verifier found
-  // a contradiction and acted on it. That outranks every other grade.
-  if (input.blocked || input.stripped > 0) return 'contradicted'
+  // A contradicted or blocked payload is not merely incomplete. A removal that
+  // the current rules would still make is a live contradiction; one they would
+  // not is history, and it must not be reported as a contradiction the verifier
+  // is asserting today (the text is still missing, so it can never be
+  // `verified` — `retired` caps it at `partially_verified` below).
+  const activeRemovals = Math.max(0, input.stripped - (input.retired ?? 0))
+  if (input.blocked || activeRemovals > 0 || (input.annotated ?? 0) > 0) return 'contradicted'
 
   const checked = LEDGER_CATEGORIES.reduce((sum, key) => sum + input.categories[key].checked, 0)
   const matched = LEDGER_CATEGORIES.reduce((sum, key) => sum + input.categories[key].matched, 0)
@@ -193,10 +229,18 @@ function assemble(input: {
   blocked: boolean
   stripped: number
   retired?: number
+  annotations?: AnnotationRecord[]
 }): VerificationLedger {
   const checked = LEDGER_CATEGORIES.reduce((sum, key) => sum + input.categories[key].checked, 0)
   const matched = LEDGER_CATEGORIES.reduce((sum, key) => sum + input.categories[key].matched, 0)
   const retired = input.retired ?? 0
+  const annotations = (input.annotations ?? []).map(toLedgerAnnotation)
+  const liveAnnotations = (input.annotations ?? []).filter(
+    (annotation) =>
+      !annotation.historical &&
+      annotation.check === 'sound' &&
+      ledgerCategoryForClass(annotation.class) !== null,
+  ).length
   return {
     version: LEDGER_VERSION,
     grade: gradeLedger({
@@ -205,6 +249,7 @@ function assemble(input: {
       blocked: input.blocked,
       stripped: input.stripped,
       retired,
+      annotated: liveAnnotations,
     }),
     categories: input.categories,
     checked,
@@ -214,6 +259,7 @@ function assemble(input: {
     oracleRows: input.oracleRows,
     minimumChecked: MINIMUM_CHECKED,
     ...(retired > 0 ? { retired } : {}),
+    ...(annotations.length > 0 ? { annotations } : {}),
   }
 }
 
@@ -233,6 +279,7 @@ export function buildVerificationLedger(input: LedgerBuildInput): VerificationLe
     blocked: input.blocked,
     stripped: input.stripped,
     retired: input.retired ?? 0,
+    annotations: input.annotations,
   })
 }
 
@@ -275,6 +322,7 @@ export function buildLedgerFromResults(input: LedgerFromResultsInput): Verificat
     blocked: input.blocked,
     stripped: input.stripped,
     retired: input.retired ?? 0,
+    annotations: input.annotations,
   })
 }
 
@@ -314,6 +362,7 @@ export function ledgerFromReport(report: VerificationReport, payload: Normalized
     oracleRows: 0,
     blocked: !!report.blocked,
     stripped: report.stripped.length,
+    annotations: report.annotations,
   })
 }
 
@@ -358,6 +407,21 @@ export function parseVerificationLedger(value: unknown): VerificationLedger | nu
   }
 
   const rawUnverifiable = isRecord(value.unverifiable) ? value.unverifiable : {}
+  const annotations: LedgerAnnotation[] = []
+  if (Array.isArray(value.annotations)) {
+    for (const entry of value.annotations) {
+      if (!isRecord(entry)) continue
+      if (typeof entry.field !== 'string' || typeof entry.note !== 'string') continue
+      if (typeof entry.class !== 'string') continue
+      annotations.push({
+        field: entry.field,
+        class: entry.class as ClaimClass,
+        note: entry.note,
+        strength: entry.strength === 'weak' ? 'weak' : 'sound',
+        ...(entry.historical === true ? { historical: true as const } : {}),
+      })
+    }
+  }
   return {
     version: LEDGER_VERSION,
     grade: value.grade as VerificationGrade,
@@ -374,5 +438,6 @@ export function parseVerificationLedger(value: unknown): VerificationLedger | nu
     oracleRows: readCount(value.oracleRows),
     minimumChecked: readCount(value.minimumChecked),
     ...(readCount(value.retired) > 0 ? { retired: readCount(value.retired) } : {}),
+    ...(annotations.length > 0 ? { annotations } : {}),
   }
 }

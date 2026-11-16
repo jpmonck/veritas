@@ -47,6 +47,7 @@ import {
   reportWithLedger,
   selectEvidenceTokens,
   tokensFromRouteWords,
+  VERIFIER_VERSION,
   verifyAivTranslation,
   type NormalizedAivPayload,
   type Oracle,
@@ -320,19 +321,26 @@ function logVerification(reference: string, origin: 'generated' | 'cache', repor
   }
   logger.warn(
     `🛡️ AIV verification (${origin}) ${reference}: ${report.claimsEvaluated} claims, ` +
-      `${report.stripped.length} stripped, ${report.annotations.length} annotated (${counts})`,
+      `${report.stripped.length} historic removal(s), ${report.annotations.length} annotated (${counts})`,
   )
-  // Never drop a claim silently: the removed text and the oracle's evidence are
-  // logged so a later reader can distinguish "the model did not say it" from
-  // "the verifier deleted it" (design §3.5).
+  // A removed span is history from an earlier verifier, and the annotation is
+  // what the reader sees now. Both are logged: "the model did not say it" must
+  // stay distinguishable from "an older verifier deleted it" (design §3.5).
+  if (report.stripped.length > 0) {
+    logger.warn(
+      `AIV report carries ${report.stripped.length} removal(s) made by ${report.strippedBy ?? 'an earlier verifier'}; prose is not edited by ${VERIFIER_VERSION}`,
+    )
+  }
   for (const record of report.stripped) {
     logger.warn(
-      `AIV verifier stripped ${record.class} at ${record.field} (${record.claimId}): ${record.reason} — ${record.evidence}`,
+      `AIV historic removal of ${record.class} at ${record.field} (${record.claimId}): ${record.reason} — ${record.evidence}`,
       { removed: record.removed },
     )
   }
   for (const record of report.annotations) {
-    logger.info(`AIV verifier annotated ${record.class} at ${record.field} (${record.claimId}): ${record.note}`)
+    logger.info(
+      `AIV verifier annotated ${record.class} at ${record.field} (${record.claimId}): ${record.note}`,
+    )
   }
   for (const warning of report.warnings) logger.warn(`AIV verifier warning for ${reference}: ${warning}`)
 }
@@ -343,12 +351,13 @@ function logVerification(reference: string, origin: 'generated' | 'cache', repor
  * sanitized text: the removal is part of the row's provenance, not a finding
  * the next run should forget.
  */
-function priorRecords(report: unknown): { stripped?: unknown; annotations?: unknown } {
+function priorRecords(report: unknown): { stripped?: unknown; annotations?: unknown; verifierVersion?: unknown } {
   if (!report || typeof report !== 'object') return {}
-  const record = report as { stripped?: unknown; annotations?: unknown }
+  const record = report as { stripped?: unknown; annotations?: unknown; verifierVersion?: unknown }
   return {
     ...(Array.isArray(record.stripped) ? { stripped: record.stripped } : {}),
     ...(Array.isArray(record.annotations) ? { annotations: record.annotations } : {}),
+    ...(typeof record.verifierVersion === 'string' ? { verifierVersion: record.verifierVersion } : {}),
   }
 }
 
@@ -538,11 +547,16 @@ async function persistSourceTextAudit(
   if (error) logger.warn('Failed to persist the re-derived original text', error)
 }
 
+/**
+ * Persist a re-check's report. Prose is deliberately absent from this update:
+ * since `aiv-6` verification never edits the payload, writing `translation`,
+ * `insights` or `word_studies` back here would be a no-op in the best case and
+ * a destructive path in the worst. The reader's response is still built from
+ * the sanitized payload passed in; the stored prose is the model's own bytes.
+ */
 async function persistVerifiedCache(
   row: CachedTranslationRow,
-  payload: NormalizedAivPayload,
   report: VerificationReport,
-  language: StudyLanguage,
   source?: CachedOriginalTextAudit,
 ): Promise<void> {
   const metadata = {
@@ -551,14 +565,6 @@ async function persistVerifiedCache(
     ...(source?.marker ? { originalTextDerivation: source.marker } : {}),
   }
   const update: Record<string, unknown> = {
-    translation: payload.translation,
-    insights: payload.insights ?? [],
-    word_studies: withStudyLanguage(payload.wordStudies ?? [], language),
-    // Retired field: the verifier's ledger replaces the old data-availability
-    // percentage, and clearing it here keeps a re-verified row from serving
-    // both a misleading number and an honest ledger.
-    confidence: null,
-    confidence_breakdown: null,
     metadata,
     updated_at: new Date().toISOString(),
   }
@@ -568,13 +574,13 @@ async function persistVerifiedCache(
     update.original_text = source.originalText
     update.transliteration = source.transliteration
   }
-  const writer = cachedTranslationsWriter('the verified cache payload')
+  const writer = cachedTranslationsWriter('the verified cache report')
   if (!writer) return
   const { error } = await writer
     .from('cached_translations')
     .update(update)
     .eq('id', row.id)
-  if (error) logger.warn('Failed to persist verified cache payload', error)
+  if (error) logger.warn('Failed to persist the verified cache report', error)
 }
 
 export async function POST(request: NextRequest) {
@@ -689,7 +695,10 @@ export async function POST(request: NextRequest) {
         // First read of a row written before this feature, or a row written by
         // an older verifier: store the sanitized payload and the report so the
         // next reader reuses it. The source audit rides the same UPDATE.
-        await persistVerifiedCache(cachedRow, verified.payload, freshReport, studyLanguage, sourceAudit)
+        // Prose is not written here on purpose: `aiv-6` verification never
+        // edits it, so a re-check persists only its report (and the source
+        // audit when that changed).
+        await persistVerifiedCache(cachedRow, freshReport, sourceAudit)
       } else if (sourceAudit.changed) {
         // The report is current; only the source field and its marker change.
         // Translation, insights, word studies and trust fields are untouched.

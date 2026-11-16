@@ -123,9 +123,10 @@ describe('fixtures', () => {
     expect(run?.blocked).toBe(true)
   })
 
-  it('catches citations out of range without stripping a misspelled book', () => {
+  it('catches citations out of range without annotating a misspelled book', () => {
     const outOfRange = report.cases.find((entry) => entry.fixture.id === 'john-1-1-out-of-range')
-    expect(outOfRange?.stripped).toBe(1)
+    expect(outOfRange?.stripped).toBe(0)
+    expect(outOfRange?.annotations).toBeGreaterThanOrEqual(1)
     const typo = report.cases.find((entry) => entry.fixture.id === 'john-1-1-book-typo')
     expect(typo?.annotations).toBeGreaterThanOrEqual(1)
     expect(typo?.stripped).toBe(0)
