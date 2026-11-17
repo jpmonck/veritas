@@ -81,7 +81,7 @@ const STYLE_LABELS: Record<string, string> = {
 }
 
 export function DevotionalSettings() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [subscription, setSubscription] = useState<Subscription | null>(null)
@@ -97,17 +97,14 @@ export function DevotionalSettings() {
   const [length, setLength] = useState<'short' | 'medium' | 'long'>('medium')
   const [style, setStyle] = useState<'reflective' | 'practical' | 'devotional' | 'scholarly'>('devotional')
 
-  useEffect(() => {
-    if (user) {
-      loadSubscription()
-    }
-  }, [user])
-
-  const loadSubscription = async () => {
+  async function loadSubscription() {
     if (!user) return
 
     try {
-      setLoading(true)
+      // No `setLoading(true)` here: the initial state is already `true`, and a
+      // synchronous state write on the effect's path is exactly what the React
+      // compiler lint forbids. A later call still shows the last-loaded values
+      // until the fetch resolves, which is harmless for a settings form.
       setError(null)
       
       const response = await fetch('/api/devotional/subscribe')
@@ -154,6 +151,19 @@ export function DevotionalSettings() {
       setLoading(false)
     }
   }
+
+  // Declared after `loadSubscription` on purpose: the React compiler lint
+  // rejects referencing the function from an effect that appears above it.
+  useEffect(() => {
+    // Wait for the session to resolve before fetching, so a signed-in reader is
+    // not treated as a guest for the one render before `user` arrives.
+    if (authLoading || !user) return
+
+    // A network read has to write loading/error/data somewhere, and the rule's
+    // alternative ("derive it during render") cannot express a fetch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadSubscription()
+  }, [user, authLoading])
 
   const handleSave = async () => {
     if (!user) return
@@ -221,7 +231,13 @@ export function DevotionalSettings() {
     }
   }
 
-  if (loading) {
+  // `loading` starts true and only describes a subscription read that can
+  // happen. With no session there is nothing to read, so waiting would spin
+  // forever — which is exactly what /settings did for guests, hiding the
+  // sign-in card below.
+  const awaitingSubscription = authLoading || (loading && Boolean(user))
+
+  if (awaitingSubscription) {
     return (
       <Card>
         <CardContent className="py-12">
