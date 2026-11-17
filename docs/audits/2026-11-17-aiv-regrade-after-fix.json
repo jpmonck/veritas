@@ -1,0 +1,1141 @@
+{
+  "generated_at": "2026-11-17T11:56:27.389Z",
+  "mode": "write",
+  "verifier": "aiv-12",
+  "reported_rows": null,
+  "candidates": 120,
+  "before": {
+    "status": {
+      "contradicted": 115,
+      "partial": 5
+    },
+    "grade": {
+      "contradicted": 115,
+      "partially_verified": 5
+    }
+  },
+  "after": {
+    "partially_verified": 78,
+    "contradicted": 21,
+    "verified": 21
+  },
+  "transitions": {
+    "contradicted -> partially_verified": 74,
+    "contradicted -> contradicted": 21,
+    "partially_verified -> partially_verified": 4,
+    "contradicted -> verified": 20,
+    "partially_verified -> verified": 1
+  },
+  "changed": [
+    {
+      "id": "61157028-46be-4ccc-a393-40eb5d7bd620",
+      "reference": "1 Chronicles 12:15",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "27bc97c4-1b84-4f10-9523-6ed51d990d31",
+      "reference": "1 Chronicles 12:26",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "9eee0c6d-34ab-4946-88e6-656f73f89dc6",
+      "reference": "1 Chronicles 6:13",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "227cf052-de4b-400f-9926-5f83fa3decd0",
+      "reference": "1 Chronicles 6:23",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "b06a1c45-d842-44bf-b02f-cb9bf8b322c6",
+      "reference": "1 Chronicles 6:3",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "9c1a7e5a-c3de-43b0-8579-516d38b61769",
+      "reference": "1 Kings 5:5",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "3aea3d7a-9ec2-4ce3-a31a-fcbf50e0c5c2",
+      "reference": "1 Thessalonians 5:6",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "9ddd8446-d782-4b2d-af60-ca66157bd46b",
+      "reference": "2 Kings 12:2",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "e2a216a0-d8ee-4a9a-8a8f-9a3d8c25377d",
+      "reference": "2 Kings 12:21",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "86235605-1fb9-4045-a84a-68fcdf88d4c6",
+      "reference": "2 Samuel 19:42",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "606d1d0e-b0d2-4ab3-b19d-f60fa45ad81f",
+      "reference": "Daniel 4:12",
+      "before": "partially_verified",
+      "after": "partially_verified"
+    },
+    {
+      "id": "f200b9eb-4f5e-4551-802c-9c08d9fd8051",
+      "reference": "Daniel 4:12",
+      "before": "partially_verified",
+      "after": "partially_verified"
+    },
+    {
+      "id": "c0b43339-702a-4ac6-9849-cc0f26fbee18",
+      "reference": "Daniel 4:27",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "5b68e62b-e1a2-4cbb-b274-7c8224906378",
+      "reference": "Daniel 6:10",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "75be63ca-2955-4984-9fef-bea64d3034a1",
+      "reference": "Deuteronomy 23:19",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "97a2b307-4366-4add-ab53-de821ca67e23",
+      "reference": "Ephesians 4:24",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "e6dfadc3-0498-457f-a004-c4e102ddbc30",
+      "reference": "Ephesians 4:25",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "8559fa45-329f-4692-88a4-1b73aa05b1da",
+      "reference": "Ephesians 4:26",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "cabd8353-38a7-4284-97de-c061da7aaf12",
+      "reference": "Ephesians 4:31",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "3028676e-f313-449e-a816-ef8b901bf0cc",
+      "reference": "Ephesians 4:32",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "9184d81f-a68b-488f-9a71-ac4c0cdc5628",
+      "reference": "Ephesians 5:33",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "03ea0ffb-eeef-442d-b66c-d834d47b7609",
+      "reference": "Exodus 22:23",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "8fa3e398-f777-46c9-9a6b-395af5647a5f",
+      "reference": "Exodus 8:18",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "30353dae-4e83-4a53-9881-03bdc641707a",
+      "reference": "Exodus 8:25",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "2a74737a-6701-492b-9440-a05f9ba61856",
+      "reference": "Ezekiel 20:46",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "aba54280-05e8-41f3-9f68-1361240e1f7c",
+      "reference": "Hosea 1:11",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "b8b72adb-2e05-421c-a338-ec0934bed12e",
+      "reference": "Hosea 14:2",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "48e97146-0014-49ce-b978-9880c967ddcf",
+      "reference": "Hosea 2:19",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "00e01159-86b3-4e66-944e-60c39626636a",
+      "reference": "Jeremiah 9:23",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "72b5601b-3704-42f7-b982-c7ae81647972",
+      "reference": "Joel 3:13",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "5e2d8e8a-f5cc-4c3b-8543-6f7290b0ac48",
+      "reference": "Joel 3:5",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "d3f93153-8b94-47c9-a2a9-6eb4624b2f6e",
+      "reference": "Jonah 2:1",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "67b4c379-fd2e-4030-9760-996c2702a6be",
+      "reference": "Leviticus 6:29",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "24162c0d-0b92-4870-9610-8665e2f43f8a",
+      "reference": "Leviticus 6:9",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "58ff9627-a8e1-413d-976f-acd1401a7c38",
+      "reference": "Luke 1:75",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "fab9f3bd-57d8-4edc-b77b-ab64e9ae20e3",
+      "reference": "Luke 2:25",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "8cdbfe03-b285-469b-b8a5-8a5355ccc3ac",
+      "reference": "Luke 2:31",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "e3139c7a-d81c-4bb7-855c-6c6b708a4ddf",
+      "reference": "Luke 2:37",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "0231e3cd-8998-4a2a-8f00-604408b07b67",
+      "reference": "Luke 2:49",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "6a802768-1fb7-4651-8275-569b7abba695",
+      "reference": "Luke 3:35",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "1e72396a-26a0-4c7e-8c47-b3e5dd50fa9f",
+      "reference": "Luke 4:40",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "492928c4-00fd-463e-af6d-e62deed8acd0",
+      "reference": "Luke 4:43",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "f91dcf72-98eb-4ac0-a4e7-2fa7d019416a",
+      "reference": "Luke 4:44",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "bcfae129-4f56-4a14-871c-1cdd5993e7df",
+      "reference": "Luke 5:19",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "f06478c2-18f6-4933-96b4-6e00f79d2d41",
+      "reference": "Luke 5:21",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "3a4e549a-adc0-4691-9b2e-c039daba98f9",
+      "reference": "Luke 5:27",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "fabbb70a-18d7-41f7-b5a6-495a41b5a080",
+      "reference": "Luke 5:39",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "4d219648-be51-485e-9539-17cf7fc42d0e",
+      "reference": "Luke 6:26",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "4b145161-ae42-4363-9df1-47ba072bd018",
+      "reference": "Luke 7:42",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "dc0b55c6-e372-4e96-b630-8940fed41020",
+      "reference": "Luke 7:49",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "2a8fc4a7-07ad-4de9-b445-3db4ff1e6218",
+      "reference": "Luke 8:26",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "80265320-5d56-46b5-b005-e7200672c8a9",
+      "reference": "Mark 12:32",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "658d1c96-955e-4c8a-9d0a-ca092bdc34df",
+      "reference": "Mark 12:39",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "356b91f6-d95e-49ce-9be1-2fd2697927e2",
+      "reference": "Mark 12:42",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "e097a8ad-73c0-47f8-98e0-9959e273ffff",
+      "reference": "Mark 13:14",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "5fd760b3-8a64-48e8-97df-e92d7ef62932",
+      "reference": "Mark 13:33",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "fe81f454-6413-4c0a-ae3c-73ff019fef98",
+      "reference": "Mark 13:34",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "329770db-4324-469d-88b8-005ce1dda6b3",
+      "reference": "Mark 14:56",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "2eef2ad3-6246-4382-bbcd-c2c2e597999a",
+      "reference": "Mark 14:67",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "172bcb20-558e-42af-9c11-9655ddbbc48a",
+      "reference": "Mark 9:10",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "752a8c15-646e-45e0-9063-04fc14dbc88e",
+      "reference": "Mark 9:31",
+      "before": "partially_verified",
+      "after": "partially_verified"
+    },
+    {
+      "id": "c4c22fe7-56ae-4de9-9392-5d06f515cb32",
+      "reference": "Mark 9:31",
+      "before": "partially_verified",
+      "after": "verified"
+    },
+    {
+      "id": "9437e4da-fcce-4b7e-a4db-dbab041a6bdc",
+      "reference": "Mark 9:47",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "0ee4dd5f-d88d-4de2-b2a5-32b69351ee20",
+      "reference": "Matthew 24:15",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "92af18a2-b354-46dc-8cff-0aa7db1a4994",
+      "reference": "Nahum 2:7",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "2f8b7e2b-cb3d-4529-a60b-0d3ad4d1c227",
+      "reference": "Nehemiah 4:4",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "a30222da-faae-4688-b033-2b05d40a0a83",
+      "reference": "Nehemiah 9:38",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "5081e8b9-d8dd-48be-9513-9c145b008778",
+      "reference": "Numbers 17:7",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "3cfcf57f-2f70-4e98-acce-3194e946d881",
+      "reference": "Numbers 30:10",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "f8c47180-9366-4795-bd74-5ccc0c6c9688",
+      "reference": "Psalms 108:11",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "65740f74-5a77-48dd-8a53-2d978b199efd",
+      "reference": "Psalms 108:8",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "4431714a-4823-4a20-8a97-6d500b69e42a",
+      "reference": "Psalms 140:7",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "1de09b66-4509-48ca-b99f-352eb849eb01",
+      "reference": "Psalms 142:2",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "332a61b1-a2e2-443d-a8c6-e34535acb908",
+      "reference": "Psalms 18:15",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "748bdd8e-b436-446a-9efe-1400caacf7e4",
+      "reference": "Psalms 18:17",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "3fc8a874-532e-46e7-a16f-3494ddc6cd21",
+      "reference": "Psalms 18:5",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "d7d99fda-c3ce-4feb-be4d-488fb9e5bfcc",
+      "reference": "Psalms 22:16",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "d02465a0-6b4b-4150-baf8-97969f0b7496",
+      "reference": "Psalms 22:28",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "865c68ea-6554-4a1e-a2ec-51a7efd84957",
+      "reference": "Psalms 30:10",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "b53e2659-6603-435d-b75e-61412170e22f",
+      "reference": "Psalms 30:7",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "ef954c6e-8f0a-47d9-86c6-ae6536c46118",
+      "reference": "Psalms 34:19",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "85cb9fe2-26b6-4051-b89b-41d5ea5755ea",
+      "reference": "Psalms 34:2",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "dab56752-1a7d-42a6-a211-4c33f2965367",
+      "reference": "Psalms 34:5",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "5299970d-f1de-4583-a1a5-06d28845fb29",
+      "reference": "Psalms 38:11",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "ee03f3c8-3f9e-43eb-9121-f8e7d9a1bcf3",
+      "reference": "Psalms 39:5",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "f0a86e78-09dd-4391-a667-08920e74af97",
+      "reference": "Psalms 40:11",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "55b774df-70d6-437b-a66e-9095b652abbc",
+      "reference": "Psalms 42:7",
+      "before": "partially_verified",
+      "after": "partially_verified"
+    },
+    {
+      "id": "ce3bfada-2247-4f74-a4a9-ff54b3439763",
+      "reference": "Psalms 42:7",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "adc93dc9-53d6-4325-a054-6f3fb770ef2f",
+      "reference": "Psalms 44:14",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "a2ddd7bb-7acb-4175-aef1-d76b14ad9542",
+      "reference": "Psalms 46:10",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "11a52e11-1f55-47aa-bddb-7fe41d562175",
+      "reference": "Psalms 48:12",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "07014f34-1426-4be5-aef9-166989fbf829",
+      "reference": "Psalms 48:7",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "31cd418b-4a68-42bf-9e10-09cecfc3e4c1",
+      "reference": "Psalms 49:9",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "e280c9b8-8f1b-4bbe-a7f6-aa3b60dec53a",
+      "reference": "Psalms 51:11",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "8d24e65a-9f27-4fe8-8149-4ed5f4cb9a00",
+      "reference": "Psalms 51:15",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "9acf6b00-ec19-4ea5-bd04-7ce3b8e0a0d5",
+      "reference": "Psalms 52:3",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "5d61fa96-0617-4cd1-8514-d6a7b1293d4e",
+      "reference": "Psalms 56:4",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "e0493c46-1d63-4029-9c48-14019ca2bdb7",
+      "reference": "Psalms 59:1",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "cf97c835-6017-40f4-9147-1d4922a8c0a4",
+      "reference": "Psalms 59:14",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "aa4ed129-22e4-4893-80e3-a684c13e8e6c",
+      "reference": "Psalms 6:3",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "28f22bec-719d-493d-a244-bd55bc0830d9",
+      "reference": "Psalms 64:4",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "b8a14e59-bc24-44a0-99d6-6b3292c1f6f3",
+      "reference": "Psalms 68:33",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "43436d2b-4fe3-42b8-b2a8-620284da7a1e",
+      "reference": "Psalms 69:3",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "95aff030-e615-4d08-b902-470d94f4b0ce",
+      "reference": "Psalms 7:7",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "0b56c84f-196e-40e3-a884-279bf49baeb6",
+      "reference": "Psalms 7:8",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "13f4cd53-a1f7-42b3-9586-07def14c73e8",
+      "reference": "Psalms 75:1",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "ec996f71-9799-4a78-bcff-eb56b3b926fc",
+      "reference": "Psalms 80:2",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "fce6ae49-f86d-4f54-8d18-b686d152ca65",
+      "reference": "Psalms 81:11",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "3e5fee79-b0f3-4151-aa5c-a86b5ae328a8",
+      "reference": "Psalms 83:16",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "9de6ff81-2654-4c98-866c-68c30e64ecd2",
+      "reference": "Psalms 83:17",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "7f8f381c-751a-4186-8961-a526675dce91",
+      "reference": "Psalms 84:9",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "fa583580-9fa4-45e5-828c-b7e4e2e6b668",
+      "reference": "Psalms 85:9",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "6f8cba0e-fa15-43c1-9c5d-38cbbde8cee3",
+      "reference": "Psalms 88:15",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "33487474-699b-4846-8c44-7790f7823574",
+      "reference": "Psalms 88:6",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "c4a21db0-8c95-4de3-b0de-6f51e9eed30c",
+      "reference": "Psalms 89:11",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "76ab60ca-29ed-4d3d-aa3d-055496b96b74",
+      "reference": "Psalms 89:40",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "ecd401b2-7665-46d0-b289-86847a3f45ca",
+      "reference": "Psalms 89:9",
+      "before": "contradicted",
+      "after": "contradicted"
+    },
+    {
+      "id": "d1802ab3-ab92-4044-a2da-e1ca5ef48eb7",
+      "reference": "Psalms 9:2",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "6c6d0132-608b-4dce-aa89-1a0ffdac3752",
+      "reference": "Psalms 92:14",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "37ca7631-15fb-4099-8143-ef4148b59583",
+      "reference": "Zechariah 2:5",
+      "before": "contradicted",
+      "after": "partially_verified"
+    }
+  ],
+  "degradations": [],
+  "new_contradictions": [],
+  "failures": [],
+  "write": {
+    "action": "written",
+    "written": 120,
+    "ids": [
+      "227cf052-de4b-400f-9926-5f83fa3decd0",
+      "27bc97c4-1b84-4f10-9523-6ed51d990d31",
+      "61157028-46be-4ccc-a393-40eb5d7bd620",
+      "9eee0c6d-34ab-4946-88e6-656f73f89dc6",
+      "b06a1c45-d842-44bf-b02f-cb9bf8b322c6",
+      "9ddd8446-d782-4b2d-af60-ca66157bd46b",
+      "3aea3d7a-9ec2-4ce3-a31a-fcbf50e0c5c2",
+      "9c1a7e5a-c3de-43b0-8579-516d38b61769",
+      "606d1d0e-b0d2-4ab3-b19d-f60fa45ad81f",
+      "86235605-1fb9-4045-a84a-68fcdf88d4c6",
+      "e2a216a0-d8ee-4a9a-8a8f-9a3d8c25377d",
+      "f200b9eb-4f5e-4551-802c-9c08d9fd8051",
+      "c0b43339-702a-4ac6-9849-cc0f26fbee18",
+      "5b68e62b-e1a2-4cbb-b274-7c8224906378",
+      "75be63ca-2955-4984-9fef-bea64d3034a1",
+      "97a2b307-4366-4add-ab53-de821ca67e23",
+      "e6dfadc3-0498-457f-a004-c4e102ddbc30",
+      "cabd8353-38a7-4284-97de-c061da7aaf12",
+      "8559fa45-329f-4692-88a4-1b73aa05b1da",
+      "9184d81f-a68b-488f-9a71-ac4c0cdc5628",
+      "3028676e-f313-449e-a816-ef8b901bf0cc",
+      "03ea0ffb-eeef-442d-b66c-d834d47b7609",
+      "8fa3e398-f777-46c9-9a6b-395af5647a5f",
+      "30353dae-4e83-4a53-9881-03bdc641707a",
+      "2a74737a-6701-492b-9440-a05f9ba61856",
+      "b8b72adb-2e05-421c-a338-ec0934bed12e",
+      "aba54280-05e8-41f3-9f68-1361240e1f7c",
+      "48e97146-0014-49ce-b978-9880c967ddcf",
+      "00e01159-86b3-4e66-944e-60c39626636a",
+      "72b5601b-3704-42f7-b982-c7ae81647972",
+      "67b4c379-fd2e-4030-9760-996c2702a6be",
+      "5e2d8e8a-f5cc-4c3b-8543-6f7290b0ac48",
+      "d3f93153-8b94-47c9-a2a9-6eb4624b2f6e",
+      "24162c0d-0b92-4870-9610-8665e2f43f8a",
+      "fab9f3bd-57d8-4edc-b77b-ab64e9ae20e3",
+      "58ff9627-a8e1-413d-976f-acd1401a7c38",
+      "8cdbfe03-b285-469b-b8a5-8a5355ccc3ac",
+      "e3139c7a-d81c-4bb7-855c-6c6b708a4ddf",
+      "6a802768-1fb7-4651-8275-569b7abba695",
+      "0231e3cd-8998-4a2a-8f00-604408b07b67",
+      "1e72396a-26a0-4c7e-8c47-b3e5dd50fa9f",
+      "492928c4-00fd-463e-af6d-e62deed8acd0",
+      "bcfae129-4f56-4a14-871c-1cdd5993e7df",
+      "f06478c2-18f6-4933-96b4-6e00f79d2d41",
+      "3a4e549a-adc0-4691-9b2e-c039daba98f9",
+      "fabbb70a-18d7-41f7-b5a6-495a41b5a080",
+      "4d219648-be51-485e-9539-17cf7fc42d0e",
+      "4b145161-ae42-4363-9df1-47ba072bd018",
+      "f91dcf72-98eb-4ac0-a4e7-2fa7d019416a",
+      "dc0b55c6-e372-4e96-b630-8940fed41020",
+      "2a8fc4a7-07ad-4de9-b445-3db4ff1e6218",
+      "80265320-5d56-46b5-b005-e7200672c8a9",
+      "356b91f6-d95e-49ce-9be1-2fd2697927e2",
+      "e097a8ad-73c0-47f8-98e0-9959e273ffff",
+      "658d1c96-955e-4c8a-9d0a-ca092bdc34df",
+      "5fd760b3-8a64-48e8-97df-e92d7ef62932",
+      "fe81f454-6413-4c0a-ae3c-73ff019fef98",
+      "329770db-4324-469d-88b8-005ce1dda6b3",
+      "2eef2ad3-6246-4382-bbcd-c2c2e597999a",
+      "172bcb20-558e-42af-9c11-9655ddbbc48a",
+      "752a8c15-646e-45e0-9063-04fc14dbc88e",
+      "c4c22fe7-56ae-4de9-9392-5d06f515cb32",
+      "0ee4dd5f-d88d-4de2-b2a5-32b69351ee20",
+      "9437e4da-fcce-4b7e-a4db-dbab041a6bdc",
+      "92af18a2-b354-46dc-8cff-0aa7db1a4994",
+      "2f8b7e2b-cb3d-4529-a60b-0d3ad4d1c227",
+      "5081e8b9-d8dd-48be-9513-9c145b008778",
+      "a30222da-faae-4688-b033-2b05d40a0a83",
+      "3cfcf57f-2f70-4e98-acce-3194e946d881",
+      "4431714a-4823-4a20-8a97-6d500b69e42a",
+      "65740f74-5a77-48dd-8a53-2d978b199efd",
+      "f8c47180-9366-4795-bd74-5ccc0c6c9688",
+      "1de09b66-4509-48ca-b99f-352eb849eb01",
+      "3fc8a874-532e-46e7-a16f-3494ddc6cd21",
+      "332a61b1-a2e2-443d-a8c6-e34535acb908",
+      "748bdd8e-b436-446a-9efe-1400caacf7e4",
+      "d7d99fda-c3ce-4feb-be4d-488fb9e5bfcc",
+      "b53e2659-6603-435d-b75e-61412170e22f",
+      "865c68ea-6554-4a1e-a2ec-51a7efd84957",
+      "d02465a0-6b4b-4150-baf8-97969f0b7496",
+      "ef954c6e-8f0a-47d9-86c6-ae6536c46118",
+      "5299970d-f1de-4583-a1a5-06d28845fb29",
+      "85cb9fe2-26b6-4051-b89b-41d5ea5755ea",
+      "dab56752-1a7d-42a6-a211-4c33f2965367",
+      "ee03f3c8-3f9e-43eb-9121-f8e7d9a1bcf3",
+      "55b774df-70d6-437b-a66e-9095b652abbc",
+      "f0a86e78-09dd-4391-a667-08920e74af97",
+      "ce3bfada-2247-4f74-a4a9-ff54b3439763",
+      "a2ddd7bb-7acb-4175-aef1-d76b14ad9542",
+      "11a52e11-1f55-47aa-bddb-7fe41d562175",
+      "adc93dc9-53d6-4325-a054-6f3fb770ef2f",
+      "07014f34-1426-4be5-aef9-166989fbf829",
+      "e280c9b8-8f1b-4bbe-a7f6-aa3b60dec53a",
+      "31cd418b-4a68-42bf-9e10-09cecfc3e4c1",
+      "8d24e65a-9f27-4fe8-8149-4ed5f4cb9a00",
+      "9acf6b00-ec19-4ea5-bd04-7ce3b8e0a0d5",
+      "e0493c46-1d63-4029-9c48-14019ca2bdb7",
+      "5d61fa96-0617-4cd1-8514-d6a7b1293d4e",
+      "cf97c835-6017-40f4-9147-1d4922a8c0a4",
+      "aa4ed129-22e4-4893-80e3-a684c13e8e6c",
+      "28f22bec-719d-493d-a244-bd55bc0830d9",
+      "b8a14e59-bc24-44a0-99d6-6b3292c1f6f3",
+      "43436d2b-4fe3-42b8-b2a8-620284da7a1e",
+      "95aff030-e615-4d08-b902-470d94f4b0ce",
+      "13f4cd53-a1f7-42b3-9586-07def14c73e8",
+      "0b56c84f-196e-40e3-a884-279bf49baeb6",
+      "ec996f71-9799-4a78-bcff-eb56b3b926fc",
+      "fce6ae49-f86d-4f54-8d18-b686d152ca65",
+      "3e5fee79-b0f3-4151-aa5c-a86b5ae328a8",
+      "9de6ff81-2654-4c98-866c-68c30e64ecd2",
+      "7f8f381c-751a-4186-8961-a526675dce91",
+      "fa583580-9fa4-45e5-828c-b7e4e2e6b668",
+      "6f8cba0e-fa15-43c1-9c5d-38cbbde8cee3",
+      "33487474-699b-4846-8c44-7790f7823574",
+      "c4a21db0-8c95-4de3-b0de-6f51e9eed30c",
+      "76ab60ca-29ed-4d3d-aa3d-055496b96b74",
+      "d1802ab3-ab92-4044-a2da-e1ca5ef48eb7",
+      "ecd401b2-7665-46d0-b289-86847a3f45ca",
+      "37ca7631-15fb-4099-8143-ef4148b59583",
+      "6c6d0132-608b-4dce-aa89-1a0ffdac3752"
+    ],
+    "written_at": {
+      "27bc97c4-1b84-4f10-9523-6ed51d990d31": "2026-11-17T11:56:10.592Z",
+      "227cf052-de4b-400f-9926-5f83fa3decd0": "2026-11-17T11:56:10.607Z",
+      "61157028-46be-4ccc-a393-40eb5d7bd620": "2026-11-17T11:56:10.614Z",
+      "9eee0c6d-34ab-4946-88e6-656f73f89dc6": "2026-11-17T11:56:10.622Z",
+      "b06a1c45-d842-44bf-b02f-cb9bf8b322c6": "2026-11-17T11:56:10.680Z",
+      "3aea3d7a-9ec2-4ce3-a31a-fcbf50e0c5c2": "2026-11-17T11:56:10.707Z",
+      "9ddd8446-d782-4b2d-af60-ca66157bd46b": "2026-11-17T11:56:10.708Z",
+      "9c1a7e5a-c3de-43b0-8579-516d38b61769": "2026-11-17T11:56:10.725Z",
+      "e2a216a0-d8ee-4a9a-8a8f-9a3d8c25377d": "2026-11-17T11:56:10.772Z",
+      "606d1d0e-b0d2-4ab3-b19d-f60fa45ad81f": "2026-11-17T11:56:10.803Z",
+      "86235605-1fb9-4045-a84a-68fcdf88d4c6": "2026-11-17T11:56:10.811Z",
+      "f200b9eb-4f5e-4551-802c-9c08d9fd8051": "2026-11-17T11:56:10.812Z",
+      "c0b43339-702a-4ac6-9849-cc0f26fbee18": "2026-11-17T11:56:10.880Z",
+      "5b68e62b-e1a2-4cbb-b274-7c8224906378": "2026-11-17T11:56:10.892Z",
+      "75be63ca-2955-4984-9fef-bea64d3034a1": "2026-11-17T11:56:10.907Z",
+      "e6dfadc3-0498-457f-a004-c4e102ddbc30": "2026-11-17T11:56:11.044Z",
+      "97a2b307-4366-4add-ab53-de821ca67e23": "2026-11-17T11:56:11.045Z",
+      "cabd8353-38a7-4284-97de-c061da7aaf12": "2026-11-17T11:56:11.073Z",
+      "8559fa45-329f-4692-88a4-1b73aa05b1da": "2026-11-17T11:56:11.105Z",
+      "9184d81f-a68b-488f-9a71-ac4c0cdc5628": "2026-11-17T11:56:11.137Z",
+      "3028676e-f313-449e-a816-ef8b901bf0cc": "2026-11-17T11:56:11.146Z",
+      "03ea0ffb-eeef-442d-b66c-d834d47b7609": "2026-11-17T11:56:11.185Z",
+      "8fa3e398-f777-46c9-9a6b-395af5647a5f": "2026-11-17T11:56:11.198Z",
+      "30353dae-4e83-4a53-9881-03bdc641707a": "2026-11-17T11:56:11.235Z",
+      "2a74737a-6701-492b-9440-a05f9ba61856": "2026-11-17T11:56:11.268Z",
+      "b8b72adb-2e05-421c-a338-ec0934bed12e": "2026-11-17T11:56:11.314Z",
+      "aba54280-05e8-41f3-9f68-1361240e1f7c": "2026-11-17T11:56:11.320Z",
+      "48e97146-0014-49ce-b978-9880c967ddcf": "2026-11-17T11:56:11.340Z",
+      "00e01159-86b3-4e66-944e-60c39626636a": "2026-11-17T11:56:11.360Z",
+      "72b5601b-3704-42f7-b982-c7ae81647972": "2026-11-17T11:56:11.396Z",
+      "5e2d8e8a-f5cc-4c3b-8543-6f7290b0ac48": "2026-11-17T11:56:11.420Z",
+      "d3f93153-8b94-47c9-a2a9-6eb4624b2f6e": "2026-11-17T11:56:11.421Z",
+      "67b4c379-fd2e-4030-9760-996c2702a6be": "2026-11-17T11:56:11.440Z",
+      "24162c0d-0b92-4870-9610-8665e2f43f8a": "2026-11-17T11:56:11.566Z",
+      "fab9f3bd-57d8-4edc-b77b-ab64e9ae20e3": "2026-11-17T11:56:11.593Z",
+      "8cdbfe03-b285-469b-b8a5-8a5355ccc3ac": "2026-11-17T11:56:11.594Z",
+      "58ff9627-a8e1-413d-976f-acd1401a7c38": "2026-11-17T11:56:11.598Z",
+      "e3139c7a-d81c-4bb7-855c-6c6b708a4ddf": "2026-11-17T11:56:11.646Z",
+      "6a802768-1fb7-4651-8275-569b7abba695": "2026-11-17T11:56:11.671Z",
+      "0231e3cd-8998-4a2a-8f00-604408b07b67": "2026-11-17T11:56:11.678Z",
+      "1e72396a-26a0-4c7e-8c47-b3e5dd50fa9f": "2026-11-17T11:56:11.699Z",
+      "492928c4-00fd-463e-af6d-e62deed8acd0": "2026-11-17T11:56:11.727Z",
+      "bcfae129-4f56-4a14-871c-1cdd5993e7df": "2026-11-17T11:56:11.750Z",
+      "f06478c2-18f6-4933-96b4-6e00f79d2d41": "2026-11-17T11:56:11.797Z",
+      "3a4e549a-adc0-4691-9b2e-c039daba98f9": "2026-11-17T11:56:11.810Z",
+      "fabbb70a-18d7-41f7-b5a6-495a41b5a080": "2026-11-17T11:56:11.845Z",
+      "4d219648-be51-485e-9539-17cf7fc42d0e": "2026-11-17T11:56:11.878Z",
+      "4b145161-ae42-4363-9df1-47ba072bd018": "2026-11-17T11:56:11.888Z",
+      "f91dcf72-98eb-4ac0-a4e7-2fa7d019416a": "2026-11-17T11:56:11.929Z",
+      "dc0b55c6-e372-4e96-b630-8940fed41020": "2026-11-17T11:56:11.941Z",
+      "2a8fc4a7-07ad-4de9-b445-3db4ff1e6218": "2026-11-17T11:56:11.959Z",
+      "80265320-5d56-46b5-b005-e7200672c8a9": "2026-11-17T11:56:11.964Z",
+      "658d1c96-955e-4c8a-9d0a-ca092bdc34df": "2026-11-17T11:56:12.092Z",
+      "356b91f6-d95e-49ce-9be1-2fd2697927e2": "2026-11-17T11:56:12.114Z",
+      "e097a8ad-73c0-47f8-98e0-9959e273ffff": "2026-11-17T11:56:12.115Z",
+      "5fd760b3-8a64-48e8-97df-e92d7ef62932": "2026-11-17T11:56:12.165Z",
+      "fe81f454-6413-4c0a-ae3c-73ff019fef98": "2026-11-17T11:56:12.193Z",
+      "329770db-4324-469d-88b8-005ce1dda6b3": "2026-11-17T11:56:12.194Z",
+      "2eef2ad3-6246-4382-bbcd-c2c2e597999a": "2026-11-17T11:56:12.239Z",
+      "172bcb20-558e-42af-9c11-9655ddbbc48a": "2026-11-17T11:56:12.247Z",
+      "752a8c15-646e-45e0-9063-04fc14dbc88e": "2026-11-17T11:56:12.291Z",
+      "c4c22fe7-56ae-4de9-9392-5d06f515cb32": "2026-11-17T11:56:12.303Z",
+      "0ee4dd5f-d88d-4de2-b2a5-32b69351ee20": "2026-11-17T11:56:12.326Z",
+      "9437e4da-fcce-4b7e-a4db-dbab041a6bdc": "2026-11-17T11:56:12.341Z",
+      "92af18a2-b354-46dc-8cff-0aa7db1a4994": "2026-11-17T11:56:12.395Z",
+      "2f8b7e2b-cb3d-4529-a60b-0d3ad4d1c227": "2026-11-17T11:56:12.401Z",
+      "a30222da-faae-4688-b033-2b05d40a0a83": "2026-11-17T11:56:12.419Z",
+      "5081e8b9-d8dd-48be-9513-9c145b008778": "2026-11-17T11:56:12.420Z",
+      "3cfcf57f-2f70-4e98-acce-3194e946d881": "2026-11-17T11:56:12.470Z",
+      "4431714a-4823-4a20-8a97-6d500b69e42a": "2026-11-17T11:56:12.587Z",
+      "65740f74-5a77-48dd-8a53-2d978b199efd": "2026-11-17T11:56:12.587Z",
+      "f8c47180-9366-4795-bd74-5ccc0c6c9688": "2026-11-17T11:56:12.587Z",
+      "1de09b66-4509-48ca-b99f-352eb849eb01": "2026-11-17T11:56:12.655Z",
+      "748bdd8e-b436-446a-9efe-1400caacf7e4": "2026-11-17T11:56:12.673Z",
+      "3fc8a874-532e-46e7-a16f-3494ddc6cd21": "2026-11-17T11:56:12.673Z",
+      "332a61b1-a2e2-443d-a8c6-e34535acb908": "2026-11-17T11:56:12.679Z",
+      "d7d99fda-c3ce-4feb-be4d-488fb9e5bfcc": "2026-11-17T11:56:12.732Z",
+      "d02465a0-6b4b-4150-baf8-97969f0b7496": "2026-11-17T11:56:12.757Z",
+      "b53e2659-6603-435d-b75e-61412170e22f": "2026-11-17T11:56:12.759Z",
+      "865c68ea-6554-4a1e-a2ec-51a7efd84957": "2026-11-17T11:56:12.759Z",
+      "ef954c6e-8f0a-47d9-86c6-ae6536c46118": "2026-11-17T11:56:12.819Z",
+      "dab56752-1a7d-42a6-a211-4c33f2965367": "2026-11-17T11:56:12.846Z",
+      "5299970d-f1de-4583-a1a5-06d28845fb29": "2026-11-17T11:56:12.847Z",
+      "85cb9fe2-26b6-4051-b89b-41d5ea5755ea": "2026-11-17T11:56:12.847Z",
+      "ee03f3c8-3f9e-43eb-9121-f8e7d9a1bcf3": "2026-11-17T11:56:12.898Z",
+      "55b774df-70d6-437b-a66e-9095b652abbc": "2026-11-17T11:56:12.922Z",
+      "f0a86e78-09dd-4391-a667-08920e74af97": "2026-11-17T11:56:12.929Z",
+      "ce3bfada-2247-4f74-a4a9-ff54b3439763": "2026-11-17T11:56:12.981Z",
+      "a2ddd7bb-7acb-4175-aef1-d76b14ad9542": "2026-11-17T11:56:13.000Z",
+      "11a52e11-1f55-47aa-bddb-7fe41d562175": "2026-11-17T11:56:13.111Z",
+      "adc93dc9-53d6-4325-a054-6f3fb770ef2f": "2026-11-17T11:56:13.113Z",
+      "07014f34-1426-4be5-aef9-166989fbf829": "2026-11-17T11:56:13.153Z",
+      "31cd418b-4a68-42bf-9e10-09cecfc3e4c1": "2026-11-17T11:56:13.180Z",
+      "e280c9b8-8f1b-4bbe-a7f6-aa3b60dec53a": "2026-11-17T11:56:13.186Z",
+      "8d24e65a-9f27-4fe8-8149-4ed5f4cb9a00": "2026-11-17T11:56:13.187Z",
+      "9acf6b00-ec19-4ea5-bd04-7ce3b8e0a0d5": "2026-11-17T11:56:13.255Z",
+      "5d61fa96-0617-4cd1-8514-d6a7b1293d4e": "2026-11-17T11:56:13.261Z",
+      "e0493c46-1d63-4029-9c48-14019ca2bdb7": "2026-11-17T11:56:13.267Z",
+      "cf97c835-6017-40f4-9147-1d4922a8c0a4": "2026-11-17T11:56:13.294Z",
+      "aa4ed129-22e4-4893-80e3-a684c13e8e6c": "2026-11-17T11:56:13.339Z",
+      "28f22bec-719d-493d-a244-bd55bc0830d9": "2026-11-17T11:56:13.346Z",
+      "b8a14e59-bc24-44a0-99d6-6b3292c1f6f3": "2026-11-17T11:56:13.359Z",
+      "43436d2b-4fe3-42b8-b2a8-620284da7a1e": "2026-11-17T11:56:13.370Z",
+      "95aff030-e615-4d08-b902-470d94f4b0ce": "2026-11-17T11:56:13.427Z",
+      "13f4cd53-a1f7-42b3-9586-07def14c73e8": "2026-11-17T11:56:13.432Z",
+      "0b56c84f-196e-40e3-a884-279bf49baeb6": "2026-11-17T11:56:13.435Z",
+      "ec996f71-9799-4a78-bcff-eb56b3b926fc": "2026-11-17T11:56:13.467Z",
+      "fce6ae49-f86d-4f54-8d18-b686d152ca65": "2026-11-17T11:56:13.508Z",
+      "3e5fee79-b0f3-4151-aa5c-a86b5ae328a8": "2026-11-17T11:56:13.521Z",
+      "9de6ff81-2654-4c98-866c-68c30e64ecd2": "2026-11-17T11:56:13.527Z",
+      "7f8f381c-751a-4186-8961-a526675dce91": "2026-11-17T11:56:13.540Z",
+      "fa583580-9fa4-45e5-828c-b7e4e2e6b668": "2026-11-17T11:56:13.662Z",
+      "6f8cba0e-fa15-43c1-9c5d-38cbbde8cee3": "2026-11-17T11:56:13.704Z",
+      "33487474-699b-4846-8c44-7790f7823574": "2026-11-17T11:56:13.704Z",
+      "c4a21db0-8c95-4de3-b0de-6f51e9eed30c": "2026-11-17T11:56:13.705Z",
+      "76ab60ca-29ed-4d3d-aa3d-055496b96b74": "2026-11-17T11:56:13.749Z",
+      "d1802ab3-ab92-4044-a2da-e1ca5ef48eb7": "2026-11-17T11:56:13.789Z",
+      "ecd401b2-7665-46d0-b289-86847a3f45ca": "2026-11-17T11:56:13.789Z",
+      "37ca7631-15fb-4099-8143-ef4148b59583": "2026-11-17T11:56:13.828Z",
+      "6c6d0132-608b-4dce-aa89-1a0ffdac3752": "2026-11-17T11:56:13.846Z"
+    }
+  },
+  "metadata_moved": [],
+  "prose_moved": [],
+  "needs_regeneration_cleared": [],
+  "digests": {
+    "rows_before": 31429,
+    "rows_after": 31429,
+    "prose_before": "a19a3ab68bbf3dc9da65fd06041e92e768bbc87fd595900df970ac7ac0046fb1",
+    "prose_after": "a19a3ab68bbf3dc9da65fd06041e92e768bbc87fd595900df970ac7ac0046fb1",
+    "prose_equal": true,
+    "metadata_before": "6af084be21391c8735d05e56ea752e1bf84ab71a7f75d2a14d95921448bb35c8",
+    "metadata_after": "64b48704eb36615552bf65fcef249a715f35b987e62d023aa9992733a3a56738",
+    "metadata_equal": false,
+    "prose_moved": [],
+    "metadata_moved": [
+      "00e01159-86b3-4e66-944e-60c39626636a",
+      "0231e3cd-8998-4a2a-8f00-604408b07b67",
+      "03ea0ffb-eeef-442d-b66c-d834d47b7609",
+      "07014f34-1426-4be5-aef9-166989fbf829",
+      "0b56c84f-196e-40e3-a884-279bf49baeb6",
+      "0ee4dd5f-d88d-4de2-b2a5-32b69351ee20",
+      "11a52e11-1f55-47aa-bddb-7fe41d562175",
+      "13f4cd53-a1f7-42b3-9586-07def14c73e8",
+      "172bcb20-558e-42af-9c11-9655ddbbc48a",
+      "1de09b66-4509-48ca-b99f-352eb849eb01",
+      "1e72396a-26a0-4c7e-8c47-b3e5dd50fa9f",
+      "227cf052-de4b-400f-9926-5f83fa3decd0",
+      "24162c0d-0b92-4870-9610-8665e2f43f8a",
+      "27bc97c4-1b84-4f10-9523-6ed51d990d31",
+      "28f22bec-719d-493d-a244-bd55bc0830d9",
+      "2a74737a-6701-492b-9440-a05f9ba61856",
+      "2a8fc4a7-07ad-4de9-b445-3db4ff1e6218",
+      "2eef2ad3-6246-4382-bbcd-c2c2e597999a",
+      "2f8b7e2b-cb3d-4529-a60b-0d3ad4d1c227",
+      "3028676e-f313-449e-a816-ef8b901bf0cc",
+      "30353dae-4e83-4a53-9881-03bdc641707a",
+      "31cd418b-4a68-42bf-9e10-09cecfc3e4c1",
+      "329770db-4324-469d-88b8-005ce1dda6b3",
+      "332a61b1-a2e2-443d-a8c6-e34535acb908",
+      "33487474-699b-4846-8c44-7790f7823574",
+      "356b91f6-d95e-49ce-9be1-2fd2697927e2",
+      "37ca7631-15fb-4099-8143-ef4148b59583",
+      "3a4e549a-adc0-4691-9b2e-c039daba98f9",
+      "3aea3d7a-9ec2-4ce3-a31a-fcbf50e0c5c2",
+      "3cfcf57f-2f70-4e98-acce-3194e946d881",
+      "3e5fee79-b0f3-4151-aa5c-a86b5ae328a8",
+      "3fc8a874-532e-46e7-a16f-3494ddc6cd21",
+      "43436d2b-4fe3-42b8-b2a8-620284da7a1e",
+      "4431714a-4823-4a20-8a97-6d500b69e42a",
+      "48e97146-0014-49ce-b978-9880c967ddcf",
+      "492928c4-00fd-463e-af6d-e62deed8acd0",
+      "4b145161-ae42-4363-9df1-47ba072bd018",
+      "4d219648-be51-485e-9539-17cf7fc42d0e",
+      "5081e8b9-d8dd-48be-9513-9c145b008778",
+      "5299970d-f1de-4583-a1a5-06d28845fb29",
+      "55b774df-70d6-437b-a66e-9095b652abbc",
+      "58ff9627-a8e1-413d-976f-acd1401a7c38",
+      "5b68e62b-e1a2-4cbb-b274-7c8224906378",
+      "5d61fa96-0617-4cd1-8514-d6a7b1293d4e",
+      "5e2d8e8a-f5cc-4c3b-8543-6f7290b0ac48",
+      "5fd760b3-8a64-48e8-97df-e92d7ef62932",
+      "606d1d0e-b0d2-4ab3-b19d-f60fa45ad81f",
+      "61157028-46be-4ccc-a393-40eb5d7bd620",
+      "65740f74-5a77-48dd-8a53-2d978b199efd",
+      "658d1c96-955e-4c8a-9d0a-ca092bdc34df",
+      "67b4c379-fd2e-4030-9760-996c2702a6be",
+      "6a802768-1fb7-4651-8275-569b7abba695",
+      "6c6d0132-608b-4dce-aa89-1a0ffdac3752",
+      "6f8cba0e-fa15-43c1-9c5d-38cbbde8cee3",
+      "72b5601b-3704-42f7-b982-c7ae81647972",
+      "748bdd8e-b436-446a-9efe-1400caacf7e4",
+      "752a8c15-646e-45e0-9063-04fc14dbc88e",
+      "75be63ca-2955-4984-9fef-bea64d3034a1",
+      "76ab60ca-29ed-4d3d-aa3d-055496b96b74",
+      "7f8f381c-751a-4186-8961-a526675dce91",
+      "80265320-5d56-46b5-b005-e7200672c8a9",
+      "8559fa45-329f-4692-88a4-1b73aa05b1da",
+      "85cb9fe2-26b6-4051-b89b-41d5ea5755ea",
+      "86235605-1fb9-4045-a84a-68fcdf88d4c6",
+      "865c68ea-6554-4a1e-a2ec-51a7efd84957",
+      "8cdbfe03-b285-469b-b8a5-8a5355ccc3ac",
+      "8d24e65a-9f27-4fe8-8149-4ed5f4cb9a00",
+      "8fa3e398-f777-46c9-9a6b-395af5647a5f",
+      "9184d81f-a68b-488f-9a71-ac4c0cdc5628",
+      "92af18a2-b354-46dc-8cff-0aa7db1a4994",
+      "9437e4da-fcce-4b7e-a4db-dbab041a6bdc",
+      "95aff030-e615-4d08-b902-470d94f4b0ce",
+      "97a2b307-4366-4add-ab53-de821ca67e23",
+      "9acf6b00-ec19-4ea5-bd04-7ce3b8e0a0d5",
+      "9c1a7e5a-c3de-43b0-8579-516d38b61769",
+      "9ddd8446-d782-4b2d-af60-ca66157bd46b",
+      "9de6ff81-2654-4c98-866c-68c30e64ecd2",
+      "9eee0c6d-34ab-4946-88e6-656f73f89dc6",
+      "a2ddd7bb-7acb-4175-aef1-d76b14ad9542",
+      "a30222da-faae-4688-b033-2b05d40a0a83",
+      "aa4ed129-22e4-4893-80e3-a684c13e8e6c",
+      "aba54280-05e8-41f3-9f68-1361240e1f7c",
+      "adc93dc9-53d6-4325-a054-6f3fb770ef2f",
+      "b06a1c45-d842-44bf-b02f-cb9bf8b322c6",
+      "b53e2659-6603-435d-b75e-61412170e22f",
+      "b8a14e59-bc24-44a0-99d6-6b3292c1f6f3",
+      "b8b72adb-2e05-421c-a338-ec0934bed12e",
+      "bcfae129-4f56-4a14-871c-1cdd5993e7df",
+      "c0b43339-702a-4ac6-9849-cc0f26fbee18",
+      "c4a21db0-8c95-4de3-b0de-6f51e9eed30c",
+      "c4c22fe7-56ae-4de9-9392-5d06f515cb32",
+      "cabd8353-38a7-4284-97de-c061da7aaf12",
+      "ce3bfada-2247-4f74-a4a9-ff54b3439763",
+      "cf97c835-6017-40f4-9147-1d4922a8c0a4",
+      "d02465a0-6b4b-4150-baf8-97969f0b7496",
+      "d1802ab3-ab92-4044-a2da-e1ca5ef48eb7",
+      "d3f93153-8b94-47c9-a2a9-6eb4624b2f6e",
+      "d7d99fda-c3ce-4feb-be4d-488fb9e5bfcc",
+      "dab56752-1a7d-42a6-a211-4c33f2965367",
+      "dc0b55c6-e372-4e96-b630-8940fed41020",
+      "e0493c46-1d63-4029-9c48-14019ca2bdb7",
+      "e097a8ad-73c0-47f8-98e0-9959e273ffff",
+      "e280c9b8-8f1b-4bbe-a7f6-aa3b60dec53a",
+      "e2a216a0-d8ee-4a9a-8a8f-9a3d8c25377d",
+      "e3139c7a-d81c-4bb7-855c-6c6b708a4ddf",
+      "e6dfadc3-0498-457f-a004-c4e102ddbc30",
+      "ec996f71-9799-4a78-bcff-eb56b3b926fc",
+      "ecd401b2-7665-46d0-b289-86847a3f45ca",
+      "ee03f3c8-3f9e-43eb-9121-f8e7d9a1bcf3",
+      "ef954c6e-8f0a-47d9-86c6-ae6536c46118",
+      "f06478c2-18f6-4933-96b4-6e00f79d2d41",
+      "f0a86e78-09dd-4391-a667-08920e74af97",
+      "f200b9eb-4f5e-4551-802c-9c08d9fd8051",
+      "f8c47180-9366-4795-bd74-5ccc0c6c9688",
+      "f91dcf72-98eb-4ac0-a4e7-2fa7d019416a",
+      "fa583580-9fa4-45e5-828c-b7e4e2e6b668",
+      "fab9f3bd-57d8-4edc-b77b-ab64e9ae20e3",
+      "fabbb70a-18d7-41f7-b5a6-495a41b5a080",
+      "fce6ae49-f86d-4f54-8d18-b686d152ca65",
+      "fe81f454-6413-4c0a-ae3c-73ff019fef98"
+    ],
+    "created": [],
+    "deleted": []
+  },
+  "model_requests_attempted": 0
+}
