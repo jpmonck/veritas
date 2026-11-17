@@ -1,0 +1,49 @@
+{
+  "generated_at": "2026-11-17T03:46:00Z",
+  "verifier": "aiv-12",
+  "scope": "every cached_translations row carrying a stored AIV report",
+  "mechanism": "origin=cache-recheck through lib/verification verifyAivTranslation; stored payload + stored oracle; no provider call",
+  "model_requests_attempted": 0,
+  "prose_moved": 0,
+  "before": {
+    "measured_at": "2026-11-17T03:31:00Z",
+    "reported_rows": 7224,
+    "status": { "verified": 3897, "partial": 2839, "contradicted": 474, "unverifiable": 14 },
+    "grade": { "verified": 3897, "partially_verified": 2839, "contradicted": 474, "unverified": 14 },
+    "version": { "aiv-4": 5321, "aiv-10": 908, "aiv-9": 787, "aiv-11": 113, "aiv-2": 66, "aiv-6": 29 },
+    "byClass": {
+      "display": { "checked": 7224, "supported": 7224, "contradicted": 0, "unresolved": 0, "unverifiable": 0, "rows": 0 },
+      "citation-existence": { "checked": 12043, "supported": 11998, "contradicted": 6, "unresolved": 39, "unverifiable": 0, "rows": 5 },
+      "lexical-form": { "checked": 56184, "supported": 55442, "contradicted": 404, "unresolved": 338, "unverifiable": 0, "rows": 323 },
+      "lexical-transliteration": { "checked": 42034, "supported": 39000, "contradicted": 798, "unresolved": 2236, "unverifiable": 0, "rows": 628 },
+      "morphology": { "checked": 196, "supported": 65, "contradicted": 105, "unresolved": 26, "unverifiable": 0, "rows": 95 },
+      "quote-occurrence": { "checked": 13743, "supported": 11549, "contradicted": 175, "unresolved": 2019, "unverifiable": 0, "rows": 159 },
+      "sense": { "checked": 42035, "supported": 0, "contradicted": 0, "unresolved": 0, "unverifiable": 42035, "rows": 0 }
+    }
+  },
+  "after": {
+    "measured_at": "2026-11-17T03:44:00Z",
+    "reported_rows": 7324,
+    "status": { "verified": 4215, "partial": 2709, "contradicted": 386, "unverifiable": 14 },
+    "version": { "aiv-12": 7324 },
+    "byClass": {
+      "display": { "checked": 7324, "supported": 7324, "contradicted": 0, "unresolved": 0, "unverifiable": 0, "rows": 0 },
+      "citation-existence": { "checked": 12174, "supported": 12131, "contradicted": 10, "unresolved": 33, "unverifiable": 0, "rows": 9 },
+      "lexical-form": { "checked": 12806, "supported": 12442, "contradicted": 247, "unresolved": 117, "unverifiable": 0, "rows": 213 },
+      "lexical-lemma": { "checked": 43933, "supported": 43632, "contradicted": 81, "unresolved": 220, "unverifiable": 0, "rows": 71 },
+      "lexical-transliteration": { "checked": 42672, "supported": 39663, "contradicted": 938, "unresolved": 2071, "unverifiable": 0, "rows": 687 },
+      "morphology": { "checked": 198, "supported": 76, "contradicted": 10, "unresolved": 112, "unverifiable": 0, "rows": 10 },
+      "quote-occurrence": { "checked": 14516, "supported": 12538, "contradicted": 132, "unresolved": 1846, "unverifiable": 0, "rows": 118 },
+      "sense": { "checked": 42674, "supported": 0, "contradicted": 0, "unresolved": 0, "unverifiable": 42674, "rows": 0 }
+    }
+  },
+  "guard_checks": {
+    "verified_rows_with_fewer_than_4_checked_claims": 0,
+    "verified_rows_carrying_stripped_records": 0,
+    "verified_rows_carrying_a_contradicted_claim": 0,
+    "servable_rows_with_superseded_source_stamp": 0,
+    "song_of_songs_servable": 112,
+    "song_of_songs_quarantined": 65
+  },
+  "note": "The table is live: read traffic re-checks rows on the cache path, so reported_rows grew from 7,224 to 7,324 during the pass and every new report is also aiv-12. The 7,224-row snapshot is the pre-`aiv-12` baseline; the class deltas therefore include the aiv-9/aiv-10/aiv-11 fixes those stale reports never carried, not only the two new modes."
+}

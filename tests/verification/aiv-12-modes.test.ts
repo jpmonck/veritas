@@ -46,14 +46,19 @@ function token(form: string, strongs?: string, lemma?: string): VerseToken {
 }
 
 const VERSES: Record<string, VerseToken[]> = {
-  // Ἡ ἀγάπη μακροθυμεῖ … — the noun, G26.
-  '1 Corinthians 13:4': [
-    token('Ἡ'),
-    token('ἀγάπη', 'G26', 'ἀγάπη'),
-    token('μακροθυμεῖ', 'G3114', 'μακροθυμέω'),
-    token('χρηστεύεται', 'G5541', 'χρηστεύομαι'),
-    token('ἡ'),
-    token('ἀγάπη', 'G26', 'ἀγάπη'),
+  // … ἑαυτοὺς ἐν ἀγάπῃ θεοῦ — the noun, G26. This is the verse the audit
+  // recorded the ἀγαπάω counterexample against.
+  'Jude 1:21': [
+    token('ἑαυτοὺς', 'G1438', 'ἑαυτοῦ'),
+    token('ἐν', 'G1722', 'ἐν'),
+    token('ἀγάπῃ', 'G26', 'ἀγάπη'),
+    token('θεοῦ', 'G2316', 'θεός'),
+    token('προσδεχόμενοι', 'G4327', 'προσδέχομαι'),
+    token('τὸ'),
+    token('ἔλεος', 'G1656', 'ἔλεος'),
+    token('εἰς', 'G1519', 'εἰς'),
+    token('ζωὴν', 'G2222', 'ζωή'),
+    token('αἰώνιον', 'G166', 'αἰώνιος'),
   ],
   // Ἐν ἀρχῇ ἦν ὁ λόγος … — the noun, G3056.
   'John 1:1': [
@@ -94,6 +99,21 @@ const VERSES: Record<string, VerseToken[]> = {
     token('Ἰησοῦ', 'G2424', 'Ἰησοῦς'),
     token('κλητοῖς', 'G2822', 'κλητός'),
     token('ἁγίοις', 'G40', 'ἅγιος'),
+  ],
+  // … ἐθεώρουν ποῦ τέθειται — the verse prints τέθειται; τίθειται is the
+  // misspelling the model wrote at this row.
+  'Mark 15:47': [
+    token('Καὶ'),
+    token('Μαριὰμ', 'G3137', 'Μαριάμ'),
+    token('ἡ'),
+    token('Μαγδαληνὴ', 'G3094', 'Μαγδαληνή'),
+    token('καὶ'),
+    token('Μαρία', 'G3137', 'Μαριάμ'),
+    token('ἡ'),
+    token('Ἰωσῆτος', 'G2501', 'Ἰωσῆς'),
+    token('ἐθεώρουν', 'G2334', 'θεωρέω'),
+    token('ποῦ'),
+    token('τέθειται', 'G5087', 'τίθημι'),
   ],
   // τῷ δὲ δυναμένῳ ὑπὲρ πάντα ποιῆσαι … — no ἐκ anywhere in the verse.
   'Ephesians 3:20': [
@@ -191,11 +211,11 @@ describe('aiv-12 lexeme mode', () => {
   // The four counterexamples the audit recorded. Each is a claim about a
   // different lexeme, and none may be resolved by the new mode.
 
-  it('rejects ἀγαπάω (verb, G25) when the verse carries ἀγάπη (noun, G26)', async () => {
-    const result = await judge('1 Corinthians 13:4', lexemeClaim('note', '1 Corinthians 13:4', 'ἀγαπάω'))
+  it('rejects ἀγαπάω (verb, G25) when the verse carries ἀγάπῃ (noun, G26)', async () => {
+    const result = await judge('Jude 1:21', lexemeClaim('note', 'Jude 1:21', 'ἀγαπάω'))
     expect(result.verdict).toBe('contradicted')
     expect(result.evidence).toContain('G25')
-    expect(result.evidence).toContain('no token of 1 Corinthians 13:4 carries')
+    expect(result.evidence).toContain('no token of Jude 1:21 carries')
   })
 
   it('rejects λέγω (G3004) when the verse carries λόγος (G3056)', async () => {
@@ -210,13 +230,14 @@ describe('aiv-12 lexeme mode', () => {
     expect(result.evidence).toContain('G5057')
   })
 
-  it('rejects the misspelling τίθειται, which the corpus cannot resolve', async () => {
-    const result = await judge('John 1:1', lexemeClaim('note', 'John 1:1', 'τίθειται'))
+  it('rejects the misspelling τίθειται where the verse prints τέθειται', async () => {
+    const result = await judge('Mark 15:47', lexemeClaim('note', 'Mark 15:47', 'τίθειται'))
     // No entry, no token of the verse carrying it: contradicted, not silently
     // accepted because the lemma could not be looked up.
     expect(result.verdict).toBe('contradicted')
     expect(result.check).toBe('sound')
     expect(result.evidence).toContain('no written form τίθειται')
+    expect(result.evidence).toContain('Mark 15:47')
   })
 
   it('accepts the dictionary form of a case-adapted token', async () => {
