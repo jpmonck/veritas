@@ -100,9 +100,9 @@ export async function POST(request: NextRequest) {
   const policy = RATE_LIMIT_POLICIES.translateText
   const headers = request.headers instanceof Headers ? request.headers : new Headers()
 
-  // Passed explicitly: `consumePolicy` forwards `client: undefined`, which
-  // defeats `consumeBuckets`' resolve-it-yourself branch. See
-  // `lib/translate-box/rate-limit.ts`.
+  // Passed explicitly on purpose: it keeps this route's quota independent of
+  // the shared default and lets tests inject a fake. The `client: undefined`
+  // defect that originally required it was fixed 2026-11-17.
   const client = boxRateLimitClient()
 
   // The gate runs before the body is read, so an unauthenticated caller costs

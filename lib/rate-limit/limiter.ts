@@ -16,6 +16,22 @@ import { anonymousGlobalIdentity, ipIdentity } from './identity';
  * it resets on every cold start, and N warm instances allow N times the limit.
  * It exists only so a database outage does not turn every guarded route into an
  * unbounded one. The honest durable quota is the RPC path.
+ *
+ * Degradation policy: FAIL OPEN (to the weaker quota above), loudly. A database
+ * outage already breaks most of the app, so returning 429 for every guarded
+ * route would turn an infrastructure blip into a total outage, and the memory
+ * counter still bounds a single instance. The trade is that a degraded instance
+ * under-enforces by a factor of the instance count, which is why the first
+ * degradation of an instance emits one structured warning
+ * (`event=rate_limit_degraded`) carrying the real cause: a spend-control
+ * failure must never be indistinguishable from a missing migration.
+ *
+ * `client` option semantics: `undefined` (or absent) means "resolve the
+ * service-role client yourself"; only an explicit `null` selects the in-memory
+ * fallback. Do not test for key presence — every wrapper (`guardApiRequest`,
+ * `consumePolicy`) forwards the key, so a presence test silently disables the
+ * durable limiter for all of them. That was a live production defect until
+ * 2026-11-17.
  */
 
 export interface RateLimitRpcClient {
@@ -62,20 +78,65 @@ function serviceClient(): RateLimitRpcClient | null {
     return cachedClient;
   }
 
-  cachedClient = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  }) as unknown as RateLimitRpcClient;
+  try {
+    cachedClient = createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    }) as unknown as RateLimitRpcClient;
+  } catch (error) {
+    // A malformed URL throws synchronously here. Do not 500 every guarded
+    // route: degrade like any other database failure, with the reason logged.
+    warnFallback(error);
+    cachedClient = null;
+  }
 
   return cachedClient;
+}
+
+/**
+ * Render whatever the client threw into one readable line.
+ *
+ * `@supabase/supabase-js` resolves with a PostgrestError — a plain object, not
+ * an `Error` — so an `instanceof Error` test loses the code and message that
+ * say whether the table is missing (`42P01`), the key is rejected, or the
+ * network failed. The one warning this module emits must carry that.
+ */
+function describeFailure(error: unknown): string {
+  if (error === undefined) {
+    return 'no service-role client (SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY unset or unreadable)';
+  }
+  if (error instanceof Error) {
+    const cause = (error as { cause?: unknown }).cause;
+    const caused = cause instanceof Error && cause.message ? `; cause: ${cause.message}` : '';
+    return `${error.message || error.name}${caused}`;
+  }
+  if (typeof error === 'object' && error !== null) {
+    const record = error as Record<string, unknown>;
+    const parts: string[] = [];
+    if (typeof record.code === 'string' && record.code) parts.push(`code=${record.code}`);
+    if (typeof record.message === 'string' && record.message) parts.push(record.message);
+    if (typeof record.details === 'string' && record.details) parts.push(`details=${record.details}`);
+    if (typeof record.hint === 'string' && record.hint) parts.push(`hint=${record.hint}`);
+    if (parts.length > 0) return parts.join(' / ');
+    try {
+      return JSON.stringify(error);
+    } catch {
+      return String(error);
+    }
+  }
+  return String(error);
 }
 
 function warnFallback(error?: unknown): void {
   if (warnedAboutFallback) return;
   warnedAboutFallback = true;
-  const detail = error instanceof Error ? ` (${error.message})` : '';
+  const reason = describeFailure(error);
   console.warn(
-    `[rate-limit] Durable limiter unavailable${detail}; using a per-instance in-memory fallback. ` +
-      'Apply supabase/migrations/20261026130000_api_rate_limits.sql and configure the service-role key.',
+    `[rate-limit] Durable limiter unavailable (${reason}); using a per-instance in-memory fallback. ` +
+      'event=rate_limit_degraded ' +
+      JSON.stringify({ event: 'rate_limit_degraded', reason }) +
+      ' The fallback is NOT a real limiter: N warm instances allow N times the quota. ' +
+      'Check SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY and ' +
+      'supabase/migrations/20261026130000_api_rate_limits.sql.',
   );
 }
 
@@ -201,7 +262,12 @@ export async function consumeBuckets(
   options: { now?: number; client?: RateLimitRpcClient | null } = {},
 ): Promise<RateLimitDecision> {
   const now = options.now ?? Date.now();
-  const client = 'client' in options ? options.client : serviceClient();
+  // `undefined` means "resolve the service-role client yourself"; only an
+  // explicit `null` selects the in-memory fallback. Do NOT test for key
+  // presence: `guardApiRequest` and `consumePolicy` always forward the key
+  // (`undefined` when the caller supplied nothing), so a presence test silently
+  // disabled the durable limiter on the proxy path until 2026-11-17.
+  const client = options.client === undefined ? serviceClient() : options.client;
 
   if (!client) {
     warnFallback();
@@ -221,7 +287,10 @@ export async function consumeBuckets(
           p_window_seconds: spec.windowSeconds,
         });
 
-        if (error) throw error instanceof Error ? error : new Error(String(error));
+        // Keep a PostgrestError readable: `String(error)` on the plain object
+        // yields "[object Object]" and blinds the only warning this module
+        // emits. `describeFailure` keeps the code, message, details and hint.
+        if (error) throw error instanceof Error ? error : new Error(describeFailure(error));
         return parseDurableRow(data, spec, now);
       }),
     );
@@ -268,6 +337,9 @@ export async function consumePolicy(
     });
   }
 
+  // `client` is forwarded even when the caller supplied nothing. That is safe
+  // because `consumeBuckets` treats `undefined` as "resolve the service-role
+  // client"; an explicit `null` still selects the in-memory fallback.
   return consumeBuckets(specs, { now: options.now, client: options.client });
 }
 

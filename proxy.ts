@@ -20,8 +20,11 @@ import {
  * `middleware.ts` filename and function name in favour of `proxy`, so this file
  * exports `proxy` rather than `middleware`. See
  * node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/proxy.md.
- * Proxy defaults to the Node.js runtime, which is why `lib/rate-limit/identity.ts`
- * can use `node:crypto` for the IP HMAC.
+ * Proxy defaults to the Node.js runtime (verified against the installed Next.js
+ * 16.4.6 docs, which state it explicitly and forbid the `runtime` segment
+ * config here), which is why `lib/rate-limit/identity.ts` can use `node:crypto`
+ * for the IP HMAC and `lib/rate-limit/limiter.ts` can import
+ * `@supabase/supabase-js`.
  *
  * What this file does:
  *  1. A cheap in-memory burst brake for every `/api/*` request (per instance).
