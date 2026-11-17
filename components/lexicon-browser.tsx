@@ -95,7 +95,7 @@ export function LexiconBrowser() {
         <header className="border-b border-border/60 pb-6">
           <h1 className="font-serif text-4xl">Lexicon</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Greek, Hebrew, and Aramaic words from the biblical text: the lemma, how it is written in Latin letters, the sound when we have it, and the gloss.
+            Words from the biblical text in Greek, Hebrew, Aramaic, and Latin: the lemma, how it is written in Latin letters, the sound when we have it, and the gloss.
             A rough spelling of the sound is enough, such as hesed, ah-gah-pay, or theh-os. A prefixed spelling works too: bereshit finds רֵאשִׁית (H7225)
             and names the preposition בְּ the token carries, without pretending the fused form is its own word.
             Latin is the Clementine Vulgate. It has no Strong’s numbers; the linked ones are the Greek or Hebrew words that Latin lemma translates. Psalm numbers in that edition follow the Greek.

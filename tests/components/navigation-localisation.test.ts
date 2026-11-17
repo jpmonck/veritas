@@ -150,6 +150,33 @@ describe('navbar items: the two Han locales are genuinely distinct', () => {
   })
 })
 
+/**
+ * Latin is served by the lexicon (the Clementine Vulgate corpus) beside Greek,
+ * Hebrew and Aramaic, and the Study menu offers a course for each. A
+ * description that names only the three older languages reads as though Latin
+ * is not there, which is exactly how it was reported.
+ */
+const LATIN_IN_DESCRIPTION: Record<Locale, string> = {
+  en: 'Latin',
+  es: 'latin',
+  fr: 'latin',
+  zh: '拉丁',
+  'zh-Hant': '拉丁',
+}
+
+describe.each(LOCALES)('navbar items: %s names Latin in the lexicon description', (locale) => {
+  it('does not enumerate only three languages', () => {
+    const entries = load(locale, 'common')
+    expect(entries['nav.lexicon.description']).toContain(LATIN_IN_DESCRIPTION[locale])
+  })
+})
+
+describe('navbar items: the English fallback matches the catalogue', () => {
+  it('names Latin in the description literal the component carries', () => {
+    expect(source).toContain('Greek, Hebrew, Aramaic, and Latin words, sounds, and glosses')
+  })
+})
+
 describe('navbar items: identity is separate from the display label', () => {
   it('keys React rows by the identifier, never by the translated text', () => {
     expect(source).not.toContain('key={item.name}')

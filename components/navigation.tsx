@@ -31,15 +31,23 @@ interface NavCategory {
   key: string
   icon: React.ReactNode
   items: NavItem[]
+  /**
+   * Lay the group out in two columns. A single column of eight described rows
+   * is taller than a laptop viewport, so the Study group would have to scroll
+   * inside the dropdown — and an overlay scrollbar is invisible until you
+   * scroll, which made the last rows look like they did not exist.
+   */
+  twoColumn?: boolean
 }
 
 const navigationStructure: NavCategory[] = [
   {
     name: "Study",
     key: "nav.study",
+    twoColumn: true,
     icon: <BookOpen className="h-4 w-4" />,
     items: [
-      { key: "lexicon", name: "Lexicon", href: "/lexicon", description: "Greek, Hebrew, and Aramaic words, sounds, and glosses" },
+      { key: "lexicon", name: "Lexicon", href: "/lexicon", description: "Greek, Hebrew, Aramaic, and Latin words, sounds, and glosses" },
       { key: "wordStudy", name: "My word study", href: "/word-study", description: "Your starred words and private study notes" },
       { key: "bibleReader", name: "Bible Reader", href: "/word/read", description: "Read any translation with lexical tools" },
       { key: "translate", name: "Translate", href: "/translate", description: "Source words, lexicon glosses, and a published edition — or a labelled machine rendering" },
@@ -192,7 +200,7 @@ export function Navigation() {
                 {/* Mega Dropdown */}
                 {openDropdown === category.name && (
                   <div
-                    className="absolute left-0 top-full w-96 pt-2"
+                    className={`absolute left-0 top-full pt-2 ${category.twoColumn ? "w-[44rem]" : "w-96"}`}
                     onMouseEnter={() => {
                       if (hoverTimeoutRef.current) {
                         clearTimeout(hoverTimeoutRef.current)
@@ -209,7 +217,20 @@ export function Navigation() {
                           )}
                         </h3>
                       </div>
-                      <div className="space-y-1 max-h-[400px] overflow-y-auto">
+                      {/*
+                       * The cap is a viewport guard, not a design height: it
+                       * only engages when the window is too short to hold the
+                       * group. It used to be a flat 400px, which clipped the
+                       * last rows of the Study group behind a scrollbar that an
+                       * overlay-scrollbar platform hides until you scroll — so
+                       * Learn Hebrew, Learn Aramaic and Learn Latin looked
+                       * absent rather than below the fold.
+                       */}
+                      <div
+                        className={`grid gap-1 max-h-[calc(100vh-10rem)] overflow-y-auto ${
+                          category.twoColumn ? "grid-cols-2" : "grid-cols-1"
+                        }`}
+                      >
                         {category.items.map((item) => (
                           <Link
                             key={item.key}
