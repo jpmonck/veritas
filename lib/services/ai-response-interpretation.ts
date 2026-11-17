@@ -18,6 +18,24 @@ export class AiResponseFormatError extends Error {
   }
 }
 
+/**
+ * The model stopped at its output-token limit, so the reply is incomplete.
+ *
+ * This is a subclass so every existing fail-closed path still treats it as a
+ * non-answer, but the route can name truncation in its error envelope instead
+ * of reporting the `JSON.parse` failure the missing tail causes. A truncated
+ * reply is not malformed output: the same prompt with a larger budget can
+ * succeed, which the route tries once before raising this.
+ */
+export class AiResponseTruncatedError extends AiResponseFormatError {
+  constructor(maxTokens: number) {
+    super(
+      `AI response was truncated at the ${maxTokens}-token output limit (finish_reason: "length"); the reply is incomplete, not malformed`,
+    )
+    this.name = 'AiResponseTruncatedError'
+  }
+}
+
 export interface AiInterpretation {
   /** The parsed object, present only when it carried a usable translation. */
   parsed: Record<string, unknown> | null

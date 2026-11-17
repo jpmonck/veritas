@@ -296,13 +296,32 @@ function hebrewBackfillRow(
   }
 }
 
-function mockDeepSeek(content: string) {
-  const fetchMock = vi.fn(async () =>
-    new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+function mockDeepSeek(content: string, finishReason: string | null = null) {
+  const fetchMock = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
+    new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason: finishReason }] }), {
       status: 200,
       headers: { 'content-type': 'application/json' },
     }),
   )
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+/** One reply per call, in order; the last reply repeats if called again. */
+function mockDeepSeekSequence(
+  replies: Array<{ content: string; finishReason: string | null }>,
+) {
+  let call = 0
+  const fetchMock = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => {
+    const reply = replies[Math.min(call, replies.length - 1)]
+    call += 1
+    return new Response(
+      JSON.stringify({
+        choices: [{ message: { content: reply.content }, finish_reason: reply.finishReason }],
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    )
+  })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -547,6 +566,74 @@ describe('POST /api/translation/ai partial source text', () => {
     const response = await POST(request({ ...JOHN_REQUEST, passage: 'John 11:35' }))
 
     expect(response.status).toBe(200)
+  })
+})
+
+describe('POST /api/translation/ai truncated completions', () => {
+  it('retries a length-finished reply once at a larger output budget', async () => {
+    state.rows.hebrew_occurrences = [occurrenceRow('וְהָיָה')]
+    // A reply cut off mid-JSON: the shape the Hebrew run reported as
+    // "Unable to parse AI JSON response" three times.
+    const fetchMock = mockDeepSeekSequence([
+      { content: '{"translation": "The prophet speaks of a day', finishReason: 'length' },
+      {
+        content: JSON.stringify({
+          translation: 'The prophet speaks of a day when God pours out his Spirit.',
+          insights: [],
+          wordStudies: [],
+        }),
+        finishReason: 'stop',
+      },
+    ])
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(PASSAGE_REQUEST))
+
+    expect(response.status).toBe(200)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    const bodies = fetchMock.mock.calls.map((call) =>
+      JSON.parse((call[1] as RequestInit).body as string),
+    )
+    // The global cap stays 2000; only the retry is escalated.
+    expect(bodies.map((body) => body.max_tokens)).toEqual([2000, 4000])
+  })
+
+  it('names truncation, not a JSON parse failure, when the retry also truncates', async () => {
+    state.rows.hebrew_occurrences = [occurrenceRow('וְהָיָה')]
+    const fetchMock = mockDeepSeekSequence([
+      { content: '{"translation": "The prophet speaks of a day', finishReason: 'length' },
+      { content: '{"translation": "The prophet speaks of a day', finishReason: 'length' },
+    ])
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(PASSAGE_REQUEST))
+
+    expect(response.status).toBe(502)
+    const body = await response.json()
+    expect(body).toMatchObject({ success: false, error: 'AI response was truncated' })
+    expect(body.message).toContain('output-token limit')
+    expect(body.message).toContain('Nothing was cached')
+    // The honest diagnosis, not the parse error the missing tail looks like.
+    expect(body.error).not.toBe('AI response was not a usable translation')
+    expect(body.message).not.toContain('could not be read as a verse')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(state.upserts).toEqual([])
+  })
+
+  it('does not retry or escalate a normal reply', async () => {
+    state.rows.hebrew_occurrences = [occurrenceRow('וְהָיָה')]
+    const fetchMock = mockDeepSeek(
+      JSON.stringify({ translation: 'The prophet speaks.', insights: [], wordStudies: [] }),
+      'stop',
+    )
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(PASSAGE_REQUEST))
+
+    expect(response.status).toBe(200)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)
+    expect(body.max_tokens).toBe(2000)
   })
 })
 

@@ -23,6 +23,7 @@ import { verseLanguage, withStudyLanguage, type StudyLanguage } from '@/lib/bibl
 import { ensureHotPassagesWarm } from '@/lib/services/hot-passages-manager'
 import {
   AiResponseFormatError,
+  AiResponseTruncatedError,
   interpretAiResponse,
 } from '@/lib/services/ai-response-interpretation'
 import {
@@ -84,6 +85,16 @@ type RequestTranslationContext = NonNullable<AITranslationRequest['context']> & 
 type TranslationGenre = NonNullable<RequestTranslationContext['genre']>
 
 const bibleService = new BibleDataService()
+
+/**
+ * The AIV completion budget. A short verse needs far less; raising this for
+ * every call would double the spend on them. A reply that hits it is retried
+ * once with `AIV_TRUNCATION_RETRY_COMPLETION_TOKENS` — see
+ * `generateAITranslation`.
+ */
+const AIV_MAX_COMPLETION_TOKENS = 2000
+/** The single escalated budget after a `finish_reason: 'length'` reply. */
+const AIV_TRUNCATION_RETRY_COMPLETION_TOKENS = 4000
 
 const HOT_PASSAGE_WARM_HEADER = 'x-hot-passage-warm'
 const HOT_PASSAGE_WARM_INTERVAL_MS = 15 * 60 * 1000
@@ -1039,6 +1050,22 @@ export async function POST(request: NextRequest) {
         { status: 502 },
       )
     }
+    if (error instanceof AiResponseTruncatedError) {
+      // Name the real failure. The retry at the escalated budget already ran,
+      // so this is a row that genuinely does not fit the output limit, not the
+      // malformed JSON its missing tail would otherwise look like. Nothing was
+      // cached, so a later retry can still succeed.
+      logger.error('AI response truncated at the output-token limit; nothing cached', error)
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'AI response was truncated',
+          message:
+            'The translation service stopped before finishing its reply at the output-token limit. Nothing was cached. Please try again.',
+        },
+        { status: 502 },
+      )
+    }
     if (error instanceof AiResponseFormatError) {
       // Same envelope as `verificationBlockedResponse`: the model broke the
       // response contract, the request can be retried, and nothing was cached
@@ -1505,7 +1532,14 @@ async function generateAITranslation(
   })
   const prompt = rendered.prompt
 
-  try {
+  /**
+   * One DeepSeek completion. Returns the reply with its `finish_reason`, which
+   * the route used to discard: a reply cut off at the output limit is a
+   * truncated answer, not a malformed one, and the two must not surface alike.
+   */
+  const requestCompletion = async (
+    maxTokens: number,
+  ): Promise<{ content: string; finishReason: string | null }> => {
     const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -1525,7 +1559,7 @@ async function generateAITranslation(
           },
         ],
         temperature: 0.3,
-        max_tokens: 2000,
+        max_tokens: maxTokens,
       }),
     })
 
@@ -1536,13 +1570,40 @@ async function generateAITranslation(
     }
 
     const data = await response.json()
-    const content = data.choices[0]?.message?.content
+    const choice = data.choices?.[0]
+    const content = choice?.message?.content
 
     if (!content) {
       throw new Error('No content from DeepSeek API')
     }
 
-    const interpretation = interpretAiResponse(content)
+    return {
+      content,
+      finishReason: typeof choice?.finish_reason === 'string' ? choice.finish_reason : null,
+    }
+  }
+
+  try {
+    let completion = await requestCompletion(AIV_MAX_COMPLETION_TOKENS)
+
+    if (completion.finishReason === 'length') {
+      // The response stopped at the token cap. The tail is missing, so parsing
+      // it as JSON reports a format error that is really truncation — the
+      // measured Hebrew run's three failures were all exactly 2,000
+      // completion tokens and all told the reader "Unable to parse AI JSON".
+      // Retry this row once with a bigger budget. The global cap stays put:
+      // raising it for every call would double the cost of short verses.
+      logger.warn(
+        `AIV completion truncated at ${AIV_MAX_COMPLETION_TOKENS} tokens for ${passage}; retrying once at ${AIV_TRUNCATION_RETRY_COMPLETION_TOKENS}`,
+        { finishReason: completion.finishReason },
+      )
+      completion = await requestCompletion(AIV_TRUNCATION_RETRY_COMPLETION_TOKENS)
+      if (completion.finishReason === 'length') {
+        throw new AiResponseTruncatedError(AIV_TRUNCATION_RETRY_COMPLETION_TOKENS)
+      }
+    }
+
+    const interpretation = interpretAiResponse(completion.content)
 
     if (!interpretation.translation || isPlaceholderVerseText(interpretation.translation)) {
       // Fail closed on the one field a reader sees as Scripture. The old
@@ -1576,7 +1637,7 @@ async function generateAITranslation(
       translatedText: translationText,
       insights,
       wordStudies,
-      rawContent: content,
+      rawContent: completion.content,
       ...(schema ? { schema } : {}),
       ...(outputLanguage ? { outputLanguage } : {}),
       ...(hasClaims ? { claims: parsed.claims } : {}),
