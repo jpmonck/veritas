@@ -275,7 +275,24 @@ The record's per-row lists are stored as counts plus SHA-256 over sorted ids
   λέγω/λόγος, τελώνης/τελώνιον, τίθειται/τέθειται, Revelation 15:1's
   `ἐν τῷ οὐρανῷ`, Matthew 8:17's `ἔτι` — all still contradicted.
 
-## 7. What was deliberately not done
+## 7. Deployment and the live spot check
+
+Commit `a224291` built as production deployment
+`dpl_J36M74kuEMNHjNY2YsEmLYZhQbh8` (READY, aliased to `www.veritasapp.au`).
+`POST https://www.veritasapp.au/api/translation/ai` with
+`{"passage": "<reference>", "sourceLanguage": "hebrew"|"greek",
+"translationStyle": "theological", "mode": "auto"}`:
+
+| reference | HTTP | `cached` | `verification.grade` | served English (identical to the stored column) |
+| --- | --- | --- | --- | --- |
+| Genesis 1:1 | 200 | true | partially_verified | In the beginning, God created the heavens and the earth—the LORD God. |
+| Psalms 23:1 | 200 | true | partially_verified | A psalm of David. The LORD is my shepherd; I shall not lack. |
+| John 1:1 | 200 | true | verified | In the beginning was the Word, and the Word was with God, and the Word was God. |
+
+All three rows are stamped `aiv-15`; the served English is byte-identical to
+`cached_translations.translation` for each, so the regrade wrote no prose.
+
+## 8. What was deliberately not done
 
 - **A4 was not reverted and no identity was loosened.** The binder still refuses
   to move a quotation onto a following citation; the verifier now asks the cited
