@@ -1,0 +1,75 @@
+{
+  "mode": "song",
+  "started_at": "2026-11-17T06:16:18.943Z",
+  "count_before": 29393,
+  "spend_usd": 0.0126,
+  "targets": [
+    {
+      "reference": "Song Of Songs 2:17",
+      "id": "f2a3e659-13e8-4816-8cca-e0cd8120c85d",
+      "created_at": "2026-11-17T06:16:31.417723+00:00",
+      "new_translation": "Until the day breathes and the shadows flee, turn, my beloved, be like a gazelle or a young stag on the mountains of Bether.",
+      "new_source_text": "עַ֤ד שֶׁ/יָּפ֨וּחַ֙ הַ/יּ֔וֹם וְ/נָ֖סוּ הַ/צְּלָלִ֑ים סֹב֩ דְּמֵה לְ/ךָ֨ דוֹדִ֜/י לִ/צְבִ֗י א֛וֹ לְ/עֹ֥פֶר הָ/אַיָּלִ֖ים עַל הָ֥רֵי בָֽתֶר",
+      "source_text_hash": "20ac92818834e850021c6fc84d46dd9c4357e1b8a57e72694b85df76558e175d",
+      "prompt_version": "aiv-3",
+      "grade": "partially_verified",
+      "verification_status": "partial",
+      "inserted": true,
+      "ok": true
+    },
+    {
+      "reference": "Song Of Songs 5:14",
+      "id": "06016ccb-bdf7-4a6c-9d8a-e24223494e2f",
+      "created_at": "2026-11-17T06:16:42.560084+00:00",
+      "new_translation": "His hands are rods of gold set with beryl; his belly is a plate of ivory encrusted with sapphires.",
+      "new_source_text": "יָדָי/ו֙ גְּלִילֵ֣י זָהָ֔ב מְמֻלָּאִ֖ים בַּ/תַּרְשִׁ֑ישׁ מֵעָי/ו֙ עֶ֣שֶׁת שֵׁ֔ן מְעֻלֶּ֖פֶת סַפִּירִֽים",
+      "source_text_hash": "fc1c629f8c3d0f7543e54ad3e40dfb819f270fa096a78848d2cbb35a1813d5ec",
+      "prompt_version": "aiv-3",
+      "grade": "partially_verified",
+      "verification_status": "partial",
+      "inserted": true,
+      "ok": true
+    },
+    {
+      "reference": "Song Of Songs 5:15",
+      "id": "46fbfc91-0744-49ff-b8d1-9123f6cfe3f6",
+      "created_at": "2026-11-17T06:16:54.258498+00:00",
+      "new_translation": "His legs are pillars of marble set on bases of pure gold; his appearance is like Lebanon, choice as the cedars.",
+      "new_source_text": "שׁוֹקָי/ו֙ עַמּ֣וּדֵי שֵׁ֔שׁ מְיֻסָּדִ֖ים עַל אַדְנֵי פָ֑ז מַרְאֵ֨/הוּ֙ כַּ/לְּבָנ֔וֹן בָּח֖וּר כָּ/אֲרָזִֽים",
+      "source_text_hash": "610d8b339ea36be9ef2a588bcee5e3d04e85b7db9fbed28861ffd270dffd54c0",
+      "prompt_version": "aiv-3",
+      "grade": "partially_verified",
+      "verification_status": "partial",
+      "inserted": true,
+      "ok": true
+    },
+    {
+      "reference": "Song Of Songs 5:16",
+      "id": "eeafd615-f542-4ab9-8e26-d35ec2699ac8",
+      "created_at": "2026-11-17T06:17:04.338916+00:00",
+      "new_translation": "His mouth is sweetness itself, and he is altogether desirable. This is my beloved, and this is my friend, O daughters of Jerusalem.",
+      "new_source_text": "חִכּ/וֹ֙ מַֽמְתַקִּ֔ים וְ/כֻלּ֖/וֹ מַחֲּמַדִּ֑ים זֶ֤ה דוֹדִ/י֙ וְ/זֶ֣ה רֵעִ֔/י בְּנ֖וֹת יְרוּשָׁלִָֽם",
+      "source_text_hash": "a8dd44843504096401cd1752c6428162a93fdeddab2b6865f3779100c638d025",
+      "prompt_version": "aiv-3",
+      "grade": "partially_verified",
+      "verification_status": "partial",
+      "inserted": true,
+      "ok": true
+    },
+    {
+      "reference": "Song Of Songs 8:14",
+      "id": "7230a98c-6d27-4e2f-af93-58cf89d26579",
+      "created_at": "2026-11-17T06:17:16.807824+00:00",
+      "new_translation": "Flee, my beloved, and be like a gazelle or a young stag upon the mountains of spices.",
+      "new_source_text": "בְּרַ֣ח דּוֹדִ֗/י וּֽ/דְמֵה לְ/ךָ֤ לִ/צְבִי֙ א֚וֹ לְ/עֹ֣פֶר הָֽ/אַיָּלִ֔ים עַ֖ל הָרֵ֥י בְשָׂמִֽים",
+      "source_text_hash": "adfe77aca14358abdf51a7c7236fdda46de4fcc5d04ea40af3c6470c764413d4",
+      "prompt_version": "aiv-3",
+      "grade": "partially_verified",
+      "verification_status": "partial",
+      "inserted": true,
+      "ok": true
+    }
+  ],
+  "finished_at": "2026-11-17T06:17:16.988Z",
+  "count_after": 29398
+}
