@@ -135,9 +135,11 @@ function MorphemeList({
     >
       {morphemes.map((morpheme) => {
         const marker = morphemeMarker(morpheme, t)
-        // A linked component's text is the joined lexicon's own definition.
-        // `readerGloss` only removes display apparatus; it never supplies text.
-        const gloss = marker ? '' : readerGloss(morpheme.definition ?? '')
+        // A linked component's text is the joined lexicon row, already cut to
+        // the head sense by `withMorphemeGloss` on the route. Nothing here
+        // re-parses it: a second truncation rule is how the apparatus tail
+        // reached this line in the first place.
+        const gloss = marker ? '' : (morpheme.definition ?? '').trim()
         return (
           <li key={morpheme.index} className="flex items-baseline gap-1" title={morpheme.role}>
             <span className={`${script.className} text-sm leading-snug`} lang={script.lang} dir={script.dir}>

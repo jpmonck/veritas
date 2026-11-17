@@ -24,6 +24,12 @@ import type { HebrewMorphemeReading } from '@/lib/schemas/theological'
  * verbatim from the joined `hebrew_words` row. `no_lexicon_entry` (the lexicon
  * has no numbered entry) and `unresolved` (a possible import gap) keep every
  * lexicon field null, so a caller cannot render those components as glossed.
+ *
+ * Because it is verbatim, a reader serialiser must pass the reading through
+ * `withMorphemeGloss` (`lib/services/chapter-lexicon.ts`) before publishing it:
+ * the stored row is a field dump and its tail ("Variants: - H9003 = ⇒ H9003")
+ * is BDB/TBESG apparatus, not a gloss. This module cannot do that itself —
+ * `chapter-lexicon` imports it here, so the dependency would run backwards.
  */
 
 export type HebrewMorphemeState = HebrewMorphemeReading['state']

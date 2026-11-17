@@ -158,6 +158,24 @@ const TAIL_CLAUSE =
   /^(?:figuratively|literally|by\s+implication|by\s+extension|by\s+analogy|specially|especially|i\.e\.|while|used|also|compare|akin|perhaps\s+(?:akin|by|rather|from)|prob(?:ably)?\s+akin)\b/i
 
 /**
+ * Apparatus a fused-form component's head line can still carry.
+ *
+ * The Hebrew prefix records are the measured case: their definition is a head
+ * sense, then a morphology note, then a cross-reference tail
+ * (`in/on/with\n\nPrefix beth: in, among, with, Variants: - H9003 = ⇒ H9003`).
+ * `cutGloss` already stops at the head *line*; these clauses sit on that line,
+ * so a morpheme that skipped them published `Variants: …` and the Strong's/BDB
+ * field dump beside the part's surface.
+ */
+const MORPHEME_APPARATUS = /\s+(?:Variants|Strong's Definition|Usage|BDB)\s*:.*$/i
+
+/** "Aramaic equivalent: …", "Hebrew of …": a cognate note, not the sense. */
+const MORPHEME_EQUIVALENT = /\s+(?:Aramaic|Hebrew)\s+(?:equivalent|of)\b.*$/i
+
+/** Numbered sub-senses ("1) … 1a) …"), the same cut `cutGloss` makes. */
+const MORPHEME_NUMBERED = /\s+\d+[a-z]?\).*$/i
+
+/**
  * The chapter chip's gloss: the headword sense, cut to six words, with the
  * lexicon's apparatus and an unclosed bracket removed. Use `fullGloss` for a
  * surface that is not budget-bound by the chapter payload.
@@ -199,6 +217,72 @@ export function shortGloss(definition: string): string {
  */
 export function fullGloss(definition: string): string {
   return cutGloss(definition, 0)
+}
+
+/**
+ * The gloss for one component of a fused form (`hebrew_occurrence_morphemes`).
+ *
+ * A component's `definition` is the joined `hebrew_words` row for the part, so
+ * it carries the same apparatus as every other stored definition — and it is
+ * read on a surface that is smaller than either chip or card: the part's own
+ * line under the word, plus the hover card's list. `shortGloss`'s six-word
+ * budget cuts a real morphology note mid-phrase ("Prefix hé article: \"the\"
+ * for a subject, not object" becomes "… for a"), and `fullGloss` alone still
+ * leaks the cross-reference tail when the head line *is* the apparatus
+ * (`[the]` opens the record's article entry, whose second line ends
+ * `Variants: - H9009 = ⇒ H9009`).
+ *
+ * So this is the third shape, and it is the same treatment rather than a
+ * second parser: the head line, the `|`/`;`/bracket boundaries and
+ * `repairBrackets` all come from `cutGloss`; the only addition is removing the
+ * apparatus clauses that sit *on* that line. Every published word is in the
+ * stored record — nothing is paraphrased or invented.
+ *
+ * A record whose head is a bare reference ("Kue; hope; collection") keeps it:
+ * the Strong's number is right and the entry really is that thin.
+ */
+export function morphemeGloss(definition: string): string {
+  const tidied = definition
+    .split('\n')
+    .map((line) =>
+      line
+        .replace(MORPHEME_EQUIVALENT, '')
+        .replace(MORPHEME_APPARATUS, '')
+        .replace(MORPHEME_NUMBERED, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .filter(Boolean)
+    .join('\n')
+  const gloss = cutGloss(tidied, 0)
+  if (gloss) return gloss
+  // Never blank a part that has stored text: an apparatus tail is a defect,
+  // while a blank beside a real component reads as "this part means nothing".
+  // Fall back to the untidied head, then to the record's own first line.
+  const head = cutGloss(definition, 0)
+  if (head) return head
+  return (
+    definition
+      .split('\n')
+      .map((line) => line.replace(/\s+/g, ' ').trim())
+      .find(Boolean) ?? ''
+  )
+}
+
+/**
+ * The same shape for a whole stored split, so each serialiser applies it in one
+ * place. Only `linked` parts carry a definition at all; the honest states keep
+ * every lexicon field null and are passed through untouched.
+ */
+export function withMorphemeGloss(
+  morphemes: readonly HebrewMorphemeReading[],
+): HebrewMorphemeReading[] {
+  return morphemes.map((morpheme) => {
+    const definition = (morpheme.definition ?? '').trim()
+    if (!definition) return morpheme
+    const gloss = morphemeGloss(definition)
+    return gloss === definition ? morpheme : { ...morpheme, definition: gloss }
+  })
 }
 
 function cutGloss(definition: string, maxWords: number): string {
@@ -719,7 +803,7 @@ export async function getChapterLexicon(
       const reading = phonetics.get(row.occurrenceId)
       if (reading) row.phonetic = reading
       const morphemes = morphemesByOccurrence.get(row.occurrenceId)
-      if (morphemes && morphemes.length > 0) row.morphemes = morphemes
+      if (morphemes && morphemes.length > 0) row.morphemes = withMorphemeGloss(morphemes)
     }
   }
 

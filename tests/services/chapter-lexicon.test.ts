@@ -297,6 +297,126 @@ describe('getChapterLexicon Hebrew morphemes', () => {
       'the first, in place, time, order or rank',
     ])
   })
+
+  it('serves each part’s head sense, not the stored lexicon apparatus', async () => {
+    // The live rows Genesis 1:1 serves (2026-11-18). Before the fix the route
+    // published "in/on/with\n\nPrefix beth: … Variants: - H9003 = ⇒ H9003" and
+    // the article's "Prefix hé article: … Variants: - H9009 = ⇒ H9009".
+    state.rows.hebrew_occurrences = [
+      {
+        id: 'occ-live',
+        book: 'Genesis',
+        chapter: 1,
+        verse: 1,
+        word_index: 1,
+        form: 'בְּ/רֵאשִׁ֖ית',
+        context_window: 'בְּ/רֵאשִׁ֖ית בָּרָא אֱלֹהִים',
+        hebrew_word_id: 'word-h7225',
+        hebrew_words: {
+          strongs_number: 'H7225',
+          lemma: 'רֵאשִׁית',
+          definition:
+            'first: beginning; first: best\n\n: beginning 1) first, beginning, best, chief 1a) beginning Variants: - H7225G = ⇒ H7225G Strong\'s Definition: first,firstfruit Usage: beginning. BDB: n.f beginning base 912 full',
+        },
+      },
+    ]
+    state.rows.hebrew_occurrence_morphemes = [
+      {
+        occurrence_id: 'occ-live',
+        morpheme_index: 1,
+        surface: 'בְּ',
+        morph_code: 'HR',
+        role: 'preposition',
+        candidate_strongs: 'H9003',
+        state: 'linked',
+        hebrew_words: {
+          strongs_number: 'H9003',
+          lemma: '/ב',
+          definition: 'in/on/with\n\nPrefix beth: in, among, with, Variants: - H9003 = ⇒ H9003',
+        },
+      },
+      {
+        occurrence_id: 'occ-live',
+        morpheme_index: 2,
+        surface: 'רֵאשִׁ֖ית',
+        morph_code: 'Ncfsa',
+        role: 'lexical',
+        candidate_strongs: null,
+        state: 'linked',
+        hebrew_words: {
+          strongs_number: 'H7225',
+          lemma: 'רֵאשִׁית',
+          definition:
+            'first: beginning; first: best\n\n: beginning 1) first, beginning, best, chief 1a) beginning Variants: - H7225G = ⇒ H7225G Strong\'s Definition: first,firstfruit Usage: beginning. BDB: n.f beginning base 912 full',
+        },
+      },
+    ]
+
+    const { getChapterLexicon } = await import('@/lib/services/chapter-lexicon')
+    const word = (await getChapterLexicon('Genesis', 1))?.verses[0]?.words[0]
+
+    expect(word?.morphemes?.map((morpheme) => morpheme.definition)).toEqual([
+      'in/on/with',
+      'first: beginning',
+    ])
+    for (const morpheme of word?.morphemes ?? []) {
+      expect(morpheme.definition ?? '').not.toMatch(/Variants|⇒|Strong's Definition|BDB:/)
+    }
+  })
+
+  it('leaves an honest absence exactly as stored', async () => {
+    // Daniel 2:9's `לִ֔/י`: the suffix has no numbered entry, so there is no
+    // definition to normalise and the marker must survive untouched.
+    state.rows.hebrew_occurrences = [
+      {
+        id: 'occ-absence',
+        book: 'Daniel',
+        chapter: 2,
+        verse: 9,
+        word_index: 1,
+        form: 'לִ֔/י',
+        context_window: 'לִ֔/י אֱלָהָכוֹן',
+        hebrew_word_id: null,
+        hebrew_words: null,
+      },
+    ]
+    state.rows.hebrew_occurrence_morphemes = [
+      {
+        occurrence_id: 'occ-absence',
+        morpheme_index: 1,
+        surface: 'לִ֔',
+        morph_code: 'HR',
+        role: 'preposition',
+        candidate_strongs: 'H9005',
+        state: 'linked',
+        hebrew_words: {
+          strongs_number: 'H9005',
+          lemma: 'ל',
+          definition: 'to/for\n\nPrefix lamed: to Variants: - H9005 = ⇒ H9005',
+        },
+      },
+      {
+        occurrence_id: 'occ-absence',
+        morpheme_index: 2,
+        surface: 'י',
+        morph_code: 'Sp1cs',
+        role: 'suffix',
+        candidate_strongs: null,
+        state: 'no_lexicon_entry',
+        hebrew_words: null,
+      },
+    ]
+
+    const { getChapterLexicon } = await import('@/lib/services/chapter-lexicon')
+    const word = (await getChapterLexicon('Daniel', 2))?.verses[0]?.words[0]
+
+    expect(word?.morphemes?.map((morpheme) => morpheme.state)).toEqual([
+      'linked',
+      'no_lexicon_entry',
+    ])
+    expect(word?.morphemes?.map((morpheme) => morpheme.definition)).toEqual(['to/for', null])
+    expect(word?.morphemes?.[1]?.strongsNumber).toBeNull()
+  })
 })
 
 /**
@@ -394,6 +514,69 @@ describe('fullGloss', () => {
       'to lighten (figuratively)',
     )
     expect(fullGloss('')).toBe('')
+  })
+})
+
+describe('morphemeGloss', () => {
+  // These definitions are the live `hebrew_words` rows Genesis 1:1 serves, as
+  // the chapter and verse-unit routes read them on 2026-11-18.
+  it('cuts the cross-reference tail from the prefix’s head sense', async () => {
+    const { morphemeGloss } = await import('@/lib/services/chapter-lexicon')
+
+    expect(
+      morphemeGloss('in/on/with\n\nPrefix beth: in, among, with, Variants: - H9003 = ⇒ H9003'),
+    ).toBe('in/on/with')
+  })
+
+  it('stops at the head line instead of the repeated sub-senses and Strong’s dump', async () => {
+    const { morphemeGloss } = await import('@/lib/services/chapter-lexicon')
+
+    const definition =
+      'first: beginning; first: best\n\n: beginning 1) first, beginning, best, chief 1a) beginning 1b) first 1c) chief 1d) choice part Also means: re.shit (רֵאשִׁית ": best" H7225H) : best 1) first, beginning, best, chief 1a) beginning 1b) first 1c) chief 1d) choice part Variants: - H7225G = ⇒ H7225G - H7225H = a Meaning of ⇒ H7225G Strong\'s Definition: first,firstfruit the, in place, time, order or rank (specifically, a) Usage: beginning, chief(-est), first(-fruits, part, time), principal thing. BDB: ., n.f beginning chief beginning a first b 1 , first chief 2 base 912 full'
+
+    expect(morphemeGloss(definition)).toBe('first: beginning')
+  })
+
+  it('skips a bracketed note and keeps the morphology line without its variants', async () => {
+    const { morphemeGloss } = await import('@/lib/services/chapter-lexicon')
+
+    // The article prefix's first line is "[the]", a BDB note rather than a
+    // gloss; the line under it is the record's own description.
+    expect(
+      morphemeGloss('[the]\n\nPrefix hé article: "the" for a subject, not object Variants: - H9009 = ⇒ H9009'),
+    ).toBe('Prefix hé article: "the" for a subject, not object')
+  })
+
+  it('drops an Aramaic-equivalent and Strong’s/BDB tail that follows the head line', async () => {
+    const { morphemeGloss } = await import('@/lib/services/chapter-lexicon')
+
+    expect(
+      morphemeGloss(
+        'heaven\n\n1) heaven, heavens, sky 1a) visible heavens, sky Aramaic equivalent: sha.ma.yin (שָׁמַ֫יִן "heaven" H8065) Variants: - H8064 = ⇒ H8064 Strong\'s Definition: sky,aloft Usage: air, × astrologer. BDB: only pl.421',
+      ),
+    ).toBe('heaven')
+  })
+
+  it('publishes no apparatus token for any of the chapter’s shapes', async () => {
+    const { morphemeGloss } = await import('@/lib/services/chapter-lexicon')
+
+    for (const definition of [
+      'and\n\nConjunctive vav - i.e. followed by prefix, suffix or non-verb (conjunctive) (‘and/but’) Variants: - H9002 = ⇒ H9002',
+      'him\n\nPersonal object pronoun - suffix for propositions and verbs without an object: 3rd person masculine singular Variants: - H9033 = ⇒ H9033',
+      'appointed time, season, meeting, festival, assembly',
+    ]) {
+      const gloss = morphemeGloss(definition)
+      expect(gloss.length).toBeGreaterThan(0)
+      expect(gloss).not.toMatch(/Variants|⇒|Strong's Definition|BDB:/)
+    }
+  })
+
+  it('never blanks a part whose head is genuinely thin', async () => {
+    const { morphemeGloss } = await import('@/lib/services/chapter-lexicon')
+
+    // H4723: the head is a place name; the record really is that thin.
+    expect(morphemeGloss('Kue; hope; collection\n\n§ (CLBL) Kue, a place in Cilicia')).toBe('Kue')
+    expect(morphemeGloss('')).toBe('')
   })
 })
 

@@ -48,6 +48,7 @@ import {
   headGlossIsFragment,
   loadReferenceGlosses,
   shortGloss,
+  withMorphemeGloss,
 } from '@/lib/services/chapter-lexicon'
 import { BibleDataService } from '@/lib/services/bible-data-service'
 import { isUsableVerse } from '@/lib/bible/verse-text'
@@ -244,7 +245,7 @@ async function loadHebrewRows(
     )
     for (const row of rows) {
       const reading = morphemes.get(row.occurrenceId)
-      if (reading && reading.length > 0) row.morphemes = reading
+      if (reading && reading.length > 0) row.morphemes = withMorphemeGloss(reading)
     }
   }
 

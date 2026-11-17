@@ -21,7 +21,6 @@ import type { WordStudyEntry } from '@/lib/word-study/entry'
 import { useAuth } from '@/contexts/auth-context'
 import { fetchWordStudyEntry } from '@/components/word-study/api'
 import { WordStudyStarButton } from '@/components/word-study/word-study-star-button'
-import { truncateGloss } from '@/lib/bible/verse-unit'
 import {
   WORD_MEANING_FUSED_NO_ENTRY,
   WORD_MEANING_NO_GLOSS,
@@ -37,7 +36,7 @@ import {
   wordMeaningAnchorId,
   type PopoverPlacement,
 } from '@/lib/bible/word-meaning-position'
-import { scriptFor, readerGloss } from './chapter-lexicon'
+import { scriptFor } from './chapter-lexicon'
 import { formatMessage } from '@/lib/bible/edition-copy'
 import { useI18n } from '@/components/i18n-provider'
 import { localisedBookName, type BookNameTranslate } from '@/lib/bible/book-names'
@@ -774,9 +773,13 @@ function ActiveWord({
         <ol className="flex list-none flex-wrap items-baseline gap-x-3 gap-y-1" dir={script.dir}>
           {morphemes.map((morpheme) => {
             const marker = morphemeNotice(morpheme.state)
+            // The route already cut this to the head sense
+            // (`withMorphemeGloss`). It is rendered as stored: a second
+            // truncation here is what turned the bet prefix into
+            // "in/on/with Prefix beth: in, among".
             const definition = marker ? '' : (morpheme.definition ?? '').trim()
             return (
-              <li key={morpheme.index} className="flex items-baseline gap-1" title={definition || undefined}>
+              <li key={morpheme.index} className="flex items-baseline gap-1">
                 <span className={`${script.className} text-sm leading-snug`} lang={script.lang} dir={script.dir}>
                   {morpheme.surface}
                 </span>
@@ -788,7 +791,7 @@ function ActiveWord({
                   </span>
                 ) : definition ? (
                   <span className="max-w-[11rem] text-[10px] leading-snug text-muted-foreground" dir="auto" lang="en">
-                    {truncateGloss(readerGloss(definition), 10)}
+                    {definition}
                   </span>
                 ) : (
                   <span className="text-[10px] italic leading-snug text-muted-foreground" dir="ltr">

@@ -327,4 +327,72 @@ describe('single-verse detail morphemes', () => {
       'the first, in place, time, order or rank',
     ])
   })
+
+  it('serves the head sense of each part, not the stored apparatus tail', async () => {
+    // The live `hebrew_words` rows Genesis 1:1 serves. The card renders this
+    // field verbatim, so the route must not hand it "Variants: - H9003 = ⇒
+    // H9003" or the repeated "1) … 1a) …" dump.
+    state.rows.hebrew_occurrences = [
+      {
+        id: 'occ-live-detail',
+        book: 'Genesis',
+        chapter: 1,
+        verse: 1,
+        word_index: 1,
+        position: 1,
+        form: 'בְּ/רֵאשִׁית',
+        morphological_code: 'HR/Ncfsa',
+        context_window: 'בְּ/רֵאשִׁית בָּרָא אֱלֹהִים',
+        hebrew_word_id: 'word-h7225',
+        hebrew_words: {
+          lemma: 'רֵאשִׁית',
+          transliteration: 'reshith',
+          strongs_number: 'H7225',
+          definition:
+            'first: beginning; first: best\n\n: beginning 1) first, beginning, best, chief Also means: re.shit Variants: - H7225G = ⇒ H7225G Strong\'s Definition: first,firstfruit Usage: beginning. BDB: n.f beginning',
+        },
+      },
+    ]
+    state.rows.hebrew_occurrence_morphemes = [
+      {
+        occurrence_id: 'occ-live-detail',
+        morpheme_index: 1,
+        surface: 'בְּ',
+        morph_code: 'HR',
+        role: 'preposition',
+        candidate_strongs: 'H9003',
+        state: 'linked',
+        hebrew_words: {
+          strongs_number: 'H9003',
+          lemma: '/ב',
+          definition: 'in/on/with\n\nPrefix beth: in, among, with, Variants: - H9003 = ⇒ H9003',
+        },
+      },
+      {
+        occurrence_id: 'occ-live-detail',
+        morpheme_index: 2,
+        surface: 'רֵאשִׁית',
+        morph_code: 'Ncfsa',
+        role: 'lexical',
+        candidate_strongs: null,
+        state: 'linked',
+        hebrew_words: {
+          strongs_number: 'H7225',
+          lemma: 'רֵאשִׁית',
+          definition:
+            'first: beginning; first: best\n\n: beginning 1) first, beginning, best, chief Also means: re.shit Variants: - H7225G = ⇒ H7225G Strong\'s Definition: first,firstfruit Usage: beginning. BDB: n.f beginning',
+        },
+      },
+    ]
+
+    const [token] = await readHebrewTokens('Genesis', 1, 1)
+
+    expect(token.morphemes?.map((morpheme) => morpheme.definition)).toEqual([
+      'in/on/with',
+      'first: beginning',
+    ])
+    for (const morpheme of token.morphemes ?? []) {
+      expect(morpheme.definition ?? '').not.toMatch(/Variants|⇒|Strong's Definition|BDB:/)
+    }
+  })
 })

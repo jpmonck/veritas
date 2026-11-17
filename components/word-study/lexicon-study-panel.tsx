@@ -12,6 +12,7 @@ import {
   type WordStudyWordInput,
 } from '@/lib/word-study/identity'
 import type { WordStudyEntry } from '@/lib/word-study/entry'
+import { fullGloss } from '@/lib/services/chapter-lexicon'
 import { fetchWordStudyEntry } from './api'
 import { WordStudyNoteEditor } from './word-study-note-editor'
 import { WordStudyStarButton } from './word-study-star-button'
@@ -77,6 +78,13 @@ export function LexiconStudyPanel({ strongs, language }: { strongs: string; lang
   const word = useMemo<WordStudyWordInput | null>(() => {
     if (!answer) return null
     if (!(WORD_STUDY_LANGUAGES as readonly string[]).includes(answer.language)) return null
+    // The lexicon entry's `definition` is the stored field dump, exactly as the
+    // reader card's was: head sense, then "1) … 1a) …" and a `Variants:` tail.
+    // The panel still renders the full record, but the gloss it *snapshots* into
+    // a saved study is the head sense — the same reading the reader card stores
+    // for the same word (`fullGloss` in the verse-unit detail read).
+    const coreDefinition = answer.personal?.coreDefinition
+    const definition = fullGloss(answer.definition) || answer.definition
     return {
       kind: 'strongs',
       language: answer.language as WordStudyLanguage,
@@ -84,7 +92,7 @@ export function LexiconStudyPanel({ strongs, language }: { strongs: string; lang
       surfaceForm: answer.lemma,
       lemma: answer.lemma,
       transliteration: answer.transliteration,
-      gloss: answer.personal?.coreDefinition || answer.definition,
+      gloss: coreDefinition || definition,
     }
   }, [answer])
 

@@ -12,6 +12,7 @@ import { editionForCode } from '@/lib/bible/versions';
 import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts';
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge';
 import { fetchMorphemesForOccurrences } from '@/lib/services/hebrew-morphemes';
+import { withMorphemeGloss } from '@/lib/services/chapter-lexicon';
 import type { HebrewMorphemeReading } from '@/lib/schemas/theological';
 import { mapWithConcurrency } from '@/lib/utils/concurrency';
 import {
@@ -1708,7 +1709,15 @@ export class BibleDataService {
     }
     if (ids.length === 0) return new Map();
     try {
-      return await fetchMorphemesForOccurrences(client, ids);
+      const readings = await fetchMorphemesForOccurrences(client, ids);
+      // The read returns the joined lexicon row verbatim. This is a reader
+      // surface that serialises the part's `definition`, so it takes the same
+      // morpheme shape as the chapter and verse-unit routes: the head sense
+      // without the cross-reference tail.
+      for (const [occurrenceId, morphemes] of readings) {
+        readings.set(occurrenceId, withMorphemeGloss(morphemes));
+      }
+      return readings;
     } catch (error) {
       logger.warn(
         `Hebrew morpheme breakdown skipped: ${error instanceof Error ? error.message : String(error)}`,
