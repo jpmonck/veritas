@@ -35,7 +35,9 @@ in order, in this verse's own text.
 (b) splits 25,243 legacy (dotted, created 2025-11) + 2,031 recent. (d) is 5
 `latin`, 5 `en`, 18 `auto`, 2 `fr`, 1 `aramaic`, 1 `hebrew` — rows whose
 `transliteration` is empty, which is a different (and pre-existing) gap, not
-contamination. The 70 unclassifiable rows have an empty `original_text` (65
+contamination. The single Hebrew one is the `fr` / `machine-verse` duplicate of
+Psalms 23:1 (`7387dd62-6af9-4dab-9d80-ef1b7c055772`) whose `original_text` is
+the Latin Vulgate ("Psalmus David…") — there is nothing Hebrew to transliterate. The 70 unclassifiable rows have an empty `original_text` (65
 Hebrew, 5 `auto`); nothing can be asserted about them either way.
 
 By language after repair: Hebrew 23,391 (4,053 exact, 17,663 legacy drift, 1,609
@@ -169,7 +171,11 @@ digest: `803b5b840e3557208227784f20d153e645d906ded683fe3c035c54fbf12c6c84`.)
   several do not have. Recorded, not touched.
 - **70 unclassifiable.** Empty `original_text`; no claim is possible.
 - **2 Kings 10:12** itself was checked and left alone: the verse writes
-  בֵּית עֵקֶד הָרֹעִים, so its stored phrase is correct. Likewise Zechariah
+  בֵּית עֵקֶד הָרֹעִים, so its stored phrase is correct. (Its stored value does
+  repeat tokens — `hu bet e.qed bet e.qed bet-e.qed ha.ro.im` — an artefact of
+  joining one lexicon row per occurrence. Repetition of a verse's *own* words is
+  drift/verbosity, not contamination, and it is outside this repair; rewriting it
+  would move a row the contamination audit did not convict.) Likewise Zechariah
   10:3 (both words present, but never as a run — correctly not excused) and
   Obed-Edom verses (אֱדֹם / אֱדוֹם defective spelling).
 
