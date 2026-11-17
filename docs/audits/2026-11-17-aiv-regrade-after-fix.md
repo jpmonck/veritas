@@ -101,6 +101,18 @@ critical-text occurrence rows (`Luke 23:17`, `Mark 15:28`, `Matthew 23:14`,
 | status `verified` | 0 | 21 |
 | `cached_translations` rows | 31,429 | 31,429 |
 
+Table-wide, across every row that carries a report (9,751):
+
+| Grade | before | after |
+| --- | ---: | ---: |
+| `verified` | 4,874 | 4,895 |
+| `partially_verified` | 4,326 | 4,399 |
+| `contradicted` | 524 | 430 |
+| `unverified` | 27 | 27 |
+
+The whole movement is the 120 written rows: +21 verified, +73 partial, −94
+contradicted.
+
 `public.regrade_cached_translation(p_id, p_report)` runs
 
 ```sql
