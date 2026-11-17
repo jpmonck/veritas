@@ -127,6 +127,7 @@ export const COMMENTARY_CHECKABLE_CLASSES: ClaimClass[] = [
   'citation-existence',
   'quote-occurrence',
   'lexical-form',
+  'lexical-lemma',
   'lexical-strongs',
 ]
 
@@ -328,6 +329,20 @@ export const COMMENTARY_INJECTIONS: CommentaryInjection[] = [
     },
   },
   {
+    id: 'commentary-lexical-lemma-absent',
+    class: 'lexical-lemma',
+    field: 'scholarlyNotes.lexical[5]',
+    textIncludes: 'ἀγάπη',
+    base: 'commentary-john-1-1-captured',
+    mutate: (payload) => {
+      const copy = clone(payload)
+      note(copy, 'lexical').push('The noun ἀγάπη carries the sense of divine love in this verse.')
+      return copy
+    },
+  },
+  {
+    // `aiv-12`: a bare word in prose is still a claim about the written form —
+    // there is no lexical-category frame here, so it is not a lexeme claim.
     id: 'commentary-lexical-form-absent',
     class: 'lexical-form',
     field: 'scholarlyNotes.lexical[5]',
@@ -335,7 +350,7 @@ export const COMMENTARY_INJECTIONS: CommentaryInjection[] = [
     base: 'commentary-john-1-1-captured',
     mutate: (payload) => {
       const copy = clone(payload)
-      note(copy, 'lexical').push('The noun ἀγάπη carries the sense of divine love in this verse.')
+      note(copy, 'lexical').push('As ἀγάπη shows, the passage is about love.')
       return copy
     },
   },

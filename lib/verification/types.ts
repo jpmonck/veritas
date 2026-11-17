@@ -104,11 +104,27 @@ export interface QuoteClaim extends ClaimBase {
    * the study verse — is a cross-reference and cannot (`aiv-5`).
    */
   framed?: boolean
+  /**
+   * `aiv-12`. How the span is offered. `verbatim` (the default) is a quotation
+   * of the verse's own words in order; `paraphrase` is a re-presentation —
+   * reordered, compressed, or with a particle dropped — which the prose frames
+   * as such ("in effect", "paraphrasing", "words to the effect"). A paraphrase
+   * is checked by multiset containment: every word the model printed must occur
+   * in the verse, and one absent word still contradicts.
+   */
+  mode?: 'verbatim' | 'paraphrase'
 }
 
 export interface LexicalClaim extends ClaimBase {
   kind: 'lexical'
-  asserted: 'form' | 'strongs' | 'lemma' | 'transliteration'
+  /**
+   * What the claim asserts about the word. `form` is presence of the written
+   * form; `lexeme` (`aiv-12`) is presence of a form of the named *lexeme* — the
+   * dictionary form a lexicon files the word under — and is settled by the
+   * corpus's own form→entry index, never by a stem comparison. `lemma` is a
+   * study's declared lemma field, which is a different statement again.
+   */
+  asserted: 'form' | 'strongs' | 'lemma' | 'lexeme' | 'transliteration'
   verse: string
   language: Language
   /** The form/lemma the identity is asserted for, when one is named. */
@@ -163,7 +179,11 @@ export type Claim =
 export function claimClass(claim: Claim): ClaimClass {
   switch (claim.kind) {
     case 'lexical':
-      return `lexical-${claim.asserted}` as ClaimClass
+      // `aiv-12`: a lexeme assertion is a statement about which lemma the verse
+      // carries, so it is filed under the lemma class the ledger already has —
+      // the reader's category is `lemma` either way, and no new class name is
+      // invented for the same evidence.
+      return (claim.asserted === 'lexeme' ? 'lexical-lemma' : `lexical-${claim.asserted}`) as ClaimClass
     default:
       return claim.kind === 'citation'
         ? 'citation-existence'
@@ -506,6 +526,31 @@ export interface VerseEvidence {
 export interface Oracle {
   verse(book: string, chapter: number, verse: number, language: Language): Promise<VerseEvidence | null>
   chapterLastVerse(book: string, chapter: number, language: Language): Promise<number | null>
+  /**
+   * `aiv-12`. Which entry the corpus's occurrence index files a written form
+   * under.
+   *
+   * This is the evidence a lexeme claim needs: a verse prints `ἁγίους` and the
+   * model names the lexicon's citation form `ἅγιοι`; the corpus files both
+   * under G40, so the assertion is about the word the verse carries. It is
+   * deliberately a lookup and not a comparison — a form the corpus files under
+   * nothing (a misspelling such as `τίθειται` for `τέθειται`) cannot be
+   * resolved, and a form filed under more than one entry is ambiguous.
+   *
+   * Optional: an oracle without it leaves a lexeme claim settled only by the
+   * tokens already in hand, which is the `aiv-11` reading of the same claim.
+   */
+  lemmatise?(forms: string[], language: Language): Promise<LemmaLookup[]>
+}
+
+/** One row of the corpus's form→entry index (`aiv-12`). */
+export interface LemmaLookup {
+  /** The form as asserted, before normalisation. */
+  form: string
+  strongs?: string | null
+  lemma?: string | null
+  /** Occurrence rows the corpus has for this written form; 0 when absent. */
+  occurrences?: number
 }
 
 export interface NormalizedAivPayload {

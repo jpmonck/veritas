@@ -231,11 +231,13 @@ describe('severity policy', () => {
     expect(outcome.report.annotations[0].note).toContain('G3056')
   })
 
-  it('annotates an absent form instead of dropping the study', async () => {
+  it('annotates an absent lexeme instead of dropping the study', async () => {
+    // `aiv-12`: a word study's header names the entry, so the claim is about
+    // the lexeme. ἀγάπη resolves to G26, which John 1:1 does not carry.
     const outcome = await verify('john-1-1-absent-form')
     expect(outcome.payload.wordStudies).toHaveLength(1)
     expect(outcome.report.stripped).toEqual([])
-    expect(outcome.report.annotations[0].class).toBe('lexical-form')
+    expect(outcome.report.annotations[0].class).toBe('lexical-lemma')
   })
 
   it('annotates a wrong morphology instead of deleting it', async () => {

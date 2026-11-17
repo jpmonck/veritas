@@ -27,6 +27,7 @@ import type {
   DisplayClaim,
   Language,
   LexicalClaim,
+  LemmaLookup,
   MorphologyClaim,
   Oracle,
   QuoteClaim,
@@ -42,6 +43,7 @@ import {
   contiguousOffset,
   detectScript,
   formsMatch,
+  multisetContainment,
   quoteOverlap,
   scriptForLanguage,
   splitRuns,
@@ -670,6 +672,38 @@ export class ClaimVerifier {
     const analysis = analyseQuote(claim.quote, script, verseTokens)
     const isCurrent = !!this.current && this.current.book === parts.book && this.current.chapter === parts.chapter && this.current.verse === parts.verse
 
+    // `aiv-12`. A paraphrase is checked for the words it printed, not for the
+    // order it printed them in. This is a different question from the verbatim
+    // path below, not a weaker version of it: one absent word still contradicts
+    // (Ephesians 3:20's list fails on `ἐκ` alone), and a word the quotation
+    // repeats more often than the verse does is not a re-presentation of it.
+    if (claim.mode === 'paraphrase') {
+      const containment = multisetContainment(tokensForScript(script, claim.quote), verseTokens)
+      const echo = isCurrent || this.isSupplied(parts.book, parts.chapter, parts.verse)
+      if (containment.missing.length) {
+        return {
+          claim,
+          verdict: 'contradicted',
+          check: 'sound',
+          oracle: echo ? 'supplied' : 'occurrences',
+          action: 'strip',
+          evidence:
+            `paraphrase prints ${containment.missing.map((entry) => entry.token).join(', ')}, ` +
+            `which ${claim.ref} does not contain`,
+        }
+      }
+      return {
+        claim,
+        verdict: 'supported',
+        check: 'sound',
+        oracle: echo ? 'supplied' : 'occurrences',
+        action: 'keep',
+        evidence: containment.reordered
+          ? `every word of the paraphrase occurs in ${claim.ref}; the order is the paraphrase's, which is what the prose says it is`
+          : `every word of the paraphrase occurs in ${claim.ref}`,
+      }
+    }
+
     if (analysis.status === 'contiguous') {
       return {
         claim,
@@ -924,6 +958,56 @@ export class ClaimVerifier {
     return null
   }
 
+  /**
+   * `aiv-12`. The entry the corpus files a written form under.
+   *
+   * The question is answered by the corpus's own index (`lexicon_forms_for`),
+   * not by comparing the asserted string to anything. Three outcomes, and the
+   * verifier treats them differently on purpose:
+   *
+   *   · `resolved` — exactly one entry. The assertion can be settled: either a
+   *     token of the verse carries that entry (supported) or none does
+   *     (contradicted). `λέγω` resolves to G3004 and John 1:1's `λόγος` is
+   *     G3056, so the contradiction survives on evidence.
+   *   · `absent` — the corpus files the form under nothing, so there is no
+   *     lexeme to compare. A misspelling (`τίθειται` for `τέθειται`) lands
+   *     here; it cannot be resolved into a pass.
+   *   · `ambiguous` — more than one entry, so the identity is not adjudicable.
+   *     Never a pass, never a silent confirmation.
+   */
+  private async corpusLexeme(
+    language: Language,
+    form: string,
+  ): Promise<
+    | { state: 'resolved'; strongs: string | null; lemma: string | null; occurrences: number }
+    | { state: 'ambiguous'; entries: Array<{ strongs: string | null; lemma: string | null }> }
+    | { state: 'absent' }
+  > {
+    const oracle = this.options.oracle
+    if (!oracle?.lemmatise) return { state: 'absent' }
+    let rows: LemmaLookup[] = []
+    try {
+      rows = await oracle.lemmatise([form], language)
+    } catch (error) {
+      this.warnings.add(`lexicon lookup failed for ${form}: ${(error as Error).message}`)
+      return { state: 'absent' }
+    }
+    const entries = new Map<string, { strongs: string | null; lemma: string | null }>()
+    let occurrences = 0
+    for (const row of rows) {
+      if (typeof row.occurrences === 'number' && row.occurrences <= 0) continue
+      const strongs = row.strongs?.trim() || null
+      const lemma = row.lemma?.trim() || null
+      if (!strongs && !lemma) continue
+      entries.set(`${strongs ?? ''}|${lemma ?? ''}`, { strongs, lemma })
+      occurrences += row.occurrences ?? 0
+    }
+    if (!entries.size) return { state: 'absent' }
+    if (entries.size > 1) return { state: 'ambiguous', entries: [...entries.values()] }
+    const [only] = [...entries.values()]
+    return { state: 'resolved', strongs: only.strongs, lemma: only.lemma, occurrences }
+  }
+
   private async checkLexical(claim: LexicalClaim): Promise<ClaimResult> {
     if (!claim.verse) {
       return {
@@ -1044,6 +1128,118 @@ export class ClaimVerifier {
         oracle: echo ? 'supplied' : 'occurrences',
         action: 'keep',
         evidence: `${form} occurs in ${claim.verse} (${matches.map(({ token }) => token.form).join(', ')})`,
+      }
+    }
+
+    if (claim.asserted === 'lexeme') {
+      // `aiv-12`. The assertion is "this verse's text is a form of lexeme X",
+      // and X is whatever the corpus files the printed word under. The model
+      // cites the lexicon's citation form (ἅγιοι for ἁγίους, ναός for ναοῦ);
+      // the verse prints an inflected one. Settling that needs the corpus's
+      // own filing, which is evidence, and not a shared stem — a stem match
+      // would also accept ἀγαπάω for ἀγάπη, λέγω for λόγος, τελώνης for
+      // τελώνιον, and would hide τίθειται for τέθειται.
+      if (!form) {
+        return { claim, verdict: 'unresolved', check: 'sound', oracle: 'lexicon', action: 'keep', evidence: 'no lexeme asserted' }
+      }
+      const direct = this.tokensFor(evidence, script, form)
+      if (direct.length) {
+        const lemmaCarrier = direct.find(({ token }) => !!token.lemma && formsMatch(script, token.lemma, form))
+        return {
+          claim,
+          verdict: 'supported',
+          check: 'sound',
+          oracle: isCurrent ? 'supplied' : 'occurrences',
+          action: 'keep',
+          evidence: lemmaCarrier
+            ? `${form} is the corpus lemma of ${lemmaCarrier.token.form} in ${claim.verse}`
+            : `${form} occurs in ${claim.verse} (${direct.map(({ token }) => token.form).join(', ')})`,
+        }
+      }
+      const lexeme = await this.corpusLexeme(claim.language, form)
+      if (lexeme.state === 'resolved') {
+        const carriers = evidence.tokens.filter(
+          (token) =>
+            (!!lexeme.strongs && !!token.strongs && strongsBase(token.strongs) === strongsBase(lexeme.strongs)) ||
+            (!!lexeme.lemma && !!token.lemma && formsMatch(script, token.lemma, lexeme.lemma)),
+        )
+        const entry = [(lexeme.lemma ?? '').trim(), lexeme.strongs ? `(${lexeme.strongs})` : ''].filter(Boolean).join(' ')
+        if (carriers.length) {
+          return {
+            claim,
+            verdict: 'supported',
+            check: 'sound',
+            oracle: 'lexicon',
+            action: 'keep',
+            evidence: `the corpus files ${form} under ${entry}; ${claim.verse} carries ${carriers[0].form}, which the same entry files`,
+          }
+        }
+        return {
+          claim,
+          verdict: 'contradicted',
+          check: 'sound',
+          oracle: 'lexicon',
+          action: 'strip',
+          evidence: `the corpus files ${form} under ${entry}, which no token of ${claim.verse} carries`,
+        }
+      }
+      if (lexeme.state === 'ambiguous') {
+        // Two entries for one written form. Neither reading can be attributed,
+        // so the claim is not settled: not a pass, and the reason is recorded.
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'weak',
+          oracle: 'lexicon',
+          action: 'keep',
+          evidence: `the corpus files ${form} under more than one entry (${lexeme.entries
+            .map((row) => [row.lemma ?? '', row.strongs ? `(${row.strongs})` : ''].filter(Boolean).join(' '))
+            .join('; ')}); the lexeme is not identifiable`,
+        }
+      }
+      // Absent from the corpus index. The conservative aiv-11 escapes still
+      // apply, in the same order as the form path, and none of them can pass
+      // the claim.
+      const lexemeWeak = weakSegmentMatch(script, form, evidence.tokens.map((token) => token.form))
+      if (lexemeWeak) {
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'weak',
+          oracle: 'occurrences',
+          action: 'keep',
+          evidence: `${form} is not a written token but matches ${lexemeWeak} once clitics are ignored; identity is not adjudicable`,
+        }
+      }
+      const lexemeAlternative = this.alternativeHeadword(evidence, script, form)
+      if (lexemeAlternative) {
+        const lemma = lexemeAlternative.token.lemma ?? lexemeAlternative.token.form
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'weak',
+          oracle: 'lexicon',
+          action: 'keep',
+          evidence: `this corpus lemmatises ${lexemeAlternative.token.form} under ${lemma}, and that lexicon entry names ${lexemeAlternative.name} as the equivalent word; the headword is a lexicographic convention, not a different word`,
+        }
+      }
+      if (isCurrent && this.echoesSuppliedText(script, form)) {
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'sound',
+          oracle: 'supplied',
+          action: 'keep',
+          evidence: this.suppliedEchoEvidence(script, form, claim.verse),
+        }
+      }
+      return {
+        claim,
+        verdict: 'contradicted',
+        check: 'sound',
+        oracle: 'lexicon',
+        action: 'strip',
+        evidence: `the corpus files no written form ${form} under any entry, and no token of ${claim.verse} carries it`,
       }
     }
 

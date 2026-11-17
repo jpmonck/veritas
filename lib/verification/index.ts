@@ -180,7 +180,7 @@ import { claimClass } from './types'
  *    exact match is `supported`: concatenating per-token transliterations is
  *    our construction, so a mismatch stays `unresolved` and never contradicts.
  */
-export const VERIFIER_VERSION = 'aiv-11'
+export const VERIFIER_VERSION = 'aiv-12'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a

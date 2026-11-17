@@ -30,7 +30,7 @@ import {
 } from '@/lib/bible/greek-versification'
 import * as bookHelpers from '@/utils/book-helpers'
 
-import type { Language, Oracle, VerseEvidence, VerseToken } from './types'
+import type { Language, LemmaLookup, Oracle, VerseEvidence, VerseToken } from './types'
 
 type Row = Record<string, unknown>
 
@@ -212,11 +212,14 @@ export function selectEvidenceTokens(
  */
 export const VERSE_CACHE_LIMIT = 1_024
 export const CHAPTER_CACHE_LIMIT = 512
+export const LEMMA_CACHE_LIMIT = 512
 
-/** Optional overrides for the oracle's cache bounds (both default above). */
+/** Optional overrides for the oracle's cache bounds (all default above). */
 export interface OracleCacheLimits {
   verse?: number
   chapter?: number
+  /** `aiv-12` form→entry lookups. */
+  lemma?: number
 }
 
 interface CacheEntry<V> {
@@ -298,6 +301,8 @@ class PromiseLruCache<K, V> {
 export class SupabaseClaimOracle implements Oracle {
   private readonly verseCache: PromiseLruCache<string, VerseEvidence | null>
   private readonly chapterCache: PromiseLruCache<string, number | null>
+  /** `aiv-12`: form→entry lookups. A payload asks about the same few words. */
+  private readonly lemmaCache: PromiseLruCache<string, LemmaLookup[]>
   /**
    * Set when a Greek query failed because `greek_occurrences.text_base` does
    * not exist yet. The client then reads the pre-migration corpus (every row
@@ -312,6 +317,7 @@ export class SupabaseClaimOracle implements Oracle {
   ) {
     this.verseCache = new PromiseLruCache(limits.verse ?? VERSE_CACHE_LIMIT)
     this.chapterCache = new PromiseLruCache(limits.chapter ?? CHAPTER_CACHE_LIMIT)
+    this.lemmaCache = new PromiseLruCache(limits.lemma ?? LEMMA_CACHE_LIMIT)
   }
 
   async verse(book: string, chapter: number, verse: number, language: Language): Promise<VerseEvidence | null> {
@@ -492,6 +498,42 @@ export class SupabaseClaimOracle implements Oracle {
   async chapterLastVerse(book: string, chapter: number, language: Language): Promise<number | null> {
     const key = `${book}|${chapter}|${language}`
     return this.chapterCache.load(key, () => this.loadChapterLast(book, chapter, language))
+  }
+
+  /**
+   * `aiv-12`. Which entry the corpus files a written form under.
+   *
+   * The answer comes from `lexicon_forms_for`, a read-only function over the
+   * occurrence tables. It normalises both sides itself (NFD, marks dropped,
+   * final sigma folded), so a model's spelling and the corpus's — which stores
+   * `ἁγίου` decomposed and `μαμωνᾷ.¶` with a paragraph mark — compare on the
+   * same key.
+   *
+   * A database that has not had the migration returns nothing here rather than
+   * failing the verification: the lexeme check then falls back to the tokens in
+   * hand, which is the `aiv-11` reading of the same claim.
+   */
+  async lemmatise(forms: string[], language: Language): Promise<LemmaLookup[]> {
+    const asked = [...new Set(forms.map((form) => form?.trim()).filter((form): form is string => !!form))]
+    if (!asked.length) return []
+    const key = `${language}|${asked.slice().sort().join('|')}`
+    return this.lemmaCache.load(key, async () => {
+      const { data, error } = await this.client.rpc('lexicon_forms_for', {
+        p_language: language,
+        p_forms: asked,
+      })
+      if (error) {
+        // PGRST202 / 42883: the function is not in this database yet.
+        if (/does not exist|not find the function|schema cache/i.test(error.message)) return []
+        throw new Error(error.message)
+      }
+      return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+        form: String(row.asserted ?? ''),
+        strongs: (row.strongs_number as string | null) ?? null,
+        lemma: (row.lemma as string | null) ?? null,
+        occurrences: typeof row.occurrences === 'number' ? row.occurrences : Number(row.occurrences ?? 0),
+      }))
+    })
   }
 
   private async loadChapterLast(book: string, chapter: number, language: Language): Promise<number | null> {

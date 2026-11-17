@@ -246,6 +246,55 @@ export function quoteOverlap(quoteTokens: string[], verseTokens: string[]): numb
   return quoteTokens.filter((token) => present.has(token)).length / quoteTokens.length
 }
 
+export interface MultisetContainment {
+  /**
+   * Quote tokens the verse does not carry, with how many copies are missing.
+   * Empty means the quotation is a sub-multiset of the verse — every word it
+   * printed occurs at least as many times as it printed it.
+   */
+  missing: Array<{ token: string; missing: number }>
+  /** True when the quoted words are a permutation rather than the verse order. */
+  reordered: boolean
+}
+
+/**
+ * `aiv-12`. Whether a quotation is a sub-multiset of the verse.
+ *
+ * A paraphrase or a reordered quotation asserts the same words, not the same
+ * word order: "ἦν λυπούμενος" reverses the verse's order, and
+ * "τὰ ἐπὶ τοῖς οὐρανοῖς καὶ τὰ ἐπὶ τῆς γῆς" drops the verse's `τε`. Counting
+ * tokens answers exactly that question and nothing wider.
+ *
+ * Counts, not membership: a quotation that prints a word twice when the verse
+ * prints it once is not a re-presentation of the verse, so it fails. And a
+ * single absent word fails the whole claim — Ephesians 3:20's list is rejected
+ * by `ἐκ` alone, which is the property this check must not lose.
+ */
+export function multisetContainment(quoteTokens: string[], verseTokens: string[]): MultisetContainment {
+  const verseCounts = new Map<string, number>()
+  for (const token of verseTokens) verseCounts.set(token, (verseCounts.get(token) ?? 0) + 1)
+  const quoteCounts = new Map<string, number>()
+  for (const token of quoteTokens) quoteCounts.set(token, (quoteCounts.get(token) ?? 0) + 1)
+  const missing: Array<{ token: string; missing: number }> = []
+  for (const [token, count] of quoteCounts) {
+    const available = verseCounts.get(token) ?? 0
+    if (count > available) missing.push({ token, missing: count - available })
+  }
+  if (missing.length) return { missing, reordered: false }
+  // Order is the only thing left to judge: a run in place is verbatim.
+  let cursor = 0
+  let reordered = false
+  for (const token of quoteTokens) {
+    const at = verseTokens.indexOf(token, cursor)
+    if (at === -1) {
+      reordered = true
+      break
+    }
+    cursor = at + 1
+  }
+  return { missing: [], reordered }
+}
+
 /**
  * Identity fallback for a form the occurrence row stores with its clitics.
  *

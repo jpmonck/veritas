@@ -36,6 +36,7 @@ const BLOCKING_CLASSES = [
   'citation-existence',
   'quote-occurrence',
   'lexical-form',
+  'lexical-lemma',
   'lexical-strongs',
 ] as const
 

@@ -522,6 +522,6 @@ describe('aiv-11: the frames keep their force', () => {
 
 describe('aiv-11 version', () => {
   it('is the version the tests pin', () => {
-    expect(VERIFIER_VERSION).toBe('aiv-11')
+    expect(VERIFIER_VERSION).toBe('aiv-12')
   })
 })

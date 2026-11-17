@@ -269,13 +269,28 @@ export const INJECTIONS: Injection[] = [
     },
   },
   {
-    id: 'form-absent',
-    class: 'lexical-form',
+    // `aiv-12`: a word study's header names the entry, so this injection is a
+    // lexeme claim; it must still be caught.
+    id: 'lexeme-absent',
+    class: 'lexical-lemma',
     field: 'wordStudies[0].word',
     base: 'john-1-1-clean',
     mutate: (payload) => {
       const copy = clone(payload)
       setStudyField(copy, 0, 'word', 'ἀγάπη')
+      return copy
+    },
+  },
+  {
+    // A bare word in prose carries no lexeme frame, so it stays a claim about
+    // the written form. This keeps the class exercised.
+    id: 'form-absent',
+    class: 'lexical-form',
+    field: 'insights[0]',
+    base: 'john-1-1-clean',
+    mutate: (payload) => {
+      const copy = clone(payload)
+      setInsight(copy, 0, 'Here ἀγάπη carries the sense of divine love.')
       return copy
     },
   },

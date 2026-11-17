@@ -190,6 +190,54 @@ const DERIVATION_FRAME = new RegExp(
 const DERIVATION_WINDOW = 90
 
 /**
+ * `aiv-12`. Frames that cite a word as a *lexeme* — the dictionary form a
+ * lexicon files it under — rather than as a written form of this verse.
+ *
+ * "the verb ἀγαπάω", "the adjective λογικός (logikos)", "the 'word' (λόγος)"
+ * name the entry the writer is talking about. The verse may print an inflected
+ * form of it (ἀγαπήσει, λογικόν, λόγου), and the assertion is still true —
+ * settling it needs the corpus's own filing, which is what the lexeme check
+ * reads. The frame is the model's own wording: a lexical category immediately
+ * before the word, optionally with a quoted label or an opening bracket between
+ * ("the 'word' (").
+ *
+ * Deliberately not a marker: a bare word, a citation in brackets, or any word at
+ * all in a sentence that happens to contain "verb" further away. Those stay
+ * form claims, and a form claim is still settled by the written form.
+ */
+const LEXEME_FRAME =
+  /(?:^|[^\p{L}\p{N}])(?:the\s+)?(?:verb|noun|adjective|adverb|participle|preposition|conjunction|particle|pronoun|article|numeral|term|lexeme|word)\s*['"“”‘’(\[]?\s*$/iu
+
+/** How much text before a span may hold the lexical-category marker. */
+const LEXEME_WINDOW = 40
+
+/**
+ * `aiv-12`. Frames that offer a quotation as a re-presentation rather than as
+ * the verse's own words: "in effect, …", "paraphrasing the verse, …", "words to
+ * the effect of …", "condensed: …". The claim is then about which words were
+ * used, not about their order or about the particles between them.
+ *
+ * This is a classification, not a relaxation: the paraphrase check still
+ * requires every printed word to occur in the verse.
+ */
+const PARAPHRASE_FRAME =
+  /\b(?:paraphras\w*|re-?phras\w*|in\s+effect|essentially|roughly|approximately|words\s+to\s+the\s+effect|condens\w*|compress\w*|abbreviat\w*|reorder\w*)\b[^.!?]{0,40}$/iu
+
+/** How much text before a span may hold the paraphrase marker. */
+const PARAPHRASE_WINDOW = 90
+
+/** Does the prose introduce this span as a lexeme citation? */
+function namesLexeme(text: string, span: { start: number }): boolean {
+  return LEXEME_FRAME.test(text.slice(Math.max(0, span.start - LEXEME_WINDOW), span.start))
+}
+
+/** Does the prose offer this span as a paraphrase rather than a quotation? */
+function isParaphrase(text: string, span: { start: number }): boolean {
+  return PARAPHRASE_FRAME.test(text.slice(Math.max(0, span.start - PARAPHRASE_WINDOW), span.start))
+}
+
+
+/**
  * Verbs that introduce a quotation. "Romans 3:24 says, …" and "John 1:2 reads
  * …" assert that the words are in that verse; "cf. Acts 1:19" and "echoes John
  * 1:1" only point at a parallel. The distinction decides whether a quotation
@@ -477,14 +525,17 @@ export function quoteClaims(
       const inStudyVerse =
         options.singleTokenRef !== null &&
         options.studyForms.some((form) => formsMatch(span.script, form, span.text))
+      // `aiv-12`: "the verb ἀγαπάω", "the 'word' (λόγος)" cite a lexeme; a bare
+      // word in prose is still a presence claim about the written form.
+      const lexemeFrame = namesLexeme(text, span)
       claims.push({
-        id: nextId(field, 'lexical-form'),
+        id: nextId(field, lexemeFrame ? 'lexical-lemma' : 'lexical-form'),
         surface,
         kind: 'lexical',
         field,
         text: span.text,
         span: [span.start, span.end],
-        asserted: 'form',
+        asserted: lexemeFrame ? 'lexeme' : 'form',
         verse: inStudyVerse ? options.singleTokenRef! : (ref ?? options.singleTokenRef ?? ''),
         language: options.singleTokenLanguage,
         form: span.text,
@@ -503,6 +554,7 @@ export function quoteClaims(
       bound: ref !== null,
       script: span.script,
       ...(framed ? { framed: true } : {}),
+      ...(isParaphrase(text, span) ? { mode: 'paraphrase' as const } : {}),
     })
   }
   return claims
@@ -673,13 +725,18 @@ function wordStudyClaims(
           script,
         })
       } else {
+        // `aiv-12`. A word study's header names the entry the study is about,
+        // so it is a lexeme claim: Jude 1:21's study on ἀγάπη may print the
+        // verse's ἀγάπῃ, and Ephesians 1:15's header `ἅγιοι` is the lexicon's
+        // citation form of the verse's ἁγίους. Settling either needs the
+        // corpus's filing, not a comparison of the two spellings.
         claims.push({
-          id: nextId(field, 'lexical-form'),
+          id: nextId(field, 'lexical-lemma'),
           surface: 'aiv',
           kind: 'lexical',
           field: `${field}.word`,
           text: alternative,
-          asserted: 'form',
+          asserted: 'lexeme',
           verse: ctx.reference,
           language: ctx.language,
           form: alternative,
