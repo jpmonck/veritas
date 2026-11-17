@@ -205,7 +205,23 @@ The `translation` column was unchanged on both.
 
 ## Live verification
 
-Both the five Song rows and the six Luke hashes are data, not code: the
-deployment at `073a43b` already reads this database. Verified from served
-bytes at `https://www.veritasapp.au/api/translation/ai` — see the task report
-for the exact responses and the deployment id.
+Deployment `dpl_DsguWFaoPRWjZiwZt52rb7bSu8Xd` (production, commit
+`ae3fbfce27bc33ad83be93ae47ccd0755ca9df26`, state READY) was polled until
+`READY` after the push. The check is the response body, not the build badge:
+`POST https://www.veritasapp.au/api/translation/ai` with
+`sourceLanguage: "hebrew"`, `translationStyle: "theological"`, `mode: "auto"`,
+`uiLanguage: "en"`:
+
+| reference | HTTP | `cached` | grade | served English |
+| --- | --- | --- | --- | --- |
+| 2:17 | 200 | true | partially_verified | Until the day breathes and the shadows flee, turn, my beloved, be like a gazelle or a young stag on the mountains of Bether. |
+| 5:14 | 200 | true | partially_verified | His hands are rods of gold set with beryl; his belly is a plate of ivory encrusted with sapphires. |
+| 5:15 | 200 | true | partially_verified | His legs are pillars of marble set on bases of pure gold; his appearance is like Lebanon, choice as the cedars. |
+| 5:16 | 200 | true | partially_verified | His mouth is sweetness itself, and he is altogether desirable. This is my beloved, and this is my friend, O daughters of Jerusalem. |
+| 8:14 | 200 | true | partially_verified | Flee, my beloved, and be like a gazelle or a young stag upon the mountains of spices. |
+
+`Song Of Songs 1:18` on the same deployment: **404**, body
+`{"success":false,"error":"Verse out of range","message":"Song Of Songs 1 only has 17 verses. Song Of Songs 1:18 does not exist."}`.
+
+The scratch digest table `public._aiv_song_gap_baseline` was dropped after the
+final comparison; the numbers above are its recorded result.
