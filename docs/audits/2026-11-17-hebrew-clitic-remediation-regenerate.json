@@ -1,13 +1,49 @@
 {
-  "at": "2026-11-17T03:35:57.340Z",
+  "at": "2026-11-17T04:02:04.819Z",
   "class_c_targets": 477,
-  "already_regenerated": 0,
+  "already_regenerated": 3,
   "retry_exhausted": 0,
-  "planned": 3,
-  "regenerated_this_run": 3,
+  "planned": 474,
+  "regenerated_this_run": 474,
   "failed_this_run": 0,
-  "spend_usd_ledger_total": 0.0101,
-  "billed_calls": 3,
+  "spend_usd_ledger_total": 1.2131,
+  "billed_calls": 482,
   "failures": [],
-  "lost_foreign_keys": []
+  "lost_foreign_keys": [
+    {
+      "id": "1392bd5f-2343-41b3-b1f0-fb9851524ed8",
+      "reference": "Exodus 32:27",
+      "keys": [
+        "envelope_salvage"
+      ]
+    },
+    {
+      "id": "2cf3fd92-770e-495a-a658-ce199fa77c42",
+      "reference": "1 Kings 1:17",
+      "keys": [
+        "envelope_salvage"
+      ]
+    },
+    {
+      "id": "869401c8-227f-435e-9296-4a2fab5ac606",
+      "reference": "2 Kings 6:28",
+      "keys": [
+        "envelope_salvage"
+      ]
+    },
+    {
+      "id": "dc6bd845-6d3b-48d6-a506-d21fcc0d1583",
+      "reference": "Isaiah 53:8",
+      "keys": [
+        "uiLanguage"
+      ]
+    },
+    {
+      "id": "e70ad2a9-0db2-40a3-bd73-0469bd32c6bf",
+      "reference": "Ruth 3:17",
+      "keys": [
+        "envelope_salvage"
+      ]
+    }
+  ]
 }

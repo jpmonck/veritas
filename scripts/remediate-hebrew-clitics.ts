@@ -108,6 +108,14 @@ const GENERATION_OWNED_KEYS = new Set([
   'originalTextDerivation',
 ])
 
+/**
+ * Metadata keys that a regeneration legitimately supersedes: restoring them
+ * would describe the *new* prose with the *old* prose's provenance. Reported,
+ * never restored. `envelope_salvage` marked prose salvaged from a raw JSON
+ * envelope; `uiLanguage` duplicates the `ui_language` column nothing reads.
+ */
+const KNOWN_OBSOLETE_KEYS = new Set(['envelope_salvage', 'uiLanguage'])
+
 type Classification = 'b' | 'c'
 
 interface AuditUnit {
@@ -760,9 +768,22 @@ async function regenerateRow(
     }
   }
 
-  // A foreign metadata key that the route's upsert dropped is restored, so a
-  // concurrent verification annotation cannot be lost silently. Normally empty.
-  const lost = Object.keys(before).filter((key) => !GENERATION_OWNED_KEYS.has(key) && !(key in (after.metadata ?? {})))
+  // A foreign metadata key that the route's upsert dropped. Two keys are known
+  // obsolete and deliberately not restored, because restoring them would state
+  // something false about the new prose:
+  //  - `envelope_salvage` described prose salvaged from a raw JSON envelope;
+  //    this regeneration replaced that prose, so the marker no longer applies.
+  //  - `metadata.uiLanguage` duplicates the `ui_language` column, which is what
+  //    every reader and query uses; nothing reads the metadata copy.
+  // Any *other* lost key is restorable and is restored after the loop, so a
+  // concurrent verification write cannot be dropped silently.
+  const dropped = Object.keys(before).filter(
+    (key) => !GENERATION_OWNED_KEYS.has(key) && !(key in (after.metadata ?? {})),
+  )
+  const obsolete = dropped.filter((key) => KNOWN_OBSOLETE_KEYS.has(key))
+  const lost = dropped
+    .filter((key) => !KNOWN_OBSOLETE_KEYS.has(key))
+    .map((key) => ({ key, value: before[key] }))
 
   return {
     ok: true,
@@ -772,12 +793,40 @@ async function regenerateRow(
       originalTextChanged: true,
       translationChanged: after.translation !== row.translation,
       sourceTextHash: sourceTextHash(after.original_text ?? ''),
-      lostKeys: lost,
+      restoredKeys: lost.map((entry) => entry.key),
+      obsoleteKeysDropped: obsolete,
+      lostValues: lost,
       tokensBefore: (row.original_text ?? '').trim().split(/\s+/).filter(Boolean).length,
       tokensAfter: (after.original_text ?? '').trim().split(/\s+/).filter(Boolean).length,
       attempt,
     },
   }
+}
+
+/**
+ * Restore non-generation metadata keys the route's upsert dropped, under the
+ * same compare-and-swap used by the restamp: the UPDATE only lands while
+ * `metadata` is exactly what was read.
+ */
+async function restoreKeys(
+  supabase: SupabaseClient,
+  id: string,
+  values: Array<{ key: string; value: unknown }>,
+): Promise<boolean> {
+  if (values.length === 0) return true
+  const [current] = await fetchRowsByIds(supabase, [id])
+  if (!current) return false
+  const before = { ...(current.metadata ?? {}) }
+  const metadata = { ...before }
+  for (const entry of values) metadata[entry.key] = entry.value
+  const { data, error } = await supabase
+    .from('cached_translations')
+    .update({ metadata } as never)
+    .eq('id', id)
+    .eq('metadata', canonicalJson(before) as never)
+    .select('id')
+  if (error) return false
+  return Array.isArray(data) && data.length === 1
 }
 
 async function regenerate(): Promise<void> {
@@ -849,7 +898,8 @@ async function regenerate(): Promise<void> {
   if (sample && sample > 0) console.log(`\nSAMPLE RUN: ${planned.length} row(s), paid, then stop`)
 
   const failures: Array<{ id: string; reference: string; error: string }> = []
-  const reportedLostKeys: Array<{ id: string; reference: string; keys: string[] }> = []
+  const reportedLostKeys: Array<{ id: string; reference: string; keys: string[]; restored: boolean }> = []
+  const obsoleteDrops: Array<{ id: string; reference: string; keys: string[] }> = []
   let completed = 0
   let failed = 0
   let spend = spendReport.usd
@@ -909,8 +959,22 @@ async function regenerate(): Promise<void> {
 
       if (outcome?.ok) {
         completed += 1
-        const lost = (outcome.detail?.lostKeys as string[] | undefined) ?? []
-        if (lost.length > 0) reportedLostKeys.push({ id: row.id, reference: row.reference, keys: lost })
+        const lost = (outcome.detail?.lostValues as Array<{ key: string; value: unknown }> | undefined) ?? []
+        const obsolete = (outcome.detail?.obsoleteKeysDropped as string[] | undefined) ?? []
+        if (lost.length > 0) {
+          // A key this script does not own was not generation-owned and is not
+          // a known-superseded marker: put it back.
+          const restored = await restoreKeys(supabase, row.id, lost)
+          reportedLostKeys.push({
+            id: row.id,
+            reference: row.reference,
+            keys: lost.map((entry) => entry.key),
+            restored,
+          })
+        }
+        if (obsolete.length > 0) {
+          obsoleteDrops.push({ id: row.id, reference: row.reference, keys: obsolete })
+        }
       } else {
         failed += 1
         failures.push({ id: row.id, reference: row.reference, error: outcome?.error ?? 'unknown failure' })
@@ -934,7 +998,16 @@ async function regenerate(): Promise<void> {
     console.log(`measured $${perRow.toFixed(5)}/row this run (audit rate $${AUDIT_USD_PER_ROW})`)
   }
   for (const entry of reportedLostKeys) {
-    console.log(`WARNING ${entry.reference}: regeneration dropped foreign metadata key(s) ${entry.keys.join(', ')}`)
+    console.log(
+      `WARNING ${entry.reference}: regeneration dropped foreign metadata key(s) ${entry.keys.join(', ')}; ` +
+        `${entry.restored ? 'restored under a compare-and-swap' : 'RESTORE FAILED'}`,
+    )
+  }
+  for (const entry of obsoleteDrops) {
+    console.log(
+      `NOTE ${entry.reference}: dropped superseded provenance key(s) ${entry.keys.join(', ')} ` +
+        '(they described prose the regeneration replaced; not restored)',
+    )
   }
 
   writeFileSync(
@@ -952,6 +1025,7 @@ async function regenerate(): Promise<void> {
         billed_calls: spendReport.callsRecorded,
         failures,
         lost_foreign_keys: reportedLostKeys,
+        superseded_keys_dropped: obsoleteDrops,
       },
       null,
       2,
