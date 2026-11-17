@@ -2,20 +2,39 @@ import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { LexiconBrowser } from '@/components/lexicon-browser'
 import { pageMetadata } from '@/lib/seo'
+import { loadLexiconIndex } from '@/lib/seo/lexicon-index'
+import { LexiconIndex } from './lexicon-index'
+
+/**
+ * The index below the browser is read from the corpus through Next's data
+ * cache for ten minutes (`lib/seo/lexicon-index.ts`). Entry ids and frequency
+ * counts only change when a lexicon import runs, and the read is three small
+ * indexed queries.
+ */
 
 export const metadata: Metadata = pageMetadata({
   // "Lexicon — Veritas ex omnia" is the page's internal name. The words people
-  // search for are the languages and the works, so those are the title.
-  title: 'Hebrew, Aramaic and Greek lexicon — Strong\'s, BDB, TBESH | Veritas',
+  // search for are the languages and the works, so those are the title. The
+  // Strong's clause is scoped to the three languages it actually describes:
+  // Latin is served from the Clementine Vulgate and has no Strong's number or
+  // morphology, so it is named separately rather than folded into that list.
+  title: 'Hebrew, Aramaic and Greek Strong\'s lexicon, plus Latin from the Vulgate | Veritas',
   description:
-    'Every biblical word by Strong\'s number, with lemma, transliteration, sound and gloss: 41,678 entries from BDB, TBESH, Gesenius, TBESG and Strong\'s, plus the passages where each word occurs.',
+    '14,462 biblical-word entries in Hebrew, Aramaic, Greek and Latin: lemma, transliteration, sound and gloss. Strong\'s, BDB, TBESH, Gesenius and TBESG for the original languages; Latin words from the Clementine Vulgate, which has no Strong\'s numbers or morphology.',
   path: '/lexicon',
 })
 
-export default function LexiconPage() {
+export default async function LexiconPage() {
+  const groups = await loadLexiconIndex()
+
   return (
-    <Suspense fallback={<div className="min-h-screen bg-background pt-20" />}>
-      <LexiconBrowser />
-    </Suspense>
+    <>
+      <Suspense fallback={<div className="min-h-screen bg-background pt-20" />}>
+        <LexiconBrowser />
+      </Suspense>
+      {/* Server-rendered links to the most frequent entries: the page's crawl
+          demand. It renders nothing when the corpus read failed. */}
+      <LexiconIndex groups={groups} />
+    </>
   )
 }
