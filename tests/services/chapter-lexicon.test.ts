@@ -517,6 +517,62 @@ describe('fullGloss', () => {
   })
 })
 
+describe('apparatus stored inside the head line', () => {
+  // A minority of records write the whole entry on one line, so reading the
+  // head *line* was not enough: the card published the cognate note, the
+  // cross-reference and the Strong's/BDB fields. Census 2026-11-18: 13 of
+  // 8,724 Hebrew rows; no Greek or Aramaic row.
+  const OBJECT_MARKER =
+    '[Obj.]\n\nsign of the definite direct object, not translated in English but generally preceding and indicating the accusative Aramaic equivalent: yat (יָת "whom" H3487) Variants: - H0853 = ⇒ H0853 Strong\'s Definition: self,even,namely properly,(but generally used to point out more definitely the object of a verb or preposition,or) Usage: [as such unrepresented in English]. BDB: the, prefixed as a rule only to nouns that are mark of the accusative definite base 84 root I'
+
+  it('cuts the card gloss at the first apparatus clause on the head line', async () => {
+    const { fullGloss, shortGloss } = await import('@/lib/services/chapter-lexicon')
+
+    // H853 אֵת — 464 characters were served as the hover card's gloss.
+    expect(fullGloss(OBJECT_MARKER)).toBe(
+      'sign of the definite direct object, not translated in English but generally preceding and indicating the accusative',
+    )
+    // The chip already stopped at six words, so it read correctly before and
+    // must not move now.
+    expect(shortGloss(OBJECT_MARKER)).toBe('sign of the definite direct object')
+  })
+
+  it('cuts a part record’s Variants tail from the card gloss', async () => {
+    const { fullGloss } = await import('@/lib/services/chapter-lexicon')
+
+    expect(
+      fullGloss('[the]\n\nPrefix hé article: "the" for a subject, not object Variants: - H9009 = ⇒ H9009'),
+    ).toBe('Prefix hé article: "the" for a subject, not object')
+  })
+
+  it('stops the chip where it used to publish the literal word "Variants"', async () => {
+    const { shortGloss } = await import('@/lib/services/chapter-lexicon')
+
+    // H9014 / H9011 / H9015 / H9016 put the marker inside the six-word budget,
+    // so the chip itself read "… links words Variants: -".
+    expect(shortGloss('Punctuation Maqqef: links words Variants: - H9014 = ⇒ H9014')).toBe(
+      'Punctuation Maqqef: links words',
+    )
+    expect(shortGloss('Suffix hé – directional: "towards" Variants: - H9011 = ⇒ H9011')).toBe(
+      'Suffix hé – directional: "towards"',
+    )
+  })
+
+  it('falls through to the sense when the head line opens with apparatus', async () => {
+    const { fullGloss } = await import('@/lib/services/chapter-lexicon')
+
+    expect(fullGloss('Variants: - H9003 = ⇒ H9003\n\nin/on/with')).toBe('in/on/with')
+  })
+
+  it('publishes the stored text rather than a blank when apparatus is all it has', async () => {
+    const { fullGloss } = await import('@/lib/services/chapter-lexicon')
+
+    // No such row exists (0 of 15,064), but the failure mode to avoid is a
+    // blank card beside a real Strong's number, not the apparatus itself.
+    expect(fullGloss('Variants: - H9003 = ⇒ H9003').length).toBeGreaterThan(0)
+  })
+})
+
 describe('morphemeGloss', () => {
   // These definitions are the live `hebrew_words` rows Genesis 1:1 serves, as
   // the chapter and verse-unit routes read them on 2026-11-18.

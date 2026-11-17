@@ -176,6 +176,26 @@ const MORPHEME_EQUIVALENT = /\s+(?:Aramaic|Hebrew)\s+(?:equivalent|of)\b.*$/i
 const MORPHEME_NUMBERED = /\s+\d+[a-z]?\).*$/i
 
 /**
+ * Apparatus that sits *inside* the head line, not under it.
+ *
+ * Most records put the cross-reference tail on its own line, where reading the
+ * head line already excludes it. A minority write the whole entry on one line:
+ * the object marker (`H853`, 464 characters of cognate note, `Variants:`,
+ * `Strong's Definition:`, `Usage:` and `BDB:` after a 118-character sense) and
+ * the part records `H9008`–`H9019` (`Prefix hé article: "the" … Variants: -
+ * H9009 = ⇒ H9009`). `cutGloss` reads one line and the `|` field boundary, so
+ * those thirteen Hebrew rows published the dump as the card's gloss — the same
+ * defect `morphemeGloss` was added for, one level up. Census 2026-11-18: 13 of
+ * 8,724 Hebrew rows, 0 of 5,699 Greek, 0 of 641 Aramaic; no row blanks, because
+ * every one of them keeps its sense before the first marker.
+ *
+ * The leading `(?:^|\s)` lets one expression serve both the "cut from here"
+ * search and the "this line opens with apparatus" check.
+ */
+const INLINE_APPARATUS =
+  /(?:^|\s)(?:Aramaic|Hebrew)\s+(?:equivalent|of)\b|(?:^|\s)(?:Variants|Strong's Definition|Usage|BDB)\s*:/i
+
+/**
  * The chapter chip's gloss: the headword sense, cut to six words, with the
  * lexicon's apparatus and an unclosed bracket removed. Use `fullGloss` for a
  * surface that is not budget-bound by the chapter payload.
@@ -227,16 +247,18 @@ export function fullGloss(definition: string): string {
  * read on a surface that is smaller than either chip or card: the part's own
  * line under the word, plus the hover card's list. `shortGloss`'s six-word
  * budget cuts a real morphology note mid-phrase ("Prefix hé article: \"the\"
- * for a subject, not object" becomes "… for a"), and `fullGloss` alone still
- * leaks the cross-reference tail when the head line *is* the apparatus
- * (`[the]` opens the record's article entry, whose second line ends
- * `Variants: - H9009 = ⇒ H9009`).
+ * for a subject, not object" becomes "… for a"), so the part needs the head
+ * sense whole rather than the chip's cut.
  *
- * So this is the third shape, and it is the same treatment rather than a
- * second parser: the head line, the `|`/`;`/bracket boundaries and
- * `repairBrackets` all come from `cutGloss`; the only addition is removing the
- * apparatus clauses that sit *on* that line. Every published word is in the
- * stored record — nothing is paraphrased or invented.
+ * `cutGloss` now removes the apparatus clauses that sit *on* the head line, so
+ * this shape and the card's differ only in the six-word budget and in the
+ * brackets a part skips (`[the]` opens the article record; `cutGloss` already
+ * skips it). The line-level pass below stays because `withMorphemeGloss` is
+ * also applied to rows a future serialiser builds itself, and because the
+ * fallbacks must be explicit: a part with stored text is never blanked.
+ *
+ * Every published word is in the stored record — nothing is paraphrased or
+ * invented.
  *
  * A record whose head is a bare reference ("Kue; hope; collection") keeps it:
  * the Strong's number is right and the entry really is that thin.
@@ -285,6 +307,26 @@ export function withMorphemeGloss(
   })
 }
 
+/** True when the line starts with a field label rather than a sense. */
+function opensWithApparatus(line: string): boolean {
+  const match = INLINE_APPARATUS.exec(line)
+  return Boolean(match && match.index === 0)
+}
+
+/**
+ * Cut a head line at its first apparatus clause.
+ *
+ * A line that is *only* apparatus is returned unchanged: publishing a field
+ * dump is wrong, but blanking a word that has stored text is worse — the reader
+ * then sees "no gloss stored" beside a real entry. No such row exists in the
+ * corpus (0 of 15,064), so this is a guard, not a shape.
+ */
+function cutInlineApparatus(text: string): string {
+  const match = INLINE_APPARATUS.exec(text)
+  if (!match || match.index === 0) return text
+  return text.slice(0, match.index).trim() || text
+}
+
 function cutGloss(definition: string, maxWords: number): string {
   // The stored definition opens with the headword gloss on a line of its own;
   // the lines under it hold cognate and grammar apparatus ("king Aramaic of
@@ -297,9 +339,13 @@ function cutGloss(definition: string, maxWords: number): string {
     .map((line) => line.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
   // A bracketed grammar note ("[Obj.]", "[?]", "[emph.?]") is not a gloss; the
-  // sense follows on the next line.
-  const line = lines.find((line) => !/^\[[^\]]*\]$/.test(line)) ?? lines[0] ?? ''
-  const segment = line.split('|')[0].trim()
+  // sense follows on the next line. The same holds for a line that opens with
+  // apparatus ("Variants: - H9003 = ⇒ H9003"): the head sense is under it.
+  const line =
+    lines.find((candidate) => !/^\[[^\]]*\]$/.test(candidate) && !opensWithApparatus(candidate)) ??
+    lines[0] ??
+    ''
+  const segment = cutInlineApparatus(line.split('|')[0].trim())
   const etymology = segment.indexOf(');')
   const leading = etymology >= 0 ? segment.slice(0, etymology) : ''
   const after = etymology >= 0 ? segment.slice(etymology + 2) : ''
