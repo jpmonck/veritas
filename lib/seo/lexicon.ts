@@ -56,11 +56,18 @@ const LANGUAGE_LABEL: Record<LexiconLanguage, string> = {
  * earns its space where the whole comma-run ("…, judges, mighty ones") would
  * be truncated mid-word by the search engine anyway. The full definition is in
  * the description and on the page; nothing here invents a sense.
+ *
+ * The stored `definition` is not always a gloss. Greek rows carry Strong's
+ * tail sections (`| KJV: … | Derivation: …`), Hebrew rows sometimes carry the
+ * editorial apparatus (`§ 1) … Variants: … BDB: …`) and Latin rows are a
+ * sentence of prose. None of that belongs in a title, so it is cut at the
+ * marker rather than truncated mid-section.
  */
 export function headGloss(definition: string, max = 60): string {
-  const senses = definition
+  const senses = glossSource(definition)
     .split(/[,;]/)
-    .map((sense) => sense.trim())
+    .map((sense) => sense.replace(/(?:^|\s)\d+\)\s*/g, ' ').trim())
+    .map(firstSentence)
     .filter(Boolean)
   if (senses.length === 0) return ''
 
@@ -73,12 +80,53 @@ export function headGloss(definition: string, max = 60): string {
   return clip(out, max)
 }
 
+/** Known abbreviations that a sentence split must not treat as a full stop. */
+const ABBREVIATION = /(?:^|\s)(?:i\.e|e\.g|cf|etc|vs|viz|no|vol|pp)$/i
+
+/**
+ * Everything before the first section marker.
+ *
+ * Order matters only in that `|` is the widest boundary: when a row has both,
+ * the tail sections are what need to go first.
+ */
+function glossSource(definition: string): string {
+  return definition
+    .split('|')[0]
+    .split('§')[0]
+    .split(/Variants:|Strong's Definition:|Usage:|BDB:|Derivation:/)[0]
+}
+
+/** "Flesh. John 1:14" is a first sense plus a citation, not one sense. */
+function firstSentence(text: string): string {
+  const [head] = text.split(/\.\s+/)
+  if (!head || head === text) return text
+  return ABBREVIATION.test(head) ? text : head
+}
+
 function clip(text: string, max: number): string {
   const clean = text.replace(/\s+/g, ' ').trim()
   if (clean.length <= max) return clean
   const cut = clean.slice(0, max - 1)
   const boundary = cut.lastIndexOf(' ')
-  return `${(boundary > max * 0.6 ? cut.slice(0, boundary) : cut).trimEnd()}…`
+  let out = (boundary > max * 0.6 ? cut.slice(0, boundary) : cut).trimEnd()
+
+  // Never leave an opened parenthesis dangling: "something said (including the…"
+  // reads as broken markup. Drop the whole parenthetical instead, and skip the
+  // ellipsis because the sense before it is complete.
+  let droppedParenthetical = false
+  while (openParens(out) > 0) {
+    const open = out.lastIndexOf('(')
+    if (open <= 0) break
+    out = out.slice(0, open).trimEnd().replace(/[,;:]$/, '')
+    droppedParenthetical = true
+  }
+  if (openParens(out) > 0 || droppedParenthetical) return out
+
+  return `${out}…`
+}
+
+function openParens(text: string): number {
+  return text.split('(').length - text.split(')').length
 }
 
 /**

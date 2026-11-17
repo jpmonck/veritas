@@ -58,6 +58,35 @@ describe('headGloss', () => {
     expect(gloss.endsWith('…')).toBe(true)
     expect(gloss).not.toContain('  ')
   })
+
+  it('drops the Strong tail sections rather than truncating them', () => {
+    expect(
+      headGloss(
+        'something said (including the thought); by implication, a topic | KJV: account, cause | Derivation: from G3004',
+        34,
+      ),
+    ).toBe('something said')
+  })
+
+  it('takes the first sentence of a prose gloss', () => {
+    expect(headGloss('Flesh. John 1:14 The Word became flesh.', 60)).toBe('Flesh')
+  })
+
+  it('does not split on an abbreviation', () => {
+    expect(headGloss('love, i.e. affection or benevolence', 60)).toBe(
+      'love, i.e. affection or benevolence',
+    )
+  })
+
+  it('removes sense enumerators from the stored apparatus', () => {
+    expect(headGloss('instruction 1) law, direction', 60)).toBe('instruction law, direction')
+  })
+
+  it('stops at the editorial apparatus', () => {
+    expect(headGloss('king Aramaic of melekh § 1) king Variants: - H4430', 60)).toBe(
+      'king Aramaic of melekh',
+    )
+  })
 })
 
 describe('lexiconTitle', () => {
