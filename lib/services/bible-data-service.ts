@@ -1684,11 +1684,13 @@ export class BibleDataService {
   }
 
   /**
-   * Fetch the child rows for this read's fused occurrences in one batched read.
+   * Fetch the child rows for this read's occurrences in one batched read.
    *
-   * Only a row whose `hebrew_word_id` is explicitly null qualifies. Words that
-   * resolve to a single lemma keep exactly the shape they had, and a caller row
-   * that does not carry the column (an older fixture) cannot trigger a query.
+   * A row qualifies when it carries an id and can have a source-named split:
+   * an unlinked row (the 5,951 bound chains) or a linked row whose form still
+   * contains a `/` (Genesis 1:1's `בְּ/רֵאשִׁית`). A single unbroken linked form
+   * has no children, so it is not queried; a caller row that does not carry the
+   * columns (an older fixture) cannot trigger a query either.
    * A failed read degrades to no breakdown rather than failing the verse: the
    * surface form is still authoritative and no gloss is invented.
    */
@@ -1698,7 +1700,9 @@ export class BibleDataService {
   ): Promise<Map<string, HebrewMorphemeReading[]>> {
     const ids: string[] = [];
     for (const row of rows) {
-      if (row.hebrew_word_id === null && typeof row.id === 'string' && row.id.length > 0) {
+      if (typeof row.id !== 'string' || row.id.length === 0) continue;
+      const form = typeof row.form === 'string' ? row.form : '';
+      if (form.includes('/') || row.hebrew_word_id === null) {
         ids.push(row.id);
       }
     }

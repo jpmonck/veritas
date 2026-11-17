@@ -225,7 +225,13 @@ async function loadHebrewRows(
         contextWindow: asText(item.context_window),
         textBase: null,
         occurrenceId,
-        needsMorphemes: options.withMorphemes && item.hebrew_word_id === null && occurrenceId.length > 0,
+        // An unlinked row is a bound chain the source splits; a linked row can
+        // still carry a split where the form contains `/` (`בְּ/רֵאשִׁית`).
+        // A single unbroken linked form has no children, so it is not queried.
+        needsMorphemes:
+          options.withMorphemes &&
+          occurrenceId.length > 0 &&
+          (form.includes('/') || item.hebrew_word_id === null),
       })
     }
     if (batch.length < 1000) break

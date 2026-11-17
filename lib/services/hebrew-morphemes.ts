@@ -11,8 +11,13 @@ import type { HebrewMorphemeReading } from '@/lib/schemas/theological'
  * `morpheme_index`. Before this module the reader keyed only on
  * `hebrew_word_id`, so every one of those rows rendered as a bare form.
  *
- * The read is batched: a chapter hands over all of its unlinked occurrence ids
- * and receives one query per `MAX_IDS_PER_QUERY` slice, never one query per
+ * A *linked* occurrence can carry child rows too. The link names one word, and
+ * the source can still write a boundary inside it (`בְּ/רֵאשִׁית`, H7225); the
+ * prefix row is then a part the head gloss does not mention. Both cases read
+ * through this module, and the presence of children never hides the head word.
+ *
+ * The read is batched: a chapter hands over the occurrence ids it needs and
+ * receives one query per `MAX_IDS_PER_QUERY` slice, never one query per
  * word. N+1 here would be a chapter-sized regression, not a micro-optimisation.
  *
  * Honesty rule: only `state = 'linked'` may carry a `definition`, and it comes

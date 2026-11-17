@@ -5,6 +5,7 @@ import {
   driftedOccurrences,
   hebrewConsonants,
   planMorphemeRows,
+  reconstructsForm,
   splitFusedForm,
   type LexiconLookup,
 } from '@/scripts/lib/hebrew-morphemes'
@@ -171,6 +172,104 @@ describe('refusing to claim an absence the data does not show', () => {
     const classified = classifySplit(split, lookup({}))
     expect(classified.state).toBe('unresolved')
     expect(classified.components.every((component) => component.hebrewWordId === null)).toBe(true)
+  })
+})
+
+describe('splitFusedForm with allowLexicalStem', () => {
+  const linked = { allowLexicalStem: true }
+
+  it('splits a prefixed word into its prefix and the lemma it is already linked to', () => {
+    const split = splitFusedForm('בְּ/רֵאשִׁית', 'HR/Ncfsa', linked)
+    expect(split.kind).toBe('clitic_stem')
+    expect(split.stemIndex).toBe(2)
+    expect(split.components.map((component) => component.role)).toEqual(['preposition', 'lexical'])
+    expect(split.components.map((component) => component.candidateStrongs)).toEqual(['H9003', null])
+    expect(split.components.map((component) => component.surface)).toEqual(['בְּ', 'רֵאשִׁית'])
+  })
+
+  it('splits the article and a two-prefix chain', () => {
+    expect(splitFusedForm('הַ/שָּׁמַ֖יִם', 'HTd/Ncmpa', linked).components.map((c) => c.candidateStrongs)).toEqual([
+      'H9009',
+      null,
+    ])
+    expect(splitFusedForm('כְּ/רֵאשִׁית', 'HR/Ncfsa', linked).components[0]?.candidateStrongs).toBe('H9004')
+    expect(splitFusedForm('וּ/בְ/רֵאשִׁית', 'HC/R/Ncfsa', linked).components.map((c) => c.candidateStrongs)).toEqual([
+      'H9002',
+      'H9003',
+      null,
+    ])
+  })
+
+  it('defers a chain with no stem, whose head word is one of the bound parts', () => {
+    // `וְ/אֵת` is a real boundary and a complete part list — but the word the
+    // reader was already given (H853 אֵת) is one of the bound components, so
+    // the parts are not anchored by the row's own lemma. Writing them would be
+    // a second, independent claim about where the head is. Deferred, counted.
+    const split = splitFusedForm('וְ/אֵ֥ת', 'HC/To', linked)
+    expect(split.kind).toBe('deferred')
+    expect(split.note).toContain('no lexical stem')
+  })
+
+  it('folds the dagesh-carrying preposition to the same prefix', () => {
+    const split = splitFusedForm('בַּ/יּוֹם', 'HRd/Ncmsa', linked)
+    expect(split.kind).toBe('clitic_stem')
+    expect(split.components[0]).toMatchObject({ role: 'preposition', candidateStrongs: 'H9003', morphCode: 'HRd' })
+  })
+
+  it('attaches the stem to the occurrence’s own link, not a number derived from the surface', () => {
+    const split = splitFusedForm('בְּ/רֵאשִׁית', 'HR/Ncfsa', linked)
+    const classified = classifySplit(split, {
+      ...lookup(HEBREW_CLITICS),
+      stemWordId: 'id-h7225',
+    })
+    expect(classified.state).toBe('morpheme_linked')
+    expect(classified.components.map((component) => component.hebrewWordId)).toEqual(['id-beth', 'id-h7225'])
+  })
+
+  it('defers a vav directly before the stem instead of guessing H9001', () => {
+    // The code writes `C` for both the verbal and the conjunctive vav, and the
+    // written vowel is not a discriminator: 6,662 rows spell וְ before a verb
+    // and 796 spell וַ before a noun (measured 2026-11-18).
+    const split = splitFusedForm('וַ/יַּ֤רְא', 'HC/Vqw3ms', linked)
+    expect(split.kind).toBe('deferred')
+    expect(split.components).toEqual([])
+    expect(split.note).toContain('H9001')
+  })
+
+  it('defers a pronominal suffix rather than using the object series on a noun', () => {
+    const split = splitFusedForm('אָחִֽי/ךָ', 'HNcmsc/Sp2ms', linked)
+    expect(split.kind).toBe('deferred')
+    expect(split.note).toContain('possessive')
+  })
+
+  it('defers a component whose written surface does not spell its role', () => {
+    // The tagger uses `R` for whole prepositions (`נֶגְדָ/ה`) and `C` for whole
+    // words (`וְ/אִם`). Splitting those would attach a prefix that is not
+    // written.
+    expect(splitFusedForm('נֶגְדָ/ה', 'HR/Sd', linked).kind).toBe('deferred')
+    expect(splitFusedForm('לְ/עַנּ֑וֹת', 'HC/Ncfsa', linked).kind).toBe('deferred')
+    const wholeWord = splitFusedForm('וְ/אִם', 'HC/C', linked)
+    expect(wholeWord.kind).toBe('deferred')
+    expect(wholeWord.note).toContain('no lexical stem')
+  })
+
+  it('defers a row that is only a stem', () => {
+    const split = splitFusedForm('יְהוּדִ֔ית', 'HNp', linked)
+    expect(split.kind).toBe('deferred')
+    expect(split.note).toContain('no bound prefix')
+  })
+})
+
+describe('reconstructsForm', () => {
+  it('accepts parts that join back to the stored form exactly', () => {
+    const split = splitFusedForm('בְּ/רֵאשִׁית', 'HR/Ncfsa', { allowLexicalStem: true })
+    expect(reconstructsForm(split.components, 'בְּ/רֵאשִׁית')).toBe(true)
+  })
+
+  it('rejects a part list that loses or reorders a slice', () => {
+    const split = splitFusedForm('בְּ/רֵאשִׁית', 'HR/Ncfsa', { allowLexicalStem: true })
+    expect(reconstructsForm(split.components, 'בְּ/רֵאשִׁ֖ית')).toBe(false)
+    expect(reconstructsForm(split.components.slice(1), 'בְּ/רֵאשִׁית')).toBe(false)
   })
 })
 

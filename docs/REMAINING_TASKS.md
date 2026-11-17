@@ -52,7 +52,7 @@ deferred on a statistic that did not exist; the deferral is re-evaluated below.
 
 ## Remaining
 
-### 1. Hebrew occurrence lexicon links 🟢 (applied and consumed 2026-11-13)
+### 1. Hebrew occurrence lexicon links 🟢 (applied and consumed 2026-11-13; linked forms split 2026-11-18)
 5,951 rows across 4,802 verses have no `hebrew_word_id`.
 
 Measured on 2026-10-27 with `npx tsx scripts/backfill-hebrew-morphemes.ts --dry-run`
@@ -112,13 +112,27 @@ with the anon key: the REST read of `hebrew_occurrence_morphemes` with the
 embedded `hebrew_words(strongs_number, lemma, definition)` join returns HTTP 200,
 and RLS is enabled with no client write policy.
 
-**Residual, measured 2026-11-17:** only the 5,951 *unlinked* occurrences were
-classified, so a fused form that *does* carry a `hebrew_word_id` has zero child
-rows and still shows only its head gloss. Genesis 1:1 `בְּ/רֵאשִׁית` is the
-example: `hebrew_word_id` → H7225, no children, so the preposition `בְּ` has no
-part. Extending the backfill to linked occurrences is data work (a new
-classification pass over the remaining ~299k tokens), not a reader wire-up; the
-reader code already renders whatever children exist.
+**Residual closed 2026-11-18 — linked occurrences now split too.** The 5,951
+unlinked rows were the first half only: a fused form that carries a
+`hebrew_word_id` had zero child rows, so Genesis 1:1 `בְּ/רֵאשִׁית` (H7225)
+showed its head gloss with no `בְּ`. The classifier never keyed on
+`hebrew_word_id` — it keys on `hebrew_occurrences.form` (the source writes `/`
+at each boundary) and `morphological_code` — so it extends to linked rows by
+taking exactly one lexical stem, requiring it to be the word the row is already
+linked to, and deferring every shape the code cannot decide (pronoun suffixes,
+vav before a stem, `HNp`-type heads). Fetch gates in the three readers changed
+from `hebrew_word_id === null` to `form.includes('/') || hebrew_word_id === null`;
+no renderer changed, and the head gloss and the parts now render together.
+
+Applied: **Genesis 1–3 (279 occurrences, 588 rows) and the Psalter (2,631
+occurrences, 5,374 rows)** — 2,910 linked occurrences, 5,962 child rows,
+`0` boundary failures, `0` duplicates, re-running the same slice writes the same
+rows. Corpus measurement (`--scope=linked`, dry run): 299,556 linked
+occurrences, **54,724 classifiable** (113,936 child rows), **244,832 deferred**
+with a printed reason, 38,628 stems byte-equal to their lemma and 16,096
+inflections that still reconstruct exactly. The remaining 51,814 occurrences are
+a mechanical `--apply --all` run, deliberately left as a separate decision. See
+`docs/audits/2026-11-18-hebrew-morphemes-linked.md`.
 
 ### 2. Aramaic standalone contiguity 🟢 (explained; union is canonical)
 Measured on 2026-10-27 with `npx tsx scripts/audit-aramaic-contiguity.ts`
@@ -477,7 +491,8 @@ Verified state of the four:
 - `hebrew_occurrence_morphemes` = **11,996 rows over 5,951 occurrences** after the
   2026-11-13 backfill (§1), so no row is left `unclassified` in
   `hebrew_occurrence_lexicon_states` (299,556 `linked`, 5,853 `morpheme_linked`,
-  97 `no_lexicon_entry`, 1 `unresolved`).
+  97 `no_lexicon_entry`, 1 `unresolved`). The table is **17,958 rows** after the
+  2026-11-18 linked pass (5,962 rows over 2,910 linked occurrences; §1).
 - `personal_lexicon_entries.target_key` is a stored generated column, its
   unique index is non-partial, and `anon` reads 0 rows from all three personal
   lexicon tables (`begin; set local role anon; …; rollback;`).
@@ -579,6 +594,28 @@ that output.
 `npm run audit:occurrences -- --lexicon --scope=database` on 2026-11-13 exited 0
 (84s) through the REST path and printed the 5,951 as 5,853 / 97 / 1.
 
+### Linked occurrences: `--scope=linked`, applied 2026-11-18
+
+The same script classifies the rows that already carry a lemma. It writes a child
+row only for a shape that has exactly one lexical stem, that stem is the word the
+row is already linked to, every leading part is a consonant-verified clitic, and
+`reconstructsForm` reproduces the stored form exactly; everything else is
+`deferred` with a printed reason and gets no rows. `--apply` refuses an unbounded
+write unless `--all`, `--book` or `--limit` is given, and the same N is a no-op.
+
+```
+npx tsx scripts/backfill-hebrew-morphemes.ts --scope=linked                     # census, nothing written
+npx tsx scripts/backfill-hebrew-morphemes.ts --scope=linked --book=Genesis --apply
+npx tsx scripts/backfill-hebrew-morphemes.ts --scope=linked --book=Psalms  --apply
+npx tsx scripts/backfill-hebrew-morphemes.ts --scope=linked --apply --all        # not run; see the audit
+```
+
+2026-11-18 census: 299,556 linked occurrences, **54,724 classifiable**
+(113,936 child rows), **244,832 deferred**, `0` boundary failures. Applied:
+Genesis 1–3 and Psalms — 2,910 occurrences, 5,962 child rows. Re-running the
+Genesis 1 slice wrote the same 240 rows and the table stayed at 5,962 / 2,910.
+Record: `docs/audits/2026-11-18-hebrew-morphemes-linked.md`.
+
 ### How to run SQL against this project
 
 `POSTGRES_URL` in `.env.local` is **stale**: `psql` fails with `28P01`
@@ -614,8 +651,9 @@ sent readers back to already-finished work.
 
 1. **Hebrew morphemes — done and served.** `lib/services/chapter-lexicon.ts`,
    `lib/services/verse-unit.ts` and `lib/services/bible-data-service.ts` read
-   `hebrew_occurrence_morphemes` for every occurrence with a null
-   `hebrew_word_id` and attach the parts; `components/chapter-lexicon.tsx` and
+   `hebrew_occurrence_morphemes` for every occurrence that can carry a split —
+   an unlinked row, or a linked row whose `form` contains `/` (since
+   2026-11-18; §1) — and attach the parts; `components/chapter-lexicon.tsx` and
    `components/word-meaning-popover.tsx` render them. Only `state = 'linked'`
    carries a definition; `no_lexicon_entry` and `unresolved` are named absences.
    See §1 for the live before/after and the anon-policy check.

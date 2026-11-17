@@ -1,6 +1,7 @@
 /**
- * Record the morphemes of Hebrew occurrence rows that have no direct lexicon
- * link, so an absent gloss is distinguishable from an unimported row.
+ * Record the morphemes of Hebrew occurrence rows, so an absent gloss is
+ * distinguishable from an unimported row — and so a fused form shows the parts
+ * the source names even when the word itself is linked.
  *
  * WHAT IT WRITES (and what it does not)
  *
@@ -17,24 +18,42 @@
  * component is stored as `unresolved`, which is a data gap the audit reports,
  * not an absence of meaning.
  *
+ * TWO SCOPES
+ *
+ * `--scope=unlinked` (default) is the original pass: the 5,951 occurrences with
+ * no `hebrew_word_id`, which are almost all bound chains (`וְ֝/ל֗/וֹ`).
+ *
+ * `--scope=linked` extends the same walk to rows that already carry a lemma,
+ * where the source writes one or more inseparable prefixes before the word:
+ * `בְּ/רֵאשִׁית` (`HR/Ncfsa`), `הַ/שָּׁמַיִם` (`HTd/Ncmpa`). The stem is not
+ * numbered from its surface — it is the occurrence's own `hebrew_word_id`. A
+ * shape this pass cannot pin down is `deferred` and writes nothing: a row is
+ * only written when every part resolved and the parts reconstruct the form
+ * exactly. See `deferReason` output for what was declined and why.
+ *
  * USAGE
  *
  *   npx tsx scripts/backfill-hebrew-morphemes.ts                       # dry run (default)
  *   npx tsx scripts/backfill-hebrew-morphemes.ts --dry-run --limit=100 # dry run, bounded
  *   npx tsx scripts/backfill-hebrew-morphemes.ts --apply --limit=100   # write 100 occurrences
  *   npx tsx scripts/backfill-hebrew-morphemes.ts --apply --all         # write all of them
+ *   npx tsx scripts/backfill-hebrew-morphemes.ts --scope=linked --book=Genesis --chapter=1
+ *   npx tsx scripts/backfill-hebrew-morphemes.ts --scope=linked --book=Genesis --apply
  *
  * SAFETY
  *
  * - Dry run is the default and writes nothing. `--apply` is required to write.
- *   `--apply` without `--limit` is refused unless `--all` is passed, so an
+ *   `--apply` without a bound (`--limit`, `--all`, `--book`) is refused, so an
  *   unbounded write has to be asked for in words.
  * - `--apply` refuses to run until `hebrew_occurrence_morphemes` is readable,
  *   so a missing migration fails with the filename instead of a write error.
  * - Before writing, the script re-reads every occurrence it classified and
- *   aborts if the row disappeared, changed form/morphology, or gained a
- *   `hebrew_word_id` since it was read. It never writes a plan that describes
- *   a row that no longer exists.
+ *   aborts if the row disappeared, changed form/morphology, or changed link
+ *   since it was read. It never writes a plan that describes a row that no
+ *   longer exists.
+ * - Before writing, every part list is checked against the stored form: the
+ *   surfaces must join back to exactly that form. Any row that fails is
+ *   reported and the run aborts un-written.
  * - Re-running is idempotent: rows are upserted on
  *   `(occurrence_id, morpheme_index)`, and any child row whose index is beyond
  *   the current split is removed, so the same input always leaves the same
@@ -51,9 +70,12 @@ import * as dotenv from 'dotenv'
 import {
   classifySplit,
   driftedOccurrences,
+  hebrewConsonants,
   planMorphemeRows,
+  reconstructsForm,
   splitFusedForm,
   type ClassifiedSplit,
+  type FusedSplit,
   type MorphemeWriteRow,
   type OccurrenceSnapshot,
 } from './lib/hebrew-morphemes'
@@ -64,31 +86,50 @@ const PAGE_SIZE = 1000
 const WRITE_BATCH = 500
 const ID_CHUNK = 200
 
+interface LexiconLink {
+  lemma?: string | null
+  strongs_number?: string | null
+}
+
 interface OccurrenceRow extends OccurrenceSnapshot {
   book: string
   chapter: number
   verse: number
   word_index: number | null
+  hebrew_words?: LexiconLink | LexiconLink[] | null
 }
+
+type Scope = 'unlinked' | 'linked'
 
 interface Options {
   apply: boolean
   all: boolean
   limit: number | null
+  scope: Scope
+  book: string | null
+  chapter: number | null
 }
 
-const USAGE = `usage: npx tsx scripts/backfill-hebrew-morphemes.ts [--dry-run | --apply] [--limit=N] [--all]
+const USAGE = `usage: npx tsx scripts/backfill-hebrew-morphemes.ts [--dry-run | --apply] [--scope=unlinked|linked] [--limit=N] [--all] [--book=NAME] [--chapter=N]
 
-  --dry-run   classify and print, write nothing (the default)
-  --apply     write the child rows
-  --limit=N   process at most N unlinked occurrences
-  --all       allow --apply without --limit (whole 5,951-row scope)`
+  --dry-run       classify and print, write nothing (the default)
+  --apply         write the child rows
+  --scope=unlinked  occurrences with no hebrew_word_id (the default; 5,951 rows)
+  --scope=linked    occurrences that already carry a lemma; only the shapes whose
+                    prefixes and stem both resolve are written
+  --limit=N       process at most N occurrences (by id)
+  --all           allow --apply without another bound
+  --book=NAME     restrict to one book (Genesis)
+  --chapter=N     restrict to one chapter (requires --book)`
 
 function parseArgs(argv: readonly string[]): Options {
   let apply = false
   let explicitDryRun = false
   let all = false
   let limit: number | null = null
+  let scope: Scope = 'unlinked'
+  let book: string | null = null
+  let chapter: number | null = null
 
   for (const arg of argv) {
     if (arg === '--apply') {
@@ -97,6 +138,22 @@ function parseArgs(argv: readonly string[]): Options {
       explicitDryRun = true
     } else if (arg === '--all') {
       all = true
+    } else if (arg.startsWith('--scope=')) {
+      const value = arg.slice('--scope='.length)
+      if (value !== 'unlinked' && value !== 'linked') {
+        throw new Error(`--scope must be unlinked or linked, got ${JSON.stringify(value)}\n\n${USAGE}`)
+      }
+      scope = value
+    } else if (arg.startsWith('--book=')) {
+      const value = arg.slice('--book='.length).trim()
+      if (!value) throw new Error(`--book needs a name\n\n${USAGE}`)
+      book = value
+    } else if (arg.startsWith('--chapter=')) {
+      const value = arg.slice('--chapter='.length)
+      chapter = Number(value)
+      if (!/^\d+$/.test(value) || !Number.isInteger(chapter) || chapter < 1) {
+        throw new Error(`--chapter must be a positive integer, got ${JSON.stringify(value)}`)
+      }
     } else if (arg.startsWith('--limit=')) {
       const value = arg.slice('--limit='.length)
       limit = Number(value)
@@ -111,13 +168,15 @@ function parseArgs(argv: readonly string[]): Options {
   if (apply && explicitDryRun) {
     throw new Error(`--apply and --dry-run contradict each other\n\n${USAGE}`)
   }
-  if (apply && limit === null && !all) {
+  if (chapter !== null && book === null) {
+    throw new Error(`--chapter needs --book\n\n${USAGE}`)
+  }
+  if (apply && limit === null && !all && book === null) {
     throw new Error(
-      `refusing an unbounded write: pass --limit=N for a bounded run, or --all to write every ` +
-        `unlinked occurrence\n\n${USAGE}`,
+      `refusing an unbounded write: pass --limit=N, --book=NAME, or --all\n\n${USAGE}`,
     )
   }
-  return { apply, all, limit }
+  return { apply, all, limit, scope, book, chapter }
 }
 
 function client(): SupabaseClient {
@@ -154,22 +213,45 @@ async function loadLexicon(
   return map
 }
 
-const OCCURRENCE_COLUMNS = 'id,book,chapter,verse,word_index,form,morphological_code,hebrew_word_id'
+const OCCURRENCE_COLUMNS =
+  'id,book,chapter,verse,word_index,form,morphological_code,hebrew_word_id'
+const LINKED_COLUMNS = `${OCCURRENCE_COLUMNS},hebrew_words(lemma,strongs_number)`
 
-async function loadUnlinked(supabase: SupabaseClient, limit: number | null): Promise<OccurrenceRow[]> {
+/**
+ * Read the occurrences this run will classify.
+ *
+ * `unlinked` selects `hebrew_word_id is null`, exactly as the first pass always
+ * has. `linked` selects the rows that already carry a lemma and asks for that
+ * lemma, because the stem component's identity is the row's own link — the
+ * report compares the stem's written consonants with it, and the child row
+ * stores the id rather than a number derived from the surface.
+ *
+ * `--limit` still means "the first N by id", so a bounded run is reproducible.
+ */
+async function loadOccurrences(
+  supabase: SupabaseClient,
+  options: Options,
+): Promise<OccurrenceRow[]> {
   const rows: OccurrenceRow[] = []
   let after: string | null = null
   for (;;) {
-    const want = limit === null ? PAGE_SIZE : Math.min(PAGE_SIZE, limit - rows.length)
+    const want = options.limit === null ? PAGE_SIZE : Math.min(PAGE_SIZE, options.limit - rows.length)
     if (want <= 0) break
     let request = supabase
       .from('hebrew_occurrences')
-      .select(OCCURRENCE_COLUMNS)
-      .is('hebrew_word_id', null)
+      .select(options.scope === 'linked' ? LINKED_COLUMNS : OCCURRENCE_COLUMNS)
       .order('id', { ascending: true })
       .limit(want)
+    request =
+      options.scope === 'linked'
+        ? request.not('hebrew_word_id', 'is', null)
+        : request.is('hebrew_word_id', null)
+    if (options.book !== null) request = request.eq('book', options.book)
+    if (options.chapter !== null) request = request.eq('chapter', options.chapter)
     if (after) request = request.gt('id', after)
-    const { data, error } = await request
+    // The select embeds a runtime-chosen column list, so the row shape is
+    // declared here rather than inferred from the string literal.
+    const { data, error } = await request.returns<OccurrenceRow[]>()
     if (error) throw new Error(`hebrew_occurrences: ${error.message}`)
     if (!data?.length) break
     rows.push(...(data as OccurrenceRow[]))
@@ -202,37 +284,72 @@ function lexiconLanguageFor(row: OccurrenceRow): 'hebrew' | 'aramaic' {
   return (row.morphological_code ?? '').trim().startsWith('A') ? 'aramaic' : 'hebrew'
 }
 
+function linkedWord(row: OccurrenceRow): LexiconLink | null {
+  const value = row.hebrew_words
+  if (!value) return null
+  return Array.isArray(value) ? (value[0] ?? null) : value
+}
+
+interface Resolution {
+  split: FusedSplit
+  classified: ClassifiedSplit
+}
+
+/**
+ * Classify one row under the run's scope.
+ *
+ * The linked scope passes the row's own `hebrew_word_id` as the stem's link,
+ * so the one component the classifier does not number from a surface is the
+ * word the importer already linked. Everything else is the same walk.
+ */
 function resolveRow(
   row: OccurrenceRow,
   maps: { hebrew: Map<string, string>; aramaic: Map<string, string> },
-): ClassifiedSplit {
-  const split = splitFusedForm(row.form, row.morphological_code)
+  options: Options,
+): Resolution {
   const language = lexiconLanguageFor(row)
   const table = language === 'aramaic' ? maps.aramaic : maps.hebrew
-  return classifySplit(split, {
+  const split = splitFusedForm(
+    row.form,
+    row.morphological_code,
+    options.scope === 'linked' ? { allowLexicalStem: true } : {},
+  )
+  const classified = classifySplit(split, {
     language,
     resolve: (strongs) => table.get(strongs) ?? null,
+    ...(options.scope === 'linked' ? { stemWordId: row.hebrew_word_id } : {}),
   })
+  return { split, classified }
 }
 
 function summarize(
   rows: readonly OccurrenceRow[],
-  classified: Map<string, ClassifiedSplit>,
+  resolutions: Map<string, Resolution>,
   plan: readonly MorphemeWriteRow[],
+  options: Options,
 ): void {
   const byState = new Map<string, number>()
   const byLanguage = new Map<string, number>()
   const byKind = new Map<string, number>()
   const byMorph = new Map<string, number>()
   const byForm = new Map<string, number>()
+  const byDeferred = new Map<string, number>()
+  const deferredExample = new Map<string, OccurrenceRow>()
   const examples = new Map<string, OccurrenceRow>()
 
   for (const row of rows) {
-    const result = classified.get(row.id)
-    if (!result) continue
+    const resolution = resolutions.get(row.id)
+    if (!resolution) continue
+    const result = resolution.classified
     const language = lexiconLanguageFor(row)
     byLanguage.set(language, (byLanguage.get(language) ?? 0) + 1)
     byKind.set(result.kind, (byKind.get(result.kind) ?? 0) + 1)
+    if (result.kind === 'deferred') {
+      const note = result.note ?? 'unspecified'
+      byDeferred.set(note, (byDeferred.get(note) ?? 0) + 1)
+      if (!deferredExample.has(note)) deferredExample.set(note, row)
+      continue
+    }
     byState.set(result.state, (byState.get(result.state) ?? 0) + 1)
     if (result.state !== 'morpheme_linked') {
       byMorph.set(
@@ -244,7 +361,7 @@ function summarize(
     }
   }
 
-  console.log(`unlinked occurrences classified: ${rows.length}`)
+  console.log(`${options.scope} occurrences classified: ${rows.length}`)
   console.log(`  by source language:  ${[...byLanguage].map(([k, v]) => `${k} ${v}`).join(', ')}`)
   console.log(`  by split kind:       ${[...byKind].map(([k, v]) => `${k} ${v}`).join(', ')}`)
   for (const [state, count] of [...byState].sort((a, b) => b[1] - a[1])) {
@@ -256,6 +373,14 @@ function summarize(
       `  example ${state}: ${row.book} ${row.chapter}:${row.verse}#${row.word_index} ` +
         `"${row.form}" ${row.morphological_code ?? ''}`,
     )
+  }
+  if (byDeferred.size) {
+    console.log('  deferred shapes (no child rows written, grouped by reason):')
+    for (const [note, count] of [...byDeferred].sort((a, b) => b[1] - a[1]).slice(0, 25)) {
+      const row = deferredExample.get(note)
+      const where = row ? ` — e.g. ${row.book} ${row.chapter}:${row.verse} "${row.form}"` : ''
+      console.log(`    ${String(count).padStart(6)} ${note}${where}`)
+    }
   }
   if (byMorph.size) {
     console.log('  non-morpheme-linked rows by morphology:')
@@ -394,10 +519,16 @@ async function assertSchemaApplied(supabase: SupabaseClient): Promise<void> {
 
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2))
+  const bound =
+    options.limit !== null
+      ? `limit ${options.limit}`
+      : options.book !== null
+        ? `${options.book}${options.chapter !== null ? ` ${options.chapter}` : ''}`
+        : 'whole scope'
   console.log(
     options.apply
-      ? `MODE: WRITE (${options.limit === null ? 'whole unlinked scope' : `limit ${options.limit}`})`
-      : 'MODE: DRY RUN (no rows will be written)',
+      ? `MODE: WRITE (${options.scope} scope, ${bound})`
+      : `MODE: DRY RUN (${options.scope} scope, ${bound}; no rows will be written)`,
   )
 
   const supabase = client()
@@ -409,19 +540,77 @@ async function main(): Promise<void> {
   console.log(`  hebrew_words: ${maps.hebrew.size} Strong's numbers`)
   console.log(`  aramaic_words: ${maps.aramaic.size} Strong's numbers`)
 
-  const rows = await loadUnlinked(supabase, options.limit)
-  const classified = new Map<string, ClassifiedSplit>()
+  const rows = await loadOccurrences(supabase, options)
+  const resolutions = new Map<string, Resolution>()
   const plan: MorphemeWriteRow[] = []
+  const boundaryFailures: string[] = []
+  let stemLemmaSame = 0
+  let stemLemmaDiffer = 0
+  const stemLemmaExamples: string[] = []
   for (const row of rows) {
-    const result = resolveRow(row, maps)
-    classified.set(row.id, result)
-    plan.push(...planMorphemeRows(row, result))
+    const resolution = resolveRow(row, maps, options)
+    resolutions.set(row.id, resolution)
+    const { classified, split } = resolution
+
+    if (options.scope === 'linked') {
+      // A linked occurrence whose split is not fully determined writes nothing:
+      // its head word already answers for the word, so a partial or guessed
+      // part list would only add a claim the source does not support.
+      if (classified.state !== 'morpheme_linked' || split.stemIndex === undefined) continue
+      if (!reconstructsForm(classified.components, row.form)) {
+        boundaryFailures.push(
+          `${row.book} ${row.chapter}:${row.verse}#${row.word_index} "${row.form}" ` +
+            `${row.morphological_code ?? ''} -> ${classified.components.map((c) => c.surface).join('/')}`,
+        )
+        continue
+      }
+      const stem = classified.components.find((component) => component.index === split.stemIndex)
+      const lemma = linkedWord(row)?.lemma ?? null
+      if (stem && lemma) {
+        if (hebrewConsonants(stem.surface) === hebrewConsonants(lemma)) {
+          stemLemmaSame += 1
+        } else {
+          // The written stem and the linked lemma are different words (an
+          // inflection, or a mislink). The boundary is still exact, so this is
+          // recorded as a count rather than a rejection; a mislink belongs to
+          // the lexicon repair, not to this pass.
+          stemLemmaDiffer += 1
+          if (stemLemmaExamples.length < 5) {
+            stemLemmaExamples.push(
+              `${row.book} ${row.chapter}:${row.verse} "${stem.surface}" vs lemma ${JSON.stringify(lemma)}`,
+            )
+          }
+        }
+      }
+      plan.push(...planMorphemeRows(row, classified))
+      continue
+    }
+
+    plan.push(...planMorphemeRows(row, classified))
   }
 
-  summarize(rows, classified, plan)
+  summarize(rows, resolutions, plan, options)
+  const covering = new Set(plan.map((row) => row.occurrence_id)).size
+  console.log(`  occurrences receiving child rows: ${covering}`)
+  if (options.scope === 'linked') {
+    console.log(`  stem consonants equal the linked lemma: ${stemLemmaSame}`)
+    console.log(`  stem consonants differ from the linked lemma: ${stemLemmaDiffer}`)
+    for (const example of stemLemmaExamples) console.log(`    e.g. ${example}`)
+  }
+
+  if (boundaryFailures.length > 0) {
+    console.error('\nBOUNDARY FAILURES — parts do not reconstruct the stored form:')
+    for (const failure of boundaryFailures.slice(0, 20)) console.error(`  ${failure}`)
+    throw new Error(
+      `${boundaryFailures.length} row(s) produced a part list that does not sum to the form. ` +
+        'Nothing was written; a boundary error is worse than no boundary.',
+    )
+  }
 
   if (!options.apply) {
-    console.log('\nDRY RUN — no rows written. Pass --apply --limit=N (or --apply --all) to record them.')
+    console.log(
+      '\nDRY RUN — no rows written. Pass --apply with --limit=N, --book=NAME, or --all to record them.',
+    )
     return
   }
 
@@ -432,14 +621,16 @@ async function main(): Promise<void> {
 
   await assertSchemaApplied(supabase)
 
+  const plannedIds = [...new Set(plan.map((row) => row.occurrence_id))]
+  const plannedRows = rows.filter((row) => plannedIds.includes(row.id))
+
   // Content guard: the plan was computed from a snapshot. If any occurrence
   // changed underneath it, the plan is describing a row that no longer exists.
   console.log('\nRe-reading the classified occurrences before writing…')
-  const fresh = await readByIds(
-    supabase,
-    rows.map((row) => row.id),
-  )
-  const drifted = driftedOccurrences(rows, fresh)
+  const fresh = await readByIds(supabase, plannedIds)
+  const drifted = driftedOccurrences(plannedRows, fresh, {
+    expect: options.scope === 'linked' ? 'linked' : 'unlinked',
+  })
   if (drifted.length > 0) {
     throw new Error(
       `refusing to write: ${drifted.length} occurrence(s) changed since they were classified ` +
@@ -449,7 +640,7 @@ async function main(): Promise<void> {
     )
   }
 
-  console.log(`Writing ${plan.length} child row(s) for ${rows.length} occurrence(s)…`)
+  console.log(`Writing ${plan.length} child row(s) for ${plannedIds.length} occurrence(s)…`)
   await writeMorphemes(supabase, plan)
   await removeStaleRows(supabase, plan)
   await verifyWritten(supabase, plan)

@@ -231,6 +231,72 @@ describe('getChapterLexicon Hebrew morphemes', () => {
     expect(word?.morphemes?.map((morpheme) => morpheme.definition)).toEqual(['in', 'beginning'])
     expect(state.calls.filter((table) => table === 'hebrew_occurrence_morphemes')).toHaveLength(1)
   })
+
+  it('attaches the split to an occurrence that is already linked, keeping the head gloss', async () => {
+    // The shape Genesis 1:1 word 1 has after the linked backfill: the row is
+    // linked to H7225 and carries the prefix child row. The reader must show
+    // both — the head gloss and the part the head gloss does not mention. A
+    // reader that keyed on `hebrew_word_id is null` would show only the gloss.
+    state.rows.hebrew_occurrences = [
+      {
+        id: 'occ-linked',
+        book: 'Genesis',
+        chapter: 1,
+        verse: 1,
+        word_index: 1,
+        form: 'בְּ/רֵאשִׁית',
+        context_window: 'בְּ/רֵאשִׁית בָּרָא אֱלֹהִים',
+        hebrew_word_id: 'word-h7225',
+        hebrew_words: {
+          strongs_number: 'H7225',
+          lemma: 'רֵאשִׁית',
+          phonetic: 'reshith',
+          definition: 'the first, in place, time, order or rank',
+        },
+      },
+    ]
+    state.rows.hebrew_occurrence_morphemes = [
+      {
+        occurrence_id: 'occ-linked',
+        morpheme_index: 1,
+        surface: 'בְּ',
+        morph_code: 'HR',
+        role: 'preposition',
+        candidate_strongs: 'H9003',
+        state: 'linked',
+        hebrew_words: { strongs_number: 'H9003', lemma: 'בְּ', definition: 'in/on/with' },
+      },
+      {
+        occurrence_id: 'occ-linked',
+        morpheme_index: 2,
+        surface: 'רֵאשִׁית',
+        morph_code: 'Ncfsa',
+        role: 'lexical',
+        candidate_strongs: null,
+        state: 'linked',
+        hebrew_words: {
+          strongs_number: 'H7225',
+          lemma: 'רֵאשִׁית',
+          definition: 'the first, in place, time, order or rank',
+        },
+      },
+    ]
+
+    const { getChapterLexicon } = await import('@/lib/services/chapter-lexicon')
+    const chapter = await getChapterLexicon('Genesis', 1)
+    const word = chapter?.verses[0]?.words[0]
+
+    expect(word?.strongsNumber).toBe('H7225')
+    // The chip's head gloss is the six-word chapter scope; the component list
+    // is what carries the whole entry for each part.
+    expect(word?.gloss).toBe('the first, in place, time, order')
+    expect(word?.morphemes?.map((morpheme) => morpheme.state)).toEqual(['linked', 'linked'])
+    expect(word?.morphemes?.map((morpheme) => morpheme.surface)).toEqual(['בְּ', 'רֵאשִׁית'])
+    expect(word?.morphemes?.map((morpheme) => morpheme.definition)).toEqual([
+      'in/on/with',
+      'the first, in place, time, order or rank',
+    ])
+  })
 })
 
 /**

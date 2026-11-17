@@ -431,11 +431,17 @@ async function loadRows(
         // A strict null matters: a real PostgREST row always carries the
         // column, while an older test double that omits it must not trigger a
         // morpheme read.
+        //
+        // A *linked* occurrence can carry child rows too: the source writes a
+        // morpheme boundary wherever the form contains `/`, and Genesis 1:1's
+        // `בְּ/רֵאשִׁית` is linked to H7225 and still split. So the gate is the
+        // shape of the form, not the presence of a link — a single unbroken
+        // form that is linked has no children worth a query.
         needsMorphemes:
           language === 'hebrew' &&
-          item.hebrew_word_id === null &&
           typeof item.id === 'string' &&
-          item.id.length > 0,
+          item.id.length > 0 &&
+          (form.includes('/') || item.hebrew_word_id === null),
       })
     }
     if (data.length < 1000) break

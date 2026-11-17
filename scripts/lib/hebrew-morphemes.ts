@@ -62,13 +62,35 @@ export interface MorphemeComponent {
   candidateStrongs: string | null
 }
 
-export type FusedKind = 'clitic_chain' | 'lexical' | 'unparsed'
+export type FusedKind = 'clitic_chain' | 'clitic_stem' | 'lexical' | 'unparsed' | 'deferred'
 
 export interface FusedSplit {
   kind: FusedKind
   components: MorphemeComponent[]
-  /** Why a lexical/unparsed row could not be split, for the audit output. */
+  /**
+   * 1-based index of the one component that is a lexical stem rather than a
+   * bound morpheme. Present only for `clitic_stem`, where the stem's lexicon
+   * row is the occurrence's own `hebrew_word_id` — the source names the word
+   * once, and the prefix is what the reader was not being shown.
+   */
+  stemIndex?: number
+  /** Why a lexical/unparsed/deferred row could not be split, for the audit output. */
   note?: string
+}
+
+export interface SplitOptions {
+  /**
+   * Also split a row that is *already* linked to a lemma, when the source
+   * writes one bound prefix (or a chain of them) followed by exactly one
+   * lexical stem: `בְּ/רֵאשִׁית` (`HR/Ncfsa`), `הַ/שָּׁמַיִם` (`HTd/Ncmpa`).
+   *
+   * Off by default, so the unlinked pass keeps classifying exactly what it
+   * always did. When on, a shape the classifier cannot pin down is reported
+   * as `deferred` with the reason rather than guessed at, because a wrong
+   * boundary is worse than no boundary: it would put a real gloss on the
+   * wrong part of the word.
+   */
+  allowLexicalStem?: boolean
 }
 
 /**
@@ -99,6 +121,26 @@ const PREFIX_BY_LETTER: Record<string, string> = {
 
 const CLITIC_TYPES = new Set(['C', 'R', 'Td', 'Ti', 'Tr', 'To'])
 
+/**
+ * What the written surface of each inseparable clitic must spell.
+ *
+ * The morphology code says what the tagger decided a component *is*; the
+ * surface says what was *written*. A `/` in the form is only trusted as a
+ * morpheme boundary when the two agree, because the tagger does not always
+ * use `C`/`R`/`Ti` for an inseparable particle: it also uses them for whole
+ * words (`נֶגְדָ/ה` is `R`, `אִם` is `C`, `אֲשֶׁר` is `Tr`). Deriving H9003 from
+ * a component tagged `R` whose surface has four consonants would attach the
+ * beth entry to a word that does not contain a beth.
+ */
+const CLITIC_CONSONANTS: Record<string, readonly string[]> = {
+  C: ['ו'],
+  R: ['ב', 'כ', 'ל', 'מ'],
+  Td: ['ה'],
+  Ti: ['ה'],
+  Tr: ['ש'],
+  To: ['את', 'אות'],
+}
+
 /** Strip pointing, cantillation, maqqef and punctuation to the consonants. */
 export function hebrewConsonants(surface: string): string {
   return surface
@@ -123,12 +165,20 @@ function suffixStrongs(type: string): string | null {
  * WLC writes the language letter only on the first segment (`HR/Sp3ms`,
  * `HC/R/Sp3ms`); later segments are bare codes. A lexical stem carries its
  * stem/conjugation/features after the type letter (`Vqv2ms`, `Np`, `Ncmsc`).
+ *
+ * `Rd` is folded to `R`: the `d` records that the following consonant takes a
+ * dagesh (`בַּ/יּוֹם` is the preposition בְּ plus the assimilated article), and
+ * the component is still that preposition. The raw segment stays in
+ * `morphCode`, so the stored child row still shows the source's own code. This
+ * fold is safe for the first pass: no unlinked occurrence carries `Rd`
+ * (measured 2026-11-18: 0 unlinked, 6,434 linked).
  */
 function typeOfSegment(segment: string, first: boolean): { language: 'H' | 'A' | null; type: string } {
   if (first && (segment.startsWith('H') || segment.startsWith('A'))) {
-    return { language: segment[0] as 'H' | 'A', type: segment.slice(1) }
+    const type = segment.slice(1)
+    return { language: segment[0] as 'H' | 'A', type: type === 'Rd' ? 'R' : type }
   }
-  return { language: null, type: segment }
+  return { language: null, type: segment === 'Rd' ? 'R' : segment }
 }
 
 function roleOfType(type: string): MorphemeRole {
@@ -187,8 +237,19 @@ function languageOf(segments: ParsedSegment[]): 'H' | 'A' | null {
  * Split `form` along the source's own `/` separators and match those slices to
  * the morphology segments. If the two walks disagree, the row is `unparsed`:
  * inventing a boundary would be worse than reporting that it cannot be split.
+ *
+ * With `options.allowLexicalStem` the walk also accepts the shape a *linked*
+ * occurrence has: one or more inseparable prefixes followed by exactly one
+ * lexical stem (`בְּ/רֵאשִׁית` = `HR/Ncfsa`). The stem is not given a Strong's
+ * number here — it is the occurrence's own `hebrew_word_id`, which
+ * `classifySplit` attaches. A shape this pass cannot pin down comes back as
+ * `deferred` naming the reason, never as a guessed boundary.
  */
-export function splitFusedForm(form: string, morph: string | null | undefined): FusedSplit {
+export function splitFusedForm(
+  form: string,
+  morph: string | null | undefined,
+  options: SplitOptions = {},
+): FusedSplit {
   const code = typeof morph === 'string' ? morph.trim() : ''
   if (!form || !code) {
     return { kind: 'unparsed', components: [], note: 'missing form or morphological_code' }
@@ -209,10 +270,21 @@ export function splitFusedForm(form: string, morph: string | null | undefined): 
     }
   }
 
+  const lexicalAt = segments.flatMap((segment, index) => (isLexicalType(segment.type) ? [index] : []))
+
+  // A linked row is classified by the linked walk even when it has no lexical
+  // segment: its head word is then one of the bound components (`וְ/אֵת` is
+  // `HC/To`, and the last `C` in `וְ/אִם` is the whole word). Falling through
+  // to the chain walk would number that component from its position, which is
+  // how the whole word אִם would be recorded as the verbal vav.
+  if (options.allowLexicalStem) {
+    return splitLinkedForm(segments, surfaces, language, lexicalAt)
+  }
+
   // A lexical stem means this is a whole word, not a fusable chain. The WLC
   // code can still carry a suffix (`HNcmsc/Sp2ms`), but such a word resolves
   // through its own lemma and is not one of the unlinked clitic rows.
-  if (segments.some((segment) => isLexicalType(segment.type))) {
+  if (lexicalAt.length > 0) {
     return {
       kind: 'lexical',
       components: [],
@@ -262,6 +334,171 @@ export function splitFusedForm(form: string, morph: string | null | undefined): 
   return { kind: 'clitic_chain', components }
 }
 
+/**
+ * Split an occurrence that already carries a lemma into its inseparable
+ * prefixes and that lemma.
+ *
+ * This is the same walk as the unlinked pass, with two differences that exist
+ * because a linked row is a different shape, not a different rule:
+ *
+ * - Exactly one component is the lexical stem, and it must be last. The stem's
+ *   lexicon row is the occurrence's own `hebrew_word_id`; no number is derived
+ *   for it from the surface.
+ * - A pronominal suffix is refused rather than classified. `HNcmsc/Sp2ms` is a
+ *   noun plus a *possessive* suffix, and the object series this classifier uses
+ *   for a preposition's suffix (H9030-H9039) is the wrong series for a noun.
+ *   That shape needs its own decision; it is not one of these prefixes.
+ *
+ * Every bound component must also spell what its role claims (`C` = ו, `R` one
+ * of בכלמ, `Td`/`Ti` = ה, `Tr` = ש, `To` = את). That check is what stops the
+ * tagger's whole-word uses of `R`/`C`/`Ti` (`נֶגְדָ/ה`, `אִם`, `מָה`) from being
+ * split into a prefix that is not there.
+ */
+function splitLinkedForm(
+  segments: ParsedSegment[],
+  surfaces: string[],
+  language: 'H' | 'A',
+  lexicalAt: readonly number[],
+): FusedSplit {
+  const morphWalk = segments.map((segment) => segment.morphCode).join('/')
+
+  if (language !== 'H') {
+    // Aramaic linked rows have no H90xx series, and their bound forms are
+    // already covered by the unlinked pass when they are unlinked. Nothing to
+    // add here, and nothing to claim.
+    return {
+      kind: 'deferred',
+      components: [],
+      note: `aramaic row (${morphWalk}); the H90xx series is Hebrew-only`,
+    }
+  }
+
+  const suffixAt = segments.findIndex((segment) => isSuffixType(segment.type))
+  if (suffixAt !== -1) {
+    return {
+      kind: 'deferred',
+      components: [],
+      note: `pronominal suffix (${segments[suffixAt].morphCode}); the possessive series is a separate decision`,
+    }
+  }
+
+  if (lexicalAt.length === 0) {
+    return {
+      kind: 'deferred',
+      components: [],
+      note: `no lexical stem in ${morphWalk}; the head word is one of the bound components`,
+    }
+  }
+
+  if (lexicalAt.length !== 1) {
+    return {
+      kind: 'deferred',
+      components: [],
+      note: `${lexicalAt.length} lexical segment(s) in ${morphWalk}`,
+    }
+  }
+
+  const stemAt = lexicalAt[0]!
+  if (stemAt !== segments.length - 1) {
+    return {
+      kind: 'deferred',
+      components: [],
+      note: `lexical segment is not last in ${morphWalk}`,
+    }
+  }
+
+  if (stemAt === 0) {
+    return {
+      kind: 'deferred',
+      components: [],
+      note: `no bound prefix before the stem in ${morphWalk}`,
+    }
+  }
+
+  const components: MorphemeComponent[] = []
+  for (let index = 0; index < segments.length; index += 1) {
+    const segment = segments[index]!
+    const surface = surfaces[index] ?? ''
+    const role = roleOfType(segment.type)
+
+    if (index === stemAt) {
+      components.push({
+        index: index + 1,
+        surface,
+        morphCode: segment.morphCode,
+        role: 'lexical',
+        candidateStrongs: null,
+      })
+      continue
+    }
+
+    if (!CLITIC_TYPES.has(segment.type)) {
+      return {
+        kind: 'deferred',
+        components: [],
+        note: `unexpected component ${segment.morphCode} in ${morphWalk}`,
+      }
+    }
+
+    const consonants = hebrewConsonants(surface)
+    const expected = CLITIC_CONSONANTS[segment.type] ?? []
+    if (!expected.includes(consonants)) {
+      return {
+        kind: 'deferred',
+        components: [],
+        note: `${JSON.stringify(surface)} does not spell ${segment.type} in ${morphWalk}`,
+      }
+    }
+
+    if (segment.type === 'C' && index === segments.length - 2) {
+      // H9001 is the *verbal* vav ("joined to verb with no intervening
+      // prefix"); H9002 is the conjunctive vav. The morphology code writes `C`
+      // for both, and the written vowel is not a discriminator: 6,662 rows
+      // spell וְ before a verb and 796 spell וַ before a noun. Refusing to
+      // number this component is the honest answer until a rule that does
+      // distinguish them is proven on its own.
+      return {
+        kind: 'deferred',
+        components: [],
+        note: `vav directly before the stem in ${morphWalk} (H9001 vs H9002 is not decidable from the code)`,
+      }
+    }
+
+    let candidateStrongs: string | null = null
+    if (segment.type === 'C') candidateStrongs = 'H9002'
+    else if (segment.type === 'R') candidateStrongs = PREFIX_BY_LETTER[consonants] ?? null
+    else if (segment.type === 'Ti') candidateStrongs = 'H9008'
+    else if (segment.type === 'Tr') candidateStrongs = 'H9007'
+    else if (segment.type === 'Td') candidateStrongs = 'H9009'
+    else if (segment.type === 'To') candidateStrongs = 'H853'
+
+    components.push({
+      index: index + 1,
+      surface,
+      morphCode: segment.morphCode,
+      role,
+      candidateStrongs,
+    })
+  }
+
+  return { kind: 'clitic_stem', components, stemIndex: stemAt + 1 }
+}
+
+/**
+ * Do these components reproduce the stored form exactly, in order?
+ *
+ * The writer refuses to record a plan that fails this: a part list whose
+ * surfaces do not sum to the whole is a boundary the source never drew, and
+ * publishing it would be worse than publishing no parts at all.
+ */
+export function reconstructsForm(
+  components: readonly { surface: string }[],
+  form: string,
+): boolean {
+  const pieces = form.split('/').map((piece) => piece.trim())
+  return components.length === pieces.length && components.every((component, index) => component.surface === pieces[index])
+}
+
 export type ComponentState = 'linked' | 'no_lexicon_entry' | 'unresolved'
 
 export interface ResolvedMorpheme extends MorphemeComponent {
@@ -290,6 +527,12 @@ export interface LexiconLookup {
   resolve(strongs: string): string | null
   /** The lexicon convention this row's language actually uses. */
   language: 'hebrew' | 'aramaic'
+  /**
+   * The occurrence's own head word id, for a `clitic_stem` split. The stem is
+   * already linked by the importer, so its lexicon row is known — this is the
+   * one component whose number the classifier must not derive from a surface.
+   */
+  stemWordId?: string | null
 }
 
 /**
@@ -306,7 +549,12 @@ export interface LexiconLookup {
  *   silently recorded as "no entry".
  */
 export function classifySplit(split: FusedSplit, lookup: LexiconLookup): ClassifiedSplit {
-  if (split.kind === 'lexical' || split.kind === 'unparsed' || split.components.length === 0) {
+  if (
+    split.kind === 'lexical' ||
+    split.kind === 'unparsed' ||
+    split.kind === 'deferred' ||
+    split.components.length === 0
+  ) {
     return {
       kind: split.kind,
       state: 'unresolved',
@@ -330,6 +578,15 @@ export function classifySplit(split: FusedSplit, lookup: LexiconLookup): Classif
   }
 
   const resolved: ResolvedMorpheme[] = split.components.map((component) => {
+    // The lexical stem of a linked form is not numbered from its surface: it
+    // already is the occurrence's own `hebrew_word_id`. A missing id there is
+    // an unresolved component, never a blank one.
+    if (split.stemIndex !== undefined && component.index === split.stemIndex) {
+      const stemId = lookup.stemWordId ?? null
+      return stemId
+        ? { ...component, hebrewWordId: stemId, state: 'linked' }
+        : { ...component, hebrewWordId: null, state: 'unresolved' }
+    }
     if (!component.candidateStrongs) {
       return { ...component, hebrewWordId: null, state: 'unresolved' }
     }
@@ -426,24 +683,34 @@ export function planMorphemeRows(
  *
  * The write path re-reads the rows it is about to touch. A row has drifted when
  * it disappeared, when its form or morphology no longer match the values the
- * split was computed from, or when it has since acquired a `hebrew_word_id`
- * (someone linked it, so the child rows would now contradict the parent). The
+ * split was computed from, or when its link changed underneath the plan. The
  * caller aborts the whole write on any drift rather than writing a plan that
  * describes a row that no longer exists.
+ *
+ * `expect: 'linked'` is for the pass that classifies rows which already carry
+ * a lemma: there, a non-null `hebrew_word_id` is the normal state, so drift is
+ * a *change* to the link (including losing it), not its presence. With
+ * `expect: 'unlinked'` — the default and the only behaviour the first pass ever
+ * had — acquiring a link is drift, because the child rows would then contradict
+ * the parent.
  */
 export function driftedOccurrences(
   classified: readonly OccurrenceSnapshot[],
   fresh: readonly OccurrenceSnapshot[],
+  options: { expect?: 'unlinked' | 'linked' } = {},
 ): string[] {
+  const expect = options.expect ?? 'unlinked'
   const current = new Map(fresh.map((row) => [row.id, row]))
   const drifted: string[] = []
   for (const row of classified) {
     const now = current.get(row.id)
+    const linkChanged =
+      expect === 'linked' ? now?.hebrew_word_id !== row.hebrew_word_id : now?.hebrew_word_id !== null
     if (
       !now ||
       now.form !== row.form ||
       (now.morphological_code ?? '') !== (row.morphological_code ?? '') ||
-      now.hebrew_word_id !== null
+      linkChanged
     ) {
       drifted.push(row.id)
     }

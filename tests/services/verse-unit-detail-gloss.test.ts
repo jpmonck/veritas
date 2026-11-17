@@ -25,6 +25,7 @@ vi.mock('@supabase/supabase-js', () => {
   class FakeQuery {
     private readonly filters: Array<[string, unknown]> = []
     private inFilter: { column: string; values: unknown[] } | null = null
+    private readonly notNullColumns: string[] = []
     private orderings: Array<{ column: string; ascending: boolean }> = []
     private from = 0
     private to = 999
@@ -42,6 +43,12 @@ vi.mock('@supabase/supabase-js', () => {
 
     in(column: string, values: readonly unknown[]): this {
       this.inFilter = { column, values: [...values] }
+      return this
+    }
+
+    /** `not(column, 'is', null)` — the reader uses it to skip unpositioned rows. */
+    not(column: string, operator: string, value: unknown): this {
+      if (operator === 'is' && value === null) this.notNullColumns.push(column)
       return this
     }
 
@@ -71,6 +78,9 @@ vi.mock('@supabase/supabase-js', () => {
       if (this.inFilter) {
         const { column, values } = this.inFilter
         rows = rows.filter((row) => values.includes(row[column]))
+      }
+      for (const column of this.notNullColumns) {
+        rows = rows.filter((row) => row[column] !== null && row[column] !== undefined)
       }
       for (const { column, ascending } of this.orderings) {
         rows.sort(
@@ -136,6 +146,22 @@ async function readTokens(book: 'John' | 'Romans', chapter: number, verse: numbe
       book: {
         name: book,
         testament: 'new',
+      } as never,
+      chapter,
+      verse,
+    },
+    'ESV',
+  )
+  return unit.source.tokens
+}
+
+async function readHebrewTokens(book: string, chapter: number, verse: number) {
+  const { getVerseUnit } = await import('@/lib/services/verse-unit')
+  const unit = await getVerseUnit(
+    {
+      book: {
+        name: book,
+        testament: 'old',
       } as never,
       chapter,
       verse,
@@ -236,5 +262,69 @@ describe('single-verse detail gloss', () => {
     expect(token.gloss).toBe('KJV: I, me')
     expect(token.fullGloss).toBe('KJV: I, me')
     expect(token.glossSource).toBeUndefined()
+  })
+})
+
+describe('single-verse detail morphemes', () => {
+  it('carries the stored parts for a linked occurrence, beside its gloss', async () => {
+    // Genesis 1:1 word 1 after the linked backfill: `hebrew_word_id` is set
+    // (H7225) *and* the prefix child row exists. The detail payload is what the
+    // hover card renders, so it must contain both.
+    state.rows.hebrew_occurrences = [
+      {
+        id: 'occ-gen11',
+        book: 'Genesis',
+        chapter: 1,
+        verse: 1,
+        word_index: 1,
+        position: 1,
+        form: 'בְּ/רֵאשִׁית',
+        morphological_code: 'HR/Ncfsa',
+        context_window: 'בְּ/רֵאשִׁית בָּרָא אֱלֹהִים',
+        hebrew_word_id: 'word-h7225',
+        hebrew_words: {
+          lemma: 'רֵאשִׁית',
+          transliteration: 'reshith',
+          strongs_number: 'H7225',
+          definition: 'the first, in place, time, order or rank',
+        },
+      },
+    ]
+    state.rows.hebrew_occurrence_morphemes = [
+      {
+        occurrence_id: 'occ-gen11',
+        morpheme_index: 1,
+        surface: 'בְּ',
+        morph_code: 'HR',
+        role: 'preposition',
+        candidate_strongs: 'H9003',
+        state: 'linked',
+        hebrew_words: { strongs_number: 'H9003', lemma: 'בְּ', definition: 'in/on/with' },
+      },
+      {
+        occurrence_id: 'occ-gen11',
+        morpheme_index: 2,
+        surface: 'רֵאשִׁית',
+        morph_code: 'Ncfsa',
+        role: 'lexical',
+        candidate_strongs: null,
+        state: 'linked',
+        hebrew_words: {
+          strongs_number: 'H7225',
+          lemma: 'רֵאשִׁית',
+          definition: 'the first, in place, time, order or rank',
+        },
+      },
+    ]
+
+    const [token] = await readHebrewTokens('Genesis', 1, 1)
+
+    expect(token.strongs).toBe('H7225')
+    expect((token.gloss ?? '').length).toBeGreaterThan(0)
+    expect(token.morphemes?.map((morpheme) => morpheme.surface)).toEqual(['בְּ', 'רֵאשִׁית'])
+    expect(token.morphemes?.map((morpheme) => morpheme.definition)).toEqual([
+      'in/on/with',
+      'the first, in place, time, order or rank',
+    ])
   })
 })
