@@ -52,7 +52,7 @@ deferred on a statistic that did not exist; the deferral is re-evaluated below.
 
 ## Remaining
 
-### 1. Hebrew occurrence lexicon links 🟢 (applied 2026-11-13; not yet consumed)
+### 1. Hebrew occurrence lexicon links 🟢 (applied and consumed 2026-11-13)
 5,951 rows across 4,802 verses have no `hebrew_word_id`.
 
 Measured on 2026-10-27 with `npx tsx scripts/backfill-hebrew-morphemes.ts --dry-run`
@@ -88,12 +88,37 @@ cannot express `וְ/ל֖/וֹ`. The link is recorded per morpheme in
 `hebrew_occurrence_morphemes`. Do not read this as "5,853 are linked" — re-running
 `select count(*) … where hebrew_word_id is null` still returns 5,951.
 
-**No application code consumes it yet.** Re-verified 2026-11-13 by search outside
-`scripts/`, `tests/`, `supabase/`: the three names appear only in this document.
-The one reader is `scripts/audit-occurrence-counts.ts`, which now reports the
-5,951 as 5,853 component-resolvable / 97 no-lexicon-entry / 1 unresolved. Gloss-dependent
-features still render nothing for these forms until a reader is wired to the
-child table. That is the open work, not the classification.
+**Consumed since 2026-11-13 (`57e74d4`).** `lib/services/hebrew-morphemes.ts`
+reads the child table in one batched query per chapter or verse (never one per
+word) and the three readers populate a `morphemes` array on the word/token:
+`lib/services/chapter-lexicon.ts` (the chapter panel), `lib/services/verse-unit.ts`
+(the reader's source line and hover card) and `lib/services/bible-data-service.ts`
+(the research original-language route). `components/chapter-lexicon.tsx` and
+`components/word-meaning-popover.tsx` render the parts.
+
+Honesty is enforced at the read, not in the renderer: only `state = 'linked'`
+carries a `definition`, read verbatim from the joined `hebrew_words` row, and
+`no_lexicon_entry` / `unresolved` keep every lexicon field null and render as
+named absences (`no lexicon entry`, `reading undetermined`); an unrecognised
+state fails closed to `unresolved`. Verified live against production on
+2026-11-17: Exodus 3:12 `לְּ/ךָ֣` returns two linked parts (H9005 "to/for",
+H9031 "you") where it previously returned an empty `strongsNumber`, `lemma` and
+`gloss`; Daniel 2:9 `לִ֔/י` returns two `no_lexicon_entry` parts; 2 Chronicles
+25:17#15 `לך` returns one `unresolved` part.
+
+The browser path is covered by the anon SELECT policy
+(`20261113130000_hebrew_morphemes_audit_role_policy.sql`). Re-verified 2026-11-17
+with the anon key: the REST read of `hebrew_occurrence_morphemes` with the
+embedded `hebrew_words(strongs_number, lemma, definition)` join returns HTTP 200,
+and RLS is enabled with no client write policy.
+
+**Residual, measured 2026-11-17:** only the 5,951 *unlinked* occurrences were
+classified, so a fused form that *does* carry a `hebrew_word_id` has zero child
+rows and still shows only its head gloss. Genesis 1:1 `בְּ/רֵאשִׁית` is the
+example: `hebrew_word_id` → H7225, no children, so the preposition `בְּ` has no
+part. Extending the backfill to linked occurrences is data work (a new
+classification pass over the remaining ~299k tokens), not a reader wire-up; the
+reader code already renders whatever children exist.
 
 ### 2. Aramaic standalone contiguity 🟢 (explained; union is canonical)
 Measured on 2026-10-27 with `npx tsx scripts/audit-aramaic-contiguity.ts`
@@ -539,18 +564,38 @@ feature flag can hide. API spend control outranks all feature work.
 
 ## Next steps (planned 2026-11-13)
 
-### P0 - make the data work visible
-The Hebrew morpheme classification and the Aramaic union are measured, migrated
-and (for morphemes) populated, but **no application code reads either**. Until a
-reader is wired to them, all of that work changes nothing a user can see.
+### P0 - make the data work visible ✅ closed 2026-11-13, re-verified 2026-11-17
+Both items were implemented in `57e74d4` on the same day this plan was written.
+The record is kept because the claim was committed out of date and has since
+sent readers back to already-finished work.
 
-1. Read `hebrew_occurrence_morphemes` when an occurrence has no
-   `hebrew_word_id`, so fused forms (`ve/le/o`) render per-morpheme glosses
-   instead of nothing. `lib/services/chapter-lexicon.ts` is the browser path (an".
-   anon-key client) and must stay covered by the RLS SELECT policy.
-   `lib/services/occurrence-merge.ts` is unchanged today.
-2. Make `aramaic_occurrence_union` the served Aramaic source instead of the
-   standalone table, which is a partial derivative (4,305 of 4,830 positions).
+1. **Hebrew morphemes — done and served.** `lib/services/chapter-lexicon.ts`,
+   `lib/services/verse-unit.ts` and `lib/services/bible-data-service.ts` read
+   `hebrew_occurrence_morphemes` for every occurrence with a null
+   `hebrew_word_id` and attach the parts; `components/chapter-lexicon.tsx` and
+   `components/word-meaning-popover.tsx` render them. Only `state = 'linked'`
+   carries a definition; `no_lexicon_entry` and `unresolved` are named absences.
+   See §1 for the live before/after and the anon-policy check.
+2. **Aramaic union — done in the chapter reader and the BHSA explorer.**
+   `lib/services/chapter-lexicon.ts` reads `aramaic_occurrence_union` directly
+   (`loadAramaicUnionRows`, with pronunciation hydrated by `occurrence_id`) and
+   `lib/services/bhsa-discourse-service.ts` takes its word set from the same
+   view. `/api/research/original-language` is the remaining route that reads
+   `aramaic_occurrences` and unions it with the Hebrew companion in code
+   (`mergeAramaicVerseRows`); its served verse is still the positional union —
+   Daniel 2:9 returned all 26 positions on 2026-11-17, with the borrowed row
+   labelled `origin: backfill` — it just does not read the view. Switching that
+   route needs its own pass: the view exposes `strongs_number`, `lemma` and
+   `definition` but not `transliteration`, `phonetic` or the BHSA columns, which
+   that path hydrates by `occurrence_id` (the pattern `loadAramaicPhonetics`
+   already uses), and it must not regress Daniel 2:4's four H-coded rows or
+   Genesis 31:47, which the union omits (see the denominators at the end).
+
+**Residual, measured 2026-11-17:** only the 5,951 *unlinked* occurrences were
+classified. A fused form that carries a `hebrew_word_id` has zero child rows, so
+its prefixes still have no part gloss — Genesis 1:1 `בְּ/רֵאשִׁית` (H7225, no
+children) is the named example. Extending the backfill to linked occurrences is
+data work over the remaining ~299k tokens, not a reader wire-up.
 
 ### P0 - production configuration still missing
 Signup fails closed with 503 until these exist in Vercel's production
