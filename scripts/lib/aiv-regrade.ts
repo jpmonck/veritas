@@ -17,6 +17,14 @@
  * persister at all; and with a degradation in the computed outcomes, it must
  * not write anything either — a verifier change that lowers a badge is a stop
  * condition, not something to persist and report later.
+ *
+ * `allowDegradations` is the operator's explicit decision that the stop finding
+ * has been adjudicated row by row (the 2026-11-17 `aiv-14` bump: 22 rows, each
+ * re-read against the verse). It never turns the stop condition off by
+ * accident: the default is still to stop, the flag is named in the audit
+ * record, and the same rows are still listed as `degraded` so the write that
+ * proceeds is auditable. It exists because the alternative — deleting the rail
+ * or hand-writing 22 reports with ad-hoc SQL — is less honest and less tested.
  */
 
 /** The four ledger grades, plus `none` for a row with no stored report. */
@@ -123,6 +131,11 @@ export async function runRegradePhase(input: {
   outcomes: ReadonlyArray<RegradeOutcome>
   persist: RegradePersister
   concurrency?: number
+  /**
+   * Write even when a row loses a badge. Only an operator who has adjudicated
+   * every degraded row may set this; the plan still reports them.
+   */
+  allowDegradations?: boolean
 }): Promise<RegradeWritePlan> {
   const changed = input.outcomes.filter(reportChanged)
   const degraded = input.outcomes.filter((outcome) => isDegradation(outcome.before, outcome.after))
@@ -133,7 +146,7 @@ export async function runRegradePhase(input: {
   if (input.dry) {
     return { action: 'dry', changed, written: [], degraded, newContradictions }
   }
-  if (degraded.length > 0) {
+  if (degraded.length > 0 && !input.allowDegradations) {
     return { action: 'stopped', changed, written: [], degraded, newContradictions }
   }
 

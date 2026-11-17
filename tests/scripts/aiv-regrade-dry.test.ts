@@ -8,7 +8,10 @@
  * dry flag issues no write" is measured rather than asserted.
  *
  * A degradation is also tested as a stop condition: the phase must refuse to
- * write the other rows when any row would lose a badge.
+ * write the other rows when any row would lose a badge. The opt-in is tested
+ * too: when the downgrades have been adjudicated (2026-11-17, the 22 rows the
+ * full-table dry run found), the operator may name that decision explicitly
+ * rather than deleting the rail.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -114,6 +117,27 @@ describe('a degradation stops the write', () => {
     expect(calls).toEqual([])
     expect(plan.written).toEqual([])
     expect(plan.degraded.map((entry) => entry.reference)).toEqual(['Psalms 45:1'])
+  })
+
+  it('writes the adjudicated downgrade when the operator opts in, and still names it', async () => {
+    const { calls, persister } = spyPersister()
+    const outcomes = [
+      outcome('Psalms 6:3', 'contradicted', 'partially_verified'),
+      outcome('1 Peter 3:14', 'partially_verified', 'contradicted'),
+    ]
+
+    const plan = await runRegradePhase({
+      dry: false,
+      outcomes,
+      persist: persister,
+      concurrency: 1,
+      allowDegradations: true,
+    })
+
+    expect(plan.action).toBe('written')
+    expect(calls.map((call) => call.id)).toEqual(['id-Psalms 6:3', 'id-1 Peter 3:14'])
+    // The opt-in does not hide the finding: the write plan still reports it.
+    expect(plan.degraded.map((entry) => entry.reference)).toEqual(['1 Peter 3:14'])
   })
 
   it('writes the changed reports when nothing degrades', async () => {

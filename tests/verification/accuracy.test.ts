@@ -14,7 +14,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { VERIFIER_VERSION, verifyAivTranslation } from '../../lib/verification'
+import { VERIFIER_VERSION, reportIsCurrent, verifyAivTranslation } from '../../lib/verification'
 import { applyPolicy } from '../../lib/verification/policy'
 import type { Claim, NormalizedAivPayload, VerseToken } from '../../lib/verification/types'
 
@@ -1000,11 +1000,15 @@ describe('the badge rules from f143ba0 still hold', () => {
     expect(outcome.report.ledger?.grade).toBe('unverified')
   })
 
-  it('reports the current verifier version, so a stored aiv-9 report is stale', () => {
-    // `aiv-10` records the assertions the oracle could not settle and matches a
-    // phrase form as a run; every stored report is stale by construction and
-    // re-checks without a model call.
-    expect(VERIFIER_VERSION).toBe('aiv-12')
+  it('reports the current verifier version, so every stored aiv-12 report is stale', () => {
+    // `aiv-14` is the extractor/frame ruleset of `4661b83`. That commit changed
+    // grades without bumping the constant, so reports stamped `aiv-12` came
+    // from several different code states and cannot be trusted. Staleness is
+    // resolved by a re-check of the stored payload against stored oracle data,
+    // never by a model call.
+    expect(VERIFIER_VERSION).toBe('aiv-14')
+    expect(reportIsCurrent({ verifierVersion: 'aiv-12', surface: 'aiv' })).toBe(false)
+    expect(reportIsCurrent({ verifierVersion: 'aiv-14', surface: 'aiv' })).toBe(true)
   })
 })
 

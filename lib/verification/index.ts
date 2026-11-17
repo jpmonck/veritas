@@ -179,8 +179,29 @@ import { claimClass } from './types'
  *    is compared against the indexed transliterations of that run. Only an
  *    exact match is `supported`: concatenating per-token transliterations is
  *    our construction, so a mismatch stays `unresolved` and never contradicts.
+ *
+ * `aiv-13` and `aiv-14` landed in one commit (`4661b83`) and were not stamped:
+ * every stored report kept saying `aiv-12`, so `reportIsCurrent()` could not
+ * tell a pre-fix report from a post-fix one and a re-check never ran on read.
+ * The label is now the one that commit itself used in the rules it added —
+ * `aiv-13` for the extractor/frame and citation-binding work, `aiv-14` for the
+ * form index and weak-segment matching (`weakSegmentMatch`,
+ * `lexicon_form_filings`). No report was ever produced by `aiv-13` alone, so
+ * `aiv-13` would understate the code; `aiv-14` is the first honest stamp for
+ * this ruleset.
+ *
+ * The bump is not a generation. A stored `aiv-12` report is stale and resolves
+ * through the cached path's `origin: 'cache-recheck'` — the stored payload is
+ * re-verified against stored oracle data, with zero provider calls (see the
+ * cache branch in `app/api/translation/ai/route.ts` and the cost-guard test in
+ * `tests/verification/claim-scope.test.ts`). `needsRegeneration` is untouched.
+ *
+ * `aiv-14` does *not* weaken lexical identity. The negative invariants hold:
+ * ἀγαπάω/ἀγάπῃ, λέγω/λόγος, τελώνης/τελώνιον and τίθειται/τέθειται still
+ * contradict, and Ephesians 3:20's ἐκ still fails, because Greek segments
+ * compare exactly and a missing entry cannot be matched.
  */
-export const VERIFIER_VERSION = 'aiv-12'
+export const VERIFIER_VERSION = 'aiv-14'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a

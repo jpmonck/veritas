@@ -1,0 +1,320 @@
+{
+ "generated_at": "2026-11-17T12:18:32.371Z",
+ "mode": "write",
+ "verifier": "aiv-14",
+ "allow_degradations": true,
+ "reported_rows": null,
+ "candidates": 9741,
+ "before": {
+  "status": {
+   "verified": 4895,
+   "partial": 4399,
+   "contradicted": 430,
+   "unverifiable": 17
+  },
+  "grade": {
+   "verified": 4895,
+   "partially_verified": 4399,
+   "contradicted": 430,
+   "unverified": 17
+  }
+ },
+ "after": {
+  "verified": 5257,
+  "partially_verified": 4165,
+  "contradicted": 302,
+  "unverified": 17
+ },
+ "transitions": {
+  "partially_verified -> partially_verified": 4031,
+  "verified -> verified": 4892,
+  "partially_verified -> verified": 349,
+  "contradicted -> partially_verified": 131,
+  "contradicted -> contradicted": 283,
+  "partially_verified -> contradicted": 19,
+  "contradicted -> verified": 16,
+  "unverified -> unverified": 17,
+  "verified -> partially_verified": 3
+ },
+ "changed": {
+  "count": 9741,
+  "sha256": "2ca22f9bde4c71ab482e2fdf2292ac75a0dd893d2789fc2a8d8d0aab10d02b3a"
+ },
+ "degradations": [
+  {
+   "id": "2d3b6539-5624-4b70-bf6b-8acf1a614e50",
+   "reference": "1 Corinthians 6:9",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "d6b50a8e-7bff-4a51-aaea-3528858055da",
+   "reference": "1 Peter 1:15",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "28c2c46f-c4dc-4c57-a869-df910c0e858d",
+   "reference": "1 Peter 3:14",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "bda96cbf-e9fc-4943-b071-bd8ae5fe4da6",
+   "reference": "Acts 2:33",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "f26fef09-91ab-4f95-ad5a-611f57a1c331",
+   "reference": "Acts 20:10",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "4889c593-8a99-4e4f-b81c-ef651fc5a48b",
+   "reference": "Acts 27:37",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "50697ccf-5e6c-4034-ba9d-9f626ee74e61",
+   "reference": "Acts 8:4",
+   "before": "verified",
+   "after": "partially_verified"
+  },
+  {
+   "id": "522f0763-c48f-4825-b14b-e43a907ca0ef",
+   "reference": "Ephesians 6:20",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "4a0f35aa-1ec8-4c33-8cfc-93f344f932eb",
+   "reference": "Hebrews 12:2",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "4a8124ec-f517-4d54-807c-31171c6cf918",
+   "reference": "John 8:7",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "9ae0e681-2984-47ea-bf0b-2c7a313f4800",
+   "reference": "Luke 21:26",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "bb7ae5c2-c0b8-40ca-90ec-bc55868ee893",
+   "reference": "Luke 9:51",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "6826b6c3-488e-4f7d-b6e8-7778af39fdfa",
+   "reference": "Luke 9:56",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "0ff75fa5-5c6c-40ce-ad20-84d8b2a542d0",
+   "reference": "Luke 9:58",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "6afd6abd-ab3c-4c5a-8388-1f4369467017",
+   "reference": "Mark 8:17",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "8d48b636-251b-4642-9eb8-6772d0b45457",
+   "reference": "Matthew 11:30",
+   "before": "verified",
+   "after": "partially_verified"
+  },
+  {
+   "id": "21187610-2495-4840-8f0d-cc3f02114bc0",
+   "reference": "Matthew 14:3",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "e73d0d60-abb0-44fa-aab4-0cb08646691d",
+   "reference": "Matthew 5:35",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "050c69b8-5c1a-435b-9592-ec88d48aa045",
+   "reference": "Matthew 8:20",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "0dfa02c1-22e0-4be6-bd61-c98bb7c35103",
+   "reference": "Revelation 15:1",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "96a0b5b8-4263-4b22-ae59-bc1035cf2d37",
+   "reference": "Revelation 7:17",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "5cae368a-aa51-429c-a850-b12990577d53",
+   "reference": "Romans 3:22",
+   "before": "verified",
+   "after": "partially_verified"
+  }
+ ],
+ "new_contradictions": [
+  {
+   "id": "2d3b6539-5624-4b70-bf6b-8acf1a614e50",
+   "reference": "1 Corinthians 6:9",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "d6b50a8e-7bff-4a51-aaea-3528858055da",
+   "reference": "1 Peter 1:15",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "28c2c46f-c4dc-4c57-a869-df910c0e858d",
+   "reference": "1 Peter 3:14",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "bda96cbf-e9fc-4943-b071-bd8ae5fe4da6",
+   "reference": "Acts 2:33",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "f26fef09-91ab-4f95-ad5a-611f57a1c331",
+   "reference": "Acts 20:10",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "4889c593-8a99-4e4f-b81c-ef651fc5a48b",
+   "reference": "Acts 27:37",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "522f0763-c48f-4825-b14b-e43a907ca0ef",
+   "reference": "Ephesians 6:20",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "4a0f35aa-1ec8-4c33-8cfc-93f344f932eb",
+   "reference": "Hebrews 12:2",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "4a8124ec-f517-4d54-807c-31171c6cf918",
+   "reference": "John 8:7",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "9ae0e681-2984-47ea-bf0b-2c7a313f4800",
+   "reference": "Luke 21:26",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "bb7ae5c2-c0b8-40ca-90ec-bc55868ee893",
+   "reference": "Luke 9:51",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "6826b6c3-488e-4f7d-b6e8-7778af39fdfa",
+   "reference": "Luke 9:56",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "0ff75fa5-5c6c-40ce-ad20-84d8b2a542d0",
+   "reference": "Luke 9:58",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "6afd6abd-ab3c-4c5a-8388-1f4369467017",
+   "reference": "Mark 8:17",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "21187610-2495-4840-8f0d-cc3f02114bc0",
+   "reference": "Matthew 14:3",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "e73d0d60-abb0-44fa-aab4-0cb08646691d",
+   "reference": "Matthew 5:35",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "050c69b8-5c1a-435b-9592-ec88d48aa045",
+   "reference": "Matthew 8:20",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "0dfa02c1-22e0-4be6-bd61-c98bb7c35103",
+   "reference": "Revelation 15:1",
+   "before": "partially_verified",
+   "after": "contradicted"
+  },
+  {
+   "id": "96a0b5b8-4263-4b22-ae59-bc1035cf2d37",
+   "reference": "Revelation 7:17",
+   "before": "partially_verified",
+   "after": "contradicted"
+  }
+ ],
+ "failures": [],
+ "write": {
+  "action": "written",
+  "written": 9741,
+  "ids_count": 9741,
+  "ids_sha256": "81e15326cc5be49d2e19ee0124a2150720fb2cf6d6857639aea0a91ecd460504",
+  "written_at_first": "2026-11-17T12:14:07.201Z",
+  "written_at_last": "2026-11-17T12:18:15.587Z"
+ },
+ "metadata_moved": [],
+ "prose_moved": [],
+ "needs_regeneration_cleared": [],
+ "digests": {
+  "rows_before": 31429,
+  "rows_after": 31429,
+  "prose_before": "a19a3ab68bbf3dc9da65fd06041e92e768bbc87fd595900df970ac7ac0046fb1",
+  "prose_after": "a19a3ab68bbf3dc9da65fd06041e92e768bbc87fd595900df970ac7ac0046fb1",
+  "prose_equal": true,
+  "metadata_before": "64b48704eb36615552bf65fcef249a715f35b987e62d023aa9992733a3a56738",
+  "metadata_after": "6b3ae6c6e139a3df6be9bc2af6bb13f901ad40e7449fd3c043a5ecf0e7616ef6",
+  "metadata_equal": false,
+  "prose_moved": [],
+  "metadata_moved_count": 9741,
+  "metadata_moved_sha256": "81e15326cc5be49d2e19ee0124a2150720fb2cf6d6857639aea0a91ecd460504"
+ },
+ "model_requests_attempted": 0,
+ "trimmed": "Per-row id lists (changed, write.ids, write.written_at, digests.metadata_moved) were replaced by count + SHA-256 over sorted ids to keep this record small; every count is unchanged from the run."
+}

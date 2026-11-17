@@ -1,5 +1,9 @@
 /**
- * Persist the `aiv-12` re-grade over the AIV-bearing cache.
+ * Persist the AIV re-grade over the AIV-bearing cache.
+ *
+ * The script is version-agnostic: it stamps whatever `VERIFIER_VERSION` the
+ * library reports. It was written for the `aiv-12` pass (2026-11-17), and the
+ * same tooling serves the `aiv-14` bump that followed.
  *
  * A `cache-recheck` is zero-cost by construction: `verifyAivTranslation` reads
  * `cached_translations` and the occurrence tables through `createSupabaseOracle`
@@ -11,13 +15,13 @@
  * Why a `--dry` mode exists
  * -------------------------
  * The 2026-11-17 extractor/frame fix (`4661b83`) changed grades without bumping
- * `VERIFIER_VERSION`, so `reportIsCurrent()` answers `true` for every stored
- * report and the reader will never refresh them. A bulk pass is therefore the
- * only way the stored badges become truthful, and a bulk pass that cannot be
- * previewed is exactly the wrong tool: the triage's own rule is "do not
- * bulk-regrade until a `--dry` mode exists and the output has been diffed
- * against the triage". `--dry` computes every outcome, prints each row's
- * before/after grade, and writes nothing to the database.
+ * `VERIFIER_VERSION`, so `reportIsCurrent()` answered `true` for every stored
+ * report and the reader never refreshed them. A bulk pass is the only way the
+ * stored badges become truthful, and a bulk pass that cannot be previewed is
+ * exactly the wrong tool: the triage's own rule is "do not bulk-regrade until a
+ * `--dry` mode exists and the output has been diffed against the triage".
+ * `--dry` computes every outcome, prints each row's before/after grade, and
+ * writes nothing to the database.
  *
  * A degradation stops the write
  * -----------------------------
@@ -25,6 +29,12 @@
  * it means the verifier change is not purely corrective. The whole candidate
  * set is computed before the first write, and a degradation aborts the write
  * phase entirely — reporting is not a substitute for not writing.
+ *
+ * `--allow-degradations` is the explicit exception. It exists for a pass whose
+ * downgrades have been adjudicated row by row (2026-11-17: the 22 rows the
+ * full-table dry run found, each re-read against the verse and its asserted
+ * claim). The flag never becomes the default, the audit record says it was
+ * used, and `degradations` still lists every row it wrote.
  *
  * What is written
  * ---------------
@@ -40,7 +50,7 @@
  * Usage
  *   node node_modules/tsx/dist/cli.mjs scripts/aiv-12-regrade.ts \
  *     [--limit=N] [--concurrency=8] [--dry] [--all] [--ids-file=ids.json] \
- *     [--json=<path>]
+ *     [--allow-degradations] [--json=<path>]
  *
  *   --dry         compute and print, write nothing; the record defaults to
  *                 /tmp/aiv-12-regrade-dry.json
@@ -48,6 +58,8 @@
  *                 `reportIsCurrent` (the default is only version-stale rows)
  *   --ids-file    JSON array of row ids (strings, or objects with `id`) to pin
  *                 the candidate set; the ids are read through the primary key
+ *   --allow-degradations
+ *                 write even when a row loses a badge (only after adjudication)
  *   --json        required for a write run: the audit record path
  */
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -213,6 +225,7 @@ async function main(): Promise<void> {
   }
   const dry = flag('dry') !== null
   const all = flag('all') !== null
+  const allowDegradations = flag('allow-degradations') !== null
   const idsFlag = flag('ids-file')
   const limit = flag('limit') ? Number(flag('limit')) : Infinity
   const concurrency = Math.max(1, Number(flag('concurrency') || 8))
@@ -376,7 +389,7 @@ async function main(): Promise<void> {
   console.log(`failed to compute: ${failures.length}`)
   console.log(`would move to contradicted: ${freshContradictions.length}`)
   if (degraded.length > 0) {
-    console.log('DEGRADATIONS (write must stop):')
+    console.log(allowDegradations ? 'DEGRADATIONS (adjudicated; writing anyway):' : 'DEGRADATIONS (write must stop):')
     for (const outcome of degraded) {
       console.log(`  ${outcome.reference}: ${outcome.before} -> ${outcome.after}`)
     }
@@ -470,7 +483,13 @@ async function main(): Promise<void> {
       },
     }
 
-    writePlan = await runRegradePhase({ dry: false, outcomes, persist, concurrency: 4 })
+    writePlan = await runRegradePhase({
+      dry: false,
+      outcomes,
+      persist,
+      concurrency: 4,
+      allowDegradations,
+    })
     const afterSnapshot = await snapshotTable(client)
     digest = { before: beforeSnapshot, after: afterSnapshot, diff: diffSnapshots(beforeSnapshot, afterSnapshot) }
   }
@@ -512,6 +531,7 @@ async function main(): Promise<void> {
     generated_at: new Date().toISOString(),
     mode: dry ? 'dry' : 'write',
     verifier: VERIFIER_VERSION,
+    allow_degradations: allowDegradations,
     reported_rows: reported.length || null,
     candidates: candidates.length,
     before: { status: beforeStatus, grade: beforeGrade },
@@ -535,7 +555,11 @@ async function main(): Promise<void> {
       before: outcome.before,
       after: outcome.after,
     })),
-    failures: failures.map((entry) => ({ reference: entry.row.reference, error: entry.error })),
+    failures: failures.map((entry) => ({
+      id: entry.row.id,
+      reference: entry.row.reference,
+      error: entry.error,
+    })),
     write: {
       action: writePlan?.action ?? 'none',
       written: written.length,
