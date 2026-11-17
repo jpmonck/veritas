@@ -51,6 +51,13 @@ export default async function BibleReadPage({ searchParams }: PageProps) {
     <div className="min-h-screen bg-background pt-20 pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Breadcrumbs />
+        {/*
+          The reader's visual hierarchy is its own toolbar and text column, so
+          the page heading is screen-reader only: the document needs exactly one
+          `h1` naming the page, and this surface had none. It is not hidden
+          copy — the same words are in the page title and the nav.
+        */}
+        <h1 className="sr-only">Bible reader</h1>
         <BibleReader
           translation={choice.code}
           initialEditionSource={choice.source}
