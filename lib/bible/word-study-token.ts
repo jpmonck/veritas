@@ -103,9 +103,10 @@ export function tokenWordStudyIdentity(
         surfaceForm: form,
         lemma,
         transliteration,
-        // The single-verse read carries the stored definition. The chapter's
-        // six-word gloss is a truncation and is deliberately not stored as if
-        // it were the lexicon's own gloss.
+        // The single-verse read carries the head sense, uncut by the chapter's
+        // six-word budget — but only the head: the detail payload's `gloss` is
+        // field/clause/bracket-safe, so no "| KJV:" or "| Derivation:" apparatus
+        // is stored as if it were the lexicon's own gloss.
         gloss: trimmed(detail?.gloss) || null,
       }
     : morphemes.length > 0

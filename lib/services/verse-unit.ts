@@ -447,18 +447,29 @@ function buildSingleUnit(
   const requested = textBaseRequestForTranslation(version)
   const corpusName = book.testament === 'new' ? 'greek' : 'hebrew'
   const gated = applyTextBase(reference, corpusName, rows, requested)
+  // The detail scope publishes the whole head sense, not the raw stored
+  // definition: that value also carries the lexicon's apparatus ("| KJV: … |
+  // Derivation: …"), and it is what a saved word study records as the gloss.
+  // `fullGloss` is the one field/clause/bracket-safe reading without the
+  // chapter's six-word budget, so both published fields carry it. A curated
+  // reference gloss (`glossSource`) is already a clean sense and is kept as
+  // stored — re-cutting it would drop the second label in "Feast|Festival".
+  const detailRows = gated.rows.map((row) => {
+    const gloss = row.gloss && !row.glossSource ? fullGloss(row.gloss) : row.gloss
+    return { ...row, gloss, fullGloss: gloss }
+  })
 
   return buildVerseUnit({
     reference,
     chapter,
     verse,
     corpus: corpusName,
-    rows: gated.rows,
+    rows: detailRows,
     stored,
     ...(mapping ? { mapping } : {}),
     ...(gated.textBase ? { textBase: gated.textBase } : {}),
     translations,
-    // Single-verse scope keeps the whole stored gloss, lemma and pronunciation;
+    // Single-verse scope keeps the whole head sense, lemma and pronunciation;
     // the chapter scope drops those to stay small.
     includeLemma: true,
     includeTransliteration: true,
