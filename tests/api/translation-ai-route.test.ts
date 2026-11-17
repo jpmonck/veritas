@@ -31,6 +31,7 @@ const state = vi.hoisted(() => ({
   queries: [] as RecordedQuery[],
   upserts: [] as Array<{ table: string; payload: Row }>,
   updates: [] as Array<{ table: string; payload: Row }>,
+  rpcs: [] as Array<{ name: string; args: Record<string, unknown> }>,
   cacheHit: null as Row | null,
 }))
 
@@ -150,7 +151,16 @@ vi.mock('@supabase/supabase-js', () => {
   return {
     createClient: () => ({
       from: (table: string) => new FakeQuery(table),
-      rpc: async () => ({ data: [], error: null }),
+      // The route's cache write is the atomic RPC, not a table upsert. Record
+      // its payload in `upserts` so every existing assertion about "what was
+      // written" keeps reading the same shape.
+      rpc: async (name: string, args?: Record<string, unknown>) => {
+        state.rpcs.push({ name, args: args ?? {} })
+        if (name === 'save_cached_translation' && args?.payload) {
+          state.upserts.push({ table: 'cached_translations', payload: args.payload as Row })
+        }
+        return { data: [], error: null }
+      },
     }),
   }
 })
@@ -334,6 +344,7 @@ beforeEach(() => {
   state.queries = []
   state.upserts = []
   state.updates = []
+  state.rpcs = []
   state.cacheHit = null
 })
 
@@ -842,6 +853,148 @@ describe('POST /api/translation/ai success path', () => {
 })
 
 /**
+ * The cache write is a merge.
+ *
+ * Defect: `saveCachedTranslation` upserted a fixed metadata object — the six
+ * keys the generation path owns — replacing the whole column. Regenerating a
+ * row therefore deleted every key written by someone else. Measured live on
+ * 2026-11-17: 65 rows carry the quarantine flags, 24 `citationsRemoved`, 47
+ * `envelope_salvage`, 32 the machineGenerated/provider/sourceDigest/label
+ * stamps. The quarantine flag is a safety rail the route itself reads
+ * (`isUnservableRow`), so losing it would serve 1 Corinthians prose under Song
+ * Of Songs 1:18 again.
+ *
+ * The rule is "generated keys win, everything else is kept" — not a whitelist
+ * of keys to preserve, which would just move the bug to the next key.
+ */
+describe('POST /api/translation/ai cache metadata merge', () => {
+  const SECRET = 'regeneration-test-secret'
+  const OLD_HASH = 'f'.repeat(64)
+  const CITATIONS = [
+    { field: 'insights[1]', reason: 'citation-not-in-verse', removed: 'Isaiah 53:5' },
+    { field: 'insights[2]', reason: 'citation-out-of-range', removed: 'John 3:99' },
+  ]
+  const QUARANTINE = {
+    unservable: true,
+    unservableReason: 'English Song Of Songs 1 has 17 verses; Song Of Songs 1:18 does not exist',
+    unservableEvidence: 'For the word of the cross is foolishness to those who are perishing.',
+    quarantinedAt: '2026-11-14T00:00:00.000Z',
+  }
+  const FOREIGN = {
+    citationsRemoved: CITATIONS,
+    envelope_salvage: { stage: 'envelope', salvaged: true },
+    machineGenerated: true,
+    provider: 'deepseek',
+    sourceDigest: 'abc123',
+    label: 'salvaged-envelope',
+    // A key this route has never heard of, standing in for the next writer's.
+    futureKey: { nested: ['kept'], count: 2 },
+  }
+
+  function cachedRow(metadata: Row = {}): Row {
+    return {
+      id: 'row-merge',
+      reference: 'Joel 2:28',
+      source_language: 'hebrew',
+      ui_language: 'en',
+      translation_style: 'theological',
+      generation_mode: 'auto',
+      original_text: 'וְהָיָה',
+      transliteration: 'x',
+      translation: 'And it shall come to pass afterward.',
+      insights: [],
+      word_studies: [],
+      confidence: null,
+      confidence_breakdown: null,
+      metadata: {
+        fallback: false,
+        // Stale provenance of the prose being replaced: the generated keys
+        // must win over every one of these.
+        sourceTextHash: OLD_HASH,
+        promptVersion: 'aiv-1',
+        ...metadata,
+      },
+      usage_count: 4,
+      last_accessed: null,
+    }
+  }
+
+  /** A real regeneration: the operator header is the route's only regen path. */
+  async function regenerate(row: Row): Promise<Row> {
+    process.env.AIV_REGENERATE_SECRET = SECRET
+    state.cacheHit = row
+    state.rows.hebrew_occurrences = [occurrenceRow('וְהָיָה')]
+    mockDeepSeek(
+      JSON.stringify({
+        translation: 'And it shall come to pass afterward.',
+        insights: [],
+        wordStudies: [],
+      }),
+    )
+    const { POST } = await loadRoute()
+    const response = await POST(request(PASSAGE_REQUEST, { 'x-aiv-regenerate': SECRET }))
+    expect(response.status).toBe(200)
+    expect((await response.json()).cached).toBe(false)
+    expect(state.upserts).toHaveLength(1)
+    return state.upserts[0].payload.metadata as Row
+  }
+
+  afterEach(() => {
+    delete process.env.AIV_REGENERATE_SECRET
+  })
+
+  it('writes through the atomic merge RPC, never a whole-column upsert', async () => {
+    await regenerate(cachedRow())
+    expect(state.rpcs.map((call) => call.name)).toContain('save_cached_translation')
+  })
+
+  it("preserves a quarantined row's unservable flags across a regeneration", async () => {
+    const metadata = await regenerate(cachedRow({ ...QUARANTINE }))
+
+    expect(metadata).toMatchObject(QUARANTINE)
+    // The row really was regenerated, so the preservation is not an early exit.
+    expect((metadata.verification as Row).origin).toBe('generated')
+  })
+
+  it('preserves citationsRemoved across a regeneration', async () => {
+    const metadata = await regenerate(cachedRow({ citationsRemoved: CITATIONS }))
+
+    expect(metadata.citationsRemoved).toEqual(CITATIONS)
+  })
+
+  it('lets generated keys win over stale stored ones', async () => {
+    const metadata = await regenerate(cachedRow())
+
+    // The old hash described the prose this regeneration replaced. A merged
+    // write that kept it would make the row claim a false provenance.
+    expect(metadata.sourceTextHash).not.toBe(OLD_HASH)
+    expect(metadata.sourceTextHash).toBe(sourceTextHash('וְהָיָה'))
+    expect(metadata.promptVersion).toBe(AIV_PROMPT_VERSION)
+  })
+
+  it('preserves a key the route has never heard of', async () => {
+    const metadata = await regenerate(cachedRow({ ...FOREIGN }))
+
+    expect(metadata.futureKey).toEqual(FOREIGN.futureKey)
+    expect(metadata.envelope_salvage).toEqual(FOREIGN.envelope_salvage)
+    expect(metadata).toMatchObject({
+      machineGenerated: true,
+      provider: 'deepseek',
+      sourceDigest: 'abc123',
+      label: 'salvaged-envelope',
+    })
+  })
+
+  it('clears a stale needsRegeneration note once the row is regenerated', async () => {
+    const metadata = await regenerate(cachedRow({ needsRegeneration: true }))
+
+    // An explicit `false` is required: the database merge keeps every key the
+    // payload omits, so leaving it out would preserve the stale `true`.
+    expect(metadata.needsRegeneration).toBe(false)
+  })
+})
+
+/**
  * `cached_translations.original_text` was written before the occurrence tables
  * stored one row per token, so a cached verse can serve a short — often
  * deduplicated and reordered — source text forever. The cached branch now
@@ -951,6 +1104,40 @@ describe('POST /api/translation/ai cached source text', () => {
     expect(write!.payload.insights).toBeUndefined()
     expect(write!.payload.word_studies).toBeUndefined()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('records needsRegeneration when it corrects the source, and never stamps a hash', async () => {
+    // The English was generated from `ἠγάπησεν οὕτως`; the read path proves
+    // the oracle has three tokens and replaces the source. The reader must be
+    // able to tell that the two fields no longer describe the same text, and
+    // the row must not claim otherwise by acquiring a sourceTextHash.
+    state.cacheHit = cachedRow()
+    state.rows.greek_occurrences = verseRows()
+    mockDeepSeek('unused')
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+    expect(response.status).toBe(200)
+
+    const write = state.updates.find((entry) => entry.table === 'cached_translations')
+    expect(write).toBeDefined()
+    const metadata = write!.payload.metadata as Row
+    expect(metadata.needsRegeneration).toBe(true)
+    expect(metadata.sourceTextHash).toBeUndefined()
+    expect(write!.payload.original_text).toBe('οὕτως γὰρ ἠγάπησεν')
+  })
+
+  it('does not record needsRegeneration when the stored source already matches', async () => {
+    state.cacheHit = cachedRow({ original_text: 'οὕτως γὰρ ἠγάπησεν' })
+    state.rows.greek_occurrences = verseRows()
+    mockDeepSeek('unused')
+
+    const { POST } = await loadRoute()
+    await POST(request(JOHN_REQUEST))
+
+    const write = state.updates.find((entry) => entry.table === 'cached_translations')
+    expect(write).toBeDefined()
+    expect((write!.payload.metadata as Row).needsRegeneration).toBeUndefined()
   })
 
   it('skips the oracle entirely when the row carries a current derivation marker', async () => {
@@ -1728,5 +1915,85 @@ describe('POST /api/translation/ai operator regeneration', () => {
       promptVersion: AIV_PROMPT_VERSION,
       sourceTextHash: sourceTextHash(String(payload.original_text)),
     })
+  })
+})
+
+/**
+ * The two "excluded" rows from the Hebrew morpheme audit
+ * (`docs/audits/2026-11-17-hebrew-morpheme-source-assessment.md` §6): Ezra 6:7
+ * and 2 Chronicles 25:17. The audit treats their difference as lexical, so the
+ * restamp phase skipped them — but they still satisfy the read path's gate
+ * (in-order fragment, complete 1..N oracle run, every stored token present), so
+ * `rederiveCachedOriginalText` rewrites `original_text` on the next cache hit
+ * while the English stays untouched. These tests pin that behaviour and the
+ * non-silent note the write now leaves.
+ */
+describe('POST /api/translation/ai excluded source rows', () => {
+  const EZRA_STORED =
+    'שְׁבֻ֕קוּ לַ/עֲבִידַ֖ת בֵּית דֵ֑ךְ פַּחַ֤ת וּ/לְ/שָׂבֵ֣י בֵּית דֵ֖ךְ יִבְנ֥וֹן עַל אַתְרֵֽ/הּ'
+  const EZRA_ORACLE = [
+    'שְׁבֻ֕קוּ',
+    'לַ/עֲבִידַ֖ת',
+    'בֵּית',
+    'אֱלָהָ֣/א',
+    'דֵ֑ךְ',
+    'פַּחַ֤ת',
+    'יְהוּדָיֵ/א֙',
+    'וּ/לְ/שָׂבֵ֣י',
+    'יְהוּדָיֵ֔/א',
+    'בֵּית',
+    'אֱלָהָ֥/א',
+    'דֵ֖ךְ',
+    'יִבְנ֥וֹן',
+    'עַל',
+    'אַתְרֵֽ/הּ',
+  ]
+
+  it('still rewrites Ezra 6:7 on a cache read and records needsRegeneration', async () => {
+    state.cacheHit = {
+      id: 'row-ezra-6-7',
+      reference: 'Ezra 6:7',
+      source_language: 'hebrew',
+      ui_language: 'en',
+      translation_style: 'theological',
+      generation_mode: 'auto',
+      original_text: EZRA_STORED,
+      transliteration: 'x',
+      translation: 'Leave the work on this house of God alone; let the governor rebuild it on its site.',
+      insights: [],
+      word_studies: [],
+      confidence: null,
+      confidence_breakdown: null,
+      // The live row: no derivation marker, no report, no hash.
+      metadata: { model: 'deepseek-chat', fallback: false },
+      usage_count: 1,
+      last_accessed: null,
+    }
+    state.rows.aramaic_occurrences = EZRA_ORACLE.map((form, index) =>
+      aramaicOccurrenceRow(form, index + 1, 6, 7, 'Ezra'),
+    )
+    state.rows.hebrew_occurrences = EZRA_ORACLE.map((form, index) =>
+      hebrewBackfillRow(form, index + 1, 6, 7, 'Ezra'),
+    )
+    const fetchMock = mockDeepSeek('unused: a cache read must not call the model')
+
+    const { POST } = await loadRoute()
+    const response = await POST(
+      request({ passage: 'Ezra 6:7', sourceLanguage: 'hebrew', translationStyle: 'theological', mode: 'auto' }),
+    )
+    expect(response.status).toBe(200)
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    const write = state.updates.find((entry) => entry.table === 'cached_translations')
+    expect(write).toBeDefined()
+    expect(write!.payload.original_text).toBe(EZRA_ORACLE.join(' '))
+    // The English is not rewritten by a source repair.
+    expect(write!.payload.translation).toBeUndefined()
+    const metadata = write!.payload.metadata as Row
+    expect((metadata.originalTextDerivation as Row).verdict).toBe('restored')
+    expect(metadata.needsRegeneration).toBe(true)
+    // The lie this guard exists to prevent: a new hash over an unregenerated
+    // English. The row must stay unattributable.
+    expect(metadata.sourceTextHash).toBeUndefined()
   })
 })

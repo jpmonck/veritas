@@ -14,6 +14,7 @@ import {
   type AivPromptWordIntelligence,
 } from '@/lib/aiv/prompt'
 import { aivSourceTextStamp } from '@/lib/aiv/source-text'
+import { asRecord, mergeCacheMetadata } from '@/lib/aiv/cache-metadata'
 import { transliterate as generalTransliterate } from 'transliteration'
 import { transliterate as greekTransliterate } from 'greek-transliteration'
 import { transliterate as hebrewTransliterate } from 'hebrew-transliteration'
@@ -576,6 +577,13 @@ async function persistSourceTextAudit(
   const metadata = {
     ...(row.metadata && typeof row.metadata === 'object' ? row.metadata : {}),
     originalTextDerivation: audit.marker,
+    // The stored English was written from a shorter or reordered source. It is
+    // not being regenerated here — the read path must not spend money — so the
+    // row records that the two fields no longer describe the same text. A
+    // successful regeneration clears this key (see `saveCachedTranslation`).
+    // No `sourceTextHash` is stamped: that would claim the English was built
+    // from this source, which is false until the regeneration actually runs.
+    ...(audit.changed ? { needsRegeneration: true } : {}),
   }
   const update: Record<string, unknown> = {
     metadata,
@@ -607,6 +615,10 @@ async function persistVerifiedCache(
     ...(row.metadata && typeof row.metadata === 'object' ? row.metadata : {}),
     verification: report,
     ...(source?.marker ? { originalTextDerivation: source.marker } : {}),
+    // Same note as `persistSourceTextAudit`: a corrected source under an
+    // unchanged translation needs a regeneration, and this write must not
+    // pretend the two came from the same text by stamping a hash.
+    ...(source?.changed ? { needsRegeneration: true } : {}),
   }
   const update: Record<string, unknown> = {
     metadata,
@@ -2257,6 +2269,58 @@ interface SaveCachedTranslationInput {
 
 async function saveCachedTranslation(input: SaveCachedTranslationInput): Promise<void> {
   const now = new Date().toISOString()
+  const writer = cachedTranslationsWriter('a generated translation')
+  if (!writer) return
+
+  // Read the row's current metadata immediately before the write and merge the
+  // generated keys over it. This is what makes the merge visible in the
+  // payload (and testable); it is NOT what makes the write safe.
+  //
+  // The defect this replaces was `metadata: input.metadata ?? {}` on the
+  // upsert: it replaced the whole column with the six keys the generation path
+  // owns, so regenerating a row destroyed `unservable` (the quarantine flag
+  // `isUnservableRow` reads before it serves a row), `citationsRemoved`, the
+  // `envelope_salvage`/`machineGenerated` stamps and every future key.
+  //
+  // Concurrency: the read above is not a lock, so the atomicity lives in
+  // `public.save_cached_translation`, whose `ON CONFLICT DO UPDATE` computes
+  // `cached_translations.metadata || excluded.metadata` in the same statement
+  // that writes the row. Postgres evaluates that against the row version the
+  // statement locks, so a verifier UPDATE that commits between this read and
+  // this write is included in the merge, not overwritten. A plain
+  // read-modify-write upsert in Node would be a lost-update race; that is why
+  // the write is an RPC and the merged object is only a second copy of the
+  // same rule, not the rule itself.
+  //
+  // Rule, deliberately not a whitelist: generated keys win, every other key is
+  // kept. A new `sourceTextHash` must never be the stale stored one, and a key
+  // this file has never heard of must survive.
+  const existing = await writer
+    .from('cached_translations')
+    .select('metadata')
+    .eq('reference', input.reference)
+    .eq('source_language', input.sourceLanguage)
+    .eq('ui_language', input.uiLanguage)
+    .eq('translation_style', input.translationStyle)
+    .eq('generation_mode', input.generationMode)
+    .limit(1)
+    .maybeSingle()
+  if (existing.error) {
+    // Not fatal: the database merge protects the row even when this read fails.
+    logger.warn(
+      'Could not read the existing cache metadata before a write; save_cached_translation still merges it',
+      existing.error,
+    )
+  }
+  const storedMetadata = asRecord((existing.data as { metadata?: unknown } | null)?.metadata)
+  const metadata = mergeCacheMetadata(storedMetadata, input.metadata)
+  // `needsRegeneration` is written by the read path when it corrects
+  // `original_text` under an unchanged translation. This write is the
+  // regeneration that note asked for, so clear it. An explicit `false` is
+  // required: the database merge keeps every key the payload omits, so leaving
+  // it out would leave the stale `true` in place.
+  if (storedMetadata.needsRegeneration === true) metadata.needsRegeneration = false
+
   const payload = {
     reference: input.reference,
     source_language: input.sourceLanguage,
@@ -2270,22 +2334,29 @@ async function saveCachedTranslation(input: SaveCachedTranslationInput): Promise
     word_studies: input.wordStudies ?? [],
     confidence: typeof input.confidence === 'number' ? input.confidence : null,
     confidence_breakdown: input.confidenceBreakdown ?? null,
-    metadata: input.metadata ?? {},
+    metadata,
     usage_count: input.usageCount ?? 1,
     last_accessed: now,
     updated_at: now,
   }
 
-  const writer = cachedTranslationsWriter('a generated translation')
-  if (!writer) return
-  const { error } = await writer
-    .from('cached_translations')
-    .upsert(payload, {
-      onConflict: 'reference,source_language,ui_language,translation_style,generation_mode',
-    })
+  const { error } = await writer.rpc('save_cached_translation', { payload })
 
   if (error) {
-    logger.warn('Failed to save cached translation', error)
+    // PGRST202/42883 means the migration is not in this database (or the
+    // PostgREST schema cache predates it). Fall back to the old upsert with
+    // the merged payload: the keys are still preserved against a stale read,
+    // only the in-statement protection against a concurrent writer is lost.
+    logger.error(
+      'Atomic cached-translation write failed; falling back to a plain upsert with merged metadata',
+      error,
+    )
+    const fallback = await writer.from('cached_translations').upsert(payload, {
+      onConflict: 'reference,source_language,ui_language,translation_style,generation_mode',
+    })
+    if (fallback.error) {
+      logger.warn('Failed to save cached translation', fallback.error)
+    }
   }
 }
 
