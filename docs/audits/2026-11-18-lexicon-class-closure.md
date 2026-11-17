@@ -13,10 +13,10 @@ fourth entry of that class. The remaining flags are inflection, vocalisation,
 Greek spelling variants and reference-work indirection; each is enumerated
 below with the reason it is not a defect.
 
-Every write is lexicon-only: the prose digest of `cached_translations` is
-**unchanged** at `897b1790…`, and the only metadata that moved is three
-verifier-ledger note strings, proved byte-for-byte by inverting them and
-re-hashing the whole table.
+Every write is lexicon-only, except three verifier-ledger note strings inside
+`cached_translations.metadata`. The prose digest of `cached_translations` is
+**unchanged** at `897b1790…`, and the only metadata that moved is those three
+notes, proved byte-for-byte by inverting them and re-hashing the whole table.
 
 ## Census
 
