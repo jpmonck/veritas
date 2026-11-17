@@ -23,7 +23,10 @@ Identified from the database, not from the brief: for each row the stored
 token set was matched against the occurrence tables. Nine of the ten are the
 **same chapter and verse in another New Testament book**; the tenth is its own
 Textus Receptus text. The brief's "another verse" mapping was a hypothesis and
-four rows differ from it.
+five rows differ from it: Matthew 18:11 is Acts 18:11 (not Mark 1:21ff), Mark
+7:16 is 1 Corinthians 7:16 (not the Mark 7:15 tail), Mark 15:28 is 1
+Corinthians 15:28 (not the Mark 15:27 tail), Luke 23:17 is Acts 23:17 (not
+23:18ff), and Romans 16:24 is its own TR text (not Romans 16:20ff).
 
 | Reference | stored `original_text` is | brief's mapping | note |
 | --- | --- | --- | --- |
