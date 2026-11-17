@@ -1,0 +1,315 @@
+{
+  "generated_at": "2026-11-17T14:07:48.848Z",
+  "read_only": true,
+  "rows": 31429,
+  "digests": {
+    "prose_before": "af41fa3cdc25c277c9385d2d840f54121ac7a62c4896dbe1baede71a9c62fe97",
+    "prose_after": "897b179058151941d735720d163139f891c6c62c1dd556e4710d7ab7ebf82bb9",
+    "residue_prose_before": "64ffab75f0b6190bfadcc8bd7c20847a3e19a36c66a93955d18a01ce15c28e20",
+    "residue_prose_after": "64ffab75f0b6190bfadcc8bd7c20847a3e19a36c66a93955d18a01ce15c28e20",
+    "residue_metadata_before": "17da40130a127e168e898c29cb7b0b03f0097d83b76d7dbf6e1b31cb357f6a50",
+    "residue_metadata_after": "17da40130a127e168e898c29cb7b0b03f0097d83b76d7dbf6e1b31cb357f6a50"
+  },
+  "rows_with_bad_gloss_before": 4,
+  "rows_with_bad_gloss_after": 0,
+  "lexicon": [
+    {
+      "strongsNumber": "H2204",
+      "lemma": "זָקַן",
+      "transliteration": "zaqan",
+      "partOfSpeech": "verb",
+      "frequency": 27,
+      "definition": "to be old, grow old",
+      "head": "to be old, grow old"
+    },
+    {
+      "strongsNumber": "H2206",
+      "lemma": "זָקָן",
+      "transliteration": "za.qan",
+      "partOfSpeech": "noun",
+      "frequency": 19,
+      "definition": "beard\n\n1) beard, chin 1a) beard 1b) chin Variants: - H2206 = ⇒ H2206 Strong's Definition: beard,age the(as indicating) Usage: beard. BDB: . and., n.m f chin beard base 278 full",
+      "head": "beard"
+    },
+    {
+      "strongsNumber": "H2256",
+      "lemma": "חֶ֫בֶל",
+      "transliteration": "che.vel",
+      "partOfSpeech": "noun",
+      "frequency": 62,
+      "definition": "cord, territory, band\n\nThis name means a cord, territory, region Another name of ach.lav (אַחְלָב \"Ahlab\" H0303) 1) pain, sorrow, travail, pang 1a) pains of travail 1b) pains, pangs, sorrows union destruction 1) a cord, rope, territory, band, company 1a) a rope, cord 1b) a measuring-cord or line 1c) a measured portion, lot, part, region 1d) a band or company § destruction Variants: - H2256A = a Name of ⇒ H0303 - H2256B = ⇒ H2256B - H2256C = ⇒ H2256C - H2256D = ⇒ H2256D - H2256M = ⇒ H2256M Strong's Definition: rope,line,district,inheritance,noose,company,throe,ruin a(as twisted), especially a measuring; by implication, aor(as measured); or a(as of cords); figuratively, a(as if tied together); a(especially of parturition); also Usage: band, coast, company, cord, country, destruction, line, lot, pain, pang, portion, region, rope, snare, sorrow, tackling. BDB: ., n.m pain pang pains of travail 1 of other than birth-pangs 2 base 286 full ..,, n.m f cord territory band , cord rope 1 , measuring-cord line 2 ,,, measured portion lot part region 3 ,of prophets band company 4 base 286 full I .— n.m destruction Mi 2:10 Mic.2.10 ref 287 full II .(lit.) name of Zec.’s second symbolic staff n.[m.]pl union binders base 287 full",
+      "head": "cord, territory, band"
+    }
+  ],
+  "targets": [
+    {
+      "id": "2c2489b9-33d0-4b09-9b71-0c9b85d4c81c",
+      "reference": "1 Chronicles 23:1",
+      "found": true,
+      "translation": "Now David was old and full of days, and he made Solomon his son king over Israel.",
+      "transliteration": "david zaqan sa.va yom malak et she.lo.moh ben al yisrael",
+      "original_text": "וְ/דָוִ֥יד זָקֵ֖ן וְ/שָׂבַ֣ע יָמִ֑ים וַ/יַּמְלֵ֛ךְ אֶת שְׁלֹמֹ֥ה בְנ֖/וֹ עַל יִשְׂרָאֵֽל",
+      "insights": [
+        "Theologically, this passage emphasizes divine succession and the fulfillment of God's covenant promises through legitimate dynastic transition, establishing Solomon as the chosen successor to David's throne.",
+        "Historically, this represents the peaceful transfer of power in Israel's united monarchy, contrasting with the violent successions common in ancient Near Eastern kingdoms.",
+        "Literarily, the phrase 'old and full of days' carries profound theological weight, indicating not just chronological age but a life completed according to God's purposes and timing."
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "word_studies": [
+        {
+          "word": "זָקֵן",
+          "definition": "old, aged; to be old, grow old",
+          "significance": "Indicates David had reached the stage of life where leadership transition was both necessary and appropriate according to Israelite wisdom traditions",
+          "semanticDomains": [
+            "age",
+            "honor",
+            "dignity"
+          ],
+          "transliteration": "zaqen",
+          "contextualMeaning": "In this context, denotes advanced age with the dignity and wisdom associated with elderly status in Israelite society"
+        },
+        {
+          "word": "שָׂבַע",
+          "definition": "to be satisfied, sated, fulfilled",
+          "significance": "Theological concept of a life fully lived according to divine purpose, not merely longevity but qualitative completion",
+          "semanticDomains": [
+            "fulfillment",
+            "completion",
+            "satisfaction"
+          ],
+          "transliteration": "sava",
+          "contextualMeaning": "Expresses completeness and fulfillment of life's journey, suggesting David had experienced God's blessings fully"
+        },
+        {
+          "word": "יָמִים",
+          "definition": "days, lifetime, period",
+          "significance": "Emphasizes the cumulative experience and journey of David's life before God",
+          "semanticDomains": [
+            "time",
+            "lifetime",
+            "experience"
+          ],
+          "transliteration": "yamim",
+          "contextualMeaning": "Refers to the entirety of one's life span and experiences"
+        },
+        {
+          "word": "מָלַךְ",
+          "definition": "to reign, rule, be king",
+          "significance": "Highlights the legitimate transfer of divine authority from David to Solomon, maintaining the Davidic covenant",
+          "semanticDomains": [
+            "kingship",
+            "rule",
+            "authority"
+          ],
+          "transliteration": "malak",
+          "contextualMeaning": "The act of establishing royal authority and governance"
+        }
+      ],
+      "word_study_count": 4
+    },
+    {
+      "id": "18e597c5-7d4d-4ec5-a3b3-61863bcd3b1f",
+      "reference": "1 Kings 1:15",
+      "found": true,
+      "translation": "So Bathsheba went into the king's chamber, and the king was very old; and Abishag the Shunammite was ministering to the king.",
+      "transliteration": "bo bat-she.va bat-she.va el melek che.der melek zaqan me.od a.vi.shag shu.nam.mit sharat et melek",
+      "original_text": "וַ/תָּבֹ֨א בַת שֶׁ֤בֶע אֶל הַ/מֶּ֨לֶךְ֙ הַ/חַ֔דְרָ/ה וְ/הַ/מֶּ֖לֶךְ זָקֵ֣ן מְאֹ֑ד וַֽ/אֲבִישַׁג֙ הַ/שּׁ֣וּנַמִּ֔ית מְשָׁרַ֖ת אֶת הַ/מֶּֽלֶךְ",
+      "insights": [
+        "The passage depicts the transition of royal authority through the legitimate queen mother Bathsheba's access to the aged king, establishing the context for Solomon's succession",
+        "The scene portrays David's physical decline while maintaining royal dignity through ceremonial attendants, reflecting ancient Near Eastern court protocols",
+        "The literary structure contrasts Bathsheba's formal entrance with Abishag's ongoing service, creating a tableau of royal transition"
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "word_studies": [
+        {
+          "word": "בּוֹא",
+          "definition": "to come, go, enter, bring, happen",
+          "significance": "Indicates Bathsheba's privileged access to the king during this critical transition",
+          "semanticDomains": [
+            "movement",
+            "arrival",
+            "fulfillment"
+          ],
+          "transliteration": "bo",
+          "contextualMeaning": "Bathsheba's formal, purposeful entrance into the king's private chamber"
+        },
+        {
+          "word": "זָקֵן",
+          "definition": "old, aged; to be old, grow old",
+          "significance": "Highlights the king's vulnerability and the need for orderly succession",
+          "semanticDomains": [
+            "age",
+            "honor",
+            "dignity"
+          ],
+          "transliteration": "zaqen",
+          "contextualMeaning": "David's advanced age and physical decline"
+        },
+        {
+          "word": "מְשָׁרַת",
+          "definition": "to minister, serve, minister to",
+          "significance": "Demonstrates the royal court's response to the king's physical needs while maintaining his dignity",
+          "semanticDomains": [
+            "service",
+            "care",
+            "royal protocol"
+          ],
+          "transliteration": "mesharat",
+          "contextualMeaning": "Abishag's ceremonial and practical service to the aged king"
+        }
+      ],
+      "word_study_count": 3
+    },
+    {
+      "id": "7907dbca-4675-4266-bd2c-773f62bd3bdd",
+      "reference": "1 Samuel 12:2",
+      "found": true,
+      "translation": "And now, behold, the king walks before you, but I have grown old and gray-haired, and my sons—behold, they are with you. I have walked before you from my youth until this day.",
+      "transliteration": "at.tah hin.neh melek halak panim a.ni zaqan siv ben hin.neh et a.ni halak panim na.ur ad yom zeh",
+      "original_text": "וְ/עַתָּ֞ה הִנֵּ֥ה הַ/מֶּ֣לֶךְ מִתְהַלֵּ֣ךְ לִ/פְנֵי/כֶ֗ם וַ/אֲנִי֙ זָקַ֣נְתִּי וָ/שַׂ֔בְתִּי וּ/בָנַ֖/י הִנָּ֣/ם אִתְּ/כֶ֑ם וַ/אֲנִי֙ הִתְהַלַּ֣כְתִּי לִ/פְנֵי/כֶ֔ם מִ/נְּעֻרַ֖/י עַד הַ/יּ֥וֹם הַ/זֶּֽה",
+      "insights": [
+        "Theologically, this passage marks a transition in Israel's leadership from prophetic-judges to monarchical rule, with Samuel emphasizing his lifelong faithful service as contrast to the new royal administration",
+        "Historically, this reflects the tension between Israel's theocratic governance under judges and their demand for a human king like other nations",
+        "Literarily, Samuel uses parallel structure and repetition ('walked before you') to emphasize his consistent leadership and create contrast with the new royal arrangement"
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "word_studies": [
+        {
+          "word": "מֶלֶךְ",
+          "definition": "king, ruler, monarch",
+          "significance": "Represents Israel's shift from direct theocratic rule to human monarchy, with theological implications for messianic expectations",
+          "semanticDomains": [
+            "kingship",
+            "leadership",
+            "messiah"
+          ],
+          "transliteration": "melek",
+          "contextualMeaning": "The newly appointed human king (Saul) who now assumes leadership over Israel"
+        },
+        {
+          "word": "הָלַךְ",
+          "definition": "to go, walk, come, proceed, live",
+          "significance": "Emphasizes the active, ongoing nature of leadership service, both for Samuel's past ministry and the king's future role",
+          "semanticDomains": [
+            "leadership",
+            "service",
+            "conduct"
+          ],
+          "transliteration": "halak",
+          "contextualMeaning": "To lead, govern, or serve in a leadership capacity before the people"
+        },
+        {
+          "word": "זָקַן",
+          "definition": "old, aged; to be old, grow old",
+          "significance": "Samuel's age represents wisdom, experience, and the completion of his faithful service to God and Israel",
+          "semanticDomains": [
+            "age",
+            "honor",
+            "dignity"
+          ],
+          "transliteration": "zaqan",
+          "contextualMeaning": "Advanced age with the dignity and experience that comes with long life"
+        },
+        {
+          "word": "פָּנֶה",
+          "definition": "face, presence, before",
+          "significance": "Highlights the public, visible nature of leadership and the accountability that comes with serving before both God and people",
+          "semanticDomains": [
+            "presence",
+            "leadership",
+            "service"
+          ],
+          "transliteration": "panim",
+          "contextualMeaning": "In the presence of, leading before, or serving in front of the people"
+        }
+      ],
+      "word_study_count": 4
+    },
+    {
+      "id": "fe5ebee5-28d6-4401-a961-59eb892c0532",
+      "reference": "Ruth 1:12",
+      "found": true,
+      "translation": "Return, my daughters, go back, for I am too old to belong to a husband. For if I were to say, 'There is hope'—even if I were to have a husband tonight and even bear sons—",
+      "transliteration": "šōbənâ bənōtay/ lēkənā kî zāqantî mihyôt/ ləʾîš/ kî ʾāmartî yeš līy/ tiqwâ gam hāyîtî hallaylâ/ ləʾîš/ wəgam/ yāladtî bānîm",
+      "original_text": "שֹׁ֤בְנָה בְנֹתַ/י֙ לֵ֔כְןָ כִּ֥י זָקַ֖נְתִּי מִ/הְי֣וֹת לְ/אִ֑ישׁ כִּ֤י אָמַ֨רְתִּי֙ יֶשׁ לִ֣/י תִקְוָ֔ה גַּ֣ם הָיִ֤יתִי הַ/לַּ֨יְלָה֙ לְ/אִ֔ישׁ וְ/גַ֖ם יָלַ֥דְתִּי בָנִֽים",
+      "insights": [
+        "Theological insight: Naomi's speech reveals profound theological resignation and maternal concern, emphasizing human limitations versus divine providence in the levirate marriage context",
+        "Historical/cultural insight: This reflects the desperate position of widows in ancient Israelite society and the cultural importance of male heirs for family continuity",
+        "Literary or stylistic insight: The Hebrew uses parallel structure and conditional clauses to build emotional intensity, showing Naomi's logical yet heartbreaking reasoning"
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "originalTextDerivation": {
+          "at": "2026-11-17T04:10:42.404Z",
+          "reason": "source re-derived from the occurrence oracle after the English was written; the added clitic was already rendered by the English, so no regeneration was billed (docs/audits/2026-11-17-hebrew-morpheme-source-assessment.md class b)",
+          "verdict": "restored",
+          "version": 1,
+          "oracleTokens": 19,
+          "storedTokens": 18
+        }
+      },
+      "word_studies": [
+        {
+          "word": "שׁוּב",
+          "definition": "to return, turn back, restore, repent, answer",
+          "significance": "Theologically, this represents a turning point where human plans yield to divine providence",
+          "semanticDomains": [
+            "repentance",
+            "restoration",
+            "conversion"
+          ],
+          "transliteration": "shuv",
+          "contextualMeaning": "Here used as an imperative urging her daughters-in-law to reverse their course and go back to their homeland"
+        },
+        {
+          "word": "זָקַן",
+          "definition": "old, aged; to be old, grow old",
+          "significance": "Highlights the biological and social limitations that shape Naomi's theological perspective on her situation",
+          "semanticDomains": [
+            "age",
+            "honor",
+            "dignity"
+          ],
+          "transliteration": "zaqan",
+          "contextualMeaning": "Expresses advanced age that prevents normal marital relations and childbearing"
+        },
+        {
+          "word": "תִּקְוָה",
+          "definition": "cord; hope, expectation, ground of hope",
+          "significance": "Theologically contrasts human hope with divine providence, showing Naomi's resignation to her circumstances",
+          "semanticDomains": [
+            "hope",
+            "expectation",
+            "outcome"
+          ],
+          "transliteration": "tiqvah",
+          "contextualMeaning": "Refers to the realistic prospect or expectation of remarriage and bearing children"
+        },
+        {
+          "word": "גַּם",
+          "definition": "also, even, indeed, moreover",
+          "significance": "Rhetorically strengthens Naomi's argument by presenting an impossible hypothetical to convince her daughters-in-law",
+          "semanticDomains": [
+            "emphasis",
+            "addition",
+            "intensification"
+          ],
+          "transliteration": "gam",
+          "contextualMeaning": "Used emphatically to build a hypothetical scenario, emphasizing the improbability of the situation"
+        }
+      ],
+      "word_study_count": 4
+    }
+  ],
+  "problems": []
+}

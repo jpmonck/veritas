@@ -1,0 +1,612 @@
+{
+  "generated_at": "2026-11-17T14:03:54.898Z",
+  "read_only": true,
+  "rows": 31429,
+  "digests": {
+    "prose_before": "5d899dc4085e687cf45b28ca4755dde2fed656741e97b7db21e05e2100593832",
+    "prose_after": "af41fa3cdc25c277c9385d2d840f54121ac7a62c4896dbe1baede71a9c62fe97",
+    "residue_prose_before": "2198302dda8c3ae4c271cdf822554f6b57f6aa3825712310df9728af37e269fd",
+    "residue_prose_after": "2198302dda8c3ae4c271cdf822554f6b57f6aa3825712310df9728af37e269fd",
+    "residue_metadata_before": "3401aea83f79bec93b00b7e58828158059108efcef72eeff96b6674893114d84",
+    "residue_metadata_after": "3401aea83f79bec93b00b7e58828158059108efcef72eeff96b6674893114d84"
+  },
+  "moved": {
+    "prose": true,
+    "residue": false,
+    "expected_ids": [
+      "4112bd42-2e9c-4805-8fc3-6e7477f985b6",
+      "ceea9114-727b-4b91-8961-84f688fae14f"
+    ]
+  },
+  "offending_fields_before": 2,
+  "offending_fields_after": [],
+  "lexicon": [
+    {
+      "strongs_number": "H1044",
+      "lemma": "בֵּית־עֵ֫קֶד",
+      "transliteration": "bet e.qed",
+      "definition": "Beth-eked\n\n§ Beth-eged = \"house of binding\" i.e. \"shearing house\" a place in the northern kingdom Variants: - H1044 = ⇒ H1044 Strong's Definition: Beth-Eked , a place in Palestine Usage: shearing house. BDB: perh.. () n.pr.loc binding-house of the shepherds 2 K 10:12 2Kgs.10.12 base 112 full",
+      "part_of_speech": "noun",
+      "frequency": 4
+    },
+    {
+      "strongs_number": "H7462",
+      "lemma": "רָעָה",
+      "transliteration": "ra.ah",
+      "definition": "to pasture, tend, graze, feed; to accompany, befriend\n\nRa'ah = \"pasturing\" 1) to pasture, tend, graze, feed 1a) (Qal) 1a1) to tend, pasture 1a1a) to shepherd 1a1b) of ruler, teacher (fig) 1a1c) of people as flock (fig) 1a1d) shepherd, herdsman (subst) 1a2) to feed, graze 1a2a) of cows, sheep etc (literal) 1a2b) of idolater, Israel as flock (fig) 1b) (Hiphil) shepherd, shepherdess Also means: ro.i (רֹעִי \"to shepherd\" H7473) 1) to associate with, be a friend of (meaning probable) 1a) (Qal) to associate with 1b) (Hithpael) to be companions (Piel) to be a special friend Variants: - H7462A = ⇒ H7462A - H7462B = ⇒ H7462B - H7462C = ⇒ H7462C - H7462D = ⇒ H7462D Strong's Definition: tend,pasture,graze,rule,associate toa flock; i.e.it; intransitively, to(literally or figuratively); generally to; by extension, towith (as a friend) Source: a primitive root; Usage: × break, companion, keep company with, devour, eat up, evil entreat, feed, use as a friend, make friendship with, herdman, keep (sheep) (-er), pastor, shearing house, shepherd, wander, waste. BDB: []..;— vb. denom Pi be a special friend Ju 14:20 Judg.14.20 ref 946 full false []. prob. vb associate with Qal cherish faithfulness . Hithp do not make companionship with a bad-tempered man base 945 root full false II 167.,, vb pasture tend graze Qal trans. 1 intrans. 2 . poss. Niph . v. Hiph base 944 root I",
+      "part_of_speech": "verb",
+      "frequency": 164
+    }
+  ],
+  "h7462_head_gloss": "to pasture, tend, graze, feed",
+  "h7462_head_is_place_name": false,
+  "targets": [
+    {
+      "id": "4112bd42-2e9c-4805-8fc3-6e7477f985b6",
+      "reference": "Zechariah 11:15",
+      "found": true,
+      "translation": "Then the LORD said to me, \"Take again for yourself the equipment of a foolish shepherd.\"",
+      "transliteration": "wayyōʾmer/ yhwh ʾēlāy/ ʿôd qaḥ ləkā/ kəlî rōʿeh ʾĕwilî",
+      "original_text": "וַ/יֹּ֥אמֶר יְהוָ֖ה אֵלָ֑/י ע֣וֹד קַח לְ/ךָ֔ כְּלִ֖י רֹעֶ֥ה אֱוִלִֽי",
+      "word_studies": [
+        {
+          "word": "וַיֹּאמֶר",
+          "language": "hebrew",
+          "definition": "to say, speak, command",
+          "significance": "Establishes the authority of the prophetic word as coming directly from God.",
+          "semanticDomains": [
+            "speech",
+            "revelation",
+            "command"
+          ],
+          "transliteration": "vayyomer",
+          "contextualMeaning": "Introduces the divine speech as a direct command to the prophet, marking a new prophetic action."
+        },
+        {
+          "word": "יְהוָה",
+          "language": "hebrew",
+          "definition": "LORD, Yahweh, the covenant name of God, I AM",
+          "significance": "The use of the tetragrammaton ties the passage to God's covenant faithfulness and His sovereign rule over Israel's leaders.",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "divine_name"
+          ],
+          "transliteration": "YHWH",
+          "contextualMeaning": "The covenant God of Israel speaks, underscoring that the judgment and leadership crisis are within the covenant relationship."
+        },
+        {
+          "word": "עוֹד",
+          "language": "hebrew",
+          "definition": "still, yet, again, besides",
+          "significance": "Highlights the progressive nature of the prophetic sign-acts, reinforcing the certainty of the message.",
+          "semanticDomains": [
+            "time",
+            "addition"
+          ],
+          "transliteration": "od",
+          "contextualMeaning": "Indicates repetition: 'again' or 'furthermore,' signaling a second symbolic act following the previous one."
+        },
+        {
+          "word": "קַח",
+          "language": "hebrew",
+          "definition": "to take, get, fetch, lay hold of, seize, receive, acquire",
+          "significance": "The verb underscores the prophet's active participation in the symbolic enactment of the foolish shepherd.",
+          "semanticDomains": [
+            "action",
+            "command"
+          ],
+          "transliteration": "qach",
+          "contextualMeaning": "An imperative commanding the prophet to take up the equipment, implying deliberate action and identification with the role."
+        },
+        {
+          "word": "כְּלִי",
+          "language": "hebrew",
+          "definition": "article, vessel, implement, utensil, equipment",
+          "significance": "The 'equipment' symbolizes the authority and function of the shepherd; taking the foolish shepherd's equipment means assuming a role of worthless leadership.",
+          "semanticDomains": [
+            "object",
+            "equipment"
+          ],
+          "transliteration": "keli",
+          "contextualMeaning": "Refers to the gear or implements of a shepherd—staff, bag, etc.—representing the tools of the trade and thus the role itself."
+        },
+        {
+          "word": "רֹעֶה",
+          "language": "hebrew",
+          "definition": "shepherd, herdsman; to pasture, tend, graze",
+          "significance": "Shepherd imagery is a central biblical metaphor for kings and leaders; the 'foolish shepherd' represents a corrupt ruler who exploits the flock.",
+          "semanticDomains": [
+            "occupation",
+            "leadership",
+            "metaphor"
+          ],
+          "transliteration": "ro'eh",
+          "contextualMeaning": "Here refers to a shepherd as a leader of the people, used metaphorically for rulers."
+        },
+        {
+          "word": "אֱוִלִי",
+          "language": "hebrew",
+          "definition": "foolish, silly, impious",
+          "significance": "The term carries strong ethical and theological condemnation, aligning the foolish shepherd with those who reject God's wisdom and covenant.",
+          "semanticDomains": [
+            "moral",
+            "wisdom"
+          ],
+          "transliteration": "evili",
+          "contextualMeaning": "Describes the shepherd as morally foolish and impious, not merely incompetent but wicked and rebellious against God."
+        }
+      ],
+      "insight_count": 3,
+      "insights": [
+        "The command to take the 'equipment of a foolish shepherd' is a symbolic act of prophetic sign-act, contrasting the good shepherd of 11:4-14 with a worthless shepherd who will exploit the flock. The word אֱוִלִי ('foolish') carries moral overtones of impiety and recklessness, not merely intellectual deficiency, signaling divine judgment on failed leadership.",
+        "The use of עוֹד ('again') indicates a second sign-act, reinforcing the pattern of prophetic imitation: the prophet first enacted the good shepherd (vv. 4-14), now he enacts the foolish shepherd, a living parable of Israel's rejection of true leadership and consequent subjection to worthless rulers.",
+        "The covenant name יְהוָה (YHWH) is used for the divine speaker, emphasizing that this command carries covenant authority; the LORD Himself is orchestrating the prophetic drama of judgment and restoration."
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 19,
+          "ledger": {
+            "grade": "partially_verified",
+            "checked": 18,
+            "matched": 16,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 8,
+                "matched": 8,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 3,
+                "matched": 3,
+                "strength": "sound",
+                "unresolved": 1
+              },
+              "transliteration": {
+                "checked": 7,
+                "matched": 5,
+                "strength": "weak",
+                "unresolved": 0
+              }
+            },
+            "oracleRows": 9,
+            "unresolved": 1,
+            "annotations": [
+              {
+                "note": "vayyomer does not match the indexed transliteration of וַיֹּאמֶר (amar, wayyomer)",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[0].transliteration",
+                "strength": "weak"
+              },
+              {
+                "note": "qach does not match the indexed transliteration of קַח (laqach, qah)",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[3].transliteration",
+                "strength": "weak"
+              }
+            ],
+            "unverifiable": {
+              "total": 12,
+              "senses": 7,
+              "insights": 4,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "quotation is not in Zechariah 11:15; it may belong to an uncited passage",
+                "class": "quote-occurrence",
+                "field": "insights[1]",
+                "strength": "sound"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "partial",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 7,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 7
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-form": {
+              "echo": 2,
+              "checked": 2,
+              "supported": 2,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 8,
+              "checked": 8,
+              "supported": 8,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "quote-occurrence": {
+              "echo": 2,
+              "checked": 2,
+              "supported": 1,
+              "unresolved": 1,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 7,
+              "checked": 7,
+              "supported": 5,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 2,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "hebrew",
+          "stripped": [],
+          "warnings": [],
+          "reference": "Zechariah 11:15",
+          "annotations": [
+            {
+              "note": "vayyomer does not match the indexed transliteration of וַיֹּאמֶר (amar, wayyomer)",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[0].transliteration",
+              "claimId": "wordStudies[0]#lexical-transliteration:0"
+            },
+            {
+              "note": "qach does not match the indexed transliteration of קַח (laqach, qah)",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[3].transliteration",
+              "claimId": "wordStudies[3]#lexical-transliteration:0"
+            }
+          ],
+          "independent": 0,
+          "claimsEvaluated": 27,
+          "verifierVersion": "aiv-15",
+          "unresolvedClaims": [
+            {
+              "note": "quotation is not in Zechariah 11:15; it may belong to an uncited passage",
+              "check": "sound",
+              "class": "quote-occurrence",
+              "field": "insights[1]",
+              "claimId": "insights[1]#quote-occurrence:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 19
+        },
+        "promptVersion": "aiv-3",
+        "sourceTextHash": "df4694270be29b9d14680c741e5371fe9526737395985478e66f4cd530de99de",
+        "needsRegeneration": true,
+        "promptFingerprint": "7d5fbbef",
+        "originalTextDerivation": {
+          "at": "2026-11-17T03:45:37.252Z",
+          "verdict": "generated",
+          "version": 1,
+          "oracleTokens": 9,
+          "storedTokens": 9
+        }
+      }
+    },
+    {
+      "id": "ceea9114-727b-4b91-8961-84f688fae14f",
+      "reference": "Psalms 80:13",
+      "found": true,
+      "translation": "The boar from the forest ravages it, and the wild beasts of the field feed on it.",
+      "transliteration": "yəkarsəmennâ/ ḥăzîr miyyāʿar/ wəzîz/ śāday yirʿennâ/",
+      "original_text": "יְכַרְסְמֶ֣/נָּֽה חֲזִ֣יר מִ/יָּ֑עַר וְ/זִ֖יז שָׂדַ֣י יִרְעֶֽ/נָּה",
+      "word_studies": [
+        {
+          "word": "יְכַרְסְמֶנָּה",
+          "language": "hebrew",
+          "definition": "to tear off, tear apart, ravage (Piel)",
+          "significance": "Highlights the severity of the damage and the helplessness of the vine (Israel) without God's protection.",
+          "semanticDomains": [
+            "destruction",
+            "violence",
+            "agriculture"
+          ],
+          "transliteration": "yekharsemenah",
+          "contextualMeaning": "The boar violently tears apart the vine, representing destructive forces attacking Israel."
+        },
+        {
+          "word": "חֲזִיר",
+          "language": "hebrew",
+          "definition": "swine, boar, wild boar",
+          "significance": "In Israelite culture, pigs were unclean; using a boar as the agent of destruction underscores the humiliation and defilement of the nation.",
+          "semanticDomains": [
+            "animals",
+            "uncleanness",
+            "destruction"
+          ],
+          "transliteration": "chazir",
+          "contextualMeaning": "A wild boar from the forest, a symbol of unclean and destructive power, ravages the vine."
+        },
+        {
+          "word": "מִיָּעַר",
+          "language": "hebrew",
+          "definition": "from the forest, wood, thicket",
+          "significance": "Contrasts with the cultivated vineyard; the wild, untamed forest represents chaotic forces outside God's ordered blessing.",
+          "semanticDomains": [
+            "nature",
+            "place"
+          ],
+          "transliteration": "miyya'ar",
+          "contextualMeaning": "The forest is the habitat of the wild boar, indicating the source of the destructive force."
+        },
+        {
+          "word": "וְזִיז שָׂדַי",
+          "language": "hebrew",
+          "definition": "and the moving creatures of the field, wild beasts",
+          "significance": "The term זִיז (ziz) is rare, meaning 'moving things' or 'creatures'; combined with 'field' it denotes wild beasts. This emphasizes that both forest and field creatures conspire against the vine.",
+          "semanticDomains": [
+            "animals",
+            "nature",
+            "destruction"
+          ],
+          "transliteration": "veziz saday",
+          "contextualMeaning": "Wild animals from the open fields feed on the vine, completing the picture of total ruin."
+        },
+        {
+          "word": "יִרְעֶנָּה",
+          "language": "hebrew",
+          "definition": "to pasture, graze, feed, tend",
+          "significance": "The verb normally used for shepherding is here used of wild animals feeding, ironically reversing the care God should provide for His people.",
+          "semanticDomains": [
+            "agriculture",
+            "animals",
+            "consumption"
+          ],
+          "transliteration": "yir'ennah",
+          "contextualMeaning": "The wild beasts graze on the vine, consuming it as food."
+        }
+      ],
+      "insight_count": 2,
+      "insights": [
+        "The verse employs vivid agricultural imagery: Israel is portrayed as a vine (v. 8-11) that God planted, but now a wild boar from the forest tears it apart and wild creatures devour it. This metaphor conveys the nation's vulnerability and the destructive forces (likely foreign invaders) allowed to ravage it due to God's withdrawn protection.",
+        "The Hebrew word כִּרְסֵם (to tear off/ravage) is a rare quadriliteral verb used only here, emphasizing violent destruction. The pairing of חֲזִיר (boar) and זִיז שָׂדַי (wild beasts of the field) creates a comprehensive picture of ruin from both forest and field, symbolizing complete devastation."
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 13,
+          "ledger": {
+            "grade": "partially_verified",
+            "checked": 11,
+            "matched": 9,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 5,
+                "matched": 5,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 2,
+                "matched": 2,
+                "strength": "sound",
+                "unresolved": 2
+              },
+              "transliteration": {
+                "checked": 4,
+                "matched": 2,
+                "strength": "weak",
+                "unresolved": 1
+              }
+            },
+            "oracleRows": 6,
+            "unresolved": 3,
+            "annotations": [
+              {
+                "note": "yekharsemenah does not match the indexed transliteration of יְכַרְסְמֶנָּה (kirsem, ykarsmenna)",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[0].transliteration",
+                "strength": "weak"
+              },
+              {
+                "note": "yir'ennah does not match the indexed transliteration of יִרְעֶנָּה (beteqedharoim, yirenna)",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[4].transliteration",
+                "strength": "weak"
+              }
+            ],
+            "unverifiable": {
+              "total": 9,
+              "senses": 5,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "quotation is not in Psalms 80:13; it may belong to an uncited passage",
+                "class": "quote-occurrence",
+                "field": "insights[1]",
+                "strength": "sound"
+              },
+              {
+                "note": "quotation is not in Psalms 80:13; it may belong to an uncited passage",
+                "class": "quote-occurrence",
+                "field": "insights[2]",
+                "strength": "sound"
+              },
+              {
+                "note": "וְ/זִ֖יז שָׂדַ֣י occurs in Psalms 80:13 at token 4, but its transliteration does not match the indexed forms (zizsaday); schemes vary, so the claim is not contradicted",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[3].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "partial",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 5,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 5
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-form": {
+              "echo": 1,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 5,
+              "checked": 5,
+              "supported": 5,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "quote-occurrence": {
+              "echo": 3,
+              "checked": 3,
+              "supported": 1,
+              "unresolved": 2,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 4,
+              "checked": 5,
+              "supported": 2,
+              "unresolved": 1,
+              "independent": 1,
+              "contradicted": 2,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "hebrew",
+          "stripped": [],
+          "warnings": [],
+          "reference": "Psalms 80:13",
+          "annotations": [
+            {
+              "note": "yekharsemenah does not match the indexed transliteration of יְכַרְסְמֶנָּה (kirsem, ykarsmenna)",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[0].transliteration",
+              "claimId": "wordStudies[0]#lexical-transliteration:0"
+            },
+            {
+              "note": "yir'ennah does not match the indexed transliteration of יִרְעֶנָּה (beteqedharoim, yirenna)",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[4].transliteration",
+              "claimId": "wordStudies[4]#lexical-transliteration:0"
+            }
+          ],
+          "independent": 1,
+          "claimsEvaluated": 20,
+          "verifierVersion": "aiv-15",
+          "unresolvedClaims": [
+            {
+              "note": "quotation is not in Psalms 80:13; it may belong to an uncited passage",
+              "check": "sound",
+              "class": "quote-occurrence",
+              "field": "insights[1]",
+              "claimId": "insights[1]#quote-occurrence:0"
+            },
+            {
+              "note": "quotation is not in Psalms 80:13; it may belong to an uncited passage",
+              "check": "sound",
+              "class": "quote-occurrence",
+              "field": "insights[2]",
+              "claimId": "insights[2]#quote-occurrence:0"
+            },
+            {
+              "note": "וְ/זִ֖יז שָׂדַ֣י occurs in Psalms 80:13 at token 4, but its transliteration does not match the indexed forms (zizsaday); schemes vary, so the claim is not contradicted",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[3].transliteration",
+              "claimId": "wordStudies[3]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 14
+        },
+        "promptVersion": "aiv-3",
+        "sourceTextHash": "50eda5a7142abec3ba7f20a76a617a986fcff84fbda50ce67af80ebfb3e71727",
+        "needsRegeneration": true,
+        "promptFingerprint": "25ab422f",
+        "originalTextDerivation": {
+          "at": "2026-11-17T07:27:15.576Z",
+          "verdict": "generated",
+          "version": 1,
+          "oracleTokens": 6,
+          "storedTokens": 6
+        }
+      }
+    }
+  ],
+  "problems": []
+}

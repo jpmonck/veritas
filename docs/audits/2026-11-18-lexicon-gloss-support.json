@@ -1,0 +1,4159 @@
+{
+  "generated_at": "2026-11-17T14:08:07.333Z",
+  "read_only": true,
+  "reference_rows": 40678,
+  "words": {
+    "hebrew": 8724,
+    "greek": 5699,
+    "aramaic": 674
+  },
+  "judged": {
+    "hebrew": 7612,
+    "greek": 0,
+    "aramaic": 603
+  },
+  "counts": {
+    "hebrew": {
+      "no-reference-works": 606,
+      "supported": 7502,
+      "single-word": 506,
+      "unsupported": 74,
+      "ambiguous": 31,
+      "borrowed": 5
+    },
+    "greek": {
+      "not-covered": 5699
+    },
+    "aramaic": {
+      "supported": 575,
+      "unsupported": 10,
+      "single-word": 71,
+      "ambiguous": 16,
+      "borrowed": 2
+    }
+  },
+  "totals": {
+    "implausible": 0,
+    "borrowed": 7,
+    "ambiguous": 47,
+    "unsupported": 84
+  },
+  "implausible": [],
+  "borrowed": [
+    {
+      "verdict": "borrowed",
+      "head": "agony",
+      "significant": [
+        "agony"
+      ],
+      "borrowedFrom": [
+        "H7661"
+      ],
+      "borrowedFromWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ],
+      "language": "hebrew",
+      "strongsNumber": "H2427",
+      "lemma": "חִיל",
+      "transliteration": "chil",
+      "partOfSpeech": "noun",
+      "frequency": 7,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "borrowed",
+      "head": "slain: killed",
+      "significant": [
+        "slain",
+        "killed"
+      ],
+      "borrowedFrom": [
+        "H5221"
+      ],
+      "borrowedFromWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ],
+      "language": "hebrew",
+      "strongsNumber": "H2491",
+      "lemma": "חָלָל",
+      "transliteration": "cha.lal",
+      "partOfSpeech": "noun",
+      "frequency": 94,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "borrowed",
+      "head": "Elijah",
+      "significant": [
+        "elijah"
+      ],
+      "borrowedFrom": [
+        "H452"
+      ],
+      "borrowedFromWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ],
+      "language": "aramaic",
+      "strongsNumber": "H450",
+      "lemma": "אֶלְיָהוּ",
+      "transliteration": "Eliyahu",
+      "partOfSpeech": "proper noun",
+      "frequency": 1,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "borrowed",
+      "head": "siegework",
+      "significant": [
+        "siegework"
+      ],
+      "borrowedFrom": [
+        "H1785"
+      ],
+      "borrowedFromWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ],
+      "language": "hebrew",
+      "strongsNumber": "H4685",
+      "lemma": "מָצוֹד",
+      "transliteration": "ma.tsod",
+      "partOfSpeech": "noun",
+      "frequency": 6,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "borrowed",
+      "head": "worshiper",
+      "significant": [
+        "worshiper"
+      ],
+      "borrowedFrom": [
+        "H5647"
+      ],
+      "borrowedFromWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ],
+      "language": "hebrew",
+      "strongsNumber": "H6282",
+      "lemma": "עָתָר",
+      "transliteration": "a.tar",
+      "partOfSpeech": "noun",
+      "frequency": 2,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "borrowed",
+      "head": "darkness, gloom",
+      "significant": [
+        "darkness",
+        "gloom"
+      ],
+      "borrowedFrom": [
+        "H570"
+      ],
+      "borrowedFromWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ],
+      "language": "aramaic",
+      "strongsNumber": "H653",
+      "lemma": "אֲפֵלָה",
+      "transliteration": "aphelah",
+      "partOfSpeech": "noun",
+      "frequency": 1,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "borrowed",
+      "head": "ash heep",
+      "significant": [
+        "heep"
+      ],
+      "borrowedFrom": [
+        "H8510"
+      ],
+      "borrowedFromWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ],
+      "language": "hebrew",
+      "strongsNumber": "H8240",
+      "lemma": "שְׁפַתָּ֑יִם",
+      "transliteration": "sha.phat",
+      "partOfSpeech": "noun",
+      "frequency": 2,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    }
+  ],
+  "ambiguous": [
+    {
+      "verdict": "ambiguous",
+      "head": "great: large",
+      "significant": [
+        "great",
+        "large"
+      ],
+      "borrowedFrom": [
+        "H3524",
+        "H354",
+        "H7227",
+        "H7228"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H1419",
+      "lemma": "גָּדוֹל",
+      "transliteration": "ga.dol",
+      "partOfSpeech": "adjective",
+      "frequency": 527,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "turned",
+      "significant": [
+        "turned"
+      ],
+      "borrowedFrom": [
+        "H1556",
+        "H1750",
+        "H1818",
+        "H1858",
+        "H194",
+        "H1961",
+        "H2015",
+        "H2427",
+        "H251",
+        "H253",
+        "H254",
+        "H2559",
+        "H2617",
+        "H268",
+        "H2730",
+        "H2754",
+        "H2776",
+        "H3249",
+        "H3259",
+        "H3541",
+        "H3587",
+        "H3588",
+        "H3651",
+        "H3834",
+        "H3942",
+        "H4142",
+        "H4173",
+        "H4263",
+        "H4605",
+        "H4748",
+        "H4799",
+        "H4878",
+        "H5091",
+        "H518",
+        "H5186",
+        "H5221",
+        "H5414",
+        "H5437",
+        "H5472",
+        "H5493",
+        "H5494",
+        "H5495",
+        "H5557",
+        "H5637",
+        "H5692",
+        "H5771",
+        "H5920",
+        "H5921",
+        "H6400",
+        "H6437",
+        "H6440",
+        "H6596",
+        "H681",
+        "H6923",
+        "H7347",
+        "H7561",
+        "H7725",
+        "H8134",
+        "H8269",
+        "H8391",
+        "H853",
+        "H854",
+        "H855"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H1550",
+      "lemma": "גָּלִיל",
+      "transliteration": "ga.lil",
+      "partOfSpeech": "adjective",
+      "frequency": 4,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "relative",
+      "significant": [
+        "relative"
+      ],
+      "borrowedFrom": [
+        "H1121",
+        "H1172",
+        "H1320",
+        "H1323",
+        "H1350",
+        "H1351",
+        "H1669",
+        "H1730",
+        "H1779",
+        "H1898",
+        "H1961",
+        "H1975",
+        "H1984",
+        "H2022",
+        "H2063",
+        "H2088",
+        "H2089",
+        "H2097",
+        "H2098",
+        "H2215",
+        "H251",
+        "H253",
+        "H254",
+        "H269",
+        "H2860",
+        "H3050",
+        "H3068",
+        "H3069",
+        "H3074",
+        "H333",
+        "H335",
+        "H3559",
+        "H3587",
+        "H3588",
+        "H3605",
+        "H3739",
+        "H3741",
+        "H3777",
+        "H4100",
+        "H4129",
+        "H413",
+        "H430",
+        "H4763",
+        "H4967",
+        "H4970",
+        "H5237",
+        "H5375",
+        "H5635",
+        "H589",
+        "H5991",
+        "H6394",
+        "H6635",
+        "H7055",
+        "H7218",
+        "H7219",
+        "H7220",
+        "H7226",
+        "H7945",
+        "H8033",
+        "H834",
+        "H835",
+        "H8477",
+        "H9004",
+        "H9009"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H2859",
+      "lemma": "חֹתֵן",
+      "transliteration": "cho.ten",
+      "partOfSpeech": "noun",
+      "frequency": 33,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to overspread",
+      "significant": [
+        "overspread"
+      ],
+      "borrowedFrom": [
+        "H3722",
+        "H3724",
+        "H5259",
+        "H5310",
+        "H8173"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H2902",
+      "lemma": "טוּחַ",
+      "transliteration": "tu.ach",
+      "partOfSpeech": "verb",
+      "frequency": 12,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to push",
+      "significant": [
+        "push"
+      ],
+      "borrowedFrom": [
+        "H1607",
+        "H1760",
+        "H1762",
+        "H1766",
+        "H1848",
+        "H1920",
+        "H2118",
+        "H2186",
+        "H3014",
+        "H3920",
+        "H4073",
+        "H4131",
+        "H5055",
+        "H5056",
+        "H5062",
+        "H5064",
+        "H5080",
+        "H5186",
+        "H6470",
+        "H6484",
+        "H6696",
+        "H6697",
+        "H6698",
+        "H6743",
+        "H7159",
+        "H7160",
+        "H7589",
+        "H7751",
+        "H7971"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H3399",
+      "lemma": "יָרַט",
+      "transliteration": "ya.rat",
+      "partOfSpeech": "verb",
+      "frequency": 2,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to whiten",
+      "significant": [
+        "whiten"
+      ],
+      "borrowedFrom": [
+        "H3722",
+        "H7893"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H3835",
+      "lemma": "לָבֵן",
+      "transliteration": "la.ven",
+      "partOfSpeech": "verb",
+      "frequency": 8,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "quick",
+      "significant": [
+        "quick"
+      ],
+      "borrowedFrom": [
+        "H1680",
+        "H2135",
+        "H2363",
+        "H2416",
+        "H244",
+        "H2480",
+        "H2689",
+        "H2945",
+        "H2946",
+        "H2952",
+        "H4106",
+        "H4116",
+        "H4117",
+        "H4241",
+        "H7044",
+        "H7281",
+        "H7306",
+        "H7901",
+        "H7925"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H4118",
+      "lemma": "מַהֵר",
+      "transliteration": "ma.her",
+      "partOfSpeech": "adjective",
+      "frequency": 18,
+      "ownWorks": [
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "these",
+      "significant": [
+        "these"
+      ],
+      "borrowedFrom": [
+        "H1791",
+        "H1836",
+        "H1946",
+        "H1981",
+        "H2006",
+        "H2136",
+        "H2749",
+        "H311",
+        "H383",
+        "H3861",
+        "H4101",
+        "H412",
+        "H429",
+        "H4481",
+        "H459",
+        "H479",
+        "H5330",
+        "H5705",
+        "H571",
+        "H581",
+        "H5922",
+        "H6347",
+        "H7118",
+        "H7308",
+        "H7655"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H443",
+      "lemma": "אַלַּךְ",
+      "transliteration": "allak",
+      "partOfSpeech": "pronoun",
+      "frequency": 12,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "these",
+      "significant": [
+        "these"
+      ],
+      "borrowedFrom": [
+        "H1791",
+        "H1836",
+        "H1946",
+        "H1981",
+        "H2006",
+        "H2136",
+        "H2749",
+        "H311",
+        "H383",
+        "H3861",
+        "H4101",
+        "H412",
+        "H429",
+        "H4481",
+        "H459",
+        "H479",
+        "H5330",
+        "H5705",
+        "H571",
+        "H581",
+        "H5922",
+        "H6347",
+        "H7118",
+        "H7308",
+        "H7655"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H444",
+      "lemma": "אַלַּח",
+      "transliteration": "allach",
+      "partOfSpeech": "pronoun",
+      "frequency": 1,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "these",
+      "significant": [
+        "these"
+      ],
+      "borrowedFrom": [
+        "H1791",
+        "H1836",
+        "H1946",
+        "H1981",
+        "H2006",
+        "H2136",
+        "H2749",
+        "H311",
+        "H383",
+        "H3861",
+        "H4101",
+        "H412",
+        "H429",
+        "H4481",
+        "H459",
+        "H479",
+        "H5330",
+        "H5705",
+        "H571",
+        "H581",
+        "H5922",
+        "H6347",
+        "H7118",
+        "H7308",
+        "H7655"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H445",
+      "lemma": "אֶלַּח",
+      "transliteration": "ellach",
+      "partOfSpeech": "pronoun",
+      "frequency": 1,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "God, deity",
+      "significant": [
+        "deity"
+      ],
+      "borrowedFrom": [
+        "H1123",
+        "H1180",
+        "H3029",
+        "H412",
+        "H4432",
+        "H524",
+        "H6399",
+        "H7127",
+        "H7313",
+        "H7365"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H446",
+      "lemma": "אֱלָהּ",
+      "transliteration": "elahh",
+      "partOfSpeech": "noun",
+      "frequency": 95,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "these",
+      "significant": [
+        "these"
+      ],
+      "borrowedFrom": [
+        "H1791",
+        "H1836",
+        "H1946",
+        "H1981",
+        "H2006",
+        "H2136",
+        "H2749",
+        "H311",
+        "H383",
+        "H3861",
+        "H4101",
+        "H412",
+        "H429",
+        "H4481",
+        "H459",
+        "H479",
+        "H5330",
+        "H5705",
+        "H571",
+        "H581",
+        "H5922",
+        "H6347",
+        "H7118",
+        "H7308",
+        "H7655"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H447",
+      "lemma": "אֶלֶּה",
+      "transliteration": "elleh",
+      "partOfSpeech": "pronoun",
+      "frequency": 3,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "God, deity",
+      "significant": [
+        "deity"
+      ],
+      "borrowedFrom": [
+        "H1123",
+        "H1180",
+        "H3029",
+        "H412",
+        "H4432",
+        "H524",
+        "H6399",
+        "H7127",
+        "H7313",
+        "H7365"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H449",
+      "lemma": "אֱלָהָא",
+      "transliteration": "elahha",
+      "partOfSpeech": "noun",
+      "frequency": 42,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "these",
+      "significant": [
+        "these"
+      ],
+      "borrowedFrom": [
+        "H1791",
+        "H1836",
+        "H1946",
+        "H1981",
+        "H2006",
+        "H2136",
+        "H2749",
+        "H311",
+        "H383",
+        "H3861",
+        "H4101",
+        "H412",
+        "H429",
+        "H4481",
+        "H459",
+        "H479",
+        "H5330",
+        "H5705",
+        "H571",
+        "H581",
+        "H5922",
+        "H6347",
+        "H7118",
+        "H7308",
+        "H7655"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H451",
+      "lemma": "אַלַּי",
+      "transliteration": "allay",
+      "partOfSpeech": "pronoun",
+      "frequency": 1,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "Eliehoenai",
+      "significant": [
+        "eliehoenai"
+      ],
+      "borrowedFrom": [
+        "H2069",
+        "H2228",
+        "H3043",
+        "H3076",
+        "H3496",
+        "H4920",
+        "H8018"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H454",
+      "lemma": "אֶלְיְהוֹעֵינַי",
+      "transliteration": "el.ye.ho.e.nay",
+      "partOfSpeech": "noun",
+      "frequency": 9,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "liquid",
+      "significant": [
+        "liquid"
+      ],
+      "borrowedFrom": [
+        "H1254",
+        "H1324",
+        "H1641",
+        "H1969",
+        "H2100",
+        "H2101",
+        "H2236",
+        "H2834",
+        "H2881",
+        "H3557",
+        "H374",
+        "H3849",
+        "H4060",
+        "H4067",
+        "H4107",
+        "H4116",
+        "H4191",
+        "H4219",
+        "H4886",
+        "H5674",
+        "H6378",
+        "H7388",
+        "H8081",
+        "H8210",
+        "H8242"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H4541",
+      "lemma": "מַסֵּכָה",
+      "transliteration": "mas.se.khah",
+      "partOfSpeech": "noun",
+      "frequency": 28,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "innocence",
+      "significant": [
+        "innocence"
+      ],
+      "borrowedFrom": [
+        "H2135",
+        "H224",
+        "H2388",
+        "H314",
+        "H3201",
+        "H6662",
+        "H7364",
+        "H7621",
+        "H8537",
+        "H8538",
+        "H8549",
+        "H8550"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5356",
+      "lemma": "נִקָּיוֹן",
+      "transliteration": "niqqayon",
+      "partOfSpeech": null,
+      "frequency": 5,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "`valor`",
+      "significant": [
+        "valor"
+      ],
+      "borrowedFrom": [
+        "H1369",
+        "H2428"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5543",
+      "lemma": "סַלָּ֑י",
+      "transliteration": "sal.lay",
+      "partOfSpeech": "noun",
+      "frequency": 6,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to slap",
+      "significant": [
+        "slap"
+      ],
+      "borrowedFrom": [
+        "H5506",
+        "H8210",
+        "H8628"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5606",
+      "lemma": "סָפַק",
+      "transliteration": "sa.phaq",
+      "partOfSpeech": "verb",
+      "frequency": 10,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "delicacy",
+      "significant": [
+        "delicacy"
+      ],
+      "borrowedFrom": [
+        "H1063",
+        "H1073",
+        "H2461",
+        "H4303",
+        "H4516",
+        "H4574",
+        "H5920",
+        "H5921",
+        "H7391",
+        "H992"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5730",
+      "lemma": "עֵ֫דֶן",
+      "transliteration": "e.den",
+      "partOfSpeech": "noun",
+      "frequency": 5,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to uphold",
+      "significant": [
+        "uphold"
+      ],
+      "borrowedFrom": [
+        "H539",
+        "H547",
+        "H5564",
+        "H5582",
+        "H8551"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5749",
+      "lemma": "עוּד",
+      "transliteration": "ud",
+      "partOfSpeech": "verb",
+      "frequency": 44,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "Obal",
+      "significant": [
+        "obal"
+      ],
+      "borrowedFrom": [
+        "H1853",
+        "H187",
+        "H211",
+        "H2341",
+        "H2700",
+        "H3103",
+        "H3355",
+        "H3392",
+        "H39",
+        "H486",
+        "H5745",
+        "H7614",
+        "H8026"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5858",
+      "lemma": "עֵיבָל",
+      "transliteration": "e.val",
+      "partOfSpeech": "noun",
+      "frequency": 8,
+      "ownWorks": [
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "iniquities",
+      "significant": [
+        "iniquities"
+      ],
+      "borrowedFrom": [
+        "H1697",
+        "H3423",
+        "H3513",
+        "H3533",
+        "H4853",
+        "H4854",
+        "H5186",
+        "H5381",
+        "H5445",
+        "H5771",
+        "H612",
+        "H6304",
+        "H631",
+        "H7093",
+        "H7200",
+        "H7201",
+        "H7896",
+        "H914"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5868",
+      "lemma": "עוֹנָה",
+      "transliteration": "o.nah",
+      "partOfSpeech": "noun",
+      "frequency": 1,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to uproot",
+      "significant": [
+        "uproot"
+      ],
+      "borrowedFrom": [
+        "H5428",
+        "H8327"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6131",
+      "lemma": "עָקַר",
+      "transliteration": "a.qar",
+      "partOfSpeech": "verb",
+      "frequency": 7,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to gleam",
+      "significant": [
+        "gleam"
+      ],
+      "borrowedFrom": [
+        "H1082",
+        "H1299",
+        "H1300",
+        "H2094",
+        "H3851",
+        "H5214",
+        "H5264",
+        "H5869",
+        "H6286",
+        "H6668",
+        "H6670",
+        "H6692",
+        "H77"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6245",
+      "lemma": "עָשַׁת",
+      "transliteration": "a.shat",
+      "partOfSpeech": "verb",
+      "frequency": 2,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to leap",
+      "significant": [
+        "leap"
+      ],
+      "borrowedFrom": [
+        "H1523",
+        "H1524",
+        "H1750",
+        "H1788",
+        "H1801",
+        "H2187",
+        "H2427",
+        "H2727",
+        "H3427",
+        "H3769",
+        "H4422",
+        "H5137",
+        "H5425",
+        "H5483",
+        "H5516",
+        "H5539",
+        "H5927",
+        "H5965",
+        "H6338",
+        "H6339",
+        "H6348",
+        "H6452",
+        "H6852",
+        "H6854",
+        "H7092",
+        "H7493",
+        "H7520",
+        "H7540"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6335",
+      "lemma": "פּוּשׁ",
+      "transliteration": "push",
+      "partOfSpeech": "verb",
+      "frequency": 4,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "survivor",
+      "significant": [
+        "survivor"
+      ],
+      "borrowedFrom": [
+        "H6413",
+        "H7604",
+        "H7605",
+        "H8277",
+        "H8300",
+        "H8301"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6412",
+      "lemma": "פָּלִיט",
+      "transliteration": "pa.lit",
+      "partOfSpeech": "noun",
+      "frequency": 24,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to ambush",
+      "significant": [
+        "ambush"
+      ],
+      "borrowedFrom": [
+        "H1009",
+        "H2442",
+        "H3427",
+        "H3993",
+        "H4204",
+        "H4565",
+        "H4679",
+        "H4900",
+        "H5186",
+        "H6660",
+        "H695",
+        "H696",
+        "H6965",
+        "H698",
+        "H701"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6658",
+      "lemma": "צָדָה",
+      "transliteration": "tsa.dah",
+      "partOfSpeech": "verb",
+      "frequency": 3,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "lion",
+      "significant": [
+        "lion"
+      ],
+      "borrowedFrom": [
+        "H3028",
+        "H740",
+        "H744"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H669",
+      "lemma": "אֲרִי",
+      "transliteration": "ari",
+      "partOfSpeech": "noun",
+      "frequency": 4,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "governors",
+      "significant": [
+        "governors"
+      ],
+      "borrowedFrom": [
+        "H3513",
+        "H3515",
+        "H3516",
+        "H6346"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H671",
+      "lemma": "אֲפָֽרְסְכָיֵא",
+      "transliteration": "a.phar.se.khay",
+      "partOfSpeech": "noun",
+      "frequency": 3,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "serpent",
+      "significant": [
+        "serpent"
+      ],
+      "borrowedFrom": [
+        "H1234",
+        "H1281",
+        "H1512",
+        "H1716",
+        "H1870",
+        "H1961",
+        "H1980",
+        "H2015",
+        "H2119",
+        "H2120",
+        "H2180",
+        "H2246",
+        "H2332",
+        "H2352",
+        "H2490",
+        "H3071",
+        "H3212",
+        "H3318",
+        "H342",
+        "H3605",
+        "H3880",
+        "H3882",
+        "H3886",
+        "H3907",
+        "H3908",
+        "H3956",
+        "H3975",
+        "H4649",
+        "H4763",
+        "H4846",
+        "H5153",
+        "H5175",
+        "H5176",
+        "H518",
+        "H5180",
+        "H5251",
+        "H5391",
+        "H5404",
+        "H559",
+        "H5774",
+        "H5782",
+        "H5783",
+        "H5904",
+        "H6083",
+        "H6175",
+        "H6340",
+        "H6372",
+        "H6448",
+        "H6463",
+        "H6529",
+        "H660",
+        "H6620",
+        "H6963",
+        "H6999",
+        "H7218",
+        "H7219",
+        "H7220",
+        "H7226",
+        "H8197",
+        "H8207",
+        "H8314",
+        "H8315",
+        "H8328",
+        "H8565",
+        "H8577"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6848",
+      "lemma": "צֶ֫פַע",
+      "transliteration": "tse.pah",
+      "partOfSpeech": "noun",
+      "frequency": 5,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "dearth",
+      "significant": [
+        "dearth"
+      ],
+      "borrowedFrom": [
+        "H1226",
+        "H1697",
+        "H7458"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6869",
+      "lemma": "בַּצָּרָה",
+      "transliteration": "bats.tsa.rah",
+      "partOfSpeech": "noun",
+      "frequency": 73,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to confine",
+      "significant": [
+        "confine"
+      ],
+      "borrowedFrom": [
+        "H2280",
+        "H2314",
+        "H6696",
+        "H6729",
+        "H686",
+        "H7194"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6887",
+      "lemma": "צָרַר",
+      "transliteration": "tsa.rar",
+      "partOfSpeech": "verb",
+      "frequency": 53,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to see, behold",
+      "significant": [
+        "behold"
+      ],
+      "borrowedFrom": [
+        "H1888",
+        "H1934",
+        "H1983",
+        "H2006",
+        "H2370",
+        "H311",
+        "H412",
+        "H431",
+        "H5922",
+        "H5974",
+        "H606",
+        "H718",
+        "H7792"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H731",
+      "lemma": "אֲרוּ",
+      "transliteration": "aru",
+      "partOfSpeech": "verb",
+      "frequency": 2,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to see, look",
+      "significant": [
+        "look"
+      ],
+      "borrowedFrom": [
+        "H1751",
+        "H2376",
+        "H409",
+        "H4101",
+        "H5191",
+        "H7792",
+        "H8160"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H732",
+      "lemma": "אֲרוּ",
+      "transliteration": "aru",
+      "partOfSpeech": "verb",
+      "frequency": 2,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "cedar",
+      "significant": [
+        "cedar"
+      ],
+      "borrowedFrom": [
+        "H729",
+        "H731"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H736",
+      "lemma": "אַרְזָא",
+      "transliteration": "arza",
+      "partOfSpeech": "noun",
+      "frequency": 4,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "be weak",
+      "significant": [
+        "weak"
+      ],
+      "borrowedFrom": [
+        "H1",
+        "H1073",
+        "H1089",
+        "H1290",
+        "H1354",
+        "H1739",
+        "H1800",
+        "H1803",
+        "H1807",
+        "H1809",
+        "H1980",
+        "H2059",
+        "H2205",
+        "H2220",
+        "H2470",
+        "H2522",
+        "H2523",
+        "H2666",
+        "H271",
+        "H2826",
+        "H3027",
+        "H3176",
+        "H3212",
+        "H3238",
+        "H3415",
+        "H3518",
+        "H3543",
+        "H3544",
+        "H3642",
+        "H371",
+        "H3782",
+        "H4131",
+        "H4414",
+        "H457",
+        "H5324",
+        "H535",
+        "H536",
+        "H537",
+        "H5391",
+        "H5782",
+        "H5783",
+        "H5848",
+        "H6035",
+        "H6041",
+        "H605",
+        "H6275",
+        "H6296",
+        "H6313",
+        "H648",
+        "H6580",
+        "H6680",
+        "H6973",
+        "H7070",
+        "H7114",
+        "H7116",
+        "H7166",
+        "H7329",
+        "H7390",
+        "H7401",
+        "H7495",
+        "H7498",
+        "H7503",
+        "H7504",
+        "H7533",
+        "H7701",
+        "H7941"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H7363",
+      "lemma": "רָחַף",
+      "transliteration": "ra.chaph",
+      "partOfSpeech": "verb",
+      "frequency": 3,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "Rechabite",
+      "significant": [
+        "rechabite"
+      ],
+      "borrowedFrom": [
+        "H2262",
+        "H2970",
+        "H3122",
+        "H7394"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H7397",
+      "lemma": "רֵכָבִי",
+      "transliteration": "re.kha.vi",
+      "partOfSpeech": "noun",
+      "frequency": 5,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "Sirion",
+      "significant": [
+        "sirion"
+      ],
+      "borrowedFrom": [
+        "H7865",
+        "H8303"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H7704",
+      "lemma": "שָׂדַי",
+      "transliteration": "sa.day",
+      "partOfSpeech": "noun",
+      "frequency": 333,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "you (feminine singular)",
+      "significant": [
+        "feminine",
+        "singular"
+      ],
+      "borrowedFrom": [
+        "H1124",
+        "H1459",
+        "H1505",
+        "H1751",
+        "H1753",
+        "H1759",
+        "H1855",
+        "H1932",
+        "H1934",
+        "H2192",
+        "H2255",
+        "H2927",
+        "H3052",
+        "H3202",
+        "H3255",
+        "H3330",
+        "H3358",
+        "H3493",
+        "H3538",
+        "H3790",
+        "H399",
+        "H4223",
+        "H4291",
+        "H4391",
+        "H5075",
+        "H5111",
+        "H5142",
+        "H5191",
+        "H5267",
+        "H5312",
+        "H5376",
+        "H5487",
+        "H5559",
+        "H560",
+        "H5648",
+        "H5709",
+        "H574",
+        "H5922",
+        "H5954",
+        "H6032",
+        "H6386",
+        "H6537",
+        "H6925",
+        "H6933",
+        "H6966",
+        "H6992",
+        "H7011",
+        "H703",
+        "H7236",
+        "H7490",
+        "H7512",
+        "H7662",
+        "H7761",
+        "H781",
+        "H7844",
+        "H7912",
+        "H7981",
+        "H8128",
+        "H8133",
+        "H8406",
+        "H8578",
+        "H858",
+        "H8624",
+        "H8631",
+        "H873",
+        "H989"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H780",
+      "lemma": "אַט",
+      "transliteration": "at",
+      "partOfSpeech": "pronoun",
+      "frequency": 3,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "you (masculine plural)",
+      "significant": [
+        "masculine",
+        "plural"
+      ],
+      "borrowedFrom": [
+        "H1124",
+        "H1156",
+        "H1240",
+        "H1401",
+        "H1411",
+        "H1414",
+        "H1685",
+        "H1751",
+        "H1753",
+        "H1782",
+        "H1855",
+        "H1932",
+        "H1934",
+        "H2031",
+        "H2164",
+        "H2171",
+        "H2255",
+        "H2324",
+        "H2338",
+        "H2370",
+        "H2499",
+        "H252",
+        "H2631",
+        "H2939",
+        "H3052",
+        "H324",
+        "H3272",
+        "H3319",
+        "H3606",
+        "H3635",
+        "H3729",
+        "H3745",
+        "H3790",
+        "H3848",
+        "H399",
+        "H4291",
+        "H4481",
+        "H4577",
+        "H4804",
+        "H5069",
+        "H5182",
+        "H5232",
+        "H5267",
+        "H5308",
+        "H5312",
+        "H5412",
+        "H5415",
+        "H5426",
+        "H5457",
+        "H5559",
+        "H560",
+        "H5648",
+        "H5709",
+        "H581",
+        "H5922",
+        "H5954",
+        "H6032",
+        "H608",
+        "H6399",
+        "H6606",
+        "H6902",
+        "H6903",
+        "H693",
+        "H6933",
+        "H6966",
+        "H7",
+        "H703",
+        "H7123",
+        "H7127",
+        "H7229",
+        "H7260",
+        "H7265",
+        "H7284",
+        "H7359",
+        "H7365",
+        "H7412",
+        "H7624",
+        "H7625",
+        "H7655",
+        "H7662",
+        "H7739",
+        "H7761",
+        "H7912",
+        "H7972",
+        "H7981",
+        "H7990",
+        "H8065",
+        "H8086",
+        "H8120",
+        "H8128",
+        "H8160",
+        "H8243",
+        "H8271",
+        "H8355",
+        "H8421",
+        "H8532",
+        "H858",
+        "H8614",
+        "H8624",
+        "H8648",
+        "H921",
+        "H927",
+        "H989"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H781",
+      "lemma": "אתּוּן",
+      "transliteration": "attun",
+      "partOfSpeech": "pronoun",
+      "frequency": 5,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "to come",
+      "significant": [
+        "come"
+      ],
+      "borrowedFrom": [
+        "H1097",
+        "H1519",
+        "H1934",
+        "H1946",
+        "H3319",
+        "H409",
+        "H4291",
+        "H448",
+        "H5182",
+        "H521",
+        "H5267",
+        "H5312",
+        "H5487",
+        "H5559",
+        "H5894",
+        "H5922",
+        "H5954",
+        "H5974",
+        "H6634",
+        "H6902",
+        "H6966",
+        "H7127",
+        "H7284",
+        "H7313",
+        "H7314",
+        "H8421",
+        "H8479",
+        "H858",
+        "H8631"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H783",
+      "lemma": "אֲתָה",
+      "transliteration": "atha",
+      "partOfSpeech": "verb",
+      "frequency": 6,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "with, together",
+      "significant": [
+        "together"
+      ],
+      "borrowedFrom": [
+        "H1123",
+        "H1355",
+        "H1768",
+        "H1778",
+        "H1780",
+        "H1836",
+        "H2164",
+        "H2166",
+        "H2298",
+        "H2338",
+        "H3272",
+        "H3673",
+        "H3729",
+        "H4040",
+        "H412",
+        "H5073",
+        "H5368",
+        "H5705",
+        "H5922",
+        "H5972",
+        "H5974",
+        "H606",
+        "H6151",
+        "H7284",
+        "H8160"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H792",
+      "lemma": "אִתַּי",
+      "transliteration": "ittay",
+      "partOfSpeech": "preposition",
+      "frequency": 13,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "at that time, then",
+      "significant": [
+        "time",
+        "then"
+      ],
+      "borrowedFrom": [
+        "H116",
+        "H311",
+        "H8160"
+      ],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H796",
+      "lemma": "אִתַּי",
+      "transliteration": "ittay",
+      "partOfSpeech": "adverb",
+      "frequency": 6,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "Shelah",
+      "significant": [
+        "shelah"
+      ],
+      "borrowedFrom": [
+        "H1295",
+        "H1323",
+        "H209",
+        "H2226",
+        "H2382",
+        "H3061",
+        "H3063",
+        "H3064",
+        "H3066",
+        "H3101",
+        "H3137",
+        "H3155",
+        "H3433",
+        "H3935",
+        "H4428",
+        "H5677",
+        "H6147",
+        "H6557",
+        "H6558",
+        "H7774",
+        "H7956",
+        "H7974",
+        "H8023",
+        "H8024",
+        "H8315",
+        "H8559"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H7975",
+      "lemma": "שֶׁ֫לַח",
+      "transliteration": "she.lach",
+      "partOfSpeech": "noun",
+      "frequency": 2,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "shuddering",
+      "significant": [
+        "shuddering"
+      ],
+      "borrowedFrom": [
+        "H6427",
+        "H7089",
+        "H8606"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H8178",
+      "lemma": "שַׂ֫עַר",
+      "transliteration": "sa.ar",
+      "partOfSpeech": "noun",
+      "frequency": 4,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "ambiguous",
+      "head": "alabaster",
+      "significant": [
+        "alabaster"
+      ],
+      "borrowedFrom": [
+        "H1858",
+        "H7893",
+        "H923"
+      ],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H8336",
+      "lemma": "שֵׁשׁ",
+      "transliteration": "shesh",
+      "partOfSpeech": "noun",
+      "frequency": 41,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    }
+  ],
+  "unsupported": [
+    {
+      "verdict": "unsupported",
+      "head": "to alarm, terrify",
+      "significant": [
+        "alarm",
+        "terrify"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H1097",
+      "lemma": "בַּהַל",
+      "transliteration": "bahal",
+      "partOfSpeech": "verb",
+      "frequency": 7,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "spoil, plunder",
+      "significant": [
+        "spoil",
+        "plunder"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H1113",
+      "lemma": "בִּזְבָּז",
+      "transliteration": "bizbaz",
+      "partOfSpeech": "noun",
+      "frequency": 7,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "man, mankind, human, Adam, humanity",
+      "significant": [
+        "mankind",
+        "human",
+        "adam",
+        "humanity"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H120",
+      "lemma": "אָדָם",
+      "transliteration": "adam",
+      "partOfSpeech": "noun",
+      "frequency": 554,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "covenant, alliance, pact, agreement, contract",
+      "significant": [
+        "covenant",
+        "alliance",
+        "pact",
+        "agreement",
+        "contract"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H1285",
+      "lemma": "בְּרִית",
+      "transliteration": "berit",
+      "partOfSpeech": "noun",
+      "frequency": 286,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "word, thing, matter, speech, command, event",
+      "significant": [
+        "word",
+        "thing",
+        "matter",
+        "speech",
+        "command",
+        "event"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H1697",
+      "lemma": "דָּבָר",
+      "transliteration": "davar",
+      "partOfSpeech": "noun",
+      "frequency": 1444,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to silence: stationary",
+      "significant": [
+        "silence",
+        "stationary"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H1826",
+      "lemma": "דָּמַם",
+      "transliteration": "da.mam",
+      "partOfSpeech": "verb",
+      "frequency": 30,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "way, road, path, journey, manner, conduct",
+      "significant": [
+        "road",
+        "path",
+        "journey",
+        "manner",
+        "conduct"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H1870",
+      "lemma": "דֶּרֶךְ",
+      "transliteration": "derekh",
+      "partOfSpeech": "noun",
+      "frequency": 707,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to kill, slay, murder, put to death",
+      "significant": [
+        "kill",
+        "slay",
+        "murder",
+        "death"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H2026",
+      "lemma": "הָרַג",
+      "transliteration": "harag",
+      "partOfSpeech": "verb",
+      "frequency": 167,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "old, elder, aged, ancient, beard",
+      "significant": [
+        "elder",
+        "aged",
+        "ancient",
+        "beard"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H2205",
+      "lemma": "זָקֵן",
+      "transliteration": "zaqen",
+      "partOfSpeech": "adjective",
+      "frequency": 180,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to twist: tremble",
+      "significant": [
+        "twist",
+        "tremble"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H2342",
+      "lemma": "חוּל",
+      "transliteration": "chul",
+      "partOfSpeech": "verb",
+      "frequency": 60,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "sin, sin offering, purification offering, miss the mark",
+      "significant": [
+        "offering",
+        "purification",
+        "offering",
+        "miss",
+        "mark"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H2403",
+      "lemma": "חַטָּאת",
+      "transliteration": "chatta't",
+      "partOfSpeech": "noun",
+      "frequency": 295,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "strength: soldiers",
+      "significant": [
+        "strength",
+        "soldiers"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H2428",
+      "lemma": "חַ֫יִל",
+      "transliteration": "cha.yil",
+      "partOfSpeech": "noun",
+      "frequency": 233,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to aggitate",
+      "significant": [
+        "aggitate"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H2560",
+      "lemma": "חָמַר",
+      "transliteration": "cha.mar",
+      "partOfSpeech": "verb",
+      "frequency": 6,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "lovingkindness, mercy, steadfast love, covenant loyalty, faithfulness",
+      "significant": [
+        "lovingkindness",
+        "mercy",
+        "steadfast",
+        "love",
+        "covenant",
+        "loyalty",
+        "faithfulness"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H2617",
+      "lemma": "חֶסֶד",
+      "transliteration": "chesed",
+      "partOfSpeech": "noun",
+      "frequency": 248,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to devote/destroy",
+      "significant": [
+        "devote",
+        "destroy"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H2763",
+      "lemma": "חָרַם",
+      "transliteration": "cha.ram",
+      "partOfSpeech": "verb",
+      "frequency": 52,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to plow/plot",
+      "significant": [
+        "plow",
+        "plot"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H2790",
+      "lemma": "חָרַשׁ",
+      "transliteration": "cha.rash",
+      "partOfSpeech": "verb",
+      "frequency": 72,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to know, perceive, understand, have knowledge, be acquainted",
+      "significant": [
+        "know",
+        "perceive",
+        "understand",
+        "have",
+        "knowledge",
+        "acquainted"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H3045",
+      "lemma": "יָדַע",
+      "transliteration": "yada",
+      "partOfSpeech": "verb",
+      "frequency": 947,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "LORD, Yahweh, the covenant name of God, I AM",
+      "significant": [
+        "lord",
+        "yahweh",
+        "covenant",
+        "name"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H3068",
+      "lemma": "יְהֹוָה",
+      "transliteration": "YHWH",
+      "partOfSpeech": "noun",
+      "frequency": 6523,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "mutterer",
+      "significant": [
+        "mutterer"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H328",
+      "lemma": "אִטִּי",
+      "transliteration": "it.ti",
+      "partOfSpeech": "adverb",
+      "frequency": 6,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to fear, revere, be afraid, stand in awe",
+      "significant": [
+        "fear",
+        "revere",
+        "afraid",
+        "stand"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H3372",
+      "lemma": "יָרֵא",
+      "transliteration": "yare",
+      "partOfSpeech": "verb",
+      "frequency": 331,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to be straight, right, upright, pleasing, just",
+      "significant": [
+        "straight",
+        "right",
+        "upright",
+        "pleasing",
+        "just"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H3477",
+      "lemma": "יָשַׁר",
+      "transliteration": "yashar",
+      "partOfSpeech": "verb",
+      "frequency": 121,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to atone, cover, purge, make propitiation, forgive",
+      "significant": [
+        "atone",
+        "cover",
+        "purge",
+        "make",
+        "propitiation",
+        "forgive"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H3722",
+      "lemma": "כָּפַר",
+      "transliteration": "kaphar",
+      "partOfSpeech": "verb",
+      "frequency": 105,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to capture, seize, take, catch, grasp",
+      "significant": [
+        "capture",
+        "seize",
+        "take",
+        "catch",
+        "grasp"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H3920",
+      "lemma": "לָכַד",
+      "transliteration": "lakhad",
+      "partOfSpeech": "verb",
+      "frequency": 121,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to eat, consume, devour, burn up",
+      "significant": [
+        "consume",
+        "devour",
+        "burn"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H398",
+      "lemma": "אָכַל",
+      "transliteration": "akal",
+      "partOfSpeech": "verb",
+      "frequency": 814,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "appointed time, season, meeting, festival, assembly",
+      "significant": [
+        "appointed",
+        "time",
+        "season",
+        "meeting",
+        "festival",
+        "assembly"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H4150",
+      "lemma": "מוֹעֵד",
+      "transliteration": "mo'ed",
+      "partOfSpeech": "noun",
+      "frequency": 225,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "congregation, appointed place, tabernacle",
+      "significant": [
+        "congregation",
+        "appointed",
+        "place",
+        "tabernacle"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H4151",
+      "lemma": "מוֹעָד",
+      "transliteration": "mo'ed",
+      "partOfSpeech": "noun",
+      "frequency": 1,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "God, gods, divine beings, judges, mighty ones",
+      "significant": [
+        "gods",
+        "divine",
+        "beings",
+        "judges",
+        "mighty",
+        "ones"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H430",
+      "lemma": "אֱלֹהִים",
+      "transliteration": "elohim",
+      "partOfSpeech": "noun",
+      "frequency": 2600,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to reign, rule, be king, become king",
+      "significant": [
+        "reign",
+        "rule",
+        "king",
+        "become",
+        "king"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H4427",
+      "lemma": "מָלַךְ",
+      "transliteration": "malak",
+      "partOfSpeech": "verb",
+      "frequency": 349,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "king, ruler, monarch",
+      "significant": [
+        "king",
+        "ruler",
+        "monarch"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H4428",
+      "lemma": "מֶלֶךְ",
+      "transliteration": "melek",
+      "partOfSpeech": "noun",
+      "frequency": 2523,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "kingship, realm",
+      "significant": [
+        "kingship",
+        "realm"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H4432",
+      "lemma": "מַלְכוּ",
+      "transliteration": "malku",
+      "partOfSpeech": "noun",
+      "frequency": 5,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "mutilation",
+      "significant": [
+        "mutilation"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H4893",
+      "lemma": "מִשְׁחַת",
+      "transliteration": "mish.chat",
+      "partOfSpeech": "noun",
+      "frequency": 2,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "anointed one, messiah, consecrated person, king, priest",
+      "significant": [
+        "anointed",
+        "messiah",
+        "consecrated",
+        "person",
+        "king",
+        "priest"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H4899",
+      "lemma": "מָשִׁיחַ",
+      "transliteration": "mashiach",
+      "partOfSpeech": "noun",
+      "frequency": 40,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "stream, river, wadi, torrent, inheritance",
+      "significant": [
+        "stream",
+        "river",
+        "wadi",
+        "torrent",
+        "inheritance"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5158",
+      "lemma": "נַחַל",
+      "transliteration": "nachal",
+      "partOfSpeech": "noun",
+      "frequency": 142,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "sign, time",
+      "significant": [
+        "sign",
+        "time"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H525",
+      "lemma": "אֵת",
+      "transliteration": "eth",
+      "partOfSpeech": "noun",
+      "frequency": 5,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "banner, standard, signal, sign, miracle",
+      "significant": [
+        "banner",
+        "standard",
+        "signal",
+        "sign",
+        "miracle"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5251",
+      "lemma": "נֵס",
+      "transliteration": "nes",
+      "partOfSpeech": "noun",
+      "frequency": 22,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "soul, life, person, self, creature, desire",
+      "significant": [
+        "soul",
+        "life",
+        "person",
+        "self",
+        "creature",
+        "desire"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5315",
+      "lemma": "נֶפֶשׁ",
+      "transliteration": "nephesh",
+      "partOfSpeech": "noun",
+      "frequency": 756,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to say, speak, command, promise, think",
+      "significant": [
+        "speak",
+        "command",
+        "promise",
+        "think"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H559",
+      "lemma": "אָמַר",
+      "transliteration": "amar",
+      "partOfSpeech": "verb",
+      "frequency": 5310,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "man, humanity",
+      "significant": [
+        "humanity"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H570",
+      "lemma": "אֱנָשׁ",
+      "transliteration": "enash",
+      "partOfSpeech": "noun",
+      "frequency": 11,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "forever, everlasting, eternal, ancient, perpetual",
+      "significant": [
+        "forever",
+        "everlasting",
+        "eternal",
+        "ancient",
+        "perpetual"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5769",
+      "lemma": "עוֹלָם",
+      "transliteration": "olam",
+      "partOfSpeech": "noun",
+      "frequency": 440,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "iniquity, guilt, punishment, perversity, crookedness",
+      "significant": [
+        "iniquity",
+        "guilt",
+        "punishment",
+        "perversity",
+        "crookedness"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5771",
+      "lemma": "עָוֹן",
+      "transliteration": "avon",
+      "partOfSpeech": "noun",
+      "frequency": 236,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "skin, hide, leather",
+      "significant": [
+        "skin",
+        "hide",
+        "leather"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5785",
+      "lemma": "עוֹר",
+      "transliteration": "or",
+      "partOfSpeech": "noun",
+      "frequency": 99,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "burnt offering, ascent, that which goes up, whole offering",
+      "significant": [
+        "burnt",
+        "offering",
+        "ascent",
+        "which",
+        "goes",
+        "whole",
+        "offering"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H5930",
+      "lemma": "עוֹלָה",
+      "transliteration": "olah",
+      "partOfSpeech": "noun",
+      "frequency": 290,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to do, make, accomplish, work, create",
+      "significant": [
+        "make",
+        "accomplish",
+        "work",
+        "create"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6213",
+      "lemma": "עָשָׂה",
+      "transliteration": "asah",
+      "partOfSpeech": "verb",
+      "frequency": 2631,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to reckon: list",
+      "significant": [
+        "reckon",
+        "list"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6485",
+      "lemma": "פָּקַד",
+      "transliteration": "pa.qad",
+      "partOfSpeech": "verb",
+      "frequency": 303,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "righteousness, justice, righteousness, virtuousness, rightness",
+      "significant": [
+        "righteousness",
+        "justice",
+        "righteousness",
+        "virtuousness",
+        "rightness"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6666",
+      "lemma": "צְדָקָה",
+      "transliteration": "tzedaqah",
+      "partOfSpeech": "noun",
+      "frequency": 159,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "wild game",
+      "significant": [
+        "wild",
+        "game"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6718",
+      "lemma": "צַ֫יִד",
+      "transliteration": "tsa.yid",
+      "partOfSpeech": "noun",
+      "frequency": 17,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "(Mount) Zalmon",
+      "significant": [
+        "mount",
+        "zalmon"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6756",
+      "lemma": "צַלְמוֹן",
+      "transliteration": "tsal.mon",
+      "partOfSpeech": "noun",
+      "frequency": 3,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "holy, sacred, set apart, consecrated, pure",
+      "significant": [
+        "holy",
+        "sacred",
+        "apart",
+        "consecrated",
+        "pure"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6918",
+      "lemma": "קָדוֹשׁ",
+      "transliteration": "qadosh",
+      "partOfSpeech": "adjective",
+      "frequency": 120,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to be holy, consecrate, sanctify, set apart, prepare",
+      "significant": [
+        "holy",
+        "consecrate",
+        "sanctify",
+        "apart",
+        "prepare"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6942",
+      "lemma": "קָדַשׁ",
+      "transliteration": "qadash",
+      "partOfSpeech": "verb",
+      "frequency": 173,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "line, measuring line, rule, precept",
+      "significant": [
+        "line",
+        "measuring",
+        "line",
+        "rule",
+        "precept"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6957",
+      "lemma": "קָו",
+      "transliteration": "qav",
+      "partOfSpeech": "noun",
+      "frequency": 18,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to wait, hope, expect, look eagerly, bind together",
+      "significant": [
+        "wait",
+        "hope",
+        "expect",
+        "look",
+        "eagerly",
+        "bind",
+        "together"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6960",
+      "lemma": "קָוָה",
+      "transliteration": "qavah",
+      "partOfSpeech": "verb",
+      "frequency": 51,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "voice, sound, noise, thunder, proclamation",
+      "significant": [
+        "voice",
+        "sound",
+        "noise",
+        "thunder",
+        "proclamation"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6963",
+      "lemma": "קוֹל",
+      "transliteration": "qol",
+      "partOfSpeech": "noun",
+      "frequency": 508,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to rise, arise, stand up, establish, confirm",
+      "significant": [
+        "rise",
+        "arise",
+        "stand",
+        "establish",
+        "confirm"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H6965",
+      "lemma": "קוּם",
+      "transliteration": "qum",
+      "partOfSpeech": "verb",
+      "frequency": 628,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to call, proclaim, read, cry out, summon",
+      "significant": [
+        "call",
+        "proclaim",
+        "read",
+        "summon"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H7121",
+      "lemma": "קָרָא",
+      "transliteration": "qara",
+      "partOfSpeech": "verb",
+      "frequency": 737,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "many, great, much, abundant, captain",
+      "significant": [
+        "many",
+        "great",
+        "much",
+        "abundant",
+        "captain"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H7227",
+      "lemma": "רַב",
+      "transliteration": "rab",
+      "partOfSpeech": "adjective",
+      "frequency": 461,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "foundation, platform",
+      "significant": [
+        "foundation",
+        "platform"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H723",
+      "lemma": "אֻרְוָה",
+      "transliteration": "urvah",
+      "partOfSpeech": "noun",
+      "frequency": 1,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "behold, look",
+      "significant": [
+        "behold",
+        "look"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H729",
+      "lemma": "אֲרוּ",
+      "transliteration": "aru",
+      "partOfSpeech": "interjection",
+      "frequency": 3,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "earth, land",
+      "significant": [
+        "earth",
+        "land"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H740",
+      "lemma": "אַרְעָא",
+      "transliteration": "arʿa",
+      "partOfSpeech": "noun",
+      "frequency": 14,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to pasture, tend, graze, feed",
+      "significant": [
+        "pasture",
+        "tend",
+        "graze",
+        "feed"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H7462",
+      "lemma": "רָעָה",
+      "transliteration": "ra.ah",
+      "partOfSpeech": "verb",
+      "frequency": 164,
+      "ownWorks": [
+        "bdb",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to swear, take an oath, vow, seven oneself",
+      "significant": [
+        "swear",
+        "take",
+        "oath",
+        "seven",
+        "oneself"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H7650",
+      "lemma": "שָׁבַע",
+      "transliteration": "shaba",
+      "partOfSpeech": "verb",
+      "frequency": 188,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "seven, week, oath, completeness",
+      "significant": [
+        "seven",
+        "week",
+        "oath",
+        "completeness"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H7651",
+      "lemma": "שֶׁבַע",
+      "transliteration": "sheba",
+      "partOfSpeech": "noun",
+      "frequency": 393,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "in order, exactly",
+      "significant": [
+        "order",
+        "exactly"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H769",
+      "lemma": "אַסְפַּרְנָא",
+      "transliteration": "asparna",
+      "partOfSpeech": "adverb",
+      "frequency": 3,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to return, turn back, restore, repent, answer",
+      "significant": [
+        "return",
+        "turn",
+        "back",
+        "restore",
+        "repent",
+        "answer"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H7725",
+      "lemma": "שׁוּב",
+      "transliteration": "shuv",
+      "partOfSpeech": "verb",
+      "frequency": 1058,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "arrived, came",
+      "significant": [
+        "arrived",
+        "came"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "aramaic",
+      "strongsNumber": "H782",
+      "lemma": "אֲתִין",
+      "transliteration": "atin",
+      "partOfSpeech": "verb",
+      "frequency": 7,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to rejoice, be glad, delight, take pleasure",
+      "significant": [
+        "rejoice",
+        "glad",
+        "delight",
+        "take",
+        "pleasure"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H8055",
+      "lemma": "שָׂמַח",
+      "transliteration": "samach",
+      "partOfSpeech": "verb",
+      "frequency": 156,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to keep, guard, observe, preserve, watch over",
+      "significant": [
+        "keep",
+        "guard",
+        "observe",
+        "preserve",
+        "watch",
+        "over"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H8104",
+      "lemma": "שָׁמַר",
+      "transliteration": "shamar",
+      "partOfSpeech": "verb",
+      "frequency": 470,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "guilt offering, trespass offering, compensation, guilt",
+      "significant": [
+        "guilt",
+        "offering",
+        "trespass",
+        "offering",
+        "compensation",
+        "guilt"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H817",
+      "lemma": "אָשָׁם",
+      "transliteration": "asham",
+      "partOfSpeech": "noun",
+      "frequency": 48,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "estrous",
+      "significant": [
+        "estrous"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H8385",
+      "lemma": "תַּאֲנָה",
+      "transliteration": "ta.a.nah",
+      "partOfSpeech": "noun",
+      "frequency": 2,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "thanksgiving, praise, thank offering, confession",
+      "significant": [
+        "thanksgiving",
+        "praise",
+        "thank",
+        "offering",
+        "confession"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H8426",
+      "lemma": "תּוֹדָה",
+      "transliteration": "todah",
+      "partOfSpeech": "noun",
+      "frequency": 33,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "sign of the definite direct object, not translated in English but generally preceding and indicating the accusative Aramaic equivalent: yat (יָת \"whom\" H3487) Variants: - H0853 = ⇒ H0853 Strong's Definition: self,even,namely properly,(but generally used to point out more definitely the object of a verb or preposition,or) Usage: [as such unrepresented in English]. BDB: the, prefixed as a rule only to nouns that are mark of the accusative definite base 84 root I",
+      "significant": [
+        "sign",
+        "definite",
+        "direct",
+        "object",
+        "translated",
+        "english",
+        "generally",
+        "preceding",
+        "indicating",
+        "accusative",
+        "aramaic",
+        "equivalent",
+        "whom",
+        "h3487",
+        "variants",
+        "h0853",
+        "h0853",
+        "strong",
+        "definition",
+        "self",
+        "even",
+        "namely",
+        "properly",
+        "generally",
+        "used",
+        "point",
+        "more",
+        "definitely",
+        "object",
+        "verb",
+        "preposition",
+        "usage",
+        "such",
+        "unrepresented",
+        "english",
+        "prefixed",
+        "rule",
+        "only",
+        "nouns",
+        "mark",
+        "accusative",
+        "definite",
+        "base",
+        "root"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H853",
+      "lemma": "אֵת",
+      "transliteration": "et",
+      "partOfSpeech": "part",
+      "frequency": 10978,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to be complete, finished, blameless, perfect, consumed",
+      "significant": [
+        "complete",
+        "finished",
+        "blameless",
+        "perfect",
+        "consumed"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H8552",
+      "lemma": "תָּמַם",
+      "transliteration": "tamam",
+      "partOfSpeech": "verb",
+      "frequency": 61,
+      "ownWorks": [
+        "bdb",
+        "gesenius",
+        "strongs-h",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "Prefix hé interrogative: at the start of a question Variants: - H9008 = ⇒ H9008",
+      "significant": [
+        "prefix",
+        "interrogative",
+        "start",
+        "question",
+        "variants",
+        "h9008",
+        "h9008"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H9008",
+      "lemma": "/ה",
+      "transliteration": "h",
+      "partOfSpeech": "prefix",
+      "frequency": 0,
+      "ownWorks": [
+        "bdb",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "Prefix hé article: \"the\" for a subject, not object Variants: - H9009 = ⇒ H9009",
+      "significant": [
+        "prefix",
+        "article",
+        "subject",
+        "object",
+        "variants",
+        "h9009",
+        "h9009"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H9009",
+      "lemma": "/ה",
+      "transliteration": "ha",
+      "partOfSpeech": "prefix",
+      "frequency": 0,
+      "ownWorks": [
+        "bdb",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "Suffix aleph: definite article \"the\" in Aramaic Variants: - H9010 = ⇒ H9010",
+      "significant": [
+        "suffix",
+        "aleph",
+        "definite",
+        "article",
+        "aramaic",
+        "variants",
+        "h9010",
+        "h9010"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H9010",
+      "lemma": "א/",
+      "transliteration": "a",
+      "partOfSpeech": "suffix",
+      "frequency": 0,
+      "ownWorks": [
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "Suffix hé – directional: \"towards\" Variants: - H9011 = ⇒ H9011",
+      "significant": [
+        "suffix",
+        "directional",
+        "towards",
+        "variants",
+        "h9011",
+        "h9011"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H9011",
+      "lemma": "ה/",
+      "transliteration": "hé",
+      "partOfSpeech": "suffix",
+      "frequency": 0,
+      "ownWorks": [
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "Suffix hé – paragogic: adds emphasis Variants: - H9012 = ⇒ H9012",
+      "significant": [
+        "suffix",
+        "paragogic",
+        "adds",
+        "emphasis",
+        "variants",
+        "h9012",
+        "h9012"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H9012",
+      "lemma": "ה/",
+      "transliteration": "h",
+      "partOfSpeech": "suffix",
+      "frequency": 0,
+      "ownWorks": [
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "Punctuation nun – paragogic: adds emphasis Variants: - H9013 = ⇒ H9013",
+      "significant": [
+        "punctuation",
+        "paragogic",
+        "adds",
+        "emphasis",
+        "variants",
+        "h9013",
+        "h9013"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H9013",
+      "lemma": "ן/",
+      "transliteration": "n",
+      "partOfSpeech": "suffix",
+      "frequency": 0,
+      "ownWorks": [
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "Punctuation Maqqef: links words Variants: - H9014 = ⇒ H9014",
+      "significant": [
+        "punctuation",
+        "maqqef",
+        "links",
+        "words",
+        "variants",
+        "h9014",
+        "h9014"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H9014",
+      "lemma": "-",
+      "transliteration": "-",
+      "partOfSpeech": "punct.",
+      "frequency": 0,
+      "ownWorks": [
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "Punctuation Paseq: separates words Variants: - H9015 = ⇒ H9015",
+      "significant": [
+        "punctuation",
+        "paseq",
+        "separates",
+        "words",
+        "variants",
+        "h9015",
+        "h9015"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H9015",
+      "lemma": "|",
+      "transliteration": "1",
+      "partOfSpeech": "punct.",
+      "frequency": 0,
+      "ownWorks": [
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "Punctuation Sof-Pasuq: ends a verse Variants: - H9016 = ⇒ H9016",
+      "significant": [
+        "punctuation",
+        "pasuq",
+        "ends",
+        "verse",
+        "variants",
+        "h9016",
+        "h9016"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H9016",
+      "lemma": ":",
+      "transliteration": ":",
+      "partOfSpeech": "punct.",
+      "frequency": 0,
+      "ownWorks": [
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "Punctuation Pe paragraph: ends a literary section Variants: - H9017 = ⇒ H9017",
+      "significant": [
+        "punctuation",
+        "paragraph",
+        "ends",
+        "literary",
+        "section",
+        "variants",
+        "h9017",
+        "h9017"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H9017",
+      "lemma": "פ",
+      "transliteration": "P",
+      "partOfSpeech": "punct.",
+      "frequency": 0,
+      "ownWorks": [
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "Punctuation Sameq paragraph: ends a lectionary section Variants: - H9018 = ⇒ H9018",
+      "significant": [
+        "punctuation",
+        "sameq",
+        "paragraph",
+        "ends",
+        "lectionary",
+        "section",
+        "variants",
+        "h9018",
+        "h9018"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H9018",
+      "lemma": "ס",
+      "transliteration": "S",
+      "partOfSpeech": "punct.",
+      "frequency": 0,
+      "ownWorks": [
+        "gesenius",
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "Punctuation Inverted Nun paragraph: ends a lectionary section Variants: - H9019 = ⇒ H9019",
+      "significant": [
+        "punctuation",
+        "inverted",
+        "paragraph",
+        "ends",
+        "lectionary",
+        "section",
+        "variants",
+        "h9019",
+        "h9019"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H9019",
+      "lemma": "/׆",
+      "transliteration": "N",
+      "partOfSpeech": "punct.",
+      "frequency": 0,
+      "ownWorks": [
+        "tbesh"
+      ]
+    },
+    {
+      "verdict": "unsupported",
+      "head": "to come, go, enter, bring, happen",
+      "significant": [
+        "come",
+        "enter",
+        "bring",
+        "happen"
+      ],
+      "borrowedFrom": [],
+      "borrowedFromWorks": [],
+      "language": "hebrew",
+      "strongsNumber": "H935",
+      "lemma": "בּוֹא",
+      "transliteration": "bo",
+      "partOfSpeech": "verb",
+      "frequency": 2571,
+      "ownWorks": [
+        "bdb",
+        "strongs-h",
+        "tbesh"
+      ]
+    }
+  ]
+}
