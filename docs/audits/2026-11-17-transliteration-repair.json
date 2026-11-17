@@ -1,0 +1,1028 @@
+{
+  "generated_at": "2026-11-17T13:38:51.964Z",
+  "audit": "docs/audits/2026-11-17-transliteration-integrity.json",
+  "rows": 31429,
+  "targets": 125,
+  "digests": {
+    "prose_before": "a19a3ab68bbf3dc9da65fd06041e92e768bbc87fd595900df970ac7ac0046fb1",
+    "prose_after": "5d899dc4085e687cf45b28ca4755dde2fed656741e97b7db21e05e2100593832",
+    "prose_without_transliteration_before": "9f851cf6e29a3808eec074e0206ec55f10f2ef038f8b965d5bed4d7425a6e345",
+    "prose_without_transliteration_after": "9f851cf6e29a3808eec074e0206ec55f10f2ef038f8b965d5bed4d7425a6e345",
+    "metadata_before": "68685ff98f4450b8b74befe1cf8ad83d07e6dad199de02bfbf3cb3c07631449a",
+    "metadata_after": "68685ff98f4450b8b74befe1cf8ad83d07e6dad199de02bfbf3cb3c07631449a"
+  },
+  "blast_radius": {
+    "row_delta": 0,
+    "created": [],
+    "deleted": [],
+    "prose_moved": [
+      "0239abde-3bf6-4ca8-b000-d0d525a97bc1",
+      "0613edae-9e84-48f8-a5c3-cbf6b9e0372f",
+      "08431e9f-f02c-4188-a2ad-672c809726b4",
+      "08e7ee88-31b9-4acd-b3b8-cba83fd8327a",
+      "09087452-b53d-4ed0-b162-d35ff59ba897",
+      "0bad6c03-26bd-433d-b531-54d783824997",
+      "0e8a7d62-c6b4-49e0-9ffa-25bf4a85e827",
+      "0eca3ade-861a-4b5a-a54b-0d7469b4550b",
+      "15c65456-7d3a-4921-a59d-a7f00daaac87",
+      "191e30f0-78a1-4012-931e-217520aecc34",
+      "19c8441e-2a01-4b1b-849b-9bed50de91fe",
+      "1adc5a07-1a71-4ca4-be1f-f1d572df5275",
+      "1d403fcd-8fcd-4b95-8e04-6f213edab913",
+      "1f67f34b-1711-4a7e-a81b-5deb9a20ec29",
+      "251adbfa-cd72-4813-8ea0-4834a53d414d",
+      "267df1fb-ddb5-474b-bbd9-bbf12cf68d90",
+      "2bfa64f2-80f1-4106-818f-ae8d2aabe2a1",
+      "2c955e98-7bde-47f4-8dac-11e1c5d058fa",
+      "2ebe4302-d29c-416c-a9d8-725bd9d711fb",
+      "300de58b-75b6-441a-9f89-5afc3f0933cb",
+      "306137fb-29b2-4e45-a489-d4ef44a06409",
+      "3096e2c3-5a86-4a48-8cff-1401ec0359e6",
+      "320a92f2-b013-4270-8404-d77fcd4d8ef4",
+      "3473395a-5b60-4e7e-a70a-ae2cc6916a1a",
+      "3490f9c7-2956-4913-96e1-104c5797bb5e",
+      "36007c7f-2347-4ccb-b9ad-fa5d8b2b181c",
+      "37e75fc3-060a-4cf8-85a5-0e56b9787d8f",
+      "3c934f11-3f0c-47c4-a479-56c9ba24ff73",
+      "3ee6e640-deea-47eb-a0ee-625cac49ff22",
+      "3f239d54-d2b9-410d-bcc0-a02a7dcf0902",
+      "4112bd42-2e9c-4805-8fc3-6e7477f985b6",
+      "4344bbb4-36ef-4761-836e-c607fdaf7984",
+      "4357036f-123c-4a9b-b487-d1d1e5f66d90",
+      "43a848fe-14d9-48f8-97d1-84e9d645ecff",
+      "48b900d7-cace-453f-977c-0706fb7e6973",
+      "523b086d-051e-491b-ae1a-a51ff22a35b2",
+      "5306b66c-beac-4588-b10f-db509ce45eae",
+      "5372dfa7-8fe0-42b3-ba70-d114007193c6",
+      "54682986-71e7-454e-8893-481259a6de2a",
+      "55f43dd8-3402-41a1-b3e2-989484cd59b8",
+      "5744945c-d235-4f41-ad6e-a649ef19c5e5",
+      "57d123d6-2be9-4cd8-8687-8181c63666ab",
+      "5b963b4a-bc8e-4b5f-93b0-34c3f789123a",
+      "5c1b4a84-cb62-481c-ab70-f8eed2156f95",
+      "5f9db1e7-7469-4ad7-92b7-280c070d083e",
+      "6781a62e-eec3-47ad-9e9a-df0123d156c6",
+      "69eaaa15-42a9-45f9-8015-0293841beb4e",
+      "6b03b8aa-cd42-4f01-8961-853cf2925617",
+      "6d2522a3-6239-4b44-abe1-b6ff1b904b5b",
+      "710db030-cb44-4041-9434-ae54bf12434f",
+      "74afdc3c-3d6d-43e8-83cb-1a453140ed05",
+      "755aa91d-2d33-4b10-aecc-6bc175d7492f",
+      "7565df9d-7b96-4399-a084-9d41d296a6aa",
+      "76c2c8dc-769f-4c19-bc22-9e57683968c0",
+      "78c8f745-54c1-45d2-b4cd-afbb23d2c6cd",
+      "7dbfd4d6-565f-4f8b-a776-f33b54e9278d",
+      "7e663b4c-a30b-4089-8ed1-f0cbc0e9147f",
+      "83f86052-a37d-49bc-baf8-23e7cf02fc91",
+      "8653d2db-eaeb-4466-a5d0-06e776b7b821",
+      "867f8239-76b8-4fa1-9e0d-7ecd0a615a80",
+      "86f0fe24-103b-4c1c-8aa4-d43dc78a4863",
+      "87ebb397-5210-4d0c-98ef-ca1cd92b230c",
+      "890eb1f6-c0c3-414b-b3ca-0e001cb0b850",
+      "897fc4a2-4aeb-47a4-bbfc-15df3e7dfd12",
+      "89e95c02-8623-4c7c-b1b0-86d3a47afde0",
+      "8b8eca5a-28f9-43d0-a3ef-b5229a02dcdb",
+      "8bd0ada0-72cb-4eba-a376-1a9dcf5cf461",
+      "8f0aadad-28b1-481b-9a6a-c58cf9f7d867",
+      "9061c9b5-fac7-435a-ab79-0666ea619f25",
+      "90b6fab9-4c1b-432d-9b42-a0f0752a72b2",
+      "92292960-e62c-415c-bdda-f5a3de8f1a11",
+      "93222d54-0b8d-41d5-875f-9cf208aab136",
+      "9489b1aa-2390-4b36-aa01-6c97de1e9086",
+      "97b46e89-79bb-4e2d-80ec-13c4d2bfd0e6",
+      "9b337fb2-a5e3-4917-9db0-7f6667125106",
+      "9d51a9c0-9e42-41da-998c-e8565217a5b7",
+      "9f17dae1-8d12-49e5-b265-028bd60025fd",
+      "9facaee4-6c04-485e-b104-b3fca3a65a83",
+      "a1ada63c-96bb-45c9-a1c5-878d497882e1",
+      "a380451a-4a77-45f8-8d98-cfa520e94650",
+      "a3921c9e-f813-463c-b662-c302fe542bd3",
+      "a40b4e39-3e42-4686-8bd5-dbe85c6bc93f",
+      "a443a085-7ef1-4adf-a935-a1ddf4f03480",
+      "a8eef1e8-0d9f-40ee-8e96-83f405b55fe2",
+      "af1c2c1b-03d1-4072-b26f-74799e901c9c",
+      "b1d95600-469a-4cd6-83cb-752208998e66",
+      "b4901c2e-d539-4ec7-95d6-aaae937d3b4e",
+      "c1e1e082-5246-400d-a6c9-9ae29751d4ef",
+      "c22cc9b2-8352-4af9-8d6d-87e3644e333d",
+      "c273bd45-6fad-4467-ba04-6b78b65474c8",
+      "c3c85724-ea05-4ae5-a603-f7b68bb30676",
+      "c4682938-4524-4fdb-a7ed-dd73881d555c",
+      "c6d15ab5-473e-495d-8cca-3b4ab3a7071b",
+      "c9073d39-3c5c-45dd-972f-bb2d64054b2a",
+      "c950527c-d0ad-4fb2-b3ef-6f557fd12d33",
+      "c9db9b5f-e804-488b-adf6-8cd7bdb67694",
+      "cd2872fe-483c-4a81-bfb4-d82ebb11c58a",
+      "ce2ecc9b-8352-49b8-98d4-f7d1e94219e9",
+      "ceea9114-727b-4b91-8961-84f688fae14f",
+      "d5126ab8-dd60-474d-895c-352f0484730c",
+      "d83ec6f5-49e4-48c4-87db-7d2f14d77536",
+      "d999bab2-80cb-4f94-bebb-d4886cd8dee8",
+      "df9c0e78-555f-4299-b914-4bc0c6425123",
+      "e1deb493-2f87-4a90-8f2f-afd54ef7e951",
+      "e602c52e-0ecb-43ff-9948-feaeff5620a7",
+      "e7984ef4-56d9-47d9-bd5a-c7375ab76cbe",
+      "e7e27bbd-f596-4c77-a838-329803af5014",
+      "e8a1a00c-87ae-45e4-958e-e1f06d382b93",
+      "ea183078-c293-4280-be69-542f05d09aaf",
+      "eb0b4011-de8f-4efe-a423-f70c84cae790",
+      "eb4e0293-6bab-4c4c-8a49-6eaec8ca1e19",
+      "ed16e641-e7ff-458d-84bd-47854d544e22",
+      "ed507cc6-495c-40f2-a163-a8e74a983410",
+      "ed7da5e0-e7c7-490d-9762-b4f3d6fb02bd",
+      "f19c134f-2814-4d81-ba10-75a68bd568c6",
+      "f2a175b9-8b40-442d-922d-584a1d9b6de1",
+      "f5013394-8e4b-4989-9ff7-a2fa196aeb11",
+      "f71e85e8-2564-44c1-808a-2d2812fd57e5",
+      "f7ab6d04-5f12-4d01-b9f0-d7aa1b3ba24a",
+      "f80d6a34-ce25-49c6-b417-e5141a3cf3d7",
+      "f9c6c293-c903-4f86-be4e-b2ce0632417a",
+      "fb554ced-6381-418e-a9a1-b62f8d46ee13",
+      "fdd8c1f3-467e-4781-ae3d-eddedb27e682",
+      "fe1f1eda-7f05-4eed-b2bf-2446e22a2474",
+      "ffeec4c3-03b1-4af6-965e-83fdefa0f8b7"
+    ],
+    "metadata_moved": [],
+    "unexpected_prose_moves": [],
+    "targets_that_did_not_move": []
+  },
+  "needs_regeneration": false,
+  "needs_regeneration_reason": "English prose was checked against the foreign phrase for every target; none names the lexicon lemma (Jer 48:23 says Beth-meon, Josh 24:30 says Timnath-serah, Ps 23:1 says \"my shepherd\"). The translation never depended on the transliteration column, so repairing it does not invalidate the English.",
+  "rows_detail": [
+    {
+      "id": "0239abde-3bf6-4ca8-b000-d0d525a97bc1",
+      "reference": "Song Of Songs 6:3",
+      "from": "a.ni dod dod bet-e.qed ha.ro.im shu.shan",
+      "to": "ʾănî lədôdīy// wədôdīy// līy/ hārōʿeh/ bašôšanîm/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "0613edae-9e84-48f8-a5c3-cbf6b9e0372f",
+      "reference": "Zechariah 11:4",
+      "from": "koh amar YHWH elohim bet-e.qed ha.ro.im et tson ha.re.gah",
+      "to": "kōh ʾāmar yhwh ʾĕlōhāy/ rəʿēh ʾet ṣōʾn hahărēgâ/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "08431e9f-f02c-4188-a2ad-672c809726b4",
+      "reference": "Jeremiah 50:19",
+      "from": "shuv et yisrael el na.veh bet-e.qed ha.ro.im kar.mel ba.shan har eph.ra.yim gil.ad sa.va nephesh",
+      "to": "wəšōbabtî/ ʾet yiśrāʾēl ʾel nāwēhû/ wərāʿâ/ hakkarmel/ wəhabbāšān// ûbəhar// ʾeprayim wəhaggilʿād// tiśbaʿ napšô/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "08e7ee88-31b9-4acd-b3b8-cba83fd8327a",
+      "reference": "Isaiah 56:11",
+      "from": "ke.lev az nephesh lo yada sov.ah hem.mah bet-e.qed ha.ro.im lo yada bin kol derekh pa.nah ish be.tsa qa.tseh",
+      "to": "wəhakkəlābîm// ʿazzê nepeš lōʾ yādəʿû śābəʿâ wəhēmmâ/ rōʿîm lōʾ yādəʿû hābîn kullām/ lədarkām// pānû ʾîš ləbiṣʿô// miqqāṣēhû//",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "09087452-b53d-4ed0-b162-d35ff59ba897",
+      "reference": "Ezekiel 34:3",
+      "from": "et che.lev akal et tse.mer la.vash ba.ri za.vach tson lo bet-e.qed ha.ro.im",
+      "to": "ʾet haḥēleb/ tōʾkēlû wəʾet/ haṣṣemer/ tilbāšû habbərîʾâ/ tizbāḥû haṣṣōʾn/ lōʾ tirʿû",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "0bad6c03-26bd-433d-b531-54d783824997",
+      "reference": "Ecclesiastes 12:11",
+      "from": "davar cha.kham dor.von mas.m.rah na.ta ba.al a.sup.pah natan bet-e.qed ha.ro.im e.chad",
+      "to": "dibrê ḥăkāmîm kaddārəbōnôt/ ûkəmaśmərôt// nəṭûʿîm baʿălê ʾăsuppôt nittənû mērōʿeh/ ʾeḥād",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "0e8a7d62-c6b4-49e0-9ffa-25bf4a85e827",
+      "reference": "Amos 3:12",
+      "from": "koh amar YHWH a.sher na.tsal bet-e.qed ha.ro.im peh a.ri she.na.yim ka.ra o ba.dal o.zen ken na.tsal ben yisrael yashav sho.me.ron pe.ah mit.tah de.me.sheq e.re.s",
+      "to": "kōh ʾāmar yhwh kaʾăšer/ yaṣṣîl hārōʿeh/ mipî/ hāʾărî/ šətê kərāʿayim ʾô bədal ʾōzen kēn yinnāṣəlû bənê yiśrāʾēl hayyōšəbîm/ bəšōmərôn/ bipʾat/ miṭṭâ ûbidmešeq// ʿāreś",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "0eca3ade-861a-4b5a-a54b-0d7469b4550b",
+      "reference": "Proverbs 22:24",
+      "from": "al bet-e.qed ha.ro.im et ba.al aph et ish che.mah lo bo",
+      "to": "ʾal titraʿ ʾet baʿal ʾāp wəʾet/ ʾîš ḥēmôt lōʾ tābôʾ",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "15c65456-7d3a-4921-a59d-a7f00daaac87",
+      "reference": "Job 24:21",
+      "from": "bet-e.qed ha.ro.im a.qar lo ya.lad al.ma.nah lo ya.tav",
+      "to": "rōʿeh ʿăqārâ lōʾ tēlēd wəʾalmānâ/ lōʾ yəyēṭîb",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "191e30f0-78a1-4012-931e-217520aecc34",
+      "reference": "Jeremiah 50:44",
+      "from": "hin.neh a.ri a.lah ga.on yar.den el na.veh e.tan ki ra.ga ruts al mi ba.chur el pa.qad ki mi ke.mo mi ya.ad mi zeh bet-e.qed ha.ro.im a.sher amad panim",
+      "to": "hīnnēh kəʾaryēh/ yaʿăleh miggəʾôn/ hayyardēn/ ʾel nəwēh ʾêtān kî ʾargīʿâ ʾrwṣm/ mēʿālêhā// ûmî/ bāḥûr ʾēlêhā/ ʾepqōd kî mî kāmônî/ ûmî/ yôʿidennî/ ûmî/ zeh rōʿeh ʾăšer yaʿămōd ləpānāy//",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "19c8441e-2a01-4b1b-849b-9bed50de91fe",
+      "reference": "Isaiah 49:9",
+      "from": "amar a.sar ya.tsa a.sher cho.shekh ga.lah al derekh bet-e.qed ha.ro.im kol she.phi mir.it",
+      "to": "lēʾmōr/ laʾăsûrîm/ ṣēʾû laʾăšer/ baḥōšek/ higgālû ʿal dərākîm yirʿû ûbəkāl// šəpāyîm marʿîtām/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "1adc5a07-1a71-4ca4-be1f-f1d572df5275",
+      "reference": "Genesis 47:3",
+      "from": "amar par.oh el ach mah ma.a.seh amar el par.oh bet-e.qed ha.ro.im tson eved gam a.nach.nu gam ab",
+      "to": "wayyōʾmer/ parʿōh ʾel ʾeḥāyw/ mah maʿăśêkem/ wayyōʾmərû/ ʾel parʿōh rōʿēh ṣōʾn ʿăbādêkā/ gam ʾănaḥnû gam ʾăbôtênû/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "1d403fcd-8fcd-4b95-8e04-6f213edab913",
+      "reference": "Proverbs 28:7",
+      "from": "na.tsar to.rah ben bin bet-e.qed ha.ro.im za.lal ka.lam ab",
+      "to": "nôṣēr tôrâ bēn mēbîn wərōʿeh/ zôləlîm yaklîm ʾābîw/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "1f67f34b-1711-4a7e-a81b-5deb9a20ec29",
+      "reference": "Genesis 29:9",
+      "from": "od dabar im ra.chel bo im tson a.sher ab ki bet-e.qed ha.ro.im hu",
+      "to": "ʿôdennû/ mədabbēr ʿimmām/ wərāḥēl/ bāʾâ ʿīm haṣṣōʾn/ ʾăšer ləʾābîhā// kî rōʿâ hīwʾ",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "251adbfa-cd72-4813-8ea0-4834a53d414d",
+      "reference": "Isaiah 30:23",
+      "from": "natan ma.tar zera a.sher zara et a.da.mah le.chem te.vu.ah a.da.mah hayah da.shen sha.men bet-e.qed ha.ro.im miq.neh yom hu kar ra.chav",
+      "to": "wənātan/ məṭar zarʿăkā/ ʾăšer tizraʿ ʾet hāʾădāmâ/ wəleḥem/ təbûʾat hāʾădāmâ/ wəhāyâ/ dāšēn wəšāmēn/ yirʿeh miqnêkā/ bayyôm/ hahûʾ/ kar nirḥāb",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "267df1fb-ddb5-474b-bbd9-bbf12cf68d90",
+      "reference": "Proverbs 10:21",
+      "from": "sa.phah tsad.diq bet-e.qed ha.ro.im rab e.vil cha.ser lev mut",
+      "to": "śiptê ṣaddîq yirʿû rabbîm weʾĕwîlîm/ baḥăsar/ lēb yāmûtû",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "2bfa64f2-80f1-4106-818f-ae8d2aabe2a1",
+      "reference": "Genesis 36:24",
+      "from": "el.leh ben tsiv.on ay.yah a.nah hu a.nah a.sher matsa et yem mid.bar bet-e.qed ha.ro.im et cha.mor tsiv.on ab",
+      "to": "wəʾēlleh/ bənê ṣibʿôn wəʾayyâ/ waʿănâ/ hûʾ ʿănâ ʾăšer māṣāʾ ʾet hayyēmīm/ bammidbār/ birʿōtô// ʾet haḥămōrîm/ ləṣibʿôn/ ʾābîw/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "2c955e98-7bde-47f4-8dac-11e1c5d058fa",
+      "reference": "Genesis 37:12",
+      "from": "ya.lakh ach bet-e.qed ha.ro.im et tson ab she.khem",
+      "to": "wayyēləkû/ ʾeḥāyw/ lirʿôt/ ʾeׄtׄ ṣōʾn ʾăbîhem/ biškem/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "2ebe4302-d29c-416c-a9d8-725bd9d711fb",
+      "reference": "Genesis 49:24",
+      "from": "yashav e.tan qe.shet pa.zaz ze.ro.a yad yad a.vir ya.a.qov sham bet-e.qed ha.ro.im e.ven yisrael",
+      "to": "wattēšeb/ bəʾêtān/ qaštô/ wayyāpōzzû/ zərōʿê yādāyw/ miydê/ ʾăbîr yaʿăqōb miššām/ rōʿeh ʾeben yiśrāʾēl",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "300de58b-75b6-441a-9f89-5afc3f0933cb",
+      "reference": "Ezekiel 34:9",
+      "from": "ken bet-e.qed ha.ro.im shama davar YHWH",
+      "to": "lākēn/ hārōʿîm/ šimʿû dəbar yhwh",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "306137fb-29b2-4e45-a489-d4ef44a06409",
+      "reference": "Jeremiah 33:12",
+      "from": "koh amar YHWH tsa.va od hayah ma.qom zeh cha.rev a.yin adam ad be.he.mah kol ir na.veh bet-e.qed ha.ro.im ra.vats tson",
+      "to": "kōh ʾāmar yhwh ṣəbāʾôt ʿôd yihəyeh bammāqôm/ hazzeh/ heḥārēb/ mēʾên/ ʾādām wəʿad/ bəhēmâ ûbəkāl// ʿārāyw/ nəwēh rōʿîm marbiṣîm ṣōʾn",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "3096e2c3-5a86-4a48-8cff-1401ec0359e6",
+      "reference": "Jeremiah 22:22",
+      "from": "kol bet-e.qed ha.ro.im bet-e.qed ha.ro.im ruach a.hav she.vi ya.lakh ki az bush ka.lam kol ra",
+      "to": "kol rōʿayik/ tirʿeh rûaḥ ûməʾahăbayik// baššəbî/ yēlēkû kî ʾāz tēbōšî wəniklamt/ mikkōl/ rāʿātēk/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "320a92f2-b013-4270-8404-d77fcd4d8ef4",
+      "reference": "Psalms 78:71",
+      "from": "a.char ul bo bet-e.qed ha.ro.im ya.a.qov am yisrael nachalah",
+      "to": "mēʾaḥar/ ʿālôt hĕbiʾô/ lirʿôt/ bəyaʿăqōb/ ʿammô/ ûbəyiśrāʾēl// naḥălātô/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "3473395a-5b60-4e7e-a70a-ae2cc6916a1a",
+      "reference": "Hosea 9:2",
+      "from": "go.ren ye.qev lo bet-e.qed ha.ro.im ti.rosh ka.chash",
+      "to": "gōren wāyeqeb/ lōʾ yirʿēm/ wətîrôš/ yəkaḥeš bāh/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "3490f9c7-2956-4913-96e1-104c5797bb5e",
+      "reference": "Zechariah 13:7",
+      "from": "che.rev ur al ro.i al ga.ver a.mit ne.um YHWH tsa.va na.khah et bet-e.qed ha.ro.im puts tson shuv yad al tsa.ar",
+      "to": "ḥereb ʿûrî ʿal rōʿīy/ wəʿal/ geber ʿămîtīy/ nəʾūm yhwh ṣəbāʾôt hak ʾet hārōʿeh/ ûtəpûṣênā/ haṣṣōʾn/ wahăšibōtî/ yādīy/ ʿal haṣṣōʿărîm/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "36007c7f-2347-4ccb-b9ad-fa5d8b2b181c",
+      "reference": "Psalms 78:72",
+      "from": "bet-e.qed ha.ro.im tom le.vav ta.vu.nah kaph na.chah",
+      "to": "wayyirʿēm// kətōm/ ləbābô/ ûbitbûnôt// kappāyw/ yanḥēm/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "37e75fc3-060a-4cf8-85a5-0e56b9787d8f",
+      "reference": "Ezekiel 34:8",
+      "from": "chay a.ni ne.um a.do.nai ye.ho.vih im lo ya.an hayah tson baz hayah tson okh.lah kol chay sa.day a.yin bet-e.qed ha.ro.im lo da.rash bet-e.qed ha.ro.im et tson bet-e.qed ha.ro.im bet-e.qed ha.ro.im et et tson lo bet-e.qed ha.ro.im",
+      "to": "ḥay ʾānî nəʾūm ʾădōnāy/ yhwh ʾīm lōʾ yaʿan hĕyôt ṣōʾnīy/ lābaz/ wattihəyênâ/ ṣōʾnīy/ ləʾoklâ/ ləkāl/ ḥayyat haśśādeh/ mēʾên/ rōʿeh wəlōʾ/ dārəšû rōʿay/ ʾet ṣōʾnīy/ wayyirʿû/ hārōʿîm/ ʾôtām/ wəʾet/ ṣōʾnīy/ lōʾ rāʿû",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "3c934f11-3f0c-47c4-a479-56c9ba24ff73",
+      "reference": "Proverbs 13:20",
+      "from": "halak et cha.kham cha.kham bet-e.qed ha.ro.im ke.sil ra.a",
+      "to": "hlwk ʾet ḥăkāmîm wḥkm/ wərōʿeh/ kəsîlîm yērôaʿ",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "3ee6e640-deea-47eb-a0ee-625cac49ff22",
+      "reference": "Jeremiah 50:6",
+      "from": "tson abad hayah am bet-e.qed ha.ro.im ta.ah har sho.vav har el giv.ah halak sha.khach re.vets",
+      "to": "ṣōʾn ʾōbədôt hyh ʿamīy/ rōʿêhem/ hitʿûm/ hārîm šwbbym mēhar/ ʾel gibʿâ hālākû šākəḥû ribṣām/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "3f239d54-d2b9-410d-bcc0-a02a7dcf0902",
+      "reference": "Micah 5:4",
+      "from": "amad bet-e.qed ha.ro.im oz YHWH ga.on shem YHWH elohim yashav ki at.tah gadal ad e.phes erets",
+      "to": "wəʿāmad/ wərāʿâ/ bəʿōz/ yhwh bigʾôn/ šēm yhwh ʾĕlōhāyw/ wəyāšābû/ kî ʿattâ yigdal ʿad ʾapsê ʾāreṣ",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "4112bd42-2e9c-4805-8fc3-6e7477f985b6",
+      "reference": "Zechariah 11:15",
+      "from": "amar YHWH el od laqach ke.li bet-e.qed ha.ro.im e.vi.li",
+      "to": "wayyōʾmer/ yhwh ʾēlāy/ ʿôd qaḥ ləkā/ kəlî rōʿeh ʾĕwilî",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "4344bbb4-36ef-4761-836e-c607fdaf7984",
+      "reference": "Zephaniah 2:7",
+      "from": "hayah che.vel she.e.rit bayit ye.hu.dah al bet-e.qed ha.ro.im bayit ash.qe.lon e.rev ra.vats ki pa.qad YHWH elohim shuv she.vut",
+      "to": "wəhāyâ/ ḥebel lišʾērît/ bêt yəhûdâ ʿălêhem/ yirʿûn/ bəbāttê/ ʾašqəlôn bāʿereb/ yirbāṣûn/ kî yipqədēm/ yhwh ʾĕlōhêhem/ wəšāb/ šbwtm/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "4357036f-123c-4a9b-b487-d1d1e5f66d90",
+      "reference": "Jeremiah 17:16",
+      "from": "a.ni lo uts bet-e.qed ha.ro.im a.char yom a.nash lo a.vah at.tah yada mo.tsa sa.phah no.khach panim hayah",
+      "to": "waʾănî/ lōʾ ʾaṣtî mērōʿeh/ ʾaḥărêkā/ wəyôm/ ʾānûš lōʾ hitʾawwêtî ʾattâ yādāʿətā môṣāʾ śəpātay/ nōkaḥ pānêkā/ hāyâ",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "43a848fe-14d9-48f8-97d1-84e9d645ecff",
+      "reference": "Exodus 3:1",
+      "from": "mo.sheh hayah bet-e.qed ha.ro.im et tson yit.ro cho.ten ko.hen mid.yan na.hag et tson a.char mid.bar bo el har elohim cho.rev",
+      "to": "ûmōšeh/ hāyâ rōʿeh ʾet ṣōʾn yitrô ḥōtənô/ kōhēn midyān wayyinhag/ ʾet haṣṣōʾn/ ʾaḥar hammidbār/ wayyābōʾ/ ʾel har hāʾĕlōhîm/ ḥōrēbāh/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "48b900d7-cace-453f-977c-0706fb7e6973",
+      "reference": "Psalms 28:9",
+      "from": "ya.sah et am barak et nachalah bet-e.qed ha.ro.im na.sa ad olam",
+      "to": "hôšîʿāh/ ʾet ʿammekā/ ûbārēk/ ʾet naḥălātekā/ ûrəʿēm// wənaśśəʾēm// ʿad hāʿôlām/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "523b086d-051e-491b-ae1a-a51ff22a35b2",
+      "reference": "Zephaniah 2:6",
+      "from": "hayah che.vel yam na.veh ka.rah bet-e.qed ha.ro.im ge.de.rah tson",
+      "to": "wəhāyətâ/ ḥebel hayyām/ nəwōt kərōt rōʿîm wəgidrôt/ ṣōʾn",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "5306b66c-beac-4588-b10f-db509ce45eae",
+      "reference": "Genesis 4:2",
+      "from": "ya.saph ya.lad et ach et he.vel hayah he.vel bet-e.qed ha.ro.im tson qa.yin hayah a.vad a.da.mah",
+      "to": "wattōsep/ lāledet/ ʾet ʾāḥîw/ ʾet hābel wayəhî/ hebel rōʿēh ṣōʾn wəqayin/ hāyâ ʿōbēd ʾădāmâ",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "5372dfa7-8fe0-42b3-ba70-d114007193c6",
+      "reference": "Hosea 12:1",
+      "from": "eph.ra.yim bet-e.qed ha.ro.im ruach ra.daph qa.dim kol yom ka.zav shod ra.vah berit im ash.shur ka.rat she.men mits.ra.yim ya.val",
+      "to": "ʾeprayim rōʿeh rûaḥ wərōdēp/ qādîm kol hayyôm/ kāzāb wāšōd/ yarbeh ûbərît/ ʿīm ʾaššûr yikrōtû wəšemen/ ləmiṣrayim/ yûbāl",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "54682986-71e7-454e-8893-481259a6de2a",
+      "reference": "Genesis 30:36",
+      "from": "sum derekh sha.losh yom ba.yin ba.yin ya.a.qov ya.a.qov bet-e.qed ha.ro.im et tson la.van ya.tar",
+      "to": "wayyāśem/ derek šəlōšet yāmîm bênô/ ûbên/ yaʿăqōb wəyaʿăqōb/ rōʿeh ʾet ṣōʾn lābān hannôtārōt/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "55f43dd8-3402-41a1-b3e2-989484cd59b8",
+      "reference": "Isaiah 65:25",
+      "from": "ze.ev ta.leh bet-e.qed ha.ro.im e.chad a.ri ba.qar akal te.ven na.chash a.phar le.chem lo ra.a lo sha.chat kol har qo.desh amar YHWH",
+      "to": "zəʾēb wəṭāleh/ yirʿû kəʾeḥād/ wəʾaryēh/ kabbāqār/ yōʾkal teben wənāḥāš/ ʿāpār laḥmô/ lōʾ yārēʿû wəlōʾ/ yašḥîtû bəkāl/ har qodšīy/ ʾāmar yhwh",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "5744945c-d235-4f41-ad6e-a649ef19c5e5",
+      "reference": "Ezekiel 34:18",
+      "from": "me.at min mir.eh tov bet-e.qed ha.ro.im ye.ter mir.eh ra.mas re.gel mish.qa ma.yim shatah et ya.tar re.gel ra.pha.s",
+      "to": "haməʿaṭ/ mikkem/ hammirʿeh/ haṭṭôb/ tirʿû wəyeter/ mirʿêkem/ tirməsû bəraglêkem// ûmišqaʿ/ mayim tištû wəʾēt/ hannôtārîm/ bəraglêkem// tirpōśûn/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "57d123d6-2be9-4cd8-8687-8181c63666ab",
+      "reference": "Genesis 48:15",
+      "from": "barak et yo.seph amar elohim a.sher halak ab panim av.ra.ham yits.chaq elohim bet-e.qed ha.ro.im et od ad yom zeh",
+      "to": "wayəbārek/ ʾet yôsēp wayyōʾmar/ hāʾĕlōhîm/ ʾăšer hithalləkû ʾăbōtay/ ləpānāyw// ʾabrāhām wəyiṣḥāq/ hāʾĕlōhîm/ hārōʿeh/ ʾōtīy/ mēʿôdīy// ʿad hayyôm/ hazzeh/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "5b963b4a-bc8e-4b5f-93b0-34c3f789123a",
+      "reference": "Jeremiah 48:23",
+      "from": "al qir.ya.ta.yim al bet ga.mul bet ga.mul al bet ba.al me.on bet ba.al me.on",
+      "to": "wəʿal/ qiryātayim wəʿal/ bêt gāmûl wəʿal/ bêt məʿôn",
+      "phrase": "bet ba.al me.on; ba.al me.on"
+    },
+    {
+      "id": "5c1b4a84-cb62-481c-ab70-f8eed2156f95",
+      "reference": "Ezekiel 34:13",
+      "from": "ya.tsa min am qa.vats min erets bo el a.da.mah bet-e.qed ha.ro.im el har yisrael a.phiq kol mo.shav erets",
+      "to": "wəhôṣēʾtîm// mīn hāʿamîm/ wəqibbaṣtîm// mīn hāʾărāṣôt/ wahăbîʾōtîm// ʾel ʾadmātām/ ûrəʿîtîm// ʾel hārê yiśrāʾēl bāʾăpîqîm/ ûbəkōl// môšəbê hāʾāreṣ/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "5f9db1e7-7469-4ad7-92b7-280c070d083e",
+      "reference": "Isaiah 63:11",
+      "from": "za.khar yom olam mo.sheh am ay.yeh a.lah yam et bet-e.qed ha.ro.im tson ay.yeh sum qe.rev et ruach qo.desh",
+      "to": "wayyizkōr/ yəmê ʿôlām mōšeh ʿammô/ ʾayyēh hammaʿălēm// miyyām/ ʾēt rōʿê ṣōʾnô/ ʾayyēh haśśām/ bəqirbô// ʾet rûaḥ qodšô/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "6781a62e-eec3-47ad-9e9a-df0123d156c6",
+      "reference": "Isaiah 5:17",
+      "from": "bet-e.qed ha.ro.im ke.ve.s do.ver chor.bah me.ach gur akal",
+      "to": "wərāʿû/ kəbāśîm kədābərām// wəḥorbôt/ mēḥîm gārîm yōʾkēlû",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "69eaaa15-42a9-45f9-8015-0293841beb4e",
+      "reference": "Jeremiah 6:3",
+      "from": "el bo bet-e.qed ha.ro.im e.der ta.qa al o.hel sa.viv bet-e.qed ha.ro.im ish et yad",
+      "to": "ʾēlêhā/ yābōʾû rōʿîm wəʿedrêhem// tāqəʿû ʿālêhā/ ʾōhālîm sābîb rāʿû ʾîš ʾet yādô/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "6b03b8aa-cd42-4f01-8961-853cf2925617",
+      "reference": "Jeremiah 12:10",
+      "from": "bet-e.qed ha.ro.im rab sha.chat ke.rem bus et chel.qah natan et chel.qah chem.dah mid.bar she.ma.mah",
+      "to": "rōʿîm rabbîm šiḥătû karmīy/ bōsəsû ʾet ḥelqātīy/ nātənû ʾet ḥelqat ḥemdātīy/ ləmidbar/ šəmāmâ",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "6d2522a3-6239-4b44-abe1-b6ff1b904b5b",
+      "reference": "1 Samuel 25:16",
+      "from": "cho.mah hayah al gam laylah gam yo.mam kol yom hayah im bet-e.qed ha.ro.im tson",
+      "to": "ḥômâ hāyû ʿālênû/ gam laylâ gam yômām kol yəmê hĕyôtēnû/ ʿimmām/ rōʿîm haṣṣōʾn/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "710db030-cb44-4041-9434-ae54bf12434f",
+      "reference": "Zechariah 11:9",
+      "from": "amar lo bet-e.qed ha.ro.im et mut mut ka.chad ka.chad sha.ar akal ishah et ba.sar re.ut",
+      "to": "wāʾōmar/ lōʾ ʾerʿeh ʾetkem/ hammētâ/ tāmût wəhannikḥedet// tikkāḥēd wəhannišʾārôt// tōʾkalnâ ʾiššâ ʾet bəśar rəʿûtāh/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "74afdc3c-3d6d-43e8-83cb-1a453140ed05",
+      "reference": "Isaiah 11:7",
+      "from": "pa.rah dov bet-e.qed ha.ro.im ya.chad ra.vats ye.led a.ri ba.qar akal te.ven",
+      "to": "ûpārâ/ wādōb/ tirʿênâ yaḥdāw yirbəṣû yaldêhen/ wəʾaryēh/ kabbāqār/ yōʾkal teben",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "755aa91d-2d33-4b10-aecc-6bc175d7492f",
+      "reference": "Job 24:2",
+      "from": "ge.vu.lah na.sag e.der ga.zal bet-e.qed ha.ro.im",
+      "to": "gəbulôt yaśśîgû ʿēder gāzəlû wayyirʿû/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "7565df9d-7b96-4399-a084-9d41d296a6aa",
+      "reference": "1 Samuel 17:34",
+      "from": "amar david el sha.ul bet-e.qed ha.ro.im hayah eved ab tson bo a.ri et dov na.sa seh e.der",
+      "to": "wayyōʾmer/ dāwīd ʾel šāʾûl rōʿeh hāyâ ʿabdəkā/ ləʾābîw// baṣṣōʾn/ ûbāʾ/ hāʾărî/ wəʾet/ haddôb/ wənāśāʾ/ śeh mēhāʿēder//",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "76c2c8dc-769f-4c19-bc22-9e57683968c0",
+      "reference": "Exodus 2:17",
+      "from": "bo bet-e.qed ha.ro.im ga.rash qum mo.sheh ya.sah sha.qah et tson",
+      "to": "wayyābōʾû/ hārōʿîm/ wayəgārəšûm// wayyāqām/ mōšeh wayyôšiʿān// wayyašq/ ʾet ṣōʾnām/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "78c8f745-54c1-45d2-b4cd-afbb23d2c6cd",
+      "reference": "Ezekiel 37:24",
+      "from": "eved david melek al bet-e.qed ha.ro.im e.chad hayah kol mishpat ya.lakh chuq.qah shamar asah et",
+      "to": "wəʿabdīy// dāwīd melek ʿălêhem/ wərôʿeh/ ʾeḥād yihyeh ləkullām// ûbəmišpāṭay/// yēlēkû wəḥuqqōtay// yišmərû wəʿāśû/ ʾôtām/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "7dbfd4d6-565f-4f8b-a776-f33b54e9278d",
+      "reference": "Nahum 3:18",
+      "from": "num bet-e.qed ha.ro.im melek ash.shur sha.khan ad.dir push am al har a.yin qa.vats",
+      "to": "nāmû rōʿêkā/ melek ʾaššûr yiškənû ʾaddîrêkā/ nāpōšû ʿamməkā/ ʿal hehārîm/ wəʾên/ məqabbēṣ",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "7e663b4c-a30b-4089-8ed1-f0cbc0e9147f",
+      "reference": "Proverbs 29:3",
+      "from": "ish a.hav chokh.mah samach ab bet-e.qed ha.ro.im za.nah abad hon",
+      "to": "ʾîš ʾōhēb ḥokmâ yəśammaḥ ʾābîw/ wərōʿeh/ zônôt yəʾabbed hôn",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "83f86052-a37d-49bc-baf8-23e7cf02fc91",
+      "reference": "Psalms 23:1",
+      "from": "miz.mor david YHWH bet-e.qed ha.ro.im lo cha.ser",
+      "to": "mizmôr lədāwīd/ yhwh rōʿīy/ lōʾ ʾeḥsār",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "8653d2db-eaeb-4466-a5d0-06e776b7b821",
+      "reference": "Amos 1:2",
+      "from": "amar YHWH tsiy.yon sha.ag ye.ru.sha.laim natan qol a.val na.ah bet-e.qed ha.ro.im ya.vesh rosh kar.mel",
+      "to": "wayyōʾmar/ yhwh miṣiyyôn/ yišʾāg ûmiyrûšālaim// yittēn qôlô/ wəʾābəlû/ nəʾôt hārōʿîm/ wəyābēš/ rōʾš hakkarmel/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "867f8239-76b8-4fa1-9e0d-7ecd0a615a80",
+      "reference": "Zechariah 11:7",
+      "from": "bet-e.qed ha.ro.im et tson ha.re.gah ken a.ni tson laqach she.na.yim maq.qel e.chad qara no.am e.chad qara che.vel bet-e.qed ha.ro.im et tson",
+      "to": "wāʾerʿeh/ ʾet ṣōʾn hahărēgâ/ lākēn/ ʿăniyyê haṣṣōʾn/ wāʾeqqaḥ/ līy/ šənê maqlôt ləʾaḥad/ qārāʾtî nōʿam ûləʾaḥad// qārāʾtî ḥōbəlîm wāʾerʿeh/ ʾet haṣṣōʾn/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "86f0fe24-103b-4c1c-8aa4-d43dc78a4863",
+      "reference": "Isaiah 40:11",
+      "from": "bet-e.qed ha.ro.im e.der bet-e.qed ha.ro.im ze.ro.a qa.vats te.la cheq na.sa ul na.hal",
+      "to": "kərōʿeh/ ʿedrô/ yirʿeh bizrōʿô// yəqabbēṣ ṭəlāʾîm ûbəḥêqô/// yiśśāʾ ʿālôt yənahēl",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "87ebb397-5210-4d0c-98ef-ca1cd92b230c",
+      "reference": "1 Samuel 17:15",
+      "from": "david halak shuv al sha.ul bet-e.qed ha.ro.im et tson ab bet le.chem bet le.chem",
+      "to": "wədāwīd/ hōlēk wāšāb/ mēʿal/ šāʾûl lirʿôt/ ʾet ṣōʾn ʾābîw/ bêt lāḥem",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "890eb1f6-c0c3-414b-b3ca-0e001cb0b850",
+      "reference": "Jeremiah 25:35",
+      "from": "abad ma.nos min bet-e.qed ha.ro.im pe.le.tah ad.dir tson",
+      "to": "wəʾābad/ mānôs mīn hārōʿîm/ ûpəlêṭâ/ mēʾaddîrê/ haṣṣōʾn/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "897fc4a2-4aeb-47a4-bbfc-15df3e7dfd12",
+      "reference": "Zechariah 11:5",
+      "from": "a.sher qa.nah harag lo a.sham ma.khar amar barak YHWH a.shar bet-e.qed ha.ro.im lo cha.mal al",
+      "to": "ʾăšer qōnêhen/ yahărgūn/ wəlōʾ/ yeʾšāmû ûmōkərêhen// yōʾmar bārûk yhwh waʾʿšīr/ wərōʿêhem// lōʾ yaḥmôl ʿălêhen/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "89e95c02-8623-4c7c-b1b0-86d3a47afde0",
+      "reference": "Song Of Songs 6:2",
+      "from": "dod ya.rad gan a.ru.gah be.sem bet-e.qed ha.ro.im gan la.qat shu.shan",
+      "to": "dôdīy/ yārad ləgannô// laʿărûgôt/ habbōśem/ lirʿôt/ bagganîm/ wəlilqōṭ// šôšannîm",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "8b8eca5a-28f9-43d0-a3ef-b5229a02dcdb",
+      "reference": "Ezekiel 34:5",
+      "from": "puts be.li bet-e.qed ha.ro.im hayah okh.lah kol chay sa.day puts",
+      "to": "wattəpûṣênâ/ mibbəlî/ rōʿeh wattihyênâ/ ləʾoklâ/ ləkāl/ ḥayyat haśśādeh/ wattəpûṣênâ/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "8bd0ada0-72cb-4eba-a376-1a9dcf5cf461",
+      "reference": "Isaiah 13:20",
+      "from": "lo yashav ne.tsach lo sha.khan ad dor dor lo a.hal sham a.ra.vi bet-e.qed ha.ro.im lo ra.vats sham",
+      "to": "lōʾ tēšēb lāneṣaḥ/ wəlōʾ/ tiškōn ʿad dôr wādôr/ wəlōʾ/ yahēl šām ʿărābî wərōʿîm/ lōʾ yarbīṣû šām",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "8f0aadad-28b1-481b-9a6a-c58cf9f7d867",
+      "reference": "Ezekiel 34:7",
+      "from": "ken bet-e.qed ha.ro.im shama et davar YHWH",
+      "to": "lākēn/ rōʿîm šimʿû ʾet dəbar yhwh",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "9061c9b5-fac7-435a-ab79-0666ea619f25",
+      "reference": "Joshua 24:30",
+      "from": "qa.var et ge.vul nachalah tim.nat che.res tim.nat che.res a.sher har eph.ra.yim tsa.phon har ga.ash",
+      "to": "wayyiqbərû/ ʾōtô/ bigbûl/ naḥălātô/ bətimnat/ seraḥ ʾăšer bəhar/ ʾeprāyim miṣṣəpôn/ ləhar/ gāʿaš",
+      "phrase": "tim.nat che.res"
+    },
+    {
+      "id": "90b6fab9-4c1b-432d-9b42-a0f0752a72b2",
+      "reference": "Ezekiel 34:14",
+      "from": "mir.eh tov bet-e.qed ha.ro.im et har ma.rom yisrael hayah na.veh sham ra.vats na.veh tov mir.eh sha.men bet-e.qed ha.ro.im el har yisrael",
+      "to": "bəmirʿeh/ ṭôb ʾerʿeh ʾōtām/ ûbəhārê// mərôm yiśrāʾēl yihyeh nəwēhem/ šām tirbaṣnâ bənāweh/ ṭôb ûmirʿeh/ šāmēn tirʿênâ ʾel hārê yiśrāʾēl",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "92292960-e62c-415c-bdda-f5a3de8f1a11",
+      "reference": "Isaiah 44:20",
+      "from": "bet-e.qed ha.ro.im e.pher lev ha.tal na.tah lo na.tsal et nephesh lo amar lo she.qer ya.min",
+      "to": "rōʿeh ʾēper lēb hûtal hiṭṭāhû/ wəlōʾ/ yaṣṣîl ʾet napšô/ wəlōʾ/ yōʾmar hălôʾ/ šeqer biymînīy//",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "93222d54-0b8d-41d5-875f-9cf208aab136",
+      "reference": "Job 1:14",
+      "from": "ma.le.akh bo el iy.yov amar ba.qar hayah cha.rash a.ton bet-e.qed ha.ro.im al yad",
+      "to": "ûmalʾāk/ bāʾ ʾel ʾiyyôb wayyōʾmar/ habbāqār/ hāyû ḥōrəšôt wəhāʾătōnôt// rōʿôt ʿal yədêhem/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "9489b1aa-2390-4b36-aa01-6c97de1e9086",
+      "reference": "Ezekiel 34:2",
+      "from": "ben adam na.va al bet-e.qed ha.ro.im yisrael na.va amar el bet-e.qed ha.ro.im koh amar a.do.nai ye.ho.vih hoy bet-e.qed ha.ro.im yisrael a.sher hayah bet-e.qed ha.ro.im et lo tson bet-e.qed ha.ro.im bet-e.qed ha.ro.im",
+      "to": "ben ʾādām hinnābēʾ ʿal rôʿê yiśrāʾēl hinnābēʾ wəʾāmartā/ ʾălêhem/ lārōʿîm/ kōh ʾāmar ʾădōnāy/ yhwh hôy rōʿê yiśrāʾēl ʾăšer hāyû rōʿîm ʾôtām/ hălôʾ/ haṣṣōʾn/ yirʿû hārōʿîm/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "97b46e89-79bb-4e2d-80ec-13c4d2bfd0e6",
+      "reference": "Genesis 37:13",
+      "from": "amar yisrael el yo.seph lo ach bet-e.qed ha.ro.im she.khem ya.lakh sha.lach el amar hin.neh",
+      "to": "wayyōʾmer/ yiśrāʾēl ʾel yôsēp hălôʾ/ ʾaḥêkā/ rōʿîm biškem/ ləkāh/ wəʾešlāḥăkā// ʾălêhem/ wayyōʾmer/ lô/ hinnēnî/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "9b337fb2-a5e3-4917-9db0-7f6667125106",
+      "reference": "Genesis 46:34",
+      "from": "amar ish miq.neh hayah eved na.ur ad at.tah gam a.nach.nu gam ab a.vur yashav erets go.shen ki to.e.vah mits.ri kol bet-e.qed ha.ro.im tson",
+      "to": "waʾămartem/ ʾanšê miqneh hāyû ʿăbādêkā/ minnəʿûrênû// wəʿad/ ʿattâ gam ʾănaḥnû gam ʾăbōtênû/ baʿăbûr/ tēšəbû bəʾereṣ/ gōšen kî tôʿăbat miṣrayim kol rōʿēh ṣōʾn",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "9d51a9c0-9e42-41da-998c-e8565217a5b7",
+      "reference": "Jeremiah 2:16",
+      "from": "gam ben noph tach.pan.ches bet-e.qed ha.ro.im qod.qod",
+      "to": "gam bənê nōp wtḥpns/ yirʿûk/ qodqōd",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "9f17dae1-8d12-49e5-b265-028bd60025fd",
+      "reference": "Hosea 4:16",
+      "from": "ki pa.rah sa.rar sa.rar yisrael at.tah bet-e.qed ha.ro.im YHWH ke.ve.s mer.chav",
+      "to": "kî kəpārâ/ sōrērâ sārar yiśrāʾēl ʿattâ yirʿēm/ yhwh kəkebeś/ bammerḥāb/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "9facaee4-6c04-485e-b104-b3fca3a65a83",
+      "reference": "Psalms 37:3",
+      "from": "ba.tach YHWH asah tov sha.khan erets bet-e.qed ha.ro.im e.mu.nah",
+      "to": "bəṭaḥ ba-yhwh waʿăśēh/ ṭôb šəkān ʾereṣ ûrəʿēh/ ʾĕmûnâ",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "a1ada63c-96bb-45c9-a1c5-878d497882e1",
+      "reference": "Exodus 34:3",
+      "from": "ish lo a.lah im gam ish al raah kol har gam tson ba.qar al bet-e.qed ha.ro.im el mul har hu",
+      "to": "wəʾîš/ lōʾ yaʿăleh ʿimmāk/ wəgam/ ʾîš ʾal yērāʾ bəkāl/ hāhār/ gam haṣṣōʾn/ wəhabbāqār// ʾal yirʿû ʾel mûl hāhār/ hahûʾ/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "a380451a-4a77-45f8-8d98-cfa520e94650",
+      "reference": "Micah 7:14",
+      "from": "bet-e.qed ha.ro.im am she.vet tson nachalah sha.khan ba.dad ya.ar ta.vekh kar.mel bet-e.qed ha.ro.im ba.shan gil.ad yom olam",
+      "to": "rəʿēh ʿamməkā/ bəšibṭekā// ṣōʾn naḥălātekā/ šōkənî ləbādād/ yaʿar bətôk/ karmel yirʿû bāšān wəgilʿād/ kiymê/ ʿôlām",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "a3921c9e-f813-463c-b662-c302fe542bd3",
+      "reference": "Jonah 3:7",
+      "from": "za.aq amar nin.veh ta.am melek ga.dol amar adam be.he.mah ba.qar tson al ta.am me.u.mah al bet-e.qed ha.ro.im ma.yim al shatah",
+      "to": "wayyazʿēq/ wayyōʾmer/ bənînəwēh/ miṭṭaʿam/ hammelek/ ûgədōlāyw// lēʾmōr/ hāʾādām/ wəhabbəhēmâ// habbāqār/ wəhaṣṣōʾn// ʾal yiṭʿămû məʾûmâ ʾal yirʿû ûmayim/ ʾal yištû",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "a40b4e39-3e42-4686-8bd5-dbe85c6bc93f",
+      "reference": "Jeremiah 25:34",
+      "from": "ya.lal bet-e.qed ha.ro.im za.aq pa.lash ad.dir tson ki ma.le yom ta.vach te.pho.tsah na.phal ke.li chem.dah",
+      "to": "hêlîlû hārōʿîm/ wəzaʿăqû/ wəhitəpalləšû/ ʾaddîrê haṣṣōʾn/ kî māləʾû yəmêkem/ liṭbôaḥ/ ûtəpôṣôtîkem// ûnəpaltem/ kiklî/ ḥemdâ",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "a443a085-7ef1-4adf-a935-a1ddf4f03480",
+      "reference": "Ezekiel 34:19",
+      "from": "tson mir.mas re.gel bet-e.qed ha.ro.im mir.pa.s re.gel shatah",
+      "to": "wəṣōʾnīy// mirmas raglêkem/ tirʿênâ ûmirpaś/ raglêkem/ tištênâ",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "a8eef1e8-0d9f-40ee-8e96-83f405b55fe2",
+      "reference": "Psalms 49:15",
+      "from": "tson she.ol sha.tat ma.vet bet-e.qed ha.ro.im ra.dah yashar bo.qer tsir ba.lah she.ol ze.vul",
+      "to": "kaṣṣōʾn/ lišəʾôl/ šattû māwet yirʿēm/ wayyirdû/ yəšārîm labbōqer/ wṣyrm// ləballôt/ šəʾôl mizzəbūl/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "af1c2c1b-03d1-4072-b26f-74799e901c9c",
+      "reference": "1 Chronicles 2:54",
+      "from": "ben sal.ma bet le.chem bet le.chem ne.to.pha.ti at.rot bet yo.av at.rot bet yo.av at.rot bet yo.av cha.tsi ham.nach.ti me.nash.sheh cha.tsi ham.nach.ti me.nash.sheh tsor.i",
+      "to": "bənê śalmāʾ bêt leḥem ûnəṭôpātî/ ʿaṭrôt bêt yôʾāb waḥăṣî/ hammānaḥtî/ haṣṣārəʿî/",
+      "phrase": "cha.tsi ham.nach.ti me.nash.sheh"
+    },
+    {
+      "id": "b1d95600-469a-4cd6-83cb-752208998e66",
+      "reference": "Isaiah 27:10",
+      "from": "ki ir ba.tsar ba.dad na.veh sha.lach a.zav mid.bar sham bet-e.qed ha.ro.im e.gel sham ra.vats ka.lah sa.iph",
+      "to": "kî ʿîr bəṣûrâ bādād nāweh məšullāḥ wəneʿĕzāb/ kammidbār/ šām yirʿeh ʿēgel wəšām/ yirbāṣ wəkillâ/ səʿipêhā/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "b4901c2e-d539-4ec7-95d6-aaae937d3b4e",
+      "reference": "Isaiah 31:4",
+      "from": "ki koh amar YHWH el a.sher ha.gah a.ri ke.phir al te.reph a.sher qara al me.lo bet-e.qed ha.ro.im qol lo cha.tat ha.mon lo a.nah ken ya.rad YHWH tsa.va tsa.va al har tsiy.yon al giv.ah",
+      "to": "kî kōh ʾāmar yhwh ʾēlay/ kaʾăšer/ yehgeh hāʾaryēh/ wəhakkəpîr// ʿal ṭarpô/ ʾăšer yiqqārēʾ ʿālāyw/ məlōʾ rōʿîm miqqôlām// lōʾ yēḥāt ûmēhămônām/// lōʾ yaʿăneh kēn yērēd yhwh ṣəbāʾôt liṣbōʾ/ ʿal har ṣiyyôn wəʿal/ gibʿātāh/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "c1e1e082-5246-400d-a6c9-9ae29751d4ef",
+      "reference": "Isaiah 14:30",
+      "from": "bet-e.qed ha.ro.im be.khor dal ev.yon be.tach ra.vats mut ra.av she.resh she.e.rit harag",
+      "to": "wərāʿû/ bəkôrê dallîm wəʾebyônîm/ lābeṭaḥ/ yirbāṣû wəhēmatî/ bārāʿāb/ šoršēk/ ûšəʾērîtēk// yahărōg",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "c22cc9b2-8352-4af9-8d6d-87e3644e333d",
+      "reference": "Zechariah 10:3",
+      "from": "al bet-e.qed ha.ro.im cha.rah aph al at.tud pa.qad ki pa.qad YHWH tsa.va et e.der et bayit ye.hu.dah sum et sus hod mil.cha.mah",
+      "to": "ʿal hārōʿîm/ ḥārâ ʾapīy/ wəʿal/ hāʿattûdîm/ ʾepqôd kî pāqad yhwh ṣəbāʾôt ʾet ʿedrô/ ʾet bêt yəhûdâ wəśām/ ʾôtām/ kəsûs/ hôdô/ bammilḥāmâ/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "c273bd45-6fad-4467-ba04-6b78b65474c8",
+      "reference": "Numbers 14:33",
+      "from": "ben hayah bet-e.qed ha.ro.im mid.bar ar.ba.im shanah na.sa et ze.nut ad tamam pe.ger mid.bar",
+      "to": "ûbənêkem// yihyû rōʿîm bammidbār/ ʾarbāʿîm šānâ wənāśəʾû/ ʾet zənûtêkem/ ʿad tōm pigrêkem/ bammidbār/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "c3c85724-ea05-4ae5-a603-f7b68bb30676",
+      "reference": "Ezekiel 34:15",
+      "from": "a.ni bet-e.qed ha.ro.im tson a.ni ra.vats ne.um a.do.nai ye.ho.vih",
+      "to": "ʾănî ʾerʿeh ṣōʾnīy/ waʾănî/ ʾarbîṣēm/ nəʾūm ʾădōnāy/ yhwh",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "c4682938-4524-4fdb-a7ed-dd73881d555c",
+      "reference": "Ezekiel 34:12",
+      "from": "baq.qa.rah bet-e.qed ha.ro.im e.der yom hayah ta.vekh tson pa.rash ken ba.qar et tson na.tsal et kol ma.qom a.sher puts sham yom a.nan a.ra.phel",
+      "to": "kəbaqqārat/ rōʿeh ʿedrô/ bəyôm/ hĕyôtô/ bətôk/ ṣōʾnô/ niprāšôt kēn ʾăbaqqēr ʾet ṣōʾnīy/ wəhiṣṣaltî/ ʾethem/ mikkāl/ hamməqômōt/ ʾăšer nāpōṣû šām bəyôm/ ʿānān waʿărāpel/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "c6d15ab5-473e-495d-8cca-3b4ab3a7071b",
+      "reference": "Genesis 37:2",
+      "from": "el.leh to.le.dah ya.a.qov yo.seph ben sheba a.sar shanah hayah bet-e.qed ha.ro.im et ach tson hu na.ar et ben bil.hah et ben zil.pah ishah ab bo yo.seph et dib.bah ra el ab",
+      "to": "ʾēlleh tōlədôt yaʿăqōb yôsēp ben šəbaʿ ʿeśrēh šānâ hāyâ rōʿeh ʾet ʾeḥāyw/ baṣṣōʾn/ wəhûʾ/ naʿar ʾet bənê bilhâ wəʾet/ bənê zilpâ nəšê ʾābîw/ wayyābēʾ/ yôsēp ʾet dibbātām/ rāʿâ ʾel ʾăbîhem/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "c9073d39-3c5c-45dd-972f-bb2d64054b2a",
+      "reference": "Zechariah 11:16",
+      "from": "ki hin.neh a.no.khi qum bet-e.qed ha.ro.im erets ka.chad lo pa.qad na.ar lo baqash sha.var lo ra.pah na.tsav lo kul ba.sar ba.ri akal par.sah pa.raq",
+      "to": "kî hinnēh ʾānōkî mēqîm rōʿeh bāʾāreṣ/ hannikḥādôt/ lōʾ yipqōd hannaʿar/ lōʾ yəbaqqēš wəhannišberet// lōʾ yərappēʾ hanniṣṣābâ/ lōʾ yəkalkēl ûbəśar/ habbərîʾâ/ yōʾkal ûparsêhen// yəpārēq",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "c950527c-d0ad-4fb2-b3ef-6f557fd12d33",
+      "reference": "Micah 5:6",
+      "from": "bet-e.qed ha.ro.im et erets ash.shur che.rev et erets nim.rod pe.tach na.tsal ash.shur ki bo erets ki da.rakh ge.vul",
+      "to": "wərāʿû/ ʾet ʾereṣ ʾaššûr baḥereb/ wəʾet/ ʾereṣ nimrōd biptāḥêhā// wəhiṣîl/ mēʾaššûr/ kî yābôʾ bəʾarṣēnû// wəkî/ yidrōk bigbûlēnû//",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "c9db9b5f-e804-488b-adf6-8cd7bdb67694",
+      "reference": "Zechariah 11:3",
+      "from": "qol ye.la.lah bet-e.qed ha.ro.im ki sha.dad ad.de.ret qol she.a.gah ke.phir ki sha.dad ga.on yar.den",
+      "to": "qôl yiləlat hārōʿîm/ kî šuddədâ ʾaddartām/ qôl šaʾăgat kəpîrîm kî šuddad gəʾôn hayyardēn/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "cd2872fe-483c-4a81-bfb4-d82ebb11c58a",
+      "reference": "Genesis 29:7",
+      "from": "amar hen od yom ga.dol lo et a.saph miq.neh sha.qah tson ya.lakh bet-e.qed ha.ro.im",
+      "to": "wayyōʾmer/ hēn ʿôd hayyôm/ gādôl lōʾ ʿēt hēʾāsēp hammiqneh/ hašqû haṣṣōʾn/ ûləkû/ rəʿû",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "ce2ecc9b-8352-49b8-98d4-f7d1e94219e9",
+      "reference": "Song Of Songs 2:16",
+      "from": "dod a.ni bet-e.qed ha.ro.im shu.shan",
+      "to": "dôdīy/ līy/ waʾănî/ lô/ hārōʿeh/ baššôšanîm/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "ceea9114-727b-4b91-8961-84f688fae14f",
+      "reference": "Psalms 80:13",
+      "from": "kir.sem cha.zir ya.ar ziz sa.day bet-e.qed ha.ro.im",
+      "to": "yəkarsəmennâ/ ḥăzîr miyyāʿar/ wəzîz/ śāday yirʿennâ/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "d5126ab8-dd60-474d-895c-352f0484730c",
+      "reference": "Isaiah 61:5",
+      "from": "amad zur bet-e.qed ha.ro.im tson ben ne.khar ik.kar ko.rem",
+      "to": "wəʿāmədû/ zārîm wərāʿû/ ṣōʾnəkem/ ûbənê/ nēkār ʾikkārêkem/ wəkōrəmêkem//",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "d83ec6f5-49e4-48c4-87db-7d2f14d77536",
+      "reference": "Jeremiah 31:10",
+      "from": "shama davar YHWH goy na.gad i mer.chaq amar za.rah yisrael qa.vats shamar bet-e.qed ha.ro.im e.der",
+      "to": "šimʿû dəbar yhwh gôyīm wəhaggîdû/ bāʾiyîm/ mimmerḥāq/ wəʾimrû/ məzārēh yiśrāʾēl yəqabbəṣennû/ ûšəmārô// kərōʿeh/ ʿedrô/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "d999bab2-80cb-4f94-bebb-d4886cd8dee8",
+      "reference": "Psalms 80:1",
+      "from": "bet-e.qed ha.ro.im yisrael a.zan na.hag tson yo.seph yashav ke.ruv ya.pah",
+      "to": "rōʿēh yiśrāʾēl haʾăzînāh/ nōhēg kaṣṣōʾn/ yôsēp yōšēb hakkərûbîm/ hôpîʿāh/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "df9c0e78-555f-4299-b914-4bc0c6425123",
+      "reference": "Jeremiah 43:12",
+      "from": "ya.tsat esh bayit elohim mits.ra.yim sa.raph sha.vah a.tah et erets mits.ra.yim a.sher a.tah bet-e.qed ha.ro.im et be.ged ya.tsa sham sha.lom",
+      "to": "wəhiṣṣattî/ ʾēš bəbāttê/ ʾĕlōhê miṣrayim ûśərāpām// wəšābām// wəʿāṭâ/ ʾet ʾereṣ miṣrayim kaʾăšer/ yaʿṭeh hārōʿeh/ ʾet bigdô/ wəyāṣāʾ/ miššām/ bəšālôm/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "e1deb493-2f87-4a90-8f2f-afd54ef7e951",
+      "reference": "1 Samuel 30:30",
+      "from": "a.sher chor.mah a.sher kor a.shan kor a.shan a.sher a.takh",
+      "to": "wəlaʾăšer// bəḥārəmâ/ wəlaʾăšer// bəbôr/ ʿāšān wəlaʾăšer// baʿătāk/",
+      "phrase": "kor a.shan"
+    },
+    {
+      "id": "e602c52e-0ecb-43ff-9948-feaeff5620a7",
+      "reference": "Jeremiah 23:2",
+      "from": "ken koh amar YHWH elohim yisrael al bet-e.qed ha.ro.im bet-e.qed ha.ro.im et am at.tah puts et tson na.dach lo pa.qad et hen pa.qad al et ro.a ma.a.lal ne.um YHWH",
+      "to": "lākēn/ kōh ʾāmar yhwh ʾĕlōhê yiśrāʾēl ʿal hārōʿîm/ hārōʿîm/ ʾet ʿamīy/ ʾattem hăpiṣōtem ʾet ṣōʾnīy/ wattaddiḥûm// wəlōʾ/ pəqadtem ʾōtām/ hinnî/ pōqēd ʿălêkem/ ʾet rōaʿ maʿallêkem/ nəʾūm yhwh",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "e7984ef4-56d9-47d9-bd5a-c7375ab76cbe",
+      "reference": "Jeremiah 25:36",
+      "from": "qol tsa.a.qah bet-e.qed ha.ro.im ye.la.lah ad.dir tson ki sha.dad YHWH et mir.it",
+      "to": "qôl ṣaʿăqat hārōʿîm/ wiyləlat/ ʾaddîrê haṣṣōʾn/ kî šōdēd yhwh ʾet marʿîtām/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "e7e27bbd-f596-4c77-a838-329803af5014",
+      "reference": "Numbers 33:8",
+      "from": "na.sa panim pi ha.chi.rot a.var ta.vekh yam mid.bar ya.lakh derekh sha.losh yom mid.bar e.tam cha.nah ma.rah",
+      "to": "wayyisʿû/ mippənê/ haḥîrōt/ wayyaʿabrû/ bətôk/ hayyām/ hammidbārāh// wayyēləkû/ derek šəlōšet yāmîm bəmidbar/ ʾētām wayyaḥănû/ bəmārâ/",
+      "phrase": "pi ha.chi.rot"
+    },
+    {
+      "id": "e8a1a00c-87ae-45e4-958e-e1f06d382b93",
+      "reference": "Song Of Songs 1:8",
+      "from": "im lo yada ya.pheh ishah ya.tsa a.qev tson bet-e.qed ha.ro.im et ge.diy.yah al mish.kan bet-e.qed ha.ro.im",
+      "to": "ʾīm lōʾ tēdəʿî lāk/ hayyāpâ/ bannāšîm/ ṣəʾî lāk/ bəʿiqbê/ haṣṣōʾn/ ûrəʿî/ ʾet gədiyyōtayik/ ʿal miškənôt hārōʿîm/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "ea183078-c293-4280-be69-542f05d09aaf",
+      "reference": "Song Of Songs 4:5",
+      "from": "she.na.yim shad she.na.yim o.pher ta.om tse.viy.yah bet-e.qed ha.ro.im shu.shan",
+      "to": "šənê šādayik/ kišnê/ ʿŏpārîm təʾômê ṣəbiyyâ hārôʿîm/ baššôšanîm/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "eb0b4011-de8f-4efe-a423-f70c84cae790",
+      "reference": "Genesis 41:2",
+      "from": "hin.neh min ye.or a.lah sheba pa.rah ya.pheh mar.eh ba.ri ba.sar bet-e.qed ha.ro.im a.chu",
+      "to": "wəhinnēh/ mīn hayəʾōr/ ʿōlōt šebaʿ pārôt yəpôt marʾeh ûbərîʾōt/ bāśār wattirʿênâ/ bāʾāḥû/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "eb4e0293-6bab-4c4c-8a49-6eaec8ca1e19",
+      "reference": "1 Samuel 16:11",
+      "from": "amar she.mu.el el yi.shay tamam na.ar amar od sha.ar qa.tan hin.neh bet-e.qed ha.ro.im tson amar she.mu.el el yi.shay sha.lach laqach ki lo sa.vav ad bo poh",
+      "to": "wayyōʾmer/ šəmûʾēl ʾel yišay hătammû/ hannəʿārîm/ wayyōʾmer/ ʿôd šāʾar haqqāṭān/ wəhinnēh/ rōʿeh baṣṣōʾn/ wayyōʾmer/ šəmûʾēl ʾel yišay šilḥāh/ wəqāḥennû// kî lōʾ nāsōb ʿad bōʾô/ pōh",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "ed16e641-e7ff-458d-84bd-47854d544e22",
+      "reference": "Jeremiah 23:4",
+      "from": "qum al bet-e.qed ha.ro.im bet-e.qed ha.ro.im lo yare od lo cha.tat lo pa.qad ne.um YHWH",
+      "to": "wahăqimōtî/ ʿălêhem/ rōʿîm wərāʿûm// wəlōʾ/ yîrəʾû ʿôd wəlōʾ/ yēḥattû wəlōʾ/ yippāqēdû nəʾūm yhwh",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "ed507cc6-495c-40f2-a163-a8e74a983410",
+      "reference": "Genesis 41:18",
+      "from": "hin.neh min ye.or a.lah sheba pa.rah ba.ri ba.sar ya.pheh to.ar bet-e.qed ha.ro.im a.chu",
+      "to": "wəhinnēh/ mīn hayəʾōr/ ʿōlōt šebaʿ pārôt bərîʾôt bāśār wiypōt/ tōʾar wattirʿênâ/ bāʾāḥû/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "ed7da5e0-e7c7-490d-9762-b4f3d6fb02bd",
+      "reference": "Jeremiah 51:23",
+      "from": "na.phats bet-e.qed ha.ro.im e.der na.phats ik.kar tse.med na.phats pe.chah sa.gan",
+      "to": "wənippaṣtî/ bəkā/ rōʿeh wəʿedrô// wənippaṣtî/ bəkā/ ʾikkār wəṣimdô// wənippaṣtî/ bəkā/ paḥôt ûsəgānîm/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "f19c134f-2814-4d81-ba10-75a68bd568c6",
+      "reference": "Song Of Songs 1:7",
+      "from": "na.gad a.hav nephesh ekh bet-e.qed ha.ro.im ekh ra.vats tso.har mah hayah a.tah al e.der cha.ver",
+      "to": "haggîdāh/ līy/ šeʾāhăbâ/ napšīy/ ʾêkâ tirʿeh ʾêkâ tarbîṣ baṣṣohŏrāyim/ šallāmâ// ʾehəyeh kəʿōṭəyâ/ ʿal ʿedrê ḥăbērêkā/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "f2a175b9-8b40-442d-922d-584a1d9b6de1",
+      "reference": "Psalms 80:14",
+      "from": "kir.sem cha.zir ya.ar ziz sa.day bet-e.qed ha.ro.im",
+      "to": "yəkarsəmennâ/ ḥăzîr miyyār/ wəzîz/ śāday yirʿennâ/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "f5013394-8e4b-4989-9ff7-a2fa196aeb11",
+      "reference": "Proverbs 15:14",
+      "from": "lev bin baqash da.at panim ke.sil bet-e.qed ha.ro.im iv.ve.let",
+      "to": "lēb nābôn yəbaqqeš dāʿat wpny/ kəsîlîm yirʿeh ʾiwwelet",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "f71e85e8-2564-44c1-808a-2d2812fd57e5",
+      "reference": "Ezekiel 34:16",
+      "from": "et abad baqash et na.dach shuv sha.var cha.vash et cha.lah cha.zaq et sha.men et cha.zaq sha.mad bet-e.qed ha.ro.im mishpat",
+      "to": "ʾet hāʾōbedet/ ʾăbaqqēš wəʾet/ hanniddaḥat/ ʾāšîb wəlannišberet// ʾeḥĕbōš wəʾet/ haḥôlâ/ ʾăḥazzēq wəʾet/ haššəmēnâ/ wəʾet/ haḥăzāqâ/ ʾašmîd ʾerʿennâ/ bəmišpāṭ/",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "f7ab6d04-5f12-4d01-b9f0-d7aa1b3ba24a",
+      "reference": "Micah 5:5",
+      "from": "hayah zeh sha.lom ash.shur ki bo erets ki da.rakh ar.mon qum al sheba bet-e.qed ha.ro.im she.mo.neh ne.sikh adam",
+      "to": "wəhāyâ/ zeh šālôm ʾaššûr kî yābôʾ bəʾarṣēnû// wəkî/ yidrōk bəʾarmənōtênû// wahăqēmōnû/ ʿālāyw/ šibʿâ rōʿîm ûšəmōnâ/ nəsîkê ʾādām",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "f80d6a34-ce25-49c6-b417-e5141a3cf3d7",
+      "reference": "Zephaniah 3:13",
+      "from": "she.e.rit yisrael lo asah e.vel lo dabar ka.zav lo matsa peh la.shon tor.mah ki hem.mah bet-e.qed ha.ro.im ra.vats a.yin cha.rad",
+      "to": "šəʾērît yiśrāʾēl lōʾ yaʿăśû ʿawlâ wəlōʾ/ yədabbərû kāzāb wəlōʾ/ yimmāṣēʾ bəpîhem// ləšôn tarmît kî hēmmâ yirʿû wərābəṣû/ wəʾên/ maḥărîd",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "f9c6c293-c903-4f86-be4e-b2ce0632417a",
+      "reference": "Zechariah 10:2",
+      "from": "ki te.ra.phim dabar a.ven qa.sam cha.zah she.qer cha.lom shav dabar he.vel na.cham al ken na.sa ke.mo tson a.nah ki a.yin bet-e.qed ha.ro.im",
+      "to": "kî hattərāpîm/ dibbərû ʾāwen wəhaqqôsəmîm// ḥāzû šeqer waḥălōmôt/ haššāwʾ/ yədabbērû hebel yənaḥēmûn/ ʿal kēn nāsəʿû kəmô ṣōʾn yaʿănû kî ʾên rōʿeh",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "fb554ced-6381-418e-a9a1-b62f8d46ee13",
+      "reference": "Jeremiah 49:19",
+      "from": "hin.neh a.ri a.lah ga.on yar.den el na.veh e.tan ki ra.ga ruts al mi ba.char el pa.qad ki mi ke.mo mi ya.ad mi zeh bet-e.qed ha.ro.im a.sher amad panim",
+      "to": "hīnnēh kəʾaryēh/ yaʿăleh miggəʾôn/ hayyardēn/ ʾel nəwēh ʾêtān kî ʾargîʿâ ʾărîṣennû/ mēʿālêhā// ûmî/ bāḥûr ʾēlêhā/ ʾepqōd kî mî kāmônî/ ûmî/ yōʿîdennî/ ûmî/ zeh rōʿeh ʾăšer yaʿămōd ləpānāy//",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "fdd8c1f3-467e-4781-ae3d-eddedb27e682",
+      "reference": "Jeremiah 10:21",
+      "from": "ki ba.ar bet-e.qed ha.ro.im et YHWH lo da.rash al ken lo sa.khal kol mir.it puts",
+      "to": "kî nibʿărû hārōʿîm/ wəʾet/ yhwh lōʾ dārāšû ʿal kēn lōʾ hiśkîlû wəkāl/ marʿîtām/ nāpôṣâ",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "fe1f1eda-7f05-4eed-b2bf-2446e22a2474",
+      "reference": "1 Chronicles 27:29",
+      "from": "al ba.qar bet-e.qed ha.ro.im sha.ron shit.ray sha.ro.ni al ba.qar e.meq sha.phat ben ad.lay",
+      "to": "wəʿal/ habbāqār/ hārōʿîm/ baššārôn/ šṭry haššārônî/ wəʿal/ habbāqār/ bāʿămāqîm/ šāpāṭ ben ʿadlāy",
+      "phrase": "bet-e.qed ha.ro.im"
+    },
+    {
+      "id": "ffeec4c3-03b1-4af6-965e-83fdefa0f8b7",
+      "reference": "Jeremiah 23:1",
+      "from": "hoy bet-e.qed ha.ro.im abad puts et tson mir.it ne.um YHWH",
+      "to": "hôy rōʿîm məʾabbədîm ûməpiṣîm/ ʾet ṣōʾn marʿîtīy/ nəʾūm yhwh",
+      "phrase": "bet-e.qed ha.ro.im"
+    }
+  ]
+}

@@ -13,6 +13,7 @@ This folder contains one-off utilities, data importers, and operational runbooks
 | Embeddings & semantic search | `generate-embeddings.ts`, `reset-embeddings.ts`, `systematic-import.ts`, `test-semantic-search.ts` |
 | Geography & boundaries | `import-biblical-places.ts`, `import-boundaries*.sql`, `update-biblical-place-coordinates.ts` |
 | Curriculum prerequisite report | `report-prerequisites.ts` (`npm run report:prerequisites`) |
+| Stored-transliteration integrity audit / repair | `audit-transliteration-integrity.ts` (read-only, `--fail-on-contaminated` exits 2), `repair-transliteration-contamination.ts` (`--apply`) |
 
 > ⚙️ When you add a new production script, list it here so infra and ops know where to look.
 

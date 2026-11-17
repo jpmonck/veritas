@@ -1,0 +1,652 @@
+{
+  "generated_at": "2026-11-17T13:45:21.476Z",
+  "read_only": true,
+  "partial": false,
+  "row_count": 31429,
+  "table_row_count": 31429,
+  "canonical_prose_digest_baseline": "a19a3ab68bbf3dc9da65fd06041e92e768bbc87fd595900df970ac7ac0046fb1",
+  "expected_source": {
+    "hebrew": "hebrew-transliteration transliterate(original_text)",
+    "aramaic": "hebrew-transliteration transliterate(original_text)",
+    "greek": "greek-transliteration transliterate(original_text)",
+    "stored_source": "hebrew_words.transliteration / greek_words.transliteration joined per occurrence"
+  },
+  "lexicon_multiword_phrases": {
+    "hebrew": 220,
+    "greek": 17,
+    "aramaic": 0,
+    "indexed": 195
+  },
+  "totals": {
+    "scheme-drift (legacy)": 25243,
+    "scheme-drift (recent)": 2031,
+    "exact": 4053,
+    "unclassifiable": 70,
+    "absent": 32
+  },
+  "by_language": {
+    "hebrew": {
+      "scheme-drift (legacy)": 17663,
+      "scheme-drift (recent)": 1609,
+      "exact": 4053,
+      "unclassifiable": 65,
+      "absent": 1
+    },
+    "greek": {
+      "scheme-drift (legacy)": 7579,
+      "scheme-drift (recent)": 421
+    },
+    "latin": {
+      "absent": 5
+    },
+    "en": {
+      "absent": 5
+    },
+    "auto": {
+      "absent": 18,
+      "unclassifiable": 5
+    },
+    "aramaic": {
+      "absent": 1,
+      "scheme-drift (legacy)": 1,
+      "scheme-drift (recent)": 1
+    },
+    "fr": {
+      "absent": 2
+    }
+  },
+  "drift_coverage": {
+    "min": 0,
+    "median": 0.8333,
+    "mean": 0.6131
+  },
+  "verdict_digest": "803b5b840e3557208227784f20d153e645d906ded683fe3c035c54fbf12c6c84",
+  "contaminated_phrases": [],
+  "variant_phrases": [],
+  "contaminated_rows": [],
+  "variant_rows": [],
+  "unclassifiable_rows": [
+    {
+      "id": "012d5aa5-394b-49d1-bdc0-c041203f98a5",
+      "reference": "Song Of Songs 1:24",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "0170702c-9734-444d-8c14-d546042d318a",
+      "reference": "Song Of Songs 7:18",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "0adac1ee-9b37-474e-ac57-ad558940223c",
+      "reference": "Song Of Songs 7:27",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "0d3a832f-9a32-493e-be72-9a60672bab21",
+      "reference": "Song Of Songs 4:17",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "30a861a5-2287-492d-9dd2-e3500fbf4f3e",
+      "reference": "Song Of Songs 7:22",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "30b86f31-0802-43c9-a16e-28f40784a1d2",
+      "reference": "Song Of Songs 6:14",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "3e5b3a42-95f5-4387-b38e-c18baf74035a",
+      "reference": "Song Of Songs 7:29",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "219874ae-c0c5-4be5-8c6d-75bf80cf8f12",
+      "reference": "Song Of Songs 7:38",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "29e91d2b-9ceb-4a76-aaef-435cab6feaac",
+      "reference": "Song Of Songs 3:20",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "2aa59480-5d63-4de9-b369-6fd389e306ad",
+      "reference": "Song Of Songs 7:39",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "1181ae00-3fce-4c2a-b9d8-e90c24710ed6",
+      "reference": "Song Of Songs 1:27",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "138acbc7-cb40-4073-9a8c-7c4fd360d4f2",
+      "reference": "Song Of Songs 7:17",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "1a79210e-785f-43bd-933a-5400e4ba0397",
+      "reference": "Song Of Songs 3:18",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "1bf7e741-38ca-46fb-ad08-5faf253a1bdc",
+      "reference": "Song Of Songs 7:21",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "1fa254e9-43c3-4972-8d90-26256699d3c2",
+      "reference": "Song Of Songs 6:20",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "752a8c15-646e-45e0-9063-04fc14dbc88e",
+      "reference": "Mark 9:31",
+      "source_language": "auto",
+      "detail": "original_text is not written in auto"
+    },
+    {
+      "id": "767666fd-97b1-4d0a-a3fd-77a62bb4eb06",
+      "reference": "Song Of Songs 7:36",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "78d277aa-6a35-475e-ab7b-46ffa848aeb5",
+      "reference": "Song Of Songs 7:34",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "7e197d12-ed23-4a85-b3db-42b4dd0b24a6",
+      "reference": "Song Of Songs 3:12",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "7f84802d-14c1-486f-b5e3-b5b2ece64192",
+      "reference": "Song Of Songs 3:19",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "63237f4e-57d5-44fe-ae51-62c7b64eb4e0",
+      "reference": "Song Of Songs 1:21",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "64ea3732-a4be-4380-94d0-e68a992d42ab",
+      "reference": "Song Of Songs 1:28",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "6ee0b5b7-97d9-45c2-b80d-8af837f2de1d",
+      "reference": "Song Of Songs 3:14",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "522dabe2-95a4-4f82-990b-d99394849974",
+      "reference": "Song Of Songs 1:19",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "52836711-292b-4831-92c9-b69d231e78e1",
+      "reference": "Song Of Songs 1:22",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "55b774df-70d6-437b-a66e-9095b652abbc",
+      "reference": "Psalms 42:7",
+      "source_language": "auto",
+      "detail": "original_text is not written in auto"
+    },
+    {
+      "id": "56d3fd96-0167-4bb2-a068-df4bb7ef94c0",
+      "reference": "Song Of Songs 7:31",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "5807cc9f-e44f-4079-8295-958313e2bade",
+      "reference": "Song Of Songs 6:15",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "58a35b98-236f-4261-adc3-31146b2dc43e",
+      "reference": "Deuteronomy 6:4",
+      "source_language": "auto",
+      "detail": "original_text is not written in auto"
+    },
+    {
+      "id": "5bf68978-0de0-4da8-88e2-7676fbebb180",
+      "reference": "Song Of Songs 3:21",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "606d1d0e-b0d2-4ab3-b19d-f60fa45ad81f",
+      "reference": "Daniel 4:12",
+      "source_language": "auto",
+      "detail": "original_text is not written in auto"
+    },
+    {
+      "id": "613751b7-aa27-414b-99f4-155eae381ab0",
+      "reference": "Song Of Songs 4:19",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "615bdb81-30ad-4ec0-8be9-a10544d8f898",
+      "reference": "Song Of Songs 1:29",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "41167e6f-0095-48f2-997e-badecc28c1a4",
+      "reference": "Song Of Songs 7:16",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "45f6b72e-1e75-48ff-bd59-cc19e4b94af6",
+      "reference": "Song Of Songs 6:17",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "4cd47e06-70cb-4127-b286-a53943de3298",
+      "reference": "Song Of Songs 4:21",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "4f54bdea-0406-4426-88a0-9d271aeee567",
+      "reference": "Song Of Songs 6:16",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "5003a78a-6951-42ac-9874-dd858b86a636",
+      "reference": "Song Of Songs 4:18",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "50129e6e-e522-4425-a7b8-77bcc63af1e8",
+      "reference": "Song Of Songs 6:18",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "501ee259-84ee-449d-9774-f00fc5e38a1f",
+      "reference": "Song Of Songs 1:30",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "a8e4bcc8-240a-4404-a1d9-47c347a85f55",
+      "reference": "Song Of Songs 3:22",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "ac0ed4bf-1524-4936-a26a-6be1e958f7d2",
+      "reference": "Song Of Songs 7:23",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "89da00bc-e918-4e55-9953-ce8b0faec13b",
+      "reference": "Song Of Songs 1:25",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "8a269953-f536-402e-ad8c-2c0d8b214099",
+      "reference": "Song Of Songs 6:19",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "8db99c6f-7934-485c-bb2f-90b197f8f3c9",
+      "reference": "Song Of Songs 7:40",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "951ddfb2-8bd1-4d56-9e7a-61ec90df4e69",
+      "reference": "Song Of Songs 3:13",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "964d35ba-7af8-41b3-96cf-e8fe1a65b9b4",
+      "reference": "Song Of Songs 7:26",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "98541cfc-aa4e-4c04-820e-33b9f4c429fd",
+      "reference": "Song Of Songs 7:20",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "992d72ad-88c2-4100-a68f-abee68b61e3a",
+      "reference": "Song Of Songs 1:26",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "99827562-41dc-49b9-a1b4-556df2a78447",
+      "reference": "Song Of Songs 3:17",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "9f239b13-46f4-49f7-8d5a-4fd62d942e2a",
+      "reference": "Song Of Songs 7:33",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "a16a5ecd-7adb-4f57-b77a-d848bffd32f0",
+      "reference": "Song Of Songs 3:23",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "b47bf83a-b3b7-453c-81e0-14ed74be36ca",
+      "reference": "Song Of Songs 7:25",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "b5b45e2a-a7c5-44bf-8852-6e9a883e81cb",
+      "reference": "Song Of Songs 3:15",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "b6d01a01-7d5e-44ad-b312-e0cf94c0d209",
+      "reference": "John 1:1",
+      "source_language": "auto",
+      "detail": "original_text is not written in auto"
+    },
+    {
+      "id": "b7b5e905-115e-4f5c-9e27-5119fee2aa30",
+      "reference": "Song Of Songs 7:14",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "b7bedadc-6e11-49ba-bb32-1ef62407497a",
+      "reference": "Song Of Songs 3:16",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "bc6bba4f-9d67-4915-b518-3c4e395b8e6a",
+      "reference": "Song Of Songs 1:23",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "f577e47d-57c7-42dc-85b8-9c9c0eb99b05",
+      "reference": "Song Of Songs 7:19",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "f8e0b38c-056c-44db-9f03-0f1ad7341272",
+      "reference": "Song Of Songs 7:37",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "fdc1cacc-6f93-4efc-9254-b9e47bcf8793",
+      "reference": "Song Of Songs 4:20",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "c5824b4e-7e73-4f07-98a0-1b550b3c2855",
+      "reference": "Song Of Songs 7:28",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "ea4a1c23-9876-4459-b973-d09ba1573268",
+      "reference": "Song Of Songs 7:24",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "eb450700-7bb2-4a53-84e6-8df7c2b42ebb",
+      "reference": "Song Of Songs 7:35",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "ebbdd6ef-cd20-40f1-a5d8-568fb7c11d6d",
+      "reference": "Song Of Songs 1:31",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "ed2d12ee-4424-407e-8c0c-a2eaa90f5bd2",
+      "reference": "Song Of Songs 1:18",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "ee2bf390-9f45-42f2-aa29-801f125cd877",
+      "reference": "Song Of Songs 7:32",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "efcc0888-809b-4830-a117-7ce4e14e0d65",
+      "reference": "Song Of Songs 7:30",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "d8a9ffc6-a6ae-450a-b3d0-ff7eee57a80a",
+      "reference": "Song Of Songs 1:20",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    },
+    {
+      "id": "de1abc7f-6181-4124-bb9b-c5d862eb59aa",
+      "reference": "Song Of Songs 7:15",
+      "source_language": "hebrew",
+      "detail": "original_text is not written in hebrew"
+    }
+  ],
+  "absent_rows": [
+    {
+      "id": "03b0c946-d7c7-4565-9a07-cabe20cad716",
+      "reference": "John 1:1",
+      "source_language": "latin"
+    },
+    {
+      "id": "0e9e1e36-8163-4b60-b7ed-746308a89dd7",
+      "reference": "box:36b8e3e8d589e9b5bdbb507b110554073d4bbfb5",
+      "source_language": "en"
+    },
+    {
+      "id": "36f350d9-1dca-458c-9d34-e2c93ff0ab43",
+      "reference": "box:c0fd26a6dc2c34dacc4370a9ece9d461d757b6a6",
+      "source_language": "auto"
+    },
+    {
+      "id": "3d408693-d5fe-4cc8-bd8a-586b7a361629",
+      "reference": "box:49b51f79912b68c90dd71206acfb558295e90efa",
+      "source_language": "aramaic"
+    },
+    {
+      "id": "2c8b907a-0200-4fc3-8121-eb670c6f4742",
+      "reference": "box:2289de0097c83b35a36658df9bdde5a13ebd0b6e",
+      "source_language": "auto"
+    },
+    {
+      "id": "2f82adf3-8151-49e2-ba35-e164b57e9371",
+      "reference": "box:17e502fc1d19855e0d965d4f26115fe81bcee7d8",
+      "source_language": "auto"
+    },
+    {
+      "id": "18748e84-55a1-491d-adef-88de26dc37d6",
+      "reference": "text:fr:2cb4b1431b84ec15d35ed83bb927e27e",
+      "source_language": "fr"
+    },
+    {
+      "id": "1a0a4832-7912-4f38-9198-d93816addaaf",
+      "reference": "box:329170c56665bafb1bbd895156c7e894f438bc57",
+      "source_language": "auto"
+    },
+    {
+      "id": "1a67e630-74fc-4fea-a8cd-a251c5b0b285",
+      "reference": "box:7e275f34954b90f2e7237a9fcbc249414b455de4",
+      "source_language": "auto"
+    },
+    {
+      "id": "1b3ecc57-ea64-4a04-9cbe-73a57d436615",
+      "reference": "Genesis 1:1",
+      "source_language": "latin"
+    },
+    {
+      "id": "734c46c1-9a52-4a41-a033-cd80d35b12c7",
+      "reference": "box:f602c37c28bd63ffbfdc78e806d494ea32f5b925",
+      "source_language": "auto"
+    },
+    {
+      "id": "7387dd62-6af9-4dab-9d80-ef1b7c055772",
+      "reference": "Psalms 23:1",
+      "source_language": "latin"
+    },
+    {
+      "id": "64bdb926-01bf-411f-a40b-03a6cb7d2246",
+      "reference": "box:9aed5ae80712f54a4e7fe9c50dc8d15102695e5e",
+      "source_language": "auto"
+    },
+    {
+      "id": "66d28cb7-d944-4d16-9b29-d10d0a577a30",
+      "reference": "box:3daff0f750d8a28501d201efa01d6c1d8893bf94",
+      "source_language": "auto"
+    },
+    {
+      "id": "6afaaeeb-055c-4336-8df2-606596186e11",
+      "reference": "box:defc2945f660bfff1da086bc1cc530121530a46a",
+      "source_language": "auto"
+    },
+    {
+      "id": "718e58f3-3e54-4a83-b47f-28612585e927",
+      "reference": "Genesis 1:1",
+      "source_language": "latin"
+    },
+    {
+      "id": "5afec3f3-6645-423e-b80f-d1fda277c309",
+      "reference": "text:en:2c1c0b15faa47ea3aa5c5c43f0523c12",
+      "source_language": "en"
+    },
+    {
+      "id": "5b75677d-dbbd-4785-abab-9442f3b6cbd3",
+      "reference": "box:dfaf269ce248948f227b07d56b95906e00d26d23",
+      "source_language": "auto"
+    },
+    {
+      "id": "42343032-3e0c-4293-a222-b9284d7c8e8a",
+      "reference": "box:b77f696914cb66282560e3b4523e60df2f557ea3",
+      "source_language": "fr"
+    },
+    {
+      "id": "a410f19d-f85c-42f8-8aed-36b86a284a23",
+      "reference": "box:9dc20b70c6191af934e51d3394facc0346016f95",
+      "source_language": "en"
+    },
+    {
+      "id": "9078d6fb-61e9-483a-a287-77167b6c1684",
+      "reference": "box:7310eb057c32ca3579345306fce9b362d63b31ce",
+      "source_language": "auto"
+    },
+    {
+      "id": "bdf64911-2e4d-4585-9e16-4d92e6ccb95c",
+      "reference": "box:26c844eed44b88bd489f1dbcc892e9716b2946ec",
+      "source_language": "auto"
+    },
+    {
+      "id": "be40846a-d396-4d04-86f8-f6b0fdf86bc9",
+      "reference": "box:5b89f6bb4a7b5214427e03458a6ae1cf0d5703df",
+      "source_language": "auto"
+    },
+    {
+      "id": "ff868690-ccd3-44db-a566-dc0a6c4acbe3",
+      "reference": "Genesis 1:1",
+      "source_language": "latin"
+    },
+    {
+      "id": "c4a572a5-fd1c-465e-874b-7e4f6b41f26f",
+      "reference": "box:d64da52cd1e2783383ed1abad247901299e71301",
+      "source_language": "auto"
+    },
+    {
+      "id": "c5a9cb11-d4fb-4b4f-8f18-87c3c6d1fdaf",
+      "reference": "box:be4ec2c0427e625f5e673aa0daf0ab6f8b35a946",
+      "source_language": "en"
+    },
+    {
+      "id": "c9e43bda-3649-4c6d-9b97-e93f109533e1",
+      "reference": "box:3ffa615e81a015b31d6bc771e6f8a0e4422c69ad",
+      "source_language": "hebrew"
+    },
+    {
+      "id": "d0372767-5099-446f-a395-dfd493b2e400",
+      "reference": "text:en:94449e3bf37e18ec5818b259d97defd5",
+      "source_language": "en"
+    },
+    {
+      "id": "d0381c25-06b2-42af-b49b-b6b43f67bc19",
+      "reference": "box:7c3d636ff890fe8d0f76a9847222b33e034de1d7",
+      "source_language": "auto"
+    },
+    {
+      "id": "d24d0ffe-b7c9-47ec-9dbb-54db2587a241",
+      "reference": "box:cc5cf92146c444de363f70413277d88aaae894e5",
+      "source_language": "auto"
+    },
+    {
+      "id": "e80e39d0-f679-4ead-b4fe-4c43b2978662",
+      "reference": "box:e61bd3b3dea5a4738e922cd0e7f95780e9978c21",
+      "source_language": "auto"
+    },
+    {
+      "id": "dfb23bd1-85aa-4aca-967d-54965876b9ca",
+      "reference": "box:3e6436df6518eeaed5eb43d35a4a514b54be1472",
+      "source_language": "auto"
+    }
+  ]
+}
