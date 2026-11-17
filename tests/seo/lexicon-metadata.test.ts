@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest'
+
+import type { LexiconEntryDetail } from '@/lib/services/lexicon-catalog'
+import {
+  headGloss,
+  lexiconBreadcrumbJsonLd,
+  lexiconDescription,
+  lexiconJsonLd,
+  lexiconPath,
+  lexiconTitle,
+} from '@/lib/seo/lexicon'
+import { siteUrl } from '@/lib/site'
+import { websiteJsonLd } from '@/lib/seo'
+
+/**
+ * The lexicon detail page is 14,462 of the site's URLs, and until this change
+ * every one of them was titled "H430 — Lexicon", described by the same
+ * sentence with the number swapped, and rendered no entry text at all without
+ * JavaScript. These tests pin the three things that fix: the title names the
+ * word, the description carries the count, and the markup is `DefinedTerm`
+ * with a real `termCode`.
+ *
+ * They are pure: no database, no request. The values asserted are the stored
+ * columns, not rendered prose.
+ */
+function entry(overrides: Partial<LexiconEntryDetail> = {}): LexiconEntryDetail {
+  return {
+    language: 'hebrew',
+    strongsNumber: 'H430',
+    lemma: 'אֱלֹהִים',
+    transliteration: 'elohim',
+    phonetic: 'eh-lo-HEEM',
+    definition: 'God, gods, divine beings, judges, mighty ones',
+    partOfSpeech: 'noun',
+    frequency: 2600,
+    semanticDomain: [],
+    grammar: [],
+    cognates: [],
+    occurrences: [],
+    occurrenceBooks: [],
+    ...overrides,
+  }
+}
+
+describe('headGloss', () => {
+  it('keeps whole senses inside the budget', () => {
+    expect(headGloss('God, gods, divine beings, judges, mighty ones', 30)).toBe(
+      'God, gods, divine beings',
+    )
+  })
+
+  it('does not invent text when the definition is empty', () => {
+    expect(headGloss('')).toBe('')
+  })
+
+  it('does not cut a single sense mid-word', () => {
+    const gloss = headGloss('a definition longer than the budget allows', 20)
+    expect(gloss.endsWith('…')).toBe(true)
+    expect(gloss).not.toContain('  ')
+  })
+})
+
+describe('lexiconTitle', () => {
+  it('names the number, the headword, the transliteration and the leading sense', () => {
+    expect(lexiconTitle(entry())).toBe(
+      'H430 אֱלֹהִים (elohim) — God, gods, divine beings, judges | Veritas Hebrew Lexicon',
+    )
+  })
+
+  it('is unique per entry', () => {
+    const other = entry({ strongsNumber: 'G26', lemma: 'ἀγάπη', transliteration: 'agapē', definition: 'love, benevolence', language: 'greek' })
+    expect(lexiconTitle(other)).not.toBe(lexiconTitle(entry()))
+    expect(lexiconTitle(other)).toContain('Greek Lexicon')
+  })
+
+  it('omits the parenthesis rather than printing an empty one', () => {
+    expect(lexiconTitle(entry({ transliteration: '' }))).not.toContain('()')
+  })
+
+  it('stays under 90 characters so a result list can show it', () => {
+    expect(lexiconTitle(entry()).length).toBeLessThan(90)
+  })
+})
+
+describe('lexiconDescription', () => {
+  it('states the count and where the count comes from', () => {
+    const description = lexiconDescription(entry())
+    expect(description).toContain('2,600 occurrences in the source lexicon')
+    expect(description).toContain('BDB, TBESH, Gesenius, TBESG')
+  })
+
+  it('does not claim an occurrence count when the row has none', () => {
+    const description = lexiconDescription(entry({ frequency: 0 }))
+    expect(description).not.toContain('0 occurrences')
+    expect(description).toContain('every occurrence in the biblical text')
+  })
+
+  it('describes differently-numbered entries differently', () => {
+    expect(lexiconDescription(entry())).not.toBe(
+      lexiconDescription(entry({ strongsNumber: 'G26', lemma: 'ἀγάπη', definition: 'love' })),
+    )
+  })
+})
+
+describe('lexiconPath', () => {
+  it('carries only the four real language hints', () => {
+    expect(lexiconPath('H430')).toBe('/lexicon/H430')
+    expect(lexiconPath('H430', 'aramaic')).toBe('/lexicon/H430?language=aramaic')
+    expect(lexiconPath('H430', 'klingon')).toBe('/lexicon/H430')
+    expect(lexiconPath('H430', '')).toBe('/lexicon/H430')
+  })
+})
+
+describe('lexiconJsonLd', () => {
+  it('is a DefinedTerm whose termCode is the Strong number', () => {
+    const jsonLd = lexiconJsonLd(entry(), '/lexicon/H430')
+    expect(jsonLd['@type']).toBe('DefinedTerm')
+    expect(jsonLd.termCode).toBe('H430')
+    expect(jsonLd.name).toBe('אֱלֹהִים')
+    expect(jsonLd.url).toBe(siteUrl('/lexicon/H430'))
+    expect((jsonLd.inDefinedTermSet as Record<string, unknown>).url).toBe(siteUrl('/lexicon'))
+  })
+
+  it('omits an empty description rather than publishing a blank one', () => {
+    const jsonLd = lexiconJsonLd(entry({ definition: '' }), '/lexicon/H430')
+    expect(jsonLd).not.toHaveProperty('description')
+  })
+
+  it('names the transliteration and the number as alternates', () => {
+    const jsonLd = lexiconJsonLd(entry(), '/lexicon/H430')
+    expect(jsonLd.alternateName).toEqual(['elohim', 'H430'])
+  })
+})
+
+describe('lexiconBreadcrumbJsonLd', () => {
+  it('walks Home to Lexicon to the entry, with absolute URLs', () => {
+    const jsonLd = lexiconBreadcrumbJsonLd(entry(), '/lexicon/H430')
+    expect(jsonLd['@type']).toBe('BreadcrumbList')
+    const items = jsonLd.itemListElement as Array<Record<string, unknown>>
+    expect(items.map((item) => item.position)).toEqual([1, 2, 3])
+    expect(items.map((item) => item.item)).toEqual([
+      siteUrl('/'),
+      siteUrl('/lexicon'),
+      siteUrl('/lexicon/H430'),
+    ])
+    expect(items[2].name).toBe('H430 אֱלֹהִים')
+  })
+})
+
+describe('websiteJsonLd', () => {
+  it('advertises the search endpoint the app actually serves', () => {
+    const jsonLd = websiteJsonLd()
+    expect(jsonLd['@type']).toBe('WebSite')
+    const action = jsonLd.potentialAction as Record<string, unknown>
+    const target = action.target as Record<string, unknown>
+    expect(target.urlTemplate).toBe(`${siteUrl('/search')}?q={search_term_string}`)
+    expect(action['query-input']).toBe('required name=search_term_string')
+  })
+})

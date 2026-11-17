@@ -55,7 +55,7 @@ interface OccurrenceBook {
   verses: OccurrenceVerse[]
 }
 
-interface LexiconDetail {
+export interface LexiconDetail {
   language: string
   strongsNumber: string
   lemma: string
@@ -97,8 +97,24 @@ function markedForm(word: string, occurrence: LexiconOccurrence): boolean {
   return forms.some((form) => sameWrittenForm(word, form))
 }
 
-export function LexiconEntry({ strongs, language }: { strongs: string; language?: string }) {
-  const [entry, setEntry] = useState<LexiconDetail | null>(null)
+export function LexiconEntry({
+  strongs,
+  language,
+  initialEntry,
+}: {
+  strongs: string
+  language?: string
+  /**
+   * The entry the server already rendered: headword, gloss, reference works
+   * and corpus arithmetic, without the occurrence index. Supplying it means
+   * the first paint is real lexicography instead of "Opening the entry…", and
+   * a crawler that does not run this script still sees the page. The effect
+   * below still runs and replaces it with the full read (personal gloss layer
+   * and occurrence index included).
+   */
+  initialEntry?: LexiconDetail | null
+}) {
+  const [entry, setEntry] = useState<LexiconDetail | null>(initialEntry ?? null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -130,11 +146,11 @@ export function LexiconEntry({ strongs, language }: { strongs: string; language?
     }
   }, [strongs, language])
 
-  if (loading) {
+  if (loading && !entry) {
     return <p className="pt-8 text-sm text-muted-foreground">Opening the entry…</p>
   }
 
-  if (error || !entry) {
+  if (!entry) {
     return (
       <div className="pt-8">
         <p className="text-sm text-destructive">{error || 'That word is not in the lexicon.'}</p>

@@ -49,7 +49,12 @@ export type SitemapRoute = {
 export const STATIC_ROUTES: SitemapRoute[] = [
   { path: '/', changeFrequency: 'monthly', priority: 1 },
   { path: '/lexicon', changeFrequency: 'monthly', priority: 0.9 },
+  // The analysis page is a reader surface in its own right (deterministic
+  // collocation over the whole corpus) and it was the one lexicon sub-route
+  // missing from the sitemap.
+  { path: '/lexicon/analysis', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/word/read', changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/translate', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/create', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/for-pastors', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/for-scholars', changeFrequency: 'monthly', priority: 0.7 },
@@ -62,6 +67,10 @@ export const STATIC_ROUTES: SitemapRoute[] = [
   { path: '/scholarly-papers', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/scholarly-papers/ai-theological-exegesis', changeFrequency: 'yearly', priority: 0.6 },
   { path: '/documentation', changeFrequency: 'monthly', priority: 0.6 },
+  // Provenance: which lexicon each entry comes from, and under what licence.
+  // It is the page that makes the corpus claims checkable, which is the
+  // property this site is actually selling.
+  { path: '/credits', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/contributing', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/community', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/search', changeFrequency: 'monthly', priority: 0.4 },

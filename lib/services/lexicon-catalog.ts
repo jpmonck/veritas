@@ -1231,6 +1231,78 @@ export async function getLexiconEntry(
   return null
 }
 
+/**
+ * The entry as a server render can show it, before any occurrence is loaded.
+ *
+ * `getLexiconEntry` counts occurrences, pages their verse text and presents
+ * each one; for a word like H430 that is several round trips and roughly
+ * 400 KB of JSON, of which 347 KB is the per-book verse index. A crawler needs
+ * none of that to describe the page: the headword, its transliteration, its
+ * gloss, its form and its cognates are one indexed row.
+ *
+ * So this reads that row alone (plus the curated Latin table, which is local)
+ * and returns the same shape with empty occurrence lists. The page uses it for
+ * `<title>`, the server-rendered header and the `DefinedTerm` markup; the
+ * interactive reader still calls the full read. It is deliberately NOT a
+ * variant of `getLexiconEntry` with a flag, because that function's occurrence
+ * count is also its "does this entry exist" answer, and a read that skipped it
+ * would have to guess.
+ *
+ * A null answer is a genuine absence: same table, same lookup key, same
+ * language order as the full read. `null` on a Supabase outage is the one
+ * ambiguity, and callers treat it as "cannot serve this page now".
+ */
+export async function getLexiconEntrySummary(
+  strongs: string,
+  hint?: string | null,
+): Promise<LexiconEntryDetail | null> {
+  const normalized = normalizeStrongsId(strongs)
+  const requested = LEXICON_LANGUAGES.find((language) => language === hint)
+
+  if (normalized.startsWith('L') || requested === 'latin') {
+    const latin = getLatinLexiconEntry(normalized)
+    if (latin) return { ...latin, occurrences: [], occurrenceBooks: [] }
+    if (requested === 'latin') return null
+  }
+
+  const client = corpus()
+  if (!client) return null
+
+  const preferred = requested ?? languageForStrongs(normalized)
+  const order: LexiconLanguage[] = [
+    preferred,
+    ...LEXICON_LANGUAGES.filter((language) => language !== preferred && language !== 'latin'),
+  ]
+
+  for (const language of order) {
+    const table = TABLES[language]
+    if (!table) continue
+    const { data, error } = await selectWords(client, language, (query) =>
+      query.eq('strongs_number', strongsLookupKey(language, normalized)).limit(1),
+    )
+    const row = ((data || []) as Record<string, unknown>[])[0]
+    if (error || !row) continue
+
+    const entry = mapEntry(language, row)
+    const noun = entry.partOfSpeech.toLowerCase() === 'noun'
+    const hiddenForNoun = new Set(['stem', 'conjugation', 'tense', 'voice', 'mood', 'person'])
+    const grammar = Object.entries(GRAMMAR_LABELS)
+      .map(([key, label]) => ({ label, value: asText(row[key]) }))
+      .filter((item) => item.value && item.label !== 'Part of speech')
+      .filter((item) => !(noun && hiddenForNoun.has(item.label.toLowerCase())))
+
+    return {
+      ...entry,
+      grammar,
+      cognates: asList(row.cognates),
+      occurrences: [],
+      occurrenceBooks: [],
+    }
+  }
+
+  return null
+}
+
 export async function getLexiconOccurrenceVerse(
   strongs: string,
   hint: string | null,

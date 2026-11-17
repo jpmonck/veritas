@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { AudioLines, BookOpen, Languages } from 'lucide-react'
 import { getServerPreferredUiLanguage } from '@/lib/preferences/get-ui-language'
 import { loadMessages } from '@/lib/i18n'
+import { pageMetadata } from '@/lib/seo'
 import { translateVerse } from '@/lib/services/translate-view'
 import { lookupHeardWord } from '@/lib/services/heard-word-search'
 import {
@@ -12,11 +13,14 @@ import { TranslateBox } from '@/components/translate-box'
 import { HeardWordLookup } from '@/components/heard-word'
 import { TranslateLayersView } from '@/components/translate-layers-view'
 
-export const metadata: Metadata = {
-  title: 'Translate — Veritas',
+// `pageMetadata` so this page carries a canonical and a card like every other
+// public route; the hand-written object here was the one page without either.
+export const metadata: Metadata = pageMetadata({
+  title: 'Translate a verse, or read it in layers — Veritas',
   description:
     'Paste text in any language and translate it, or read a verse as layers. The box output is labelled machine-generated. The reference view shows stored source words with Strong’s numbers, attested lexicon glosses, the published edition in your language, and a labelled machine rendering only where no edition exists.',
-}
+  path: '/translate',
+})
 
 type TranslateTranslate = (key: string, fallback?: string) => string
 

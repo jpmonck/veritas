@@ -14,7 +14,7 @@ import { pageMetadata } from '@/lib/seo'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Corpus analysis — Lexicon',
+  title: 'Collocation and distribution across the Hebrew, Aramaic and Greek corpus | Veritas',
   description:
     'Deterministic collocation, concentration and distributional clustering over the Veritas Hebrew, Aramaic and Greek corpus, with published parameters and minimum-support thresholds.',
   path: '/lexicon/analysis',

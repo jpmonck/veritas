@@ -32,6 +32,14 @@ export function pageMetadata({
       description,
       url: siteUrl(path),
       type,
+      siteName: "Veritas ex omnia",
+    },
+    // A link pasted into a message is how this site actually travels. A card
+    // costs nothing and makes that shared link legible instead of a bare URL.
+    twitter: {
+      card: "summary",
+      title,
+      description,
     },
   }
 }
@@ -141,7 +149,6 @@ export const DOCS_PAGES = {
 } as const
 
 export type DocsSlug = keyof typeof DOCS_PAGES
-
 export const DOCS_SLUGS = Object.keys(DOCS_PAGES) as DocsSlug[]
 
 /** Metadata for one `/docs/<slug>` page. Throws on a slug that does not exist. */
@@ -151,4 +158,31 @@ export function docsMetadata(slug: DocsSlug): Metadata {
     throw new Error(`No metadata for docs page "${slug}"`)
   }
   return pageMetadata({ ...page, path: `/docs/${slug}`, type: "article" })
+}
+
+/**
+ * Site-level markup for the one page that speaks for the whole property.
+ *
+ * It lives here, beside `pageMetadata`, so the homepage does not have to import
+ * the lexicon module for one object. The search target is the endpoint the
+ * search page actually reads (`/search?q=`); nothing else is claimed.
+ */
+export function websiteJsonLd(): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Veritas ex omnia",
+    alternateName: "Veritas",
+    url: siteUrl("/"),
+    description:
+      "Interlinear Bible reading with the Hebrew, Aramaic and Greek text behind every word, a 41,678-entry lexicon, and verse-by-verse translation with its sources shown.",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${siteUrl("/search")}?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
+  }
 }
