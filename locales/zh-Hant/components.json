@@ -1063,6 +1063,8 @@
   "reader.word.unreadable": "暫時無法讀取完整的詞典條目。上方的已儲存釋義保持不變。",
   "reader.word.truncated": "已儲存釋義，本章範圍內限六個詞",
   "reader.word.noGloss": "該 Strong 編號有詞典條目，但已儲存的記錄中沒有釋義。",
+  "reader.word.occurrences": "語料庫中記錄 {count} 次",
+  "reader.word.glossSource.tbesg": "TBESG",
   "reader.word.noStrongsNotice": "此詞未記錄詞典條目。已儲存的出現記錄沒有 Strong 編號，因此無法顯示詞典條目。",
   "reader.word.fusedNoEntry": "此合寫形式沒有單一的詞典條目。下方顯示已儲存的組成部分，每個部分各自有詞典行，或說明缺失的原因。",
   "reader.word.footer": "僅為詞典記錄，不含機器生成的文字。",

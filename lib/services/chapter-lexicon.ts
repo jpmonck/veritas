@@ -24,6 +24,12 @@ export interface ChapterLexiconWord {
   strongsNumber: string
   lemma: string
   gloss: string
+  /**
+   * Set when `gloss` is the curated reference work's entry for this number
+   * rather than a head read out of `word.definition`, whose stored shape was a
+   * fragment. The card cites the work by name.
+   */
+  glossSource?: 'tbesg'
   language: LexiconLanguage
   /**
    * `backfill` means the word is absent from `aramaic_occurrences` and was
@@ -82,6 +88,7 @@ interface RawWord {
   lemma: string
   phonetic: string
   gloss: string
+  glossSource?: 'tbesg'
   language: LexiconLanguage
   textBase: TextBase | null
   origin?: OccurrenceRowOrigin
@@ -124,14 +131,77 @@ function asIndex(value: unknown): number | null {
 }
 
 /**
- * The chapter payload's gloss: the headword sense, cut to six words, with the
- * lexicon's apparatus and an unclosed bracket removed.
+ * A stored definition's fields, as the Strong's-derived records concatenate
+ * them: the sense, then the KJV renderings, then the derivation. Only the first
+ * field is a gloss.
+ */
+const DEFINITION_FIELD_LABEL = /^(?:KJV|Derivation|Usage|BDB|Strong's Definition)\s*:/i
+
+/**
+ * A clause that names where a word comes from rather than what it means.
+ *
+ * Greek records sometimes open with the tail of that clause ("compare G5316
+ * (φαίνω)); luminousness …"), which has to be dropped before the sense. The
+ * lead-in is what tells the two apart: a gloss of one's own can also end in
+ * "(…);" ("a neighbour (as adjoining one's ground); by implication, a friend"),
+ * and cutting there threw the head sense away.
+ */
+const DERIVATION_CLAUSE =
+  /^(?:from|of\b|akin|compare|perhaps|prob(?:ably)?|possibly|causative|caus\.|a\s+(?:prolonged|primary|derivative|diminutive|strengthened|compound|root|form)|apparently|probably|by\s+analogy|derivation)\b/i
+
+/**
+ * A head that continues a clause instead of starting one: the record lost its
+ * opening ("figuratively, a magistrate; by Hebraism, very" for G2316, whose
+ * sense is "a deity … the supreme Divinity").
+ */
+const TAIL_CLAUSE =
+  /^(?:figuratively|literally|by\s+implication|by\s+extension|by\s+analogy|specially|especially|i\.e\.|while|used|also|compare|akin|perhaps\s+(?:akin|by|rather|from)|prob(?:ably)?\s+akin)\b/i
+
+/**
+ * The chapter chip's gloss: the headword sense, cut to six words, with the
+ * lexicon's apparatus and an unclosed bracket removed. Use `fullGloss` for a
+ * surface that is not budget-bound by the chapter payload.
  *
  * Exported because the `chapter-unit` route stores the same text in a different
  * contract (`lib/bible/verse-unit.ts`) and must not invent a second, subtly
  * different truncation rule.
+ *
+ * The stored `definition` is a field dump, so three shapes have to be read
+ * before a gloss can come out of it:
+ *
+ * - The head sense is the **first `|` field**. `KJV:` and `Derivation:` are not
+ *   glosses. Slicing the whole string and taking `[0]` after an etymology cut
+ *   could land inside those fields and publish "KJV: I, me" as a gloss.
+ * - A leading derivation clause is dropped **only when it reads like one**.
+ *   The unconditional `indexOf(');')` cut this replaces erased the gloss of
+ *   3,931 of 5,699 Greek words on 2026-11-17 — every record short enough for
+ *   its closing "(…);" to sit within the first 160 characters — which is the
+ *   reader's "no gloss stored" card. It also chopped 255 more heads midway
+ *   ("a neighbour (as adjoining one's ground)" became "by implication, a
+ *   friend"), a silent wrong answer rather than a blank one.
+ * - A gloss may itself open with a parenthesis ("(properly, an adjective used
+ *   as a noun) death"). Cutting inside an opener at position 0 used to delete
+ *   the whole gloss; the stray opener is dropped instead.
  */
 export function shortGloss(definition: string): string {
+  return cutGloss(definition, 6)
+}
+
+/**
+ * The same head sense, uncut, for the surface that has room to read it.
+ *
+ * `shortGloss`'s six-word cap is a chapter-payload budget, not an editorial
+ * boundary: cutting "a brother (literally or figuratively) near or remote" at
+ * six words publishes "…near", which reads as a machine error rather than a
+ * short gloss. The chip list still takes `shortGloss`; the hover card takes
+ * this, which stops at the same field, clause and bracket boundaries and only
+ * omits the word count.
+ */
+export function fullGloss(definition: string): string {
+  return cutGloss(definition, 0)
+}
+
+function cutGloss(definition: string, maxWords: number): string {
   // The stored definition opens with the headword gloss on a line of its own;
   // the lines under it hold cognate and grammar apparatus ("king Aramaic of
   // me.lekh (…)", "Variants: - H4430 = …", "Usage: king, royal"). Collapsing
@@ -145,26 +215,105 @@ export function shortGloss(definition: string): string {
   // A bracketed grammar note ("[Obj.]", "[?]", "[emph.?]") is not a gloss; the
   // sense follows on the next line.
   const line = lines.find((line) => !/^\[[^\]]*\]$/.test(line)) ?? lines[0] ?? ''
-  // Greek rows open with an etymology clause that ends in ");" ("compare G5316
-  // (φαίνω)); luminousness …"). That clause is not a gloss; take the sense
-  // that follows it before the ";" and "|" cuts below.
-  const etymology = line.indexOf(');')
-  const head = (etymology >= 0 && etymology < 160 ? line.slice(etymology + 2) : line)
-    .split('|')[0]
+  const segment = line.split('|')[0].trim()
+  const etymology = segment.indexOf(');')
+  const leading = etymology >= 0 ? segment.slice(0, etymology) : ''
+  const after = etymology >= 0 ? segment.slice(etymology + 2) : ''
+  const head = (
+    etymology >= 0 && etymology < 160 && after.trim() !== '' && DERIVATION_CLAUSE.test(leading.trim())
+      ? after
+      : segment
+  )
     .split(';')[0]
     .trim()
-  const words = head.split(' ').filter(Boolean).slice(0, 6).join(' ')
+  const pieces = head.split(' ').filter(Boolean)
+  const words = (maxWords > 0 ? pieces.slice(0, maxWords) : pieces).join(' ')
   let gloss = words
-  // A cut after six words can still stop inside a parenthesis ("used (alone").
-  // Never publish half a bracket, and never slice a word in half.
-  const open = gloss.lastIndexOf('(')
-  if (open >= 0 && !gloss.slice(open).includes(')')) gloss = gloss.slice(0, open)
-  // The opposite cut: the etymology clause's own ")" closed a bracket this
-  // line no longer carries.
-  if ((gloss.match(/\)/g) || []).length > (gloss.match(/\(/g) || []).length) {
-    gloss = gloss.replace(/\)+$/, '')
-  }
+  // A stored head can also be internally broken ("… G1166 (δεικνύω)) of the
+  // same meaning"): an unmatched ")" is dropped in place, and an opener that
+  // never closes truncates from that opener. No half-bracket is published.
+  gloss = repairBrackets(gloss)
   return gloss.replace(/[\s,;:]+$/, '').trim()
+}
+
+/** Drop stray closers and never publish an opener the text does not close. */
+function repairBrackets(text: string): string {
+  let repaired = ''
+  const openers: number[] = []
+  for (const character of text) {
+    if (character === '(') {
+      openers.push(repaired.length)
+      repaired += character
+    } else if (character === ')') {
+      if (openers.length > 0) {
+        openers.pop()
+        repaired += character
+      }
+    } else {
+      repaired += character
+    }
+  }
+  if (openers.length === 0) return repaired
+  // An opener that never closes is not published. When it opens the gloss, the
+  // opener itself goes ("(used only …") and the rest is repaired in turn.
+  return openers[0] === 0 ? repairBrackets(repaired.slice(1)) : repaired.slice(0, openers[0]).trim()
+}
+
+/**
+ * True when the stored head is not a gloss a reader can use: absent, a field
+ * label, the middle of a clause, or the tail of one.
+ *
+ * These are data-shape defects, not absences: the record exists and the
+ * Strong's number is right, but the head sense was stored inside the derivation
+ * field or truncated away. The curated reference work carries the gloss for the
+ * same number, so `loadReferenceGlosses` supplies it — and if it cannot, the
+ * fragment stands rather than being replaced by anything invented.
+ */
+export function headGlossIsFragment(gloss: string): boolean {
+  const text = gloss.trim()
+  if (!text) return true
+  if (DEFINITION_FIELD_LABEL.test(text)) return true
+  if ((text.match(/\)/g) || []).length > (text.match(/\(/g) || []).length) return true
+  return TAIL_CLAUSE.test(text)
+}
+
+/**
+ * The curated reference gloss for each of these Strong's numbers.
+ *
+ * `lexicon_reference_entries` holds TBESG, one row per attested sense; the
+ * lowest `source_order` carrying a non-empty gloss is the entry's own head. The
+ * read is batched and only issued for the numbers whose stored head is a
+ * fragment, so a chapter whose records are intact costs no extra query. A
+ * failed read returns an empty map: the stored fragment then stands, and no
+ * gloss is invented.
+ */
+export async function loadReferenceGlosses(
+  client: SupabaseClient,
+  strongsNumbers: readonly string[],
+): Promise<Map<string, string>> {
+  const readings = new Map<string, string>()
+  const wanted = [...new Set(strongsNumbers.map((value) => value.trim().toUpperCase()).filter(Boolean))]
+  for (let start = 0; start < wanted.length; start += 150) {
+    const slice = wanted.slice(start, start + 150)
+    const { data, error } = await client
+      .from('lexicon_reference_entries')
+      .select('strongs_number, gloss, source_order')
+      .eq('source_id', 'tbesg')
+      .in('strongs_number', slice)
+      .order('source_order', { ascending: true })
+      .returns<Record<string, unknown>[]>()
+    if (error) {
+      console.warn(`Reference gloss read failed: ${error.message}`)
+      continue
+    }
+    for (const row of data ?? []) {
+      const key = asText(row.strongs_number).toUpperCase()
+      const gloss = asText(row.gloss)
+      if (!key || !gloss || readings.has(key)) continue
+      readings.set(key, gloss)
+    }
+  }
+  return readings
 }
 
 function bare(value: string): string {
@@ -182,6 +331,7 @@ function toWord(form: string, row: RawWord | undefined, language: LexiconLanguag
     strongsNumber: row?.strongsNumber || '',
     lemma: row?.lemma || '',
     gloss: row?.gloss || '',
+    ...(row?.glossSource ? { glossSource: row.glossSource } : {}),
     language,
     origin: row?.origin ?? 'primary',
     textBase: row?.textBase ?? null,
@@ -289,6 +439,27 @@ async function loadRows(
       })
     }
     if (data.length < 1000) break
+  }
+
+  // A stored head that is a fragment still names a real Strong's number, so the
+  // curated reference work can answer for it. Only the fragment rows are looked
+  // up, and only when the corpus is Greek: the Hebrew records are curated head
+  // glosses already, and reading the reference table for them would be a second
+  // source for text that is not broken.
+  if (language === 'greek') {
+    const fragments = rows.filter((row) => headGlossIsFragment(row.gloss))
+    if (fragments.length > 0) {
+      const references = await loadReferenceGlosses(
+        client,
+        fragments.map((row) => row.strongsNumber),
+      )
+      for (const row of fragments) {
+        const reading = references.get(row.strongsNumber.trim().toUpperCase())
+        if (!reading) continue
+        row.gloss = reading
+        row.glossSource = 'tbesg'
+      }
+    }
   }
 
   return rows.filter((row) => row.verse > 0)

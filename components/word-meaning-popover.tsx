@@ -38,6 +38,7 @@ import {
   type PopoverPlacement,
 } from '@/lib/bible/word-meaning-position'
 import { scriptFor, readerGloss } from './chapter-lexicon'
+import { formatMessage } from '@/lib/bible/edition-copy'
 import { useI18n } from '@/components/i18n-provider'
 import { localisedBookName, type BookNameTranslate } from '@/lib/bible/book-names'
 
@@ -136,6 +137,55 @@ function useVerseUnitDetail(reference: string | null, version: string): VerseUni
   }, [reference, version])
 
   return state
+}
+
+/**
+ * How many stored tokens carry this Strong's number.
+ *
+ * The card already holds a gloss, a lemma and a morphology, but not this: the
+ * count is arithmetic over the whole corpus, and the lexicon page gets it from
+ * `lexicon_corpus_summary`. The card asks the same source, once per word, and
+ * only when it has no gloss to show — the one case where the count is the
+ * reader's only quantitative answer. `null` means "not read", never "zero".
+ */
+function useOccurrenceCount(strongs: string | null, enabled: boolean): number | null {
+  const cache = useRef(new Map<string, Promise<number | null>>())
+  const [state, setState] = useState<{ strongs: string | null; count: number | null }>({
+    strongs: null,
+    count: null,
+  })
+
+  useEffect(() => {
+    if (!strongs || !enabled) {
+      setState({ strongs: null, count: null })
+      return
+    }
+    let cancelled = false
+    let request = cache.current.get(strongs)
+    if (!request) {
+      request = fetch(`/api/lexicon/${encodeURIComponent(strongs)}/stats`)
+        .then(async (response) => {
+          if (!response.ok) return null
+          const data = await response.json().catch(() => null)
+          const total = data?.stats?.totalTokens
+          return typeof total === 'number' && Number.isFinite(total) ? total : null
+        })
+        .catch(() => null)
+      cache.current.set(strongs, request)
+      // A null may be a failed read; only a number is a stable answer.
+      request.then((count) => {
+        if (count === null) cache.current.delete(strongs)
+      })
+    }
+    request.then((count) => {
+      if (!cancelled) setState({ strongs, count })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [strongs, enabled])
+
+  return state.strongs === strongs ? state.count : null
 }
 
 interface WordStudyEntryState {
@@ -567,6 +617,20 @@ function ActiveWord({
   const strongs = (detail?.strongs ?? token.strongs ?? '').trim()
   const morph = (detail?.morph ?? token.morph ?? '').trim()
   const morphemes = detail?.morphemes ?? token.morphemes ?? []
+  // A gloss from the curated reference work is cited by name; the card never
+  // presents a second source's text as if it were the stored head.
+  const glossSource = token.glossSource ?? detail?.glossSource ?? null
+  // The chapter payload's `gloss` is cut to six words for the chip list. The
+  // card reads the record's whole head sense instead: a six-word cut can stop
+  // mid-phrase ("a brother (literally or figuratively) near"), and a card that
+  // reads like a machine error is worse than one line taller.
+  const glossText = reading.gloss
+    ? ((token.fullGloss ?? detail?.fullGloss ?? '').trim() || reading.gloss)
+    : null
+  const occurrenceCount = useOccurrenceCount(
+    strongs || null,
+    reading.noticeKey === 'noGloss',
+  )
   const lexiconHref = strongs
     ? `/lexicon/${encodeURIComponent(strongs)}${
         token.language ? `?language=${token.language}` : ''
@@ -649,9 +713,18 @@ function ActiveWord({
         onHoverEnd={onHoverEnd}
       />
 
-      {reading.gloss ? (
+      {glossText ? (
         <p className="max-w-4xl text-sm leading-relaxed text-foreground" dir="auto" lang="en">
-          {reading.gloss}
+          {glossText}
+          {glossSource === 'tbesg' ? (
+            <span
+              className="ml-1.5 align-baseline text-[10px] uppercase tracking-wide text-muted-foreground"
+              dir="ltr"
+              title="TBESG — Translators Brief lexicon of Extended Strong’s for Greek (STEPBible, after Abbott-Smith)"
+            >
+              {t('reader.word.glossSource.tbesg', 'TBESG')}
+            </span>
+          ) : null}
         </p>
       ) : null}
 
@@ -667,6 +740,18 @@ function ActiveWord({
                   ? t('reader.word.noGloss', WORD_MEANING_NO_GLOSS)
                   : reading.notice}
           </span>
+        </p>
+      ) : null}
+
+      {/* The card is never a dead end. When the record genuinely holds no gloss,
+          the count below is the reader's quantitative answer, and the header
+          already carries the lemma, the pronunciation and the morphology. A
+          failed count shows nothing rather than a zero. */}
+      {reading.noticeKey === 'noGloss' && occurrenceCount !== null ? (
+        <p className="text-[11px] leading-snug text-muted-foreground" dir="ltr">
+          {formatMessage(t('reader.word.occurrences', '{count} stored occurrences in the corpus'), {
+            count: occurrenceCount.toLocaleString('en-US'),
+          })}
         </p>
       ) : null}
 

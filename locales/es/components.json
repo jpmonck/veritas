@@ -1063,6 +1063,8 @@
   "reader.word.unreadable": "No se pudo leer la entrada completa del léxico en este momento. La glosa almacenada arriba no cambia.",
   "reader.word.truncated": "glosa almacenada, alcance de seis palabras en el capítulo",
   "reader.word.noGloss": "Hay una entrada de léxico para este número de Strong, pero el registro almacenado no contiene ninguna glosa.",
+  "reader.word.occurrences": "{count} apariciones registradas en el corpus",
+  "reader.word.glossSource.tbesg": "TBESG",
   "reader.word.noStrongsNotice": "No hay entrada de léxico registrada para esta palabra. La ocurrencia almacenada no tiene número de Strong, así que no se puede mostrar ninguna entrada.",
   "reader.word.fusedNoEntry": "No hay una entrada única de léxico para esta forma fusionada. Abajo se muestran los componentes almacenados, cada uno con su propia fila de léxico o con el motivo de su ausencia.",
   "reader.word.footer": "Solo registro de léxico; sin texto generado por máquina.",

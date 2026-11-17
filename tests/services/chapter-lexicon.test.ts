@@ -232,3 +232,200 @@ describe('getChapterLexicon Hebrew morphemes', () => {
     expect(state.calls.filter((table) => table === 'hebrew_occurrence_morphemes')).toHaveLength(1)
   })
 })
+
+/**
+ * The definitions below are copied from `greek_words` on 2026-11-17. Before the
+ * fix, `shortGloss` cut at the *first* `);` in the whole stored string, so every
+ * one of these returned "" and the reader was told there was no gloss.
+ */
+describe('shortGloss Greek definitions', () => {
+  it('reads the head sense of a record that closes on a "(…);" derivation', async () => {
+    const { shortGloss } = await import('@/lib/services/chapter-lexicon')
+
+    // G1161 δέ, 2,945 occurrences: 146 characters, so the closing ");" sat
+    // inside the old 160-character window and the slice started past the end.
+    expect(
+      shortGloss(
+        'but, and, etc. | KJV: also, and, but, moreover, now (often unexpressed in English) | Derivation: a primary particle (adversative or continuative);',
+      ),
+    ).toBe('but, and, etc.')
+  })
+
+  it('keeps a head whose own clause ends in "(…);" instead of publishing its tail', async () => {
+    const { shortGloss } = await import('@/lib/services/chapter-lexicon')
+
+    // The old cut landed here and published "by implication, a friend".
+    expect(
+      shortGloss(
+        "a neighbour (as adjoining one's ground); by implication, a friend | KJV: neighbour",
+      ),
+    ).toBe("a neighbour (as adjoining one's ground)")
+  })
+
+  it('drops a leading derivation clause and keeps the sense that follows', async () => {
+    const { shortGloss } = await import('@/lib/services/chapter-lexicon')
+
+    expect(shortGloss('from G5316 (φαίνω); to lighten (figuratively) | KJV: shine')).toBe(
+      'to lighten (figuratively)',
+    )
+  })
+
+  it('publishes the head of a short record whose tail was cut, not an empty string', async () => {
+    const { shortGloss } = await import('@/lib/services/chapter-lexicon')
+
+    // G3588 ὁ, 149 characters. Six words stop inside "(sometimes", and half a
+    // bracket is dropped, leaving the sense the reader needs.
+    expect(
+      shortGloss(
+        'the (sometimes to be supplied, at others omitted, in English idiom) | KJV: the, this, that, one, he, she, it, etc | Derivation: the definite article;',
+      ),
+    ).toBe('the')
+  })
+
+  it('never returns an empty gloss for a non-empty definition', async () => {
+    const { shortGloss } = await import('@/lib/services/chapter-lexicon')
+
+    for (const definition of [
+      'but, and, etc. | KJV: also, and, but | Derivation: a primary particle;',
+      'Jesus (i.e. Jehoshua), the name of our Lord | KJV: Jesus | Derivation: of Hebrew origin (H03091);',
+      'and, also, even, so then, too, etc. | KJV: and, also, both | Derivation: apparently a primary particle;',
+    ]) {
+      expect(shortGloss(definition).length).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('fullGloss', () => {
+  const BROTHER =
+    'a brother (literally or figuratively) near or remote (much like G1 (Α)) | KJV: brother | Derivation: from G1 (Α) (as a connective particle) and (the womb);'
+
+  it('keeps the whole head sense where the six-word cut stops mid-phrase', async () => {
+    const { fullGloss, shortGloss } = await import('@/lib/services/chapter-lexicon')
+
+    // G80 ἀδελφός. The chip's six-word budget stops at "near", which reads as a
+    // machine error; the card must carry the sense to its own boundary.
+    expect(shortGloss(BROTHER)).toBe('a brother (literally or figuratively) near')
+    expect(fullGloss(BROTHER)).toBe(
+      'a brother (literally or figuratively) near or remote (much like G1 (Α))',
+    )
+  })
+
+  it('obeys the same field, clause and bracket boundaries as the chip gloss', async () => {
+    const { fullGloss } = await import('@/lib/services/chapter-lexicon')
+
+    // Never past the first `|` field, never into the KJV or derivation fields.
+    expect(
+      fullGloss(
+        'but, and, etc. | KJV: also, and, but, moreover, now (often unexpressed in English) | Derivation: a primary particle (adversative or continuative);',
+      ),
+    ).toBe('but, and, etc.')
+    // Never half a parenthesis, and never the tail of a clause the six-word cut
+    // used to publish.
+    expect(
+      fullGloss("a neighbour (as adjoining one's ground); by implication, a friend | KJV: neighbour"),
+    ).toBe("a neighbour (as adjoining one's ground)")
+    expect(fullGloss('from G5316 (φαίνω); to lighten (figuratively) | KJV: shine')).toBe(
+      'to lighten (figuratively)',
+    )
+    expect(fullGloss('')).toBe('')
+  })
+})
+
+describe('headGlossIsFragment', () => {
+  it('flags a field label, a mid-clause start, a tail and an absence', async () => {
+    const { headGlossIsFragment } = await import('@/lib/services/chapter-lexicon')
+
+    // G1473 ἐγώ stores its sense inside the derivation field; the head reads
+    // "KJV: I, me".
+    expect(headGlossIsFragment('KJV: I, me')).toBe(true)
+    // G2316 θεός starts at the tail of the clause.
+    expect(headGlossIsFragment('figuratively, a magistrate')).toBe(true)
+    expect(headGlossIsFragment('')).toBe(true)
+  })
+
+  it('accepts a head that is a sense in its own right', async () => {
+    const { headGlossIsFragment } = await import('@/lib/services/chapter-lexicon')
+
+    expect(headGlossIsFragment('but, and, etc.')).toBe(false)
+    expect(headGlossIsFragment('I, me')).toBe(false)
+  })
+})
+
+describe('getChapterLexicon Greek reference gloss', () => {
+  function greekRow(overrides: Row = {}): Row {
+    return {
+      book: 'John',
+      chapter: 1,
+      verse: 1,
+      position: 1,
+      form: 'ἐγώ',
+      context_window: 'κἀγὼ εἶπον',
+      text_base: 'na',
+      greek_words: {
+        strongs_number: 'G1473',
+        lemma: 'ἐγώ',
+        transliteration: 'egō',
+        definition:
+          'KJV: I, me | Derivation: a primary pronoun of the first person I (only expressed when emphatic)',
+      },
+      ...overrides,
+    }
+  }
+
+  it('serves the curated TBESG gloss when the stored head is a fragment', async () => {
+    state.rows.greek_occurrences = [greekRow()]
+    state.rows.lexicon_reference_entries = [
+      { source_id: 'tbesg', strongs_number: 'G1473', gloss: 'I/we', source_order: 0 },
+    ]
+
+    const { getChapterLexicon } = await import('@/lib/services/chapter-lexicon')
+    const word = (await getChapterLexicon('John', 1))?.verses[0]?.words[0]
+
+    expect(word?.gloss).toBe('I/we')
+    expect(word?.glossSource).toBe('tbesg')
+    expect(state.calls.filter((table) => table === 'lexicon_reference_entries')).toHaveLength(1)
+  })
+
+  it('reads no reference work when every stored head is intact', async () => {
+    state.rows.greek_occurrences = [
+      greekRow({
+        form: 'δέ',
+        greek_words: {
+          strongs_number: 'G1161',
+          lemma: 'δέ',
+          transliteration: 'de',
+          definition:
+            'but, and, etc. | KJV: also, and, but, moreover, now | Derivation: a primary particle (adversative or continuative);',
+        },
+      }),
+    ]
+
+    const { getChapterLexicon } = await import('@/lib/services/chapter-lexicon')
+    const word = (await getChapterLexicon('John', 1))?.verses[0]?.words[0]
+
+    expect(word?.gloss).toBe('but, and, etc.')
+    expect(word?.glossSource).toBeUndefined()
+    expect(state.calls).not.toContain('lexicon_reference_entries')
+  })
+
+  it('leaves the stored fragment in place when no reference gloss exists', async () => {
+    // Inventing a gloss is worse than admitting the record is thin: the word is
+    // still a fragment, but nothing is fabricated on its behalf.
+    state.rows.greek_occurrences = [
+      greekRow({
+        greek_words: {
+          strongs_number: 'G9999',
+          lemma: 'ἄγνωστος',
+          transliteration: 'agnōstos',
+          definition: 'KJV: unknown',
+        },
+      }),
+    ]
+
+    const { getChapterLexicon } = await import('@/lib/services/chapter-lexicon')
+    const word = (await getChapterLexicon('John', 1))?.verses[0]?.words[0]
+
+    expect(word?.gloss).toBe('KJV: unknown')
+    expect(word?.glossSource).toBeUndefined()
+  })
+})

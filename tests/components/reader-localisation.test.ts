@@ -100,6 +100,8 @@ const READER_KEYS = [
   'reader.word.truncated',
   'reader.word.noGloss',
   'reader.word.noStrongsNotice',
+  'reader.word.occurrences',
+  'reader.word.glossSource.tbesg',
   'reader.word.fusedNoEntry',
   'reader.word.footer',
   'reader.word.open',

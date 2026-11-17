@@ -26,7 +26,7 @@ export const WORD_MEANING_FUSED_NO_ENTRY =
 
 /** The entry exists but the stored record holds no gloss. */
 export const WORD_MEANING_NO_GLOSS =
-  'A lexicon entry is recorded for this Strong’s number, but the stored record contains no gloss.'
+  'The lexicon record for this Strong’s number holds no gloss text. Nothing has been substituted for it: the lemma, pronunciation and morphology are the stored fields, and the full entry holds the complete record.'
 
 /** The full verse detail could not be read; the chapter gloss still stands. */
 export const WORD_MEANING_UNREADABLE =

@@ -43,7 +43,12 @@ import {
 } from '@/lib/bible/text-base'
 import { STUDY_VERSIONS } from '@/lib/bible/versions'
 import { fetchMorphemesForOccurrences } from '@/lib/services/hebrew-morphemes'
-import { shortGloss } from '@/lib/services/chapter-lexicon'
+import {
+  fullGloss,
+  headGlossIsFragment,
+  loadReferenceGlosses,
+  shortGloss,
+} from '@/lib/services/chapter-lexicon'
 import { BibleDataService } from '@/lib/services/bible-data-service'
 import { isUsableVerse } from '@/lib/bible/verse-text'
 import {
@@ -69,7 +74,6 @@ interface CorpusRow extends Omit<VerseUnitTokenRow, 'index'> {
   occurrenceId: string
   needsMorphemes: boolean
 }
-
 const corpusClients = new Map<string, SupabaseClient>()
 const clientsWithoutTextBase = new WeakSet<SupabaseClient>()
 
@@ -217,6 +221,7 @@ async function loadHebrewRows(
         lemma: asText(lexicon?.lemma),
         transliteration: asText(lexicon?.transliteration),
         gloss: asText(lexicon?.definition),
+        fullGloss: fullGloss(asText(lexicon?.definition)),
         contextWindow: asText(item.context_window),
         textBase: null,
         occurrenceId,
@@ -294,6 +299,7 @@ async function loadGreekRows(
         lemma: asText(lexicon?.lemma),
         transliteration: asText(lexicon?.transliteration),
         gloss: asText(lexicon?.definition),
+        fullGloss: fullGloss(asText(lexicon?.definition)),
         contextWindow: asText(item.context_window),
         textBase: asTextBase(item.text_base),
         occurrenceId: '',
@@ -302,6 +308,28 @@ async function loadGreekRows(
     }
     if (batch.length < 1000) break
   }
+
+  // The same rule the chapter lexicon applies: when the stored definition's head
+  // is a fragment, the curated reference work answers for the Strong's number.
+  // Nothing is looked up for a record whose head is intact, so an ordinary
+  // chapter issues no extra query.
+  const fragments = rows.filter((row) => headGlossIsFragment(shortGloss(row.gloss ?? '')))
+  if (fragments.length > 0) {
+    const references = await loadReferenceGlosses(
+      client,
+      fragments.map((row) => row.strongs ?? ''),
+    )
+    for (const row of fragments) {
+      const reading = references.get((row.strongs ?? '').trim().toUpperCase())
+      if (!reading) continue
+      row.gloss = reading
+      // The card's uncut copy must be the same reading, not the fragment the
+      // reference work just replaced.
+      row.fullGloss = reading
+      row.glossSource = 'tbesg'
+    }
+  }
+
   return rows.filter((row) => row.storedVerse > 0)
 }
 

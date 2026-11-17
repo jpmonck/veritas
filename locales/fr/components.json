@@ -1063,6 +1063,8 @@
   "reader.word.unreadable": "L’entrée complète du lexique n’a pas pu être lue à l’instant. La glose conservée ci-dessus est inchangée.",
   "reader.word.truncated": "glose conservée, portée de six mots dans le chapitre",
   "reader.word.noGloss": "Une entrée de lexique existe pour ce numéro Strong, mais l’enregistrement conservé ne contient aucune glose.",
+  "reader.word.occurrences": "{count} occurrences enregistrées dans le corpus",
+  "reader.word.glossSource.tbesg": "TBESG",
   "reader.word.noStrongsNotice": "Aucune entrée de lexique n’est enregistrée pour ce mot. L’occurrence conservée n’a pas de numéro Strong, donc aucune entrée ne peut être affichée.",
   "reader.word.fusedNoEntry": "Aucune entrée unique de lexique n’est enregistrée pour cette forme fusionnée. Les composants conservés sont affichés ci-dessous, chacun avec sa propre ligne de lexique ou la raison de son absence.",
   "reader.word.footer": "Enregistrement de lexique uniquement ; aucun texte généré par machine.",

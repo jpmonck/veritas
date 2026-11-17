@@ -169,6 +169,50 @@ describe('buildVerseUnit running text gate', () => {
     expect(greek.source.language).toBe('greek')
     expect(greek.source.tokens.every((token) => token.language === 'greek')).toBe(true)
 
+    const cited = buildVerseUnit({
+      reference: 'John 1:1',
+      chapter: 1,
+      verse: 1,
+      corpus: 'greek',
+      rows: [
+        { index: 1, form: 'ἐγώ', morph: 'P', gloss: 'I/we', glossSource: 'tbesg' },
+        { index: 2, form: 'λόγος', morph: 'N', gloss: 'a word' },
+      ],
+      stored: [{ chapter: 1, verse: 1 }],
+    })
+
+    expect(cited.source.tokens[0]?.gloss).toBe('I/we')
+    expect(cited.source.tokens[0]?.glossSource).toBe('tbesg')
+    // A head read straight out of the stored definition cites no fallback.
+    expect(cited.source.tokens[1]?.gloss).toBe('a word')
+    expect(cited.source.tokens[1]?.glossSource).toBeUndefined()
+
+    // The chapter scope cuts `gloss` to six words but carries the whole head
+    // sense alongside it, so the hover card is not forced to publish a
+    // mid-phrase fragment ("a brother (literally or figuratively) near").
+    const glossed = buildVerseUnit({
+      reference: 'Matthew 1:2',
+      chapter: 1,
+      verse: 2,
+      corpus: 'greek',
+      rows: [
+        {
+          index: 1,
+          form: 'ἀδελφός',
+          morph: 'N',
+          gloss: 'a brother (literally or figuratively) near',
+          fullGloss: 'a brother (literally or figuratively) near or remote (much like G1 (Α))',
+        },
+      ],
+      stored: [{ chapter: 1, verse: 2 }],
+      glossWords: 6,
+    })
+
+    expect(glossed.source.tokens[0]?.gloss).toBe('a brother (literally or figuratively) near')
+    expect(glossed.source.tokens[0]?.fullGloss).toBe(
+      'a brother (literally or figuratively) near or remote (much like G1 (Α))',
+    )
+
     const hebrew = buildVerseUnit({
       reference: 'Genesis 1:1',
       chapter: 1,

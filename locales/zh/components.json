@@ -1063,6 +1063,8 @@
   "reader.word.unreadable": "暂时无法读取完整的词典条目。上方的已存储释义保持不变。",
   "reader.word.truncated": "已存储释义，本章范围内限六个词",
   "reader.word.noGloss": "该 Strong 编号有词典条目，但已存储的记录中没有释义。",
+  "reader.word.occurrences": "语料库中记录 {count} 次",
+  "reader.word.glossSource.tbesg": "TBESG",
   "reader.word.noStrongsNotice": "此词未记录词典条目。已存储的出现记录没有 Strong 编号，因此无法显示词典条目。",
   "reader.word.fusedNoEntry": "此合写形式没有单一的词典条目。下方显示已存储的组成部分，每个部分各自有词典行，或说明缺失的原因。",
   "reader.word.footer": "仅为词典记录，不含机器生成的文字。",

@@ -208,6 +208,14 @@ function WordChip({
           {gloss}
         </span>
       ) : null}
+      {!personal && gloss && word.glossSource === 'tbesg' ? (
+        // The gloss is the curated reference work's entry for this number, not a
+        // head read out of the stored definition. Cite it rather than letting
+        // two sources look like one.
+        <span className="text-[10px] uppercase tracking-wide text-muted-foreground" dir="ltr">
+          {t('reader.word.glossSource.tbesg', 'TBESG')}
+        </span>
+      ) : null}
       {word.morphemes && word.morphemes.length > 0 ? (
         <MorphemeList morphemes={word.morphemes} language={word.language} />
       ) : null}

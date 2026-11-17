@@ -51,6 +51,17 @@ export interface SourceToken {
   morph?: string
   gloss?: string
   /**
+   * The same head sense without the chapter's six-word cut, for the hover card.
+   * `gloss` stays capped because the chip list is a payload, not an article.
+   */
+  fullGloss?: string
+  /**
+   * Set when `gloss` is the curated reference work's entry for the token's
+   * Strong's number rather than a head read out of the stored definition, which
+   * for a few dozen Greek records is a fragment. The card cites the work.
+   */
+  glossSource?: 'tbesg'
+  /**
    * Absent when the morphology code could not be classified. A missing value is
    * not a Hebrew token: callers must render it without a script/language claim.
    */
@@ -126,6 +137,10 @@ export interface VerseUnitTokenRow {
   lemma?: string | null
   transliteration?: string | null
   gloss?: string | null
+  /** Greek only, and only when the stored head is a fragment. */
+  glossSource?: 'tbesg' | null
+  /** The head sense without the chapter's six-word cut; single-verse scope. */
+  fullGloss?: string | null
   /** Greek only: the stored whole-verse string. */
   contextWindow?: string | null
   textBase?: TextBase | null
@@ -319,6 +334,10 @@ function buildToken(
       token.gloss = gloss
     }
     if (!token.gloss) delete token.gloss
+    if (token.gloss && row.glossSource) token.glossSource = row.glossSource
+    // The card's copy of the same sense, uncut by the chapter's word budget.
+    const full = trimmed(row.fullGloss)
+    if (token.gloss && full) token.fullGloss = full
   }
 
   // Greek rows belong to the Greek corpus by table identity; Hebrew/Aramaic
