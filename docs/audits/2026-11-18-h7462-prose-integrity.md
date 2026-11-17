@@ -229,13 +229,30 @@ full re-import judgement, so they are recorded rather than implemented.
   `scripts/prove-h7462-repair.ts --before|--after`,
   `scripts/prove-zaqen-repair.ts --before|--after`.
 
-## 7. Deployment
+## 7. Commit and deployment
 
-No application deploy was needed: the gloss is read from the database per
-request, and all three reader endpoints were verified live against
-`https://www.veritasapp.au` with cache-busted URLs after the migrations. Cached
-copies of already-requested pages keep the old gloss until their
-`Cache-Control` (`s-maxage` 3,600 / 86,400) expires.
+- **Commit:** `7d1d6ae` — `Repair the H7462 gloss every reader was shown, and
+  catch the class`, pushed to `origin/main` as a fast-forward from `72299a1`.
+  No rebase, no reset, no force-push; another worker's `72299a1` is the parent.
+- **Deployment:** Vercel production
+  `dpl_2QpSWK7VLmeZXhz3FvPHiQ7xyop5`
+  (`veritas-hedap6na6-imaginetech.vercel.app`) built from `7d1d6ae` and reached
+  **READY**. The commit touches data, scripts, tests and docs only — no runtime
+  code — so the build changed no behaviour; the gloss was already correct on
+  production before the deployment finished, because it is read from the
+  database per request.
+- **Live verification after both migrations and the deployment:** cache-busted
+  requests to `https://www.veritasapp.au` return
+  `רֹעִי → to pasture, tend, graze, feed` at Psalm 23:1,
+  `זָקַנְתִּי → to be old, grow old` at 1 Samuel 12:2 and Ruth 1:12,
+  `חֶבְלֵי → cord, territory, band` at Psalm 116:3, and the English at Psalm
+  23:1 still reads "The LORD is my shepherd; I shall lack nothing."
+  `chapter-lexicon` for Psalm 23 no longer contains the string
+  `House of Shepherds` anywhere.
+
+Cached copies of pages already requested keep the old gloss until their
+`Cache-Control` (`s-maxage` 3,600 / 86,400) expires; a cache-busted request
+proves the origin serves the corrected row.
 
 The two migrations are ledgered under their application times
 (`20261117140336`, `20261117140732`) with their filenames in `name`, per the
