@@ -24,17 +24,24 @@ export const metadata: Metadata = pageMetadata({
   path: '/lexicon',
 })
 
-export default async function LexiconPage() {
-  const groups = await loadLexiconIndex()
-
+export default function LexiconPage() {
   return (
     <>
       <Suspense fallback={<div className="min-h-screen bg-background pt-20" />}>
         <LexiconBrowser />
       </Suspense>
       {/* Server-rendered links to the most frequent entries: the page's crawl
-          demand. It renders nothing when the corpus read failed. */}
-      <LexiconIndex groups={groups} />
+          demand. It renders nothing when the corpus read failed. The boundary
+          lets the shell flush before the ~1,500 rows are serialised, so the
+          index adds bytes to the response without delaying first paint. */}
+      <Suspense fallback={null}>
+        <LexiconIndexSection />
+      </Suspense>
     </>
   )
+}
+
+async function LexiconIndexSection() {
+  const groups = await loadLexiconIndex()
+  return <LexiconIndex groups={groups} />
 }
