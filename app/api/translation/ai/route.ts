@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { logger } from '@/lib/logger'
 import { BibleDataService, VerseOutOfRangeError } from '@/lib/services/bible-data-service'
-import { NoCriticalTextGreekError, isMissingTextBaseColumn } from '@/lib/bible/text-base'
+import { NoCriticalTextGreekError, isMissingTextBaseColumn, type TextBase } from '@/lib/bible/text-base'
 import { fastGreekTranslation } from '@/lib/services/fast-greek-translation'
 import { contextAwareAIV } from '@/lib/services/context-aware-aiv'
 import { enhancedAIV } from '@/lib/services/enhanced-aiv-service'
@@ -242,6 +242,76 @@ function isUnservableRow(row: CachedTranslationRow): boolean {
     !!metadata &&
     typeof metadata === 'object' &&
     (metadata as { unservable?: unknown }).unservable === true
+  )
+}
+
+/** What one verse's Greek rows say about the tradition that carries it. */
+interface GreekTextAvailability {
+  available: TextBase[]
+  served: TextBase | null
+  blocked: boolean
+}
+
+/**
+ * The critical-text guard, hoisted so it can run before the cache lookup.
+ *
+ * AIV translates the critical text. A verse the critical text omits has TR
+ * rows only, and `fetchOriginalText` refuses it before generation. That refusal
+ * was unreachable when a `cached_translations` row existed: the cache branch
+ * runs first and serves the stored text. The row cannot be audited either —
+ * `rederiveCachedOriginalText` compares against the oracle, and an omitted
+ * verse has no critical-text oracle to compare with, so it stays `unverifiable`
+ * while being served.
+ *
+ * Ten such rows served another verse's Greek behind the correct traditional
+ * English (Matthew 17:21 held Acts 17:21, John 5:4 held 1 Corinthians 5:4, and
+ * so on). The only honest answer for those references is the same 404 the six
+ * row-less omissions already get, so the probe runs first for every Greek
+ * reference and the cache is never consulted for a verse the critical text
+ * does not have.
+ *
+ * `null` means the probe does not apply: the verse is not Greek (Hebrew and
+ * Aramaic are unaffected) or the reference is unparsable (the generation path
+ * reports that instead). A probe failure returns `blocked: false`, exactly as
+ * before — a database fault must not refuse every Greek verse.
+ */
+async function probeCriticalText(
+  reference: string,
+  language: StudyLanguage,
+): Promise<GreekTextAvailability | null> {
+  if (language !== 'greek') return null
+  const match = reference.match(/^(.+?)\s+(\d+):(\d+)$/)
+  if (!match) return null
+  const [, book, chapterText, verseText] = match
+  return bibleService.getGreekTextAvailability(
+    book,
+    parseInt(chapterText, 10),
+    parseInt(verseText, 10),
+    'na',
+  )
+}
+
+/**
+ * The one refusal for a verse outside the critical text, used by the pre-cache
+ * probe and by `fetchOriginalText`. Keeping a single builder is what guarantees
+ * a cache row and an absent row produce byte-identical responses: status 404,
+ * `error: 'Not in the critical text'`, the NA/TR provenance message and
+ * `textBase: 'tr'`, and never a `translation` field.
+ */
+function criticalTextOmissionResponse(error: NoCriticalTextGreekError): NextResponse {
+  const message =
+    `${error.reference} is not in the critical text (NA27/28). ` +
+    'Its Greek is the Textus Receptus (Scrivener 1894), which AIV does not translate as critical text. ' +
+    'The reader\'s original-language panel shows the Textus Receptus Greek with that provenance.'
+  logger.warn(message)
+  return NextResponse.json(
+    {
+      success: false,
+      error: 'Not in the critical text',
+      message,
+      textBase: 'tr',
+    },
+    { status: 404 },
   )
 }
 
@@ -677,6 +747,17 @@ export async function POST(request: NextRequest) {
     const studyLanguage = verseLanguage(canonicalReference)
     const uiLanguage = detectUiLanguage(request, context?.uiLanguage as string | undefined)
 
+    // Fail closed before the cache is even read. A critical-text omission is a
+    // property of the reference, not of whether a row happens to exist: a
+    // stored row must not turn "the critical text does not have this verse"
+    // into a served translation. See `probeCriticalText`.
+    const criticalText = await probeCriticalText(canonicalReference, studyLanguage)
+    if (criticalText?.blocked) {
+      return criticalTextOmissionResponse(
+        new NoCriticalTextGreekError(canonicalReference, criticalText.available),
+      )
+    }
+
     const cachedRow = await getCachedTranslation(
       canonicalReference,
       sourceLanguage,
@@ -813,7 +894,7 @@ export async function POST(request: NextRequest) {
     // Get original language text using FAST service (uses our lexicon directly)
     let originalText
     try {
-      originalText = await fetchOriginalText(passage, sourceLanguage, mode)
+      originalText = await fetchOriginalText(passage, sourceLanguage, mode, criticalText)
     } catch (error) {
       if (error instanceof VerseOutOfRangeError) {
         const canonical = canonicalizeReference(passage)
@@ -832,21 +913,10 @@ export async function POST(request: NextRequest) {
       if (error instanceof NoCriticalTextGreekError) {
         // The verse exists only in the Textus Receptus. AIV translates the
         // critical text, so translating this would present TR prose as NA.
-        // Refuse with the provenance instead of falling back silently.
-        const message =
-          `${error.reference} is not in the critical text (NA27/28). ` +
-          'Its Greek is the Textus Receptus (Scrivener 1894), which AIV does not translate as critical text. ' +
-          'The reader\'s original-language panel shows the Textus Receptus Greek with that provenance.'
-        logger.warn(message)
-        return NextResponse.json(
-          {
-            success: false,
-            error: 'Not in the critical text',
-            message,
-            textBase: 'tr',
-          },
-          { status: 404 },
-        )
+        // Refuse with the provenance instead of falling back silently. The
+        // pre-cache probe normally answers first; this keeps the generation
+        // path independently correct (e.g. a future caller of this helper).
+        return criticalTextOmissionResponse(error)
       }
       throw error
     }
@@ -1162,7 +1232,13 @@ function partialCoverageMessage(
 async function fetchOriginalText(
   passage: string,
   requestedLanguage: 'greek' | 'hebrew' | 'aramaic',
-  mode: 'auto' | 'lexicon'
+  mode: 'auto' | 'lexicon',
+  /**
+   * The pre-cache probe's answer for this verse, when `POST` already ran it.
+   * Reused instead of repeating the same narrow query; `undefined` (any other
+   * caller) falls back to probing here, unchanged.
+   */
+  preflight?: GreekTextAvailability | null,
 ): Promise<OriginalTextResult | null> {
   try {
     const match = passage.match(/^(.+?)\s+(\d+):(\d+)$/i)
@@ -1183,12 +1259,13 @@ async function fetchOriginalText(
   // fallback (lexicon, STEP Bible, external corpus) would otherwise be free
   // to fill in text from another tradition.
   if (inferredLanguage === 'greek') {
-    const availability = await bibleService.getGreekTextAvailability(
-      normalizedBook,
-      chapter,
-      verse,
-      'na',
-    )
+    const availability =
+      preflight ?? (await bibleService.getGreekTextAvailability(
+        normalizedBook,
+        chapter,
+        verse,
+        'na',
+      ))
     if (availability.blocked) {
       throw new NoCriticalTextGreekError(
         `${normalizedBook} ${chapter}:${verse}`,

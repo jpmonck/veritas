@@ -21,6 +21,7 @@ type Row = Record<string, unknown>
 
 interface RecordedQuery {
   table: string
+  columns: string | null
   filters: Record<string, unknown>
   order: string | null
   limit: number | null
@@ -38,6 +39,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@supabase/supabase-js', () => {
   class FakeQuery {
     private readonly filters: Record<string, unknown> = {}
+    private columns: string | null = null
     private orderColumn: string | null = null
     private ascending = true
     private limitCount: number | null = null
@@ -46,7 +48,8 @@ vi.mock('@supabase/supabase-js', () => {
 
     constructor(private readonly table: string) {}
 
-    select(): this {
+    select(columns?: string): this {
+      this.columns = columns ?? null
       return this
     }
 
@@ -115,6 +118,7 @@ vi.mock('@supabase/supabase-js', () => {
 
       state.queries.push({
         table: this.table,
+        columns: this.columns,
         filters: { ...this.filters },
         order: this.orderColumn,
         limit: this.limitCount,
@@ -852,6 +856,145 @@ describe('POST /api/translation/ai success path', () => {
   })
 })
 
+describe('POST /api/translation/ai critical-text omissions', () => {
+  /**
+   * Ten TR-only verses had cache rows whose `original_text` was another
+   * verse's Greek (Matthew 17:21 held Acts 17:21; John 5:4 held 1 Corinthians
+   * 5:4; …). The generation path already refused a verse the critical text
+   * omits, but the cache branch ran first, so the row served untouched — and
+   * the source-text audit could not correct it, because an omitted verse has
+   * no critical-text oracle to compare the stored text against.
+   *
+   * The probe now runs before the cache lookup. These tests pin both halves:
+   * a stored row cannot rescue a critical-text omission, and an ordinary Greek
+   * verse still serves from cache with its English unchanged.
+   */
+  function trOnlyRows(book: string, chapter: number, verse: number): Row[] {
+    return [1, 2, 3].map((position) => ({
+      ...greekOccurrenceRow(`tr${position}`, position, '', chapter, verse, book),
+      text_base: 'tr',
+    }))
+  }
+
+  function cachedRow(overrides: Row = {}): Row {
+    return {
+      id: 'row-matt-17-21',
+      reference: 'Matthew 17:21',
+      source_language: 'greek',
+      ui_language: 'en',
+      translation_style: 'theological',
+      generation_mode: 'auto',
+      // Acts 17:21's Greek — the foreign text the contaminated row stored.
+      original_text: 'Ἀθηναῖοι δὲ πάντες καὶ οἱ ἐπιδημοῦντες ξένοι',
+      transliteration: 'Athēnaioi de pantes kai hoi epidēmountes xenoi',
+      translation: 'But this kind does not go out except by prayer and fasting.',
+      insights: [],
+      word_studies: [],
+      confidence: null,
+      confidence_breakdown: null,
+      metadata: { fallback: false },
+      usage_count: 1,
+      last_accessed: null,
+      ...overrides,
+    }
+  }
+
+  const MATTHEW_REQUEST = {
+    passage: 'Matthew 17:21',
+    sourceLanguage: 'greek',
+    translationStyle: 'theological',
+    mode: 'auto',
+  }
+
+  it('404s a TR-only verse even when a cache row exists', async () => {
+    state.cacheHit = cachedRow()
+    state.rows.greek_occurrences = trOnlyRows('Matthew', 17, 21)
+    const fetchMock = mockDeepSeek('unused: the critical text has no such verse')
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(MATTHEW_REQUEST))
+    const body = await response.json()
+
+    expect(response.status).toBe(404)
+    expect(body).toMatchObject({
+      success: false,
+      error: 'Not in the critical text',
+      textBase: 'tr',
+    })
+    expect(body.translation).toBeUndefined()
+    expect(body.message).toContain('NA27/28')
+    expect(body.message).toContain('Scrivener 1894')
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(state.upserts).toEqual([])
+    expect(state.updates).toEqual([])
+    // The refusal is a property of the reference, not of a row: the cache is
+    // never read, so no stored text can quietly become the answer.
+    expect(state.queries.some((query) => query.table === 'cached_translations')).toBe(false)
+  })
+
+  it('gives a row-less omission the same 404 shape', async () => {
+    // The six references that already failed (Acts 8:37 is one) have no row;
+    // this pins that they still answer identically to the row-bearing case.
+    state.rows.greek_occurrences = trOnlyRows('Acts', 8, 37)
+    const fetchMock = mockDeepSeek('unused')
+
+    const { POST } = await loadRoute()
+    const response = await POST(
+      request({ ...MATTHEW_REQUEST, passage: 'Acts 8:37' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(404)
+    expect(body).toMatchObject({
+      success: false,
+      error: 'Not in the critical text',
+      textBase: 'tr',
+    })
+    expect(body.translation).toBeUndefined()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('still serves an ordinary cached Greek verse unchanged', async () => {
+    state.cacheHit = cachedRow({
+      id: 'row-john-3-16',
+      reference: 'John 3:16',
+      original_text: 'οὕτως γὰρ ἠγάπησεν',
+      transliteration: 'houtōs gar ēgapēsen',
+      translation: 'For God so loved the world.',
+      metadata: {
+        fallback: false,
+        originalTextDerivation: {
+          version: 1,
+          verdict: 'generated',
+          storedTokens: 3,
+          oracleTokens: 3,
+          at: '2026-10-25T00:00:00.000Z',
+        },
+      },
+    })
+    state.rows.greek_occurrences = [
+      greekOccurrenceRow('οὕτως', 1),
+      greekOccurrenceRow('γὰρ', 2),
+      greekOccurrenceRow('ἠγάπησεν', 3),
+    ]
+    const fetchMock = mockDeepSeek('unused')
+
+    const { POST } = await loadRoute()
+    const response = await POST(
+      request({ ...MATTHEW_REQUEST, passage: 'John 3:16' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.cached).toBe(true)
+    expect(body.translation).toBe('For God so loved the world.')
+    expect(body.textBase).toBeUndefined()
+    expect(fetchMock).not.toHaveBeenCalled()
+    // The probe did run — this is a cache hit, not a skipped guard.
+    expect(state.queries.some((query) => query.table === 'greek_occurrences')).toBe(true)
+  })
+})
+
 /**
  * The cache write is a merge.
  *
@@ -1164,7 +1307,14 @@ describe('POST /api/translation/ai cached source text', () => {
     // The stale stored value is served, because the marker says it was already
     // audited by these rules; no lookup and no write happen on the hot path.
     expect(body.originalText).toBe('ἠγάπησεν οὕτως')
-    expect(state.queries.filter((query) => query.table === 'greek_occurrences')).toEqual([])
+    // The only Greek read left is the pre-cache critical-text probe (it selects
+    // `text_base` alone). The token read that `rederiveCachedOriginalText`
+    // would make must not happen.
+    expect(
+      state.queries.filter(
+        (query) => query.table === 'greek_occurrences' && query.columns !== 'text_base',
+      ),
+    ).toEqual([])
     expect(state.updates.filter((entry) => 'original_text' in entry.payload)).toEqual([])
   })
 
