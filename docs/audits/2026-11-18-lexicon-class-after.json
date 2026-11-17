@@ -1,0 +1,156 @@
+{
+  "generated_at": "2026-11-17T15:27:41.616Z",
+  "read_only": true,
+  "translations": 31429,
+  "digests": {
+    "prose_before": "897b179058151941d735720d163139f891c6c62c1dd556e4710d7ab7ebf82bb9",
+    "prose_after": "897b179058151941d735720d163139f891c6c62c1dd556e4710d7ab7ebf82bb9",
+    "metadata_before": "0e3739354f908c853750c0ad1e61746870a73f6b17f3a7a56ebbc8953c0a362e",
+    "metadata_after": "75c5bd9ea45b486794f431d62bb5beb8abc7fbdfcc774db28c2f52951d3d7c4a",
+    "metadata_reverted": "0e3739354f908c853750c0ad1e61746870a73f6b17f3a7a56ebbc8953c0a362e"
+  },
+  "ledger_notes": {
+    "rewritten": [
+      {
+        "id": "c950527c-d0ad-4fb2-b3ef-6f557fd12d33",
+        "reference": "Micah 5:6",
+        "stale": "(beteqedharoim, wrau)",
+        "repaired": "(raah, wrau)"
+      },
+      {
+        "id": "ceea9114-727b-4b91-8961-84f688fae14f",
+        "reference": "Psalms 80:13",
+        "stale": "(beteqedharoim, yirenna)",
+        "repaired": "(raah, yirenna)"
+      },
+      {
+        "id": "20882d0a-ee77-4cdf-8f03-ef06cb66800e",
+        "reference": "Daniel 5:30",
+        "stale": "(bizbaz, belsassar)",
+        "repaired": "(beleshatstsar, belsassar)"
+      }
+    ],
+    "metadata_only": true
+  },
+  "citing_rows_before": 44,
+  "aramaic_words": {
+    "before": 674,
+    "after": 641,
+    "removed": 33,
+    "kept_catalog_only": [
+      {
+        "id": "dc14ef4a-d5c4-466b-891c-4825a77997f9",
+        "strongs_number": "H1751",
+        "lemma": "דּוּק",
+        "transliteration": "duq",
+        "definition": "to shatter\n\n1) to be shattered, fall to pieces 1a) (P'al) to break in pieces Variants: - H1751 = in Aramaic of ⇒ H1854 Strong's Definition: crumble to Usage: be broken to pieces. BDB: [].,(BH) vb be shattered fall to pieces .. Pe Dn 2:35 Dan.2.35 . Haph break in pieces base 1089 root full false",
+        "part_of_speech": "verb",
+        "usage_context": null,
+        "frequency": 0,
+        "created_at": "2025-11-07T03:16:23.557922+00:00",
+        "updated_at": "2026-11-15T11:07:50.10131+00:00",
+        "phonetic": "dook",
+        "gender": null,
+        "grammatical_number": null,
+        "state": null,
+        "stem": null,
+        "conjugation": null,
+        "semantic_domain": [],
+        "cognates": [],
+        "is_aramaic": true
+      },
+      {
+        "id": "4d9d6720-9029-41ba-9c1f-1e74b23a5b35",
+        "strongs_number": "H2402",
+        "lemma": "חַטָּאָה",
+        "transliteration": "chat.ta.ah",
+        "definition": "sin offering\n\nsin offering Aramaic of cha.ta.ah (חֲטָאָה \"sin\" H2401) Variants: - H2402 = in Aramaic of ⇒ H2401 Strong's Definition: an offence,the penalty,sacrifice for it , andor Usage: sin (offering). BDB: .;—abs.Kt, Qr. חַטָּיָא, חַטָּאָה n.f sin-offering Ezr 6:17 Ezra.6.17 ref 1092 full",
+        "part_of_speech": "noun",
+        "usage_context": null,
+        "frequency": 0,
+        "created_at": "2025-11-07T03:16:23.879631+00:00",
+        "updated_at": "2026-11-15T11:07:50.10131+00:00",
+        "phonetic": "khat-taw-aw'",
+        "gender": "feminine",
+        "grammatical_number": null,
+        "state": null,
+        "stem": null,
+        "conjugation": null,
+        "semantic_domain": [],
+        "cognates": [],
+        "is_aramaic": true
+      }
+    ]
+  },
+  "hebrew": {
+    "H5868": {
+      "id": "3abdd198-9910-4f8e-85cf-14c4f44f227f",
+      "strongs_number": "H5868",
+      "lemma": "עֲיָם",
+      "transliteration": "a.yam",
+      "phonetic": "ah-yawm'",
+      "definition": "glow, strength\n\nprobable meaning \"glow\" (BDB) or \"strength\" (Strong's); of doubtful origin and authenticity. Construct עֲיָם at Isaiah 11:15 (בָּעְיָם רוּחוֹ), where many read בְּעֹצֶם (\"with might\").",
+      "part_of_speech": "noun",
+      "gender": "m/f",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [],
+      "frequency": 1,
+      "cognates": [],
+      "created_at": "2025-11-07T01:59:52.884281+00:00",
+      "updated_at": "2026-11-17T15:09:20.655604+00:00"
+    }
+  },
+  "repaired": [
+    {
+      "id": "40804e71-c547-4dda-9ddc-e68573a9deb6",
+      "strongs_number": "H1113",
+      "lemma": "בֵּלְשַׁאצַּר",
+      "transliteration": "be.le.shats.tsar",
+      "definition": "Belshazzar\n\nBelshazzar = \"Bel protect the king\"; king of Babylon at the time of its fall (Daniel 5; 7). Aramaic of בֵּלְשַׁאצַּר H1112.",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 7,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2026-11-17T15:09:20.655604+00:00",
+      "phonetic": "beh-leh-shats-tsar",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "warfare",
+        "economics"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "0db3f26f-3c29-4d1b-a066-b986c8627c88",
+      "strongs_number": "H783",
+      "lemma": "אַרְתַּחְשַׁשְׂתְּא",
+      "transliteration": "ar.tach.shash.te",
+      "definition": "Artaxerxes\n\nArtaxerxes = Persian emperor (465–424 BC), son and successor of Xerxes; named in Ezra 4–7. Aramaic of אַרְתַּחְשַׁשְׂתְּא H783.",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 6,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2026-11-17T15:09:20.655604+00:00",
+      "phonetic": "ar-takh-shash-teh",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": "peal",
+      "conjugation": null,
+      "semantic_domain": [
+        "movement"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    }
+  ],
+  "problems": []
+}

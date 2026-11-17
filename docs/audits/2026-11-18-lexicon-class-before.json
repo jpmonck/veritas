@@ -1,0 +1,1221 @@
+{
+  "generated_at": "2026-11-17T14:59:53.795Z",
+  "read_only": true,
+  "translations": 31429,
+  "digests": {
+    "prose": "897b179058151941d735720d163139f891c6c62c1dd556e4710d7ab7ebf82bb9",
+    "metadata": "0e3739354f908c853750c0ad1e61746870a73f6b17f3a7a56ebbc8953c0a362e"
+  },
+  "citing_rows": [
+    {
+      "id": "20882d0a-ee77-4cdf-8f03-ef06cb66800e",
+      "reference": "Daniel 5:30",
+      "probes": [
+        "bizbaz"
+      ]
+    },
+    {
+      "id": "214b0d0f-5d69-4c67-a916-26a322034b0e",
+      "reference": "Ezekiel 26:12",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "24b16684-c81a-4aca-9c95-feeb43bce7f7",
+      "reference": "Deuteronomy 2:35",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "26f7719b-7a70-4f6a-b8a2-839bc2fe8ad3",
+      "reference": "Jeremiah 50:10",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "2744aab1-e690-42bf-9dc9-3bdae740fa53",
+      "reference": "Genesis 9:14",
+      "probes": [
+        "אֲתָה"
+      ]
+    },
+    {
+      "id": "2b0bf07d-7f4a-4b81-9f88-1631e30f3019",
+      "reference": "2 Chronicles 14:14",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "2b2fee11-f5de-46d3-997b-8a348c1946af",
+      "reference": "Joshua 11:14",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "2d3ac9db-0eab-43d2-95c1-eb2d10ed52d5",
+      "reference": "Daniel 11:24",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "3f24eb92-dd0d-4ea5-b0b8-8f50c77550d5",
+      "reference": "Daniel 3:13",
+      "probes": [
+        "אֲתָה"
+      ]
+    },
+    {
+      "id": "43382665-fbe0-4e65-b150-dbfb3c5d12a5",
+      "reference": "Numbers 31:32",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "45243eb8-470b-4379-8d5a-b8a434d5ae17",
+      "reference": "Zechariah 14:1",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "540839cb-0521-411f-b4f9-3f7b6fa0ad19",
+      "reference": "2 Samuel 3:22",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "55934894-320d-44a0-9e61-b8da73ff1ebd",
+      "reference": "Judges 8:25",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "5da6748a-2536-4f53-8845-1bc64bfd8df0",
+      "reference": "Numbers 31:27",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "6454caad-8074-40bb-9008-72d386bfe7a2",
+      "reference": "Ezekiel 38:12",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "6cbd1564-b0fe-41fa-b701-95a07d007360",
+      "reference": "Judges 2:16",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "6d1327df-0b30-4bce-a07a-0c74f1b9ce8c",
+      "reference": "Judges 5:30",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "78417f33-ee89-4d93-af5a-b799fe657aca",
+      "reference": "Joshua 22:8",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "879781c2-e5e9-4a84-bddd-d7c082dea56c",
+      "reference": "Daniel 11:33",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "890cafe9-4d79-477f-93f8-a031f2b24cca",
+      "reference": "1 Samuel 14:36",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "9082e9ba-5920-4986-a09a-10483ebdf3ee",
+      "reference": "2 Chronicles 24:23",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "910b210f-9bbe-4cc4-8c2a-4651cf7d1f95",
+      "reference": "Psalms 35:21",
+      "probes": [
+        "אֲתָה"
+      ]
+    },
+    {
+      "id": "94ad98e1-442a-40c3-b149-eccc76635348",
+      "reference": "Deuteronomy 3:7",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "9648a82e-d662-4ef9-be79-fefd6155826c",
+      "reference": "1 Chronicles 20:2",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "986acd13-750c-4b3d-9a05-cb11989cc4c5",
+      "reference": "2 Kings 7:16",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "99a7ae61-7d72-4d52-8c0a-efd6a21fcffc",
+      "reference": "2 Kings 3:23",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "9dc28097-062f-4f65-b86c-79e4c8622dd2",
+      "reference": "Deuteronomy 20:14",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "a5a076db-0dbb-452c-a416-0d09ccd268e4",
+      "reference": "2 Chronicles 28:8",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "a8d1477e-ef90-40e8-bbac-a3c585a3deff",
+      "reference": "Psalms 119:162",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "a966e24a-2bff-4d4c-951f-66d0ce19eac7",
+      "reference": "Numbers 31:12",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "ad6b26d0-c8ce-45de-b047-3db09e7c9b16",
+      "reference": "1 Samuel 14:30",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "b32be2ca-f32b-40a8-a72f-1fc321f74c98",
+      "reference": "Ruth 2:16",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "b511faf2-5139-4eea-b6c1-ec4676f4149f",
+      "reference": "Psalms 54:7",
+      "probes": [
+        "אֲתָה"
+      ]
+    },
+    {
+      "id": "b75414e6-1c54-4135-a0d1-be662afe37bb",
+      "reference": "Genesis 49:27",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "d3e52a4f-4dde-4dec-a720-0329c31a2954",
+      "reference": "Joshua 8:27",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "d6c64e14-c06e-451b-8578-035546b92f47",
+      "reference": "1 Samuel 30:16",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "d84e251a-cd83-4f40-9c92-132cd95911e9",
+      "reference": "Judges 19:30",
+      "probes": [
+        "אֲתָה"
+      ]
+    },
+    {
+      "id": "e27fa0d2-d7b3-4a5f-9446-7840c3386454",
+      "reference": "1 Samuel 30:22",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "e6490bc2-9874-48a4-97e5-a346578349eb",
+      "reference": "Proverbs 1:13",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "ea7a1e15-c09f-4b90-a435-f655efd6d55e",
+      "reference": "Proverbs 31:11",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "f2cf6c7a-8182-4083-84b7-a89558f5378f",
+      "reference": "2 Chronicles 20:25",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "f2dc5118-a412-40d6-a698-f57c361460dc",
+      "reference": "Isaiah 33:4",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "fddffab2-7dd9-41f2-b1f1-b70d899a617c",
+      "reference": "Psalms 68:12",
+      "probes": [
+        "spoil, plunder"
+      ]
+    },
+    {
+      "id": "ff4f8d6d-98dc-416c-af5d-82c6e08963f4",
+      "reference": "2 Samuel 8:12",
+      "probes": [
+        "spoil, plunder"
+      ]
+    }
+  ],
+  "lexicon": {
+    "hebrew": [
+      {
+        "id": "3abdd198-9910-4f8e-85cf-14c4f44f227f",
+        "strongs_number": "H5868",
+        "lemma": "עוֹנָה",
+        "transliteration": "o.nah",
+        "phonetic": "ah-yawm'",
+        "definition": "iniquities; heat\n\niniquities (meaning uncertain) glow, heat Variants: - H5868A = ⇒ H5868A - H5868B = ⇒ H5868B Strong's Definition: strength probably meaning Source: of doubtful origin and authenticity; Usage: mighty. BDB: [] Qr, [] Kt. only sf.; but rd., v.1 a. p. 730 עוֹנָה, עֵינָה, עוֹנֹתָם, עָוֹן n.f Ho 10:10 Hos.10.10 ref 733 full false []dub. poss.;—cstr. n.[m.] glow Is 11:15 Isa.11.15 ref 744 full false",
+        "part_of_speech": "noun",
+        "gender": "m/f",
+        "grammatical_number": null,
+        "state": null,
+        "stem": null,
+        "conjugation": null,
+        "semantic_domain": [],
+        "frequency": 1,
+        "cognates": [],
+        "created_at": "2025-11-07T01:59:52.884281+00:00",
+        "updated_at": "2025-11-07T04:25:40.663984+00:00"
+      }
+    ],
+    "aramaic": [
+      {
+        "id": "40804e71-c547-4dda-9ddc-e68573a9deb6",
+        "strongs_number": "H1113",
+        "lemma": "בִּזְבָּז",
+        "transliteration": "bizbaz",
+        "definition": "spoil, plunder",
+        "part_of_speech": "noun",
+        "usage_context": null,
+        "frequency": 7,
+        "created_at": "2025-11-07T03:05:28.896112+00:00",
+        "updated_at": "2025-11-07T22:49:03.052809+00:00",
+        "phonetic": "biz-baz",
+        "gender": null,
+        "grammatical_number": null,
+        "state": null,
+        "stem": null,
+        "conjugation": null,
+        "semantic_domain": [
+          "warfare",
+          "economics"
+        ],
+        "cognates": [],
+        "is_aramaic": true
+      },
+      {
+        "id": "0db3f26f-3c29-4d1b-a066-b986c8627c88",
+        "strongs_number": "H783",
+        "lemma": "אֲתָה",
+        "transliteration": "atha",
+        "definition": "to come",
+        "part_of_speech": "verb",
+        "usage_context": null,
+        "frequency": 6,
+        "created_at": "2025-11-07T03:05:28.896112+00:00",
+        "updated_at": "2025-11-07T22:49:03.052809+00:00",
+        "phonetic": "ath-aw",
+        "gender": null,
+        "grammatical_number": null,
+        "state": null,
+        "stem": "peal",
+        "conjugation": null,
+        "semantic_domain": [
+          "movement"
+        ],
+        "cognates": [],
+        "is_aramaic": true
+      }
+    ]
+  },
+  "aramaic_words_count": 674,
+  "unattested_count": 35,
+  "unattested": [
+    {
+      "id": "532472da-4831-4ad8-956b-b36bbc0db705",
+      "strongs_number": "H1097",
+      "lemma": "בַּהַל",
+      "transliteration": "bahal",
+      "definition": "to alarm, terrify",
+      "part_of_speech": "verb",
+      "usage_context": null,
+      "frequency": 7,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "bah-hal",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": "pael",
+      "conjugation": null,
+      "semantic_domain": [
+        "emotion",
+        "fear"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "fa1bbca4-a825-488f-8a67-45bb295b0b20",
+      "strongs_number": "H1180",
+      "lemma": "בֵּית־אֵלָה",
+      "transliteration": "beth-elah",
+      "definition": "house of God",
+      "part_of_speech": "proper noun",
+      "usage_context": null,
+      "frequency": 2,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "bayth el-aw",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "proper_name",
+        "location"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "dc14ef4a-d5c4-466b-891c-4825a77997f9",
+      "strongs_number": "H1751",
+      "lemma": "דּוּק",
+      "transliteration": "duq",
+      "definition": "to shatter\n\n1) to be shattered, fall to pieces 1a) (P'al) to break in pieces Variants: - H1751 = in Aramaic of ⇒ H1854 Strong's Definition: crumble to Usage: be broken to pieces. BDB: [].,(BH) vb be shattered fall to pieces .. Pe Dn 2:35 Dan.2.35 . Haph break in pieces base 1089 root full false",
+      "part_of_speech": "verb",
+      "usage_context": null,
+      "frequency": 0,
+      "created_at": "2025-11-07T03:16:23.557922+00:00",
+      "updated_at": "2026-11-15T11:07:50.10131+00:00",
+      "phonetic": "dook",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "4d9d6720-9029-41ba-9c1f-1e74b23a5b35",
+      "strongs_number": "H2402",
+      "lemma": "חַטָּאָה",
+      "transliteration": "chat.ta.ah",
+      "definition": "sin offering\n\nsin offering Aramaic of cha.ta.ah (חֲטָאָה \"sin\" H2401) Variants: - H2402 = in Aramaic of ⇒ H2401 Strong's Definition: an offence,the penalty,sacrifice for it , andor Usage: sin (offering). BDB: .;—abs.Kt, Qr. חַטָּיָא, חַטָּאָה n.f sin-offering Ezr 6:17 Ezra.6.17 ref 1092 full",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 0,
+      "created_at": "2025-11-07T03:16:23.879631+00:00",
+      "updated_at": "2026-11-15T11:07:50.10131+00:00",
+      "phonetic": "khat-taw-aw'",
+      "gender": "feminine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "cd8c8410-d025-496a-aac7-a7fb7b35592c",
+      "strongs_number": "H443",
+      "lemma": "אַלַּךְ",
+      "transliteration": "allak",
+      "definition": "these",
+      "part_of_speech": "pronoun",
+      "usage_context": null,
+      "frequency": 12,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "al-lak",
+      "gender": "masculine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "pronoun",
+        "demonstrative"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "b3c8ba83-dbff-465d-a8c2-a75d50c422f6",
+      "strongs_number": "H4432",
+      "lemma": "מַלְכוּ",
+      "transliteration": "malku",
+      "definition": "kingship, realm",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 5,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "mal-koo",
+      "gender": "feminine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "kingdom",
+        "political"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "904c072e-e932-4719-b498-5fdb7862683f",
+      "strongs_number": "H444",
+      "lemma": "אַלַּח",
+      "transliteration": "allach",
+      "definition": "these",
+      "part_of_speech": "pronoun",
+      "usage_context": null,
+      "frequency": 1,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "al-lakh",
+      "gender": "feminine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "pronoun",
+        "demonstrative"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "964f2797-8500-4358-9f82-de71e0b345a6",
+      "strongs_number": "H445",
+      "lemma": "אֶלַּח",
+      "transliteration": "ellach",
+      "definition": "these",
+      "part_of_speech": "pronoun",
+      "usage_context": null,
+      "frequency": 1,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "el-lakh",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "pronoun",
+        "demonstrative"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "a8af154b-5d17-4920-841f-a09f87886027",
+      "strongs_number": "H446",
+      "lemma": "אֱלָהּ",
+      "transliteration": "elahh",
+      "definition": "God, deity",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 95,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "el-aw",
+      "gender": "masculine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "theology",
+        "divinity"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "1caffaa7-0dd5-4a80-b2b3-bbec7c004709",
+      "strongs_number": "H447",
+      "lemma": "אֶלֶּה",
+      "transliteration": "elleh",
+      "definition": "these",
+      "part_of_speech": "pronoun",
+      "usage_context": null,
+      "frequency": 3,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "el-leh",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "pronoun",
+        "demonstrative"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "fe607645-40e5-4d5d-a042-aba9dc7f57ea",
+      "strongs_number": "H448",
+      "lemma": "אֱלָהּ",
+      "transliteration": "elahh",
+      "definition": "God",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 79,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "el-aw",
+      "gender": "masculine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "theology",
+        "divinity"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "744a5dd4-4134-41a6-a267-d56ee41cec52",
+      "strongs_number": "H449",
+      "lemma": "אֱלָהָא",
+      "transliteration": "elahha",
+      "definition": "God, deity",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 42,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "el-aw-haw",
+      "gender": "masculine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "theology",
+        "divinity"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "3809b52c-4f56-4cb7-86b9-cb43646ed1a1",
+      "strongs_number": "H450",
+      "lemma": "אֶלְיָהוּ",
+      "transliteration": "Eliyahu",
+      "definition": "Elijah",
+      "part_of_speech": "proper noun",
+      "usage_context": null,
+      "frequency": 1,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "el-ee-yaw-hoo",
+      "gender": "masculine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "proper_name",
+        "prophet"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "ebc9dc32-65f5-4623-b659-f32c11d21cb6",
+      "strongs_number": "H451",
+      "lemma": "אַלַּי",
+      "transliteration": "allay",
+      "definition": "these",
+      "part_of_speech": "pronoun",
+      "usage_context": null,
+      "frequency": 1,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "al-lah-ee",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "pronoun"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "b41e4579-c17d-4cb8-8d54-475ae4601c37",
+      "strongs_number": "H452",
+      "lemma": "אֵלִיָּה",
+      "transliteration": "Eliyyah",
+      "definition": "Elijah",
+      "part_of_speech": "proper noun",
+      "usage_context": null,
+      "frequency": 69,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "el-ee-yaw",
+      "gender": "masculine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "proper_name",
+        "prophet"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "29a26b7f-7d3a-4348-b53f-0bf1cbbc8661",
+      "strongs_number": "H525",
+      "lemma": "אֵת",
+      "transliteration": "eth",
+      "definition": "sign, time",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 5,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "ayth",
+      "gender": "feminine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "time",
+        "signs"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "735accaa-b9a8-4241-be10-d55a859b8051",
+      "strongs_number": "H570",
+      "lemma": "אֱנָשׁ",
+      "transliteration": "enash",
+      "definition": "man, humanity",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 11,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "en-awsh",
+      "gender": "masculine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "anthropology"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "522c86f9-f0e6-444e-8026-a728dbc72e2b",
+      "strongs_number": "H571",
+      "lemma": "אֱנוֹשׁ",
+      "transliteration": "enosh",
+      "definition": "man",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 2,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "en-oshe",
+      "gender": "masculine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "anthropology"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "4fa0dd22-fce1-4f98-952c-c7296191976d",
+      "strongs_number": "H639",
+      "lemma": "אַף",
+      "transliteration": "aph",
+      "definition": "also, yea; nose; anger",
+      "part_of_speech": "particle",
+      "usage_context": null,
+      "frequency": 31,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "af",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "particle",
+        "emotion"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "da17c6e9-32a4-44fc-876d-b5c357b6fe99",
+      "strongs_number": "H653",
+      "lemma": "אֲפֵלָה",
+      "transliteration": "aphelah",
+      "definition": "darkness, gloom",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 1,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "af-ay-law",
+      "gender": "feminine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "darkness",
+        "judgment"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "cf2c93e7-f7a8-4dfd-8d7a-e901c0f0c0f2",
+      "strongs_number": "H669",
+      "lemma": "אֲרִי",
+      "transliteration": "ari",
+      "definition": "lion",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 4,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "ar-ee",
+      "gender": "masculine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "animals",
+        "symbolism"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "958f49ab-0534-488d-88e3-65649d3445e7",
+      "strongs_number": "H693",
+      "lemma": "אֲרַב",
+      "transliteration": "arab",
+      "definition": "to lie in wait, ambush",
+      "part_of_speech": "verb",
+      "usage_context": null,
+      "frequency": 1,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "ar-ab",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": "peal",
+      "conjugation": null,
+      "semantic_domain": [
+        "warfare",
+        "deception"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "3dee1036-6121-44dc-93fd-4a35fba718dc",
+      "strongs_number": "H694",
+      "lemma": "אֲרָב",
+      "transliteration": "arab",
+      "definition": "ambush",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 1,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "ar-awb",
+      "gender": "masculine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "warfare"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "0b060a50-e316-43ea-b7ff-c1343487d950",
+      "strongs_number": "H723",
+      "lemma": "אֻרְוָה",
+      "transliteration": "urvah",
+      "definition": "foundation, platform",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 1,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "oor-vaw",
+      "gender": "feminine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "architecture"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "e0156ea9-c858-48c2-858b-e8dfbde20a24",
+      "strongs_number": "H729",
+      "lemma": "אֲרוּ",
+      "transliteration": "aru",
+      "definition": "behold, look",
+      "part_of_speech": "interjection",
+      "usage_context": null,
+      "frequency": 3,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "ar-oo",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "discourse",
+        "attention"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "e1f40efa-6cbc-47b4-b38f-183f80cfd265",
+      "strongs_number": "H731",
+      "lemma": "אֲרוּ",
+      "transliteration": "aru",
+      "definition": "to see, behold",
+      "part_of_speech": "verb",
+      "usage_context": null,
+      "frequency": 2,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "ar-oo",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": "peal",
+      "conjugation": null,
+      "semantic_domain": [
+        "perception"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "a1be5743-c66e-47f1-975d-906ede5429a2",
+      "strongs_number": "H732",
+      "lemma": "אֲרוּ",
+      "transliteration": "aru",
+      "definition": "to see, look",
+      "part_of_speech": "verb",
+      "usage_context": null,
+      "frequency": 2,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "ar-oo",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": "peal",
+      "conjugation": null,
+      "semantic_domain": [
+        "perception"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "0524a6ba-ccef-45bd-8f58-253636dad637",
+      "strongs_number": "H736",
+      "lemma": "אַרְזָא",
+      "transliteration": "arza",
+      "definition": "cedar",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 4,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "ar-zaw",
+      "gender": "masculine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "botany",
+        "construction"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "60a329a4-a7a2-4f6e-abd2-0d76e4d95372",
+      "strongs_number": "H740",
+      "lemma": "אַרְעָא",
+      "transliteration": "arʿa",
+      "definition": "earth, land",
+      "part_of_speech": "noun",
+      "usage_context": null,
+      "frequency": 14,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "ar-aw",
+      "gender": "feminine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "geography",
+        "kingdom"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "78675d1f-626d-4227-9df9-54a0a16bc6c5",
+      "strongs_number": "H769",
+      "lemma": "אַסְפַּרְנָא",
+      "transliteration": "asparna",
+      "definition": "in order, exactly",
+      "part_of_speech": "adverb",
+      "usage_context": null,
+      "frequency": 3,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "as-par-naw",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "legal",
+        "administration"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "e3dd1093-8d50-49db-9988-d3e2e283b788",
+      "strongs_number": "H780",
+      "lemma": "אַט",
+      "transliteration": "at",
+      "definition": "you (feminine singular)",
+      "part_of_speech": "pronoun",
+      "usage_context": null,
+      "frequency": 3,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "at",
+      "gender": "feminine",
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "pronoun",
+        "personal"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "20fb7224-3539-4a47-b0d7-073a3558b928",
+      "strongs_number": "H781",
+      "lemma": "אתּוּן",
+      "transliteration": "attun",
+      "definition": "you (masculine plural)",
+      "part_of_speech": "pronoun",
+      "usage_context": null,
+      "frequency": 5,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "at-toon",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "pronoun",
+        "personal"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "2b2a13c6-ae35-43e2-aa9e-07c8720f8d6c",
+      "strongs_number": "H782",
+      "lemma": "אֲתִין",
+      "transliteration": "atin",
+      "definition": "arrived, came",
+      "part_of_speech": "verb",
+      "usage_context": null,
+      "frequency": 7,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "a-teen",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": "peal",
+      "conjugation": null,
+      "semantic_domain": [
+        "movement"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "db919109-e4b9-4e23-938c-dd1abd314d32",
+      "strongs_number": "H792",
+      "lemma": "אִתַּי",
+      "transliteration": "ittay",
+      "definition": "with, together",
+      "part_of_speech": "preposition",
+      "usage_context": null,
+      "frequency": 13,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "it-tah-ee",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "preposition",
+        "relationship"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    },
+    {
+      "id": "df484f7f-2661-4b9d-987f-165ebda8df01",
+      "strongs_number": "H796",
+      "lemma": "אִתַּי",
+      "transliteration": "ittay",
+      "definition": "at that time, then",
+      "part_of_speech": "adverb",
+      "usage_context": null,
+      "frequency": 6,
+      "created_at": "2025-11-07T03:05:28.896112+00:00",
+      "updated_at": "2025-11-07T03:05:28.896112+00:00",
+      "phonetic": "it-tah-ee",
+      "gender": null,
+      "grammatical_number": null,
+      "state": null,
+      "stem": null,
+      "conjugation": null,
+      "semantic_domain": [
+        "time",
+        "narrative"
+      ],
+      "cognates": [],
+      "is_aramaic": true
+    }
+  ]
+}
