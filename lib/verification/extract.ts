@@ -97,6 +97,16 @@ const CONTRAST_FRAME = new RegExp(
 )
 
 /**
+ * `aiv-13`. "contrast X" names X as the word the verse does NOT use: Ephesians
+ * 4:24 writes "freshness rather than mere recency (contrast νέος, neos)". The
+ * marker must end immediately before the span (only a bracket or space
+ * between), which is what "contrast" does when it introduces the denied word;
+ * "the contrast between X and Y" is a different sentence shape and keeps its
+ * claims.
+ */
+const CONTRAST_LABEL = /(?:^|[^\p{L}\p{N}])(?:by\s+)?contrast\s+(?:with\s+)?[([]?\s*$/iu
+
+/**
  * `aiv-11`: the strict frame only matched when the marker ended immediately
  * before the word. Real prose puts the English gloss of the denied word
  * between them — "not merely the sanctuary (ναός)", "distinct from Hellenistic
@@ -111,12 +121,22 @@ const CONTRAST_FRAME = new RegExp(
  * is a five-word gap and keeps its claim, so the frame cannot silently swallow
  * an assertion.
  *
+ * `aiv-13` admits two more shapes, both of which the audit of the 2026-11-17
+ * warm found grading correct prose as false:
+ *
+ *  - "rather than the more common 'anger' (ὀργή)", "rather than the more common
+ *    ברית" — the comparison marker itself carries the denial, so "the more
+ *    common" is part of the marker rather than part of the gap;
+ *  - a quoted English gloss in the gap ("not merely 'clock time' (χρόνος)").
+ *    The quote characters belong to the gloss, not to the word, so they cannot
+ *    widen the window: the word count is unchanged.
+ *
  * "not only" is excluded from both frames: it affirms the word that follows,
  * so suppressing it would hide a real presence claim. "not … but" likewise
  * leaves the word after "but" checked.
  */
-const ENGLISH_GAP = String.raw`(?:\s+[A-Za-z][A-Za-z'’-]*){0,4}`
-const CONTRAST_MARKER = String.raw`(?:^|[^\p{L}\p{N}])(?:rather\s+than|instead\s+of|in\s+contrast(?:\s+to)?|as\s+opposed\s+to|chosen\s+over|preferred\s+over|distinct\s+from|not(?!\s+only\b))`
+const ENGLISH_GAP = String.raw`(?:\s+['"“‘]?[A-Za-z][A-Za-z'’-]*){0,4}`
+const CONTRAST_MARKER = String.raw`(?:^|[^\p{L}\p{N}])(?:rather\s+than|instead\s+of|in\s+contrast(?:\s+to)?|as\s+opposed\s+to|chosen\s+over|preferred\s+over|distinct\s+from|(?:(?:the|a)\s+)?more\s+common|not(?!\s+only\b))`
 const CONTRAST_GLOSS_FRAME = new RegExp(
   CONTRAST_MARKER + String.raw`(?:\s+[A-Za-z][A-Za-z'’-]*){0,2}\s*$`,
   'iu',
@@ -145,18 +165,34 @@ const DENIED_COMMA_CONNECTOR = /^[\s,]*,[\s,]*$/
  * presence here, and a wrong verse binding must not become a contradiction.
  */
 const VARIANT_BEFORE =
-  /(?:(?:some|other|several|a\s+few)\s+manuscripts?\s+(?:read|reads|have|omit|add)|textual\s+variant|the\s+variant)\b[^.;,]{0,40}$/iu
+  /(?:(?:some|other|several|a\s+few)\s+(?:ancient\s+)?(?:versions?|witnesses|manuscripts?)\s+(?:read|reads|have|omit|add)|textual\s+variant|the\s+variant)\b[^.;,]{0,40}$|textual\s+variant\b[^.;]{0,80}$/iu
 const ABSENCE_BEFORE =
-  /(?:without\s+(?:an?\s+)?explicit|no\s+explicit|there\s+is\s+no|not\s+(?:directly\s+)?in\s+this\s+verse|absent\s+from\s+this\s+verse)\b[^.;,]{0,40}$/iu
+  /(?:without\s+(?:an?\s+)?explicit|no\s+explicit|there\s+is\s+no|not\s+(?:directly\s+)?in\s+this\s+verse|absent\s+from\s+this\s+verse|omits?|does\s+not\s+use|never\s+uses|not\s+explicit\s+in\s+the\s+(?:greek|hebrew|aramaic|source|original)\s+text)\b[^.;,]{0,40}$/iu
 const ABSENCE_AFTER =
   /^[^.;]{0,80}\b(?:is\s+absent|does\s+not\s+(?:occur|appear)|is\s+not\s+(?:present|in\s+this\s+verse)|not\s+in\s+this\s+verse)\b/iu
 const IMPLIED_BEFORE =
   /(?:implied\s+(?:in|by)|implicit\s+in|language\s+implied\s+by)\b[^.;,]{0,40}$/iu
-const IMPLIED_AFTER = /^[^.;]{0,40}\b(?:implied\s+(?:in|by)|is\s+implied|language\s+implied\s+by)\b/iu
+const IMPLIED_AFTER = /^[^.;]{0,40}\b(?:implied\s+(?:in|by)|is\s+implied|language\s+implied\s+by|implied)\b/iu
 const OTHER_VERSE_BEFORE =
   /(?:^|[^\p{L}\p{N}])(?:in\s+the\s+(?:preceding|previous|following)\s+verse|(?:in\s+)?v(?:erse)?\.?\s*\d+|the\s+earlier\s+(?:command|occurrence|verse|saying)|following\s+in\s+v(?:erse)?\.?\s*\d+)\b[^.;]{0,30}$/iu
 const OTHER_VERSE_AFTER =
-  /^[^.;]{0,60}\b(?:in\s+the\s+(?:preceding|previous|following)\s+verse|in\s+v(?:erse)?\.?\s*\d+|following\s+in\s+v(?:erse)?\.?\s*\d+)\b/iu
+  /^[^.;]{0,60}\b(?:in\s+the\s+(?:preceding|previous|following)\s+verse|in\s+the\s+parallel\s+(?:accounts?|passages?|gospels?)|in\s+v(?:erse)?\.?\s*\d+|following\s+in\s+v(?:erse)?\.?\s*\d+)\b/iu
+
+/**
+ * `aiv-13`. Frames that name a span as a *repetition* — the construction itself,
+ * not a quotation: "the repetition of 'gift' (נָשֹׂא נִשָּׂא)", "The doubled
+ * 'heavens of heavens' (שְׁמֵי שְׁמֵי)", "two parallel expressions: … and 'bound
+ * a binding obligation' (אָסַר אִסָּר)". A Hebrew infinitive absolute or cognate
+ * accusative prints the root twice where the verse writes one inflected form,
+ * so the label describes the form rather than claiming the verse's spelling.
+ * Demanding a contiguous match would contradict prose that is correct.
+ */
+const REPETITION_BEFORE =
+  /(?:repetition\s+of|repetiti(?:on|ve)\b|repeated\s+(?:use\s+of|form\s+of|word)|repeats?\b|doubl(?:ed|ing)\b|parallel\s+expressions?|cognate\s+accusative)\b[^.;]{0,70}$/iu
+
+function namesRepetition(text: string, start: number): boolean {
+  return REPETITION_BEFORE.test(text.slice(Math.max(0, start - 140), start))
+}
 
 /** How much text before a span may hold a denial or scope marker. */
 const DENIAL_WINDOW = 120
@@ -182,12 +218,44 @@ const CONTRAST_WINDOW = 48
  * claimed to contain, so their spans are still checked.
  */
 const DERIVATION_FRAME = new RegExp(
-  String.raw`(?:^|[^\p{L}\p{N}])(?:derived?\s+from|derives?\s+from|compound(?:\s+intensive)?\s+(?:of|from)|cognate(?:\s+(?:noun|verb|adjective))?|same\s+root\s+as|root\s+of)\b[\s\S]{0,60}$`,
+  String.raw`(?:^|[^\p{L}\p{N}])(?:derived?\s+from|derives?\s+from|compound(?:\s+intensive)?\s+(?:of|from)|cognate(?:\s+(?:noun|verb|adjective))?|same\s+root\s+as|root\s+of|rooted\s+in|built\s+on|diminutive\s+of)\b[\s\S]{0,60}$`,
   'iu',
 )
 
+/**
+ * `aiv-13`. "from X" is a derivation when it is written as an aside: "(from
+ * θύω, 'to breathe hard')", "(χαρίζομαι, from χάρις 'grace')", "(פָרִים from
+ * פְּרִי)". The word named is the ancestor, not a word of the verse. The
+ * bracket, comma or preceding original-language word is what makes it an
+ * aside: "translated from Hebrew (רוּחַ קָדִים)" names the verse's own text and
+ * keeps its claim, and so does any "from" with no aside punctuation before it.
+ * An English word before "from" is deliberately not enough — "comes from",
+ * "differs from" and "apart from" are ordinary prose, not derivation.
+ */
+const DERIVATION_ASIDE =
+  /(?:[([]|,|[\p{Script=Hebrew}\p{Script=Greek}])\s*from\s*$/iu
+
 /** How much text before a span may hold the derivation marker. */
 const DERIVATION_WINDOW = 90
+
+/**
+ * `aiv-13`. Frames that name a word as a lexical *concept*, or as the reading
+ * of another tradition, rather than as a word of this verse:
+ *
+ *  - "the Masoretic pointing … with the vowels of אֱלֹהִים" (a qere/vowel note);
+ *  - "echoes the Septuagint's … 'good' (καλός)" (the LXX's wording);
+ *  - "the repeated use of μαρτυρέω/μαρτυρία (testify/testimony)" (a lexical
+ *    field named for its meaning);
+ *  - "ὅσιος denotes devoted piety" (a cognate being glossed, not quoted).
+ *
+ * Each is narrow: the qere frame needs the vowel/pointing phrase, the LXX frame
+ * needs the model's own bracket, the field frame needs "use of", and the gloss
+ * frame needs `denotes|means|signifies` immediately after the word.
+ */
+const CONCEPT_BEFORE =
+  /(?:vowels?\s+of|pointed\s+(?:as|with\s+the\s+vowels?\s+of)|qere|ketiv|read\s+as|(?:repeated|repetition\s+of\s+the)\s+(?:use|usage)\s+of)\s*['"“‘(]?\s*$/iu
+const SEPTUAGINT_BEFORE = /(?:Septuagint|LXX)(?:['’]s)?\b[^.;]{0,70}$/iu
+const GLOSS_AFTER = /^\s*(?:denotes|means|signifies|is\s+the\s+(?:adjective|noun|verb|cognate)\s+of)\b/iu
 
 /**
  * `aiv-12`. Frames that cite a word as a *lexeme* — the dictionary form a
@@ -235,7 +303,6 @@ function namesLexeme(text: string, span: { start: number }): boolean {
 function isParaphrase(text: string, span: { start: number }): boolean {
   return PARAPHRASE_FRAME.test(text.slice(Math.max(0, span.start - PARAPHRASE_WINDOW), span.start))
 }
-
 
 /**
  * Verbs that introduce a quotation. "Romans 3:24 says, …" and "John 1:2 reads
@@ -295,6 +362,7 @@ function namesContrastedWord(text: string, start: number, depth = 0): boolean {
   if (depth > 8) return false
   const before = clauseBefore(text, start, DENIAL_WINDOW)
   if (CONTRAST_FRAME.test(before.slice(-CONTRAST_WINDOW))) return true
+  if (CONTRAST_LABEL.test(before.slice(-CONTRAST_WINDOW))) return true
   if (CONTRAST_GLOSS_FRAME.test(before) || CONTRAST_PAREN_FRAME.test(before)) return true
   // A list continuation after a denied word: "rather than υἱοί (sons) or
   // παῖδες". The comma form is included because a model may write
@@ -328,11 +396,49 @@ function namesDerivationComponent(text: string, span: { start: number; end: numb
     before.lastIndexOf('! '),
     before.lastIndexOf('? '),
   )
-  if (DERIVATION_FRAME.test(before.slice(boundary + 1))) return true
+  const clause = before.slice(boundary + 1)
+  if (DERIVATION_FRAME.test(clause)) return true
+  if (DERIVATION_ASIDE.test(clause.slice(-24))) return true
   const after = text.slice(span.end, Math.min(text.length, span.end + 64))
   return (
     /^[^.;]{0,40}\b(?:is\s+a\s+prefix|prefix|in\s+both\s+verbs|derives?|is\s+the\s+same\s+root)\b/iu.test(after)
   )
+}
+
+/**
+ * `aiv-13`. Hebrew morphemes that are not words: a bare clitic, a pronominal
+ * suffix, or a letter named as a letter.
+ *
+ * The prose of the 2026-11-17 warm writes "the preposition בְּ", "the suffix
+ * 'his' (‑ו)", "the infinitive construct with ל", "this line begins with ב
+ * (beth)", and the model's own morpheme notation `וְ/שַׁלּוּם`. `scriptSpans`
+ * returns the morpheme as a one-token span, and the single-token branch read
+ * it as a presence claim about a word. It is not one: a one-consonant Hebrew
+ * span cannot be a word (every such token is a prefix), and a closed set of
+ * two-consonant bound forms covers the pronominal suffixes.
+ *
+ * Greek is untouched: Greek prepositions and particles are written as separate
+ * words, and "the preposition ἐν" is a real presence claim.
+ */
+const HEBREW_BOUND_FORMS = new Set(['ני', 'נו', 'כם', 'כנה', 'מו'])
+const MORPHEME_CATEGORY =
+  /(?:preposition|prefix|suffix|particle|letter|consonant|comparative|mater|matres|infinit(?:ive)?\s+construct\s+with|definite\s+article|direct[- ]object\s+marker)\s*['"“”‘’(\-–—]?\s*$/iu
+
+/** Is this one written item a bound morpheme rather than a word? */
+function isMorphemeToken(script: Script | null, text: string): boolean {
+  if (script !== 'hebrew') return false
+  const tokens = tokensForScript('hebrew', text)
+  if (tokens.length !== 1) return false
+  return tokens[0].length <= 1 || HEBREW_BOUND_FORMS.has(tokens[0])
+}
+
+function isBoundMorpheme(text: string, span: ScriptSpan): boolean {
+  if (span.script !== 'hebrew') return false
+  if (isMorphemeToken(span.script, span.text)) return true
+  const before = text[span.start - 1] ?? ''
+  const after = text[span.end] ?? ''
+  if (before === '/' || before === '-' || before === '‑' || after === '/' || after === '-') return true
+  return MORPHEME_CATEGORY.test(text.slice(Math.max(0, span.start - 48), span.start))
 }
 
 /**
@@ -341,6 +447,7 @@ function namesDerivationComponent(text: string, span: { start: number; end: numb
  * presence claim was made, so none is extracted.
  */
 function namesDeniedOrElsewhere(text: string, span: { start: number; end: number }): boolean {
+  if (namesRepetition(text, span.start)) return true
   if (namesContrastedWord(text, span.start)) return true
   if (namesDerivationComponent(text, span)) return true
   const before = clauseBefore(text, span.start, DENIAL_WINDOW)
@@ -348,12 +455,23 @@ function namesDeniedOrElsewhere(text: string, span: { start: number; end: number
     VARIANT_BEFORE.test(before) ||
     ABSENCE_BEFORE.test(before) ||
     IMPLIED_BEFORE.test(before) ||
+    CONCEPT_BEFORE.test(before) ||
     OTHER_VERSE_BEFORE.test(text.slice(Math.max(0, span.start - DENIAL_WINDOW), span.start))
   ) {
     return true
   }
+  // The Septuagint frame needs the model's own bracket (or "reads/renders"
+  // after the tradition's name), so a bare "like the Septuagint, λόγος" keeps
+  // its claim.
+  const inBracket = '(['.includes(text[span.start - 1] ?? '')
+  if (inBracket && SEPTUAGINT_BEFORE.test(before)) return true
   const after = text.slice(span.end, Math.min(text.length, span.end + 80))
-  return ABSENCE_AFTER.test(after) || IMPLIED_AFTER.test(after) || OTHER_VERSE_AFTER.test(after)
+  if (ABSENCE_AFTER.test(after) || IMPLIED_AFTER.test(after) || OTHER_VERSE_AFTER.test(after)) {
+    return true
+  }
+  // A word being glossed ("ὅσιος denotes devoted piety") is not asserted to be
+  // written here; only the narrow gloss verbs count.
+  return GLOSS_AFTER.test(after)
 }
 
 function idFactory() {
@@ -380,19 +498,52 @@ function nonEmptyString(value: unknown): string | null {
  * quote wins ("… Ἐν ἀρχῇ …" (John 1:1)); otherwise the nearest preceding
  * citation in the same field is used. Beyond 240 characters the association is
  * too weak to call the quote a claim about that verse.
+ *
+ * `aiv-13` adds two limits, both because the binder was attaching quotations to
+ * the verse the prose *compares* with:
+ *
+ *  - a following citation must actually frame the quotation (`quotationFrame`);
+ *    "(cf. Exodus 14:21)" and "echoes the language of Joshua 3:15" cite a
+ *    parallel, they do not claim the words are there;
+ *  - a preceding citation must be in the same sentence. A citation in the
+ *    previous sentence belongs to that sentence's point, and binding across the
+ *    boundary is what sent Luke 7:49's ἀφίησιν ἁμαρτίας to Luke 8:25.
  */
 function bindCitation(
+  text: string,
   span: { start: number; end: number },
   citations: ReturnType<typeof extractCitations>,
+  requireFrame = true,
 ): ReturnType<typeof extractCitations>[number] | null {
   const following = citations
     .filter((citation) => citation.start >= span.end - 2)
     .sort((a, b) => a.start - b.start)[0]
-  if (following && following.start - span.end <= 120) return following
+  if (
+    following &&
+    following.start - span.end <= 120 &&
+    (!requireFrame || quotationFrame(text, span, following))
+  ) {
+    return following
+  }
+  // A citation the prose names first and then quotes ("John 1:2 repeats the
+  // same opening: Ἐν ἀρχῇ ἦν ὁ λόγος") is the attribution even when prose sits
+  // between it and the span: the sentence names its source before quoting it.
+  // The frame requirement is for the citation *after* the span, where a nearby
+  // reference is as likely to be a parallel as the source.
   const preceding = citations
     .filter((citation) => citation.end <= span.start)
     .sort((a, b) => b.end - a.end)[0]
-  if (preceding && span.start - preceding.end <= 240) return preceding
+  if (preceding && span.start - preceding.end <= 240) {
+    const between = text.slice(preceding.end, span.start)
+    const boundary = Math.max(
+      between.lastIndexOf('. '),
+      between.lastIndexOf('! '),
+      between.lastIndexOf('? '),
+      between.lastIndexOf(';'),
+      between.lastIndexOf('\n'),
+    )
+    if (boundary === -1) return preceding
+  }
   return null
 }
 
@@ -473,7 +624,12 @@ export function quoteClaims(
     // word is not a Greek word the model asserted; reading it produced the
     // Mark 16:10 claim that "σιν" is absent from the verse.
     if (span.start > 0 && /[A-Za-z]/.test(text[span.start - 1])) continue
-    const citation = bindCitation(span, citations)
+    // A single word followed by a citation asserts that the *word* is in that
+    // verse ("ἐγένετο ('came to be') used for created things (John 1:3)"), and
+    // the prose between them is the gloss, so the lexical branch keeps the
+    // loose binding. A quotation has to be framed by the citation; see
+    // `bindCitation`.
+    const citation = bindCitation(text, span, citations, tokens.length > 1)
     const ref = citation ? `${citation.book} ${citation.chapter}:${citation.verse}` : defaultRef
     const framed = citation ? quotationFrame(text, span, citation) : false
     // `aiv-11`: a comma-separated list of short original-language items is the
@@ -513,6 +669,9 @@ export function quoteClaims(
       // being claimed to contain; the hyphen is the model's own notation, so
       // there is no presence claim to check.
       if (text[span.end] === '-') continue
+      // `aiv-13`: a Hebrew clitic, suffix or letter is a morpheme, not a word
+      // ("the preposition בְּ", "the suffix 'his' (‑ו)", `וְ/שַׁלּוּם`).
+      if (isBoundMorpheme(text, span)) continue
       // A word named inside a contrast frame is named in order to deny it is
       // the word used. No presence claim was made, so none is extracted. The
       // same rule covers a component, a textual variant, an explicitly absent
@@ -542,6 +701,17 @@ export function quoteClaims(
       })
       continue
     }
+    // `aiv-13`: the denial/absence frames were consulted only for a single
+    // token, so a denied *quotation* ("rather than the more common ὁ θεὸς εἷς
+    // ἐστιν", Mark 12:32) was checked as an assertion. The frames are about the
+    // sentence, not the token count. A span the model wrote with its own
+    // ellipsis is exempt: `οὐ...ἀλλά` is the construction being named, and the
+    // contrast marker in front of it ("uses stark contrast (οὐ...ἀλλά)")
+    // introduces it rather than denying it. A span the sentence has already
+    // attributed to a citation is also exempt: "John 1:2 repeats the same
+    // opening: Ἐν ἀρχῇ ἦν ὁ λόγος" claims the words occur in John 1:2, and the
+    // frame word ("repeats") is what the claim is about, not a denial of it.
+    if (!citation && !ELLIPSIS.test(span.text) && namesDeniedOrElsewhere(text, span)) continue
     claims.push({
       id: nextId(field, 'quote-occurrence'),
       surface,
@@ -669,7 +839,9 @@ function wordStudyClaims(
   const declaresAbsence = [study.definition, study.significance, study.contextualMeaning]
     .some(
       (value) =>
-        typeof value === 'string' && /\bnot\s+(?:directly\s+)?in\s+this\s+verse\b/i.test(value),
+        typeof value === 'string' &&
+        (/\bnot\s+(?:directly\s+)?in\s+this\s+verse\b/i.test(value) ||
+          /\bnot\s+explicit\s+in\s+the\s+(?:greek|hebrew|aramaic|source|original)\s+text\b/i.test(value)),
     )
   if (declaresAbsence) {
     warnings.push(
@@ -695,10 +867,21 @@ function wordStudyClaims(
     // delimiter, so each alternative is checked as its own claim. Reading the
     // pair as a single span contradicted a true statement for the word between
     // them.
-    const alternatives = form
+    // `aiv-13`: a slash is also how a bound form is written — `סְבָבוּ/נִי`
+    // (suffix), `כַ/כָּחֶלֶב` (prefix). Splitting there invented a one-letter
+    // "word" and a bare suffix both asserted against the verse. A side that is
+    // a bound morpheme is notation, not an alternative, so it is dropped; the
+    // remaining sides are still checked as separate claims.
+    const rawAlternatives = form
       .split(/\s*\/\s*/)
       .map((alternative) => alternative.trim())
       .filter((alternative) => alternative.length > 0)
+    const splitScript = scriptOfText(form)
+    const wholeAlternatives =
+      rawAlternatives.length > 1
+        ? rawAlternatives.filter((alternative) => !isMorphemeToken(splitScript, alternative))
+        : rawAlternatives
+    const alternatives = wholeAlternatives.length > 0 ? wholeAlternatives : [form]
     for (const alternative of alternatives.length > 0 ? alternatives : [form]) {
       const script = scriptOfText(alternative)
       const start = rawWord ? Math.max(0, rawWord.indexOf(alternative)) : 0

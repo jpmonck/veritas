@@ -31,6 +31,17 @@ export interface CitationSpan {
 const CANONICAL_BOOKS = new Set(Object.values(BOOK_NAMES))
 
 /**
+ * `aiv-13`. A language label can sit in the citation position and name a
+ * textual tradition rather than a book: "as in Hebrew 60:7" means the Hebrew
+ * Psalter's Psalm 60:7, the source of Psalm 108:8. `nearBookName` read it as a
+ * one-edit misspelling of Hebrews and contradicted a correct note. A label is
+ * dropped, not resolved: the tradition's numbering is not the canon's, so
+ * there is no verse here to check. `Hebrews` itself is a canonical book and is
+ * never dropped (it is not in this set).
+ */
+const LANGUAGE_LABEL = /^(?:hebrew|greek|aramaic|latin|syriac|vulgate|lxx|septuagint)$/i
+
+/**
  * A book-shaped phrase followed by chapter:verse. The phrase may be up to three
  * capitalised words to admit "Song of Songs"; the leading words are trimmed
  * until a real book is found, so "See Isaiah 53:5" resolves to Isaiah.
@@ -106,6 +117,9 @@ export function extractCitations(text: string): CitationSpan[] {
       }
     }
     if (!resolved) {
+      // A language label is a tradition, not a book (see `LANGUAGE_LABEL`).
+      const assertedWord = words[words.length - 1] ?? ''
+      if (LANGUAGE_LABEL.test(assertedWord) && !CANONICAL_BOOKS.has(canonicalBook(assertedWord))) continue
       const near = nearBookName(words[words.length - 1])
       if (!near) continue
       const raw = full

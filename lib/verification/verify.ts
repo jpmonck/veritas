@@ -122,6 +122,14 @@ function normaliseForm(script: Script, value: string): string {
 const COMPRESSED_CITATION_MAX_TOKENS = 3
 
 /**
+ * `aiv-13`. How many words of an unframed quotation may be resolved one at a
+ * time to decide whether the verse under study carries them. Above this the
+ * claim is not a phrase the binder could plausibly have attached to the wrong
+ * verse, and the lookups are not worth their latency.
+ */
+const ECHO_MAX_TOKENS = 8
+
+/**
  * Only prose names a construction. A `word` field is the study's subject, so a
  * phrase there is a quotation of the verse's text however short it is — the
  * John 1:39 `ὥρα δεκάτη` case must stay a quotation and be removed from the
@@ -157,13 +165,93 @@ function isCompressedReference(analysis: QuoteAnalysis, claim: QuoteClaim, scrip
  */
 const CONSTRUCTION_MAX_PARTS = 4
 
-function isConstructionLabel(analysis: QuoteAnalysis, claim: QuoteClaim, script: Script): boolean {
+/**
+ * `aiv-13`. A discontinuous quotation whose words are the verse's own, in the
+ * verse's own order, with verse words elided exactly where the model wrote its
+ * own ellipsis: Mark 9:47's "καλόν ἐστιν... ἢ" for καλόν σέ ἐστιν … ἢ. The
+ * model marked the discontinuity itself and kept the order, so the span names
+ * the construction rather than misquoting it.
+ *
+ * A reordering stays contradicted, which is what separates this from "every
+ * word occurs somewhere": John 1:35's "τῶν αὐτοῦ...μαθητῶν" reverses the
+ * verse's τῶν μαθητῶν αὐτοῦ and is not a subsequence of it.
+ */
+function isDiscontinuousCompression(
+  analysis: QuoteAnalysis,
+  claim: QuoteClaim,
+  script: Script,
+  verseTokens: string[],
+): boolean {
+  if (analysis.status !== 'scrambled' && analysis.status !== 'dropped') return false
+  if (analysis.missing.length > 0) return false
+  if (!DISCONTINUOUS.test(claim.quote)) return false
+  const tokens = tokensForScript(script, claim.quote)
+  if (tokens.length < 2) return false
+  return isSubsequence(tokens, verseTokens)
+}
+
+/** Are `needle`'s tokens an in-order subsequence of `haystack`? */
+function isSubsequence(needle: string[], haystack: string[]): boolean {
+  let index = 0
+  for (const token of haystack) {
+    if (token === needle[index]) index += 1
+    if (index === needle.length) return true
+  }
+  return index === needle.length
+}
+
+/**
+ * `aiv-13`. Exactly two words the verse writes in the other order and nothing
+ * else: Luke 7:49's "ἀφίησιν ἁμαρτίας" for ἁμαρτίας ἀφίησιν. The model named
+ * the verse's two words; the order is the phrase's, and a two-word phrase
+ * carries no order of its own in prose.
+ *
+ * The reversal must be *contiguous* in the verse, so "θεωρήσῃ θάνατον" for
+ * θάνατον οὐ μὴ θεωρήσῃ (John 8:51) stays contradicted: the verse's words are
+ * not adjacent, and the model's phrase misstates that clause.
+ */
+function isReversedPair(
+  analysis: QuoteAnalysis,
+  claim: QuoteClaim,
+  script: Script,
+  verseTokens: string[],
+): boolean {
+  if (analysis.status !== 'scrambled') return false
+  if (analysis.missing.length > 0) return false
+  const tokens = tokensForScript(script, claim.quote)
+  if (tokens.length !== 2) return false
+  return contiguousOffset(verseTokens, [tokens[1], tokens[0]]) !== null
+}
+
+function isConstructionLabel(
+  analysis: QuoteAnalysis,
+  claim: QuoteClaim,
+  script: Script,
+  verseTokens: string[],
+): boolean {
   if (analysis.status !== 'scrambled') return false
   if (analysis.missing.length > 0) return false
   if (!DISCONTINUOUS.test(claim.quote)) return false
   const runs = splitRuns(script, claim.quote)
   if (runs.length < 2 || runs.length > CONSTRUCTION_MAX_PARTS) return false
-  return runs.every((run) => run.length === 1)
+  // `aiv-14`. A run may be longer than one word and still name a construction —
+  // but only when it is the verse's own contiguous phrase, reordered. Luke
+  // 4:40's "ἑνὶ ἑκάστῳ... ἐπιτιθεὶς τὰς χεῖρας" is the verse's τὰς χεῖρας
+  // ἐπιτιθεὶς with the participle fronted. A span whose words are scattered
+  // across the verse ("τῶν αὐτοῦ...μαθητῶν" for τῶν μαθητῶν αὐτοῦ) is a
+  // misquotation, not a construction, and stays contradicted.
+  return runs.every((run) => run.length === 1 || isPermutationOfWindow(run, verseTokens))
+}
+
+/** Is `run` a permutation of a contiguous window of `verseTokens`? */
+function isPermutationOfWindow(run: string[], verseTokens: string[]): boolean {
+  if (run.length > verseTokens.length) return false
+  const sorted = [...run].sort().join('\u0000')
+  for (let start = 0; start + run.length <= verseTokens.length; start += 1) {
+    const window = verseTokens.slice(start, start + run.length)
+    if ([...window].sort().join('\u0000') === sorted) return true
+  }
+  return false
 }
 
 /**
@@ -748,6 +836,23 @@ export class ClaimVerifier {
             evidence: `quotation belongs to ${this.options.reference}, not ${claim.ref}, which the text frames as its source`,
           }
         }
+        // `aiv-13`. The same binding, with the verse's own inflection. Psalms
+        // 108:11 quotes the lemma יָצָא where the verse writes תֵּצֵא, and Mark
+        // 9:10 quotes ὁ λόγος where 9:9 writes τὸν λόγον; a contiguous rescue
+        // cannot see either. Every word the model printed is carried by the
+        // verse under study under the same entry, so the binding is not
+        // established and the claim is unresolved — never supported, since the
+        // verse the prose names was not checked.
+        if (!claim.framed && (await this.quoteEchoedBy(claim, current, script))) {
+          return {
+            claim,
+            verdict: 'unresolved',
+            check: 'weak',
+            oracle: 'lexicon',
+            action: 'keep',
+            evidence: `every word of the quotation is carried by ${this.options.reference} in another inflection or order, not by ${claim.ref}; the citation binding is not established`,
+          }
+        }
       }
       if (analysis.status === 'dropped' || analysis.status === 'scrambled') {
         // Same rule as the bound branch: a short in-order citation whose words
@@ -766,7 +871,7 @@ export class ClaimVerifier {
               'rather than quoting the verse',
           }
         }
-        if (isConstructionLabel(analysis, claim, script)) {
+        if (isConstructionLabel(analysis, claim, script, verseTokens)) {
           return {
             claim,
             verdict: 'unresolved',
@@ -776,6 +881,26 @@ export class ClaimVerifier {
             evidence:
               `the ellipsis-joined words all occur in ${claim.ref}; the span names a construction, ` +
               'and its order is the construction\u2019s rather than the verse\u2019s',
+          }
+        }
+        if (isDiscontinuousCompression(analysis, claim, script, verseTokens)) {
+          return {
+            claim,
+            verdict: 'unresolved',
+            check: 'weak',
+            oracle: 'occurrences',
+            action: 'keep',
+            evidence: `every word of the ellipsis-joined span occurs in ${claim.ref} in this order, with verse words elided where the model wrote the ellipsis; the span names the construction rather than quoting the verse`,
+          }
+        }
+        if (isReversedPair(analysis, claim, script, verseTokens)) {
+          return {
+            claim,
+            verdict: 'unresolved',
+            check: 'weak',
+            oracle: 'occurrences',
+            action: 'keep',
+            evidence: `${claim.ref} writes the two words of the span in the other order; the words are the verse's own and the order carries no claim`,
           }
         }
         return {
@@ -843,7 +968,7 @@ export class ClaimVerifier {
             'rather than quoting the verse',
         }
       }
-      if (isConstructionLabel(analysis, claim, script)) {
+      if (isConstructionLabel(analysis, claim, script, verseTokens)) {
         return {
           claim,
           verdict: 'unresolved',
@@ -853,6 +978,26 @@ export class ClaimVerifier {
           evidence:
             `the ellipsis-joined words all occur in ${claim.ref}; the span names a construction, ` +
             'and its order is the construction\u2019s rather than the verse\u2019s',
+        }
+      }
+      if (isDiscontinuousCompression(analysis, claim, script, verseTokens)) {
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'weak',
+          oracle: 'supplied',
+          action: 'keep',
+          evidence: `every word of the ellipsis-joined span occurs in ${claim.ref} in this order, with verse words elided where the model wrote the ellipsis; the span names the construction rather than quoting the verse`,
+        }
+      }
+      if (isReversedPair(analysis, claim, script, verseTokens)) {
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'weak',
+          oracle: 'supplied',
+          action: 'keep',
+          evidence: `${claim.ref} writes the two words of the span in the other order; the words are the verse's own and the order carries no claim`,
         }
       }
       return {
@@ -1008,6 +1153,190 @@ export class ClaimVerifier {
     return { state: 'resolved', strongs: only.strongs, lemma: only.lemma, occurrences }
   }
 
+  /**
+   * `aiv-13`. Is every word of an unframed quotation carried by the verse under
+   * study, allowing the inflection the verse actually writes?
+   *
+   * Identity comes from the corpus's filing (`corpusLexeme`), one lookup per
+   * token, so ἀγαπάω cannot stand for ἀγάπῃ and τελώνης cannot stand for
+   * τελώνιον. A token the index cannot place makes the answer false: the rescue
+   * must not fire on a word nobody can identify.
+   */
+  private async quoteEchoedBy(
+    claim: QuoteClaim,
+    current: CurrentVerse,
+    script: Script,
+  ): Promise<boolean> {
+    const quoted = tokensForScript(script, claim.quote)
+    if (!quoted.length || quoted.length > ECHO_MAX_TOKENS) return false
+    const evidence = await this.getVerse(current.book, current.chapter, current.verse, this.options.language)
+    if (!evidence || !evidence.tokens.length) return false
+    const verseForms = evidence.tokens.map((token) => normaliseForm(script, token.form))
+    const missing = multisetContainment(quoted, verseForms).missing
+    if (!missing.length) return true
+    for (const entry of missing) {
+      const lexeme = await this.corpusLexeme(this.options.language, entry.token)
+      const entries =
+        lexeme.state === 'resolved'
+          ? [{ strongs: lexeme.strongs, lemma: lexeme.lemma }]
+          : lexeme.state === 'ambiguous'
+            ? lexeme.entries
+            : []
+      if (!this.studyVerseEntry(entries, script)) return false
+    }
+    return true
+  }
+
+  /**
+   * `aiv-13`. The entry the verse under study carries, when exactly one entry
+   * fits.
+   *
+   * Strong's numbers decide first: they are what the corpus files a token
+   * under, and two different entries can share a consonantal lemma (H5375
+   * נָשָׂא, H5377 and H5378 both normalise to נשא), so a lemma match alone
+   * cannot tell them apart. The lemma is consulted only when no entry matches
+   * by number. Two entrants in either pass leave the reading unattributable and
+   * the caller keeps its contradiction.
+   */
+  private studyVerseEntry(
+    entries: Array<{ strongs: string | null; lemma: string | null }>,
+    script: Script,
+    tokens: VerseToken[] = this.options.tokens,
+  ): { entry: (typeof entries)[number]; carrier: VerseToken } | null {
+    for (const test of ['strongs', 'lemma'] as const) {
+      const found = entries
+        .map((entry) => ({
+          entry,
+          carrier:
+            test === 'strongs'
+              ? tokens.find(
+                  (token) =>
+                    !!entry.strongs &&
+                    !!token.strongs &&
+                    strongsBase(token.strongs) === strongsBase(entry.strongs),
+                )
+              : tokens.find(
+                  (token) =>
+                    !!entry.lemma && !!token.lemma && formsMatch(script, token.lemma, entry.lemma),
+                ),
+        }))
+        .filter((row): row is { entry: (typeof entries)[number]; carrier: VerseToken } => !!row.carrier)
+      if (found.length === 1) return found[0]
+      if (found.length > 1) return null
+    }
+    return null
+  }
+
+  /**
+   * `aiv-13`. The adjacent verse that carries the entry, for the Hebrew and
+   * Aramaic corpora whose verse numbering shifts against the English one (the
+   * Psalms and Daniel especially). The quote path has made this allowance since
+   * `aiv-5`; a lexical claim is offered the same benefit of the doubt, and only
+   * as `unresolved` — never as a pass, and never for Greek, which has no such
+   * shift.
+   */
+  private async adjacentVerseEntry(
+    entries: Array<{ strongs: string | null; lemma: string | null }>,
+    script: Script,
+  ): Promise<{ entry: (typeof entries)[number]; carrier: VerseToken; verse: number } | null> {
+    if (!this.current || this.options.language === 'greek') return null
+    for (const offset of [-1, 1]) {
+      const verse = this.current.verse + offset
+      if (verse < 1) continue
+      const evidence = await this.getVerse(this.current.book, this.current.chapter, verse, this.options.language)
+      if (!evidence || !evidence.tokens.length) continue
+      const found = this.studyVerseEntry(entries, script, evidence.tokens)
+      if (found) return { ...found, verse }
+    }
+    return null
+  }
+
+  /**
+   * `aiv-13`. Is this failed form claim about the verse under study after all?
+   *
+   * A bare form that resolves to an entry that verse carries was asserted
+   * against the wrong verse or in the wrong inflection — Psalms 92:14 writes
+   * גּוֹיִם for the verse's בַּגּוֹיִם, Luke 5:27 τελῶναι for τελώνην. The
+   * resolution goes through the corpus's index, never through a shared stem, so
+   * a different lexeme still contradicts: ἀγαπάω is G25 and ἀγάπῃ G26,
+   * τελώνης G5057 and τελώνιον G5058, λέγω G3004 and λόγος G3056, and τίθειται
+   * is in no entry at all.
+   *
+   * Hebrew homographs need one more step. `צָרָה` is filed under three entries
+   * (H6862, H6887, H6869), so the corpus answers `ambiguous`; the claim is
+   * still about this verse when exactly one of those entries is carried here.
+   *
+   * What the policy concedes is grade, not claim: the written form is still not
+   * in the verse, so the verdict is unresolved with a weak check, never
+   * supported.
+   */
+  private async formScopedToStudyVerse(
+    claim: LexicalClaim,
+    script: Script,
+    form: string,
+  ): Promise<ClaimResult | null> {
+    const lexeme = await this.corpusLexeme(claim.language, form)
+    const entries =
+      lexeme.state === 'resolved'
+        ? [{ strongs: lexeme.strongs, lemma: lexeme.lemma }]
+        : lexeme.state === 'ambiguous'
+          ? lexeme.entries
+          : []
+    if (!entries.length) {
+      // `aiv-14`. The corpus's form index is a written-form index, so a plural
+      // or suffixed headword the canon spells differently — מִשְׁבָּרִים for
+      // מִשְׁבָּרֶיךָ, אֵימֶיךָ for אֵמֶיךָ — is filed under nothing at all. The
+      // occurrence rows still show the verse carrying the word. The existing
+      // clitic-tolerant comparison is the identity test here, and it may only
+      // withhold a contradiction: the written form is still not in the verse,
+      // so the best grade remains unresolved with a weak check. Greek compares
+      // segments exactly, so ἀγαπάω/ἀγάπη, λέγω/λόγος, τελώνης/τελώνιον and
+      // τίθειται/τέθειται are untouched.
+      const weak = weakSegmentMatch(
+        script,
+        form,
+        this.options.tokens.map((token) => token.form),
+      )
+      if (!weak) return null
+      return {
+        claim,
+        verdict: 'unresolved',
+        check: 'weak',
+        oracle: 'occurrences',
+        action: 'keep',
+        evidence: `${form} is not in the corpus index and is not a written token of ${claim.verse}, but ${this.options.reference} carries ${weak}, which matches it once clitics are ignored; identity is not adjudicable`,
+      }
+    }
+    const carried = this.studyVerseEntry(entries, script)
+    if (!carried) {
+      const adjacent = await this.adjacentVerseEntry(entries, script)
+      if (!adjacent || !this.current) return null
+      const note = [(adjacent.entry.lemma ?? '').trim(), adjacent.entry.strongs ? `(${adjacent.entry.strongs})` : '']
+        .filter(Boolean)
+        .join(' ')
+      return {
+        claim,
+        verdict: 'unresolved',
+        check: 'weak',
+        oracle: 'lexicon',
+        action: 'keep',
+        evidence: `${form} is not a written token of ${claim.verse}; the corpus files it under ${note}, which ${this.current.book} ${this.current.chapter}:${adjacent.verse} carries as ${adjacent.carrier.form}, so the citation may use another versification`,
+      }
+    }
+    const { entry, carrier } = carried
+    const label = [(entry.lemma ?? '').trim(), entry.strongs ? `(${entry.strongs})` : '']
+      .filter(Boolean)
+      .join(' ')
+    return {
+      claim,
+      verdict: 'unresolved',
+      check: 'weak',
+      oracle: 'lexicon',
+      action: 'keep',
+      evidence: `${form} is not a written token of ${claim.verse}; the corpus files it under ${label}, which ${this.options.reference} carries as ${carrier.form}, so the claim is about the verse under study and only its written form differs`,
+    }
+  }
+
   private async checkLexical(claim: LexicalClaim): Promise<ClaimResult> {
     if (!claim.verse) {
       return {
@@ -1109,6 +1438,18 @@ export class ClaimVerifier {
             evidence: this.suppliedEchoEvidence(script, form, claim.verse),
           }
         }
+        // `aiv-13`. A bare form that resolves to an entry the verse under study
+        // carries was asserted against the wrong verse or in the wrong
+        // inflection — Psalms 92:14 writes גּוֹיִם for the verse's בַּגּוֹיִם,
+        // Luke 5:27 τελῶναι for τελώνην. The resolution goes through the
+        // corpus's index, never through a shared stem, so a different lexeme
+        // still contradicts: ἀγαπάω is G25 and ἀγάπῃ G26, τελώνης G5057 and
+        // τελώνιον G5058, λέγω G3004 and λόγος G3056, and τίθειται is in no
+        // entry at all. What the policy *does* concede is grade, not claim: the
+        // written form is still not in the verse, so the verdict is unresolved
+        // with a weak check, never supported.
+        const scoped = await this.formScopedToStudyVerse(claim, script, form)
+        if (scoped) return scoped
         return {
           claim,
           verdict: 'contradicted',
@@ -1174,6 +1515,8 @@ export class ClaimVerifier {
             evidence: `the corpus files ${form} under ${entry}; ${claim.verse} carries ${carriers[0].form}, which the same entry files`,
           }
         }
+        const scoped = await this.formScopedToStudyVerse(claim, script, form)
+        if (scoped) return scoped
         return {
           claim,
           verdict: 'contradicted',

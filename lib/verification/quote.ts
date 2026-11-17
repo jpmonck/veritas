@@ -316,7 +316,38 @@ export function weakSegmentMatch(script: Script, form: string, verseForms: strin
   }
   const targetSkeleton = skeleton(form)
   if (targetSkeleton.length < 3) return null
+  // `aiv-14`. The plural endings are morphology, not identity: the corpus files
+  // מִשְׁבָּרִים under the same word as the verse's מִשְׁבָּרֶיךָ, and the
+  // skeleton comparison cannot see it because the endings differ (…ים / …יך).
+  const bare = (value: string): string => value.replace(/(?:ים|ות)$/u, '')
   for (const verseForm of verseForms) {
+    // The occurrence rows split a written word at its morpheme boundaries
+    // (`וּ/תְנֵ֥/ם`, `אֵמֶ֣י/ךָ`), so the final radical can sit in its own
+    // segment. Test the whole word first, then the segments: a suffix split
+    // off is still part of the word the verse writes.
+    const joined = normaliseForScript(script, verseForm.split('/').join(''))
+    if (joined === target) return verseForm
+    if (script !== 'greek') {
+      const joinedSkeleton = skeleton(verseForm.split('/').join(''))
+      if (
+        joinedSkeleton.length >= 3 &&
+        (joinedSkeleton.includes(targetSkeleton) || targetSkeleton.includes(joinedSkeleton))
+      ) {
+        return verseForm
+      }
+      // Plural endings differ while the word does not (…ים for …יך): compare the
+      // skeletons with the endings removed, and only when both are still long
+      // enough to carry identity.
+      const bareTarget = bare(targetSkeleton)
+      const bareJoined = bare(joinedSkeleton)
+      if (
+        bareTarget.length >= 3 &&
+        bareJoined.length >= 3 &&
+        (bareJoined.includes(bareTarget) || bareTarget.includes(bareJoined))
+      ) {
+        return verseForm
+      }
+    }
     for (const segment of verseForm.split('/')) {
       const normalized = normaliseForScript(script, segment)
       if (normalized === target) return verseForm

@@ -18,7 +18,14 @@
  *
  * Usage:
  *   node node_modules/tsx/dist/cli.mjs scripts/aiv-contradiction-triage.ts \
- *     [--partial-sample=10] [--json=/tmp/aiv-triage.json]
+ *     [--partial-sample=10] [--json=/tmp/aiv-triage.json] [--ids-file=/tmp/ids.json]
+ *
+ * `--ids-file` pins the row set by primary key. The anon role carries a 3s
+ * `statement_timeout`, and `cached_translations` has no index on `created_at`
+ * or on the `metadata->verification->>status` path, so the status scan below
+ * now times out before it returns a page. An id list (obtained read-only, for
+ * instance from the Supabase MCP `execute_sql`) is fetched through the primary
+ * key index instead: same read-only, zero-spend rails, same output shape.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -69,6 +76,7 @@ function arg(name: string): string | null {
 
 const PARTIAL_SAMPLE = Number(arg('partial-sample') ?? 10)
 const JSON_PATH = resolve(process.cwd(), arg('json') ?? '/tmp/aiv-contradiction-triage.json')
+const IDS_FILE = arg('ids-file')
 
 /** The full-canon warm's own creation window, measured from its record. */
 const WINDOW = { from: '2026-11-17T06:30:00Z', to: '2026-11-17T08:00:00Z' }
@@ -120,6 +128,23 @@ async function fetchStatus(client: any, status: string): Promise<Row[]> {
   return rows
 }
 
+/** The pinned row set, read through the primary key so the 3s anon timeout holds. */
+async function fetchByIds(client: any, ids: string[]): Promise<Row[]> {
+  const rows: Row[] = []
+  const CHUNK = 50
+  for (let from = 0; from < ids.length; from += CHUNK) {
+    const { data, error } = await client
+      .from('cached_translations')
+      .select(COLUMNS)
+      .in('id', ids.slice(from, from + CHUNK))
+      .order('reference')
+    if (error) throw new Error(`ids chunk ${from}: ${error.message}`)
+    rows.push(...((data ?? []) as Row[]))
+  }
+  rows.sort((a, b) => a.reference.localeCompare(b.reference))
+  return rows
+}
+
 /** The prose field a claim was extracted from, or the word-study object. */
 function fieldContext(row: Row, field: string): unknown {
   const insight = field.match(/^insights\[(\d+)\]$/)
@@ -151,8 +176,9 @@ async function main(): Promise<void> {
   const oracle = verification.createSupabaseOracle(client)
   if (!oracle) throw new Error('could not build the read-only oracle')
 
-  const contradicted = await fetchStatus(client, 'contradicted')
-  const partialAll = await fetchStatus(client, 'partial')
+  const pinned = IDS_FILE ? (JSON.parse(readFileSync(resolve(IDS_FILE), 'utf8')) as string[]) : null
+  const contradicted = pinned ? await fetchByIds(client, pinned) : await fetchStatus(client, 'contradicted')
+  const partialAll = pinned ? [] : await fetchStatus(client, 'partial')
   const partialStride = partialAll.filter((_, index) => index % Math.max(1, Math.floor(partialAll.length / PARTIAL_SAMPLE)) === 0)
   const partial = partialStride.slice(0, PARTIAL_SAMPLE)
 
