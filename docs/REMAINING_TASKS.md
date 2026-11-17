@@ -284,12 +284,34 @@ paths, `upsert: false` upload tickets, owner-scoped RLS plus explicit
 `.eq('user_id', ...)`, and 120-second signed playback URLs. Every route is
 authenticated (401 anonymously) and durably rate-limited.
 
-Known residual: `audio_status` never flips to `missing` on its own, so audio
-removed out-of-band (lifecycle rule, manual cleanup) still shows Listen and
-answers 503 "temporarily unavailable" — implying a transient outage rather than
-permanent loss. There is also no sweeper for abandoned `pending` reservations.
+Known residual, assessed 2026-11-18 and deliberately **not** implemented — it
+needs a product decision, not an operator step:
 
-### 7. API spend controls 🟡 (enforced in code; operator steps outstanding)
+- `audio_status` never flips to `missing` on its own, so audio removed
+  out-of-band (lifecycle rule, manual cleanup) still shows Listen and answers
+  503 "temporarily unavailable" — implying a transient outage rather than
+  permanent loss.
+- There is no sweeper for abandoned `pending` reservations. Nothing is queued
+  today: `voice_captures` holds 0 rows and the `voice-captures` bucket holds 0
+  objects (checked 2026-11-17 13:53Z).
+- Neither fix is as mechanical as the rate-limit prune, so neither was made:
+  a `pending` row is not inert. `PATCH /api/capture/[id]` accepts `title`,
+  `phonetic_text` and `annotation` on it, so a reservation can hold text the
+  user typed and never uploaded audio for; deleting it on a timer destroys user
+  content, and the planning doc's own policy is "audio is kept until the user
+  deletes the capture". The object, if the upload did land, must be removed
+  through the Storage API — deleting a `storage.objects` row from SQL orphans
+  the bytes — so a correct sweeper is an app-side worker, not a migration.
+- Recommendation, if the residual is picked up: flip `pending` → `missing`
+  (never delete) for rows older than 30 days, which matches the column's stated
+  meaning ("the notation survives without it"); reconcile `present` rows whose
+  `audio_object_path` is absent from `storage.objects` the same way; and have
+  the route delete enqueued objects through the Storage API first, row second.
+  That is the F.5/C.5 design already written in the planning doc, and it should
+  land with the `pending_storage_deletions` queue rather than as a standalone
+  cron.
+
+### 7. API spend controls 🟢 (enforced in code; operator steps closed 2026-11-18)
 A `proxy.ts` guard now applies a durable Postgres fixed-window quota to every
 paid route (voice, content, research, theologian, translation, devotional,
 embeddings), with a shared anonymous daily ceiling per policy so an IP pool
@@ -298,13 +320,34 @@ round trip. Voice generation now requires a signed-in owner; translation-cache
 admin routes require an `ADMIN_USER_IDS` allowlist that fails closed; commentary
 feedback is body- and field-bounded.
 
-Still required from the operator:
-- `public.api_rate_limits` exists live (checked 2026-11-12, RLS enabled, no
-  policies — service-role only); confirm `RATE_LIMIT_HASH_SALT` is set in the
-  deployed environment before relying on the durable path;
-- set `ADMIN_USER_IDS`;
-- schedule `select public.prune_api_rate_limits();` daily;
-- open signup has no CAPTCHA, so per-user quotas remain self-service.
+Operator steps, all closed and re-checked 2026-11-18:
+- `public.api_rate_limits` exists live (RLS enabled, no policies — service-role
+  only).
+- `RATE_LIMIT_HASH_SALT` and `ADMIN_USER_IDS` are both set in Vercel
+  Production.
+- The durable limiter was repaired in `7be08f9`: it had never resolved its
+  service-role client on the proxy path, so every guarded request silently fell
+  back to a per-instance memory counter.
+- `select public.prune_api_rate_limits();` runs daily at 03:17 UTC as `pg_cron`
+  job `veritas-prune-api-rate-limits`. The job had existed live since at least
+  2026-11-14 but **no migration created it**; that is fixed by
+  `20261118001000_bookkeeping_prune_jobs.sql`, which unschedules by name and
+  re-schedules so it converges on one job. Its last recorded daily run
+  (`jobid` 1, 2026-11-17 03:17:00Z) and a controlled `pg_cron` fire at
+  2026-11-17 13:53:00Z both succeeded; the latter deleted the 26 rows whose
+  `expires_at` was older than the function's 2-day keep (91 → 65 rows).
+
+Sibling housekeeping found in the same audit: `public.cleanup_old_audio_cache()`
+enforces 90-day retention on `audio_cache` (base64 MP3 bytes), but `cron.job`
+held no `audio-cache-cleanup` row — the scheduling block in
+`20261026100000_audio_cache_hardening.sql` had left nothing behind. The same
+migration now schedules it at 03:29 UTC, and a controlled fire removed the one
+stale row (1 → 0). The table's ~19 MB file is pre-existing bloat with 0 live
+rows and has never been autovacuumed; reclaiming it needs a one-off
+`vacuum full public.audio_cache`, not a schedule change.
+
+Remaining product gap, not an operator step: open signup has no CAPTCHA, so
+per-user quotas remain self-service.
 
 ## Migrations: applied (verified 2026-11-13)
 
