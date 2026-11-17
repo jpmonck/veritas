@@ -236,3 +236,6 @@ because only this document differs.
 
 The scratch digest table `public._aiv_song_gap_baseline` was dropped after the
 final comparison; the numbers above are its recorded result.
+
+The sibling `scripts/warm-canon-cache.ts` run that warmed the remaining 2,023
+canon verses is recorded in `docs/audits/2026-11-17-full-canon-warm.md`.
