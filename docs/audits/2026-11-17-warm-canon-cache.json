@@ -1,0 +1,437 @@
+{
+  "mode": "run",
+  "started_at": "2026-11-17T06:33:57.646Z",
+  "git_head": "073a43bec0feeeb56159749d8ac4e8831814e05b",
+  "cap_usd": 15,
+  "concurrency": 4,
+  "exclusions": [
+    "Song Of Songs 2:17",
+    "Song Of Songs 5:14",
+    "Song Of Songs 5:15",
+    "Song Of Songs 5:16",
+    "Song Of Songs 8:14",
+    "Luke 8:14",
+    "Luke 8:15",
+    "Luke 8:16",
+    "Luke 8:17",
+    "Luke 8:18",
+    "Luke 8:19"
+  ],
+  "targets_total": 2023,
+  "targets_by_book": {
+    "Psalms": 829,
+    "Luke": 224,
+    "Mark": 134,
+    "1 Chronicles": 109,
+    "Nehemiah": 61,
+    "Exodus": 52,
+    "Ephesians": 50,
+    "Deuteronomy": 47,
+    "Daniel": 43,
+    "1 Kings": 40,
+    "Numbers": 36,
+    "Hosea": 33,
+    "Job": 32,
+    "2 Samuel": 31,
+    "Ezekiel": 29,
+    "Genesis": 27,
+    "Isaiah": 27,
+    "1 Samuel": 26,
+    "Joel": 26,
+    "Leviticus": 25,
+    "Jeremiah": 24,
+    "2 Chronicles": 21,
+    "2 Kings": 20,
+    "Ecclesiastes": 16,
+    "Micah": 13,
+    "Nahum": 13,
+    "Zechariah": 13,
+    "Jonah": 9,
+    "Malachi": 6,
+    "Romans": 4,
+    "2 Corinthians": 1,
+    "Acts": 1,
+    "John": 1
+  },
+  "blocked_no_critical_text": 16,
+  "generated": 2023,
+  "failed": 0,
+  "skipped_existing_current": 0,
+  "skipped_occupied_noncurrent": [],
+  "adopted": [],
+  "spend_usd": 4.3912,
+  "projected_usd": 6.88,
+  "cap_hit": false,
+  "counts_before": {
+    "total_rows": 29400,
+    "hebrew_rows": 21783,
+    "hebrew_servable": 21536,
+    "greek_rows": 7585,
+    "hebrew_canon": 23144,
+    "greek_canon": 7942,
+    "hebrew_cached_in_canon": 21536,
+    "greek_cached_in_canon": 7527,
+    "hebrew_uncached": 1608,
+    "greek_uncached": 415,
+    "uncached_by_book": {
+      "Psalms": 829,
+      "Luke": 224,
+      "Mark": 134,
+      "1 Chronicles": 109,
+      "Nehemiah": 61,
+      "Exodus": 52,
+      "Ephesians": 50,
+      "Deuteronomy": 47,
+      "Daniel": 43,
+      "1 Kings": 40,
+      "Numbers": 36,
+      "Hosea": 33,
+      "Job": 32,
+      "2 Samuel": 31,
+      "Ezekiel": 29,
+      "Genesis": 27,
+      "Isaiah": 27,
+      "1 Samuel": 26,
+      "Joel": 26,
+      "Leviticus": 25,
+      "Jeremiah": 24,
+      "2 Chronicles": 21,
+      "2 Kings": 20,
+      "Ecclesiastes": 16,
+      "Micah": 13,
+      "Nahum": 13,
+      "Zechariah": 13,
+      "Jonah": 9,
+      "Malachi": 6,
+      "Romans": 4,
+      "2 Corinthians": 1,
+      "Acts": 1,
+      "John": 1
+    },
+    "blocked_no_critical_text": [
+      "Acts 8:37",
+      "Acts 15:34",
+      "Acts 24:7",
+      "Acts 28:29",
+      "John 5:4",
+      "Luke 17:36",
+      "Luke 23:17",
+      "Mark 7:16",
+      "Mark 9:44",
+      "Mark 9:46",
+      "Mark 11:26",
+      "Mark 15:28",
+      "Matthew 17:21",
+      "Matthew 18:11",
+      "Matthew 23:14",
+      "Romans 16:24"
+    ],
+    "no_oracle": [
+      "Nehemiah 7:68",
+      "Acts 8:37",
+      "Acts 15:34",
+      "Acts 24:7",
+      "Acts 28:29",
+      "John 5:4",
+      "Luke 17:36",
+      "Luke 23:17",
+      "Mark 7:16",
+      "Mark 9:44",
+      "Mark 9:46",
+      "Mark 11:26",
+      "Mark 15:28",
+      "Matthew 17:21",
+      "Matthew 18:11",
+      "Matthew 23:14",
+      "Romans 16:24"
+    ]
+  },
+  "failures": [],
+  "samples": [
+    {
+      "reference": "1 Chronicles 12:12",
+      "source": "יֽוֹחָנָן֙ הַ/שְּׁמִינִ֔י אֶלְזָבָ֖ד הַ/תְּשִׁיעִֽי",
+      "english": "Johanan the eighth, Elzabad the ninth.",
+      "grade": "partially_verified",
+      "status": "partial"
+    },
+    {
+      "reference": "1 Kings 22:44",
+      "source": "וַ/יַּשְׁלֵ֥ם יְהוֹשָׁפָ֖ט עִם מֶ֥לֶךְ יִשְׂרָאֵֽל",
+      "english": "And Jehoshaphat made peace with the king of Israel.",
+      "grade": "partially_verified",
+      "status": "partial"
+    },
+    {
+      "reference": "1 Samuel 21:1",
+      "source": "וַ/יָּבֹ֤א דָוִד֙ נֹ֔בֶ/ה אֶל אֲחִימֶ֖לֶךְ הַ/כֹּהֵ֑ן וַ/יֶּחֱרַ֨ד אֲחִימֶ֜לֶךְ לִ/קְרַ֣את דָּוִ֗ד וַ/יֹּ֤אמֶר ל/וֹ֙ מַדּ֤וּעַ אַתָּה֙ לְ/בַדֶּ֔/ךָ וְ/אִ֖ישׁ אֵ֥ין אִתָּֽ/ךְ",
+      "english": "Then David came to Nob, to Ahimelech the priest. Ahimelech trembled to meet David and said to him, \"Why are you alone, and no one is with you?\"",
+      "grade": "partially_verified",
+      "status": "partial"
+    },
+    {
+      "reference": "2 Chronicles 14:1",
+      "source": "וַ/יִּשְׁכַּ֨ב אֲבִיָּ֜ה עִם אֲבֹתָ֗י/ו וַ/יִּקְבְּר֤וּ אֹת/וֹ֙ בְּ/עִ֣יר דָּוִ֔יד וַ/יִּמְלֹ֛ךְ אָסָ֥א בְנ֖/וֹ תַּחְתָּ֑י/ו בְּ/יָמָ֛י/ו שָׁקְטָ֥ה הָ/אָ֖רֶץ עֶ֥שֶׂר שָׁנִֽים",
+      "english": "And Abijah lay down with his fathers, and they buried him in the city of David; and Asa his son reigned in his place. In his days the land was quiet for ten years.",
+      "grade": "partially_verified",
+      "status": "partial"
+    },
+    {
+      "reference": "2 Kings 11:21",
+      "source": "בֶּן שֶׁ֥בַע שָׁנִ֖ים יְהוֹאָ֥שׁ בְּ/מָלְכֽ/וֹ",
+      "english": "Jehoash was seven years old when he began to reign.",
+      "grade": "partially_verified",
+      "status": "partial"
+    },
+    {
+      "reference": "2 Samuel 18:33",
+      "source": "וַ/יִּרְגַּ֣ז הַ/מֶּ֗לֶךְ וַ/יַּ֛עַל עַל עֲלִיַּ֥ת הַ/שַּׁ֖עַר וַ/יֵּ֑בְךְּ וְ/כֹ֣ה אָמַ֣ר בְּ/לֶכְתּ֗/וֹ בְּנִ֤/י אַבְשָׁלוֹם֙ בְּנִ֣/י בְנִ֣/י אַבְשָׁל֔וֹם מִֽי יִתֵּ֤ן מוּתִ/י֙ אֲנִ֣י תַחְתֶּ֔י/ךָ אַבְשָׁל֖וֹם בְּנִ֥/י בְנִֽ/י",
+      "english": "The king was deeply shaken, and he went up to the upper room over the gate and wept. And as he went, he spoke thus: \"O my son Absalom, my son, my son Absalom! If only I had died instead of you—O Absalom, my son, my son!\"",
+      "grade": "partially_verified",
+      "status": "partial"
+    },
+    {
+      "reference": "Daniel 4:1",
+      "source": "נְבוּכַדְנֶצַּ֣ר מַלְכָּ֗/א לְֽ/כָל עַֽמְמַיָּ֞/א אֻמַיָּ֧/א וְ/לִשָּׁנַיָּ֛/א דִּֽי דארין בְּ/כָל אַרְעָ֖/א שְׁלָמְ/כ֥וֹן יִשְׂגֵּֽא",
+      "english": "King Nebuchadnezzar, to all peoples, nations, and languages that dwell in all the earth: May your peace abound!",
+      "grade": "verified",
+      "status": "verified"
+    },
+    {
+      "reference": "Deuteronomy 12:32",
+      "source": "אֵ֣ת כָּל הַ/דָּבָ֗ר אֲשֶׁ֤ר אָנֹכִי֙ מְצַוֶּ֣ה אֶתְ/כֶ֔ם אֹת֥/וֹ תִשְׁמְר֖וּ לַ/עֲשׂ֑וֹת לֹא תֹסֵ֣ף עָלָ֔י/ו וְ/לֹ֥א תִגְרַ֖ע מִמֶּֽ/נּוּ",
+      "english": "Everything that I am commanding you, you shall be careful to do; you shall not add to it, nor shall you take away from it.",
+      "grade": "partially_verified",
+      "status": "partial"
+    },
+    {
+      "reference": "Ecclesiastes 5:1",
+      "source": "שְׁמֹ֣ר רגלי/ך כַּ/אֲשֶׁ֤ר תֵּלֵךְ֙ אֶל בֵּ֣ית הָ/אֱלֹהִ֔ים וְ/קָר֣וֹב לִ/שְׁמֹ֔עַ מִ/תֵּ֥ת הַ/כְּסִילִ֖ים זָ֑בַח כִּֽי אֵינָ֥/ם יוֹדְעִ֖ים לַ/עֲשׂ֥וֹת רָֽע",
+      "english": "Guard your steps when you go to the house of God, and draw near to listen rather than to offer the sacrifice of fools, for they do not know that they are doing evil.",
+      "grade": "partially_verified",
+      "status": "partial"
+    },
+    {
+      "reference": "Exodus 22:10",
+      "source": "כִּֽי יִתֵּן֩ אִ֨ישׁ אֶל רֵעֵ֜/הוּ חֲמ֨וֹר אוֹ שׁ֥וֹר אוֹ שֶׂ֛ה וְ/כָל בְּהֵמָ֖ה לִ/שְׁמֹ֑ר וּ/מֵ֛ת אוֹ נִשְׁבַּ֥ר אוֹ נִשְׁבָּ֖ה אֵ֥ין רֹאֶֽה",
+      "english": "If a man gives his neighbor a donkey, an ox, a sheep, or any animal to keep, and it dies, is injured, or is stolen, with no one seeing it,",
+      "grade": "verified",
+      "status": "verified"
+    }
+  ],
+  "per_book": {
+    "1 Chronicles": {
+      "generated": 109,
+      "failed": 0
+    },
+    "1 Kings": {
+      "generated": 40,
+      "failed": 0
+    },
+    "1 Samuel": {
+      "generated": 26,
+      "failed": 0
+    },
+    "2 Chronicles": {
+      "generated": 21,
+      "failed": 0
+    },
+    "2 Kings": {
+      "generated": 20,
+      "failed": 0
+    },
+    "2 Samuel": {
+      "generated": 31,
+      "failed": 0
+    },
+    "Daniel": {
+      "generated": 43,
+      "failed": 0
+    },
+    "Deuteronomy": {
+      "generated": 47,
+      "failed": 0
+    },
+    "Ecclesiastes": {
+      "generated": 16,
+      "failed": 0
+    },
+    "Exodus": {
+      "generated": 52,
+      "failed": 0
+    },
+    "Ezekiel": {
+      "generated": 29,
+      "failed": 0
+    },
+    "Genesis": {
+      "generated": 27,
+      "failed": 0
+    },
+    "Hosea": {
+      "generated": 33,
+      "failed": 0
+    },
+    "Isaiah": {
+      "generated": 27,
+      "failed": 0
+    },
+    "Jeremiah": {
+      "generated": 24,
+      "failed": 0
+    },
+    "Job": {
+      "generated": 32,
+      "failed": 0
+    },
+    "Joel": {
+      "generated": 26,
+      "failed": 0
+    },
+    "Jonah": {
+      "generated": 9,
+      "failed": 0
+    },
+    "Leviticus": {
+      "generated": 25,
+      "failed": 0
+    },
+    "Malachi": {
+      "generated": 6,
+      "failed": 0
+    },
+    "Micah": {
+      "generated": 13,
+      "failed": 0
+    },
+    "Nahum": {
+      "generated": 13,
+      "failed": 0
+    },
+    "Nehemiah": {
+      "generated": 61,
+      "failed": 0
+    },
+    "Numbers": {
+      "generated": 36,
+      "failed": 0
+    },
+    "Psalms": {
+      "generated": 829,
+      "failed": 0
+    },
+    "Zechariah": {
+      "generated": 13,
+      "failed": 0
+    },
+    "2 Corinthians": {
+      "generated": 1,
+      "failed": 0
+    },
+    "Acts": {
+      "generated": 1,
+      "failed": 0
+    },
+    "Ephesians": {
+      "generated": 50,
+      "failed": 0
+    },
+    "John": {
+      "generated": 1,
+      "failed": 0
+    },
+    "Luke": {
+      "generated": 224,
+      "failed": 0
+    },
+    "Mark": {
+      "generated": 134,
+      "failed": 0
+    },
+    "Romans": {
+      "generated": 4,
+      "failed": 0
+    }
+  },
+  "finished_at": "2026-11-17T07:47:53.528Z",
+  "digests": {
+    "before_rows": 29400,
+    "before_prose_digest": "b76aceebb78d26fca10c54158e2847c175da586be0e12352fd291ede5c707a24",
+    "after_rows": 31423,
+    "after_prose_digest": "83b66fb6d1ad78c9fe5d9163a29616aec01944f368d9eacf0f91593c5c404a5a",
+    "equal": false,
+    "existing_rows_moved": 0,
+    "moved_references": [],
+    "external_rows_moved": [],
+    "existing_rows_deleted": 0,
+    "metadata_writes_after_start": [
+      "Psalms 23:1",
+      "Song Of Songs 2:17",
+      "Song Of Songs 5:14",
+      "Song Of Songs 5:15",
+      "Song Of Songs 5:16",
+      "Song Of Songs 8:14"
+    ]
+  },
+  "conformance": {
+    "rows": 2023,
+    "hash_matches_own_text": 2023,
+    "hash_missing": 0,
+    "report_aiv12": 2023,
+    "prompt_current": 2023,
+    "origin_generated": 2023,
+    "needs_regeneration": 0,
+    "failures": []
+  },
+  "counts_after": {
+    "total_rows": 31423,
+    "hebrew_rows": 23391,
+    "hebrew_servable": 23144,
+    "greek_rows": 8000,
+    "hebrew_canon": 23144,
+    "greek_canon": 7942,
+    "hebrew_cached_in_canon": 23144,
+    "greek_cached_in_canon": 7942,
+    "hebrew_uncached": 0,
+    "greek_uncached": 0,
+    "uncached_by_book": {},
+    "blocked_no_critical_text": [
+      "Acts 8:37",
+      "Acts 15:34",
+      "Acts 24:7",
+      "Acts 28:29",
+      "John 5:4",
+      "Luke 17:36",
+      "Luke 23:17",
+      "Mark 7:16",
+      "Mark 9:44",
+      "Mark 9:46",
+      "Mark 11:26",
+      "Mark 15:28",
+      "Matthew 17:21",
+      "Matthew 18:11",
+      "Matthew 23:14",
+      "Romans 16:24"
+    ],
+    "no_oracle": [
+      "Nehemiah 7:68",
+      "Acts 8:37",
+      "Acts 15:34",
+      "Acts 24:7",
+      "Acts 28:29",
+      "John 5:4",
+      "Luke 17:36",
+      "Luke 23:17",
+      "Mark 7:16",
+      "Mark 9:44",
+      "Mark 9:46",
+      "Mark 11:26",
+      "Mark 15:28",
+      "Matthew 17:21",
+      "Matthew 18:11",
+      "Matthew 23:14",
+      "Romans 16:24"
+    ]
+  },
+  "remaining_after": {}
+}
