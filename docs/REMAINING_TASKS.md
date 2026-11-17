@@ -127,7 +127,10 @@ no renderer changed, and the head gloss and the parts now render together.
 Applied: **Genesis 1–3 (279 occurrences, 588 rows) and the Psalter (2,631
 occurrences, 5,374 rows)** — 2,910 linked occurrences, 5,962 child rows,
 `0` boundary failures, `0` duplicates, re-running the same slice writes the same
-rows. Corpus measurement (`--scope=linked`, dry run): 299,556 linked
+rows. The data is live for every environment that shares the database, but the
+fetch gate is code: production still answered `hasMorphemes: false` for Genesis
+1:1 on 2026-11-18 and shows the parts once this change deploys. Corpus
+measurement (`--scope=linked`, dry run): 299,556 linked
 occurrences, **54,724 classifiable** (113,936 child rows), **244,832 deferred**
 with a printed reason, 38,628 stems byte-equal to their lemma and 16,096
 inflections that still reconstruct exactly. The remaining 51,814 occurrences are

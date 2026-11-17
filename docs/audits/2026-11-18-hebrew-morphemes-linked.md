@@ -266,6 +266,14 @@ time** — the previous gate could only ever produce one or the other.
 
 Screenshot: `page-2026-11-17T14-37-13-389Z.png` (word card open on Genesis 1:1).
 
+**Deployment:** the data is live in the shared database, but the *fetch gate* is
+code, so the public site still serves the old behaviour until this commit
+deploys. Measured on 2026-11-18 from
+`https://www.veritasapp.au/api/bible/chapter-lexicon?book=Genesis&chapter=1`:
+`form` `בְּ/רֵאשִׁ֖ית`, `strongsNumber` `H7225`, `hasMorphemes` **false**. The
+proof above is a production build of this tree (`next build` + `next start`), not
+the deployed bundle.
+
 ### The three honest states, re-verified in the same browser session
 
 | Row | Payload | Card text |
