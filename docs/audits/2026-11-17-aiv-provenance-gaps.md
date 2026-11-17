@@ -203,14 +203,18 @@ The `translation` column was unchanged on both.
 - `npm run build`: **succeeded on the first invocation** (exit 0); no advisory
   retry was needed.
 
+Re-run after the docs-only follow-up: `tsc` exit 0, the same 192 files and
+2,782 tests, and `npm run build` exit 0 on the first invocation.
+
 ## Live verification
 
 Deployment `dpl_DsguWFaoPRWjZiwZt52rb7bSu8Xd` (production, commit
 `ae3fbfce27bc33ad83be93ae47ccd0755ca9df26`, state READY) was polled until
 `READY` after the push. The check is the response body, not the build badge:
 `POST https://www.veritasapp.au/api/translation/ai` with
-`sourceLanguage: "hebrew"`, `translationStyle: "theological"`, `mode: "auto"`,
-`uiLanguage: "en"`:
+`{"passage": "<reference>", "sourceLanguage": "hebrew",
+"translationStyle": "theological", "mode": "auto"}` (`passage` is the field
+the route reads; the stored `reference` is passed in it):
 
 | reference | HTTP | `cached` | grade | served English |
 | --- | --- | --- | --- | --- |
@@ -222,6 +226,13 @@ Deployment `dpl_DsguWFaoPRWjZiwZt52rb7bSu8Xd` (production, commit
 
 `Song Of Songs 1:18` on the same deployment: **404**, body
 `{"success":false,"error":"Verse out of range","message":"Song Of Songs 1 only has 17 verses. Song Of Songs 1:18 does not exist."}`.
+
+The docs-only follow-up commit `876f74b` built as
+`dpl_FUPPP4RL7drMKAxtyG4HKcTNxgPA` (production, READY). The same six requests
+were replayed against the alias on that deployment: the five references again
+answered `200` with `cached: true` and `partially_verified`, and 1:18 again
+answered `404`. The asset hashes are unchanged between the two deployments
+because only this document differs.
 
 The scratch digest table `public._aiv_song_gap_baseline` was dropped after the
 final comparison; the numbers above are its recorded result.
