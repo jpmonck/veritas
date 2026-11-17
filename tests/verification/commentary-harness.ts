@@ -249,14 +249,17 @@ function note(payload: NormalizedCommentaryPayload, section: 'lexical' | 'discou
  */
 export const COMMENTARY_INJECTIONS: CommentaryInjection[] = [
   {
-    id: 'commentary-quote-drop-article',
+    // `aiv-15`: eliding an article is unresolved by policy, so the injected
+    // defect is a quotation that skips a clause.
+    id: 'commentary-quote-dropped-clause',
     class: 'quote-occurrence',
     field: 'pastoralCommentary',
-    textIncludes: 'Ἐν ἀρχῇ ἦν λόγος',
+    textIncludes: 'Ἐν ἀρχῇ ἦν ὁ λόγος πρὸς τὸν θεόν',
     base: 'commentary-john-1-1-captured',
     mutate: (payload) => {
       const copy = clone(payload)
-      copy.pastoralCommentary += ' John 1:1 opens with Ἐν ἀρχῇ ἦν λόγος, and the rest follows.'
+      copy.pastoralCommentary +=
+        ' John 1:1 opens with Ἐν ἀρχῇ ἦν ὁ λόγος πρὸς τὸν θεόν, and the rest follows.'
       return copy
     },
   },

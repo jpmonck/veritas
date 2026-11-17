@@ -632,6 +632,34 @@ export function quoteClaims(
     const citation = bindCitation(text, span, citations, tokens.length > 1)
     const ref = citation ? `${citation.book} ${citation.chapter}:${citation.verse}` : defaultRef
     const framed = citation ? quotationFrame(text, span, citation) : false
+    // `aiv-15`. The binder answers "which verse does this quotation belong to",
+    // and the A4 frame rule keeps that answer honest. It does not answer "does
+    // the quotation occur where the prose says it does", and those are
+    // different questions: Matthew 11:30's word study quotes φορτία βαρέα from
+    // Matthew 23:4 with prose between the words and the citation, so the binder
+    // correctly refuses to move the *claim*, and the verifier then had nothing
+    // to check it against. Carrying the field's other citations (and the last
+    // verse of a cited range) lets the quotation path ask the evidence question
+    // without touching the binding rule.
+    const nearby = citations.filter((other) => other !== citation)
+    const citationBinding = {
+      ...(citation?.endVerse ? { endVerse: citation.endVerse } : {}),
+      ...(nearby.length > 0
+        ? {
+            candidateRefs: nearby
+              .map((other) => ({
+                ref: `${other.book} ${other.chapter}:${other.verse}`,
+                ...(other.endVerse ? { endVerse: other.endVerse } : {}),
+              }))
+              .filter(
+                (candidate, index, all) =>
+                  all.findIndex((other) => other.ref === candidate.ref && other.endVerse === candidate.endVerse) ===
+                  index,
+              )
+              .slice(0, 8),
+          }
+        : {}),
+    }
     // `aiv-11`: a comma-separated list of short original-language items is the
     // model's own enumeration ("λαβών, εὐλογήσας, ἔκλασεν, ἔδωκεν, εἶπεν"),
     // not one verbatim quotation. Each item is checked on its own, so a false
@@ -655,6 +683,7 @@ export function quoteClaims(
           ref,
           bound: ref !== null,
           script: span.script,
+          ...citationBinding,
           ...(framed ? { framed: true } : {}),
         })
       }
@@ -723,6 +752,7 @@ export function quoteClaims(
       ref,
       bound: ref !== null,
       script: span.script,
+      ...citationBinding,
       ...(framed ? { framed: true } : {}),
       ...(isParaphrase(text, span) ? { mode: 'paraphrase' as const } : {}),
     })

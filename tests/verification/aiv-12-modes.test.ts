@@ -289,14 +289,21 @@ describe('aiv-12 paraphrase mode', () => {
     expect(result.verdict).toBe('contradicted')
   })
 
-  it('keeps the verbatim reading exact', async () => {
-    // The same words in a different order are a contradiction under the
-    // default mode; only `paraphrase` may reorder.
-    const result = await judge(
+  it('grades a reordered verbatim span unresolved, but still rejects a missing word', async () => {
+    // `aiv-15` moved this boundary deliberately. A verbatim span whose every
+    // word is the verse's own, printed in the model's order, is a normalisation
+    // of the verse rather than an invention: the 2026-11-17 warm produced eight
+    // such rows (Acts 27:37's αἱ πᾶσαι ψυχαί for πᾶσαι αἱ ψυχαί, John 8:7's
+    // τὸν λίθον βαλέτω for τὸν βαλέτω λίθον) and every one is the study verse's
+    // own words. Order alone no longer contradicts. A word the verse does not
+    // carry is a different matter, and the ἐκ case above is where that is
+    // asserted: `ἐκ` is a preposition with content, not a movable particle.
+    const reordered = await judge(
       'Ephesians 3:20',
       quoteClaim('insights[0]', 'Ephesians 3:20', 'ποιῆσαι ὑπὲρ πάντα', 'verbatim'),
     )
-    expect(result.verdict).toBe('contradicted')
+    expect(reordered.verdict).toBe('unresolved')
+    expect(reordered.check).toBe('weak')
   })
 })
 

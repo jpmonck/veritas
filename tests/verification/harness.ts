@@ -236,13 +236,20 @@ function setInsight(payload: NormalizedAivPayload, index: number, value: string)
  */
 export const INJECTIONS: Injection[] = [
   {
-    id: 'quote-drop-article',
+    // `aiv-15`: eliding a postpositive particle, copula, article or pronoun is
+    // graded unresolved, not contradicted, so the defect this injection must
+    // carry is a quotation that skips a clause rather than a dropped article.
+    id: 'quote-dropped-clause',
     class: 'quote-occurrence',
     field: 'insights[0]',
     base: 'john-1-1-clean',
     mutate: (payload) => {
       const copy = clone(payload)
-      setInsight(copy, 0, 'John 1:1 opens with Ἐν ἀρχῇ ἦν λόγος, placing the Word in the beginning.')
+      setInsight(
+        copy,
+        0,
+        'John 1:1 opens with Ἐν ἀρχῇ ἦν ὁ λόγος πρὸς τὸν θεόν, placing the Word in the beginning.',
+      )
       return copy
     },
   },

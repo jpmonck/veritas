@@ -42,9 +42,11 @@ import {
   analyseQuote,
   contiguousOffset,
   detectScript,
+  elisionOnlyGaps,
   formsMatch,
   multisetContainment,
   quoteOverlap,
+  reorderedOverElisions,
   scriptForLanguage,
   splitRuns,
   tokensForScript,
@@ -709,6 +711,101 @@ export class ClaimVerifier {
     return analyseQuote(quote.quote, script, tokens).status === 'contiguous'
   }
 
+  /**
+   * `aiv-15`. Does the quotation occur verbatim at a citation the field printed?
+   *
+   * Two things are asked, in order: the rest of a cited range (the binder
+   * records "Romans 3:21–26" as its first verse, and a quotation may be drawn
+   * from any verse of the range), then every other citation in the same field.
+   * The answer is evidence only — the binding still stands, and a quotation that
+   * occurs nowhere near is still contradicted on the bound verse.
+   */
+  private async citationEvidence(
+    claim: QuoteClaim,
+    parts: { book: string; chapter: number; verse: number },
+    language: Language,
+  ): Promise<string | null> {
+    const targets: Array<{ book: string; chapter: number; verse: number; endVerse?: number }> = []
+    if (claim.endVerse && claim.endVerse > parts.verse) {
+      for (let verse = parts.verse + 1; verse <= Math.min(claim.endVerse, parts.verse + 14); verse += 1) {
+        targets.push({ book: parts.book, chapter: parts.chapter, verse, endVerse: claim.endVerse })
+      }
+    }
+    for (const candidate of claim.candidateRefs ?? []) {
+      const candidateParts = parseReferenceParts(candidate.ref)
+      if (!candidateParts) continue
+      targets.push({
+        book: candidateParts.book,
+        chapter: candidateParts.chapter,
+        verse: candidateParts.verse,
+        ...(candidate.endVerse ? { endVerse: candidate.endVerse } : {}),
+      })
+    }
+    for (const target of targets) {
+      const targetRef = `${target.book} ${target.chapter}:${target.verse}`
+      if (verseLanguage(targetRef) !== language) continue
+      if (await this.quoteMatches(claim, target.book, target.chapter, target.verse, language)) {
+        return target.endVerse
+          ? `quotation occurs verbatim at ${targetRef}, inside the cited range ${targetRef}–${target.endVerse}; the range is the citation`
+          : `quotation occurs verbatim at ${targetRef}, a citation printed with it; the words are where the prose puts them`
+      }
+      if (target.endVerse) {
+        for (let verse = target.verse + 1; verse <= Math.min(target.endVerse, target.verse + 14); verse += 1) {
+          if (await this.quoteMatches(claim, target.book, target.chapter, verse, language)) {
+            return `quotation occurs verbatim at ${target.book} ${target.chapter}:${verse}, inside the cited range ${targetRef}–${target.endVerse}`
+          }
+        }
+      }
+    }
+    return null
+  }
+
+  /**
+   * `aiv-15`. A phrase claim whose every word is the verse's own, with only an
+   * elidable particle/copula/article/pronoun left out or the words reordered.
+   *
+   * The boundary is stated in `ELIDABLE_GREEK`: a content word missing (Ephesians
+   * 3:20's `ἐκ`) or a non-elidable verse word skipped (Matthew 8:17's `ἔτι`) is
+   * not this case and stays contradicted, because those change what the phrase
+   * asserts. This rule only withholds a stripping; it never confirms a
+   * quotation, so a reordering is `unresolved` and never `supported`.
+   */
+  private elisionVerdict(
+    claim: QuoteClaim,
+    analysis: QuoteAnalysis,
+    script: Script,
+    verseTokens: string[],
+    oracle: 'occurrences' | 'supplied',
+  ): ClaimResult | null {
+    if (analysis.status === 'dropped' && elisionOnlyGaps(analysis.dropped, script)) {
+      return {
+        claim,
+        verdict: 'unresolved',
+        check: 'weak',
+        oracle,
+        action: 'keep',
+        evidence: `every word the quotation prints is ${claim.ref}'s own; only ${analysis.dropped.join(' ')} was left out, which is a particle, copula, article or pronoun rather than a word of the phrase`,
+      }
+    }
+    if (analysis.status === 'scrambled') {
+      const extras = reorderedOverElisions(tokensForScript(script, claim.quote), verseTokens, script)
+      if (extras) {
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'weak',
+          oracle,
+          action: 'keep',
+          evidence:
+            `every word of the quotation occurs in ${claim.ref}` +
+            (extras.length ? ` with only ${extras.join(' ')} between them` : '') +
+            '; the order is the model\u2019s arrangement of the verse\u2019s own words, not a different phrase',
+        }
+      }
+    }
+    return null
+  }
+
   private async checkQuote(claim: QuoteClaim): Promise<ClaimResult> {
     if (!claim.ref) {
       return {
@@ -759,6 +856,31 @@ export class ClaimVerifier {
     const verseTokens = evidence.tokens.map((token) => normaliseForm(script, token.form))
     const analysis = analyseQuote(claim.quote, script, verseTokens)
     const isCurrent = !!this.current && this.current.book === parts.book && this.current.chapter === parts.chapter && this.current.verse === parts.verse
+
+    // `aiv-15`. Evidence before policy. The binder decides which verse a
+    // quotation belongs to, and the A4 frame rule (`aiv-13`) rightly refuses to
+    // move a study-verse quotation onto a neighbouring cross-reference. That
+    // decision does not answer whether the words occur where the prose says they
+    // do, and the verifier used to ask only the bound verse. Matthew 11:30's
+    // study quotes φορτία βαρέα from the cited Matthew 23:4 with the gloss
+    // between the words and the citation, and Romans 3:22's insight quotes
+    // δικαιοσύνη θεοῦ from 3:21, inside the cited range 3:21–26. In both the
+    // words are verbatim at the citation the model printed, so the citation is
+    // honoured on the evidence rather than on the frame.
+    if (analysis.status !== 'contiguous') {
+      const cited = await this.citationEvidence(claim, parts, language)
+      if (cited) {
+        return {
+          claim,
+          verdict: 'supported',
+          check: 'sound',
+          oracle: 'occurrences',
+          action: 'keep',
+          evidence: cited,
+        }
+      }
+    }
+
 
     // `aiv-12`. A paraphrase is checked for the words it printed, not for the
     // order it printed them in. This is a different question from the verbatim
@@ -903,6 +1025,8 @@ export class ClaimVerifier {
             evidence: `${claim.ref} writes the two words of the span in the other order; the words are the verse's own and the order carries no claim`,
           }
         }
+        const elided = this.elisionVerdict(claim, analysis, script, verseTokens, 'occurrences')
+        if (elided) return elided
         return {
           claim,
           verdict: 'contradicted',
@@ -1000,6 +1124,8 @@ export class ClaimVerifier {
           evidence: `${claim.ref} writes the two words of the span in the other order; the words are the verse's own and the order carries no claim`,
         }
       }
+      const elided = this.elisionVerdict(claim, analysis, script, verseTokens, 'supplied')
+      if (elided) return elided
       return {
         claim,
         verdict: 'contradicted',
@@ -1228,6 +1354,25 @@ export class ClaimVerifier {
   }
 
   /**
+   * `aiv-15`. The verse's own token when the written word is the asserted form.
+   *
+   * Only Hebrew has a ketiv/qere apparatus, and the occurrence rows store the
+   * morphhb segmentation (`וְ/יוֹזָבָ֣ד`), so the comparison drops the morpheme
+   * slashes before normalising. A Greek form is never read this way: a Greek
+   * token's written form is its lemma's spelling, and the corpus files it
+   * directly.
+   */
+  private writtenFormCarrier(script: Script, form: string): VerseToken | null {
+    if (script !== 'hebrew') return null
+    for (const token of this.options.tokens) {
+      const segments = token.form.split('/')
+      if (segments.some((segment) => formsMatch(script, segment, form))) return token
+      if (formsMatch(script, segments.join(''), form)) return token
+    }
+    return null
+  }
+
+  /**
    * `aiv-13`. The adjacent verse that carries the entry, for the Hebrew and
    * Aramaic corpora whose verse numbering shifts against the English one (the
    * Psalms and Daniel especially). The quote path has made this allowance since
@@ -1309,6 +1454,33 @@ export class ClaimVerifier {
     }
     const carried = this.studyVerseEntry(entries, script)
     if (!carried) {
+      // `aiv-15`. Ketiv/qere. The stored text writes what the model wrote —
+      // 2 Kings 12:21 prints וְ/יוֹזָבָ֣ד — but the occurrence row lemmatises the
+      // word as the *read* form, the qere יוֹזָכָר (H3108), while the form index
+      // files the ketiv spelling under H3107. Comparing Strong's and lemma can
+      // only report a mismatch, and the prose is right about the letters on the
+      // page. The written form is evidence for the claim and not for the lexeme,
+      // so the grade is unresolved.
+      const written = this.writtenFormCarrier(script, form)
+      if (written) {
+        const filed = entries[0]
+        const label = [(filed.lemma ?? '').trim(), filed.strongs ? `(${filed.strongs})` : '']
+          .filter(Boolean)
+          .join(' ')
+        const read = [(written.lemma ?? '').trim(), written.strongs ? `(${written.strongs})` : '']
+          .filter(Boolean)
+          .join(' ')
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'weak',
+          oracle: 'lexicon',
+          action: 'keep',
+          evidence:
+            `${claim.verse} writes ${written.form}: the form index files ${form} under ${label}, while the occurrence row lemmatises the written word as ${read}. ` +
+            `The prose names the letters on the page; the index cannot say whether the read lemma is the same word (a ketiv/qere pair) or a homograph that shares them, so the claim is unresolved rather than contradicted`,
+        }
+      }
       const adjacent = await this.adjacentVerseEntry(entries, script)
       if (!adjacent || !this.current) return null
       const note = [(adjacent.entry.lemma ?? '').trim(), adjacent.entry.strongs ? `(${adjacent.entry.strongs})` : '']

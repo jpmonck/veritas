@@ -309,6 +309,19 @@ export function multisetContainment(quoteTokens: string[], verseTokens: string[]
  */
 export function weakSegmentMatch(script: Script, form: string, verseForms: string[]): string | null {
   const target = normaliseForScript(script, form)
+  // `aiv-15`. An exact match was tested only after the length floors below, so
+  // a short Hebrew form could never reach it: 2 Kings 12:2's הוֹרָה is carried
+  // by the verse's הוֹרָ֔/הוּ, and Nahum 2:7's הֻצַּב by הַ/צַּ֖ב, and both were
+  // skipped by "the target is under three characters". Exactness is not a
+  // weaker test than a skeleton — it is the strongest one — so it is asked
+  // first, for every length.
+  for (const verseForm of verseForms) {
+    const joined = normaliseForScript(script, verseForm.split('/').join(''))
+    if (joined === target) return verseForm
+    for (const segment of verseForm.split('/')) {
+      if (normaliseForScript(script, segment) === target) return verseForm
+    }
+  }
   if (target.length < 3) return null
   const skeleton = (value: string): string => {
     const normalized = normaliseForScript(script, value)
@@ -357,6 +370,177 @@ export function weakSegmentMatch(script: Script, form: string, verseForms: strin
       // A prefix or suffix on the source word means one skeleton contains the
       // other; both directions occur (`פשענו` in `מפשענו`, `עונתנ` in `עונתנו`).
       if (candidate.includes(targetSkeleton) || targetSkeleton.includes(candidate)) return verseForm
+    }
+  }
+  return null
+}
+
+/* -------------------------------------------------------------------------- */
+/* `aiv-15`: elision and normalised word order in a phrase claim              */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The Greek words a phrase may leave out without changing what it asserts.
+ *
+ * This is deliberately a closed list and deliberately short. A quotation that
+ * prints its own content words and drops only a postpositive particle
+ * (`δέ`, `γάρ`, `οὖν`, `τε`, `μέν`), a copula (`ἐστίν`), an article, or a
+ * pronoun is still quoting the verse — "τῇ δεξιᾷ τοῦ θεοῦ" for Acts 2:33's
+ * "τῇ δεξιᾷ οὖν τοῦ θεοῦ", "ὁ υἱὸς τοῦ ἀνθρώπου" for Luke 9:58's "ὁ δὲ υἱός…".
+ * Those words carry no referential content of their own here, and their loss
+ * says nothing about whether the model read the verse correctly.
+ *
+ * `ἐκ` is NOT in the set, and neither is any other preposition. Ephesians
+ * 3:20's "ὑπὲρ πάντα … ἐκ ποιῆσαι" fails because `ἐκ` is absent from the verse,
+ * and it must keep failing: a preposition contributes the relation the phrase
+ * asserts. Nor is any content word, however short.
+ */
+const ELIDABLE_GREEK = new Set([
+  // Postpositive particles and the plain connective.
+  'δε',
+  'γαρ',
+  'ουν',
+  'τε',
+  'μεν',
+  'γε',
+  'δη',
+  'αρα',
+  'και',
+  // Copulas.
+  'εστιν',
+  'εστι',
+  'εισιν',
+  'εισι',
+  // Articles.
+  'ο',
+  'η',
+  'το',
+  'οι',
+  'αι',
+  'τα',
+  'του',
+  'της',
+  'τω',
+  'τη',
+  'τον',
+  'την',
+  'τους',
+  'τας',
+  'τοις',
+  'ταις',
+  'των',
+  // Pronouns, including the possessive and reflexive forms.
+  'εγω',
+  'εμου',
+  'μου',
+  'μοι',
+  'με',
+  'ημεις',
+  'ημων',
+  'ημιν',
+  'ημας',
+  'συ',
+  'σου',
+  'σοι',
+  'σε',
+  'υμεις',
+  'υμων',
+  'υμιν',
+  'υμας',
+  'αυτος',
+  'αυτου',
+  'αυτω',
+  'αυτον',
+  'αυτη',
+  'αυτης',
+  'αυτην',
+  'αυτο',
+  'αυτοι',
+  'αυται',
+  'αυτων',
+  'αυτοις',
+  'αυταις',
+  'αυτους',
+  'αυτας',
+  'εαυτου',
+  'εαυτω',
+  'εαυτον',
+  'εαυτων',
+  'εαυτοις',
+  'εαυτους',
+  'ουτος',
+  'τουτο',
+  'τουτω',
+  'τουτων',
+  'ταυτα',
+  'ταυτην',
+  'ουτοι',
+])
+
+/** Is this normalised Greek token one the elision rule may pass over? */
+export function isElidableGreek(token: string): boolean {
+  return ELIDABLE_GREEK.has(token)
+}
+
+/**
+ * `aiv-15`. Is a dropped-word gap made only of elidable words?
+ *
+ * `analyseQuote` reports an in-order match that skipped verse words. When every
+ * skipped word is in `ELIDABLE_GREEK` the quotation is the verse's own phrase
+ * minus a particle or copula, which is not a false quotation; the caller grades
+ * it `unresolved` rather than `contradicted`. A single non-elidable skipped word
+ * (Matthew 8:17's `ἔτι`, Hosea 1:11's `יהודה ובני`) fails the test and the
+ * contradiction stands.
+ */
+export function elisionOnlyGaps(dropped: string[], script: Script): boolean {
+  if (script !== 'greek') return false
+  if (!dropped.length) return false
+  return dropped.every((token) => isElidableGreek(token))
+}
+
+/**
+ * `aiv-15`. The verse window a reordered quotation is a permutation of, when the
+ * only words outside the quotation are elidable.
+ *
+ * John 8:7 quotes "τὸν λίθον βαλέτω" where the verse writes "τὸν βαλέτω λίθον";
+ * Acts 27:37 quotes "πᾶσαι αἱ ψυχαί" for "αἱ πᾶσαι ψυχαί". Every word printed is
+ * the verse's own and nothing non-elidable sits between them, so the words were
+ * reordered, not invented. Returns the window's non-quoted tokens (for the
+ * evidence line) or null. Greek only: Hebrew word order carries meaning the
+ * Greek article-and-particle frame does not, and the corpus's Hebrew quotations
+ * are checked by the citation-form rule instead.
+ */
+export function reorderedOverElisions(
+  quoteTokens: string[],
+  verseTokens: string[],
+  script: Script,
+): string[] | null {
+  if (script !== 'greek' || !quoteTokens.length) return null
+  const need = new Map<string, number>()
+  for (const token of quoteTokens) need.set(token, (need.get(token) ?? 0) + 1)
+  for (let start = 0; start < verseTokens.length; start += 1) {
+    const seen = new Map<string, number>()
+    const extras: string[] = []
+    for (let end = start; end < verseTokens.length; end += 1) {
+      const token = verseTokens[end]
+      const wanted = need.get(token) ?? 0
+      if ((seen.get(token) ?? 0) < wanted) {
+        seen.set(token, (seen.get(token) ?? 0) + 1)
+      } else {
+        // Anything beyond the quotation's own count sits between its words; a
+        // non-elidable word there breaks the window open and no longer window
+        // from this start can close it.
+        if (!isElidableGreek(token)) break
+        extras.push(token)
+      }
+      let complete = true
+      for (const [neededToken, count] of need) {
+        if ((seen.get(neededToken) ?? 0) < count) {
+          complete = false
+          break
+        }
+      }
+      if (complete) return extras
     }
   }
   return null

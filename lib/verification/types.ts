@@ -96,6 +96,23 @@ export interface QuoteClaim extends ClaimBase {
   bound: boolean
   script: 'greek' | 'hebrew'
   /**
+   * `aiv-15`. The last verse of a cited range. When the binder settles on
+   * "Romans 3:21–26", the quotation may be drawn from any verse of the range,
+   * so `aiv-15` searches every verse between `ref` and `endVerse` for the
+   * quoted span before deciding anything (see `citationRangeEvidence`).
+   */
+  endVerse?: number
+  /**
+   * `aiv-15`. The other citations printed beside the same field, as fallback
+   * evidence. The A4 frame rule (`aiv-13`) is about *binding* — which verse a
+   * quotation belongs to — and it is right that "… (Matthew 23:4)" inside a
+   * sentence about Matthew 11:30 does not move the study-verse quotation. But
+   * when the bound verse does not contain the words, a nearby cited verse that
+   * does contain them is evidence, and `aiv-15` asks for it rather than
+   * reporting the quotation as belonging to an uncited passage.
+   */
+  candidateRefs?: Array<{ ref: string; endVerse?: number }>
+  /**
    * True when the binding is not merely proximity: the citation introduces this
    * very text with a quotation frame ("Romans 3:24 says, …", "John 1:2 reads …")
    * or with no words at all between them ("… Ἐν ἀρχῇ …" (John 1:1)). A framed

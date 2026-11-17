@@ -1,0 +1,71 @@
+{
+  "generated_at": "2026-11-17T12:54:58.489Z",
+  "mode": "write",
+  "verifier": "aiv-15",
+  "allow_degradations": false,
+  "reported_rows": null,
+  "candidates": 9741,
+  "before": {
+    "status": {
+      "verified": 5257,
+      "partial": 4165,
+      "contradicted": 302,
+      "unverifiable": 17
+    },
+    "grade": {
+      "verified": 5257,
+      "partially_verified": 4165,
+      "contradicted": 302,
+      "unverified": 17
+    }
+  },
+  "after": {
+    "verified": 5264,
+    "partially_verified": 4241,
+    "contradicted": 219,
+    "unverified": 17
+  },
+  "transitions": {
+    "partially_verified -> partially_verified": 4158,
+    "verified -> verified": 5257,
+    "contradicted -> contradicted": 219,
+    "contradicted -> partially_verified": 83,
+    "unverified -> unverified": 17,
+    "partially_verified -> verified": 7
+  },
+  "changed": {
+    "count": 9741,
+    "sha256": "81e15326cc5be49d2e19ee0124a2150720fb2cf6d6857639aea0a91ecd460504"
+  },
+  "degradations": [],
+  "new_contradictions": [],
+  "failures": [],
+  "write": {
+    "action": "written",
+    "written": 9741,
+    "ids_count": 9741,
+    "ids_sha256": "81e15326cc5be49d2e19ee0124a2150720fb2cf6d6857639aea0a91ecd460504",
+    "written_at_first": "2026-11-17T12:51:04.314Z",
+    "written_at_last": "2026-11-17T12:54:40.937Z"
+  },
+  "metadata_moved": [],
+  "prose_moved": [],
+  "needs_regeneration_cleared": [],
+  "digests": {
+    "rows_before": 31429,
+    "rows_after": 31429,
+    "prose_before": "a19a3ab68bbf3dc9da65fd06041e92e768bbc87fd595900df970ac7ac0046fb1",
+    "prose_after": "a19a3ab68bbf3dc9da65fd06041e92e768bbc87fd595900df970ac7ac0046fb1",
+    "prose_equal": true,
+    "metadata_before": "6b3ae6c6e139a3df6be9bc2af6bb13f901ad40e7449fd3c043a5ecf0e7616ef6",
+    "metadata_after": "68685ff98f4450b8b74befe1cf8ad83d07e6dad199de02bfbf3cb3c07631449a",
+    "metadata_equal": false,
+    "prose_moved": [],
+    "created": [],
+    "deleted": [],
+    "metadata_moved_count": 9741,
+    "metadata_moved_sha256": "81e15326cc5be49d2e19ee0124a2150720fb2cf6d6857639aea0a91ecd460504"
+  },
+  "model_requests_attempted": 0,
+  "trimmed": "Per-row id lists (changed, write.ids, write.written_at, digests.metadata_moved) were replaced by count + SHA-256 over sorted ids to keep this record small; every count is unchanged from the run. written_at_first/last are read back from updated_at over the rows stamped aiv-15."
+}

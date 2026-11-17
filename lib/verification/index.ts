@@ -200,8 +200,36 @@ import { claimClass } from './types'
  * ἀγαπάω/ἀγάπῃ, λέγω/λόγος, τελώνης/τελώνιον and τίθειται/τέθειται still
  * contradict, and Ephesians 3:20's ἐκ still fails, because Greek segments
  * compare exactly and a missing entry cannot be matched.
+ *
+ * `aiv-15` (2026-11-17, the same night) is three changes, each with a named
+ * boundary:
+ *
+ *  - **Citation evidence.** A quotation that is not in the verse it was bound to
+ *    is now also looked for in the rest of a cited range and in the other
+ *    citations the field printed (`verify.ts` `citationEvidence`). The A4 frame
+ *    rule is untouched: the *binding* stays on the study verse, and the words
+ *    are honoured where the prose says they are (Matthew 11:30 / Matthew 23:4,
+ *    Romans 3:22 / 3:21 inside "3:21–26"). A quotation that occurs nowhere it was
+ *    cited is still unresolved or contradicted as before.
+ *  - **Elision and normalised order.** A phrase whose every word is the study
+ *    verse's own, with only a postpositive particle, copula, article or pronoun
+ *    left out (or the verse's own contiguous words reordered), is `unresolved`
+ *    rather than `contradicted` (`quote.ts` `ELIDABLE_GREEK`,
+ *    `elisionOnlyGaps`, `reorderedOverElisions`; `verify.ts` `elisionVerdict`).
+ *    The set is closed and Greek-only: a preposition is content, so Ephesians
+ *    3:20's ἐκ still fails, and a skipped content word (Matthew 8:17's ἔτι,
+ *    Revelation 15:1's ἐν τῷ οὐρανῷ) still contradicts.
+ *  - **Ketiv/qere and short forms.** A verse that *writes* the asserted Hebrew
+ *    form is evidence even when the occurrence row is lemmatised as the qere
+ *    (`verify.ts` `writtenFormCarrier`, 2 Kings 12:21), and `weakSegmentMatch`
+ *    now asks for an exact match before its three-character floor, so short
+ *    nouns the corpus spells with a clitic split are no longer absent words.
+ *
+ * Nothing here can turn a `supported` into a `verified` except the
+ * citation-evidence path, and that path only returns `supported` when the quoted
+ * span is contiguous *in the cited verse*.
  */
-export const VERIFIER_VERSION = 'aiv-14'
+export const VERIFIER_VERSION = 'aiv-15'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a
