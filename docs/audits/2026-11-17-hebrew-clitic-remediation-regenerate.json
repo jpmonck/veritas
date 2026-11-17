@@ -1,0 +1,13 @@
+{
+  "at": "2026-11-17T03:35:57.340Z",
+  "class_c_targets": 477,
+  "already_regenerated": 0,
+  "retry_exhausted": 0,
+  "planned": 3,
+  "regenerated_this_run": 3,
+  "failed_this_run": 0,
+  "spend_usd_ledger_total": 0.0101,
+  "billed_calls": 3,
+  "failures": [],
+  "lost_foreign_keys": []
+}
