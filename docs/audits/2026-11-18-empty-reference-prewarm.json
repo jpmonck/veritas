@@ -2324,7 +2324,9 @@
       "added_references": [
         "1 Chronicles 12:19"
       ],
-      "unexpected_added": []
+      "unexpected_added": [],
+      "spend_usd_run": 0.0032,
+      "spend_note": "usage journal, authoritative"
     },
     {
       "started_at": "2026-11-18T03:23:08.945Z",
@@ -2335,14 +2337,14 @@
       "generated": 192,
       "failed": 0,
       "skipped": 0,
-      "spend_usd": 0.4552,
+      "spend_usd": 0.4528,
       "cap_hit": false,
       "counts_before": 31122,
       "digests_before": {
         "rows": 31122,
         "prose_digest": "c8109e55ec2c127c421bbdb03d2ce14997fe10133d71fdacfbc8b844d69a020a"
       },
-      "spend_usd_run": 0.452,
+      "spend_usd_run": 0.4496,
       "finished_at": "2026-11-18T03:31:41.121Z",
       "counts_after": 31314,
       "digests_after": {
@@ -2738,7 +2740,8 @@
         "Psalms 9:11",
         "Psalms 9:3"
       ],
-      "unexpected_added": []
+      "unexpected_added": [],
+      "spend_note": "usage journal, authoritative"
     },
     {
       "started_at": "2026-11-18T03:36:09.504Z",
@@ -2749,14 +2752,14 @@
       "generated": 40,
       "failed": 0,
       "skipped": 0,
-      "spend_usd": 0.5511,
+      "spend_usd": 0.5497,
       "cap_hit": false,
       "counts_before": 31314,
       "digests_before": {
         "rows": 31314,
         "prose_digest": "f06c31fb2a256583c21d8e466c16464eb7f3cb2ba5f9435f41dc17a6e91b02f0"
       },
-      "spend_usd_run": 0.0983,
+      "spend_usd_run": 0.0969,
       "finished_at": "2026-11-18T03:38:15.426Z",
       "counts_after": 31354,
       "digests_after": {
@@ -2848,7 +2851,8 @@
         "Zechariah 2:7",
         "Zechariah 2:9"
       ],
-      "unexpected_added": []
+      "unexpected_added": [],
+      "spend_note": "usage journal, authoritative"
     }
   ],
   "spend_usd_total": 0.5497,

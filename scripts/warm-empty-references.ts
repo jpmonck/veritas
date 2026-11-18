@@ -1000,7 +1000,10 @@ async function run(supabase: SupabaseClient, state: State): Promise<void> {
   try {
     await Promise.all(Array.from({ length: concurrency }, () => worker()))
   } finally {
-    record.spend_usd = Number(Math.max(spendUsd, ledgerSpend()).toFixed(4))
+    // The append-only usage journal is the authority for what was billed; the
+    // in-memory mirror is only the pre-call cap gate and can drift by a
+    // fraction of a cent. Record the journal number.
+    record.spend_usd = Number(ledgerSpend().toFixed(4))
     record.spend_usd_run = Number((record.spend_usd - spendAtStart).toFixed(4))
     record.finished_at = new Date().toISOString()
 
