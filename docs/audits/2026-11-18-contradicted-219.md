@@ -15,18 +15,23 @@
 
 ## Bottom line
 
-The brief said 219 rows. That was the count before the `aiv-16` pass: the live
-table held **224** at the start of that pass, `aiv-16` closed **27**
-(`docs/audits/2026-11-18-aiv-16-regrade.json`), and **197** remained. This pass
-closed **4** more.
+The brief's 219 is the count of **live-annotated** `contradicted` rows before
+the `aiv-16` pass. Five more rows were `contradicted` only through an earlier
+verifier's stored removals (1 Corinthians 16:1, John 1:10, 1:20, 1:34, 1:35),
+so `aiv-16` ran over **224** candidates and closed **27**; **197** candidates
+remained. This pass closed **4** more, leaving **193** — 188 of the brief's 219
+plus the five provenance rows.
 
 | | Rows |
 | --- | ---: |
-| Contradicted when this pass started | 197 |
+| Live-annotated `contradicted` rows before `aiv-16` (the brief's 219) | 219 |
+| Provenance rows (earlier `stripped` records) | 5 |
+| Candidates `aiv-16` ran over | 224 |
+| **Closed by `aiv-16`** | **27** |
 | **Closed by `aiv-17` (new bounded frame markers)** | **4** |
 | **Still `contradicted`** | **193** |
-| — with live annotations in this ruleset | 188 |
-| — held by earlier `stripped` records (provenance) | 5 |
+| — of the brief's 219 | 188 |
+| — provenance rows | 5 |
 
 Of the 193, **51 are flagged for regeneration** at **$0.0022/row = $0.1122**,
 which was **not spent**. The other 142 need no model: 75 are verifier/frame
