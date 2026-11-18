@@ -136,7 +136,7 @@ const CONTRAST_LABEL = /(?:^|[^\p{L}\p{N}])(?:by\s+)?contrast\s+(?:with\s+)?[([]
  * leaves the word after "but" checked.
  */
 const ENGLISH_GAP = String.raw`(?:\s+['"“‘]?[A-Za-z][A-Za-z'’-]*){0,4}`
-const CONTRAST_MARKER = String.raw`(?:^|[^\p{L}\p{N}])(?:rather\s+than|instead\s+of|in\s+contrast(?:\s+to)?|as\s+opposed\s+to|chosen\s+over|preferred\s+over|distinct\s+from|(?:(?:the|a)\s+)?more\s+common|not(?!\s+only\b))`
+const CONTRAST_MARKER = String.raw`(?:^|[^\p{L}\p{N}])(?:rather\s+than|instead\s+of|in\s+contrast(?:\s+to)?|as\s+opposed\s+to|opposed\s+to|chosen\s+over|preferred\s+over|distinct\s+from|distinguish(?:ed|es|ing)?\b[^.;,]{0,40}?\bfrom|(?:(?:the|a)\s+)?more\s+common|not(?!\s+only\b))`
 const CONTRAST_GLOSS_FRAME = new RegExp(
   CONTRAST_MARKER + String.raw`(?:\s+[A-Za-z][A-Za-z'’-]*){0,2}\s*$`,
   'iu',
@@ -158,8 +158,8 @@ const DENIED_COMMA_CONNECTOR = /^[\s,]*,[\s,]*$/
  *  - "some manuscripts read Ἰησοῦς" (a textual variant is not the edition);
  *  - "without an explicit δέ", "here only μέν" (the model says it is absent);
  *  - "implied in ἀνέβη", "γέγραπται language implied by ἔγραψεν";
- *  - "in the preceding verse", "in v.8", "the earlier command", "following in
- *    v. 23" (the word is scoped to another verse, not this one).
+ *  - "in the preceding verse", "in v.8", "vv.17-19", "the earlier command",
+ *    "following in v. 23" (the word is scoped to another verse, not this one).
  *
  * Suppressing the claim is the only safe outcome: the model did not assert
  * presence here, and a wrong verse binding must not become a contradiction.
@@ -169,14 +169,14 @@ const VARIANT_BEFORE =
 const ABSENCE_BEFORE =
   /(?:without\s+(?:an?\s+)?explicit|no\s+explicit|there\s+is\s+no|not\s+(?:directly\s+)?in\s+this\s+verse|absent\s+from\s+this\s+verse|omits?|does\s+not\s+use|never\s+uses|not\s+explicit\s+in\s+the\s+(?:greek|hebrew|aramaic|source|original)\s+text)\b[^.;,]{0,40}$/iu
 const ABSENCE_AFTER =
-  /^[^.;]{0,80}\b(?:is\s+absent|does\s+not\s+(?:occur|appear)|is\s+not\s+(?:present|in\s+this\s+verse)|not\s+in\s+this\s+verse)\b/iu
+  /^[^.;]{0,80}\b(?:is\s+absent|does\s+not\s+(?:occur|appear)|is\s+not\s+(?:present|in\s+this\s+verse)|not\s+in\s+this\s+verse|not\s+here)\b/iu
 const IMPLIED_BEFORE =
-  /(?:implied\s+(?:in|by)|implicit\s+in|language\s+implied\s+by)\b[^.;,]{0,40}$/iu
+  /(?:implied\s+(?:in|by|from)|implicit\s+in|language\s+implied\s+by)\b[^.;,]{0,40}$/iu
 const IMPLIED_AFTER = /^[^.;]{0,40}\b(?:implied\s+(?:in|by)|is\s+implied|language\s+implied\s+by|implied)\b/iu
 const OTHER_VERSE_BEFORE =
-  /(?:^|[^\p{L}\p{N}])(?:in\s+the\s+(?:preceding|previous|following)\s+verse|(?:in\s+)?v(?:erse)?\.?\s*\d+|the\s+earlier\s+(?:command|occurrence|verse|saying)|following\s+in\s+v(?:erse)?\.?\s*\d+)\b[^.;]{0,30}$/iu
+  /(?:^|[^\p{L}\p{N}])(?:(?:(?:in|with|to|from|of)\s+)?the\s+(?:preceding|previous|following|next|surrounding)\s+verses?(?:['’]s)?|(?:in\s+)?v{1,2}\.?\s*\d+|the\s+earlier\s+(?:command|occurrence|verse|saying)|following\s+in\s+v(?:erse)?\.?\s*\d+)\b[^.;]{0,30}$/iu
 const OTHER_VERSE_AFTER =
-  /^[^.;]{0,60}\b(?:in\s+the\s+(?:preceding|previous|following)\s+verse|in\s+the\s+parallel\s+(?:accounts?|passages?|gospels?)|in\s+v(?:erse)?\.?\s*\d+|following\s+in\s+v(?:erse)?\.?\s*\d+)\b/iu
+  /^[^.;]{0,60}\b(?:(?:in|of|from)\s+the\s+(?:preceding|previous|following|next|surrounding)\s+verses?|in\s+the\s+(?:preceding|previous|following|next)\s*(?=[),;.]|$)|in\s+the\s+parallel\s+(?:accounts?|passages?|gospels?)|in\s+v{1,2}\.?\s*\d+|v{1,2}\.\s*\d+|following\s+in\s+v(?:erse)?\.?\s*\d+)\b/iu
 
 /**
  * `aiv-13`. Frames that name a span as a *repetition* — the construction itself,
@@ -218,7 +218,7 @@ const CONTRAST_WINDOW = 48
  * claimed to contain, so their spans are still checked.
  */
 const DERIVATION_FRAME = new RegExp(
-  String.raw`(?:^|[^\p{L}\p{N}])(?:derived?\s+from|derives?\s+from|compound(?:\s+intensive)?\s+(?:of|from)|cognate(?:\s+(?:noun|verb|adjective))?|same\s+root\s+as|root\s+of|rooted\s+in|built\s+on|diminutive\s+of)\b[\s\S]{0,60}$`,
+  String.raw`(?:^|[^\p{L}\p{N}])(?:derived?\s+from|derives?\s+from|compound(?:ed|ing)?(?:\s+intensive)?\s+(?:of|from|with)|cognate(?:\s+(?:noun|verb|adjective))?|(?:from\s+)?the\s+(?:same\s+)?root|carries?\s+the\s+root|same\s+root\s+as|root\s+of|rooted\s+in|built\s+on|diminutive\s+of|feminine\s+of)\b[\s\S]{0,60}$`,
   'iu',
 )
 
@@ -253,7 +253,7 @@ const DERIVATION_WINDOW = 90
  * frame needs `denotes|means|signifies` immediately after the word.
  */
 const CONCEPT_BEFORE =
-  /(?:vowels?\s+of|pointed\s+(?:as|with\s+the\s+vowels?\s+of)|qere|ketiv|read\s+as|(?:repeated|repetition\s+of\s+the)\s+(?:use|usage)\s+of)\s*['"“‘(]?\s*$/iu
+  /(?:vowels?\s+of|pointed\s+(?:as|with\s+the\s+vowels?\s+of)|qere|ketiv|read\s+as|(?:repeated|repetition\s+of\s+the)\s+(?:use|usage)\s+of|(?:concept|idea|notion|ideal|virtue)\s+of\s+(?:the\s+)?|wordplay\s+on\b[^.;]{0,40}|prefixed\s+|negating\s+|which\s+would\s+be\s*)['"“‘(]?\s*$/iu
 const SEPTUAGINT_BEFORE = /(?:Septuagint|LXX)(?:['’]s)?\b[^.;]{0,70}$/iu
 const GLOSS_AFTER = /^\s*(?:denotes|means|signifies|is\s+the\s+(?:adjective|noun|verb|cognate)\s+of)\b/iu
 

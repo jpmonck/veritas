@@ -1001,14 +1001,18 @@ describe('the badge rules from f143ba0 still hold', () => {
   })
 
   it('reports the current verifier version, so every stored aiv-12 report is stale', () => {
-    // `aiv-15` is the citation-evidence/elision ruleset of 2026-11-17. Reports
-    // stamped `aiv-12` or `aiv-14` came from earlier code states and cannot be
-    // trusted. Staleness is resolved by a re-check of the stored payload against
-    // stored oracle data, never by a model call.
-    expect(VERIFIER_VERSION).toBe('aiv-15')
+    // `aiv-17` is the 2026-11-18 ruleset: the aiv-16 extra-canonical-citation
+    // and frame-marker rules plus the shorter scope markers the same batch
+    // exposed. Reports stamped `aiv-12`, `aiv-14`, `aiv-15` or `aiv-16` came
+    // from earlier code states and cannot be trusted. Staleness is resolved by
+    // a re-check of the stored payload against stored oracle data, never by a
+    // model call.
+    expect(VERIFIER_VERSION).toBe('aiv-17')
     expect(reportIsCurrent({ verifierVersion: 'aiv-12', surface: 'aiv' })).toBe(false)
     expect(reportIsCurrent({ verifierVersion: 'aiv-14', surface: 'aiv' })).toBe(false)
-    expect(reportIsCurrent({ verifierVersion: 'aiv-15', surface: 'aiv' })).toBe(true)
+    expect(reportIsCurrent({ verifierVersion: 'aiv-15', surface: 'aiv' })).toBe(false)
+    expect(reportIsCurrent({ verifierVersion: 'aiv-16', surface: 'aiv' })).toBe(false)
+    expect(reportIsCurrent({ verifierVersion: 'aiv-17', surface: 'aiv' })).toBe(true)
   })
 })
 

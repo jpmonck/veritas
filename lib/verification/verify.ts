@@ -19,6 +19,7 @@ import { verseLanguage } from '@/lib/bible/verse-language'
 import { englishToGreekVerse } from '@/lib/bible/greek-versification'
 import { canonicalBook } from '@/scripts/lib/scripture-reference'
 import { normaliseStrongs } from './strongs'
+import { isExtraCanonicalWork } from './references'
 
 import type {
   CitationClaim,
@@ -606,6 +607,21 @@ export class ClaimVerifier {
 
   private async checkCitation(claim: CitationClaim): Promise<ClaimResult> {
     if (claim.bookUnknown) {
+      // `aiv-16`. A citation of a work outside the canon is not a false
+      // citation: 2 Baruch, 2 Maccabees, 4 Ezra and Avot are named as
+      // historical background, and the occurrence tables cannot hold them. The
+      // claim is unadjudicable rather than contradicted, and it is `weak` so
+      // the ledger never counts it as evidence either way.
+      if (isExtraCanonicalWork(claim.assertedBook)) {
+        return {
+          claim,
+          verdict: 'unresolved',
+          check: 'weak',
+          oracle: 'none',
+          action: 'keep',
+          evidence: `"${claim.assertedBook}" is a work outside the biblical canon, so its wording cannot be checked against the occurrence tables`,
+        }
+      }
       return {
         claim,
         verdict: 'contradicted',

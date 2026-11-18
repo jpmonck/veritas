@@ -42,6 +42,71 @@ const CANONICAL_BOOKS = new Set(Object.values(BOOK_NAMES))
 const LANGUAGE_LABEL = /^(?:hebrew|greek|aramaic|latin|syriac|vulgate|lxx|septuagint)$/i
 
 /**
+ * `aiv-16`. Works outside the biblical canon that prose cites by chapter and
+ * verse.
+ *
+ * The insight prose of the 2026-11-18 warm cites Second Temple and rabbinic
+ * literature as historical background: "2 Baruch 21:23", "2 Macc 9:9",
+ * "4 Ezra 7:77", "Avot 3:5". These are real citations of real books, and the
+ * oracle holds only the biblical canon, so the verifier cannot check them. The
+ * `bookUnknown` branch treated every such citation as a false one and
+ * contradicted eight rows of correct prose.
+ *
+ * The list is closed and matched against the asserted title, not the nearest
+ * canonical book: a genuine typo ("Isiah") still resolves through
+ * `nearBookName` and is still contradicted. Nothing here is a book the
+ * occurrence tables carry, and a numbered form ("4 Ezra") is listed separately
+ * from the canonical book that shares its name ("Ezra").
+ */
+const EXTRA_CANONICAL_WORKS = new Set([
+  '1 macc',
+  '2 macc',
+  '3 macc',
+  '4 macc',
+  '1 maccabees',
+  '2 maccabees',
+  '3 maccabees',
+  '4 maccabees',
+  '1 esdras',
+  '2 esdras',
+  '2 baruch',
+  '3 baruch',
+  '4 ezra',
+  '1 enoch',
+  '2 enoch',
+  '3 enoch',
+  'jubilees',
+  'avot',
+  'pirkei avot',
+  'mishnah',
+  'talmud',
+  'bavli',
+  'tosefta',
+  'midrash',
+  'sirach',
+  'ecclesiasticus',
+  '1 clement',
+  '2 clement',
+  'didache',
+  'barnabas',
+  'shepherd of hermas',
+  'psalms of solomon',
+  'assumption of moses',
+])
+
+/** Does the prose cite a work the canon index cannot hold? */
+export function isExtraCanonicalWork(assertedBook: string | undefined): boolean {
+  if (!assertedBook) return false
+  const normalized = assertedBook
+    .replace(/\./g, '')
+    .replace(/[’']s$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+  return EXTRA_CANONICAL_WORKS.has(normalized)
+}
+
+/**
  * A book-shaped phrase followed by chapter:verse. The phrase may be up to three
  * capitalised words to admit "Song of Songs"; the leading words are trimmed
  * until a real book is found, so "See Isaiah 53:5" resolves to Isaiah.

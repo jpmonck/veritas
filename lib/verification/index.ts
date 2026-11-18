@@ -228,8 +228,45 @@ import { claimClass } from './types'
  * Nothing here can turn a `supported` into a `verified` except the
  * citation-evidence path, and that path only returns `supported` when the quoted
  * span is contiguous *in the cited verse*.
+ *
+ * `aiv-16` (2026-11-18, the 219-row triage) is two changes, both of which can
+ * only withhold a contradiction:
+ *
+ *  - **Extra-canonical citations.** The insight prose cites Second Temple and
+ *    rabbinic literature as background ("2 Baruch 21:23", "2 Macc 9:9",
+ *    "4 Ezra 7:77", "Avot 3:5"). `checkCitation` contradicted every one of them
+ *    as a non-book. A closed list (`references.ts` `EXTRA_CANONICAL_WORKS`) now
+ *    returns `unresolved`/`weak`: the oracle cannot hold those works, so the
+ *    citation is unadjudicable, not false. A misspelt canonical book still
+ *    contradicts.
+ *  - **Frame markers the 2026-11-18 batch showed.** "compounded from", "the
+ *    same root", "distinguishing it from", "contrasts with", "implied from",
+ *    "the previous verse's", "the surrounding verses", "the concept/virtue of",
+ *    "wordplay on", "prefixed", "negating" and "which would be" all name a word
+ *    the verse does not carry. Each is a closed marker adjacent to the span, in
+ *    the same shapes the aiv-11/13/14 frames already accept.
+ *
+ * Deliberately unchanged: Greek forms still compare exactly. The 219-row triage
+ * measured ~40 rows where the prose cites a plural or case-inflected form the
+ * verse prints differently, and a stem match would close them — that is exactly
+ * the rule that would also accept ἀγαπάω for ἀγάπῃ and hide τίθειται for
+ * τέθειται, so it was declined and those rows stay contradicted.
+ *
+ * `aiv-17` (2026-11-18, the same triage) is three readings of an existing frame,
+ * each of which only withholds a contradiction:
+ *
+ *  - **"(not here)".** "Mark's characteristic use of εὐθύς (not here)" says the
+ *    word is absent; the absence frame already accepted "is absent" and "is not
+ *    present", and this is the same denial written shorter.
+ *  - **"vv.17-19".** The verse-scope frame matched "v.8" and "verse 8" but not
+ *    the plural "vv.17-19", so a word explicitly scoped to two earlier verses
+ *    was read as a claim about the study verse.
+ *  - **elliptical "in the next".** "(μέν in this verse, δέ in the next)" — the
+ *    noun is elided at the clause boundary; the scope word still names another
+ *    verse, and the marker is admitted only when it ends the clause, so "in the
+ *    next clause" keeps its claim.
  */
-export const VERIFIER_VERSION = 'aiv-15'
+export const VERIFIER_VERSION = 'aiv-17'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a
