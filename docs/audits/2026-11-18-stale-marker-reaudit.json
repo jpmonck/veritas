@@ -1,0 +1,92 @@
+{
+  "at": "2026-11-18T01:05:33.905Z",
+  "mode": "re-audit through the cache-hit read path; no model call, no spend",
+  "targets": [
+    "1 Corinthians 10:2",
+    "1 Corinthians 10:5",
+    "John 1:34"
+  ],
+  "digests": {
+    "prose_before": "d7cee55c2a9e17b72ba8528304dd289eb8263133d744af459ebb5860d354b75f",
+    "prose_after": "d7cee55c2a9e17b72ba8528304dd289eb8263133d744af459ebb5860d354b75f"
+  },
+  "blast_radius": {
+    "row_delta": 0,
+    "created": [],
+    "deleted": [],
+    "prose_moved": [],
+    "metadata_moved": [
+      "4e453d2b-fb95-4a2c-9ac6-9a7c8581f2e3",
+      "87cff14d-689d-4022-84f6-cb562cefd73c",
+      "9a57ca7a-ec3f-4275-817e-80b6ee396191"
+    ]
+  },
+  "rows": [
+    {
+      "reference": "1 Corinthians 10:2",
+      "id": "87cff14d-689d-4022-84f6-cb562cefd73c",
+      "source_unchanged": true,
+      "english_unchanged": true,
+      "marker_before": {
+        "at": "2026-11-16T06:12:53.986Z",
+        "verdict": "unverifiable",
+        "version": 1,
+        "oracleTokens": 13,
+        "storedTokens": 9
+      },
+      "marker_after": {
+        "at": "2026-11-18T01:05:16.702Z",
+        "verdict": "match",
+        "version": 1,
+        "oracleTokens": 13,
+        "storedTokens": 13
+      },
+      "missing_metadata_keys": [],
+      "ok": true
+    },
+    {
+      "reference": "1 Corinthians 10:5",
+      "id": "4e453d2b-fb95-4a2c-9ac6-9a7c8581f2e3",
+      "source_unchanged": true,
+      "english_unchanged": true,
+      "marker_before": {
+        "at": "2026-11-16T06:12:55.851Z",
+        "verdict": "unverifiable",
+        "version": 1,
+        "oracleTokens": 14,
+        "storedTokens": 11
+      },
+      "marker_after": {
+        "at": "2026-11-18T01:05:17.241Z",
+        "verdict": "match",
+        "version": 1,
+        "oracleTokens": 14,
+        "storedTokens": 14
+      },
+      "missing_metadata_keys": [],
+      "ok": true
+    },
+    {
+      "reference": "John 1:34",
+      "id": "9a57ca7a-ec3f-4275-817e-80b6ee396191",
+      "source_unchanged": true,
+      "english_unchanged": true,
+      "marker_before": {
+        "at": "2026-11-14T09:48:11.781Z",
+        "verdict": "unverifiable",
+        "version": 1,
+        "oracleTokens": 11,
+        "storedTokens": 10
+      },
+      "marker_after": {
+        "at": "2026-11-18T01:05:17.658Z",
+        "verdict": "match",
+        "version": 1,
+        "oracleTokens": 11,
+        "storedTokens": 11
+      },
+      "missing_metadata_keys": [],
+      "ok": true
+    }
+  ]
+}

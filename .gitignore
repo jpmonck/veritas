@@ -51,3 +51,8 @@ supabase/.temp/
 # Generated migration-ledger reconciliation artifacts (per-machine)
 migration-ledger.sql
 migration-ledger-actual.json
+
+# Scratch space for committed audit scripts. Their scratch JSON and one-off
+# probes are reproducible, not evidence: the committed `docs/audits/*.json` are
+# the evidence, and this directory must never be committed.
+scripts/tmp/

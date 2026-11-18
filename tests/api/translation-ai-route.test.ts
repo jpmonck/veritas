@@ -1290,9 +1290,9 @@ describe('POST /api/translation/ai cached source text', () => {
         verification: CURRENT_REPORT,
         originalTextDerivation: {
           version: 1,
-          verdict: 'reordered',
+          verdict: 'match',
           storedTokens: 2,
-          oracleTokens: 3,
+          oracleTokens: 2,
           at: '2026-10-25T00:00:00.000Z',
         },
       },
@@ -1318,6 +1318,47 @@ describe('POST /api/translation/ai cached source text', () => {
     expect(state.updates.filter((entry) => 'original_text' in entry.payload)).toEqual([])
   })
 
+  it('re-audits a row whose current marker describes a text that no longer exists', async () => {
+    // The stale-marker class: the marker says `unverifiable` about nine tokens,
+    // but a later source repair left seven on disk. The version still matches,
+    // so a metadata-only guard would freeze the verdict forever. The marker is
+    // checked against the text, the row is re-audited, and since the text now
+    // matches the oracle the marker becomes `match` with no source write.
+    state.cacheHit = cachedRow({
+      metadata: {
+        fallback: false,
+        verification: CURRENT_REPORT,
+        originalTextDerivation: {
+          version: 1,
+          verdict: 'unverifiable',
+          storedTokens: 9,
+          oracleTokens: 7,
+          at: '2026-11-17T07:54:31.173Z',
+        },
+      },
+    })
+    state.rows.greek_occurrences = verseRows()
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    // The stored text is two of the three oracle tokens; the oracle is now
+    // consulted, so the row is corrected and marked.
+    expect(body.originalText).toBe('οὕτως γὰρ ἠγάπησεν')
+
+    const write = state.updates.find((entry) => entry.table === 'cached_translations')
+    expect(write).toBeDefined()
+    expect(write!.payload.original_text).toBe('οὕτως γὰρ ἠγάπησεν')
+    expect((write!.payload.metadata as Row).originalTextDerivation).toMatchObject({
+      version: 1,
+      verdict: 'reordered',
+      storedTokens: 2,
+      oracleTokens: 3,
+    })
+  })
+
   it('leaves an unclassifiable row alone and records why', async () => {
     state.cacheHit = cachedRow({ original_text: 'ἀλλότριον ῥῆμα' })
     state.rows.greek_occurrences = verseRows()
@@ -1340,6 +1381,35 @@ describe('POST /api/translation/ai cached source text', () => {
       storedTokens: 2,
       oracleTokens: 3,
     })
+  })
+
+  it('flags a duplicated source as a mismatch and hands it to regeneration', async () => {
+    // A stored text that writes one of the verse's own words twice is not
+    // "unverifiable": the count difference is decidable. The reader gets the
+    // corrected source, the row records the mismatch, and it is flagged for
+    // regeneration without a sourceTextHash — these bytes were not generated
+    // from the source beside them.
+    state.cacheHit = cachedRow({ original_text: 'οὕτως γὰρ ἠγάπησεν οὕτως' })
+    state.rows.greek_occurrences = verseRows()
+
+    const { POST } = await loadRoute()
+    const response = await POST(request(JOHN_REQUEST))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.originalText).toBe('οὕτως γὰρ ἠγάπησεν')
+
+    const write = state.updates.find((entry) => entry.table === 'cached_translations')
+    expect(write).toBeDefined()
+    expect(write!.payload.original_text).toBe('οὕτως γὰρ ἠγάπησεν')
+    const metadata = write!.payload.metadata as Row
+    expect(metadata.originalTextDerivation).toMatchObject({
+      verdict: 'mismatch',
+      storedTokens: 4,
+      oracleTokens: 3,
+    })
+    expect(metadata.needsRegeneration).toBe(true)
+    expect(metadata.sourceTextHash).toBeUndefined()
   })
 
   it('marks a freshly generated row so its first cache hit pays no audit lookup', async () => {

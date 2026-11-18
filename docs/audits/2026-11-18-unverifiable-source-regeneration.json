@@ -1,0 +1,138 @@
+{
+  "run_id": "37088-mwlf02us-2cnqx8",
+  "at": "2026-11-18T01:01:19.783Z",
+  "mode": "regenerate",
+  "targets": [
+    "Genesis 1:1 (hebrew)",
+    "Deuteronomy 6:4 (hebrew)"
+  ],
+  "prompt_version": "aiv-3",
+  "verifier_version": "aiv-15",
+  "spend_usd": 0.00339,
+  "max_usd": 0.1,
+  "digests": {
+    "prose_before": "897b179058151941d735720d163139f891c6c62c1dd556e4710d7ab7ebf82bb9",
+    "prose_after": "d7cee55c2a9e17b72ba8528304dd289eb8263133d744af459ebb5860d354b75f",
+    "rows_before": 31429,
+    "rows_after": 31429
+  },
+  "blast_radius": {
+    "row_delta": 0,
+    "created": [],
+    "deleted": [],
+    "prose_moved": [
+      "a8804854-d105-4ecf-97f7-0c3e481cb669",
+      "aedf7e20-3bd4-4da7-b625-040268333697"
+    ],
+    "metadata_moved": [
+      "a8804854-d105-4ecf-97f7-0c3e481cb669",
+      "aedf7e20-3bd4-4da7-b625-040268333697"
+    ]
+  },
+  "rows": [
+    {
+      "reference": "Genesis 1:1",
+      "id": "aedf7e20-3bd4-4da7-b625-040268333697",
+      "ok": true,
+      "before": {
+        "original_text": "בְּ/רֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים אֵ֥ת הַ/שָּׁמַ֖יִם וְ/אֵ֥ת הָ/אָֽרֶץ אֱלֹהִים אֱלֹהִים",
+        "tokens": 9,
+        "translation": "In the beginning, God created the heavens and the earth—the LORD God.",
+        "grade": "partially_verified",
+        "marker": {
+          "at": "2026-11-17T07:54:31.173Z",
+          "verdict": "unverifiable",
+          "version": 1,
+          "oracleTokens": 7,
+          "storedTokens": 9
+        },
+        "keys": [
+          "fallback",
+          "model",
+          "originalTextDerivation",
+          "uiLanguage",
+          "verification"
+        ]
+      },
+      "after": {
+        "original_text": "בְּ/רֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים אֵ֥ת הַ/שָּׁמַ֖יִם וְ/אֵ֥ת הָ/אָֽרֶץ",
+        "tokens": 7,
+        "transliteration": "reshit bara elohim et shamayim et erets",
+        "translation": "In the beginning God created the heavens and the earth.",
+        "translation_changed": true,
+        "grade": "partially_verified",
+        "source_text_hash": "e72cc2265a3996bbdef2844b624318c1aa9d77013763f971e4d45e652ee665c6",
+        "source_provenance": "current",
+        "prompt_version": "aiv-3",
+        "verifier_version": "aiv-15",
+        "report_origin": "generated",
+        "needs_regeneration": null,
+        "marker": {
+          "at": "2026-11-18T01:00:57.099Z",
+          "verdict": "generated",
+          "version": 1,
+          "oracleTokens": 7,
+          "storedTokens": 7
+        }
+      },
+      "missing_metadata_keys": [],
+      "usage": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "cost_usd": 0
+    },
+    {
+      "reference": "Deuteronomy 6:4",
+      "id": "a8804854-d105-4ecf-97f7-0c3e481cb669",
+      "ok": true,
+      "before": {
+        "original_text": "שְׁמַ֖ יִשְׂרָאֵ֑ל יְהוָ֥ה אֱלֹהֵ֖י/נוּ יְהוָ֥ה אֶחָֽ",
+        "tokens": 6,
+        "translation": "Hear, O Israel: The LORD our God, the LORD is one.",
+        "grade": "verified",
+        "marker": {
+          "at": "2026-11-17T11:25:37.017Z",
+          "verdict": "unverifiable",
+          "version": 1,
+          "oracleTokens": 6,
+          "storedTokens": 6
+        },
+        "keys": [
+          "fallback",
+          "model",
+          "originalTextDerivation",
+          "verification"
+        ]
+      },
+      "after": {
+        "original_text": "שְׁמַ֖ע יִשְׂרָאֵ֑ל יְהוָ֥ה אֱלֹהֵ֖י/נוּ יְהוָ֥ה אֶחָֽד",
+        "tokens": 6,
+        "transliteration": "shama yisrael YHWH elohim YHWH e.chad",
+        "translation": "Hear, O Israel: The LORD our God, the LORD is one.",
+        "translation_changed": false,
+        "grade": "verified",
+        "source_text_hash": "b1249f412a8065fa04698cdefa4ddc67054d271bb17e02cf758821931fef13b2",
+        "source_provenance": "current",
+        "prompt_version": "aiv-3",
+        "verifier_version": "aiv-15",
+        "report_origin": "generated",
+        "needs_regeneration": null,
+        "marker": {
+          "at": "2026-11-18T01:01:05.635Z",
+          "verdict": "generated",
+          "version": 1,
+          "oracleTokens": 6,
+          "storedTokens": 6
+        }
+      },
+      "missing_metadata_keys": [],
+      "usage": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "cost_usd": 0
+    }
+  ],
+  "verified_at": "2026-11-18T01:03:01.668Z"
+}

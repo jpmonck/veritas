@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ORIGINAL_TEXT_DERIVATION_VERSION,
   foldOriginalTextToken,
+  originalTextDerivationDescribesText,
   originalTextDerivationIsCurrent,
   originalTextDerivationMarker,
   readOriginalTextDerivation,
@@ -176,6 +177,95 @@ describe('rederiveOriginalText', () => {
     expect(result.originalText).toBe('ἐλπίζω δὲ εἰρήνη σοι')
   })
 
+  it('reports duplicated verse words as a mismatch, the live Genesis 1:1 shape', () => {
+    // Live row: the seven tokens of Genesis 1:1 with `אֱלֹהִים אֱלֹהִים`
+    // appended, under English that ends "—the LORD God" (Genesis 2:4). The
+    // surplus is the verse's own word written twice, which no oracle omission
+    // can produce, so the count difference is decidable: this is a mismatch.
+    const tokens = [
+      token('בְּ/רֵאשִׁ֖ית', 1, 'be/reshit'),
+      token('בָּרָ֣א', 2, 'bara'),
+      token('אֱלֹהִ֑ים', 3, 'elohim'),
+      token('אֵ֥ת', 4, 'et'),
+      token('הַ/שָּׁמַ֖יִם', 5, 'ha/shamayim'),
+      token('וְ/אֵ֥ת', 6, 've/et'),
+      token('הָ/אָֽרֶץ', 7, 'ha/aretz'),
+    ]
+    const stored =
+      'בְּ/רֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים אֵ֥ת הַ/שָּׁמַ֖יִם וְ/אֵ֥ת הָ/אָֽרֶץ אֱלֹהִים אֱלֹהִים'
+
+    const result = rederiveOriginalText({
+      storedText: stored,
+      storedTransliteration: 'reshit bara elohim et shamayim et erets YHWH elohim',
+      evidence: evidence(tokens),
+      language: 'hebrew',
+      at: '2026-11-18T00:00:00.000Z',
+    })
+
+    expect(result.marker.verdict).toBe('mismatch')
+    expect(result.marker.storedTokens).toBe(9)
+    expect(result.marker.oracleTokens).toBe(7)
+    expect(result.changed).toBe(true)
+    // The corrected field is the verse, in order, with its own transliteration
+    // — never the stored transliteration that still names YHWH.
+    expect(result.originalText).toBe(tokens.map((item) => item.form).join(' '))
+    expect(result.transliteration).toBe('be/reshit bara elohim et ha/shamayim ve/et ha/aretz')
+    expect(result.detail).toContain('repeats')
+  })
+
+  it('leaves a longer stored text alone when its surplus is unseen vocabulary', () => {
+    // The same count difference as Genesis 1:1, but the extra words are not in
+    // the oracle. They may be a row the oracle table lost, so rule 1 holds.
+    const result = rederiveOriginalText({
+      storedText: 'α β γ δ',
+      storedTransliteration: '',
+      evidence: evidence([token('α', 1), token('β', 2)]),
+      language: 'greek',
+    })
+
+    expect(result.marker.verdict).toBe('unverifiable')
+    expect(result.changed).toBe(false)
+    expect(result.originalText).toBe('α β γ δ')
+  })
+
+  it('leaves equal-count damage unverifiable rather than guessing, the Deuteronomy 6:4 shape', () => {
+    // Live row: stored `שְׁמַ֖` and `אֶחָֽ` lost their final letters. Equal
+    // token counts make this indistinguishable from an orthographic variant
+    // the folder does not know, so it is reported, not rewritten.
+    const result = rederiveOriginalText({
+      storedText: 'שְׁמַ֖ יִשְׂרָאֵ֑ל יְהוָ֥ה אֱלֹהֵ֖י/נוּ יְהוָ֥ה אֶחָֽ',
+      storedTransliteration: 'shama yisrael YHWH elohim YHWH e.chad',
+      evidence: evidence([
+        token('שְׁמַ֖ע', 1),
+        token('יִשְׂרָאֵ֑ל', 2),
+        token('יְהוָ֥ה', 3),
+        token('אֱלֹהֵ֖י/נוּ', 4),
+        token('יְהוָ֥ה', 5),
+        token('אֶחָֽד', 6),
+      ]),
+      language: 'hebrew',
+    })
+
+    expect(result.marker.verdict).toBe('unverifiable')
+    expect(result.changed).toBe(false)
+  })
+
+  it('keeps the benign clitic class a restoration, not a mismatch', () => {
+    // The 3,930 `restored` rows have an oracle LONGER than the stored text.
+    // The mismatch branch cannot be reached from them, which is what keeps the
+    // change off that audited class.
+    const result = rederiveOriginalText({
+      storedText: 'אֱלֹהֵי',
+      storedTransliteration: '',
+      evidence: evidence([token('אֱלֹהֵי', 1), token('/נוּ', 2)]),
+      language: 'hebrew',
+    })
+
+    expect(result.marker.verdict).toBe('restored')
+    expect(result.marker.storedTokens).toBe(1)
+    expect(result.marker.oracleTokens).toBe(2)
+  })
+
   it('refuses evidence whose positions have a hole', () => {
     const result = rederiveOriginalText({
       storedText: 'α',
@@ -294,5 +384,31 @@ describe('derivation markers', () => {
     expect(readOriginalTextDerivation(null)).toBeNull()
     expect(readOriginalTextDerivation({ verification: {} })).toBeNull()
     expect(readOriginalTextDerivation({ originalTextDerivation: { version: 1 } })).toBeNull()
+  })
+
+  it('treats a marker as describing its text only when the count agrees', () => {
+    const metadata = {
+      originalTextDerivation: originalTextDerivationMarker('match', 3, 3, '2026-10-25T00:00:00.000Z'),
+    }
+    expect(originalTextDerivationDescribesText(metadata, 'α β γ')).toBe(true)
+    expect(originalTextDerivationDescribesText(metadata, 'α β')).toBe(false)
+  })
+
+  it('expects a rewriting verdict to leave the oracle token count on disk', () => {
+    // `restored`/`reordered`/`mismatch` write the oracle sequence, so the field
+    // must hold `oracleTokens` however many the row started with. This is what
+    // keeps the 3,930 benign clitic rows describable while the three stale
+    // `unverifiable` rows are not.
+    const restored = {
+      originalTextDerivation: originalTextDerivationMarker('restored', 8, 9, '2026-11-17T00:00:00.000Z'),
+    }
+    expect(originalTextDerivationDescribesText(restored, 'α β γ δ ε ζ η θ ι')).toBe(true)
+    expect(originalTextDerivationDescribesText(restored, 'α β γ δ ε ζ η θ')).toBe(false)
+
+    const unverifiable = {
+      originalTextDerivation: originalTextDerivationMarker('unverifiable', 9, 7, '2026-11-17T00:00:00.000Z'),
+    }
+    expect(originalTextDerivationDescribesText(unverifiable, 'α β γ δ ε ζ η θ ι')).toBe(true)
+    expect(originalTextDerivationDescribesText(unverifiable, 'α β γ δ ε ζ η')).toBe(false)
   })
 })

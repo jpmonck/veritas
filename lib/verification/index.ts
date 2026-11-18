@@ -269,6 +269,7 @@ export { AivPayloadContractError, readAivClaimsContract, AIV_CLAIM_SCHEMA, AIV_P
 export {
   ORIGINAL_TEXT_DERIVATION_VERSION,
   foldOriginalTextToken,
+  originalTextDerivationDescribesText,
   originalTextDerivationIsCurrent,
   originalTextDerivationMarker,
   readOriginalTextDerivation,

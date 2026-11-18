@@ -42,7 +42,7 @@ import {
 import {
   AivPayloadContractError,
   createSupabaseOracle,
-  originalTextDerivationIsCurrent,
+  originalTextDerivationDescribesText,
   originalTextDerivationMarker,
   rederiveOriginalText,
   reportIsCurrent,
@@ -597,7 +597,12 @@ async function rederiveCachedOriginalText(
     changed: false,
     marker: null,
   }
-  if (originalTextDerivationIsCurrent(row.metadata)) return stored
+  // The marker is what keeps this off the hot path: a row whose text it still
+  // describes never pays another oracle lookup. It is also checked against the
+  // text beside it, because a marker written before a later source repair
+  // describes a field that no longer exists — three `unverifiable` rows were
+  // frozen that way, since the version match alone skipped the re-audit.
+  if (originalTextDerivationDescribesText(row.metadata, row.original_text)) return stored
   if (!verificationOracle) return stored
 
   const match = reference.match(/^(.+?)\s+(\d+):(\d+)$/)
