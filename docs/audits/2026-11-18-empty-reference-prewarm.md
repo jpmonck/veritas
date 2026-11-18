@@ -168,13 +168,14 @@ Method: `POST https://www.veritasapp.au/api/translation/ai` with
 `mode: "auto"`, `uiLanguage: "en"`, and `x-hot-passage-warm: 1`. Every
 reference was first checked in the database to have exactly one reader-key row,
 not `unservable` and not a stored fallback; the probe loop aborts on the first
-`cached !== true`. Result: **22 / 22 HTTP 200, `cached: true`**, served English
+`cached !== true`. Result: **23 / 23 HTTP 200, `cached: true`**, served English
 **byte-identical to the stored `translation`** in every case, **$0** spend.
 
 | reference | served English (identical to stored) | verdict |
 |---|---|---|
 | `Psalms 41:7` | All who hate me whisper together against me; against me they devise evil. | English 41:7 |
 | `Psalms 41:8` | The word of Belial is firmly established, and he who lies down will not rise again. | English 41:8 |
+| `Psalms 41:9` | Even my close friend, in whom I trusted, who ate my bread, has lifted up his heel against me. | English 41:9 |
 | `Psalms 30:10` | Hear, O LORD, and be gracious to me; O LORD, be my helper. | English 30:10 |
 | `Psalms 30:11` | You have turned my mourning into dancing; you have loosed my sackcloth and girded me with joy. | English 30:11 |
 | `Psalms 30:12` | So that my glory may sing praise to You and not be silent; O LORD my God, I will give thanks to You forever. | English 30:12 |
@@ -199,8 +200,9 @@ not `unservable` and not a stored fallback; the probe loop aborts on the first
 The chains resolve in dependency order and read correctly at every link:
 
 - **`Psalms 41:8 → 41:7` and `41:9 → 41:8`**: 41:7 is the enemies' whisper,
-  41:8 is the "thing of Belial… he will not rise again" taunt. Both are the
-  verses English prints at those numbers (MT 41:8 and 41:9).
+  41:8 is the "thing of Belial… he will not rise again" taunt, and 41:9 is "Even
+  my close friend… has lifted up his heel against me." All three are the verses
+  English prints at those numbers (MT 41:8, 41:9 and 41:10).
 - **`Psalms 30:10 / 30:11 / 30:12`**: petition, "mourning into dancing",
   "my glory may sing praise" — the three consecutive English verses, in order.
 - **`1 Samuel 24:12 / 24:13`**: "May the LORD judge…" then "from the wicked
@@ -285,6 +287,6 @@ npx vitest run   # 201 files / 2,966 tests
 - `docs/audits/2026-11-18-empty-reference-prewarm.json` — per-reference
   outcomes, run records, spend, digests, the 233-row verification and the
   before/after canonical gap (new).
-- `docs/audits/2026-11-18-empty-reference-prewarm-production.json` — the 22
+- `docs/audits/2026-11-18-empty-reference-prewarm-production.json` — the 23
   production probes, served and stored English side by side (new).
 - `docs/audits/2026-11-18-empty-reference-prewarm.md` — this document.
