@@ -43,6 +43,7 @@ import {
   resolveVerseReference,
 } from '@/lib/services/verse-unit'
 import type { VerseUnit } from '@/lib/bible/verse-unit'
+import { analyseLatin, latinHoverEnabled } from '@/lib/latin/lemmas'
 
 export type TranslateSourceMode = 'auto' | 'latin'
 
@@ -219,6 +220,8 @@ export async function translateVerse(input: TranslateViewInput): Promise<Transla
       sourceLanguage,
       unit,
       latinText,
+      latinHover:
+        latin && latinText && latinHoverEnabled() ? analyseLatin(latinText) : null,
       published,
       machine,
       machineReason,

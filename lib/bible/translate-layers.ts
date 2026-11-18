@@ -25,6 +25,7 @@
 import type { SourceToken, VerseUnit } from './verse-unit'
 import { truncateGloss } from './verse-unit'
 import { sourceLanguageLabel, type TranslateSourceLanguage } from './translation-targets'
+import type { LatinHover } from '@/lib/latin/lemmas'
 
 /** The sentence that must accompany every machine rendering, verbatim. */
 export const MACHINE_TRANSLATION_LABEL =
@@ -90,6 +91,12 @@ export interface TranslateSourceLayer {
   glosses: GlossCoverage
   /** Latin only: the Vulgate's own verse text, which is the source here. */
   text?: string
+  /**
+   * Latin only: the same text split into runs, each word carrying the readings
+   * Whitaker's Words gives it. Served only when the hover flag is on, and only
+   * as an addition to `text`, which remains the rendered fallback.
+   */
+  latinHover?: LatinHover
 }
 
 export interface TranslateLayers {
@@ -150,6 +157,8 @@ export interface BuildTranslateLayersInput {
   unit: VerseUnit | null
   /** Latin only: the Vulgate verse text, read through the VUL edition. */
   latinText?: string | null
+  /** Latin only: analyses of that text, when the hover flag is on. */
+  latinHover?: LatinHover | null
   published: PublishedLine | null
   /** A machine result, only when `machineLayerAllowed` said yes. */
   machine?: { text: string; provider: string; model: string; cached: boolean } | null
@@ -262,6 +271,7 @@ export function buildTranslateLayers(input: BuildTranslateLayersInput): Translat
       missing: tokens.length - attested,
     },
     ...(latin ? { text: latinText || undefined } : {}),
+    ...(latin && input.latinHover ? { latinHover: input.latinHover } : {}),
   }
 
   return {

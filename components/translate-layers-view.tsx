@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { BookOpen } from 'lucide-react'
 import { editionTypography } from '@/lib/bible/edition-typography'
 import type { AttestedToken, TranslateLayers } from '@/lib/bible/translate-layers'
+import type { LatinReading } from '@/lib/latin/lemmas'
 import type { TranslateViewPayload } from '@/lib/services/translate-view'
 
 type TranslateTranslate = (key: string, fallback?: string) => string
@@ -55,13 +56,31 @@ export function TranslateLayersView({
         </h3>
 
         {source.language === 'latin' ? (
-          <p
-            className="font-serif text-xl italic leading-relaxed text-gray-900"
-            lang="la"
-            dir="ltr"
-          >
-            {source.text ?? ''}
-          </p>
+          <>
+            <p
+              className="font-serif text-xl italic leading-relaxed text-gray-900"
+              lang="la"
+              dir="ltr"
+            >
+              {source.latinHover
+                ? source.latinHover.segments.map((segment, index) =>
+                    segment.readings && segment.readings.length > 0 ? (
+                      <LatinWord key={index} text={segment.text} readings={segment.readings} t={t} />
+                    ) : (
+                      <span key={index}>{segment.text}</span>
+                    ),
+                  )
+                : source.text ?? ''}
+            </p>
+            {source.latinHover && (
+              <p className="mt-3 text-xs text-gray-500">
+                {t(
+                  'translate.source.latinHoverNote',
+                  'Hover any word for the dictionary lemma it belongs to. Lemmas and senses: Whitaker’s Words (public domain). Latin has no Strong’s number, so a word cannot be traced across the canon the way a Greek or Hebrew chip can, and the readings are context-free — the first is the commonest reading in the Vulgate, not necessarily this verse’s.',
+                )}
+              </p>
+            )}
+          </>
         ) : source.tokens.length === 0 ? (
           <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
             {t(
@@ -210,6 +229,72 @@ export function TranslateLayersView({
         </div>
       </section>
     </div>
+  )
+}
+
+function LatinWord({
+  text,
+  readings,
+  t,
+}: {
+  text: string
+  readings: readonly LatinReading[]
+  t: TranslateTranslate
+}) {
+  const best = readings[0]
+  if (!best) return <span>{text}</span>
+  const others = readings.slice(1, 3)
+  const derived = best.via !== 'direct'
+  const parse = best.parse ? `, ${best.parse}` : ''
+  const title = `${best.lemma}${parse} — ${best.gloss}`
+
+  return (
+    <span className="group relative inline-block">
+      <span
+        tabIndex={0}
+        title={title}
+        className="cursor-help rounded-sm underline decoration-gray-400 decoration-dotted underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-burgundy"
+      >
+        {text}
+      </span>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full left-0 z-30 mb-2 hidden w-72 rounded-lg border border-gray-200 bg-white p-3 text-left font-sans text-sm not-italic leading-snug text-gray-900 shadow-lg group-hover:block group-focus-within:block"
+      >
+        <span className="block font-semibold">{best.lemma}</span>
+        <span className="block text-xs text-gray-500">
+          {best.partOfSpeech}
+          {parse}
+        </span>
+        <span className="mt-1 block text-xs text-gray-700">{best.gloss}</span>
+        {derived && (
+          <span className="mt-1 block text-[11px] text-amber-800">
+            {best.via === 'syncope'
+              ? t(
+                  'translate.source.latinHoverSyncope',
+                  'Read as a syncopated perfect: the stem’s v is dropped in this form.',
+                )
+              : best.via === 'prefix'
+                ? t(
+                    'translate.source.latinHoverPrefix',
+                    'Reached by removing a prefix, which is the reading Whitaker’s Words calls right about 75% of the time.',
+                  )
+                : t(
+                    'translate.source.latinHoverEnclitic',
+                    'This form carries an enclitic; the entry is for the word it is attached to.',
+                  )}
+          </span>
+        )}
+        {others.length > 0 && (
+          <span className="mt-1 block text-[11px] text-gray-500">
+            {others.map((other) => `${other.lemma}${other.parse ? ` (${other.parse})` : ''}`).join(' · ')}
+          </span>
+        )}
+        <span className="mt-1.5 block text-[10px] uppercase tracking-wide text-gray-400">
+          {t('translate.source.latinHoverSource', 'Whitaker’s Words · no Strong’s number')}
+        </span>
+      </span>
+    </span>
   )
 }
 

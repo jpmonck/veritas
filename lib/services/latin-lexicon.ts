@@ -70,7 +70,12 @@ function load(): LatinRecord[] {
   return records
 }
 
-function latinKey(value: string): string {
+/**
+ * The fold every Latin lookup in the app uses: case, the ligatures, i/j, and
+ * accents removed, letters only. `scripts/build-latin-lemmas.py` has to apply
+ * exactly this fold; it is exported so the two cannot drift.
+ */
+export function latinKey(value: string): string {
   const text = value.toLowerCase().replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/j/g, 'i')
   return text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z]/g, '')
 }
