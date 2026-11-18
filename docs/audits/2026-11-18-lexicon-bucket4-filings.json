@@ -1,0 +1,245 @@
+{
+  "generatedAt": "2026-11-18T12:26:37.734Z",
+  "project": "quxkresmbyfgfzaemadj",
+  "path": "asserted form -> lexicon_form_filings (one row, expected number) -> greek_words entry with a definition -> a token of the annotated verse carries it",
+  "note": "The normalised resolution (lexicon_forms_for) was measured in SQL on 2026-11-18: all thirteen forms return exactly one entry. This script fences the preconditions; the read-only client forbids rpc().",
+  "filings": [
+    {
+      "asserted": "γαμίζω",
+      "expectedStrongs": "G1061",
+      "entry": {
+        "lemma": "γαμίσκω",
+        "definitionHead": "to espouse (a daughter to a husband) | KJV: give in marriage | Derivation: from "
+      },
+      "corpusLemma": "γαμίσκω",
+      "verse": "1 Corinthians 7:38",
+      "expectedCarrier": "γαμίζων",
+      "carrier": "γαμίζων, γαμίζων",
+      "note": "Strong’s heads G1061 γαμίζω; the corpus spells the lemma γαμίσκω",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "γαμίζω",
+      "expectedStrongs": "G1061",
+      "entry": {
+        "lemma": "γαμίσκω",
+        "definitionHead": "to espouse (a daughter to a husband) | KJV: give in marriage | Derivation: from "
+      },
+      "corpusLemma": "γαμίσκω",
+      "verse": "Matthew 24:38",
+      "expectedCarrier": "γαμίζοντες",
+      "carrier": "γαμίζοντες",
+      "note": "same entry, second verse",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "στρατεύω",
+      "expectedStrongs": "G4754",
+      "entry": {
+        "lemma": "στρατεύομαι",
+        "definitionHead": "to serve in a military campaign; figuratively, to execute the apostolate (with i"
+      },
+      "corpusLemma": "στρατεύομαι",
+      "verse": "1 Timothy 1:18",
+      "expectedCarrier": "στρατεύῃ",
+      "carrier": "στρατεύῃ",
+      "note": "active citation of a deponent entry",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "λακέω",
+      "expectedStrongs": "G2997",
+      "entry": {
+        "lemma": "λάσχω",
+        "definitionHead": "to crack open (from a fall) | KJV: burst asunder | Derivation: a strengthened fo"
+      },
+      "corpusLemma": "λάσχω",
+      "verse": "Acts 1:18",
+      "expectedCarrier": "ἐλάκησεν",
+      "carrier": "ἐλάκησεν",
+      "note": "Strong’s heads G2997 λακέω; TAGNT lemma λάσχω",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "πίμπλημι",
+      "expectedStrongs": "G4130",
+      "entry": {
+        "lemma": "πλήθω",
+        "definitionHead": "to \"fill\" (literally or figuratively (imbue, influence, supply)); specially, to "
+      },
+      "corpusLemma": "πλήθω",
+      "verse": "Acts 9:17",
+      "expectedCarrier": "πλησθῇς",
+      "carrier": "πλησθῇς",
+      "note": "Strong’s G4130 names πίμπλημι as the alternate of πλήθω",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "κράβαττος",
+      "expectedStrongs": "G2895",
+      "entry": {
+        "lemma": "κράββατος",
+        "definitionHead": "a mattress | KJV: bed | Derivation: probably of foreign origin;"
+      },
+      "corpusLemma": "κράββατος",
+      "verse": "Mark 2:9",
+      "expectedCarrier": "κράβαττόν",
+      "carrier": "κράβαττόν",
+      "note": "both -ττ- and -ββ- spellings already file under the number",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "μαμωνᾶς",
+      "expectedStrongs": "G3126",
+      "entry": {
+        "lemma": "μαμμωνᾶς",
+        "definitionHead": "mammonas, i.e. avarice (deified) | KJV: mammon | Derivation: of Chaldee origin ("
+      },
+      "corpusLemma": "μαμμωνᾶς",
+      "verse": "Matthew 6:24",
+      "expectedCarrier": "μαμωνᾷ",
+      "carrier": "μαμωνᾷ.¶",
+      "note": "single/double mu",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "μαμωνᾶς",
+      "expectedStrongs": "G3126",
+      "entry": {
+        "lemma": "μαμμωνᾶς",
+        "definitionHead": "mammonas, i.e. avarice (deified) | KJV: mammon | Derivation: of Chaldee origin ("
+      },
+      "corpusLemma": "μαμμωνᾶς",
+      "verse": "Luke 16:9",
+      "expectedCarrier": "μαμωνᾶ",
+      "carrier": "μαμωνᾶ",
+      "note": "same entry, second verse",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "βατταλογέω",
+      "expectedStrongs": "G945",
+      "entry": {
+        "lemma": "βαττολογέω",
+        "definitionHead": "to stutter, i.e. (by implication) to prate tediously | KJV: use vain repetitions"
+      },
+      "corpusLemma": "βαττολογέω",
+      "verse": "Matthew 6:7",
+      "expectedCarrier": "βατταλογήσητε",
+      "carrier": "βατταλογήσητε",
+      "note": "the verse prints the study’s -ττα- spelling",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "ἄρσην",
+      "expectedStrongs": "G730",
+      "entry": {
+        "lemma": "ἄῤῥην",
+        "definitionHead": "male (as stronger for lifting) | KJV: male, man | Derivation: probably from G142"
+      },
+      "corpusLemma": "ἄῤῥην",
+      "verse": "Romans 1:27",
+      "expectedCarrier": "ἄρσενες",
+      "carrier": "ἄρσενες, ἄρσενες, ἄρσεσιν",
+      "note": "smooth breathing and single rho",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "τετρααρχέω",
+      "expectedStrongs": "G5075",
+      "entry": {
+        "lemma": "τετραρχέω",
+        "definitionHead": "to be a tetrarch | KJV: (be) tetrarch | Derivation: from G5076 (τετράρχης);"
+      },
+      "corpusLemma": "τετραρχέω",
+      "verse": "Luke 3:1",
+      "expectedCarrier": "τετρααρχοῦντος",
+      "carrier": "τετρααρχοῦντος, τετρααρχοῦντος, τετρααρχοῦντος",
+      "note": "-ααρχ- is the edition’s spelling",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "διελογίζομαι",
+      "expectedStrongs": "G1260",
+      "entry": {
+        "lemma": "διαλογίζομαι",
+        "definitionHead": "to reckon thoroughly, i.e. (genitive case) to deliberate (by reflection or discu"
+      },
+      "corpusLemma": "διαλογίζομαι",
+      "verse": "Mark 8:16",
+      "expectedCarrier": "διελογίζοντο",
+      "carrier": "διελογίζοντο",
+      "note": "the corpus files the compounded forms under the number too",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "προεφητεύω",
+      "expectedStrongs": "G4395",
+      "entry": {
+        "lemma": "προφητεύω",
+        "definitionHead": "to foretell events, divine, speak under inspiration, exercise the prophetic offi"
+      },
+      "corpusLemma": "προφητεύω",
+      "verse": "Jude 1:14",
+      "expectedCarrier": "προεφήτευσεν",
+      "carrier": "προεφήτευσεν",
+      "note": "prothetic-augment citation",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "στασιαστής",
+      "expectedStrongs": "G4955",
+      "entry": {
+        "lemma": "συστασιαστής",
+        "definitionHead": "a fellow-insurgent | KJV: make insurrection with | Derivation: from a compound o"
+      },
+      "corpusLemma": "συστασιαστής",
+      "verse": "Mark 15:7",
+      "expectedCarrier": "στασιαστῶν",
+      "carrier": "στασιαστῶν",
+      "note": "LSJ heads the number στασιαστής",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "asserted": "συστασιαστής",
+      "expectedStrongs": "G4955",
+      "entry": {
+        "lemma": "συστασιαστής",
+        "definitionHead": "a fellow-insurgent | KJV: make insurrection with | Derivation: from a compound o"
+      },
+      "corpusLemma": "συστασιαστής",
+      "verse": "Mark 15:7",
+      "expectedCarrier": "στασιαστῶν",
+      "carrier": "στασιαστῶν",
+      "note": "the Strong’s/TBESG headword itself",
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "hebrew": {
+    "reference": "2 Chronicles 25:17",
+    "occurrenceId": "0822a837-3373-4cb5-a15f-01c7232bd046",
+    "form": "לך",
+    "morphCode": "HVqv2ms",
+    "state": "linked",
+    "strongs": "H3212",
+    "lemma": "יָלַךְ",
+    "ok": true
+  },
+  "ok": true,
+  "failures": 0
+}

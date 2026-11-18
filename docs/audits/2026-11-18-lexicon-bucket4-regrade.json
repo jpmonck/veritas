@@ -1,0 +1,184 @@
+{
+  "generated_at": "2026-11-18T12:17:46.330Z",
+  "mode": "write",
+  "verifier": "aiv-17",
+  "allow_degradations": false,
+  "reported_rows": null,
+  "candidates": 29,
+  "before": {
+    "status": {
+      "contradicted": 29
+    },
+    "grade": {
+      "contradicted": 29
+    }
+  },
+  "after": {
+    "contradicted": 16,
+    "partially_verified": 11,
+    "verified": 2
+  },
+  "transitions": {
+    "contradicted -> partially_verified": 11,
+    "contradicted -> contradicted": 16,
+    "contradicted -> verified": 2
+  },
+  "changed": [
+    {
+      "id": "4d04aca8-82fb-4405-be72-de1fd65ad388",
+      "reference": "1 Corinthians 7:38",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "367f82b1-5785-42d4-9c4d-d2f9d389f3d8",
+      "reference": "1 Timothy 1:18",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "52fb4001-b349-4401-bfd9-55b7b837fe5f",
+      "reference": "Acts 1:18",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "c08a4fdc-8e85-419e-9fac-a4c4f3f0e2ee",
+      "reference": "Acts 9:17",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "03a11eb7-ea55-4ba6-9f8d-5fe4d5ec0baa",
+      "reference": "Jude 1:14",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "d82836fe-6963-41f4-a1eb-4a347d816cc8",
+      "reference": "Luke 16:9",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "98e1ab7a-db24-43ae-bfe2-5d42c42c9b01",
+      "reference": "Luke 3:1",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "729c1d53-8e38-4a9e-a5fa-5ec3c4f56c55",
+      "reference": "Mark 15:7",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "2c1472e5-8c5e-4fda-8f9b-bf34f024538f",
+      "reference": "Mark 2:9",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "de49254b-8f97-46af-96c7-7a1ae78314bb",
+      "reference": "Mark 8:16",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "24c29a48-1247-4582-a2f2-a8938114cc8c",
+      "reference": "Matthew 24:38",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "eb35cd48-9ee9-4d33-8eb6-b44be9962317",
+      "reference": "Matthew 6:24",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "3136ba90-f95e-4c9e-b3a1-2ecd1433508d",
+      "reference": "Matthew 6:7",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "4fb42d34-c5d4-4fb6-ada9-8b14b524fa94",
+      "reference": "Romans 1:27",
+      "before": "contradicted",
+      "after": "contradicted"
+    }
+  ],
+  "degradations": [],
+  "new_contradictions": [],
+  "failures": [],
+  "write": {
+    "action": "written",
+    "written": 14,
+    "ids": [
+      "c08a4fdc-8e85-419e-9fac-a4c4f3f0e2ee",
+      "52fb4001-b349-4401-bfd9-55b7b837fe5f",
+      "367f82b1-5785-42d4-9c4d-d2f9d389f3d8",
+      "4d04aca8-82fb-4405-be72-de1fd65ad388",
+      "03a11eb7-ea55-4ba6-9f8d-5fe4d5ec0baa",
+      "d82836fe-6963-41f4-a1eb-4a347d816cc8",
+      "98e1ab7a-db24-43ae-bfe2-5d42c42c9b01",
+      "729c1d53-8e38-4a9e-a5fa-5ec3c4f56c55",
+      "2c1472e5-8c5e-4fda-8f9b-bf34f024538f",
+      "de49254b-8f97-46af-96c7-7a1ae78314bb",
+      "24c29a48-1247-4582-a2f2-a8938114cc8c",
+      "eb35cd48-9ee9-4d33-8eb6-b44be9962317",
+      "3136ba90-f95e-4c9e-b3a1-2ecd1433508d",
+      "4fb42d34-c5d4-4fb6-ada9-8b14b524fa94"
+    ],
+    "written_at": {
+      "4d04aca8-82fb-4405-be72-de1fd65ad388": "2026-11-18T12:17:29.145Z",
+      "c08a4fdc-8e85-419e-9fac-a4c4f3f0e2ee": "2026-11-18T12:17:29.146Z",
+      "367f82b1-5785-42d4-9c4d-d2f9d389f3d8": "2026-11-18T12:17:29.147Z",
+      "52fb4001-b349-4401-bfd9-55b7b837fe5f": "2026-11-18T12:17:29.156Z",
+      "d82836fe-6963-41f4-a1eb-4a347d816cc8": "2026-11-18T12:17:29.249Z",
+      "03a11eb7-ea55-4ba6-9f8d-5fe4d5ec0baa": "2026-11-18T12:17:29.249Z",
+      "98e1ab7a-db24-43ae-bfe2-5d42c42c9b01": "2026-11-18T12:17:29.258Z",
+      "729c1d53-8e38-4a9e-a5fa-5ec3c4f56c55": "2026-11-18T12:17:29.266Z",
+      "de49254b-8f97-46af-96c7-7a1ae78314bb": "2026-11-18T12:17:29.331Z",
+      "24c29a48-1247-4582-a2f2-a8938114cc8c": "2026-11-18T12:17:29.336Z",
+      "2c1472e5-8c5e-4fda-8f9b-bf34f024538f": "2026-11-18T12:17:29.337Z",
+      "eb35cd48-9ee9-4d33-8eb6-b44be9962317": "2026-11-18T12:17:29.351Z",
+      "3136ba90-f95e-4c9e-b3a1-2ecd1433508d": "2026-11-18T12:17:29.423Z",
+      "4fb42d34-c5d4-4fb6-ada9-8b14b524fa94": "2026-11-18T12:17:29.425Z"
+    }
+  },
+  "metadata_moved": [],
+  "prose_moved": [],
+  "needs_regeneration_cleared": [],
+  "digests": {
+    "rows_before": 31354,
+    "rows_after": 31354,
+    "prose_before": "5bedc44ab7a679b79f30957356fc69b16745093e36cc2d88a9856d184183b197",
+    "prose_after": "5bedc44ab7a679b79f30957356fc69b16745093e36cc2d88a9856d184183b197",
+    "prose_equal": true,
+    "metadata_before": "6c6026f2be01052d1dbbd6473f9c535a4de7e59bf82eb3fb090ee311f4658d27",
+    "metadata_after": "a7d64a5e257144b3f65073bdae5682c18c40d085f47282c7723058df095db875",
+    "metadata_equal": false,
+    "prose_moved": [],
+    "metadata_moved": [
+      "03a11eb7-ea55-4ba6-9f8d-5fe4d5ec0baa",
+      "24c29a48-1247-4582-a2f2-a8938114cc8c",
+      "2c1472e5-8c5e-4fda-8f9b-bf34f024538f",
+      "3136ba90-f95e-4c9e-b3a1-2ecd1433508d",
+      "367f82b1-5785-42d4-9c4d-d2f9d389f3d8",
+      "4d04aca8-82fb-4405-be72-de1fd65ad388",
+      "4fb42d34-c5d4-4fb6-ada9-8b14b524fa94",
+      "52fb4001-b349-4401-bfd9-55b7b837fe5f",
+      "729c1d53-8e38-4a9e-a5fa-5ec3c4f56c55",
+      "98e1ab7a-db24-43ae-bfe2-5d42c42c9b01",
+      "c08a4fdc-8e85-419e-9fac-a4c4f3f0e2ee",
+      "d82836fe-6963-41f4-a1eb-4a347d816cc8",
+      "de49254b-8f97-46af-96c7-7a1ae78314bb",
+      "eb35cd48-9ee9-4d33-8eb6-b44be9962317"
+    ],
+    "created": [],
+    "deleted": []
+  },
+  "model_requests_attempted": 0
+}
