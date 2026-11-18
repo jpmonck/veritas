@@ -74,6 +74,18 @@ function combine(byId: Map<string, string>): string {
   )
 }
 
+/**
+ * One hash over `id:hash` pairs, sorted by id, so a whole table is one number.
+ *
+ * Exported for a streaming reader: an audit that pages 31k rows hashes each
+ * row as it reads and combines the per-row hashes at the end, rather than
+ * holding the five prose columns in memory only to call `snapshotRows` once.
+ * The format is the same one `snapshotRows` builds a snapshot with.
+ */
+export function combineDigests(byId: Map<string, string>): string {
+  return combine(byId)
+}
+
 /** Build a snapshot from already-fetched rows (the script pages the table). */
 export function snapshotRows(rows: ReadonlyArray<DigestRow>): TableSnapshot {
   const proseById = new Map<string, string>()
