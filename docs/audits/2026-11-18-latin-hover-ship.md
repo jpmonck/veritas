@@ -201,6 +201,32 @@ variable must be set for `production` and a new deployment built (Vercel does
 not re-snapshot environment variables on an existing deployment). The result is
 recorded at the end of this file.
 
+### Result: enabled, and verified
+
+1. `9db5d10` deployed to production (`dpl_4rerK2kiwpm8Qf33HqzH2kdMYTq9`,
+   READY). With the flag still unset, the live page served the new copy and
+   **0** tooltips on a Latin verse — the copy fix is not conditional on the
+   card.
+2. `LATIN_LEMMA_HOVER=1` was created for the `production` target only
+   (type `plain`, not a secret).
+3. `9db5d10` was built again (`dpl_ByrmnKt8reR5DTA16yWBvzSfpeVH`, READY) so
+   the build picked up the variable.
+
+Spot check against `https://www.veritasapp.au`, 2026-11-19:
+
+| verse | result |
+| --- | --- |
+| Genesis 1:1 (`In principio creavit Deus cælum et terram.`) | **7 tooltips** for 7 words; `principio` → `principium, principi(i), dative singular — beginning;`; `In` → `in` (no `PREP` marker); **0** empty cards |
+| Genesis 6:9 (`Noë`) | `Noë` renders as a bare `<span>Noë</span>`; 14 tooltips on the other words, still **0** empty cards |
+| Matthew 1:16 (`Joseph`) | `Joseph` renders bare; 13 tooltips on the other words |
+| John 1:17 (`Moyses`) | a card is shown, `Moyses, Moysis`; Whitaker’s does carry this Latin name, so this is the dictionary being quoted, not a name invented |
+| heard-word surface | new `latinNote`, meaning-panel and footer copy all live; the old “Latin has no lexicon” strings return **0** matches |
+
+The card footer in production reads
+`Whitaker’s Words, a Latin dictionary (WORDS 1.97F) · no Strong’s number`,
+which is the payload’s own `source` field, not a string in the component.
+
+
 ## Files
 
 - `locales/{en,es,fr,zh,zh-Hant}/translate.json` — three strings each
