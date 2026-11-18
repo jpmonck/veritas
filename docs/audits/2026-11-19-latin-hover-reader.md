@@ -128,7 +128,33 @@ Tests: `npx tsc --noEmit` clean; `npx vitest run` → **205 files / 3,038 tests*
 
 ## 6. Production
 
-Recorded at the end of this file after the deploy.
+Deployed `0b3fef7` to `https://www.veritasapp.au`
+(`dpl_DoBnLMFxedcy5zALcmsiPvzaBfJr`, READY, production target). The flag
+`LATIN_LEMMA_HOVER=1` set on 2026-11-19 for the previous pass was already live,
+so no environment change was needed.
+
+API, `POST /api/bible/verse` `{reference:"Genesis 1",version:"VUL"}`:
+
+```
+success true   version VUL   verses 31   with latinHover 31
+v1 "In principio creavit Deus cælum et terram."
+7 readable words; "In" -> in; source "Whitaker's Words, a Latin dictionary (WORDS 1.97F)"
+```
+
+Reader, spot-checked in the browser against production:
+
+| passage | result |
+| --- | --- |
+| Genesis 1 | 535 Latin words are anchors; hovering `principio` opens the card at `649,356–937,520`, visible inside the window, with `principium, principi(i) · noun, dative singular · beginning;` and the footer `Whitaker's Words, a Latin dictionary (WORDS 1.97F) · no Strong’s number`; `role="tooltip"`, linked by `aria-describedby` |
+| Genesis 6:9 | `Noë` renders as bare text in all **5** occurrences (`Noë vero invenit gratiam coram Domino.`); 358 other words carry cards; **0** cards on `Noë` |
+| Matthew 1:16 | `Jacob autem genuit Joseph virum Mariæ…` — `Joseph` bare in all 5 occurrences; `Maria` has a card, because Whitaker's does carry that name |
+| John 1:45 | `Moyses` has a card: `Moyses, Moysis · noun, nominative singular · Moses;` — the dictionary being quoted, not a name invented |
+| Greek source line | with VUL selected and `?interlinear=on`, `Ἐν` opens the existing `[data-word-meaning-popover]` with `G1722` |
+| Hebrew source line | `בְּ/רֵאשִׁ֖ית` opens the existing popover with `H7225`, lemma `רֵאשִׁית/reshit/` |
+
+`Moyses` in John 1 sits below the 700 px verse viewport on first paint; the
+card correctly stayed closed until the word was scrolled into view, which is the
+`anchorOutOfView` rule the Greek/Hebrew popover already enforces.
 
 ## Files
 
