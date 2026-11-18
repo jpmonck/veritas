@@ -1,0 +1,2341 @@
+{
+  "schema": 1,
+  "created_at": "2026-11-18T12:33:07.325Z",
+  "git_head": "026c498f03d0c3dc361c3ac6b2720d9b9b5c13a8",
+  "audit": "docs/audits/2026-11-18-lexicon-bucket4.md",
+  "verifier_before": "aiv-17",
+  "baseline": {
+    "rows": 31354,
+    "prose_digest": "5bedc44ab7a679b79f30957356fc69b16745093e36cc2d88a9856d184183b197"
+  },
+  "cap_usd": 0.02,
+  "price": {
+    "inputPerM": 0.27,
+    "outputPerM": 1.1
+  },
+  "targets": [
+    {
+      "reference": "Matthew 24:25",
+      "defect": "προεῖπον for προείρηκα (insights[1] and wordStudies[1].word)",
+      "id": "4efa9095-1be2-4bd3-850d-9fb04f4b3e83",
+      "source_language": "greek",
+      "wrong": [
+        "προεῖπον"
+      ],
+      "correct_stem": "προειρηκ",
+      "oracle_language": null,
+      "quote_required": false,
+      "status": "restored",
+      "attempts": 1,
+      "spend_usd": 0.000744,
+      "error": null,
+      "grade_before": "contradicted",
+      "checks_before": {
+        "sourceSubsequence": true,
+        "storedTokens": 3,
+        "oracleTokens": 3,
+        "wrongAbsent": false,
+        "wrongSeen": [
+          "προειπον"
+        ],
+        "correctPresent": true,
+        "correctStem": "προειρηκ",
+        "correctAny": [],
+        "quotesOrdered": true,
+        "quoteFailures": [],
+        "proseChanged": true
+      },
+      "before": {
+        "prose": {
+          "original_text": "ἰδοὺ προείρηκα ὑμῖν",
+          "transliteration": "idou proereō sy",
+          "translation": "Behold, I have told you beforehand.",
+          "insights": [
+            "The demonstrative particle ἰδού functions as a discourse marker drawing the disciples' attention to the preceding warning, heightening urgency and solemnity rather than merely meaning 'look.'",
+            "The perfect tense of προεῖπον (from προερέω) emphasizes a completed action with ongoing relevance: Jesus' prior prediction stands as a settled, authoritative word the disciples must heed.",
+            "The plural ὑμῖν addresses the disciples corporately, underscoring that this forewarning is given to the community of followers, not merely an individual."
+          ],
+          "word_studies": [
+            {
+              "word": "ἰδού",
+              "language": "greek",
+              "definition": "used as imperative lo!; behold, lo, see",
+              "significance": "Signals that what follows carries prophetic weight and demands the hearer's focused response.",
+              "semanticDomains": [
+                "discourse marker",
+                "attention",
+                "revelation"
+              ],
+              "transliteration": "idou",
+              "contextualMeaning": "An attention-getting interjection introducing a solemn affirmation; best rendered 'Behold' to preserve the prophetic register."
+            },
+            {
+              "word": "προεῖπον",
+              "language": "greek",
+              "definition": "to say already, predict; foretell, speak before",
+              "significance": "Establishes Jesus as the authoritative prophetic speaker whose prior word prepares the disciples for future trials, reinforcing trust in his foreknowledge.",
+              "semanticDomains": [
+                "communication",
+                "prophecy",
+                "forewarning"
+              ],
+              "transliteration": "proeipon (from proereō)",
+              "contextualMeaning": "Perfect tense: 'I have told you beforehand,' referring to Jesus' prior warning about coming deception and tribulation."
+            },
+            {
+              "word": "ὑμῖν",
+              "language": "greek",
+              "definition": "thou; personal pronoun of the second person",
+              "significance": "Highlights the corporate and pastoral dimension of Jesus' teaching—he equips his followers collectively for what lies ahead.",
+              "semanticDomains": [
+                "pronoun",
+                "addressee",
+                "community"
+              ],
+              "transliteration": "hymin (from sy)",
+              "contextualMeaning": "Dative plural: 'to you' (the disciples), marking the recipients of the forewarning."
+            }
+          ]
+        },
+        "metadata": {
+          "model": "deepseek-chat",
+          "fallback": false,
+          "verification": {
+            "echo": 7,
+            "ledger": {
+              "grade": "contradicted",
+              "checked": 8,
+              "matched": 5,
+              "version": 1,
+              "categories": {
+                "lemma": {
+                  "checked": 4,
+                  "matched": 3,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "strongs": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "morphology": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "weak",
+                  "unresolved": 0
+                },
+                "originalText": {
+                  "checked": 2,
+                  "matched": 1,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "transliteration": {
+                  "checked": 2,
+                  "matched": 1,
+                  "strength": "weak",
+                  "unresolved": 1
+                }
+              },
+              "oracleRows": 3,
+              "unresolved": 1,
+              "annotations": [
+                {
+                  "note": "an earlier verifier flagged this (προεῖπον is not a form or lemma in Matthew 24:25); re-checking it under aiv-12 does not extract the claim, so it no longer holds a contradiction",
+                  "class": "lexical-form",
+                  "field": "wordStudies[1].word",
+                  "strength": "weak",
+                  "historical": true
+                },
+                {
+                  "note": "προεῖπον is not a form or lemma in Matthew 24:25",
+                  "class": "lexical-form",
+                  "field": "insights[1]",
+                  "strength": "sound"
+                },
+                {
+                  "note": "the corpus files προεῖπον under προέπω (G4277), which no token of Matthew 24:25 carries",
+                  "class": "lexical-lemma",
+                  "field": "wordStudies[1].word",
+                  "strength": "sound"
+                },
+                {
+                  "note": "hymin (from sy) does not match the indexed transliteration of ὑμῖν (sy, hymin)",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[2].transliteration",
+                  "strength": "weak"
+                }
+              ],
+              "unverifiable": {
+                "total": 7,
+                "senses": 3,
+                "insights": 3,
+                "rendering": 1
+              },
+              "minimumChecked": 4,
+              "unresolvedClaims": [
+                {
+                  "note": "προεῖπον is not in Matthew 24:25, so its transliteration cannot be compared",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[1].transliteration",
+                  "strength": "weak"
+                }
+              ]
+            },
+            "origin": "cache-recheck",
+            "status": "contradicted",
+            "byClass": {
+              "sense": {
+                "echo": 0,
+                "checked": 3,
+                "supported": 0,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 3
+              },
+              "display": {
+                "echo": 0,
+                "checked": 1,
+                "supported": 1,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-form": {
+                "echo": 2,
+                "checked": 2,
+                "supported": 1,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 1,
+                "unverifiable": 0
+              },
+              "lexical-lemma": {
+                "echo": 3,
+                "checked": 4,
+                "supported": 3,
+                "unresolved": 0,
+                "independent": 1,
+                "contradicted": 1,
+                "unverifiable": 0
+              },
+              "lexical-transliteration": {
+                "echo": 2,
+                "checked": 3,
+                "supported": 1,
+                "unresolved": 1,
+                "independent": 1,
+                "contradicted": 1,
+                "unverifiable": 0
+              }
+            },
+            "surface": "aiv",
+            "language": "greek",
+            "stripped": [],
+            "warnings": [],
+            "reference": "Matthew 24:25",
+            "annotations": [
+              {
+                "note": "an earlier verifier flagged this (προεῖπον is not a form or lemma in Matthew 24:25); re-checking it under aiv-12 does not extract the claim, so it no longer holds a contradiction",
+                "check": "weak",
+                "class": "lexical-form",
+                "field": "wordStudies[1].word",
+                "claimId": "wordStudies[1]#lexical-form:0",
+                "historical": true
+              },
+              {
+                "note": "προεῖπον is not a form or lemma in Matthew 24:25",
+                "check": "sound",
+                "class": "lexical-form",
+                "field": "insights[1]",
+                "claimId": "insights[1]#lexical-form:0"
+              },
+              {
+                "note": "the corpus files προεῖπον under προέπω (G4277), which no token of Matthew 24:25 carries",
+                "check": "sound",
+                "class": "lexical-lemma",
+                "field": "wordStudies[1].word",
+                "claimId": "wordStudies[1]#lexical-lemma:0"
+              },
+              {
+                "note": "hymin (from sy) does not match the indexed transliteration of ὑμῖν (sy, hymin)",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[2].transliteration",
+                "claimId": "wordStudies[2]#lexical-transliteration:0"
+              }
+            ],
+            "independent": 2,
+            "claimsEvaluated": 13,
+            "verifierVersion": "aiv-17",
+            "unresolvedClaims": [
+              {
+                "note": "προεῖπον is not in Matthew 24:25, so its transliteration cannot be compared",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[1].transliteration",
+                "claimId": "wordStudies[1]#lexical-transliteration:0"
+              }
+            ],
+            "sourceClaimsEvaluated": 9
+          },
+          "promptVersion": "aiv-3",
+          "sourceTextHash": "d5c41a8606bb13d22f23e6e59554ea4d9a90494828a21517b20f17785cd2ef7a",
+          "promptFingerprint": "b2b68d60",
+          "originalTextDerivation": {
+            "at": "2026-11-16T05:12:23.916Z",
+            "verdict": "generated",
+            "version": 1,
+            "oracleTokens": 3,
+            "storedTokens": 3
+          }
+        },
+        "usage_count": 24,
+        "updated_at": "2026-11-18T11:25:39.862632+00:00",
+        "prose_hash": "cfc5a56a32ea6e0928ae7f6d3b400a7353db9400c68546313844709f071a912d"
+      },
+      "after": null,
+      "checks_after": null,
+      "fresh": null,
+      "before_retry": {
+        "prose": {
+          "original_text": "ἰδοὺ προείρηκα ὑμῖν",
+          "transliteration": "idou proereō sy",
+          "translation": "Behold, I have told you beforehand.",
+          "insights": [
+            "The demonstrative particle ἰδού functions as a discourse marker drawing the disciples' attention to the preceding warning, heightening urgency and solemnity rather than merely meaning 'look.'",
+            "The perfect tense of προεῖπον (from προερέω) emphasizes a completed action with ongoing relevance: Jesus' prior prediction stands as a settled, authoritative word the disciples must heed.",
+            "The plural ὑμῖν addresses the disciples corporately, underscoring that this forewarning is given to the community of followers, not merely an individual."
+          ],
+          "word_studies": [
+            {
+              "word": "ἰδού",
+              "language": "greek",
+              "definition": "used as imperative lo!; behold, lo, see",
+              "significance": "Signals that what follows carries prophetic weight and demands the hearer's focused response.",
+              "semanticDomains": [
+                "discourse marker",
+                "attention",
+                "revelation"
+              ],
+              "transliteration": "idou",
+              "contextualMeaning": "An attention-getting interjection introducing a solemn affirmation; best rendered 'Behold' to preserve the prophetic register."
+            },
+            {
+              "word": "προεῖπον",
+              "language": "greek",
+              "definition": "to say already, predict; foretell, speak before",
+              "significance": "Establishes Jesus as the authoritative prophetic speaker whose prior word prepares the disciples for future trials, reinforcing trust in his foreknowledge.",
+              "semanticDomains": [
+                "communication",
+                "prophecy",
+                "forewarning"
+              ],
+              "transliteration": "proeipon (from proereō)",
+              "contextualMeaning": "Perfect tense: 'I have told you beforehand,' referring to Jesus' prior warning about coming deception and tribulation."
+            },
+            {
+              "word": "ὑμῖν",
+              "language": "greek",
+              "definition": "thou; personal pronoun of the second person",
+              "significance": "Highlights the corporate and pastoral dimension of Jesus' teaching—he equips his followers collectively for what lies ahead.",
+              "semanticDomains": [
+                "pronoun",
+                "addressee",
+                "community"
+              ],
+              "transliteration": "hymin (from sy)",
+              "contextualMeaning": "Dative plural: 'to you' (the disciples), marking the recipients of the forewarning."
+            }
+          ]
+        },
+        "metadata": {
+          "model": "deepseek-chat",
+          "fallback": false,
+          "verification": {
+            "echo": 7,
+            "ledger": {
+              "grade": "contradicted",
+              "checked": 8,
+              "matched": 5,
+              "version": 1,
+              "categories": {
+                "lemma": {
+                  "checked": 4,
+                  "matched": 3,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "strongs": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "morphology": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "weak",
+                  "unresolved": 0
+                },
+                "originalText": {
+                  "checked": 2,
+                  "matched": 1,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "transliteration": {
+                  "checked": 2,
+                  "matched": 1,
+                  "strength": "weak",
+                  "unresolved": 1
+                }
+              },
+              "oracleRows": 3,
+              "unresolved": 1,
+              "annotations": [
+                {
+                  "note": "an earlier verifier flagged this (προεῖπον is not a form or lemma in Matthew 24:25); re-checking it under aiv-12 does not extract the claim, so it no longer holds a contradiction",
+                  "class": "lexical-form",
+                  "field": "wordStudies[1].word",
+                  "strength": "weak",
+                  "historical": true
+                },
+                {
+                  "note": "προεῖπον is not a form or lemma in Matthew 24:25",
+                  "class": "lexical-form",
+                  "field": "insights[1]",
+                  "strength": "sound"
+                },
+                {
+                  "note": "the corpus files προεῖπον under προέπω (G4277), which no token of Matthew 24:25 carries",
+                  "class": "lexical-lemma",
+                  "field": "wordStudies[1].word",
+                  "strength": "sound"
+                },
+                {
+                  "note": "hymin (from sy) does not match the indexed transliteration of ὑμῖν (sy, hymin)",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[2].transliteration",
+                  "strength": "weak"
+                }
+              ],
+              "unverifiable": {
+                "total": 7,
+                "senses": 3,
+                "insights": 3,
+                "rendering": 1
+              },
+              "minimumChecked": 4,
+              "unresolvedClaims": [
+                {
+                  "note": "προεῖπον is not in Matthew 24:25, so its transliteration cannot be compared",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[1].transliteration",
+                  "strength": "weak"
+                }
+              ]
+            },
+            "origin": "cache-recheck",
+            "status": "contradicted",
+            "byClass": {
+              "sense": {
+                "echo": 0,
+                "checked": 3,
+                "supported": 0,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 3
+              },
+              "display": {
+                "echo": 0,
+                "checked": 1,
+                "supported": 1,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-form": {
+                "echo": 2,
+                "checked": 2,
+                "supported": 1,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 1,
+                "unverifiable": 0
+              },
+              "lexical-lemma": {
+                "echo": 3,
+                "checked": 4,
+                "supported": 3,
+                "unresolved": 0,
+                "independent": 1,
+                "contradicted": 1,
+                "unverifiable": 0
+              },
+              "lexical-transliteration": {
+                "echo": 2,
+                "checked": 3,
+                "supported": 1,
+                "unresolved": 1,
+                "independent": 1,
+                "contradicted": 1,
+                "unverifiable": 0
+              }
+            },
+            "surface": "aiv",
+            "language": "greek",
+            "stripped": [],
+            "warnings": [],
+            "reference": "Matthew 24:25",
+            "annotations": [
+              {
+                "note": "an earlier verifier flagged this (προεῖπον is not a form or lemma in Matthew 24:25); re-checking it under aiv-12 does not extract the claim, so it no longer holds a contradiction",
+                "check": "weak",
+                "class": "lexical-form",
+                "field": "wordStudies[1].word",
+                "claimId": "wordStudies[1]#lexical-form:0",
+                "historical": true
+              },
+              {
+                "note": "προεῖπον is not a form or lemma in Matthew 24:25",
+                "check": "sound",
+                "class": "lexical-form",
+                "field": "insights[1]",
+                "claimId": "insights[1]#lexical-form:0"
+              },
+              {
+                "note": "the corpus files προεῖπον under προέπω (G4277), which no token of Matthew 24:25 carries",
+                "check": "sound",
+                "class": "lexical-lemma",
+                "field": "wordStudies[1].word",
+                "claimId": "wordStudies[1]#lexical-lemma:0"
+              },
+              {
+                "note": "hymin (from sy) does not match the indexed transliteration of ὑμῖν (sy, hymin)",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[2].transliteration",
+                "claimId": "wordStudies[2]#lexical-transliteration:0"
+              }
+            ],
+            "independent": 2,
+            "claimsEvaluated": 13,
+            "verifierVersion": "aiv-17",
+            "unresolvedClaims": [
+              {
+                "note": "προεῖπον is not in Matthew 24:25, so its transliteration cannot be compared",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[1].transliteration",
+                "claimId": "wordStudies[1]#lexical-transliteration:0"
+              }
+            ],
+            "sourceClaimsEvaluated": 9
+          },
+          "promptVersion": "aiv-3",
+          "sourceTextHash": "d5c41a8606bb13d22f23e6e59554ea4d9a90494828a21517b20f17785cd2ef7a",
+          "promptFingerprint": "b2b68d60",
+          "originalTextDerivation": {
+            "at": "2026-11-16T05:12:23.916Z",
+            "verdict": "generated",
+            "version": 1,
+            "oracleTokens": 3,
+            "storedTokens": 3
+          }
+        },
+        "usage_count": 24,
+        "updated_at": "2026-11-18T11:25:39.862632+00:00",
+        "prose_hash": "cfc5a56a32ea6e0928ae7f6d3b400a7353db9400c68546313844709f071a912d"
+      }
+    },
+    {
+      "reference": "Numbers 34:4",
+      "defect": "עַצְמֹן for the verse token עַצְמֹנָה (lemma עַצְמוֹן)",
+      "id": "1c8820cf-cc5c-47a5-9a8d-99d89f5cbdfd",
+      "source_language": "hebrew",
+      "wrong": [
+        "עַצְמֹן"
+      ],
+      "correct_stem": "עצמ",
+      "oracle_language": null,
+      "quote_required": false,
+      "status": "restored",
+      "attempts": 1,
+      "spend_usd": 0.004003,
+      "error": null,
+      "grade_before": "contradicted",
+      "checks_before": {
+        "sourceSubsequence": true,
+        "storedTokens": 18,
+        "oracleTokens": 18,
+        "wrongAbsent": false,
+        "wrongSeen": [
+          "עצמן"
+        ],
+        "correctPresent": true,
+        "correctStem": "עצמ",
+        "correctAny": [],
+        "quotesOrdered": false,
+        "quoteFailures": [
+          "מַעֲלֵה עַקְרַבִּים",
+          "קָדֵשׁ בַּרְנֵעַ"
+        ],
+        "proseChanged": true
+      },
+      "before": {
+        "prose": {
+          "original_text": "וְ/נָסַ֣ב לָ/כֶם֩ הַ/גְּב֨וּל מִ/נֶּ֜גֶב לְ/מַעֲלֵ֤ה עַקְרַבִּים֙ וְ/עָ֣בַר צִ֔נָ/ה ו/היה תּֽוֹצְאֹתָ֔י/ו מִ/נֶּ֖גֶב לְ/קָדֵ֣שׁ בַּרְנֵ֑עַ וְ/יָצָ֥א חֲצַר אַדָּ֖ר וְ/עָבַ֥ר עַצְמֹֽנָ/ה",
+          "transliteration": "sa.vav ge.vul ne.gev ma.a.leh aq.rab.bim ma.a.leh aq.rab.bim a.var tsin hayah to.tsa.ah ne.gev qa.desh bar.ne.a qa.desh bar.ne.a ya.tsa cha.tsar ad.dar cha.tsar ad.dar a.var ats.mon",
+          "translation": "And the border shall turn about for you from the Negev to the ascent of Akrabbim, and it shall pass on to Zin; and its outgoings shall be from the Negev to Kadesh-barnea; and it shall go out to Hazar-addar, and it shall pass on to Azmon.",
+          "insights": [
+            "The verse continues the description of the southern boundary of the Promised Land, emphasizing precise geographical markers that define Israel's inheritance.",
+            "The use of 'turn about' (סָבַב) and 'pass on' (עָבַר) reflects the dynamic, circuitous nature of boundary lines in ancient Near Eastern land descriptions.",
+            "The phrase 'its outgoings' (תּוֹצָאָה) is a technical term for the extremities or endpoints of a border, highlighting the structured and legal nature of the land allotment.",
+            "The inclusion of specific place names like the Ascent of Akrabbim, Zin, Kadesh-barnea, Hazar-addar, and Azmon anchors the text in real geography, underscoring the historical reality of the biblical narrative."
+          ],
+          "word_studies": [
+            {
+              "word": "סָבַב",
+              "language": "hebrew",
+              "definition": "to turn, turn about, surround, encompass",
+              "significance": "This verb is commonly used for circular or turning motion, and in boundary contexts it conveys the winding path of territorial limits.",
+              "semanticDomains": [
+                "motion",
+                "boundary"
+              ],
+              "transliteration": "savav",
+              "contextualMeaning": "Here it denotes the border changing direction, turning from the Negev toward the Ascent of Akrabbim."
+            },
+            {
+              "word": "גְּבוּל",
+              "language": "hebrew",
+              "definition": "border, boundary, territory",
+              "significance": "A key term for the delineation of the Promised Land, emphasizing God's precise provision of inheritance.",
+              "semanticDomains": [
+                "geography",
+                "territory"
+              ],
+              "transliteration": "gevul",
+              "contextualMeaning": "Refers to the southern border of the land being described."
+            },
+            {
+              "word": "נֶגֶב",
+              "language": "hebrew",
+              "definition": "south, Negev (southern region)",
+              "significance": "The Negev is both a direction and a specific region, important for locating the southern boundary.",
+              "semanticDomains": [
+                "geography",
+                "direction"
+              ],
+              "transliteration": "negev",
+              "contextualMeaning": "The southern district from which the border turns."
+            },
+            {
+              "word": "מַעֲלֵה עַקְרַבִּים",
+              "language": "hebrew",
+              "definition": "ascent of Akrabbim (Scorpion Pass)",
+              "significance": "A landmark that helps identify the border's route; its name may reflect the rugged terrain.",
+              "semanticDomains": [
+                "geography",
+                "place name"
+              ],
+              "transliteration": "ma'aleh aqrabbim",
+              "contextualMeaning": "A specific pass on the southern border."
+            },
+            {
+              "word": "צִן",
+              "language": "hebrew",
+              "definition": "Zin, a desert region",
+              "significance": "Associated with Kadesh-barnea, this region is part of the southern desert.",
+              "semanticDomains": [
+                "geography",
+                "place name"
+              ],
+              "transliteration": "tsin",
+              "contextualMeaning": "The wilderness area to which the border passes."
+            },
+            {
+              "word": "תּוֹצָאָה",
+              "language": "hebrew",
+              "definition": "outgoing, extremity, border, end",
+              "significance": "A technical term for the limits of a territory, underscoring the completeness of the land's definition.",
+              "semanticDomains": [
+                "boundary",
+                "geography"
+              ],
+              "transliteration": "totsa'ah",
+              "contextualMeaning": "The endpoints or extremities of the border."
+            },
+            {
+              "word": "קָדֵשׁ בַּרְנֵעַ",
+              "language": "hebrew",
+              "definition": "Kadesh-barnea, a place in the southern desert",
+              "significance": "A well-known site in the wilderness narratives, marking the southern extent of the land.",
+              "semanticDomains": [
+                "geography",
+                "place name"
+              ],
+              "transliteration": "qadesh barnea",
+              "contextualMeaning": "A key location on the southern border."
+            },
+            {
+              "word": "חֲצַר אַדָּר",
+              "language": "hebrew",
+              "definition": "Hazar-addar, a place on the southern border",
+              "significance": "One of the specific points defining the boundary, though its exact location is uncertain.",
+              "semanticDomains": [
+                "geography",
+                "place name"
+              ],
+              "transliteration": "chatsar addar",
+              "contextualMeaning": "A settlement or landmark on the border."
+            },
+            {
+              "word": "עַצְמֹן",
+              "language": "hebrew",
+              "definition": "Azmon, a place on the southern border",
+              "significance": "Another boundary marker, likely near the Brook of Egypt (see subsequent verses).",
+              "semanticDomains": [
+                "geography",
+                "place name"
+              ],
+              "transliteration": "atsmon",
+              "contextualMeaning": "The next landmark to which the border passes."
+            }
+          ]
+        },
+        "metadata": {
+          "model": "deepseek-chat",
+          "fallback": false,
+          "verification": {
+            "echo": 17,
+            "ledger": {
+              "grade": "contradicted",
+              "checked": 16,
+              "matched": 15,
+              "version": 1,
+              "categories": {
+                "lemma": {
+                  "checked": 6,
+                  "matched": 5,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "strongs": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "morphology": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "weak",
+                  "unresolved": 0
+                },
+                "originalText": {
+                  "checked": 4,
+                  "matched": 4,
+                  "strength": "sound",
+                  "unresolved": 2
+                },
+                "transliteration": {
+                  "checked": 6,
+                  "matched": 6,
+                  "strength": "weak",
+                  "unresolved": 3
+                }
+              },
+              "oracleRows": 18,
+              "unresolved": 5,
+              "annotations": [
+                {
+                  "note": "the corpus files no written form עַצְמֹן under any entry, and no token of Numbers 34:4 carries it",
+                  "class": "lexical-lemma",
+                  "field": "wordStudies[8].word",
+                  "strength": "sound"
+                }
+              ],
+              "unverifiable": {
+                "total": 14,
+                "senses": 9,
+                "insights": 4,
+                "rendering": 1
+              },
+              "minimumChecked": 4,
+              "unresolvedClaims": [
+                {
+                  "note": "quotation is not in Numbers 34:4; it may belong to an uncited passage",
+                  "class": "quote-occurrence",
+                  "field": "wordStudies[3].word",
+                  "strength": "sound"
+                },
+                {
+                  "note": "מַעֲלֵה עַקְרַבִּים is not in Numbers 34:4, so its transliteration cannot be compared",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[3].transliteration",
+                  "strength": "weak"
+                },
+                {
+                  "note": "quotation is not in Numbers 34:4; it may belong to an uncited passage",
+                  "class": "quote-occurrence",
+                  "field": "wordStudies[6].word",
+                  "strength": "sound"
+                },
+                {
+                  "note": "חֲצַר אַדָּ֖ר occurs in Numbers 34:4 at token 15, but its transliteration does not match the indexed forms (chatsaraddarchatsaraddar); schemes vary, so the claim is not contradicted",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[7].transliteration",
+                  "strength": "weak"
+                },
+                {
+                  "note": "עַצְמֹן is not in Numbers 34:4, so its transliteration cannot be compared",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[8].transliteration",
+                  "strength": "weak"
+                }
+              ]
+            },
+            "origin": "cache-recheck",
+            "status": "contradicted",
+            "byClass": {
+              "sense": {
+                "echo": 0,
+                "checked": 9,
+                "supported": 0,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 9
+              },
+              "display": {
+                "echo": 0,
+                "checked": 1,
+                "supported": 1,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-form": {
+                "echo": 3,
+                "checked": 3,
+                "supported": 3,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-lemma": {
+                "echo": 5,
+                "checked": 6,
+                "supported": 5,
+                "unresolved": 0,
+                "independent": 1,
+                "contradicted": 1,
+                "unverifiable": 0
+              },
+              "quote-occurrence": {
+                "echo": 3,
+                "checked": 3,
+                "supported": 1,
+                "unresolved": 2,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-transliteration": {
+                "echo": 6,
+                "checked": 9,
+                "supported": 6,
+                "unresolved": 3,
+                "independent": 3,
+                "contradicted": 0,
+                "unverifiable": 0
+              }
+            },
+            "surface": "aiv",
+            "language": "hebrew",
+            "stripped": [],
+            "warnings": [],
+            "reference": "Numbers 34:4",
+            "annotations": [
+              {
+                "note": "the corpus files no written form עַצְמֹן under any entry, and no token of Numbers 34:4 carries it",
+                "check": "sound",
+                "class": "lexical-lemma",
+                "field": "wordStudies[8].word",
+                "claimId": "wordStudies[8]#lexical-lemma:0"
+              }
+            ],
+            "independent": 4,
+            "claimsEvaluated": 31,
+            "verifierVersion": "aiv-17",
+            "unresolvedClaims": [
+              {
+                "note": "quotation is not in Numbers 34:4; it may belong to an uncited passage",
+                "check": "sound",
+                "class": "quote-occurrence",
+                "field": "wordStudies[3].word",
+                "claimId": "wordStudies[3]#quote-occurrence:0"
+              },
+              {
+                "note": "מַעֲלֵה עַקְרַבִּים is not in Numbers 34:4, so its transliteration cannot be compared",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[3].transliteration",
+                "claimId": "wordStudies[3]#lexical-transliteration:0"
+              },
+              {
+                "note": "quotation is not in Numbers 34:4; it may belong to an uncited passage",
+                "check": "sound",
+                "class": "quote-occurrence",
+                "field": "wordStudies[6].word",
+                "claimId": "wordStudies[6]#quote-occurrence:0"
+              },
+              {
+                "note": "חֲצַר אַדָּ֖ר occurs in Numbers 34:4 at token 15, but its transliteration does not match the indexed forms (chatsaraddarchatsaraddar); schemes vary, so the claim is not contradicted",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[7].transliteration",
+                "claimId": "wordStudies[7]#lexical-transliteration:0"
+              },
+              {
+                "note": "עַצְמֹן is not in Numbers 34:4, so its transliteration cannot be compared",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[8].transliteration",
+                "claimId": "wordStudies[8]#lexical-transliteration:0"
+              }
+            ],
+            "sourceClaimsEvaluated": 21
+          },
+          "promptVersion": "aiv-3",
+          "sourceTextHash": "a754d37f9c83a67f13c306b00f979f405b846a9f9c7f7ce0da965c836dd7a895",
+          "promptFingerprint": "651e45cf",
+          "originalTextDerivation": {
+            "at": "2026-11-17T03:41:00.763Z",
+            "verdict": "generated",
+            "version": 1,
+            "oracleTokens": 18,
+            "storedTokens": 18
+          }
+        },
+        "usage_count": 5,
+        "updated_at": "2026-11-18T11:25:41.107241+00:00",
+        "prose_hash": "d33ce33f822ce2949a2d9c06ea34cd1409ba21c060caeec6f8104defd4401119"
+      },
+      "after": null,
+      "checks_after": null,
+      "fresh": null,
+      "before_retry": {
+        "prose": {
+          "original_text": "וְ/נָסַ֣ב לָ/כֶם֩ הַ/גְּב֨וּל מִ/נֶּ֜גֶב לְ/מַעֲלֵ֤ה עַקְרַבִּים֙ וְ/עָ֣בַר צִ֔נָ/ה ו/היה תּֽוֹצְאֹתָ֔י/ו מִ/נֶּ֖גֶב לְ/קָדֵ֣שׁ בַּרְנֵ֑עַ וְ/יָצָ֥א חֲצַר אַדָּ֖ר וְ/עָבַ֥ר עַצְמֹֽנָ/ה",
+          "transliteration": "sa.vav ge.vul ne.gev ma.a.leh aq.rab.bim ma.a.leh aq.rab.bim a.var tsin hayah to.tsa.ah ne.gev qa.desh bar.ne.a qa.desh bar.ne.a ya.tsa cha.tsar ad.dar cha.tsar ad.dar a.var ats.mon",
+          "translation": "And the border shall turn about for you from the Negev to the ascent of Akrabbim, and it shall pass on to Zin; and its outgoings shall be from the Negev to Kadesh-barnea; and it shall go out to Hazar-addar, and it shall pass on to Azmon.",
+          "insights": [
+            "The verse continues the description of the southern boundary of the Promised Land, emphasizing precise geographical markers that define Israel's inheritance.",
+            "The use of 'turn about' (סָבַב) and 'pass on' (עָבַר) reflects the dynamic, circuitous nature of boundary lines in ancient Near Eastern land descriptions.",
+            "The phrase 'its outgoings' (תּוֹצָאָה) is a technical term for the extremities or endpoints of a border, highlighting the structured and legal nature of the land allotment.",
+            "The inclusion of specific place names like the Ascent of Akrabbim, Zin, Kadesh-barnea, Hazar-addar, and Azmon anchors the text in real geography, underscoring the historical reality of the biblical narrative."
+          ],
+          "word_studies": [
+            {
+              "word": "סָבַב",
+              "language": "hebrew",
+              "definition": "to turn, turn about, surround, encompass",
+              "significance": "This verb is commonly used for circular or turning motion, and in boundary contexts it conveys the winding path of territorial limits.",
+              "semanticDomains": [
+                "motion",
+                "boundary"
+              ],
+              "transliteration": "savav",
+              "contextualMeaning": "Here it denotes the border changing direction, turning from the Negev toward the Ascent of Akrabbim."
+            },
+            {
+              "word": "גְּבוּל",
+              "language": "hebrew",
+              "definition": "border, boundary, territory",
+              "significance": "A key term for the delineation of the Promised Land, emphasizing God's precise provision of inheritance.",
+              "semanticDomains": [
+                "geography",
+                "territory"
+              ],
+              "transliteration": "gevul",
+              "contextualMeaning": "Refers to the southern border of the land being described."
+            },
+            {
+              "word": "נֶגֶב",
+              "language": "hebrew",
+              "definition": "south, Negev (southern region)",
+              "significance": "The Negev is both a direction and a specific region, important for locating the southern boundary.",
+              "semanticDomains": [
+                "geography",
+                "direction"
+              ],
+              "transliteration": "negev",
+              "contextualMeaning": "The southern district from which the border turns."
+            },
+            {
+              "word": "מַעֲלֵה עַקְרַבִּים",
+              "language": "hebrew",
+              "definition": "ascent of Akrabbim (Scorpion Pass)",
+              "significance": "A landmark that helps identify the border's route; its name may reflect the rugged terrain.",
+              "semanticDomains": [
+                "geography",
+                "place name"
+              ],
+              "transliteration": "ma'aleh aqrabbim",
+              "contextualMeaning": "A specific pass on the southern border."
+            },
+            {
+              "word": "צִן",
+              "language": "hebrew",
+              "definition": "Zin, a desert region",
+              "significance": "Associated with Kadesh-barnea, this region is part of the southern desert.",
+              "semanticDomains": [
+                "geography",
+                "place name"
+              ],
+              "transliteration": "tsin",
+              "contextualMeaning": "The wilderness area to which the border passes."
+            },
+            {
+              "word": "תּוֹצָאָה",
+              "language": "hebrew",
+              "definition": "outgoing, extremity, border, end",
+              "significance": "A technical term for the limits of a territory, underscoring the completeness of the land's definition.",
+              "semanticDomains": [
+                "boundary",
+                "geography"
+              ],
+              "transliteration": "totsa'ah",
+              "contextualMeaning": "The endpoints or extremities of the border."
+            },
+            {
+              "word": "קָדֵשׁ בַּרְנֵעַ",
+              "language": "hebrew",
+              "definition": "Kadesh-barnea, a place in the southern desert",
+              "significance": "A well-known site in the wilderness narratives, marking the southern extent of the land.",
+              "semanticDomains": [
+                "geography",
+                "place name"
+              ],
+              "transliteration": "qadesh barnea",
+              "contextualMeaning": "A key location on the southern border."
+            },
+            {
+              "word": "חֲצַר אַדָּר",
+              "language": "hebrew",
+              "definition": "Hazar-addar, a place on the southern border",
+              "significance": "One of the specific points defining the boundary, though its exact location is uncertain.",
+              "semanticDomains": [
+                "geography",
+                "place name"
+              ],
+              "transliteration": "chatsar addar",
+              "contextualMeaning": "A settlement or landmark on the border."
+            },
+            {
+              "word": "עַצְמֹן",
+              "language": "hebrew",
+              "definition": "Azmon, a place on the southern border",
+              "significance": "Another boundary marker, likely near the Brook of Egypt (see subsequent verses).",
+              "semanticDomains": [
+                "geography",
+                "place name"
+              ],
+              "transliteration": "atsmon",
+              "contextualMeaning": "The next landmark to which the border passes."
+            }
+          ]
+        },
+        "metadata": {
+          "model": "deepseek-chat",
+          "fallback": false,
+          "verification": {
+            "echo": 17,
+            "ledger": {
+              "grade": "contradicted",
+              "checked": 16,
+              "matched": 15,
+              "version": 1,
+              "categories": {
+                "lemma": {
+                  "checked": 6,
+                  "matched": 5,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "strongs": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "morphology": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "weak",
+                  "unresolved": 0
+                },
+                "originalText": {
+                  "checked": 4,
+                  "matched": 4,
+                  "strength": "sound",
+                  "unresolved": 2
+                },
+                "transliteration": {
+                  "checked": 6,
+                  "matched": 6,
+                  "strength": "weak",
+                  "unresolved": 3
+                }
+              },
+              "oracleRows": 18,
+              "unresolved": 5,
+              "annotations": [
+                {
+                  "note": "the corpus files no written form עַצְמֹן under any entry, and no token of Numbers 34:4 carries it",
+                  "class": "lexical-lemma",
+                  "field": "wordStudies[8].word",
+                  "strength": "sound"
+                }
+              ],
+              "unverifiable": {
+                "total": 14,
+                "senses": 9,
+                "insights": 4,
+                "rendering": 1
+              },
+              "minimumChecked": 4,
+              "unresolvedClaims": [
+                {
+                  "note": "quotation is not in Numbers 34:4; it may belong to an uncited passage",
+                  "class": "quote-occurrence",
+                  "field": "wordStudies[3].word",
+                  "strength": "sound"
+                },
+                {
+                  "note": "מַעֲלֵה עַקְרַבִּים is not in Numbers 34:4, so its transliteration cannot be compared",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[3].transliteration",
+                  "strength": "weak"
+                },
+                {
+                  "note": "quotation is not in Numbers 34:4; it may belong to an uncited passage",
+                  "class": "quote-occurrence",
+                  "field": "wordStudies[6].word",
+                  "strength": "sound"
+                },
+                {
+                  "note": "חֲצַר אַדָּ֖ר occurs in Numbers 34:4 at token 15, but its transliteration does not match the indexed forms (chatsaraddarchatsaraddar); schemes vary, so the claim is not contradicted",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[7].transliteration",
+                  "strength": "weak"
+                },
+                {
+                  "note": "עַצְמֹן is not in Numbers 34:4, so its transliteration cannot be compared",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[8].transliteration",
+                  "strength": "weak"
+                }
+              ]
+            },
+            "origin": "cache-recheck",
+            "status": "contradicted",
+            "byClass": {
+              "sense": {
+                "echo": 0,
+                "checked": 9,
+                "supported": 0,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 9
+              },
+              "display": {
+                "echo": 0,
+                "checked": 1,
+                "supported": 1,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-form": {
+                "echo": 3,
+                "checked": 3,
+                "supported": 3,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-lemma": {
+                "echo": 5,
+                "checked": 6,
+                "supported": 5,
+                "unresolved": 0,
+                "independent": 1,
+                "contradicted": 1,
+                "unverifiable": 0
+              },
+              "quote-occurrence": {
+                "echo": 3,
+                "checked": 3,
+                "supported": 1,
+                "unresolved": 2,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-transliteration": {
+                "echo": 6,
+                "checked": 9,
+                "supported": 6,
+                "unresolved": 3,
+                "independent": 3,
+                "contradicted": 0,
+                "unverifiable": 0
+              }
+            },
+            "surface": "aiv",
+            "language": "hebrew",
+            "stripped": [],
+            "warnings": [],
+            "reference": "Numbers 34:4",
+            "annotations": [
+              {
+                "note": "the corpus files no written form עַצְמֹן under any entry, and no token of Numbers 34:4 carries it",
+                "check": "sound",
+                "class": "lexical-lemma",
+                "field": "wordStudies[8].word",
+                "claimId": "wordStudies[8]#lexical-lemma:0"
+              }
+            ],
+            "independent": 4,
+            "claimsEvaluated": 31,
+            "verifierVersion": "aiv-17",
+            "unresolvedClaims": [
+              {
+                "note": "quotation is not in Numbers 34:4; it may belong to an uncited passage",
+                "check": "sound",
+                "class": "quote-occurrence",
+                "field": "wordStudies[3].word",
+                "claimId": "wordStudies[3]#quote-occurrence:0"
+              },
+              {
+                "note": "מַעֲלֵה עַקְרַבִּים is not in Numbers 34:4, so its transliteration cannot be compared",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[3].transliteration",
+                "claimId": "wordStudies[3]#lexical-transliteration:0"
+              },
+              {
+                "note": "quotation is not in Numbers 34:4; it may belong to an uncited passage",
+                "check": "sound",
+                "class": "quote-occurrence",
+                "field": "wordStudies[6].word",
+                "claimId": "wordStudies[6]#quote-occurrence:0"
+              },
+              {
+                "note": "חֲצַר אַדָּ֖ר occurs in Numbers 34:4 at token 15, but its transliteration does not match the indexed forms (chatsaraddarchatsaraddar); schemes vary, so the claim is not contradicted",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[7].transliteration",
+                "claimId": "wordStudies[7]#lexical-transliteration:0"
+              },
+              {
+                "note": "עַצְמֹן is not in Numbers 34:4, so its transliteration cannot be compared",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[8].transliteration",
+                "claimId": "wordStudies[8]#lexical-transliteration:0"
+              }
+            ],
+            "sourceClaimsEvaluated": 21
+          },
+          "promptVersion": "aiv-3",
+          "sourceTextHash": "a754d37f9c83a67f13c306b00f979f405b846a9f9c7f7ce0da965c836dd7a895",
+          "promptFingerprint": "651e45cf",
+          "originalTextDerivation": {
+            "at": "2026-11-17T03:41:00.763Z",
+            "verdict": "generated",
+            "version": 1,
+            "oracleTokens": 18,
+            "storedTokens": 18
+          }
+        },
+        "usage_count": 5,
+        "updated_at": "2026-11-18T11:25:41.107241+00:00",
+        "prose_hash": "d33ce33f822ce2949a2d9c06ea34cd1409ba21c060caeec6f8104defd4401119"
+      }
+    },
+    {
+      "reference": "Daniel 6:7",
+      "defect": "Hophal of רְמָה (Hebrew H7411) for Ithpeel of רְמָא (Aramaic H7412)",
+      "id": "d6442db8-d372-4e9f-a1b2-134ab4154994",
+      "source_language": "hebrew",
+      "wrong": [
+        "Hophal",
+        "רְמָה"
+      ],
+      "correct_stem": null,
+      "correct_any": [
+        "ithp",
+        "רמא"
+      ],
+      "oracle_language": "aramaic",
+      "quote_required": false,
+      "status": "generated",
+      "attempts": 1,
+      "spend_usd": 0.001801,
+      "error": null,
+      "grade_before": "contradicted",
+      "checks_before": {
+        "sourceSubsequence": true,
+        "storedTokens": 31,
+        "oracleTokens": 31,
+        "wrongAbsent": false,
+        "wrongSeen": [
+          "hophal",
+          "רמה"
+        ],
+        "correctPresent": true,
+        "correctStem": null,
+        "correctAny": [
+          "ithp",
+          "רמא"
+        ],
+        "quotesOrdered": false,
+        "quoteFailures": [
+          "גֹב אַרְיָוָתָא"
+        ],
+        "proseChanged": true
+      },
+      "before": {
+        "prose": {
+          "original_text": "אִתְיָעַ֜טוּ כֹּ֣ל סָרְכֵ֣י מַלְכוּתָ֗/א סִגְנַיָּ֤/א וַֽ/אֲחַשְׁדַּרְפְּנַיָּ/א֙ הַדָּֽבְרַיָּ֣/א וּ/פַחֲוָתָ֔/א לְ/קַיָּמָ֤ה קְיָם֙ מַלְכָּ֔/א וּ/לְ/תַקָּפָ֖ה אֱסָ֑ר דִּ֣י כָל דִּֽי יִבְעֵ֣ה בָ֠עוּ מִן כָּל אֱלָ֨הּ וֶֽ/אֱנָ֜שׁ עַד יוֹמִ֣ין תְּלָתִ֗ין לָהֵן֙ מִנָּ֣/ךְ מַלְכָּ֔/א יִתְרְמֵ֕א לְ/גֹ֖ב אַרְיָוָתָֽ/א",
+          "transliteration": "ye.at kol sa.rekh mal.khu se.gan a.chash.dar.pan had.da.var pe.chah qum qe.yam me.lekh te.qeph e.sar di kol di be.a ba.u min kol e.lah e.nash ad yom te.la.tin la.hen min me.lekh re.mah gov ar.yeh",
+          "translation": "All the presidents of the kingdom, the prefects and the satraps, the counselors and the governors conspired together to establish a royal statute and to make a firm decree, that whoever petitions any god or man for thirty days, except you, O king, shall be cast into the den of lions.",
+          "insights": [
+            "The Aramaic term סָרְכֵי (sārekhê, 'presidents' or 'chief overseers') denotes high administrative officials, reflecting the complex bureaucratic structure of the Persian Empire. Their collective action against Daniel demonstrates the political hostility faced by faithful exiles.",
+            "The decree's wording 'whoever petitions any god or man' is deliberately broad, targeting Daniel's practice of prayer to the God of Israel. This reflects the historical tension between exclusive Yahwistic worship and the syncretistic or imperial cultic demands of the Persian court.",
+            "The phrase 'shall be cast into the den of lions' (יִתְרְמֵא לְגֹב אַרְיָוָתָא) employs a passive verb (Hophal of רְמָה) emphasizing the irreversible nature of the punishment once decreed, highlighting the legal absolutism of Persian law (cf. Esther 8:8)."
+          ],
+          "word_studies": [
+            {
+              "word": "אִתְיָעַט",
+              "language": "aramaic",
+              "definition": "to counsel, take counsel together (Ithpael of יְעַט)",
+              "significance": "Highlights the organized opposition to God's faithful servant and the abuse of legal processes for malicious ends.",
+              "semanticDomains": [
+                "counsel",
+                "planning",
+                "political intrigue"
+              ],
+              "transliteration": "ʾityāʿaṭ",
+              "contextualMeaning": "The verb depicts a deliberate, collective conspiracy among high officials to trap Daniel through legal means."
+            },
+            {
+              "word": "סָרְכֵי",
+              "language": "aramaic",
+              "definition": "chiefs, overseers, presidents",
+              "significance": "Shows the extent of Daniel's enemies: even the highest officials of the realm united against him.",
+              "semanticDomains": [
+                "administration",
+                "governance",
+                "hierarchy"
+              ],
+              "transliteration": "sārekhê",
+              "contextualMeaning": "Refers to the highest-ranking administrators in the satrapy, likely a Persian loanword for 'presidents' (cf. Daniel 6:2)."
+            },
+            {
+              "word": "קְיָם",
+              "language": "aramaic",
+              "definition": "statute, decree",
+              "significance": "Emphasizes the permanence of human law contrasted with the eternal sovereignty of God, who ultimately overrules.",
+              "semanticDomains": [
+                "law",
+                "royal authority",
+                "irrevocability"
+              ],
+              "transliteration": "qeyām",
+              "contextualMeaning": "A legally binding edict, irrevocable according to Persian custom (cf. Daniel 6:8, 12)."
+            },
+            {
+              "word": "תְּקֵף",
+              "language": "aramaic",
+              "definition": "to grow strong, make firm, make stringent (Pael)",
+              "significance": "Underscores the harshness of the decree and the danger Daniel faced, heightening the dramatic tension of divine deliverance.",
+              "semanticDomains": [
+                "strength",
+                "legal enforcement",
+                "severity"
+              ],
+              "transliteration": "teqēph",
+              "contextualMeaning": "Describes the decree as being made binding and stringent, with severe penalties attached."
+            },
+            {
+              "word": "גֹב אַרְיָוָתָא",
+              "language": "aramaic",
+              "definition": "den of lions",
+              "significance": "Symbolizes the ultimate threat to Daniel's life and becomes the stage for God's miraculous rescue, demonstrating divine power over nature and human decrees.",
+              "semanticDomains": [
+                "punishment",
+                "death",
+                "wild beasts"
+              ],
+              "transliteration": "gōv ʾaryāwātāʾ",
+              "contextualMeaning": "A pit or den used for executing criminals by lions, a known form of capital punishment in the ancient Near East."
+            }
+          ]
+        },
+        "metadata": {
+          "model": "deepseek-chat",
+          "fallback": false,
+          "verification": {
+            "echo": 10,
+            "ledger": {
+              "grade": "contradicted",
+              "checked": 12,
+              "matched": 10,
+              "version": 1,
+              "categories": {
+                "lemma": {
+                  "checked": 4,
+                  "matched": 4,
+                  "strength": "sound",
+                  "unresolved": 1
+                },
+                "strongs": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "morphology": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "weak",
+                  "unresolved": 0
+                },
+                "originalText": {
+                  "checked": 5,
+                  "matched": 4,
+                  "strength": "sound",
+                  "unresolved": 1
+                },
+                "transliteration": {
+                  "checked": 3,
+                  "matched": 2,
+                  "strength": "weak",
+                  "unresolved": 2
+                }
+              },
+              "oracleRows": 31,
+              "unresolved": 4,
+              "annotations": [
+                {
+                  "note": "רְמָה is not a form or lemma in Daniel 6:7",
+                  "class": "lexical-form",
+                  "field": "insights[2]",
+                  "strength": "sound"
+                },
+                {
+                  "note": "sārekhê does not match the indexed transliteration of סָרְכֵי (sarekh, sarke)",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[1].transliteration",
+                  "strength": "weak"
+                }
+              ],
+              "unverifiable": {
+                "total": 9,
+                "senses": 5,
+                "insights": 3,
+                "rendering": 1
+              },
+              "minimumChecked": 4,
+              "unresolvedClaims": [
+                {
+                  "note": "אִתְיָעַט is not a written token but matches אִתְיָעַ֜טוּ once clitics are ignored; identity is not adjudicable",
+                  "class": "lexical-lemma",
+                  "field": "wordStudies[0].word",
+                  "strength": "weak"
+                },
+                {
+                  "note": "אִתְיָעַט is not in Daniel 6:7, so its transliteration cannot be compared",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[0].transliteration",
+                  "strength": "weak"
+                },
+                {
+                  "note": "quotation is not in Daniel 6:7; it may belong to an uncited passage",
+                  "class": "quote-occurrence",
+                  "field": "wordStudies[4].word",
+                  "strength": "sound"
+                },
+                {
+                  "note": "גֹב אַרְיָוָתָא is not in Daniel 6:7, so its transliteration cannot be compared",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[4].transliteration",
+                  "strength": "weak"
+                }
+              ]
+            },
+            "origin": "cache-recheck",
+            "status": "contradicted",
+            "byClass": {
+              "sense": {
+                "echo": 0,
+                "checked": 5,
+                "supported": 0,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 5
+              },
+              "display": {
+                "echo": 0,
+                "checked": 1,
+                "supported": 1,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-form": {
+                "echo": 1,
+                "checked": 1,
+                "supported": 0,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 1,
+                "unverifiable": 0
+              },
+              "lexical-lemma": {
+                "echo": 4,
+                "checked": 5,
+                "supported": 4,
+                "unresolved": 1,
+                "independent": 1,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "quote-occurrence": {
+                "echo": 2,
+                "checked": 2,
+                "supported": 1,
+                "unresolved": 1,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "citation-existence": {
+                "echo": 0,
+                "checked": 3,
+                "supported": 3,
+                "unresolved": 0,
+                "independent": 3,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-transliteration": {
+                "echo": 3,
+                "checked": 5,
+                "supported": 2,
+                "unresolved": 2,
+                "independent": 2,
+                "contradicted": 1,
+                "unverifiable": 0
+              }
+            },
+            "surface": "aiv",
+            "language": "aramaic",
+            "stripped": [],
+            "warnings": [],
+            "reference": "Daniel 6:7",
+            "annotations": [
+              {
+                "note": "רְמָה is not a form or lemma in Daniel 6:7",
+                "check": "sound",
+                "class": "lexical-form",
+                "field": "insights[2]",
+                "claimId": "insights[2]#lexical-form:0"
+              },
+              {
+                "note": "sārekhê does not match the indexed transliteration of סָרְכֵי (sarekh, sarke)",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[1].transliteration",
+                "claimId": "wordStudies[1]#lexical-transliteration:0"
+              }
+            ],
+            "independent": 6,
+            "claimsEvaluated": 22,
+            "verifierVersion": "aiv-17",
+            "unresolvedClaims": [
+              {
+                "note": "אִתְיָעַט is not a written token but matches אִתְיָעַ֜טוּ once clitics are ignored; identity is not adjudicable",
+                "check": "weak",
+                "class": "lexical-lemma",
+                "field": "wordStudies[0].word",
+                "claimId": "wordStudies[0]#lexical-lemma:0"
+              },
+              {
+                "note": "אִתְיָעַט is not in Daniel 6:7, so its transliteration cannot be compared",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[0].transliteration",
+                "claimId": "wordStudies[0]#lexical-transliteration:0"
+              },
+              {
+                "note": "quotation is not in Daniel 6:7; it may belong to an uncited passage",
+                "check": "sound",
+                "class": "quote-occurrence",
+                "field": "wordStudies[4].word",
+                "claimId": "wordStudies[4]#quote-occurrence:0"
+              },
+              {
+                "note": "גֹב אַרְיָוָתָא is not in Daniel 6:7, so its transliteration cannot be compared",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[4].transliteration",
+                "claimId": "wordStudies[4]#lexical-transliteration:0"
+              }
+            ],
+            "sourceClaimsEvaluated": 16
+          },
+          "promptVersion": "aiv-3",
+          "sourceTextHash": "33ebe4cc621f1d77ca80ea4b73bbf3c07763eb6a7673409119ac83ebb28ad2c5",
+          "promptFingerprint": "5a97dcc2",
+          "originalTextDerivation": {
+            "at": "2026-11-18T03:24:40.291Z",
+            "verdict": "generated",
+            "version": 1,
+            "oracleTokens": 31,
+            "storedTokens": 31
+          }
+        },
+        "usage_count": 1,
+        "updated_at": "2026-11-18T11:25:28.57813+00:00",
+        "prose_hash": "b32dd6b64b1fbf375552c64d5434e9cf78564f0dd62c145106ec662c661e0168"
+      },
+      "after": {
+        "prose": {
+          "original_text": "אִתְיָעַ֜טוּ כֹּ֣ל סָרְכֵ֣י מַלְכוּתָ֗/א סִגְנַיָּ֤/א וַֽ/אֲחַשְׁדַּרְפְּנַיָּ/א֙ הַדָּֽבְרַיָּ֣/א וּ/פַחֲוָתָ֔/א לְ/קַיָּמָ֤ה קְיָם֙ מַלְכָּ֔/א וּ/לְ/תַקָּפָ֖ה אֱסָ֑ר דִּ֣י כָל דִּֽי יִבְעֵ֣ה בָ֠עוּ מִן כָּל אֱלָ֨הּ וֶֽ/אֱנָ֜שׁ עַד יוֹמִ֣ין תְּלָתִ֗ין לָהֵן֙ מִנָּ֣/ךְ מַלְכָּ֔/א יִתְרְמֵ֕א לְ/גֹ֖ב אַרְיָוָתָֽ/א",
+          "transliteration": "ye.at kol sa.rekh mal.khu se.gan a.chash.dar.pan had.da.var pe.chah qum qe.yam me.lekh te.qeph e.sar di kol di be.a ba.u min kol e.lah e.nash ad yom te.la.tin la.hen min me.lekh re.mah gov ar.yeh",
+          "translation": "All the presidents of the kingdom, the prefects, the satraps, the counselors, and the governors consulted together to establish a royal statute and to make a firm decree, that whoever petitions any god or man for thirty days, except you, O king, shall be cast into the den of lions.",
+          "insights": [
+            "The Aramaic term סָרֵךְ (sārekh) is rendered 'presidents' (as in the NASB/ESV tradition) rather than 'chiefs' or 'overseers,' reflecting the high administrative officials of the Persian court. This aligns with the historical context of an elaborate imperial bureaucracy during the early Persian period.",
+            "The verb אִתְיָעַט (Ithpael of יעט) carries the sense of 'consulted together' or 'took counsel,' highlighting the deliberate and collective nature of the plot against Daniel. This is not a spontaneous act but a calculated political maneuver.",
+            "The phrase 'except you, O king' (לָהֵן מִנָּךְ מַלְכָּא) is a crucial theological and political detail: the decree elevates the king to a quasi-divine status for thirty days, demanding exclusive petition. This echoes the first commandment and sets up the conflict between human law and divine allegiance.",
+            "The 'den of lions' (גֹב אַרְיָוָתָא) is a Persian punishment, likely a pit with lions, used for capital offenses. The term גֹב (gōv) means 'pit' or 'den,' emphasizing the inescapable nature of the sentence."
+          ],
+          "word_studies": [
+            {
+              "word": "אִתְיָעַט",
+              "language": "aramaic",
+              "definition": "to counsel, consult together (Ithpael of יעט)",
+              "significance": "This verb underscores the premeditated nature of the conspiracy against Daniel, contrasting with his consistent faithfulness.",
+              "semanticDomains": [
+                "counsel",
+                "planning",
+                "political intrigue"
+              ],
+              "transliteration": "ʾityāʿaṭ",
+              "contextualMeaning": "The officials 'consulted together'—a deliberate, collective action to devise a plan."
+            },
+            {
+              "word": "סָרְכֵי",
+              "language": "aramaic",
+              "definition": "chiefs, overseers, presidents",
+              "significance": "The term reflects the hierarchical structure of the Persian Empire and the widespread opposition to Daniel's rise.",
+              "semanticDomains": [
+                "government",
+                "administration"
+              ],
+              "transliteration": "sārəkhê",
+              "contextualMeaning": "High-ranking officials in the Persian administration, likely satraps or regional governors."
+            },
+            {
+              "word": "קְיָם",
+              "language": "aramaic",
+              "definition": "statute, decree",
+              "significance": "The decree is presented as a 'statute' (קְיָם) and 'firm' (תַקִּיף), emphasizing its legal force and the trap it sets for Daniel.",
+              "semanticDomains": [
+                "law",
+                "royal authority"
+              ],
+              "transliteration": "qəyām",
+              "contextualMeaning": "A binding royal edict, irrevocable according to Persian law (cf. Esther 8:8)."
+            },
+            {
+              "word": "אֱסָר",
+              "language": "aramaic",
+              "definition": "decree, interdict, binding obligation",
+              "significance": "This term is used in Daniel 6:7 and 6:12 for the edict, highlighting its religious dimension—it demands exclusive loyalty to the king, challenging Daniel's devotion to God.",
+              "semanticDomains": [
+                "law",
+                "prohibition",
+                "religion"
+              ],
+              "transliteration": "ʾĕsār",
+              "contextualMeaning": "A firm decree that prohibits petitions to any god or man except the king."
+            },
+            {
+              "word": "יִתְרְמֵא",
+              "language": "aramaic",
+              "definition": "shall be cast (Ithpeel of רמא)",
+              "significance": "The passive form emphasizes the inevitability of the sentence, yet God's deliverance will reverse this 'casting' (cf. 6:23).",
+              "semanticDomains": [
+                "punishment",
+                "execution"
+              ],
+              "transliteration": "yitremēʾ",
+              "contextualMeaning": "The punishment for violating the decree: being thrown into the lions' den."
+            }
+          ]
+        },
+        "metadata": {
+          "model": "deepseek-chat",
+          "fallback": false,
+          "verification": {
+            "echo": 13,
+            "ledger": {
+              "grade": "partially_verified",
+              "checked": 14,
+              "matched": 12,
+              "version": 1,
+              "categories": {
+                "lemma": {
+                  "checked": 6,
+                  "matched": 6,
+                  "strength": "sound",
+                  "unresolved": 2
+                },
+                "strongs": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "morphology": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "weak",
+                  "unresolved": 0
+                },
+                "originalText": {
+                  "checked": 4,
+                  "matched": 4,
+                  "strength": "sound",
+                  "unresolved": 1
+                },
+                "transliteration": {
+                  "checked": 4,
+                  "matched": 2,
+                  "strength": "weak",
+                  "unresolved": 1
+                }
+              },
+              "oracleRows": 31,
+              "unresolved": 4,
+              "annotations": [
+                {
+                  "note": "sārəkhê does not match the indexed transliteration of סָרְכֵי (sarekh, sarke)",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[1].transliteration",
+                  "strength": "weak"
+                },
+                {
+                  "note": "yitremēʾ does not match the indexed transliteration of יִתְרְמֵא (remah, yitrme)",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[4].transliteration",
+                  "strength": "weak"
+                }
+              ],
+              "unverifiable": {
+                "total": 10,
+                "senses": 5,
+                "insights": 4,
+                "rendering": 1
+              },
+              "minimumChecked": 4,
+              "unresolvedClaims": [
+                {
+                  "note": "אִתְיָעַט is not a written token but matches אִתְיָעַ֜טוּ once clitics are ignored; identity is not adjudicable",
+                  "class": "lexical-lemma",
+                  "field": "insights[1]",
+                  "strength": "weak"
+                },
+                {
+                  "note": "quotation is not in Daniel 6:7; it may belong to an uncited passage",
+                  "class": "quote-occurrence",
+                  "field": "insights[3]",
+                  "strength": "sound"
+                },
+                {
+                  "note": "אִתְיָעַט is not a written token but matches אִתְיָעַ֜טוּ once clitics are ignored; identity is not adjudicable",
+                  "class": "lexical-lemma",
+                  "field": "wordStudies[0].word",
+                  "strength": "weak"
+                },
+                {
+                  "note": "אִתְיָעַט is not in Daniel 6:7, so its transliteration cannot be compared",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[0].transliteration",
+                  "strength": "weak"
+                }
+              ]
+            },
+            "origin": "generated",
+            "status": "partial",
+            "byClass": {
+              "sense": {
+                "echo": 0,
+                "checked": 5,
+                "supported": 0,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 5
+              },
+              "display": {
+                "echo": 0,
+                "checked": 1,
+                "supported": 1,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-form": {
+                "echo": 1,
+                "checked": 1,
+                "supported": 1,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-lemma": {
+                "echo": 6,
+                "checked": 8,
+                "supported": 6,
+                "unresolved": 2,
+                "independent": 2,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "quote-occurrence": {
+                "echo": 2,
+                "checked": 2,
+                "supported": 1,
+                "unresolved": 1,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "citation-existence": {
+                "echo": 0,
+                "checked": 2,
+                "supported": 2,
+                "unresolved": 0,
+                "independent": 2,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-transliteration": {
+                "echo": 4,
+                "checked": 5,
+                "supported": 2,
+                "unresolved": 1,
+                "independent": 1,
+                "contradicted": 2,
+                "unverifiable": 0
+              }
+            },
+            "surface": "aiv",
+            "language": "aramaic",
+            "stripped": [],
+            "warnings": [],
+            "reference": "Daniel 6:7",
+            "annotations": [
+              {
+                "note": "sārəkhê does not match the indexed transliteration of סָרְכֵי (sarekh, sarke)",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[1].transliteration",
+                "claimId": "wordStudies[1]#lexical-transliteration:0"
+              },
+              {
+                "note": "yitremēʾ does not match the indexed transliteration of יִתְרְמֵא (remah, yitrme)",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[4].transliteration",
+                "claimId": "wordStudies[4]#lexical-transliteration:0"
+              }
+            ],
+            "independent": 5,
+            "claimsEvaluated": 24,
+            "verifierVersion": "aiv-17",
+            "unresolvedClaims": [
+              {
+                "note": "אִתְיָעַט is not a written token but matches אִתְיָעַ֜טוּ once clitics are ignored; identity is not adjudicable",
+                "check": "weak",
+                "class": "lexical-lemma",
+                "field": "insights[1]",
+                "claimId": "insights[1]#lexical-lemma:0"
+              },
+              {
+                "note": "quotation is not in Daniel 6:7; it may belong to an uncited passage",
+                "check": "sound",
+                "class": "quote-occurrence",
+                "field": "insights[3]",
+                "claimId": "insights[3]#quote-occurrence:0"
+              },
+              {
+                "note": "אִתְיָעַט is not a written token but matches אִתְיָעַ֜טוּ once clitics are ignored; identity is not adjudicable",
+                "check": "weak",
+                "class": "lexical-lemma",
+                "field": "wordStudies[0].word",
+                "claimId": "wordStudies[0]#lexical-lemma:0"
+              },
+              {
+                "note": "אִתְיָעַט is not in Daniel 6:7, so its transliteration cannot be compared",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[0].transliteration",
+                "claimId": "wordStudies[0]#lexical-transliteration:0"
+              }
+            ],
+            "sourceClaimsEvaluated": 18
+          },
+          "promptVersion": "aiv-3",
+          "sourceTextHash": "33ebe4cc621f1d77ca80ea4b73bbf3c07763eb6a7673409119ac83ebb28ad2c5",
+          "promptFingerprint": "5a97dcc2",
+          "originalTextDerivation": {
+            "at": "2026-11-18T12:34:18.801Z",
+            "verdict": "generated",
+            "version": 1,
+            "oracleTokens": 31,
+            "storedTokens": 31
+          }
+        },
+        "updated_at": "2026-11-18T12:34:18.801+00:00",
+        "prose_hash": "d147467c3a7b14049fc7427ff1ff8ca8d798992c803058712e1b757fb166e562"
+      },
+      "checks_after": {
+        "sourceSubsequence": true,
+        "storedTokens": 31,
+        "oracleTokens": 31,
+        "wrongAbsent": true,
+        "wrongSeen": [],
+        "correctPresent": true,
+        "correctStem": null,
+        "correctAny": [
+          "ithp",
+          "רמא"
+        ],
+        "quotesOrdered": true,
+        "quoteFailures": [],
+        "proseChanged": true
+      },
+      "fresh": {
+        "grade": "partially_verified",
+        "status": "partial",
+        "annotations": [
+          {
+            "claimId": "wordStudies[1]#lexical-transliteration:0",
+            "field": "wordStudies[1].transliteration",
+            "class": "lexical-transliteration",
+            "note": "sārəkhê does not match the indexed transliteration of סָרְכֵי (sarekh, sarke)",
+            "check": "weak"
+          },
+          {
+            "claimId": "wordStudies[4]#lexical-transliteration:0",
+            "field": "wordStudies[4].transliteration",
+            "class": "lexical-transliteration",
+            "note": "yitremēʾ does not match the indexed transliteration of יִתְרְמֵא (remah, yitrme)",
+            "check": "weak"
+          }
+        ],
+        "checked_at": "2026-11-18T12:34:51.025Z"
+      },
+      "before_retry": {
+        "prose": {
+          "original_text": "אִתְיָעַ֜טוּ כֹּ֣ל סָרְכֵ֣י מַלְכוּתָ֗/א סִגְנַיָּ֤/א וַֽ/אֲחַשְׁדַּרְפְּנַיָּ/א֙ הַדָּֽבְרַיָּ֣/א וּ/פַחֲוָתָ֔/א לְ/קַיָּמָ֤ה קְיָם֙ מַלְכָּ֔/א וּ/לְ/תַקָּפָ֖ה אֱסָ֑ר דִּ֣י כָל דִּֽי יִבְעֵ֣ה בָ֠עוּ מִן כָּל אֱלָ֨הּ וֶֽ/אֱנָ֜שׁ עַד יוֹמִ֣ין תְּלָתִ֗ין לָהֵן֙ מִנָּ֣/ךְ מַלְכָּ֔/א יִתְרְמֵ֕א לְ/גֹ֖ב אַרְיָוָתָֽ/א",
+          "transliteration": "ye.at kol sa.rekh mal.khu se.gan a.chash.dar.pan had.da.var pe.chah qum qe.yam me.lekh te.qeph e.sar di kol di be.a ba.u min kol e.lah e.nash ad yom te.la.tin la.hen min me.lekh re.mah gov ar.yeh",
+          "translation": "All the presidents of the kingdom, the prefects and the satraps, the counselors and the governors conspired together to establish a royal statute and to make a firm decree, that whoever petitions any god or man for thirty days, except you, O king, shall be cast into the den of lions.",
+          "insights": [
+            "The Aramaic term סָרְכֵי (sārekhê, 'presidents' or 'chief overseers') denotes high administrative officials, reflecting the complex bureaucratic structure of the Persian Empire. Their collective action against Daniel demonstrates the political hostility faced by faithful exiles.",
+            "The decree's wording 'whoever petitions any god or man' is deliberately broad, targeting Daniel's practice of prayer to the God of Israel. This reflects the historical tension between exclusive Yahwistic worship and the syncretistic or imperial cultic demands of the Persian court.",
+            "The phrase 'shall be cast into the den of lions' (יִתְרְמֵא לְגֹב אַרְיָוָתָא) employs a passive verb (Hophal of רְמָה) emphasizing the irreversible nature of the punishment once decreed, highlighting the legal absolutism of Persian law (cf. Esther 8:8)."
+          ],
+          "word_studies": [
+            {
+              "word": "אִתְיָעַט",
+              "language": "aramaic",
+              "definition": "to counsel, take counsel together (Ithpael of יְעַט)",
+              "significance": "Highlights the organized opposition to God's faithful servant and the abuse of legal processes for malicious ends.",
+              "semanticDomains": [
+                "counsel",
+                "planning",
+                "political intrigue"
+              ],
+              "transliteration": "ʾityāʿaṭ",
+              "contextualMeaning": "The verb depicts a deliberate, collective conspiracy among high officials to trap Daniel through legal means."
+            },
+            {
+              "word": "סָרְכֵי",
+              "language": "aramaic",
+              "definition": "chiefs, overseers, presidents",
+              "significance": "Shows the extent of Daniel's enemies: even the highest officials of the realm united against him.",
+              "semanticDomains": [
+                "administration",
+                "governance",
+                "hierarchy"
+              ],
+              "transliteration": "sārekhê",
+              "contextualMeaning": "Refers to the highest-ranking administrators in the satrapy, likely a Persian loanword for 'presidents' (cf. Daniel 6:2)."
+            },
+            {
+              "word": "קְיָם",
+              "language": "aramaic",
+              "definition": "statute, decree",
+              "significance": "Emphasizes the permanence of human law contrasted with the eternal sovereignty of God, who ultimately overrules.",
+              "semanticDomains": [
+                "law",
+                "royal authority",
+                "irrevocability"
+              ],
+              "transliteration": "qeyām",
+              "contextualMeaning": "A legally binding edict, irrevocable according to Persian custom (cf. Daniel 6:8, 12)."
+            },
+            {
+              "word": "תְּקֵף",
+              "language": "aramaic",
+              "definition": "to grow strong, make firm, make stringent (Pael)",
+              "significance": "Underscores the harshness of the decree and the danger Daniel faced, heightening the dramatic tension of divine deliverance.",
+              "semanticDomains": [
+                "strength",
+                "legal enforcement",
+                "severity"
+              ],
+              "transliteration": "teqēph",
+              "contextualMeaning": "Describes the decree as being made binding and stringent, with severe penalties attached."
+            },
+            {
+              "word": "גֹב אַרְיָוָתָא",
+              "language": "aramaic",
+              "definition": "den of lions",
+              "significance": "Symbolizes the ultimate threat to Daniel's life and becomes the stage for God's miraculous rescue, demonstrating divine power over nature and human decrees.",
+              "semanticDomains": [
+                "punishment",
+                "death",
+                "wild beasts"
+              ],
+              "transliteration": "gōv ʾaryāwātāʾ",
+              "contextualMeaning": "A pit or den used for executing criminals by lions, a known form of capital punishment in the ancient Near East."
+            }
+          ]
+        },
+        "metadata": {
+          "model": "deepseek-chat",
+          "fallback": false,
+          "verification": {
+            "echo": 10,
+            "ledger": {
+              "grade": "contradicted",
+              "checked": 12,
+              "matched": 10,
+              "version": 1,
+              "categories": {
+                "lemma": {
+                  "checked": 4,
+                  "matched": 4,
+                  "strength": "sound",
+                  "unresolved": 1
+                },
+                "strongs": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "sound",
+                  "unresolved": 0
+                },
+                "morphology": {
+                  "checked": 0,
+                  "matched": 0,
+                  "strength": "weak",
+                  "unresolved": 0
+                },
+                "originalText": {
+                  "checked": 5,
+                  "matched": 4,
+                  "strength": "sound",
+                  "unresolved": 1
+                },
+                "transliteration": {
+                  "checked": 3,
+                  "matched": 2,
+                  "strength": "weak",
+                  "unresolved": 2
+                }
+              },
+              "oracleRows": 31,
+              "unresolved": 4,
+              "annotations": [
+                {
+                  "note": "רְמָה is not a form or lemma in Daniel 6:7",
+                  "class": "lexical-form",
+                  "field": "insights[2]",
+                  "strength": "sound"
+                },
+                {
+                  "note": "sārekhê does not match the indexed transliteration of סָרְכֵי (sarekh, sarke)",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[1].transliteration",
+                  "strength": "weak"
+                }
+              ],
+              "unverifiable": {
+                "total": 9,
+                "senses": 5,
+                "insights": 3,
+                "rendering": 1
+              },
+              "minimumChecked": 4,
+              "unresolvedClaims": [
+                {
+                  "note": "אִתְיָעַט is not a written token but matches אִתְיָעַ֜טוּ once clitics are ignored; identity is not adjudicable",
+                  "class": "lexical-lemma",
+                  "field": "wordStudies[0].word",
+                  "strength": "weak"
+                },
+                {
+                  "note": "אִתְיָעַט is not in Daniel 6:7, so its transliteration cannot be compared",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[0].transliteration",
+                  "strength": "weak"
+                },
+                {
+                  "note": "quotation is not in Daniel 6:7; it may belong to an uncited passage",
+                  "class": "quote-occurrence",
+                  "field": "wordStudies[4].word",
+                  "strength": "sound"
+                },
+                {
+                  "note": "גֹב אַרְיָוָתָא is not in Daniel 6:7, so its transliteration cannot be compared",
+                  "class": "lexical-transliteration",
+                  "field": "wordStudies[4].transliteration",
+                  "strength": "weak"
+                }
+              ]
+            },
+            "origin": "cache-recheck",
+            "status": "contradicted",
+            "byClass": {
+              "sense": {
+                "echo": 0,
+                "checked": 5,
+                "supported": 0,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 5
+              },
+              "display": {
+                "echo": 0,
+                "checked": 1,
+                "supported": 1,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-form": {
+                "echo": 1,
+                "checked": 1,
+                "supported": 0,
+                "unresolved": 0,
+                "independent": 0,
+                "contradicted": 1,
+                "unverifiable": 0
+              },
+              "lexical-lemma": {
+                "echo": 4,
+                "checked": 5,
+                "supported": 4,
+                "unresolved": 1,
+                "independent": 1,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "quote-occurrence": {
+                "echo": 2,
+                "checked": 2,
+                "supported": 1,
+                "unresolved": 1,
+                "independent": 0,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "citation-existence": {
+                "echo": 0,
+                "checked": 3,
+                "supported": 3,
+                "unresolved": 0,
+                "independent": 3,
+                "contradicted": 0,
+                "unverifiable": 0
+              },
+              "lexical-transliteration": {
+                "echo": 3,
+                "checked": 5,
+                "supported": 2,
+                "unresolved": 2,
+                "independent": 2,
+                "contradicted": 1,
+                "unverifiable": 0
+              }
+            },
+            "surface": "aiv",
+            "language": "aramaic",
+            "stripped": [],
+            "warnings": [],
+            "reference": "Daniel 6:7",
+            "annotations": [
+              {
+                "note": "רְמָה is not a form or lemma in Daniel 6:7",
+                "check": "sound",
+                "class": "lexical-form",
+                "field": "insights[2]",
+                "claimId": "insights[2]#lexical-form:0"
+              },
+              {
+                "note": "sārekhê does not match the indexed transliteration of סָרְכֵי (sarekh, sarke)",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[1].transliteration",
+                "claimId": "wordStudies[1]#lexical-transliteration:0"
+              }
+            ],
+            "independent": 6,
+            "claimsEvaluated": 22,
+            "verifierVersion": "aiv-17",
+            "unresolvedClaims": [
+              {
+                "note": "אִתְיָעַט is not a written token but matches אִתְיָעַ֜טוּ once clitics are ignored; identity is not adjudicable",
+                "check": "weak",
+                "class": "lexical-lemma",
+                "field": "wordStudies[0].word",
+                "claimId": "wordStudies[0]#lexical-lemma:0"
+              },
+              {
+                "note": "אִתְיָעַט is not in Daniel 6:7, so its transliteration cannot be compared",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[0].transliteration",
+                "claimId": "wordStudies[0]#lexical-transliteration:0"
+              },
+              {
+                "note": "quotation is not in Daniel 6:7; it may belong to an uncited passage",
+                "check": "sound",
+                "class": "quote-occurrence",
+                "field": "wordStudies[4].word",
+                "claimId": "wordStudies[4]#quote-occurrence:0"
+              },
+              {
+                "note": "גֹב אַרְיָוָתָא is not in Daniel 6:7, so its transliteration cannot be compared",
+                "check": "weak",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[4].transliteration",
+                "claimId": "wordStudies[4]#lexical-transliteration:0"
+              }
+            ],
+            "sourceClaimsEvaluated": 16
+          },
+          "promptVersion": "aiv-3",
+          "sourceTextHash": "33ebe4cc621f1d77ca80ea4b73bbf3c07763eb6a7673409119ac83ebb28ad2c5",
+          "promptFingerprint": "5a97dcc2",
+          "originalTextDerivation": {
+            "at": "2026-11-18T03:24:40.291Z",
+            "verdict": "generated",
+            "version": 1,
+            "oracleTokens": 31,
+            "storedTokens": 31
+          }
+        },
+        "usage_count": 1,
+        "updated_at": "2026-11-18T11:25:28.57813+00:00",
+        "prose_hash": "b32dd6b64b1fbf375552c64d5434e9cf78564f0dd62c145106ec662c661e0168"
+      }
+    }
+  ],
+  "digests": {
+    "before_rows": 31354,
+    "before_prose_digest": "5bedc44ab7a679b79f30957356fc69b16745093e36cc2d88a9856d184183b197",
+    "before_metadata_digest": "a7d64a5e257144b3f65073bdae5682c18c40d085f47282c7723058df095db875",
+    "after_rows": 31354,
+    "after_prose_digest": "688f3db02ecdd075e797b799a38c61990624625d276e86c63d1bda72792c12a8",
+    "after_metadata_digest": "8e6c952cc8b8182c8901b9590d51043177bbcedf810256df0a2424791ac081b1",
+    "moved_ids": [
+      {
+        "id": "1c8820cf-cc5c-47a5-9a8d-99d89f5cbdfd",
+        "reference": "Numbers 34:4",
+        "mine": true,
+        "prose_moved": true,
+        "metadata_moved": true
+      },
+      {
+        "id": "4efa9095-1be2-4bd3-850d-9fb04f4b3e83",
+        "reference": "Matthew 24:25",
+        "mine": true,
+        "prose_moved": true,
+        "metadata_moved": true
+      },
+      {
+        "id": "d6442db8-d372-4e9f-a1b2-134ab4154994",
+        "reference": "Daniel 6:7",
+        "mine": true,
+        "prose_moved": true,
+        "metadata_moved": true
+      }
+    ],
+    "row_delta": 0,
+    "external_moved": []
+  },
+  "runs": [
+    {
+      "mode": "run",
+      "started_at": "2026-11-18T12:33:52.071Z",
+      "git_head": "026c498f03d0c3dc361c3ac6b2720d9b9b5c13a8",
+      "cap_usd": 0.02,
+      "concurrency": 1,
+      "pending": [
+        "Matthew 24:25",
+        "Numbers 34:4",
+        "Daniel 6:7"
+      ],
+      "pre_rows": 31354,
+      "pre_prose_digest": "5bedc44ab7a679b79f30957356fc69b16745093e36cc2d88a9856d184183b197",
+      "generated": 3,
+      "failed": 0,
+      "spend_at_start_usd": 0,
+      "spend_usd": 0.006548,
+      "cap_hit": false,
+      "finished_at": "2026-11-18T12:34:19.009Z",
+      "spend_this_run_usd": 0.006548
+    }
+  ],
+  "spend_usd_total": 0.00654823
+}

@@ -67,12 +67,14 @@ Measured on 2026-10-27 with `npx tsx scripts/backfill-hebrew-morphemes.ts --dry-
 **Applied on 2026-11-13** with `--apply` in bounded batches (`--limit=500` first,
 then monotonically increasing limits up to `--all`; exit 0 every run, post-write
 `verifyWritten` passing): **11,996 child rows** over 5,951 occurrences — 11,796
-`linked`, 199 `no_lexicon_entry`, 1 `unresolved`. Final
-`hebrew_occurrence_lexicon_states` split: 299,556 `linked` (parent FK), 5,853
-`morpheme_linked`, 97 `no_lexicon_entry`, 1 `unresolved`, 0 `unclassified`. The
-parent invariant held throughout: `select count(*) from hebrew_occurrences where
-hebrew_word_id is null` is still **5,951**. Re-running `--apply --all` rewrote the
-same 11,996 rows and added none; `(occurrence_id, morpheme_index)` has zero
+`linked`, 199 `no_lexicon_entry`, 1 `unresolved`. Current
+`hebrew_occurrence_lexicon_states` split (2026-11-18): 299,556 `linked` (parent
+FK), 5,854 `morpheme_linked`, 97 `no_lexicon_entry`, 0 `unresolved`, 0
+`unclassified` — 2 Chronicles 25:17#15 was linked to H3212, so nothing is left
+`unresolved`. The parent invariant held throughout: `select count(*) from
+hebrew_occurrences where hebrew_word_id is null` is still **5,951**. Re-running
+`--apply --all` rewrote the same 11,996 rows and added none;
+`(occurrence_id, morpheme_index)` has zero
 duplicates, no child row points at a missing occurrence, and every child
 `hebrew_word_id` resolves to a real `hebrew_words` row.
 
@@ -85,7 +87,7 @@ than being given a plausible number.
 
 **The parent `hebrew_word_id` stays NULL for all 5,951, by design**: one FK
 cannot express `וְ/ל֖/וֹ`. The link is recorded per morpheme in
-`hebrew_occurrence_morphemes`. Do not read this as "5,853 are linked" — re-running
+`hebrew_occurrence_morphemes`. Do not read this as "5,854 are linked" — re-running
 `select count(*) … where hebrew_word_id is null` still returns 5,951.
 
 **Consumed since 2026-11-13 (`57e74d4`).** `lib/services/hebrew-morphemes.ts`
@@ -484,18 +486,19 @@ Resolved: `20261113130000_hebrew_morphemes_audit_role_policy.sql` recreates the
 old policy named only `anon, authenticated`, and because that role has
 `rolbypassrls = false` it read 0 morpheme rows. Executed as the role inside a
 rolled-back transaction, the four tables now return 305,507 / 142,096 / 4,305 /
-11,996 rows.
+125,932 rows.
 
 Verified state of the four:
 
 - `aramaic_occurrence_union` = **4,830 rows, 268 verses, zero gaps**;
   `aramaic_occurrences` = 4,305 positioned rows; `hebrew_occurrences` still has
   5,951 rows with `hebrew_word_id IS NULL` across 4,802 verses.
-- `hebrew_occurrence_morphemes` = **11,996 rows over 5,951 occurrences** after the
-  2026-11-13 backfill (§1), so no row is left `unclassified` in
-  `hebrew_occurrence_lexicon_states` (299,556 `linked`, 5,853 `morpheme_linked`,
-  97 `no_lexicon_entry`, 1 `unresolved`). The table is **17,958 rows** after the
-  2026-11-18 linked pass (5,962 rows over 2,910 linked occurrences; §1).
+- `hebrew_occurrence_morphemes` = **125,932 rows over 60,675 occurrences**
+  (2026-11-18): 11,996 rows over the 5,951 occurrences whose `hebrew_word_id`
+  is NULL, plus 113,936 rows over 54,724 linked occurrences whose form spells a
+  fused chain (§1). No row is left `unclassified` in
+  `hebrew_occurrence_lexicon_states` (299,556 `linked`, 5,854 `morpheme_linked`,
+  97 `no_lexicon_entry`, 0 `unresolved`).
 - `personal_lexicon_entries.target_key` is a stored generated column, its
   unique index is non-partial, and `anon` reads 0 rows from all three personal
   lexicon tables (`begin; set local role anon; …; rollback;`).

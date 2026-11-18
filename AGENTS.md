@@ -98,9 +98,13 @@ Do not present one as another (verified 2026-11-14):
   excluded from every lexicon figure; the pages state that exclusion.
 
 The Hebrew morpheme backfill **is** applied — `hebrew_occurrence_morphemes`
-holds 11,996 rows over 5,951 occurrences (5,853 `morpheme_linked`, 97
-`no_lexicon_entry`, 1 `unresolved`, 0 `unclassified`), while
-`hebrew_occurrences.hebrew_word_id` stays NULL on all 5,951 by design. See
+holds **125,932 rows over 60,675 occurrences** (measured 2026-11-18: 125,733
+`linked`, 199 `no_lexicon_entry`, 0 `unresolved`, 0 `unclassified`). Of those,
+11,996 rows cover the 5,951 occurrences whose `hebrew_word_id` is NULL, and
+113,936 rows cover 54,724 linked occurrences whose `form` spells a fused chain.
+`hebrew_occurrences.hebrew_word_id` stays NULL on all 5,951 by design, and
+`hebrew_occurrence_lexicon_states` reads 299,556 `linked`, 5,854
+`morpheme_linked`, 97 `no_lexicon_entry`, 0 `unresolved`. See
 `docs/REMAINING_TASKS.md` for the inventory and the exact next command.
 
 ### Known data defects (recorded, not remapped)

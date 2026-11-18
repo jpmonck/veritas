@@ -1,6 +1,14 @@
 /**
- * Regenerate the 46 adjudicated transcription slips from the contradicted-219
- * audit (`docs/audits/2026-11-18-contradicted-219.md`, bucket 3, live rows).
+ * Regenerate adjudicated transcription slips from the contradicted-219 audit
+ * (`docs/audits/2026-11-18-contradicted-219.md`, bucket 3, live rows).
+ *
+ * Two plans share this machinery, selected with `--plan`:
+ *
+ *  - `bucket3` (default): the 46 live slips, baseline `1a89950c…c560d7`.
+ *  - `bucket4-prose`: the 3 prose defects bucket 4 recorded rather than fixed
+ *    (`docs/audits/2026-11-18-lexicon-bucket4.md` §2.3), baseline
+ *    `5bedc44a…b197` (the table the 46-row pass left). Each plan owns its own
+ *    state, journal and lock file, so neither replays the other's history.
  *
  * Why these rows
  * --------------
@@ -9,8 +17,8 @@
  * `τέθειται`, `ἐδίδωσκεν` for `ἐδίδασκεν`) — or a quotation whose words are in
  * the wrong order. That is a reader-facing defect, not an editorial choice, and
  * the audit has already separated it from the 38 editorial rows and the 75
- * frame gaps. This script touches only the 46 references listed in `TARGETS`;
- * anything else is refused.
+ * frame gaps. This script touches only the references listed in the selected
+ * plan's `TARGETS`; anything else is refused.
  *
  * Path
  * ----
@@ -45,18 +53,19 @@
  * - The before-state (all prose columns plus metadata) of every target is
  *   written to the state file before the first call, so a row can be restored
  *   byte-for-byte if the replacement is worse.
- * - The whole-table prose digest must equal the audit baseline (31,354 rows,
- *   `1a89950c…c560d7`) before any call. Drift means another writer touched the
- *   table and the run refuses to spend.
+ * - The whole-table prose digest must equal the selected plan's baseline before
+ *   any call. Drift means another writer touched the table and the run refuses
+ *   to spend.
  * - One `Promise.race` watchdog per attempt, cleared in `finally`; an uncleared
  *   handle hangs a finished batch. `main` ends with an explicit
  *   `process.exit(0)`.
  * - Spend is journaled per provider reply (`scripts/lib/aiv-usage`) and capped
- *   at $0.15 by default (46 × $0.0022 ≈ $0.1012).
+ *   per plan: $0.15 for `bucket3` (46 × $0.0022 ≈ $0.1012), $0.02 for
+ *   `bucket4-prose` (3 × $0.0022 ≈ $0.0066).
  *
  * Usage
  *   node --env-file=.env.local node_modules/tsx/dist/cli.mjs \
- *     scripts/regenerate-transcription-slips.ts --measure
+ *     scripts/regenerate-transcription-slips.ts --measure [--plan=bucket4-prose]
  *   ... --run [--concurrency=2] [--max-usd=0.15]
  *   ... --verify
  *   ... --restore=<Reference>[|<Reference>…]
@@ -82,16 +91,8 @@ import { acquireLock } from './lib/run-lock'
 
 process.env.LOG_LEVEL = process.env.LOG_LEVEL || 'error'
 
-const STATE_PATH = 'docs/audits/2026-11-18-transcription-slip-regeneration.json'
-const JOURNAL_PATH = 'docs/audits/2026-11-18-transcription-slip-calls.jsonl'
-const LOCK_PATH = '/tmp/transcription-slip-regeneration.lock'
 const PAGE = 500
 
-/** The audit's baseline. A mismatch means another writer is active: refuse. */
-const BASELINE_ROWS = 31_354
-const BASELINE_DIGEST = '1a89950cc7e5b943c305e8d34e39935eaba19bdd7f22e99f5d937e73d7c560d7'
-
-const DEFAULT_CAP_USD = 0.15
 const ROW_RESERVATION_USD = 0.01
 const PRICE = { inputPerM: 0.27, outputPerM: 1.1 }
 /** One retry, and only for a provider-level failure. */
@@ -103,12 +104,24 @@ type Language = 'greek' | 'hebrew' | 'aramaic'
 interface TargetDefinition {
   reference: string
   sourceLanguage: Language
+  /**
+   * Language the oracle is queried in, when it differs from the row's stored
+   * key. Daniel 6:7 is stored `hebrew` but its tokens are Aramaic, and the
+   * verifier reads it as `aramaic` (`verseLanguage`); the oracle must agree.
+   */
+  oracleLanguage?: Language
   /** The audit's one-line defect, copied from the bucket-3 table. */
   defect: string
   /** Forms the audit says are wrong: exact folded tokens expected nowhere. */
   wrong: string[]
   /** Folded prefix of the correct lemma/form, expected in the verse's tokens. */
   correctStem: string | null
+  /**
+   * Alternative acceptable readings, as folded prefixes; one must appear.
+   * Used where the audit's replacement can legitimately name either the stem
+   * ("Ithpeel") or the root (רמא) — forms with no shared prefix.
+   */
+  correctAny?: string[]
   /** The audit calls this row "quotation reordered": quote order must pass. */
   quoteRequired: boolean
 }
@@ -119,7 +132,7 @@ interface TargetDefinition {
  * here: they are `contradicted` on purpose and regenerating them would re-badge
  * a row whose removed text is still missing.
  */
-const TARGETS: ReadonlyArray<TargetDefinition> = [
+const BUCKET3_TARGETS: ReadonlyArray<TargetDefinition> = [
   { reference: '1 Corinthians 10:2', sourceLanguage: 'greek', defect: 'ἐβαπτίσαντο for ἐβαπτίσθησαν', wrong: ['ἐβαπτίσαντο'], correctStem: 'εβαπτισθ', quoteRequired: false },
   { reference: '1 Corinthians 10:5', sourceLanguage: 'greek', defect: 'ηὐδόκησεν for εὐδόκησεν', wrong: ['ηὐδόκησεν'], correctStem: 'ευδοκησ', quoteRequired: false },
   { reference: '1 Corinthians 11:31', sourceLanguage: 'greek', defect: 'κρινόμεθα (present) for ἐκρινόμεθα', wrong: ['κρινόμεθα'], correctStem: 'εκρινομεθ', quoteRequired: false },
@@ -168,7 +181,104 @@ const TARGETS: ReadonlyArray<TargetDefinition> = [
   { reference: 'Titus 3:8', sourceLanguage: 'greek', defect: 'προΐσταμι for προΐστημι', wrong: ['προΐσταμι'], correctStem: 'προιστ', quoteRequired: false },
 ]
 
+/**
+ * The three prose defects bucket 4 recorded instead of fixing
+ * (`2026-11-18-lexicon-bucket4.md` §2.3). The replacement for each is the
+ * audit's own; no form is invented here.
+ *
+ * Romans 1:27 is deliberately absent: its residual claims (φυσική for the
+ * verse's φυσικήν, and the concept label ἀκρασία) are a citation-form choice and
+ * an editorial label, not a transcription slip — see the audit doc.
+ */
+const BUCKET4_PROSE_TARGETS: ReadonlyArray<TargetDefinition> = [
+  {
+    reference: 'Matthew 24:25',
+    sourceLanguage: 'greek',
+    defect: 'προεῖπον for προείρηκα (insights[1] and wordStudies[1].word)',
+    wrong: ['προεῖπον'],
+    correctStem: 'προειρηκ',
+    quoteRequired: false,
+  },
+  {
+    reference: 'Numbers 34:4',
+    sourceLanguage: 'hebrew',
+    defect: 'עַצְמֹן for the verse token עַצְמֹנָה (lemma עַצְמוֹן)',
+    wrong: ['עַצְמֹן'],
+    correctStem: 'עצמ',
+    quoteRequired: false,
+  },
+  {
+    reference: 'Daniel 6:7',
+    sourceLanguage: 'hebrew',
+    // English 6:7 is stored 6:8 and its verb is Aramaic; `verseLanguage` reads
+    // this reference as `aramaic`, so the oracle must too.
+    oracleLanguage: 'aramaic',
+    defect: 'Hophal of רְמָה (Hebrew H7411) for Ithpeel of רְמָא (Aramaic H7412)',
+    wrong: ['Hophal', 'רְמָה'],
+    correctStem: null,
+    correctAny: ['ithp', 'רמא'],
+    quoteRequired: false,
+  },
+]
+
+interface PlanDefinition {
+  key: string
+  /** The audit this plan answers; recorded in the state file. */
+  audit: string
+  statePath: string
+  journalPath: string
+  lockPath: string
+  /** Rows and digest the whole table must equal before any call. */
+  baselineRows: number
+  baselineDigest: string
+  capUsd: number
+  targets: ReadonlyArray<TargetDefinition>
+}
+
+const PLANS: Record<string, PlanDefinition> = {
+  bucket3: {
+    key: 'bucket3',
+    audit: 'docs/audits/2026-11-18-contradicted-219.md',
+    statePath: 'docs/audits/2026-11-18-transcription-slip-regeneration.json',
+    journalPath: 'docs/audits/2026-11-18-transcription-slip-calls.jsonl',
+    lockPath: '/tmp/transcription-slip-regeneration.lock',
+    baselineRows: 31_354,
+    baselineDigest: '1a89950cc7e5b943c305e8d34e39935eaba19bdd7f22e99f5d937e73d7c560d7',
+    capUsd: 0.15,
+    targets: BUCKET3_TARGETS,
+  },
+  'bucket4-prose': {
+    key: 'bucket4-prose',
+    audit: 'docs/audits/2026-11-18-lexicon-bucket4.md',
+    statePath: 'docs/audits/2026-11-18-prose-defect-regeneration.json',
+    journalPath: 'docs/audits/2026-11-18-prose-defect-calls.jsonl',
+    lockPath: '/tmp/prose-defect-regeneration.lock',
+    baselineRows: 31_354,
+    baselineDigest: '5bedc44ab7a679b79f30957356fc69b16745093e36cc2d88a9856d184183b197',
+    capUsd: 0.02,
+    targets: BUCKET4_PROSE_TARGETS,
+  },
+}
+
+/** Selected once, before any client is built. */
+const PLAN = ((): PlanDefinition => {
+  const name = arg('plan') ?? 'bucket3'
+  const plan = PLANS[name]
+  if (!plan) throw new Error(`unknown --plan=${name}; known plans: ${Object.keys(PLANS).join(', ')}`)
+  return plan
+})()
+
+const TARGETS = PLAN.targets
 const TARGET_BY_REFERENCE = new Map(TARGETS.map((target) => [target.reference, target]))
+const STATE_PATH = PLAN.statePath
+const JOURNAL_PATH = PLAN.journalPath
+const LOCK_PATH = PLAN.lockPath
+const AUDIT_PATH = PLAN.audit
+const DEFAULT_CAP_USD = PLAN.capUsd
+
+/** The audit's baseline. A mismatch means another writer is active: refuse. */
+const BASELINE_ROWS = PLAN.baselineRows
+const BASELINE_DIGEST = PLAN.baselineDigest
 
 // ---------------------------------------------------------------------------
 // Environment / client
@@ -274,6 +384,7 @@ interface Checks {
   /** The corrected lexeme is attested in the verse's own token list. */
   correctPresent: boolean | null
   correctStem: string | null
+  correctAny: string[]
   /** False when a multi-token quotation is not an in-order oracle subsequence. */
   quotesOrdered: boolean
   quoteFailures: string[]
@@ -288,6 +399,8 @@ interface TargetState {
   source_language: Language | null
   wrong: string[]
   correct_stem: string | null
+  correct_any?: string[]
+  oracle_language?: Language | null
   quote_required: boolean
   status: 'pending' | 'generated' | 'failed' | 'restored'
   attempts: number
@@ -360,7 +473,7 @@ function emptyState(): State {
     schema: 1,
     created_at: new Date().toISOString(),
     git_head: gitHead(),
-    audit: 'docs/audits/2026-11-18-contradicted-219.md',
+    audit: AUDIT_PATH,
     verifier_before: VERIFIER_VERSION,
     baseline: { rows: BASELINE_ROWS, prose_digest: BASELINE_DIGEST },
     cap_usd: DEFAULT_CAP_USD,
@@ -372,6 +485,8 @@ function emptyState(): State {
       source_language: target.sourceLanguage,
       wrong: target.wrong,
       correct_stem: target.correctStem,
+      ...(target.correctAny ? { correct_any: target.correctAny } : {}),
+      oracle_language: target.oracleLanguage ?? null,
       quote_required: target.quoteRequired,
       status: 'pending',
       attempts: 0,
@@ -533,12 +648,15 @@ async function oracleFor(
   const match = /^(.+?)\s+(\d+):(\d+)$/.exec(target.reference)
   if (!match) return { forms: [], lemmas: [], problem: 'unparsable reference' }
   const [, book, chapterText, verseText] = match
-  const evidence = await oracle.verse(book, Number(chapterText), Number(verseText), target.sourceLanguage)
+  // The oracle's language, which is the row's stored key except where the
+  // stored verse is a different language from the reference (Daniel 6:7).
+  const language = target.oracleLanguage ?? target.sourceLanguage
+  const evidence = await oracle.verse(book, Number(chapterText), Number(verseText), language)
   if (!evidence || evidence.tokens.length === 0) return { forms: [], lemmas: [], problem: 'oracle returned no tokens' }
   return {
-    forms: evidence.tokens.map((token) => foldOriginalTextToken(token.form, target.sourceLanguage)),
+    forms: evidence.tokens.map((token) => foldOriginalTextToken(token.form, language)),
     lemmas: evidence.tokens
-      .map((token) => (token.lemma ? foldOriginalTextToken(token.lemma, target.sourceLanguage) : ''))
+      .map((token) => (token.lemma ? foldOriginalTextToken(token.lemma, language) : ''))
       .filter((lemma) => lemma.length > 0),
     problem: null,
   }
@@ -581,10 +699,12 @@ function checkProse(input: {
   const wrongSeen = target.wrong
     .map((form) => foldOriginalTextToken(form, target.sourceLanguage))
     .filter((form) => tokens.includes(form))
+  const correctAny = target.correctAny ?? []
   const correctPresent =
-    target.correctStem === null
+    target.correctStem === null && correctAny.length === 0
       ? null
-      : tokens.some((token) => token.startsWith(target.correctStem!))
+      : (target.correctStem !== null && tokens.some((token) => token.startsWith(target.correctStem!))) ||
+        correctAny.some((stem) => tokens.some((token) => token.startsWith(stem)))
   const quoteFailures: string[] = []
   if (!oracleProblem) {
     const vocabulary = new Set(oracleForms)
@@ -615,6 +735,7 @@ function checkProse(input: {
     wrongSeen,
     correctPresent,
     correctStem: target.correctStem,
+    correctAny,
     quotesOrdered: quoteFailures.length === 0,
     quoteFailures,
     proseChanged,
