@@ -39,8 +39,16 @@ The 4 closed rows:
 | --- | --- | --- | --- |
 | Mark 5:20 | `contradicted` | `verified` | "(not here)" is an absence frame |
 | Luke 12:20 | `contradicted` | `verified` | "vv.17-19" scopes the word to another verse |
-| Acts 13:36 | `contradicted` | `partially_verified` | "(μέν in this verse, δέ in the next)" — elliptical scope |
-| Matthew 16:9 | `contradicted` | `partially_verified` | the same `vv.` scope marker |
+| Acts 13:36 | `contradicted` | `partial` (grade `partially_verified`) | "(μέν in this verse, δέ in the next)" — elliptical scope |
+| Matthew 16:9 | `contradicted` | `partial` (grade `partially_verified`) | the same `vv.` scope marker |
+
+("Before"/"after" are the badge grades the regrade record reports; the stored
+summary status is `partial` where the grade is `partially_verified`, per
+`verificationStatusOf` in `lib/verification/index.ts`.)
+
+Live check after the pass: `contradicted` **193**, `verified` 5,339, and the
+four rows above read `verified`/`partial` at `aiv-17` in
+`cached_translations.metadata.verification`.
 
 ## Bucket table (193 rows)
 
@@ -75,16 +83,20 @@ the plural. Every one only *withholds* a contradiction — none can make a claim
 controls: "in the next **clause**" keeps its claim, and a plainly asserted word
 keeps its claim.
 
-The negative invariants still hold, re-asserted by
+The negative invariants still hold, re-asserted claim-by-claim by
 `tests/verification/aiv-16-frames.test.ts` (18 verification files, 344 tests,
-all green):
+all green). Each is a statement about the *claim*, not the row: John 1:1 and
+Matthew 9:9 are rows whose other claims verify, and the tests pin that the
+specific lexical claim is still contradicted.
 
-- `ἀγαπάω` ≠ `ἀγάπῃ` — Jude 1:21 stays contradicted;
-- `λέγω` ≠ `λόγος` — John 1:1 stays contradicted;
-- `τελώνης` ≠ `τελώνιον` — Matthew 9:9 stays contradicted;
-- `τίθειται` ≠ `τέθειται` — Mark 15:47 stays contradicted (and is a live slip
-  below: the verse prints `τέθειται`);
-- Ephesians 3:20's `ἐκ` stays contradicted.
+- `ἀγαπάω` ≠ `ἀγάπῃ` — Jude 1:21's claim stays contradicted (row `partial`);
+- `λέγω` ≠ `λόγος` — John 1:1's claim stays contradicted (row `verified`);
+- `τελώνης` ≠ `τελώνιον` — Matthew 9:9's claim stays contradicted (row
+  `verified`);
+- `τίθειται` ≠ `τέθειται` — Mark 15:47's claim stays contradicted, and the row
+  is `contradicted` at `aiv-17` (it is a live slip below: the verse prints
+  `τέθειται`);
+- Ephesians 3:20's `ἐκ` stays contradicted (row `partial`).
 
 ## Bucket 1 — extractor/frame gap (75 rows, 4 closed, 71 open)
 
@@ -146,6 +158,8 @@ Romans 12:13
 does **not** treat "combines" or "intensifying" as derivation markers
 (`extract.ts`, `DERIVATION_FRAME`): those sentences may name two words the verse
 claims. Declined.
+
+Etymology rows (4): Acts 5:29 · 1 Timothy 1:14 · Romans 1:12 · Romans 8:37
 
 ## Bucket 2 — true editorial decision (38 rows)
 
@@ -303,9 +317,10 @@ right to keep.
    close nothing.
 5. Regraded with `node node_modules/tsx/dist/cli.mjs scripts/aiv-12-regrade.ts
    --ids-file=… --concurrency=8 --json=docs/audits/2026-11-18-aiv-17-regrade.json`
-   (197 ids). `transitions: contradicted → partially_verified 2, → verified 2`;
-   `degradations 0`; `new_contradictions 0`; `model requests attempted 0`;
-   `prose moved rows 0`. The record is `2026-11-18-aiv-17-regrade.json`.
+   (197 ids). Grade transitions: `contradicted → partially_verified` 2,
+   `contradicted → verified` 2; `degradations 0`; `new_contradictions 0`;
+   `model requests attempted 0`; `prose moved rows 0`. The record is
+   `2026-11-18-aiv-17-regrade.json`.
 6. `npx tsc --noEmit` (clean) and `npx vitest run` in the foreground:
    **203 files / 2,989 tests passed**, against a 201-file / 2,966-test baseline
    (the two new frame files add 2 files and 23 tests).
