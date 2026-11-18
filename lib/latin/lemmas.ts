@@ -106,6 +106,19 @@ const PART_OF_SPEECH: Record<string, string> = {
 
 const WORD_RUN = /[A-Za-zÀ-ÿÆæŒœ]+/g
 
+/**
+ * The headword as it should read in the card.
+ *
+ * For an indeclinable preposition the builder prints Whitaker's own part-of-
+ * speech marker after the stem (`in  PREP`, 49 entries). The card prints the
+ * part of speech on the next line, so the marker is dropped here rather than
+ * shown twice. Nothing else is rewritten: the stems and endings are the
+ * dictionary's.
+ */
+function displayHeadword(value: string): string {
+  return value.replace(/\s+/g, ' ').replace(/\s+PREP$/, '').trim()
+}
+
 function readingsFor(key: string): LatinReading[] {
   const data = load()
   const rows = data.forms[key]
@@ -115,7 +128,7 @@ function readingsFor(key: string): LatinReading[] {
     const lemma = data.lemmas[lemmaIndex]
     if (!lemma) continue
     const reading: LatinReading = {
-      lemma: lemma.h,
+      lemma: displayHeadword(lemma.h),
       partOfSpeech: PART_OF_SPEECH[lemma.p] ?? lemma.p.toLowerCase(),
       gloss: lemma.g,
       parse: data.parses[parseIndex] ?? '',
@@ -159,4 +172,19 @@ export function analyseLatin(text: string): LatinHover {
 /** Readings for a single word, for tests and for the word-study surface. */
 export function latinReadings(form: string): LatinReading[] {
   return readingsFor(latinKey(form))
+}
+
+/**
+ * The hover payload for a Latin verse, or nothing.
+ *
+ * Exported so the flag's two outcomes can be tested without a database: with
+ * `LATIN_LEMMA_HOVER` off this returns null, `buildTranslateLayers` omits the
+ * field entirely, and the rendered verse is byte-identical to the pre-hover
+ * surface.
+ */
+export function latinHoverFor(
+  latin: boolean,
+  latinText: string | null | undefined,
+): LatinHover | null {
+  return latin && latinText && latinHoverEnabled() ? analyseLatin(latinText) : null
 }

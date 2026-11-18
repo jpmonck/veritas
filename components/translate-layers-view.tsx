@@ -65,7 +65,13 @@ export function TranslateLayersView({
               {source.latinHover
                 ? source.latinHover.segments.map((segment, index) =>
                     segment.readings && segment.readings.length > 0 ? (
-                      <LatinWord key={index} text={segment.text} readings={segment.readings} t={t} />
+                      <LatinWord
+                        key={index}
+                        text={segment.text}
+                        readings={segment.readings}
+                        citation={source.latinHover!.source}
+                        t={t}
+                      />
                     ) : (
                       <span key={index}>{segment.text}</span>
                     ),
@@ -235,15 +241,20 @@ export function TranslateLayersView({
 function LatinWord({
   text,
   readings,
+  citation,
   t,
 }: {
   text: string
   readings: readonly LatinReading[]
+  citation: string
   t: TranslateTranslate
 }) {
   const best = readings[0]
   if (!best) return <span>{text}</span>
-  const others = readings.slice(1, 3)
+  // Every ambiguous reading is listed, not just the first two: the payload
+  // holds at most four, and a card that silently dropped one would be hiding
+  // exactly the ambiguity it exists to disclose.
+  const others = readings.slice(1)
   const derived = best.via !== 'direct'
   const parse = best.parse ? `, ${best.parse}` : ''
   const title = `${best.lemma}${parse} — ${best.gloss}`
@@ -280,8 +291,8 @@ function LatinWord({
                     'Reached by removing a prefix, which is the reading Whitaker’s Words calls right about 75% of the time.',
                   )
                 : t(
-                    'translate.source.latinHoverEnclitic',
-                    'This form carries an enclitic; the entry is for the word it is attached to.',
+                    'translate.source.latinHoverAttached',
+                    'This form carries an attached particle or suffix; the entry is for the word it is attached to.',
                   )}
           </span>
         )}
@@ -291,7 +302,7 @@ function LatinWord({
           </span>
         )}
         <span className="mt-1.5 block text-[10px] uppercase tracking-wide text-gray-400">
-          {t('translate.source.latinHoverSource', 'Whitaker’s Words · no Strong’s number')}
+          {citation} · {t('translate.source.latinHoverNoStrongs', 'no Strong’s number')}
         </span>
       </span>
     </span>

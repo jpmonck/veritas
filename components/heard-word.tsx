@@ -241,7 +241,7 @@ function HeardWordResult({ payload, t }: { payload: HeardWordPayload; t: Transla
           <p className="text-sm text-gray-600">
             {t(
               'translate.heard.semantic.unavailable',
-              'Latin has no lexicon in this corpus, so no meaning match is possible. Only attested Vulgate forms are shown for Latin.',
+              'The meaning search has no Latin lexicon, so no meaning match is possible. Only attested Vulgate forms are shown for Latin.',
             )}
           </p>
         ) : semantic.state === 'none' ? (
@@ -393,7 +393,7 @@ function LatinGroupView({
       <p className="mb-3 rounded bg-gray-50 px-3 py-2 text-xs text-gray-600">
         {t(
           'translate.heard.group.latinNote',
-          'Latin has no lexicon and no Strong’s numbers in this corpus. These are forms recorded in the Clementine Vulgate; no gloss and no Strong’s number is claimed for them.',
+          'Latin has no Strong’s numbers, so a word resolves by lemma — the dictionary headword its form belongs to — not by a numbered index. These are forms recorded in the Clementine Vulgate, matched here by sound; this list claims no gloss and no Strong’s number for them.',
         )}
       </p>
       <ul className="divide-y divide-gray-100">

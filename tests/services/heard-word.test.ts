@@ -564,6 +564,30 @@ describe('heard-word: the copy exists in all five locales', () => {
     expect(traditional['translate.heard.group.latinNote']).toContain('詞典')
     expect(traditional['translate.heard.footnote']).toContain('候選')
   })
+
+  it('describes Latin by lemma in every locale, never as a language with no lexicon', () => {
+    const notes = Object.fromEntries(
+      locales.map((locale) => [locale, read(locale)['translate.heard.group.latinNote'] ?? '']),
+    ) as Record<(typeof locales)[number], string>
+    // Hover cards are read by lemma, so the note must say so rather than deny
+    // the lexicon exists. It must stay true with the flag off, which is why it
+    // describes how Latin is read and scopes the no-gloss claim to this list.
+    expect(notes.en).toContain('lemma')
+    expect(notes.es).toContain('lema')
+    expect(notes.fr).toContain('lemme')
+    expect(notes.zh).toContain('词目')
+    expect(notes['zh-Hant']).toContain('詞目')
+    for (const locale of locales) {
+      expect(notes[locale], locale).not.toMatch(/no lexicon|没有词典|沒有詞典|ni lexique|no tiene léxico/)
+      expect(notes[locale], locale).toContain('Strong')
+    }
+  })
+
+  it('names Whitaker’s Words in the page’s gloss-source note', () => {
+    for (const locale of locales) {
+      expect(read(locale)['translate.lexiconNote'] ?? '', locale).toContain('Whitaker')
+    }
+  })
 })
 
 /* ---------------------------------------------------------------------------
