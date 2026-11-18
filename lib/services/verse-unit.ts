@@ -44,9 +44,11 @@ import {
 import { STUDY_VERSIONS } from '@/lib/bible/versions'
 import { fetchMorphemesForOccurrences } from '@/lib/services/hebrew-morphemes'
 import {
+  composeMorphemeGloss,
   fullGloss,
   headGlossIsFragment,
   loadReferenceGlosses,
+  morphemesCarryGloss,
   shortGloss,
   withMorphemeGloss,
 } from '@/lib/services/chapter-lexicon'
@@ -246,6 +248,17 @@ async function loadHebrewRows(
     for (const row of rows) {
       const reading = morphemes.get(row.occurrenceId)
       if (reading && reading.length > 0) row.morphemes = withMorphemeGloss(reading)
+      // A bound chain has no head gloss of its own, so its meaning is the
+      // composition of the parts the source named (`to/for me`, or `to/for —`
+      // where one part has no entry). Composed here rather than left blank:
+      // the detail's token is what the hover card reads when it is opened
+      // without the chapter payload, and an empty gloss there is the "no gloss
+      // for this word" the reader reported. Never composed when no part carries
+      // a gloss, since a line of dashes is a stated absence, not a meaning.
+      if (!row.gloss && row.morphemes && morphemesCarryGloss(row.morphemes)) {
+        row.gloss = composeMorphemeGloss(row.morphemes)
+        row.fullGloss = row.gloss
+      }
     }
   }
 

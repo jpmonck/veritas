@@ -14,6 +14,7 @@ const hebrew = LEXICON_CORPORA.find(
 
 const entries: LexiconEntryRow[] = [
   { id: 'w-lamed', strongsNumber: 'H9005', definition: 'to/for Prefix lamed' },
+  { id: 'w-os1cs', strongsNumber: 'H9030', definition: 'me Personal object pronoun' },
   { id: 'w-os3ms', strongsNumber: 'H9033', definition: 'him Personal object pronoun' },
 ]
 
@@ -36,21 +37,29 @@ function occurrence(
 }
 
 describe('summarizeLexiconCompleteness on Hebrew unlinked rows', () => {
-  it('separates morpheme-linked, explicit no-entry, and unresolved rows', () => {
+  it('separates morpheme-linked, partially linked, explicit no-entry, and unresolved rows', () => {
     const rows: LexiconOccurrenceRow[] = [
       occurrence('ל֖/וֹ', 'HR/Sp3ms', { position: 1 }),
-      // An Aramaic bound form stored in the Hebrew table: no numbered entry in
-      // aramaic_words, so this is a real absence, not missing data.
+      // An Aramaic bound form stored in the Hebrew table. Its parts are the
+      // same functions the H90xx series numbers, and `hebrew_occurrences`
+      // links into `hebrew_words`, so both components resolve.
       occurrence('לִ֑/י', 'AR/Sp1cs', { position: 2 }),
+      // The Aramaic direct-object marker has no numbered entry for this
+      // language's exponent (the series numbers יָת, not ל): one linked part,
+      // one named absence.
+      occurrence('לֵ/הּ', 'ATo/Sp3ms', { position: 3 }),
+      // Only the unnumbered marker: a real absence, not missing data.
+      occurrence('לְ', 'ATo', { position: 4 }),
       // A lexical verb with no lemma number: a possible import gap.
-      occurrence('לך', 'HVqv2ms', { position: 3 }),
+      occurrence('לך', 'HVqv2ms', { position: 5 }),
       // A directly linked row is never counted as unlinked.
-      occurrence('אֵל', 'HN', { position: 4, lexiconId: 'w-lamed' }),
+      occurrence('אֵל', 'HN', { position: 6, lexiconId: 'w-lamed' }),
     ]
 
     const report = summarizeLexiconCompleteness(hebrew, rows, entries)
-    expect(report.rowsWithoutLexiconLink).toBe(3)
-    expect(report.rowsMorphemeLinked).toBe(1)
+    expect(report.rowsWithoutLexiconLink).toBe(5)
+    expect(report.rowsMorphemeLinked).toBe(2)
+    expect(report.rowsPartiallyLinked).toBe(1)
     expect(report.rowsExplicitNoEntry).toBe(1)
     expect(report.rowsUnresolved).toBe(1)
     expect(report.rowsUnclassified).toBe(0)

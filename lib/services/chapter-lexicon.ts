@@ -52,8 +52,9 @@ export interface ChapterLexiconWord {
   personal?: LexicalGlossResolution
   /**
    * Present only when the occurrence has no single `hebrew_word_id` and the
-   * child table stores its split. Each component is rendered on its own; the
-   * word's own `gloss` stays empty, because a fused form has no one lemma.
+   * child table stores its split. Each component is rendered on its own, and
+   * `gloss` above is then the composition of the parts (`to/for me`), not a
+   * dictionary sense: a fused form has no one lemma.
    */
   morphemes?: HebrewMorphemeReading[]
 }
@@ -307,6 +308,62 @@ export function withMorphemeGloss(
   })
 }
 
+/** The marker a component with no entry contributes to a composed gloss. */
+const MORPHEME_GAP = '—'
+
+/** The fields a composition reads: what the part is, and what it is glossed. */
+export interface MorphemeGlossPart {
+  /** 1-based position inside the word, so a composition reads left to right. */
+  index: number
+  role: string
+  state: string
+  definition: string | null
+}
+
+/**
+ * One line for a fused form, read from the parts the source itself names.
+ *
+ * The chapter panel and the hover card already render the parts one by one, so
+ * they answer "what is each piece". This answers the reader's actual question,
+ * "what does the whole word mean", without a second query and without a new
+ * definition: every word in it is a stored gloss of a component the source
+ * split out of this very occurrence.
+ *
+ * Two shapes, and neither is blank when the source named a part:
+ *
+ * - a part the lexicon numbers and glosses contributes its gloss (`לִ/י` =
+ *   H9005 "to/for" + H9030 "me" → `to/for me`);
+ * - a part with no entry contributes an em dash, so the line names *which*
+ *   piece is missing instead of claiming the whole word is unknown
+ *   (`לָ֨/ךְ` → `— you`: the Aramaic accusative particle is not numbered, the
+ *   suffix is).
+ *
+ * Returns '' only when there is no part to compose, so a caller can tell "the
+ * source named no parts" from "the source named parts and none is glossed"
+ * (which composes to gaps, never to '').
+ */
+export function composeMorphemeGloss(parts: readonly MorphemeGlossPart[]): string {
+  return [...parts]
+    .sort((left, right) => left.index - right.index)
+    .map((part) => {
+      const gloss = part.state === 'linked' ? (part.definition ?? '').trim() : ''
+      return gloss || MORPHEME_GAP
+    })
+    .join(' ')
+}
+
+/**
+ * True when at least one part of the chain carries a real gloss, i.e. when the
+ * composition says something a reader can use. A chain of gaps is honest but
+ * is not a gloss, and publishing it as one would be the failure this module
+ * exists to prevent.
+ */
+export function morphemesCarryGloss(parts: readonly MorphemeGlossPart[]): boolean {
+  return parts.some(
+    (part) => part.state === 'linked' && Boolean((part.definition ?? '').trim()),
+  )
+}
+
 /** True when the line starts with a field label rather than a sense. */
 function opensWithApparatus(line: string): boolean {
   const match = INLINE_APPARATUS.exec(line)
@@ -455,12 +512,19 @@ function sameForm(left: string, right: string): boolean {
 }
 
 function toWord(form: string, row: RawWord | undefined, language: LexiconLanguage): ChapterLexiconWord {
+  // A bound chain has no head gloss of its own: its meaning is the composition
+  // of its parts. Publish that only when a part actually carries a gloss, so a
+  // chain of gaps stays a stated absence rather than a line of dashes.
+  const parts = row?.morphemes ?? []
+  const composed = row?.gloss ? '' : parts.length > 0 && morphemesCarryGloss(parts)
+    ? composeMorphemeGloss(parts)
+    : ''
   return {
     form,
     phonetic: spokenReading(language, form, row?.phonetic || ''),
     strongsNumber: row?.strongsNumber || '',
     lemma: row?.lemma || '',
-    gloss: row?.gloss || '',
+    gloss: row?.gloss || composed,
     ...(row?.glossSource ? { glossSource: row.glossSource } : {}),
     language,
     origin: row?.origin ?? 'primary',

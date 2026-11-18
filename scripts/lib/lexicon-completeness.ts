@@ -134,7 +134,11 @@ export interface CorpusCompleteness {
    *   lexicon row. The row still has no single `hebrew_word_id`, but it is not
    *   a missing word.
    * - `rowsExplicitNoEntry`: the form is bound morphology the lexicon does not
-   *   number (the Aramaic clitic case). This is a genuine "no entry".
+   *   number, and no component of it has an entry (the lone Aramaic
+   *   direct-object marker). This is a genuine "no entry".
+   * - `rowsPartiallyLinked`: at least one component resolves and the rest are
+   *   morphemes the series has no row for (the Aramaic direct-object marker).
+   *   The word reads through its parts; it is not a gap and not fully closed.
    * - `rowsUnresolved`: the source shape looks lexical, or a form/morphology
    *   walk disagreed. This is a possible import gap and must not be reported
    *   as "no entry".
@@ -143,6 +147,7 @@ export interface CorpusCompleteness {
    */
   rowsMorphemeLinked: number
   rowsExplicitNoEntry: number
+  rowsPartiallyLinked: number
   rowsUnresolved: number
   rowsUnclassified: number
   /** The lexicon table's own population, for context (not an occurrence count). */
@@ -228,6 +233,7 @@ export function summarizeLexiconCompleteness(
   let rowsWithoutLexiconLink = 0
   let rowsMorphemeLinked = 0
   let rowsExplicitNoEntry = 0
+  let rowsPartiallyLinked = 0
   let rowsUnresolved = 0
   let rowsUnclassified = 0
 
@@ -258,6 +264,7 @@ export function summarizeLexiconCompleteness(
         })
         if (classified.state === 'morpheme_linked') rowsMorphemeLinked += 1
         else if (classified.state === 'no_lexicon_entry') rowsExplicitNoEntry += 1
+        else if (classified.state === 'partially_linked') rowsPartiallyLinked += 1
         else rowsUnresolved += 1
       } else {
         rowsUnclassified += 1
@@ -319,6 +326,7 @@ export function summarizeLexiconCompleteness(
     rowsWithoutLexiconLink,
     rowsMorphemeLinked,
     rowsExplicitNoEntry,
+    rowsPartiallyLinked,
     rowsUnresolved,
     rowsUnclassified,
     lexiconEntries: entries.length,

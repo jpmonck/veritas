@@ -226,7 +226,7 @@ describe('getChapterLexicon Hebrew morphemes', () => {
     const chapter = await getChapterLexicon('Genesis', 1)
     const word = chapter?.verses[0]?.words[0]
 
-    expect(word?.gloss).toBe('')
+    expect(word?.gloss).toBe('in beginning')
     expect(word?.morphemes?.map((morpheme) => morpheme.index)).toEqual([1, 2])
     expect(word?.morphemes?.map((morpheme) => morpheme.definition)).toEqual(['in', 'beginning'])
     expect(state.calls.filter((table) => table === 'hebrew_occurrence_morphemes')).toHaveLength(1)
@@ -416,6 +416,58 @@ describe('getChapterLexicon Hebrew morphemes', () => {
     ])
     expect(word?.morphemes?.map((morpheme) => morpheme.definition)).toEqual(['to/for', null])
     expect(word?.morphemes?.[1]?.strongsNumber).toBeNull()
+    // The chain's own gloss is the composition of its parts, and the part the
+    // lexicon does not number is a visible gap rather than a silent omission:
+    // the reader is told which piece is missing, not that the word means
+    // nothing.
+    expect(word?.gloss).toBe('to/for —')
+  })
+
+  it('composes a chain whose every component has no entry into gaps, not a blank claim', async () => {
+    // The shape a fully unknown Aramaic chain would have if neither part were
+    // numbered. The word must still carry no gloss (there is nothing to say),
+    // but the parts must survive so the card can name what the source split.
+    state.rows.hebrew_occurrences = [
+      {
+        id: 'occ-unknown',
+        book: 'Daniel',
+        chapter: 6,
+        verse: 17,
+        word_index: 18,
+        form: 'לֵ/הּ',
+        context_window: 'לֵ/הּ֙ יִתְּבַח',
+        hebrew_word_id: null,
+        hebrew_words: null,
+      },
+    ]
+    state.rows.hebrew_occurrence_morphemes = [
+      {
+        occurrence_id: 'occ-unknown',
+        morpheme_index: 1,
+        surface: 'לֵ',
+        morph_code: 'ATo',
+        role: 'object_marker',
+        candidate_strongs: null,
+        state: 'no_lexicon_entry',
+        hebrew_words: null,
+      },
+      {
+        occurrence_id: 'occ-unknown',
+        morpheme_index: 2,
+        surface: 'הּ',
+        morph_code: 'Sp3ms',
+        role: 'suffix_pronoun',
+        candidate_strongs: null,
+        state: 'no_lexicon_entry',
+        hebrew_words: null,
+      },
+    ]
+
+    const { getChapterLexicon } = await import('@/lib/services/chapter-lexicon')
+    const word = (await getChapterLexicon('Daniel', 6))?.verses[0]?.words[0]
+
+    expect(word?.gloss).toBe('')
+    expect(word?.morphemes).toHaveLength(2)
   })
 })
 
@@ -633,6 +685,66 @@ describe('morphemeGloss', () => {
     // H4723: the head is a place name; the record really is that thin.
     expect(morphemeGloss('Kue; hope; collection\n\n§ (CLBL) Kue, a place in Cilicia')).toBe('Kue')
     expect(morphemeGloss('')).toBe('')
+  })
+})
+
+describe('composeMorphemeGloss', () => {
+  const part = (index: number, definition: string | null, state = 'linked', role = 'preposition') => ({
+    index,
+    role,
+    state,
+    definition,
+  })
+
+  it('reads a fully known chain as its parts in order', async () => {
+    const { composeMorphemeGloss } = await import('@/lib/services/chapter-lexicon')
+
+    // Daniel 2:4's `לִ֑/י` once its parts resolve: H9005 "to/for" + H9030 "me".
+    expect(composeMorphemeGloss([part(1, 'to/for'), part(2, 'me', 'linked', 'suffix_pronoun')])).toBe(
+      'to/for me',
+    )
+    // Stored out of order on purpose: composition is positional, not row order.
+    expect(composeMorphemeGloss([part(2, 'me'), part(1, 'to/for')])).toBe('to/for me')
+    expect(
+      composeMorphemeGloss([
+        part(1, 'and', 'linked', 'conjunction'),
+        part(2, 'to/for'),
+        part(3, 'them', 'linked', 'suffix_pronoun'),
+      ]),
+    ).toBe('and to/for them')
+  })
+
+  it('names the gap in a half-known chain instead of dropping the part', async () => {
+    const { composeMorphemeGloss } = await import('@/lib/services/chapter-lexicon')
+
+    // The live Daniel 2:9 `לִ֔/י`: the preposition resolves, the suffix does not.
+    expect(composeMorphemeGloss([part(1, 'to/for'), part(2, null, 'no_lexicon_entry')])).toBe(
+      'to/for —',
+    )
+    // The live Daniel 6:17 `לֵ/הּ`: the object marker has no row, the suffix does.
+    expect(
+      composeMorphemeGloss([
+        part(1, null, 'no_lexicon_entry', 'object_marker'),
+        part(2, 'him', 'linked', 'suffix_pronoun'),
+      ]),
+    ).toBe('— him')
+    // A part with an empty definition is as absent as one with no row, and must
+    // not collapse into a double space.
+    expect(composeMorphemeGloss([part(1, 'to/for'), part(2, '  ')])).toBe('to/for —')
+  })
+
+  it('composes an all-unknown chain to gaps, never to an empty string', async () => {
+    const { composeMorphemeGloss, morphemesCarryGloss } = await import(
+      '@/lib/services/chapter-lexicon'
+    )
+
+    const unknown = [part(1, null, 'no_lexicon_entry'), part(2, null, 'unresolved')]
+    expect(composeMorphemeGloss(unknown)).toBe('— —')
+    // ...but that is not a gloss, so no caller may publish it as one.
+    expect(morphemesCarryGloss(unknown)).toBe(false)
+    // No parts at all is the one case that composes to ''.
+    expect(composeMorphemeGloss([])).toBe('')
+    expect(morphemesCarryGloss([])).toBe(false)
   })
 })
 

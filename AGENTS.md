@@ -98,13 +98,21 @@ Do not present one as another (verified 2026-11-14):
   excluded from every lexicon figure; the pages state that exclusion.
 
 The Hebrew morpheme backfill **is** applied — `hebrew_occurrence_morphemes`
-holds **125,932 rows over 60,675 occurrences** (measured 2026-11-18: 125,733
-`linked`, 199 `no_lexicon_entry`, 0 `unresolved`, 0 `unclassified`). Of those,
-11,996 rows cover the 5,951 occurrences whose `hebrew_word_id` is NULL, and
-113,936 rows cover 54,724 linked occurrences whose `form` spells a fused chain.
-`hebrew_occurrences.hebrew_word_id` stays NULL on all 5,951 by design, and
-`hebrew_occurrence_lexicon_states` reads 299,556 `linked`, 5,854
-`morpheme_linked`, 97 `no_lexicon_entry`, 0 `unresolved`. See
+holds **125,932 rows over 60,675 occurrences** (measured 2026-11-18, after the
+Aramaic clitic repair: 125,926 `linked`, 6 `no_lexicon_entry`, 0 `unresolved`).
+Of those, 11,996 rows cover the 5,951 occurrences whose `hebrew_word_id` is
+NULL, and 113,936 rows cover 54,724 linked occurrences whose `form` spells a
+fused chain. `hebrew_occurrences.hebrew_word_id` stays NULL on all 5,951 by
+design, and `hebrew_occurrence_lexicon_states` reads 299,556 `linked`, 5,945
+`morpheme_linked`, 6 `partially_linked`, 0 `no_lexicon_entry`, 0 `unresolved`.
+
+The 6 remaining `no_lexicon_entry` components are the Aramaic direct-object
+marker (ל) in Daniel 4:22 (×2), 4:29, 6:17, 6:21 and Ezra 5:2. The lexicon does
+number an Aramaic accusative, but as **H3487** with the lemma יָת — not the ל
+these tokens write — so linking them would be the lemma/form mismatch this repo
+withdrew for Gesenius. Their words still read: the composed gloss marks the
+absent part (`— him`) instead of going blank. See
+`docs/audits/2026-11-18-lexicon-clitic-composition.md` and
 `docs/REMAINING_TASKS.md` for the inventory and the exact next command.
 
 ### Known data defects (recorded, not remapped)

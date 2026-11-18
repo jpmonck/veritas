@@ -20,9 +20,20 @@
  * So the split is read from the source, not guessed: no Strong's number is
  * invented, and a component only becomes "linked" when its candidate number
  * resolves to an actual row in the lexicon. A shape whose morphemes have no
- * numbered entry (Aramaic bound prepositions and suffixes live in
- * `hebrew_occurrences` too, and `aramaic_words` has no H90xx series) is
- * reported as `no_lexicon_entry`, not silently left blank.
+ * numbered entry is reported as `no_lexicon_entry`, not silently left blank.
+ *
+ * The Aramaic chapters (Daniel 2-7, Ezra 4-7, Jeremiah 10:11) are the same
+ * case and used to be the one that could not resolve at all: 97 rows, 199
+ * components, every one of them `no_lexicon_entry`. They are not absent from
+ * the series — `aramaic_words` is, and that is the wrong table. Those rows live
+ * in `hebrew_occurrences` and link into `hebrew_words`, which carries the
+ * Hebrew-and-Chaldee lexicon and the H90xx series both; the classifier was
+ * resolving them against `aramaic_words`, a second, partial lexicon (674 rows,
+ * 4,305 of the 4,731 A-coded parent links also resolve there, 426 do not).
+ * Resolving an A row against the table its own parent link uses is the repair,
+ * and it closes 91 of the 97. The remaining six carry the Aramaic direct-object
+ * marker, whose exponent (ל, or יָת H3487) has no row in the series; see
+ * `splitFusedForm`.
  *
  * WHAT THIS MODULE DOES NOT DO
  *
@@ -297,29 +308,43 @@ export function splitFusedForm(
     const role = roleOfType(segment.type)
     let candidateStrongs: string | null = null
 
-    // The Hebrew H90xx series is a Hebrew-lexicon convention. Aramaic bound
-    // morphemes have no equivalent rows in `aramaic_words`, so no candidate is
-    // proposed for an A-language row; the classifier reports that as an
-    // explicit no-entry state instead of borrowing a Hebrew entry.
-    if (language === 'H') {
-      if (role === 'suffix_pronoun') {
-        candidateStrongs = suffixStrongs(segment.type)
-      } else if (segment.type === 'C') {
-        // H9001 is the verbal vav; H9002 is the conjunctive vav used before a
-        // prefix, suffix or non-verb. A chain of clitics is always the latter.
-        const next = segments[index + 1]
-        candidateStrongs = next && (isSuffixType(next.type) || CLITIC_TYPES.has(next.type)) ? 'H9002' : 'H9001'
-      } else if (segment.type === 'R') {
-        candidateStrongs = PREFIX_BY_LETTER[hebrewConsonants(surface)[0] ?? ''] ?? null
-      } else if (segment.type === 'Ti') {
-        candidateStrongs = 'H9008'
-      } else if (segment.type === 'Tr') {
-        candidateStrongs = 'H9007'
-      } else if (segment.type === 'Td') {
-        candidateStrongs = 'H9009'
-      } else if (segment.type === 'To') {
-        candidateStrongs = 'H853'
-      }
+    // The H90xx series numbers a *bound morpheme's function*, and `hebrew_words`
+    // — the table every row of `hebrew_occurrences` links into, Hebrew and
+    // Aramaic alike — holds the whole series. The Aramaic clitics in these
+    // chapters are the same functions written the same way: the same vav, beth,
+    // lamed, mem and kaph, and a pronominal suffix with the same
+    // person/gender/number (the series is keyed by feature — `os3m`, `op3m` —
+    // not by a spelling). So the same candidates apply to an A-language row.
+    //
+    // What must never be borrowed is a number whose Aramaic exponent is a
+    // *different* morpheme. The series numbers the Hebrew article (the ה prefix,
+    // H9009), relative (ש, H9007), interrogative (ה, H9008) and direct-object
+    // marker (אֵת, H853). Biblical Aramaic marks the article with a suffix א
+    // (H9010) and the relative with דִּי (H1768); for the accusative the lexicon
+    // does carry a numbered Aramaic entry, H3487 יָת ("mark of the direct object
+    // or the accusative and not translated"), but its lemma is יָת while these
+    // six tokens are written ל. Attaching the יָת row to a written ל is the
+    // lemma/form mismatch this repo withdrew for Gesenius, so an A-language row
+    // gets no candidate for those four types. The source names the function, the
+    // lexicon has no row for this language's exponent of it, and that is
+    // `no_lexicon_entry`, not a gap.
+    if (role === 'suffix_pronoun') {
+      candidateStrongs = suffixStrongs(segment.type)
+    } else if (segment.type === 'C') {
+      // H9001 is the verbal vav; H9002 is the conjunctive vav used before a
+      // prefix, suffix or non-verb. A chain of clitics is always the latter.
+      const next = segments[index + 1]
+      candidateStrongs = next && (isSuffixType(next.type) || CLITIC_TYPES.has(next.type)) ? 'H9002' : 'H9001'
+    } else if (segment.type === 'R') {
+      candidateStrongs = PREFIX_BY_LETTER[hebrewConsonants(surface)[0] ?? ''] ?? null
+    } else if (language === 'H' && segment.type === 'Ti') {
+      candidateStrongs = 'H9008'
+    } else if (language === 'H' && segment.type === 'Tr') {
+      candidateStrongs = 'H9007'
+    } else if (language === 'H' && segment.type === 'Td') {
+      candidateStrongs = 'H9009'
+    } else if (language === 'H' && segment.type === 'To') {
+      candidateStrongs = 'H853'
     }
 
     return {
@@ -508,6 +533,7 @@ export interface ResolvedMorpheme extends MorphemeComponent {
 
 export type OccurrenceLexiconState =
   | 'morpheme_linked'
+  | 'partially_linked'
   | 'no_lexicon_entry'
   | 'unresolved'
 
@@ -525,7 +551,12 @@ export interface LexiconLookup {
    * has no such row. The caller supplies the map; this module never guesses.
    */
   resolve(strongs: string): string | null
-  /** The lexicon convention this row's language actually uses. */
+  /**
+   * The language the source's own morphology code names. It decides what a
+   * missing candidate number means, not which lexicon table is searched: both
+   * languages resolve against `hebrew_words`, the Hebrew-and-Chaldee table
+   * that every `hebrew_occurrences` row links into.
+   */
   language: 'hebrew' | 'aramaic'
   /**
    * The occurrence's own head word id, for a `clitic_stem` split. The stem is
@@ -539,9 +570,14 @@ export interface LexiconLookup {
  * Decide what the row's missing link means.
  *
  * - `morpheme_linked`: every morpheme resolved to a real lexicon row.
- * - `no_lexicon_entry`: the source names only bound morphemes and the lexicon
- *   has no numbered entry for them (the Aramaic clitic case). This is the
- *   honest "there is genuinely no entry" state.
+ * - `partially_linked`: at least one component resolves, and every component
+ *   that does not is a morpheme the series has no row for *by design* (the
+ *   Aramaic direct-object marker). The word reads through its parts; one part
+ *   carries a named absence. Failing this closed to `unresolved` would report
+ *   a known absence as a possible import gap.
+ * - `no_lexicon_entry`: the source names only bound morphemes and none of them
+ *   has a numbered entry. This is the honest "there is genuinely no entry"
+ *   state.
  * - `unresolved`: at least one morpheme cannot be resolved even though the
  *   source shape suggests it should be (a lexical stem with no lemma number,
  *   a form/morphology mismatch, or a candidate number absent from the
@@ -563,20 +599,6 @@ export function classifySplit(split: FusedSplit, lookup: LexiconLookup): Classif
     }
   }
 
-  if (lookup.language === 'aramaic') {
-    // Every component was named by the source, but `aramaic_words` has no
-    // H90xx bound-morpheme series. Record the components without a link.
-    return {
-      kind: split.kind,
-      state: 'no_lexicon_entry',
-      components: split.components.map((component) => ({
-        ...component,
-        hebrewWordId: null,
-        state: 'no_lexicon_entry',
-      })),
-    }
-  }
-
   const resolved: ResolvedMorpheme[] = split.components.map((component) => {
     // The lexical stem of a linked form is not numbered from its surface: it
     // already is the occurrence's own `hebrew_word_id`. A missing id there is
@@ -588,7 +610,23 @@ export function classifySplit(split: FusedSplit, lookup: LexiconLookup): Classif
         : { ...component, hebrewWordId: null, state: 'unresolved' }
     }
     if (!component.candidateStrongs) {
-      return { ...component, hebrewWordId: null, state: 'unresolved' }
+      // A Hebrew component with no candidate number is NOT proof that the
+      // lexicon has no entry for it: it means this module could not derive a
+      // number from the morphology alone (an unseen preposition, a suffix
+      // feature outside the known set, a written form whose consonant does not
+      // identify the prefix). Calling that `no_lexicon_entry` would turn a
+      // limitation of the reader into a claim about the data.
+      //
+      // An Aramaic component is the opposite case: `splitFusedForm` proposes a
+      // candidate for every morpheme whose Aramaic exponent is in the series,
+      // so a missing candidate there means the series does not number this
+      // morpheme at all (the article/relative/interrogative/direct-object
+      // marker). That is a known absence and is recorded as one.
+      return {
+        ...component,
+        hebrewWordId: null,
+        state: lookup.language === 'aramaic' ? 'no_lexicon_entry' : 'unresolved',
+      }
     }
     const id = lookup.resolve(component.candidateStrongs)
     return id
@@ -596,22 +634,29 @@ export function classifySplit(split: FusedSplit, lookup: LexiconLookup): Classif
       : { ...component, hebrewWordId: null, state: 'unresolved' }
   })
 
-  if (resolved.every((component) => component.state === 'linked')) {
-    return { kind: split.kind, state: 'morpheme_linked', components: resolved }
+  if (resolved.some((component) => component.state === 'unresolved')) {
+    return {
+      kind: split.kind,
+      state: 'unresolved',
+      components: resolved,
+      note: `${resolved.filter((component) => !component.hebrewWordId).length} component(s) did not resolve`,
+    }
   }
 
-  // A Hebrew component with no candidate number is NOT proof that the lexicon
-  // has no entry for it: it means this module could not derive a number from
-  // the morphology alone (an unseen preposition, a suffix feature outside the
-  // known set, a written form whose consonant does not identify the prefix).
-  // Calling that `no_lexicon_entry` would turn a limitation of the reader into
-  // a claim about the data, so it stays `unresolved` — the state that is
-  // allowed to be an import gap.
+  const absent = resolved.filter((component) => component.state === 'no_lexicon_entry')
+  if (absent.length === 0) {
+    return { kind: split.kind, state: 'morpheme_linked', components: resolved }
+  }
+  if (absent.length === resolved.length) {
+    return { kind: split.kind, state: 'no_lexicon_entry', components: resolved }
+  }
   return {
     kind: split.kind,
-    state: 'unresolved',
+    state: 'partially_linked',
     components: resolved,
-    note: `${resolved.filter((component) => !component.hebrewWordId).length} component(s) did not resolve`,
+    note: `${absent.length} component(s) have no numbered entry (${absent
+      .map((component) => component.morphCode)
+      .join(', ')})`,
   }
 }
 

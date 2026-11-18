@@ -301,14 +301,20 @@ interface Resolution {
  * The linked scope passes the row's own `hebrew_word_id` as the stem's link,
  * so the one component the classifier does not number from a surface is the
  * word the importer already linked. Everything else is the same walk.
+ *
+ * Both languages resolve against `hebrew_words` — the same table the row's own
+ * `hebrew_word_id` points at, which is the Hebrew-and-Chaldee lexicon and the
+ * only place the H90xx bound-morpheme series exists. `aramaic_words` is a
+ * second, partial lexicon (674 rows) that `hebrew_occurrences` never links
+ * into; resolving an A-coded row there is why 97 Aramaic clitic rows could
+ * never resolve a component.
  */
 function resolveRow(
   row: OccurrenceRow,
-  maps: { hebrew: Map<string, string>; aramaic: Map<string, string> },
+  maps: { hebrew: Map<string, string> },
   options: Options,
 ): Resolution {
   const language = lexiconLanguageFor(row)
-  const table = language === 'aramaic' ? maps.aramaic : maps.hebrew
   const split = splitFusedForm(
     row.form,
     row.morphological_code,
@@ -316,7 +322,7 @@ function resolveRow(
   )
   const classified = classifySplit(split, {
     language,
-    resolve: (strongs) => table.get(strongs) ?? null,
+    resolve: (strongs) => maps.hebrew.get(strongs) ?? null,
     ...(options.scope === 'linked' ? { stemWordId: row.hebrew_word_id } : {}),
   })
   return { split, classified }
@@ -532,13 +538,15 @@ async function main(): Promise<void> {
   )
 
   const supabase = client()
-  console.log('Loading lexicon maps…')
+  // One lexicon map, deliberately: `hebrew_words` is the Hebrew-and-Chaldee
+  // table this occurrence table links into, and the only table carrying the
+  // H90xx bound-morpheme series. `aramaic_words` belongs to `aramaic_occurrences`
+  // and would leave every A-coded morpheme unresolved.
+  console.log('Loading lexicon map…')
   const maps = {
     hebrew: await loadLexicon(supabase, 'hebrew_words'),
-    aramaic: await loadLexicon(supabase, 'aramaic_words'),
   }
   console.log(`  hebrew_words: ${maps.hebrew.size} Strong's numbers`)
-  console.log(`  aramaic_words: ${maps.aramaic.size} Strong's numbers`)
 
   const rows = await loadOccurrences(supabase, options)
   const resolutions = new Map<string, Resolution>()

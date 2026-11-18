@@ -1,0 +1,479 @@
+{
+  "generatedAt": "2026-11-18T12:59:59.986Z",
+  "project": "quxkresmbyfgfzaemadj",
+  "path": [
+    "greek: greek_occurrences.greek_word_id -> greek_words.definition -> shortGloss() -> when headGlossIsFragment, lexicon_reference_entries(source_id=tbesg) head gloss",
+    "hebrew: hebrew_occurrences.hebrew_word_id -> hebrew_words.definition, or hebrew_occurrence_morphemes parts when the row is a bound chain",
+    "aramaic: aramaic_occurrences.aramaic_word_id -> aramaic_words.definition -> shortGloss()"
+  ],
+  "languages": [
+    {
+      "language": "greek",
+      "occurrenceRows": 142096,
+      "distinctForms": 20620,
+      "distinctEntries": 5699,
+      "rowsWithGloss": 142096,
+      "rowsWithoutGloss": 0,
+      "rowsViaMorphemes": 0,
+      "formsWithGloss": 20620,
+      "formsWithoutGloss": 0,
+      "entriesWithGloss": 5699,
+      "entriesWithoutGloss": 0,
+      "byOutcome": {
+        "reference-gloss": 4384,
+        "gloss": 137712
+      },
+      "residualForms": [],
+      "referenceRescuedEntries": 49,
+      "fragmentOnlyEntries": []
+    },
+    {
+      "language": "hebrew",
+      "occurrenceRows": 305507,
+      "distinctForms": 112727,
+      "distinctEntries": 8724,
+      "rowsWithGloss": 305410,
+      "rowsWithoutGloss": 97,
+      "rowsViaMorphemes": 5951,
+      "formsWithGloss": 112681,
+      "formsWithoutGloss": 46,
+      "entriesWithGloss": 8724,
+      "entriesWithoutGloss": 0,
+      "byOutcome": {
+        "gloss": 298649,
+        "morpheme-gloss": 5854,
+        "fragment-no-reference": 907,
+        "morpheme-marker": 97
+      },
+      "residualForms": [
+        {
+          "form": "לִ֑/י",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לָ֣/ךְ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בַּֽ/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בֵ֑/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לְ/הֹ֔ם",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בָּ֑/ךְ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לְ/כ֤וֹן",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "וְ/לָ֣/ךְ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בְּ/הֽוֹן",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לְ/הֽוֹן",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לֵ֖/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לֵ֗/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לָ֔/ךְ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לַֽ/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בְּ/הוֹן֒",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בִּ/י֙",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לְ/ה֔וֹן",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לְ/כֹ֜ם",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לֵ֔/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לֵֽ/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לָ֨/ךְ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בֵּ֔/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לָ֖/ךְ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לָ֤/ךְ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לֵ֓/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בְּ/ה֗וֹן",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בָּֽ/ךְ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לִ֔/י",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לֵ/הּ֙",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בַּ/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בֵּ/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בְ/הוֹן֙",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בֵּ/הּ֒",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לֵ֥/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "וְ/לִ֕/י",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לָֽ/ךְ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לְּ/הֹ֑ם",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לַ֔/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בֵּ֑/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בֵּ/הּ֙",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לְ/ה֔וֹם",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לֵ֑/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "וְ/לֵ֨/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בְּ/ה֑וֹן",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בָּ֔/ךְ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לַ֗/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לֵ֣/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לְ/ה֑וֹן",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לְ/הֹ֛ם",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לְּ/הֹ֖ם",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לִֽ/י",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לַ֖/נָא",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לַ֑/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "וְ/לַ֨/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בֵּ֚/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לְ/ה֖וֹן",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לִ֕/י",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לָ֑/ךְ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לְ/הוֹן֙",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "בַ֑/הּ",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "וּ/לְ/כֹ֣ם",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        },
+        {
+          "form": "לַ/הּ֙",
+          "strongs": null,
+          "lemma": null,
+          "reason": "bound form: at least one component has no lexicon entry"
+        }
+      ],
+      "referenceRescuedEntries": 0,
+      "fragmentOnlyEntries": [
+        {
+          "strongs": "H638",
+          "lemma": "אַף",
+          "shortGloss": "also"
+        },
+        {
+          "strongs": "H637",
+          "lemma": "אַף",
+          "shortGloss": "also"
+        },
+        {
+          "strongs": "H1571",
+          "lemma": "גַּם",
+          "shortGloss": "also"
+        }
+      ]
+    },
+    {
+      "language": "aramaic",
+      "occurrenceRows": 4305,
+      "distinctForms": 2796,
+      "distinctEntries": 641,
+      "rowsWithGloss": 4305,
+      "rowsWithoutGloss": 0,
+      "rowsViaMorphemes": 0,
+      "formsWithGloss": 2796,
+      "formsWithoutGloss": 0,
+      "entriesWithGloss": 641,
+      "entriesWithoutGloss": 0,
+      "byOutcome": {
+        "gloss": 4301,
+        "fragment-no-reference": 4
+      },
+      "residualForms": [],
+      "referenceRescuedEntries": 0,
+      "fragmentOnlyEntries": [
+        {
+          "strongs": "H638",
+          "lemma": "אַף",
+          "shortGloss": "also"
+        }
+      ]
+    }
+  ],
+  "latin": {
+    "available": false,
+    "note": "No Latin corpus table and no Strong's numbers; lib/services/latin-lexicon.ts serves a curated file lexicon and the heard-word surface states no gloss is claimed."
+  },
+  "notes": [
+    "Greek is a closed path: every greek_occurrences row links a greek_word_id and every greek_words row has a non-empty definition, so the only way a Greek token reaches the card with no gloss is shortGloss() returning empty.",
+    "A row counted as fragment-no-reference is not blank: the stored head is a fragment and TBESG has no entry for the number, so the fragment itself is published (the honest degradation documented in chapter-lexicon.ts).",
+    "Hebrew rows with no single hebrew_word_id are read through hebrew_occurrence_morphemes; a component with no entry is marked \"no lexicon entry\", an absence the card states rather than a gloss it fails to find.",
+    "Latin has no database corpus and no Strong's numbers; the heard-word surface says so on its face (translate.heard.group.latinNote).",
+    "run: node --env-file=.env.local node_modules/tsx/dist/cli.mjs scripts/audit-gloss-coverage.ts"
+  ]
+}

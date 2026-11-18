@@ -96,10 +96,42 @@ describe('splitFusedForm', () => {
     ])
   })
 
-  it('does not borrow a Hebrew number for an Aramaic bound form', () => {
+  it('numbers an Aramaic bound form by the function the source names', () => {
+    // `AR/Sp1cs` is the same lamed and the same 1cs object suffix the Hebrew
+    // rows carry; the H90xx series is keyed by function and feature, not by a
+    // spelling, and `hebrew_words` (the table these rows link into) holds it.
     const split = splitFusedForm('לִ֑/י', 'AR/Sp1cs')
     expect(split.kind).toBe('clitic_chain')
-    expect(split.components.every((component) => component.candidateStrongs === null)).toBe(true)
+    expect(split.components.map((component) => component.candidateStrongs)).toEqual([
+      'H9005',
+      'H9030',
+    ])
+  })
+
+  it('gives an Aramaic component no number whose Hebrew exponent it does not spell', () => {
+    // The direct-object marker is אֵת under H853 in Hebrew, but the Aramaic
+    // token is written ל: the series does number an Aramaic accusative, yet
+    // that row is H3487 with the lemma יָת, and attaching it to a written ל is
+    // the lemma/form mismatch this repo withdrew for Gesenius. So the marker
+    // gets no candidate while the suffix beside it does.
+    const objectMarker = splitFusedForm('לֵ/הּ', 'ATo/Sp3ms')
+    expect(objectMarker.components.map((component) => component.role)).toEqual([
+      'object_marker',
+      'suffix_pronoun',
+    ])
+    expect(objectMarker.components.map((component) => component.candidateStrongs)).toEqual([
+      null,
+      'H9033',
+    ])
+
+    // The same rule for the other three Hebrew-only exponents: the Hebrew
+    // article (ה, H9009), relative (ש, H9007) and interrogative (ה, H9008) are
+    // not what Aramaic writes for those functions, so no number is borrowed.
+    expect(
+      splitFusedForm('א/לְ/הֹם', 'ATd/R/Sp3mp').components[0]?.candidateStrongs,
+    ).toBeNull()
+    expect(splitFusedForm('דִּ/י', 'ATr/Sp1cs').components[0]?.candidateStrongs).toBeNull()
+    expect(splitFusedForm('הֲ/וְ', 'ATi/C').components[0]?.candidateStrongs).toBeNull()
   })
 
   it('refuses to split a lexical stem', () => {
@@ -130,12 +162,55 @@ describe('classifySplit', () => {
     ])
   })
 
-  it('records an explicit no-entry state for Aramaic bound forms', () => {
+  it('links an Aramaic chain when every function it names has a row', () => {
+    const split = splitFusedForm('לִ֑/י', 'AR/Sp1cs')
+    const classified = classifySplit(split, {
+      language: 'aramaic',
+      resolve: (strongs) => HEBREW_CLITICS[strongs] ?? null,
+    })
+    expect(classified.state).toBe('morpheme_linked')
+    expect(classified.components.map((component) => component.hebrewWordId)).toEqual([
+      'id-lamed',
+      'id-os1cs',
+    ])
+  })
+
+  it('records an explicit no-entry state for an Aramaic morpheme the series does not number', () => {
+    const split = splitFusedForm('לֵ/הּ', 'ATo/Sp3ms')
+    const classified = classifySplit(split, {
+      language: 'aramaic',
+      resolve: () => null,
+    })
+    expect(classified.components.map((component) => component.state)).toEqual([
+      'no_lexicon_entry',
+      'unresolved',
+    ])
+    expect(classified.state).toBe('unresolved')
+  })
+
+  it('calls a chain of one linked part and one known absence partially linked', () => {
+    // The six live rows (Daniel 4:22, 6:17, 6:21, Ezra 5:2): the suffix
+    // resolves, the accusative marker is a named absence. That is neither
+    // "every component resolves" nor "the lexicon has nothing here".
+    const split = splitFusedForm('לֵ/הּ', 'ATo/Sp3ms')
+    const classified = classifySplit(split, {
+      language: 'aramaic',
+      resolve: (strongs) => HEBREW_CLITICS[strongs] ?? null,
+    })
+    expect(classified.state).toBe('partially_linked')
+    expect(classified.components.map((component) => component.state)).toEqual([
+      'no_lexicon_entry',
+      'linked',
+    ])
+    expect(classified.note).toContain('ATo')
+  })
+
+  it('still reports a missing Aramaic row as an import gap, not an absence', () => {
+    // The source names H9005 and H9030, so the lexicon is expected to have
+    // them: a lookup that cannot find them is a gap in the import.
     const split = splitFusedForm('לִ֑/י', 'AR/Sp1cs')
     const classified = classifySplit(split, { language: 'aramaic', resolve: () => null })
-    expect(classified.state).toBe('no_lexicon_entry')
-    expect(classified.components.every((component) => component.hebrewWordId === null)).toBe(true)
-    expect(classified.components.every((component) => component.state === 'no_lexicon_entry')).toBe(true)
+    expect(classified.state).toBe('unresolved')
   })
 
   it('does not call an unresolved candidate "no entry"', () => {

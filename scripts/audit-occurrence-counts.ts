@@ -627,6 +627,7 @@ function printLexiconReport(report: CorpusCompleteness): void {
   if (report.rowsWithoutLexiconLink > 0) {
     console.log(`    each component resolves to a row: ${report.rowsMorphemeLinked}`)
     console.log(`    explicit no-lexicon-entry:       ${report.rowsExplicitNoEntry}`)
+    console.log(`    one component named, no entry:   ${report.rowsPartiallyLinked}`)
     console.log(`    unresolved (possible import gap):${String(report.rowsUnresolved).padStart(6)}`)
     if (report.rowsUnclassified > 0) {
       console.log(`    unclassified:                    ${report.rowsUnclassified}`)

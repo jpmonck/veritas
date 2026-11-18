@@ -27,8 +27,11 @@
  *                         bound chains with no single entry, and those are read
  *                         through `hebrew_occurrence_morphemes`, one row per
  *                         component. A component is `linked`,
- *                         `no_lexicon_entry` or `unresolved`, and the card
- *                         marks the last two rather than glossing them.
+ *                         `no_lexicon_entry` or `unresolved`; the chain's gloss
+ *                         is the composition of its parts (`to/for me`), with an
+ *                         em dash standing for a part the lexicon does not
+ *                         number, so the card states which piece is missing
+ *                         instead of saying the whole word has no gloss.
  *   aramaic_occurrences   every row links an `aramaic_words` row.
  *
  * Read-only, $0, no model call, no writes:
@@ -44,7 +47,13 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 import { readOnlyClient } from './lib/read-only-client'
-import { headGlossIsFragment, shortGloss } from '@/lib/services/chapter-lexicon'
+import {
+  composeMorphemeGloss,
+  headGlossIsFragment,
+  morphemeGloss,
+  morphemesCarryGloss,
+  shortGloss,
+} from '@/lib/services/chapter-lexicon'
 import { hasRealDefinition } from './lib/lexicon-completeness'
 
 process.env.LOG_LEVEL = process.env.LOG_LEVEL || 'error'
@@ -73,6 +82,8 @@ interface OccurrenceRow {
 
 interface MorphemeRow {
   occurrence_id: string
+  morpheme_index: number
+  role: string
   state: string
   hebrew_word_id: string | null
 }
@@ -210,7 +221,7 @@ function summarise(
   words: readonly WordRow[],
   reference: Map<string, string>,
   key: 'greek_word_id' | 'hebrew_word_id' | 'aramaic_word_id',
-  morphemes?: { byOccurrence: Map<string, MorphemeRow[]>; wordState: Map<string, string> },
+  morphemes?: { byOccurrence: Map<string, MorphemeRow[]>; wordGloss: Map<string, string> },
 ): LanguageCoverage {
   const byId = new Map<string, WordReading>()
   const entries = new Map<string, WordReading>()
@@ -233,19 +244,30 @@ function summarise(
     const reading = id ? byId.get(id) : undefined
     const resolved = reading?.short ?? ''
     let outcome = resolved ? reading!.outcome : reading ? 'no-gloss' : 'no-strongs'
+    // The text a reader would actually see for this row, whether it came from
+    // one entry or from the composition of the parts.
+    let shown = resolved
 
     if (language === 'hebrew' && !reading && morphemes && occurrence.id) {
-      const parts = morphemes.byOccurrence.get(occurrence.id) ?? []
+      const parts = (morphemes.byOccurrence.get(occurrence.id) ?? []).map((part) => ({
+        index: part.morpheme_index,
+        role: part.role,
+        state: part.state,
+        definition: part.hebrew_word_id ? (morphemes.wordGloss.get(part.hebrew_word_id) ?? '') : '',
+      }))
       rowsViaMorphemes += 1
-      const allGlossed =
-        parts.length > 0 &&
-        parts.every(
-          (part) =>
-            part.state === 'linked' &&
-            morphemes.wordState.get(part.hebrew_word_id ?? '') === 'gloss',
-        )
-      outcome = allGlossed ? 'morpheme-gloss' : 'morpheme-marker'
-      if (!allGlossed) rowsWithoutGloss += 1
+      // The same composition the chapter payload publishes: a part with a
+      // gloss contributes it, a part without one contributes an em dash. A
+      // chain where *no* part is glossed is not a gloss, however honest its
+      // dashes are, so it still counts as a row without one.
+      if (morphemesCarryGloss(parts)) {
+        const everyPartGlossed = parts.every((part) => part.state === 'linked' && part.definition)
+        shown = composeMorphemeGloss(parts)
+        outcome = everyPartGlossed ? 'morpheme-gloss' : 'morpheme-composed'
+      } else {
+        outcome = 'morpheme-marker'
+        rowsWithoutGloss += 1
+      }
     } else if (!resolved) {
       rowsWithoutGloss += 1
     }
@@ -254,7 +276,7 @@ function summarise(
 
     const formKey = `${form}|${reading?.strongs ?? ''}`
     formRows.set(formKey, (formRows.get(formKey) ?? 0) + 1)
-    if (resolved || outcome === 'morpheme-gloss') {
+    if (shown) {
       formCovered.set(formKey, (formCovered.get(formKey) ?? 0) + 1)
     } else if (residualForms.size < 200 && form) {
       residualForms.set(formKey, {
@@ -263,7 +285,7 @@ function summarise(
         lemma: reading?.lemma ?? null,
         reason:
           outcome === 'morpheme-marker'
-            ? 'bound form: at least one component has no lexicon entry'
+            ? 'bound form: no component of the chain has a lexicon entry'
             : outcome === 'no-strongs'
               ? 'no lexicon link'
               : 'linked entry produced no gloss',
@@ -333,7 +355,7 @@ async function main(): Promise<void> {
     pageRows<MorphemeRow>(
       supabase,
       'hebrew_occurrence_morphemes',
-      'occurrence_id,state,hebrew_word_id',
+      'occurrence_id,morpheme_index,role,state,hebrew_word_id',
       'id',
     ),
   ])
@@ -347,21 +369,24 @@ async function main(): Promise<void> {
     list.push(row)
     byOccurrence.set(row.occurrence_id, list)
   }
-  const hebrewWordState = new Map<string, string>()
+  const hebrewWordGloss = new Map<string, string>()
   for (const row of hebrewWords) {
-    hebrewWordState.set(row.id, hasRealDefinition(row.definition) ? 'gloss' : 'no-gloss')
+    hebrewWordGloss.set(
+      row.id,
+      hasRealDefinition(row.definition) ? morphemeGloss(row.definition ?? '') : '',
+    )
   }
 
   const hebrew = summarise('hebrew', hebrewOcc, hebrewWords, reference, 'hebrew_word_id', {
     byOccurrence,
-    wordState: hebrewWordState,
+    wordGloss: hebrewWordGloss,
   })
   const aramaic = summarise('aramaic', aramaicOcc, aramaicWords, reference, 'aramaic_word_id')
 
   const notes = [
     'Greek is a closed path: every greek_occurrences row links a greek_word_id and every greek_words row has a non-empty definition, so the only way a Greek token reaches the card with no gloss is shortGloss() returning empty.',
     'A row counted as fragment-no-reference is not blank: the stored head is a fragment and TBESG has no entry for the number, so the fragment itself is published (the honest degradation documented in chapter-lexicon.ts).',
-    'Hebrew rows with no single hebrew_word_id are read through hebrew_occurrence_morphemes; a component with no entry is marked "no lexicon entry", an absence the card states rather than a gloss it fails to find.',
+    'Hebrew rows with no single hebrew_word_id are read through hebrew_occurrence_morphemes and answered by composition: a part the lexicon numbers contributes its gloss (H9005 to/for + H9030 me = "to/for me"), and a part it does not number contributes an em dash, so the line names the missing piece instead of leaving the word blank. A chain with no glossed part at all is still counted as a row without a gloss.',
     "Latin has no database corpus and no Strong's numbers; the heard-word surface says so on its face (translate.heard.group.latinNote).",
     'run: node --env-file=.env.local node_modules/tsx/dist/cli.mjs scripts/audit-gloss-coverage.ts',
   ]
@@ -371,7 +396,7 @@ async function main(): Promise<void> {
     project: 'quxkresmbyfgfzaemadj',
     path: [
       'greek: greek_occurrences.greek_word_id -> greek_words.definition -> shortGloss() -> when headGlossIsFragment, lexicon_reference_entries(source_id=tbesg) head gloss',
-      'hebrew: hebrew_occurrences.hebrew_word_id -> hebrew_words.definition, or hebrew_occurrence_morphemes parts when the row is a bound chain',
+      'hebrew: hebrew_occurrences.hebrew_word_id -> hebrew_words.definition, or hebrew_occurrence_morphemes parts composed by composeMorphemeGloss() when the row is a bound chain',
       'aramaic: aramaic_occurrences.aramaic_word_id -> aramaic_words.definition -> shortGloss()',
     ],
     languages: [greek, hebrew, aramaic],

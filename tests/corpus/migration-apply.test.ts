@@ -35,6 +35,12 @@ const MIGRATION_PATH = resolve(
   'supabase/migrations/20261027100000_hebrew_lexicon_state_and_aramaic_union.sql',
 )
 
+/** The later view, applied on top to name the mixed-plan state. */
+const PARTIALLY_LINKED_PATH = resolve(
+  process.cwd(),
+  'supabase/migrations/20261118070000_hebrew_lexicon_states_partially_linked.sql',
+)
+
 const HAVE_BINARIES = ['initdb', 'pg_ctl', 'psql'].every(
   (binary) => spawnSync('which', [binary], { encoding: 'utf8' }).status === 0,
 )
@@ -454,5 +460,61 @@ describe.skipIf(!HAVE_BINARIES)('20261027100000 applied to a real Postgres', () 
         'veritas',
       ),
     ).toBe('7:7')
+  })
+
+  it('names a mixed plan partially_linked once the newer view replaces the old one', () => {
+    // Daniel 2:4 word 6 (`לִ֑/י`) still holds the two no-entry components the
+    // previous test wrote. Resolving one of them makes the plan mixed: one
+    // linked part, one known absence. The base view can only call that
+    // `unresolved`, which reads as a suspected import gap.
+    const status = () =>
+      psql(
+        [
+          '-c',
+          `select lexicon_status || ':' || morpheme_count || ':' || linked_morpheme_count
+             from public.hebrew_occurrence_lexicon_states
+            where chapter = 2 and verse = 4 and word_index = 6`,
+        ],
+        'veritas',
+      )
+
+    psql(
+      [
+        '-c',
+        `update public.hebrew_occurrence_morphemes m
+            set state = 'linked',
+                hebrew_word_id = '00000000-0000-0000-0000-000000000002'::uuid
+           from public.hebrew_occurrences o
+          where m.occurrence_id = o.id and o.chapter = 2 and o.verse = 4
+            and o.word_index = 6 and m.morpheme_index = 1`,
+      ],
+      'veritas',
+    )
+    expect(status()).toBe('unresolved:2:1')
+
+    const raw = readFileSync(PARTIALLY_LINKED_PATH, 'utf8')
+    const file = join(workDir, 'partially-linked.sql')
+    writeFileSync(
+      file,
+      serverVersion >= 150000 ? raw : raw.replaceAll('with (security_invoker = true)', ''),
+    )
+
+    expect(runFile(file, 'veritas').status).toBe(0)
+    expect(status()).toBe('partially_linked:2:1')
+
+    // Re-runnable, and it does not disturb the states the base view could
+    // already name.
+    expect(runFile(file, 'veritas').status).toBe(0)
+    expect(status()).toBe('partially_linked:2:1')
+    expect(
+      psql(
+        [
+          '-c',
+          `select lexicon_status from public.hebrew_occurrence_lexicon_states
+            where chapter = 2 and verse = 4 and word_index = 7`,
+        ],
+        'veritas',
+      ),
+    ).toBe('morpheme_linked')
   })
 })

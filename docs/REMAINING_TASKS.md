@@ -68,10 +68,11 @@ Measured on 2026-10-27 with `npx tsx scripts/backfill-hebrew-morphemes.ts --dry-
 then monotonically increasing limits up to `--all`; exit 0 every run, post-write
 `verifyWritten` passing): **11,996 child rows** over 5,951 occurrences — 11,796
 `linked`, 199 `no_lexicon_entry`, 1 `unresolved`. Current
-`hebrew_occurrence_lexicon_states` split (2026-11-18): 299,556 `linked` (parent
-FK), 5,854 `morpheme_linked`, 97 `no_lexicon_entry`, 0 `unresolved`, 0
-`unclassified` — 2 Chronicles 25:17#15 was linked to H3212, so nothing is left
-`unresolved`. The parent invariant held throughout: `select count(*) from
+`hebrew_occurrence_lexicon_states` split (2026-11-18, after the Aramaic clitic
+repair below): 299,556 `linked` (parent FK), 5,945 `morpheme_linked`, 6
+`partially_linked`, 0 `no_lexicon_entry`, 0 `unresolved`, 0 `unclassified` —
+2 Chronicles 25:17#15 was linked to H3212, so nothing is left `unresolved`. The
+parent invariant held throughout: `select count(*) from
 hebrew_occurrences where hebrew_word_id is null` is still **5,951**. Re-running
 `--apply --all` rewrote the same 11,996 rows and added none;
 `(occurrence_id, morpheme_index)` has zero
@@ -138,6 +139,38 @@ with a printed reason, 38,628 stems byte-equal to their lemma and 16,096
 inflections that still reconstruct exactly. The remaining 51,814 occurrences are
 a mechanical `--apply --all` run, deliberately left as a separate decision. See
 `docs/audits/2026-11-18-hebrew-morphemes-linked.md`.
+
+**Residual closed 2026-11-18 — the 97 Aramaic clitic rows now read.** The 97
+unlinked rows that reported `no_lexicon_entry` were not an absence in the
+lexicon; they were resolved against the wrong table. Every row of
+`hebrew_occurrences` — Hebrew and Aramaic alike — links into `hebrew_words`,
+which carries the Hebrew-and-Chaldee lexicon and the whole H90xx
+bound-morpheme series (60 rows). `scripts/lib/hebrew-morphemes.ts` was resolving
+an `A`-coded row against `aramaic_words`, a second, partial lexicon (674 rows)
+that `hebrew_occurrences` never links into and that has zero H90xx rows. The
+classifier now applies the same function-numbered candidates to both languages
+(suffix features are person/gender/number, not spelling) while still refusing
+the four numbers whose Aramaic exponent is a different morpheme — the Hebrew
+article (ה, H9009), relative (ש, H9007), interrogative (ה, H9008) and
+direct-object marker (אֵת, H853).
+
+Re-run (`--scope=unlinked --book=` Daniel, Ezra, Jeremiah, `--apply`): 97 rows
+classified, **91 `morpheme_linked` + 6 `partially_linked`**, 0 boundary
+failures, post-write verification clean. `hebrew_occurrence_morphemes` is now
+**125,926 `linked` / 6 `no_lexicon_entry`** (was 125,733 / 199), still 125,932
+rows over 60,675 occurrences. `hebrew_occurrence_lexicon_states`:
+299,556 `linked`, 5,945 `morpheme_linked`, 6 `partially_linked`, 0
+`no_lexicon_entry`, 0 `unresolved` — the `partially_linked` state and its view
+branch are `20261118070000_hebrew_lexicon_states_partially_linked.sql`.
+
+The six remaining components are the Aramaic direct-object marker ל (Daniel
+4:22 ×2, 4:29, 6:17, 6:21; Ezra 5:2). The series numbers an Aramaic accusative —
+**H3487**, definition "mark of the direct object or the accusative and not
+translated" — but its lemma is יָת, not the ל these tokens write; attaching it
+would be the lemma/form mismatch withdrawn for Gesenius on 2026-11-14. Their
+words therefore compose with a visible gap (`— him`) rather than a blank, which
+is what `composeMorphemeGloss` exists for. See
+`docs/audits/2026-11-18-lexicon-clitic-composition.md`.
 
 ### 2. Aramaic standalone contiguity 🟢 (explained; union is canonical)
 Measured on 2026-10-27 with `npx tsx scripts/audit-aramaic-contiguity.ts`
@@ -497,8 +530,8 @@ Verified state of the four:
   (2026-11-18): 11,996 rows over the 5,951 occurrences whose `hebrew_word_id`
   is NULL, plus 113,936 rows over 54,724 linked occurrences whose form spells a
   fused chain (§1). No row is left `unclassified` in
-  `hebrew_occurrence_lexicon_states` (299,556 `linked`, 5,854 `morpheme_linked`,
-  97 `no_lexicon_entry`, 0 `unresolved`).
+  `hebrew_occurrence_lexicon_states` (299,556 `linked`, 5,945 `morpheme_linked`,
+  6 `partially_linked`, 0 `no_lexicon_entry`, 0 `unresolved`).
 - `personal_lexicon_entries.target_key` is a stored generated column, its
   unique index is non-partial, and `anon` reads 0 rows from all three personal
   lexicon tables (`begin; set local role anon; …; rollback;`).
