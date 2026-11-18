@@ -1,0 +1,57 @@
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:47:09.380Z","id":"1 Corinthians 10:5","attempt":1,"prompt":1678,"completion":812,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:47:14.037Z","id":"1 Corinthians 10:2","attempt":1,"prompt":1471,"completion":1647,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:47:18.635Z","id":"1 Corinthians 11:31","attempt":1,"prompt":1133,"completion":1147,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:47:23.576Z","id":"1 Corinthians 9:7","attempt":1,"prompt":1760,"completion":1092,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:47:28.087Z","id":"1 Peter 1:15","attempt":1,"prompt":2004,"completion":1114,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:47:31.424Z","id":"2 Corinthians 4:16","attempt":1,"prompt":1406,"completion":828,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:47:39.691Z","id":"2 Thessalonians 1:9","attempt":1,"prompt":1466,"completion":1515,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:47:41.317Z","id":"2 Thessalonians 2:4","attempt":1,"prompt":1870,"completion":1131,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:47:48.367Z","id":"2 Timothy 4:17","attempt":1,"prompt":1530,"completion":824,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:47:49.228Z","id":"2 Timothy 2:21","attempt":1,"prompt":1816,"completion":1056,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:47:55.335Z","id":"Acts 2:23","attempt":1,"prompt":1599,"completion":807,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:47:57.476Z","id":"Acts 8:9","attempt":1,"prompt":1621,"completion":1004,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:02.500Z","id":"Acts 12:19","attempt":1,"prompt":1621,"completion":833,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:04.333Z","id":"Acts 13:19","attempt":1,"prompt":1517,"completion":769,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:11.221Z","id":"Acts 16:4","attempt":1,"prompt":1643,"completion":1115,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:12.924Z","id":"Acts 16:34","attempt":1,"prompt":1733,"completion":1012,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:23.928Z","id":"Acts 19:9","attempt":1,"prompt":1556,"completion":1515,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:24.468Z","id":"Acts 22:6","attempt":1,"prompt":1740,"completion":1548,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:32.036Z","id":"Acts 28:20","attempt":1,"prompt":1587,"completion":861,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:35.706Z","id":"Deuteronomy 29:25","attempt":1,"prompt":7660,"completion":1497,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:41.899Z","id":"Ephesians 6:16","attempt":1,"prompt":1673,"completion":1332,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:46.716Z","id":"John 6:13","attempt":1,"prompt":1383,"completion":1648,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:51.633Z","id":"John 7:14","attempt":1,"prompt":1385,"completion":1120,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:53.593Z","id":"John 8:2","attempt":1,"prompt":1725,"completion":785,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:48:59.335Z","id":"John 8:4","attempt":1,"prompt":1646,"completion":1004,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:02.211Z","id":"John 8:51","attempt":1,"prompt":1773,"completion":1069,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:08.634Z","id":"John 15:4","attempt":1,"prompt":1572,"completion":1140,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:08.758Z","id":"John 19:3","attempt":1,"prompt":1779,"completion":766,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:16.457Z","id":"Luke 4:10","attempt":1,"prompt":1402,"completion":859,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:17.450Z","id":"Luke 12:17","attempt":1,"prompt":2088,"completion":999,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:26.356Z","id":"Luke 20:10","attempt":1,"prompt":1744,"completion":1244,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:28.274Z","id":"Luke 21:10","attempt":1,"prompt":1522,"completion":1378,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:33.705Z","id":"Luke 23:56","attempt":1,"prompt":1583,"completion":928,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:36.116Z","id":"Mark 1:25","attempt":1,"prompt":1467,"completion":914,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:40.203Z","id":"Mark 2:13","attempt":1,"prompt":1844,"completion":789,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:42.462Z","id":"Mark 12:42","attempt":1,"prompt":1360,"completion":718,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:47.926Z","id":"Mark 13:4","attempt":1,"prompt":1558,"completion":969,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:48.582Z","id":"Mark 15:23","attempt":1,"prompt":1518,"completion":713,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:56.172Z","id":"Mark 15:47","attempt":1,"prompt":1230,"completion":1045,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:49:57.073Z","id":"Matthew 13:25","attempt":1,"prompt":1665,"completion":987,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:50:02.466Z","id":"Matthew 14:6","attempt":1,"prompt":1614,"completion":571,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:50:06.516Z","id":"Matthew 14:36","attempt":1,"prompt":1521,"completion":1086,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:50:12.940Z","id":"Matthew 26:2","attempt":1,"prompt":1781,"completion":1238,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:50:18.468Z","id":"Matthew 26:74","attempt":1,"prompt":1433,"completion":1519,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:50:21.631Z","id":"Matthew 27:15","attempt":1,"prompt":1630,"completion":977,"ok":true}
+{"kind":"call","run_id":"42258-2026-11-18T11:47:01.787Z","at":"2026-11-18T11:50:28.951Z","id":"Titus 3:8","attempt":1,"prompt":1695,"completion":1259,"ok":true}
+{"kind":"call","run_id":"45703-2026-11-18T11:53:21.333Z","at":"2026-11-18T11:53:29.582Z","id":"2 Thessalonians 1:9","attempt":1,"prompt":1466,"completion":1090,"ok":true}
+{"kind":"call","run_id":"45703-2026-11-18T11:53:21.333Z","at":"2026-11-18T11:53:30.905Z","id":"1 Corinthians 9:7","attempt":1,"prompt":1760,"completion":1198,"ok":true}
+{"kind":"call","run_id":"45703-2026-11-18T11:53:21.333Z","at":"2026-11-18T11:53:37.791Z","id":"2 Timothy 4:17","attempt":1,"prompt":1530,"completion":805,"ok":true}
+{"kind":"call","run_id":"45703-2026-11-18T11:53:21.333Z","at":"2026-11-18T11:53:39.070Z","id":"2 Timothy 2:21","attempt":1,"prompt":1816,"completion":1016,"ok":true}
+{"kind":"call","run_id":"45703-2026-11-18T11:53:21.333Z","at":"2026-11-18T11:53:46.775Z","id":"John 7:14","attempt":1,"prompt":1385,"completion":958,"ok":true}
+{"kind":"call","run_id":"45703-2026-11-18T11:53:21.333Z","at":"2026-11-18T11:53:47.158Z","id":"Acts 16:4","attempt":1,"prompt":1643,"completion":1117,"ok":true}
+{"kind":"call","run_id":"45703-2026-11-18T11:53:21.333Z","at":"2026-11-18T11:53:58.169Z","id":"John 15:4","attempt":1,"prompt":1572,"completion":1373,"ok":true}
+{"kind":"call","run_id":"45703-2026-11-18T11:53:21.333Z","at":"2026-11-18T11:53:59.527Z","id":"Luke 12:17","attempt":1,"prompt":2088,"completion":1688,"ok":true}
+{"kind":"call","run_id":"45703-2026-11-18T11:53:21.333Z","at":"2026-11-18T11:54:04.700Z","id":"Mark 2:13","attempt":1,"prompt":1844,"completion":707,"ok":true}
+{"kind":"call","run_id":"45703-2026-11-18T11:53:21.333Z","at":"2026-11-18T11:54:06.571Z","id":"Matthew 14:6","attempt":1,"prompt":1614,"completion":706,"ok":true}
+{"kind":"call","run_id":"45703-2026-11-18T11:53:21.333Z","at":"2026-11-18T11:54:13.662Z","id":"Matthew 26:74","attempt":1,"prompt":1433,"completion":1260,"ok":true}
