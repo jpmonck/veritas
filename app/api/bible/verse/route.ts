@@ -21,6 +21,7 @@ import {
   loadPersonalLexiconEntries,
   type LexicalGlossResolution,
 } from '@/lib/services/personal-lexicon'
+import { withReaderLatinHover } from '@/lib/latin/reader'
 
 const bibleService = new BibleDataService()
 
@@ -501,7 +502,13 @@ export async function POST(request: NextRequest) {
               { status: 503 },
             )
           }
-          const verses = assembled.verses.map(({ verse, text }) => ({ verse, text }))
+          // The Psalm is Latin scripture, so the reader's hover payload rides
+          // with the chapter (see `withReaderLatinHover`). Off-flag it adds no
+          // key and the response is the shape it was.
+          const verses = withReaderLatinHover(
+            assembled.verses.map(({ verse, text }) => ({ verse, text })),
+            'VUL',
+          )
           const personalGlosses = await personalGlossesForChapter(
             request,
             book,
@@ -524,10 +531,14 @@ export async function POST(request: NextRequest) {
         }
         const verses = await fetchVulgateChapter(reference)
         if (verses) {
+          // The Vulgate is the reader's Latin surface, so its hover payload
+          // travels with the chapter. This is the same card the translate page
+          // renders; the client only has to render the segments it receives.
+          const withHover = withReaderLatinHover(verses, 'VUL')
           const personalGlosses = await personalGlossesForChapter(request, book, chapter, verses, version)
           return NextResponse.json({
             success: true,
-            verses,
+            verses: withHover,
             reference,
             version: 'VUL',
             ...(personalGlosses ? { personalGlosses } : {}),

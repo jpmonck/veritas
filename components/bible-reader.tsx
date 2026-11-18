@@ -20,6 +20,8 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Switch } from '@/components/ui/switch'
 import { ChapterLexicon, scriptFor } from './chapter-lexicon'
 import { WordMeaningPopover, type WordMeaningSelection } from './word-meaning-popover'
+import { LatinVerseLive } from './latin-hover-live'
+import type { LatinHover } from '@/lib/latin/lemmas'
 import { wordMeaningAnchorId } from '@/lib/bible/word-meaning-position'
 import {
   ReaderPersonalGlosses,
@@ -128,6 +130,13 @@ interface VerseDisplay {
    * markup is byte-identical to before this feature existed.
    */
   personalWords?: ReaderPersonalGlossWord[]
+  /**
+   * The Latin lemma card's payload, when the edition being read is Latin and
+   * `LATIN_LEMMA_HOVER` served it. The chapter route computes it because the
+   * Whitaker index is read from disk; the reader only renders it. Absent with
+   * the flag off, so the verse is the same single text node it was.
+   */
+  latinHover?: LatinHover
 }
 
 type QualityStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -1620,6 +1629,12 @@ export function BibleReader({
                 ...(personalByVerse.has(entry.verse)
                   ? { personalWords: personalByVerse.get(entry.verse) }
                   : {}),
+                // The Vulgate chapter carries the lemma card's payload only
+                // when the flag is on server-side. Guarding the shape here
+                // keeps a malformed response from breaking the verse.
+                ...(entry.latinHover && Array.isArray(entry.latinHover.segments)
+                  ? { latinHover: entry.latinHover as LatinHover }
+                  : {}),
               }))
           )
           // A Vulgate psalm can carry its superscription in a verse of its
@@ -2115,11 +2130,20 @@ export function BibleReader({
                             dir={verseTypography.dir}
                             className={verseTypography.className}
                           >
-                            {renderWordStudies(
-                              verseData.text,
-                              verseData.wordStudies,
-                              verseData.verification?.annotations,
-                              t,
+                            {/* A Latin edition gets the same lemma card as the
+                                translate page, from the payload the chapter
+                                route attached. With the flag off the route adds
+                                no field and this is the plain verse text it
+                                always was. */}
+                            {verseData.latinHover ? (
+                              <LatinVerseLive hover={verseData.latinHover} t={t} />
+                            ) : (
+                              renderWordStudies(
+                                verseData.text,
+                                verseData.wordStudies,
+                                verseData.verification?.annotations,
+                                t,
+                              )
                             )}
                           </div>
                           {/* Only the signed-in reader's own glosses arrive

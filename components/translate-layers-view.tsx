@@ -2,8 +2,8 @@ import Link from 'next/link'
 import { BookOpen } from 'lucide-react'
 import { editionTypography } from '@/lib/bible/edition-typography'
 import type { AttestedToken, TranslateLayers } from '@/lib/bible/translate-layers'
-import type { LatinReading } from '@/lib/latin/lemmas'
 import type { TranslateViewPayload } from '@/lib/services/translate-view'
+import { LatinVerseText } from '@/components/latin-hover'
 
 type TranslateTranslate = (key: string, fallback?: string) => string
 
@@ -62,21 +62,11 @@ export function TranslateLayersView({
               lang="la"
               dir="ltr"
             >
-              {source.latinHover
-                ? source.latinHover.segments.map((segment, index) =>
-                    segment.readings && segment.readings.length > 0 ? (
-                      <LatinWord
-                        key={index}
-                        text={segment.text}
-                        readings={segment.readings}
-                        citation={source.latinHover!.source}
-                        t={t}
-                      />
-                    ) : (
-                      <span key={index}>{segment.text}</span>
-                    ),
-                  )
-                : source.text ?? ''}
+              {source.latinHover ? (
+                <LatinVerseText hover={source.latinHover} t={t} />
+              ) : (
+                source.text ?? ''
+              )}
             </p>
             {source.latinHover && (
               <p className="mt-3 text-xs text-gray-500">
@@ -235,77 +225,6 @@ export function TranslateLayersView({
         </div>
       </section>
     </div>
-  )
-}
-
-function LatinWord({
-  text,
-  readings,
-  citation,
-  t,
-}: {
-  text: string
-  readings: readonly LatinReading[]
-  citation: string
-  t: TranslateTranslate
-}) {
-  const best = readings[0]
-  if (!best) return <span>{text}</span>
-  // Every ambiguous reading is listed, not just the first two: the payload
-  // holds at most four, and a card that silently dropped one would be hiding
-  // exactly the ambiguity it exists to disclose.
-  const others = readings.slice(1)
-  const derived = best.via !== 'direct'
-  const parse = best.parse ? `, ${best.parse}` : ''
-  const title = `${best.lemma}${parse} — ${best.gloss}`
-
-  return (
-    <span className="group relative inline-block">
-      <span
-        tabIndex={0}
-        title={title}
-        className="cursor-help rounded-sm underline decoration-gray-400 decoration-dotted underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-burgundy"
-      >
-        {text}
-      </span>
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute bottom-full left-0 z-30 mb-2 hidden w-72 rounded-lg border border-gray-200 bg-white p-3 text-left font-sans text-sm not-italic leading-snug text-gray-900 shadow-lg group-hover:block group-focus-within:block"
-      >
-        <span className="block font-semibold">{best.lemma}</span>
-        <span className="block text-xs text-gray-500">
-          {best.partOfSpeech}
-          {parse}
-        </span>
-        <span className="mt-1 block text-xs text-gray-700">{best.gloss}</span>
-        {derived && (
-          <span className="mt-1 block text-[11px] text-amber-800">
-            {best.via === 'syncope'
-              ? t(
-                  'translate.source.latinHoverSyncope',
-                  'Read as a syncopated perfect: the stem’s v is dropped in this form.',
-                )
-              : best.via === 'prefix'
-                ? t(
-                    'translate.source.latinHoverPrefix',
-                    'Reached by removing a prefix, which is the reading Whitaker’s Words calls right about 75% of the time.',
-                  )
-                : t(
-                    'translate.source.latinHoverAttached',
-                    'This form carries an attached particle or suffix; the entry is for the word it is attached to.',
-                  )}
-          </span>
-        )}
-        {others.length > 0 && (
-          <span className="mt-1 block text-[11px] text-gray-500">
-            {others.map((other) => `${other.lemma}${other.parse ? ` (${other.parse})` : ''}`).join(' · ')}
-          </span>
-        )}
-        <span className="mt-1.5 block text-[10px] uppercase tracking-wide text-gray-400">
-          {citation} · {t('translate.source.latinHoverNoStrongs', 'no Strong’s number')}
-        </span>
-      </span>
-    </span>
   )
 }
 
