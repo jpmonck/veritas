@@ -1,0 +1,936 @@
+{
+  "generated_at": "2026-11-18T03:03:19.600Z",
+  "table": {
+    "rows_before": 31429,
+    "rows_after": 31121,
+    "prose_digest_before": "5532ce07b331805499999c3180ee5d23e22b04214296aa4d3e0e91775c9db6ec",
+    "prose_digest_before_source": "docs/audits/2026-11-18-appended-source-text-after.json",
+    "prose_digest_after": "4f40163d2d9e24715c80f560df2ca60cea7a5abd5b508c35159882542dee692f",
+    "metadata_digest_before": "27968d17296d76dce2fd3dce61a9c8eca98e41bf5fb8b6a497da1d95298d5ce4",
+    "metadata_digest_after": "6af82adcddcb91f8d809d2645fad2b932693b96894da53221df01b52ecdca67a",
+    "metadata_digest_after_moves": "317b6fef466582641559a2682bb7d8eb8a25d83f84dd37ba8f9909d18612859f",
+    "note": "The table metadata digest moves when rows leave the table (it is one hash over id:metadata for every row), so it is not expected to survive 308 deletes. No surviving row’s metadata changed: the repair never writes the metadata column and the resumed run measured metadata_digest flat."
+  },
+  "ledger": {
+    "deletes": 308,
+    "deletes_absent": 308,
+    "deletes_still_present": [],
+    "deleted_homes": 306,
+    "moved": 91,
+    "moved_in_earlier_run": 2,
+    "moved_prose_unchanged": 91,
+    "earlier_moves_prose_unchanged": 2,
+    "unreachable_key_relabels": 11,
+    "unreachable_key_relabels_prose_unchanged": 11,
+    "regenerated": [
+      {
+        "id": "c99dfb28-bdd7-4fd7-9d71-5702442e277f",
+        "reference": "Psalms 44:6"
+      },
+      {
+        "id": "0ea8776f-0813-4e73-be4c-9d0c4b9fded0",
+        "reference": "Exodus 34:6"
+      }
+    ],
+    "spend_usd": 0.0044,
+    "calls": 2
+  },
+  "checks": {
+    "before_rows_corroborated": true,
+    "before_prose_digest_corroborated": true,
+    "after_rows_match_repair": true,
+    "row_delta_equals_deletes": true,
+    "deleted_absent": true,
+    "no_new_rows": true,
+    "moved_count": true,
+    "moved_prose_unchanged": true,
+    "moved_metadata_unchanged": true,
+    "earlier_moves_prose_unchanged": true,
+    "metadata_digest_flat_across_resumed_run": true,
+    "verification_failures_zero": true,
+    "deletes_absent_in_verification": true,
+    "deleted_homes_still_answer": true,
+    "regenerations_accounted": true,
+    "unreachable_fill_applied": true,
+    "unreachable_fill_rows_relabelled": true,
+    "unreachable_fill_prose_unchanged": true,
+    "nothing_created": true,
+    "nothing_unexpected": true
+  },
+  "failed_checks": [],
+  "moves": [
+    {
+      "id": "110a3355-d761-472f-bd41-79e7a3be29e8",
+      "from": "Psalms 22:9",
+      "to": "Psalms 22:8",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "1459e6de-acdd-4aab-b7eb-8afa96ef31f5",
+      "from": "Numbers 30:13",
+      "to": "Numbers 30:12",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "18529272-de0d-47b9-9fb9-bb5c12f3783e",
+      "from": "Deuteronomy 29:21",
+      "to": "Deuteronomy 29:22",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "18ce185b-5043-472f-9ff3-df14588e3eaa",
+      "from": "Deuteronomy 23:23",
+      "to": "Deuteronomy 23:22",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "18dd550d-9b41-48a6-8439-949a48b6eadc",
+      "from": "Psalms 68:21",
+      "to": "Psalms 68:20",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "1cd8155e-5f56-4023-a48d-42659427727e",
+      "from": "Psalms 5:12",
+      "to": "Psalms 5:11",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "1d5082bd-d254-44cb-92e2-2ac9b2218792",
+      "from": "Psalms 81:10",
+      "to": "Psalms 81:9",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "1e11dcbb-13fc-48c3-9fc8-3b55b4f5ed84",
+      "from": "Daniel 6:4",
+      "to": "Daniel 6:3",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "1eca9aa3-4c8f-4cf4-ac5a-3c6fde239225",
+      "from": "Psalms 85:7",
+      "to": "Psalms 85:6",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "1f164f85-2d61-4f8e-bf55-42606c0a4ac2",
+      "from": "Psalms 40:17",
+      "to": "Psalms 40:16",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "21d85200-8614-460d-917d-66c493e6b226",
+      "from": "Deuteronomy 29:18",
+      "to": "Deuteronomy 29:19",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "25e41f09-e3ce-4637-ac78-9abf717c9bab",
+      "from": "1 Samuel 21:7",
+      "to": "1 Samuel 21:6",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "25ff5ee4-a426-47de-b18b-ccc0ba0bda41",
+      "from": "Psalms 19:15",
+      "to": "Psalms 19:14",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "28d053a4-a69c-45ba-adab-dc8c47f5cf46",
+      "from": "Hosea 2:17",
+      "to": "Hosea 2:15",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "3166a3e3-7397-46ed-b160-389b6bb49675",
+      "from": "2 Chronicles 14:5",
+      "to": "2 Chronicles 14:6",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "31894e55-7eeb-439d-a34a-dfc5374444d9",
+      "from": "2 Samuel 19:8",
+      "to": "2 Samuel 19:7",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "35a34c72-a7e7-4356-a448-dbc32206fa88",
+      "from": "Psalms 70:6",
+      "to": "Psalms 70:5",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "35d97e20-4595-4880-af39-22d2104c8376",
+      "from": "Psalms 63:8",
+      "to": "Psalms 63:7",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "3cc5cb4b-8af0-4942-8121-514d9784cd26",
+      "from": "Ezekiel 21:24",
+      "to": "Ezekiel 21:19",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "3e96800a-d78a-4b73-9297-606a336efb96",
+      "from": "Psalms 56:14",
+      "to": "Psalms 56:13",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "3e98d5ee-c5b8-46b4-8b7c-a94929d6d71d",
+      "from": "Exodus 22:15",
+      "to": "Exodus 22:16",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "424a57a5-81c7-427d-9699-e494414f0ebe",
+      "from": "Psalms 55:7",
+      "to": "Psalms 55:6",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "4363c599-5004-4fbb-a552-4be4af4eb35e",
+      "from": "Psalms 40:18",
+      "to": "Psalms 40:17",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "451efa4e-067c-43a3-94af-80591578fc40",
+      "from": "Psalms 22:19",
+      "to": "Psalms 22:18",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "476f3424-1d4b-4f11-83de-0ac8068f417a",
+      "from": "Isaiah 64:3",
+      "to": "Isaiah 64:4",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "483e9f64-9cb9-4b89-a694-b2aeee8ed740",
+      "from": "Psalms 38:17",
+      "to": "Psalms 38:16",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "49608d2b-6300-4edc-ab77-4e671153a747",
+      "from": "Psalms 68:30",
+      "to": "Psalms 68:29",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "49b78264-b531-4656-81cf-f6ad2d81b823",
+      "from": "2 Chronicles 2:7",
+      "to": "2 Chronicles 2:8",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "56df3083-eb39-44f0-bd3b-6a59dd6634e4",
+      "from": "Psalms 55:20",
+      "to": "Psalms 55:19",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "5846b643-4ddb-4c51-89de-dff3c23f27f5",
+      "from": "Psalms 54:8",
+      "to": "Psalms 54:6",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "5b1db178-9709-4bae-98ac-e3f0cd915118",
+      "from": "Daniel 4:15",
+      "to": "Daniel 4:18",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "5c5cfed3-2c05-435e-bb6b-e56bdd371b5d",
+      "from": "Psalms 31:3",
+      "to": "Psalms 31:2",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "5f9ab971-6e7c-41f9-a78c-9a34628b7352",
+      "from": "Psalms 18:8",
+      "to": "Psalms 18:7",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "684eb0f1-59f1-4e89-ac64-f7de1de8a36c",
+      "from": "Deuteronomy 23:14",
+      "to": "Deuteronomy 23:13",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "7218975d-060c-447e-9e9e-2d4b28b73202",
+      "from": "2 Samuel 19:27",
+      "to": "2 Samuel 19:26",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "72f329fb-8ac4-430e-8ca6-de6a256c6260",
+      "from": "Deuteronomy 13:10",
+      "to": "Deuteronomy 13:9",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "7460ef0c-c0e8-4f55-8c9c-a8301e0f81f6",
+      "from": "Deuteronomy 29:17",
+      "to": "Deuteronomy 29:18",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "74f4efb6-16c9-4ac2-9fc1-980a70a17b46",
+      "from": "2 Samuel 19:39",
+      "to": "2 Samuel 19:38",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "77de72ae-c31c-4d50-8217-76a0d4e0d546",
+      "from": "Ecclesiastes 5:17",
+      "to": "Ecclesiastes 5:18",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "79be7cbf-ce6d-427e-954d-cecd24b44111",
+      "from": "Psalms 5:13",
+      "to": "Psalms 5:12",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "7fe80900-76db-498f-96d7-e517e49ff669",
+      "from": "1 Kings 5:18",
+      "to": "1 Kings 5:4",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "85fefb5e-4ae7-43c9-9e20-a24da6cd69b3",
+      "from": "Exodus 22:24",
+      "to": "Exodus 22:25",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "883dcbec-5514-4232-87e9-69d32543acfa",
+      "from": "2 Chronicles 2:6",
+      "to": "2 Chronicles 2:7",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "8df87dee-4d31-4cac-8a99-78b22754ae60",
+      "from": "Exodus 22:29",
+      "to": "Exodus 22:30",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "93c5c935-c342-4aa2-8bab-e4798035de93",
+      "from": "2 Samuel 19:30",
+      "to": "2 Samuel 19:29",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "99a7684e-beff-4821-a018-073d82f6194d",
+      "from": "Psalms 41:6",
+      "to": "Psalms 41:5",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "9fa83799-d0c3-419d-84f8-37be79677664",
+      "from": "2 Chronicles 2:5",
+      "to": "2 Chronicles 2:6",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "a6605555-04f3-4682-8264-9d16fb6bbf7c",
+      "from": "Psalms 51:14",
+      "to": "Psalms 51:12",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "a73cc248-7ecc-4313-afa1-a15af19dc420",
+      "from": "Psalms 18:31",
+      "to": "Psalms 18:30",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "a83a538e-a06b-4742-a19d-459d290c14c2",
+      "from": "Exodus 22:1",
+      "to": "Exodus 22:2",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "a8eef1e8-0d9f-40ee-8e96-83f405b55fe2",
+      "from": "Psalms 49:15",
+      "to": "Psalms 49:14",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "aaf2342c-6b56-40d0-a54d-50cf2ef54b56",
+      "from": "Psalms 63:9",
+      "to": "Psalms 63:8",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "ad87cf91-09b3-4230-956b-9498343a84d7",
+      "from": "Psalms 41:7",
+      "to": "Psalms 41:6",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "b107fb75-95d9-4618-9023-e4c081909199",
+      "from": "2 Chronicles 2:2",
+      "to": "2 Chronicles 2:3",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "b3151377-f75d-4c31-9fce-43a9fe615388",
+      "from": "Psalms 41:8",
+      "to": "Psalms 41:7",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "c286309e-3fd9-428b-83ea-2fb4c813e35b",
+      "from": "2 Samuel 19:24",
+      "to": "2 Samuel 19:23",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "c422cdc7-abd0-458b-b003-0ee41b4fd639",
+      "from": "1 Chronicles 12:19",
+      "to": "1 Chronicles 12:18",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "c56a26e9-4194-4524-9d2a-4c0a3770b56e",
+      "from": "Psalms 59:18",
+      "to": "Psalms 59:17",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "c7010cb5-6862-4fe6-bcb6-ed49b50f0281",
+      "from": "Psalms 69:12",
+      "to": "Psalms 69:11",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "cac9a3c5-add1-41a3-9f5f-a041b625532e",
+      "from": "Psalms 18:20",
+      "to": "Psalms 18:19",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "d034ab1a-7730-43e2-9b05-c521c615d9c1",
+      "from": "Deuteronomy 23:4",
+      "to": "Deuteronomy 23:3",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "d39021bd-e620-4714-ba10-af70585878a6",
+      "from": "Daniel 4:29",
+      "to": "Daniel 4:32",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "d51a6742-9874-4483-9b9e-bfa9dba538f7",
+      "from": "Psalms 22:6",
+      "to": "Psalms 22:5",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "d7d77832-80fb-49d8-a985-926f8605094e",
+      "from": "Deuteronomy 13:6",
+      "to": "Deuteronomy 13:5",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "d971a8b1-aafe-43a0-b89f-b45df64065f8",
+      "from": "Psalms 12:6",
+      "to": "Psalms 12:5",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "d9b7018e-10bf-47a9-9bb4-5b2b91d7eb61",
+      "from": "Daniel 4:30",
+      "to": "Daniel 4:33",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "de2bd525-ddeb-4068-992b-bdb583c4fcc6",
+      "from": "Deuteronomy 23:15",
+      "to": "Deuteronomy 23:14",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "e8b2799c-9fa9-4cc4-ba8f-afbfe871b227",
+      "from": "Numbers 30:9",
+      "to": "Numbers 30:8",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "e9e00942-de89-4dd1-b2c6-1fec8281bb30",
+      "from": "Psalms 142:5",
+      "to": "Psalms 142:4",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "eea18843-43f9-4440-a3a3-5857dfa8022f",
+      "from": "Hosea 2:20",
+      "to": "Hosea 2:18",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "ef78579f-be2b-479c-8c2e-85794a87af14",
+      "from": "Psalms 81:17",
+      "to": "Psalms 81:16",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "f1b09b06-1941-4eca-82e6-60c31d509e0a",
+      "from": "Psalms 30:12",
+      "to": "Psalms 30:11",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "f1fe572b-b04b-43bd-b98c-a44044f57aa5",
+      "from": "Numbers 30:6",
+      "to": "Numbers 30:5",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "f260fb3a-d7a1-40c0-b656-6132fc9eb778",
+      "from": "Daniel 4:6",
+      "to": "Daniel 4:9",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "f2c88464-5e2b-4425-a9ec-747e238d347a",
+      "from": "Daniel 6:24",
+      "to": "Daniel 6:23",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "be899f00-6ffe-43e1-bc8d-33137b406b34",
+      "from": "1 Samuel 24:13",
+      "to": "1 Samuel 24:12",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "0ce9217d-a822-4313-b3f3-612b45462886",
+      "from": "Psalms 41:9",
+      "to": "Psalms 41:8",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "1df09866-a8c1-43f8-8362-dfab8764a85d",
+      "from": "Psalms 85:8",
+      "to": "Psalms 85:7",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "4a20b68e-931b-445f-ae16-2578cae4fb13",
+      "from": "Psalms 69:13",
+      "to": "Psalms 69:12",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "4d6226dd-b48b-4f5c-9233-a3446d724ba8",
+      "from": "Psalms 41:10",
+      "to": "Psalms 41:9",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "4d8786ea-405e-4423-8a8d-396adf82601c",
+      "from": "Exodus 22:28",
+      "to": "Exodus 22:29",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "7b47b7b7-c262-4684-89af-735e9aee2032",
+      "from": "Psalms 69:14",
+      "to": "Psalms 69:13",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "90c5332e-052d-4dee-b3a2-7828041599f2",
+      "from": "Psalms 18:21",
+      "to": "Psalms 18:20",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "9387c84a-e62f-4f31-87a6-2bfae3ceab02",
+      "from": "1 Samuel 24:14",
+      "to": "1 Samuel 24:13",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "9b8077ff-51c7-459f-a8c5-99079cf35a7b",
+      "from": "Daniel 6:25",
+      "to": "Daniel 6:24",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "a9fa1ce2-0aa5-41ee-970c-39d095c7b2e6",
+      "from": "Psalms 30:13",
+      "to": "Psalms 30:12",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "c9260be7-8116-41dc-9f83-5a7780e47630",
+      "from": "Hosea 2:22",
+      "to": "Hosea 2:20",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "edd429e9-a358-47d5-b0fc-c89ca5bb16df",
+      "from": "Psalms 41:11",
+      "to": "Psalms 41:10",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "cfaa9ff1-2f88-4f08-b4ba-ddda9b9bdd1d",
+      "from": "Psalms 41:12",
+      "to": "Psalms 41:11",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "4e366b65-7e40-450b-bc5a-3250cbf1fd68",
+      "from": "Psalms 41:13",
+      "to": "Psalms 41:12",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    },
+    {
+      "id": "86d00b3b-d2e1-4fd7-bd00-de23868e3cd0",
+      "from": "Psalms 41:14",
+      "to": "Psalms 41:13",
+      "prose_unchanged_now": true,
+      "translation_unchanged": true,
+      "metadata_unchanged": true
+    }
+  ],
+  "earlier_moves": [
+    {
+      "id": "00795472-8157-4761-bea1-12961f58692b",
+      "from": "2 Chronicles 14:12",
+      "to": "2 Chronicles 14:13",
+      "prose_unchanged": true,
+      "snapshot_reference": "2 Chronicles 14:12",
+      "compared_against": "docs/audits/2026-11-18-appended-source-text-after.json"
+    },
+    {
+      "id": "0b500af6-b48a-4a74-a203-958a65fafc32",
+      "from": "Psalms 56:13",
+      "to": "Psalms 56:12",
+      "prose_unchanged": true,
+      "snapshot_reference": "Psalms 56:13",
+      "compared_against": "docs/audits/2026-11-18-appended-source-text-after.json"
+    }
+  ],
+  "unreachable_key_relabels": [
+    {
+      "id": "b3da4587-9748-489f-b216-55dbcbac85cc",
+      "from": "Micah 4:14",
+      "target": "Micah 5:1",
+      "relabelled": true,
+      "prose_unchanged": true
+    },
+    {
+      "id": "a4acadb8-ee92-40c7-b4c9-702ca2fc022b",
+      "from": "1 Samuel 24:23",
+      "target": "1 Samuel 24:22",
+      "relabelled": true,
+      "prose_unchanged": true
+    },
+    {
+      "id": "ef919a73-f22f-42ea-a0c6-00616148270f",
+      "from": "Hosea 14:10",
+      "target": "Hosea 14:9",
+      "relabelled": true,
+      "prose_unchanged": true
+    },
+    {
+      "id": "22913bfa-d0e5-4e36-96c0-a2ea265b613b",
+      "from": "Psalms 60:14",
+      "target": "Psalms 108:13",
+      "relabelled": true,
+      "prose_unchanged": true
+    },
+    {
+      "id": "d48ed42e-5d93-4177-9c28-bae91d659faa",
+      "from": "2 Samuel 19:44",
+      "target": "2 Samuel 19:43",
+      "relabelled": true,
+      "prose_unchanged": true
+    },
+    {
+      "id": "13b78b6a-564c-46f8-b23f-1e1a5a45960f",
+      "from": "Deuteronomy 13:19",
+      "target": "Deuteronomy 13:18",
+      "relabelled": true,
+      "prose_unchanged": true
+    },
+    {
+      "id": "2486d573-6aef-4ae6-8313-2bc193d01869",
+      "from": "Exodus 21:37",
+      "target": "Exodus 22:1",
+      "relabelled": true,
+      "prose_unchanged": true
+    },
+    {
+      "id": "b326f578-3566-446b-a286-0800df81d0bc",
+      "from": "Hosea 2:24",
+      "target": "Hosea 2:22",
+      "relabelled": true,
+      "prose_unchanged": true
+    },
+    {
+      "id": "35ad5852-f784-4e8c-90d1-28479dda9a25",
+      "from": "Genesis 32:33",
+      "target": "Genesis 32:32",
+      "relabelled": true,
+      "prose_unchanged": true
+    },
+    {
+      "id": "17392ef9-6b6d-4cba-b6b5-0762d81fe288",
+      "from": "1 Chronicles 12:41",
+      "target": "1 Chronicles 12:40",
+      "relabelled": true,
+      "prose_unchanged": true
+    },
+    {
+      "id": "8333dafa-92e6-46e0-bdfd-27d371ba9e02",
+      "from": "Jonah 2:11",
+      "target": "Jonah 2:10",
+      "relabelled": true,
+      "prose_unchanged": true
+    }
+  ],
+  "regenerated_verification": [
+    {
+      "reference": "Psalms 44:6",
+      "id": "c99dfb28-bdd7-4fd7-9d71-5702442e277f",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 2,
+      "distinctive_own_words": 60,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 60,
+      "overrun": false,
+      "provenance": {
+        "source_text_hash": true,
+        "prompt_version": true,
+        "report_origin": "generated",
+        "needs_regeneration_cleared": true
+      },
+      "translation": "For I will not trust in my bow, and my sword will not save me.",
+      "updated_at": "2026-11-18T02:34:56.983+00:00"
+    },
+    {
+      "reference": "Exodus 34:6",
+      "id": "0ea8776f-0813-4e73-be4c-9d0c4b9fded0",
+      "source": "exact",
+      "stored_tokens": 15,
+      "oracle_tokens": 15,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 6,
+      "distinctive_own_words": 239,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 451,
+      "overrun": false,
+      "provenance": {
+        "source_text_hash": true,
+        "prompt_version": true,
+        "report_origin": "generated",
+        "needs_regeneration_cleared": true
+      },
+      "translation": "And the LORD passed before him and proclaimed, \"The LORD, the LORD, a God compassionate and gracious, slow to anger, and abounding in steadfast love and faithfulness.\"",
+      "updated_at": "2026-11-18T02:35:06.676+00:00"
+    }
+  ],
+  "open": {
+    "references_without_a_row": 193,
+    "note": "Those references had no cache row of their own before the repair either: the deleted row carried the neighbour’s verse. They now answer as cache misses and are generated on first read."
+  }
+}

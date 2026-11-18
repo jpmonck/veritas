@@ -1,0 +1,860 @@
+{
+  "dry_run": false,
+  "applied": [
+    {
+      "target": "Micah 5:1",
+      "id": "b3da4587-9748-489f-b216-55dbcbac85cc",
+      "from": "Micah 4:14",
+      "reason": "Micah 4:14 is not an English verse; its token sequence is exactly Micah 5:1's oracle",
+      "translation": "Now, O daughter of troops, gather yourself in troops! A siege has been set against us. With a rod they strike the judge of Israel on the cheek."
+    },
+    {
+      "target": "1 Samuel 24:22",
+      "id": "a4acadb8-ee92-40c7-b4c9-702ca2fc022b",
+      "from": "1 Samuel 24:23",
+      "reason": "1 Samuel 24:23 is not an English verse; its token sequence is exactly 1 Samuel 24:22's oracle",
+      "translation": "And David swore to Saul, and Saul went to his house, but David and his men went up to the stronghold."
+    },
+    {
+      "target": "Hosea 14:9",
+      "id": "ef919a73-f22f-42ea-a0c6-00616148270f",
+      "from": "Hosea 14:10",
+      "reason": "Hosea 14:10 is not an English verse; its token sequence is exactly Hosea 14:9's oracle",
+      "translation": "Who is wise and will understand these things? Who is discerning and will know them? For the ways of the LORD are right, and the righteous will walk in them, but transgressors will stumble in them."
+    },
+    {
+      "target": "Psalms 108:13",
+      "id": "22913bfa-d0e5-4e36-96c0-a2ea265b613b",
+      "from": "Psalms 60:14",
+      "reason": "Psalms 60:14 is not an English verse; its token sequence is exactly Psalms 108:13's oracle",
+      "translation": "Through God we shall do valiantly, and He will trample down our enemies."
+    },
+    {
+      "target": "2 Samuel 19:43",
+      "id": "d48ed42e-5d93-4177-9c28-bae91d659faa",
+      "from": "2 Samuel 19:44",
+      "reason": "2 Samuel 19:44 is not an English verse; its token sequence is exactly 2 Samuel 19:43's oracle",
+      "translation": "And the men of Israel answered the men of Judah and said, \"We have ten shares in the king, and also in David we have more than you. Why then have you despised us? Was not our word the first to bring back our king?\" But the words of the men of Judah were fiercer than the words of the men of Israel."
+    },
+    {
+      "target": "Deuteronomy 13:18",
+      "id": "13b78b6a-564c-46f8-b23f-1e1a5a45960f",
+      "from": "Deuteronomy 13:19",
+      "reason": "Deuteronomy 13:19 is not an English verse; its token sequence is exactly Deuteronomy 13:18's oracle",
+      "translation": "For when you listen to the voice of the LORD your God, to keep all His commandments which I am commanding you today, to do what is right in the eyes of the LORD your God."
+    },
+    {
+      "target": "Exodus 22:1",
+      "id": "2486d573-6aef-4ae6-8313-2bc193d01869",
+      "from": "Exodus 21:37",
+      "reason": "Exodus 21:37 is not an English verse; its token sequence is exactly Exodus 22:1's oracle",
+      "translation": "If a man steals an ox or a sheep and slaughters it or sells it, he shall pay five cattle in place of the ox and four sheep in place of the sheep."
+    },
+    {
+      "target": "Hosea 2:22",
+      "id": "b326f578-3566-446b-a286-0800df81d0bc",
+      "from": "Hosea 2:24",
+      "reason": "Hosea 2:24 is not an English verse; its token sequence is exactly Hosea 2:22's oracle",
+      "translation": "And the land will respond with grain, new wine, and oil, and they will respond to Jezreel."
+    },
+    {
+      "target": "Genesis 32:32",
+      "id": "35ad5852-f784-4e8c-90d1-28479dda9a25",
+      "from": "Genesis 32:33",
+      "reason": "Genesis 32:33 is not an English verse; its token sequence is exactly Genesis 32:32's oracle",
+      "translation": "Therefore, the children of Israel do not eat the sinew of the thigh-vein which is upon the hollow of the thigh, unto this day; because he touched the hollow of Jacob's thigh in the sinew of the thigh-vein."
+    },
+    {
+      "target": "1 Chronicles 12:40",
+      "id": "17392ef9-6b6d-4cba-b6b5-0762d81fe288",
+      "from": "1 Chronicles 12:41",
+      "reason": "1 Chronicles 12:41 is not an English verse; its token sequence is exactly 1 Chronicles 12:40's oracle",
+      "translation": "Moreover, those who were near to them—even from Issachar, Zebulun, and Naphtali—were bringing bread on donkeys, camels, mules, and oxen: provisions of fine flour, pressed figs, raisins, wine, oil, cattle, and sheep in abundance, for there was great joy in Israel."
+    },
+    {
+      "target": "Jonah 2:10",
+      "id": "8333dafa-92e6-46e0-bdfd-27d371ba9e02",
+      "from": "Jonah 2:11",
+      "reason": "Jonah 2:11 is not an English verse; its token sequence is exactly Jonah 2:10's oracle",
+      "translation": "And the LORD commanded the fish, and it vomited Jonah out onto the dry land."
+    }
+  ],
+  "skipped": [
+    {
+      "target": "2 Chronicles 14:12",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 69:18",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 46:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 30:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 80:16",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Kings 12:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 22:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Genesis 32:24",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 61:4",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 29:25",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Numbers 30:13",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 29:12",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 29:21",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 23:23",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 68:21",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 44:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 44:4",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 81:10",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 85:8",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Daniel 6:4",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 51:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 4:4",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 21:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "1 Samuel 21:7",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 81:14",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 62:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Hosea 2:17",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 13:13",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Chronicles 14:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Samuel 19:8",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 59:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 19:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Chronicles 2:13",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 31:22",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Ecclesiastes 5:15",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 89:14",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 5:4",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 18:41",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 84:4",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "1 Samuel 24:7",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 65:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Exodus 22:15",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 108:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Hosea 2:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 55:7",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Hosea 14:4",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 83:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Chronicles 2:15",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 56:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 34:12",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 22:19",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Micah 5:11",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Nehemiah 10:32",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "1 Samuel 24:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Isaiah 64:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 38:17",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 69:7",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 68:30",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Nahum 2:1",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 9:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 23:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 45:12",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 55:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Exodus 22:28",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 38:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Hosea 2:21",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 7:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "1 Samuel 21:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 19:12",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 55:20",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Hosea 2:1",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Hosea 2:14",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 83:10",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "1 Samuel 24:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 31:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 18:8",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 23:11",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Jonah 2:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Numbers 30:15",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 44:11",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 64:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 58:8",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Genesis 32:8",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 40:7",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Daniel 6:11",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 31:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 29:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 68:11",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 69:35",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Samuel 19:27",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Isaiah 9:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 13:10",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 31:20",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 60:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 29:17",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Samuel 19:39",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 88:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Ecclesiastes 5:17",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Isaiah 64:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 39:8",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 29:28",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 69:14",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Daniel 6:17",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Jeremiah 9:8",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Kings 12:15",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 68:18",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Exodus 22:24",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 7:14",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Hosea 12:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 18:21",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 23:17",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 89:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "1 Samuel 24:14",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Samuel 19:30",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 64:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Hosea 2:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Hosea 12:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 80:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 18:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Hosea 12:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 21:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Daniel 6:21",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Daniel 6:25",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 80:7",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 56:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Chronicles 2:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Genesis 32:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 23:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 102:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 34:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 57:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 58:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 6:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 51:14",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 80:18",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 81:12",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "1 Samuel 24:20",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 18:31",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 102:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 140:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 49:15",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 63:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 18:45",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 89:29",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Chronicles 2:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Chronicles 2:17",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 84:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 3:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 83:13",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Samuel 19:20",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Ecclesiastes 5:11",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "1 Samuel 21:10",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Samuel 19:24",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "1 Chronicles 12:19",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 13:16",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 55:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 42:4",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 89:23",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 63:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 22:3",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 47:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 45:15",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 23:4",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Hosea 14:7",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 18:36",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 22:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 13:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 12:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 9:11",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 89:12",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 46:8",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Deuteronomy 23:15",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Genesis 32:26",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 60:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Isaiah 9:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 56:8",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 52:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 56:10",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Numbers 30:9",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 142:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 68:15",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 18:25",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Daniel 6:7",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 18:48",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 75:2",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Jeremiah 9:12",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Numbers 30:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Genesis 32:6",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Hosea 2:10",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 31:10",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 49:19",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "2 Samuel 19:14",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 20:5",
+      "why": "no unreachable-key copy of the verse"
+    },
+    {
+      "target": "Psalms 4:2",
+      "why": "no unreachable-key copy of the verse"
+    }
+  ]
+}

@@ -1,0 +1,4247 @@
+{
+  "generated_at": "2026-11-18T03:01:07.166Z",
+  "rows_in_table": 31121,
+  "audited_references": 293,
+  "checked": 293,
+  "chained_moves_checked": 6,
+  "failures": 0,
+  "failure_list": [],
+  "empty_references": 193,
+  "empty": [
+    {
+      "reference": "2 Chronicles 14:12",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 69:18",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 46:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 30:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 80:16",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "2 Kings 12:6",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 22:9",
+      "action": "move"
+    },
+    {
+      "reference": "Genesis 32:24",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 61:4",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Deuteronomy 29:25",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Numbers 30:13",
+      "action": "move"
+    },
+    {
+      "reference": "Deuteronomy 29:12",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Deuteronomy 29:21",
+      "action": "move"
+    },
+    {
+      "reference": "Deuteronomy 23:23",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 68:21",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 44:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 44:4",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 81:10",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 85:8",
+      "action": "move"
+    },
+    {
+      "reference": "Daniel 6:4",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 51:6",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 4:4",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 21:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "1 Samuel 21:7",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 81:14",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 62:9",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Hosea 2:17",
+      "action": "move"
+    },
+    {
+      "reference": "Deuteronomy 13:13",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "2 Chronicles 14:5",
+      "action": "move"
+    },
+    {
+      "reference": "2 Samuel 19:8",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 59:9",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 19:5",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "2 Chronicles 2:13",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 31:22",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Ecclesiastes 5:15",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 89:14",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 5:4",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 18:41",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 84:4",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "1 Samuel 24:7",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 65:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Exodus 22:15",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 108:9",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Hosea 2:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 55:7",
+      "action": "move"
+    },
+    {
+      "reference": "Hosea 14:4",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 83:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "2 Chronicles 2:15",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 56:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 34:12",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 22:19",
+      "action": "move"
+    },
+    {
+      "reference": "Micah 5:11",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Nehemiah 10:32",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "1 Samuel 24:5",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Isaiah 64:3",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 38:17",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 69:7",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 68:30",
+      "action": "move"
+    },
+    {
+      "reference": "Nahum 2:1",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 9:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Deuteronomy 23:6",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 45:12",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 55:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Exodus 22:28",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 38:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Hosea 2:21",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 7:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "1 Samuel 21:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 19:12",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 55:20",
+      "action": "move"
+    },
+    {
+      "reference": "Hosea 2:1",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Hosea 2:14",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 83:10",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "1 Samuel 24:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 31:3",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 18:8",
+      "action": "move"
+    },
+    {
+      "reference": "Deuteronomy 23:11",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Jonah 2:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Numbers 30:15",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 44:11",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 64:6",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 58:8",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Genesis 32:8",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 40:7",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Daniel 6:11",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 31:5",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Deuteronomy 29:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 68:11",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 69:35",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "2 Samuel 19:27",
+      "action": "move"
+    },
+    {
+      "reference": "Isaiah 9:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Deuteronomy 13:10",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 31:20",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 60:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Deuteronomy 29:17",
+      "action": "move"
+    },
+    {
+      "reference": "2 Samuel 19:39",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 88:9",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Ecclesiastes 5:17",
+      "action": "move"
+    },
+    {
+      "reference": "Isaiah 64:6",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 39:8",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Deuteronomy 29:28",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 69:14",
+      "action": "move"
+    },
+    {
+      "reference": "Daniel 6:17",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Jeremiah 9:8",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "2 Kings 12:15",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 68:18",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Exodus 22:24",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 7:14",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Hosea 12:5",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 18:21",
+      "action": "move"
+    },
+    {
+      "reference": "Deuteronomy 23:17",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 89:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "1 Samuel 24:14",
+      "action": "move"
+    },
+    {
+      "reference": "2 Samuel 19:30",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 64:9",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Hosea 2:9",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Hosea 12:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 80:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 18:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Hosea 12:9",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 21:5",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Daniel 6:21",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Daniel 6:25",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 80:7",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 56:5",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "2 Chronicles 2:5",
+      "action": "move"
+    },
+    {
+      "reference": "Genesis 32:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Deuteronomy 23:9",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 102:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 34:9",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 57:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 58:5",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 6:6",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 51:14",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 80:18",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 81:12",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "1 Samuel 24:20",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 18:31",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 102:9",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 140:6",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 49:15",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 63:9",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 18:45",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 89:29",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "2 Chronicles 2:2",
+      "action": "move"
+    },
+    {
+      "reference": "2 Chronicles 2:17",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 84:6",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 3:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 83:13",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "2 Samuel 19:20",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Ecclesiastes 5:11",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "1 Samuel 21:10",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "2 Samuel 19:24",
+      "action": "move"
+    },
+    {
+      "reference": "1 Chronicles 12:19",
+      "action": "move"
+    },
+    {
+      "reference": "Deuteronomy 13:16",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 55:9",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 42:4",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 89:23",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 63:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 22:3",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 47:5",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 45:15",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Deuteronomy 23:4",
+      "action": "move"
+    },
+    {
+      "reference": "Hosea 14:7",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 18:36",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 22:6",
+      "action": "move"
+    },
+    {
+      "reference": "Deuteronomy 13:6",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 12:6",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 9:11",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 89:12",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 46:8",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Deuteronomy 23:15",
+      "action": "move"
+    },
+    {
+      "reference": "Genesis 32:26",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 60:9",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Isaiah 9:5",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 56:8",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 56:10",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Numbers 30:9",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 142:5",
+      "action": "move"
+    },
+    {
+      "reference": "Psalms 68:15",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 18:25",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Daniel 6:7",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 18:48",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 75:2",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Jeremiah 9:12",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Numbers 30:6",
+      "action": "move"
+    },
+    {
+      "reference": "Genesis 32:6",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Hosea 2:10",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 31:10",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 49:19",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "2 Samuel 19:14",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 20:5",
+      "action": "delete-duplicate"
+    },
+    {
+      "reference": "Psalms 4:2",
+      "action": "delete-duplicate"
+    }
+  ],
+  "warnings": 3,
+  "warning_list": [
+    {
+      "reference": "Deuteronomy 23:22",
+      "why": "English glosses only 0 of its own verse"
+    },
+    {
+      "reference": "Psalms 108:13",
+      "why": "English glosses only 0.333 of its own verse"
+    },
+    {
+      "reference": "Psalms 22:5",
+      "why": "English glosses only 0.333 of its own verse"
+    }
+  ],
+  "deletes": {
+    "planned": 308,
+    "still_present": 0,
+    "still_present_ids": [],
+    "distinct_homes": 306,
+    "homes_without_a_row_now": 0,
+    "homes_without_a_row": []
+  },
+  "chained": [
+    {
+      "reference": "Ezekiel 21:19",
+      "kind": "chained",
+      "from": "Ezekiel 21:24",
+      "source": "exact",
+      "rows": 1,
+      "id": "3cc5cb4b-8af0-4942-8121-514d9784cd26",
+      "translation": "And you, son of man, set two ways for the sword of the king of Babylon to come; from one land both shall go forth, and mark a hand at the head of the way to the city; mark it."
+    },
+    {
+      "reference": "Daniel 4:18",
+      "kind": "chained",
+      "from": "Daniel 4:15",
+      "source": "exact",
+      "rows": 1,
+      "id": "5b1db178-9709-4bae-98ac-e3f0cd915118",
+      "translation": "This dream I, King Nebuchadnezzar, have seen. Now you, Belteshazzar, declare its interpretation, because all the wise men of my kingdom are not able to make known to me the interpretation; but you are able, for the spirit of the holy gods is in you."
+    },
+    {
+      "reference": "1 Kings 5:4",
+      "kind": "chained",
+      "from": "1 Kings 5:18",
+      "source": "exact",
+      "rows": 1,
+      "id": "7fe80900-76db-498f-96d7-e517e49ff669",
+      "translation": "Now the LORD my God has given rest on every side; there is no adversary and no misfortune."
+    },
+    {
+      "reference": "Daniel 4:32",
+      "kind": "chained",
+      "from": "Daniel 4:29",
+      "source": "exact",
+      "rows": 1,
+      "id": "d39021bd-e620-4714-ba10-af70585878a6",
+      "translation": "And you will be driven away from mankind, and your dwelling will be with the beasts of the field. You will eat grass like oxen, and seven times will pass over you, until you know that the Most High rules in the kingdom of men and gives it to whomever He chooses."
+    },
+    {
+      "reference": "Daniel 4:33",
+      "kind": "chained",
+      "from": "Daniel 4:30",
+      "source": "exact",
+      "rows": 1,
+      "id": "d9b7018e-10bf-47a9-9bb4-5b2b91d7eb61",
+      "translation": "At that very moment the word was fulfilled concerning Nebuchadnezzar: he was driven away from mankind and ate grass like oxen, and his body was wet with the dew of heaven until his hair had grown like eagles' feathers and his nails like birds' claws."
+    },
+    {
+      "reference": "Daniel 4:9",
+      "kind": "chained",
+      "from": "Daniel 4:6",
+      "source": "exact",
+      "rows": 1,
+      "id": "f260fb3a-d7a1-40c0-b656-6132fc9eb778",
+      "translation": "Belteshazzar, the chief of the magicians, whom I know possesses the spirit of the holy gods and that no mystery troubles him, tell me the visions of my dream that I saw and its interpretation."
+    }
+  ],
+  "regenerated": [
+    {
+      "reference": "Psalms 44:6",
+      "id": "c99dfb28-bdd7-4fd7-9d71-5702442e277f",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 2,
+      "distinctive_own_words": 60,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 60,
+      "overrun": false,
+      "provenance": {
+        "source_text_hash": true,
+        "prompt_version": true,
+        "report_origin": "generated",
+        "needs_regeneration_cleared": true
+      },
+      "translation": "For I will not trust in my bow, and my sword will not save me.",
+      "updated_at": "2026-11-18T02:34:56.983+00:00"
+    },
+    {
+      "reference": "Exodus 34:6",
+      "id": "0ea8776f-0813-4e73-be4c-9d0c4b9fded0",
+      "source": "exact",
+      "stored_tokens": 15,
+      "oracle_tokens": 15,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 6,
+      "distinctive_own_words": 239,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 451,
+      "overrun": false,
+      "provenance": {
+        "source_text_hash": true,
+        "prompt_version": true,
+        "report_origin": "generated",
+        "needs_regeneration_cleared": true
+      },
+      "translation": "And the LORD passed before him and proclaimed, \"The LORD, the LORD, a God compassionate and gracious, slow to anger, and abounding in steadfast love and faithfulness.\"",
+      "updated_at": "2026-11-18T02:35:06.676+00:00"
+    }
+  ],
+  "references": [
+    {
+      "reference": "Micah 5:1",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 14,
+      "oracle_tokens": 14,
+      "gloss": 0.714,
+      "next_gloss": 0.235,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 7,
+      "distinctive_own_words": 415,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 432,
+      "overrun": false,
+      "rows": 1,
+      "id": "b3da4587-9748-489f-b216-55dbcbac85cc",
+      "translation": "Now, O daughter of troops, gather yourself in troops! A siege has been set against us. With a rod they strike the judge of Israel on the cheek.",
+      "updated_at": "2025-11-17T05:00:18.242+00:00"
+    },
+    {
+      "reference": "2 Chronicles 14:12",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 49:14",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 14,
+      "oracle_tokens": 14,
+      "gloss": 0.833,
+      "next_gloss": 0.444,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 6,
+      "distinctive_own_words": 165,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 319,
+      "overrun": false,
+      "rows": 1,
+      "id": "a8eef1e8-0d9f-40ee-8e96-83f405b55fe2",
+      "translation": "Like sheep they are appointed to Sheol; Death shall shepherd them, and the upright shall rule over them in the morning. Their form shall be consumed away; Sheol shall be their dwelling no more.",
+      "updated_at": "2025-11-17T04:33:43.529+00:00"
+    },
+    {
+      "reference": "Psalms 30:11",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 8,
+      "oracle_tokens": 8,
+      "gloss": 0.714,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 5,
+      "distinctive_own_words": 130,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 167,
+      "overrun": false,
+      "rows": 1,
+      "id": "f1b09b06-1941-4eca-82e6-60c31d509e0a",
+      "translation": "You have turned my mourning into dancing; you have loosed my sackcloth and girded me with joy.",
+      "updated_at": "2025-11-17T04:32:32.469+00:00"
+    },
+    {
+      "reference": "Psalms 69:18",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 70:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 12,
+      "oracle_tokens": 12,
+      "gloss": 0.636,
+      "next_gloss": 0.636,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "35a34c72-a7e7-4356-a448-dbc32206fa88",
+      "translation": "But as for me, I am afflicted and needy; O God, hasten to my help! You are my deliverer; O LORD, do not delay!",
+      "updated_at": "2025-11-17T04:35:01.08+00:00"
+    },
+    {
+      "reference": "1 Samuel 24:22",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 12,
+      "oracle_tokens": 12,
+      "gloss": 0.5,
+      "next_gloss": 0.5,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "a4acadb8-ee92-40c7-b4c9-702ca2fc022b",
+      "translation": "And David swore to Saul, and Saul went to his house, but David and his men went up to the stronghold.",
+      "updated_at": "2025-11-17T04:15:00.554+00:00"
+    },
+    {
+      "reference": "Psalms 46:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 30:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 56:13",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 12,
+      "oracle_tokens": 12,
+      "gloss": 0.75,
+      "next_gloss": 0.75,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "3e96800a-d78a-4b73-9297-606a336efb96",
+      "translation": "For You have delivered my soul from death; have You not kept my feet from stumbling, that I may walk before God in the light of life?",
+      "updated_at": "2025-11-17T04:34:09.684+00:00"
+    },
+    {
+      "reference": "Psalms 41:9",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 11,
+      "oracle_tokens": 11,
+      "gloss": 0.4,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 359,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 94,
+      "overrun": false,
+      "rows": 1,
+      "id": "4d6226dd-b48b-4f5c-9233-a3446d724ba8",
+      "translation": "Even my close friend, in whom I trusted, who ate my bread, has lifted up his heel against me.",
+      "updated_at": "2025-11-17T04:33:16.202+00:00"
+    },
+    {
+      "reference": "Psalms 80:16",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Kings 12:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 22:9",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Genesis 32:24",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 61:4",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 29:25",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Numbers 30:13",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 29:12",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 29:21",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 23:23",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Samuel 24:12",
+      "kind": "target",
+      "action": "regenerate",
+      "source": "exact",
+      "stored_tokens": 11,
+      "oracle_tokens": 11,
+      "gloss": 0.8,
+      "next_gloss": 0.2,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 125,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 192,
+      "overrun": false,
+      "rows": 1,
+      "id": "be899f00-6ffe-43e1-bc8d-33137b406b34",
+      "translation": "May the LORD judge between me and you, and may the LORD avenge me on you; but my hand shall not be against you.",
+      "updated_at": "2025-11-17T04:14:59.103+00:00"
+    },
+    {
+      "reference": "Psalms 68:21",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 59:17",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 8,
+      "oracle_tokens": 8,
+      "gloss": 0.75,
+      "next_gloss": 0.75,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "c56a26e9-4194-4524-9d2a-4c0a3770b56e",
+      "translation": "My strength, to You I will sing praises, for God is my high refuge, the God of my steadfast covenant love.",
+      "updated_at": "2025-11-17T04:34:20.471+00:00"
+    },
+    {
+      "reference": "Psalms 44:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 18:19",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 6,
+      "oracle_tokens": 6,
+      "gloss": 0.6,
+      "next_gloss": 0.167,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 2,
+      "distinctive_own_words": 248,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 209,
+      "overrun": false,
+      "rows": 1,
+      "id": "cac9a3c5-add1-41a3-9f5f-a041b625532e",
+      "translation": "He brought me out into a broad place; He rescued me because He delighted in me.",
+      "updated_at": "2025-11-17T04:31:48.202+00:00"
+    },
+    {
+      "reference": "Psalms 44:4",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 5:12",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 8,
+      "oracle_tokens": 8,
+      "gloss": 0.625,
+      "next_gloss": 0.625,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "79be7cbf-ce6d-427e-954d-cecd24b44111",
+      "translation": "For You, O LORD, will bless the righteous; with favor You will crown him as with a shield.",
+      "updated_at": "2025-11-17T04:31:06.106+00:00"
+    },
+    {
+      "reference": "Psalms 81:10",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 85:8",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Daniel 6:4",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 85:7",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 6,
+      "oracle_tokens": 6,
+      "gloss": 1,
+      "next_gloss": 0.267,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 5,
+      "distinctive_own_words": 190,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 406,
+      "overrun": false,
+      "rows": 1,
+      "id": "1df09866-a8c1-43f8-8362-dfab8764a85d",
+      "translation": "Cause us to behold, O LORD, Your steadfast covenant love, and grant us Your saving deliverance.",
+      "updated_at": "2025-11-17T04:36:06.169+00:00"
+    },
+    {
+      "reference": "Psalms 40:17",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 12,
+      "oracle_tokens": 12,
+      "gloss": 0.636,
+      "next_gloss": 0.636,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "4363c599-5004-4fbb-a552-4be4af4eb35e",
+      "translation": "But as for me, I am afflicted and needy; may the Lord take thought for my help. You are my deliverer and my God; do not delay.",
+      "updated_at": "2025-11-17T04:33:13.652+00:00"
+    },
+    {
+      "reference": "Numbers 30:8",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 21,
+      "oracle_tokens": 21,
+      "gloss": 0.5,
+      "next_gloss": 0.2,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 8,
+      "distinctive_own_words": 342,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 53,
+      "overrun": false,
+      "rows": 1,
+      "id": "e8b2799c-9fa9-4cc4-ba8f-afbfe871b227",
+      "translation": "But if on the day her husband hears of it, he forbids her and annuls the vow that is upon her, and the utterance of her lips by which she bound her soul, then the LORD will forgive her.",
+      "updated_at": "2025-11-17T04:06:34.939+00:00"
+    },
+    {
+      "reference": "Psalms 22:8",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 8,
+      "oracle_tokens": 8,
+      "gloss": 0.714,
+      "next_gloss": 0.125,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 5,
+      "distinctive_own_words": 136,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 192,
+      "overrun": false,
+      "rows": 1,
+      "id": "110a3355-d761-472f-bd41-79e7a3be29e8",
+      "translation": "Roll your burden upon the LORD, and He will deliver him; He will rescue him, for He delights in him.",
+      "updated_at": "2025-11-17T04:32:04.413+00:00"
+    },
+    {
+      "reference": "Hosea 2:15",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 18,
+      "oracle_tokens": 18,
+      "gloss": 0.706,
+      "next_gloss": 0.273,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 11,
+      "distinctive_own_words": 446,
+      "distinctive_next_hits": 2,
+      "distinctive_next_words": 205,
+      "overrun": false,
+      "rows": 1,
+      "id": "28d053a4-a69c-45ba-adab-dc8c47f5cf46",
+      "translation": "And I will give her vineyards from there, and the Valley of Achor as a door of hope; and she shall respond there as in the days of her youth, and as in the day when she came up out of the land of Egypt.",
+      "updated_at": "2025-11-17T04:58:39.435+00:00"
+    },
+    {
+      "reference": "Numbers 30:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 22,
+      "oracle_tokens": 22,
+      "gloss": 0.619,
+      "next_gloss": 0.462,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 6,
+      "distinctive_own_words": 323,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 141,
+      "overrun": false,
+      "rows": 1,
+      "id": "f1fe572b-b04b-43bd-b98c-a44044f57aa5",
+      "translation": "But if her father forbids her on the day he hears about it, then all her vows and binding obligations which she has imposed upon herself shall not stand; and the LORD will forgive her because her father has forbidden her.",
+      "updated_at": "2025-11-17T04:06:34.951+00:00"
+    },
+    {
+      "reference": "Psalms 51:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 4:4",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 29:18",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 30,
+      "oracle_tokens": 30,
+      "gloss": 0.929,
+      "next_gloss": 0.7,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 13,
+      "distinctive_own_words": 394,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 375,
+      "overrun": false,
+      "rows": 1,
+      "id": "7460ef0c-c0e8-4f55-8c9c-a8301e0f81f6",
+      "translation": "Lest there be among you a man or woman, or clan or tribe, whose heart turns away today from the LORD our God to go serve the gods of those nations; lest there be among you a root bearing poisonous and bitter fruit.",
+      "updated_at": "2025-11-17T04:09:20.663+00:00"
+    },
+    {
+      "reference": "Psalms 21:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 55:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 8,
+      "oracle_tokens": 8,
+      "gloss": 0.571,
+      "next_gloss": 0.5,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 2,
+      "distinctive_own_words": 193,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 122,
+      "overrun": false,
+      "rows": 1,
+      "id": "424a57a5-81c7-427d-9699-e494414f0ebe",
+      "translation": "And I said, 'Oh, that I had wings like a dove! I would fly away and find rest.'",
+      "updated_at": "2025-11-17T04:34:04.761+00:00"
+    },
+    {
+      "reference": "1 Samuel 21:7",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 81:14",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 62:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Hosea 2:17",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 13:13",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Chronicles 2:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 20,
+      "oracle_tokens": 20,
+      "gloss": 0.765,
+      "next_gloss": 0.154,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 7,
+      "distinctive_own_words": 392,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 394,
+      "overrun": false,
+      "rows": 1,
+      "id": "b107fb75-95d9-4618-9023-e4c081909199",
+      "translation": "And Solomon sent to Hiram king of Tyre, saying: 'Just as you dealt with David my father and sent him cedar trees to build a house for his dwelling,'",
+      "updated_at": "2025-11-17T04:23:21.636+00:00"
+    },
+    {
+      "reference": "2 Chronicles 14:5",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Samuel 19:8",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 59:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Samuel 19:38",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 17,
+      "oracle_tokens": 17,
+      "gloss": 0.4,
+      "next_gloss": 0.385,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 5,
+      "distinctive_own_words": 359,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 174,
+      "overrun": false,
+      "rows": 1,
+      "id": "74f4efb6-16c9-4ac2-9fc1-980a70a17b46",
+      "translation": "The king said, 'Let Chimham cross over with me, and I will do what is good in your sight; and whatever you choose for me, I will do.'",
+      "updated_at": "2025-11-17T04:16:53.915+00:00"
+    },
+    {
+      "reference": "Psalms 19:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Chronicles 2:13",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Samuel 19:7",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 29,
+      "oracle_tokens": 29,
+      "gloss": 0.821,
+      "next_gloss": 0.381,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 10,
+      "distinctive_own_words": 597,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 268,
+      "overrun": false,
+      "rows": 1,
+      "id": "31894e55-7eeb-439d-a34a-dfc5374444d9",
+      "translation": "Now therefore, arise and go out, and speak to the heart of your servants; for I swear by the LORD that if you do not go out, not one man will stay with you this night, and this will be worse for you than all the evil that has come upon you from your youth until now.",
+      "updated_at": "2025-11-17T04:16:50.701+00:00"
+    },
+    {
+      "reference": "Psalms 31:22",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Ecclesiastes 5:15",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 63:8",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 6,
+      "oracle_tokens": 6,
+      "gloss": 0.6,
+      "next_gloss": 0.143,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 3,
+      "distinctive_own_words": 151,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 124,
+      "overrun": false,
+      "rows": 1,
+      "id": "aaf2342c-6b56-40d0-a54d-50cf2ef54b56",
+      "translation": "My soul clings to you; your right hand upholds me.",
+      "updated_at": "2025-11-17T04:34:32.599+00:00"
+    },
+    {
+      "reference": "Deuteronomy 23:13",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 14,
+      "oracle_tokens": 14,
+      "gloss": 0.417,
+      "next_gloss": 0.053,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 180,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 549,
+      "overrun": false,
+      "rows": 1,
+      "id": "684eb0f1-59f1-4e89-ac64-f7de1de8a36c",
+      "translation": "You shall have a digging tool among your equipment, and when you relieve yourself outside, you shall dig with it and then cover your excrement.",
+      "updated_at": "2025-11-17T04:08:49.881+00:00"
+    },
+    {
+      "reference": "Psalms 89:14",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 12:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 12,
+      "oracle_tokens": 12,
+      "gloss": 0.727,
+      "next_gloss": 0.1,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 8,
+      "distinctive_own_words": 161,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 149,
+      "overrun": false,
+      "rows": 1,
+      "id": "d971a8b1-aafe-43a0-b89f-b45df64065f8",
+      "translation": "Because of the violence done to the afflicted, because of the groaning of the needy, now I will arise, says the LORD; I will set him in the safety for which he pants.",
+      "updated_at": "2025-11-17T04:31:30.145+00:00"
+    },
+    {
+      "reference": "Psalms 5:4",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 18:41",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 84:4",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Samuel 24:7",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 65:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Exodus 22:15",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 108:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Hosea 2:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 55:7",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Hosea 14:4",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 83:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Chronicles 2:15",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 56:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 34:12",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 22:19",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Hosea 14:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 16,
+      "oracle_tokens": 16,
+      "gloss": 0.714,
+      "next_gloss": 0.714,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "ef919a73-f22f-42ea-a0c6-00616148270f",
+      "translation": "Who is wise and will understand these things? Who is discerning and will know them? For the ways of the LORD are right, and the righteous will walk in them, but transgressors will stumble in them.",
+      "updated_at": "2026-11-17T04:10:34.693+00:00"
+    },
+    {
+      "reference": "Micah 5:11",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Nehemiah 10:32",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Samuel 24:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Isaiah 64:3",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 38:17",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 69:11",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 6,
+      "oracle_tokens": 6,
+      "gloss": 1,
+      "next_gloss": 0.167,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 228,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 123,
+      "overrun": false,
+      "rows": 1,
+      "id": "c7010cb5-6862-4fe6-bcb6-ed49b50f0281",
+      "translation": "I made sackcloth my garment, and I became a byword among them.",
+      "updated_at": "2025-11-17T04:34:54.805+00:00"
+    },
+    {
+      "reference": "Psalms 69:7",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 68:30",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Chronicles 2:7",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 26,
+      "oracle_tokens": 26,
+      "gloss": 0.76,
+      "next_gloss": 0.211,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 17,
+      "distinctive_own_words": 519,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 199,
+      "overrun": false,
+      "rows": 1,
+      "id": "883dcbec-5514-4232-87e9-69d32543acfa",
+      "translation": "Now therefore send me a skilled man to work in gold, silver, bronze, iron, and in purple, crimson, and blue fabrics, and who knows how to engrave engravings, to work with the skilled men who are with me in Judah and in Jerusalem, whom David my father prepared.",
+      "updated_at": "2025-11-17T04:23:22.161+00:00"
+    },
+    {
+      "reference": "Psalms 69:13",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 12,
+      "oracle_tokens": 12,
+      "gloss": 0.818,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 10,
+      "distinctive_own_words": 161,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 124,
+      "overrun": false,
+      "rows": 1,
+      "id": "7b47b7b7-c262-4684-89af-735e9aee2032",
+      "translation": "But as for me, my prayer is to you, O LORD. At an acceptable time, O God, in the abundance of your steadfast love answer me. With your faithful salvation help me.",
+      "updated_at": "2025-11-17T04:34:54.84+00:00"
+    },
+    {
+      "reference": "Nahum 2:1",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 9:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 23:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 45:12",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 55:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 23:22",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "gloss": 0,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 179,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 196,
+      "overrun": false,
+      "rows": 1,
+      "id": "18ce185b-5043-472f-9ff3-df14588e3eaa",
+      "translation": "But if you refrain from making a vow, there will be no sin for you.",
+      "updated_at": "2025-11-17T04:08:50.83+00:00"
+    },
+    {
+      "reference": "Psalms 41:10",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 6,
+      "oracle_tokens": 6,
+      "gloss": 0.4,
+      "next_gloss": 0.222,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 2,
+      "distinctive_own_words": 104,
+      "distinctive_next_hits": 2,
+      "distinctive_next_words": 325,
+      "overrun": false,
+      "rows": 1,
+      "id": "edd429e9-a358-47d5-b0fc-c89ca5bb16df",
+      "translation": "But you, O LORD, be gracious to me and raise me up, that I may repay them.",
+      "updated_at": "2025-11-17T04:33:16.668+00:00"
+    },
+    {
+      "reference": "Exodus 22:28",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 38:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 41:13",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 9,
+      "oracle_tokens": 9,
+      "gloss": 0.889,
+      "next_gloss": 0.889,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "86d00b3b-d2e1-4fd7-bd00-de23868e3cd0",
+      "translation": "Blessed be the LORD, the God of Israel, from everlasting to everlasting. Amen and Amen.",
+      "updated_at": "2025-11-17T04:33:16.677+00:00"
+    },
+    {
+      "reference": "Psalms 108:13",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 6,
+      "oracle_tokens": 6,
+      "gloss": 0.333,
+      "next_gloss": 0.333,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "22913bfa-d0e5-4e36-96c0-a2ea265b613b",
+      "translation": "Through God we shall do valiantly, and He will trample down our enemies.",
+      "updated_at": "2025-11-17T04:34:23.701+00:00"
+    },
+    {
+      "reference": "Hosea 2:21",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 7:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Samuel 21:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 85:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "gloss": 0.5,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 3,
+      "distinctive_own_words": 130,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 225,
+      "overrun": false,
+      "rows": 1,
+      "id": "1eca9aa3-4c8f-4cf4-ac5a-3c6fde239225",
+      "translation": "Will you not revive us again, that your people may rejoice in you?",
+      "updated_at": "2025-11-17T04:36:06.173+00:00"
+    },
+    {
+      "reference": "Psalms 19:12",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Samuel 19:23",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 9,
+      "oracle_tokens": 9,
+      "gloss": 0.5,
+      "next_gloss": 0.12,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 2,
+      "distinctive_own_words": 224,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 598,
+      "overrun": false,
+      "rows": 1,
+      "id": "c286309e-3fd9-428b-83ea-2fb4c813e35b",
+      "translation": "And the king said to Shimei, 'You shall not die.' And the king swore an oath.",
+      "updated_at": "2025-11-17T04:16:52.286+00:00"
+    },
+    {
+      "reference": "Numbers 30:12",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 20,
+      "oracle_tokens": 20,
+      "gloss": 0.684,
+      "next_gloss": 0.727,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 8,
+      "distinctive_own_words": 315,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 53,
+      "overrun": false,
+      "rows": 1,
+      "id": "1459e6de-acdd-4aab-b7eb-8afa96ef31f5",
+      "translation": "But if her husband indeed annuls them on the day he hears them, then every utterance of her lips concerning her vows and her binding obligations of self-denial shall not stand; her husband has annulled them, and the LORD will forgive her.",
+      "updated_at": "2025-11-17T04:06:35.603+00:00"
+    },
+    {
+      "reference": "Psalms 55:20",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Hosea 2:1",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Hosea 2:14",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 83:10",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Samuel 24:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 22:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "gloss": 0.333,
+      "next_gloss": 0.125,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 1,
+      "distinctive_own_words": 155,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 147,
+      "overrun": false,
+      "rows": 1,
+      "id": "d51a6742-9874-4483-9b9e-bfa9dba538f7",
+      "translation": "To You they cried out and were delivered; in You they trusted and were not put to shame.",
+      "updated_at": "2025-11-17T04:32:04.423+00:00"
+    },
+    {
+      "reference": "Psalms 31:3",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 18:8",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 23:11",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Jonah 2:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Numbers 30:15",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 18:30",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 11,
+      "oracle_tokens": 11,
+      "gloss": 0.7,
+      "next_gloss": 0.333,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 206,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 146,
+      "overrun": false,
+      "rows": 1,
+      "id": "a73cc248-7ecc-4313-afa1-a15af19dc420",
+      "translation": "The way of God is perfect; the word of the LORD is proven pure; He is a shield to all who take refuge in Him.",
+      "updated_at": "2025-11-17T04:31:49.678+00:00"
+    },
+    {
+      "reference": "Psalms 44:11",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 64:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 23:14",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 20,
+      "oracle_tokens": 20,
+      "gloss": 0.789,
+      "next_gloss": 0.7,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 9,
+      "distinctive_own_words": 551,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 194,
+      "overrun": false,
+      "rows": 1,
+      "id": "de2bd525-ddeb-4068-992b-bdb583c4fcc6",
+      "translation": "For the LORD your God moves about in the midst of your camp to deliver you and to give your enemies over before you. Therefore your camp must be holy, so that He may not see anything indecent among you and turn away from following you.",
+      "updated_at": "2025-11-17T04:08:49.88+00:00"
+    },
+    {
+      "reference": "Deuteronomy 23:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 16,
+      "oracle_tokens": 16,
+      "gloss": 0.667,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 8,
+      "distinctive_own_words": 103,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 611,
+      "overrun": false,
+      "rows": 1,
+      "id": "d034ab1a-7730-43e2-9b05-c521c615d9c1",
+      "translation": "No Ammonite or Moabite shall enter the assembly of the LORD; not even to the tenth generation shall they ever enter the assembly of the LORD.",
+      "updated_at": "2025-11-17T04:08:48.792+00:00"
+    },
+    {
+      "reference": "Psalms 58:8",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Genesis 32:8",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 40:7",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Daniel 6:11",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 55:19",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 13,
+      "oracle_tokens": 13,
+      "gloss": 0.583,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 6,
+      "distinctive_own_words": 350,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 278,
+      "overrun": false,
+      "rows": 1,
+      "id": "56df3083-eb39-44f0-bd3b-6a59dd6634e4",
+      "translation": "May God hear and answer them—He who sits enthroned from of old, Selah—those who have no changes and do not fear God.",
+      "updated_at": "2025-11-17T04:34:05.762+00:00"
+    },
+    {
+      "reference": "Psalms 31:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 29:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Samuel 19:26",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 19,
+      "oracle_tokens": 19,
+      "gloss": 0.556,
+      "next_gloss": 0.5,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 335,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 205,
+      "overrun": false,
+      "rows": 1,
+      "id": "7218975d-060c-447e-9e9e-2d4b28b73202",
+      "translation": "And he said, 'My lord the king, your servant has deceived me, for your servant said, \"I will saddle the donkey and ride on it and go with the king,\" because your servant is lame.'",
+      "updated_at": "2025-11-17T04:16:52.917+00:00"
+    },
+    {
+      "reference": "Psalms 68:11",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 69:35",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Samuel 19:27",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Isaiah 9:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 13:10",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 31:20",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 60:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 29:17",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Samuel 19:39",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 88:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Ecclesiastes 5:17",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Isaiah 64:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 39:8",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 29:28",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 69:14",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Daniel 6:17",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Jeremiah 9:8",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 41:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 8,
+      "oracle_tokens": 8,
+      "gloss": 0.714,
+      "next_gloss": 0.636,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 2,
+      "distinctive_own_words": 232,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 364,
+      "overrun": false,
+      "rows": 1,
+      "id": "99a7684e-beff-4821-a018-073d82f6194d",
+      "translation": "My enemies speak evil concerning me, saying, 'When will he die, and his name perish?'",
+      "updated_at": "2025-11-17T04:33:16.202+00:00"
+    },
+    {
+      "reference": "Daniel 6:23",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 22,
+      "oracle_tokens": 22,
+      "gloss": 0.524,
+      "next_gloss": 0.111,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 5,
+      "distinctive_own_words": 68,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 77,
+      "overrun": false,
+      "rows": 1,
+      "id": "f2c88464-5e2b-4425-a9ec-747e238d347a",
+      "translation": "Then the king was exceedingly glad concerning him, and commanded that Daniel be taken up out of the den. So Daniel was taken up out of the den, and no manner of hurt was found upon him, because he had trusted in his God.",
+      "updated_at": "2025-11-17T04:58:06.976+00:00"
+    },
+    {
+      "reference": "2 Kings 12:15",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Samuel 19:43",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 32,
+      "oracle_tokens": 32,
+      "gloss": 0.6,
+      "next_gloss": 0.6,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "d48ed42e-5d93-4177-9c28-bae91d659faa",
+      "translation": "And the men of Israel answered the men of Judah and said, \"We have ten shares in the king, and also in David we have more than you. Why then have you despised us? Was not our word the first to bring back our king?\" But the words of the men of Judah were fiercer than the words of the men of Israel.",
+      "updated_at": "2026-11-17T12:51:38.331318+00:00"
+    },
+    {
+      "reference": "2 Chronicles 2:8",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 20,
+      "oracle_tokens": 20,
+      "gloss": 0.789,
+      "next_gloss": 0.4,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 8,
+      "distinctive_own_words": 192,
+      "distinctive_next_hits": 2,
+      "distinctive_next_words": 267,
+      "overrun": false,
+      "rows": 1,
+      "id": "49b78264-b531-4656-81cf-f6ad2d81b823",
+      "translation": "Send me cedar, cypress, and algum timber from Lebanon, for I know that your servants are skilled in cutting the trees of Lebanon; and behold, my servants will work alongside your servants.",
+      "updated_at": "2025-11-17T04:23:22.162+00:00"
+    },
+    {
+      "reference": "Deuteronomy 13:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 12,
+      "oracle_tokens": 12,
+      "gloss": 0.727,
+      "next_gloss": 0.571,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 1,
+      "distinctive_own_words": 256,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 474,
+      "overrun": false,
+      "rows": 1,
+      "id": "72f329fb-8ac4-430e-8ca6-de6a256c6260",
+      "translation": "For you shall surely put him to death; your hand shall be first against him to execute him, and afterward the hand of all the people.",
+      "updated_at": "2025-11-17T04:08:11.98+00:00"
+    },
+    {
+      "reference": "Psalms 68:18",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Chronicles 14:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 16,
+      "oracle_tokens": 16,
+      "gloss": 0.6,
+      "next_gloss": 0.375,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 2,
+      "distinctive_own_words": 102,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 316,
+      "overrun": false,
+      "rows": 1,
+      "id": "3166a3e3-7397-46ed-b160-389b6bb49675",
+      "translation": "And he built fortified cities in Judah, for the land had rest and there was no war against him in those years, because the LORD had given him rest.",
+      "updated_at": "2025-11-17T04:24:11.378+00:00"
+    },
+    {
+      "reference": "Exodus 22:24",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 7:14",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Chronicles 2:6",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 22,
+      "oracle_tokens": 22,
+      "gloss": 0.75,
+      "next_gloss": 0.24,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 6,
+      "distinctive_own_words": 399,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 572,
+      "overrun": false,
+      "rows": 1,
+      "id": "9fa83799-d0c3-419d-84f8-37be79677664",
+      "translation": "Who indeed has sufficient strength to build a house for Him, since the heavens and the highest heavens cannot contain Him? And who am I that I should build a house for Him, except to burn incense before Him?",
+      "updated_at": "2025-11-17T04:23:21.645+00:00"
+    },
+    {
+      "reference": "Psalms 18:7",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 10,
+      "oracle_tokens": 10,
+      "gloss": 0.778,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 5,
+      "distinctive_own_words": 216,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 294,
+      "overrun": false,
+      "rows": 1,
+      "id": "5f9ab971-6e7c-41f9-a78c-9a34628b7352",
+      "translation": "The earth shook and quaked, and the foundations of the mountains trembled and were shaken because He was incensed.",
+      "updated_at": "2025-11-17T04:31:47.065+00:00"
+    },
+    {
+      "reference": "Ecclesiastes 5:18",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 26,
+      "oracle_tokens": 26,
+      "gloss": 0.64,
+      "next_gloss": 0.35,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 8,
+      "distinctive_own_words": 412,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 184,
+      "overrun": false,
+      "rows": 1,
+      "id": "77de72ae-c31c-4d50-8217-76a0d4e0d546",
+      "translation": "Behold, what I have seen as good and beautiful is this: to eat and to drink and to see good in all one's labor with which he toils under the sun during the few days of his life that God has given him, for this is his portion.",
+      "updated_at": "2025-11-17T04:42:50.342+00:00"
+    },
+    {
+      "reference": "Hosea 12:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Exodus 22:29",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 8,
+      "oracle_tokens": 8,
+      "gloss": 0.714,
+      "next_gloss": 0.083,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 167,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 286,
+      "overrun": false,
+      "rows": 1,
+      "id": "4d8786ea-405e-4423-8a8d-396adf82601c",
+      "translation": "You shall not delay to offer the fullness of your harvest and the juice of your winepress. The firstborn of your sons you shall give to Me.",
+      "updated_at": "2025-11-17T04:00:00.976+00:00"
+    },
+    {
+      "reference": "Psalms 81:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 9,
+      "oracle_tokens": 9,
+      "gloss": 0.5,
+      "next_gloss": 0.111,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 3,
+      "distinctive_own_words": 175,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 312,
+      "overrun": false,
+      "rows": 1,
+      "id": "1d5082bd-d254-44cb-92e2-2ac9b2218792",
+      "translation": "There shall be no foreign god among you; nor shall you bow down to any alien deity.",
+      "updated_at": "2025-11-17T04:35:52.035+00:00"
+    },
+    {
+      "reference": "Psalms 18:21",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 23:17",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 13:18",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 18,
+      "oracle_tokens": 18,
+      "gloss": 0.611,
+      "next_gloss": 0.611,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "13b78b6a-564c-46f8-b23f-1e1a5a45960f",
+      "translation": "For when you listen to the voice of the LORD your God, to keep all His commandments which I am commanding you today, to do what is right in the eyes of the LORD your God.",
+      "updated_at": "2025-11-17T04:08:13.014+00:00"
+    },
+    {
+      "reference": "Psalms 89:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Samuel 24:14",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Samuel 19:30",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 64:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 13:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 32,
+      "oracle_tokens": 32,
+      "gloss": 0.742,
+      "next_gloss": 0.444,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 15,
+      "distinctive_own_words": 628,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 352,
+      "overrun": false,
+      "rows": 1,
+      "id": "d7d77832-80fb-49d8-a985-926f8605094e",
+      "translation": "That prophet or that dreamer of dreams shall be put to death, because he has spoken rebellion against the LORD your God, who brought you out of the land of Egypt and redeemed you from the house of slavery, to seduce you from the way in which the LORD your God commanded you to walk. So you shall purge the evil from your midst.",
+      "updated_at": "2025-11-17T04:08:11.981+00:00"
+    },
+    {
+      "reference": "Hosea 2:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Hosea 12:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Isaiah 64:4",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 13,
+      "oracle_tokens": 13,
+      "gloss": 0.5,
+      "next_gloss": 0.077,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 7,
+      "distinctive_own_words": 258,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 255,
+      "overrun": false,
+      "rows": 1,
+      "id": "476f3424-1d4b-4f11-83de-0ac8068f417a",
+      "translation": "From ages past they have not heard, nor have they given ear; no eye has seen a God besides you, who acts for those who wait for him.",
+      "updated_at": "2025-11-17T04:49:58.505+00:00"
+    },
+    {
+      "reference": "Psalms 80:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 18:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 5:11",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 12,
+      "oracle_tokens": 12,
+      "gloss": 0.7,
+      "next_gloss": 0.125,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 6,
+      "distinctive_own_words": 285,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 197,
+      "overrun": false,
+      "rows": 1,
+      "id": "1cd8155e-5f56-4023-a48d-42659427727e",
+      "translation": "But let all who take refuge in You rejoice forever; may You shelter them, and let those who love Your name exult in You.",
+      "updated_at": "2025-11-17T04:31:06.104+00:00"
+    },
+    {
+      "reference": "Psalms 41:6",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 12,
+      "oracle_tokens": 12,
+      "gloss": 0.818,
+      "next_gloss": 0.375,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 7,
+      "distinctive_own_words": 372,
+      "distinctive_next_hits": 2,
+      "distinctive_next_words": 285,
+      "overrun": false,
+      "rows": 1,
+      "id": "ad87cf91-09b3-4230-956b-9498343a84d7",
+      "translation": "And if he comes to see me, he speaks vanity; his heart gathers iniquity to itself; when he goes outside, he speaks it.",
+      "updated_at": "2025-11-17T04:33:16.203+00:00"
+    },
+    {
+      "reference": "Hosea 12:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 21:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Daniel 6:21",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Daniel 6:25",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 80:7",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 56:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 38:16",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 9,
+      "oracle_tokens": 9,
+      "gloss": 0.75,
+      "next_gloss": 0.143,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 5,
+      "distinctive_own_words": 216,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 150,
+      "overrun": false,
+      "rows": 1,
+      "id": "483e9f64-9cb9-4b89-a694-b2aeee8ed740",
+      "translation": "For I said, 'Lest they rejoice over me; when my foot slips, they magnify themselves against me.'",
+      "updated_at": "2025-11-17T04:33:06.314+00:00"
+    },
+    {
+      "reference": "2 Chronicles 2:5",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Genesis 32:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 63:7",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "gloss": 0.667,
+      "next_gloss": 0.2,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 213,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 138,
+      "overrun": false,
+      "rows": 1,
+      "id": "35d97e20-4595-4880-af39-22d2104c8376",
+      "translation": "For You have been my help, and in the shadow of Your wings I sing for joy.",
+      "updated_at": "2025-11-17T04:34:32.597+00:00"
+    },
+    {
+      "reference": "Deuteronomy 23:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 102:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 34:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 57:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 58:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Samuel 21:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 21,
+      "oracle_tokens": 21,
+      "gloss": 0.85,
+      "next_gloss": 0.25,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 7,
+      "distinctive_own_words": 451,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 278,
+      "overrun": false,
+      "rows": 1,
+      "id": "25e41f09-e3ce-4637-ac78-9abf717c9bab",
+      "translation": "So the priest gave him the consecrated bread, for there was no bread there except the Bread of the Presence which had been removed from before the LORD, to be replaced by warm bread on the day it was taken away.",
+      "updated_at": "2025-11-17T04:14:45.725+00:00"
+    },
+    {
+      "reference": "Psalms 6:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 51:14",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 80:18",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 81:12",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Samuel 24:20",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 54:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 8,
+      "oracle_tokens": 8,
+      "gloss": 0.857,
+      "next_gloss": 0.429,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 6,
+      "distinctive_own_words": 151,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 251,
+      "overrun": false,
+      "rows": 1,
+      "id": "5846b643-4ddb-4c51-89de-dff3c23f27f5",
+      "translation": "With a freewill offering I will sacrifice; I will give thanks to Your name, O LORD, for it is good.",
+      "updated_at": "2025-11-17T04:34:01.931+00:00"
+    },
+    {
+      "reference": "Psalms 18:31",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 102:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Exodus 22:1",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 18,
+      "oracle_tokens": 18,
+      "gloss": 0.833,
+      "next_gloss": 0.25,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 7,
+      "distinctive_own_words": 291,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 212,
+      "overrun": false,
+      "rows": 1,
+      "id": "2486d573-6aef-4ae6-8313-2bc193d01869",
+      "translation": "If a man steals an ox or a sheep and slaughters it or sells it, he shall pay five cattle in place of the ox and four sheep in place of the sheep.",
+      "updated_at": "2025-11-17T03:59:56.933+00:00"
+    },
+    {
+      "reference": "Psalms 140:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 68:20",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 8,
+      "oracle_tokens": 8,
+      "gloss": 1,
+      "next_gloss": 0.111,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 5,
+      "distinctive_own_words": 122,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 256,
+      "overrun": false,
+      "rows": 1,
+      "id": "18dd550d-9b41-48a6-8439-949a48b6eadc",
+      "translation": "God is the God of deliverances; and to the Lord YHWH belong escapes from death.",
+      "updated_at": "2025-11-17T04:34:50.104+00:00"
+    },
+    {
+      "reference": "Psalms 49:15",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 63:9",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 18:45",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 41:7",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 9,
+      "oracle_tokens": 9,
+      "gloss": 0.875,
+      "next_gloss": 0.25,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 304,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 186,
+      "overrun": false,
+      "rows": 1,
+      "id": "b3151377-f75d-4c31-9fce-43a9fe615388",
+      "translation": "All who hate me whisper together against me; against me they devise evil.",
+      "updated_at": "2025-11-17T04:33:16.201+00:00"
+    },
+    {
+      "reference": "Psalms 89:29",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Chronicles 2:2",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Chronicles 2:17",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 84:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 41:8",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 9,
+      "oracle_tokens": 9,
+      "gloss": 0.625,
+      "next_gloss": 0.1,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 5,
+      "distinctive_own_words": 139,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 301,
+      "overrun": false,
+      "rows": 1,
+      "id": "0ce9217d-a822-4313-b3f3-612b45462886",
+      "translation": "The word of Belial is firmly established, and he who lies down will not rise again.",
+      "updated_at": "2025-11-17T04:33:16.203+00:00"
+    },
+    {
+      "reference": "Psalms 51:12",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "gloss": 0.833,
+      "next_gloss": 0.167,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 80,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 113,
+      "overrun": false,
+      "rows": 1,
+      "id": "a6605555-04f3-4682-8264-9d16fb6bbf7c",
+      "translation": "Restore to me the joy of Your salvation, and uphold me with a willing spirit.",
+      "updated_at": "2025-11-17T04:33:52.085+00:00"
+    },
+    {
+      "reference": "Psalms 81:16",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 6,
+      "oracle_tokens": 6,
+      "gloss": 0.833,
+      "next_gloss": 0.833,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "ef78579f-be2b-479c-8c2e-85794a87af14",
+      "translation": "And He would feed him with the finest of wheat, and with honey from the rock I would satisfy you.",
+      "updated_at": "2025-11-17T04:35:53.105+00:00"
+    },
+    {
+      "reference": "Psalms 3:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 83:13",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Samuel 19:20",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Samuel 24:13",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 11,
+      "oracle_tokens": 11,
+      "gloss": 0.7,
+      "next_gloss": 0.333,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 6,
+      "distinctive_own_words": 297,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 242,
+      "overrun": false,
+      "rows": 1,
+      "id": "9387c84a-e62f-4f31-87a6-2bfae3ceab02",
+      "translation": "As the ancient proverb says: 'From the wicked comes forth wickedness,' but my hand shall not be against you.",
+      "updated_at": "2025-11-17T04:14:59.083+00:00"
+    },
+    {
+      "reference": "Psalms 19:14",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 10,
+      "oracle_tokens": 10,
+      "gloss": 0.9,
+      "next_gloss": 0.9,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "25ff5ee4-a426-47de-b18b-ccc0ba0bda41",
+      "translation": "May the words of my mouth and the meditation of my heart be acceptable before you, O LORD, my Rock and my Redeemer.",
+      "updated_at": "2025-11-17T04:31:55.764+00:00"
+    },
+    {
+      "reference": "Psalms 142:4",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 12,
+      "oracle_tokens": 12,
+      "gloss": 0.636,
+      "next_gloss": 0.333,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 447,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 208,
+      "overrun": false,
+      "rows": 1,
+      "id": "e9e00942-de89-4dd1-b2c6-1fec8281bb30",
+      "translation": "I look to the right and see—there is no one who acknowledges me; refuge has perished from me; no one cares for my life.",
+      "updated_at": "2025-11-17T04:39:42.867+00:00"
+    },
+    {
+      "reference": "Ecclesiastes 5:11",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Samuel 21:10",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 40:16",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 11,
+      "oracle_tokens": 11,
+      "gloss": 0.8,
+      "next_gloss": 0.091,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 7,
+      "distinctive_own_words": 173,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 214,
+      "overrun": false,
+      "rows": 1,
+      "id": "1f164f85-2d61-4f8e-bf55-42606c0a4ac2",
+      "translation": "May all who seek You rejoice and be glad in You; may those who love Your salvation continually say, 'The LORD be magnified!'",
+      "updated_at": "2025-11-17T04:33:13.654+00:00"
+    },
+    {
+      "reference": "2 Samuel 19:24",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Chronicles 12:19",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 22:18",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "gloss": 1,
+      "next_gloss": 0.143,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 6,
+      "distinctive_own_words": 283,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 88,
+      "overrun": false,
+      "rows": 1,
+      "id": "451efa4e-067c-43a3-94af-80591578fc40",
+      "translation": "They divide my garments among themselves, and for my clothing they cast lots.",
+      "updated_at": "2025-11-17T04:32:05.423+00:00"
+    },
+    {
+      "reference": "Deuteronomy 13:16",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 55:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 42:4",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 69:12",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "gloss": 0.667,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 5,
+      "distinctive_own_words": 132,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 155,
+      "overrun": false,
+      "rows": 1,
+      "id": "4a20b68e-931b-445f-ae16-2578cae4fb13",
+      "translation": "Those who sit at the gate talk about me, and I am the song of the drunkards.",
+      "updated_at": "2025-11-17T04:34:54.793+00:00"
+    },
+    {
+      "reference": "Psalms 89:23",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 63:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Hosea 2:22",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 12,
+      "oracle_tokens": 12,
+      "gloss": 0.5,
+      "next_gloss": 0.071,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 141,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 171,
+      "overrun": false,
+      "rows": 1,
+      "id": "b326f578-3566-446b-a286-0800df81d0bc",
+      "translation": "And the land will respond with grain, new wine, and oil, and they will respond to Jezreel.",
+      "updated_at": "2025-11-17T04:58:39.908+00:00"
+    },
+    {
+      "reference": "Psalms 22:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 44:6",
+      "kind": "target",
+      "action": "regenerate",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "gloss": 0.429,
+      "next_gloss": 0.2,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 2,
+      "distinctive_own_words": 60,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 60,
+      "overrun": false,
+      "rows": 1,
+      "id": "c99dfb28-bdd7-4fd7-9d71-5702442e277f",
+      "translation": "For I will not trust in my bow, and my sword will not save me.",
+      "updated_at": "2026-11-18T02:34:56.983+00:00"
+    },
+    {
+      "reference": "Daniel 6:3",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 20,
+      "oracle_tokens": 20,
+      "gloss": 0.684,
+      "next_gloss": 0.296,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 61,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 51,
+      "overrun": false,
+      "rows": 1,
+      "id": "1e11dcbb-13fc-48c3-9fc8-3b55b4f5ed84",
+      "translation": "Then this Daniel distinguished himself above the chief ministers and satraps because an extraordinary spirit was in him, and the king intended to establish him over the whole kingdom.",
+      "updated_at": "2025-11-17T04:58:04.882+00:00"
+    },
+    {
+      "reference": "Psalms 47:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 18:20",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "gloss": 0.833,
+      "next_gloss": 0.143,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 224,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 139,
+      "overrun": false,
+      "rows": 1,
+      "id": "90c5332e-052d-4dee-b3a2-7828041599f2",
+      "translation": "The LORD has dealt bountifully with me according to my righteousness; according to the cleanness of my hands He has restored me.",
+      "updated_at": "2025-11-17T04:31:48.662+00:00"
+    },
+    {
+      "reference": "Psalms 45:15",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 41:12",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "gloss": 0.667,
+      "next_gloss": 0.222,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 2,
+      "distinctive_own_words": 162,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 155,
+      "overrun": false,
+      "rows": 1,
+      "id": "4e366b65-7e40-450b-bc5a-3250cbf1fd68",
+      "translation": "But as for me, in my integrity You have upheld me and established me to stand before You forever.",
+      "updated_at": "2025-11-17T04:33:16.665+00:00"
+    },
+    {
+      "reference": "Psalms 68:29",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 7,
+      "oracle_tokens": 7,
+      "gloss": 0.667,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 179,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 277,
+      "overrun": false,
+      "rows": 1,
+      "id": "49608d2b-6300-4edc-ab77-4e671153a747",
+      "translation": "From your temple upon Jerusalem, kings will bring tribute.",
+      "updated_at": "2025-11-17T04:34:50.635+00:00"
+    },
+    {
+      "reference": "Deuteronomy 23:4",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Hosea 14:7",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 18:36",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 22:6",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 31:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 12,
+      "oracle_tokens": 12,
+      "gloss": 0.818,
+      "next_gloss": 0.25,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 8,
+      "distinctive_own_words": 356,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 158,
+      "overrun": false,
+      "rows": 1,
+      "id": "5c5cfed3-2c05-435e-bb6b-e56bdd371b5d",
+      "translation": "Incline Your ear to me quickly; rescue me! Be to me a rock of refuge, a fortress-house to save me.",
+      "updated_at": "2025-11-17T04:32:34.464+00:00"
+    },
+    {
+      "reference": "Exodus 22:30",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 13,
+      "oracle_tokens": 13,
+      "gloss": 0.583,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 6,
+      "distinctive_own_words": 312,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 214,
+      "overrun": false,
+      "rows": 1,
+      "id": "8df87dee-4d31-4cac-8a99-78b22754ae60",
+      "translation": "You shall do likewise with your oxen and with your sheep: seven days it shall be with its mother; on the eighth day you shall give it to Me.",
+      "updated_at": "2025-11-17T04:00:00.925+00:00"
+    },
+    {
+      "reference": "Psalms 56:12",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 6,
+      "oracle_tokens": 6,
+      "gloss": 0.8,
+      "next_gloss": 0.083,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 145,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 440,
+      "overrun": false,
+      "rows": 1,
+      "id": "0b500af6-b48a-4a74-a203-958a65fafc32",
+      "translation": "For me, O God, are your vows; I will render thanksgiving offerings.",
+      "updated_at": "2025-11-17T04:34:09.668+00:00"
+    },
+    {
+      "reference": "Deuteronomy 13:6",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 12:6",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 9:11",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Hosea 2:18",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 21,
+      "oracle_tokens": 21,
+      "gloss": 0.7,
+      "next_gloss": 0.143,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 17,
+      "distinctive_own_words": 593,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 146,
+      "overrun": false,
+      "rows": 1,
+      "id": "eea18843-43f9-4440-a3a3-5857dfa8022f",
+      "translation": "And I will cut a covenant on that day with the beast of the field, and with the bird of the heavens, and with the creeping things of the ground; and I will break the bow and the sword and warfare from the earth, and I will make them lie down in security.",
+      "updated_at": "2025-11-17T04:58:39.436+00:00"
+    },
+    {
+      "reference": "Genesis 32:32",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 23,
+      "oracle_tokens": 23,
+      "gloss": 0.696,
+      "next_gloss": 0.696,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "35ad5852-f784-4e8c-90d1-28479dda9a25",
+      "translation": "Therefore, the children of Israel do not eat the sinew of the thigh-vein which is upon the hollow of the thigh, unto this day; because he touched the hollow of Jacob's thigh in the sinew of the thigh-vein.",
+      "updated_at": "2025-11-17T03:56:57.019+00:00"
+    },
+    {
+      "reference": "Psalms 89:12",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 46:8",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 23:15",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Genesis 32:26",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 60:9",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Isaiah 9:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Chronicles 12:18",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 24,
+      "oracle_tokens": 24,
+      "gloss": 0.818,
+      "next_gloss": 0.13,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 9,
+      "distinctive_own_words": 314,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 429,
+      "overrun": false,
+      "rows": 1,
+      "id": "c422cdc7-abd0-458b-b003-0ee41b4fd639",
+      "translation": "Then the Spirit clothed Amasai, chief of the Thirty, saying: 'We are with you, O son of Jesse! Peace, peace, and peace be to you, and peace to your helper, for your God helps you.' So David received them and made them commanders of his troops.",
+      "updated_at": "2025-11-17T04:22:02.757+00:00"
+    },
+    {
+      "reference": "Psalms 56:8",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Samuel 19:29",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 13,
+      "oracle_tokens": 13,
+      "gloss": 0.417,
+      "next_gloss": 0.188,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 3,
+      "distinctive_own_words": 125,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 427,
+      "overrun": false,
+      "rows": 1,
+      "id": "93c5c935-c342-4aa2-8bab-e4798035de93",
+      "translation": "And the king said, 'Why do you continue speaking your words? I have declared: You and Ziba shall divide the field.'",
+      "updated_at": "2025-11-17T04:16:52.918+00:00"
+    },
+    {
+      "reference": "Psalms 52:2",
+      "kind": "superscription",
+      "action": "delete-superscription",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 56:10",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "1 Chronicles 12:40",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 25,
+      "oracle_tokens": 25,
+      "gloss": 0.76,
+      "next_gloss": 0.76,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "17392ef9-6b6d-4cba-b6b5-0762d81fe288",
+      "translation": "Moreover, those who were near to them—even from Issachar, Zebulun, and Naphtali—were bringing bread on donkeys, camels, mules, and oxen: provisions of fine flour, pressed figs, raisins, wine, oil, cattle, and sheep in abundance, for there was great joy in Israel.",
+      "updated_at": "2025-11-17T04:22:05.105+00:00"
+    },
+    {
+      "reference": "Numbers 30:9",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 142:5",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 68:15",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 18:25",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Daniel 6:7",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 18:48",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 41:11",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 10,
+      "oracle_tokens": 10,
+      "gloss": 0.556,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 6,
+      "distinctive_own_words": 312,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 149,
+      "overrun": false,
+      "rows": 1,
+      "id": "cfaa9ff1-2f88-4f08-b4ba-ddda9b9bdd1d",
+      "translation": "By this I have come to know that You delight in me, because my enemy will not shout in triumph over me.",
+      "updated_at": "2025-11-17T04:33:16.684+00:00"
+    },
+    {
+      "reference": "Hosea 2:20",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 6,
+      "oracle_tokens": 6,
+      "gloss": 0.8,
+      "next_gloss": 0.077,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 3,
+      "distinctive_own_words": 31,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 361,
+      "overrun": false,
+      "rows": 1,
+      "id": "c9260be7-8116-41dc-9f83-5a7780e47630",
+      "translation": "And I will betroth you to Me in faithfulness, and you shall know the LORD.",
+      "updated_at": "2025-11-17T04:58:39.904+00:00"
+    },
+    {
+      "reference": "Exodus 22:16",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 13,
+      "oracle_tokens": 13,
+      "gloss": 0.667,
+      "next_gloss": 0.667,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 2,
+      "distinctive_own_words": 270,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 249,
+      "overrun": false,
+      "rows": 1,
+      "id": "3e98d5ee-c5b8-46b4-8b7c-a94929d6d71d",
+      "translation": "If a man seduces a virgin who is not betrothed and lies with her, he must surely pay the bride-price for her to be his wife.",
+      "updated_at": "2025-11-17T03:59:59.401+00:00"
+    },
+    {
+      "reference": "Psalms 75:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Jeremiah 9:12",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 30:12",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 9,
+      "oracle_tokens": 9,
+      "gloss": 0.778,
+      "next_gloss": 0.778,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "a9fa1ce2-0aa5-41ee-970c-39d095c7b2e6",
+      "translation": "So that my glory may sing praise to You and not be silent; O LORD my God, I will give thanks to You forever.",
+      "updated_at": "2025-11-17T04:32:32.468+00:00"
+    },
+    {
+      "reference": "Deuteronomy 29:22",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 23,
+      "oracle_tokens": 23,
+      "gloss": 0.636,
+      "next_gloss": 0.174,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 8,
+      "distinctive_own_words": 389,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 285,
+      "overrun": false,
+      "rows": 1,
+      "id": "18529272-de0d-47b9-9fb9-bb5c12f3783e",
+      "translation": "Then the generation to come, your children who will rise up after you, and the foreigner who comes from a distant land, will see the plagues of that land and the diseases with which the LORD has afflicted it.",
+      "updated_at": "2025-11-17T04:09:21.208+00:00"
+    },
+    {
+      "reference": "Numbers 30:6",
+      "kind": "target",
+      "action": "move",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Genesis 32:6",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Daniel 6:24",
+      "kind": "target",
+      "action": "move",
+      "source": "exact",
+      "stored_tokens": 28,
+      "oracle_tokens": 28,
+      "gloss": 0.444,
+      "next_gloss": 0.143,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 9,
+      "distinctive_own_words": 120,
+      "distinctive_next_hits": 1,
+      "distinctive_next_words": 71,
+      "overrun": false,
+      "rows": 1,
+      "id": "9b8077ff-51c7-459f-a8c5-99079cf35a7b",
+      "translation": "Then King Darius commanded, and those men who had maliciously accused Daniel were brought and cast into the den of lions—they, their children, and their wives—and they had not reached the bottom of the den before the lions overpowered them and crushed all their bones.",
+      "updated_at": "2025-11-17T04:58:06.964+00:00"
+    },
+    {
+      "reference": "Exodus 22:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 9,
+      "oracle_tokens": 9,
+      "gloss": 0.5,
+      "next_gloss": 0,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 4,
+      "distinctive_own_words": 150,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 216,
+      "overrun": false,
+      "rows": 1,
+      "id": "a83a538e-a06b-4742-a19d-459d290c14c2",
+      "translation": "If a thief is found breaking in and is struck so that he dies, there shall be no bloodguilt for him.",
+      "updated_at": "2025-11-17T03:59:58.519+00:00"
+    },
+    {
+      "reference": "Hosea 2:10",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 31:10",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Deuteronomy 29:19",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 21,
+      "oracle_tokens": 21,
+      "gloss": 0.8,
+      "next_gloss": 0.25,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 12,
+      "distinctive_own_words": 389,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 354,
+      "overrun": false,
+      "rows": 1,
+      "id": "21d85200-8614-460d-917d-66c493e6b226",
+      "translation": "And it shall come to pass, when he hears the words of this curse, that he blesses himself in his heart, saying, 'I shall have peace, even though I walk in the stubbornness of my heart,' so that the watered is swept away with the thirsty.",
+      "updated_at": "2025-11-17T04:09:20.673+00:00"
+    },
+    {
+      "reference": "Psalms 49:19",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Samuel 19:14",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "2 Chronicles 14:13",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 22,
+      "oracle_tokens": 22,
+      "gloss": 0.81,
+      "next_gloss": 0.474,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 8,
+      "distinctive_own_words": 536,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 264,
+      "overrun": false,
+      "rows": 1,
+      "id": "00795472-8157-4761-bea1-12961f58692b",
+      "translation": "And Asa and the people who were with him pursued them as far as Gerar, and the Cushites fell until there was no recovery, for they were shattered before the LORD and before His camp; and they carried away very much spoil.",
+      "updated_at": "2025-11-17T04:24:12.341+00:00"
+    },
+    {
+      "reference": "Jonah 2:10",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 8,
+      "oracle_tokens": 8,
+      "gloss": 0.625,
+      "next_gloss": 0.625,
+      "next_same_as_own": true,
+      "distinctive_own_hits": 0,
+      "distinctive_own_words": 0,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 0,
+      "overrun": false,
+      "rows": 1,
+      "id": "8333dafa-92e6-46e0-bdfd-27d371ba9e02",
+      "translation": "And the LORD commanded the fish, and it vomited Jonah out onto the dry land.",
+      "updated_at": "2025-11-17T05:00:00.424+00:00"
+    },
+    {
+      "reference": "Psalms 20:5",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Psalms 4:2",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "rows": 0,
+      "display": null
+    },
+    {
+      "reference": "Exodus 22:25",
+      "kind": "target",
+      "action": "delete-duplicate",
+      "source": "exact",
+      "stored_tokens": 16,
+      "oracle_tokens": 16,
+      "gloss": 0.6,
+      "next_gloss": 0.222,
+      "next_same_as_own": false,
+      "distinctive_own_hits": 9,
+      "distinctive_own_words": 420,
+      "distinctive_next_hits": 0,
+      "distinctive_next_words": 93,
+      "overrun": false,
+      "rows": 1,
+      "id": "85fefb5e-4ae7-43c9-9e20-a24da6cd69b3",
+      "translation": "If you lend money to my people, to the poor among you, you shall not act as a creditor toward them; you shall not charge them interest.",
+      "updated_at": "2025-11-17T04:00:00.394+00:00"
+    }
+  ]
+}

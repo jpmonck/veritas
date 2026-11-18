@@ -1,0 +1,2998 @@
+{
+  "generated_at": "2026-11-18T02:34:24.090Z",
+  "triage": "docs/audits/2026-11-18-neighbouring-verse-triage.json",
+  "resumed": true,
+  "rows_before_this_run": 31121,
+  "rows_after": 31121,
+  "row_delta": 0,
+  "counts": {
+    "deletes_this_run": 0,
+    "deletes_earlier": 308,
+    "deletes_in_293": 0,
+    "moves_this_run": 91,
+    "moves_earlier": 2,
+    "moves_in_293": 75,
+    "regenerations": 2,
+    "refusals": 0
+  },
+  "digests": {
+    "prose_before_this_run": "fdda6b0a2ec3104de5dfce80e69866c8a350bc0f131eecd9e2dbe262a41b9a90",
+    "prose_after": "b195705fd9e9b9e40e8f35bfc61915f2b11510ec7bc7b8939a7ee56d70433663",
+    "metadata_before_this_run": "317b6fef466582641559a2682bb7d8eb8a25d83f84dd37ba8f9909d18612859f",
+    "metadata_after": "317b6fef466582641559a2682bb7d8eb8a25d83f84dd37ba8f9909d18612859f",
+    "prose_before_any_write": "5532ce07b331805499999c3180ee5d23e22b04214296aa4d3e0e91775c9db6ec",
+    "metadata_before_any_write": "27968d17296d76dce2fd3dce61a9c8eca98e41bf5fb8b6a497da1d95298d5ce4"
+  },
+  "blast_radius": {
+    "created": [],
+    "deleted": [],
+    "prose_moved": [
+      "0ce9217d-a822-4313-b3f3-612b45462886",
+      "110a3355-d761-472f-bd41-79e7a3be29e8",
+      "1459e6de-acdd-4aab-b7eb-8afa96ef31f5",
+      "18529272-de0d-47b9-9fb9-bb5c12f3783e",
+      "18ce185b-5043-472f-9ff3-df14588e3eaa",
+      "18dd550d-9b41-48a6-8439-949a48b6eadc",
+      "1cd8155e-5f56-4023-a48d-42659427727e",
+      "1d5082bd-d254-44cb-92e2-2ac9b2218792",
+      "1df09866-a8c1-43f8-8362-dfab8764a85d",
+      "1e11dcbb-13fc-48c3-9fc8-3b55b4f5ed84",
+      "1eca9aa3-4c8f-4cf4-ac5a-3c6fde239225",
+      "1f164f85-2d61-4f8e-bf55-42606c0a4ac2",
+      "21d85200-8614-460d-917d-66c493e6b226",
+      "25e41f09-e3ce-4637-ac78-9abf717c9bab",
+      "25ff5ee4-a426-47de-b18b-ccc0ba0bda41",
+      "28d053a4-a69c-45ba-adab-dc8c47f5cf46",
+      "3166a3e3-7397-46ed-b160-389b6bb49675",
+      "31894e55-7eeb-439d-a34a-dfc5374444d9",
+      "35a34c72-a7e7-4356-a448-dbc32206fa88",
+      "35d97e20-4595-4880-af39-22d2104c8376",
+      "3cc5cb4b-8af0-4942-8121-514d9784cd26",
+      "3e96800a-d78a-4b73-9297-606a336efb96",
+      "3e98d5ee-c5b8-46b4-8b7c-a94929d6d71d",
+      "424a57a5-81c7-427d-9699-e494414f0ebe",
+      "4363c599-5004-4fbb-a552-4be4af4eb35e",
+      "451efa4e-067c-43a3-94af-80591578fc40",
+      "476f3424-1d4b-4f11-83de-0ac8068f417a",
+      "483e9f64-9cb9-4b89-a694-b2aeee8ed740",
+      "49608d2b-6300-4edc-ab77-4e671153a747",
+      "49b78264-b531-4656-81cf-f6ad2d81b823",
+      "4a20b68e-931b-445f-ae16-2578cae4fb13",
+      "4d6226dd-b48b-4f5c-9233-a3446d724ba8",
+      "4d8786ea-405e-4423-8a8d-396adf82601c",
+      "4e366b65-7e40-450b-bc5a-3250cbf1fd68",
+      "56df3083-eb39-44f0-bd3b-6a59dd6634e4",
+      "5846b643-4ddb-4c51-89de-dff3c23f27f5",
+      "5b1db178-9709-4bae-98ac-e3f0cd915118",
+      "5c5cfed3-2c05-435e-bb6b-e56bdd371b5d",
+      "5f9ab971-6e7c-41f9-a78c-9a34628b7352",
+      "684eb0f1-59f1-4e89-ac64-f7de1de8a36c",
+      "7218975d-060c-447e-9e9e-2d4b28b73202",
+      "72f329fb-8ac4-430e-8ca6-de6a256c6260",
+      "7460ef0c-c0e8-4f55-8c9c-a8301e0f81f6",
+      "74f4efb6-16c9-4ac2-9fc1-980a70a17b46",
+      "77de72ae-c31c-4d50-8217-76a0d4e0d546",
+      "79be7cbf-ce6d-427e-954d-cecd24b44111",
+      "7b47b7b7-c262-4684-89af-735e9aee2032",
+      "7fe80900-76db-498f-96d7-e517e49ff669",
+      "85fefb5e-4ae7-43c9-9e20-a24da6cd69b3",
+      "86d00b3b-d2e1-4fd7-bd00-de23868e3cd0",
+      "883dcbec-5514-4232-87e9-69d32543acfa",
+      "8df87dee-4d31-4cac-8a99-78b22754ae60",
+      "90c5332e-052d-4dee-b3a2-7828041599f2",
+      "9387c84a-e62f-4f31-87a6-2bfae3ceab02",
+      "93c5c935-c342-4aa2-8bab-e4798035de93",
+      "99a7684e-beff-4821-a018-073d82f6194d",
+      "9b8077ff-51c7-459f-a8c5-99079cf35a7b",
+      "9fa83799-d0c3-419d-84f8-37be79677664",
+      "a6605555-04f3-4682-8264-9d16fb6bbf7c",
+      "a73cc248-7ecc-4313-afa1-a15af19dc420",
+      "a83a538e-a06b-4742-a19d-459d290c14c2",
+      "a8eef1e8-0d9f-40ee-8e96-83f405b55fe2",
+      "a9fa1ce2-0aa5-41ee-970c-39d095c7b2e6",
+      "aaf2342c-6b56-40d0-a54d-50cf2ef54b56",
+      "ad87cf91-09b3-4230-956b-9498343a84d7",
+      "b107fb75-95d9-4618-9023-e4c081909199",
+      "b3151377-f75d-4c31-9fce-43a9fe615388",
+      "be899f00-6ffe-43e1-bc8d-33137b406b34",
+      "c286309e-3fd9-428b-83ea-2fb4c813e35b",
+      "c422cdc7-abd0-458b-b003-0ee41b4fd639",
+      "c56a26e9-4194-4524-9d2a-4c0a3770b56e",
+      "c7010cb5-6862-4fe6-bcb6-ed49b50f0281",
+      "c9260be7-8116-41dc-9f83-5a7780e47630",
+      "cac9a3c5-add1-41a3-9f5f-a041b625532e",
+      "cfaa9ff1-2f88-4f08-b4ba-ddda9b9bdd1d",
+      "d034ab1a-7730-43e2-9b05-c521c615d9c1",
+      "d39021bd-e620-4714-ba10-af70585878a6",
+      "d51a6742-9874-4483-9b9e-bfa9dba538f7",
+      "d7d77832-80fb-49d8-a985-926f8605094e",
+      "d971a8b1-aafe-43a0-b89f-b45df64065f8",
+      "d9b7018e-10bf-47a9-9bb4-5b2b91d7eb61",
+      "de2bd525-ddeb-4068-992b-bdb583c4fcc6",
+      "e8b2799c-9fa9-4cc4-ba8f-afbfe871b227",
+      "e9e00942-de89-4dd1-b2c6-1fec8281bb30",
+      "edd429e9-a358-47d5-b0fc-c89ca5bb16df",
+      "eea18843-43f9-4440-a3a3-5857dfa8022f",
+      "ef78579f-be2b-479c-8c2e-85794a87af14",
+      "f1b09b06-1941-4eca-82e6-60c31d509e0a",
+      "f1fe572b-b04b-43bd-b98c-a44044f57aa5",
+      "f260fb3a-d7a1-40c0-b656-6132fc9eb778",
+      "f2c88464-5e2b-4425-a9ec-747e238d347a"
+    ],
+    "metadata_moved": [],
+    "unexpected_prose_moves": [],
+    "moves_that_did_not_move": [],
+    "deletes_still_present": [],
+    "moves_whose_prose_changed": []
+  },
+  "spend_usd": 0,
+  "ledger": {
+    "deletes": [],
+    "deletes_applied_in_earlier_run": [
+      {
+        "id": "004c0b3c-f54e-4b99-8c42-88abc647643c",
+        "reference": "Micah 5:1",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Micah 5:2"
+      },
+      {
+        "id": "00cc225c-7b5f-42a0-810d-efdde88159f4",
+        "reference": "Psalms 49:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 49:13"
+      },
+      {
+        "id": "0314656f-a143-4373-97a7-8acf1c96cf0d",
+        "reference": "Psalms 30:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 30:10"
+      },
+      {
+        "id": "04d018fa-cbad-4596-9de0-2ad83db071ce",
+        "reference": "Psalms 69:18",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 69:17"
+      },
+      {
+        "id": "05996929-47d5-4a02-aaeb-43fa30d433e2",
+        "reference": "Psalms 70:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 70:4"
+      },
+      {
+        "id": "05fbd00c-19bb-4bb5-8256-e116c4111441",
+        "reference": "1 Samuel 24:22",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Samuel 24:21"
+      },
+      {
+        "id": "0785c57c-d1f0-4d8c-bb64-6179b7f0ae54",
+        "reference": "Psalms 46:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 46:1"
+      },
+      {
+        "id": "08925f52-668c-4044-a35f-1d61bdb902d5",
+        "reference": "Psalms 30:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 30:1"
+      },
+      {
+        "id": "08b52f56-ac31-41d9-8127-50013ff48c4b",
+        "reference": "Psalms 53:7",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 53:6"
+      },
+      {
+        "id": "0ced926f-ff37-400f-9b32-250524ecd46e",
+        "reference": "Psalms 80:16",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 80:15"
+      },
+      {
+        "id": "0f4f68a8-4891-4a48-86ab-caccc20a131c",
+        "reference": "2 Kings 12:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Kings 12:5"
+      },
+      {
+        "id": "0fc352e4-39e6-486d-acab-2d7119a07480",
+        "reference": "Psalms 49:21",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 49:20"
+      },
+      {
+        "id": "116d2ca4-1a62-4062-993a-acfc440dd219",
+        "reference": "Genesis 32:24",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Genesis 32:23"
+      },
+      {
+        "id": "12184733-dcef-470e-9883-893e1d6a81ff",
+        "reference": "Nehemiah 4:1",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Nehemiah 4:7"
+      },
+      {
+        "id": "1324b49c-7103-4468-93c0-d066770c7ba0",
+        "reference": "Daniel 4:13",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 4:16"
+      },
+      {
+        "id": "13a7dbe3-d4dd-426a-83d2-6d894ec9c4b5",
+        "reference": "Psalms 61:4",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 61:3"
+      },
+      {
+        "id": "13f1f41a-282f-4d89-b217-1ff6c6a9f2b1",
+        "reference": "Deuteronomy 29:25",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 29:26"
+      },
+      {
+        "id": "13f5a223-ee51-49cd-b718-f313b21e994a",
+        "reference": "Psalms 36:13",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 36:12"
+      },
+      {
+        "id": "16f33a6a-2ec1-4673-811a-c0a3c7284e52",
+        "reference": "Psalms 47:10",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 47:9"
+      },
+      {
+        "id": "1726969f-d6d9-4072-a1b1-ee7267d5c958",
+        "reference": "Deuteronomy 29:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 29:13"
+      },
+      {
+        "id": "18978f14-992a-4cfa-b1ac-682e80449325",
+        "reference": "1 Chronicles 6:40",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Chronicles 6:55"
+      },
+      {
+        "id": "18d77fb1-3c29-494c-bd7e-7bdd630d20b5",
+        "reference": "1 Samuel 24:12",
+        "reason": "1 Samuel 24:12: stored Hebrew is MT 24:12 (English 24:11) while the English renders 24:12-24:15; the row at 1 Samuel 24:13 already carries MT 24:13 (English 24:12) with exactly English 24:12 prose, so the chain fills this slot at $0 and the corrupt row is deleted, not regenerated",
+        "home": null
+      },
+      {
+        "id": "1a977635-16ed-4e8e-b63d-325a5bd574ef",
+        "reference": "Psalms 59:17",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 59:16"
+      },
+      {
+        "id": "1b194498-d20a-4f4b-b9f3-02e10eecaacb",
+        "reference": "Psalms 75:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 75:10"
+      },
+      {
+        "id": "1b668543-07ad-44b6-bb23-7302c094d10f",
+        "reference": "Psalms 44:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 44:1"
+      },
+      {
+        "id": "1bff3644-3333-4f9e-b4df-5c7b66b5282e",
+        "reference": "Psalms 18:19",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 18:18"
+      },
+      {
+        "id": "1c8b3687-1e2a-4d7d-ab74-c90558ed2e8e",
+        "reference": "Psalms 44:4",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 44:3"
+      },
+      {
+        "id": "1f37f163-f92c-4a5b-960d-b72043b7ea76",
+        "reference": "Numbers 30:8",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Numbers 30:7"
+      },
+      {
+        "id": "1f4d48f7-5fb8-4202-8a2f-914883e05793",
+        "reference": "Psalms 22:8",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 22:7"
+      },
+      {
+        "id": "1fa15dc3-1689-4415-bc05-5313f8f220d5",
+        "reference": "Hosea 2:15",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 2:13"
+      },
+      {
+        "id": "1fe56905-4867-495c-b670-aa6d3abb5bb9",
+        "reference": "Numbers 30:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Numbers 30:4"
+      },
+      {
+        "id": "2057d05e-0c69-47d1-b733-eb5a3531d236",
+        "reference": "Psalms 51:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 51:4"
+      },
+      {
+        "id": "20613eef-1ee4-4536-b44d-a133d50afa3f",
+        "reference": "Daniel 4:22",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 4:25"
+      },
+      {
+        "id": "216eea85-2fca-415b-aa63-5ef267db688b",
+        "reference": "Psalms 4:4",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 4:3"
+      },
+      {
+        "id": "217ef66a-148d-4adb-bad2-2b0386d88368",
+        "reference": "Psalms 69:37",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 69:36"
+      },
+      {
+        "id": "22a26625-edb3-4316-a654-0a93b840357e",
+        "reference": "Psalms 21:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 21:2"
+      },
+      {
+        "id": "239fc817-dea1-49f1-a991-99d38f45b6dc",
+        "reference": "1 Chronicles 6:39",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Chronicles 6:54"
+      },
+      {
+        "id": "25614720-fae1-41a9-8eff-0bfd5be9fee8",
+        "reference": "Psalms 55:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 55:5"
+      },
+      {
+        "id": "26feb8eb-a435-4d3e-8ad1-bd8f0adb047b",
+        "reference": "Psalms 81:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 81:13"
+      },
+      {
+        "id": "270fb0df-2a12-4531-937e-29cf591461f5",
+        "reference": "Psalms 62:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 62:8"
+      },
+      {
+        "id": "2b250f8f-5330-4a04-82d3-3093e43e14b2",
+        "reference": "Psalms 62:13",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 62:12"
+      },
+      {
+        "id": "2dedefb0-147d-4c29-9e5c-120d9d3e90d0",
+        "reference": "Job 41:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Job 41:11"
+      },
+      {
+        "id": "2fd4d138-32ad-4410-8bad-da2799f9e395",
+        "reference": "Psalms 61:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 61:8"
+      },
+      {
+        "id": "2fe1b848-9275-4d7e-b3df-45ea4232943f",
+        "reference": "Deuteronomy 13:13",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 13:12"
+      },
+      {
+        "id": "2fefb207-a7b1-483c-b105-67defcce02f8",
+        "reference": "Ezekiel 21:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Ezekiel 20:49"
+      },
+      {
+        "id": "3136a816-52db-457b-9858-4ad81b9362b6",
+        "reference": "2 Chronicles 2:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Chronicles 2:4"
+      },
+      {
+        "id": "3286c893-8a56-4ebc-b807-edd58a7590f0",
+        "reference": "Psalms 59:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 59:8"
+      },
+      {
+        "id": "335a3948-919b-42dd-b94f-87519c9bb0fd",
+        "reference": "2 Samuel 19:38",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Samuel 19:37"
+      },
+      {
+        "id": "33c87dbd-801f-48da-abb6-1b6671a29507",
+        "reference": "Psalms 19:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 19:4"
+      },
+      {
+        "id": "3473b4e4-de87-42f3-8be2-e5a38194c614",
+        "reference": "2 Chronicles 2:13",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Chronicles 2:14"
+      },
+      {
+        "id": "34dbc484-0beb-43cb-a751-91fe211fd46e",
+        "reference": "2 Samuel 19:7",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Samuel 19:6"
+      },
+      {
+        "id": "353f2194-24b1-45b4-8c0d-0c53539d5c9c",
+        "reference": "Psalms 31:22",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 31:21"
+      },
+      {
+        "id": "35d8e465-7325-4abc-808e-ef8ba70c6806",
+        "reference": "Ecclesiastes 5:15",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Ecclesiastes 5:16"
+      },
+      {
+        "id": "36cb05f7-d425-4e37-a092-f906acba41a7",
+        "reference": "Deuteronomy 23:13",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 23:12"
+      },
+      {
+        "id": "382c509b-0580-46cb-a555-f5ff2beb95e5",
+        "reference": "Psalms 89:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 89:13"
+      },
+      {
+        "id": "3bc8e1c2-4ceb-4585-b96f-e672de6841e6",
+        "reference": "Psalms 12:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 12:4"
+      },
+      {
+        "id": "3c24a211-09d2-4194-81f6-e4df77c9d6ca",
+        "reference": "Psalms 38:23",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 38:22"
+      },
+      {
+        "id": "3cd7c988-ade6-45ae-a6df-88af939b3bbc",
+        "reference": "Psalms 142:8",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 142:7"
+      },
+      {
+        "id": "3cdeb501-f654-4653-940a-789edc5e8050",
+        "reference": "Psalms 5:4",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 5:3"
+      },
+      {
+        "id": "3d320829-740d-44fa-9ae9-038f9c0b2d49",
+        "reference": "Psalms 18:41",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 18:40"
+      },
+      {
+        "id": "3d79fb4a-2adc-426a-93f8-0f3826a4b8a6",
+        "reference": "Psalms 9:21",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 9:20"
+      },
+      {
+        "id": "3ddd0cda-9fa9-4194-8796-57ae2e75fd0e",
+        "reference": "Psalms 84:4",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 84:3"
+      },
+      {
+        "id": "3e05341a-fd4a-4d55-babb-8b23a3c8749e",
+        "reference": "1 Samuel 24:7",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Samuel 24:6"
+      },
+      {
+        "id": "3e6ab189-8aae-4a86-b48b-85a639d50ac2",
+        "reference": "Psalms 65:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 65:1"
+      },
+      {
+        "id": "3f92b061-965c-4210-b534-d51fcdc74585",
+        "reference": "Nehemiah 4:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Nehemiah 4:8"
+      },
+      {
+        "id": "40e0d310-a86c-421b-9a12-e95b4262f3cc",
+        "reference": "Psalms 108:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 108:8"
+      },
+      {
+        "id": "40e5bce0-21ab-4c35-a2d5-6a7e689477f9",
+        "reference": "Hosea 2:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 1:11"
+      },
+      {
+        "id": "427cefa1-0b02-4406-9482-0c50c4236f06",
+        "reference": "Psalms 102:29",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 102:28"
+      },
+      {
+        "id": "434c7847-0663-4c23-88c7-c5f12e5a8ddf",
+        "reference": "Hosea 14:4",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 14:3"
+      },
+      {
+        "id": "440d093d-9e90-4e90-b592-1250f463de1c",
+        "reference": "Psalms 83:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 83:1"
+      },
+      {
+        "id": "44190226-2924-4c31-9630-d79339dbc16c",
+        "reference": "Psalms 85:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 85:13"
+      },
+      {
+        "id": "442abfab-37eb-440d-bd33-1d5d9b45e0ae",
+        "reference": "2 Chronicles 2:15",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Chronicles 2:16"
+      },
+      {
+        "id": "4465c32e-7e64-4751-a97f-91cc27be08ff",
+        "reference": "1 Chronicles 6:52",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Chronicles 6:67"
+      },
+      {
+        "id": "44c26a9e-f684-4c6f-8811-e2aa43aea6e4",
+        "reference": "Psalms 56:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 56:2"
+      },
+      {
+        "id": "44e6cf98-c955-4680-85ad-f6432beedd57",
+        "reference": "Psalms 34:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 34:11"
+      },
+      {
+        "id": "45ad5c96-72d7-43ce-b33a-b63772b0f1b3",
+        "reference": "Hosea 14:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 14:8"
+      },
+      {
+        "id": "45c909db-0c9b-4cdb-9577-caff03f21bd0",
+        "reference": "Micah 5:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Micah 5:12"
+      },
+      {
+        "id": "46012727-2cc7-4bd6-92c5-724871a6162c",
+        "reference": "Nehemiah 10:32",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Nehemiah 10:31"
+      },
+      {
+        "id": "4717a45b-f817-4a4b-90d6-54a1c596d1ae",
+        "reference": "Psalms 80:20",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 80:19"
+      },
+      {
+        "id": "474e9fcb-3e7e-4e24-94bf-2f97efe2134f",
+        "reference": "1 Samuel 24:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Samuel 24:4"
+      },
+      {
+        "id": "478734d3-f37d-47af-92ce-46bea18e810f",
+        "reference": "Psalms 58:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 58:11"
+      },
+      {
+        "id": "48186a55-c19a-407b-9baa-e45be82064b3",
+        "reference": "Ezekiel 21:32",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Ezekiel 21:27"
+      },
+      {
+        "id": "4858595c-22e8-40a7-9bc5-884ca1db622f",
+        "reference": "Psalms 52:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 52:9"
+      },
+      {
+        "id": "486c349e-0d86-402d-a017-0a23fbeead01",
+        "reference": "Psalms 83:19",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 83:18"
+      },
+      {
+        "id": "492eb81c-cdc9-4564-afd1-05a1803c62bd",
+        "reference": "Psalms 69:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 69:10"
+      },
+      {
+        "id": "49519232-f1bf-4d71-a365-0347192746f5",
+        "reference": "Psalms 69:7",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 69:6"
+      },
+      {
+        "id": "49a8c0c3-f920-4daa-bba5-e87ba0acf46e",
+        "reference": "Leviticus 6:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Leviticus 6:12"
+      },
+      {
+        "id": "4ad8c072-6592-4c40-b632-83c2e67474d6",
+        "reference": "Nahum 2:1",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Nahum 1:15"
+      },
+      {
+        "id": "4af44f52-927b-434f-be71-f2b98e6bd376",
+        "reference": "Psalms 9:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 9:2"
+      },
+      {
+        "id": "4b7bb28c-9ca4-4031-8dcd-e7d1540a9b4d",
+        "reference": "Deuteronomy 23:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 23:5"
+      },
+      {
+        "id": "4c08ddb6-ceea-4b23-9d25-6f4054935ea5",
+        "reference": "Psalms 52:10",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 52:8"
+      },
+      {
+        "id": "4c464220-1ba9-462f-bf25-9cf16feb708c",
+        "reference": "Psalms 45:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 45:11"
+      },
+      {
+        "id": "4c6e635f-023d-435d-86fd-f5f48ff77970",
+        "reference": "Psalms 55:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 55:2"
+      },
+      {
+        "id": "4d0a422f-60ab-43d4-855a-6fa2ef67d497",
+        "reference": "Deuteronomy 23:22",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 23:21"
+      },
+      {
+        "id": "4da7ed7f-77b5-4f59-8262-2d092cd48ffc",
+        "reference": "Psalms 38:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 38:2"
+      },
+      {
+        "id": "4e67a705-2887-4516-b7e7-2ba86159707b",
+        "reference": "Psalms 108:13",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 108:12"
+      },
+      {
+        "id": "5088eea5-5a17-45d8-96c2-6fb92e20bacc",
+        "reference": "Hosea 2:21",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 2:19"
+      },
+      {
+        "id": "5180281c-3372-446e-8c4a-fa774bf6cdb7",
+        "reference": "Psalms 51:20",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 51:18"
+      },
+      {
+        "id": "5180ae86-e46e-4b15-be6c-e924cea3a841",
+        "reference": "Psalms 7:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 7:1"
+      },
+      {
+        "id": "5214b3fd-5ec5-4b90-abd0-543f2a7a1597",
+        "reference": "1 Samuel 21:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Samuel 21:1"
+      },
+      {
+        "id": "52b0c465-c728-4a47-a4de-13eaeb813dda",
+        "reference": "Psalms 85:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 85:5"
+      },
+      {
+        "id": "549bc275-dbf1-45f8-9114-8b0cabf359d5",
+        "reference": "Psalms 19:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 19:11"
+      },
+      {
+        "id": "55392a66-cabd-43f4-ad9d-b2c8519e8304",
+        "reference": "2 Samuel 19:23",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Samuel 19:22"
+      },
+      {
+        "id": "5698b7e2-1dbb-4a84-9a0f-32e911cc4379",
+        "reference": "Numbers 30:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Numbers 30:11"
+      },
+      {
+        "id": "5727ff81-820e-4269-a7ac-c07cd9edcb33",
+        "reference": "Hosea 2:1",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 1:10"
+      },
+      {
+        "id": "572fa0e5-a97b-4943-bfcc-40107a2f4ca2",
+        "reference": "Psalms 8:10",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 8:9"
+      },
+      {
+        "id": "57561eba-b932-48f8-a452-ef3349cce599",
+        "reference": "Hosea 2:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 2:12"
+      },
+      {
+        "id": "57d9a566-e8b3-43ec-82f6-6e573b49a12a",
+        "reference": "Psalms 12:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 12:8"
+      },
+      {
+        "id": "58b483ff-8699-4c60-9712-464762c92355",
+        "reference": "Zechariah 2:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Zechariah 2:5"
+      },
+      {
+        "id": "58f7fd1b-c066-4b8f-90ff-248906e74718",
+        "reference": "Psalms 45:18",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 45:17"
+      },
+      {
+        "id": "5a3c5f98-7c1b-4f13-a9c0-d6680cd69bec",
+        "reference": "Psalms 83:10",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 83:9"
+      },
+      {
+        "id": "5a59deaa-1b55-4017-a213-7404ec1e9297",
+        "reference": "1 Samuel 24:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Samuel 24:1"
+      },
+      {
+        "id": "5a6f3929-0b53-4925-8865-c9c4efe6f4b6",
+        "reference": "Psalms 22:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 22:4"
+      },
+      {
+        "id": "5b117f73-71a3-4734-903f-085266557465",
+        "reference": "Ezekiel 21:19",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Ezekiel 21:14"
+      },
+      {
+        "id": "5b8fd701-d56b-4ab5-a837-2c213fa1f673",
+        "reference": "Daniel 4:4",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 4:7"
+      },
+      {
+        "id": "5d22aa03-7b67-4f1c-b02d-a1bf1d9689c3",
+        "reference": "Psalms 20:10",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 20:9"
+      },
+      {
+        "id": "5f95f2c0-4909-4757-806c-46863d468f08",
+        "reference": "Psalms 6:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 6:10"
+      },
+      {
+        "id": "5fda5d8a-1d1b-4759-bc7c-0d8308556749",
+        "reference": "Deuteronomy 23:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 23:10"
+      },
+      {
+        "id": "613728db-c066-4db9-943f-d70e762545fd",
+        "reference": "Psalms 7:18",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 7:17"
+      },
+      {
+        "id": "61fb364f-e543-483d-9776-4468e8d4fa63",
+        "reference": "Jonah 2:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Jonah 2:2"
+      },
+      {
+        "id": "622f9d35-2331-4ace-b3cc-b14ff09709fe",
+        "reference": "Numbers 30:15",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Numbers 30:14"
+      },
+      {
+        "id": "62d4c253-5808-4f88-ad82-c4e9302c816c",
+        "reference": "Psalms 18:30",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 18:29"
+      },
+      {
+        "id": "62eb1b35-8f1e-479d-b85f-f11bb344a836",
+        "reference": "Psalms 44:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 44:10"
+      },
+      {
+        "id": "65940abd-7c57-4fdd-9e6b-6eb99b105daf",
+        "reference": "Daniel 4:18",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 4:21"
+      },
+      {
+        "id": "6659a70e-7ad6-4934-8525-78ed3e7f0908",
+        "reference": "Psalms 60:13",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 60:11"
+      },
+      {
+        "id": "66e21016-3239-4cc8-81c1-8d0fadb44cbe",
+        "reference": "Psalms 64:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 64:5"
+      },
+      {
+        "id": "66f26ace-5eef-4de8-846e-c542585775b3",
+        "reference": "Ezekiel 21:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Ezekiel 20:47"
+      },
+      {
+        "id": "66f32498-153a-41da-a0c8-6b95a10126fd",
+        "reference": "Daniel 4:32",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 4:35"
+      },
+      {
+        "id": "67a71637-89c1-4398-bfdf-d7804c44b165",
+        "reference": "Psalms 46:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 46:11"
+      },
+      {
+        "id": "6938be86-30ba-48df-9c10-ffc869304070",
+        "reference": "Deuteronomy 23:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 23:2"
+      },
+      {
+        "id": "695b935a-4bc2-49b6-82c7-a49212246f6a",
+        "reference": "Psalms 58:8",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 58:7"
+      },
+      {
+        "id": "6a464190-f4d0-433a-b876-166fef04a58c",
+        "reference": "Genesis 32:8",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Genesis 32:7"
+      },
+      {
+        "id": "6a6ab9a0-c7d4-4521-a101-eec0a42248bc",
+        "reference": "Zechariah 2:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Zechariah 1:19"
+      },
+      {
+        "id": "6adf5026-efa3-4166-a291-1940999bbcf1",
+        "reference": "Psalms 40:7",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 40:6"
+      },
+      {
+        "id": "6b190cb5-6878-41fe-983e-8672297fe24d",
+        "reference": "Daniel 6:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 6:10"
+      },
+      {
+        "id": "6d10a00c-d827-4ea7-83e9-b6017f866e87",
+        "reference": "Psalms 55:19",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 55:18"
+      },
+      {
+        "id": "6d27abd1-96cf-4dec-a4c0-771bbca3868c",
+        "reference": "Psalms 31:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 31:4"
+      },
+      {
+        "id": "6df68798-5feb-473c-a421-9ba30a04eabc",
+        "reference": "Deuteronomy 29:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 29:4"
+      },
+      {
+        "id": "6e4ecc1a-7e66-4917-9d2c-968c88d7107c",
+        "reference": "2 Samuel 19:26",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Samuel 19:25"
+      },
+      {
+        "id": "6f77e51f-e41f-488d-8335-a5e826e365c5",
+        "reference": "Nehemiah 4:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Nehemiah 4:15"
+      },
+      {
+        "id": "6ff22018-27ba-41bf-99de-779699ce53c1",
+        "reference": "Psalms 68:36",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 68:35"
+      },
+      {
+        "id": "7041f941-e893-4b20-a9a6-f9a79957b058",
+        "reference": "Psalms 68:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 68:10"
+      },
+      {
+        "id": "711b27e4-e87b-4bc7-9e57-9f74a489562f",
+        "reference": "Psalms 69:35",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 69:34"
+      },
+      {
+        "id": "71e8e2a0-bd18-4f27-8ef7-71a33e08f190",
+        "reference": "1 Kings 5:4",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Kings 4:24"
+      },
+      {
+        "id": "728d732a-1426-4f0d-829a-b54a4c3b29f3",
+        "reference": "Isaiah 9:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Isaiah 9:4"
+      },
+      {
+        "id": "72f6b225-c9ab-4a97-bd47-3ea3ad8791d5",
+        "reference": "Psalms 31:20",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 31:19"
+      },
+      {
+        "id": "742de709-82e3-40db-8c3a-2288ddf99473",
+        "reference": "Psalms 60:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 60:1"
+      },
+      {
+        "id": "7582618a-14e5-46ab-8acc-9c4b3c378a8e",
+        "reference": "Psalms 88:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 88:8"
+      },
+      {
+        "id": "77c788b6-87f4-4e95-b45d-c8ff27cff04e",
+        "reference": "Psalms 31:25",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 31:24"
+      },
+      {
+        "id": "7950b6db-40e8-47ae-bb65-27fc3b42900f",
+        "reference": "Isaiah 64:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Isaiah 64:7"
+      },
+      {
+        "id": "796ebff9-62e3-4a63-baec-32c610f6f557",
+        "reference": "Psalms 39:8",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 39:7"
+      },
+      {
+        "id": "7a2ae638-a950-4777-8716-f543a1bb3c7c",
+        "reference": "Psalms 84:13",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 84:12"
+      },
+      {
+        "id": "7af11a90-874b-4092-8bdd-9a7b0885981e",
+        "reference": "Deuteronomy 29:28",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 29:29"
+      },
+      {
+        "id": "7bc83d0a-c069-4754-91ab-2b18242ab187",
+        "reference": "Daniel 6:17",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 6:16"
+      },
+      {
+        "id": "7bee1203-e1dd-4a28-9cfc-a2904b70924e",
+        "reference": "Jeremiah 9:8",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Jeremiah 5:29"
+      },
+      {
+        "id": "7c4ce8f4-79d2-4d02-b315-4f434bb8a268",
+        "reference": "Psalms 41:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 41:4"
+      },
+      {
+        "id": "7c7ce2f4-b5f6-48ad-8bb3-55a052743dff",
+        "reference": "Daniel 6:23",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 6:22"
+      },
+      {
+        "id": "7d60781d-9f83-4b9f-85ab-47618e5cafb8",
+        "reference": "2 Kings 12:15",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Kings 12:14"
+      },
+      {
+        "id": "7dc0341a-6a11-4f63-a8e8-d32bf3fcd5a0",
+        "reference": "2 Samuel 19:43",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Samuel 19:42"
+      },
+      {
+        "id": "7ddbcaa0-4c9f-499a-920d-c7114cbf8596",
+        "reference": "Psalms 55:24",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 55:23"
+      },
+      {
+        "id": "7f16c2d4-2ca0-484f-a0ec-b966e50e58b8",
+        "reference": "2 Chronicles 2:8",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Chronicles 2:9"
+      },
+      {
+        "id": "80ac581b-f8fb-44f3-b069-12b89cc34f7c",
+        "reference": "Deuteronomy 13:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 13:8"
+      },
+      {
+        "id": "823047e7-b989-4ee8-aa69-5e7a7e95f136",
+        "reference": "Psalms 68:18",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 68:17"
+      },
+      {
+        "id": "82c511dc-5ca7-42da-ad6b-c1750f38a6d6",
+        "reference": "Exodus 8:17",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Exodus 8:21"
+      },
+      {
+        "id": "83db8870-b4b0-4bb4-b0e3-291909a7a985",
+        "reference": "2 Chronicles 14:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Chronicles 14:7"
+      },
+      {
+        "id": "85582d90-2598-4ef6-85df-16daec88d2ca",
+        "reference": "Daniel 4:33",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 4:36"
+      },
+      {
+        "id": "86927558-81b7-4c5a-bd8c-3542508854c5",
+        "reference": "Psalms 7:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 7:13"
+      },
+      {
+        "id": "88d199c9-0f9f-43a3-a647-5256d96e7893",
+        "reference": "Psalms 67:8",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 67:7"
+      },
+      {
+        "id": "8991b5a6-72f1-48db-b0cb-c8c3a317cd0a",
+        "reference": "Psalms 18:7",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 18:6"
+      },
+      {
+        "id": "8a865bf3-a9cc-4b62-8f50-66ce5df57070",
+        "reference": "Ecclesiastes 5:18",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Ecclesiastes 5:19"
+      },
+      {
+        "id": "8d1f9301-d06a-4bc8-ad0e-97566c76c422",
+        "reference": "Hosea 12:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 12:4"
+      },
+      {
+        "id": "8da27b3d-0e93-4d77-bb3c-ea3cadc6c3aa",
+        "reference": "Exodus 8:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Exodus 8:9"
+      },
+      {
+        "id": "8edccd07-3123-4606-bcb4-e99d3cfb9b06",
+        "reference": "Psalms 81:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 81:8"
+      },
+      {
+        "id": "90d45476-4a68-4542-8d61-81f5dd0aea8b",
+        "reference": "Nehemiah 4:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Nehemiah 4:12"
+      },
+      {
+        "id": "913f909b-e3a7-4440-9e4a-f776295a7add",
+        "reference": "Deuteronomy 23:17",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 23:16"
+      },
+      {
+        "id": "91c598dd-29d9-4fd9-ab31-22093674f667",
+        "reference": "Deuteronomy 13:18",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 13:17"
+      },
+      {
+        "id": "91e53434-8d7b-41cf-aa49-2f8e9fa37e1d",
+        "reference": "Psalms 89:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 89:2"
+      },
+      {
+        "id": "9693e9cd-4cb6-455b-aba1-93e49f652cef",
+        "reference": "Psalms 64:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 64:8"
+      },
+      {
+        "id": "97458ed2-f7bd-4414-b18c-d4f49c57d01d",
+        "reference": "Psalms 51:21",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 51:19"
+      },
+      {
+        "id": "9746e53a-f6ed-4473-9e0e-133875022362",
+        "reference": "Deuteronomy 13:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 13:4"
+      },
+      {
+        "id": "97a73956-3f97-4dfa-ae0e-3493a0620db6",
+        "reference": "Hosea 2:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 2:7"
+      },
+      {
+        "id": "97c227a1-e405-4cf2-ab05-dea819f967bf",
+        "reference": "Ezekiel 21:15",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Ezekiel 21:10"
+      },
+      {
+        "id": "97c73a9c-7c43-4f57-a518-017357692f8c",
+        "reference": "Hosea 12:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 12:2"
+      },
+      {
+        "id": "981f9201-2bea-4152-953a-ed55a821ae83",
+        "reference": "Isaiah 64:4",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Isaiah 64:5"
+      },
+      {
+        "id": "984096cc-e322-433a-ab55-089c4a73f127",
+        "reference": "Psalms 80:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 80:2"
+      },
+      {
+        "id": "98ae1281-78ca-487e-9767-19ee5e310c02",
+        "reference": "Psalms 18:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 18:2"
+      },
+      {
+        "id": "98c47110-4068-45de-9a57-e7af13b852c0",
+        "reference": "Psalms 39:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 39:13"
+      },
+      {
+        "id": "98e1bd4c-7475-4965-8b58-480e99c9d97a",
+        "reference": "Psalms 92:16",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 92:15"
+      },
+      {
+        "id": "9978b23c-5bb9-49c3-b6e2-4ed98d629524",
+        "reference": "Psalms 5:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 5:10"
+      },
+      {
+        "id": "9a8e8bc3-571a-474f-81d8-e9321f165fa8",
+        "reference": "Hosea 12:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 12:8"
+      },
+      {
+        "id": "9b1bc7fc-470d-43d4-9217-4bfaea7bc73c",
+        "reference": "Psalms 21:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 21:4"
+      },
+      {
+        "id": "9b2e1541-f567-463a-93af-a4277962a5e6",
+        "reference": "Daniel 6:21",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 6:20"
+      },
+      {
+        "id": "9bae1453-f273-44c9-9be6-677b2f5cab4f",
+        "reference": "Psalms 80:7",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 80:6"
+      },
+      {
+        "id": "9c70c64b-4071-4006-9481-8a26ac0f3274",
+        "reference": "Psalms 56:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 56:4"
+      },
+      {
+        "id": "9cfe593c-618f-41dd-a18d-6970764bb941",
+        "reference": "Psalms 38:16",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 38:15"
+      },
+      {
+        "id": "9d252f5f-b67f-456d-b83e-c11de37171b4",
+        "reference": "Nehemiah 4:16",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Nehemiah 4:22"
+      },
+      {
+        "id": "9ee545a0-9252-4726-b085-5bdda1468bf6",
+        "reference": "Psalms 3:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 3:8"
+      },
+      {
+        "id": "9ef2ecee-fb05-43a8-ba74-27f6b5467802",
+        "reference": "Job 41:20",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Job 41:28"
+      },
+      {
+        "id": "a01e1a99-945d-4bbc-b38b-8e11f75ebb89",
+        "reference": "Genesis 32:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Genesis 32:1"
+      },
+      {
+        "id": "a0d5f38b-0ed0-4237-865f-1aeba6eb061b",
+        "reference": "Psalms 63:7",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 63:6"
+      },
+      {
+        "id": "a0d8990b-e459-400f-9824-31654e7e0a7d",
+        "reference": "Deuteronomy 23:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 23:8"
+      },
+      {
+        "id": "a1ca89e5-cda6-48aa-97ce-57770687c7eb",
+        "reference": "Psalms 102:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 102:2"
+      },
+      {
+        "id": "a22574d4-998e-4ae0-a059-a4d8050355f2",
+        "reference": "Psalms 34:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 34:8"
+      },
+      {
+        "id": "a4921e23-7ead-4db7-bf98-c55c62d15600",
+        "reference": "Psalms 57:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 57:1"
+      },
+      {
+        "id": "a4d9066b-2c80-43cd-958f-e49bde9d170c",
+        "reference": "Psalms 58:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 58:4"
+      },
+      {
+        "id": "a5133c9d-21c4-474c-8339-c088ca7dbaeb",
+        "reference": "1 Samuel 21:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Samuel 21:5"
+      },
+      {
+        "id": "a57a13d2-0b42-40e3-95be-5b374ffcf2fe",
+        "reference": "Psalms 6:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 6:5"
+      },
+      {
+        "id": "a661f1de-505a-4174-8cdb-ce5efe567615",
+        "reference": "Psalms 80:18",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 80:17"
+      },
+      {
+        "id": "a69c4e23-9419-4e13-a09a-866ad2931790",
+        "reference": "Psalms 81:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 81:11"
+      },
+      {
+        "id": "a71a4fc8-d44a-4c32-a6fe-cd65c5193215",
+        "reference": "1 Samuel 24:20",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Samuel 24:19"
+      },
+      {
+        "id": "a720391d-1f04-4e09-9d1e-e70319c2bf6f",
+        "reference": "Psalms 54:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 54:4"
+      },
+      {
+        "id": "a78bb03b-d4cb-4bdb-9e0d-5df1be319ff4",
+        "reference": "Psalms 102:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 102:8"
+      },
+      {
+        "id": "a7a3ab81-1915-4214-95c6-6d6f1e69e0a6",
+        "reference": "Psalms 88:19",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 88:18"
+      },
+      {
+        "id": "a87babe1-7b8a-40af-9f79-049871354409",
+        "reference": "Psalms 89:53",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 89:52"
+      },
+      {
+        "id": "a89ed1bd-e091-4c18-806e-b0b8273c63b6",
+        "reference": "Psalms 140:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 140:5"
+      },
+      {
+        "id": "a8b16d9c-03f0-487a-9afd-1b2faa57de16",
+        "reference": "Psalms 68:20",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 68:19"
+      },
+      {
+        "id": "a93a6ec7-fa23-491a-abe7-5dd596b10f4d",
+        "reference": "Daniel 4:28",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 4:31"
+      },
+      {
+        "id": "ab1c5e01-fc52-4764-aed8-d1e2a940140c",
+        "reference": "Psalms 18:45",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 18:44"
+      },
+      {
+        "id": "ad22348d-b06a-4e63-bde6-a76489a646d9",
+        "reference": "Leviticus 6:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Leviticus 6:18"
+      },
+      {
+        "id": "ad2da7be-4e4c-4eda-8775-891f30d02e3c",
+        "reference": "Psalms 48:15",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 48:14"
+      },
+      {
+        "id": "ade23061-2234-42ab-ae04-f258d61e5c43",
+        "reference": "Psalms 64:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 64:10"
+      },
+      {
+        "id": "b0cb1110-962b-45ed-a965-c51af0778689",
+        "reference": "Psalms 89:29",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 89:28"
+      },
+      {
+        "id": "b1161ceb-6636-44c8-afb9-85be22387416",
+        "reference": "Ezekiel 21:28",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Ezekiel 21:23"
+      },
+      {
+        "id": "b1beaddf-98b2-4923-9b85-7612d9f5a0fc",
+        "reference": "Nehemiah 4:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Nehemiah 4:20"
+      },
+      {
+        "id": "b2150867-1ba3-4498-bd70-ac339ea66026",
+        "reference": "2 Chronicles 2:17",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Chronicles 2:18"
+      },
+      {
+        "id": "b2587375-f225-4553-a6f0-63dad63f250b",
+        "reference": "Psalms 84:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 84:5"
+      },
+      {
+        "id": "b578af5e-a7e6-4ad8-bccc-f610e29c0af3",
+        "reference": "Psalms 22:32",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 22:31"
+      },
+      {
+        "id": "b671628d-b346-40fa-a1f8-987d226c4b1c",
+        "reference": "Psalms 51:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 51:10"
+      },
+      {
+        "id": "b6c2757d-b278-49ea-9b76-7e645172c73b",
+        "reference": "Psalms 81:16",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 81:15"
+      },
+      {
+        "id": "b8a0699f-defb-42ce-84e2-8bf7059acf4a",
+        "reference": "Psalms 3:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 3:2"
+      },
+      {
+        "id": "b9678210-4e2b-4a39-ae4f-569f9285d672",
+        "reference": "Psalms 83:13",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 83:12"
+      },
+      {
+        "id": "baccda2f-4ef2-4f3e-819b-1529201d7dc3",
+        "reference": "Leviticus 6:21",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Leviticus 6:28"
+      },
+      {
+        "id": "bc4b13b8-4d49-4a15-846d-2f08e98a2a69",
+        "reference": "Psalms 76:13",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 76:12"
+      },
+      {
+        "id": "bca865c4-e964-4c3e-b0e8-dae8c7dbbfc7",
+        "reference": "Psalms 63:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 63:11"
+      },
+      {
+        "id": "bd725361-3f06-4023-b2c7-77006097c7ab",
+        "reference": "Psalms 57:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 57:11"
+      },
+      {
+        "id": "bdf4083b-899f-4757-b2ae-23a1049a9879",
+        "reference": "2 Samuel 19:20",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Samuel 19:19"
+      },
+      {
+        "id": "be9c7d71-2a92-42b2-bb04-8a71ca75bd60",
+        "reference": "Psalms 19:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 19:13"
+      },
+      {
+        "id": "be9cacf6-ec04-40eb-8b7d-f58ac11a62c8",
+        "reference": "Psalms 142:4",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 142:3"
+      },
+      {
+        "id": "bf2639c9-1c6a-43fc-bc60-34772b7338e9",
+        "reference": "Ecclesiastes 5:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Ecclesiastes 5:12"
+      },
+      {
+        "id": "bf701353-920b-443f-89c3-90a21452161b",
+        "reference": "1 Samuel 21:10",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Samuel 21:9"
+      },
+      {
+        "id": "bfd9ddac-1cdc-4bb2-a452-4550c2f1433e",
+        "reference": "Psalms 18:51",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 18:50"
+      },
+      {
+        "id": "c05c50e8-25be-45f6-a593-bd931145c3e9",
+        "reference": "Psalms 65:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 65:13"
+      },
+      {
+        "id": "c0ead404-aeab-453e-bf05-f8cd5dc68463",
+        "reference": "Psalms 40:16",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 40:15"
+      },
+      {
+        "id": "c1bd42f7-baa7-4998-afe3-1efee9209d56",
+        "reference": "Zechariah 2:7",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Zechariah 2:3"
+      },
+      {
+        "id": "c3e5687c-58f6-4a4d-a4cf-bf54ab30db23",
+        "reference": "Daniel 4:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 4:8"
+      },
+      {
+        "id": "c4383b9c-0be7-409d-8e45-1d8cb58819ba",
+        "reference": "Psalms 22:18",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 22:17"
+      },
+      {
+        "id": "c5d98670-a492-4fee-93b0-ef85c14db4f4",
+        "reference": "Deuteronomy 13:16",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 13:15"
+      },
+      {
+        "id": "c5f850d2-4b30-4312-bd2d-9daba628676d",
+        "reference": "Psalms 55:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 55:8"
+      },
+      {
+        "id": "c6521fec-9db8-47f8-83bb-11c22e76cf31",
+        "reference": "Psalms 42:4",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 42:3"
+      },
+      {
+        "id": "c7a82329-8920-425d-84cc-045c1a046e95",
+        "reference": "Psalms 89:23",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 89:22"
+      },
+      {
+        "id": "c867abcb-f482-4948-ad61-4dd62b6f05b1",
+        "reference": "Psalms 63:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 63:1"
+      },
+      {
+        "id": "c98fedfe-ec28-416a-935f-eb5979e2dfee",
+        "reference": "Psalms 22:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 22:2"
+      },
+      {
+        "id": "ca664776-20c7-494f-9d24-f98254d036fc",
+        "reference": "Daniel 6:3",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 6:2"
+      },
+      {
+        "id": "caab20e2-5c65-406a-a851-b2785ecd4737",
+        "reference": "Psalms 47:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 47:4"
+      },
+      {
+        "id": "cb8c9020-7ae0-40b0-91fa-f94eeed3ec32",
+        "reference": "Psalms 44:27",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 44:26"
+      },
+      {
+        "id": "cd9578ca-952f-4981-a4c9-77565ae25cf9",
+        "reference": "Psalms 45:15",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 45:14"
+      },
+      {
+        "id": "d0163f74-d07f-4816-ba3e-293a795b41c2",
+        "reference": "Psalms 68:29",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 68:28"
+      },
+      {
+        "id": "d11c3a91-5bad-44be-84cb-531959f70e1a",
+        "reference": "Hosea 14:7",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 14:6"
+      },
+      {
+        "id": "d37d748a-c296-428e-9c53-f29d2827d477",
+        "reference": "Psalms 18:36",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 18:35"
+      },
+      {
+        "id": "d63e3634-7c81-4d58-a587-1ef9728d38e0",
+        "reference": "Psalms 31:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 31:1"
+      },
+      {
+        "id": "d648588f-23ed-46db-b166-cf903724d91c",
+        "reference": "Exodus 22:30",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Exodus 22:31"
+      },
+      {
+        "id": "d7655fcf-baab-4a39-aee8-ab042a2800fb",
+        "reference": "Psalms 56:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 56:11"
+      },
+      {
+        "id": "d8726b05-00ec-4d1c-87ff-8c80e49fd4b2",
+        "reference": "Daniel 4:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 4:12"
+      },
+      {
+        "id": "d984ba92-d684-46e1-a94d-68a5faf5a1eb",
+        "reference": "Daniel 4:23",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 4:26"
+      },
+      {
+        "id": "d9b695f7-e5ba-4577-9634-a0152749ca3e",
+        "reference": "Psalms 9:11",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 9:10"
+      },
+      {
+        "id": "db28471c-0cba-4807-852e-16f126f3487f",
+        "reference": "Hosea 2:18",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 2:16"
+      },
+      {
+        "id": "dc52394f-dfe8-40ce-b52d-a07b85fce039",
+        "reference": "Genesis 32:32",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Genesis 32:31"
+      },
+      {
+        "id": "dccb20d7-19ca-4c4a-bcb9-82b349bb7354",
+        "reference": "Psalms 89:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 89:11"
+      },
+      {
+        "id": "dd2c2398-b2b3-431c-8699-d341f6d0d147",
+        "reference": "Psalms 46:8",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 46:7"
+      },
+      {
+        "id": "de80fe2d-ae40-4ce4-83a4-2611ea5c146c",
+        "reference": "Genesis 32:26",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Genesis 32:25"
+      },
+      {
+        "id": "df16c49f-7674-48c3-890c-085889f96c76",
+        "reference": "Leviticus 6:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Leviticus 6:9"
+      },
+      {
+        "id": "e3b21c9c-cef0-4547-af60-e6c0d56c1391",
+        "reference": "Psalms 60:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 60:7"
+      },
+      {
+        "id": "e3d5c90c-4603-4f68-990b-6dc55b3b8d2d",
+        "reference": "Isaiah 9:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Isaiah 9:6"
+      },
+      {
+        "id": "e40e2858-9881-45ae-9fc5-d77519bbf789",
+        "reference": "1 Chronicles 12:18",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Chronicles 12:17"
+      },
+      {
+        "id": "e5314c9c-59d0-45c0-aa06-15353de87335",
+        "reference": "Zechariah 2:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Zechariah 2:8"
+      },
+      {
+        "id": "e5e18ec7-5c65-4d49-8131-6e6e0a62ead6",
+        "reference": "Psalms 56:8",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 56:7"
+      },
+      {
+        "id": "e6ec94d9-5d39-405a-8e7e-b8bbdbd2a876",
+        "reference": "2 Samuel 19:29",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Samuel 19:28"
+      },
+      {
+        "id": "e70a6ca4-d68e-4ab0-926b-00b15eea63f4",
+        "reference": "Psalms 52:2",
+        "reason": "stored verse is a superscription English prints as an unnumbered heading",
+        "home": null
+      },
+      {
+        "id": "e82f993a-918d-42d0-8c5e-28df98583f8f",
+        "reference": "Psalms 56:10",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 56:9"
+      },
+      {
+        "id": "e84641a9-8af4-49fa-8a1e-e0cc5562700d",
+        "reference": "1 Chronicles 12:40",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "1 Chronicles 12:39"
+      },
+      {
+        "id": "e8acda25-573e-4990-8ea4-0e159015fe8c",
+        "reference": "Numbers 17:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Numbers 16:40"
+      },
+      {
+        "id": "e8ddf97c-5472-41ab-9afe-16c44f039234",
+        "reference": "Psalms 54:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 54:7"
+      },
+      {
+        "id": "e923f948-3ca8-42cb-a9b4-55dc26e08037",
+        "reference": "Daniel 6:29",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 6:28"
+      },
+      {
+        "id": "ea06b62f-5cf0-42bf-be4b-9498e2da4920",
+        "reference": "Psalms 68:15",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 68:14"
+      },
+      {
+        "id": "ea66e45b-7e51-4cf6-8d0b-98315b6096e7",
+        "reference": "Psalms 18:25",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 18:24"
+      },
+      {
+        "id": "eb95bab4-cd59-4029-a081-7e4aeb7752c7",
+        "reference": "Daniel 6:7",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Daniel 6:6"
+      },
+      {
+        "id": "ec056132-1e37-4842-aab8-af86147d7f4d",
+        "reference": "Psalms 18:48",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 18:47"
+      },
+      {
+        "id": "eefe7828-5d12-4d18-ba7f-fdc44502529f",
+        "reference": "Psalms 4:9",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 4:8"
+      },
+      {
+        "id": "ef0a3572-9555-4271-9459-02df79d2fdc2",
+        "reference": "Exodus 22:16",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Exodus 22:17"
+      },
+      {
+        "id": "f124b942-8411-4e41-9bb0-965381e3f5ec",
+        "reference": "Psalms 75:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 75:1"
+      },
+      {
+        "id": "f1a3bb65-0775-470c-a04e-3297b851ac0a",
+        "reference": "Jeremiah 9:12",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Jeremiah 9:13"
+      },
+      {
+        "id": "f1cb9e07-0776-4584-98c1-7632f3ca5bc5",
+        "reference": "Deuteronomy 29:22",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 29:23"
+      },
+      {
+        "id": "f2882087-594b-4be9-b325-cf13331fe445",
+        "reference": "Psalms 34:23",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 34:22"
+      },
+      {
+        "id": "f2938bc0-5a3d-4b77-b9af-24ef4b8cb597",
+        "reference": "Genesis 32:6",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Genesis 32:5"
+      },
+      {
+        "id": "f2aa7014-f74d-4645-9adf-f5e00cc95fd8",
+        "reference": "Psalms 21:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 21:13"
+      },
+      {
+        "id": "f2ea8a18-ab2a-485e-8fd8-f474e88f476e",
+        "reference": "Psalms 140:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 140:13"
+      },
+      {
+        "id": "f7b6f8ba-15d8-47b8-bb29-0e52168609ef",
+        "reference": "Exodus 22:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Exodus 22:3"
+      },
+      {
+        "id": "f7be28b3-93f0-4f47-a5b7-972d5431db88",
+        "reference": "Hosea 2:10",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Hosea 2:8"
+      },
+      {
+        "id": "f866f140-252b-47e0-9b28-de8d310ba25a",
+        "reference": "Psalms 31:10",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 31:9"
+      },
+      {
+        "id": "f993f46a-1f06-4843-82f4-bda9f7393902",
+        "reference": "Deuteronomy 29:19",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Deuteronomy 29:20"
+      },
+      {
+        "id": "fb0e0bfb-321a-4479-8a0a-262ebe5424f1",
+        "reference": "Psalms 49:19",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 49:18"
+      },
+      {
+        "id": "fb4dbca9-5060-4fac-a13e-872a3ea58549",
+        "reference": "Psalms 77:21",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 77:20"
+      },
+      {
+        "id": "fb6f1616-e78a-4d10-bfd8-c2074cf2410f",
+        "reference": "2 Samuel 19:14",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Samuel 19:13"
+      },
+      {
+        "id": "fee6420c-294e-4f5d-8e16-65f1412e84e3",
+        "reference": "2 Chronicles 14:13",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "2 Chronicles 14:14"
+      },
+      {
+        "id": "ff009f43-812a-4fb3-91c0-b6136b035921",
+        "reference": "Jonah 2:10",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Jonah 2:9"
+      },
+      {
+        "id": "ff3ee1ed-7267-4739-9755-b239802a0191",
+        "reference": "Psalms 20:5",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 20:4"
+      },
+      {
+        "id": "ffda6a49-afa5-4d64-8cf7-6e2dfa3268ee",
+        "reference": "Psalms 4:2",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Psalms 4:1"
+      },
+      {
+        "id": "ffee1e08-0d47-460e-92a6-7a56ad144f7e",
+        "reference": "Exodus 22:25",
+        "reason": "prose translates the stored verse, whose correct row already exists",
+        "home": "Exodus 22:26"
+      }
+    ],
+    "moves": [
+      {
+        "id": "110a3355-d761-472f-bd41-79e7a3be29e8",
+        "from": "Psalms 22:9",
+        "to": "Psalms 22:8",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "a18a5f3a40da8123d95cf4e6b46017b7f980d832479a83144ab13fc14ef2e41a",
+        "translation_digest_after": "a18a5f3a40da8123d95cf4e6b46017b7f980d832479a83144ab13fc14ef2e41a",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "1459e6de-acdd-4aab-b7eb-8afa96ef31f5",
+        "from": "Numbers 30:13",
+        "to": "Numbers 30:12",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "acfdf6199594b8a245b05481f516e47883398a003ad3ee877d93ced5fcf4c175",
+        "translation_digest_after": "acfdf6199594b8a245b05481f516e47883398a003ad3ee877d93ced5fcf4c175",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "18529272-de0d-47b9-9fb9-bb5c12f3783e",
+        "from": "Deuteronomy 29:21",
+        "to": "Deuteronomy 29:22",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "5471e73052054f5d8923c95d6af7f82f54e7f1fb241e37ed4ee7cd71725f523a",
+        "translation_digest_after": "5471e73052054f5d8923c95d6af7f82f54e7f1fb241e37ed4ee7cd71725f523a",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "18ce185b-5043-472f-9ff3-df14588e3eaa",
+        "from": "Deuteronomy 23:23",
+        "to": "Deuteronomy 23:22",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "caaa64caebb68f42731ed69277dcaf10485179b86967b51138bff8cebd417dcb",
+        "translation_digest_after": "caaa64caebb68f42731ed69277dcaf10485179b86967b51138bff8cebd417dcb",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "18dd550d-9b41-48a6-8439-949a48b6eadc",
+        "from": "Psalms 68:21",
+        "to": "Psalms 68:20",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "a6e7dbdfb550bdfda52fe3bdbc1d3159aec266851278cf5036cb95ea39a6dc20",
+        "translation_digest_after": "a6e7dbdfb550bdfda52fe3bdbc1d3159aec266851278cf5036cb95ea39a6dc20",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "1cd8155e-5f56-4023-a48d-42659427727e",
+        "from": "Psalms 5:12",
+        "to": "Psalms 5:11",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "e5338668ac4577264dc3013a435e5279052af5cc291742ff77e69aeddd8b9351",
+        "translation_digest_after": "e5338668ac4577264dc3013a435e5279052af5cc291742ff77e69aeddd8b9351",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "1d5082bd-d254-44cb-92e2-2ac9b2218792",
+        "from": "Psalms 81:10",
+        "to": "Psalms 81:9",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "8bf61ddb09efdd39d172fdaa64944e929ef5322d84cbaef1a657a9638d4e1799",
+        "translation_digest_after": "8bf61ddb09efdd39d172fdaa64944e929ef5322d84cbaef1a657a9638d4e1799",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "1e11dcbb-13fc-48c3-9fc8-3b55b4f5ed84",
+        "from": "Daniel 6:4",
+        "to": "Daniel 6:3",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "cd817072381434663d7b800d89954b96c409840e2138c24f06b4d184dd8962c1",
+        "translation_digest_after": "cd817072381434663d7b800d89954b96c409840e2138c24f06b4d184dd8962c1",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "1eca9aa3-4c8f-4cf4-ac5a-3c6fde239225",
+        "from": "Psalms 85:7",
+        "to": "Psalms 85:6",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "9484c41616df8783464c68efec1e60e87011baf4c5c48d708f6994ada29f3c26",
+        "translation_digest_after": "9484c41616df8783464c68efec1e60e87011baf4c5c48d708f6994ada29f3c26",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "1f164f85-2d61-4f8e-bf55-42606c0a4ac2",
+        "from": "Psalms 40:17",
+        "to": "Psalms 40:16",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "166e449a6f43d3d7162e4f36b580e74faa0e6d4246c771e8bf8e9fa9a4639c5d",
+        "translation_digest_after": "166e449a6f43d3d7162e4f36b580e74faa0e6d4246c771e8bf8e9fa9a4639c5d",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "21d85200-8614-460d-917d-66c493e6b226",
+        "from": "Deuteronomy 29:18",
+        "to": "Deuteronomy 29:19",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "99774b0ab00115142ddddc754a170c28ee1d620ed7fcc22621e91bfa51ea551c",
+        "translation_digest_after": "99774b0ab00115142ddddc754a170c28ee1d620ed7fcc22621e91bfa51ea551c",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "25e41f09-e3ce-4637-ac78-9abf717c9bab",
+        "from": "1 Samuel 21:7",
+        "to": "1 Samuel 21:6",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "19bd83b8b20a7bfdae6a0dfc2dd0a71640587cccdae865e47cc49208110830e5",
+        "translation_digest_after": "19bd83b8b20a7bfdae6a0dfc2dd0a71640587cccdae865e47cc49208110830e5",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "25ff5ee4-a426-47de-b18b-ccc0ba0bda41",
+        "from": "Psalms 19:15",
+        "to": "Psalms 19:14",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "b6614ef2ab30387002e74281f2174f738a84b78dc21904c03b6b422bb4902f11",
+        "translation_digest_after": "b6614ef2ab30387002e74281f2174f738a84b78dc21904c03b6b422bb4902f11",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": false
+      },
+      {
+        "id": "28d053a4-a69c-45ba-adab-dc8c47f5cf46",
+        "from": "Hosea 2:17",
+        "to": "Hosea 2:15",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "af167cd446ba778c29de4b9067cd13c5bac3f3586ea57c8d58f7abb88a9cbf90",
+        "translation_digest_after": "af167cd446ba778c29de4b9067cd13c5bac3f3586ea57c8d58f7abb88a9cbf90",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "3166a3e3-7397-46ed-b160-389b6bb49675",
+        "from": "2 Chronicles 14:5",
+        "to": "2 Chronicles 14:6",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "80e14c67505565720b2c2081df4e84ca41ce3b674e5eedca6aa2715045bc534a",
+        "translation_digest_after": "80e14c67505565720b2c2081df4e84ca41ce3b674e5eedca6aa2715045bc534a",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "31894e55-7eeb-439d-a34a-dfc5374444d9",
+        "from": "2 Samuel 19:8",
+        "to": "2 Samuel 19:7",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "82c2c4f06ee53c7aa14ef4c6717780e24a40a40dc7e6284fcd10a6a07fbddf58",
+        "translation_digest_after": "82c2c4f06ee53c7aa14ef4c6717780e24a40a40dc7e6284fcd10a6a07fbddf58",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "35a34c72-a7e7-4356-a448-dbc32206fa88",
+        "from": "Psalms 70:6",
+        "to": "Psalms 70:5",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "0ecea2960182083bcaa03d7765d4eeb48fd9c65fef80d80ad42d8b74481177bc",
+        "translation_digest_after": "0ecea2960182083bcaa03d7765d4eeb48fd9c65fef80d80ad42d8b74481177bc",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "35d97e20-4595-4880-af39-22d2104c8376",
+        "from": "Psalms 63:8",
+        "to": "Psalms 63:7",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "5950fb026170ef349b136c7c68149e97211220a74e9f769d530c42e33e0e9e00",
+        "translation_digest_after": "5950fb026170ef349b136c7c68149e97211220a74e9f769d530c42e33e0e9e00",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "3cc5cb4b-8af0-4942-8121-514d9784cd26",
+        "from": "Ezekiel 21:24",
+        "to": "Ezekiel 21:19",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "a2864dfebb13ceabf38abcccc44eeca700998c1e542251a567e1636812c71fc1",
+        "translation_digest_after": "a2864dfebb13ceabf38abcccc44eeca700998c1e542251a567e1636812c71fc1",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "3e96800a-d78a-4b73-9297-606a336efb96",
+        "from": "Psalms 56:14",
+        "to": "Psalms 56:13",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "af1e9a5cb7a39a5505d40c43233f39b3ec314cf49411a5e7ec5c279b3c9404a8",
+        "translation_digest_after": "af1e9a5cb7a39a5505d40c43233f39b3ec314cf49411a5e7ec5c279b3c9404a8",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": false
+      },
+      {
+        "id": "3e98d5ee-c5b8-46b4-8b7c-a94929d6d71d",
+        "from": "Exodus 22:15",
+        "to": "Exodus 22:16",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "3c7f02c958a42c2af7201cb628526eb2aa2c2c66fac43e707f1a241d4ae2a7cc",
+        "translation_digest_after": "3c7f02c958a42c2af7201cb628526eb2aa2c2c66fac43e707f1a241d4ae2a7cc",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "424a57a5-81c7-427d-9699-e494414f0ebe",
+        "from": "Psalms 55:7",
+        "to": "Psalms 55:6",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "121a8dfa8b5a7ad6690ef207b9d28208e30572c8cf8ec5d104b206b72f243e42",
+        "translation_digest_after": "121a8dfa8b5a7ad6690ef207b9d28208e30572c8cf8ec5d104b206b72f243e42",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "4363c599-5004-4fbb-a552-4be4af4eb35e",
+        "from": "Psalms 40:18",
+        "to": "Psalms 40:17",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "5ca9e2e809535b4a39b244af8be67d5d141868993fe104a188c445dc749179c6",
+        "translation_digest_after": "5ca9e2e809535b4a39b244af8be67d5d141868993fe104a188c445dc749179c6",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "451efa4e-067c-43a3-94af-80591578fc40",
+        "from": "Psalms 22:19",
+        "to": "Psalms 22:18",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "7e591a4b729ede55b0254a6517f7d07458a1c33b46a3f62e3dad610275eb6900",
+        "translation_digest_after": "7e591a4b729ede55b0254a6517f7d07458a1c33b46a3f62e3dad610275eb6900",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "476f3424-1d4b-4f11-83de-0ac8068f417a",
+        "from": "Isaiah 64:3",
+        "to": "Isaiah 64:4",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "8402e59c288c69da3343ba70b6fdf890b9456f4d8074bc1e0dac71a9d6c78bfa",
+        "translation_digest_after": "8402e59c288c69da3343ba70b6fdf890b9456f4d8074bc1e0dac71a9d6c78bfa",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "483e9f64-9cb9-4b89-a694-b2aeee8ed740",
+        "from": "Psalms 38:17",
+        "to": "Psalms 38:16",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "30471b696ffd6dec5c847a82ff9848812bc732bf31957d92fb12ee996ed5013d",
+        "translation_digest_after": "30471b696ffd6dec5c847a82ff9848812bc732bf31957d92fb12ee996ed5013d",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "49608d2b-6300-4edc-ab77-4e671153a747",
+        "from": "Psalms 68:30",
+        "to": "Psalms 68:29",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "7ed9ab1af1aed5ea3b1cf62af1c600f8dbc4c1b4b68cc64268f06d695d64e839",
+        "translation_digest_after": "7ed9ab1af1aed5ea3b1cf62af1c600f8dbc4c1b4b68cc64268f06d695d64e839",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "49b78264-b531-4656-81cf-f6ad2d81b823",
+        "from": "2 Chronicles 2:7",
+        "to": "2 Chronicles 2:8",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "37867d5bc9fc47c0aa80a4d2940d03faa704dad3e67dc42d22b21e25b0822ed0",
+        "translation_digest_after": "37867d5bc9fc47c0aa80a4d2940d03faa704dad3e67dc42d22b21e25b0822ed0",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "56df3083-eb39-44f0-bd3b-6a59dd6634e4",
+        "from": "Psalms 55:20",
+        "to": "Psalms 55:19",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "d4f69c8bdffb37bb841bfd3d17a5689c50deec68a55e0385e03ddb9ed1578b10",
+        "translation_digest_after": "d4f69c8bdffb37bb841bfd3d17a5689c50deec68a55e0385e03ddb9ed1578b10",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "5846b643-4ddb-4c51-89de-dff3c23f27f5",
+        "from": "Psalms 54:8",
+        "to": "Psalms 54:6",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "623f15314a6567cd94205f2bc37e1b84884d8ad523941b31fa0c2fe8646b2df3",
+        "translation_digest_after": "623f15314a6567cd94205f2bc37e1b84884d8ad523941b31fa0c2fe8646b2df3",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "5b1db178-9709-4bae-98ac-e3f0cd915118",
+        "from": "Daniel 4:15",
+        "to": "Daniel 4:18",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "008940ee96ac464eb1d857685094415fa128c120b67911e3130fec39ea878ae4",
+        "translation_digest_after": "008940ee96ac464eb1d857685094415fa128c120b67911e3130fec39ea878ae4",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "5c5cfed3-2c05-435e-bb6b-e56bdd371b5d",
+        "from": "Psalms 31:3",
+        "to": "Psalms 31:2",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "8804f17d4f1dec1dfb723621cfb75ac3028e629cb239617bbedc5cef8ebda623",
+        "translation_digest_after": "8804f17d4f1dec1dfb723621cfb75ac3028e629cb239617bbedc5cef8ebda623",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "5f9ab971-6e7c-41f9-a78c-9a34628b7352",
+        "from": "Psalms 18:8",
+        "to": "Psalms 18:7",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "306991153ab88cf1fb803c84203806de66a8231e76c13e9ea9bb0fdeb7e45df1",
+        "translation_digest_after": "306991153ab88cf1fb803c84203806de66a8231e76c13e9ea9bb0fdeb7e45df1",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "684eb0f1-59f1-4e89-ac64-f7de1de8a36c",
+        "from": "Deuteronomy 23:14",
+        "to": "Deuteronomy 23:13",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "040530c54192570274f9bf97e3b6df0dec23c1b417262f12a0b25afa85c08da3",
+        "translation_digest_after": "040530c54192570274f9bf97e3b6df0dec23c1b417262f12a0b25afa85c08da3",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "7218975d-060c-447e-9e9e-2d4b28b73202",
+        "from": "2 Samuel 19:27",
+        "to": "2 Samuel 19:26",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "08871e3232d5f6342bc8b0faf30ebb32d695b9f69e70dc85ee8f0273d41f1f19",
+        "translation_digest_after": "08871e3232d5f6342bc8b0faf30ebb32d695b9f69e70dc85ee8f0273d41f1f19",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "72f329fb-8ac4-430e-8ca6-de6a256c6260",
+        "from": "Deuteronomy 13:10",
+        "to": "Deuteronomy 13:9",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "25cfe0c6fde91d8cc3d74ef741e2dc2738fc898f8f91cf4a58ae6749fe863a39",
+        "translation_digest_after": "25cfe0c6fde91d8cc3d74ef741e2dc2738fc898f8f91cf4a58ae6749fe863a39",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "7460ef0c-c0e8-4f55-8c9c-a8301e0f81f6",
+        "from": "Deuteronomy 29:17",
+        "to": "Deuteronomy 29:18",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "019d7c7d9dcf6a7c5faab7d62c92e7395a2751a0305b3e022d2369accd7be33a",
+        "translation_digest_after": "019d7c7d9dcf6a7c5faab7d62c92e7395a2751a0305b3e022d2369accd7be33a",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "74f4efb6-16c9-4ac2-9fc1-980a70a17b46",
+        "from": "2 Samuel 19:39",
+        "to": "2 Samuel 19:38",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "f7e711c23a931fe4d089dea4903745e71091a5f9adfa175aecd807eab9a2cb6e",
+        "translation_digest_after": "f7e711c23a931fe4d089dea4903745e71091a5f9adfa175aecd807eab9a2cb6e",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "77de72ae-c31c-4d50-8217-76a0d4e0d546",
+        "from": "Ecclesiastes 5:17",
+        "to": "Ecclesiastes 5:18",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "810eed55cda4d38ddd6350fbf50f322584479862ea4b683cff05aacaf629c268",
+        "translation_digest_after": "810eed55cda4d38ddd6350fbf50f322584479862ea4b683cff05aacaf629c268",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "79be7cbf-ce6d-427e-954d-cecd24b44111",
+        "from": "Psalms 5:13",
+        "to": "Psalms 5:12",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "105c4b33a80cd82c6f9cb1a2505b2373727d0c384c43ec8be250bd5f924c5770",
+        "translation_digest_after": "105c4b33a80cd82c6f9cb1a2505b2373727d0c384c43ec8be250bd5f924c5770",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": false
+      },
+      {
+        "id": "7fe80900-76db-498f-96d7-e517e49ff669",
+        "from": "1 Kings 5:18",
+        "to": "1 Kings 5:4",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "088c60a623ae5b5d9e448aa4e8bc68679daceb55336f3d8044c446229d91fe76",
+        "translation_digest_after": "088c60a623ae5b5d9e448aa4e8bc68679daceb55336f3d8044c446229d91fe76",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "85fefb5e-4ae7-43c9-9e20-a24da6cd69b3",
+        "from": "Exodus 22:24",
+        "to": "Exodus 22:25",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "a647aefc46a91193509b0be0a6ce20af23a0a0e9881b504f0afb57922d1f995d",
+        "translation_digest_after": "a647aefc46a91193509b0be0a6ce20af23a0a0e9881b504f0afb57922d1f995d",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "883dcbec-5514-4232-87e9-69d32543acfa",
+        "from": "2 Chronicles 2:6",
+        "to": "2 Chronicles 2:7",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "44a479ef30dba099db2decfc276baf76862c02e2abcb809e84d28e50bf673731",
+        "translation_digest_after": "44a479ef30dba099db2decfc276baf76862c02e2abcb809e84d28e50bf673731",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "8df87dee-4d31-4cac-8a99-78b22754ae60",
+        "from": "Exodus 22:29",
+        "to": "Exodus 22:30",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "81699bd93452fd5811a01fb940e5bf4591de33e26344afa2f8f316a060e59539",
+        "translation_digest_after": "81699bd93452fd5811a01fb940e5bf4591de33e26344afa2f8f316a060e59539",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "93c5c935-c342-4aa2-8bab-e4798035de93",
+        "from": "2 Samuel 19:30",
+        "to": "2 Samuel 19:29",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "3a3ad7481c87045605db4e9779b0716a98ea735a8675ea4f4e0c0ec3228316ff",
+        "translation_digest_after": "3a3ad7481c87045605db4e9779b0716a98ea735a8675ea4f4e0c0ec3228316ff",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "99a7684e-beff-4821-a018-073d82f6194d",
+        "from": "Psalms 41:6",
+        "to": "Psalms 41:5",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "2ea48cff85b89f36bd7464c01943733395cf8ad9f982cf4270c2806caf145d47",
+        "translation_digest_after": "2ea48cff85b89f36bd7464c01943733395cf8ad9f982cf4270c2806caf145d47",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "9fa83799-d0c3-419d-84f8-37be79677664",
+        "from": "2 Chronicles 2:5",
+        "to": "2 Chronicles 2:6",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "d9bdc5dd67547aca83bbfb94f9a6ef49afd3c5ae0db85762a9c69cf67e6d482d",
+        "translation_digest_after": "d9bdc5dd67547aca83bbfb94f9a6ef49afd3c5ae0db85762a9c69cf67e6d482d",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "a6605555-04f3-4682-8264-9d16fb6bbf7c",
+        "from": "Psalms 51:14",
+        "to": "Psalms 51:12",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "10a74c20136a72ceb81766b0b7861e688d2c61fe4893f786bb49aaf55d785dc7",
+        "translation_digest_after": "10a74c20136a72ceb81766b0b7861e688d2c61fe4893f786bb49aaf55d785dc7",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "a73cc248-7ecc-4313-afa1-a15af19dc420",
+        "from": "Psalms 18:31",
+        "to": "Psalms 18:30",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "79a6abdc56e22bd7fe415ffe53e5ef664e612d3196c4b318b79e44e2cc746aef",
+        "translation_digest_after": "79a6abdc56e22bd7fe415ffe53e5ef664e612d3196c4b318b79e44e2cc746aef",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "a83a538e-a06b-4742-a19d-459d290c14c2",
+        "from": "Exodus 22:1",
+        "to": "Exodus 22:2",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "2f633e726527d1a7b589d2a68c5799d2a75f3651fd977947ccc8e89d40ad63a5",
+        "translation_digest_after": "2f633e726527d1a7b589d2a68c5799d2a75f3651fd977947ccc8e89d40ad63a5",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "a8eef1e8-0d9f-40ee-8e96-83f405b55fe2",
+        "from": "Psalms 49:15",
+        "to": "Psalms 49:14",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "51ad77321804221733849a4040a13902a53ff18802de10a4ab6e5abf16823154",
+        "translation_digest_after": "51ad77321804221733849a4040a13902a53ff18802de10a4ab6e5abf16823154",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "aaf2342c-6b56-40d0-a54d-50cf2ef54b56",
+        "from": "Psalms 63:9",
+        "to": "Psalms 63:8",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "d229bc5c6b0e1cfa33190c49434c59bc5951d9f2ab3583203bcdc6b3d20a143e",
+        "translation_digest_after": "d229bc5c6b0e1cfa33190c49434c59bc5951d9f2ab3583203bcdc6b3d20a143e",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "ad87cf91-09b3-4230-956b-9498343a84d7",
+        "from": "Psalms 41:7",
+        "to": "Psalms 41:6",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "b440d5d6b08ae75771a75d2ab1f9493e061b0aa9479b3ebeaa36f439ce1a81d7",
+        "translation_digest_after": "b440d5d6b08ae75771a75d2ab1f9493e061b0aa9479b3ebeaa36f439ce1a81d7",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "b107fb75-95d9-4618-9023-e4c081909199",
+        "from": "2 Chronicles 2:2",
+        "to": "2 Chronicles 2:3",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "e5e73ea748e93177ea1e4e30189743d0ae7b90ea33031dd4cc7da5cd914fbcc5",
+        "translation_digest_after": "e5e73ea748e93177ea1e4e30189743d0ae7b90ea33031dd4cc7da5cd914fbcc5",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "b3151377-f75d-4c31-9fce-43a9fe615388",
+        "from": "Psalms 41:8",
+        "to": "Psalms 41:7",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "f87431e545dd348eb1523cf9b226e4abdc4a1bad7deb279e17af996425655b28",
+        "translation_digest_after": "f87431e545dd348eb1523cf9b226e4abdc4a1bad7deb279e17af996425655b28",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "c286309e-3fd9-428b-83ea-2fb4c813e35b",
+        "from": "2 Samuel 19:24",
+        "to": "2 Samuel 19:23",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "7a08d874b12d8781bc8b0e89acb2ac7fa78df37cf76c411bff7952003df1fac5",
+        "translation_digest_after": "7a08d874b12d8781bc8b0e89acb2ac7fa78df37cf76c411bff7952003df1fac5",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "c422cdc7-abd0-458b-b003-0ee41b4fd639",
+        "from": "1 Chronicles 12:19",
+        "to": "1 Chronicles 12:18",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "ef0fc3295f9d50e557a10f5f13a32d991471e063e8ad1b1bfe6c365b76be93ac",
+        "translation_digest_after": "ef0fc3295f9d50e557a10f5f13a32d991471e063e8ad1b1bfe6c365b76be93ac",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "c56a26e9-4194-4524-9d2a-4c0a3770b56e",
+        "from": "Psalms 59:18",
+        "to": "Psalms 59:17",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "3c9b278528368da2411944b51f1d1c2c287e763b643575aa4030dec691d12d15",
+        "translation_digest_after": "3c9b278528368da2411944b51f1d1c2c287e763b643575aa4030dec691d12d15",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": false
+      },
+      {
+        "id": "c7010cb5-6862-4fe6-bcb6-ed49b50f0281",
+        "from": "Psalms 69:12",
+        "to": "Psalms 69:11",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "27a0256f9def96195357ae09438f1834098ef42393763ddb18ee788004288fe3",
+        "translation_digest_after": "27a0256f9def96195357ae09438f1834098ef42393763ddb18ee788004288fe3",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "cac9a3c5-add1-41a3-9f5f-a041b625532e",
+        "from": "Psalms 18:20",
+        "to": "Psalms 18:19",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "e3c384a951bb496a50c436f3e2212a326da7854e778cf6fa79f2050bf7e9fcba",
+        "translation_digest_after": "e3c384a951bb496a50c436f3e2212a326da7854e778cf6fa79f2050bf7e9fcba",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "d034ab1a-7730-43e2-9b05-c521c615d9c1",
+        "from": "Deuteronomy 23:4",
+        "to": "Deuteronomy 23:3",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "63cb574c5920e087720743a05363e5f033c94ebc230b8f02ae8a4543fbfb9f0b",
+        "translation_digest_after": "63cb574c5920e087720743a05363e5f033c94ebc230b8f02ae8a4543fbfb9f0b",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "d39021bd-e620-4714-ba10-af70585878a6",
+        "from": "Daniel 4:29",
+        "to": "Daniel 4:32",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "4c7a5d2c52767100433fd9df95dbf34b11223ed11b85346d947590da5e536225",
+        "translation_digest_after": "4c7a5d2c52767100433fd9df95dbf34b11223ed11b85346d947590da5e536225",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "d51a6742-9874-4483-9b9e-bfa9dba538f7",
+        "from": "Psalms 22:6",
+        "to": "Psalms 22:5",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "cca1daec84eb117690f0c20900cb326e43269b0e03215ffc925f2b4b57897273",
+        "translation_digest_after": "cca1daec84eb117690f0c20900cb326e43269b0e03215ffc925f2b4b57897273",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "d7d77832-80fb-49d8-a985-926f8605094e",
+        "from": "Deuteronomy 13:6",
+        "to": "Deuteronomy 13:5",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "3735ffa0cf2e6e148309824bba3e72f569e8fad2da5a266f4825bde391b43806",
+        "translation_digest_after": "3735ffa0cf2e6e148309824bba3e72f569e8fad2da5a266f4825bde391b43806",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "d971a8b1-aafe-43a0-b89f-b45df64065f8",
+        "from": "Psalms 12:6",
+        "to": "Psalms 12:5",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "c8e4782087869bcf8f15019c5713fdd81f073650a875411bd89134c5558681d9",
+        "translation_digest_after": "c8e4782087869bcf8f15019c5713fdd81f073650a875411bd89134c5558681d9",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "d9b7018e-10bf-47a9-9bb4-5b2b91d7eb61",
+        "from": "Daniel 4:30",
+        "to": "Daniel 4:33",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "774d751259da15aba8b3499e633e6f1c13ada90dae3092a665a8bd7c5e18c3e6",
+        "translation_digest_after": "774d751259da15aba8b3499e633e6f1c13ada90dae3092a665a8bd7c5e18c3e6",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "de2bd525-ddeb-4068-992b-bdb583c4fcc6",
+        "from": "Deuteronomy 23:15",
+        "to": "Deuteronomy 23:14",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "e85f4332e3026ceb4be4679408b04a84ee0ffef97c11c60aa3d90d351f5f5934",
+        "translation_digest_after": "e85f4332e3026ceb4be4679408b04a84ee0ffef97c11c60aa3d90d351f5f5934",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "e8b2799c-9fa9-4cc4-ba8f-afbfe871b227",
+        "from": "Numbers 30:9",
+        "to": "Numbers 30:8",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "2e8accb0f906778606f0f2a0023334ac4306d338b17c2446bfa54a96a4fc50d9",
+        "translation_digest_after": "2e8accb0f906778606f0f2a0023334ac4306d338b17c2446bfa54a96a4fc50d9",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "e9e00942-de89-4dd1-b2c6-1fec8281bb30",
+        "from": "Psalms 142:5",
+        "to": "Psalms 142:4",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "43338daaa53bbae5ff61628f9bf210fc0aa68af7d929efd42ad228885b3acfe9",
+        "translation_digest_after": "43338daaa53bbae5ff61628f9bf210fc0aa68af7d929efd42ad228885b3acfe9",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "eea18843-43f9-4440-a3a3-5857dfa8022f",
+        "from": "Hosea 2:20",
+        "to": "Hosea 2:18",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "659da4ae01ec425c41c50d362eb3fcfd8c51b0b9b8809aee1493df2cbde20d23",
+        "translation_digest_after": "659da4ae01ec425c41c50d362eb3fcfd8c51b0b9b8809aee1493df2cbde20d23",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "ef78579f-be2b-479c-8c2e-85794a87af14",
+        "from": "Psalms 81:17",
+        "to": "Psalms 81:16",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "4088724c49083e8f790697c4aa02b13e6d6c2aef652b2973de34b3052b793fdb",
+        "translation_digest_after": "4088724c49083e8f790697c4aa02b13e6d6c2aef652b2973de34b3052b793fdb",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": false
+      },
+      {
+        "id": "f1b09b06-1941-4eca-82e6-60c31d509e0a",
+        "from": "Psalms 30:12",
+        "to": "Psalms 30:11",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "8e474e1203c45cc0a4a3bf6aa64a7d6f30548ab3feae121a06c47b6c0eeb361f",
+        "translation_digest_after": "8e474e1203c45cc0a4a3bf6aa64a7d6f30548ab3feae121a06c47b6c0eeb361f",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "f1fe572b-b04b-43bd-b98c-a44044f57aa5",
+        "from": "Numbers 30:6",
+        "to": "Numbers 30:5",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "62af77e699706d7c250fb3af3a30d9a05bbe7240038017fb254509f03558f9f7",
+        "translation_digest_after": "62af77e699706d7c250fb3af3a30d9a05bbe7240038017fb254509f03558f9f7",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "f260fb3a-d7a1-40c0-b656-6132fc9eb778",
+        "from": "Daniel 4:6",
+        "to": "Daniel 4:9",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "ba7f3c768450f99446e7982e4cdd0cd33e09b18ea5bd80e0524182af2a261ddf",
+        "translation_digest_after": "ba7f3c768450f99446e7982e4cdd0cd33e09b18ea5bd80e0524182af2a261ddf",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "f2c88464-5e2b-4425-a9ec-747e238d347a",
+        "from": "Daniel 6:24",
+        "to": "Daniel 6:23",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "1bdbad625ca04c1b5938a3e2e17929a419384af1525e166eec381510cfd04c40",
+        "translation_digest_after": "1bdbad625ca04c1b5938a3e2e17929a419384af1525e166eec381510cfd04c40",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "be899f00-6ffe-43e1-bc8d-33137b406b34",
+        "from": "1 Samuel 24:13",
+        "to": "1 Samuel 24:12",
+        "reason": "1 Samuel 24:13: carries MT 24:13 (= English 24:12) and exactly English 24:12 prose; moved onto the slot the deleted 1 Samuel 24:12 row held",
+        "translation_digest_before": "dc1de0ce0c3b29388b4a0735a24fda89be308c089c41b170479911c35dce5e05",
+        "translation_digest_after": "dc1de0ce0c3b29388b4a0735a24fda89be308c089c41b170479911c35dce5e05",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "0ce9217d-a822-4313-b3f3-612b45462886",
+        "from": "Psalms 41:9",
+        "to": "Psalms 41:8",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "e00e54c94ba10189b4a0f944a216148dda647178a36b781a62bc84ec5bfd21cd",
+        "translation_digest_after": "e00e54c94ba10189b4a0f944a216148dda647178a36b781a62bc84ec5bfd21cd",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "1df09866-a8c1-43f8-8362-dfab8764a85d",
+        "from": "Psalms 85:8",
+        "to": "Psalms 85:7",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "30de2a6d6f5bf89d394f5e145771885dae864487f192b01445295b68a67093df",
+        "translation_digest_after": "30de2a6d6f5bf89d394f5e145771885dae864487f192b01445295b68a67093df",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "4a20b68e-931b-445f-ae16-2578cae4fb13",
+        "from": "Psalms 69:13",
+        "to": "Psalms 69:12",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "96c7da5473441af570d0271f90dc3d19b0b2333660c3a0b9f7bec56d203420b2",
+        "translation_digest_after": "96c7da5473441af570d0271f90dc3d19b0b2333660c3a0b9f7bec56d203420b2",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "4d6226dd-b48b-4f5c-9233-a3446d724ba8",
+        "from": "Psalms 41:10",
+        "to": "Psalms 41:9",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "c550b469f5ca82353ceab339c0c22dcd46c47a0416b4987c5034b2b46d60386c",
+        "translation_digest_after": "c550b469f5ca82353ceab339c0c22dcd46c47a0416b4987c5034b2b46d60386c",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "4d8786ea-405e-4423-8a8d-396adf82601c",
+        "from": "Exodus 22:28",
+        "to": "Exodus 22:29",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "4ebe365c06e0de1efe3522858e1fa1ab565df96df21738169a25b670803ceb0b",
+        "translation_digest_after": "4ebe365c06e0de1efe3522858e1fa1ab565df96df21738169a25b670803ceb0b",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "7b47b7b7-c262-4684-89af-735e9aee2032",
+        "from": "Psalms 69:14",
+        "to": "Psalms 69:13",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "39fbcf775ed0085577404544b70e9b0c2d16555ea4649ed97c9d8202df49b9cc",
+        "translation_digest_after": "39fbcf775ed0085577404544b70e9b0c2d16555ea4649ed97c9d8202df49b9cc",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "90c5332e-052d-4dee-b3a2-7828041599f2",
+        "from": "Psalms 18:21",
+        "to": "Psalms 18:20",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "e43f6300b3abb38e51cf70ba12be9f2d7a8b608b52cef671923e4a7488d3ebc1",
+        "translation_digest_after": "e43f6300b3abb38e51cf70ba12be9f2d7a8b608b52cef671923e4a7488d3ebc1",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "9387c84a-e62f-4f31-87a6-2bfae3ceab02",
+        "from": "1 Samuel 24:14",
+        "to": "1 Samuel 24:13",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "1f6f0804969152521cae7d0e8cf1b7db62b33339653bc84bf71e7e4a884e76b4",
+        "translation_digest_after": "1f6f0804969152521cae7d0e8cf1b7db62b33339653bc84bf71e7e4a884e76b4",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "9b8077ff-51c7-459f-a8c5-99079cf35a7b",
+        "from": "Daniel 6:25",
+        "to": "Daniel 6:24",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "3fd96900754603336f8a39a5bc43605b3603d9a57bc74588062f950bc27e6d80",
+        "translation_digest_after": "3fd96900754603336f8a39a5bc43605b3603d9a57bc74588062f950bc27e6d80",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "a9fa1ce2-0aa5-41ee-970c-39d095c7b2e6",
+        "from": "Psalms 30:13",
+        "to": "Psalms 30:12",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "962b0a7b17a38d8c60d76697a705386107b61495a4062d4726b75f90ab0276a3",
+        "translation_digest_after": "962b0a7b17a38d8c60d76697a705386107b61495a4062d4726b75f90ab0276a3",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": false
+      },
+      {
+        "id": "c9260be7-8116-41dc-9f83-5a7780e47630",
+        "from": "Hosea 2:22",
+        "to": "Hosea 2:20",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "9a91295bd3cd5113b33a60a4bd43ee317c387c125a29b653281e1fda8435aee1",
+        "translation_digest_after": "9a91295bd3cd5113b33a60a4bd43ee317c387c125a29b653281e1fda8435aee1",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "edd429e9-a358-47d5-b0fc-c89ca5bb16df",
+        "from": "Psalms 41:11",
+        "to": "Psalms 41:10",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "9f0853b5915143286d79a26ba322b1a5ea6d00fc3672a274516878d7edbd8a9e",
+        "translation_digest_after": "9f0853b5915143286d79a26ba322b1a5ea6d00fc3672a274516878d7edbd8a9e",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "cfaa9ff1-2f88-4f08-b4ba-ddda9b9bdd1d",
+        "from": "Psalms 41:12",
+        "to": "Psalms 41:11",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "2e1d5df75590fa3d9f6732b51a1dfb331c36d8432665587be2ea68adb51dba01",
+        "translation_digest_after": "2e1d5df75590fa3d9f6732b51a1dfb331c36d8432665587be2ea68adb51dba01",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "4e366b65-7e40-450b-bc5a-3250cbf1fd68",
+        "from": "Psalms 41:13",
+        "to": "Psalms 41:12",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "d6e7b5d50b0bfde1328f548161f5bfd403ad8743af1d6f7d4d644ba062c7bae5",
+        "translation_digest_after": "d6e7b5d50b0bfde1328f548161f5bfd403ad8743af1d6f7d4d644ba062c7bae5",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": true
+      },
+      {
+        "id": "86d00b3b-d2e1-4fd7-bd00-de23868e3cd0",
+        "from": "Psalms 41:14",
+        "to": "Psalms 41:13",
+        "reason": "prose translates the stored verse, whose display has no correct row",
+        "translation_digest_before": "bb421a1fb33e30627079c1a2e82b4dc6171a156ee82b4bfde52b45fe0343326c",
+        "translation_digest_after": "bb421a1fb33e30627079c1a2e82b4dc6171a156ee82b4bfde52b45fe0343326c",
+        "translation_unchanged": true,
+        "metadata_unchanged": true,
+        "source_rederived": false
+      }
+    ],
+    "moves_applied_in_earlier_run": [
+      {
+        "id": "00795472-8157-4761-bea1-12961f58692b",
+        "from": "2 Chronicles 14:12",
+        "to": "2 Chronicles 14:13"
+      },
+      {
+        "id": "0b500af6-b48a-4a74-a203-958a65fafc32",
+        "from": "Psalms 56:13",
+        "to": "Psalms 56:12"
+      }
+    ]
+  },
+  "refusals": []
+}

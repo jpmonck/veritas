@@ -1,0 +1,348 @@
+{
+  "generated_at": "2026-11-18T02:35:06.809Z",
+  "spend_usd": 0.0044,
+  "calls": 2,
+  "rows": [
+    {
+      "id": "c99dfb28-bdd7-4fd7-9d71-5702442e277f",
+      "reference": "Psalms 44:6",
+      "original_text": "כִּ֤י לֹ֣א בְ/קַשְׁתִּ֣/י אֶבְטָ֑ח וְ֝/חַרְבִּ֗/י לֹ֣א תוֹשִׁיעֵֽ/נִי",
+      "transliteration": "ki lo qe.shet ba.tach che.rev lo ya.sah",
+      "translation": "For I will not trust in my bow, and my sword will not save me.",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 14,
+          "ledger": {
+            "grade": "partially_verified",
+            "checked": 14,
+            "matched": 13,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 7,
+                "matched": 7,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 1,
+                "matched": 1,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "transliteration": {
+                "checked": 6,
+                "matched": 5,
+                "strength": "weak",
+                "unresolved": 0
+              }
+            },
+            "oracleRows": 7,
+            "unresolved": 0,
+            "annotations": [
+              {
+                "note": "yasha does not match the indexed transliteration of יָשַׁע (yasah, yasa)",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[5].transliteration",
+                "strength": "weak"
+              }
+            ],
+            "unverifiable": {
+              "total": 10,
+              "senses": 6,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4
+          },
+          "origin": "generated",
+          "status": "partial",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 6,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 6
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-form": {
+              "echo": 1,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 7,
+              "checked": 7,
+              "supported": 7,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 6,
+              "checked": 6,
+              "supported": 5,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 1,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "hebrew",
+          "stripped": [],
+          "warnings": [],
+          "reference": "Psalms 44:6",
+          "annotations": [
+            {
+              "note": "yasha does not match the indexed transliteration of יָשַׁע (yasah, yasa)",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[5].transliteration",
+              "claimId": "wordStudies[5]#lexical-transliteration:0"
+            }
+          ],
+          "independent": 0,
+          "claimsEvaluated": 21,
+          "verifierVersion": "aiv-15",
+          "sourceClaimsEvaluated": 14
+        },
+        "promptVersion": "aiv-3",
+        "sourceTextHash": "2ac611cde7933341fca4c77e07a6ef85ed744190474ffbf72fe6368fa7f24a4d",
+        "promptFingerprint": "2bad3378",
+        "originalTextDerivation": {
+          "at": "2026-11-18T02:34:56.983Z",
+          "verdict": "generated",
+          "version": 1,
+          "oracleTokens": 7,
+          "storedTokens": 7
+        }
+      }
+    },
+    {
+      "id": "0ea8776f-0813-4e73-be4c-9d0c4b9fded0",
+      "reference": "Exodus 34:6",
+      "original_text": "וַ/יַּעֲבֹ֨ר יְהוָ֥ה עַל פָּנָי/ו֮ וַ/יִּקְרָא֒ יְהוָ֣ה יְהוָ֔ה אֵ֥ל רַח֖וּם וְ/חַנּ֑וּן אֶ֥רֶךְ אַפַּ֖יִם וְ/רַב חֶ֥סֶד וֶ/אֱמֶֽת",
+      "transliteration": "a.var YHWH al panim qara YHWH YHWH el ra.chum chan.nun a.rekh aph rab chesed emet",
+      "translation": "And the LORD passed before him and proclaimed, \"The LORD, the LORD, a God compassionate and gracious, slow to anger, and abounding in steadfast love and faithfulness.\"",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 18,
+          "ledger": {
+            "grade": "partially_verified",
+            "checked": 20,
+            "matched": 19,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 6,
+                "matched": 6,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 8,
+                "matched": 8,
+                "strength": "sound",
+                "unresolved": 1
+              },
+              "transliteration": {
+                "checked": 6,
+                "matched": 5,
+                "strength": "weak",
+                "unresolved": 1
+              }
+            },
+            "oracleRows": 15,
+            "unresolved": 2,
+            "annotations": [
+              {
+                "note": "vayya'avor does not match the indexed transliteration of וַיַּעֲבֹר (avar, wayyaabor)",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[0].transliteration",
+                "strength": "weak"
+              }
+            ],
+            "unverifiable": {
+              "total": 11,
+              "senses": 7,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "quotation is not in Exodus 34:6; it may belong to an uncited passage",
+                "class": "quote-occurrence",
+                "field": "insights[2]",
+                "strength": "sound"
+              },
+              {
+                "note": "אֶ֥רֶךְ אַפַּ֖יִם occurs in Exodus 34:6 at token 11, but its transliteration does not match the indexed forms (arekhaph); schemes vary, so the claim is not contradicted",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[4].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "generated",
+          "status": "partial",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 7,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 7
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-form": {
+              "echo": 2,
+              "checked": 3,
+              "supported": 3,
+              "unresolved": 0,
+              "independent": 1,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 6,
+              "checked": 6,
+              "supported": 6,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "quote-occurrence": {
+              "echo": 4,
+              "checked": 4,
+              "supported": 3,
+              "unresolved": 1,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "citation-existence": {
+              "echo": 0,
+              "checked": 2,
+              "supported": 2,
+              "unresolved": 0,
+              "independent": 2,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 6,
+              "checked": 7,
+              "supported": 5,
+              "unresolved": 1,
+              "independent": 1,
+              "contradicted": 1,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "hebrew",
+          "stripped": [],
+          "warnings": [],
+          "reference": "Exodus 34:6",
+          "annotations": [
+            {
+              "note": "vayya'avor does not match the indexed transliteration of וַיַּעֲבֹר (avar, wayyaabor)",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[0].transliteration",
+              "claimId": "wordStudies[0]#lexical-transliteration:0"
+            }
+          ],
+          "independent": 4,
+          "claimsEvaluated": 30,
+          "verifierVersion": "aiv-15",
+          "unresolvedClaims": [
+            {
+              "note": "quotation is not in Exodus 34:6; it may belong to an uncited passage",
+              "check": "sound",
+              "class": "quote-occurrence",
+              "field": "insights[2]",
+              "claimId": "insights[2]#quote-occurrence:1"
+            },
+            {
+              "note": "אֶ֥רֶךְ אַפַּ֖יִם occurs in Exodus 34:6 at token 11, but its transliteration does not match the indexed forms (arekhaph); schemes vary, so the claim is not contradicted",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[4].transliteration",
+              "claimId": "wordStudies[4]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 22
+        },
+        "promptVersion": "aiv-3",
+        "sourceTextHash": "600897873310d17ba68a080cfb06a1347df39f1c446205ef6411eba3f2bf782c",
+        "needsRegeneration": false,
+        "promptFingerprint": "896e4680",
+        "originalTextDerivation": {
+          "at": "2026-11-18T02:35:06.676Z",
+          "verdict": "generated",
+          "version": 1,
+          "oracleTokens": 15,
+          "storedTokens": 15
+        }
+      }
+    }
+  ]
+}
