@@ -1,0 +1,166 @@
+{
+  "generated_at": "2026-11-19T12:36:53.717Z",
+  "mode": "write",
+  "verifier": "aiv-17",
+  "allow_degradations": false,
+  "reported_rows": null,
+  "candidates": 13,
+  "before": {
+    "status": {
+      "contradicted": 13
+    },
+    "grade": {
+      "contradicted": 13
+    }
+  },
+  "after": {
+    "verified": 6,
+    "partially_verified": 6,
+    "contradicted": 1
+  },
+  "transitions": {
+    "contradicted -> verified": 6,
+    "contradicted -> partially_verified": 6,
+    "contradicted -> contradicted": 1
+  },
+  "changed": [
+    {
+      "id": "bc514cb5-5120-4eff-9a4a-6be4af58b22c",
+      "reference": "1 Corinthians 9:7",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "c2a47ea1-5a89-4707-a5d8-62532543b3b1",
+      "reference": "2 Corinthians 4:16",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "fd934415-a60a-4d8d-b210-dd2399a0c93d",
+      "reference": "2 Timothy 2:21",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "c6a9eec2-3e29-4c6a-9be3-78c32b90f34c",
+      "reference": "2 Timothy 4:17",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "5433bd80-0c63-4ec7-849c-c05493f409d8",
+      "reference": "Acts 16:4",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "1ae5bb3f-9c74-478d-8a7c-748d29dca9b0",
+      "reference": "John 7:14",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "90550619-a091-42cb-923e-651ac3abf685",
+      "reference": "John 8:4",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "0fefa41d-e084-4117-82ae-34a384626459",
+      "reference": "Luke 12:17",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "c4bfb8b6-101e-44c7-bd88-e669fb56cbf9",
+      "reference": "Matthew 13:25",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "ad24071b-a40c-4059-a9ad-2b7e3dafccd8",
+      "reference": "Matthew 14:6",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "4efa9095-1be2-4bd3-850d-9fb04f4b3e83",
+      "reference": "Matthew 24:25",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "1c8820cf-cc5c-47a5-9a8d-99d89f5cbdfd",
+      "reference": "Numbers 34:4",
+      "before": "contradicted",
+      "after": "partially_verified"
+    }
+  ],
+  "degradations": [],
+  "new_contradictions": [],
+  "failures": [],
+  "write": {
+    "action": "written",
+    "written": 12,
+    "ids": [
+      "fd934415-a60a-4d8d-b210-dd2399a0c93d",
+      "c6a9eec2-3e29-4c6a-9be3-78c32b90f34c",
+      "bc514cb5-5120-4eff-9a4a-6be4af58b22c",
+      "c2a47ea1-5a89-4707-a5d8-62532543b3b1",
+      "5433bd80-0c63-4ec7-849c-c05493f409d8",
+      "1ae5bb3f-9c74-478d-8a7c-748d29dca9b0",
+      "90550619-a091-42cb-923e-651ac3abf685",
+      "0fefa41d-e084-4117-82ae-34a384626459",
+      "ad24071b-a40c-4059-a9ad-2b7e3dafccd8",
+      "c4bfb8b6-101e-44c7-bd88-e669fb56cbf9",
+      "4efa9095-1be2-4bd3-850d-9fb04f4b3e83",
+      "1c8820cf-cc5c-47a5-9a8d-99d89f5cbdfd"
+    ],
+    "written_at": {
+      "c2a47ea1-5a89-4707-a5d8-62532543b3b1": "2026-11-19T12:36:39.000Z",
+      "fd934415-a60a-4d8d-b210-dd2399a0c93d": "2026-11-19T12:36:39.002Z",
+      "c6a9eec2-3e29-4c6a-9be3-78c32b90f34c": "2026-11-19T12:36:39.006Z",
+      "bc514cb5-5120-4eff-9a4a-6be4af58b22c": "2026-11-19T12:36:39.013Z",
+      "5433bd80-0c63-4ec7-849c-c05493f409d8": "2026-11-19T12:36:39.166Z",
+      "1ae5bb3f-9c74-478d-8a7c-748d29dca9b0": "2026-11-19T12:36:39.173Z",
+      "90550619-a091-42cb-923e-651ac3abf685": "2026-11-19T12:36:39.197Z",
+      "0fefa41d-e084-4117-82ae-34a384626459": "2026-11-19T12:36:39.235Z",
+      "ad24071b-a40c-4059-a9ad-2b7e3dafccd8": "2026-11-19T12:36:39.262Z",
+      "c4bfb8b6-101e-44c7-bd88-e669fb56cbf9": "2026-11-19T12:36:39.273Z",
+      "4efa9095-1be2-4bd3-850d-9fb04f4b3e83": "2026-11-19T12:36:39.292Z",
+      "1c8820cf-cc5c-47a5-9a8d-99d89f5cbdfd": "2026-11-19T12:36:39.327Z"
+    }
+  },
+  "metadata_moved": [],
+  "prose_moved": [],
+  "needs_regeneration_cleared": [],
+  "digests": {
+    "rows_before": 31354,
+    "rows_after": 31354,
+    "prose_before": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+    "prose_after": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+    "prose_equal": true,
+    "metadata_before": "311af09f35b3156f864a9fdc5fc59b962fc912076c0929ba83962620c4887b56",
+    "metadata_after": "3626e1c4c78e2d62415d3b78b2aa5647b5eb1985009d57c7749fcc8911d34368",
+    "metadata_equal": false,
+    "prose_moved": [],
+    "metadata_moved": [
+      "0fefa41d-e084-4117-82ae-34a384626459",
+      "1ae5bb3f-9c74-478d-8a7c-748d29dca9b0",
+      "1c8820cf-cc5c-47a5-9a8d-99d89f5cbdfd",
+      "4efa9095-1be2-4bd3-850d-9fb04f4b3e83",
+      "5433bd80-0c63-4ec7-849c-c05493f409d8",
+      "90550619-a091-42cb-923e-651ac3abf685",
+      "ad24071b-a40c-4059-a9ad-2b7e3dafccd8",
+      "bc514cb5-5120-4eff-9a4a-6be4af58b22c",
+      "c2a47ea1-5a89-4707-a5d8-62532543b3b1",
+      "c4bfb8b6-101e-44c7-bd88-e669fb56cbf9",
+      "c6a9eec2-3e29-4c6a-9be3-78c32b90f34c",
+      "fd934415-a60a-4d8d-b210-dd2399a0c93d"
+    ],
+    "created": [],
+    "deleted": []
+  },
+  "model_requests_attempted": 0
+}
