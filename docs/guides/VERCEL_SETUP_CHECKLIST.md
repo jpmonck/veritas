@@ -8,6 +8,9 @@
 
 ### 1. Add NEXT_PUBLIC_SITE_URL to Vercel
 
+**Done (verified 2026-11-19):** `NEXT_PUBLIC_SITE_URL` is set for Production,
+Preview and Development.
+
 1. Go to your Vercel project dashboard
 2. Click **Settings** → **Environment Variables**
 3. Click **Add New**
@@ -19,6 +22,9 @@
 6. **Important**: Redeploy your project for the variable to take effect
 
 ### 2. Add CRON_SECRET to Vercel
+
+**Done (verified 2026-11-19):** `CRON_SECRET` is set for Production, and
+`/api/cron/daily-devotional` answers **401**, not 503.
 
 The cron route fails closed: it returns **503** when `CRON_SECRET` is unset, so the job stays disabled until this variable exists.
 
@@ -89,8 +95,8 @@ Create a test subscription and trigger the cron manually to test the full flow.
 
 ## 🎯 Quick Checklist
 
-- [ ] Add `NEXT_PUBLIC_SITE_URL` to Vercel environment variables
-- [ ] Add `CRON_SECRET` to Vercel environment variables (Production; Preview too if needed)
+- [x] Add `NEXT_PUBLIC_SITE_URL` to Vercel environment variables (set Production/Preview/Development, verified 2026-11-19)
+- [x] Add `CRON_SECRET` to Vercel environment variables (Production; Preview too if needed — Production verified 2026-11-19)
 - [ ] Redeploy on Vercel
 - [ ] Run database migration in Supabase
 - [ ] Test cron endpoint manually (optional)

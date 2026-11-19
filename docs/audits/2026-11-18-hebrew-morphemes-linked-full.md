@@ -1,5 +1,7 @@
 # Finishing the linked Hebrew morpheme split: the whole writable class
 
+> **Superseded by the 2026-11-18 Aramaic clitic repair:** the state table below (125,732 / 199 / 1) is now 125,926 `linked` / 6 `no_lexicon_entry` / 0 `unresolved` (measured 2026-11-19).
+
 **Date:** 2026-11-18
 **Base:** `4312a19` (the gloss-cleaning worker's commit; this work adds no code)
 **Scope:** `public.hebrew_occurrence_morphemes` only. No `hebrew_occurrences`

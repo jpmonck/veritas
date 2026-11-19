@@ -1,5 +1,7 @@
 # Empty references: pre-warming the 233 slots the repair vacated
 
+> **Superseded by the 2026-11-19 reconciliation:** the "306 homes still answer" discussion below is moot — the canonical gap is 0 of 31,086 references (measured 2026-11-18; the 2026-11-19 work changed metadata only, not row count).
+
 2026-11-18. Script `scripts/warm-empty-references.ts`. State
 `docs/audits/2026-11-18-empty-reference-prewarm.json`. Production evidence
 `docs/audits/2026-11-18-empty-reference-prewarm-production.json`.

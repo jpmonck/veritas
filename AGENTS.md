@@ -23,9 +23,9 @@ in the same namespace; prefer `apply_migration` over handing SQL to the user.
 The directory is not 1:1 with the ledger, and that is the documented state,
 verified 2026-11-14:
 
-- **89 migration files** in `supabase/migrations/`, **63 rows** in
- `supabase_migrations.schema_migrations` (re-measured 2026-11-15, after the
- phrase-search and attestation migrations; the fifth of that group,
+- **104 migration files** in `supabase/migrations/`, **78 rows** in
+ `supabase_migrations.schema_migrations` (re-measured 2026-11-19; the
+ phrase-search group's fifth file,
  `20261115200000_phrase_search_total_distinct_verses`, is ledgered as
  `version 20261115033720`).
 - **Every ledger row has a file** (no orphans in that direction).
@@ -55,7 +55,8 @@ unledgered files; do not accept that blindly.
 ### Lexicon census (2026-11-14)
 
 `/lexicon/[strongs]`, `/lexicon/analysis` and `/credits` are the lexicon
-surfaces. Five reference works are imported, 41,678 entries in total:
+surfaces. Five reference works are imported, 40,678 entries in total (measured
+2026-11-19):
 
 | id | work | entries | alignment |
 | --- | --- | --- | --- |
@@ -106,10 +107,11 @@ fused chain. `hebrew_occurrences.hebrew_word_id` stays NULL on all 5,951 by
 design, and `hebrew_occurrence_lexicon_states` reads 299,556 `linked`, 5,945
 `morpheme_linked`, 6 `partially_linked`, 0 `no_lexicon_entry`, 0 `unresolved`.
 
-The 6 remaining `no_lexicon_entry` components are the Aramaic direct-object
-marker (ל) in Daniel 4:22 (×2), 4:29, 6:17, 6:21 and Ezra 5:2. The lexicon does
-number an Aramaic accusative, but as **H3487** with the lemma יָת — not the ל
-these tokens write — so linking them would be the lemma/form mismatch this repo
+The 6 remaining `no_lexicon_entry` components are five Aramaic direct-object
+markers (ל) — Daniel 4:22 word 1, 4:29, 6:17, 6:21 and Ezra 5:2 — and the
+pronominal suffix ךְ at Daniel 4:22 word 16. The lexicon does number an Aramaic
+accusative, but as **H3487** with the lemma יָת — not the ל these five tokens
+write — so linking the five would be the lemma/form mismatch this repo
 withdrew for Gesenius. Their words still read: the composed gloss marks the
 absent part (`— him`) instead of going blank. See
 `docs/audits/2026-11-18-lexicon-clitic-composition.md` and

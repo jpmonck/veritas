@@ -1,5 +1,7 @@
 # The contradicted set after `aiv-17`: classification and closure
 
+> **Superseded by [`2026-11-19-wrong-form-citations.md`](2026-11-19-wrong-form-citations.md):** live `contradicted` is 134, not 193 (measured 2026-11-19, after its 12 corrections).
+
 - **Scope:** the rows `cached_translations.metadata.verification.status` reports
   `contradicted` for, after the 2026-11-18 `aiv-16` pass and the `aiv-17` pass
   recorded here.

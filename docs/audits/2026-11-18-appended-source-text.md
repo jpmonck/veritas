@@ -1,5 +1,7 @@
 # Appended source text: the Genesis 1:1 class, table-wide
 
+> **Superseded by the 2026-11-19 reconciliation:** Exodus 34:6 is repaired (live `verification.status` is `partial`, `metadata.needsRegeneration` is `false`), and the 91-row `unmatched`/`interleaved`/`substituted` class this audit recorded are numbering offsets, not prose needing per-row adjudication.
+
 2026-11-18. Read-only audit `scripts/audit-appended-source-text.ts`, repair
 `scripts/repair-appended-source-text.ts`.
 

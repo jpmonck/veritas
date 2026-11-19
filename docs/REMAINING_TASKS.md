@@ -1,9 +1,10 @@
 # Remaining Tasks
 
 Last measured 2026-10-26; the lexicon reference-work and analysis sections at
-the end were measured 2026-11-14. Earlier versions of this file carried figures
-that were never measured; treat any number here as dated unless it names its
-command.
+the end were measured 2026-11-14. The migration ledger and the figures touched by
+the 2026-11-19 reconciliation were re-measured against the live database that
+day. Earlier versions of this file carried figures that were never measured;
+treat any number here as dated unless it names its command.
 
 ## Measured state of the corpus
 
@@ -15,8 +16,8 @@ From `npm run audit:occurrences -- --lexicon --scope=database` (live, read-only)
 | Hebrew | 305,507 | 98.1% | 98.1% | 100% | 0 of 23,213 |
 | Aramaic | 4,305 | 100% | 100% | 100% | 193 of 268 (known partial table) |
 
-Lexicon tables: `greek_words` 5,699; `hebrew_words` 8,724; `aramaic_words` 674 —
-each with a Strong's number and a real definition.
+Lexicon tables: `greek_words` 5,699; `hebrew_words` 8,724; `aramaic_words` 641
+(measured 2026-11-19) — each with a Strong's number and a real definition.
 
 **The old "only 30% of lexicon data complete" claim is false.** The real gap is
 5,951 Hebrew occurrence rows (1.9%) with no `hebrew_word_id`, mostly fused
@@ -79,12 +80,12 @@ hebrew_occurrences where hebrew_word_id is null` is still **5,951**. Re-running
 duplicates, no child row points at a missing occurrence, and every child
 `hebrew_word_id` resolves to a real `hebrew_words` row.
 
-The 97 are a true lexicon absence, not a reader failure: `aramaic_words` has
-**zero** H90xx rows, `hebrew_words` has 60. The H90xx mapping is grounded in the
-stored definitions (H9002 "Conjunctive vav…", H9033 "Personal object pronoun…"),
-not in a morphology guess. The single remaining row needs a ketiv/qere reading —
-a textual decision, not a morphological rule — so it stays `unresolved` rather
-than being given a plausible number.
+The 97 were recorded as a lexicon absence at the time, not a reader failure:
+`aramaic_words` has **zero** H90xx rows, `hebrew_words` has 60. The H90xx
+mapping is grounded in the stored definitions (H9002 "Conjunctive vav…", H9033
+"Personal object pronoun…"), not in a morphology guess. The single remaining row
+needed a ketiv/qere reading — a textual decision, not a morphological rule — so
+it stayed `unresolved` until the 2026-11-18 repair linked it to H3212 (§ below).
 
 **The parent `hebrew_word_id` stays NULL for all 5,951, by design**: one FK
 cannot express `וְ/ל֖/וֹ`. The link is recorded per morpheme in
@@ -127,18 +128,17 @@ vav before a stem, `HNp`-type heads). Fetch gates in the three readers changed
 from `hebrew_word_id === null` to `form.includes('/') || hebrew_word_id === null`;
 no renderer changed, and the head gloss and the parts now render together.
 
-Applied: **Genesis 1–3 (279 occurrences, 588 rows) and the Psalter (2,631
-occurrences, 5,374 rows)** — 2,910 linked occurrences, 5,962 child rows,
-`0` boundary failures, `0` duplicates, re-running the same slice writes the same
-rows. The data is live for every environment that shares the database, but the
-fetch gate is code: production still answered `hasMorphemes: false` for Genesis
-1:1 on 2026-11-18 and shows the parts once this change deploys. Corpus
+Applied on 2026-11-18: **the whole writable class — 54,724 linked occurrences,
+113,936 child rows** — with `0` boundary failures and `0` duplicates. 51,814 of
+those occurrences (107,974 rows) were new; the other 2,910 (5,962 rows) were the
+Genesis 1–3 / Psalter slice (279 + 2,631 occurrences) re-upserted unchanged. The
+data and the fetch gate are both live: production returns the `בְּ/רֵאשִׁית`
+parts for Genesis 1:1 (verified 2026-11-19). Corpus
 measurement (`--scope=linked`, dry run): 299,556 linked
 occurrences, **54,724 classifiable** (113,936 child rows), **244,832 deferred**
 with a printed reason, 38,628 stems byte-equal to their lemma and 16,096
-inflections that still reconstruct exactly. The remaining 51,814 occurrences are
-a mechanical `--apply --all` run, deliberately left as a separate decision. See
-`docs/audits/2026-11-18-hebrew-morphemes-linked.md`.
+inflections that still reconstruct exactly. See
+`docs/audits/2026-11-18-hebrew-morphemes-linked-full.md`.
 
 **Residual closed 2026-11-18 — the 97 Aramaic clitic rows now read.** The 97
 unlinked rows that reported `no_lexicon_entry` were not an absence in the
@@ -146,7 +146,7 @@ lexicon; they were resolved against the wrong table. Every row of
 `hebrew_occurrences` — Hebrew and Aramaic alike — links into `hebrew_words`,
 which carries the Hebrew-and-Chaldee lexicon and the whole H90xx
 bound-morpheme series (60 rows). `scripts/lib/hebrew-morphemes.ts` was resolving
-an `A`-coded row against `aramaic_words`, a second, partial lexicon (674 rows)
+an `A`-coded row against `aramaic_words`, a second, partial lexicon (641 rows)
 that `hebrew_occurrences` never links into and that has zero H90xx rows. The
 classifier now applies the same function-numbered candidates to both languages
 (suffix features are person/gender/number, not spelling) while still refusing
@@ -163,11 +163,12 @@ rows over 60,675 occurrences. `hebrew_occurrence_lexicon_states`:
 `no_lexicon_entry`, 0 `unresolved` — the `partially_linked` state and its view
 branch are `20261118070000_hebrew_lexicon_states_partially_linked.sql`.
 
-The six remaining components are the Aramaic direct-object marker ל (Daniel
-4:22 ×2, 4:29, 6:17, 6:21; Ezra 5:2). The series numbers an Aramaic accusative —
+The six remaining components are five Aramaic direct-object markers (ל) —
+Daniel 4:22 word 1, 4:29, 6:17, 6:21 and Ezra 5:2 — plus the pronominal suffix
+ךְ at Daniel 4:22 word 16. The series numbers an Aramaic accusative —
 **H3487**, definition "mark of the direct object or the accusative and not
-translated" — but its lemma is יָת, not the ל these tokens write; attaching it
-would be the lemma/form mismatch withdrawn for Gesenius on 2026-11-14. Their
+translated" — but its lemma is יָת, not the ל these five tokens write; attaching
+it would be the lemma/form mismatch withdrawn for Gesenius on 2026-11-14. Their
 words therefore compose with a visible gap (`— him`) rather than a blank, which
 is what `composeMorphemeGloss` exists for. See
 `docs/audits/2026-11-18-lexicon-clitic-composition.md`.
@@ -398,8 +399,10 @@ stale row (1 → 0). The table's ~19 MB file is pre-existing bloat with 0 live
 rows and has never been autovacuumed; reclaiming it needs a one-off
 `vacuum full public.audio_cache`, not a schedule change.
 
-Remaining product gap, not an operator step: open signup has no CAPTCHA, so
-per-user quotas remain self-service.
+Signup is CAPTCHA-gated (verified 2026-11-19): `/api/auth/signup` calls
+`verifyTurnstile` and fails closed — 400 on a missing or invalid token, 503 on a
+misconfigured secret. The earlier "open signup has no CAPTCHA" note is retired;
+per-user quotas remain self-service for signed-in users.
 
 ## Migrations: applied (verified 2026-11-13)
 
@@ -541,11 +544,12 @@ Verified state of the four:
 
 ### Migration ledger residual: 26 files have no ledger row
 
-Verified against the live project on 2026-11-14. `supabase/migrations/` holds
-**83** files (this includes `20261114190000_word_study_rls_initplan.sql`,
-applied through `apply_migration` on 2026-11-14 and therefore ledgered);
-`supabase_migrations.schema_migrations` holds **57** rows. Every ledger row is
-matched to a file and none is orphaned: the 57 objects all exist in the live
+Verified against the live project on 2026-11-14, re-measured 2026-11-19.
+`supabase/migrations/` holds **104** files (this includes
+`20261114190000_word_study_rls_initplan.sql`, applied through `apply_migration`
+on 2026-11-14 and therefore ledgered);
+`supabase_migrations.schema_migrations` holds **78** rows. Every ledger row is
+matched to a file and none is orphaned: the 78 objects all exist in the live
 catalog. The difference is **26 files that were applied out of band** before the
 MCP workflow existed and never got a ledger row.
 
@@ -606,7 +610,7 @@ Manual reconcile procedure, one file at a time:
    unapplied rather than ledgering it.
 3. Insert exactly one row, after review:
    `insert into supabase_migrations.schema_migrations (version, name) values ('<file timestamp>', '<basename without .sql>');`
-4. Re-run `list_migrations` (expect 83 rows) and `supabase migration list`
+4. Re-run `list_migrations` (expect 104 rows) and `supabase migration list`
    locally; `supabase db push` should then offer nothing.
 
 ### Hebrew morpheme backfill: run 2026-11-13
@@ -646,14 +650,15 @@ write unless `--all`, `--book` or `--limit` is given, and the same N is a no-op.
 npx tsx scripts/backfill-hebrew-morphemes.ts --scope=linked                     # census, nothing written
 npx tsx scripts/backfill-hebrew-morphemes.ts --scope=linked --book=Genesis --apply
 npx tsx scripts/backfill-hebrew-morphemes.ts --scope=linked --book=Psalms  --apply
-npx tsx scripts/backfill-hebrew-morphemes.ts --scope=linked --apply --all        # not run; see the audit
+npx tsx scripts/backfill-hebrew-morphemes.ts --scope=linked --apply --all        # run 2026-11-18; see the audit
 ```
 
 2026-11-18 census: 299,556 linked occurrences, **54,724 classifiable**
-(113,936 child rows), **244,832 deferred**, `0` boundary failures. Applied:
-Genesis 1–3 and Psalms — 2,910 occurrences, 5,962 child rows. Re-running the
-Genesis 1 slice wrote the same 240 rows and the table stayed at 5,962 / 2,910.
-Record: `docs/audits/2026-11-18-hebrew-morphemes-linked.md`.
+(113,936 child rows), **244,832 deferred**, `0` boundary failures. The same day
+the whole writable class was applied: 51,814 occurrences (107,974 rows) were
+new, and the Genesis 1–3 / Psalms slice (2,910 occurrences, 5,962 rows) was
+re-upserted unchanged. Record:
+`docs/audits/2026-11-18-hebrew-morphemes-linked-full.md`.
 
 ### How to run SQL against this project
 
@@ -711,26 +716,28 @@ sent readers back to already-finished work.
    already uses), and it must not regress Daniel 2:4's four H-coded rows or
    Genesis 31:47, which the union omits (see the denominators at the end).
 
-**Residual, measured 2026-11-17:** only the 5,951 *unlinked* occurrences were
-classified. A fused form that carries a `hebrew_word_id` has zero child rows, so
-its prefixes still have no part gloss — Genesis 1:1 `בְּ/רֵאשִׁית` (H7225, no
-children) is the named example. Extending the backfill to linked occurrences is
-data work over the remaining ~299k tokens, not a reader wire-up.
+**Residual closed 2026-11-18.** The 5,951 *unlinked* occurrences were classified
+first; a fused form that carries a `hebrew_word_id` then had zero child rows, so
+Genesis 1:1 `בְּ/רֵאשִׁית` (H7225) showed only its head gloss. The
+`--scope=linked` run wrote the whole writable class — 54,724 linked occurrences,
+113,936 child rows — leaving 244,832 deferred with a printed reason. See §1.
 
-### P0 - production configuration still missing
-Signup fails closed with 503 until these exist in Vercel's production
-environment; everything below is set locally today:
-- `NEXT_PUBLIC_SITE_URL` should be set to `https://www.veritasapp.au` for
-  Production as belt-and-braces. That `www` host is the canonical origin: the
-  apex 308-redirects to it, so a canonical naming the apex would point at a
-  redirect. Leaving the var unset is also correct — `lib/site.ts` falls back to
-  the same origin and refuses to let a `*.vercel.app` deployment host win;
-- `TURNSTILE_SECRET_KEY` / `NEXT_PUBLIC_TURNSTILE_SITE_KEY` — present in
-  `.env`/`.env.local` (widget "Veritas signup", secret verified against
-  siteverify); still to add to Vercel for Production. Preview deployments are
-  only covered if `*.vercel.app` preview hosts are added to the widget's
-  allowed domains;
-- `RATE_LIMIT_HASH_SALT` and `ADMIN_USER_IDS`;
+### P0 - production configuration ✅ closed 2026-11-19
+All of these are set in Vercel Production as of 2026-11-19, and the cron
+endpoint was re-checked live (`/api/cron/daily-devotional` answers **401**, not
+the 503 an unset secret returns). The record is kept because the requirement was
+real: signup fails closed with 503 until these exist.
+- `NEXT_PUBLIC_SITE_URL` is set to `https://www.veritasapp.au` for Production
+  as belt-and-braces. That `www` host is the canonical origin: the apex
+  308-redirects to it, so a canonical naming the apex would point at a redirect.
+  Leaving the var unset is also correct — `lib/site.ts` falls back to the same
+  origin and refuses to let a `*.vercel.app` deployment host win;
+- `TURNSTILE_SECRET_KEY` / `NEXT_PUBLIC_TURNSTILE_SITE_KEY` are set for
+  Production (widget "Veritas signup", secret verified against siteverify, and
+  `/api/auth/signup` calls `verifyTurnstile`, failing closed). Preview
+  deployments are only covered if `*.vercel.app` preview hosts are added to the
+  widget's allowed domains;
+- `RATE_LIMIT_HASH_SALT` and `ADMIN_USER_IDS` are set in Production;
 - the daily prune is scheduled in Postgres already (`pg_cron` job
   `veritas-prune-api-rate-limits`, `17 3 * * *` UTC); no Vercel var needed.
 
@@ -825,9 +832,10 @@ Two surfaces now exist and are linked from `/lexicon`:
   clustering over `lexicon_word_verses`, plus the Hebrew/Aramaic boundary.
   Every panel prints its parameters, its minimum support and the SQL.
 
-Imported works (41,678 entries): BDB 10,633 (`strongs-index`), TBESH 10,258
-(`strongs-key`), Gesenius **5,329** (`headword-exact`), TBESG 5,784
-(`strongs-key`), Strong's H 8,674 (`strongs-key`).
+Imported works (40,678 entries, measured 2026-11-19): BDB 10,633
+(`strongs-index`), TBESH 10,258 (`strongs-key`), Gesenius **5,329**
+(`headword-exact`), TBESG 5,784 (`strongs-key`), Strong's H 8,674
+(`strongs-key`).
 
 ### Gesenius: the "unique consonantal" rule was withdrawn, not shipped
 

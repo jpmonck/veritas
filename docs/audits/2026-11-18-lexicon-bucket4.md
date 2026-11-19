@@ -1,5 +1,7 @@
 # 2026-11-18 — Bucket 4: the 29 "lexicon/data defects", adjudicated
 
+> **Superseded by [`2026-11-18-lexicon-clitic-composition.md`](2026-11-18-lexicon-clitic-composition.md):** the 97-row Hebrew residual is closed to 0 by the clitic composition repair.
+
 Worklist: `docs/audits/2026-11-18-contradicted-219.md` § "Bucket 4 — lexicon
 misfiling / data defect (29 rows)", whose header reads *"The prose is right; the
 corpus's form→entry index or the lexicon filing is not."*
