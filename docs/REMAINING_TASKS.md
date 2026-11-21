@@ -69,7 +69,8 @@ Read from `cached_translations.metadata.verification.ledger.grade` over
   `tests/verification/aiv-21-transliteration.test.ts`.
 - **Contradicted rows by live sound class:** 179 `lexical-lemma`, 155
   `quote-occurrence`, 42 `lexical-form` (non-historical, rows overlap). A
-  further 2 rows carry only weak `lexical-transliteration` notes.
+  further 2 rows also carry weak `lexical-transliteration` notes (3
+  annotations).
 - **Two pending editorial rewrites**, byte-identical to the stored payload and
   awaiting approval — **not fixed**: John 12:23 (`δοξασθῆναι` labelled a passive
   infinitive; the verse prints the aorist passive subjunctive `δοξασθῇ`) and

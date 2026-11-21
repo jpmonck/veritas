@@ -93,8 +93,9 @@ distance; a substituted vowel is `scheme-variant`, not `match`.
 
 **Known remaining defects, recorded not fixed.** The 372 `contradicted` rows
 carry live sound annotations: 179 `lexical-lemma`, 155 `quote-occurrence`, 42
-`lexical-form` (a row can hold more than one class). Two further rows carry
-only weak `lexical-transliteration` notes. Two rows await editorial approval
+`lexical-form` (a row can hold more than one class). Two further rows also
+carry weak `lexical-transliteration` notes (3 annotations). Two rows await
+editorial approval
 and must not be described as fixed: John 12:23 (`δοξασθῆναι` is labelled a
 passive infinitive, but the verse prints the aorist passive subjunctive
 `δοξασθῇ`) and Matthew 26:74 (`καταθεματίζω` cited for `καταθεματίζειν` plus a
