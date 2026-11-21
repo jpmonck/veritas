@@ -33,9 +33,9 @@ Read from `cached_translations.metadata.verification.ledger.grade` over
 
 | Grade | Rows |
 | --- | ---: |
-| `verified` | 13,524 |
-| `partially_verified` | 17,277 |
-| `contradicted` | 372 |
+| `verified` | 13,528 |
+| `partially_verified` | 17,315 |
+| `contradicted` | 330 |
 | `unverified` | 65 |
 | no report | 116 |
 | **total** | **31,354** |
@@ -45,21 +45,34 @@ Read from `cached_translations.metadata.verification.ledger.grade` over
   verse count, e.g. Song of Songs 7:15–7:40, Mark 15:48–15:58, Jude 1:26–1:31,
   Ephesians 3:22–3:23, Nehemiah 7:68) and **27** non-scripture `box:` (24) /
   `text:` (3) rows.
-- **Verifier:** the code is **`aiv-21`** (`lib/verification/index.ts`). Stored
-  reports: 31,110 `aiv-19`, 115 `aiv-21`, 10 `aiv-12`, 3 `aiv-20`. `aiv-21`
-  only widened transliteration acceptance; it did not move the distribution.
-  `reportIsCurrent` still returns false for an `aiv-19` report, so a cached AIV
-  response is re-verified on read; the reader's stored ledger is unaffected.
-- **Prose digest:** `ee3946c39f35ae8fb08f65aa2dcb9c09a94fee8b4b79f26a9166719cec3dcbeb`
+- **Verifier:** the code is **`aiv-22`** (`lib/verification/index.ts`). Stored
+  reports: 31,042 `aiv-19`, 98 `aiv-21`, 85 `aiv-22`, 10 `aiv-12`, 3 `aiv-20`,
+  and 116 with no report. `aiv-21` only widened transliteration acceptance and
+  did not move the distribution. `aiv-22` splits an ellipsis in a word-study
+  headword into its named words (`מִן...עַד` is a range, not one surface) and
+  closed 16 ellipsis rows to `partially_verified`. `reportIsCurrent` still
+  returns false for an `aiv-19` report, so a cached AIV response is re-verified
+  on read; the reader's stored ledger is unaffected.
+- **Prose digest:** `13206ce8bec177757b050948ea418443a5a0637fa9d6c29f64f3d6285fc7c3ae`
   over the 31,354 rows (`scripts/lib/cached-prose-digest.ts`: SHA-256 over
   identity + the five prose columns, one hash per row over sorted `id:hash`).
-  The previous digest was `300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad`.
-  **The move is explained and legitimate:** `aiv-21` corrected four misspelled
-  transliteration tokens — 1 Kings 4:9 `elon bet chanah` → `elon bet chanan`,
-  2 Timothy 1:18 `diakonēsen` → `diēkonēsen`, Daniel 7:28 `ra'yonal` →
-  `ra'yonay`, Mark 6:22 `syananakeimenois` → `synanakeimenois` — and no other
-  prose row changed. The exact four ids and the oracle readings are in
-  `docs/audits/2026-11-22-transliteration-class.md`.
+  It moved from `ee3946c39f35ae8fb08f65aa2dcb9c09a94fee8b4b79f26a9166719cec3dcbeb`
+  in the 2026-11-22 contradiction-floor pass, which made nine factual token
+  substitutions the oracle attests — 2 Corinthians 11:25, Hebrews 9:19,
+  Hebrews 9:21, Luke 7:29, Matthew 24:3, 2 Kings 20:8, Isaiah 58:9,
+  Revelation 2:3, Romans 1:21. **Hebrews 9:21 moved prose but stays
+  `contradicted` on its quotation claim, so that is nine prose rows and eight
+  closures.** The 14 new Hebrew `lexicon_form_filings` rows (18 rows closed;
+  the table now holds 41 rows, 22 Hebrew and 19 Greek) and every regrade moved
+  no prose. The earlier move from
+  `300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad` was
+  `aiv-21`'s four misspelled transliteration tokens — 1 Kings 4:9
+  `elon bet chanah` → `elon bet chanan`, 2 Timothy 1:18 `diakonēsen` →
+  `diēkonēsen`, Daniel 7:28 `ra'yonal` → `ra'yonay`, Mark 6:22
+  `syananakeimenois` → `synanakeimenois` — and no other prose row changed. The
+  exact ids and oracle readings are in
+  `docs/audits/2026-11-22-transliteration-class.md` (four) and
+  `docs/audits/2026-11-22-contradiction-floor.md` (nine).
 - **`aiv-21` fold:** `compareTransliterations` accepts documented scheme
   spellings (Greek digraphs and `y`/`ou`; Hebrew/Aramaic spirantisation,
   `q`/`k`, `ts`/`tz`/`s`, `sh`/`s`) and at most one Hebrew lenient operation
@@ -67,10 +80,13 @@ Read from `cached_translations.metadata.verification.ledger.grade` over
   `chanan` therefore remains a `mismatch`; a vowel substitution is
   `scheme-variant`, never `match`. Tests:
   `tests/verification/aiv-21-transliteration.test.ts`.
-- **Contradicted rows by live sound class:** 179 `lexical-lemma`, 155
+- **Contradicted rows by live sound class:** 135 `lexical-lemma`, 155
   `quote-occurrence`, 42 `lexical-form` (non-historical, rows overlap). A
   further 2 rows also carry weak `lexical-transliteration` notes (3
   annotations).
+- **The 330 floor:** 317 legitimate readings the verifier should not credit,
+  11 genuine model errors, and 2 flagged editorial rewrites. The 11 and the 2
+  need prose text, not a verifier change; the floor is measured, not a target.
 - **Two pending editorial rewrites**, byte-identical to the stored payload and
   awaiting approval — **not fixed**: John 12:23 (`δοξασθῆναι` labelled a passive
   infinitive; the verse prints the aorist passive subjunctive `δοξασθῇ`) and
@@ -670,7 +686,7 @@ Manual reconcile procedure, one file at a time:
    unapplied rather than ledgering it.
 3. Insert exactly one row, after review:
    `insert into supabase_migrations.schema_migrations (version, name) values ('<file timestamp>', '<basename without .sql>');`
-4. Re-run `list_migrations` (expect 104 rows) and `supabase migration list`
+4. Re-run `list_migrations` (expect 79 rows) and `supabase migration list`
    locally; `supabase db push` should then offer nothing.
 
 ### Hebrew morpheme backfill: run 2026-11-13

@@ -82,8 +82,11 @@ paired with the evidenced form-index filings recorded below.
 over the 31,354 rows (`scripts/lib/cached-prose-digest.ts`). It moved from
 `ee3946c3…` in the 2026-11-22 contradiction-floor pass, which corrected nine
 tokens the oracle attests — 2 Cor 11:25, Heb 9:19, Heb 9:21, Luke 7:29,
-Matt 24:3, 2 Kings 20:8, Isa 58:9, Rev 2:3, Rom 1:21. The 18 form-index
-filings and every regrade moved no prose. The earlier move from `300b663e…`
+Matt 24:3, 2 Kings 20:8, Isa 58:9, Rev 2:3, Rom 1:21. Heb 9:21 moved prose but
+stays `contradicted` on its quotation claim, so it is nine prose rows and eight
+closures. The 14 new Hebrew `lexicon_form_filings` rows (18 rows closed; the
+table holds 41, 22 Hebrew and 19 Greek) and every regrade moved no prose. The
+earlier move from `300b663e…`
 was `aiv-21`'s four transliteration tokens — 1 Kings 4:9 `chanah`→`chanan`,
 2 Tim 1:18 `diakonēsen`→`diēkonēsen`, Dan 7:28 `ra'yonal`→`ra'yonay`,
 Mark 6:22 `syananakeimenois`→`synanakeimenois`; those ids are in
@@ -99,20 +102,23 @@ he), so `chanah`/`chanan` stays a `mismatch`. It never stems or uses edit
 distance; a substituted vowel is `scheme-variant`, not `match`.
 
 **Known remaining defects, recorded not fixed.** The 330 `contradicted` rows
-carry live sound annotations: 139 `lexical-lemma`, 159 `quote-occurrence`, 52
-`lexical-form` (a row can hold more than one class). Two further rows also
-carry weak `lexical-transliteration` notes (3 annotations). Two rows await
-editorial approval
-and must not be described as fixed: John 12:23 (`δοξασθῆναι` is labelled a
-passive infinitive, but the verse prints the aorist passive subjunctive
-`δοξασθῇ`) and Matthew 26:74 (`καταθεματίζω` cited for `καταθεματίζειν` plus a
-`κατά` prefix etymology, while the corpus files the form under
-`καταναθεματίζω` and `κατά` is not a token of the verse). The 2026-11-22
-disposition of all 372 pre-pass rows is in
+carry live (non-historical) sound annotations: 135 `lexical-lemma`, 155
+`quote-occurrence`, 42 `lexical-form` (a row can hold more than one class).
+Two further rows carry weak `lexical-transliteration` notes (3 annotations).
+The 330 is the measured floor, not a target: 317 legitimate readings the
+verifier should not credit, 11 genuine model errors and 2 pending editorial
+rewrites that need prose text, not a verifier change. Two rows await editorial
+approval and must not be described as fixed: John 12:23 (`δοξασθῆναι` is
+labelled a passive infinitive, but the verse prints the aorist passive
+subjunctive `δοξασθῇ`) and Matthew 26:74 (`καταθεματίζω` cited for
+`καταθεματίζειν` plus a `κατά` prefix etymology, while the corpus files the
+form under `καταναθεματίζω` and `κατά` is not a token of the verse). The
+2026-11-22 disposition of all 372 pre-pass rows is in
 `docs/audits/2026-11-22-contradiction-floor.md`: 42 closed (4 to `verified`, 38
 to `partially_verified`) by 8 oracle-attested token repairs, 16 ellipsis frame
-closures, and 18 evidenced form-index filings; 330 stay red, 5 of them because
-an earlier verifier had already stripped the offending text.
+closures, and 14 new Hebrew `lexicon_form_filings` rows covering 18 closures;
+330 stay red, 5 of them because an earlier verifier had already stripped the
+offending text.
 
 ### Lexicon browse and sitemap (measured 2026-11-22)
 
