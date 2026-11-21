@@ -3,8 +3,9 @@
 Last measured 2026-10-26; the lexicon reference-work and analysis sections at
 the end were measured 2026-11-14. The migration ledger and the figures touched by
 the 2026-11-19 reconciliation were re-measured against the live database that
-day. Earlier versions of this file carried figures that were never measured;
-treat any number here as dated unless it names its command.
+day, and the verification census below was measured 2026-11-22. Earlier versions
+of this file carried figures that were never measured; treat any number here as
+dated unless it names its command.
 
 ## Measured state of the corpus
 
@@ -24,6 +25,63 @@ Lexicon tables: `greek_words` 5,699; `hebrew_words` 8,724; `aramaic_words` 641
 preposition + pronominal forms, which therefore carry no Strong's number or
 gloss. Position-only audits do not see this. Word-based cross-references were
 deferred on a statistic that did not exist; the deferral is re-evaluated below.
+
+## Verification census (measured 2026-11-22, read-only)
+
+Read from `cached_translations.metadata.verification.ledger.grade` over
+**31,354** rows. 116 rows have no stored report.
+
+| Grade | Rows |
+| --- | ---: |
+| `verified` | 13,524 |
+| `partially_verified` | 17,277 |
+| `contradicted` | 372 |
+| `unverified` | 65 |
+| no report | 116 |
+| **total** | **31,354** |
+
+- **Coverage:** 31,238 / 31,354 = **99.63%**. The 116 no-report rows are
+  **89** references with no oracle rows (mostly verses beyond the chapter's
+  verse count, e.g. Song of Songs 7:15–7:40, Mark 15:48–15:58, Jude 1:26–1:31,
+  Ephesians 3:22–3:23, Nehemiah 7:68) and **27** non-scripture `box:` (24) /
+  `text:` (3) rows.
+- **Verifier:** the code is **`aiv-21`** (`lib/verification/index.ts`). Stored
+  reports: 31,110 `aiv-19`, 115 `aiv-21`, 10 `aiv-12`, 3 `aiv-20`. `aiv-21`
+  only widened transliteration acceptance; it did not move the distribution.
+  `reportIsCurrent` still returns false for an `aiv-19` report, so a cached AIV
+  response is re-verified on read; the reader's stored ledger is unaffected.
+- **Prose digest:** `ee3946c39f35ae8fb08f65aa2dcb9c09a94fee8b4b79f26a9166719cec3dcbeb`
+  over the 31,354 rows (`scripts/lib/cached-prose-digest.ts`: SHA-256 over
+  identity + the five prose columns, one hash per row over sorted `id:hash`).
+  The previous digest was `300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad`.
+  **The move is explained and legitimate:** `aiv-21` corrected four misspelled
+  transliteration tokens — 1 Kings 4:9 `elon bet chanah` → `elon bet chanan`,
+  2 Timothy 1:18 `diakonēsen` → `diēkonēsen`, Daniel 7:28 `ra'yonal` →
+  `ra'yonay`, Mark 6:22 `syananakeimenois` → `synanakeimenois` — and no other
+  prose row changed. The exact four ids and the oracle readings are in
+  `docs/audits/2026-11-22-transliteration-class.md`.
+- **`aiv-21` fold:** `compareTransliterations` accepts documented scheme
+  spellings (Greek digraphs and `y`/`ou`; Hebrew/Aramaic spirantisation,
+  `q`/`k`, `ts`/`tz`/`s`, `sh`/`s`) and at most one Hebrew lenient operation
+  per pair (one dagesh-forte doubling *or* one silent final he). `chanah` vs
+  `chanan` therefore remains a `mismatch`; a vowel substitution is
+  `scheme-variant`, never `match`. Tests:
+  `tests/verification/aiv-21-transliteration.test.ts`.
+- **Contradicted rows by live sound class:** 179 `lexical-lemma`, 155
+  `quote-occurrence`, 42 `lexical-form` (non-historical, rows overlap). A
+  further 2 rows carry only weak `lexical-transliteration` notes.
+- **Two pending editorial rewrites**, byte-identical to the stored payload and
+  awaiting approval — **not fixed**: John 12:23 (`δοξασθῆναι` labelled a passive
+  infinitive; the verse prints the aorist passive subjunctive `δοξασθῇ`) and
+  Matthew 26:74 (`καταθεματίζω` cited for `καταθεματίζειν`, plus a `κατά`
+  prefix etymology; the corpus files the form under `καταναθεματίζω` and
+  `κατά` is not a token of the verse). Proposed text is in
+  `docs/audits/2026-11-21-filing-repairs.md` §Bucket D.
+
+Historical audit files state the figures they measured on their own date
+(`300b663e…`, 17,606/18,794 sitemap, 10,520 orphans). They are the record and
+are not rewritten; the current-state numbers are the ones in this section and in
+`AGENTS.md`.
 
 ## Done
 
@@ -544,12 +602,13 @@ Verified state of the four:
 
 ### Migration ledger residual: 26 files have no ledger row
 
-Verified against the live project on 2026-11-14, re-measured 2026-11-19.
-`supabase/migrations/` holds **104** files (this includes
+Verified against the live project on 2026-11-14, re-measured 2026-11-19 and
+2026-11-22. `supabase/migrations/` holds **105** files (this includes
 `20261114190000_word_study_rls_initplan.sql`, applied through `apply_migration`
-on 2026-11-14 and therefore ledgered);
-`supabase_migrations.schema_migrations` holds **78** rows. Every ledger row is
-matched to a file and none is orphaned: the 78 objects all exist in the live
+on 2026-11-14 and therefore ledgered, and the newest
+`20261121120000_lexicon_filing_repairs.sql`);
+`supabase_migrations.schema_migrations` holds **79** rows. Every ledger row is
+matched to a file and none is orphaned: the 79 objects all exist in the live
 catalog. The difference is **26 files that were applied out of band** before the
 MCP workflow existed and never got a ledger row.
 

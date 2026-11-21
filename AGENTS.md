@@ -23,11 +23,12 @@ in the same namespace; prefer `apply_migration` over handing SQL to the user.
 The directory is not 1:1 with the ledger, and that is the documented state,
 verified 2026-11-14:
 
-- **104 migration files** in `supabase/migrations/`, **78 rows** in
- `supabase_migrations.schema_migrations` (re-measured 2026-11-19; the
- phrase-search group's fifth file,
- `20261115200000_phrase_search_total_distinct_verses`, is ledgered as
- `version 20261115033720`).
+- **105 migration files** in `supabase/migrations/`, **79 rows** in
+  `supabase_migrations.schema_migrations` (re-measured 2026-11-22 with
+  `list_migrations`; the phrase-search group's fifth file,
+  `20261115200000_phrase_search_total_distinct_verses`, is ledgered as
+  `version 20261115033720`; the newest is
+  `20261121120000_lexicon_filing_repairs`, ledgered as `version 20261121130404`).
 - **Every ledger row has a file** (no orphans in that direction).
 - **26 files have no ledger row.** They were applied out of band before the
   MCP/CLI workflow. Their durable objects were checked against the catalog:
@@ -52,11 +53,68 @@ each `apply_migration`, and treat the schema plus the files as the source of
 truth. A `db push` against the live project will still offer to replay the 26
 unledgered files; do not accept that blindly.
 
+### Verification census (measured 2026-11-22, read-only)
+
+`cached_translations` holds **31,354** rows. Grades are
+`metadata.verification.ledger.grade`; a row with no `metadata.verification` is
+"no report".
+
+| Grade | Rows |
+| --- | ---: |
+| `verified` | 13,524 |
+| `partially_verified` | 17,277 |
+| `contradicted` | 372 |
+| `unverified` | 65 |
+| no report | 116 |
+| **total** | **31,354** |
+
+Coverage is **31,238 / 31,354 = 99.63%**. The 116 no-report rows are 89
+references with no oracle rows (mostly verses beyond the chapter's verse count)
+and 27 non-scripture `box:`/`text:` rows. The live verifier is **`aiv-21`**
+(`lib/verification/index.ts`): 31,110 stored reports were written by `aiv-19`,
+115 by `aiv-21`, and the rest by older versions. `aiv-21` only widened
+transliteration acceptance and did not move the grade distribution.
+
+**Prose digest** = `ee3946c39f35ae8fb08f65aa2dcb9c09a94fee8b4b79f26a9166719cec3dcbeb`
+over the 31,354 rows (`scripts/lib/cached-prose-digest.ts`). It moved from
+`300b663e…` because `aiv-21` corrected four genuinely misspelled
+transliteration tokens — 1 Kings 4:9 `chanah`→`chanan`, 2 Tim 1:18
+`diakonēsen`→`diēkonēsen`, Dan 7:28 `ra'yonal`→`ra'yonay`, Mark 6:22
+`syananakeimenois`→`synanakeimenois`. No other prose moved; the four ids are in
+`docs/audits/2026-11-22-transliteration-class.md`.
+
+**`aiv-21` transliteration fold.** `compareTransliterations` folds documented
+scheme spellings only: Greek digraphs (`ph`/`th`/`ch`/`kh`/`rh`, `ng`/`gg`/`gk`,
+`y`/`ou` for upsilon) and Hebrew/Aramaic spirantisation (`b`/`v`/`w`, `p`/`f`,
+`k`/`kh`/`ch`, `q`/`k`, `ts`/`tz`/`s`, `sh`/`s`). At most **one** Hebrew lenient
+operation is allowed per pair (one dagesh-forte doubling *or* one silent final
+he), so `chanah`/`chanan` stays a `mismatch`. It never stems or uses edit
+distance; a substituted vowel is `scheme-variant`, not `match`.
+
+**Known remaining defects, recorded not fixed.** The 372 `contradicted` rows
+carry live sound annotations: 179 `lexical-lemma`, 155 `quote-occurrence`, 42
+`lexical-form` (a row can hold more than one class). Two further rows carry
+only weak `lexical-transliteration` notes. Two rows await editorial approval
+and must not be described as fixed: John 12:23 (`δοξασθῆναι` is labelled a
+passive infinitive, but the verse prints the aorist passive subjunctive
+`δοξασθῇ`) and Matthew 26:74 (`καταθεματίζω` cited for `καταθεματίζειν` plus a
+`κατά` prefix etymology, while the corpus files the form under
+`καταναθεματίζω` and `κατά` is not a token of the verse).
+
+### Lexicon browse and sitemap (measured 2026-11-22)
+
+- **14,462** entry pages: 8,723 Hebrew (including Aramaic rows), 5,699 Greek,
+  40 Latin. Browse path: `/lexicon` → language hub → 500-number window
+  (`/lexicon/hebrew/501` links H501–H1000) → entry. The 10,520 entries with
+  zero inbound links before 2026-11-21 now all have a window parent; 0 orphans.
+- `https://www.veritasapp.au/sitemap.xml` serves **18,837** `<loc>` entries
+  (14,462 entries + 4,375 listing/chapter/static surfaces).
+
 ### Lexicon census (2026-11-14)
 
 `/lexicon/[strongs]`, `/lexicon/analysis` and `/credits` are the lexicon
 surfaces. Five reference works are imported, 40,678 entries in total (measured
-2026-11-19):
+2026-11-19; re-measured 2026-11-22, unchanged):
 
 | id | work | entries | alignment |
 | --- | --- | --- | --- |
@@ -87,7 +145,8 @@ the previous census while `/lexicon/[strongs]` reads the live
 
 ### Aramaic denominators are three different numbers
 
-Do not present one as another (verified 2026-11-14):
+Do not present one as another (verified 2026-11-14; re-measured 2026-11-22,
+unchanged):
 
 - `aramaic_occurrence_union` = **4,830 rows / 268 verses**. This is a
   positional union, not a language census: it includes 4 backfilled **H-coded**
@@ -100,7 +159,8 @@ Do not present one as another (verified 2026-11-14):
 
 The Hebrew morpheme backfill **is** applied — `hebrew_occurrence_morphemes`
 holds **125,932 rows over 60,675 occurrences** (measured 2026-11-18, after the
-Aramaic clitic repair: 125,926 `linked`, 6 `no_lexicon_entry`, 0 `unresolved`).
+Aramaic clitic repair: 125,926 `linked`, 6 `no_lexicon_entry`, 0 `unresolved`;
+re-measured 2026-11-22, unchanged).
 Of those, 11,996 rows cover the 5,951 occurrences whose `hebrew_word_id` is
 NULL, and 113,936 rows cover 54,724 linked occurrences whose `form` spells a
 fused chain. `hebrew_occurrences.hebrew_word_id` stays NULL on all 5,951 by
