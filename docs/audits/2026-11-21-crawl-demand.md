@@ -195,8 +195,9 @@ pins `/education` in the sitemap sources, and covers the passage-link resolver
 (including the Song of Solomon spelling and out-of-canon rejection).
 
 Baseline in this tree: 218 files / 3,162 tests passing, `tsc --noEmit` clean.
-(The pre-existing working-tree changes under `lib/verification/**` belong to a
-concurrent worker and were not touched.)
+That is the stated 216/3,132 baseline plus the concurrent worker's 21
+verification tests (committed separately as `4c99a20`) and the 9 tests here.
+No verification file was touched by this change.
 
 ## 6. `/docs/augustine-chat`
 
