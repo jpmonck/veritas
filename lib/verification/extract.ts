@@ -1018,7 +1018,24 @@ function wordStudyClaims(
         ? rawAlternatives.filter((alternative) => !isMorphemeToken(splitScript, alternative))
         : rawAlternatives
     const alternatives = wholeAlternatives.length > 0 ? wholeAlternatives : [form]
-    for (const alternative of alternatives.length > 0 ? alternatives : [form]) {
+    // `aiv-22`: an ellipsis in a headword is the model's range/merism
+    // delimiter, not a letter of one word — `מִן...עַד` ("from … to"),
+    // `יָצָא...בּוֹא` ("go out … come in"), `אִם...אִם` ("whether … or"). Read
+    // as one surface, the dots made a pseudo-token no corpus can file, so a
+    // true range was graded contradicted in sixteen rows. Split it on the same
+    // principle as the slash delimiter the comment above describes: each named
+    // word is checked on its own, and a side that is a bound morpheme is
+    // dropped. An absent side still contradicts, so a wrong member cannot hide
+    // behind the notation.
+    const ELLIPSIS_DELIMITER = /\s*(?:\.\.\.|…)\s*/
+    const namedAlternatives = alternatives
+      .flatMap((alternative) =>
+        ELLIPSIS_DELIMITER.test(alternative)
+          ? alternative.split(ELLIPSIS_DELIMITER).filter((part) => part.length > 0)
+          : [alternative],
+      )
+      .filter((alternative) => !isMorphemeToken(splitScript, alternative))
+    for (const alternative of namedAlternatives) {
       const script = scriptOfText(alternative)
       const start = rawWord ? Math.max(0, rawWord.indexOf(alternative)) : 0
       if (!script) {

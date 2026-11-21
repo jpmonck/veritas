@@ -1009,7 +1009,7 @@ describe('the badge rules from f143ba0 still hold', () => {
     // and cannot be trusted. Staleness is
     // resolved by a re-check of the stored payload against stored oracle data,
     // never by a model call.
-    expect(VERIFIER_VERSION).toBe('aiv-21')
+    expect(VERIFIER_VERSION).toBe('aiv-22')
     expect(reportIsCurrent({ verifierVersion: 'aiv-12', surface: 'aiv' })).toBe(false)
     expect(reportIsCurrent({ verifierVersion: 'aiv-14', surface: 'aiv' })).toBe(false)
     expect(reportIsCurrent({ verifierVersion: 'aiv-15', surface: 'aiv' })).toBe(false)
@@ -1018,7 +1018,8 @@ describe('the badge rules from f143ba0 still hold', () => {
     expect(reportIsCurrent({ verifierVersion: 'aiv-18', surface: 'aiv' })).toBe(false)
     expect(reportIsCurrent({ verifierVersion: 'aiv-19', surface: 'aiv' })).toBe(false)
     expect(reportIsCurrent({ verifierVersion: 'aiv-20', surface: 'aiv' })).toBe(false)
-    expect(reportIsCurrent({ verifierVersion: 'aiv-21', surface: 'aiv' })).toBe(true)
+    expect(reportIsCurrent({ verifierVersion: 'aiv-21', surface: 'aiv' })).toBe(false)
+    expect(reportIsCurrent({ verifierVersion: 'aiv-22', surface: 'aiv' })).toBe(true)
   })
 })
 

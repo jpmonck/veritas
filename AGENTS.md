@@ -61,27 +61,34 @@ unledgered files; do not accept that blindly.
 
 | Grade | Rows |
 | --- | ---: |
-| `verified` | 13,524 |
-| `partially_verified` | 17,277 |
-| `contradicted` | 372 |
+| `verified` | 13,528 |
+| `partially_verified` | 17,315 |
+| `contradicted` | 330 |
 | `unverified` | 65 |
 | no report | 116 |
 | **total** | **31,354** |
 
 Coverage is **31,238 / 31,354 = 99.63%**. The 116 no-report rows are 89
 references with no oracle rows (mostly verses beyond the chapter's verse count)
-and 27 non-scripture `box:`/`text:` rows. The live verifier is **`aiv-21`**
-(`lib/verification/index.ts`): 31,110 stored reports were written by `aiv-19`,
-115 by `aiv-21`, and the rest by older versions. `aiv-21` only widened
-transliteration acceptance and did not move the grade distribution.
+and 27 non-scripture `box:`/`text:` rows. The live verifier is **`aiv-22`**
+(`lib/verification/index.ts`): 31,042 stored reports were written by `aiv-19`,
+98 by `aiv-21`, 85 by `aiv-22`, 13 by older versions (`aiv-12`/`aiv-20`), and
+116 have no report. `aiv-21` widened transliteration acceptance and did not
+move the grade distribution; `aiv-22` splits an ellipsis in a word-study
+headword into its named words (`מִן...עַד` is a range, not one surface) and was
+paired with the evidenced form-index filings recorded below.
 
-**Prose digest** = `ee3946c39f35ae8fb08f65aa2dcb9c09a94fee8b4b79f26a9166719cec3dcbeb`
+**Prose digest** = `13206ce8bec177757b050948ea418443a5a0637fa9d6c29f64f3d6285fc7c3ae`
 over the 31,354 rows (`scripts/lib/cached-prose-digest.ts`). It moved from
-`300b663e…` because `aiv-21` corrected four genuinely misspelled
-transliteration tokens — 1 Kings 4:9 `chanah`→`chanan`, 2 Tim 1:18
-`diakonēsen`→`diēkonēsen`, Dan 7:28 `ra'yonal`→`ra'yonay`, Mark 6:22
-`syananakeimenois`→`synanakeimenois`. No other prose moved; the four ids are in
-`docs/audits/2026-11-22-transliteration-class.md`.
+`ee3946c3…` in the 2026-11-22 contradiction-floor pass, which corrected nine
+tokens the oracle attests — 2 Cor 11:25, Heb 9:19, Heb 9:21, Luke 7:29,
+Matt 24:3, 2 Kings 20:8, Isa 58:9, Rev 2:3, Rom 1:21. The 18 form-index
+filings and every regrade moved no prose. The earlier move from `300b663e…`
+was `aiv-21`'s four transliteration tokens — 1 Kings 4:9 `chanah`→`chanan`,
+2 Tim 1:18 `diakonēsen`→`diēkonēsen`, Dan 7:28 `ra'yonal`→`ra'yonay`,
+Mark 6:22 `syananakeimenois`→`synanakeimenois`; those ids are in
+`docs/audits/2026-11-22-transliteration-class.md` and the new nine are in
+`docs/audits/2026-11-22-contradiction-floor.md`.
 
 **`aiv-21` transliteration fold.** `compareTransliterations` folds documented
 scheme spellings only: Greek digraphs (`ph`/`th`/`ch`/`kh`/`rh`, `ng`/`gg`/`gk`,
@@ -91,8 +98,8 @@ operation is allowed per pair (one dagesh-forte doubling *or* one silent final
 he), so `chanah`/`chanan` stays a `mismatch`. It never stems or uses edit
 distance; a substituted vowel is `scheme-variant`, not `match`.
 
-**Known remaining defects, recorded not fixed.** The 372 `contradicted` rows
-carry live sound annotations: 179 `lexical-lemma`, 155 `quote-occurrence`, 42
+**Known remaining defects, recorded not fixed.** The 330 `contradicted` rows
+carry live sound annotations: 139 `lexical-lemma`, 159 `quote-occurrence`, 52
 `lexical-form` (a row can hold more than one class). Two further rows also
 carry weak `lexical-transliteration` notes (3 annotations). Two rows await
 editorial approval
@@ -100,7 +107,12 @@ and must not be described as fixed: John 12:23 (`δοξασθῆναι` is label
 passive infinitive, but the verse prints the aorist passive subjunctive
 `δοξασθῇ`) and Matthew 26:74 (`καταθεματίζω` cited for `καταθεματίζειν` plus a
 `κατά` prefix etymology, while the corpus files the form under
-`καταναθεματίζω` and `κατά` is not a token of the verse).
+`καταναθεματίζω` and `κατά` is not a token of the verse). The 2026-11-22
+disposition of all 372 pre-pass rows is in
+`docs/audits/2026-11-22-contradiction-floor.md`: 42 closed (4 to `verified`, 38
+to `partially_verified`) by 8 oracle-attested token repairs, 16 ellipsis frame
+closures, and 18 evidenced form-index filings; 330 stay red, 5 of them because
+an earlier verifier had already stripped the offending text.
 
 ### Lexicon browse and sitemap (measured 2026-11-22)
 

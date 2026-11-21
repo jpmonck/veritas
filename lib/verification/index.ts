@@ -315,8 +315,17 @@ import { claimClass } from './types'
  * annotation, not a badge. All 115 rows stayed red for a sound class
  * (`lexical-lemma`, `quote-occurrence` or `lexical-form`); four genuinely
  * misspelled tokens were corrected in the prose instead.
+ *
+ * `aiv-22` (2026-11-22, the sixteen-row ellipsis headword) treats an ellipsis
+ * in `wordStudies[N].word` as the model's range/merism delimiter rather than a
+ * character of one word. `מִן...עַד`, `יָצָא...בּוֹא` and `כֹּה...כֹּה` were
+ * read as one pseudo-token carrying dots, so the written-form index could not
+ * answer and a true range was graded contradicted. The split follows the same
+ * rule as the slash delimiter: each named side is a separate claim, a side
+ * that is a bound morpheme is dropped, and an absent side still contradicts.
+ * The notation is withheld, not accepted; no wrong member can pass.
  */
-export const VERIFIER_VERSION = 'aiv-21'
+export const VERIFIER_VERSION = 'aiv-22'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a
