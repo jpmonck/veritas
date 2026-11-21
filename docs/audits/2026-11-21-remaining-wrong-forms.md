@@ -156,7 +156,7 @@ concept the prose is explaining. It is not a quotation of the row's verse.
 | 2 Peter 1:14 | `σκηνάς` (`insights[0]`) | 8 · `σκηνώματός` · N-GSN · G4638 | The prose cites the transfiguration accounts ("Peter had offered to build σκηνάς"); Matthew 17:4, Mark 9:5 and Luke 9:33 all write the same form (corpus spelling `σκηνάς`). The verifier's note checks 2 Corinthians 5:1 (which has `σκήνους`), a different cross-reference. |
 | 2 Peter 2:12 | `λόγος` (`insights[1]`) | 4 · `ἄλογα` · A-NPN · G249 | Root noun (G3056) in the etymology ἀ- + λόγος. |
 | 2 Timothy 1:18 | `διακονία` (`insights[2]`) | 17 · `διηκόνησεν` · V-AAI-3S · G1247 | Cognate noun (G1248) for the verb. |
-| Acts 13:10 | `μάγος` (`insights[1]`) | The row's verse has no μάγος; v. 8 names `Μάγος` | The noun for Elymas's role, introduced in v. 8; the prose describes the character, not a form of v. 10. |
+| Acts 13:10 | `μάγος` (`insights[1]`) | The row's verse has no μάγος; v. 8 writes `μάγος` (G3097) | The noun for Elymas's role, introduced in v. 8; the prose describes the character, not a form of v. 10. |
 | Acts 16:17 | `πύθων` (`insights[1]`) | The row's v. 17 has no πύθων; v. 16 has `πύθωνα` · N-ASM · G4436 | Cross-reference to the spirit of divination in the preceding verse. |
 | Acts 17:4 | `κληρόω` (`insights[0]`) | 7 · `προσεκληρώθησαν` · V-API-3P · G4345 (`προσκληρόω`) | The simplex root (G2820) of the compound; the insight explains the "allotment" language. |
 | Ephesians 2:9 | `καύχησις` (`insights[1]`) | 7 · `καυχήσηται` · V-ADS-3S · G2744 | Cognate noun (G2746) for the verb. |
