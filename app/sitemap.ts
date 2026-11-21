@@ -7,6 +7,7 @@ import {
   lexiconPaths,
   type SitemapRoute,
 } from '@/lib/seo/sitemap-sources'
+import { chapterRoutes } from '@/lib/seo/chapter-sitemap'
 import { siteUrl } from '@/lib/site'
 
 /**
@@ -58,6 +59,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       toEntry({ path: pathname, changeFrequency: 'monthly', priority: 0.5 }),
     ),
     ...educationRoutes().map(toEntry),
+    // The chapter passage pages. Without these the reader's richest content
+    // still has no indexable address; see docs/audits/2026-11-21-indexing.md.
+    ...chapterRoutes().map(toEntry),
   ]
 
   for (const pathname of await resolveLexiconPaths()) {

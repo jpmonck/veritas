@@ -7,6 +7,7 @@ import {
   STATIC_ROUTES,
   educationRoutes,
 } from '@/lib/seo/sitemap-sources'
+import { chapterRoutes } from '@/lib/seo/chapter-sitemap'
 
 /**
  * The sitemap is the only discovery path for most of the site: `/` carries 11
@@ -51,8 +52,21 @@ describe('the sitemap source lists', () => {
       ...STATIC_ROUTES.map((route) => route.path),
       ...DOC_PATHS,
       ...educationRoutes().map((route) => route.path),
+      ...chapterRoutes().map((route) => route.path),
     ]
     expect(new Set(paths).size).toBe(paths.length)
+  })
+
+  it('advertises all 1,189 chapter pages without colliding with another source', () => {
+    const chapters = chapterRoutes().map((route) => route.path)
+    expect(chapters).toHaveLength(1_189)
+    expect(chapters).toContain('/read/psalms/30')
+    const other = new Set([
+      ...STATIC_ROUTES.map((route) => route.path),
+      ...DOC_PATHS,
+      ...educationRoutes().map((route) => route.path),
+    ])
+    for (const path of chapters) expect(other.has(path)).toBe(false)
   })
 
   it('enumerates every course home and its lessons', () => {

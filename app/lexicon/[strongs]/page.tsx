@@ -2,8 +2,10 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { LexiconEntry, type LexiconDetail } from '@/components/lexicon-entry'
+import { LexiconPassages } from '@/components/lexicon-passages'
 import { LexiconStudyPanel } from '@/components/word-study/lexicon-study-panel'
 import { normalizeStrongsId } from '@/lib/services/strongs'
+import { loadLexiconPassages } from '@/lib/services/lexicon-passages'
 import { pageMetadata } from '@/lib/seo'
 import {
   lexiconBreadcrumbJsonLd,
@@ -102,6 +104,17 @@ export default async function LexiconEntryPage({ params, searchParams }: PagePro
     corpus: data.corpus,
   }
 
+  // The indexable half of the occurrence index: a bounded, server-rendered
+  // list of verse links. The client entry still hydrates the full index; this
+  // block is what a crawler (and a reader without JavaScript) can follow.
+  const passages = await loadLexiconPassages({
+    strongs: id,
+    language: data.entry.language,
+    strongsNumber: data.entry.strongsNumber,
+    totalTokens: data.corpus?.totalTokens ?? null,
+    totalVerses: data.corpus?.totalVerses ?? null,
+  })
+
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background pb-16">
       <script
@@ -118,6 +131,7 @@ export default async function LexiconEntryPage({ params, searchParams }: PagePro
       />
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <LexiconEntry strongs={id} language={hint} initialEntry={initialEntry} />
+        <LexiconPassages index={passages} />
         {/*
           Additive and deliberately outside the entry article: a private study
           panel is not lexicography, and keeping it out of components/lexicon-entry.tsx

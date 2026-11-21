@@ -381,6 +381,11 @@ function asList(value: unknown): string[] {
   return []
 }
 
+function asNumber(value: unknown): number {
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
 function mapEntry(language: LexiconLanguage, row: Record<string, unknown>): LexiconEntry {
   return {
     language,
@@ -1301,6 +1306,212 @@ export async function getLexiconEntrySummary(
   }
 
   return null
+}
+
+/**
+ * One verse where a lexicon number is attested, with English numbering.
+ *
+ * `chapter`/`verse` are the numbers the passage page uses, not the stored
+ * coordinates: the chapter route's anchor is `#v<english verse>`, so a Psalm
+ * whose stored 30:11 prints as English 30:10 must link to `#v10`.
+ */
+export interface LexiconPassageVerse {
+  book: string
+  chapter: number
+  verse: number
+  /** Display reference, e.g. `Psalms 30:10`. */
+  passage: string
+  /** Token occurrences of the number in this verse. */
+  count: number
+}
+
+export interface LexiconPassageIndex {
+  strongsNumber: string
+  language: LexiconLanguage
+  /** Linked tokens in the whole corpus, when the caller supplied totals. */
+  totalTokens: number | null
+  /** Distinct linked verses in the whole corpus, when supplied. */
+  totalVerses: number | null
+  /** Up to `limit` verses, in canon order. */
+  verses: LexiconPassageVerse[]
+  /**
+   * `read-failed` is not "no occurrences": the page must not tell a reader a
+   * word never occurs when the index could not be read.
+   */
+  status: 'ok' | 'read-failed'
+  /** Token rows actually read from the live census. */
+  scannedTokens: number
+  /**
+   * True when every row for the word was read. False only for a read failure
+   * or a word larger than the safety cap (none in the current corpus).
+   */
+  complete: boolean
+}
+
+/** One page of the live occurrence census, injectable for tests. */
+export type LexiconPassagePageReader = (
+  from: number,
+  to: number,
+) => Promise<{ rows: Record<string, unknown>[]; error: string | null }>
+
+/**
+ * Fold census rows to distinct verses and cut the displayed page.
+ *
+ * Pure and exported so the pagination, dedupe, English-numbering and canon
+ * order can be tested without a database.
+ */
+export function foldLexiconPassageRows(
+  rows: readonly Record<string, unknown>[],
+  language: LexiconLanguage,
+  limit: number,
+): { verses: LexiconPassageVerse[]; scannedTokens: number } {
+  const byVerse = new Map<string, LexiconPassageVerse>()
+  let scannedTokens = 0
+
+  for (const row of rows) {
+    const book = asText(row.book)
+    const chapter = asNumber(row.chapter)
+    const verse = asNumber(row.verse)
+    if (!book || chapter < 1 || verse < 1) continue
+    scannedTokens += 1
+    const shown = toEnglishVerse(language, book, chapter, verse)
+    if (shown.chapter < 1 || shown.verse < 1) continue
+    const key = `${book}\u0000${shown.chapter}:${shown.verse}`
+    const existing = byVerse.get(key)
+    if (existing) {
+      existing.count += 1
+      continue
+    }
+    byVerse.set(key, {
+      book,
+      chapter: shown.chapter,
+      verse: shown.verse,
+      passage: `${book} ${shown.chapter}:${shown.verse}`,
+      count: 1,
+    })
+  }
+
+  return {
+    verses: [...byVerse.values()]
+      .sort(
+        (left, right) =>
+          bookOrder(left.book) - bookOrder(right.book) ||
+          left.chapter - right.chapter ||
+          left.verse - right.verse,
+      )
+      .slice(0, limit),
+    scannedTokens,
+  }
+}
+
+/**
+ * The whole word's census, read in pages and folded to its first verses.
+ *
+ * A common word has more tokens than PostgREST returns in one response
+ * (G3588 has 20,754 rows; H853 has 10,978), and ordering by chapter alone would
+ * return a thousand rows of chapter 1 rather than the first sixty verses. The
+ * read therefore pages the **whole** word in a deterministic order, then sorts
+ * the distinct verses canonically. `SAFETY_CAP` is above the largest current
+ * word (20,754), so `complete` is true for every entry today; a future word
+ * larger than the cap is disclosed rather than silently sliced.
+ */
+/**
+ * The verses a lexicon entry occurs in, capped and canonically ordered.
+ *
+ * This is the server half of the entry → chapter link. It reads
+ * `lexicon_corpus_tokens` (the same linked census `/lexicon/analysis` uses), so
+ * the list and the page's corpus arithmetic agree on what "an occurrence" is.
+ * Unlinked bound morphemes are absent from both, and the page can say so.
+ *
+ * The cap is not cosmetic: H853 has 10,978 tokens. Ten thousand anchors in one
+ * HTML document is a payload problem for a reader and a crawl-budget problem
+ * for a crawler, so the query reads a bounded window, dedupes to verses and
+ * returns the first `limit`. Totals come from the caller's corpus stats when
+ * available, so "and N more" is a real count, not an extrapolation.
+ */
+const PASSAGE_PAGE_SIZE = 1_000
+const PASSAGE_SAFETY_CAP = 24_000
+
+export async function getLexiconPassageLinks(
+  strongs: string,
+  hint?: string | null,
+  options: {
+    limit?: number
+    totals?: { totalTokens: number; totalVerses: number } | null
+    /** The entry the caller already read, to avoid a second word-table lookup. */
+    entry?: { language: LexiconLanguage; strongsNumber: string } | null
+    /** Test seam; the page never supplies it. */
+    readPage?: LexiconPassagePageReader
+  } = {},
+): Promise<LexiconPassageIndex | null> {
+  const summary = options.entry ?? (await getLexiconEntrySummary(strongs, hint))
+  if (!summary || summary.language === 'latin') return null
+
+  const limit = Math.max(1, Math.min(options.limit ?? 60, 200))
+  const rows: Record<string, unknown>[] = []
+  let complete = false
+  let readFailed = false
+
+  const readPage: LexiconPassagePageReader =
+    options.readPage ??
+    (async (from, to) => {
+      const client = corpus()
+      if (!client) return { rows: [], error: 'The corpus client is not configured.' }
+      const { data, error } = await client
+        .from('lexicon_corpus_tokens')
+        .select('book, chapter, verse')
+        .eq('strongs_number', summary.strongsNumber)
+        .eq('language', summary.language)
+        // A unique key last makes paging stable; the returned rows are sorted
+        // canonically in JS afterwards, so this order is only for pagination.
+        .order('book', { ascending: true })
+        .order('chapter', { ascending: true })
+        .order('verse', { ascending: true })
+        .order('position', { ascending: true })
+        .order('occurrence_id', { ascending: true })
+        .range(from, to)
+        .returns<Record<string, unknown>[]>()
+      return { rows: data ?? [], error: error?.message ?? null }
+    })
+
+  for (let from = 0; from < PASSAGE_SAFETY_CAP; from += PASSAGE_PAGE_SIZE) {
+    const page = await readPage(from, from + PASSAGE_PAGE_SIZE - 1)
+    if (page.error) {
+      readFailed = true
+      break
+    }
+    rows.push(...page.rows)
+    if (page.rows.length < PASSAGE_PAGE_SIZE) {
+      complete = true
+      break
+    }
+  }
+
+  if (readFailed) {
+    console.warn(`Lexicon passage read failed for ${summary.strongsNumber}`)
+    return {
+      strongsNumber: summary.strongsNumber,
+      language: summary.language,
+      totalTokens: options.totals?.totalTokens ?? null,
+      totalVerses: options.totals?.totalVerses ?? null,
+      verses: [],
+      status: 'read-failed',
+      scannedTokens: rows.length,
+      complete: false,
+    }
+  }
+
+  const folded = foldLexiconPassageRows(rows, summary.language, limit)
+  return {
+    strongsNumber: summary.strongsNumber,
+    language: summary.language,
+    totalTokens: options.totals?.totalTokens ?? null,
+    totalVerses: options.totals?.totalVerses ?? null,
+    verses: folded.verses,
+    status: 'ok',
+    scannedTokens: folded.scannedTokens,
+    complete,
+  }
 }
 
 export async function getLexiconOccurrenceVerse(
