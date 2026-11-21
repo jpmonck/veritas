@@ -91,11 +91,28 @@ export const STATIC_ROUTES: SitemapRoute[] = [
 ]
 
 /**
+ * The `/docs` guides that declare `robots: { index: false, follow: true }`.
+ *
+ * Both describe features the app does not ship. Their page.tsx says so, and
+ * keeps them out of the index while leaving them reachable from
+ * `/documentation`. Advertising them in the sitemap is a contradiction Google
+ * reports back as "Excluded by 'noindex' tag", so they are filtered out here.
+ * `tests/seo/sitemap.test.ts` pins the filter; the two page files remain the
+ * declaration of intent.
+ */
+export const NOINDEX_DOC_PATHS: readonly string[] = [
+  '/docs/comparative-theology',
+  '/docs/theological-debate',
+]
+
+/**
  * /docs/* has no index route; each guide is its own page.tsx. The slug list is
  * shared with the docs pages' own metadata (lib/seo.ts) so the sitemap cannot
  * advertise a guide that no longer exists.
  */
-export const DOC_PATHS = DOCS_SLUGS.map((slug) => `/docs/${slug}`)
+export const DOC_PATHS = DOCS_SLUGS.map((slug) => `/docs/${slug}`).filter(
+  (pathname) => !NOINDEX_DOC_PATHS.includes(pathname),
+)
 
 /** Course homes can change as lessons are added; a finished lesson does not. */
 export function educationRoutes(): SitemapRoute[] {

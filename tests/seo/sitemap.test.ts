@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+
+import { DOCS_SLUGS } from '@/lib/seo'
+import {
+  DOC_PATHS,
+  NOINDEX_DOC_PATHS,
+  STATIC_ROUTES,
+  educationRoutes,
+} from '@/lib/seo/sitemap-sources'
+
+/**
+ * The sitemap is the only discovery path for most of the site: `/` carries 11
+ * internal links and `/lexicon` links 1,551 URLs of its 14,462 entries. So an
+ * entry in the sitemap is a promise, and two kinds of URL must never be in it —
+ * one the app cannot serve, and one that tells Google not to index it.
+ *
+ * These assertions are pure: they read the same lists `app/sitemap.ts`
+ * composes, without a database or a request.
+ */
+describe('the sitemap source lists', () => {
+  it('does not advertise a /docs guide that declares noindex', () => {
+    expect(DOC_PATHS).not.toContain('/docs/comparative-theology')
+    expect(DOC_PATHS).not.toContain('/docs/theological-debate')
+    expect(DOC_PATHS).toHaveLength(DOCS_SLUGS.length - NOINDEX_DOC_PATHS.length)
+  })
+
+  it('keeps a path out of the sitemap when its page says noindex', () => {
+    for (const pathname of NOINDEX_DOC_PATHS) {
+      expect(DOC_PATHS).not.toContain(pathname)
+    }
+  })
+
+  it('omits the surfaces that canonicalise elsewhere or answer noindex', () => {
+    // /study canonicalises to /; /words/* to /lexicon/*; /word to /word/read;
+    // /search/cosmic is noindex; /api-access* advertised a key programme that
+    // does not exist. None belongs in the sitemap.
+    const paths = STATIC_ROUTES.map((route) => route.path)
+    for (const excluded of [
+      '/study',
+      '/words',
+      '/word',
+      '/search/cosmic',
+      '/api-access',
+    ]) {
+      expect(paths).not.toContain(excluded)
+    }
+  })
+
+  it('composes without a duplicate, because a duplicate loc invalidates a sitemap', () => {
+    const paths = [
+      ...STATIC_ROUTES.map((route) => route.path),
+      ...DOC_PATHS,
+      ...educationRoutes().map((route) => route.path),
+    ]
+    expect(new Set(paths).size).toBe(paths.length)
+  })
+
+  it('enumerates every course home and its lessons', () => {
+    const routes = educationRoutes()
+    expect(routes.length).toBeGreaterThan(3_000)
+    for (const route of routes) {
+      expect(route.path.startsWith('/education/')).toBe(true)
+    }
+  })
+})
