@@ -1,0 +1,485 @@
+{
+  "generated_at": "2026-11-21T16:47:00.337Z",
+  "complete": true,
+  "verifier": "aiv-19",
+  "scope": "Every cached_translations row whose stored metadata.verification.verifierVersion was not aiv-19. No prose column written; no grading rule changed.",
+  "stale_census": {
+    "total_rows": 31354,
+    "rows_with_a_report": 31238,
+    "stale_rows": 9754,
+    "by_version": {
+      "aiv-16": 9683,
+      "aiv-17": 61,
+      "aiv-12": 10
+    },
+    "by_version_grade": {
+      "aiv-16|verified": 5260,
+      "aiv-16|partially_verified": 4406,
+      "aiv-17|partially_verified": 33,
+      "aiv-16|unverified": 17,
+      "aiv-12|unverified": 10,
+      "aiv-17|verified": 28
+    },
+    "ledger_verifier_field": "metadata.verification.ledger.verifier is null on every row; the version is stored at metadata.verification.verifierVersion. No version exists beyond aiv-12, aiv-16, aiv-17, aiv-19 and the 116 no-report rows."
+  },
+  "before_distribution": {
+    "verified": 13521,
+    "partially_verified": 17280,
+    "contradicted": 372,
+    "unverified": 65,
+    "no_report": 116
+  },
+  "dry_run": {
+    "computed": 9744,
+    "transitions": {
+      "partially_verified -> partially_verified": 4435,
+      "verified -> verified": 5286,
+      "unverified -> unverified": 17,
+      "verified -> partially_verified": 2,
+      "partially_verified -> contradicted": 1,
+      "partially_verified -> verified": 3
+    },
+    "new_contradictions": [
+      {
+        "id": "168af6bf-cbf3-43b4-96d4-a327debfa4f9",
+        "reference": "Psalms 80:11",
+        "before": "partially_verified",
+        "after": "contradicted"
+      }
+    ],
+    "degradations": [
+      {
+        "id": "0c21ba0f-a3a2-43dc-8ffa-2fcbba168eef",
+        "reference": "Amos 7:12",
+        "before": "verified",
+        "after": "partially_verified"
+      },
+      {
+        "id": "168af6bf-cbf3-43b4-96d4-a327debfa4f9",
+        "reference": "Psalms 80:11",
+        "before": "partially_verified",
+        "after": "contradicted"
+      },
+      {
+        "id": "5b2d20ba-5915-4de3-9a6a-e3c599cb5423",
+        "reference": "Galatians 1:5",
+        "before": "verified",
+        "after": "partially_verified"
+      }
+    ],
+    "failures": [
+      {
+        "id": "04bed8ef-529a-435a-91fc-0d8675322c71",
+        "reference": "Luke 23:17",
+        "error": "Luke 23:17: the oracle returned no rows"
+      },
+      {
+        "id": "07165feb-5c95-40a3-bdc4-c1d08cc92fa2",
+        "reference": "Mark 15:28",
+        "error": "Mark 15:28: the oracle returned no rows"
+      },
+      {
+        "id": "13d46554-6e34-4794-8fd3-0a9fb0bcc676",
+        "reference": "Matthew 23:14",
+        "error": "Matthew 23:14: the oracle returned no rows"
+      },
+      {
+        "id": "32310aba-37d8-4dfb-9bc1-443c35f16b82",
+        "reference": "Matthew 18:11",
+        "error": "Matthew 18:11: the oracle returned no rows"
+      },
+      {
+        "id": "5b8fa7e9-8022-4250-8944-7672bfc3e2f7",
+        "reference": "Acts 15:34",
+        "error": "Acts 15:34: the oracle returned no rows"
+      },
+      {
+        "id": "7097fb8a-e09b-4dc4-aecb-6f8b5503f2e3",
+        "reference": "Mark 7:16",
+        "error": "Mark 7:16: the oracle returned no rows"
+      },
+      {
+        "id": "838f95d8-cc48-4070-b99c-302f2c14f165",
+        "reference": "Romans 16:24",
+        "error": "Romans 16:24: the oracle returned no rows"
+      },
+      {
+        "id": "8d61362c-64b9-4b78-96f1-ba13348e3f61",
+        "reference": "Mark 11:26",
+        "error": "Mark 11:26: the oracle returned no rows"
+      },
+      {
+        "id": "a1fa01cd-4dba-475c-9307-9a9ef06fe208",
+        "reference": "Matthew 17:21",
+        "error": "Matthew 17:21: the oracle returned no rows"
+      },
+      {
+        "id": "e7988b9a-08ce-47ab-990c-39deebf77900",
+        "reference": "John 5:4",
+        "error": "John 5:4: the oracle returned no rows"
+      }
+    ],
+    "chunks": [
+      {
+        "chunk": "00",
+        "computed": 997,
+        "transitions": {
+          "partially_verified -> partially_verified": 422,
+          "verified -> verified": 570,
+          "unverified -> unverified": 3,
+          "verified -> partially_verified": 1,
+          "partially_verified -> contradicted": 1
+        }
+      },
+      {
+        "chunk": "01",
+        "computed": 1000,
+        "transitions": {
+          "verified -> verified": 547,
+          "partially_verified -> partially_verified": 452,
+          "partially_verified -> verified": 1
+        }
+      },
+      {
+        "chunk": "02",
+        "computed": 999,
+        "transitions": {
+          "partially_verified -> partially_verified": 455,
+          "verified -> verified": 543,
+          "unverified -> unverified": 1
+        }
+      },
+      {
+        "chunk": "03",
+        "computed": 999,
+        "transitions": {
+          "partially_verified -> partially_verified": 460,
+          "verified -> verified": 535,
+          "unverified -> unverified": 3,
+          "verified -> partially_verified": 1
+        }
+      },
+      {
+        "chunk": "04",
+        "computed": 999,
+        "transitions": {
+          "partially_verified -> partially_verified": 444,
+          "verified -> verified": 553,
+          "unverified -> unverified": 2
+        }
+      },
+      {
+        "chunk": "05",
+        "computed": 998,
+        "transitions": {
+          "partially_verified -> partially_verified": 456,
+          "verified -> verified": 540,
+          "unverified -> unverified": 2
+        }
+      },
+      {
+        "chunk": "06",
+        "computed": 999,
+        "transitions": {
+          "partially_verified -> partially_verified": 435,
+          "verified -> verified": 558,
+          "unverified -> unverified": 4,
+          "partially_verified -> verified": 2
+        }
+      },
+      {
+        "chunk": "07",
+        "computed": 1000,
+        "transitions": {
+          "partially_verified -> partially_verified": 479,
+          "verified -> verified": 521
+        }
+      },
+      {
+        "chunk": "08",
+        "computed": 999,
+        "transitions": {
+          "partially_verified -> partially_verified": 472,
+          "verified -> verified": 527
+        }
+      },
+      {
+        "chunk": "09",
+        "computed": 754,
+        "transitions": {
+          "verified -> verified": 392,
+          "partially_verified -> partially_verified": 360,
+          "unverified -> unverified": 2
+        }
+      }
+    ],
+    "model_requests_attempted": 0
+  },
+  "write": {
+    "rows_written": 9744,
+    "groups": {
+      "A": {
+        "ids": 3992,
+        "written": 3992,
+        "action": "written",
+        "transitions": {
+          "verified -> verified": 2195,
+          "partially_verified -> partially_verified": 1789,
+          "unverified -> unverified": 7,
+          "partially_verified -> verified": 1
+        },
+        "degradations": [],
+        "new_contradictions": [],
+        "digests": {
+          "rows_before": 31354,
+          "rows_after": 31354,
+          "prose_before": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+          "prose_after": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+          "prose_equal": true,
+          "prose_moved": 0,
+          "metadata_moved": 3992,
+          "metadata_moved_outside_written": 0
+        },
+        "model_requests_attempted": 0
+      },
+      "B": {
+        "ids": 2996,
+        "written": 2996,
+        "action": "written",
+        "transitions": {
+          "partially_verified -> partially_verified": 1335,
+          "verified -> verified": 1651,
+          "unverified -> unverified": 8,
+          "partially_verified -> verified": 2
+        },
+        "degradations": [],
+        "new_contradictions": [],
+        "digests": {
+          "rows_before": 31354,
+          "rows_after": 31354,
+          "prose_before": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+          "prose_after": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+          "prose_equal": true,
+          "prose_moved": 0,
+          "metadata_moved": 2996,
+          "metadata_moved_outside_written": 0
+        },
+        "model_requests_attempted": 0
+      },
+      "C": {
+        "ids": 2753,
+        "written": 2753,
+        "action": "written",
+        "transitions": {
+          "verified -> verified": 1440,
+          "partially_verified -> partially_verified": 1311,
+          "unverified -> unverified": 2
+        },
+        "degradations": [],
+        "new_contradictions": [],
+        "digests": {
+          "rows_before": 31354,
+          "rows_after": 31354,
+          "prose_before": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+          "prose_after": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+          "prose_equal": true,
+          "prose_moved": 0,
+          "metadata_moved": 2753,
+          "metadata_moved_outside_written": 0
+        },
+        "model_requests_attempted": 0
+      },
+      "adjudicated": {
+        "ids": 3,
+        "written": 3,
+        "action": "written",
+        "transitions": {
+          "verified -> partially_verified": 2,
+          "partially_verified -> contradicted": 1
+        },
+        "degradations": [
+          {
+            "id": "0c21ba0f-a3a2-43dc-8ffa-2fcbba168eef",
+            "reference": "Amos 7:12",
+            "before": "verified",
+            "after": "partially_verified"
+          },
+          {
+            "id": "5b2d20ba-5915-4de3-9a6a-e3c599cb5423",
+            "reference": "Galatians 1:5",
+            "before": "verified",
+            "after": "partially_verified"
+          },
+          {
+            "id": "168af6bf-cbf3-43b4-96d4-a327debfa4f9",
+            "reference": "Psalms 80:11",
+            "before": "partially_verified",
+            "after": "contradicted"
+          }
+        ],
+        "new_contradictions": [
+          {
+            "id": "168af6bf-cbf3-43b4-96d4-a327debfa4f9",
+            "reference": "Psalms 80:11",
+            "before": "partially_verified",
+            "after": "contradicted"
+          }
+        ],
+        "digests": {
+          "rows_before": 31354,
+          "rows_after": 31354,
+          "prose_before": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+          "prose_after": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+          "prose_equal": true,
+          "prose_moved": 0,
+          "metadata_moved": 3,
+          "metadata_moved_outside_written": 0
+        },
+        "model_requests_attempted": 0
+      }
+    }
+  },
+  "adjudicated_details": [
+    {
+      "id": "168af6bf-cbf3-43b4-96d4-a327debfa4f9",
+      "reference": "Psalms 80:11",
+      "before": "partially_verified",
+      "after": "contradicted",
+      "claim": {
+        "class": "lexical-form",
+        "field": "insights[1]",
+        "asserted": "form",
+        "form": "גֶּפֶן",
+        "evidence": "גֶּפֶן is not a form or lemma in Psalms 80:11"
+      },
+      "prose_context": "The use of 'she' (feminine singular) refers back to the vine (גֶּפֶן, géphen) in verse 8 — the word is scoped to verse 8, but 'in verse 8' spelled out after the span is not matched by OTHER_VERSE_AFTER (which accepts 'in v.8'/'v.8'), so the settled verifier grades it as a claim about 80:11.",
+      "note": "The stored aiv-16 report already carried three weak lexical-transliteration annotations but graded partial because weak checks cannot hold a badge; the new sound lexical-form claim flips the ledger to contradicted."
+    },
+    {
+      "id": "0c21ba0f-a3a2-43dc-8ffa-2fcbba168eef",
+      "reference": "Amos 7:12",
+      "before": "verified",
+      "after": "partially_verified",
+      "claim": {
+        "class": "lexical-form",
+        "field": "insights[1]",
+        "asserted": "form",
+        "form": "נָבִיא",
+        "evidence": "נָבִיא is not a written token but matches תִּנָּבֵא once clitics are ignored; identity is not adjudicable"
+      },
+      "prose_context": "Amos's own self-designation as a prophet (נָבִיא) in verse 14 — the word is scoped to verse 14 by the same unclosed 'in verse N' frame."
+    },
+    {
+      "id": "5b2d20ba-5915-4de3-9a6a-e3c599cb5423",
+      "reference": "Galatians 1:5",
+      "before": "verified",
+      "after": "partially_verified",
+      "claim": {
+        "class": "quote-occurrence",
+        "field": "wordStudies[0].contextualMeaning",
+        "quote": "τῷ θεῷ καὶ πατρὶ ἡμῶν",
+        "ref": "Galatians 1:5",
+        "evidence": "quotation is not in Galatians 1:5; it may belong to an uncited passage"
+      },
+      "prose_context": "Referring back to 'our God and Father' (τῷ θεῷ καὶ πατρὶ ἡμῶν) in verse 4 — the quotation is scoped to verse 4 by the same unclosed 'in verse N' frame."
+    }
+  ],
+  "uncomputable": [
+    {
+      "id": "04bed8ef-529a-435a-91fc-0d8675322c71",
+      "reference": "Luke 23:17",
+      "stored_version": "aiv-12",
+      "stored_grade": "unverified",
+      "error": "Luke 23:17: the oracle returned no rows"
+    },
+    {
+      "id": "07165feb-5c95-40a3-bdc4-c1d08cc92fa2",
+      "reference": "Mark 15:28",
+      "stored_version": "aiv-12",
+      "stored_grade": "unverified",
+      "error": "Mark 15:28: the oracle returned no rows"
+    },
+    {
+      "id": "13d46554-6e34-4794-8fd3-0a9fb0bcc676",
+      "reference": "Matthew 23:14",
+      "stored_version": "aiv-12",
+      "stored_grade": "unverified",
+      "error": "Matthew 23:14: the oracle returned no rows"
+    },
+    {
+      "id": "32310aba-37d8-4dfb-9bc1-443c35f16b82",
+      "reference": "Matthew 18:11",
+      "stored_version": "aiv-12",
+      "stored_grade": "unverified",
+      "error": "Matthew 18:11: the oracle returned no rows"
+    },
+    {
+      "id": "5b8fa7e9-8022-4250-8944-7672bfc3e2f7",
+      "reference": "Acts 15:34",
+      "stored_version": "aiv-12",
+      "stored_grade": "unverified",
+      "error": "Acts 15:34: the oracle returned no rows"
+    },
+    {
+      "id": "7097fb8a-e09b-4dc4-aecb-6f8b5503f2e3",
+      "reference": "Mark 7:16",
+      "stored_version": "aiv-12",
+      "stored_grade": "unverified",
+      "error": "Mark 7:16: the oracle returned no rows"
+    },
+    {
+      "id": "838f95d8-cc48-4070-b99c-302f2c14f165",
+      "reference": "Romans 16:24",
+      "stored_version": "aiv-12",
+      "stored_grade": "unverified",
+      "error": "Romans 16:24: the oracle returned no rows"
+    },
+    {
+      "id": "8d61362c-64b9-4b78-96f1-ba13348e3f61",
+      "reference": "Mark 11:26",
+      "stored_version": "aiv-12",
+      "stored_grade": "unverified",
+      "error": "Mark 11:26: the oracle returned no rows"
+    },
+    {
+      "id": "a1fa01cd-4dba-475c-9307-9a9ef06fe208",
+      "reference": "Matthew 17:21",
+      "stored_version": "aiv-12",
+      "stored_grade": "unverified",
+      "error": "Matthew 17:21: the oracle returned no rows"
+    },
+    {
+      "id": "e7988b9a-08ce-47ab-990c-39deebf77900",
+      "reference": "John 5:4",
+      "stored_version": "aiv-12",
+      "stored_grade": "unverified",
+      "error": "John 5:4: the oracle returned no rows"
+    }
+  ],
+  "final_distribution": {
+    "verified": 13522,
+    "partially_verified": 17278,
+    "contradicted": 373,
+    "unverified": 55,
+    "no_report": 116,
+    "rows": 31354
+  },
+  "final_report_versions": {
+    "aiv-19": 31228,
+    "aiv-12": 10,
+    "none": 116
+  },
+  "proof": {
+    "rows_before": 31354,
+    "rows_after": 31354,
+    "prose_before": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+    "prose_after": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+    "prose_equal": true,
+    "prose_moved": 0,
+    "metadata_before": "51dfc0114c54244a0d721e045db31aaf9eecbe73c7b9437ad2165a333a0f55c5",
+    "metadata_after": "240bcac63a211374491e28ccb30535408edd7276b867f3799b78e2f1e34a8651",
+    "metadata_moved": 9744,
+    "metadata_moved_outside_written_set": 0
+  },
+  "model_requests_attempted": 0
+}
