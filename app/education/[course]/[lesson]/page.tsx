@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { LessonView } from '@/components/language-course/lesson-view'
-import { LANGUAGE_COURSES, courseLesson, languageCourse } from '@/lib/language-courses'
+import { LANGUAGE_COURSES, courseLesson, languageCourse, lessonPath } from '@/lib/language-courses'
+import { pageMetadata } from '@/lib/seo'
 
 type PageProps = { params: Promise<{ course: string; lesson: string }> }
 
@@ -18,10 +19,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const course = languageCourse(id)
   const lesson = course ? courseLesson(course, slug) : undefined
   if (!course || !lesson) return { title: 'Learn' }
-  return {
+  return pageMetadata({
     title: `${lesson.title} — ${course.name}`,
     description: lesson.aim,
-  }
+    // Every one of the 3,096 lessons is a sitemap entry, and until this call
+    // existed none of them carried a canonical: the sitemap advertised a URL
+    // the page never claimed. The path comes from the same helper the sitemap
+    // uses, so the two cannot drift.
+    path: lessonPath(course.id, lesson.slug),
+    type: 'article',
+  })
 }
 
 export default async function LanguageLessonPage({ params }: PageProps) {

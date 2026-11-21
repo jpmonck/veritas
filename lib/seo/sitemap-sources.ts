@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { LANGUAGE_COURSES } from '@/lib/language-courses'
+import { LANGUAGE_COURSES, lessonPath } from '@/lib/language-courses'
 import { DOCS_SLUGS } from '@/lib/seo'
 import { curatedLatinIds } from '@/lib/services/latin-lexicon'
 import { normalizeStrongsId } from '@/lib/services/strongs'
@@ -120,13 +120,13 @@ export function educationRoutes(): SitemapRoute[] {
 
   for (const course of LANGUAGE_COURSES) {
     routes.push({
-      path: `/education/${course.id}`,
+      path: lessonPath(course.id),
       changeFrequency: 'monthly',
       priority: 0.7,
     })
     for (const lesson of course.lessons) {
       routes.push({
-        path: `/education/${course.id}/${lesson.slug}`,
+        path: lessonPath(course.id, lesson.slug),
         changeFrequency: 'yearly',
         priority: 0.5,
       })

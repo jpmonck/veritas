@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { CourseHome } from '@/components/language-course/course-home'
-import { LANGUAGE_COURSES, languageCourse } from '@/lib/language-courses'
+import { LANGUAGE_COURSES, languageCourse, lessonPath } from '@/lib/language-courses'
+import { pageMetadata } from '@/lib/seo'
 
 type PageProps = {
   params: Promise<{ course: string }>
@@ -18,10 +19,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { course: id } = await params
   const course = languageCourse(id)
   if (!course) return { title: 'Learn' }
-  return {
+  return pageMetadata({
     title: `${course.name} — Veritas ex omnia`,
     description: course.description,
-  }
+    // `?stage=` selects a step in the client-side ladder; the server HTML is
+    // textually identical for every stage, so the plain course URL is the one
+    // canonical. Without this, five sitemap URLs sat beside an unbounded set of
+    // crawlable `?stage=` duplicates that each claimed nothing.
+    path: lessonPath(course.id),
+  })
 }
 
 export default async function LanguageCoursePage({ params, searchParams }: PageProps) {
