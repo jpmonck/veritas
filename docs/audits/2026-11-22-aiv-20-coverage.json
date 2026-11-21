@@ -1,0 +1,2232 @@
+{
+  "generated_at": "2026-11-21T15:43:35.921Z",
+  "complete": true,
+  "verifier": "aiv-19",
+  "population": {
+    "uncovered": 21345,
+    "parseable": 21318,
+    "unparseable": 27
+  },
+  "sample": {
+    "target": 1000,
+    "seed": "aiv-20-2026-11-22",
+    "ids": 1000,
+    "strata": [
+      {
+        "key": "aramaic|old|apocalyptic",
+        "population": 137,
+        "sampled": 6
+      },
+      {
+        "key": "aramaic|old|history",
+        "population": 63,
+        "sampled": 5
+      },
+      {
+        "key": "aramaic|old|prophets",
+        "population": 1,
+        "sampled": 1
+      },
+      {
+        "key": "greek|new|apocalyptic",
+        "population": 29,
+        "sampled": 5
+      },
+      {
+        "key": "greek|new|epistles",
+        "population": 194,
+        "sampled": 9
+      },
+      {
+        "key": "greek|new|gospels",
+        "population": 159,
+        "sampled": 7
+      },
+      {
+        "key": "greek|new|history",
+        "population": 82,
+        "sampled": 5
+      },
+      {
+        "key": "hebrew|old|apocalyptic",
+        "population": 149,
+        "sampled": 6
+      },
+      {
+        "key": "hebrew|old|history",
+        "population": 6485,
+        "sampled": 300
+      },
+      {
+        "key": "hebrew|old|prophets",
+        "population": 4635,
+        "sampled": 217
+      },
+      {
+        "key": "hebrew|old|torah",
+        "population": 5535,
+        "sampled": 259
+      },
+      {
+        "key": "hebrew|old|wisdom",
+        "population": 3849,
+        "sampled": 180
+      }
+    ],
+    "computed": 998,
+    "failures": [
+      {
+        "id": "733c2bba-b5f6-43eb-b125-52c2256e747b",
+        "reference": "Mark 16:22",
+        "error": "Mark 16:22: the oracle returned no rows"
+      },
+      {
+        "id": "89da00bc-e918-4e55-9953-ce8b0faec13b",
+        "reference": "Song Of Songs 1:25",
+        "error": "Song Of Songs 1:25: the oracle returned no rows"
+      }
+    ],
+    "before": {
+      "none": 998
+    },
+    "after": {
+      "partially_verified": 593,
+      "verified": 386,
+      "contradicted": 18,
+      "unverified": 1
+    },
+    "by_stratum": {
+      "hebrew|old|history": {
+        "computed": 300,
+        "grades": {
+          "partially_verified": 182,
+          "verified": 113,
+          "contradicted": 5
+        }
+      },
+      "greek|new|epistles": {
+        "computed": 9,
+        "grades": {
+          "verified": 4,
+          "partially_verified": 2,
+          "contradicted": 3
+        }
+      },
+      "greek|new|history": {
+        "computed": 5,
+        "grades": {
+          "verified": 2,
+          "contradicted": 1,
+          "partially_verified": 2
+        }
+      },
+      "hebrew|old|prophets": {
+        "computed": 217,
+        "grades": {
+          "verified": 86,
+          "partially_verified": 128,
+          "contradicted": 3
+        }
+      },
+      "hebrew|old|apocalyptic": {
+        "computed": 6,
+        "grades": {
+          "partially_verified": 5,
+          "verified": 1
+        }
+      },
+      "aramaic|old|apocalyptic": {
+        "computed": 6,
+        "grades": {
+          "partially_verified": 5,
+          "verified": 1
+        }
+      },
+      "hebrew|old|torah": {
+        "computed": 259,
+        "grades": {
+          "partially_verified": 152,
+          "contradicted": 4,
+          "verified": 102,
+          "unverified": 1
+        }
+      },
+      "hebrew|old|wisdom": {
+        "computed": 179,
+        "grades": {
+          "verified": 70,
+          "partially_verified": 109
+        }
+      },
+      "aramaic|old|history": {
+        "computed": 5,
+        "grades": {
+          "partially_verified": 4,
+          "verified": 1
+        }
+      },
+      "aramaic|old|prophets": {
+        "computed": 1,
+        "grades": {
+          "partially_verified": 1
+        }
+      },
+      "greek|new|gospels": {
+        "computed": 6,
+        "grades": {
+          "verified": 3,
+          "partially_verified": 2,
+          "contradicted": 1
+        }
+      },
+      "greek|new|apocalyptic": {
+        "computed": 5,
+        "grades": {
+          "partially_verified": 1,
+          "verified": 3,
+          "contradicted": 1
+        }
+      }
+    },
+    "raw_contradicted_rate": 0.018036072144288578,
+    "weighted_estimate": {
+      "population": 21318,
+      "contradicted": 371,
+      "contradicted_rate": 0.01740364792646826,
+      "verified": 8241,
+      "verified_rate": 0.38656474083646414,
+      "partially_verified": 12685,
+      "partially_verified_rate": 0.5950291411943499
+    },
+    "contradicted_rows": [
+      {
+        "reference": "1 Chronicles 13:5",
+        "language": "hebrew",
+        "book_type": "history",
+        "notes": [
+          {
+            "field": "wordStudies[2].word",
+            "class": "lexical-lemma",
+            "note": "the corpus files no written form מִן...עַד under any entry, and no token of 1 Chronicles 13:5 carries it"
+          }
+        ]
+      },
+      {
+        "reference": "1 Kings 20:17",
+        "language": "hebrew",
+        "book_type": "history",
+        "notes": [
+          {
+            "field": "wordStudies[0].transliteration",
+            "class": "lexical-transliteration",
+            "note": "na'arei does not match the indexed transliteration of נַעֲרֵי (naar, naare)"
+          },
+          {
+            "field": "wordStudies[2].transliteration",
+            "class": "lexical-transliteration",
+            "note": "barishonah does not match the indexed transliteration of בָּרִאשֹׁנָה (rishon, barisona)"
+          },
+          {
+            "field": "wordStudies[3].word",
+            "class": "quote-occurrence",
+            "note": "quotation skips 1 word(s) of 1 Kings 20:17: לו"
+          }
+        ]
+      },
+      {
+        "reference": "2 Chronicles 26:13",
+        "language": "hebrew",
+        "book_type": "history",
+        "notes": [
+          {
+            "field": "wordStudies[0].word",
+            "class": "quote-occurrence",
+            "note": "quotation uses the words of 2 Chronicles 26:13 out of order"
+          }
+        ]
+      },
+      {
+        "reference": "2 Samuel 21:16",
+        "language": "hebrew",
+        "book_type": "history",
+        "notes": [
+          {
+            "field": "wordStudies[1].transliteration",
+            "class": "lexical-transliteration",
+            "note": "raphah does not match the indexed transliteration of רָפָה (rapah, rapa)"
+          },
+          {
+            "field": "wordStudies[2].word",
+            "class": "quote-occurrence",
+            "note": "quotation uses the words of 2 Samuel 21:16 out of order"
+          }
+        ]
+      },
+      {
+        "reference": "2 Timothy 2:23",
+        "language": "greek",
+        "book_type": "epistles",
+        "notes": [
+          {
+            "field": "wordStudies[2].word",
+            "class": "lexical-lemma",
+            "note": "the corpus files no written form γεννῶσι under any entry, and no token of 2 Timothy 2:23 carries it"
+          }
+        ]
+      },
+      {
+        "reference": "Acts 23:7",
+        "language": "greek",
+        "book_type": "history",
+        "notes": [
+          {
+            "field": "wordStudies[1].word",
+            "class": "lexical-lemma",
+            "note": "the corpus files σχίσμα under σχίσμα (G4978), which no token of Acts 23:7 carries"
+          },
+          {
+            "field": "wordStudies[3].word",
+            "class": "lexical-lemma",
+            "note": "the corpus files no written form λαλέω under any entry, and no token of Acts 23:7 carries it"
+          }
+        ]
+      },
+      {
+        "reference": "Deuteronomy 1:31",
+        "language": "hebrew",
+        "book_type": "torah",
+        "notes": [
+          {
+            "field": "wordStudies[2].word",
+            "class": "lexical-lemma",
+            "note": "the corpus files no written form אִישׁ...בְּנוֹ under any entry, and no token of Deuteronomy 1:31 carries it"
+          }
+        ]
+      },
+      {
+        "reference": "Exodus 26:24",
+        "language": "hebrew",
+        "book_type": "torah",
+        "notes": [
+          {
+            "field": "wordStudies[0].word",
+            "class": "lexical-lemma",
+            "note": "the corpus files תאומים under תּוֹאָם (H8380), which no token of Exodus 26:24 carries"
+          },
+          {
+            "field": "wordStudies[1].transliteration",
+            "class": "lexical-transliteration",
+            "note": "tamim does not match the indexed transliteration of תמים (tam, tmym)"
+          },
+          {
+            "field": "wordStudies[2].transliteration",
+            "class": "lexical-transliteration",
+            "note": "taba'at does not match the indexed transliteration of טבעת (tabbaat, tbt)"
+          }
+        ]
+      },
+      {
+        "reference": "Exodus 38:25",
+        "language": "hebrew",
+        "book_type": "torah",
+        "notes": [
+          {
+            "field": "wordStudies[3].word",
+            "class": "quote-occurrence",
+            "note": "quotation skips 1 word(s) of Exodus 38:25: בשקל"
+          }
+        ]
+      },
+      {
+        "reference": "Isaiah 49:13",
+        "language": "hebrew",
+        "book_type": "prophets",
+        "notes": [
+          {
+            "field": "wordStudies[1].transliteration",
+            "class": "lexical-transliteration",
+            "note": "nicham does not match the indexed transliteration of נִחַם (nacham, niham)"
+          },
+          {
+            "field": "wordStudies[2].transliteration",
+            "class": "lexical-transliteration",
+            "note": "yerachem does not match the indexed transliteration of יְרַחֵם (racham, yrahem)"
+          },
+          {
+            "field": "wordStudies[3].word",
+            "class": "lexical-lemma",
+            "note": "the corpus files no written form עֲנִיָּו under any entry, and no token of Isaiah 49:13 carries it"
+          }
+        ]
+      },
+      {
+        "reference": "Jeremiah 34:17",
+        "language": "hebrew",
+        "book_type": "prophets",
+        "notes": [
+          {
+            "field": "wordStudies[3].word",
+            "class": "lexical-lemma",
+            "note": "the corpus files no written form זַעֲוָה under any entry, and no token of Jeremiah 34:17 carries it"
+          }
+        ]
+      },
+      {
+        "reference": "Jeremiah 51:46",
+        "language": "hebrew",
+        "book_type": "prophets",
+        "notes": [
+          {
+            "field": "wordStudies[4].word",
+            "class": "quote-occurrence",
+            "note": "quotation uses the words of Jeremiah 51:46 out of order"
+          }
+        ]
+      },
+      {
+        "reference": "Leviticus 8:26",
+        "language": "hebrew",
+        "book_type": "torah",
+        "notes": [
+          {
+            "field": "wordStudies[0].transliteration",
+            "class": "lexical-transliteration",
+            "note": "matsah does not match the indexed transliteration of מַצָּה (matstsah, massa)"
+          },
+          {
+            "field": "wordStudies[1].word",
+            "class": "quote-occurrence",
+            "note": "quotation skips 3 word(s) of Leviticus 8:26: מצה אחת וחלת"
+          }
+        ]
+      },
+      {
+        "reference": "Luke 7:29",
+        "language": "greek",
+        "book_type": "gospels",
+        "notes": [
+          {
+            "field": "wordStudies[0].word",
+            "class": "lexical-lemma",
+            "note": "the corpus files no written form δικαίωσαν under any entry, and no token of Luke 7:29 carries it"
+          }
+        ]
+      },
+      {
+        "reference": "Nehemiah 1:2",
+        "language": "hebrew",
+        "book_type": "history",
+        "notes": [
+          {
+            "field": "wordStudies[1].word",
+            "class": "lexical-lemma",
+            "note": "the corpus files שְׁאֵרִית under שְׁאֵרִית (H7611), which no token of Nehemiah 1:2 carries"
+          }
+        ]
+      },
+      {
+        "reference": "Revelation 2:3",
+        "language": "greek",
+        "book_type": "apocalyptic",
+        "notes": [
+          {
+            "field": "wordStudies[2].word",
+            "class": "lexical-lemma",
+            "note": "the corpus files no written form βάστασας under any entry, and no token of Revelation 2:3 carries it"
+          }
+        ]
+      },
+      {
+        "reference": "Romans 13:12",
+        "language": "greek",
+        "book_type": "epistles",
+        "notes": [
+          {
+            "field": "wordStudies[0].word",
+            "class": "lexical-lemma",
+            "note": "the corpus files no written form ἀποβαλώμεθα under any entry, and no token of Romans 13:12 carries it"
+          },
+          {
+            "field": "wordStudies[1].transliteration",
+            "class": "lexical-transliteration",
+            "note": "eggizō does not match the indexed transliteration of ἐγγίζω (engizo)"
+          }
+        ]
+      },
+      {
+        "reference": "Romans 7:13",
+        "language": "greek",
+        "book_type": "epistles",
+        "notes": [
+          {
+            "field": "wordStudies[0].word",
+            "class": "quote-occurrence",
+            "note": "quotation skips 14 word(s) of Romans 7:13: γενοιτο αλλ η αμαρτια ινα φανη αμαρτια δια του αγαθου μοι κατεργαζομενη θανατον ινα"
+          },
+          {
+            "field": "wordStudies[4].transliteration",
+            "class": "lexical-transliteration",
+            "note": "huperbolēn does not match the indexed transliteration of ὑπερβολὴν (huperbole, hyperbolen)"
+          }
+        ]
+      }
+    ]
+  },
+  "batches": [
+    {
+      "index": 0,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 153,
+        "verified": 92,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:21:40.542Z"
+    },
+    {
+      "index": 1,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 149,
+        "verified": 94,
+        "contradicted": 5,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:21:56.623Z"
+    },
+    {
+      "index": 2,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 150,
+        "verified": 94,
+        "contradicted": 6
+      },
+      "completed_at": "2026-11-21T15:22:13.322Z"
+    },
+    {
+      "index": 3,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 144,
+        "verified": 102,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:22:27.983Z"
+    },
+    {
+      "index": 4,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 148,
+        "verified": 95,
+        "contradicted": 5,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:22:42.249Z"
+    },
+    {
+      "index": 5,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 154,
+        "verified": 91,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:23:20.749Z"
+    },
+    {
+      "index": 6,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 149,
+        "verified": 94,
+        "contradicted": 6
+      },
+      "completed_at": "2026-11-21T15:23:35.487Z"
+    },
+    {
+      "index": 7,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 143,
+        "verified": 103,
+        "contradicted": 3,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:24:01.655Z"
+    },
+    {
+      "index": 8,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 163,
+        "verified": 80,
+        "contradicted": 5,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:24:25.638Z"
+    },
+    {
+      "index": 9,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 156,
+        "verified": 89,
+        "contradicted": 3,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:24:47.382Z"
+    },
+    {
+      "index": 10,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 143,
+        "verified": 102,
+        "contradicted": 4
+      },
+      "completed_at": "2026-11-21T15:25:24.498Z"
+    },
+    {
+      "index": 11,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 137,
+        "verified": 111,
+        "contradicted": 1
+      },
+      "completed_at": "2026-11-21T15:25:45.463Z"
+    },
+    {
+      "index": 12,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 163,
+        "verified": 84,
+        "contradicted": 2
+      },
+      "completed_at": "2026-11-21T15:26:01.946Z"
+    },
+    {
+      "index": 13,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 157,
+        "verified": 89,
+        "contradicted": 2
+      },
+      "completed_at": "2026-11-21T15:26:30.249Z"
+    },
+    {
+      "index": 14,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 134,
+        "verified": 112,
+        "unverified": 1,
+        "contradicted": 1
+      },
+      "completed_at": "2026-11-21T15:27:21.114Z"
+    },
+    {
+      "index": 15,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 147,
+        "verified": 100,
+        "contradicted": 2
+      },
+      "completed_at": "2026-11-21T15:27:42.077Z"
+    },
+    {
+      "index": 16,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 147,
+        "verified": 100,
+        "contradicted": 1
+      },
+      "completed_at": "2026-11-21T15:27:50.504Z"
+    },
+    {
+      "index": 17,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 145,
+        "verified": 98,
+        "contradicted": 7
+      },
+      "completed_at": "2026-11-21T15:27:58.822Z"
+    },
+    {
+      "index": 18,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 157,
+        "verified": 88,
+        "contradicted": 5
+      },
+      "completed_at": "2026-11-21T15:28:06.841Z"
+    },
+    {
+      "index": 19,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 160,
+        "verified": 87,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:28:13.583Z"
+    },
+    {
+      "index": 20,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 153,
+        "verified": 93,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:28:20.681Z"
+    },
+    {
+      "index": 21,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 153,
+        "verified": 94,
+        "contradicted": 1,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:28:32.276Z"
+    },
+    {
+      "index": 22,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 154,
+        "verified": 93,
+        "contradicted": 2,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:28:52.352Z"
+    },
+    {
+      "index": 23,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 161,
+        "verified": 86,
+        "contradicted": 2
+      },
+      "completed_at": "2026-11-21T15:28:59.493Z"
+    },
+    {
+      "index": 24,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 152,
+        "verified": 93,
+        "contradicted": 5
+      },
+      "completed_at": "2026-11-21T15:29:06.366Z"
+    },
+    {
+      "index": 25,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 150,
+        "verified": 92,
+        "contradicted": 5,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:29:13.309Z"
+    },
+    {
+      "index": 26,
+      "size": 250,
+      "computed": 246,
+      "written": 246,
+      "already_current": 0,
+      "failed": 4,
+      "grades": {
+        "partially_verified": 143,
+        "verified": 100,
+        "contradicted": 2,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:29:20.656Z"
+    },
+    {
+      "index": 27,
+      "size": 250,
+      "computed": 246,
+      "written": 246,
+      "already_current": 0,
+      "failed": 4,
+      "grades": {
+        "partially_verified": 152,
+        "verified": 90,
+        "contradicted": 4
+      },
+      "completed_at": "2026-11-21T15:29:28.292Z"
+    },
+    {
+      "index": 28,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 144,
+        "verified": 101,
+        "contradicted": 4
+      },
+      "completed_at": "2026-11-21T15:29:35.265Z"
+    },
+    {
+      "index": 29,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 160,
+        "verified": 87,
+        "contradicted": 2
+      },
+      "completed_at": "2026-11-21T15:29:42.734Z"
+    },
+    {
+      "index": 30,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 157,
+        "verified": 87,
+        "contradicted": 5
+      },
+      "completed_at": "2026-11-21T15:29:53.582Z"
+    },
+    {
+      "index": 31,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 138,
+        "verified": 109,
+        "contradicted": 2,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:29:59.350Z"
+    },
+    {
+      "index": 32,
+      "size": 250,
+      "computed": 247,
+      "written": 247,
+      "already_current": 0,
+      "failed": 3,
+      "grades": {
+        "partially_verified": 140,
+        "verified": 101,
+        "contradicted": 6
+      },
+      "completed_at": "2026-11-21T15:30:05.642Z"
+    },
+    {
+      "index": 33,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 146,
+        "verified": 99,
+        "contradicted": 3,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:30:12.254Z"
+    },
+    {
+      "index": 34,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 152,
+        "verified": 97,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:30:20.496Z"
+    },
+    {
+      "index": 35,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 153,
+        "verified": 94,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:30:27.846Z"
+    },
+    {
+      "index": 36,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 155,
+        "verified": 88,
+        "contradicted": 4,
+        "unverified": 2
+      },
+      "completed_at": "2026-11-21T15:30:36.315Z"
+    },
+    {
+      "index": 37,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 145,
+        "verified": 100,
+        "contradicted": 4,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:30:44.192Z"
+    },
+    {
+      "index": 38,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 135,
+        "verified": 109,
+        "contradicted": 3,
+        "unverified": 2
+      },
+      "completed_at": "2026-11-21T15:30:52.451Z"
+    },
+    {
+      "index": 39,
+      "size": 250,
+      "computed": 246,
+      "written": 246,
+      "already_current": 0,
+      "failed": 4,
+      "grades": {
+        "partially_verified": 144,
+        "verified": 99,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:30:59.755Z"
+    },
+    {
+      "index": 40,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 141,
+        "verified": 107,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:31:08.998Z"
+    },
+    {
+      "index": 41,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 148,
+        "verified": 93,
+        "contradicted": 7
+      },
+      "completed_at": "2026-11-21T15:31:17.027Z"
+    },
+    {
+      "index": 42,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 141,
+        "verified": 103,
+        "contradicted": 5
+      },
+      "completed_at": "2026-11-21T15:31:25.282Z"
+    },
+    {
+      "index": 43,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 148,
+        "verified": 97,
+        "contradicted": 4,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:31:33.506Z"
+    },
+    {
+      "index": 44,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 131,
+        "verified": 113,
+        "contradicted": 5,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:31:41.626Z"
+    },
+    {
+      "index": 45,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 146,
+        "verified": 99,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:31:49.991Z"
+    },
+    {
+      "index": 46,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 159,
+        "verified": 84,
+        "contradicted": 6
+      },
+      "completed_at": "2026-11-21T15:31:57.571Z"
+    },
+    {
+      "index": 47,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 148,
+        "verified": 100,
+        "contradicted": 2
+      },
+      "completed_at": "2026-11-21T15:32:05.364Z"
+    },
+    {
+      "index": 48,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 158,
+        "verified": 87,
+        "contradicted": 4,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:32:13.496Z"
+    },
+    {
+      "index": 49,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 160,
+        "verified": 86,
+        "contradicted": 2
+      },
+      "completed_at": "2026-11-21T15:32:21.481Z"
+    },
+    {
+      "index": 50,
+      "size": 250,
+      "computed": 247,
+      "written": 247,
+      "already_current": 0,
+      "failed": 3,
+      "grades": {
+        "partially_verified": 140,
+        "verified": 104,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:32:29.747Z"
+    },
+    {
+      "index": 51,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 149,
+        "verified": 97,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:32:36.556Z"
+    },
+    {
+      "index": 52,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 134,
+        "verified": 111,
+        "contradicted": 4
+      },
+      "completed_at": "2026-11-21T15:32:44.203Z"
+    },
+    {
+      "index": 53,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 135,
+        "verified": 110,
+        "contradicted": 3,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:32:50.862Z"
+    },
+    {
+      "index": 54,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 146,
+        "verified": 98,
+        "contradicted": 4
+      },
+      "completed_at": "2026-11-21T15:32:57.307Z"
+    },
+    {
+      "index": 55,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 145,
+        "verified": 100,
+        "contradicted": 4
+      },
+      "completed_at": "2026-11-21T15:33:08.877Z"
+    },
+    {
+      "index": 56,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 156,
+        "verified": 94
+      },
+      "completed_at": "2026-11-21T15:33:15.452Z"
+    },
+    {
+      "index": 57,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 154,
+        "verified": 90,
+        "contradicted": 4,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:33:22.419Z"
+    },
+    {
+      "index": 58,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 147,
+        "verified": 97,
+        "contradicted": 6
+      },
+      "completed_at": "2026-11-21T15:33:46.812Z"
+    },
+    {
+      "index": 59,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 160,
+        "verified": 86,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:33:53.385Z"
+    },
+    {
+      "index": 60,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 140,
+        "verified": 102,
+        "unverified": 4,
+        "contradicted": 2
+      },
+      "completed_at": "2026-11-21T15:34:00.282Z"
+    },
+    {
+      "index": 61,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 150,
+        "verified": 97,
+        "contradicted": 2
+      },
+      "completed_at": "2026-11-21T15:34:06.570Z"
+    },
+    {
+      "index": 62,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 145,
+        "verified": 102,
+        "contradicted": 1
+      },
+      "completed_at": "2026-11-21T15:34:13.392Z"
+    },
+    {
+      "index": 63,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 162,
+        "verified": 88
+      },
+      "completed_at": "2026-11-21T15:34:20.223Z"
+    },
+    {
+      "index": 64,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 166,
+        "verified": 81,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:34:27.203Z"
+    },
+    {
+      "index": 65,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 148,
+        "verified": 96,
+        "contradicted": 3,
+        "unverified": 2
+      },
+      "completed_at": "2026-11-21T15:34:34.238Z"
+    },
+    {
+      "index": 66,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 150,
+        "verified": 96,
+        "contradicted": 3,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:34:40.483Z"
+    },
+    {
+      "index": 67,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 146,
+        "verified": 99,
+        "contradicted": 4
+      },
+      "completed_at": "2026-11-21T15:34:46.970Z"
+    },
+    {
+      "index": 68,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 139,
+        "verified": 103,
+        "contradicted": 6
+      },
+      "completed_at": "2026-11-21T15:34:54.554Z"
+    },
+    {
+      "index": 69,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 157,
+        "verified": 89,
+        "contradicted": 4
+      },
+      "completed_at": "2026-11-21T15:35:01.235Z"
+    },
+    {
+      "index": 70,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 155,
+        "verified": 95
+      },
+      "completed_at": "2026-11-21T15:35:08.046Z"
+    },
+    {
+      "index": 71,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 139,
+        "verified": 104,
+        "unverified": 3,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:35:15.925Z"
+    },
+    {
+      "index": 72,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 150,
+        "verified": 95,
+        "contradicted": 5
+      },
+      "completed_at": "2026-11-21T15:35:23.853Z"
+    },
+    {
+      "index": 73,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 155,
+        "verified": 87,
+        "contradicted": 6,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:35:32.894Z"
+    },
+    {
+      "index": 74,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 162,
+        "verified": 82,
+        "contradicted": 6
+      },
+      "completed_at": "2026-11-21T15:35:43.304Z"
+    },
+    {
+      "index": 75,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 142,
+        "verified": 104,
+        "contradicted": 3,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:35:50.738Z"
+    },
+    {
+      "index": 76,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 165,
+        "verified": 82,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:35:58.007Z"
+    },
+    {
+      "index": 77,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 154,
+        "verified": 90,
+        "contradicted": 4,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:36:05.740Z"
+    },
+    {
+      "index": 78,
+      "size": 250,
+      "computed": 246,
+      "written": 246,
+      "already_current": 0,
+      "failed": 4,
+      "grades": {
+        "partially_verified": 154,
+        "verified": 88,
+        "contradicted": 4
+      },
+      "completed_at": "2026-11-21T15:36:13.679Z"
+    },
+    {
+      "index": 79,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 150,
+        "verified": 97,
+        "contradicted": 1
+      },
+      "completed_at": "2026-11-21T15:36:20.936Z"
+    },
+    {
+      "index": 80,
+      "size": 250,
+      "computed": 250,
+      "written": 250,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 159,
+        "verified": 85,
+        "contradicted": 6
+      },
+      "completed_at": "2026-11-21T15:36:36.988Z"
+    },
+    {
+      "index": 81,
+      "size": 250,
+      "computed": 248,
+      "written": 248,
+      "already_current": 0,
+      "failed": 2,
+      "grades": {
+        "partially_verified": 154,
+        "verified": 90,
+        "contradicted": 4
+      },
+      "completed_at": "2026-11-21T15:36:52.442Z"
+    },
+    {
+      "index": 82,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 153,
+        "verified": 93,
+        "contradicted": 3
+      },
+      "completed_at": "2026-11-21T15:36:59.004Z"
+    },
+    {
+      "index": 83,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 149,
+        "verified": 100
+      },
+      "completed_at": "2026-11-21T15:37:06.336Z"
+    },
+    {
+      "index": 84,
+      "size": 250,
+      "computed": 249,
+      "written": 249,
+      "already_current": 0,
+      "failed": 1,
+      "grades": {
+        "partially_verified": 145,
+        "verified": 99,
+        "contradicted": 5
+      },
+      "completed_at": "2026-11-21T15:37:13.888Z"
+    },
+    {
+      "index": 85,
+      "size": 68,
+      "computed": 68,
+      "written": 68,
+      "already_current": 0,
+      "failed": 0,
+      "grades": {
+        "partially_verified": 45,
+        "verified": 19,
+        "contradicted": 3,
+        "unverified": 1
+      },
+      "completed_at": "2026-11-21T15:37:15.534Z"
+    }
+  ],
+  "totals": {
+    "computed": 21229,
+    "written": 21229,
+    "already_current": 0,
+    "failed": 89,
+    "grades": {
+      "partially_verified": 12766,
+      "verified": 8136,
+      "contradicted": 289,
+      "unverified": 38
+    }
+  },
+  "stopped": null,
+  "final_distribution": {
+    "rows": 31354,
+    "with_ledger": 31238,
+    "verified": 13521,
+    "partially_verified": 17280,
+    "contradicted": 372,
+    "unverified": 65,
+    "no_report": 116
+  },
+  "reader_surface": {
+    "rows": 31300,
+    "no_report": 89
+  },
+  "report_versions": [
+    {
+      "verifier": "aiv-19",
+      "rows": 21484,
+      "contradicted": 372
+    },
+    {
+      "verifier": "aiv-16",
+      "rows": 9683,
+      "contradicted": 0
+    },
+    {
+      "verifier": "aiv-17",
+      "rows": 61,
+      "contradicted": 0
+    },
+    {
+      "verifier": "aiv-12",
+      "rows": 10,
+      "contradicted": 0
+    }
+  ],
+  "contradiction_classes": [
+    {
+      "class": "lexical-lemma",
+      "rows": 179
+    },
+    {
+      "class": "quote-occurrence",
+      "rows": 155
+    },
+    {
+      "class": "lexical-transliteration",
+      "rows": 115
+    },
+    {
+      "class": "lexical-form",
+      "rows": 42
+    }
+  ],
+  "failures": [
+    {
+      "id": "012d5aa5-394b-49d1-bdc0-c041203f98a5",
+      "reference": "Song Of Songs 1:24",
+      "error": "Song Of Songs 1:24: the oracle returned no rows"
+    },
+    {
+      "id": "0170702c-9734-444d-8c14-d546042d318a",
+      "reference": "Song Of Songs 7:18",
+      "error": "Song Of Songs 7:18: the oracle returned no rows"
+    },
+    {
+      "id": "04667f14-7ba3-44b9-b84a-e7be91c44c61",
+      "reference": "Mark 15:55",
+      "error": "Mark 15:55: the oracle returned no rows"
+    },
+    {
+      "id": "0adac1ee-9b37-474e-ac57-ad558940223c",
+      "reference": "Song Of Songs 7:27",
+      "error": "Song Of Songs 7:27: the oracle returned no rows"
+    },
+    {
+      "id": "0d3a832f-9a32-493e-be72-9a60672bab21",
+      "reference": "Song Of Songs 4:17",
+      "error": "Song Of Songs 4:17: the oracle returned no rows"
+    },
+    {
+      "id": "1181ae00-3fce-4c2a-b9d8-e90c24710ed6",
+      "reference": "Song Of Songs 1:27",
+      "error": "Song Of Songs 1:27: the oracle returned no rows"
+    },
+    {
+      "id": "11d68a48-98a7-4e36-8824-d67eab30ad85",
+      "reference": "Jude 1:28",
+      "error": "Jude 1:28: the oracle returned no rows"
+    },
+    {
+      "id": "138acbc7-cb40-4073-9a8c-7c4fd360d4f2",
+      "reference": "Song Of Songs 7:17",
+      "error": "Song Of Songs 7:17: the oracle returned no rows"
+    },
+    {
+      "id": "1a79210e-785f-43bd-933a-5400e4ba0397",
+      "reference": "Song Of Songs 3:18",
+      "error": "Song Of Songs 3:18: the oracle returned no rows"
+    },
+    {
+      "id": "1bf7e741-38ca-46fb-ad08-5faf253a1bdc",
+      "reference": "Song Of Songs 7:21",
+      "error": "Song Of Songs 7:21: the oracle returned no rows"
+    },
+    {
+      "id": "1fa254e9-43c3-4972-8d90-26256699d3c2",
+      "reference": "Song Of Songs 6:20",
+      "error": "Song Of Songs 6:20: the oracle returned no rows"
+    },
+    {
+      "id": "219874ae-c0c5-4be5-8c6d-75bf80cf8f12",
+      "reference": "Song Of Songs 7:38",
+      "error": "Song Of Songs 7:38: the oracle returned no rows"
+    },
+    {
+      "id": "27017d84-7015-416b-b778-9be878f233be",
+      "reference": "Jude 1:26",
+      "error": "Jude 1:26: the oracle returned no rows"
+    },
+    {
+      "id": "29849cd8-3229-47a2-86f6-b28c5a876d18",
+      "reference": "Mark 15:57",
+      "error": "Mark 15:57: the oracle returned no rows"
+    },
+    {
+      "id": "29e91d2b-9ceb-4a76-aaef-435cab6feaac",
+      "reference": "Song Of Songs 3:20",
+      "error": "Song Of Songs 3:20: the oracle returned no rows"
+    },
+    {
+      "id": "2aa59480-5d63-4de9-b369-6fd389e306ad",
+      "reference": "Song Of Songs 7:39",
+      "error": "Song Of Songs 7:39: the oracle returned no rows"
+    },
+    {
+      "id": "2b0b543c-df79-4023-b847-7ef5515bc1c8",
+      "reference": "Mark 15:58",
+      "error": "Mark 15:58: the oracle returned no rows"
+    },
+    {
+      "id": "2f2b9eb3-4065-49e8-ba57-6785cb0b4e84",
+      "reference": "Mark 15:48",
+      "error": "Mark 15:48: the oracle returned no rows"
+    },
+    {
+      "id": "30a861a5-2287-492d-9dd2-e3500fbf4f3e",
+      "reference": "Song Of Songs 7:22",
+      "error": "Song Of Songs 7:22: the oracle returned no rows"
+    },
+    {
+      "id": "30b86f31-0802-43c9-a16e-28f40784a1d2",
+      "reference": "Song Of Songs 6:14",
+      "error": "Song Of Songs 6:14: the oracle returned no rows"
+    },
+    {
+      "id": "3e5b3a42-95f5-4387-b38e-c18baf74035a",
+      "reference": "Song Of Songs 7:29",
+      "error": "Song Of Songs 7:29: the oracle returned no rows"
+    },
+    {
+      "id": "41167e6f-0095-48f2-997e-badecc28c1a4",
+      "reference": "Song Of Songs 7:16",
+      "error": "Song Of Songs 7:16: the oracle returned no rows"
+    },
+    {
+      "id": "45f6b72e-1e75-48ff-bd59-cc19e4b94af6",
+      "reference": "Song Of Songs 6:17",
+      "error": "Song Of Songs 6:17: the oracle returned no rows"
+    },
+    {
+      "id": "4cd47e06-70cb-4127-b286-a53943de3298",
+      "reference": "Song Of Songs 4:21",
+      "error": "Song Of Songs 4:21: the oracle returned no rows"
+    },
+    {
+      "id": "4de81913-6237-46f5-be76-29de89612290",
+      "reference": "Mark 16:24",
+      "error": "Mark 16:24: the oracle returned no rows"
+    },
+    {
+      "id": "4f54bdea-0406-4426-88a0-9d271aeee567",
+      "reference": "Song Of Songs 6:16",
+      "error": "Song Of Songs 6:16: the oracle returned no rows"
+    },
+    {
+      "id": "5003a78a-6951-42ac-9874-dd858b86a636",
+      "reference": "Song Of Songs 4:18",
+      "error": "Song Of Songs 4:18: the oracle returned no rows"
+    },
+    {
+      "id": "50129e6e-e522-4425-a7b8-77bcc63af1e8",
+      "reference": "Song Of Songs 6:18",
+      "error": "Song Of Songs 6:18: the oracle returned no rows"
+    },
+    {
+      "id": "501ee259-84ee-449d-9774-f00fc5e38a1f",
+      "reference": "Song Of Songs 1:30",
+      "error": "Song Of Songs 1:30: the oracle returned no rows"
+    },
+    {
+      "id": "522dabe2-95a4-4f82-990b-d99394849974",
+      "reference": "Song Of Songs 1:19",
+      "error": "Song Of Songs 1:19: the oracle returned no rows"
+    },
+    {
+      "id": "52836711-292b-4831-92c9-b69d231e78e1",
+      "reference": "Song Of Songs 1:22",
+      "error": "Song Of Songs 1:22: the oracle returned no rows"
+    },
+    {
+      "id": "5423ccfe-40d4-4725-b7fa-6d7ac4ff027d",
+      "reference": "Mark 16:21",
+      "error": "Mark 16:21: the oracle returned no rows"
+    },
+    {
+      "id": "540765d1-dd3f-41c7-baf4-24f81600322e",
+      "reference": "Mark 15:53",
+      "error": "Mark 15:53: the oracle returned no rows"
+    },
+    {
+      "id": "56d3fd96-0167-4bb2-a068-df4bb7ef94c0",
+      "reference": "Song Of Songs 7:31",
+      "error": "Song Of Songs 7:31: the oracle returned no rows"
+    },
+    {
+      "id": "5807cc9f-e44f-4079-8295-958313e2bade",
+      "reference": "Song Of Songs 6:15",
+      "error": "Song Of Songs 6:15: the oracle returned no rows"
+    },
+    {
+      "id": "5bf68978-0de0-4da8-88e2-7676fbebb180",
+      "reference": "Song Of Songs 3:21",
+      "error": "Song Of Songs 3:21: the oracle returned no rows"
+    },
+    {
+      "id": "613751b7-aa27-414b-99f4-155eae381ab0",
+      "reference": "Song Of Songs 4:19",
+      "error": "Song Of Songs 4:19: the oracle returned no rows"
+    },
+    {
+      "id": "615bdb81-30ad-4ec0-8be9-a10544d8f898",
+      "reference": "Song Of Songs 1:29",
+      "error": "Song Of Songs 1:29: the oracle returned no rows"
+    },
+    {
+      "id": "63237f4e-57d5-44fe-ae51-62c7b64eb4e0",
+      "reference": "Song Of Songs 1:21",
+      "error": "Song Of Songs 1:21: the oracle returned no rows"
+    },
+    {
+      "id": "64ea3732-a4be-4380-94d0-e68a992d42ab",
+      "reference": "Song Of Songs 1:28",
+      "error": "Song Of Songs 1:28: the oracle returned no rows"
+    },
+    {
+      "id": "6ee0b5b7-97d9-45c2-b80d-8af837f2de1d",
+      "reference": "Song Of Songs 3:14",
+      "error": "Song Of Songs 3:14: the oracle returned no rows"
+    },
+    {
+      "id": "733c2bba-b5f6-43eb-b125-52c2256e747b",
+      "reference": "Mark 16:22",
+      "error": "Mark 16:22: the oracle returned no rows"
+    },
+    {
+      "id": "767666fd-97b1-4d0a-a3fd-77a62bb4eb06",
+      "reference": "Song Of Songs 7:36",
+      "error": "Song Of Songs 7:36: the oracle returned no rows"
+    },
+    {
+      "id": "7782219c-79b6-40c5-a7dc-e641f7bdf3fd",
+      "reference": "Mark 15:49",
+      "error": "Mark 15:49: the oracle returned no rows"
+    },
+    {
+      "id": "784fa251-9474-40b6-8fe4-6314d95fd5a0",
+      "reference": "Mark 15:52",
+      "error": "Mark 15:52: the oracle returned no rows"
+    },
+    {
+      "id": "78d277aa-6a35-475e-ab7b-46ffa848aeb5",
+      "reference": "Song Of Songs 7:34",
+      "error": "Song Of Songs 7:34: the oracle returned no rows"
+    },
+    {
+      "id": "7abaf71c-fddb-4f52-8781-3536eae2921b",
+      "reference": "Ephesians 3:23",
+      "error": "Ephesians 3:23: the oracle returned no rows"
+    },
+    {
+      "id": "7e197d12-ed23-4a85-b3db-42b4dd0b24a6",
+      "reference": "Song Of Songs 3:12",
+      "error": "Song Of Songs 3:12: the oracle returned no rows"
+    },
+    {
+      "id": "7f84802d-14c1-486f-b5e3-b5b2ece64192",
+      "reference": "Song Of Songs 3:19",
+      "error": "Song Of Songs 3:19: the oracle returned no rows"
+    },
+    {
+      "id": "821ffb18-797a-45a3-aec4-ee5d9ac753b3",
+      "reference": "Jude 1:29",
+      "error": "Jude 1:29: the oracle returned no rows"
+    },
+    {
+      "id": "89da00bc-e918-4e55-9953-ce8b0faec13b",
+      "reference": "Song Of Songs 1:25",
+      "error": "Song Of Songs 1:25: the oracle returned no rows"
+    },
+    {
+      "id": "8a269953-f536-402e-ad8c-2c0d8b214099",
+      "reference": "Song Of Songs 6:19",
+      "error": "Song Of Songs 6:19: the oracle returned no rows"
+    },
+    {
+      "id": "8db99c6f-7934-485c-bb2f-90b197f8f3c9",
+      "reference": "Song Of Songs 7:40",
+      "error": "Song Of Songs 7:40: the oracle returned no rows"
+    },
+    {
+      "id": "951ddfb2-8bd1-4d56-9e7a-61ec90df4e69",
+      "reference": "Song Of Songs 3:13",
+      "error": "Song Of Songs 3:13: the oracle returned no rows"
+    },
+    {
+      "id": "964d35ba-7af8-41b3-96cf-e8fe1a65b9b4",
+      "reference": "Song Of Songs 7:26",
+      "error": "Song Of Songs 7:26: the oracle returned no rows"
+    },
+    {
+      "id": "98541cfc-aa4e-4c04-820e-33b9f4c429fd",
+      "reference": "Song Of Songs 7:20",
+      "error": "Song Of Songs 7:20: the oracle returned no rows"
+    },
+    {
+      "id": "992d72ad-88c2-4100-a68f-abee68b61e3a",
+      "reference": "Song Of Songs 1:26",
+      "error": "Song Of Songs 1:26: the oracle returned no rows"
+    },
+    {
+      "id": "99827562-41dc-49b9-a1b4-556df2a78447",
+      "reference": "Song Of Songs 3:17",
+      "error": "Song Of Songs 3:17: the oracle returned no rows"
+    },
+    {
+      "id": "9a8c12e9-1170-43db-bac8-5a3120872b74",
+      "reference": "Mark 15:50",
+      "error": "Mark 15:50: the oracle returned no rows"
+    },
+    {
+      "id": "9f239b13-46f4-49f7-8d5a-4fd62d942e2a",
+      "reference": "Song Of Songs 7:33",
+      "error": "Song Of Songs 7:33: the oracle returned no rows"
+    },
+    {
+      "id": "a16a5ecd-7adb-4f57-b77a-d848bffd32f0",
+      "reference": "Song Of Songs 3:23",
+      "error": "Song Of Songs 3:23: the oracle returned no rows"
+    },
+    {
+      "id": "a365dcdb-8d9e-4b03-8554-96ac7708d70a",
+      "reference": "Jude 1:27",
+      "error": "Jude 1:27: the oracle returned no rows"
+    },
+    {
+      "id": "a5a83a05-c461-458b-9ae9-020976ed01d2",
+      "reference": "Mark 15:56",
+      "error": "Mark 15:56: the oracle returned no rows"
+    },
+    {
+      "id": "a8e4bcc8-240a-4404-a1d9-47c347a85f55",
+      "reference": "Song Of Songs 3:22",
+      "error": "Song Of Songs 3:22: the oracle returned no rows"
+    },
+    {
+      "id": "ac0ed4bf-1524-4936-a26a-6be1e958f7d2",
+      "reference": "Song Of Songs 7:23",
+      "error": "Song Of Songs 7:23: the oracle returned no rows"
+    },
+    {
+      "id": "b47bf83a-b3b7-453c-81e0-14ed74be36ca",
+      "reference": "Song Of Songs 7:25",
+      "error": "Song Of Songs 7:25: the oracle returned no rows"
+    },
+    {
+      "id": "b5b45e2a-a7c5-44bf-8852-6e9a883e81cb",
+      "reference": "Song Of Songs 3:15",
+      "error": "Song Of Songs 3:15: the oracle returned no rows"
+    },
+    {
+      "id": "b7bedadc-6e11-49ba-bb32-1ef62407497a",
+      "reference": "Song Of Songs 3:16",
+      "error": "Song Of Songs 3:16: the oracle returned no rows"
+    },
+    {
+      "id": "b838726e-d7d9-4739-85d0-b0c6514f296b",
+      "reference": "Mark 11:34",
+      "error": "Mark 11:34: the oracle returned no rows"
+    },
+    {
+      "id": "bb3532b5-0eb1-4c8f-9b71-91c60ab366bc",
+      "reference": "Mark 16:23",
+      "error": "Mark 16:23: the oracle returned no rows"
+    },
+    {
+      "id": "bc6bba4f-9d67-4915-b518-3c4e395b8e6a",
+      "reference": "Song Of Songs 1:23",
+      "error": "Song Of Songs 1:23: the oracle returned no rows"
+    },
+    {
+      "id": "c5824b4e-7e73-4f07-98a0-1b550b3c2855",
+      "reference": "Song Of Songs 7:28",
+      "error": "Song Of Songs 7:28: the oracle returned no rows"
+    },
+    {
+      "id": "cb236ad1-8ff1-49e8-b7b3-909ec07465f7",
+      "reference": "Mark 15:54",
+      "error": "Mark 15:54: the oracle returned no rows"
+    },
+    {
+      "id": "cf210564-c394-4eb5-a4bf-f38a6998e057",
+      "reference": "Mark 15:51",
+      "error": "Mark 15:51: the oracle returned no rows"
+    },
+    {
+      "id": "cfa09734-25fa-4006-8a0e-5657a451b065",
+      "reference": "Nehemiah 7:68",
+      "error": "Nehemiah 7:68: the oracle returned no rows"
+    },
+    {
+      "id": "d8a9ffc6-a6ae-450a-b3d0-ff7eee57a80a",
+      "reference": "Song Of Songs 1:20",
+      "error": "Song Of Songs 1:20: the oracle returned no rows"
+    },
+    {
+      "id": "de1abc7f-6181-4124-bb9b-c5d862eb59aa",
+      "reference": "Song Of Songs 7:15",
+      "error": "Song Of Songs 7:15: the oracle returned no rows"
+    },
+    {
+      "id": "ea4a1c23-9876-4459-b973-d09ba1573268",
+      "reference": "Song Of Songs 7:24",
+      "error": "Song Of Songs 7:24: the oracle returned no rows"
+    },
+    {
+      "id": "eb3c9eee-1e7e-4940-a819-2fb433fa75f1",
+      "reference": "Jude 1:30",
+      "error": "Jude 1:30: the oracle returned no rows"
+    },
+    {
+      "id": "eb450700-7bb2-4a53-84e6-8df7c2b42ebb",
+      "reference": "Song Of Songs 7:35",
+      "error": "Song Of Songs 7:35: the oracle returned no rows"
+    },
+    {
+      "id": "ebbdd6ef-cd20-40f1-a5d8-568fb7c11d6d",
+      "reference": "Song Of Songs 1:31",
+      "error": "Song Of Songs 1:31: the oracle returned no rows"
+    },
+    {
+      "id": "ed2d12ee-4424-407e-8c0c-a2eaa90f5bd2",
+      "reference": "Song Of Songs 1:18",
+      "error": "Song Of Songs 1:18: the oracle returned no rows"
+    },
+    {
+      "id": "ee2bf390-9f45-42f2-aa29-801f125cd877",
+      "reference": "Song Of Songs 7:32",
+      "error": "Song Of Songs 7:32: the oracle returned no rows"
+    },
+    {
+      "id": "efcc0888-809b-4830-a117-7ce4e14e0d65",
+      "reference": "Song Of Songs 7:30",
+      "error": "Song Of Songs 7:30: the oracle returned no rows"
+    },
+    {
+      "id": "f50062f3-e103-4944-be1d-b462b94540b9",
+      "reference": "Ephesians 3:22",
+      "error": "Ephesians 3:22: the oracle returned no rows"
+    },
+    {
+      "id": "f577e47d-57c7-42dc-85b8-9c9c0eb99b05",
+      "reference": "Song Of Songs 7:19",
+      "error": "Song Of Songs 7:19: the oracle returned no rows"
+    },
+    {
+      "id": "f8e0b38c-056c-44db-9f03-0f1ad7341272",
+      "reference": "Song Of Songs 7:37",
+      "error": "Song Of Songs 7:37: the oracle returned no rows"
+    },
+    {
+      "id": "fc8cd6b4-2516-4360-b034-46e84096b726",
+      "reference": "Jude 1:31",
+      "error": "Jude 1:31: the oracle returned no rows"
+    },
+    {
+      "id": "fdc1cacc-6f93-4efc-9254-b9e47bcf8793",
+      "reference": "Song Of Songs 4:20",
+      "error": "Song Of Songs 4:20: the oracle returned no rows"
+    }
+  ],
+  "proof": {
+    "rows_before": 31354,
+    "rows_after": 31354,
+    "prose_before": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+    "prose_after": "300b663eca315de2a1f4b5fb432264486b9592a268cd86f1b78b4b7cda428dad",
+    "prose_equal": true,
+    "metadata_before": "b39509e432846cf42c68fc8ef54046157402268592e159160af75f41eacbcf43",
+    "metadata_after": "51dfc0114c54244a0d721e045db31aaf9eecbe73c7b9437ad2165a333a0f55c5",
+    "metadata_equal": false,
+    "prose_moved": [],
+    "metadata_moved": 21229,
+    "metadata_moved_outside_written_batches": 0
+  },
+  "model_requests_attempted": 0
+}
