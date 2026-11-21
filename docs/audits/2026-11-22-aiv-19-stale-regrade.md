@@ -107,7 +107,7 @@ passing a wrong form. The rules were deliberately not changed in this pass
 verifier change with its own dry run; it would likely return Psalms 80:11 to
 `partially_verified` and the other two rows to `verified`.
 
-The three were written only after being listed here, in a separate invocation
+The three were written only after being listed above, in a separate invocation
 with `--allow-degradations` (3 rows, adjudicated). The main write of 9,741 rows
 ran with the degradation rail intact and produced **zero** degradations and
 **zero** new contradictions.
@@ -207,9 +207,13 @@ node node_modules/tsx/dist/cli.mjs scripts/aiv-12-regrade.ts \
 No application, verifier or grading code changed. `lib/verification/**`,
 `app/read/**`, `app/lexicon/**`, `app/education/**`, `lib/seo/**`,
 `components/**`, `locales/**` and the word/occurrence tables are untouched. No
-prose column was written. `npx tsc --noEmit` and `npx vitest run` are unchanged
-by this pass (they are not a test of a metadata write); the repository baseline
-is 224 files / 3,256 tests.
+prose column was written. The repository checks, run in the foreground after the
+pass, are the unchanged baseline:
+
+```text
+npx tsc --noEmit   clean
+npx vitest run     224 files / 3,256 tests passed
+```
 
 ## Is the corpus uniformly graded by one verifier?
 
