@@ -29,6 +29,7 @@ import { logger } from '@/lib/logger'
 import { usePreferredUiLanguage } from '@/hooks/use-preferred-ui-language'
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { CommentaryPanel } from '@/components/commentary-panel'
+import { AuthModal } from '@/components/auth-modal'
 import { VerificationLedgerNote, VerificationAnnotationsView } from '@/components/verification-ledger'
 import { TranslationQualityReportNote } from '@/components/translation-quality-report'
 import { parseVerificationLedger } from '@/lib/verification/ledger'
@@ -38,7 +39,7 @@ import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { localisedBookName, testamentLabel } from '@/lib/bible/book-names'
 import { canonicalBookKey } from '@/lib/bible/verse-text'
 import { DEFAULT_BOOK, DEFAULT_CHAPTER, passageFromQuery } from '@/lib/bible/url-passage'
-import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts'
+import { RATE_LIMIT_POLICIES } from '@/lib/rate-limit/policies'
 import { EditionPicker } from '@/components/edition-picker'
 import {
   editionForCode,
@@ -104,7 +105,7 @@ interface WordStudyNote {
   contextualMeaning?: string
   semanticDomains?: string[]
   significance?: string
-  // The verse's own language, supplied by /api/translation/ai. The `word`
+  // The verse's own language, supplied by the stored translation. The `word`
   // field is named "original_greek_word" in the prompt but holds Hebrew,
   // Aramaic or Greek, and the string alone cannot tell Aramaic from Hebrew.
   // Older cached payloads have no language, so the renderer leaves them
@@ -336,110 +337,6 @@ function renderWordStudies(
   return <span className="leading-relaxed text-brand-gold-dark">{segments}</span>
 }
 
-function deepMerge(base: any, override: any) {
-  if (Array.isArray(base) && Array.isArray(override)) {
-    return override.length > 0 ? override : base
-  }
-  if (base && typeof base === 'object' && override && typeof override === 'object') {
-    const result: Record<string, any> = { ...base }
-    for (const key of Object.keys(override)) {
-      result[key] = deepMerge(base[key], override[key])
-    }
-    return result
-  }
-  return override ?? base
-}
-
-function extractJsonLike(value: string) {
-  const start = value.indexOf('{')
-  const end = value.lastIndexOf('}')
-  if (start === -1 || end === -1 || end <= start) return null
-  const candidate = value.slice(start, end + 1)
-  try {
-    return JSON.parse(candidate)
-  } catch {
-    try {
-      const normalized = candidate
-        .replace(/(['\s])([A-Za-z0-9_]+)['\s]*:/g, '"$2":')
-        .replace(/'/g, '"')
-      return JSON.parse(normalized)
-    } catch {
-      return null
-    }
-  }
-}
-
-function attemptParseJson(value: unknown) {
-  if (typeof value !== 'string') return value
-  const trimmed = value.trim()
-  if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
-    try {
-      return JSON.parse(trimmed)
-    } catch {
-      const loose = extractJsonLike(trimmed)
-      return loose ?? value
-    }
-  }
-  const loose = extractJsonLike(trimmed)
-  return loose ?? value
-}
-
-function normalizeAiPayload(raw: any) {
-  let data = raw
-
-  const parsedOnce = attemptParseJson(data)
-  if (parsedOnce && typeof parsedOnce === 'object') {
-    data = deepMerge(data, parsedOnce)
-  }
-
-  if (typeof data.translation === 'string') {
-    const parsedTranslation = attemptParseJson(data.translation)
-    if (parsedTranslation && typeof parsedTranslation === 'object') {
-      data = deepMerge(data, parsedTranslation)
-    }
-  }
-
-  if (data.translation && typeof data.translation === 'object') {
-    data.translation = data.translation.translation ?? data.translation.text ?? ''
-  }
-
-  if (typeof data.insights === 'string') {
-    const parsedInsights = attemptParseJson(data.insights)
-    if (Array.isArray(parsedInsights)) {
-      data.insights = parsedInsights
-    }
-  }
-
-  if (typeof data.wordStudies === 'string') {
-    const parsedStudies = attemptParseJson(data.wordStudies)
-    if (Array.isArray(parsedStudies)) {
-      data.wordStudies = parsedStudies
-    }
-  }
-
-  if (Array.isArray(data.wordStudies)) {
-    data.wordStudies = data.wordStudies.map((study: any) => {
-      if (study && typeof study === 'object') {
-        return study
-      }
-      return { definition: String(study) }
-    })
-  }
-
-  if (typeof data.text === 'string' && !data.translation) {
-    data.translation = data.text
-  }
-
-  const verification = parseVerificationLedger(data.verification) ?? undefined
-
-  return {
-    translationText: typeof data.translation === 'string' ? data.translation : '',
-    insights: Array.isArray(data.insights) ? data.insights : undefined,
-    wordStudies: Array.isArray(data.wordStudies) ? data.wordStudies : undefined,
-    verification,
-  }
-}
-
 interface BibleReaderProps {
   translation: string
   /**
@@ -531,7 +428,13 @@ export function BibleReader({
   const [followsLocale, setFollowsLocale] = useState(initialEditionSource !== 'url')
   const [verses, setVerses] = useState<VerseDisplay[]>([])
   const [loading, setLoading] = useState(false)
-  const [chapterNotice, setChapterNotice] = useState<string | null>(null)
+  /**
+   * A notice above the verses. It is a node rather than a string because a
+   * truncated chapter must offer the reader a way forward: the rate-limit
+   * notice carries a sign-in control that opens the existing auth modal.
+   */
+  const [chapterNotice, setChapterNotice] = useState<ReactNode | null>(null)
+  const [signInOpen, setSignInOpen] = useState(false)
   // Vulgate psalm superscriptions that occupy a verse of their own. They are
   // carried by the route because English numbering renames that verse.
   const [superscriptions, setSuperscriptions] = useState<
@@ -613,6 +516,30 @@ export function BibleReader({
   }, [followsLocale, localeDefaultEdition, translation])
   const router = useRouter()
   const pathname = usePathname()
+  /**
+   * Keep the address bar equal to the passage on screen.
+   *
+   * Selecting a chapter used to change only local state, so the URL kept an
+   * old `?chapter=` and a reload or a shared link opened a different passage
+   * from the one the reader was looking at. The test is an equality check, not
+   * a blind replace: a URL that already names this passage (including the
+   * server's first paint) is left alone, and the URL→state effect above makes
+   * the update a fixed point rather than a loop. Every other parameter —
+   * `translation`, `interlinear` — is preserved.
+   */
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    if (
+      params.get('book') === selectedBook &&
+      params.get('chapter') === String(selectedChapter)
+    ) {
+      return
+    }
+    params.set('book', selectedBook)
+    params.set('chapter', String(selectedChapter))
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+  }, [selectedBook, selectedChapter, pathname, router])
   const edition = editionForCode(translation)
   // The Psalter's dual numbering is a fact about the edition, not a provider
   // response. It is computed from the measured table so the title can show
@@ -1089,202 +1016,164 @@ export function BibleReader({
     return null
   }
 
+  /**
+   * The honest notice for a rate-limited read.
+   *
+   * It names the anonymous ceiling (the policy the old per-verse loop used to
+   * exhaust silently), says plainly that nothing is being shown in its place,
+   * and offers the only action that raises the quota. No verse is ever
+   * represented as the end of the chapter by omission.
+   */
+  const rateLimitNotice = () => (
+    <div className="space-y-1">
+      <p>
+        {formatMessage(
+          translateRef.current(
+            'reader.limit.aiv',
+            'This chapter’s AI translation could not be loaded because its requests are rate-limited. Anonymous readers are limited to {perMinute} verses per minute. Nothing is being shown in its place, and no verse has been invented.',
+          ),
+          { perMinute: RATE_LIMIT_POLICIES.translationAi.anonymous.perMinute },
+        )}
+      </p>
+      <p>
+        <button
+          type="button"
+          onClick={() => setSignInOpen(true)}
+          className="font-semibold underline underline-offset-4"
+        >
+          {translateRef.current('reader.limit.signIn', 'Sign in')}
+        </button>{' '}
+        {translateRef.current(
+          'reader.limit.signInHelp',
+          'for a larger quota, or choose a traditional edition.',
+        )}
+      </p>
+    </div>
+  )
+
+  /**
+   * One request per chapter, never one per verse.
+   *
+   * The chapter route already assembles a whole chapter from the cache on the
+   * server; this is the same read path for the client reader, so a 176-verse
+   * psalm costs one request instead of 176 and cannot exhaust a per-minute
+   * quota halfway through. Nothing here generates text: the endpoint is a
+   * select from `cached_translations` and the response says whether the chapter
+   * it returned is complete.
+   */
   const loadAITranslation = async (controller: AbortController) => {
     if (controller.signal.aborted) return
     setChapterNotice(null)
 
-    const loadedVerses: VerseDisplay[] = []
-    const batchSize = 2 // Smaller batches for better UX
-    let consecutiveErrors = 0
-    const maxConsecutiveErrors = 3
-    // Stop at the English canon's last verse instead of probing one past it.
-    // The old `verse <= 200` loop always requested a non-existent verse at the
-    // end of every chapter (e.g. Jonah 2:11 in a 10-verse chapter).
-    const expectedVerses = expectedVerseCount(canonicalBookKey(selectedBook), selectedChapter, 'WEB')
-    const lastVerse = expectedVerses ?? 200
+    const requestController = new AbortController()
+    const timeoutId = setTimeout(() => requestController.abort(), 30000)
+    const abortHandler = () => requestController.abort()
+    controller.signal.addEventListener('abort', abortHandler, { once: false })
 
-    for (let verse = 1; verse <= lastVerse; verse++) {
-      if (controller.signal.aborted) {
-        break
+    try {
+      const params = new URLSearchParams({
+        book: selectedBook,
+        chapter: String(selectedChapter),
+        mode: aiMode,
+        uiLanguage: uiLanguage || 'en',
+      })
+      const response = await fetch(`/api/translation/aiv-chapter?${params.toString()}`, {
+        signal: requestController.signal,
+      })
+
+      if (controller.signal.aborted) return
+
+      const data = await response.json().catch(() => ({}) as any)
+
+      if (response.status === 429) {
+        // Even a cheap read can meet the shared burst brake. It must not leave
+        // an unexplained gap: say so and offer the sign-in control.
+        if (abortControllerRef.current !== controller) return
+        setVerses([])
+        setChapterNotice(rateLimitNotice())
+        return
       }
 
-      const requestController = new AbortController()
-      const timeoutId = setTimeout(() => requestController.abort(), 30000)
-      const abortHandler = () => requestController.abort()
-      controller.signal.addEventListener('abort', abortHandler, { once: false })
+      if (data?.status === 'read-failed' || data?.status === 'unconfigured') {
+        if (abortControllerRef.current !== controller) return
+        setVerses([])
+        setChapterNotice(
+          (typeof data?.error === 'string' && data.error) ||
+            translateRef.current(
+              'reader.error.aivStore',
+              'The stored AIV translation for this chapter could not be read just now. Nothing is being shown in its place.',
+            ),
+        )
+        return
+      }
 
-      try {
-        // Normalize book name for API (remove extra spaces, handle capitalization)
-        const normalizedBook = selectedBook.trim().replace(/\s+/g, ' ')
-        const passage = `${normalizedBook} ${selectedChapter}:${verse}`
+      if (!response.ok || !data?.success || !Array.isArray(data.verses)) {
+        throw new Error(
+          (typeof data?.error === 'string' && data.error) ||
+            translateRef.current('reader.error.loadChapter', 'Failed to load chapter. Please try again.'),
+        )
+      }
 
-        const response = await fetch('/api/translation/ai', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            passage,
-            sourceLanguage: currentBook?.testament === 'new' ? 'greek' : 'hebrew',
-            translationStyle: 'theological',
-            mode: aiMode,
-            context: {
-              uiLanguage,
-            },
-          }),
-          signal: requestController.signal,
-        })
+      const loadedVerses: VerseDisplay[] = data.verses
+        .filter((entry: any) => Number.isInteger(entry?.verse) && typeof entry?.text === 'string')
+        .map((entry: any) => ({
+          verse: entry.verse,
+          text: entry.text,
+          ...(Array.isArray(entry.insights) && entry.insights.length > 0
+            ? { insights: entry.insights }
+            : {}),
+          ...(Array.isArray(entry.wordStudies) && entry.wordStudies.length > 0
+            ? { wordStudies: entry.wordStudies }
+            : {}),
+          verification: parseVerificationLedger(entry.verification) ?? undefined,
+        }))
 
-        if (controller.signal.aborted) {
-          break
-        }
+      if (abortControllerRef.current !== controller) return
 
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}))
+      setVerses(loadedVerses)
 
-          if (response.status === 404) {
-            const errorMessage = typeof errorData.message === 'string' ? errorData.message : ''
-            const endOfChapter = /only has \d+ verses|does not exist/i.test(errorMessage)
-            if (
-              loadedVerses.length > 0 &&
-              abortControllerRef.current === controller &&
-              !endOfChapter
-            ) {
-              // A 404 at verse 1 is reported by the empty-chapter error below.
-              // A 404 after some verses loaded means original-language data is
-              // missing mid-chapter; say so instead of presenting a short
-              // chapter as the whole chapter.
-              setChapterNotice(
-                formatMessage(
-                  translateRef.current(
-                    'reader.error.aivIncomplete',
-                    'This AIV chapter is incomplete: verse {verse} could not be loaded ({reason}). The verses shown are genuine; missing text has not been invented.',
-                  ),
-                  {
-                    verse,
-                    reason: errorMessage || errorData.error || 'text unavailable',
-                  },
-                ),
-              )
-            }
-            if (loadedVerses.length === 0 && abortControllerRef.current === controller) {
-              console.warn(`No verses found for ${passage}`)
-            }
-            break
-          }
-
-          console.warn(`API error for verse ${verse}:`, response.status, errorData.error || errorData.message || 'Unknown error')
-
-          consecutiveErrors++
-          if (consecutiveErrors >= maxConsecutiveErrors) {
-            console.error(`Too many consecutive errors, stopping at verse ${verse}`)
-            break
-          }
-          continue
-        }
-
-        const data = await response.json()
-
-        if (controller.signal.aborted) {
-          break
-        }
-
-        const normalizedPayload = normalizeAiPayload(data)
-        const verseRecord: VerseDisplay = {
-          verse,
-          text: normalizedPayload.translationText || data.translation || data.text || '',
-          insights: normalizedPayload.insights,
-          wordStudies: normalizedPayload.wordStudies,
-          verification: normalizedPayload.verification,
-        }
-
-        if (data.success && normalizedPayload.translationText) {
-          loadedVerses.push(verseRecord)
-          consecutiveErrors = 0
-          if (abortControllerRef.current === controller) {
-            setVerses([...loadedVerses])
-          }
-        } else if (data.error || (!data.success && !normalizedPayload.translationText)) {
-          const errorMsg = data.error || data.message || 'Unknown error'
-
-          if (loadedVerses.length > 0 && errorMsg.includes('original language')) {
-            continue
-          }
-
-          if (loadedVerses.length === 0 || !errorMsg.includes('original language')) {
-            console.warn(`API returned error for verse ${verse}:`, errorMsg)
-          }
-
-          consecutiveErrors++
-          if (consecutiveErrors >= maxConsecutiveErrors) {
-            if (loadedVerses.length > 0) {
-              break
-            } else {
-              console.error(`Failed to load any verses`)
-              break
-            }
-          }
-        } else if (normalizedPayload.translationText) {
-          loadedVerses.push(verseRecord)
-          consecutiveErrors = 0
-          if (abortControllerRef.current === controller) {
-            setVerses([...loadedVerses])
-          }
+      if (data.complete === false) {
+        const missing = Array.isArray(data.missing)
+          ? data.missing.filter((verse: unknown): verse is number => Number.isInteger(verse))
+          : []
+        if (loadedVerses.length === 0) {
+          setChapterNotice(
+            translateRef.current(
+              'reader.error.aivStore',
+              'The stored AIV translation for this chapter could not be read just now. Nothing is being shown in its place.',
+            ),
+          )
         } else {
-          break
-        }
-
-        if (verse % batchSize === 0 && verse < lastVerse) {
-          await new Promise(resolve => setTimeout(resolve, 300))
-        }
-      } catch (error: any) {
-        if (controller.signal.aborted || error.name === 'AbortError') {
-          break
-        }
-
-        if (abortControllerRef.current === controller && error.name !== 'AbortError' && loadedVerses.length === 0) {
-          console.error(`Error loading verse ${verse}:`, error)
-          logger.error(`Error loading verse ${verse}`, error)
-        }
-
-        consecutiveErrors++
-
-        if (loadedVerses.length > 0 && consecutiveErrors >= maxConsecutiveErrors) {
-          break
-        }
-
-        if (verse === 1 && (error.name === 'AbortError' || error.name === 'TypeError')) {
-          throw new Error(
+          setChapterNotice(
             formatMessage(
               translateRef.current(
-                'reader.error.aiTranslation',
-                'Failed to load AI translation: {message}',
+                'edition.notice.incomplete',
+                'This chapter is incomplete: {missing} could not be loaded from {served}. The verses shown are genuine; missing text has not been invented.',
               ),
-              { message: error.message },
+              {
+                missing: formatMissingVerses(missing, translateRef.current),
+                served: 'AIV',
+              },
             ),
           )
         }
-      } finally {
-        clearTimeout(timeoutId)
-        controller.signal.removeEventListener('abort', abortHandler)
       }
-    }
-
-    if (abortControllerRef.current !== controller || controller.signal.aborted) {
-      return
-    }
-
-    if (loadedVerses.length === 0) {
-      throw new Error(
-        formatMessage(
+    } catch (error: any) {
+      if (controller.signal.aborted) return
+      if (error?.name === 'AbortError' && requestController.signal.aborted) {
+        throw new Error(
           translateRef.current(
-            'reader.error.noVerses',
-            'No verses could be loaded for {reference}. The original-language text may be unavailable for this passage, the translation service may be temporarily unavailable, or the reference may be invalid. Try another passage or use a traditional translation.',
+            'reader.error.loadChapter',
+            'Failed to load chapter. Please try again.',
           ),
-          { reference: `${selectedBook} ${selectedChapter}` },
-        ),
-      )
+        )
+      }
+      logger.error('Error loading AIV chapter', error)
+      throw error
+    } finally {
+      clearTimeout(timeoutId)
+      controller.signal.removeEventListener('abort', abortHandler)
     }
-
-    setVerses(loadedVerses)
   }
 
   const loadTraditionalTranslation = async (controller: AbortController) => {
@@ -1719,7 +1608,7 @@ export function BibleReader({
               {chapterNotice && (
                 <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <p>{chapterNotice}</p>
+                  <div className="min-w-0 flex-1">{chapterNotice}</div>
                 </div>
               )}
               {superscriptions.map((title) => (
@@ -1954,6 +1843,11 @@ export function BibleReader({
           english={verses.map((verse) => ({ verse: verse.verse, text: verse.text }))}
         />
       </div>
+
+      {/* The reader's rate-limit notice offers sign-in; this deployment has no
+          standalone sign-in page, so the notice opens the same modal the
+          navigation uses. */}
+      <AuthModal isOpen={signInOpen} onClose={() => setSignInOpen(false)} />
     </div>
   )
 }

@@ -26,6 +26,7 @@ const ROUTE_FILES = [
   'components/chapter-passage.tsx',
   'components/source-language-line.tsx',
   'app/read/[book]/[chapter]/page.tsx',
+  'app/api/translation/aiv-chapter/route.ts',
 ]
 
 describe('chapter route spend guard', () => {

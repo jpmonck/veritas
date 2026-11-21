@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  foldCachedRenderRows,
   foldCachedRows,
   isQuarantinedRow,
   sourceLanguageRank,
@@ -143,5 +144,89 @@ describe('foldCachedRows', () => {
     const folded = foldCachedRows([row('Genesis 1:1', 'hebrew', 'A')], OT, [1, 2])
     expect(folded.verses.map((entry) => entry.verse)).toEqual([1])
     expect(folded.withheld).toEqual([])
+  })
+})
+
+describe('foldCachedRenderRows', () => {
+  it('carries the reader fields the per-verse route used to return', () => {
+    const folded = foldCachedRenderRows(
+      [
+        {
+          reference: 'Matthew 26:1',
+          source_language: 'greek',
+          translation: 'And it came to pass',
+          metadata: {
+            verification: { ledger: { grade: 'verified', checked: 11, matched: 11 } },
+          },
+          insights: ['a stored insight'],
+          word_studies: [{ word: 'λόγος', definition: 'word' }],
+          generation_mode: 'auto',
+        },
+      ],
+      NT,
+      [1],
+    )
+
+    expect(folded.verses).toEqual([
+      {
+        verse: 1,
+        text: 'And it came to pass',
+        insights: ['a stored insight'],
+        wordStudies: [{ word: 'λόγος', definition: 'word' }],
+        verification: { grade: 'verified', checked: 11, matched: 11 },
+      },
+    ])
+  })
+
+  it('omits every missing detail rather than sending an empty value', () => {
+    const folded = foldCachedRenderRows(
+      [row('Matthew 26:1', 'greek', 'And it came to pass')],
+      NT,
+      [1],
+    )
+    expect(folded.verses).toEqual([{ verse: 1, text: 'And it came to pass' }])
+  })
+
+  it('prefers the requested generation mode over the auto fallback', () => {
+    const folded = foldCachedRenderRows(
+      [
+        {
+          reference: 'Matthew 26:1',
+          source_language: 'greek',
+          translation: 'auto fallback',
+          metadata: null,
+          generation_mode: 'auto',
+        },
+        {
+          reference: 'Matthew 26:1',
+          source_language: 'greek',
+          translation: 'lexicon row',
+          metadata: null,
+          generation_mode: 'lexicon',
+        },
+      ],
+      NT,
+      [1],
+      'lexicon',
+    )
+    expect(folded.verses[0]?.text).toBe('lexicon row')
+  })
+
+  it('falls back to auto when the requested mode has no row', () => {
+    const folded = foldCachedRenderRows(
+      [
+        {
+          reference: 'Matthew 26:1',
+          source_language: 'greek',
+          translation: 'auto fallback',
+          metadata: null,
+          generation_mode: 'auto',
+        },
+      ],
+      NT,
+      [1],
+      'lexicon',
+    )
+    expect(folded.verses[0]?.text).toBe('auto fallback')
   })
 })

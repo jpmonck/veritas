@@ -22,11 +22,24 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { isPlaceholderVerseText } from '@/lib/bible/verse-text'
 import type { BibleBook } from '@/lib/constants/books'
 import { cacheBookName } from '@/lib/bible/passage-route'
+import { localeForCacheKey } from '@/lib/i18n'
 
-/** The cached AIV line for one verse. */
+/**
+ * The cached AIV line for one verse.
+ *
+ * `insights`, `wordStudies` and `verification` are populated only when the
+ * caller asks for the reader's render fields (`includeRender`). The chapter
+ * page reads the text alone and keeps its payload small; the reader's batch
+ * read asks for the rest so a chapter is still one request instead of one per
+ * verse.
+ */
 export interface CachedChapterVerse {
   verse: number
   text: string
+  insights?: string[]
+  wordStudies?: unknown[]
+  /** The stored `metadata.verification.ledger`, when the row carries one. */
+  verification?: Record<string, unknown> | null
 }
 
 /** Whether the cache could be read at all, as distinct from a missing row. */
@@ -48,6 +61,26 @@ export interface CachedRow {
   source_language: string | null
   translation: string | null
   metadata: Record<string, unknown> | null
+  /** Selected only for the reader's render fields. */
+  insights?: unknown
+  word_studies?: unknown
+  generation_mode?: string | null
+}
+
+/**
+ * Which cache dimensions to read.
+ *
+ * Defaults are the chapter page's existing read ("en", "auto"), so every
+ * current caller is unchanged. The reader's batch route asks for its own UI
+ * language and AIV mode, and for the render fields.
+ */
+export interface CachedChapterReadOptions {
+  /** The UI language the AIV text was generated in (mapped to a cache key). */
+  uiLanguage?: string
+  /** AIV generation mode. `auto` is the only mode the chapter pages read. */
+  generationMode?: string
+  /** Also return the stored insights, word studies and verification ledger. */
+  includeRender?: boolean
 }
 
 let cachedClient: SupabaseClient | null | undefined
@@ -107,25 +140,28 @@ export function sourceLanguageRank(
   return 6
 }
 
+interface SelectedRow {
+  rank: number
+  text: string
+  row: CachedRow
+}
+
 /**
- * Fold the cache's rows to one rendering per requested verse.
+ * The one row that will serve each requested verse.
  *
- * Pure and exported so the selection rules can be tested without a database:
- * quarantine, placeholder rejection, duplicate ranking and the requested-verse
- * filter are the whole honesty contract of the English layer.
- *
- * Among rows of equal rank, the longer text wins (a complete rendering beats a
- * clipped duplicate). Length ties fall back to lexicographic order, so the page
- * cannot flip between two equal-length candidates when PostgREST returns them
- * in a different order.
+ * A requested generation mode outranks `auto` because AIV's lexicon mode falls
+ * back to auto when it cannot resolve a verse, so an exact-mode row is the one
+ * the reader asked for. Everything else (quarantine, placeholder rejection,
+ * source-language preference, deterministic ties) is shared by both folds.
  */
-export function foldCachedRows(
+function selectCachedRows(
   rows: readonly CachedRow[],
   book: Pick<BibleBook, 'testament'>,
   verses: readonly number[],
-): Pick<CachedChapterTranslations, 'verses' | 'withheld'> {
+  generationMode: string,
+): { best: Map<number, SelectedRow>; withheld: number[] } {
   const requested = new Set(verses)
-  const best = new Map<number, { rank: number; text: string }>()
+  const best = new Map<number, SelectedRow>()
   const withheld = new Set<number>()
 
   for (const row of rows) {
@@ -144,7 +180,10 @@ export function foldCachedRows(
       continue
     }
 
-    const rank = sourceLanguageRank(row.source_language, book)
+    // A row with no recorded mode (older rows, tests) is treated as the
+    // requested mode rather than downgraded to a second-class duplicate.
+    const exactMode = !row.generation_mode || row.generation_mode === generationMode
+    const rank = sourceLanguageRank(row.source_language, book) + (exactMode ? 0 : 100)
     const current = best.get(verse)
     if (
       !current ||
@@ -153,18 +192,93 @@ export function foldCachedRows(
         (text.length > current.text.length ||
           (text.length === current.text.length && text < current.text)))
     ) {
-      best.set(verse, { rank, text })
+      best.set(verse, { rank, text, row })
     }
   }
 
   // A rejected row does not withhold a verse that another row serves.
   for (const verse of best.keys()) withheld.delete(verse)
 
+  return { best, withheld: [...withheld].sort((left, right) => left - right) }
+}
+
+function storedInsights(row: CachedRow): string[] | undefined {
+  if (!Array.isArray(row.insights)) return undefined
+  const insights = row.insights.filter((entry): entry is string => typeof entry === 'string')
+  return insights.length > 0 ? insights : undefined
+}
+
+function storedWordStudies(row: CachedRow): unknown[] | undefined {
+  return Array.isArray(row.word_studies) && row.word_studies.length > 0
+    ? row.word_studies
+    : undefined
+}
+
+function storedVerification(row: CachedRow): Record<string, unknown> | null {
+  const ledger = asRecord(asRecord(row.metadata).verification).ledger
+  const record = asRecord(ledger)
+  return Object.keys(record).length > 0 ? record : null
+}
+
+/**
+ * Fold the cache's rows to one rendering per requested verse.
+ *
+ * Pure and exported so the selection rules can be tested without a database:
+ * quarantine, placeholder rejection, duplicate ranking and the requested-verse
+ * filter are the whole honesty contract of the English layer.
+ *
+ * Among rows of equal rank, the longer text wins (a complete rendering beats a
+ * clipped duplicate). Length ties fall back to lexicographic order, so the page
+ * cannot flip between two equal-length candidates when PostgREST returns them
+ * in a different order.
+ */
+export function foldCachedRows(
+  rows: readonly CachedRow[],
+  book: Pick<BibleBook, 'testament'>,
+  verses: readonly number[],
+  generationMode = 'auto',
+): Pick<CachedChapterTranslations, 'verses' | 'withheld'> {
+  const { best, withheld } = selectCachedRows(rows, book, verses, generationMode)
   return {
     verses: [...best.entries()]
       .sort((left, right) => left[0] - right[0])
       .map(([verse, entry]) => ({ verse, text: entry.text })),
-    withheld: [...withheld].sort((left, right) => left - right),
+    withheld,
+  }
+}
+
+/**
+ * The same fold, plus the reader-facing fields the per-verse route used to
+ * return. This is what lets `/word/read` show a whole AIV chapter from one
+ * cached read instead of one request per verse.
+ *
+ * Every field is optional in the result: a row without stored insights or a
+ * verification ledger simply carries no key, exactly as the per-verse route
+ * omitted them. The reader never has to invent a value.
+ */
+export function foldCachedRenderRows(
+  rows: readonly CachedRow[],
+  book: Pick<BibleBook, 'testament'>,
+  verses: readonly number[],
+  generationMode = 'auto',
+): Pick<CachedChapterTranslations, 'verses' | 'withheld'> {
+  const { best, withheld } = selectCachedRows(rows, book, verses, generationMode)
+  return {
+    verses: [...best.entries()]
+      .sort((left, right) => left[0] - right[0])
+      .map(([verse, entry]) => {
+        const insights = storedInsights(entry.row)
+        const wordStudies = storedWordStudies(entry.row)
+        const verification = storedVerification(entry.row)
+        return {
+          verse,
+          text: entry.text,
+          ...(insights ? { insights } : {}),
+          ...(wordStudies ? { wordStudies } : {}),
+          ...(verification ? { verification } : {}),
+        }
+      }),
+    withheld,
   }
 }
 
@@ -185,6 +299,7 @@ export async function loadCachedChapterTranslations(
   book: Pick<BibleBook, 'name' | 'testament'>,
   chapter: number,
   verses: readonly number[],
+  options: CachedChapterReadOptions = {},
 ): Promise<CachedChapterTranslations> {
   const client = cacheClient()
   if (!client) return { status: 'unconfigured', verses: [], withheld: [] }
@@ -192,13 +307,23 @@ export async function loadCachedChapterTranslations(
 
   const cacheBook = cacheBookName(book)
   const references = verses.map((verse) => `${cacheBook} ${chapter}:${verse}`)
+  const uiLanguage = localeForCacheKey(options.uiLanguage)
+  const generationMode = options.generationMode || 'auto'
+  // AIV's lexicon mode falls back to auto when it cannot resolve a verse, so
+  // reading both dimensions and preferring the requested one mirrors that
+  // fallback without a second round trip.
+  const generationModes = generationMode === 'auto' ? ['auto'] : [generationMode, 'auto']
+
+  const columns = options.includeRender
+    ? 'reference, source_language, translation, metadata, insights, word_studies, generation_mode'
+    : 'reference, source_language, translation, metadata'
 
   const { data, error } = await client
     .from('cached_translations')
-    .select('reference, source_language, translation, metadata')
-    .eq('ui_language', 'en')
+    .select(columns)
+    .eq('ui_language', uiLanguage)
     .eq('translation_style', 'theological')
-    .eq('generation_mode', 'auto')
+    .in('generation_mode', generationModes)
     .in('reference', references)
     .returns<CachedRow[]>()
 
@@ -209,5 +334,9 @@ export async function loadCachedChapterTranslations(
     return { status: 'read-failed', verses: [], withheld: [] }
   }
 
-  return { status: 'ok', ...foldCachedRows(data ?? [], book, verses) }
+  const fold = options.includeRender ? foldCachedRenderRows : foldCachedRows
+  return {
+    status: 'ok',
+    ...fold(data ?? [], book, verses, generationMode),
+  }
 }
