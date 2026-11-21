@@ -104,9 +104,10 @@ the same `chapter:verse`.
 The recorded "78" is a different count from the quarantined Song rows. The
 neighbouring-verse triage's 82 open rows are **78 "stored text matches no
 oracle verse exactly" + 4 "matches more than one coordinate"**. Of the 78, 65
-are the Song phantoms and 13 are non-Song rows (`Genesis 22:12/16`, `15:6`,
-`Numbers 27:5`, `Jeremiah 39:13`, `Job 38:13/15`, `Proverbs 16:28`,
-`Judges 18:30`, `Isaiah 53:5`, `Leviticus 11:42`, `Psalms 80:14`) that are **not
+are the Song phantoms and 13 are non-Song rows (`Genesis 15:6`, `22:2`,
+`22:12`, `22:16`, `Numbers 27:5`, `Jeremiah 39:13`, `Job 38:13/15`,
+`Proverbs 16:28`, `Judges 18:30`, `Isaiah 53:5`, `Leviticus 11:42`,
+`Psalms 80:14`) that are **not
 quarantined and are served**. Spot-checking those 13 shows stored Hebrew and
 English that describe the labelled verse (e.g. Genesis 22:12 "Do not stretch
 out your hand toward the youth…"); their exact-oracle match failed for
