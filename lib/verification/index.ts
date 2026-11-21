@@ -290,8 +290,33 @@ import { claimClass } from './types'
  * position; a bare "verse 8", a bare number, or the word "verse" elsewhere in
  * the sentence still does not scope. Only extraction changes, and only to
  * withhold a claim, so no wrong form can pass.
+ *
+ * `aiv-21` (2026-11-22, the 115-row transliteration class) reads a
+ * transliteration mismatch through a **typed scheme fold** instead of exact
+ * string equality. The old check compared the model's scheme with the indexed
+ * one byte for byte, so `nakah`/`naka`, `melech`/`melek`, `luchot`/`luhot` and
+ * `hupestrepsan`/`hypestrepsan` were all flagged although they describe the
+ * same form. `compareTransliterations` folds only documented scheme spellings,
+ * position by position, and asks whether some reading of the two strings
+ * coincides. A consonant difference is still a contradiction; a vowel
+ * difference is `unresolved` for Hebrew/Aramaic (the indexed transliteration is
+ * often the lemma's and the corpus may carry no pointing), and remains a
+ * contradiction for Greek.
+ *
+ * The lenient markings are bounded: Greek folds its geminates while reading the
+ * spelling, Hebrew additionally allows **one** dagesh-forte doubling or **one**
+ * silent final he, never both. That bound is what keeps `chanah` (חָנָה) from
+ * matching `chanan` (חָנָן): matching them would require dropping the he and
+ * the final nun at the same time. The protected wrong forms are unaffected: the
+ * fold cannot turn ἀγαπάω into ἀγάπῃ, λέγω into λόγος, τελώνης into τελώνιον,
+ * τίθειται into τέθειται, or φάρμακον into φάρμακος.
+ *
+ * A transliteration claim is `weak`, so this fold changes the reader-facing
+ * annotation, not a badge. All 115 rows stayed red for a sound class
+ * (`lexical-lemma`, `quote-occurrence` or `lexical-form`); four genuinely
+ * misspelled tokens were corrected in the prose instead.
  */
-export const VERIFIER_VERSION = 'aiv-20'
+export const VERIFIER_VERSION = 'aiv-21'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a

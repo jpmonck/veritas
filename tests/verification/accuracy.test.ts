@@ -1004,11 +1004,12 @@ describe('the badge rules from f143ba0 still hold', () => {
     // `aiv-20` is the 2026-11-22 ruleset: the aiv-16/aiv-17 frame markers, the
     // concept/status/greeting/etymology/grammatical/cf. label classes, the
     // same-lemma acceptance for dictionary-form citations, and the spelled-out
-    // other-verse scope ("in verse 8"). Reports stamped `aiv-12` … `aiv-19`
-    // came from earlier code states and cannot be trusted. Staleness is
+    // other-verse scope ("in verse 8") and the typed transliteration scheme
+    // fold. Reports stamped `aiv-12` … `aiv-20` came from earlier code states
+    // and cannot be trusted. Staleness is
     // resolved by a re-check of the stored payload against stored oracle data,
     // never by a model call.
-    expect(VERIFIER_VERSION).toBe('aiv-20')
+    expect(VERIFIER_VERSION).toBe('aiv-21')
     expect(reportIsCurrent({ verifierVersion: 'aiv-12', surface: 'aiv' })).toBe(false)
     expect(reportIsCurrent({ verifierVersion: 'aiv-14', surface: 'aiv' })).toBe(false)
     expect(reportIsCurrent({ verifierVersion: 'aiv-15', surface: 'aiv' })).toBe(false)
@@ -1016,7 +1017,8 @@ describe('the badge rules from f143ba0 still hold', () => {
     expect(reportIsCurrent({ verifierVersion: 'aiv-17', surface: 'aiv' })).toBe(false)
     expect(reportIsCurrent({ verifierVersion: 'aiv-18', surface: 'aiv' })).toBe(false)
     expect(reportIsCurrent({ verifierVersion: 'aiv-19', surface: 'aiv' })).toBe(false)
-    expect(reportIsCurrent({ verifierVersion: 'aiv-20', surface: 'aiv' })).toBe(true)
+    expect(reportIsCurrent({ verifierVersion: 'aiv-20', surface: 'aiv' })).toBe(false)
+    expect(reportIsCurrent({ verifierVersion: 'aiv-21', surface: 'aiv' })).toBe(true)
   })
 })
 

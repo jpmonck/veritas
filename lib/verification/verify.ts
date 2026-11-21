@@ -39,7 +39,7 @@ import type {
 import { constructionsForMorph, describeMorph, morphCarriesConstruction } from './morphology'
 import { hasApparatusMarker, stripApparatusMarkers } from './apparatus'
 import { greekParadigmCarrier } from './lemma-form'
-import { transliterateForm, transliterationKey } from './transliterate'
+import { compareTransliterations, transliterateForm, transliterationKey } from './transliterate'
 import {
   analyseQuote,
   contiguousOffset,
@@ -2103,7 +2103,23 @@ export class ClaimVerifier {
         ].filter(Boolean),
       ),
     ]
-    if (asserted && candidates.includes(asserted)) {
+    if (!asserted) {
+      return {
+        claim,
+        verdict: 'unresolved',
+        check: 'weak',
+        oracle: 'lexicon',
+        action: 'keep',
+        evidence: 'transliteration asserted without letters; cannot attribute it',
+      }
+    }
+    // `aiv-21`: a different scheme is not a different word. The fold is typed
+    // and positional (see `transliterate.ts`), so a genuine consonant
+    // difference still contradicts; only a vocalisation difference is left
+    // unresolved, and only for Hebrew/Aramaic, where the indexed transliteration
+    // is often the lemma's and the oracle may carry no pointing at all.
+    const comparison = compareTransliterations(asserted, candidates, language)
+    if (comparison === 'match') {
       return {
         claim,
         verdict: 'supported',
@@ -2111,6 +2127,18 @@ export class ClaimVerifier {
         oracle: isCurrent || this.isSupplied(parts.book, parts.chapter, parts.verse) ? 'supplied' : 'lexicon',
         action: 'keep',
         evidence: `${claim.transliteration} matches the indexed transliteration of ${form} (${candidates.join(', ')})`,
+      }
+    }
+    if (comparison === 'scheme-variant') {
+      return {
+        claim,
+        verdict: 'unresolved',
+        check: 'weak',
+        oracle: isCurrent ? 'supplied' : 'lexicon',
+        action: 'keep',
+        evidence:
+          `${claim.transliteration} has the consonants of ${form} but a different vocalisation ` +
+          `(${candidates.join(', ')}); schemes vary, so the claim is not contradicted`,
       }
     }
     return {
