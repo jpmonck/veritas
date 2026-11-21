@@ -14,6 +14,7 @@
  * service that builds the units.
  */
 import { omittedVerseNumbers, expectedVerseCount } from '@/lib/bible/chapter-verse-counts'
+import { canonicalBookKey } from '@/lib/bible/verse-text'
 import type { VerseUnit } from '@/lib/bible/verse-unit'
 
 export interface PassageVerse {
@@ -34,8 +35,14 @@ export function passageVerses(
   units: readonly VerseUnit[],
   version: string,
 ): PassageVerse[] {
-  const omitted = omittedVerseNumbers(book.name.toLowerCase(), chapter, version)
-  const expected = expectedVerseCount(book.name.toLowerCase(), chapter, version)
+  // The count table is keyed by the canonical book key, which is not always the
+  // display name lowercased: `Song of Songs` is stored there as
+  // `song of solomon`. Passing the display name returned null, which silently
+  // skipped the contiguity check below — on the one book whose English chapter
+  // boundary is shifted (English 6:13 is stored Hebrew 7:1).
+  const countsBook = canonicalBookKey(book.name)
+  const omitted = omittedVerseNumbers(countsBook, chapter, version)
+  const expected = expectedVerseCount(countsBook, chapter, version)
   const seen = new Set<number>()
   const result: PassageVerse[] = []
 
@@ -88,8 +95,9 @@ export function printedVerseCount(
   chapter: number,
   version: string,
 ): number | null {
-  const expected = expectedVerseCount(book.name.toLowerCase(), chapter, version)
+  const countsBook = canonicalBookKey(book.name)
+  const expected = expectedVerseCount(countsBook, chapter, version)
   if (expected === null) return null
-  const omitted = omittedVerseNumbers(book.name.toLowerCase(), chapter, version)
+  const omitted = omittedVerseNumbers(countsBook, chapter, version)
   return expected - omitted.size
 }
