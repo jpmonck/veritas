@@ -4,6 +4,7 @@ import {
   DOC_PATHS,
   STATIC_ROUTES,
   educationRoutes,
+  lexiconBrowseRoutes,
   lexiconPaths,
   type SitemapRoute,
 } from '@/lib/seo/sitemap-sources'
@@ -59,6 +60,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       toEntry({ path: pathname, changeFrequency: 'monthly', priority: 0.5 }),
     ),
     ...educationRoutes().map(toEntry),
+    // The lexicon browse hubs and range pages. Without these, the 14,462
+    // entry URLs have no crawlable parent and most are sitemap-only.
+    ...(await lexiconBrowseRoutes()).map(toEntry),
     // The chapter passage pages. Without these the reader's richest content
     // still has no indexable address; see docs/audits/2026-11-21-indexing.md.
     ...chapterRoutes().map(toEntry),

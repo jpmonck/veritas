@@ -3,10 +3,14 @@ import { notFound } from 'next/navigation'
 
 import { LexiconEntry, type LexiconDetail } from '@/components/lexicon-entry'
 import { LexiconPassages } from '@/components/lexicon-passages'
+import { LexiconRelated } from '@/components/lexicon/lexicon-related'
+import { LexiconTrail } from '@/components/lexicon/lexicon-trail'
 import { LexiconStudyPanel } from '@/components/word-study/lexicon-study-panel'
 import { normalizeStrongsId } from '@/lib/services/strongs'
 import { loadLexiconPassages } from '@/lib/services/lexicon-passages'
 import { pageMetadata } from '@/lib/seo'
+import { loadLexiconRelations } from '@/lib/seo/lexicon-related'
+import { entryBreadcrumbTrail } from '@/lib/seo/lexicon-ranges'
 import {
   lexiconBreadcrumbJsonLd,
   lexiconDescription,
@@ -115,6 +119,20 @@ export default async function LexiconEntryPage({ params, searchParams }: PagePro
     totalVerses: data.corpus?.totalVerses ?? null,
   })
 
+  // Relations the stored data states, not inferred roots: the entry's recorded
+  // cognate spellings resolved to entries, and the other numbers stored in the
+  // first three verses this page already lists. The read is cached for a day.
+  const relations = await loadLexiconRelations({
+    strongsNumber: data.entry.strongsNumber,
+    language: data.entry.language,
+    cognates: data.entry.cognates,
+    verses: passages?.verses ?? [],
+  })
+
+  // The same crumbs the visible trail renders, so the BreadcrumbList and the
+  // page agree: Home → Lexicon → language → range → word.
+  const trail = entryBreadcrumbTrail(data.entry.language, data.entry.strongsNumber)
+
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background pb-16">
       <script
@@ -125,13 +143,19 @@ export default async function LexiconEntryPage({ params, searchParams }: PagePro
         dangerouslySetInnerHTML={{
           __html: JSON.stringify([
             lexiconJsonLd(data.entry, canonical),
-            lexiconBreadcrumbJsonLd(data.entry, canonical),
+            lexiconBreadcrumbJsonLd(data.entry, canonical, trail),
           ]).replace(/</g, '\\u003c'),
         }}
       />
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <LexiconTrail
+          language={data.entry.language}
+          strongsNumber={data.entry.strongsNumber}
+          lemma={data.entry.lemma}
+        />
         <LexiconEntry strongs={id} language={hint} initialEntry={initialEntry} />
         <LexiconPassages index={passages} />
+        <LexiconRelated relations={relations} />
         {/*
           Additive and deliberately outside the entry article: a private study
           panel is not lexicography, and keeping it out of components/lexicon-entry.tsx

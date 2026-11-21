@@ -174,6 +174,23 @@ describe('lexiconBreadcrumbJsonLd', () => {
     ])
     expect(items[2].name).toBe('H430 אֱלֹהִים')
   })
+
+  it('inserts the visible hub and range crumbs before the word', () => {
+    const jsonLd = lexiconBreadcrumbJsonLd(entry(), '/lexicon/H430', [
+      { name: 'Hebrew', path: '/lexicon/hebrew' },
+      { name: 'H1–H500', path: '/lexicon/hebrew/1' },
+    ])
+    const items = jsonLd.itemListElement as Array<Record<string, unknown>>
+    expect(items.map((item) => item.position)).toEqual([1, 2, 3, 4, 5])
+    expect(items.map((item) => item.item)).toEqual([
+      siteUrl('/'),
+      siteUrl('/lexicon'),
+      siteUrl('/lexicon/hebrew'),
+      siteUrl('/lexicon/hebrew/1'),
+      siteUrl('/lexicon/H430'),
+    ])
+    expect(items[4].name).toBe('H430 אֱלֹהִים')
+  })
 })
 
 describe('websiteJsonLd', () => {

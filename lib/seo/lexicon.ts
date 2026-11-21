@@ -201,33 +201,48 @@ export function lexiconJsonLd(
   }
 }
 
-/** The visible trail above an entry, as markup: Home → Lexicon → this word. */
+/**
+ * The visible trail above an entry, as markup: Home → Lexicon → the browse
+ * crumbs (language hub, Strong's range) → this word.
+ *
+ * `trail` must be the same list the visible breadcrumb renders, so the
+ * BreadcrumbList never claims a path the page does not show.
+ */
 export function lexiconBreadcrumbJsonLd(
   entry: Pick<LexiconEntryDetail, 'strongsNumber' | 'lemma'>,
   path: string,
+  trail: readonly { name: string; path: string }[] = [],
 ): Record<string, unknown> {
+  const items: Array<Record<string, unknown>> = [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: 'Home',
+      item: siteUrl('/'),
+    },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: 'Lexicon',
+      item: siteUrl('/lexicon'),
+    },
+    ...trail.map((crumb, index) => ({
+      '@type': 'ListItem',
+      position: index + 3,
+      name: crumb.name,
+      item: siteUrl(crumb.path),
+    })),
+  ]
+  items.push({
+    '@type': 'ListItem',
+    position: items.length + 1,
+    name: [entry.strongsNumber, entry.lemma].filter(Boolean).join(' '),
+    item: siteUrl(path),
+  })
+
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Home',
-        item: siteUrl('/'),
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: 'Lexicon',
-        item: siteUrl('/lexicon'),
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: [entry.strongsNumber, entry.lemma].filter(Boolean).join(' '),
-        item: siteUrl(path),
-      },
-    ],
+    itemListElement: items,
   }
 }

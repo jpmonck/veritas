@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { LANGUAGE_COURSES, lessonPath } from '@/lib/language-courses'
 import { DOCS_SLUGS } from '@/lib/seo'
+import { lexiconBrowsePaths } from '@/lib/seo/lexicon-ranges'
 import { curatedLatinIds } from '@/lib/services/latin-lexicon'
 import { normalizeStrongsId } from '@/lib/services/strongs'
 
@@ -205,6 +206,24 @@ function latinLexiconIds(): string[] {
     console.warn('Sitemap: curated Latin lexicon unavailable:', error)
     return []
   }
+}
+
+/**
+ * The lexicon browse indexes.
+ *
+ * Three language hubs and one page per 500-number window: the complete link
+ * graph the sitemap-only entry tail was missing. They are read from the same
+ * ids the entry list uses, so a range page advertised here cannot be a window
+ * the corpus does not have. No `lastmod`: a range page's content changes only
+ * when an import runs, and there is no date for that.
+ */
+export async function lexiconBrowseRoutes(): Promise<SitemapRoute[]> {
+  const paths = await lexiconBrowsePaths()
+  return paths.map((path) => ({
+    path,
+    changeFrequency: path.split('/').length === 3 ? 'monthly' : 'yearly',
+    priority: path.split('/').length === 3 ? 0.5 : 0.4,
+  }))
 }
 
 /**

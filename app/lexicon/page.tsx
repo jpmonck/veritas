@@ -1,8 +1,10 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
+import { LexiconBrowse } from '@/components/lexicon/lexicon-browse'
 import { LexiconBrowser } from '@/components/lexicon-browser'
 import { pageMetadata } from '@/lib/seo'
 import { loadLexiconIndex } from '@/lib/seo/lexicon-index'
+import { loadLexiconBrowseSummaries } from '@/lib/seo/lexicon-ranges'
 import { LexiconIndex } from './lexicon-index'
 
 /**
@@ -37,6 +39,11 @@ export default function LexiconPage() {
       <Suspense fallback={null}>
         <LexiconIndexSection />
       </Suspense>
+      {/* The complete index: every entry, in 500-number ranges. This is the
+          server-rendered path that removes the 12,900-entry orphan tail. */}
+      <Suspense fallback={null}>
+        <LexiconBrowseSection />
+      </Suspense>
     </>
   )
 }
@@ -44,4 +51,9 @@ export default function LexiconPage() {
 async function LexiconIndexSection() {
   const groups = await loadLexiconIndex()
   return <LexiconIndex groups={groups} />
+}
+
+async function LexiconBrowseSection() {
+  const summaries = await loadLexiconBrowseSummaries()
+  return <LexiconBrowse summaries={summaries} />
 }
