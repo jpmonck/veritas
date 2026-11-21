@@ -266,7 +266,7 @@ import { claimClass } from './types'
  *    verse, and the marker is admitted only when it ends the clause, so "in the
  *    next clause" keeps its claim.
  */
-export const VERIFIER_VERSION = 'aiv-17'
+export const VERIFIER_VERSION = 'aiv-18'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a

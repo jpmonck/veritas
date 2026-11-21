@@ -174,9 +174,9 @@ const IMPLIED_BEFORE =
   /(?:implied\s+(?:in|by|from)|implicit\s+in|language\s+implied\s+by)\b[^.;,]{0,40}$/iu
 const IMPLIED_AFTER = /^[^.;]{0,40}\b(?:implied\s+(?:in|by)|is\s+implied|language\s+implied\s+by|implied)\b/iu
 const OTHER_VERSE_BEFORE =
-  /(?:^|[^\p{L}\p{N}])(?:(?:(?:in|with|to|from|of)\s+)?the\s+(?:preceding|previous|following|next|surrounding)\s+verses?(?:['’]s)?|(?:in\s+)?v{1,2}\.?\s*\d+|the\s+earlier\s+(?:command|occurrence|verse|saying)|following\s+in\s+v(?:erse)?\.?\s*\d+)\b[^.;]{0,30}$/iu
+  /(?:^|[^\p{L}\p{N}])(?:(?:(?:in|with|to|from|of)\s+)?the\s+(?:preceding|previous|following|next|surrounding)\s+verses?(?:['’]s)?|(?:in\s+)?v{1,2}\.?\s*\d+|the\s+earlier\s+[A-Za-z][A-Za-z'’-]*|following\s+in\s+v(?:erse)?\.?\s*\d+)\b[^.;]{0,60}$/iu
 const OTHER_VERSE_AFTER =
-  /^[^.;]{0,60}\b(?:(?:in|of|from)\s+the\s+(?:preceding|previous|following|next|surrounding)\s+verses?|in\s+the\s+(?:preceding|previous|following|next)\s*(?=[),;.]|$)|in\s+the\s+parallel\s+(?:accounts?|passages?|gospels?)|in\s+v{1,2}\.?\s*\d+|v{1,2}\.\s*\d+|following\s+in\s+v(?:erse)?\.?\s*\d+)\b/iu
+  /^[^.;]{0,60}\b(?:(?:in|of|from)\s+the\s+(?:preceding|previous|following|next|surrounding)\s+verses?|in\s+the\s+(?:preceding|previous|following|next)\s*(?=[),;.]|$)|in\s+the\s+parallel\s+(?:accounts?|passages?|gospels?)|in\s+(?:the\s+)?(?:later|former|earlier|other)\s+(?:prophets|books|passages|letters|gospels|writings)|in\s+v{1,2}\.?\s*\d+|v{1,2}\.\s*\d+|following\s+in\s+v(?:erse)?\.?\s*\d+)\b/iu
 
 /**
  * `aiv-13`. Frames that name a span as a *repetition* — the construction itself,
@@ -213,9 +213,11 @@ const CONTRAST_WINDOW = 48
  * Conservative by construction, like the contrast frame: the marker must sit in
  * the same sentence and immediately before the span (only a gloss, a conjunction
  * or an opening bracket between), and only word-formation markers count. "The
- * passage combines δικαιοσύνη and εἰρήνη" and "intensifying πλεονάζω with ὑπέρ"
- * are deliberately NOT markers — those sentences can name two words the verse is
- * claimed to contain, so their spans are still checked.
+ * passage combines δικαιοσύνη and εἰρήνη" is deliberately NOT a marker — that
+ * sentence can name two words the verse is claimed to contain, so its spans are
+ * still checked. `aiv-18` adds a *narrower* etymology frame
+ * (`namesEtymologyComponent`) that requires the same sentence to name a
+ * compound or hapax headword; it is not this marker widened.
  */
 const DERIVATION_FRAME = new RegExp(
   String.raw`(?:^|[^\p{L}\p{N}])(?:derived?\s+from|derives?\s+from|compound(?:ed|ing)?(?:\s+intensive)?\s+(?:of|from|with)|cognate(?:\s+(?:noun|verb|adjective))?|(?:from\s+)?the\s+(?:same\s+)?root|carries?\s+the\s+root|same\s+root\s+as|root\s+of|rooted\s+in|built\s+on|diminutive\s+of|feminine\s+of)\b[\s\S]{0,60}$`,
@@ -253,9 +255,96 @@ const DERIVATION_WINDOW = 90
  * frame needs `denotes|means|signifies` immediately after the word.
  */
 const CONCEPT_BEFORE =
-  /(?:vowels?\s+of|pointed\s+(?:as|with\s+the\s+vowels?\s+of)|qere|ketiv|read\s+as|(?:repeated|repetition\s+of\s+the)\s+(?:use|usage)\s+of|(?:concept|idea|notion|ideal|virtue)\s+of\s+(?:the\s+)?|wordplay\s+on\b[^.;]{0,40}|prefixed\s+|negating\s+|which\s+would\s+be\s*)['"“‘(]?\s*$/iu
+  /(?:vowels?\s+of|pointed\s+(?:as|with\s+the\s+vowels?\s+of)|qere|ketiv|read\s+as|(?:repeated|repetition\s+of\s+the)\s+(?:use|usage)\s+of|(?:concept|idea|notion|ideal|virtue)\s+of\s+(?:the\s+)?|(?:wordplay|pun)\s+on\b[^.;]{0,40}|prefixed\s+|negating\s+|which\s+would\s+be\s*)['"“‘(]?\s*$/iu
 const SEPTUAGINT_BEFORE = /(?:Septuagint|LXX)(?:['’]s)?\b[^.;]{0,70}$/iu
 const GLOSS_AFTER = /^\s*(?:denotes|means|signifies|is\s+the\s+(?:adjective|noun|verb|cognate)\s+of)\b/iu
+
+/**
+ * `aiv-18`. A citation marker in front of the word scopes it to the verse it
+ * names: "(cf. 11:28, δοκιμαζέτω)", "(cf. 11:32, παιδευόμεθα)". The model is
+ * not saying the study verse writes the form; it is pointing at another verse.
+ * The marker is explicit (`cf.` / `compare`), carries a chapter:verse, and sits
+ * in the same clause immediately before the span. It only withholds a claim:
+ * nothing here can make a word `supported`, and a `cf.` in a different clause
+ * leaves the word checked.
+ *
+ * The raw window, not `clauseBefore`, is used because `clauseBefore` cuts at
+ * the full stop inside "cf.".
+ */
+const CF_REFERENCE_BEFORE =
+  /(?:\bcf\.|\bcompare)\s+(?:(?:[1-3]\s*)?[A-Z][A-Za-z]+\.?\s+)?\d+:\d+(?:\s*[-–]\s*\d+)?\s*[,:]?\s*$/iu
+
+/**
+ * `aiv-18`. A concept or theme label names the idea a word carries, not the
+ * word the verse prints: "the civic ideal of concord (συμφωνία)", "the theme
+ * of testimony (μαρτυρία)". The older `CONCEPT_BEFORE` required the label to
+ * touch the span; these models put an English gloss between the marker and the
+ * bracket, so the marker is allowed to cross at most three gloss words. The
+ * label remains explicit — a bare apposition ("the household (οἶκος)") is not
+ * a concept frame and keeps its claim.
+ */
+const CONCEPT_GLOSS_BEFORE =
+  /(?:concept|idea|notion|ideal|virtue|theme|category)\s+of\s+(?:the\s+)?(?:[A-Za-z][A-Za-z'’-]*\s+){0,3}[([]\s*$|status\s+as\s+(?:a|an)\s+(?:[A-Za-z][A-Za-z'’-]*\s+){0,3}[([]\s*$/iu
+
+/**
+ * `aiv-18`. The same label written after the word: "κοινός ('common') was a
+ * technical term for..." An explicit "is/was a technical term|concept|label"
+ * predicate marks the word as the name of an idea, not a token of this verse.
+ * The predicate itself is required, so a bare parenthetical gloss is not a
+ * frame.
+ */
+const CONCEPT_LABEL_AFTER =
+  /^\s*\([^)]{0,40}\)\s*(?:is|was)\s+(?:a|an)\s+(?:technical\s+term|concept|idea|label)\b/iu
+
+/**
+ * `aiv-18`. The standard-formula label: "the Greek epistolary salutation
+ * (χαίρειν)", "the conventional χαίρειν ('greetings')". The word is named as
+ * the convention a writer transformed, not as the verse's own word. Both the
+ * label and the bracket/quote are required, so "the greeting" on its own is
+ * not a frame.
+ */
+const GREETING_LABEL_BEFORE = /(?:greeting|salutation|conventional)\s*['"“”‘’(\[]?\s*$/iu
+
+/**
+ * `aiv-18`. A grammatical label names the verse's own word by its parse or
+ * function: "the comparative use of מִן", "the infinitive construct of נָשָׂא",
+ * "וַיַּנַּח (Hiphil of נוּחַ)". The label is a statement about the word's
+ * morphology, not a claim that the citation form is written in the verse.
+ * Hebrew binyanim and the infinitive-construct formula are a closed set; the
+ * comparative-use formula is the model's own words.
+ */
+const GRAMMATICAL_LABEL_BEFORE =
+  /(?:comparative\s+use\s+of|infinitive\s+construct\s+of|(?:qal|niphal|niph\W?al|piel|pual|hiphil|hophal|hithpael|hitpael|hithpolel|polel|polal|poel|pilpel)\s+of)\s*['"“”‘’(\[]?\s*$/iu
+
+/**
+ * `aiv-18`. Etymology components, read only when the same sentence explicitly
+ * frames the headword as a compound or hapax. The `aiv-6` decision stands for
+ * the bare shapes ("The passage combines δικαιοσύνη and εἰρήνη", "intensifying
+ * πλεονάζω with ὑπέρ") — they may name two words the verse claims. This frame
+ * is narrower: the sentence must name a Greek/Hebrew headword in a lexical
+ * category ("the verb πειθαρχεῖν (peitharchein)") or call it a compound/hapax,
+ * and the span must follow an explicit component marker ("combines",
+ * "combining", "intensifying", "intensive prefix", "strengthens", or a
+ * with/and continuation of that list). It only withholds.
+ */
+const ETYMOLOGY_SUBJECT =
+  /\bcompound\s+(?:verb|noun|adjective|word)\b|\b(?:verb|noun|adjective|word)\s+[\p{Script=Greek}\p{Script=Hebrew}]+\s*\([^)]{0,80}\)|\bha?pax\s+legomenon\b|\bintensive\s+prefix\b/iu
+const ETYMOLOGY_COMPONENT =
+  /(?:combines?|combining|intensifying|intensive\s+prefix|strengthens)\b[^.;]{0,55}$/iu
+const ETYMOLOGY_LIST_CONTINUATION = /(?:\bwith|\band)\b[^.;]{0,55}$/iu
+
+function namesEtymologyComponent(text: string, span: { start: number }): boolean {
+  // 240 characters reaches the headword in the longest live sentence ("The
+  // compound verb κατεκληρονόμησεν … combines 'down' (κατά) with 'lot'
+  // (κλῆρος) and 'give' (δίδωμι)") without crossing a sentence boundary.
+  const before = clauseBefore(text, span.start, 240)
+  if (!ETYMOLOGY_SUBJECT.test(before)) return false
+  if (ETYMOLOGY_COMPONENT.test(before)) return true
+  // A with/and continuation is only a component when the sentence already
+  // uses a combining/intensifying marker; "the verb X is used with δικαιοσύνη"
+  // therefore keeps its claim.
+  return /\b(?:combines?|combining|intensifying)\b/iu.test(before) && ETYMOLOGY_LIST_CONTINUATION.test(before)
+}
 
 /**
  * `aiv-12`. Frames that cite a word as a *lexeme* — the dictionary form a
@@ -450,13 +539,19 @@ function namesDeniedOrElsewhere(text: string, span: { start: number; end: number
   if (namesRepetition(text, span.start)) return true
   if (namesContrastedWord(text, span.start)) return true
   if (namesDerivationComponent(text, span)) return true
+  if (namesEtymologyComponent(text, span)) return true
   const before = clauseBefore(text, span.start, DENIAL_WINDOW)
+  const rawBefore = text.slice(Math.max(0, span.start - DENIAL_WINDOW), span.start)
   if (
     VARIANT_BEFORE.test(before) ||
     ABSENCE_BEFORE.test(before) ||
     IMPLIED_BEFORE.test(before) ||
     CONCEPT_BEFORE.test(before) ||
-    OTHER_VERSE_BEFORE.test(text.slice(Math.max(0, span.start - DENIAL_WINDOW), span.start))
+    CONCEPT_GLOSS_BEFORE.test(before) ||
+    GREETING_LABEL_BEFORE.test(before) ||
+    GRAMMATICAL_LABEL_BEFORE.test(before) ||
+    CF_REFERENCE_BEFORE.test(rawBefore) ||
+    OTHER_VERSE_BEFORE.test(rawBefore)
   ) {
     return true
   }
@@ -471,7 +566,7 @@ function namesDeniedOrElsewhere(text: string, span: { start: number; end: number
   }
   // A word being glossed ("ὅσιος denotes devoted piety") is not asserted to be
   // written here; only the narrow gloss verbs count.
-  return GLOSS_AFTER.test(after)
+  return GLOSS_AFTER.test(after) || CONCEPT_LABEL_AFTER.test(after)
 }
 
 function idFactory() {
