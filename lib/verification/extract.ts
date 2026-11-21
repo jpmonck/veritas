@@ -159,7 +159,8 @@ const DENIED_COMMA_CONNECTOR = /^[\s,]*,[\s,]*$/
  *  - "without an explicit δέ", "here only μέν" (the model says it is absent);
  *  - "implied in ἀνέβη", "γέγραπται language implied by ἔγραψεν";
  *  - "in the preceding verse", "in v.8", "vv.17-19", "the earlier command",
- *    "following in v. 23" (the word is scoped to another verse, not this one).
+ *    "following in v. 23", "in verse 8", "in verses 8-9" (the word is scoped to
+ *    another verse, not this one).
  *
  * Suppressing the claim is the only safe outcome: the model did not assert
  * presence here, and a wrong verse binding must not become a contradiction.
@@ -175,8 +176,18 @@ const IMPLIED_BEFORE =
 const IMPLIED_AFTER = /^[^.;]{0,40}\b(?:implied\s+(?:in|by)|is\s+implied|language\s+implied\s+by|implied)\b/iu
 const OTHER_VERSE_BEFORE =
   /(?:^|[^\p{L}\p{N}])(?:(?:(?:in|with|to|from|of)\s+)?the\s+(?:preceding|previous|following|next|surrounding)\s+verses?(?:['’]s)?|(?:in\s+)?v{1,2}\.?\s*\d+|the\s+earlier\s+[A-Za-z][A-Za-z'’-]*|following\s+in\s+v(?:erse)?\.?\s*\d+)\b[^.;]{0,60}$/iu
+/**
+ * `aiv-20`. The scope phrase the settled verifier accepted only in its
+ * abbreviated form. "the vine (גֶּפֶן) in verse 8" was graded against the study
+ * verse because `OTHER_VERSE_AFTER` knew `in v.8`, `v.8`, `vv.8-9` and
+ * `following in verse 8` but not the spelled-out `in verse 8` after the span.
+ * The spelled-out form is added next to the abbreviated ones, in the same
+ * after-span position and with the same digit grammar; a bare `verse 8`, a
+ * bare number, or the word "verse" elsewhere in the sentence is still not a
+ * marker. Like every other frame here it can only withhold a claim.
+ */
 const OTHER_VERSE_AFTER =
-  /^[^.;]{0,60}\b(?:(?:in|of|from)\s+the\s+(?:preceding|previous|following|next|surrounding)\s+verses?|in\s+the\s+(?:preceding|previous|following|next)\s*(?=[),;.]|$)|in\s+the\s+parallel\s+(?:accounts?|passages?|gospels?)|in\s+(?:the\s+)?(?:later|former|earlier|other)\s+(?:prophets|books|passages|letters|gospels|writings)|in\s+v{1,2}\.?\s*\d+|v{1,2}\.\s*\d+|following\s+in\s+v(?:erse)?\.?\s*\d+)\b/iu
+  /^[^.;]{0,60}\b(?:(?:in|of|from)\s+the\s+(?:preceding|previous|following|next|surrounding)\s+verses?|in\s+the\s+(?:preceding|previous|following|next)\s*(?=[),;.]|$)|in\s+the\s+parallel\s+(?:accounts?|passages?|gospels?)|in\s+(?:the\s+)?(?:later|former|earlier|other)\s+(?:prophets|books|passages|letters|gospels|writings)|in\s+v{1,2}\.?\s*\d+|in\s+verses?\s*\d+(?:\s*[-–]\s*\d+)?|v{1,2}\.\s*\d+|following\s+in\s+v(?:erse)?\.?\s*\d+)\b/iu
 
 /**
  * `aiv-13`. Frames that name a span as a *repetition* — the construction itself,

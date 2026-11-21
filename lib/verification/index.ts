@@ -258,7 +258,7 @@ import { claimClass } from './types'
  *  - **"(not here)".** "Mark's characteristic use of εὐθύς (not here)" says the
  *    word is absent; the absence frame already accepted "is absent" and "is not
  *    present", and this is the same denial written shorter.
- *  - **"vv.17-19".** The verse-scope frame matched "v.8" and "verse 8" but not
+ *  - **"vv.17-19".** The verse-scope frame matched the abbreviated "v.8" but not
  *    the plural "vv.17-19", so a word explicitly scoped to two earlier verses
  *    was read as a claim about the study verse.
  *  - **elliptical "in the next".** "(μέν in this verse, δέ in the next)" — the
@@ -280,8 +280,18 @@ import { claimClass } from './types'
  * still fails: ἀγαπάω is not a cell of ἀγάπη, λέγω is not a cell of λόγος,
  * τελώνης is not a cell of τελώνιον, and τίθειται generates nothing from the
  * verbal lemma τίθημι. See `lemma-form.ts` for the ending table and its bounds.
+ *
+ * `aiv-20` (2026-11-22, the stale-regrade frame gap) accepts the **spelled-out
+ * other-verse scope**: "refers back to the vine (גֶּפֶן, géphen) in verse 8".
+ * `OTHER_VERSE_AFTER` already read "in v.8", "v.8", "vv.8-9" and "following in
+ * verse 8" after the span, but not "in verse 8", so prose that scoped a word or
+ * a quotation to another verse was measured against the study verse. The
+ * spelled-out form is added to the same marker set, in the same after-span
+ * position; a bare "verse 8", a bare number, or the word "verse" elsewhere in
+ * the sentence still does not scope. Only extraction changes, and only to
+ * withhold a claim, so no wrong form can pass.
  */
-export const VERIFIER_VERSION = 'aiv-19'
+export const VERIFIER_VERSION = 'aiv-20'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a
