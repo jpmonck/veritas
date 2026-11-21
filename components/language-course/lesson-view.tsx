@@ -16,6 +16,7 @@ import {
 import { ChapterRow, SceneList, StageStrip } from './course-nav'
 import { LessonChecks } from './lesson-checks'
 import { LetterStudio } from './letter-studio'
+import { chapterLinkForReference } from './passage-link'
 import { scriptClass } from './script'
 
 export function LessonView({ course, slug }: { course: LanguageCourse; slug: string }) {
@@ -36,6 +37,7 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
   // LetterStudio, and it is not guaranteed to exist: no gate requires a course
   // to ship one, so linking to it must not assume it is there.
   const alphabet = course.lessons.find((item) => item.letters !== undefined)
+  const chapterLink = chapterLinkForReference(lesson.passage?.reference)
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background pb-16">
@@ -54,6 +56,13 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
           </p>
           <h1 className="font-serif text-4xl text-foreground">{lesson.title}</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">{lesson.aim}</p>
+          {chapterLink ? (
+            <p className="mt-2 text-sm">
+              <Link href={chapterLink.href} className="text-accent hover:underline">
+                Read {chapterLink.label} with the interlinear →
+              </Link>
+            </p>
+          ) : null}
           <StageStrip courseId={course.id} stages={course.stages} lessons={course.lessons} activeId={stage.id} />
           {chapter ? <ChapterRow courseId={course.id} chapters={chapters} activeId={chapter.id} /> : null}
           {chapter ? <SceneList courseId={course.id} chapter={chapter} activeSlug={lesson.slug} /> : null}

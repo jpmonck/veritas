@@ -48,6 +48,11 @@ export type SitemapRoute = {
  */
 export const STATIC_ROUTES: SitemapRoute[] = [
   { path: '/', changeFrequency: 'monthly', priority: 1 },
+  // The education section's only index. It answered 404 until 2026-11-21 while
+  // every course home and lesson was advertised, so the section had no crawlable
+  // parent. It links all five course surfaces, each of which now lists every
+  // lesson it owns.
+  { path: '/education', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/lexicon', changeFrequency: 'monthly', priority: 0.9 },
   // The analysis page is a reader surface in its own right (deterministic
   // collocation over the whole corpus) and it was the one lexicon sub-route
