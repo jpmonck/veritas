@@ -35,6 +35,19 @@ const MAX_CHAPTER_VERSES = 200
  */
 const CHAPTER_VERSE_RETRY_DELAYS_MS = [150]
 
+/**
+ * Wall-clock budget for assembling one traditional chapter verse by verse.
+ *
+ * The public-domain chapter document is memoised (`public-domain-english.ts`),
+ * so an ESV-without-a-key read is one upstream request. This budget is the
+ * backstop for the paths that really are one call per verse: it stops the
+ * assembly before the reader's own 30 s abort, and a short chapter is returned
+ * as `complete: false` — named and recoverable — instead of a blank pane.
+ * AIV is excluded: its per-verse model calls are already quota-bounded and a
+ * long chapter is a legitimate long read.
+ */
+const CHAPTER_ASSEMBLY_BUDGET_MS = 20_000
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -724,14 +737,19 @@ export async function POST(request: NextRequest) {
 
       async function fetchVerseOutcome(verseNumber: number): Promise<VerseFetchOutcome> {
         const verseRef = `${book} ${chapter}:${verseNumber}`
-        let outcome = await bibleService.getVerseResult(verseRef, version)
+        // The ESV direct chapter read above is the edition's one attempt. If
+        // it did not serve, asking the ESV API again for every verse would be
+        // the N-call amplification this branch is here to avoid; the WEB
+        // fallback is labelled `WEB`/`ESV*` either way.
+        const chapterOptions = versionCode === 'ESV' ? { skipPrimary: true } : undefined
+        let outcome = await bibleService.getVerseResult(verseRef, version, chapterOptions)
         for (
           let retry = 0;
           !outcome.ok && outcome.reason === 'transient' && retry < CHAPTER_VERSE_RETRY_DELAYS_MS.length;
           retry++
         ) {
           await sleep(CHAPTER_VERSE_RETRY_DELAYS_MS[retry])
-          outcome = await bibleService.getVerseResult(verseRef, version)
+          outcome = await bibleService.getVerseResult(verseRef, version, chapterOptions)
         }
         return outcome
       }
@@ -747,12 +765,23 @@ export async function POST(request: NextRequest) {
       }
 
       let verse = 1
+      const assemblyStartedAt = Date.now()
+      const assemblyBudgetApplies = versionCode !== 'AIV'
       while (verse <= MAX_CHAPTER_VERSES) {
         // Past this edition's known last verse the chapter is over. Stop before
         // requesting: a probe here can only be discarded, and it must never add
         // a verse, a missing entry, or an incompleteReason — a fallback edition
         // may even answer past this canon (e.g. WEB Romans 14:24-26 for KJV).
         if (expectedEnd !== null && verse > expectedEnd) {
+          break
+        }
+
+        // The reader aborts at 30 s. Stop the fan-out before that so a slow
+        // provider produces a named, recoverable incomplete chapter rather
+        // than an unhandled abort on the client.
+        if (assemblyBudgetApplies && Date.now() - assemblyStartedAt > CHAPTER_ASSEMBLY_BUDGET_MS) {
+          incompleteReason = 'transient'
+          missing.push(...(expectedEnd !== null ? expectedMissing(verse, expectedEnd) : [verse]))
           break
         }
 

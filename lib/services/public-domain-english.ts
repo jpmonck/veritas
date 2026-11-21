@@ -95,24 +95,117 @@ export function helloaoVerseText(pieces: VersePiece[] | undefined): string {
     .trim()
 }
 
+type ChapterRow = { verse: number; text: string }
+
+/**
+ * How long a chapter document may be reused, and how many are kept.
+ *
+ * A chapter is immutable published scripture, so the only reason for the TTL
+ * is to pick up a provider correction. The cap keeps a long-lived server
+ * instance from accumulating the whole canon; at most a couple of hundred
+ * chapters (the reader's working set) are held.
+ */
+const CHAPTER_CACHE_TTL_MS = 5 * 60 * 1000
+const CHAPTER_CACHE_MAX_ENTRIES = 200
+const chapterCache = new Map<string, { rows: ChapterRow[]; cachedAt: number }>()
+/** One request per chapter even when callers race (chapter + per-verse reads). */
+const chapterInFlight = new Map<string, Promise<ChapterRow[] | null>>()
+/**
+ * A provider failure is not cached as a chapter, but it *is* remembered for a
+ * few seconds. Otherwise a chapter read that falls back per verse would repeat
+ * the same failing request N times (`fetchWebVerse` then tries its fallback
+ * provider for every verse), which is the amplification this module exists to
+ * avoid. Short enough that a provider recovering mid-read is retried.
+ */
+const CHAPTER_FAILURE_TTL_MS = 5_000
+const chapterFailure = new Map<string, number>()
+
+/** Drop every memoised chapter. Exported for tests and operational resets. */
+export function clearPublicDomainChapterCache(): void {
+  chapterCache.clear()
+  chapterInFlight.clear()
+  chapterFailure.clear()
+}
+
+function evictOldestChapters(): void {
+  while (chapterCache.size >= CHAPTER_CACHE_MAX_ENTRIES) {
+    const oldest = chapterCache.keys().next().value
+    if (oldest === undefined) return
+    chapterCache.delete(oldest)
+  }
+}
+
 /**
  * One provider call for one whole chapter, or `null`.
  *
- * This is the raw, unversified read. Psalm calls go through
- * `fetchPublicDomainPsalmChapter` so that a chapter is requested by the
- * Vulgate's own number and returned under the reader's English number.
+ * This is the raw, unversified read. A failure never enters `chapterCache` — a
+ * 429 or timeout must not pin an empty chapter for the long TTL — but it is
+ * remembered for a few seconds (`chapterFailure`) so a per-verse fallback does
+ * not repeat the same failing request once per verse.
+ *
+ * The memo is what makes the ESV-without-a-key fallback affordable. That path
+ * asks for a WEB verse once per verse; every call resolves to the same chapter
+ * document, so a 176-verse psalm costs one upstream request instead of 176.
+ * `fetchImpl` bypasses the memo: tests inject a fake fetch and must observe
+ * their own call counts, not another test's chapter.
  */
 async function readPublicDomainChapter(
   passage: string,
   translationId: string,
   options: { timeoutMs?: number; fetchImpl?: typeof fetch },
-): Promise<Array<{ verse: number; text: string }> | null> {
+): Promise<ChapterRow[] | null> {
   const [book, chapter] = passage.split('.')
-
   const fetchImpl = options.fetchImpl ?? fetch
+  const key = `${translationId}:${book}.${chapter}`
+
+  if (options.fetchImpl) {
+    return requestChapterDocument(fetchImpl, translationId, book, chapter, options.timeoutMs)
+  }
+
+  const cached = chapterCache.get(key)
+  if (cached) {
+    if (Date.now() - cached.cachedAt <= CHAPTER_CACHE_TTL_MS) return cached.rows
+    chapterCache.delete(key)
+  }
+
+  const failedAt = chapterFailure.get(key)
+  if (failedAt !== undefined) {
+    if (Date.now() - failedAt <= CHAPTER_FAILURE_TTL_MS) return null
+    chapterFailure.delete(key)
+  }
+
+  const pending = chapterInFlight.get(key)
+  if (pending) return pending
+
+  const request = requestChapterDocument(fetchImpl, translationId, book, chapter, options.timeoutMs)
+    .then((rows) => {
+      if (rows) {
+        chapterFailure.delete(key)
+        evictOldestChapters()
+        chapterCache.set(key, { rows, cachedAt: Date.now() })
+      } else {
+        chapterFailure.set(key, Date.now())
+      }
+      return rows
+    })
+    .finally(() => {
+      chapterInFlight.delete(key)
+    })
+  chapterInFlight.set(key, request)
+  return request
+}
+
+async function requestChapterDocument(
+  fetchImpl: typeof fetch,
+  translationId: string,
+  book: string | undefined,
+  chapter: string | undefined,
+  timeoutMs: number | undefined,
+): Promise<ChapterRow[] | null> {
+  if (!book || !chapter) return null
   try {
     const response = await fetchImpl(`${API}/${translationId}/${book}/${chapter}.json`, {
-      signal: AbortSignal.timeout(options.timeoutMs ?? 15_000),
+      signal: AbortSignal.timeout(timeoutMs ?? 15_000),
     })
     if (!response.ok) return null
     const payload = (await response.json()) as ChapterPayload

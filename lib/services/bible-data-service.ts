@@ -412,14 +412,26 @@ export class BibleDataService {
    * exist" (a definitive absence, which ends the chapter) from a provider
    * failing to answer at all (429/5xx/timeout). The latter is transient and
    * must never be mistaken for the end of a chapter.
+   *
+   * `skipPrimary` exists for one case: a chapter read that already attempted
+   * the edition's own provider once. Repeating that attempt per verse is the
+   * amplification this route's chapter assembly is written to avoid (an ESV
+   * chapter whose upstream call failed would otherwise ask the ESV API once
+   * per verse before falling back). The fallback is still labelled, so the
+   * reader is told which text they are receiving.
    */
   async getVerseResult(
     reference: string,
     version: string = 'ESV',
+    options: { skipPrimary?: boolean } = {},
   ): Promise<VerseFetchOutcome> {
     const normalizedVersion = version.toUpperCase()
 
     if (normalizedVersion === 'ESV') {
+      if (options.skipPrimary) {
+        const web = await this.fetchWebVerse(reference)
+        return web.ok ? web : { ok: false, reason: 'transient' }
+      }
       const esvVerse = await this.fetchEsVerseResult(reference)
       if (esvVerse.ok) {
         return {

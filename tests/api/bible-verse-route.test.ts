@@ -20,6 +20,7 @@ type Outcome =
 const state = vi.hoisted(() => ({
   results: new Map<string, Outcome>(),
   calls: [] as string[],
+  options: [] as Array<{ skipPrimary?: boolean } | undefined>,
 }))
 
 // The route spends a durable quota before a per-verse chapter may fan out.
@@ -46,8 +47,13 @@ vi.mock('@/lib/rate-limit/limiter', () => {
 
 vi.mock('@/lib/services/bible-data-service', () => {
   class BibleDataService {
-    async getVerseResult(reference: string): Promise<Outcome> {
+    async getVerseResult(
+      reference: string,
+      _version?: string,
+      options?: { skipPrimary?: boolean },
+    ): Promise<Outcome> {
       state.calls.push(reference)
+      state.options.push(options)
       return state.results.get(reference) ?? { ok: false, reason: 'absent' }
     }
 
@@ -145,6 +151,7 @@ function serve(book: string, chapter: number, verses: Iterable<number>, version:
 beforeEach(() => {
   state.results.clear()
   state.calls = []
+  state.options = []
   limitState.allowed = true
   // Force the verse-by-verse loop: the direct ESV chapter path would otherwise
   // hit the network when a developer has ESV_API_KEY in their shell.
@@ -171,6 +178,24 @@ describe('POST /api/bible/verse chapter completeness', () => {
       expect(body.verses).toHaveLength(24)
     },
   )
+
+  it('does not re-ask the ESV provider once per verse after its chapter read failed', async () => {
+    // Without ESV_API_KEY the direct chapter read has no text to serve. The
+    // per-verse loop must ask for the fallback only; a repeated ESV attempt per
+    // verse is how a 75-verse chapter became a 17-second request.
+    serve('Matthew', 26, [1, 2], 'WEB')
+
+    const { POST } = await loadRoute()
+    const response = await POST(chapterRequest('Matthew 26', 'ESV'))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.verses).toHaveLength(2)
+    expect(state.options.length).toBeGreaterThan(0)
+    for (const options of state.options) {
+      expect(options).toEqual({ skipPrimary: true })
+    }
+  })
 
   it('skips an ESV critical-text omission instead of reporting it missing', async () => {
     // The ESV prints Matthew 17:1-20 and 17:22-27; verse 21 is a footnote.

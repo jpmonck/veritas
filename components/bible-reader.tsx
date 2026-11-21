@@ -39,6 +39,7 @@ import { BIBLE_BOOKS } from '@/lib/constants/books'
 import { localisedBookName, testamentLabel } from '@/lib/bible/book-names'
 import { canonicalBookKey } from '@/lib/bible/verse-text'
 import { DEFAULT_BOOK, DEFAULT_CHAPTER, passageFromQuery } from '@/lib/bible/url-passage'
+import { passagePath } from '@/lib/bible/passage-route'
 import { RATE_LIMIT_POLICIES } from '@/lib/rate-limit/policies'
 import { EditionPicker } from '@/components/edition-picker'
 import {
@@ -405,6 +406,15 @@ function formatMissingVerses(missing: number[], t: (key: string, fallback?: stri
  * never outlives the reader's attention, long enough for a short diagonal.
  */
 const WORD_MEANING_HOVER_GRACE_MS = 220
+
+/**
+ * How long the reader waits for one chapter before it says so.
+ *
+ * A timeout is a failure like any other: the verse pane must explain it and
+ * offer a way out. It is deliberately short enough that a reader on the slow
+ * path gets that explanation instead of a spinner that never resolves.
+ */
+const CHAPTER_REQUEST_TIMEOUT_MS = 30_000
 
 export function BibleReader({
   translation: initialTranslation,
@@ -1066,7 +1076,7 @@ export function BibleReader({
     setChapterNotice(null)
 
     const requestController = new AbortController()
-    const timeoutId = setTimeout(() => requestController.abort(), 30000)
+    const timeoutId = setTimeout(() => requestController.abort(), CHAPTER_REQUEST_TIMEOUT_MS)
     const abortHandler = () => requestController.abort()
     controller.signal.addEventListener('abort', abortHandler, { once: false })
 
@@ -1157,14 +1167,26 @@ export function BibleReader({
             ),
           )
         }
+      } else if (loadedVerses.length === 0) {
+        // A 200 with an empty verse list is still a failure, not an empty
+        // chapter: never leave the pane blank without an explanation.
+        setChapterNotice(
+          translateRef.current(
+            'reader.error.aivStore',
+            'The stored AIV translation for this chapter could not be read just now. Nothing is being shown in its place.',
+          ),
+        )
       }
     } catch (error: any) {
       if (controller.signal.aborted) return
       if (error?.name === 'AbortError' && requestController.signal.aborted) {
         throw new Error(
-          translateRef.current(
-            'reader.error.loadChapter',
-            'Failed to load chapter. Please try again.',
+          formatMessage(
+            translateRef.current(
+              'reader.error.timeout',
+              'The {code} chapter did not arrive within {seconds} seconds, so the request was stopped. Nothing is being shown in its place; no verse has been invented.',
+            ),
+            { code: translation, seconds: Math.round(CHAPTER_REQUEST_TIMEOUT_MS / 1000) },
           ),
         )
       }
@@ -1181,7 +1203,7 @@ export function BibleReader({
     setChapterNotice(null)
 
     const requestController = new AbortController()
-    const timeoutId = setTimeout(() => requestController.abort(), 30000)
+    const timeoutId = setTimeout(() => requestController.abort(), CHAPTER_REQUEST_TIMEOUT_MS)
     const abortHandler = () => requestController.abort()
     controller.signal.addEventListener('abort', abortHandler, { once: false })
 
@@ -1218,6 +1240,19 @@ export function BibleReader({
       if (controller.signal.aborted) return
 
       if (data.success && data.verses && Array.isArray(data.verses)) {
+        // A 200 with no verses is a failure, not an empty chapter. Saying so
+        // here is what keeps the pane from rendering blank with no reason.
+        if (data.verses.length === 0) {
+          throw new Error(
+            formatMessage(
+              translateRef.current(
+                'reader.error.emptyChapter',
+                'The {code} provider returned no verses for {reference}. Nothing is being shown in its place; no verse has been invented.',
+              ),
+              { code: translation, reference: `${selectedBook} ${selectedChapter}` },
+            ),
+          )
+        }
         if (abortControllerRef.current === controller) {
           // The chapter route attaches these only when the request had a signed
           // in viewer whose personal lexicon answered at least one word. With no
@@ -1320,11 +1355,37 @@ export function BibleReader({
           )
         }
       } else {
-        throw new Error(`No verses found in response: ${JSON.stringify(data).substring(0, 200)}`)
+        // Neither a chapter nor a verse: report it instead of clearing the
+        // pane. The raw payload stays in the log, not in the reader's face.
+        throw new Error(
+          formatMessage(
+            translateRef.current(
+              'reader.error.emptyChapter',
+              'The {code} provider returned no verses for {reference}. Nothing is being shown in its place; no verse has been invented.',
+            ),
+            { code: translation, reference: `${selectedBook} ${selectedChapter}` },
+          ),
+        )
       }
     } catch (error: any) {
-      if (controller.signal.aborted || error.name === 'AbortError') {
+      // A chapter switch aborts the in-flight request; that is not a failure
+      // and the newer request owns the pane. Any other abort is the 30 s
+      // timeout, which must be visible rather than swallowing the pane.
+      if (controller.signal.aborted) {
         return
+      }
+      if (error?.name === 'AbortError') {
+        console.error('Chapter request timed out for', selectedBook, selectedChapter)
+        logger.error('Chapter request timed out', error)
+        throw new Error(
+          formatMessage(
+            translateRef.current(
+              'reader.error.timeout',
+              'The {code} chapter did not arrive within {seconds} seconds, so the request was stopped. Nothing is being shown in its place; no verse has been invented.',
+            ),
+            { code: translation, seconds: Math.round(CHAPTER_REQUEST_TIMEOUT_MS / 1000) },
+          ),
+        )
       }
       console.error('Error loading traditional translation', error)
       logger.error('Error loading traditional translation', error)
@@ -1600,8 +1661,45 @@ export function BibleReader({
               </p>
             </div>
           ) : error ? (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-red-800">{error}</p>
+            <div className="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+                <p className="text-red-800">{error}</p>
+              </div>
+              {/* A load failure is never a dead end: retry the same request,
+                  open the server-rendered chapter (which is a different read
+                  path and is known to work), or pick another edition. */}
+              {loadError && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pl-6 text-sm">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => loadChapter()}
+                    className="border-red-300 text-red-900 hover:bg-red-100"
+                  >
+                    <RefreshCcw className="mr-1 h-4 w-4" aria-hidden="true" />
+                    {t('reader.error.retry', 'Try again')}
+                  </Button>
+                  {currentBook && (
+                    <Link
+                      href={passagePath(currentBook, selectedChapter)}
+                      className="font-medium text-red-900 underline underline-offset-4 hover:text-red-950"
+                    >
+                      {formatMessage(
+                        t(
+                          'reader.error.openServerRendered',
+                          'Read {reference} in the server-rendered reader',
+                        ),
+                        { reference: `${selectedBook} ${selectedChapter}` },
+                      )}
+                    </Link>
+                  )}
+                  <span className="text-red-700">
+                    {t('reader.error.switchEdition', 'or choose another edition from the list.')}
+                  </span>
+                </div>
+              )}
             </div>
           ) : (
             <div>

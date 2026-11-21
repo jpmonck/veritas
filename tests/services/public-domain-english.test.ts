@@ -9,6 +9,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import {
+  clearPublicDomainChapterCache,
   fetchPublicDomainChapter,
   fetchPublicDomainPsalmChapter,
   fetchPublicDomainVerse,
@@ -118,6 +119,99 @@ describe('fetchPublicDomainVerse', () => {
   it('returns null for a verse the document does not contain', async () => {
     const fetchImpl = fakeFetch(payload([{ verse: 1, content: ['First.'] }]))
     expect(await fetchPublicDomainVerse('John 1:2', 'WEB', { fetchImpl })).toBeNull()
+  })
+})
+
+/**
+ * The memo that makes the ESV-without-a-key fallback affordable.
+ *
+ * That path asks for a WEB verse once per verse. Without sharing the chapter
+ * document, Psalm 119 made 176 identical provider requests and the reader
+ * either timed out or waited ~50 s. These tests stub the global fetch (the
+ * production path) rather than injecting one, because an injected fetch
+ * deliberately bypasses the memo.
+ */
+describe('chapter memo', () => {
+  const chapter = payload([
+    { verse: 1, content: ['First.'] },
+    { verse: 2, content: ['Second.'] },
+  ])
+
+  it('serves every verse of a chapter from one provider request', async () => {
+    clearPublicDomainChapterCache()
+    const fetchImpl = fakeFetch(chapter)
+    vi.stubGlobal('fetch', fetchImpl)
+
+    const first = await fetchPublicDomainVerse('Psalms 119:1', 'WEB')
+    const second = await fetchPublicDomainVerse('Psalms 119:2', 'WEB')
+
+    expect(first?.text).toBe('First.')
+    expect(second?.text).toBe('Second.')
+    expect(fetchImpl.mock.calls).toHaveLength(1)
+    vi.unstubAllGlobals()
+  })
+
+  it('shares one in-flight request between concurrent reads', async () => {
+    clearPublicDomainChapterCache()
+    const fetchImpl = fakeFetch(chapter)
+    vi.stubGlobal('fetch', fetchImpl)
+
+    await Promise.all([
+      fetchPublicDomainChapter('Psalms 119', 'WEB'),
+      fetchPublicDomainChapter('Psalms 119', 'WEB'),
+    ])
+
+    expect(fetchImpl.mock.calls).toHaveLength(1)
+    vi.unstubAllGlobals()
+  })
+
+  it('remembers a provider failure briefly instead of fanning it out', async () => {
+    clearPublicDomainChapterCache()
+    const fetchImpl = fakeFetch({ error: 'Retry later' }, 429)
+    vi.stubGlobal('fetch', fetchImpl)
+
+    expect(await fetchPublicDomainChapter('Psalms 119', 'WEB')).toBeNull()
+    expect(await fetchPublicDomainChapter('Psalms 119', 'WEB')).toBeNull()
+
+    // The second read is the failure memo, not a second provider request.
+    expect(fetchImpl.mock.calls).toHaveLength(1)
+    vi.unstubAllGlobals()
+  })
+
+  it('retries once the failure memo expires', async () => {
+    clearPublicDomainChapterCache()
+    let calls = 0
+    const fetchImpl = vi.fn(async () => {
+      calls += 1
+      if (calls === 1) return new Response('{"error":"Retry later"}', { status: 429 })
+      return new Response(JSON.stringify(chapter), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    })
+    vi.stubGlobal('fetch', fetchImpl)
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000)
+
+    expect(await fetchPublicDomainChapter('Psalms 119', 'WEB')).toBeNull()
+    now.mockReturnValue(1_000 + 6_000)
+    const retried = await fetchPublicDomainChapter('Psalms 119', 'WEB')
+
+    expect(retried).not.toBeNull()
+    expect(fetchImpl.mock.calls).toHaveLength(2)
+    now.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps editions in separate cache entries', async () => {
+    clearPublicDomainChapterCache()
+    const fetchImpl = fakeFetch(chapter)
+    vi.stubGlobal('fetch', fetchImpl)
+
+    await fetchPublicDomainChapter('Psalms 119', 'WEB')
+    await fetchPublicDomainChapter('Psalms 119', 'KJV')
+
+    expect(fetchImpl.mock.calls).toHaveLength(2)
+    vi.unstubAllGlobals()
   })
 })
 
