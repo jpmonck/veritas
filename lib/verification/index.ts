@@ -265,8 +265,23 @@ import { claimClass } from './types'
  *    noun is elided at the clause boundary; the scope word still names another
  *    verse, and the marker is admitted only when it ends the clause, so "in the
  *    next clause" keeps its claim.
+ *
+ * `aiv-19` (2026-11-21, the 61-row residue) accepts a **dictionary-form
+ * citation**: the prose names an English thing and then the lexical form in
+ * apposition — "the marketplaces (ἀγοραί)" — while the verse prints the oblique
+ * case (ἀγοραῖς). Until now those were `contradicted` because a lexical check
+ * compared surface forms, and ~21 of the 25 such rows were false red badges.
+ *
+ * The rule is bounded: it runs only when the corpus's written-form index cannot
+ * place the cited form (a form the corpus files under an entry is settled by
+ * that entry), and it accepts only an exact documented case cell of the verse
+ * token's **own lemma and parse**. The cells are generated forward from the
+ * verse's lemma, never by stemming the cited string, so a different lexeme
+ * still fails: ἀγαπάω is not a cell of ἀγάπη, λέγω is not a cell of λόγος,
+ * τελώνης is not a cell of τελώνιον, and τίθειται generates nothing from the
+ * verbal lemma τίθημι. See `lemma-form.ts` for the ending table and its bounds.
  */
-export const VERIFIER_VERSION = 'aiv-18'
+export const VERIFIER_VERSION = 'aiv-19'
 /**
  * Commentary reports are versioned separately: the extractor is different.
  * Bumped for the same reason as AIV: the report now needs a ledger, and a

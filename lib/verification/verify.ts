@@ -38,6 +38,7 @@ import type {
 } from './types'
 import { constructionsForMorph, describeMorph, morphCarriesConstruction } from './morphology'
 import { hasApparatusMarker, stripApparatusMarkers } from './apparatus'
+import { greekParadigmCarrier } from './lemma-form'
 import { transliterateForm, transliterationKey } from './transliterate'
 import {
   analyseQuote,
@@ -1525,6 +1526,51 @@ export class ClaimVerifier {
     }
   }
 
+  /**
+   * `aiv-19`. The verse's own word, cited in another inflection.
+   *
+   * A study writes an English gloss and then the lexical form in apposition —
+   * "the marketplaces (ἀγοραί)", "the robes (στολαί)" — while the verse prints
+   * the oblique case (ἀγοραῖς, στολαῖς). The two strings differ byte-wise but
+   * they are one lexeme, and the lexicon convention is the nominative because
+   * the English is a plural. This is not a false claim about the verse's
+   * spelling; it is the dictionary form of the word the verse carries.
+   *
+   * The corpus's index is a *written-form* index, so a nominative plural no
+   * verse prints (`ἀγοραί`) is filed under nothing and the entry-identity path
+   * cannot settle it. `lemma-form.ts` generates the documented case cells from
+   * the verse token's own lemma and parse and demands an exact match; see that
+   * module for why forward generation is not a stem match. Two bounds matter
+   * here: the rule runs **only** when the index cannot place the cited form
+   * (a form the corpus files under an entry is settled by that entry, never
+   * overridden by generation), and a token without a nominal parse generates
+   * nothing, so verbs and prepositions fail closed.
+   */
+  private async sameLemmaCitation(
+    claim: LexicalClaim,
+    evidence: VerseEvidence,
+    script: Script,
+    form: string,
+  ): Promise<ClaimResult | null> {
+    if (script !== 'greek') return null
+    const lexeme = await this.corpusLexeme(claim.language, form)
+    if (lexeme.state !== 'absent') return null
+    const carrier = greekParadigmCarrier(evidence.tokens, form)
+    if (!carrier) return null
+    const entry = [(carrier.token.lemma ?? '').trim(), carrier.token.strongs ? `(${carrier.token.strongs})` : '']
+      .filter(Boolean)
+      .join(' ')
+    const parse = carrier.token.morph ? ` (${carrier.token.morph})` : ''
+    return {
+      claim,
+      verdict: 'supported',
+      check: 'sound',
+      oracle: 'lexicon',
+      action: 'keep',
+      evidence: `${form} is not filed under any entry in the corpus's written-form index, but it is a documented case form of the lemma ${entry}, which ${claim.verse} carries as ${carrier.token.form}${parse}; the citation names the verse's own word in another inflection`,
+    }
+  }
+
   private async checkLexical(claim: LexicalClaim): Promise<ClaimResult> {
     if (!claim.verse) {
       return {
@@ -1638,6 +1684,12 @@ export class ClaimVerifier {
         // with a weak check, never supported.
         const scoped = await this.formScopedToStudyVerse(claim, script, form)
         if (scoped) return scoped
+        // `aiv-19`. The same lexeme in another inflection — the dictionary form
+        // a lexicon prints, which the corpus's written-form index does not
+        // carry. Only exact cells of the verse token's own lemma are accepted;
+        // a different lexeme still falls through to the contradiction below.
+        const sameLemma = await this.sameLemmaCitation(claim, evidence, script, form)
+        if (sameLemma) return sameLemma
         return {
           claim,
           verdict: 'contradicted',
@@ -1731,6 +1783,12 @@ export class ClaimVerifier {
       // Absent from the corpus index. The conservative aiv-11 escapes still
       // apply, in the same order as the form path, and none of them can pass
       // the claim.
+      //
+      // `aiv-19`. The one acceptance is a lexical form the index cannot place
+      // but which is an exact case cell of the verse token's own lemma — the
+      // dictionary form of a word the verse carries in another inflection.
+      const lexemeSameLemma = await this.sameLemmaCitation(claim, evidence, script, form)
+      if (lexemeSameLemma) return lexemeSameLemma
       const lexemeWeak = weakSegmentMatch(script, form, evidence.tokens.map((token) => token.form))
       if (lexemeWeak) {
         return {
