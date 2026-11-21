@@ -9,6 +9,17 @@ Measurement budget: ~1,500 HTTP requests against production, concurrency ≤ 5,
 ~60 ms delay between dispatches. GSC itself was not readable from here and no
 figure below is derived from it.
 
+**Relationship to `docs/audits/2026-11-21-indexing.md`.** A concurrent audit,
+committed as `e367861`, measured the same sitemap at `f7760de` and agrees with
+§1 and §5 below on the sitemap's shape and on crawl demand being the mechanism.
+One row of its §3 table disagrees with measurement and is corrected here: it
+records a self-canonical for `/education/greek/…` and `/education/greek`, but
+both routes' `generateMetadata` returned no `alternates` at all, and the served
+HTML contained no `<link rel="canonical">` (verified on 206 education pages and
+on the raw HTML of `/education/greek/alphabet`). That gap is the bug fixed in
+§3 of this document, so the other audit's table is true from this commit
+onwards.
+
 ---
 
 ## 1. The number is the sitemap, not the index
@@ -44,6 +55,11 @@ limit is not in play.
 almost certainly the Sitemaps report's "Discovered URLs", which counts what the
 sitemap declares. It is not, and cannot be, the indexed count. A flat 17,606
 therefore says nothing about whether any of those pages are indexed.
+
+Note: `e367861` removes two `noindex` docs guides from `DOC_PATHS`, so on the
+next regeneration (`revalidate = 86400`) the served count becomes **17,604**.
+Production still served 17,606 when measured. A drop of exactly two is that
+change, not a crawl event.
 
 ---
 
