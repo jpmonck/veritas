@@ -1,7 +1,11 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+
+import { formatMessage } from '@/lib/bible/edition-copy'
 
 /**
  * The reader's chrome, in all five locales.
@@ -67,6 +71,10 @@ const READER_KEYS = [
   'reader.quality.cached',
   'reader.quality.rerun',
   'reader.error.loadChapter',
+  'reader.error.aivStore',
+  'reader.limit.aiv',
+  'reader.limit.signIn',
+  'reader.limit.signInHelp',
   'reader.error.loadEdition',
   'reader.error.aivIncomplete',
   'reader.error.aiTranslation',
@@ -317,5 +325,105 @@ describe('reader chrome: the components use the catalogue, not literals', () => 
     expect(source).toContain('generateMetadata')
     expect(source).toContain('word.read.title')
     expect(source).toContain('word.read.description')
+  })
+})
+
+/**
+ * The rate-limit notice is assembled from real catalogue strings.
+ *
+ * `rateLimitNotice` calls `formatMessage(t('reader.limit.aiv'), { perMinute })`
+ * with English fallbacks, so a locale missing a key renders fluent English and
+ * no review catches it. These tests render the same pipeline and require the
+ * substituted number, not the placeholder.
+ */
+describe.each(LOCALES)('rate-limit notice: %s', (locale) => {
+  const entries = load(locale, 'components')
+  const t = (key: string, fallback?: string) => entries[key] ?? fallback ?? key
+
+  it('substitutes {perMinute} instead of printing it', () => {
+    const text = formatMessage(t('reader.limit.aiv'), { perMinute: 60 })
+    expect(text).not.toContain('{perMinute}')
+    expect(text).toContain('60')
+  })
+
+  it('renders both paragraphs with the sign-in control', () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        'div',
+        null,
+        createElement('p', null, formatMessage(t('reader.limit.aiv'), { perMinute: 60 })),
+        createElement(
+          'p',
+          null,
+          createElement('button', { type: 'button' }, t('reader.limit.signIn')),
+          ` ${t('reader.limit.signInHelp')}`,
+        ),
+      ),
+    )
+    // A raw key here means the catalogue lost an entry and the fallback did not
+    // cover it: the rendered notice would name `reader.limit.*` to the reader.
+    expect(html).not.toMatch(/\breader\.(?:limit|error)\./)
+    expect(html).not.toContain('{perMinute}')
+    expect(html).toContain('<button type="button">')
+    expect(html).toContain(entries['reader.limit.signIn']!)
+    expect(html).toContain(entries['reader.limit.signInHelp']!)
+  })
+})
+
+describe.each(LOCALES.filter((locale) => locale !== 'en'))(
+  'rate-limit notice: %s is translated',
+  (locale) => {
+    const entries = load(locale, 'components')
+    const english = load('en', 'components')
+
+    it('does not fall back to the English notice', () => {
+      for (const key of [
+        'reader.limit.aiv',
+        'reader.limit.signIn',
+        'reader.limit.signInHelp',
+        'reader.error.aivStore',
+      ] as const) {
+        expect(entries[key], `${locale} ${key}`).not.toBe(english[key])
+      }
+    })
+  },
+)
+
+/**
+ * No reader string may be referenced without a catalogue entry.
+ *
+ * The truncation fix added four `t(key, fallback)` call sites whose keys were
+ * never added to `locales/*`. Every locale rendered the English fallback, so
+ * the notice looked correct in review. Scanning the component's literal keys
+ * closes that gap for the whole reader, not only the four strings found now.
+ */
+describe('reader source: every literal key exists in every locale', () => {
+  const source = readFileSync(join(process.cwd(), 'components/bible-reader.tsx'), 'utf8')
+  const referenced = [
+    ...new Set(
+      [...source.matchAll(/(?:translateRef\.current|\bt)\(\s*(['"])([a-zA-Z][\w.-]*)\1/g)].map(
+        (match) => match[2]!,
+      ),
+    ),
+  ].sort()
+
+  it('finds the component’s keys', () => {
+    expect(referenced.length).toBeGreaterThan(40)
+    expect(referenced).toContain('reader.limit.signInHelp')
+  })
+
+  it.each(LOCALES)('%s carries every key the reader references', (locale) => {
+    const directory = join(process.cwd(), 'locales', locale)
+    const entries: Record<string, string> = Object.assign(
+      {},
+      ...readdirSync(directory)
+        .filter((file) => file.endsWith('.json'))
+        .map(
+          (file) =>
+            JSON.parse(readFileSync(join(directory, file), 'utf8')) as Record<string, string>,
+        ),
+    )
+    const missing = referenced.filter((key) => !(key in entries))
+    expect(missing, `missing from ${locale}`).toEqual([])
   })
 })
