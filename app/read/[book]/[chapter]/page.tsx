@@ -178,6 +178,7 @@ export default async function ChapterPassagePage({ params }: PageProps) {
             chapter={chapter}
             verses={passage.verses}
             aiv={passage.aiv}
+            verification={passage.verification}
             aivStatus={passage.aivStatus}
             aivWithheld={passage.aivWithheld}
             aivDuplicates={passage.aivDuplicates}

@@ -26,6 +26,7 @@ import {
   loadCachedChapterTranslations,
   type CachedChapterStatus,
   type CachedChapterVerse,
+  type CachedVerificationGrade,
 } from '@/lib/services/aiv-cache'
 import { getChapterUnits } from '@/lib/services/verse-unit'
 
@@ -45,6 +46,12 @@ export interface PassageNeighbour {
   chapter: number
 }
 
+/** One verse's stored verification grade, for the chapter's compact markers. */
+export interface PassageVerification {
+  verse: number
+  grade: CachedVerificationGrade
+}
+
 export interface ChapterPassage {
   book: BibleBook
   chapter: number
@@ -57,6 +64,13 @@ export interface ChapterPassage {
   verses: PassageVerse[]
   /** Cached AIV renderings, keyed by display verse. */
   aiv: CachedChapterVerse[]
+  /**
+   * The stored verification grade for each verse whose served cache row
+   * carries one. Built before duplicate rows are filtered out of `aiv`, so a
+   * verse that repeats an earlier rendering still reports its own grade. A
+   * verse absent here has no stored report — not a passing check.
+   */
+  verification: PassageVerification[]
   /**
    * Whether the cache was readable. `read-failed` is not the same claim as a
    * missing row, and the page says which one it is.
@@ -109,6 +123,11 @@ async function buildChapterPassage(
   )
   const duplicates = sharedVerseAivDuplicates(verses, translated.verses)
   const duplicateVerses = new Set(duplicates.map((entry) => entry.verse))
+  const verification: PassageVerification[] = translated.verses.flatMap((row) =>
+    row.verificationGrade
+      ? [{ verse: row.verse, grade: row.verificationGrade }]
+      : [],
+  )
 
   return {
     book,
@@ -116,6 +135,7 @@ async function buildChapterPassage(
     slug: passageSlug(book),
     verses,
     aiv: translated.verses.filter((row) => !duplicateVerses.has(row.verse)),
+    verification,
     aivStatus: translated.status,
     aivWithheld: translated.withheld,
     aivDuplicates: duplicates,
@@ -143,6 +163,6 @@ export const loadChapterPassageUncached = buildChapterPassage
  */
 export const loadChapterPassage = unstable_cache(
   buildChapterPassage,
-  ['chapter-passage-v2'],
+  ['chapter-passage-v3'],
   { revalidate: 86_400, tags: ['chapter-passage'] },
 )

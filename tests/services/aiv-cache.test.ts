@@ -230,3 +230,61 @@ describe('foldCachedRenderRows', () => {
     expect(folded.verses[0]?.text).toBe('auto fallback')
   })
 })
+
+describe('foldCachedRows verification grade', () => {
+  function ledger(grade: unknown): Record<string, unknown> {
+    return { verification: { ledger: { grade, checked: 4, matched: 4 } } }
+  }
+
+  it('carries the stored grade without carrying the ledger body', () => {
+    const folded = foldCachedRows(
+      [row('Matthew 26:74', 'greek', 'Then he began to call down curses', ledger('contradicted'))],
+      NT,
+      [74],
+    )
+    expect(folded.verses).toEqual([
+      { verse: 74, text: 'Then he began to call down curses', verificationGrade: 'contradicted' },
+    ])
+  })
+
+  it('carries a report that settled nothing as unverified, not as verified', () => {
+    const folded = foldCachedRows(
+      [row('Genesis 1:1', 'hebrew', 'In the beginning', ledger('unverified'))],
+      OT,
+      [1],
+    )
+    expect(folded.verses[0]?.verificationGrade).toBe('unverified')
+  })
+
+  it('omits the grade when the row has no report', () => {
+    const folded = foldCachedRows([row('Genesis 1:1', 'hebrew', 'A')], OT, [1])
+    expect(folded.verses).toEqual([{ verse: 1, text: 'A' }])
+  })
+
+  it('discards a stored grade this build does not understand', () => {
+    for (const bad of ['certain', 'Verified', 42, null, { grade: 'contradicted' }]) {
+      const folded = foldCachedRows(
+        [row('Genesis 1:1', 'hebrew', 'A', ledger(bad))],
+        OT,
+        [1],
+      )
+      expect(folded.verses, `grade ${JSON.stringify(bad)}`).toEqual([
+        { verse: 1, text: 'A' },
+      ])
+    }
+  })
+
+  it('reads the grade from the row that actually serves the verse', () => {
+    const folded = foldCachedRows(
+      [
+        row('Daniel 4:12', 'auto', 'auto text', ledger('verified')),
+        row('Daniel 4:12', 'hebrew', 'hebrew text', ledger('partially_verified')),
+      ],
+      OT,
+      [12],
+    )
+    expect(folded.verses).toEqual([
+      { verse: 12, text: 'hebrew text', verificationGrade: 'partially_verified' },
+    ])
+  })
+})

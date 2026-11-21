@@ -25,6 +25,11 @@ import {
 
 import { SourceLanguageLine } from '@/components/source-language-line'
 import {
+  ChapterVerificationSummary,
+  VerseVerificationMarker,
+  type VerseVerificationState,
+} from '@/components/chapter-verification'
+import {
   WordMeaningPopover,
   type WordMeaningSelection,
 } from '@/components/word-meaning-popover'
@@ -33,7 +38,7 @@ import type { AivDuplicate } from '@/lib/bible/passage-aiv'
 import type { PassageVerse } from '@/lib/bible/passage-verses'
 import type { VerseUnit } from '@/lib/bible/verse-unit'
 import type { CachedChapterStatus, CachedChapterVerse } from '@/lib/services/aiv-cache'
-import type { PassageNeighbour } from '@/lib/services/chapter-passage'
+import type { PassageNeighbour, PassageVerification } from '@/lib/services/chapter-passage'
 
 /** Same grace the reader gives a reader travelling from a word to its link. */
 const HOVER_GRACE_MS = 220
@@ -43,6 +48,8 @@ export interface ChapterPassageViewProps {
   chapter: number
   verses: PassageVerse[]
   aiv: CachedChapterVerse[]
+  /** Stored verification grades for the verses whose rows carry one. */
+  verification: PassageVerification[]
   aivStatus: CachedChapterStatus
   aivWithheld: number[]
   aivDuplicates: AivDuplicate[]
@@ -77,6 +84,7 @@ export function ChapterPassageView({
   chapter,
   verses,
   aiv,
+  verification,
   aivStatus,
   aivWithheld,
   aivDuplicates,
@@ -130,11 +138,28 @@ export function ChapterPassageView({
     for (const entry of aivDuplicates) map.set(entry.verse, entry.sameAs)
     return map
   }, [aivDuplicates])
+  const verificationByVerse = useMemo(() => {
+    const map = new Map<number, VerseVerificationState>()
+    for (const entry of verification) map.set(entry.verse, entry.grade)
+    return map
+  }, [verification])
+  // The whole-chapter statement is computed from the verses this page prints,
+  // so an omitted slot or a verse with no cache row cannot silently leave the
+  // count. A verse the cache never served is `no-report`, not verified.
+  const verificationStates = useMemo(
+    () =>
+      verses.map(({ verse }) => ({
+        verse,
+        state: verificationByVerse.get(verse) ?? ('no-report' as const),
+      })),
+    [verses, verificationByVerse],
+  )
 
   const readerHref = `/word/read?book=${encodeURIComponent(bookName)}&chapter=${chapter}`
 
   return (
     <div className="space-y-8">
+      <ChapterVerificationSummary states={verificationStates} status={aivStatus} />
       {aivStatus === 'read-failed' ? (
         <p className="rounded-md border border-amber-300/60 bg-amber-50/60 px-3 py-2 text-xs leading-snug text-amber-900">
           The cached English rendering could not be read just now, so only the stored source
@@ -160,13 +185,22 @@ export function ChapterPassageView({
               className="scroll-mt-24 border-t border-border/60 pt-4 first:border-t-0 first:pt-0"
             >
               <div className="flex gap-3">
-                <a
-                  href={`#v${verse}`}
-                  aria-label={`Verse ${verse}`}
-                  className="mt-0.5 h-6 min-w-6 rounded-sm text-center text-xs font-semibold tabular-nums text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
-                >
-                  {verse}
-                </a>
+                <div className="relative mt-0.5 h-6 min-w-6 shrink-0">
+                  <a
+                    href={`#v${verse}`}
+                    aria-label={`Verse ${verse}`}
+                    className="block h-6 min-w-6 rounded-sm text-center text-xs font-semibold tabular-nums text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
+                  >
+                    {verse}
+                  </a>
+                  {/* The mark sits in the layout's existing 12px gap, so a
+                      marked verse and an unmarked one share the same box. */}
+                  {aivStatus === 'ok' ? (
+                    <VerseVerificationMarker
+                      state={verificationByVerse.get(verse) ?? 'no-report'}
+                    />
+                  ) : null}
+                </div>
                 <div className="min-w-0 flex-1 space-y-2">
                   {english ? (
                     <p lang="en" className="text-[15px] leading-relaxed text-foreground">

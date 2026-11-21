@@ -25,6 +25,27 @@ import { cacheBookName } from '@/lib/bible/passage-route'
 import { localeForCacheKey } from '@/lib/i18n'
 
 /**
+ * The four grades a stored verification ledger can carry.
+ *
+ * Kept as a closed union here, rather than importing the ledger module into the
+ * cache read, so the chapter page can carry the grade without carrying the
+ * whole ledger payload. Anything else stored in the column is treated as no
+ * report: an unrecognised grade must never be promoted to a claim.
+ */
+export type CachedVerificationGrade =
+  | 'verified'
+  | 'partially_verified'
+  | 'unverified'
+  | 'contradicted'
+
+const VERIFICATION_GRADES: ReadonlySet<string> = new Set<CachedVerificationGrade>([
+  'verified',
+  'partially_verified',
+  'unverified',
+  'contradicted',
+])
+
+/**
  * The cached AIV line for one verse.
  *
  * `insights`, `wordStudies` and `verification` are populated only when the
@@ -40,6 +61,12 @@ export interface CachedChapterVerse {
   wordStudies?: unknown[]
   /** The stored `metadata.verification.ledger`, when the row carries one. */
   verification?: Record<string, unknown> | null
+  /**
+   * The ledger's grade, narrowed to the four values this build understands.
+   * Absent means the row carries no usable report, which the page states as
+   * "no report" rather than as a clean or a failed check.
+   */
+  verificationGrade?: CachedVerificationGrade
 }
 
 /** Whether the cache could be read at all, as distinct from a missing row. */
@@ -221,6 +248,22 @@ function storedVerification(row: CachedRow): Record<string, unknown> | null {
 }
 
 /**
+ * The stored ledger's grade, or null when there is no usable report.
+ *
+ * The chapter page needs one word per verse, not the ledger body: the grade is
+ * what says whether the prose was checked, partly checked, contradicted, or
+ * never checked at all. A value outside the four known grades is discarded
+ * rather than rendered — a stored typo must not become a stronger claim than
+ * the row can support.
+ */
+function storedVerificationGrade(row: CachedRow): CachedVerificationGrade | null {
+  const grade = asRecord(storedVerification(row)).grade
+  return typeof grade === 'string' && VERIFICATION_GRADES.has(grade)
+    ? (grade as CachedVerificationGrade)
+    : null
+}
+
+/**
  * Fold the cache's rows to one rendering per requested verse.
  *
  * Pure and exported so the selection rules can be tested without a database:
@@ -242,7 +285,14 @@ export function foldCachedRows(
   return {
     verses: [...best.entries()]
       .sort((left, right) => left[0] - right[0])
-      .map(([verse, entry]) => ({ verse, text: entry.text })),
+      .map(([verse, entry]) => {
+        const verificationGrade = storedVerificationGrade(entry.row)
+        return {
+          verse,
+          text: entry.text,
+          ...(verificationGrade ? { verificationGrade } : {}),
+        }
+      }),
     withheld,
   }
 }
