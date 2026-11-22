@@ -121,6 +121,10 @@ export function buildRows(work: WorkDefinition, parsed: ParsedVolume): Historica
   // filename. Everything else keeps the URL-derived value.
   const ccelId = parsed.source.ccelId ?? deriveCcelId(parsed.source)
 
+  if (parsed.sections && parsed.sections.length > 0) {
+    return buildSectionRows(work, parsed, tags, ccelId)
+  }
+
   const rows = parsed.chunks.map((chunk) => {
     const locator = chunkLocator(chunk.index)
     const row: HistoricalTextRow = {
@@ -167,6 +171,81 @@ export function buildRows(work: WorkDefinition, parsed: ParsedVolume): Historica
 
   if (rows.length === 0) {
     throw new ParseError('no_chunks', `no rows produced for ${work.title}`)
+  }
+
+  const keys = rows.map((row) => row.import_key)
+  if (new Set(keys).size !== keys.length) {
+    throw new ImportError(
+      'duplicate_keys',
+      `internal error: generated duplicate import_key values for ${work.author} - ${work.title}`,
+    )
+  }
+
+  return rows
+}
+
+/**
+ * One row per source-supplied section (chapter, homily, sermon part).
+ *
+ * The source's own heading is kept at the top of `full_text` rather than in a
+ * new column: the table's unique key is already (author, work_title,
+ * book_number, chapter_number, section_number), and a reader opening a section
+ * should see exactly the heading CCEL prints above it. The excerpt and hash are
+ * over the same stored text, so re-running the importer is idempotent.
+ */
+function buildSectionRows(
+  work: WorkDefinition,
+  parsed: ParsedVolume,
+  tags: string[],
+  ccelId: string | null,
+): HistoricalTextRow[] {
+  const sections = parsed.sections ?? []
+  const rows = sections.map((section) => {
+    const fullText = section.heading ? `${section.heading}\n\n${section.text}` : section.text
+    const row: HistoricalTextRow = {
+      author: work.author,
+      author_dates: work.authorDates || null,
+      work_title: work.title,
+      work_abbreviation: work.abbreviation ?? null,
+      book_number: section.bookNumber,
+      chapter_number: section.chapterNumber,
+      section_number: section.sectionNumber,
+      century: work.century,
+      era: work.era,
+      language: 'english',
+      full_text: fullText,
+      excerpt: generateExcerpt(fullText),
+      source: parsed.source.kind,
+      source_url: parsed.source.url,
+      ccel_id: ccelId,
+      tags,
+      topics: inferTopics(fullText),
+      passage_references: extractPassageReferences(fullText),
+      source_edition: parsed.source.edition,
+      translator: parsed.translator,
+      retrieved_at: parsed.retrievedAt,
+      public_domain: work.publicDomain,
+      public_domain_rationale: work.publicDomainBasis,
+      content_sha256: contentHash(fullText),
+      source_locator: `${section.locator} ${charRangeLocator(section.charStart, section.charEnd)}`,
+      import_key: buildImportKey({
+        author: work.author,
+        workTitle: work.title,
+        sourceEdition: parsed.source.edition,
+        locator: section.locator,
+      }),
+    }
+
+    if (row.passage_references && row.passage_references.length === 0) {
+      row.passage_references = null
+    }
+
+    assertProvenance(row)
+    return row
+  })
+
+  if (rows.length === 0) {
+    throw new ParseError('no_chunks', `no section rows produced for ${work.title}`)
   }
 
   const keys = rows.map((row) => row.import_key)

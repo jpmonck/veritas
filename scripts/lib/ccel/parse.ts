@@ -11,11 +11,13 @@
 import * as cheerio from 'cheerio'
 
 import { CCEL_CATALOG, normalizeWorkId } from './catalog'
-import { contentHash } from './keys'
+import { contentHash, sectionLocator } from './keys'
+import { extractSections } from './sections'
 import {
   NOT_STATED_IN_SOURCE,
   ParseError,
   type Chunk,
+  type ParsedSection,
   type ParsedSourceMetadata,
   type ParsedVolume,
   type SourceCandidate,
@@ -1147,6 +1149,10 @@ export function parseVolume(input: ParseVolumeInput): ParsedVolume {
     throw new ParseError('empty_response', `empty response for ${source.url}`, { url: source.url })
   }
 
+  if (source.sections) {
+    return parseSectionVolume({ body, source, work, retrievedAt })
+  }
+
   let text: string
   let translatorFromSource: string | undefined
   let sourceMetadata: ParsedSourceMetadata = {}
@@ -1277,6 +1283,107 @@ export function parseVolume(input: ParseVolumeInput): ParsedVolume {
     volumeSha256: contentHash(text),
     retrievedAt,
     sourceMetadata,
+    warnings,
+  }
+}
+
+/**
+ * Parse a work that CCEL publishes only inside a larger volume.
+ *
+ * The downloaded document is a whole volume. The named extractor returns only
+ * the catalog work's slice plus the heading that slice states about itself. The
+ * ordinary identity and scope gates then run on THAT heading, not on the
+ * volume's `Title:` — which is exactly what a whole-volume title must fail. If
+ * the extractor cannot find its anchors it throws, so a changed source is a
+ * failed import rather than a truncated or misattributed one.
+ *
+ * The volume URL and the slice's character range are preserved as provenance on
+ * every row, so a reader can check the bytes against CCEL.
+ */
+function parseSectionVolume(input: ParseVolumeInput): ParsedVolume {
+  const { body, source, work, retrievedAt } = input
+  const spec = source.sections
+  if (!spec) {
+    throw new ParseError('section_extraction_failed', `no section specification for ${source.url}`, {
+      url: source.url,
+    })
+  }
+  if (source.kind !== 'ccel') {
+    throw new ParseError(
+      'section_extraction_failed',
+      `section extraction is only defined for CCEL plain-text volumes; ${source.url} is ${source.kind}`,
+      { url: source.url, kind: source.kind },
+    )
+  }
+
+  const warnings: string[] = []
+
+  // The volume header is provenance, never the stored text and never the
+  // identity claim: it names the whole volume (NPNF1-03, NPNF1-14, Deane's
+  // four-work Anselm, Edwards' Select Sermons), which is exactly why the
+  // ordinary importer refused it.
+  const volumeIdentity = readCcelTextIdentity(body)
+  if (volumeIdentity.statedTitle) warnings.push(`source volume title: ${volumeIdentity.statedTitle}`)
+  if (volumeIdentity.statedAuthor) warnings.push(`source volume creator: ${volumeIdentity.statedAuthor}`)
+
+  const extracted = stripCcelTextWrapper(body)
+  if (extracted.headerFound) {
+    warnings.push(`stripped ${extracted.headerChars} chars of CCEL bibliographic header before section extraction`)
+  } else {
+    warnings.push(`${source.url}: no CCEL bibliographic header block found; sections are read from the text as downloaded`)
+  }
+
+  const normalized = normalizeWhitespace(extracted.body)
+  const extraction = extractSections(spec.extractor, normalized)
+
+  // The slice must prove it is this work. The title is the volume's own heading
+  // for this work; the author is the name that work's front matter gives,
+  // normalized to the catalog spelling (the volume's `Creator(s)` often names
+  // only the series editor). A wrong volume still fails before this point
+  // because the extractor's anchors are absent. The volume `Title:` — which
+  // names every work in the volume and is why the ordinary path refused it — is
+  // never the claim.
+  const evidence: HtmlIdentityEvidence = {
+    authorText: extraction.authorEvidence,
+    titleText: extraction.sliceTitle,
+    titleClaim: extraction.sliceTitle,
+    statedAuthor: extraction.authorEvidence,
+    statedTitle: extraction.sliceTitle,
+    titlePageExcerpt: extraction.sliceTitle,
+  }
+  warnings.push(...assertIdentityEvidence(work, source, evidence, 'ccel-text'))
+
+  const sectionText = extraction.sections.map((section) => section.text).join('\n\n')
+  const floor = work.minExpectedChars
+  if (sectionText.length < floor) {
+    throw new ParseError(
+      'text_too_short',
+      `parsed ${sectionText.length} chars for the "${extraction.sliceTitle}" slice of ${source.url}; floor is ${floor}. ` +
+        'Refusing to store an incomplete text',
+      { url: source.url, parsedChars: sectionText.length, floor, sliceTitle: extraction.sliceTitle },
+    )
+  }
+
+  const sections: ParsedSection[] = extraction.sections.map((section) => ({
+    ...section,
+    locator: sectionLocator(section.bookNumber, section.chapterNumber, section.sectionNumber),
+  }))
+
+  if (sections.length === 0) {
+    throw new ParseError('no_chunks', `no sections produced for "${work.title}" from ${source.url}`, { url: source.url })
+  }
+
+  const translator = (source.translator ?? NOT_STATED_IN_SOURCE).trim() || NOT_STATED_IN_SOURCE
+
+  return {
+    source,
+    text: sectionText,
+    sections,
+    chunks: [],
+    translator,
+    volumeSha256: contentHash(sectionText),
+    retrievedAt,
+    sourceMetadata: { title: extraction.sliceTitle, author: extraction.authorEvidence },
     warnings,
   }
 }

@@ -56,16 +56,30 @@ describe('catalog URL validation (2026-10-26)', () => {
     }
   })
 
-  it('disables works whose every remaining source was proven unusable', () => {
-    const disabledTitles = selectImportableWorks().disabled.map((entry) => entry.work.title)
+  it('enables the four volume-only works through their section extractors (2026-11-22)', () => {
+    const selection = selectImportableWorks()
+    const enabledTitles = new Set(selection.enabled.map((entry) => entry.title))
     for (const title of [
       'On the Trinity',
       'Homilies on John',
       'Proslogion',
       'Sinners in the Hands of an Angry God',
     ]) {
-      expect(disabledTitles).toContain(title)
+      expect(enabledTitles.has(title), `${title} should now be importable`).toBe(true)
     }
+
+    const trinity = selection.enabled.find((entry) => entry.title === 'On the Trinity')
+    expect(trinity?.sources[0]).toMatchObject({
+      url: 'https://www.ccel.org/ccel/s/schaff/npnf103/cache/npnf103.txt',
+      sections: { extractor: 'npnf103-trinity' },
+    })
+    expect(trinity?.sources[0].disabledReason).toBeUndefined()
+
+    const anselm = selection.enabled.find((entry) => entry.title === 'Proslogion')
+    expect(anselm?.sources[0]).toMatchObject({
+      url: 'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
+      sections: { extractor: 'anselm-proslogion' },
+    })
   })
 
   it('enables Grace Abounding now that a standalone #654 was verified (2026-10-27)', () => {

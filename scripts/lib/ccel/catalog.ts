@@ -12,7 +12,7 @@
  * silently skipped.
  */
 
-import type { SourceCandidate, WorkDefinition, Era } from './types'
+import type { SectionExtractorId, SourceCandidate, WorkDefinition, Era } from './types'
 
 interface WorkSeed {
   author: string
@@ -69,6 +69,21 @@ function ccelText(path: string, url: string, disabledReason?: string): SourceCan
     ccelId: canonicalPath.split('/').filter(Boolean).pop(),
     disabledReason,
   }
+}
+
+/**
+ * A CCEL plain-text download that is a whole volume containing this work beside
+ * others. The named extractor slices the volume and the importer stores one row
+ * per chapter/homily/sermon section. Recorded as a normal (enabled) source
+ * because the extractor fails closed when its anchors are absent.
+ */
+function ccelSectionedText(
+  path: string,
+  url: string,
+  extractor: SectionExtractorId,
+  translator?: string,
+): SourceCandidate {
+  return { ...ccelText(path, url), sections: { extractor }, translator }
 }
 
 function archive(url: string): SourceCandidate {
@@ -199,6 +214,16 @@ const SEEDS: WorkSeed[] = [
       ccel(
         'augustine/trinity',
         'HTTP 404 on 2026-10-26; the Augustine author page (read 2026-10-27) lists no standalone On the Trinity work. The only text is inside NPNF1-03, a multi-work volume; needs a section extractor or a volume-level entry',
+      ),
+      // NPNF1-03 ("On the Holy Trinity; Doctrinal Treatises; Moral Treatises")
+      // is the only edition CCEL publishes. Fetched 2026-11-22: the work's own
+      // title block and its 15 book headings are intact, and the next work
+      // ("The Enchiridion") gives a hard end boundary.
+      ccelSectionedText(
+        'schaff/npnf103',
+        'https://www.ccel.org/ccel/s/schaff/npnf103/cache/npnf103.txt',
+        'npnf103-trinity',
+        'Rev. Arthur West Haddan, B.D. (revised by Rev. Prof. W. G. T. Shedd)',
       ),
     ],
   },
@@ -349,6 +374,16 @@ const SEEDS: WorkSeed[] = [
         'https://www.ccel.org/ccel/s/schaff/npnf114/cache/npnf114.txt',
         'Whole NPNF1-14 volume (Homilies on John and Homilies on Hebrews). Gutenberg and the CCEL Chrysostom author page (read 2026-10-27) list no standalone Homilies on John; needs a section extractor or a volume-level entry',
       ),
+      // The same NPNF1-14 download, but sliced at the volume's own second-work
+      // heading so the 34 Hebrews homilies are never stored under John. Fetched
+      // 2026-11-22: 88 "Homily I."…"Homily LXXXVIII." headings precede that
+      // boundary.
+      ccelSectionedText(
+        'schaff/npnf114',
+        'https://www.ccel.org/ccel/s/schaff/npnf114/cache/npnf114.txt',
+        'npnf114-john',
+        'Rev. G. T. Stupart, M.A. (carried through the press by Rev. J. G. Hickley, B.D.)',
+      ),
     ],
   },
 
@@ -373,6 +408,14 @@ const SEEDS: WorkSeed[] = [
         'anselm/basic_works',
         'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
         'Four-work collection (590,630 chars), not Proslogion alone. Gutenberg searches and the CCEL Anselm author page (read 2026-10-27) list only Devotions, Meditations and this collection; no standalone Proslogion exists on either host',
+      ),
+      // The same Deane download, sliced from "ANSELM'S PROSLOGIUM" to
+      // "ANSELM'S MONOLOGIUM". Fetched 2026-11-22: Preface + 26 chapters intact.
+      ccelSectionedText(
+        'anselm/basic_works',
+        'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
+        'anselm-proslogion',
+        'Sidney Norton Deane, B.A.',
       ),
     ],
   },
@@ -422,6 +465,15 @@ const SEEDS: WorkSeed[] = [
       gutenberg(
         37799,
         'HTTP 404 on 2026-10-26; the only Gutenberg hit on 2026-10-27 is #34632 "Selected Sermons of Jonathan Edwards", a multi-sermon collection, and the CCEL Edwards author page lists no standalone edition',
+      ),
+      // CCEL "Select Sermons" (11 sermons). Fetched 2026-11-22: the sermon's
+      // own body heading (with the Enfield, Connecticut line) and its
+      // "Application" heading are distinct, and the next sermon gives a hard
+      // end boundary.
+      ccelSectionedText(
+        'edwards/sermons',
+        'https://www.ccel.org/ccel/e/edwards/sermons/cache/sermons.txt',
+        'edwards-sinners',
       ),
     ],
   },

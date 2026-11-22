@@ -397,7 +397,9 @@ const KNOWN_WORK_INFO_PAGES = [
 ]
 
 /** Whole-work plain-text downloads, each taken from its work-info page's own
- * "Unicode Text (utf-8)" link and fetched on 2026-10-26. */
+ * "Unicode Text (utf-8)" link and fetched on 2026-10-26. The last four are
+ * whole-VOLUME downloads enabled on 2026-11-22 through a named section
+ * extractor (`sections`), not as standalone works. */
 const VERIFIED_CCEL_TEXT_PAGES = [
   'https://www.ccel.org/ccel/a/augustine/doctrine/cache/doctrine.txt',
   'https://www.ccel.org/ccel/a/augustine/enchiridion/cache/enchiridion.txt',
@@ -408,6 +410,10 @@ const VERIFIED_CCEL_TEXT_PAGES = [
   'https://www.ccel.org/ccel/l/luther/tabletalk/cache/tabletalk.txt',
   'https://www.ccel.org/ccel/l/luther/galatians/cache/galatians.txt',
   'https://www.ccel.org/ccel/a/athanasius/incarnation/cache/incarnation.txt',
+  'https://www.ccel.org/ccel/s/schaff/npnf103/cache/npnf103.txt',
+  'https://www.ccel.org/ccel/s/schaff/npnf114/cache/npnf114.txt',
+  'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
+  'https://www.ccel.org/ccel/e/edwards/sermons/cache/sermons.txt',
 ]
 
 describe('catalog: no enabled CCEL source is a work-info landing page', () => {
@@ -441,12 +447,22 @@ describe('catalog: no enabled CCEL source is a work-info landing page', () => {
     }
   })
 
-  it('keeps the combined volumes disabled with the scope in the reason', () => {
+  it('keeps the whole-volume CCEL sources disabled, but enables the same download through a section extractor', () => {
     for (const title of ['Homilies on John', 'Proslogion']) {
       const work = CCEL_CATALOG.find((entry) => entry.title === title)
       expect(work, title).toBeDefined()
-      for (const source of work?.sources ?? []) {
-        if (source.kind !== 'ccel') continue
+
+      const sectioned = (work?.sources ?? []).filter((source) => source.sections)
+      expect(sectioned.length, `${title} should have a sectioned source`).toBeGreaterThan(0)
+      for (const source of sectioned) {
+        expect(source.disabledReason, `${title} ${source.url}`).toBeUndefined()
+      }
+
+      // The plain whole-volume source (same URL, no extractor) stays disabled:
+      // without the extractor it would attribute the other works to this one.
+      const unsectioned = (work?.sources ?? []).filter((source) => source.kind === 'ccel' && !source.sections)
+      expect(unsectioned.length, `${title} should still record the refused volume`).toBeGreaterThan(0)
+      for (const source of unsectioned) {
         expect(source.disabledReason, `${title} ${source.url}`).toBeTruthy()
       }
     }

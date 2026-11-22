@@ -187,6 +187,15 @@ mismatch. Two practical consequences when adding a work:
   whose title block claims a single work while the body appends another; that
   remains a human review step when adding a source.
 
+  **Volume-only works.** When the host publishes a work only inside a volume,
+  set `sections: { extractor: '<id>' }` on the `SourceCandidate` and add a named
+  extractor to `scripts/lib/ccel/sections.ts`. The extractor must find the
+  volume's own start and end headings, emit every section, and fail closed if an
+  anchor or expected count is missing. In this mode the identity/scope gates read
+  the slice's own heading, not the volume `Title:`; the raw whole-volume source
+  stays in the catalog with its `disabledReason`. See
+  `docs/audits/2026-11-22-ccel-section-extractors.md`.
+
 ## Troubleshooting
 
 ### "Failed to fetch"

@@ -289,10 +289,13 @@ ${BODY}
 })
 
 /**
- * The live gate for "does not reject the nine enabled sources": the `Title:`
- * block of every enabled CCEL plain-text download, read from ccel.org on
- * 2026-10-27, must pass. The batch dry-run exercises the same strings against
- * the real downloads; this keeps the regression visible offline.
+ * The live gate for "does not reject the enabled sources": the `Title:` block of
+ * every enabled standalone CCEL plain-text download, read from ccel.org on
+ * 2026-10-27, must pass. For the four 2026-11-22 sectioned volumes the title
+ * below is the SLICE's own heading (what the identity gate reads), not the
+ * volume's `Title:` — the whole-volume title must keep failing. The batch
+ * dry-run exercises the real downloads; this keeps the regression visible
+ * offline.
  */
 describe('scope guard: every enabled CCEL plain-text title passes', () => {
   const ENABLED_TITLES: Array<{
@@ -309,6 +312,11 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
     { workTitle: 'Table Talk', title: 'Table Talk', creators: 'Luther, Martin (1483-1546); WILLIAM HAZLITT, Esq.' },
     { workTitle: 'Commentary on Galatians', title: "A Commentary on St. Paul's Epistle to the Galatians", creators: 'Luther, Martin (1483-1546)' },
     { workTitle: 'On the Incarnation', title: 'On the Incarnation of the Word', creators: 'Athanasius, St. Archbishop of Alexandria (c.296-c.373)' },
+    // Sectioned volumes (2026-11-22): the slice heading, not the volume title.
+    { workTitle: 'On the Trinity', title: 'On the Trinity', creators: 'Aurelius Augustinus (Augustine of Hippo)' },
+    { workTitle: 'Homilies on John', title: 'Homilies on the Gospel of St. John', creators: 'St. John Chrysostom, Archbishop of Constantinople' },
+    { workTitle: 'Proslogion', title: "Anselm's Proslogion, or Discourse on the Existence of God", creators: 'Anselm, Archbishop of Canterbury' },
+    { workTitle: 'Sinners in the Hands of an Angry God', title: 'Sinners in the Hands of an Angry God', creators: 'Jonathan Edwards' },
   ]
 
   it('covers every enabled CCEL plain-text download', () => {

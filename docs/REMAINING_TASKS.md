@@ -280,9 +280,9 @@ was the classifier: it previously labelled *any* unlinked row as a bound-morphem
 case, which would have excused a genuinely missing whole word. Only a real clitic
 chain earns that cause now; everything else is `unknown`, which the audit fails on.
 
-### 3. CCEL historical texts 🟢 (imported 2026-10-27)
+### 3. CCEL historical texts 🟢 (imported 2026-10-27; four volume-only works added 2026-11-22)
 The importer is rewritten (idempotent `import_key`, provenance on every row,
-fail-closed parsing, resume, dry-run). **13 works are importable**; before
+fail-closed parsing, resume, dry-run). **17 works are importable**; before
 2026-10-26 the catalog advertised 17 while only 5 URLs served real text — the
 rest were "Work info" landing pages, dead links, or (for three Gutenberg IDs)
 an entirely different book. The importer now refuses all three classes instead
@@ -291,8 +291,10 @@ of storing them.
 Identity is paired with a scope check (`source_scope_mismatch`): a document that
 passes identity but whose own title declares a different catalog work, a series
 volume or a list of works is rejected. The combined Confessions+Enchiridion
-volume, NPNF1-14 and Anselm's four-work collection can therefore no longer be
-stored under a single work even if their `disabledReason` is removed.
+volume and the raw NPNF/Anselm volumes stay refused as *whole-work* sources; the
+four volume-only works below are enabled only through a **named section
+extractor** (`SourceCandidate.sections`), which reads the slice's own heading and
+fails closed when its anchors are absent.
 
 Measured on 2026-10-27: `npm run import:ccel -- --batch --dry-run` passed 13/13
 works (exit 0) and the real `npm run import:ccel -- --batch --no-resume` wrote
@@ -303,15 +305,26 @@ Abounding is the newly resolved work (Gutenberg #654, 16 rows). Run
 fresh environment first. See `docs/guides/CCEL_IMPORT_GUIDE.md`. Do not run
 `scripts/cleanup-duplicate-historical-texts.ts`.
 
-Still unresolved, each disabled with the exact finding in `disabledReason` (all
-four need a section extractor or a volume-level catalog entry, not a URL guess):
+**Resolved 2026-11-22 — the four volume-only works now import.** Each download
+was re-fetched and its structure read; a different URL was never the fix, and
+none was guessed. 354 rows were added (1,457 → 1,811):
 
-- **On the Trinity** — no standalone edition on Project Gutenberg (searches) or
-  CCEL (author page read 2026-10-27); the text exists only inside NPNF1-03.
-- **Homilies on John** — only NPNF1-14, which contains Homilies on Hebrews too.
-- **Proslogion** — only CCEL's four-work Anselm `basic_works` collection.
-- **Sinners in the Hands of an Angry God** — the only Gutenberg hit is #34632
-  "Selected Sermons of Jonathan Edwards"; CCEL lists no standalone edition.
+| Work | Source volume (fetched 2026-11-22) | Slice | Rows |
+|---|---|---|---:|
+| On the Trinity (Augustine) | `ccel.org/ccel/s/schaff/npnf103/cache/npnf103.txt` | 15 books, 222 chapters + 15 book arguments | 237 |
+| Homilies on John (Chrysostom) | `ccel.org/ccel/s/schaff/npnf114/cache/npnf114.txt` | 88 homilies, ending at the Hebrews volume heading | 88 |
+| Proslogion (Anselm) | `ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt` | Preface + 26 chapters, ending at the Monologium | 27 |
+| Sinners in the Hands of an Angry God (Edwards) | `ccel.org/ccel/e/edwards/sermons/cache/sermons.txt` | Sermon + Application, ending at the next sermon | 2 |
+
+The extractors live in `scripts/lib/ccel/sections.ts`; the parser uses the slice
+heading for the identity/scope gates and stores one row per section with a
+`book:01 chapter:000 section:00` locator (zero-padded). The public reader is
+`/scholar/historical-texts` (work index at
+`/scholar/historical-texts/<author>/<work>`, section pages one level deeper).
+The table's raw count is 1,811; the reader counts **1,712 provenance rows**,
+excluding 99 pre-provenance duplicates (`import_key is null`) so no work is
+listed twice, and it pages past the 1,000-row PostgREST cap (Summa Theologica
+has 819 parts). See `docs/audits/2026-11-22-ccel-section-extractors.md`.
 
 Confessions itself imports from Gutenberg #3296; its two CCEL URLs stay
 disabled because they are the combined volume.
@@ -853,10 +866,25 @@ migration. Fix the default privileges once, plus a policy template.
 - `hebrew_occurrence_morphemes` retains `REFERENCES`/`TRIGGER`/`MAINTAIN` grants
   for `anon`/`authenticated`. They cannot write a row, but it is untidy.
 
-### P2 - four CCEL works still need a section extractor
+### P2 - four CCEL works still need a section extractor — RESOLVED 2026-11-22
 On the Trinity (NPNF1-03), Homilies on John (NPNF1-14), Proslogion (Anselm's
-four-work collection), Sinners in the Hands of an Angry God. Each is disabled
-with the exact finding recorded; none can be solved by a URL guess.
+four-work collection) and Sinners in the Hands of an Angry God (Select Sermons)
+were imported-but-disabled because each source is a whole volume. The fix was
+not a URL: each volume's own headings give a clean slice, so a named section
+extractor now reads the work out of the volume, fails closed when an anchor is
+missing, and the slice's heading — not the volume's title — is what the identity
+and scope gates check.
+
+Imported 2026-11-22: 237 + 88 + 27 + 2 = **354 rows**, `historical_texts`
+1,457 → **1,811** raw rows (**1,712** provenance rows; 99 earlier duplicates have
+no `import_key` and are excluded by the reader). Idempotent (`import_key`
+re-upsert changed no counts) and verified in the DB (no NULL keys or section
+numbers, one row per section). The public reader is
+`/scholar/historical-texts`; every section page renders the actual source text
+with previous/next navigation and the CCEL URL. The 1,000-row PostgREST cap was
+found and fixed by paging, so the library reports all 17 works and 1,712
+sections (Summa Theologica alone is 819 parts). Evidence and per-work counts:
+`docs/audits/2026-11-22-ccel-section-extractors.md`.
 
 ### P3 - browser verification
 Phase-2 lexicon rendering and the voice-capture upload path are covered by

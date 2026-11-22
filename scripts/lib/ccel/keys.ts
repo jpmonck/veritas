@@ -39,6 +39,26 @@ export function charRangeLocator(charStart: number, charEnd: number): string {
   return `chars:${charStart}-${charEnd}`
 }
 
+/**
+ * Locator for a source-supplied section (book/chapter/homily/sermon part).
+ *
+ * Zero-padded so a lexicographic sort of locators matches the reading order.
+ * This is a different locator space from `chunk:NNNN`: a sectioned volume is
+ * not chunked, so the same edition can never emit both kinds of key.
+ */
+export function sectionLocator(bookNumber: number, chapterNumber: number, sectionNumber: number): string {
+  for (const [label, value] of [
+    ['bookNumber', bookNumber],
+    ['chapterNumber', chapterNumber],
+    ['sectionNumber', sectionNumber],
+  ] as const) {
+    if (!Number.isInteger(value) || value < 0) {
+      throw new Error(`sectionLocator expects a non-negative integer ${label}, got ${String(value)}`)
+    }
+  }
+  return `book:${String(bookNumber).padStart(2, '0')} chapter:${String(chapterNumber).padStart(3, '0')} section:${String(sectionNumber).padStart(2, '0')}`
+}
+
 export function normalizeKeyPart(value: string): string {
   return value.normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase()
 }

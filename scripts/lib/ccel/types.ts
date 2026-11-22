@@ -16,6 +16,19 @@ export type SourceKind = 'gutenberg' | 'ccel' | 'internet-archive' | 'file'
 
 export const NOT_STATED_IN_SOURCE = 'not stated in source'
 
+/**
+ * Named extractors for works that CCEL publishes only inside a larger volume.
+ *
+ * A URL guess cannot solve these: the download really is the whole volume. The
+ * extractor names the slice inside that volume, so the stored rows are the one
+ * work and every row carries the volume URL as provenance.
+ */
+export type SectionExtractorId =
+  | 'npnf103-trinity'
+  | 'npnf114-john'
+  | 'anselm-proslogion'
+  | 'edwards-sinners'
+
 export interface SourceCandidate {
   kind: SourceKind
   url: string
@@ -33,8 +46,20 @@ export interface SourceCandidate {
    * column would record "doctrine.txt" instead of "doctrine".
    */
   ccelId?: string
+  /**
+   * Set only when the download is a whole volume that contains this work beside
+   * other works. The named extractor emits one row per chapter/homily/sermon
+   * section, and the slice's own heading — not the volume title — is what the
+   * identity and scope gates read. Never set this to bypass a wrong-work URL:
+   * the extractor must still find its anchors, or the import fails closed.
+   */
+  sections?: SectionSpec
   /** Set when this candidate must not be used (missing/bogus/unsupported URL). */
   disabledReason?: string
+}
+
+export interface SectionSpec {
+  extractor: SectionExtractorId
 }
 
 export interface WorkDefinition {
@@ -94,6 +119,11 @@ export interface ParsedVolume {
   source: SourceCandidate
   /** Normalized full text (without Gutenberg boilerplate/HTML chrome). */
   text: string
+  /**
+   * Present only in section mode. Empty otherwise: a sectioned volume is not
+   * chunked, because the source already supplies its own boundaries.
+   */
+  sections?: ParsedSection[]
   chunks: Chunk[]
   translator: string
   volumeSha256: string
@@ -105,6 +135,25 @@ export interface ParsedVolume {
   sourceMetadata: ParsedSourceMetadata
   /** Warnings that do not invalidate the volume but should be logged. */
   warnings: string[]
+}
+
+export interface ParsedSection {
+  /** 1-based book/treatise ordinal. Always 1 when the work has no books. */
+  bookNumber: number
+  /** 1-based chapter/homily/sermon-part ordinal; 0 for a book argument or preface. */
+  chapterNumber: number
+  /** 1-based part within a chapter; 0 when the source does not subdivide it. */
+  sectionNumber: number
+  /** The source's own heading for this section, e.g. "Chapter 3.--What ...". */
+  heading: string
+  /** Section body without the heading (the heading is stored separately). */
+  text: string
+  /** Offset (inclusive) into the normalized volume text. */
+  charStart: number
+  /** Offset (exclusive) into the normalized volume text. */
+  charEnd: number
+  /** Stable import-key locator, e.g. "book:01 chapter:03 section:00". */
+  locator: string
 }
 
 /**
@@ -160,6 +209,7 @@ export type ParseErrorCode =
   | 'text_too_short'
   | 'no_chunks'
   | 'missing_provenance'
+  | 'section_extraction_failed'
 
 export class ParseError extends Error {
   readonly code: ParseErrorCode
