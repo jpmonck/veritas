@@ -1,0 +1,171 @@
+# Scheduled public-surface check for the lexicon's materialised view.
+#
+# WHY THIS WORKFLOW EXISTS
+#
+# `public.lexicon_word_verses` is a materialised view over
+# `lexicon_corpus_tokens`. Nothing refreshes it automatically. `/lexicon/analysis`
+# reads the snapshot; `/lexicon/<strongs>` reads the live corpus. After a corpus
+# import that nobody refreshed, the same Strong's number answers two different
+# counts on two pages a reader can open side by side, and no error is raised.
+#
+# WHAT THIS RUNS, AND WHAT IT CANNOT
+#
+# The complete check compares all 375,541 view rows with a live aggregation of
+# the 441,652-token corpus. That needs SELECT on both relations, and the only
+# database credential this repository has in Actions
+# (`AUDIT_DATABASE_URL`, the SELECT-only `veritas_audit_ro` role) has no SELECT
+# on either. The service-role key is deliberately not used in scheduled jobs
+# (see database-integrity.yml), so the full check is not wired here.
+#
+# What DOES run unattended, with no secret, is a public-surface canary:
+# `/lexicon/analysis` publishes a concentration table whose Tokens and Verses
+# come from `lexicon_concentration_outliers` (the view), and every one of those
+# numbers has an entry page whose counters come from `lexicon_corpus_summary`
+# (the live corpus). The canary compares them. It is a sample — 15 Hebrew and 1
+# Greek number on 2026-11-22 — so it can catch drift it touches, and it can
+# never prove the view current. It fails if the table cannot be parsed at all,
+# so a layout change makes the guard blind loudly.
+#
+# The full check remains one command for a human with a credential that can
+# read; the audit document records the exact SQL and the credential gap:
+#
+#   docs/audits/2026-11-22-derived-view-freshness.md
+#   AUDIT_DATABASE_URL=... npm run check:view-freshness -- --scope=database
+#
+# NOT ON PUSH OR PULL REQUEST. A pull request has no business reading
+# production, and a per-PR run would race the Vercel deployment: the commit's
+# build may not be live for several minutes after GitHub reports the push.
+#
+# COST AND QUOTA
+#
+#   $0 model spend: the script never calls /api/translation/ai.
+#   0 durable quota: only GETs of two static-ish analysis pages and up to 16
+#   entry pages; no rate-limited API route is touched.
+#   read-only: one `refresh materialized view` is printed as the remedy, never
+#   executed here.
+#
+# REPORTING
+#
+# A failure opens (or comments on) a GitHub issue, matching the
+# chapter-smoke.yml pattern, so the drift is visible without anyone watching
+# the Actions tab.
+#
+# SECRETS
+#
+# No repository secret is read. The built-in GITHUB_TOKEN is used only for the
+# failure-issue step.
+
+name: Lexicon view freshness
+
+on:
+  schedule:
+    # Daily at 05:53 UTC: after the database-integrity run at 05:23 and the
+    # chapter smoke at 05:47, and off the hour so it does not queue behind the
+    # many jobs scheduled at :00. A daily cadence matches the risk: corpus
+    # imports are occasional, and this check is cheap.
+    - cron: '53 5 * * *'
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Deployment to read
+        required: false
+        default: https://www.veritasapp.au
+
+# Do not cancel a run that is already reading: the run that failed is the one
+# whose issue-comment step still has to execute.
+concurrency:
+  group: lexicon-view-freshness
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # Only for the open-or-comment-on-failure step.
+  issues: write
+
+env:
+  # Same pin as ci.yml, database-integrity.yml and chapter-smoke.yml.
+  NODE_VERSION: '20.19.6'
+  FRESHNESS_BASE_URL: ${{ github.event.inputs.base_url || 'https://www.veritasapp.au' }}
+
+jobs:
+  public-surfaces:
+    name: Published analysis vs live entries (scheduled, read-only)
+    runs-on: ubuntu-latest
+    # 18 sequential GETs; five minutes covers a cold function instance without
+    # letting a hung request occupy a runner.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # THE GATE THIS WORKFLOW EXISTS FOR. Exits non-zero when a number's
+      # Tokens/Verses on /lexicon/analysis (materialised view) disagree with
+      # the same number's entry page (live corpus), or when the analysis table
+      # cannot be read at all.
+      - name: Published analysis vs live entries
+        id: freshness
+        run: npm run check:view-freshness -- --scope=http --base-url "$FRESHNESS_BASE_URL"
+
+      - name: Open or update the stale-view issue
+        if: failure()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title='Lexicon derived-view staleness (scheduled)'
+          body=$(cat <<EOF
+          \`public.lexicon_word_verses\` is a materialised view over
+          \`lexicon_corpus_tokens\`, and nothing refreshes it automatically.
+
+          The daily check found that a Strong's number's Tokens/Verses on
+          \`/lexicon/analysis\` (read from the view) disagree with the same
+          number's entry page (read live), or that the analysis table could not
+          be read at all. A reader can see both numbers, so this is a visible
+          contradiction, not a logging detail.
+
+          - Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          - Deployment read: \`$FRESHNESS_BASE_URL\`
+          - Commit: \`$GITHUB_SHA\`
+          - Script: \`scripts/check-lexicon-view-freshness.ts\`
+
+          Remedy (the documented operation, not a schema change):
+
+          \`\`\`sql
+          refresh materialized view public.lexicon_word_verses;
+          \`\`\`
+
+          Then re-measure. Note that \`lib/seo/lexicon-related.ts\` caches
+          view-derived shared-verse rows for 24h under the
+          \`lexicon-relations\` tag, so an entry page's related block can lag a
+          refresh by up to a day.
+
+          For the complete comparison (all 375,541 rows, not just the numbers
+          the analysis page publishes), run:
+
+          \`\`\`
+          AUDIT_DATABASE_URL=... npm run check:view-freshness -- --scope=database
+          \`\`\`
+
+          The read-only audit role has no SELECT on either relation; see
+          \`docs/audits/2026-11-22-derived-view-freshness.md\` for the SQL and
+          the recorded credential gap.
+
+          This issue is opened once; later failures comment here. Close it when
+          the published analysis counts and the live entry counts agree again.
+          EOF
+          )
+          existing=$(gh issue list --state open --search '"Lexicon derived-view staleness" in:title' --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

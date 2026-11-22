@@ -52,6 +52,7 @@
     "tr:check": "tsx scripts/extract-textus-receptus.ts --check",
     "tr:load": "tsx scripts/load-textus-receptus.ts",
     "smoke:chapters": "tsx scripts/smoke-chapter-read.ts",
+    "check:view-freshness": "tsx scripts/check-lexicon-view-freshness.ts",
     "migrations:ledger-sql": "tsx scripts/reconcile-migration-ledger.ts --sql --out=migration-ledger.sql",
     "migrations:ledger-report": "tsx scripts/reconcile-migration-ledger.ts --report",
     "migrations:ledger-run": "tsx scripts/reconcile-migration-ledger.ts --run",

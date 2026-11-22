@@ -877,6 +877,26 @@ or the analysis endpoints keep serving the previous census while
 agree today: 441,652 tokens in both, and `lexicon_word_verses` sums to the same
 441,652 rows (375,541 word/verse groups).
 
+**Re-measured 2026-11-22: still current — no refresh was needed.** The view and
+a live aggregation of `lexicon_corpus_tokens` hold the same 375,541 rows and
+441,652 tokens, a row-level `EXCEPT` differs in **0** rows in either direction,
+and **0 of 14,064** Strong's numbers disagree on token or verse count. The risk
+is latent, not live. The check is now repeatable:
+
+- `npm run check:view-freshness -- --scope=database` — the complete comparison
+  in one READ ONLY statement (exit 1 on divergence, 2 when the credential
+  cannot read). Run it after any corpus import.
+- `.github/workflows/lexicon-view-freshness.yml` runs daily at 05:53 UTC with
+  no secret. It compares the **16 numbers** `/lexicon/analysis` publishes
+  (15 Hebrew, 1 Greek) against their entry pages. That is a canary, not proof:
+  it catches drift it touches and cannot see the rest. It fails if the table
+  cannot be parsed, so a layout change is blind loudly, never green.
+- The full check cannot run unattended today: `veritas_audit_ro` (the only
+  Actions database credential) has no SELECT on either relation, and the
+  service-role key is deliberately not in scheduled jobs. The one-line grant
+  that would change that, and the 24h `lexicon-relations` cache that outlives a
+  refresh, are recorded in `docs/audits/2026-11-22-derived-view-freshness.md`.
+
 Minimum support is mandatory and printed with every result: collocation pairs
 need n = 5 shared verses; the cluster vocabulary needs >= 30 tokens per number
 with pair support >= 2 shared verses; concentration outliers need >= 30 tokens
