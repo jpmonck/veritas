@@ -411,9 +411,16 @@ const VERIFIED_CCEL_TEXT_PAGES = [
   'https://www.ccel.org/ccel/l/luther/galatians/cache/galatians.txt',
   'https://www.ccel.org/ccel/a/athanasius/incarnation/cache/incarnation.txt',
   'https://www.ccel.org/ccel/s/schaff/npnf103/cache/npnf103.txt',
+  'https://www.ccel.org/ccel/s/schaff/npnf107/cache/npnf107.txt',
   'https://www.ccel.org/ccel/s/schaff/npnf114/cache/npnf114.txt',
+  'https://www.ccel.org/ccel/s/schaff/npnf208/cache/npnf208.txt',
+  'https://www.ccel.org/ccel/s/schaff/npnf212/cache/npnf212.txt',
   'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
   'https://www.ccel.org/ccel/e/edwards/sermons/cache/sermons.txt',
+  'https://www.ccel.org/ccel/b/boethius/consolation/cache/consolation.txt',
+  'https://www.ccel.org/ccel/b/bernard/loving_god/cache/loving_god.txt',
+  'https://www.ccel.org/ccel/b/boethius/trinity/cache/trinity.txt',
+  'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
 ]
 
 describe('catalog: no enabled CCEL source is a work-info landing page', () => {
@@ -434,7 +441,9 @@ describe('catalog: no enabled CCEL source is a work-info landing page', () => {
       .map((source) => source.url)
       .sort()
 
-    expect(enabledUrls).toEqual([...VERIFIED_CCEL_TEXT_PAGES].sort())
+    // A volume may now be enabled for two works through two distinct
+    // extractors, so compare the set of verified URLs, not the claim count.
+    expect([...new Set(enabledUrls)].sort()).toEqual([...VERIFIED_CCEL_TEXT_PAGES].sort())
   })
 
   it('records the CCEL work id, not the download filename, on every enabled text source', () => {

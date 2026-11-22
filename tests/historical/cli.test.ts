@@ -148,13 +148,22 @@ describe('runCli usage handling', () => {
 })
 
 describe('catalog validation', () => {
-  it('never assigns one source URL to two enabled works', () => {
+  it('never assigns the same slice of a source URL to two enabled works', () => {
     const selection = selectImportableWorks()
-    const urls = selection.enabled.flatMap((work) => work.sources.map((source) => source.url.toLowerCase()))
+    const claims = selection.enabled.flatMap((work) =>
+      work.sources.map((source) => `${source.url.toLowerCase()}::${source.sections?.extractor ?? 'whole'}`),
+    )
 
-    expect(new Set(urls).size).toBe(urls.length)
+    expect(new Set(claims).size).toBe(claims.length)
     expect(selection.enabled.length).toBeGreaterThan(0)
     expect(selection.enabled.length + selection.disabled.length).toBe(CCEL_CATALOG.length)
+
+    // A whole-volume claim is still single-owner: two works may share a
+    // download only when each names its own extractor.
+    const wholeVolume = selection.enabled.flatMap((work) =>
+      work.sources.filter((source) => !source.sections).map((source) => source.url.toLowerCase()),
+    )
+    expect(new Set(wholeVolume).size).toBe(wholeVolume.length)
   })
 
   it('drops the dead Gutenberg #18805 from Athanasius and refuses Anselm’s bogus reuse of it', () => {

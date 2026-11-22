@@ -25,9 +25,25 @@ export const NOT_STATED_IN_SOURCE = 'not stated in source'
  */
 export type SectionExtractorId =
   | 'npnf103-trinity'
+  | 'npnf107-tractates'
+  | 'npnf107-first-john'
   | 'npnf114-john'
+  | 'npnf208-spirit'
+  | 'npnf212-pastoral'
   | 'anselm-proslogion'
+  | 'anselm-cur-deus-homo'
+  | 'boethius-consolation'
+  | 'bernard-loving-god'
   | 'edwards-sinners'
+  | 'anselm-monologium'
+  | 'boethius-trinity'
+  | 'anf01-clement'
+  | 'anf01-barnabas'
+  | 'anf01-diognetus'
+  | 'anf01-justin-first-apology'
+  | 'anf01-justin-second-apology'
+  | 'anf01-justin-dialogue'
+  | 'anf01-irenaeus'
 
 export interface SourceCandidate {
   kind: SourceKind

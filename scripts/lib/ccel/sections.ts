@@ -133,8 +133,72 @@ function firstIndex(lines: Line[], pattern: RegExp, from = 0): number {
   return -1
 }
 
-function nextContentLine(lines: Line[], from: number): number {
+/**
+ * Line indexes that belong to CCEL's per-work navigation block (the ThML id
+ * tokens and `http://www.ccel.org/ccel/...html` URL printed between two rule
+ * lines just before the next work's title). A short work title such as
+ * "Against Heresies: Book III" appears *inside* that block, so a plain
+ * `firstIndex` would anchor on the breadcrumb instead of the real heading.
+ */
+function navigationSpans(lines: Line[]): Set<number> {
+  const marked = new Set<number>()
+  for (let i = 0; i < lines.length; i++) {
+    if (!/ccel\.org\/ccel\//.test(lines[i].text)) continue
+    let a = i - 1
+    while (a >= 0 && !RULE_LINE.test(lines[a].text)) a--
+    let b = i + 1
+    while (b < lines.length && !RULE_LINE.test(lines[b].text)) b++
+    for (let k = a + 1; k < b; k++) marked.add(k)
+  }
+  return marked
+}
+
+function firstHeading(lines: Line[], pattern: RegExp, from: number, nav: Set<number>): number {
   for (let i = Math.max(0, from); i < lines.length; i++) {
+    if (!nav.has(i) && pattern.test(lines[i].text)) return i
+  }
+  return -1
+}
+
+/**
+ * Ordinals taken from headings must run 1..n with no gap. A skipped heading
+ * means a section was silently lost, which is a failed extraction rather than
+ * a work with fewer chapters.
+ */
+function assertConsecutive(extractor: SectionExtractorId, label: string, values: number[]): void {
+  for (let i = 0; i < values.length; i++) {
+    if (values[i] !== i + 1) {
+      fail(extractor, `${label} are not consecutive: expected ${i + 1}, found ${values[i]}`, {
+        label,
+        expected: i + 1,
+        found: values[i],
+      })
+    }
+  }
+}
+
+/**
+ * CCEL's plain-text volumes print a navigation breadcrumb for the *next* work
+ * immediately before that work's title: two lines of lower-case ThML id tokens
+ * and a `http://www.ccel.org/ccel/...html` URL, then a rule. Without trimming it,
+ * the previous section's last chapter ends with the next work's metadata. This
+ * walks back from a work boundary over blanks, rules and that block, and returns
+ * the first line that is real text. A boundary with no such block is unchanged.
+ */
+function trimNavigationBlock(lines: Line[], boundary: number): number {
+  let i = boundary - 1
+  while (i >= 0 && lines[i].text.length === 0) i--
+  if (i < 0 || !RULE_LINE.test(lines[i].text)) return boundary
+  i--
+  let sawUrl = false
+  while (i >= 0 && !RULE_LINE.test(lines[i].text)) {
+    if (/ccel\.org\/ccel\//.test(lines[i].text)) sawUrl = true
+    i--
+  }
+  return sawUrl && i >= 0 ? i + 1 : boundary
+}
+
+function nextContentLine(lines: Line[], from: number): number {  for (let i = Math.max(0, from); i < lines.length; i++) {
     const text = lines[i].text
     if (text.length === 0 || RULE_LINE.test(text)) continue
     return i
@@ -481,11 +545,971 @@ const sinners: SectionExtractor = {
   },
 }
 
+/* ------------------------------------------------- Tractates on St. John */
+
+/**
+ * NPNF1-07 opens with Augustine's 124 Tractates on the Gospel of John. The
+ * slice starts at "Tractate I." and ends at the byline of the next work
+ * ("St. AUGUSTIN:" over the ten homilies on 1 John), so the homilies and
+ * Soliloquies later in the volume are never stored under this work.
+ */
+const tractatesOnJohn: SectionExtractor = {
+  sliceTitle: 'Lectures or Tractates on the Gospel According to St. John',
+  authorEvidence: 'St. Augustin (Augustine of Hippo)',
+  extract(text) {
+    const lines = toLines(text)
+
+    const start = firstIndex(lines, /^Tractate I\.$/)
+    if (start < 0) fail('npnf107-tractates', 'no "Tractate I." heading was found')
+
+    // The half-title immediately above the first tractate names the Gospel;
+    // without it a "Tractate I." elsewhere in the volume would be unattested.
+    const halfTitle = firstIndex(lines, /^lectures or tractates$/i)
+    const gospelTitle = firstIndex(lines, /^gospel according to st\. john\.$/i)
+    if (halfTitle < 0 || halfTitle > start) {
+      fail('npnf107-tractates', 'the "lectures or tractates" half-title was not found above the first tractate')
+    }
+    if (gospelTitle < 0 || gospelTitle > start) {
+      fail('npnf107-tractates', 'the "gospel according to st. john" half-title was not found above the first tractate')
+    }
+
+    const end = firstIndex(lines, /^St\. AUGUSTIN:$/, start + 1)
+    if (end < 0) fail('npnf107-tractates', 'the next work\'s byline was not found; the slice has no end boundary')
+    if (end <= start) fail('npnf107-tractates', 'the slice end precedes its start')
+
+    const tractates: Array<{ line: number; tractate: number; roman: string }> = []
+    for (let i = start; i < end; i++) {
+      const match = /^Tractate ([IVXLC]+)\.$/.exec(lines[i].text)
+      if (match) tractates.push({ line: i, tractate: romanToInt(match[1]), roman: match[1] })
+    }
+    if (tractates.length !== 124) {
+      fail('npnf107-tractates', `expected 124 tractates, found ${tractates.length}`, { tractates: tractates.length })
+    }
+    assertConsecutive('npnf107-tractates', 'tractates', tractates.map((entry) => entry.tractate))
+
+    return tractates.map((tractate, index) => {
+      const boundary = index + 1 < tractates.length ? tractates[index + 1].line : end
+      const body = bodyAfterHeading(text, lines, tractate.line, boundary)
+      if (!body) fail('npnf107-tractates', `Tractate ${tractate.roman} has no body before its next boundary`)
+      const span = sectionSpan(text, lines, tractate.line, boundary)
+      return {
+        bookNumber: 1,
+        chapterNumber: tractate.tractate,
+        sectionNumber: 0,
+        heading: `Tractate ${tractate.roman}`,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      }
+    })
+  },
+}
+
+/* ------------------------------------------------- Homilies on First John */
+
+/**
+ * The ten homilies on 1 John follow the Tractates in the same NPNF1-07 volume.
+ * The body half-title ("on the epistle of john" / "to the parthians") sits
+ * above "The Prologue.", which is why it — not the volume title page — is the
+ * start anchor. The slice ends at the Soliloquies byline.
+ */
+const homiliesOnFirstJohn: SectionExtractor = {
+  sliceTitle: 'Ten Homilies on the First Epistle of John',
+  authorEvidence: 'St. Augustin (Augustine of Hippo)',
+  extract(text) {
+    const lines = toLines(text)
+
+    const halfTitle = firstIndex(lines, /^on the epistle of john$/i)
+    if (halfTitle < 0) fail('npnf107-first-john', 'the "on the epistle of john" half-title was not found')
+    const parthians = firstIndex(lines, /^to the parthians\./i, halfTitle)
+    if (parthians < 0 || parthians > halfTitle + 8) {
+      fail('npnf107-first-john', 'the "to the parthians" line did not follow the half-title')
+    }
+
+    const prologue = firstIndex(lines, /^The Prologue\.$/, parthians)
+    if (prologue < 0) fail('npnf107-first-john', 'the "The Prologue." heading was not found')
+
+    const end = firstIndex(lines, /^St\. AUGUSTIN:$/, prologue + 1)
+    if (end < 0) fail('npnf107-first-john', 'the next work\'s byline was not found; the slice has no end boundary')
+    if (end <= prologue) fail('npnf107-first-john', 'the slice end precedes its start')
+
+    const homilies: Array<{ line: number; homily: number; roman: string }> = []
+    for (let i = prologue + 1; i < end; i++) {
+      const match = /^Homily ([IVXLC]+)\.$/.exec(lines[i].text)
+      if (match) homilies.push({ line: i, homily: romanToInt(match[1]), roman: match[1] })
+    }
+    if (homilies.length !== 10) {
+      fail('npnf107-first-john', `expected 10 homilies, found ${homilies.length}`, { homilies: homilies.length })
+    }
+    assertConsecutive('npnf107-first-john', 'homilies', homilies.map((entry) => entry.homily))
+
+    const sections: ExtractedSection[] = []
+
+    const prologueBody = bodyAfterHeading(text, lines, prologue, homilies[0].line)
+    if (!prologueBody) fail('npnf107-first-john', 'the Prologue has no body')
+    const prologueSpan = sectionSpan(text, lines, prologue, homilies[0].line)
+    sections.push({
+      bookNumber: 1,
+      chapterNumber: 0,
+      sectionNumber: 0,
+      heading: 'The Prologue',
+      text: prologueBody,
+      charStart: prologueSpan.start,
+      charEnd: prologueSpan.end,
+    })
+
+    for (let i = 0; i < homilies.length; i++) {
+      const homily = homilies[i]
+      const boundary = i + 1 < homilies.length ? homilies[i + 1].line : end
+      const body = bodyAfterHeading(text, lines, homily.line, boundary)
+      if (!body) fail('npnf107-first-john', `Homily ${homily.roman} has no body before its next boundary`)
+      const span = sectionSpan(text, lines, homily.line, boundary)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber: homily.homily,
+        sectionNumber: 0,
+        heading: `Homily ${homily.roman}`,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+    }
+
+    return sections
+  },
+}
+
+/* -------------------------------------------------------- On the Holy Spirit */
+
+/**
+ * NPNF2-08 ("Basil: Letters and Select Works") prints De Spiritu Sancto first,
+ * under its own Greek and English title block, before the Hexæmeron. The slice
+ * runs from that title to the Hexæmeron introduction; Preface + 30 chapters.
+ */
+const onTheHolySpirit: SectionExtractor = {
+  sliceTitle: 'The Book of Saint Basil on the Spirit',
+  authorEvidence: 'Saint Basil the Great, Archbishop of Cæsarea',
+  extract(text) {
+    const lines = toLines(text)
+
+    const start = firstIndex(lines, /^THE BOOK OF SAINT BASIL ON THE SPIRIT\.$/)
+    if (start < 0) fail('npnf208-spirit', 'the "THE BOOK OF SAINT BASIL ON THE SPIRIT." title was not found')
+
+    const latinTitle = firstIndex(lines, /^DE SPIRITU SANCTO\.$/, start)
+    if (latinTitle < 0 || latinTitle > start + 8) {
+      fail('npnf208-spirit', 'the "DE SPIRITU SANCTO." line did not follow the English title')
+    }
+
+    const preface = firstIndex(lines, /^Preface\.$/, start)
+    if (preface < 0) fail('npnf208-spirit', 'the Preface heading was not found')
+
+    const end = firstIndex(lines, /^Introduction to the Hex/, preface + 1)
+    if (end < 0) fail('npnf208-spirit', 'the Hexæmeron introduction was not found; the slice has no end boundary')
+    if (end <= preface) fail('npnf208-spirit', 'the slice end precedes its start')
+
+    const chapters: Array<{ line: number; chapter: number; roman: string }> = []
+    for (let i = preface; i < end; i++) {
+      const match = /^Chapter ([IVXLC]+)\.$/.exec(lines[i].text)
+      if (match) chapters.push({ line: i, chapter: romanToInt(match[1]), roman: match[1] })
+    }
+    if (chapters.length !== 30) {
+      fail('npnf208-spirit', `expected 30 chapters, found ${chapters.length}`, { chapters: chapters.length })
+    }
+    assertConsecutive('npnf208-spirit', 'chapters', chapters.map((entry) => entry.chapter))
+
+    const sections: ExtractedSection[] = []
+
+    const prefaceBody = bodyAfterHeading(text, lines, preface, chapters[0].line)
+    if (!prefaceBody) fail('npnf208-spirit', 'the Preface has no body')
+    const prefaceSpan = sectionSpan(text, lines, preface, chapters[0].line)
+    sections.push({
+      bookNumber: 1,
+      chapterNumber: 0,
+      sectionNumber: 0,
+      heading: 'Preface',
+      text: prefaceBody,
+      charStart: prefaceSpan.start,
+      charEnd: prefaceSpan.end,
+    })
+
+    for (let i = 0; i < chapters.length; i++) {
+      const chapter = chapters[i]
+      const boundary = i + 1 < chapters.length ? chapters[i + 1].line : end
+      const body = bodyAfterHeading(text, lines, chapter.line, boundary)
+      if (!body) fail('npnf208-spirit', `Chapter ${chapter.roman} has no body before its next boundary`)
+      const span = sectionSpan(text, lines, chapter.line, boundary)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber: chapter.chapter,
+        sectionNumber: 0,
+        heading: `Chapter ${chapter.roman}`,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+    }
+
+    return sections
+  },
+}
+
+/* ------------------------------------------------------- Pastoral Rule */
+
+/**
+ * NPNF2-12 prints the Pastoral Rule before Gregory's Register of Epistles. The
+ * work is divided into four parts, and only Parts I, II, III and IV themselves
+ * are headed; chapters restart in each part. Part II has no introduction (a
+ * one-line subtitle), Parts I and III do, and Part IV is a single discourse.
+ * Each part becomes a book so chapter numbers stay unambiguous.
+ */
+const pastoralRule: SectionExtractor = {
+  sliceTitle: 'The Book of Pastoral Rule',
+  authorEvidence: 'Saint Gregory the Great, Roman Pontiff',
+  extract(text) {
+    const lines = toLines(text)
+
+    const start = firstIndex(lines, /^The Book of Pastoral Rule$/)
+    if (start < 0) fail('npnf212-pastoral', 'the "The Book of Pastoral Rule" title was not found')
+
+    const attribution = firstIndex(lines, /^Saint Gregory the Great,$/, start)
+    if (attribution < 0 || attribution > start + 8) {
+      fail('npnf212-pastoral', 'the "Saint Gregory the Great," attribution did not follow the title')
+    }
+
+    const end = firstIndex(lines, /^Register of the Epistles of Saint Gregory the Great\.$/, start + 1)
+    if (end < 0) fail('npnf212-pastoral', 'the Register of Epistles was not found; the slice has no end boundary')
+    if (end <= start) fail('npnf212-pastoral', 'the slice end precedes its start')
+
+    const parts: Array<{ line: number; part: number; roman: string }> = []
+    for (let i = start; i < end; i++) {
+      const match = /^Part ([IVXLC]+)\.$/.exec(lines[i].text)
+      if (match) parts.push({ line: i, part: romanToInt(match[1]), roman: match[1] })
+    }
+    if (parts.length !== 4) {
+      fail('npnf212-pastoral', `expected 4 parts, found ${parts.length}`, { parts: parts.length })
+    }
+    assertConsecutive('npnf212-pastoral', 'parts', parts.map((entry) => entry.part))
+
+    // Chapter counts are part of the source's shape, not a guess. A missing
+    // chapter heading means the download is not the text this extractor was
+    // verified against.
+    const expectedChapters = [11, 11, 40, 0]
+    const sections: ExtractedSection[] = []
+
+    for (let p = 0; p < parts.length; p++) {
+      const part = parts[p]
+      const partEnd = p + 1 < parts.length ? parts[p + 1].line : end
+
+      const chapters: Array<{ line: number; chapter: number; roman: string }> = []
+      for (let i = part.line + 1; i < partEnd; i++) {
+        const match = /^Chapter ([IVXLC]+)\.$/.exec(lines[i].text)
+        if (match) chapters.push({ line: i, chapter: romanToInt(match[1]), roman: match[1] })
+      }
+      if (chapters.length !== expectedChapters[p]) {
+        fail('npnf212-pastoral', `Part ${part.roman} has ${chapters.length} chapters, expected ${expectedChapters[p]}`, {
+          part: part.roman,
+          chapters: chapters.length,
+        })
+      }
+      if (chapters.length > 0) {
+        assertConsecutive('npnf212-pastoral', `Part ${part.roman} chapters`, chapters.map((entry) => entry.chapter))
+      }
+
+      // The part's own opening (the address in Part I, the prologue in Part
+      // III, the whole discourse in Part IV) precedes its first chapter and is
+      // real text; it gets its own row rather than being dropped.
+      const firstChapter = chapters.length > 0 ? chapters[0].line : partEnd
+      const opening = bodyAfterHeading(text, lines, part.line, firstChapter)
+      if (opening) {
+        const span = sectionSpan(text, lines, part.line, firstChapter)
+        sections.push({
+          bookNumber: part.part,
+          chapterNumber: 0,
+          sectionNumber: 0,
+          heading: `Part ${part.roman}`,
+          text: opening,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+      }
+
+      for (let c = 0; c < chapters.length; c++) {
+        const chapter = chapters[c]
+        const boundary = c + 1 < chapters.length ? chapters[c + 1].line : partEnd
+        const body = bodyAfterHeading(text, lines, chapter.line, boundary)
+        if (!body) fail('npnf212-pastoral', `Part ${part.roman} Chapter ${chapter.roman} has no body`)
+        const span = sectionSpan(text, lines, chapter.line, boundary)
+        sections.push({
+          bookNumber: part.part,
+          chapterNumber: chapter.chapter,
+          sectionNumber: 0,
+          heading: `Chapter ${chapter.roman}`,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+      }
+    }
+
+    return sections
+  },
+}
+
+/* ----------------------------------------------------- Consolation of Philosophy */
+
+/**
+ * Cooper's 1902 translation (J. M. Dent) divides only into five books — the
+ * edition prints no chapter headings — so the five books are the sections. The
+ * generated ThML footer and reference index are excluded.
+ */
+const consolation: SectionExtractor = {
+  sliceTitle: 'The Consolation of Philosophy',
+  authorEvidence: 'Anicius Manlius Torquatus Severinus Boethius',
+  extract(text) {
+    const lines = toLines(text)
+
+    const start = firstIndex(lines, /^The Consolation of Philosophy$/)
+    if (start < 0) fail('boethius-consolation', 'the "The Consolation of Philosophy" title was not found')
+
+    const translatorLine = firstIndex(lines, /^Translated by W\. V\. Cooper$/, start)
+    if (translatorLine < 0 || translatorLine > start + 8) {
+      fail('boethius-consolation', 'the "Translated by W. V. Cooper" line did not follow the title')
+    }
+
+    const books: Array<{ line: number; book: number; roman: string }> = []
+    for (let i = start; i < lines.length; i++) {
+      const match = /^BOOK ([IVXLC]+)$/.exec(lines[i].text)
+      if (match) books.push({ line: i, book: romanToInt(match[1]), roman: match[1] })
+    }
+    if (books.length !== 5) {
+      fail('boethius-consolation', `expected 5 books, found ${books.length}`, { books: books.length })
+    }
+    assertConsecutive('boethius-consolation', 'books', books.map((entry) => entry.book))
+
+    const end = firstIndex(lines, /^Indexes$/, books[books.length - 1].line)
+    if (end < 0) fail('boethius-consolation', 'the Indexes heading was not found; the slice has no end boundary')
+
+    return books.map((book, index) => {
+      const boundary = index + 1 < books.length ? books[index + 1].line : end
+      const body = bodyAfterHeading(text, lines, book.line, boundary)
+      if (!body) fail('boethius-consolation', `Book ${book.roman} has no body before its next boundary`)
+      const span = sectionSpan(text, lines, book.line, boundary)
+      return {
+        bookNumber: 1,
+        chapterNumber: book.book,
+        sectionNumber: 0,
+        heading: `Book ${book.roman}`,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      }
+    })
+  },
+}
+
+/* ------------------------------------------------------------ On Loving God */
+
+/**
+ * CCEL's stand-alone "On Loving God" (source declares Public Domain) opens with
+ * the dedication to Cardinal Haimeric and runs to the generated Indexes block.
+ * The 15 chapters are the work's own headings.
+ */
+const lovingGod: SectionExtractor = {
+  sliceTitle: 'On Loving God',
+  authorEvidence: 'St. Bernard of Clairvaux',
+  extract(text) {
+    const lines = toLines(text)
+
+    const start = firstIndex(lines, /^ON LOVING GOD$/)
+    if (start < 0) fail('bernard-loving-god', 'the "ON LOVING GOD" title was not found')
+
+    const byline = firstIndex(lines, /^by St\. Bernard of Clairvaux$/i, start)
+    if (byline < 0 || byline > start + 8) {
+      fail('bernard-loving-god', 'the "by St. Bernard of Clairvaux" byline did not follow the title')
+    }
+
+    const dedication = firstIndex(lines, /^DEDICATION$/, start)
+    if (dedication < 0) fail('bernard-loving-god', 'the DEDICATION heading was not found')
+
+    const chapters: Array<{ line: number; chapter: number; roman: string }> = []
+    for (let i = dedication; i < lines.length; i++) {
+      const match = /^Chapter ([IVXLC]+)\.$/.exec(lines[i].text)
+      if (match) chapters.push({ line: i, chapter: romanToInt(match[1]), roman: match[1] })
+    }
+    if (chapters.length !== 15) {
+      fail('bernard-loving-god', `expected 15 chapters, found ${chapters.length}`, { chapters: chapters.length })
+    }
+    assertConsecutive('bernard-loving-god', 'chapters', chapters.map((entry) => entry.chapter))
+
+    // The scripture index follows the last chapter; it is a generated finding
+    // aid, not part of the treatise, so the slice ends there.
+    const end = firstIndex(lines, /^Indexes$/, chapters[chapters.length - 1].line)
+    if (end < 0) fail('bernard-loving-god', 'the Indexes heading was not found; the slice has no end boundary')
+
+    const sections: ExtractedSection[] = []
+
+    const dedicationBody = bodyAfterHeading(text, lines, dedication, chapters[0].line)
+    if (!dedicationBody) fail('bernard-loving-god', 'the Dedication has no body')
+    const dedicationSpan = sectionSpan(text, lines, dedication, chapters[0].line)
+    sections.push({
+      bookNumber: 1,
+      chapterNumber: 0,
+      sectionNumber: 0,
+      heading: 'Dedication',
+      text: dedicationBody,
+      charStart: dedicationSpan.start,
+      charEnd: dedicationSpan.end,
+    })
+
+    for (let i = 0; i < chapters.length; i++) {
+      const chapter = chapters[i]
+      const boundary = i + 1 < chapters.length ? chapters[i + 1].line : end
+      const body = bodyAfterHeading(text, lines, chapter.line, boundary)
+      if (!body) fail('bernard-loving-god', `Chapter ${chapter.roman} has no body before its next boundary`)
+      const span = sectionSpan(text, lines, chapter.line, boundary)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber: chapter.chapter,
+        sectionNumber: 0,
+        heading: `Chapter ${chapter.roman}`,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+    }
+
+    return sections
+  },
+}
+
+/* ------------------------------------------------------------ Cur Deus Homo */
+
+/**
+ * Deane's volume prints Cur Deus Homo after the Proslogion, Monologium and
+ * Gaunilon's appendix. Book I has 25 chapters; Book II has 22, but its chapter
+ * XVIII is printed in two parts ("(a)." and "(b.)").
+ *
+ * The reader addresses a section by book and chapter only (its route has no
+ * section ordinal and resolves one row per book/chapter), so the two printed
+ * parts are kept together in one Chapter XVIII row rather than creating a
+ * second row the library could list but never open. Both printed part headings
+ * stay in the text; nothing is dropped.
+ */
+const curDeusHomo: SectionExtractor = {
+  sliceTitle: "Anselm's Cur Deus Homo",
+  authorEvidence: 'Anselm, Archbishop of Canterbury',
+  extract(text) {
+    const lines = toLines(text)
+
+    const start = firstIndex(lines, /^ANSELM'S CUR DEUS HOMO\.$/)
+    if (start < 0) fail('anselm-cur-deus-homo', 'the "ANSELM\'S CUR DEUS HOMO." title was not found')
+
+    const end = firstIndex(lines, /^Indexes$/, start + 1)
+    if (end < 0) fail('anselm-cur-deus-homo', 'the Indexes heading was not found; the slice has no end boundary')
+
+    const preface = firstIndex(lines, /^PREFACE\.$/, start)
+    if (preface < 0 || preface >= end) fail('anselm-cur-deus-homo', 'the PREFACE heading was not found')
+
+    const books: Array<{ line: number; book: number; roman: string }> = []
+    for (let i = start; i < end; i++) {
+      const match = /^BOOK (FIRST|SECOND)\.$/.exec(lines[i].text)
+      if (match) books.push({ line: i, book: books.length + 1, roman: match[1] })
+    }
+    if (books.length !== 2) {
+      fail('anselm-cur-deus-homo', `expected 2 books, found ${books.length}`, { books: books.length })
+    }
+    assertConsecutive('anselm-cur-deus-homo', 'books', books.map((entry) => entry.book))
+
+    const expectedChapterHeadings = [25, 23]
+    const sections: ExtractedSection[] = []
+
+    const prefaceBody = bodyAfterHeading(text, lines, preface, books[0].line)
+    if (!prefaceBody) fail('anselm-cur-deus-homo', 'the Preface has no body')
+    const prefaceSpan = sectionSpan(text, lines, preface, books[0].line)
+    sections.push({
+      bookNumber: 1,
+      chapterNumber: 0,
+      sectionNumber: 0,
+      heading: 'Preface',
+      text: prefaceBody,
+      charStart: prefaceSpan.start,
+      charEnd: prefaceSpan.end,
+    })
+
+    for (let b = 0; b < books.length; b++) {
+      const book = books[b]
+      const bookNumber = book.book
+      const bookEnd = b + 1 < books.length ? books[b + 1].line : end
+
+      const chapters: Array<{ line: number; chapter: number; part: number; roman: string }> = []
+      for (let i = book.line + 1; i < bookEnd; i++) {
+        const split = /^CHAPTER ([IVXLC]+) \(([ab])\.?\)/.exec(lines[i].text)
+        if (split) {
+          chapters.push({ line: i, chapter: romanToInt(split[1]), part: split[2] === 'a' ? 1 : 2, roman: split[1] })
+          continue
+        }
+        const plain = /^CHAPTER ([IVXLC]+)\.?$/.exec(lines[i].text)
+        if (plain) chapters.push({ line: i, chapter: romanToInt(plain[1]), part: 0, roman: plain[1] })
+      }
+      if (chapters.length !== expectedChapterHeadings[b]) {
+        fail(
+          'anselm-cur-deus-homo',
+          `Book ${bookNumber} has ${chapters.length} chapter headings, expected ${expectedChapterHeadings[b]}`,
+          { book: bookNumber, chapters: chapters.length },
+        )
+      }
+
+      // Walk the ordinals so a missing or duplicated chapter heading fails the
+      // import instead of silently renumbering the work.
+      let next = 1
+      for (const chapter of chapters) {
+        if (chapter.part === 0) {
+          if (chapter.chapter !== next) {
+            fail('anselm-cur-deus-homo', `Book ${bookNumber} expects chapter ${next}, found ${chapter.roman}`)
+          }
+          next++
+          continue
+        }
+        if (chapter.chapter !== next) {
+          fail('anselm-cur-deus-homo', `Book ${bookNumber} part ${chapter.roman} does not belong to chapter ${next}`)
+        }
+        if (chapter.part === 2) next++
+      }
+      if (next - 1 !== new Set(chapters.map((chapter) => chapter.chapter)).size) {
+        fail('anselm-cur-deus-homo', `Book ${bookNumber} chapter sequence is not contiguous`)
+      }
+
+      for (let c = 0; c < chapters.length; c++) {
+        const chapter = chapters[c]
+        // The "(b.)" heading is the second half of the chapter already emitted.
+        if (chapter.part === 2) continue
+
+        let boundaryIndex = c + 1
+        const splitChapter = chapter.part === 1
+        if (splitChapter) {
+          const secondHalf = chapters[c + 1]
+          if (!secondHalf || secondHalf.part !== 2) {
+            fail('anselm-cur-deus-homo', `Chapter ${chapter.roman} is marked "(a)" but has no "(b)" half`)
+          }
+          boundaryIndex = c + 2
+        }
+        const boundary = boundaryIndex < chapters.length ? chapters[boundaryIndex].line : bookEnd
+
+        if (splitChapter) {
+          // Start at the printed heading so both "(a)." and "(b.)" stay in the
+          // stored text; the row's own heading names the chapter once.
+          const span = trimmedSpan(text, lines[chapter.line].start, lines[boundary - 1].end)
+          const body = cleanBody(text.slice(span.start, span.end))
+          if (!body) fail('anselm-cur-deus-homo', `Book ${bookNumber} chapter ${chapter.roman} has no body`)
+          sections.push({
+            bookNumber,
+            chapterNumber: chapter.chapter,
+            sectionNumber: 0,
+            heading: `Chapter ${chapter.roman}`,
+            text: body,
+            charStart: span.start,
+            charEnd: span.end,
+          })
+          continue
+        }
+
+        const body = bodyAfterHeading(text, lines, chapter.line, boundary)
+        if (!body) fail('anselm-cur-deus-homo', `Book ${bookNumber} chapter ${chapter.roman} has no body`)
+        const span = sectionSpan(text, lines, chapter.line, boundary)
+        sections.push({
+          bookNumber,
+          chapterNumber: chapter.chapter,
+          sectionNumber: 0,
+          heading: `Chapter ${chapter.roman}`,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+      }
+    }
+
+    return sections
+  },
+}
+
+/* ------------------------------------------- Generic chaptered slice helper */
+
+interface ChapteredSlice {
+  extractor: SectionExtractorId
+  /** The heading the slice states about itself; the identity gate reads it. */
+  sliceTitle: string
+  /** The author name the slice's own front matter gives. */
+  authorEvidence: string
+  start: RegExp
+  end: RegExp
+  chapter: RegExp
+  expectedChapters: number
+  /** Human label for error messages, e.g. "1 Clement". */
+  label: string
+  /**
+   * `number` stores "Chapter X" (the source prints only a numeral);
+   * `source` keeps the printed heading, including its summary sentence.
+   */
+  heading: 'number' | 'source'
+  /**
+   * Text before the first chapter that belongs to the work. Either a real
+   * heading in the source, or the slice's own opening line when the edition
+   * prints no preface heading.
+   */
+  preface?: { pattern: RegExp; heading: string } | { fromStart: true; heading: string }
+}
+
+/**
+ * One work that is a run of Roman-numbered chapters inside a multi-work volume.
+ * The slice begins at the work's own heading and ends at the next work's
+ * heading (or half-title); both anchors must exist, and the chapter count and
+ * sequence are enforced, so a truncated or reordered download fails closed.
+ */
+function chapteredSlice(spec: ChapteredSlice): SectionExtractor {
+  return {
+    sliceTitle: spec.sliceTitle,
+    authorEvidence: spec.authorEvidence,
+    extract(text) {
+      const lines = toLines(text)
+      const nav = navigationSpans(lines)
+
+      const start = firstHeading(lines, spec.start, 0, nav)
+      if (start < 0) {
+        fail(spec.extractor, `the ${spec.label} start heading was not found`)
+      }
+      const end = firstHeading(lines, spec.end, start + 1, nav)
+      if (end < 0) {
+        fail(spec.extractor, `the next work's heading after ${spec.label} was not found; the slice has no end boundary`)
+      }
+      if (end <= start) fail(spec.extractor, `the ${spec.label} slice end precedes its start`)
+      const bodyEnd = Math.max(start + 1, trimNavigationBlock(lines, end))
+
+      const chapters: Array<{ line: number; chapter: number; roman: string }> = []
+      for (let i = start + 1; i < bodyEnd; i++) {
+        const match = spec.chapter.exec(lines[i].text)
+        if (match) chapters.push({ line: i, chapter: romanToInt(match[1]), roman: match[1] })
+      }
+      if (chapters.length !== spec.expectedChapters) {
+        fail(spec.extractor, `expected ${spec.expectedChapters} ${spec.label} chapters, found ${chapters.length}`, {
+          chapters: chapters.length,
+        })
+      }
+      assertConsecutive(spec.extractor, `${spec.label} chapters`, chapters.map((entry) => entry.chapter))
+
+      const sections: ExtractedSection[] = []
+      const firstChapter = chapters[0].line
+
+      if (spec.preface) {
+        const prefaceLine = 'pattern' in spec.preface ? firstIndex(lines, spec.preface.pattern, start) : start
+        if (prefaceLine < 0 || prefaceLine >= firstChapter) {
+          fail(spec.extractor, `the ${spec.label} preface was not found before the first chapter`)
+        }
+        let body: string | null
+        let span: { start: number; end: number }
+        if ('pattern' in spec.preface) {
+          body = bodyAfterHeading(text, lines, prefaceLine, firstChapter)
+          span = sectionSpan(text, lines, prefaceLine, firstChapter)
+        } else {
+          // The slice's first line is prose, not a heading, so it must not be
+          // consumed as one; the whole run up to chapter I is the preface.
+          span = trimmedSpan(text, lines[prefaceLine].start, lines[firstChapter - 1].end)
+          body = cleanBody(text.slice(span.start, span.end)) || null
+        }
+        if (!body) fail(spec.extractor, `the ${spec.label} preface has no body`)
+        sections.push({
+          bookNumber: 1,
+          chapterNumber: 0,
+          sectionNumber: 0,
+          heading: spec.preface.heading,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+      }
+
+      for (let i = 0; i < chapters.length; i++) {
+        const chapter = chapters[i]
+        const boundary = i + 1 < chapters.length ? chapters[i + 1].line : bodyEnd
+        const body = bodyAfterHeading(text, lines, chapter.line, boundary)
+        if (!body) fail(spec.extractor, `${spec.label} chapter ${chapter.roman} has no body before its next boundary`)
+        const span = sectionSpan(text, lines, chapter.line, boundary)
+        const block = headingBlock(lines, chapter.line)
+        sections.push({
+          bookNumber: 1,
+          chapterNumber: chapter.chapter,
+          sectionNumber: 0,
+          heading: spec.heading === 'number' ? `Chapter ${chapter.roman}` : block.heading,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+      }
+
+      return sections
+    },
+  }
+}
+
+/* -------------------------------------------------------- Anselm: Monologium */
+
+/**
+ * Deane's volume prints the Monologium between the Proslogion and the Gaunilon
+ * appendix. The slice is Preface + 79 chapters; the appendix's own "APPENDIX."
+ * heading is the hard end boundary, so Gaunilon's answer is never stored here.
+ */
+const monologium = chapteredSlice({
+  extractor: 'anselm-monologium',
+  sliceTitle: "Anselm's Monologium",
+  authorEvidence: 'Anselm, Archbishop of Canterbury',
+  start: /^ANSELM'S MONOLOGIUM$/,
+  end: /^APPENDIX\.$/,
+  chapter: /^CHAPTER ([IVXLC]+)\.$/,
+  expectedChapters: 79,
+  label: 'Monologium',
+  heading: 'number',
+  preface: { pattern: /^PREFACE\.$/, heading: 'Preface' },
+})
+
+/* ------------------------------------------------------- Boethius: De Trinitate */
+
+/**
+ * CCEL's stand-alone download of "The Trinity is One God Not Three Gods" opens
+ * with the treatise's own dedicatory preface ("I HAVE long pondered this
+ * problem..."), then chapters I-VI, then the generated Index of Latin words.
+ * Stewart and Rand's Loeb translation (1918) is the public-domain edition.
+ */
+const trinityTreatise = chapteredSlice({
+  extractor: 'boethius-trinity',
+  sliceTitle: 'The Trinity is One God Not Three Gods',
+  authorEvidence: 'Boethius',
+  start: /^I HAVE long pondered this problem/,
+  end: /^Indexes$/,
+  chapter: /^([IVXLC]+)\.$/,
+  expectedChapters: 6,
+  label: 'The Trinity',
+  heading: 'number',
+  preface: { fromStart: true, heading: 'Preface' },
+})
+
+/* ------------------------------------------------------- ANF01: 1 Clement */
+
+/**
+ * ANF01 (Roberts-Donaldson) prints the First Epistle of Clement in full before
+ * the Epistle of Mathetes to Diognetus, whose half-title "Mathetes" ends the
+ * slice. Chapter LIX closes the epistle; the numbered footnotes that follow
+ * each chapter are the 1885 edition's own apparatus and stay with the chapter.
+ */
+const firstClement = chapteredSlice({
+  extractor: 'anf01-clement',
+  sliceTitle: 'The First Epistle of Clement to the Corinthians',
+  authorEvidence: 'Clement of Rome',
+  start: /^The First Epistle of Clement to the Corinthians(?: \[\d+\])?$/,
+  end: /^Mathetes$/,
+  chapter: /^Chapter ([IVXLC]+)\.--/,
+  expectedChapters: 59,
+  label: '1 Clement',
+  heading: 'source',
+})
+
+/* ------------------------------------------------------- ANF01: Barnabas */
+
+/**
+ * The Epistle of Barnabas follows 1 Clement in ANF01 and ends before the Papias
+ * half-title. Its 21 chapters are the volume's own headings.
+ */
+const epistleOfBarnabas = chapteredSlice({
+  extractor: 'anf01-barnabas',
+  sliceTitle: 'The Epistle of Barnabas',
+  authorEvidence: 'Barnabas the Apostle',
+  start: /^The Epistle of Barnabas(?: \[\d+\])?$/,
+  end: /^Papias$/,
+  chapter: /^Chapter ([IVXLC]+)\.--/,
+  expectedChapters: 21,
+  label: 'Barnabas',
+  heading: 'source',
+})
+
+/**
+ * The Epistle of Mathetes to Diognetus follows 1 Clement in ANF01 and ends at
+ * the Polycarp half-title. Its own heading is "The Epistle of Mathetes to
+ * Diognetus"; 12 chapters follow.
+ */
+const epistleToDiognetus = chapteredSlice({
+  extractor: 'anf01-diognetus',
+  sliceTitle: 'The Epistle of Mathetes to Diognetus',
+  authorEvidence: 'Mathetes',
+  start: /^The Epistle of Mathetes to Diognetus$/,
+  end: /^Polycarp$/,
+  chapter: /^Chapter ([IVXLC]+)\.--/,
+  expectedChapters: 12,
+  label: 'Diognetus',
+  heading: 'source',
+})
+
+/* -------------------------------------------------- ANF01: Justin Martyr */
+
+/**
+ * Justin's First Apology is the volume's opening Justin work, LXVIII chapters
+ * closing with "Chapter LXVIII.--Conclusion." The next work's half-title is the
+ * end boundary. One heading in the Dialogue prints a single hyphen
+ * ("Chapter XLI--", no full stop) because the 1885 text is inconsistent, so the
+ * chapter pattern accepts the optional period and the count is still enforced.
+ */
+const justinFirstApology = chapteredSlice({
+  extractor: 'anf01-justin-first-apology',
+  sliceTitle: 'The First Apology of Justin',
+  authorEvidence: 'Justin Martyr',
+  start: /^The First Apology of Justin$/,
+  end: /^The Second Apology of Justin for the Christians Addressed to the Roman Senate$/,
+  chapter: /^Chapter ([IVXLC]+)\.?--/,
+  expectedChapters: 68,
+  label: 'First Apology',
+  heading: 'source',
+})
+
+const justinSecondApology = chapteredSlice({
+  extractor: 'anf01-justin-second-apology',
+  sliceTitle: 'The Second Apology of Justin',
+  authorEvidence: 'Justin Martyr',
+  start: /^The Second Apology of Justin for the Christians Addressed to the Roman Senate$/,
+  end: /^Dialogue of Justin, Philosopher and Martyr, with Trypho, a Jew$/,
+  chapter: /^Chapter ([IVXLC]+)\.?--/,
+  expectedChapters: 15,
+  label: 'Second Apology',
+  heading: 'source',
+})
+
+const justinDialogue = chapteredSlice({
+  extractor: 'anf01-justin-dialogue',
+  sliceTitle: 'Dialogue with Trypho',
+  authorEvidence: 'Justin Martyr',
+  start: /^Dialogue of Justin, Philosopher and Martyr, with Trypho, a Jew$/,
+  end: /^The Discourse to the Greeks$/,
+  chapter: /^Chapter ([IVXLC]+)\.?--/,
+  expectedChapters: 142,
+  label: 'Dialogue with Trypho',
+  heading: 'source',
+})
+
+/* ------------------------------------------- ANF01: Irenaeus, five books */
+
+/**
+ * Against Heresies is one work in five books, and the reader addresses it by
+ * book and chapter, so this extractor (unlike `chapteredSlice`, which is one
+ * book) keeps the volume's book ordinals. Each book opens with an unnumbered
+ * "Preface." stored as chapter 0, then consecutive "Chapter N.--" headings.
+ * Four headings print a single hyphen instead of ".--" (III.6, III.11, III.13,
+ * IV.27), which is why the chapter pattern accepts the optional period; the
+ * expected count per book is still exact. Book III in particular loses three
+ * headings to that typo, so a strict pattern would have silently produced 22 of
+ * its 25 chapters.
+ */
+const IRENAEUS_BOOKS: Array<{ book: number; start: RegExp; end: RegExp; chapters: number }> = [
+  { book: 1, start: /^Against Heresies: Book I$/, end: /^Against Heresies: Book II$/, chapters: 31 },
+  { book: 2, start: /^Against Heresies: Book II$/, end: /^Against Heresies: Book III$/, chapters: 35 },
+  { book: 3, start: /^Against Heresies: Book III$/, end: /^Against Heresies: Book IV$/, chapters: 25 },
+  { book: 4, start: /^Against Heresies: Book IV$/, end: /^Against Heresies: Book V$/, chapters: 41 },
+  {
+    book: 5,
+    start: /^Against Heresies: Book V$/,
+    end: /^Fragments from the Lost Writings of Irenæus$/,
+    chapters: 36,
+  },
+]
+
+const againstHeresies: SectionExtractor = {
+  sliceTitle: 'Against Heresies',
+  authorEvidence: 'Irenaeus of Lyons',
+  extract(text) {
+    const lines = toLines(text)
+    const nav = navigationSpans(lines)
+    const sections: ExtractedSection[] = []
+
+    for (const spec of IRENAEUS_BOOKS) {
+      const start = firstHeading(lines, spec.start, 0, nav)
+      if (start < 0) fail('anf01-irenaeus', `the heading for Book ${spec.book} was not found`)
+      const end = firstHeading(lines, spec.end, start + 1, nav)
+      if (end < 0) {
+        fail('anf01-irenaeus', `the boundary after Book ${spec.book} was not found; the slice has no end`)
+      }
+      const bodyEnd = Math.max(start + 1, trimNavigationBlock(lines, end))
+
+      const chapters: Array<{ line: number; chapter: number; roman: string }> = []
+      for (let i = start + 1; i < bodyEnd; i++) {
+        const match = /^Chapter ([IVXLC]+)\.?--/.exec(lines[i].text)
+        if (match) chapters.push({ line: i, chapter: romanToInt(match[1]), roman: match[1] })
+      }
+      if (chapters.length !== spec.chapters) {
+        fail('anf01-irenaeus', `expected ${spec.chapters} chapters in Book ${spec.book}, found ${chapters.length}`, {
+          book: spec.book,
+          chapters: chapters.length,
+        })
+      }
+      assertConsecutive('anf01-irenaeus', `Book ${spec.book} chapters`, chapters.map((entry) => entry.chapter))
+
+      const firstChapter = chapters[0].line
+      const prefaceLine = firstIndex(lines, /^Preface\.$/, start)
+      if (prefaceLine < 0 || prefaceLine >= firstChapter) {
+        fail('anf01-irenaeus', `Book ${spec.book} has no "Preface." heading before its first chapter`)
+      }
+      const prefaceBody = bodyAfterHeading(text, lines, prefaceLine, firstChapter)
+      if (!prefaceBody) fail('anf01-irenaeus', `Book ${spec.book} preface has no body`)
+      const prefaceSpan = sectionSpan(text, lines, prefaceLine, firstChapter)
+      sections.push({
+        bookNumber: spec.book,
+        chapterNumber: 0,
+        sectionNumber: 0,
+        heading: 'Preface',
+        text: prefaceBody,
+        charStart: prefaceSpan.start,
+        charEnd: prefaceSpan.end,
+      })
+
+      for (let i = 0; i < chapters.length; i++) {
+        const chapter = chapters[i]
+        const boundary = i + 1 < chapters.length ? chapters[i + 1].line : bodyEnd
+        const body = bodyAfterHeading(text, lines, chapter.line, boundary)
+        if (!body) {
+          fail('anf01-irenaeus', `Book ${spec.book} chapter ${chapter.roman} has no body before its next boundary`)
+        }
+        const span = sectionSpan(text, lines, chapter.line, boundary)
+        sections.push({
+          bookNumber: spec.book,
+          chapterNumber: chapter.chapter,
+          sectionNumber: 0,
+          heading: headingBlock(lines, chapter.line).heading,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+      }
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
+  'npnf107-tractates': tractatesOnJohn,
+  'npnf107-first-john': homiliesOnFirstJohn,
   'npnf114-john': homiliesOnJohn,
+  'npnf208-spirit': onTheHolySpirit,
+  'npnf212-pastoral': pastoralRule,
   'anselm-proslogion': proslogion,
+  'anselm-cur-deus-homo': curDeusHomo,
+  'boethius-consolation': consolation,
+  'bernard-loving-god': lovingGod,
   'edwards-sinners': sinners,
+  'anselm-monologium': monologium,
+  'boethius-trinity': trinityTreatise,
+  'anf01-clement': firstClement,
+  'anf01-barnabas': epistleOfBarnabas,
+  'anf01-diognetus': epistleToDiognetus,
+  'anf01-justin-first-apology': justinFirstApology,
+  'anf01-justin-second-apology': justinSecondApology,
+  'anf01-justin-dialogue': justinDialogue,
+  'anf01-irenaeus': againstHeresies,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

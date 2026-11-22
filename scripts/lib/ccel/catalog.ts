@@ -228,6 +228,67 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  {
+    author: 'Augustine of Hippo',
+    authorDates: '354-430 AD',
+    century: 4,
+    era: 'early-church',
+    title: 'Tractates on the Gospel of John',
+    abbreviation: 'Tract. John',
+    minExpectedChars: 1_500_000,
+    sources: [
+      // Work info: https://www.ccel.org/ccel/schaff/npnf107
+      // NPNF1-07 holds the Tractates, the Homilies on 1 John and the
+      // Soliloquies in one volume; the volume is not this work.
+      ccel(
+        'schaff/npnf107',
+        'CCEL page is NPNF1-07, a volume containing the Tractates, the Homilies on 1 John and the Soliloquies, not the single work',
+      ),
+      ccelText(
+        'schaff/npnf107',
+        'https://www.ccel.org/ccel/s/schaff/npnf107/cache/npnf107.txt',
+        'Whole NPNF1-07 volume (3,068,923 chars). CCEL publishes no standalone Tractates edition; needs a section extractor',
+      ),
+      // The same download, sliced from "Tractate I." to the next work's
+      // byline. Fetched 2026-11-22: all 124 tractates are present and
+      // consecutive.
+      ccelSectionedText(
+        'schaff/npnf107',
+        'https://www.ccel.org/ccel/s/schaff/npnf107/cache/npnf107.txt',
+        'npnf107-tractates',
+        'Rev. John Gibb, D.D. and Rev. James Innes',
+      ),
+    ],
+  },
+  {
+    author: 'Augustine of Hippo',
+    authorDates: '354-430 AD',
+    century: 4,
+    era: 'early-church',
+    title: 'Homilies on the First Epistle of John',
+    abbreviation: 'Hom. 1 John',
+    minExpectedChars: 250_000,
+    sources: [
+      ccel(
+        'schaff/npnf107',
+        'CCEL page is NPNF1-07, a volume containing the Tractates, the Homilies on 1 John and the Soliloquies, not the single work',
+      ),
+      ccelText(
+        'schaff/npnf107',
+        'https://www.ccel.org/ccel/s/schaff/npnf107/cache/npnf107.txt',
+        'Whole NPNF1-07 volume (3,068,923 chars), not the ten homilies alone; needs a section extractor',
+      ),
+      // Sliced from the work's own body half-title and Prologue to the
+      // Soliloquies byline. Fetched 2026-11-22: Prologue + Homilies I-X.
+      ccelSectionedText(
+        'schaff/npnf107',
+        'https://www.ccel.org/ccel/s/schaff/npnf107/cache/npnf107.txt',
+        'npnf107-first-john',
+        'Rev. H. Browne, M.A. (revised with additional notes by Rev. Joseph H. Myers, D.D.)',
+      ),
+    ],
+  },
+
   // ------------------------------------------------------------------ Aquinas
   {
     author: 'Thomas Aquinas',
@@ -353,6 +414,75 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  // -------------------------------------------------------------------- Basil
+  {
+    author: 'Basil the Great',
+    authorDates: 'c. 330-379 AD',
+    century: 4,
+    era: 'early-church',
+    title: 'On the Holy Spirit',
+    abbreviation: 'Spir.',
+    // NPNF2-08 prints the work under its own Greek and English title block as
+    // "The Book of Saint Basil on the Spirit".
+    alternateTitles: ['The Book of Saint Basil on the Spirit'],
+    minExpectedChars: 200_000,
+    sources: [
+      // Work info: https://www.ccel.org/ccel/schaff/npnf208
+      // The volume holds De Spiritu Sancto, the Hexæmeron and the Letters.
+      ccel(
+        'schaff/npnf208',
+        'CCEL page is NPNF2-08 (Basil: Letters and Select Works), a volume containing On the Holy Spirit, the Hexæmeron and the Letters, not the single work',
+      ),
+      ccelText(
+        'schaff/npnf208',
+        'https://www.ccel.org/ccel/s/schaff/npnf208/cache/npnf208.txt',
+        'Whole NPNF2-08 volume (2,645,735 chars), not the single treatise; needs a section extractor',
+      ),
+      // Sliced from the work's title block to the Hexæmeron introduction.
+      // Fetched 2026-11-22: Preface + 30 chapters, all consecutive.
+      ccelSectionedText(
+        'schaff/npnf208',
+        'https://www.ccel.org/ccel/s/schaff/npnf208/cache/npnf208.txt',
+        'npnf208-spirit',
+        'Rev. Blomfield Jackson, M.A.',
+      ),
+    ],
+  },
+
+  // ------------------------------------------------------------ Gregory the Great
+  {
+    author: 'Gregory the Great',
+    authorDates: 'c. 540-604 AD',
+    century: 6,
+    era: 'early-church',
+    title: 'Pastoral Rule',
+    abbreviation: 'Past.',
+    alternateTitles: ['The Book of Pastoral Rule'],
+    minExpectedChars: 250_000,
+    sources: [
+      // Work info: https://www.ccel.org/ccel/schaff/npnf212
+      // The volume holds Leo's Letters and Sermons, the Pastoral Rule and
+      // Gregory's Register of Epistles.
+      ccel(
+        'schaff/npnf212',
+        'CCEL page is NPNF2-12 (Leo the Great, Gregory the Great), a volume containing Leo\'s works, the Pastoral Rule and the Register of Epistles, not the single work',
+      ),
+      ccelText(
+        'schaff/npnf212',
+        'https://www.ccel.org/ccel/s/schaff/npnf212/cache/npnf212.txt',
+        'Whole NPNF2-12 volume (2,906,681 chars), not the single treatise; needs a section extractor',
+      ),
+      // Sliced from the work's title to the Register of Epistles. Fetched
+      // 2026-11-22: four parts, 62 chapters, each part's own opening kept.
+      ccelSectionedText(
+        'schaff/npnf212',
+        'https://www.ccel.org/ccel/s/schaff/npnf212/cache/npnf212.txt',
+        'npnf212-pastoral',
+        'Rev. James Barmby, D.D.',
+      ),
+    ],
+  },
+
   // --------------------------------------------------------------- Chrysostom
   {
     author: 'John Chrysostom',
@@ -387,6 +517,59 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  // ----------------------------------------------------------------- Boethius
+  {
+    author: 'Boethius',
+    authorDates: 'c. 480-524 AD',
+    century: 6,
+    era: 'early-church',
+    title: 'The Consolation of Philosophy',
+    abbreviation: 'Cons.',
+    minExpectedChars: 180_000,
+    sources: [
+      // Work info: https://www.ccel.org/ccel/boethius/consolation
+      // The declared plain-text download is W. V. Cooper's 1902 translation
+      // (J. M. Dent), 259,230 chars. Chunking it at 20,000 chars would cut
+      // through the edition's own book divisions, so the five books are
+      // extracted instead.
+      ccelText(
+        'boethius/consolation',
+        'https://www.ccel.org/ccel/b/boethius/consolation/cache/consolation.txt',
+        'The whole-work download is a single 259,230-char file; fixing the 20,000-char chunk size would cut through the edition\'s five book headings',
+      ),
+      ccelSectionedText(
+        'boethius/consolation',
+        'https://www.ccel.org/ccel/b/boethius/consolation/cache/consolation.txt',
+        'boethius-consolation',
+        'W. V. Cooper',
+      ),
+    ],
+  },
+
+  // ------------------------------------------------------------------ Bernard
+  {
+    author: 'Bernard of Clairvaux',
+    authorDates: '1090-1153 AD',
+    century: 12,
+    era: 'medieval',
+    title: 'On Loving God',
+    abbreviation: 'Dil.',
+    minExpectedChars: 50_000,
+    sources: [
+      // Work info: https://www.ccel.org/ccel/bernard/loving_god
+      // The declared plain-text download is the whole treatise (88,356
+      // chars). The 15 chapter headings are the work's own, so they are
+      // extracted instead of chunked through. The edition names no
+      // translator; the row records the explicit sentinel rather than
+      // inventing one.
+      ccelSectionedText(
+        'bernard/loving_god',
+        'https://www.ccel.org/ccel/b/bernard/loving_god/cache/loving_god.txt',
+        'bernard-loving-god',
+      ),
+    ],
+  },
+
   // ------------------------------------------------------------------- Anselm
   {
     author: 'Anselm of Canterbury',
@@ -416,6 +599,302 @@ const SEEDS: WorkSeed[] = [
         'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
         'anselm-proslogion',
         'Sidney Norton Deane, B.A.',
+      ),
+    ],
+  },
+  {
+    author: 'Anselm of Canterbury',
+    authorDates: '1033-1109 AD',
+    century: 11,
+    era: 'medieval',
+    title: 'Cur Deus Homo',
+    abbreviation: 'CDH',
+    alternateTitles: ['Why God Became Man'],
+    minExpectedChars: 120_000,
+    sources: [
+      ccel(
+        'anselm/basic_works',
+        'CCEL page is a four-work collection (Proslogium, Monologium, Gaunilon appendix, Cur Deus Homo), not Cur Deus Homo alone',
+      ),
+      ccelText(
+        'anselm/basic_works',
+        'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
+        'Four-work collection (590,630 chars), not Cur Deus Homo alone; the Proslogion, Monologium and Gaunilon appendix precede it in the same file',
+      ),
+      // Sliced from "ANSELM'S CUR DEUS HOMO." to the generated reference
+      // index. Fetched 2026-11-22: Preface + Book I (25 chapters) + Book II
+      // (22 chapters, its XVIII printed in two parts).
+      ccelSectionedText(
+        'anselm/basic_works',
+        'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
+        'anselm-cur-deus-homo',
+        'Sidney Norton Deane, B.A.',
+      ),
+    ],
+  },
+
+  {
+    author: 'Anselm of Canterbury',
+    authorDates: '1033-1109 AD',
+    century: 11,
+    era: 'medieval',
+    title: 'Monologium',
+    abbreviation: 'Monol.',
+    minExpectedChars: 45_000,
+    sources: [
+      ccel(
+        'anselm/basic_works',
+        'CCEL page is a four-work collection (Proslogium, Monologium, Gaunilon appendix, Cur Deus Homo), not Monologium alone',
+      ),
+      ccelText(
+        'anselm/basic_works',
+        'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
+        'Four-work collection (590,630 chars), not Monologium alone; the Proslogion precedes it and the Apologetic follows',
+      ),
+      // Sliced from "ANSELM'S MONOLOGIUM" to "ANSELM'S APOLOGETIC." Fetched
+      // 2026-11-22: Preface + 79 chapters, all consecutive.
+      ccelSectionedText(
+        'anselm/basic_works',
+        'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
+        'anselm-monologium',
+        'Sidney Norton Deane, B.A.',
+      ),
+    ],
+  },
+
+  // ----------------------------------------------------------------- Boethius
+  {
+    author: 'Boethius',
+    authorDates: 'c. 480-524 AD',
+    century: 6,
+    era: 'early-church',
+    title: 'The Trinity is One God Not Three Gods',
+    abbreviation: 'Trin.',
+    // CCEL publishes the Loeb Theological Tractates as one file per treatise;
+    // this is the De Trinitate treatise, not the whole collection.
+    minExpectedChars: 15_000,
+    sources: [
+      ccel(
+        'boethius/trinity',
+        'CCEL page is the treatise "The Trinity is One God Not Three Gods"; the whole-file download carries an editorial introduction and a Latin index, so it is sliced rather than chunked',
+      ),
+      // The download is one treatise with a long editorial introduction, the
+      // work's own dedicatory preface, five chapters and a Latin index.
+      ccelSectionedText(
+        'boethius/trinity',
+        'https://www.ccel.org/ccel/b/boethius/trinity/cache/trinity.txt',
+        'boethius-trinity',
+        'H. F. Stewart and E. K. Rand',
+      ),
+    ],
+  },
+
+  // ------------------------------------------------------- Apostolic Fathers
+  {
+    author: 'Clement of Rome',
+    authorDates: 'c. 35-99 AD',
+    century: 1,
+    era: 'early-church',
+    title: 'The First Epistle of Clement to the Corinthians',
+    abbreviation: '1 Clem.',
+    alternateTitles: ['First Epistle of Clement'],
+    minExpectedChars: 50_000,
+    sources: [
+      ccel(
+        'schaff/anf01',
+        'CCEL page is ANF01, a volume containing the Apostolic Fathers, Justin Martyr and Irenaeus, not the single epistle',
+      ),
+      ccelText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'Whole ANF01 volume (3,149,312 bytes), not the single epistle; needs a section extractor',
+      ),
+      // Sliced from the epistle's own heading to the Mathetes half-title.
+      // Fetched 2026-11-22: chapters I-LIX, all consecutive.
+      ccelSectionedText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'anf01-clement',
+        'Rev. Alexander Roberts, D.D. and Rev. James Donaldson, LL.D.',
+      ),
+    ],
+  },
+  {
+    author: 'Barnabas',
+    authorDates: '1st century AD',
+    century: 1,
+    era: 'early-church',
+    title: 'The Epistle of Barnabas',
+    abbreviation: 'Barn.',
+    minExpectedChars: 25_000,
+    sources: [
+      ccel(
+        'schaff/anf01',
+        'CCEL page is ANF01, a volume containing the Apostolic Fathers, Justin Martyr and Irenaeus, not the single epistle',
+      ),
+      ccelText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'Whole ANF01 volume (3,149,312 bytes), not the single epistle; needs a section extractor',
+      ),
+      // Sliced from "The Epistle of Barnabas" to the Papias half-title.
+      // Fetched 2026-11-22: 21 chapters, all consecutive.
+      ccelSectionedText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'anf01-barnabas',
+        'Rev. Alexander Roberts, D.D. and Rev. James Donaldson, LL.D.',
+      ),
+    ],
+  },
+
+  {
+    author: 'Mathetes',
+    authorDates: 'c. 130 AD',
+    century: 2,
+    era: 'early-church',
+    title: 'The Epistle of Mathetes to Diognetus',
+    abbreviation: 'Diogn.',
+    minExpectedChars: 15_000,
+    sources: [
+      ccel(
+        'schaff/anf01',
+        'CCEL page is ANF01, a volume containing the Apostolic Fathers, Justin Martyr and Irenaeus, not the single epistle',
+      ),
+      ccelText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'Whole ANF01 volume (3,149,312 bytes), not the single epistle; needs a section extractor',
+      ),
+      // Sliced from the epistle's heading to the Polycarp half-title.
+      // Fetched 2026-11-22: 12 chapters, all consecutive.
+      ccelSectionedText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'anf01-diognetus',
+        'Rev. Alexander Roberts, D.D. and Rev. James Donaldson, LL.D.',
+      ),
+    ],
+  },
+
+  // ----------------------------------------------------------- Justin Martyr
+  {
+    author: 'Justin Martyr',
+    authorDates: 'c. 100-165 AD',
+    century: 2,
+    era: 'early-church',
+    title: 'The First Apology',
+    abbreviation: '1 Apol.',
+    minExpectedChars: 120_000,
+    sources: [
+      ccel(
+        'schaff/anf01',
+        'CCEL page is ANF01, a volume containing the Apostolic Fathers, Justin Martyr and Irenaeus, not the single apology',
+      ),
+      ccelText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'Whole ANF01 volume (3,149,312 bytes), not the single apology; needs a section extractor',
+      ),
+      // Sliced from "The First Apology of Justin" to the Second Apology
+      // half-title. Fetched 2026-11-22: chapters I-LXVIII, all consecutive.
+      ccelSectionedText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'anf01-justin-first-apology',
+        'Rev. Marcus Dods, M.A.',
+      ),
+    ],
+  },
+  {
+    author: 'Justin Martyr',
+    authorDates: 'c. 100-165 AD',
+    century: 2,
+    era: 'early-church',
+    title: 'The Second Apology',
+    abbreviation: '2 Apol.',
+    // The 15 chapters measure 27,988 chars in the volume; the count gate, not
+    // this floor, is what refuses a partial extraction.
+    minExpectedChars: 25_000,
+    sources: [
+      ccel(
+        'schaff/anf01',
+        'CCEL page is ANF01, a volume containing the Apostolic Fathers, Justin Martyr and Irenaeus, not the single apology',
+      ),
+      ccelText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'Whole ANF01 volume (3,149,312 bytes), not the single apology; needs a section extractor',
+      ),
+      // Sliced from the Second Apology's own heading to the Dialogue heading.
+      // Fetched 2026-11-22: chapters I-XV, all consecutive.
+      ccelSectionedText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'anf01-justin-second-apology',
+        'Rev. Marcus Dods, M.A.',
+      ),
+    ],
+  },
+  {
+    author: 'Justin Martyr',
+    authorDates: 'c. 100-165 AD',
+    century: 2,
+    era: 'early-church',
+    title: 'Dialogue with Trypho',
+    abbreviation: 'Dial.',
+    alternateTitles: ['Dialogue with Trypho, a Jew'],
+    minExpectedChars: 400_000,
+    sources: [
+      ccel(
+        'schaff/anf01',
+        'CCEL page is ANF01, a volume containing the Apostolic Fathers, Justin Martyr and Irenaeus, not the single dialogue',
+      ),
+      ccelText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'Whole ANF01 volume (3,149,312 bytes), not the single dialogue; needs a section extractor',
+      ),
+      // Sliced from the Dialogue's heading to "The Discourse to the Greeks".
+      // Fetched 2026-11-22: chapters I-CXLII, all consecutive (one heading
+      // prints a single hyphen and is still counted).
+      ccelSectionedText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'anf01-justin-dialogue',
+        'Rev. Marcus Dods, M.A.',
+      ),
+    ],
+  },
+
+  // --------------------------------------------------------------- Irenaeus
+  {
+    author: 'Irenaeus of Lyons',
+    authorDates: 'c. 130-202 AD',
+    century: 2,
+    era: 'early-church',
+    title: 'Against Heresies',
+    abbreviation: 'Adv. Haer.',
+    alternateTitles: ['Against Heresies: Book I'],
+    minExpectedChars: 800_000,
+    sources: [
+      ccel(
+        'schaff/anf01',
+        'CCEL page is ANF01, a volume containing the Apostolic Fathers, Justin Martyr and Irenaeus, not the single work',
+      ),
+      ccelText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'Whole ANF01 volume (3,149,312 bytes), not the single work; needs a section extractor',
+      ),
+      // Sliced into the volume's five book headings, ending at the "Fragments
+      // from the Lost Writings" half-title. Fetched 2026-11-22: 31 + 35 + 25 +
+      // 41 + 36 chapters, each book preceded by its own "Preface.".
+      ccelSectionedText(
+        'schaff/anf01',
+        'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+        'anf01-irenaeus',
+        'Rev. Alexander Roberts, D.D. and Rev. W. H. Rambaut, A.B.',
       ),
     ],
   },
@@ -637,8 +1116,13 @@ export function selectImportableWorks(catalog: readonly WorkDefinition[] = CCEL_
         continue
       }
 
+      // A URL may be shared by several works only when each claim slices a
+      // DIFFERENT work out of that volume with its own named extractor. The
+      // whole-volume claim ("whole") is still single-owner, and two works can
+      // never share the same extractor: that would duplicate one slice.
       const normalizedUrl = source.url.replace(/\/+$/, '').toLowerCase()
-      const owner = usedUrls.get(normalizedUrl)
+      const sourceKey = `${normalizedUrl}::${source.sections?.extractor ?? 'whole'}`
+      const owner = usedUrls.get(sourceKey)
       if (owner && owner !== workId) {
         const reason = `source URL is already assigned to ${owner}`
         issues.push({ level: 'warning', workId, message: `${source.url}: ${reason}` })
@@ -647,7 +1131,7 @@ export function selectImportableWorks(catalog: readonly WorkDefinition[] = CCEL_
       }
 
       accepted.push(source)
-      usedUrls.set(normalizedUrl, workId)
+      usedUrls.set(sourceKey, workId)
     }
 
     if (!work.author || !work.title || !Number.isInteger(work.century) || work.century <= 0) {

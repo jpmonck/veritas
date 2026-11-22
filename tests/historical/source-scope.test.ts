@@ -317,6 +317,25 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
     { workTitle: 'Homilies on John', title: 'Homilies on the Gospel of St. John', creators: 'St. John Chrysostom, Archbishop of Constantinople' },
     { workTitle: 'Proslogion', title: "Anselm's Proslogion, or Discourse on the Existence of God", creators: 'Anselm, Archbishop of Canterbury' },
     { workTitle: 'Sinners in the Hands of an Angry God', title: 'Sinners in the Hands of an Angry God', creators: 'Jonathan Edwards' },
+    // Library expansion (2026-11-22).
+    { workTitle: 'Tractates on the Gospel of John', title: 'Lectures or Tractates on the Gospel According to St. John', creators: 'St. Augustin (Augustine of Hippo)' },
+    { workTitle: 'Homilies on the First Epistle of John', title: 'Ten Homilies on the First Epistle of John', creators: 'St. Augustin (Augustine of Hippo)' },
+    { workTitle: 'On the Holy Spirit', title: 'The Book of Saint Basil on the Spirit', creators: 'Saint Basil the Great, Archbishop of Cæsarea' },
+    { workTitle: 'Pastoral Rule', title: 'The Book of Pastoral Rule', creators: 'Saint Gregory the Great, Roman Pontiff' },
+    { workTitle: 'The Consolation of Philosophy', title: 'The Consolation of Philosophy', creators: 'Anicius Manlius Torquatus Severinus Boethius' },
+    { workTitle: 'On Loving God', title: 'On Loving God', creators: 'St. Bernard of Clairvaux' },
+    { workTitle: 'Cur Deus Homo', title: "Anselm's Cur Deus Homo", creators: 'Anselm, Archbishop of Canterbury' },
+    // Apostolic Fathers and Anselm's Monologium (2026-11-22).
+    { workTitle: 'Monologium', title: "Anselm's Monologium", creators: 'Anselm, Archbishop of Canterbury' },
+    { workTitle: 'The Trinity is One God Not Three Gods', title: 'The Trinity is One God Not Three Gods', creators: 'Boethius' },
+    { workTitle: 'The First Epistle of Clement to the Corinthians', title: 'The First Epistle of Clement to the Corinthians', creators: 'Clement of Rome' },
+    { workTitle: 'The Epistle of Barnabas', title: 'The Epistle of Barnabas', creators: 'Barnabas the Apostle' },
+    { workTitle: 'The Epistle of Mathetes to Diognetus', title: 'The Epistle of Mathetes to Diognetus', creators: 'Mathetes' },
+    // Justin Martyr and Irenaeus (2026-11-22): slices of the same ANF01 volume.
+    { workTitle: 'The First Apology', title: 'The First Apology of Justin', creators: 'Justin Martyr' },
+    { workTitle: 'The Second Apology', title: 'The Second Apology of Justin', creators: 'Justin Martyr' },
+    { workTitle: 'Dialogue with Trypho', title: 'Dialogue with Trypho', creators: 'Justin Martyr' },
+    { workTitle: 'Against Heresies', title: 'Against Heresies', creators: 'Irenaeus of Lyons' },
   ]
 
   it('covers every enabled CCEL plain-text download', () => {

@@ -329,6 +329,41 @@ has 819 parts). See `docs/audits/2026-11-22-ccel-section-extractors.md`.
 Confessions itself imports from Gutenberg #3296; its two CCEL URLs stay
 disabled because they are the combined volume.
 
+**2026-11-22, second expansion pass — five more sectioned works (410 rows).**
+The ANF01 volume already used for 1 Clement / Barnabas / Diognetus also carries
+Justin Martyr and all five books of Irenaeus, and its chapter headings are
+uniform enough to slice. Added: *The First Apology* (68), *The Second Apology*
+(15), *Dialogue with Trypho* (142), *Against Heresies* (173 = 168 chapters +
+5 book prefaces) and *The Epistle of Mathetes to Diognetus* (12). The reader now
+shows **33 works / 2,590 sections across 18 authors** (28 / 2,180 / 16 before).
+
+Two source defects needed handling, and both are tested: four Irenaeus chapter
+headings print a single hyphen (`Chapter VI--`, no full stop), which a strict
+`Chapter N.--` pattern turns into 22 of Book III's 25 chapters; and CCEL prints
+a navigation breadcrumb for the next work whose middle line can be exactly the
+next work's title (`Against Heresies: Book III`), so anchors now skip
+breadcrumb lines (`navigationSpans`/`firstHeading`) and the last chapter of a
+slice is trimmed of that block (`trimNavigationBlock`).
+
+Blocked in this pass, with evidence: **Catena Aurea** (chapter 1 unheaded,
+chapter 11 heading missing, chapter 15 prints `Chapter 15&lt;.h2&gt;`);
+**Four Discourses Against the Arians** (Discourses I–III chaptered, Discourse IV
+has no chapter headings at all — only `§§1-5.` and bare paragraph numbers);
+**The Mind's Road to God** (Boas's 1953 translation, licence not provable);
+**Gregory of Nyssa's works in NPNF2-05** (headings are `§3.`/unnumbered
+discourse titles). Surveyed but not attempted: Athanasius's *Life of St. Antony*
+(`Chapter I.` headings without summaries), Ignatius (long recension plus four
+spurious epistles is an editorial choice), Polycarp/Martyrdom of Polycarp, and
+Papias (fragments numbered `I.`, `II.`). Full inventory:
+`docs/audits/2026-11-22-library-expansion.md`.
+
+Granularity debt recorded, not changed: *Summa Theologica* (819 chunk rows),
+*Summa Contra Gentiles* (104), *Confessions* (32), *City of God* (70), *On
+Christian Doctrine* (21), *Enchiridion* (13), *On the Incarnation* (8),
+*The Consolation of Philosophy* (5) are content-complete but stored as
+`chapter:0` chunks. Re-slicing them changes every existing reader URL for those
+works, so it is a separate, deliberate job.
+
 ### 4. Word-based cross-references 🟢 (built)
 Now justified: Greek is complete and Hebrew is 98.1% linked, so the earlier
 "wait for 70%" gate is satisfied. Remaining constraint is the 5,951 unlinked

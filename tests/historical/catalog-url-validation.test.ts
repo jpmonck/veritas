@@ -82,6 +82,55 @@ describe('catalog URL validation (2026-10-26)', () => {
     })
   })
 
+  it('enables the 2026-11-22 additions, including two slices of one volume', () => {
+    const selection = selectImportableWorks()
+    const enabled = new Map(selection.enabled.map((work) => [work.title, work]))
+
+    const expected: Array<[string, string]> = [
+      ['Tractates on the Gospel of John', 'npnf107-tractates'],
+      ['Homilies on the First Epistle of John', 'npnf107-first-john'],
+      ['On the Holy Spirit', 'npnf208-spirit'],
+      ['Pastoral Rule', 'npnf212-pastoral'],
+      ['The Consolation of Philosophy', 'boethius-consolation'],
+      ['On Loving God', 'bernard-loving-god'],
+      ['Cur Deus Homo', 'anselm-cur-deus-homo'],
+      ['Monologium', 'anselm-monologium'],
+      ['The Trinity is One God Not Three Gods', 'boethius-trinity'],
+      ['The First Epistle of Clement to the Corinthians', 'anf01-clement'],
+      ['The Epistle of Barnabas', 'anf01-barnabas'],
+      ['The Epistle of Mathetes to Diognetus', 'anf01-diognetus'],
+      ['The First Apology', 'anf01-justin-first-apology'],
+      ['The Second Apology', 'anf01-justin-second-apology'],
+      ['Dialogue with Trypho', 'anf01-justin-dialogue'],
+      ['Against Heresies', 'anf01-irenaeus'],
+    ]
+    for (const [title, extractor] of expected) {
+      const work = enabled.get(title)
+      expect(work, `${title} should be importable`).toBeDefined()
+      expect(work?.sources[0].sections?.extractor, `${title} extractor`).toBe(extractor)
+      expect(work?.sources[0].disabledReason).toBeUndefined()
+    }
+
+    // NPNF1-07 serves two different works through two different extractors.
+    const npnf107 = selection.enabled.filter((work) =>
+      work.sources.some((source) => source.url.includes('npnf107/cache/npnf107.txt')),
+    )
+    expect(npnf107.map((work) => work.title).sort()).toEqual([
+      'Homilies on the First Epistle of John',
+      'Tractates on the Gospel of John',
+    ])
+  })
+
+  it('refuses two works claiming the same slice of the same volume', () => {
+    const base = CCEL_CATALOG.find((work) => work.title === 'On Loving God')
+    if (!base) throw new Error('catalog has no On Loving God')
+    const clone = { ...base, title: 'On Loving God (duplicate extractor)' }
+
+    const selection = selectImportableWorks([...CCEL_CATALOG, clone])
+    expect(selection.enabled.some((work) => work.title === clone.title)).toBe(false)
+    expect(selection.disabled.some((entry) => entry.work.title === clone.title)).toBe(true)
+  })
+
   it('enables Grace Abounding now that a standalone #654 was verified (2026-10-27)', () => {
     const work = selectImportableWorks().enabled.find((entry) => entry.title === 'Grace Abounding')
     expect(work).toBeDefined()
