@@ -364,6 +364,24 @@ Christian Doctrine* (21), *Enchiridion* (13), *On the Incarnation* (8),
 `chapter:0` chunks. Re-slicing them changes every existing reader URL for those
 works, so it is a separate, deliberate job.
 
+**2026-11-22, Newman pass — six works, 88 rows.** The owner asked "Anything
+John Newman?". CCEL's four Newman works are unusable as text: the Apologia is
+images-only (560 `Image of page` lines, print basis OUP 1913), *Callista* is a
+Notre Dame Press c2000 edition, *Gerontius* is verse, and the *Tracts* are a
+multi-author collection. Six Project Gutenberg ebooks were read and sectioned
+with new extractors in `scripts/lib/ccel/sections.ts`: *Apologia* (9: Parts
+I–VII, Appendix, Postscriptum), *Development of Christian Doctrine* (13:
+Introduction + Ch I–XII, 1878 sixth edition), *The Idea of a University* (20:
+Preface + nine Discourses + ten University Subjects, sliced before the
+`NOTE ON PAGE 478.` index), *Grammar of Assent* (10: Ch I–X, Burns Oates 1874,
+sliced before the closing `NOTE.`), and *Parochial and Plain Sermons* Vol. VII
+and VIII (18 sermons each, 1891 New Edition). All are Newman's English text
+with no translator and no modern apparatus. The reader now shows **39 works /
+2,571 sections / 19 authors** (33 / 2,483 / 18 before). Not importable from
+these sources: *The Arians of the Fourth Century* (absent from both), P&PS
+Vols I–VI (only VII–VIII digitised), *Historical Sketches* (Vol. I of 3 only).
+Full survey, edition and term arguments: `docs/audits/2026-11-22-newman.md`.
+
 ### 4. Word-based cross-references 🟢 (built)
 Now justified: Greek is complete and Hebrew is 98.1% linked, so the earlier
 "wait for 70%" gate is satisfied. Remaining constraint is the 5,951 unlinked

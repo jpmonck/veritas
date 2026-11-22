@@ -1150,6 +1150,12 @@ export function parseVolume(input: ParseVolumeInput): ParsedVolume {
   }
 
   if (source.sections) {
+    // A named extractor may slice either a CCEL volume or a Gutenberg ebook.
+    // The two wrappers are different, so the identity gate and the text
+    // normalization must be chosen before any heading is read.
+    if (source.kind === 'gutenberg') {
+      return parseGutenbergSectionVolume({ body, source, work, retrievedAt })
+    }
     return parseSectionVolume({ body, source, work, retrievedAt })
   }
 
@@ -1384,6 +1390,92 @@ function parseSectionVolume(input: ParseVolumeInput): ParsedVolume {
     volumeSha256: contentHash(sectionText),
     retrievedAt,
     sourceMetadata: { title: extraction.sliceTitle, author: extraction.authorEvidence },
+    warnings,
+  }
+}
+
+/**
+ * Parse a Project Gutenberg ebook through a named section extractor.
+ *
+ * A Gutenberg file is normally one whole work, so the ordinary path stores it
+ * as chunks. Newman's volumes carry the work's own divisions (parts, chapters,
+ * sermons) and an ebook trailer/front matter that must not become rows, so the
+ * same catalog mechanism that slices CCEL volumes is used: the extractor names
+ * the body opening, counts every heading, and fails closed on a partial text.
+ *
+ * The Gutenberg header is read BEFORE the wrapper is stripped and must identify
+ * the catalog author and title, exactly as in the ordinary path. The extractor's
+ * own heading is not the identity claim here; the ebook header is.
+ */
+function parseGutenbergSectionVolume(input: ParseVolumeInput): ParsedVolume {
+  const { body, source, work, retrievedAt } = input
+  const spec = source.sections
+  if (!spec) {
+    throw new ParseError('section_extraction_failed', `no section specification for ${source.url}`, {
+      url: source.url,
+    })
+  }
+
+  const extracted = stripGutenbergWrapper(body)
+  if (!extracted.hasStart) {
+    throw new ParseError(
+      'missing_gutenberg_markers',
+      `Gutenberg body for ${source.url} has no START marker; refusing to import an unverifiable text`,
+      { url: source.url },
+    )
+  }
+  if (!extracted.hasEnd) {
+    throw new ParseError(
+      'truncated_gutenberg_download',
+      `Gutenberg body for ${source.url} has no END marker; refusing to import a possibly truncated text`,
+      { url: source.url },
+    )
+  }
+
+  const warnings = [
+    ...assertGutenbergIdentity(work, source, readGutenbergIdentity(extracted.metadata, extracted.body)),
+  ]
+  if (extracted.metadata.title) warnings.push(`source title: ${extracted.metadata.title}`)
+  if (extracted.metadata.author) warnings.push(`source author: ${extracted.metadata.author}`)
+  if (extracted.metadata.language) warnings.push(`source language: ${extracted.metadata.language}`)
+
+  const normalized = normalizeWhitespace(extracted.body)
+  const extraction = extractSections(spec.extractor, normalized)
+
+  // The floor runs on the slices, not on the whole ebook: front matter, the
+  // contents list and the ebook trailer are deliberately excluded, and a
+  // truncated extraction must fail here rather than write a shorter work.
+  const sectionText = extraction.sections.map((section) => section.text).join('\n\n')
+  const floor = work.minExpectedChars
+  if (sectionText.length < floor) {
+    throw new ParseError(
+      'text_too_short',
+      `parsed ${sectionText.length} chars for "${work.title}" from ${source.url}; floor is ${floor}. ` +
+        'Refusing to store an incomplete text',
+      { url: source.url, parsedChars: sectionText.length, floor },
+    )
+  }
+
+  const sections: ParsedSection[] = extraction.sections.map((section) => ({
+    ...section,
+    locator: sectionLocator(section.bookNumber, section.chapterNumber, section.sectionNumber),
+  }))
+
+  if (sections.length === 0) {
+    throw new ParseError('no_chunks', `no sections produced for "${work.title}" from ${source.url}`, { url: source.url })
+  }
+
+  const translator = (source.translator ?? NOT_STATED_IN_SOURCE).trim() || NOT_STATED_IN_SOURCE
+
+  return {
+    source,
+    text: sectionText,
+    sections,
+    chunks: [],
+    translator,
+    volumeSha256: contentHash(sectionText),
+    retrievedAt,
+    sourceMetadata: { title: extracted.metadata.title, author: extracted.metadata.author },
     warnings,
   }
 }

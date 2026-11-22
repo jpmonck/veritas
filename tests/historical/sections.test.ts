@@ -816,3 +816,222 @@ describe('buildRows for sections', () => {
     expect(rows[0].content_sha256).not.toBe(rows[1].content_sha256)
   })
 })
+
+// --- John Henry Newman (2026-11-22) ---------------------------------------
+//
+// Six Project Gutenberg ebooks. The fixtures mirror each file's real shape:
+// a contents list that repeats the headings, a body opening, and printed
+// trailer furniture that must not become a row.
+
+const NEWMAN_BODY =
+  'The text of this section is long enough to be readable, and it is not a heading. '.repeat(4)
+
+function apologiaFixture(): string {
+  const parts = [
+    'APOLOGIA PRO VITA SUA',
+    '',
+    'by John Henry Newman',
+    '',
+    'Introduction',
+    '',
+    'An introduction by a later editor must not be stored.',
+    '',
+  ]
+  for (const roman of ROMAN_1_TO_26.slice(0, 7)) {
+    parts.push(`Part ${roman}`, '', `A part subtitle ${roman}.`, '', NEWMAN_BODY, '')
+  }
+  parts.push(
+    'Appendix',
+    '',
+    NEWMAN_BODY,
+    '',
+    'POSTSCRIPTUM',
+    '',
+    NEWMAN_BODY,
+    '',
+    "End of Project Gutenberg's Apologia",
+  )
+  return parts.join('\n')
+}
+
+function developmentFixture(): string {
+  const parts = ['CONTENTS', '', 'PART I.', '', 'PART II.', '', 'PART I.', '', 'INTRODUCTION.', '', NEWMAN_BODY, '']
+  for (const roman of ROMAN_1_TO_26.slice(0, 12)) {
+    if (roman === 'V') parts.push('PART II.', '')
+    parts.push(`CHAPTER ${roman}.`, '', NEWMAN_BODY, '')
+  }
+  parts.push('THE END.', '')
+  return parts.join('\n')
+}
+
+function ideaFixture(): string {
+  const parts = [
+    'CONTENTS',
+    'Preface.',
+    'University Teaching.',
+    'University Subjects.',
+    '',
+    'PREFACE.',
+    '',
+    NEWMAN_BODY,
+    '',
+    'UNIVERSITY TEACHING.',
+    '',
+  ]
+  for (const roman of ROMAN_1_TO_26.slice(0, 9)) {
+    parts.push(`Discourse ${roman}.`, '', NEWMAN_BODY, '')
+  }
+  parts.push('UNIVERSITY SUBJECTS,', '', 'Discussed in Occasional Lectures.', '')
+  for (const roman of ROMAN_1_TO_26.slice(0, 10)) {
+    parts.push(`Lecture ${roman}.`, '', NEWMAN_BODY, '')
+  }
+  parts.push('NOTE ON PAGE 478.', '', 'An index entry must not be stored.', '')
+  return parts.join('\n')
+}
+
+function grammarFixture(): string {
+  const parts = ['AN ESSAY IN AID OF A GRAMMAR OF ASSENT', '', 'PART I. ASSENT AND APPREHENSION.', '']
+  for (const roman of ROMAN_1_TO_26.slice(0, 10)) {
+    if (roman === 'VI') parts.push('PART II. ASSENT AND INFERENCE.', '')
+    parts.push(`Chapter ${roman}.`, '', `A chapter title ${roman}.`, '', NEWMAN_BODY, '')
+  }
+  parts.push('NOTE.', '', 'Chillingworth apparatus must not be stored.', '')
+  return parts.join('\n')
+}
+
+function parochialFixture(volume: 'VII' | 'VIII'): string {
+  const parts = ['PAROCHIAL AND PLAIN SERMONS', '', `VOL. ${volume}.`, '', 'CONTENTS.', '']
+  for (const roman of ROMAN_1_TO_26.slice(0, 18)) parts.push(`SERMON ${roman}.`, '')
+  parts.push('SERMON I.', '', 'The Lapse of Time.', '', NEWMAN_BODY, '')
+  for (const roman of ROMAN_1_TO_26.slice(1, 18)) {
+    parts.push(`SERMON ${roman}.`, '', `A sermon title ${roman}.`, '', NEWMAN_BODY, '')
+  }
+  parts.push(`END OF VOL. ${volume}.`, '')
+  return parts.join('\n')
+}
+
+function apologiaGutenbergFile(): string {
+  return [
+    'The Project Gutenberg eBook of Apologia pro Vita Sua',
+    'Title: Apologia pro Vita Sua',
+    'Author: John Henry Newman',
+    'Language: English',
+    '',
+    '*** START OF THE PROJECT GUTENBERG EBOOK APOLOGIA PRO VITA SUA ***',
+    '',
+    apologiaFixture(),
+    '',
+    '*** END OF THE PROJECT GUTENBERG EBOOK APOLOGIA PRO VITA SUA ***',
+    '',
+  ].join('\n')
+}
+
+describe('section extractors: John Henry Newman (2026-11-22)', () => {
+  it('splits the Apologia into seven parts, the Appendix and the Postscriptum', () => {
+    const extracted = extractSections('newman-apologia', apologiaFixture())
+    expect(extracted.sections).toHaveLength(9)
+    expect(extracted.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 1,
+      heading: 'Part I — A part subtitle I.',
+    })
+    expect(extracted.sections[7]).toMatchObject({ chapterNumber: 8, heading: 'Appendix' })
+    expect(extracted.sections[8]).toMatchObject({ chapterNumber: 9, heading: 'POSTSCRIPTUM' })
+    expect(extracted.sections.some((section) => section.text.includes('later editor'))).toBe(false)
+    expect(extracted.sections.at(-1)?.text).not.toContain('End of Project Gutenberg')
+  })
+
+  it('splits the Development into an Introduction and twelve chapters, keeping printed Part II numbers', () => {
+    const extracted = extractSections('newman-development', developmentFixture())
+    expect(extracted.sections).toHaveLength(13)
+    expect(extracted.sections[0]).toMatchObject({ bookNumber: 1, chapterNumber: 0, heading: 'INTRODUCTION.' })
+    expect(extracted.sections[4]).toMatchObject({ bookNumber: 1, chapterNumber: 4 })
+    expect(extracted.sections[5]).toMatchObject({ bookNumber: 2, chapterNumber: 5 })
+    expect(extracted.sections.at(-1)).toMatchObject({ bookNumber: 2, chapterNumber: 12 })
+    expect(extracted.sections.some((section) => section.text.includes('THE END'))).toBe(false)
+  })
+
+  it('splits the Idea into a Preface, nine Discourses and ten Lectures, stopping before the index', () => {
+    const extracted = extractSections('newman-idea-university', ideaFixture())
+    expect(extracted.sections).toHaveLength(20)
+    expect(extracted.sections[0]).toMatchObject({ bookNumber: 1, chapterNumber: 0, heading: 'PREFACE.' })
+    expect(extracted.sections[9]).toMatchObject({ bookNumber: 1, chapterNumber: 9 })
+    expect(extracted.sections[10]).toMatchObject({ bookNumber: 2, chapterNumber: 1 })
+    expect(extracted.sections.at(-1)).toMatchObject({ bookNumber: 2, chapterNumber: 10 })
+    expect(extracted.sections.some((section) => section.text.includes('index entry'))).toBe(false)
+  })
+
+  it('splits the Grammar into ten chapters and stops before the closing NOTE', () => {
+    const extracted = extractSections('newman-grammar-assent', grammarFixture())
+    expect(extracted.sections).toHaveLength(10)
+    expect(extracted.sections[4]).toMatchObject({ bookNumber: 1, chapterNumber: 5 })
+    expect(extracted.sections[5]).toMatchObject({ bookNumber: 2, chapterNumber: 6 })
+    expect(extracted.sections.at(-1)).toMatchObject({ bookNumber: 2, chapterNumber: 10 })
+    expect(extracted.sections.some((section) => section.text.includes('Chillingworth apparatus'))).toBe(false)
+  })
+
+  it('splits each sermon volume into eighteen sermons, from the body not the contents list', () => {
+    for (const volume of ['VII', 'VIII'] as const) {
+      const extracted = extractSections(
+        volume === 'VII' ? 'newman-sermons-vii' : 'newman-sermons-viii',
+        parochialFixture(volume),
+      )
+      expect(extracted.sections).toHaveLength(18)
+      expect(extracted.sections[0]).toMatchObject({ chapterNumber: 1, heading: 'SERMON I. — The Lapse of Time.' })
+      expect(extracted.sections.at(-1)).toMatchObject({ chapterNumber: 18 })
+      expect(extracted.sections.at(-1)?.text).not.toContain(`END OF VOL. ${volume}`)
+    }
+  })
+
+  it('fails closed when a Part of the Apologia is missing', () => {
+    const broken = apologiaFixture().replace('Part III\n\nA part subtitle III.\n\n', '')
+    expect(() => extractSections('newman-apologia', broken)).toThrow(/expected 7 parts/)
+  })
+
+  it('fails closed when a sermon is missing from a volume', () => {
+    const broken = parochialFixture('VII').replace(
+      'SERMON XVIII.\n\nA sermon title XVIII.',
+      'SERMON 18.\n\nA sermon title XVIII.',
+    )
+    expect(() => extractSections('newman-sermons-vii', broken)).toThrow(/expected 18 sermon headings/)
+  })
+
+  it('fails closed when the Idea loses its index boundary', () => {
+    const broken = ideaFixture().replace('NOTE ON PAGE 478.\n\n', '')
+    expect(() => extractSections('newman-idea-university', broken)).toThrow(/NOTE ON PAGE 478/)
+  })
+
+  it('parses a Gutenberg ebook through a section extractor, not as chunks', () => {
+    const work = catalogWork('Apologia pro Vita Sua')
+    const parsed = parseVolume({
+      body: apologiaGutenbergFile(),
+      source: work.sources[0],
+      work,
+      retrievedAt: '2026-11-22T00:00:00.000Z',
+    })
+    expect(parsed.chunks).toEqual([])
+    expect(parsed.sections).toHaveLength(9)
+    expect(parsed.translator).toBe('not stated in source')
+    expect(parsed.sourceMetadata).toMatchObject({ title: 'Apologia pro Vita Sua', author: 'John Henry Newman' })
+    expect(parsed.sections?.[0]?.heading).toBe('Part I — A part subtitle I.')
+    expect(parsed.text).toContain('The text of this section')
+    expect(parsed.text).not.toContain('later editor')
+  })
+
+  it('refuses a Gutenberg ebook with no END marker rather than storing a truncated work', () => {
+    const work = catalogWork('Apologia pro Vita Sua')
+    const body = apologiaGutenbergFile().split('*** END OF THE PROJECT GUTENBERG')[0]
+    try {
+      parseVolume({
+        body,
+        source: work.sources[0],
+        work,
+        retrievedAt: '2026-11-22T00:00:00.000Z',
+      })
+      expect.fail('parseVolume should have thrown')
+    } catch (error) {
+      expect(error).toBeInstanceOf(ParseError)
+      expect((error as ParseError).code).toBe('truncated_gutenberg_download')
+    }
+  })
+})

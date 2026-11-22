@@ -38,6 +38,29 @@ function gutenberg(ebook: number | string, disabledReason?: string): SourceCandi
   }
 }
 
+/**
+ * A Gutenberg ebook sliced by a named extractor.
+ *
+ * The main host answers automated requests with `503` and a six-hour
+ * `Retry-After` (measured 2026-11-22), so the URL recorded here is the PGLAF
+ * mirror that actually served the file. The mirror uses the standard shard
+ * path `/<d1>/<d2>/<d3>/<d4>/<id>/<file>` and serves the same bytes as
+ * `gutenberg.org/files/<id>/<file>`; the edition string still names the ebook.
+ */
+const GUTENBERG_MIRROR = 'https://gutenberg.pglaf.org'
+
+function gutenbergSectioned(
+  ebook: number,
+  file: string,
+  extractor: SectionExtractorId,
+  edition: string,
+): SourceCandidate {
+  const id = String(ebook)
+  const shard = id.padStart(4, '0')
+  const url = `${GUTENBERG_MIRROR}/${shard[0]}/${shard[1]}/${shard[2]}/${shard[3]}/${id}/${file}`
+  return { kind: 'gutenberg', url, edition, sections: { extractor } }
+}
+
 function ccel(path: string, disabledReason?: string): SourceCandidate {
   return {
     kind: 'ccel',
@@ -1047,6 +1070,120 @@ const SEEDS: WorkSeed[] = [
     abbreviation: 'Princ.',
     minExpectedChars: 50_000,
     sources: [archive('https://archive.org/details/onfirstprinciples00orig')],
+  },
+
+  // ------------------------------------------------------- John Henry Newman
+  //
+  // Newman (1801-1890) is absent from CCEL in any usable form: its four titles
+  // are an images-only scan (Apologia), a modern Notre Dame Press reprint
+  // (Callista), a poem (Gerontius) and a multi-author collection (Tracts).
+  // Project Gutenberg has clean public-domain transcriptions, all fetched from
+  // the PGLAF mirror because the main host 503s automated requests.
+  //
+  // Every entry below is a whole Gutenberg ebook sliced at the work's own
+  // headings. The extracts are Newman's English originals: no translator, no
+  // modern critical apparatus. See docs/audits/2026-11-22-newman.md.
+  {
+    author: 'John Henry Newman',
+    authorDates: '1801-1890 AD',
+    century: 19,
+    era: 'modern',
+    title: 'Apologia pro Vita Sua',
+    abbreviation: 'Apol.',
+    minExpectedChars: 700_000,
+    sources: [
+      gutenbergSectioned(
+        19690,
+        '19690-8.txt',
+        'newman-apologia',
+        "Project Gutenberg eBook #19690 (J. M. Dent & Sons / E. P. Dutton, Everyman's Library; Newman's text; Wm. Barry's introduction not imported)",
+      ),
+    ],
+  },
+  {
+    author: 'John Henry Newman',
+    authorDates: '1801-1890 AD',
+    century: 19,
+    era: 'modern',
+    title: 'An Essay on the Development of Christian Doctrine',
+    abbreviation: 'Dev.',
+    minExpectedChars: 700_000,
+    sources: [
+      gutenbergSectioned(
+        35110,
+        '35110-0.txt',
+        'newman-development',
+        'Project Gutenberg eBook #35110 (Newman\'s sixth edition, 1878; the title page names a University of Notre Dame Press reprint but the file contains no modern editorial matter)',
+      ),
+    ],
+  },
+  {
+    author: 'John Henry Newman',
+    authorDates: '1801-1890 AD',
+    century: 19,
+    era: 'modern',
+    title: 'The Idea of a University',
+    abbreviation: 'Idea',
+    minExpectedChars: 800_000,
+    sources: [
+      gutenbergSectioned(
+        24526,
+        '24526-0.txt',
+        'newman-idea-university',
+        'Project Gutenberg eBook #24526 (undated transcription; no publisher, year or editorial matter stated)',
+      ),
+    ],
+  },
+  {
+    author: 'John Henry Newman',
+    authorDates: '1801-1890 AD',
+    century: 19,
+    era: 'modern',
+    title: 'An Essay in Aid of a Grammar of Assent',
+    abbreviation: 'Gram.',
+    minExpectedChars: 700_000,
+    sources: [
+      gutenbergSectioned(
+        34022,
+        '34022-0.txt',
+        'newman-grammar-assent',
+        'Project Gutenberg eBook #34022 (Burns, Oates & Co., 1874)',
+      ),
+    ],
+  },
+  {
+    author: 'John Henry Newman',
+    authorDates: '1801-1890 AD',
+    century: 19,
+    era: 'modern',
+    title: 'Parochial and Plain Sermons, Vol. VII',
+    abbreviation: 'P&PS VII',
+    minExpectedChars: 300_000,
+    sources: [
+      gutenbergSectioned(
+        24256,
+        '24256.txt',
+        'newman-sermons-vii',
+        'Project Gutenberg eBook #24256 (Longmans, Green & Co., 1891, New Edition, Vol. VII)',
+      ),
+    ],
+  },
+  {
+    author: 'John Henry Newman',
+    authorDates: '1801-1890 AD',
+    century: 19,
+    era: 'modern',
+    title: 'Parochial and Plain Sermons, Vol. VIII',
+    abbreviation: 'P&PS VIII',
+    minExpectedChars: 300_000,
+    sources: [
+      gutenbergSectioned(
+        24284,
+        '24284.txt',
+        'newman-sermons-viii',
+        'Project Gutenberg eBook #24284 (Longmans, Green & Co., 1891, New Edition, Vol. VIII)',
+      ),
+    ],
   },
 ]
 

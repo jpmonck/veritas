@@ -44,6 +44,12 @@ export type SectionExtractorId =
   | 'anf01-justin-second-apology'
   | 'anf01-justin-dialogue'
   | 'anf01-irenaeus'
+  | 'newman-apologia'
+  | 'newman-development'
+  | 'newman-idea-university'
+  | 'newman-grammar-assent'
+  | 'newman-sermons-vii'
+  | 'newman-sermons-viii'
 
 export interface SourceCandidate {
   kind: SourceKind

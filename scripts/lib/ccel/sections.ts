@@ -1489,6 +1489,377 @@ const againstHeresies: SectionExtractor = {
   },
 }
 
+/* ------------------------------------------- Project Gutenberg: John Henry Newman */
+
+/**
+ * Gutenberg ebooks for Newman's major works.
+ *
+ * Each ebook is one work, but the file wraps it in a header, a contents list
+ * that repeats every body heading, and (sometimes) an ebook trailer or a
+ * printed `END OF VOL.` line. The extractors therefore find the body opening
+ * first, count every heading exactly, and require consecutive Roman ordinals.
+ * A missing or duplicated heading is a failed import, never a shorter work.
+ *
+ * The heading is the source's own heading block. When the next paragraph is a
+ * one-line title (`Part I` then `Mr. Kingsley's Method of Disputation`,
+ * `SERMON I.` then `The Lapse of Time.`), it is appended so the reader's <h1>
+ * is the real title. A paragraph beginning with a section mark or a number is
+ * never consumed: those are body rubrics (`§ 1. ...`, `1.`).
+ */
+interface GutenbergAnchor {
+  line: number
+  bookNumber: number
+  chapterNumber: number
+}
+
+function headingSubtitle(lines: Line[], after: number): { text: string; after: number } | null {
+  if (after >= lines.length || lines[after].text.length > 0) return null
+  const start = after + 1
+  if (start >= lines.length || lines[start].text.length === 0) return null
+
+  let end = start
+  while (end < lines.length && lines[end].text.length > 0) end++
+  // A wrapped title is left in the body rather than guessed at: only a single
+  // short line is unambiguous enough to become part of the heading.
+  if (end - start !== 1) return null
+
+  const text = lines[start].text
+  if (text.length > 120) return null
+  if (!/^[A-Za-z]/.test(text)) return null
+  return { text, after: end }
+}
+
+function gutenbergSections(
+  extractor: SectionExtractorId,
+  text: string,
+  lines: Line[],
+  anchors: GutenbergAnchor[],
+  boundaries: number[],
+): ExtractedSection[] {
+  const ordered = [...anchors].sort((a, b) => a.line - b.line)
+  const stops = [...new Set([...ordered.map((anchor) => anchor.line), ...boundaries])].sort((a, b) => a - b)
+  const seen = new Set<string>()
+  const sections: ExtractedSection[] = []
+
+  for (const anchor of ordered) {
+    const key = `${anchor.bookNumber}:${anchor.chapterNumber}`
+    if (seen.has(key)) fail(extractor, `two headings claim section ${key}`)
+    seen.add(key)
+
+    const boundary = stops.find((line) => line > anchor.line) ?? lines.length
+    if (boundary <= anchor.line) fail(extractor, `section at line ${anchor.line + 1} has no end boundary`)
+
+    const block = headingBlock(lines, anchor.line)
+    if (block.heading.length === 0) fail(extractor, `the heading at line ${anchor.line + 1} is empty`)
+
+    const subtitle = headingSubtitle(lines, block.after)
+    const heading = subtitle ? `${block.heading} — ${subtitle.text}` : block.heading
+    const bodyStart = nextContentLine(lines, subtitle ? subtitle.after : block.after)
+    if (bodyStart >= boundary) {
+      fail(extractor, `the section at line ${anchor.line + 1} ("${heading}") has no body before its boundary`)
+    }
+
+    const span = trimmedSpan(text, lines[bodyStart].start, lines[boundary - 1].end)
+    const body = cleanBody(text.slice(span.start, span.end))
+    if (body.length === 0) fail(extractor, `the section at line ${anchor.line + 1} ("${heading}") has an empty body`)
+
+    sections.push({
+      bookNumber: anchor.bookNumber,
+      chapterNumber: anchor.chapterNumber,
+      sectionNumber: 0,
+      heading,
+      text: body,
+      charStart: span.start,
+      charEnd: span.end,
+    })
+  }
+
+  return sections
+}
+
+/**
+ * Collect a run of Roman-numbered headings and require the exact count and
+ * consecutive ordinals. The contents list is excluded by starting after the
+ * body opening; a second match in prose is caught by the count.
+ */
+function ordinalHeadings(
+  extractor: SectionExtractorId,
+  lines: Line[],
+  pattern: RegExp,
+  from: number,
+  to: number,
+  expected: number,
+  label: string,
+): Array<{ line: number; ordinal: number }> {
+  const found: Array<{ line: number; ordinal: number }> = []
+  for (let i = Math.max(0, from); i < to && i < lines.length; i++) {
+    const match = pattern.exec(lines[i].text)
+    if (match) found.push({ line: i, ordinal: romanToInt(match[1]) })
+  }
+
+  if (found.length !== expected) {
+    fail(extractor, `expected ${expected} ${label} headings, found ${found.length}`, {
+      found: found.map((entry) => ({ line: entry.line + 1, ordinal: entry.ordinal })),
+    })
+  }
+  for (let i = 0; i < found.length; i++) {
+    if (found[i].ordinal !== i + 1) {
+      fail(extractor, `${label} headings are not consecutive: expected ${i + 1}, found ${found[i].ordinal}`, {
+        line: found[i].line + 1,
+      })
+    }
+  }
+
+  return found
+}
+
+/** Find the body copy of a heading whose first occurrence is the contents list. */
+function bodyOccurrence(
+  extractor: SectionExtractorId,
+  lines: Line[],
+  pattern: RegExp,
+  label: string,
+): number {
+  const contents = firstIndex(lines, pattern)
+  if (contents < 0) fail(extractor, `the contents-list "${label}" heading was not found`)
+  const body = firstIndex(lines, pattern, contents + 1)
+  if (body < 0) fail(extractor, `the body "${label}" heading was not found after the contents list`)
+  return body
+}
+
+/**
+ * Apologia pro Vita Sua (Gutenberg #19690, Dent/Everyman).
+ *
+ * Newman's own seven parts, then the Appendix ("Answer in Detail to Mr.
+ * Kingsley's Accusations") and the Postscriptum of 4 June 1864. The ebook
+ * trailer is the end boundary; the Barry introduction is before Part I and is
+ * never sliced.
+ */
+const newmanApologia: SectionExtractor = {
+  sliceTitle: 'Apologia pro Vita Sua',
+  authorEvidence: 'John Henry Newman',
+  extract(text) {
+    const lines = toLines(text)
+    const start = firstIndex(lines, /^Part I$/)
+    if (start < 0) fail('newman-apologia', 'the "Part I" heading was not found')
+
+    const parts: Array<{ line: number; ordinal: number }> = []
+    for (let i = start; i < lines.length; i++) {
+      const match = /^Part ([IVX]+)$/.exec(lines[i].text)
+      if (match) parts.push({ line: i, ordinal: romanToInt(match[1]) })
+    }
+    if (parts.length !== 7) {
+      fail('newman-apologia', `expected 7 parts, found ${parts.length}`, {
+        parts: parts.map((part) => part.ordinal),
+      })
+    }
+    for (let i = 0; i < parts.length; i++) {
+      if (parts[i].ordinal !== i + 1) {
+        fail('newman-apologia', `parts are not consecutive: expected ${i + 1}, found ${parts[i].ordinal}`)
+      }
+    }
+
+    const appendix = firstIndex(lines, /^Appendix$/, parts[6].line + 1)
+    if (appendix < 0) fail('newman-apologia', 'the Appendix heading was not found after Part VII')
+    const postscript = firstIndex(lines, /^POSTSCRIPTUM$/, appendix + 1)
+    if (postscript < 0) fail('newman-apologia', 'the Postscriptum heading was not found after the Appendix')
+    const trailer = firstIndex(lines, /^End of (?:the )?Project Gutenberg/i, postscript + 1)
+    const end = trailer >= 0 ? trailer : lines.length
+
+    const anchors: GutenbergAnchor[] = [
+      ...parts.map((part, index) => ({ line: part.line, bookNumber: 1, chapterNumber: index + 1 })),
+      { line: appendix, bookNumber: 1, chapterNumber: 8 },
+      { line: postscript, bookNumber: 1, chapterNumber: 9 },
+    ]
+    return gutenbergSections('newman-apologia', text, lines, anchors, [start, end])
+  },
+}
+
+/**
+ * An Essay on the Development of Christian Doctrine (Gutenberg #35110, the
+ * 1878 sixth edition). Part I holds the Introduction and Chapters I-IV;
+ * Part II holds Chapters V-XII. The printed "THE END." is the boundary.
+ */
+const newmanDevelopment: SectionExtractor = {
+  sliceTitle: 'An Essay on the Development of Christian Doctrine',
+  authorEvidence: 'John Henry Newman',
+  extract(text) {
+    const lines = toLines(text)
+    const contentsPartOne = firstIndex(lines, /^PART I\.$/)
+    if (contentsPartOne < 0) fail('newman-development', 'the contents-list "PART I." heading was not found')
+    const start = firstIndex(lines, /^PART I\.$/, contentsPartOne + 1)
+    if (start < 0) fail('newman-development', 'the body "PART I." heading was not found after the contents list')
+
+    const partTwo = firstIndex(lines, /^PART II\.$/, start + 1)
+    if (partTwo < 0) fail('newman-development', 'the body "PART II." heading was not found')
+    const end = firstIndex(lines, /^THE END\.$/, start + 1)
+    if (end < 0) fail('newman-development', 'the printed "THE END." boundary was not found')
+
+    const introduction = firstIndex(lines, /^INTRODUCTION\.$/, start + 1)
+    if (introduction < 0 || introduction >= end) {
+      fail('newman-development', 'the body "INTRODUCTION." heading was not found before the chapters')
+    }
+
+    const chapters = ordinalHeadings(
+      'newman-development',
+      lines,
+      /^CHAPTER ([IVXLC]+)\.$/,
+      start + 1,
+      end,
+      12,
+      'chapter',
+    )
+    if (introduction >= chapters[0].line) {
+      fail('newman-development', 'the Introduction does not precede Chapter I')
+    }
+
+    const anchors: GutenbergAnchor[] = [
+      { line: introduction, bookNumber: 1, chapterNumber: 0 },
+      ...chapters.map((chapter) => ({
+        line: chapter.line,
+        bookNumber: chapter.line < partTwo ? 1 : 2,
+        chapterNumber: chapter.ordinal,
+      })),
+    ]
+    return gutenbergSections('newman-development', text, lines, anchors, [start, partTwo, end])
+  },
+}
+
+/**
+ * The Idea of a University (Gutenberg #24526). Preface, nine Discourses
+ * ("University Teaching"), then ten Lectures ("University Subjects"). The
+ * "NOTE ON PAGE 478." and the Index are not part of the work and end the slice.
+ */
+const newmanIdeaUniversity: SectionExtractor = {
+  sliceTitle: 'The Idea of a University',
+  authorEvidence: 'John Henry Newman',
+  extract(text) {
+    const lines = toLines(text)
+    const start = firstIndex(lines, /^PREFACE\.$/)
+    if (start < 0) fail('newman-idea-university', 'the body "PREFACE." heading was not found')
+    const partOne = firstIndex(lines, /^UNIVERSITY TEACHING\.$/, start + 1)
+    if (partOne < 0) fail('newman-idea-university', 'the "UNIVERSITY TEACHING." heading was not found')
+    const partTwo = firstIndex(lines, /^UNIVERSITY SUBJECTS,/, start + 1)
+    if (partTwo < 0) fail('newman-idea-university', 'the "UNIVERSITY SUBJECTS" heading was not found')
+    const end = firstIndex(lines, /^NOTE ON PAGE 478\.$/, start + 1)
+    if (end < 0) fail('newman-idea-university', 'the "NOTE ON PAGE 478." boundary was not found')
+
+    const discourses = ordinalHeadings(
+      'newman-idea-university',
+      lines,
+      /^Discourse ([IVX]+)\.$/,
+      start + 1,
+      partTwo,
+      9,
+      'discourse',
+    )
+    const lectures = ordinalHeadings(
+      'newman-idea-university',
+      lines,
+      /^Lecture ([IVX]+)\.$/,
+      partTwo,
+      end,
+      10,
+      'lecture',
+    )
+
+    const anchors: GutenbergAnchor[] = [
+      { line: start, bookNumber: 1, chapterNumber: 0 },
+      ...discourses.map((discourse) => ({
+        line: discourse.line,
+        bookNumber: 1,
+        chapterNumber: discourse.ordinal,
+      })),
+      ...lectures.map((lecture) => ({ line: lecture.line, bookNumber: 2, chapterNumber: lecture.ordinal })),
+    ]
+    return gutenbergSections('newman-idea-university', text, lines, anchors, [start, partOne, partTwo, end])
+  },
+}
+
+/**
+ * An Essay in Aid of a Grammar of Assent (Gutenberg #34022, Burns, Oates 1874).
+ * Part I holds Chapters I-V, Part II Chapters VI-X. The closing "NOTE." on
+ * Chillingworth is apparatus and ends the slice.
+ */
+const newmanGrammarAssent: SectionExtractor = {
+  sliceTitle: 'An Essay in Aid of a Grammar of Assent',
+  authorEvidence: 'John Henry Newman',
+  extract(text) {
+    const lines = toLines(text)
+    const start = firstIndex(lines, /^PART I\. ASSENT AND APPREHENSION\.$/)
+    if (start < 0) fail('newman-grammar-assent', 'the "PART I. ASSENT AND APPREHENSION." heading was not found')
+    const partTwo = firstIndex(lines, /^PART II\. ASSENT AND INFERENCE\.$/, start + 1)
+    if (partTwo < 0) fail('newman-grammar-assent', 'the "PART II. ASSENT AND INFERENCE." heading was not found')
+    const end = firstIndex(lines, /^NOTE\.$/, start + 1)
+    if (end < 0) fail('newman-grammar-assent', 'the closing "NOTE." boundary was not found')
+
+    const chapters = ordinalHeadings(
+      'newman-grammar-assent',
+      lines,
+      /^Chapter ([IVXLC]+)\./,
+      start + 1,
+      end,
+      10,
+      'chapter',
+    )
+    const anchors: GutenbergAnchor[] = chapters.map((chapter) => ({
+      line: chapter.line,
+      bookNumber: chapter.line < partTwo ? 1 : 2,
+      chapterNumber: chapter.ordinal,
+    }))
+    return gutenbergSections('newman-grammar-assent', text, lines, anchors, [start, partTwo, end])
+  },
+}
+
+/**
+ * Parochial and Plain Sermons, one volume per ebook (Gutenberg #24256 VII,
+ * #24284 VIII). The contents list repeats all eighteen headings, so the slice
+ * starts at the second "SERMON I." and ends at the printed "END OF VOL." line.
+ */
+function newmanParochialSermons(
+  extractor: SectionExtractorId,
+  sliceTitle: string,
+  volume: string,
+): SectionExtractor {
+  return {
+    sliceTitle,
+    authorEvidence: 'John Henry Newman',
+    extract(text) {
+      const lines = toLines(text)
+      const start = bodyOccurrence(extractor, lines, /^SERMON I\.$/, 'SERMON I.')
+      const printedEnd = firstIndex(lines, new RegExp(`^END OF VOL\\. ${volume}\\.$`), start + 1)
+      const end = printedEnd >= 0 ? printedEnd : lines.length
+
+      const sermons = ordinalHeadings(
+        extractor,
+        lines,
+        /^SERMON ([IVXLC]+)\.$/,
+        start,
+        end,
+        18,
+        'sermon',
+      )
+      const anchors: GutenbergAnchor[] = sermons.map((sermon) => ({
+        line: sermon.line,
+        bookNumber: 1,
+        chapterNumber: sermon.ordinal,
+      }))
+      return gutenbergSections(extractor, text, lines, anchors, [start, end])
+    },
+  }
+}
+
+const newmanSermonsVii = newmanParochialSermons(
+  'newman-sermons-vii',
+  'Parochial and Plain Sermons, Vol. VII',
+  'VII',
+)
+const newmanSermonsViii = newmanParochialSermons(
+  'newman-sermons-viii',
+  'Parochial and Plain Sermons, Vol. VIII',
+  'VIII',
+)
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -1510,6 +1881,12 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'anf01-justin-second-apology': justinSecondApology,
   'anf01-justin-dialogue': justinDialogue,
   'anf01-irenaeus': againstHeresies,
+  'newman-apologia': newmanApologia,
+  'newman-development': newmanDevelopment,
+  'newman-idea-university': newmanIdeaUniversity,
+  'newman-grammar-assent': newmanGrammarAssent,
+  'newman-sermons-vii': newmanSermonsVii,
+  'newman-sermons-viii': newmanSermonsViii,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {
