@@ -216,3 +216,188 @@
   font-family: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", "SimSun", serif;
 }
+
+/* ---------------------------------------------------------------------------
+   Long-form reading: the historical-text section page.
+
+   The body face is Noto Serif (--font-script), already self-hosted by
+   app/fonts.ts and already fetched on reader surfaces. It is a text serif with
+   a large x-height and a real Greek range, so 5th-century prose stays legible
+   at 18-19px. Cormorant (--font-serif) stays where it belongs: display type,
+   headings and the drop cap.
+
+   The measure is capped in `ch`, not px, so it tracks the font size across the
+   clamp. Nothing is justified: justification rivers at the 66ch measure on a
+   phone. `text-wrap: pretty` and `hyphens: auto` are progressive enhancements
+   that a browser without support simply ignores.
+--------------------------------------------------------------------------- */
+.reading-prose {
+  max-width: 66ch;
+  font-family: var(--font-script), Georgia, "Times New Roman", serif;
+  font-size: clamp(1.0625rem, 0.98rem + 0.35vw, 1.1875rem);
+  line-height: 1.72;
+  color: var(--foreground);
+  text-wrap: pretty;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  overflow-wrap: break-word;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+}
+
+.reading-prose p {
+  margin-block: 0 1.05em;
+}
+
+.reading-prose p:last-child {
+  margin-block-end: 0;
+}
+
+/* A restrained drop cap on the first body paragraph only. The page adds
+   `reading-first` only when that paragraph starts with a letter or opening
+   quotation mark, so a numeral or a fragment never becomes a giant glyph. */
+.reading-prose > p.reading-first::first-letter {
+  float: left;
+  padding: 0.04em 0.1em 0 0;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 3.3em;
+  font-weight: 500;
+  line-height: 0.8;
+  color: var(--accent);
+}
+
+/* The NPNF chapter summary is the source's own rubric, not the argument. */
+.reading-lead {
+  max-width: 62ch;
+  margin-block: 0 1.55rem;
+  padding-block-end: 1.25rem;
+  border-block-end: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-family: var(--font-script), Georgia, "Times New Roman", serif;
+  font-size: 1rem;
+  font-style: italic;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* A book's own title-page lines (legacy chunked works) or a volume rubric:
+   display serif, no drop cap, separated from the argument by a rule. */
+.reading-rubric-block {
+  margin-block: 0 1.75rem;
+  padding-block-end: 1.25rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.reading-rubric {
+  margin: 0 0 0.35em;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.45rem;
+  line-height: 1.25;
+  color: var(--foreground);
+  text-wrap: balance;
+}
+
+.reading-rubric:last-child {
+  margin-bottom: 0;
+}
+
+/* Scroll-driven progress rule. Fixed under the 4rem header; purely decorative
+   (aria-hidden) and removed entirely when motion is reduced. Browsers without
+   scroll-driven animations leave it at scaleX(0), which is invisible. */
+.reading-progress {
+  position: fixed;
+  top: 4rem;
+  right: 0;
+  left: 0;
+  z-index: 40;
+  height: 2px;
+  pointer-events: none;
+}
+
+.reading-progress-bar {
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+@supports (animation-timeline: scroll()) {
+  .reading-progress-bar {
+    animation: reading-progress auto linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes reading-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading-progress {
+    display: none;
+  }
+}
+
+/* A reader of patristics may well print a chapter. Hide chrome, drop the
+   background, and let the text take the page. */
+@media print {
+  nav,
+  footer,
+  .print-hide {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .reading-shell {
+    padding-block: 0 !important;
+  }
+
+  .reading-shell .container {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  .reading-prose {
+    max-width: none;
+    font-size: 11.5pt;
+    line-height: 1.55;
+    color: #000;
+  }
+
+  .reading-prose a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .reading-lead {
+    color: #333;
+  }
+
+  .reading-rubric {
+    color: #000;
+  }
+
+  .reading-prose > p.reading-first::first-letter {
+    color: #000;
+  }
+
+  .reading-prose p {
+    orphans: 3;
+    widows: 3;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

@@ -114,5 +114,7 @@
   "auth.modal.noAccount": "¿No tienes cuenta?",
   "auth.modal.haveAccount": "¿Ya tienes cuenta?",
   "auth.modal.signUp": "Regístrate",
-  "auth.modal.signInLink": "Inicia sesión"
+  "auth.modal.signInLink": "Inicia sesión",
+  "nav.library.name": "Biblioteca",
+  "nav.library.description": "Teología de dominio público, estante por estante"
 }

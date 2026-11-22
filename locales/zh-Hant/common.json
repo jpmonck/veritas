@@ -114,5 +114,7 @@
   "auth.modal.noAccount": "還沒有帳戶？",
   "auth.modal.haveAccount": "已有帳戶？",
   "auth.modal.signUp": "註冊",
-  "auth.modal.signInLink": "登入"
+  "auth.modal.signInLink": "登入",
+  "nav.library.name": "文庫",
+  "nav.library.description": "按書架瀏覽的公有領域神學著作"
 }

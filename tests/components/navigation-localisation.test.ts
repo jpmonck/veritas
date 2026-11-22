@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * The navbar's 23 items, in all five locales.
+ * The navbar's 24 items, in all five locales.
  *
  * `components/navigation.tsx` localised its four category headings but rendered
  * each item's name and description as a literal, so a Spanish reader saw
@@ -38,6 +38,7 @@ const NAV_ITEM_KEYS = [
   'learnHebrew',
   'learnAramaic',
   'learnLatin',
+  'library',
   'ask',
   'systematicTheology',
   'conceptTracer',
@@ -55,7 +56,7 @@ const NAV_ITEM_KEYS = [
   'events',
 ] as const
 
-/** 23 item names + 23 descriptions = the 46 strings the navbar used to hardcode. */
+/** 24 item names + 24 descriptions = the 48 strings the navbar used to hardcode. */
 const NAV_KEYS = NAV_ITEM_KEYS.flatMap((key) => [`nav.${key}.name`, `nav.${key}.description`])
 
 /** The Create group's keys are `CREATE_NAV` tool ids, not literal `name:` rows. */
@@ -78,6 +79,7 @@ const NON_CREATE_HREFS = [
   '/education/hebrew',
   '/education/aramaic',
   '/education/latin',
+  '/explore',
   '/',
   '/search?category=explore&tab=systematic',
   '/search?category=explore&tab=concept',
@@ -94,7 +96,7 @@ const RAW_KEY = /^[a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)+$/
 const source = readFileSync(join(process.cwd(), 'components/navigation.tsx'), 'utf8')
 
 describe('navbar items: the key list', () => {
-  it('is the 23 items the component declares', () => {
+  it('is the 24 items the component declares', () => {
     const declared = [...source.matchAll(/^\s*\{ key: "([a-zA-Z]+)", name:/gm)].map(
       (match) => match[1],
     )
@@ -105,7 +107,7 @@ describe('navbar items: the key list', () => {
 })
 
 describe.each(LOCALES)('navbar items: %s', (locale) => {
-  it('has every one of the 46 keys', () => {
+  it('has every one of the 48 keys', () => {
     const entries = load(locale, 'common')
     const missing = NAV_KEYS.filter((key) => !(key in entries))
     expect(missing, `missing from ${locale}/common.json`).toEqual([])

@@ -3,9 +3,11 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { pageMetadata } from '@/lib/seo'
+import { authorCrumb, breadcrumbJsonLd, libraryCrumbs, workCrumb, workJsonLd } from '@/lib/seo/library'
+import { eraLabel } from '@/lib/library/eras'
+import { authorPath, eraPath, LIBRARY_PATH, sectionPath, workPath } from '@/lib/library/paths'
 
-import { ERA_LABELS, getWorkIndex, type SectionSummary } from '@/app/scholar/historical-texts/data'
-import { sectionPath, workPath } from '@/app/scholar/historical-texts/slug'
+import { getWorkIndex, type SectionSummary } from '@/app/scholar/historical-texts/data'
 
 export const revalidate = 3600
 
@@ -51,27 +53,46 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
   const hrefFor = (section: SectionSummary) =>
     sectionPath(work.authorSlug, work.workSlug, section.bookNumber, section.chapterNumber)
 
+  const crumbs = libraryCrumbs(authorCrumb(work.author, work.authorSlug), workCrumb(work))
+
   return (
-    <div className="min-h-screen bg-background py-12">
+    <div className="reading-shell min-h-screen bg-background py-12">
       <div className="container mx-auto max-w-4xl px-4">
-        <nav className="mb-6 text-sm text-muted-foreground">
-          <Link href="/scholar/historical-texts" className="hover:text-accent">
-            Historical Texts
+        <nav aria-label="Breadcrumb" className="print-hide mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+          <Link href="/" className="hover:text-accent">
+            Home
           </Link>
-          <span className="px-2">/</span>
-          <span>{work.author}</span>
+          <span aria-hidden="true">/</span>
+          <Link href={LIBRARY_PATH} className="hover:text-accent">
+            Library
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link href={authorPath(work.authorSlug)} className="hover:text-accent">
+            {work.author}
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className="text-foreground">{work.title}</span>
         </nav>
 
         <header className="mb-8">
-          <h1 className="font-serif text-4xl text-foreground">{work.title}</h1>
-          <p className="mt-2 text-lg text-muted-foreground">
-            {work.author}
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-accent">
+            {eraLabel(work.era)}
             {work.authorDates ? ` · ${work.authorDates}` : ''}
+          </p>
+          <h1 className="mt-2 font-serif text-4xl leading-tight text-foreground sm:text-5xl">{work.title}</h1>
+          <p className="mt-2 text-lg text-muted-foreground">
+            <Link href={authorPath(work.authorSlug)} className="hover:text-accent">
+              {work.author}
+            </Link>
           </p>
           <dl className="mt-5 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
             <div>
               <dt className="inline font-medium text-foreground">Era: </dt>
-              <dd className="inline">{ERA_LABELS[work.era] ?? work.era}</dd>
+              <dd className="inline">
+                <Link href={eraPath(work.era)} className="hover:text-accent">
+                  {eraLabel(work.era)}
+                </Link>
+              </dd>
             </div>
             <div>
               <dt className="inline font-medium text-foreground">Century: </dt>
@@ -106,12 +127,15 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
         </header>
 
         {first ? (
-          <div className="mb-8">
+          <div className="mb-8 flex flex-wrap items-center gap-4">
             <Link
               href={hrefFor(first)}
               className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
               Read from the beginning
+            </Link>
+            <Link href={LIBRARY_PATH} className="text-sm text-muted-foreground underline underline-offset-2 hover:text-accent">
+              Back to the library
             </Link>
           </div>
         ) : null}
@@ -155,6 +179,21 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
           </ol>
         )}
       </div>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify([
+            workJsonLd({
+              author: work.author,
+              title: work.title,
+              authorSlug: work.authorSlug,
+              workSlug: work.workSlug,
+            }),
+            breadcrumbJsonLd(crumbs),
+          ]).replace(/</g, '\\u003c'),
+        }}
+      />
     </div>
   )
 }

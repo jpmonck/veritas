@@ -1,17 +1,12 @@
 import { cache } from 'react'
 
 import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { ERA_LABELS, ERA_ORDER } from '@/lib/library/eras'
+import { slugify } from '@/lib/library/paths'
 
-import { slugify } from './slug'
-
-export const ERA_ORDER = ['early-church', 'medieval', 'reformation', 'modern'] as const
-
-export const ERA_LABELS: Record<string, string> = {
-  'early-church': 'Early Church',
-  medieval: 'Medieval',
-  reformation: 'Reformation',
-  modern: 'Modern',
-}
+// The era list is shared with the library shelf, so the two surfaces cannot
+// order or label a shelf differently.
+export { ERA_LABELS, ERA_ORDER }
 
 export interface WorkSummary {
   author: string
@@ -60,7 +55,15 @@ export interface SectionDetail {
   chapterNumber: number
   sectionNumber: number
   heading: string
+  /**
+   * An NPNF-style chapter summary printed after `Chapter N.--`. It is the
+   * source's words, kept apart from the body so the reading page can set it as
+   * a rubric rather than as the first paragraph of the argument.
+   */
+  lead: string | null
   paragraphs: string[]
+  /** Every section in this work's current book, for the in-page navigator. */
+  bookSections: SectionLink[]
   isSectioned: boolean
   position: number
   total: number
@@ -308,14 +311,33 @@ export const getSection = cache(
       .filter((paragraph) => paragraph.length > 0)
 
     let heading = sectionLabel(work.title, bookNumber, chapterNumber, isSectioned)
+    let lead: string | null = null
     let paragraphs = rawParagraphs
     // Section rows store the source's own heading as the first paragraph. Keep
     // it as the page heading and render only the body beneath it.
     if (isSectioned && rawParagraphs.length > 1) {
       const stored = splitStoredHeading(rawParagraphs[0])
       heading = stored.heading
-      paragraphs = [...(stored.lead ? [stored.lead] : []), ...rawParagraphs.slice(1)]
+      lead = stored.lead
+      paragraphs = rawParagraphs.slice(1)
     }
+
+    // The navigator lists this book, not the whole work: the Trinity's Book 1
+    // has 29 entries while the Summa stores one section per book, so a
+    // book-scoped list is useful in both cases and never becomes 819 links.
+    const bookSections: SectionLink[] = keys
+      .filter((key) => asNumber(key.book_number, 1) === bookNumber)
+      .map((key) => ({
+        bookNumber: asNumber(key.book_number, 1),
+        chapterNumber: asNumber(key.chapter_number),
+        sectionNumber: asNumber(key.section_number),
+        label: sectionLabel(
+          work.title,
+          asNumber(key.book_number, 1),
+          asNumber(key.chapter_number),
+          isSectioned,
+        ),
+      }))
 
     const link = (rowIndex: number): SectionLink | null => {
       const neighbour = keys[rowIndex]
@@ -341,7 +363,9 @@ export const getSection = cache(
       chapterNumber: asNumber(row.chapter_number, chapterNumber),
       sectionNumber: asNumber(row.section_number),
       heading,
+      lead,
       paragraphs,
+      bookSections,
       isSectioned,
       position: index + 1,
       total: keys.length,

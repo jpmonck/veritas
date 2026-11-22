@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DOCS_SLUGS } from '@/lib/seo'
 import {
   DOC_PATHS,
+  LIBRARY_ROUTES,
   NOINDEX_DOC_PATHS,
   STATIC_ROUTES,
   educationRoutes,
@@ -53,6 +54,7 @@ describe('the sitemap source lists', () => {
       ...DOC_PATHS,
       ...educationRoutes().map((route) => route.path),
       ...chapterRoutes().map((route) => route.path),
+      ...LIBRARY_ROUTES.map((route) => route.path),
     ]
     expect(new Set(paths).size).toBe(paths.length)
   })

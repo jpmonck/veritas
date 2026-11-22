@@ -1,5 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { LANGUAGE_COURSES, lessonPath } from '@/lib/language-courses'
+import { ERA_ORDER } from '@/lib/library/eras'
+import { authorPath, eraPath, slugify, workPath } from '@/lib/library/paths'
 import { DOCS_SLUGS } from '@/lib/seo'
 import { lexiconBrowsePaths } from '@/lib/seo/lexicon-ranges'
 import { curatedLatinIds } from '@/lib/services/latin-lexicon'
@@ -110,6 +112,104 @@ export const NOINDEX_DOC_PATHS: readonly string[] = [
   '/docs/comparative-theology',
   '/docs/theological-debate',
 ]
+
+/**
+ * The library's own surfaces: the index and its four era shelves.
+ *
+ * These are static and always answer. The per-work and per-author routes are
+ * derived from the corpus (`libraryCorpusRoutes` below) so the sitemap cannot
+ * advertise a work the database no longer holds, nor miss one a concurrent
+ * import added.
+ */
+export const LIBRARY_ROUTES: SitemapRoute[] = [
+  { path: '/explore', changeFrequency: 'monthly', priority: 0.8 },
+  ...ERA_ORDER.map(
+    (era): SitemapRoute => ({
+      path: eraPath(era),
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    }),
+  ),
+]
+
+type HistoricalPair = { author: string; title: string }
+
+/**
+ * Work and author URLs for one `(author, work title)` pair per work.
+ *
+ * Pure so the route shape can be tested without a database. It dedupes: a work
+ * contributes one URL, and an author contributes one URL however many works
+ * they wrote. Empty slugs are skipped rather than emitted as `/…//`.
+ */
+export function libraryRoutesForPairs(pairs: readonly HistoricalPair[]): SitemapRoute[] {
+  const routes: SitemapRoute[] = []
+  const works = new Set<string>()
+  const authors = new Set<string>()
+
+  for (const pair of pairs) {
+    const authorSlug = slugify(pair.author)
+    const workSlug = slugify(pair.title)
+    if (!authorSlug || !workSlug) continue
+
+    const workKey = `${authorSlug}\u001f${workSlug}`
+    if (!works.has(workKey)) {
+      works.add(workKey)
+      routes.push({ path: workPath(authorSlug, workSlug), changeFrequency: 'yearly', priority: 0.5 })
+    }
+
+    if (!authors.has(authorSlug)) {
+      authors.add(authorSlug)
+      routes.push({ path: authorPath(authorSlug), changeFrequency: 'yearly', priority: 0.4 })
+    }
+  }
+
+  return routes
+}
+
+/**
+ * The corpus half of the library sitemap.
+ *
+ * `historical_texts` is read with the same anonymous client the lexicon uses,
+ * so the sitemap does not depend on a request-scoped cookie client. Rows are
+ * paged because PostgREST caps a response at the project's max-rows setting.
+ * The 99 pre-provenance duplicate rows are excluded exactly as the reader
+ * excludes them.
+ */
+export async function libraryCorpusRoutes(): Promise<SitemapRoute[]> {
+  const client = corpusClient()
+  if (!client) {
+    console.warn('Sitemap: Supabase is not configured; library work URLs were skipped.')
+    return []
+  }
+
+  const pairs: HistoricalPair[] = []
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await client
+      .from('historical_texts')
+      .select('author, work_title')
+      .not('import_key', 'is', null)
+      .order('author')
+      .order('work_title')
+      .order('id')
+      .range(from, from + PAGE_SIZE - 1)
+
+    if (error) {
+      console.warn('Sitemap: could not read historical_texts:', error.message)
+      return []
+    }
+    if (!data || data.length === 0) break
+
+    for (const row of data as Array<{ author: string | null; work_title: string | null }>) {
+      const author = String(row.author ?? '').trim()
+      const title = String(row.work_title ?? '').trim()
+      if (author && title) pairs.push({ author, title })
+    }
+
+    if (data.length < PAGE_SIZE) break
+  }
+
+  return libraryRoutesForPairs(pairs)
+}
 
 /**
  * /docs/* has no index route; each guide is its own page.tsx. The slug list is

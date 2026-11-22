@@ -114,5 +114,7 @@
   "auth.modal.noAccount": "Vous n'avez pas de compte ?",
   "auth.modal.haveAccount": "Vous avez déjà un compte ?",
   "auth.modal.signUp": "S'inscrire",
-  "auth.modal.signInLink": "Se connecter"
+  "auth.modal.signInLink": "Se connecter",
+  "nav.library.name": "Bibliothèque",
+  "nav.library.description": "Théologie du domaine public, rayon par rayon"
 }

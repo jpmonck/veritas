@@ -40,6 +40,11 @@ export default async function HistoricalTextsIndexPage() {
             {works.length} works, {works.reduce((total, work) => total + work.sections, 0).toLocaleString()} sections.
             Text is English; the source edition is public domain.
           </p>
+          <p className="mt-2 text-sm">
+            <Link href="/explore" className="text-accent underline underline-offset-2">
+              Browse the same works as a library, shelf by shelf
+            </Link>
+          </p>
         </header>
 
         {error ? (

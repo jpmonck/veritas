@@ -23,16 +23,29 @@ export default function ScholarPage() {
           </p>
         </header>
 
-        <Link
-          href="/scholar/historical-texts"
-          className="block rounded-lg border border-border bg-card p-6 transition-colors hover:border-accent/50 hover:bg-accent/5"
-        >
-          <h2 className="font-serif text-2xl text-foreground">Historical Theology Texts</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Augustine, Chrysostom, Anselm, Edwards, Aquinas, Calvin, Luther and more — read by book, chapter or
-            homily, with next/previous navigation.
-          </p>
-        </Link>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Link
+            href="/scholar/historical-texts"
+            className="block rounded-lg border border-border bg-card p-6 transition-colors hover:border-accent/50 hover:bg-accent/5"
+          >
+            <h2 className="font-serif text-2xl text-foreground">Historical Theology Texts</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Augustine, Chrysostom, Anselm, Edwards, Aquinas, Calvin, Luther and more — read by book, chapter or
+              homily, with next/previous navigation.
+            </p>
+          </Link>
+
+          <Link
+            href="/explore"
+            className="block rounded-lg border border-border bg-card p-6 transition-colors hover:border-accent/50 hover:bg-accent/5"
+          >
+            <h2 className="font-serif text-2xl text-foreground">The Library</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              The same works as a shelf: grouped by era, browsable by author, with a one-line reason to read
+              each one and a reading page built for long prose.
+            </p>
+          </Link>
+        </div>
       </div>
     </div>
   )

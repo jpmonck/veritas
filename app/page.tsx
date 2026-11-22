@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { StudyChat } from '@/components/study-chat'
+import { LibraryShelf } from '@/components/library/library-shelf'
 import { pageMetadata, websiteJsonLd } from '@/lib/seo'
 
 export const metadata: Metadata = pageMetadata({
@@ -31,6 +32,12 @@ export default function Home() {
       <Suspense fallback={<div className="h-[calc(100vh-4rem)] bg-background" />}>
         <StudyChat />
       </Suspense>
+      {/*
+        A static doorway to the library. It deliberately takes no database
+        round trip: the home page is the most performance-sensitive surface,
+        and the inventory itself lives at /explore, which reads the corpus.
+      */}
+      <LibraryShelf />
     </>
   )
 }

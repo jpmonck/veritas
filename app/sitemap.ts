@@ -2,10 +2,12 @@ import type { MetadataRoute } from 'next'
 
 import {
   DOC_PATHS,
+  LIBRARY_ROUTES,
   STATIC_ROUTES,
   educationRoutes,
   lexiconBrowseRoutes,
   lexiconPaths,
+  libraryCorpusRoutes,
   type SitemapRoute,
 } from '@/lib/seo/sitemap-sources'
 import { chapterRoutes } from '@/lib/seo/chapter-sitemap'
@@ -66,6 +68,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // The chapter passage pages. Without these the reader's richest content
     // still has no indexable address; see docs/audits/2026-11-21-indexing.md.
     ...chapterRoutes().map(toEntry),
+    // The library index and its era shelves, plus one URL per work and per
+    // author. Without the work URLs the full-text pages have no sitemap entry;
+    // the sections themselves are linked from each work index and from
+    // previous/next, so they stay crawlable without 1,712 more `<loc>` lines.
+    ...LIBRARY_ROUTES.map(toEntry),
+    ...(await libraryCorpusRoutes()).map(toEntry),
   ]
 
   for (const pathname of await resolveLexiconPaths()) {

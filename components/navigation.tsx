@@ -62,6 +62,7 @@ const navigationStructure: NavCategory[] = [
     key: "nav.explore",
     icon: <Compass className="h-4 w-4" />,
     items: [
+      { key: "library", name: "Library", href: "/explore", description: "Public-domain theology, shelf by shelf" },
       { key: "ask", name: "Ask", href: "/", description: "A biblical question, answered from the text and the lexicon" },
       { key: "systematicTheology", name: "Systematic Theology", href: "/search?category=explore&tab=systematic", description: "How a doctrine is taught across Scripture" },
       { key: "conceptTracer", name: "Concept Tracer", href: "/search?category=explore&tab=concept", description: "Follow a theme through the canon" },

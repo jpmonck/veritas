@@ -114,5 +114,7 @@
   "auth.modal.noAccount": "Don't have an account?",
   "auth.modal.haveAccount": "Already have an account?",
   "auth.modal.signUp": "Sign up",
-  "auth.modal.signInLink": "Sign in"
+  "auth.modal.signInLink": "Sign in",
+  "nav.library.name": "Library",
+  "nav.library.description": "Public-domain theology, shelf by shelf"
 }
