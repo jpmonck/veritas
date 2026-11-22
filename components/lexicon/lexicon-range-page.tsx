@@ -1,19 +1,18 @@
 import Link from 'next/link'
 
-import { OriginalLanguageText } from '@/components/original-language'
+import { LexiconWordList } from '@/components/lexicon/lexicon-word-list'
 import type {
   LexiconBrowseEntry,
   LexiconBrowseSummary,
   LexiconRange,
 } from '@/lib/seo/lexicon-ranges'
-import { hasOriginalScript } from '@/lib/script-language'
 
 /**
  * One Strong's-number range: up to 500 entries, each a real link.
  *
- * The class strings live on the `<ul>` as descendant variants rather than on
- * every row, because the page ships the same markup twice (HTML and RSC
- * payload) and 500 copies of a class list is dead weight.
+ * The row markup lives in `LexiconWordList`, shared with the frequency pages
+ * and the head of the list on `/lexicon`, so the three surfaces cannot drift
+ * in language tagging, mobile wrapping or row weight.
  */
 export function LexiconRangePage({
   summary,
@@ -68,32 +67,7 @@ export function LexiconRangePage({
           </p>
         </header>
 
-        <ul className="mt-6 grid gap-x-8 sm:grid-cols-2 [&>li]:border-b [&>li]:border-border/40 [&>li]:py-1 [&>li]:text-sm sm:[&>li]:truncate [&_a:hover]:underline [&_small]:ml-2 [&_small]:whitespace-nowrap [&_small]:text-xs [&_small]:tabular-nums [&_small]:text-muted-foreground">
-          {entries.map((entry) => (
-            <li key={entry.strongsNumber}>
-              <a href={entry.href}>
-                <span className="font-serif" lang={entry.lang} dir={entry.dir}>
-                  {entry.lemma || entry.strongsNumber}
-                </span>
-                {entry.transliteration ? ` ${entry.transliteration}` : ''}
-                {entry.gloss ? (
-                  hasOriginalScript(entry.gloss) ? (
-                    <span className="text-muted-foreground">
-                      {' — '}
-                      <OriginalLanguageText text={entry.gloss} />
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">{` — ${entry.gloss}`}</span>
-                  )
-                ) : null}
-                <small>
-                  {entry.strongsNumber}
-                  {entry.frequency > 0 ? ` · ${entry.frequency.toLocaleString('en-US')}×` : ''}
-                </small>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <LexiconWordList entries={entries} />
 
         <nav aria-label="Adjacent ranges" className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4 text-sm">
           <div>

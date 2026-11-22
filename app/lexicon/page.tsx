@@ -34,8 +34,10 @@ export default function LexiconPage() {
       </Suspense>
       {/* Server-rendered links to the most frequent entries: the page's crawl
           demand. It renders nothing when the corpus read failed. The boundary
-          lets the shell flush before the ~1,500 rows are serialised, so the
-          index adds bytes to the response without delaying first paint. */}
+          lets the shell flush before the head of the list is serialised, so the
+          index adds bytes to the response without delaying first paint.
+          It reads only the head of each language's list — the complete ranking
+          is on `/lexicon/frequency/<language>`, which keeps this page small. */}
       <Suspense fallback={null}>
         <LexiconIndexSection />
       </Suspense>
@@ -49,6 +51,9 @@ export default function LexiconPage() {
 }
 
 async function LexiconIndexSection() {
+  // The whole language list is read (one cached entry, shared with the
+  // frequency pages so the database sees one read) and only its head is
+  // serialised, which is where the page weight came from.
   const groups = await loadLexiconIndex()
   return <LexiconIndex groups={groups} />
 }

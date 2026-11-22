@@ -43,6 +43,15 @@ import { normalizeStrongsId } from '@/lib/services/strongs'
 
 export const LEXICON_INDEX_LIMIT = 500
 
+/**
+ * How many rows each language keeps on `/lexicon` itself.
+ *
+ * The page is the entry point to 14,462 entries and the largest listing on the
+ * site; 1,540 rows made it ~1.1 MB plus the RSC copy. Twelve per language is
+ * enough to show what the index is and link the rest.
+ */
+export const LEXICON_INDEX_HEAD = 12
+
 export type LexiconIndexLanguage = 'hebrew' | 'greek' | 'aramaic' | 'latin'
 
 export interface LexiconIndexEntry {
@@ -276,4 +285,173 @@ export async function loadLexiconIndex(
   limit: number = LEXICON_INDEX_LIMIT,
 ): Promise<LexiconIndexGroup[]> {
   return cachedIndex(limit)
+}
+
+/* ------------------------------------------------------------------ *
+ * The paginated frequency index
+ * ------------------------------------------------------------------ */
+
+/**
+ * The complete frequency list used to be rendered on `/lexicon` itself: 1,540
+ * rows, ~1.1 MB of HTML plus the RSC copy of the same tree. It now lives on its
+ * own paginated children so the index page can stay a light hub: 3 language
+ * links, 40 window links and a short head of each language's frequency list.
+ *
+ * Pagination is per language, at 250 links a page, so one document carries at
+ * most a quarter of what `/lexicon` used to. The windows already enumerate
+ * every entry, so moving this list costs no reachability (see
+ * `docs/audits/2026-11-22-lexicon-weight.md`).
+ *
+ * Page 1 is the bare language path — `/lexicon/frequency/hebrew` — and pages 2+
+ * are `/lexicon/frequency/hebrew/2`. One URL per page, no duplicate spelling.
+ */
+export const LEXICON_FREQUENCY_PATH = '/lexicon/frequency'
+
+export const LEXICON_FREQUENCY_PAGE_SIZE = 250
+
+export const FREQUENCY_LANGUAGE_ORDER: readonly LexiconIndexLanguage[] = [
+  'hebrew',
+  'greek',
+  'aramaic',
+  'latin',
+]
+
+export interface LexiconFrequencyPage {
+  language: LexiconIndexLanguage
+  label: string
+  note: string
+  /** 1-based page number. */
+  page: number
+  pages: number
+  /** Rows in this language's whole list (bounded by `LEXICON_INDEX_LIMIT`). */
+  total: number
+  /** Global rank of the page's first row, 1-based. */
+  from: number
+  /** Global rank of the page's last row, 1-based. */
+  to: number
+  entries: LexiconIndexEntry[]
+}
+
+export interface LexiconFrequencySummary {
+  language: LexiconIndexLanguage
+  label: string
+  note: string
+  count: number
+  pages: number
+  path: string
+}
+
+export function isFrequencyLanguage(value: string): value is LexiconIndexLanguage {
+  return (FREQUENCY_LANGUAGE_ORDER as readonly string[]).includes(value)
+}
+
+export function frequencyPageCount(
+  total: number,
+  size: number = LEXICON_FREQUENCY_PAGE_SIZE,
+): number {
+  if (!Number.isFinite(total) || total <= 0 || size <= 0) return 0
+  return Math.ceil(total / size)
+}
+
+/** `/lexicon/frequency/<language>` — page 1 of that language's list. */
+export function frequencyPath(language: LexiconIndexLanguage): string {
+  return `${LEXICON_FREQUENCY_PATH}/${language}`
+}
+
+/** The canonical URL for a page: page 1 has no numeric suffix. */
+export function frequencyPagePath(
+  language: LexiconIndexLanguage,
+  page: number,
+): string {
+  const base = frequencyPath(language)
+  return page <= 1 ? base : `${base}/${page}`
+}
+
+/**
+ * One page of one language's frequency list, or `null` when the page number is
+ * outside the list. Pure, so the arithmetic is testable without a database.
+ */
+export function frequencyPageOf(
+  group: LexiconIndexGroup,
+  page: number,
+  size: number = LEXICON_FREQUENCY_PAGE_SIZE,
+): LexiconFrequencyPage | null {
+  const pages = frequencyPageCount(group.entries.length, size)
+  if (!Number.isSafeInteger(page) || page < 1 || page > pages) return null
+  const start = (page - 1) * size
+  const entries = group.entries.slice(start, start + size)
+  if (entries.length === 0) return null
+  return {
+    language: group.language,
+    label: group.label,
+    note: group.note,
+    page,
+    pages,
+    total: group.entries.length,
+    from: start + 1,
+    to: start + entries.length,
+    entries,
+  }
+}
+
+/** The language cards on `/lexicon/frequency`. */
+export function frequencySummaries(groups: readonly LexiconIndexGroup[]): LexiconFrequencySummary[] {
+  const order = (language: LexiconIndexLanguage) => FREQUENCY_LANGUAGE_ORDER.indexOf(language)
+  return [...groups]
+    .sort((left, right) => order(left.language) - order(right.language))
+    .map((group) => ({
+      language: group.language,
+      label: group.label,
+      note: group.note,
+      count: group.entries.length,
+      pages: frequencyPageCount(group.entries.length),
+      path: frequencyPath(group.language),
+    }))
+}
+
+/** One language's whole frequency list, or `null` when the read failed. */
+export async function loadFrequencyGroup(
+  language: LexiconIndexLanguage,
+): Promise<LexiconIndexGroup | null> {
+  const groups = await loadLexiconIndex(LEXICON_INDEX_LIMIT)
+  return groups.find((group) => group.language === language) ?? null
+}
+
+export type FrequencyResolution =
+  | { kind: 'invalid' }
+  | { kind: 'unavailable' }
+  | { kind: 'ok'; page: LexiconFrequencyPage }
+
+/**
+ * Resolve a `/lexicon/frequency/<language>[/<page>]` URL.
+ *
+ * Three outcomes the route must tell apart, matching `resolveBrowseRange`: a
+ * page number the list does not have is a 404; a failed read is a 200
+ * "unavailable" page, because the list may exist and a 404 would read as the
+ * section being deleted; a leading zero or non-integer (`/2.5`, `/02`) is
+ * invalid, so page 1 can never become a second URL for the same document.
+ */
+export async function resolveFrequencyPage(
+  language: string,
+  page = 1,
+  size: number = LEXICON_FREQUENCY_PAGE_SIZE,
+): Promise<FrequencyResolution> {
+  if (!isFrequencyLanguage(language)) return { kind: 'invalid' }
+  if (!Number.isSafeInteger(page) || page < 1) return { kind: 'invalid' }
+
+  const group = await loadFrequencyGroup(language)
+  if (!group) return { kind: 'unavailable' }
+
+  const resolved = frequencyPageOf(group, page, size)
+  if (!resolved) return { kind: 'invalid' }
+  return { kind: 'ok', page: resolved }
+}
+
+/** Title and description for a frequency page, kept here so the route is thin. */
+export function frequencyPageTitle(page: LexiconFrequencyPage): string {
+  return `${page.label} words ${page.from}\u2013${page.to} of ${page.total}, by frequency | Veritas`
+}
+
+export function frequencyPageDescription(page: LexiconFrequencyPage): string {
+  return `The ${page.label} words ranked ${page.from} to ${page.to} of ${page.total} by how often they occur in the corpus, each a real link to its entry with definition, reference works and verses.`
 }
