@@ -1,0 +1,144 @@
+# Scheduled production smoke for the reading surfaces.
+#
+# WHY THIS WORKFLOW EXISTS
+#
+# Two incidents shipped scripture that was silently absent from the default
+# reading surface, and neither was caught by CI (3,323 green tests at the time):
+#
+#   - aa2a706  `/word/read` AIV truncated Matthew 26 at verse 62, then 72; the
+#              last three verses never rendered and nothing said so.
+#   - 9146e20  `/word/read` ESV on a long chapter rendered a blank pane with no
+#              error, because an AbortError was swallowed.
+#
+# The unit suite now pins the request shape, the failure branches and the
+# rendered article count offline (`tests/components/reader-silent-absence.test.ts`,
+# `tests/components/chapter-passage-rendered.test.ts` and the route tests). What
+# no unit test can see is the deployed instance: a cache gap, a stale
+# materialised view, a provider that starts answering short, or a page that
+# throws during server rendering. This job reads production and counts what is
+# actually served.
+#
+# NOT ON PUSH OR PULL REQUEST. A pull request has no business reading
+# production, and a per-PR run would race the Vercel deployment: the commit's
+# build may not be live for several minutes after GitHub reports the push, so
+# the run would describe the previous deployment and be red for the wrong
+# commit. The daily schedule runs at a fixed time when the previous deploy is
+# certainly live; `workflow_dispatch` covers an on-demand check after a
+# suspected incident.
+#
+# COST AND QUOTA
+#
+#   $0 model spend: the script never calls /api/translation/ai and no route it
+#   reads has a generation path.
+#   0 durable quota: WEB chapter reads carry no `bibleChapterFanout` charge and
+#   the AIV batch route is a cache select with no per-verse policy. The only
+#   limit touched is the per-instance 300/minute burst brake; the default
+#   11-chapter sample costs 33 requests in total, sequentially.
+#   read-only: the script only issues GETs and one POST /api/bible/verse with
+#   `version: "WEB"`. It never writes `cached_translations`.
+#
+# REPORTING
+#
+# A failed check opens (or comments on) a GitHub issue, matching the
+# `database-integrity.yml` pattern. The point of an unattended guard is that
+# somebody finds out without watching the Actions tab.
+#
+# SECRETS
+#
+# No repository secret is read. The built-in GITHUB_TOKEN is used only for the
+# failure-issue step.
+
+name: Chapter content smoke
+
+on:
+  schedule:
+    # Daily at 05:47 UTC: after the database-integrity run at 05:23, and off the
+    # hour so it does not queue behind the many jobs scheduled at :00.
+    - cron: '47 5 * * *'
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Deployment to read
+        required: false
+        default: https://www.veritasapp.au
+
+# Do not cancel a run that is already reading: the run that failed is the one
+# whose issue-comment step still has to execute.
+concurrency:
+  group: chapter-content-smoke
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # Only for the open-or-comment-on-failure step.
+  issues: write
+
+env:
+  # Same pin as ci.yml and database-integrity.yml: package.json has no
+  # "engines", Next.js requires >=20.9.0, and package-lock.json was produced by
+  # npm 10.8.2 on Node 20.19.6.
+  NODE_VERSION: '20.19.6'
+  SMOKE_BASE_URL: ${{ github.event.inputs.base_url || 'https://www.veritasapp.au' }}
+
+jobs:
+  production:
+    name: Reading surfaces (scheduled, read-only)
+    runs-on: ubuntu-latest
+    # The full sample is 33 sequential requests. Warm production answered the
+    # nine-chapter probe in ~27 s; the allowance covers a cold function instance
+    # for Psalm 119 without letting a hung request occupy a runner.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # THE GATE THIS WORKFLOW EXISTS FOR. Exits non-zero on any short chapter,
+      # blank verse container, empty verse text, or a read that does not report
+      # itself complete. The human-readable table is the run log.
+      - name: Chapter content smoke
+        run: npm run smoke:chapters -- --base-url "$SMOKE_BASE_URL"
+
+      - name: Open or update the silent-absence issue
+        if: failure()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title='Chapter content smoke failure (scheduled)'
+          body=$(cat <<EOF
+          The production chapter smoke check failed: a chapter did not serve its
+          expected verses, or served a verse container with no text and no
+          explanation. This is the defect class of \`aa2a706\` (silent AIV
+          truncation) and \`9146e20\` (blank pane on an aborted read).
+
+          - Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          - Deployment read: \`$SMOKE_BASE_URL\`
+          - Commit: \`$GITHUB_SHA\`
+          - Script: \`scripts/smoke-chapter-read.ts\` (\`npm run smoke:chapters\`)
+
+          Reproduce locally against the same deployment:
+
+          \`\`\`
+          npm run smoke:chapters -- --base-url "$SMOKE_BASE_URL"
+          \`\`\`
+
+          The failing chapter and the exact missing verse range are in the run
+          log. This issue is opened once; later failures comment here. Close it
+          when the chapter serves its full text again.
+          EOF
+          )
+          existing=$(gh issue list --state open --search '"Chapter content smoke failure" in:title' --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

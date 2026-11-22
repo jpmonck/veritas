@@ -178,4 +178,44 @@ describe('AIV chapter route', () => {
     expect(body.expected).toBe(176)
     expect(state.calls[0]?.book).toBe('Psalms')
   })
+
+  it('states the measured count for every chapter of the canon', async () => {
+    // The reader bounds a rendered chapter by `expected`, so a wrong or
+    // missing count here is exactly how a short chapter is presented as whole.
+    // Derived from the same table the server-rendered page uses, not a list
+    // that can drift away from it.
+    const { BIBLE_BOOKS } = await import('@/lib/constants/books')
+    const { expectedVerseCount, omittedVerseNumbers } = await import(
+      '@/lib/bible/chapter-verse-counts'
+    )
+    const { canonicalBookKey } = await import('@/lib/bible/verse-text')
+
+    const failures: string[] = []
+    for (const book of BIBLE_BOOKS) {
+      for (let chapter = 1; chapter <= book.chapters; chapter += 1) {
+        const key = canonicalBookKey(book.name)
+        const expected = expectedVerseCount(key, chapter, 'WEB')
+        const omitted = omittedVerseNumbers(key, chapter, 'WEB')
+        state.result = { status: 'ok', verses: [], withheld: [] }
+        const body = await (
+          await GET(request(`book=${encodeURIComponent(book.name)}&chapter=${chapter}`))
+        ).json()
+        if (expected === null) {
+          failures.push(`${book.name} ${chapter}: no measured count`)
+        } else if (body.expected !== expected) {
+          failures.push(`${book.name} ${chapter}: expected ${body.expected}, table ${expected}`)
+        } else if (body.missing.length !== expected - omitted.size) {
+          // An empty cache is not an empty chapter: every requested slot must
+          // be named, and only the edition's own empty slots may be skipped.
+          failures.push(
+            `${book.name} ${chapter}: ${body.missing.length} missing of ${expected - omitted.size}`,
+          )
+        }
+        if (body.complete !== false) {
+          failures.push(`${book.name} ${chapter}: empty cache reported complete`)
+        }
+      }
+    }
+    expect(failures).toEqual([])
+  })
 })
