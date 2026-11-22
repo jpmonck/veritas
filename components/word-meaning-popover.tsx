@@ -37,6 +37,7 @@ import {
   type PopoverPlacement,
 } from '@/lib/bible/word-meaning-position'
 import { scriptFor } from './chapter-lexicon'
+import { naturalCardHeight } from './word-meaning-measure'
 import { formatMessage } from '@/lib/bible/edition-copy'
 import { useI18n } from '@/components/i18n-provider'
 import { localisedBookName, type BookNameTranslate } from '@/lib/bible/book-names'
@@ -391,7 +392,8 @@ export function WordMeaningPopover({
 
     const next = placeWordMeaning({
       anchor: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
-      card: { width: card.offsetWidth, height: card.offsetHeight },
+      // The card's own clamp is not its height: measure past it.
+      card: { width: card.offsetWidth, height: naturalCardHeight(card) },
       // `clientWidth` excludes the classic scrollbar, so the clamp keeps the
       // card clear of it on a narrow desktop window too.
       viewport: {

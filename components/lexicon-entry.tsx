@@ -172,6 +172,20 @@ export function LexiconEntry({
   const sound = [transliteration, entry.phonetic ? `/${entry.phonetic}/` : ''].filter(Boolean).join(' · ')
   const ask = `Trace ${transliteration || entry.lemma} (${entry.strongsNumber}) in the lexicon.`
   const rightToLeft = entry.language === 'hebrew' || entry.language === 'aramaic'
+  // The headword is original-language text on a page whose document language is
+  // English, so without a tag a screen reader reads Hebrew or Greek in an
+  // English voice. The tag comes from the entry's own language and is never
+  // guessed from the code points; `undefined` leaves an unknown language alone.
+  const lemmaLang =
+    entry.language === 'hebrew'
+      ? 'he'
+      : entry.language === 'aramaic'
+        ? 'arc'
+        : entry.language === 'greek'
+          ? 'grc'
+          : entry.language === 'latin'
+            ? 'la'
+            : undefined
 
   // A split returns ordered senses, not one merged definition. The catalog put
   // the first sense in `definition`; rendering `senses` keeps the rest and
@@ -188,7 +202,13 @@ export function LexiconEntry({
       </Link>
       <header className="mt-4 border-b border-border/60 pb-6">
         <div className="flex items-baseline justify-between gap-4">
-          <h1 className="font-serif text-5xl leading-none">{entry.lemma}</h1>
+          <h1
+            lang={lemmaLang}
+            dir={lemmaLang ? (rightToLeft ? 'rtl' : 'ltr') : undefined}
+            className="font-serif text-5xl leading-none"
+          >
+            {entry.lemma}
+          </h1>
           <p className="text-sm text-muted-foreground">
             {entry.language === 'latin' ? `Lemma ${entry.strongsNumber}` : entry.strongsNumber}
           </p>

@@ -34,6 +34,7 @@ import {
   type PopoverPlacement,
 } from '@/lib/bible/word-meaning-position'
 import { LATIN_CARD_CLASSES, LatinCardBody, type LatinTranslate } from './latin-hover'
+import { naturalCardHeight } from './word-meaning-measure'
 
 /** The scroll container whose edges the anchor must stay inside. */
 const VERSE_VIEWPORT_SELECTOR = '[data-reader-verse-viewport]'
@@ -89,7 +90,8 @@ export function LatinVerseLive({ hover, t }: { hover: LatinHover; t: LatinTransl
 
     const next = placeWordMeaning({
       anchor: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
-      card: { width: card.offsetWidth, height: card.offsetHeight },
+      // The card's own clamp is not its height: measure past it.
+      card: { width: card.offsetWidth, height: naturalCardHeight(card) },
       // `clientWidth` excludes the classic scrollbar, so the clamp keeps the
       // card clear of it on a narrow desktop window too.
       viewport: {
