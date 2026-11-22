@@ -887,8 +887,21 @@ sections (Summa Theologica alone is 819 parts). Evidence and per-work counts:
 `docs/audits/2026-11-22-ccel-section-extractors.md`.
 
 ### P3 - browser verification
-Phase-2 lexicon rendering and the voice-capture upload path are covered by
-server-side tests only. Neither has been exercised in a browser end to end.
+Closed 2026-11-22. Phase-2 lexicon rendering has since been exercised in the
+browser, and so has the voice-capture path.
+
+**Voice capture is verified end to end in a real browser** (production
+`www.veritasapp.au`, deployment at `9353a3d`): a live `MediaRecorder` capture and
+a file upload both landed as `present` rows in `voice_captures` with matching
+objects in the private `voice-captures` bucket, played back through a 120-second
+signed URL, accepted the user's notation and gloss, and deleted row-and-object
+together. Permission-denied, oversize, bad-MIME and unauthenticated paths each
+showed a visible message; none was silent. The one real gap found — a valid
+`.m4a`/`.webm` whose browser-reported type is empty or `video/*` was refused as
+"not an allowed audio type" — is fixed in `components/capture/audio-mime.ts`.
+Full detail, the storage-policy verdict, the defects left for a product decision
+and the two test rows awaiting cleanup are in
+`docs/audits/2026-11-22-voice-capture-browser.md`.
 
 ### Lexicon corpus synthesis — the derived view MUST be refreshed after an import
 `public.lexicon_word_verses` is a **materialised** view (one row per language,

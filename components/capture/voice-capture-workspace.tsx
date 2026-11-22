@@ -27,7 +27,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { createClient as createBrowserSupabaseClient } from '@/lib/supabase/client'
 import {
-  normalizeAudioMime,
   VOICE_CAPTURE_BUCKET,
   VOICE_CAPTURE_MAX_BYTES,
   VOICE_CAPTURE_MAX_DURATION_MS,
@@ -36,6 +35,7 @@ import {
   type VoiceCaptureMime,
 } from '@/lib/services/voice-capture'
 
+import { inferAudioMime } from './audio-mime'
 import { CaptureAnnotationForm } from './capture-annotation-form'
 import type { CaptureLexiconOption } from './types'
 
@@ -278,7 +278,7 @@ export function VoiceCaptureWorkspace() {
     setError(null)
     if (!file) return
 
-    const mime = normalizeAudioMime(file.type)
+    const mime = inferAudioMime(file.name, file.type)
     if (!mime) {
       setError(
         `“${file.name}” is not an allowed audio type. Allowed: WebM, Ogg, MP4/M4A, MP3 or WAV.`,
