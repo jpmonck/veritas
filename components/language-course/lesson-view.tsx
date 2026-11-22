@@ -17,7 +17,8 @@ import { ChapterRow, SceneList, StageStrip } from './course-nav'
 import { LessonChecks } from './lesson-checks'
 import { LetterStudio } from './letter-studio'
 import { chapterLinkForReference } from './passage-link'
-import { scriptClass } from './script'
+import { OriginalLanguageText } from '@/components/original-language'
+import { scriptClass, scriptLang } from './script'
 
 export function LessonView({ course, slug }: { course: LanguageCourse; slug: string }) {
   const lesson = courseLesson(course, slug)
@@ -31,6 +32,7 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
   const previous = index > 0 ? stageLessons[index - 1] : undefined
   const next = index >= 0 ? stageLessons[index + 1] : undefined
   const face = scriptClass(course.script)
+  const lang = scriptLang(course.id)
   const chapters = lessonChapters(stageLessons)
   const chapter = chapterForLesson(chapters, lesson.slug)
   // The alphabet lesson is the only lesson in a course that renders
@@ -88,14 +90,21 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
                   className="rounded-lg border border-accent/20 bg-accent/5 p-5"
                 >
                   <h2 className="font-serif text-xl text-foreground">{note.title}</h2>
-                  <p className="mt-2 text-sm text-muted-foreground">{note.body}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    <OriginalLanguageText text={note.body} />
+                  </p>
                 </section>
               ))}
             </div>
           ) : null}
 
           {lesson.letters ? (
-            <LetterStudio letters={lesson.letters} direction={course.direction} script={course.script} />
+            <LetterStudio
+              letters={lesson.letters}
+              direction={course.direction}
+              script={course.script}
+              language={course.id}
+            />
           ) : lesson.steps && lesson.steps.length > 0 ? (
             <LessonSteps course={course} steps={lesson.steps} />
           ) : (
@@ -137,7 +146,7 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
           {lesson.letters ? (
             <section className="mt-10 rounded-lg border border-border p-6">
               <p className="text-sm text-accent">{course.opening.reference}</p>
-              <p className={`${face} mt-3 text-4xl leading-snug text-foreground`} dir={course.direction}>
+              <p className={`${face} mt-3 text-4xl leading-snug text-foreground`} {...lang} dir={course.direction}>
                 {course.opening.script}
               </p>
               <p className="mt-3 text-sm text-muted-foreground">{course.opening.sound}</p>
@@ -145,7 +154,7 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
               <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {course.opening.words.map((word) => (
                   <div key={word.form} className="rounded-lg bg-muted/50 p-4">
-                    <p className={`${face} text-2xl text-foreground`} dir={course.direction}>
+                    <p className={`${face} text-2xl text-foreground`} {...lang} dir={course.direction}>
                       {word.form}
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">{word.sound}</p>
@@ -193,13 +202,16 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
 
 function LessonSteps({ course, steps }: { course: LanguageCourse; steps: LessonStep[] }) {
   const face = scriptClass(course.script)
+  const lang = scriptLang(course.id)
 
   return (
     <div className="max-w-3xl space-y-10">
       {steps.map((step, stepIndex) => (
         <section key={`${step.title}-${stepIndex}`}>
           <h2 className="font-serif text-2xl text-foreground">{step.title}</h2>
-          <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">{step.body}</p>
+          <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">
+            <OriginalLanguageText text={step.body} />
+          </p>
           {step.lines && step.lines.length > 0 ? (
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {step.lines.map((line, lineIndex) => (
@@ -207,11 +219,11 @@ function LessonSteps({ course, steps }: { course: LanguageCourse; steps: LessonS
                 // of the Lucan genealogy), so the form is not a unique key.
                 <div key={`${step.title}-${lineIndex}`} className="rounded-lg border border-border px-4 py-4">
                   {line.href ? (
-                    <Link href={line.href} className={`${face} text-2xl text-foreground hover:text-accent`} dir={course.direction}>
+                    <Link href={line.href} className={`${face} text-2xl text-foreground hover:text-accent`} {...lang} dir={course.direction}>
                       {line.form}
                     </Link>
                   ) : (
-                    <p className={`${face} text-2xl text-foreground`} dir={course.direction}>
+                    <p className={`${face} text-2xl text-foreground`} {...lang} dir={course.direction}>
                       {line.form}
                     </p>
                   )}

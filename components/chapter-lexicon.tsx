@@ -15,6 +15,7 @@ import { useI18n } from '@/components/i18n-provider'
 import { localisedBookName } from '@/lib/bible/book-names'
 import { formatMessage } from '@/lib/bible/edition-copy'
 import { TextBaseProvenance } from './text-base-provenance'
+import { scriptTag } from '@/lib/script-language'
 
 interface EnglishVerse {
   verse: number
@@ -88,19 +89,22 @@ export function readerGloss(value: string): string {
 }
 
 export function scriptFor(language: ChapterLexiconWord['language']) {
-  if (language === 'hebrew') {
-    return { className: 'font-[family-name:var(--font-hebrew)]', lang: 'he', dir: 'rtl' as const }
+  // The tag and direction come from the one mapping in lib/script-language.ts;
+  // this function only adds the typeface. Aramaic is written in the Hebrew
+  // square script, so it shares the Hebrew face and keeps its own `arc` tag.
+  const tag = scriptTag(language)
+  if (language === 'hebrew' || language === 'aramaic') {
+    return {
+      className: 'font-[family-name:var(--font-hebrew)]',
+      lang: tag?.lang ?? 'he',
+      dir: 'rtl' as const,
+    }
   }
-  if (language === 'aramaic') {
-    // Aramaic in these corpora is written in the Hebrew square script, so it
-    // uses the same face; the language tag is what lets a screen reader pick
-    // an Aramaic voice instead of guessing from the script.
-    return { className: 'font-[family-name:var(--font-hebrew)]', lang: 'arc', dir: 'rtl' as const }
+  return {
+    className: 'font-[family-name:var(--font-script)]',
+    lang: tag?.lang ?? 'la',
+    dir: 'ltr' as const,
   }
-  if (language === 'greek') {
-    return { className: 'font-[family-name:var(--font-script)]', lang: 'grc', dir: 'ltr' as const }
-  }
-  return { className: 'font-[family-name:var(--font-script)]', lang: 'la', dir: 'ltr' as const }
 }
 
 function morphemeMarker(

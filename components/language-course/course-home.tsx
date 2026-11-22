@@ -11,10 +11,12 @@ import {
   type LanguageCourse,
 } from '@/lib/language-courses'
 import { lessonCountLabel, StageStrip } from './course-nav'
-import { scriptClass } from './script'
+import { scriptClass, scriptLang } from './script'
 
 export function CourseHome({ course, stageId }: { course: LanguageCourse; stageId?: string }) {
   const face = scriptClass(course.script)
+  // The opening text and its words are the course's language, not the page's.
+  const lang = scriptLang(course.id)
   // The alphabet lesson is the one carrying `letters`; it is not guaranteed to
   // be the first lesson, and no gate requires a course to ship one at all.
   const alphabet = course.lessons.find((lesson) => lesson.letters !== undefined)
@@ -41,7 +43,7 @@ export function CourseHome({ course, stageId }: { course: LanguageCourse; stageI
         <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <aside className="rounded-lg border border-border bg-card p-6 lg:col-start-2">
             <p className="text-sm text-accent">{course.opening.reference}</p>
-            <p className={`${face} mt-3 text-4xl leading-snug text-foreground`} dir={course.direction}>
+            <p className={`${face} mt-3 text-4xl leading-snug text-foreground`} {...lang} dir={course.direction}>
               {course.opening.script}
             </p>
             <p className="mt-3 text-sm text-muted-foreground">{course.opening.sound}</p>

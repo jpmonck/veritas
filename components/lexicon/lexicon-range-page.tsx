@@ -1,10 +1,12 @@
 import Link from 'next/link'
 
+import { OriginalLanguageText } from '@/components/original-language'
 import type {
   LexiconBrowseEntry,
   LexiconBrowseSummary,
   LexiconRange,
 } from '@/lib/seo/lexicon-ranges'
+import { hasOriginalScript } from '@/lib/script-language'
 
 /**
  * One Strong's-number range: up to 500 entries, each a real link.
@@ -66,7 +68,7 @@ export function LexiconRangePage({
           </p>
         </header>
 
-        <ul className="mt-6 grid gap-x-8 sm:grid-cols-2 [&>li]:truncate [&>li]:border-b [&>li]:border-border/40 [&>li]:py-1 [&>li]:text-sm [&_a:hover]:underline [&_small]:ml-2 [&_small]:whitespace-nowrap [&_small]:text-xs [&_small]:tabular-nums [&_small]:text-muted-foreground">
+        <ul className="mt-6 grid gap-x-8 sm:grid-cols-2 [&>li]:border-b [&>li]:border-border/40 [&>li]:py-1 [&>li]:text-sm sm:[&>li]:truncate [&_a:hover]:underline [&_small]:ml-2 [&_small]:whitespace-nowrap [&_small]:text-xs [&_small]:tabular-nums [&_small]:text-muted-foreground">
           {entries.map((entry) => (
             <li key={entry.strongsNumber}>
               <a href={entry.href}>
@@ -74,7 +76,16 @@ export function LexiconRangePage({
                   {entry.lemma || entry.strongsNumber}
                 </span>
                 {entry.transliteration ? ` ${entry.transliteration}` : ''}
-                {entry.gloss ? <span className="text-muted-foreground">{` — ${entry.gloss}`}</span> : null}
+                {entry.gloss ? (
+                  hasOriginalScript(entry.gloss) ? (
+                    <span className="text-muted-foreground">
+                      {' — '}
+                      <OriginalLanguageText text={entry.gloss} />
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">{` — ${entry.gloss}`}</span>
+                  )
+                ) : null}
                 <small>
                   {entry.strongsNumber}
                   {entry.frequency > 0 ? ` · ${entry.frequency.toLocaleString('en-US')}×` : ''}

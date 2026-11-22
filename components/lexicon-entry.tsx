@@ -9,6 +9,8 @@ import { PersonalSplitSenses } from '@/components/personal-lexicon/personal-spli
 import { CorpusSynthesisSection } from '@/components/lexicon-corpus-synthesis'
 import { CorpusStatsSection, ReferenceWorksSection } from '@/components/lexicon-reference-works'
 import { LexiconUntranslatedNote } from '@/components/lexicon-untranslated-note'
+import { OriginalLanguageText } from '@/components/original-language'
+import { scriptProps, scriptTag } from '@/lib/script-language'
 import type { LexiconGlossLayer } from '@/lib/services/lexicon-catalog'
 import type {
   LexiconCorpusStats,
@@ -171,21 +173,12 @@ export function LexiconEntry({
   const partOfSpeech = overridden('part_of_speech') || entry.partOfSpeech
   const sound = [transliteration, entry.phonetic ? `/${entry.phonetic}/` : ''].filter(Boolean).join(' · ')
   const ask = `Trace ${transliteration || entry.lemma} (${entry.strongsNumber}) in the lexicon.`
-  const rightToLeft = entry.language === 'hebrew' || entry.language === 'aramaic'
+  const rightToLeft = scriptTag(entry.language)?.dir === 'rtl'
   // The headword is original-language text on a page whose document language is
   // English, so without a tag a screen reader reads Hebrew or Greek in an
-  // English voice. The tag comes from the entry's own language and is never
-  // guessed from the code points; `undefined` leaves an unknown language alone.
-  const lemmaLang =
-    entry.language === 'hebrew'
-      ? 'he'
-      : entry.language === 'aramaic'
-        ? 'arc'
-        : entry.language === 'greek'
-          ? 'grc'
-          : entry.language === 'latin'
-            ? 'la'
-            : undefined
+  // English voice. The tag comes from the entry's own language through the one
+  // shared mapping; `{}` leaves an unknown language alone.
+  const lemmaScript = scriptProps(entry.language, { direction: true })
 
   // A split returns ordered senses, not one merged definition. The catalog put
   // the first sense in `definition`; rendering `senses` keeps the rest and
@@ -203,8 +196,7 @@ export function LexiconEntry({
       <header className="mt-4 border-b border-border/60 pb-6">
         <div className="flex items-baseline justify-between gap-4">
           <h1
-            lang={lemmaLang}
-            dir={lemmaLang ? (rightToLeft ? 'rtl' : 'ltr') : undefined}
+            {...lemmaScript}
             className="font-serif text-5xl leading-none"
           >
             {entry.lemma}
@@ -247,7 +239,9 @@ export function LexiconEntry({
           {personalSenses.length > 0 ? (
             <PersonalSplitSenses senses={personalSenses} />
           ) : (
-            <span>{entry.definition}</span>
+            <span>
+              <OriginalLanguageText text={entry.definition} />
+            </span>
           )}
         </div>
       </section>
@@ -287,7 +281,7 @@ export function LexiconEntry({
                   {cognate}
                 </Link>
               ) : (
-                cognate
+                <OriginalLanguageText text={cognate} />
               )}
               {index < entry.cognates.length - 1 ? ', ' : ''}
             </span>
@@ -309,7 +303,7 @@ export function LexiconEntry({
           <ul className="mt-3 divide-y divide-border/60 border-y border-border/60">
             {entry.occurrences.map((occurrence, index) => (
               <li key={`${occurrence.passage}-${index}`}>
-                <VerseReading occurrence={occurrence} rightToLeft={rightToLeft} />
+                <VerseReading occurrence={occurrence} language={entry.language} rightToLeft={rightToLeft} />
               </li>
             ))}
           </ul>
@@ -319,18 +313,33 @@ export function LexiconEntry({
   )
 }
 
-function VerseReading({ occurrence, rightToLeft }: { occurrence: LexiconOccurrence; rightToLeft: boolean }) {
+function VerseReading({
+  occurrence,
+  language,
+  rightToLeft,
+}: {
+  occurrence: LexiconOccurrence
+  language: string
+  rightToLeft: boolean
+}) {
   const words =
     occurrence.words && occurrence.words.length > 0
       ? occurrence.words
       : occurrence.contextWindow.split(/\s+/).filter(Boolean).map((form) => ({ form, phonetic: '' }))
   const forms = occurrence.forms && occurrence.forms.length > 1 ? occurrence.forms : []
+  // The stored form and every word of the verse are original-language text; the
+  // transliteration beside them is Latin script and is not tagged.
+  const script = scriptProps(language)
 
   return (
     <div className="py-4">
       <p className="text-sm">
         <span className="font-medium">{occurrence.passage || 'Passage'}</span>
-        {occurrence.form ? <span className="ml-2 font-serif">{forms.length > 0 ? forms.join(' · ') : occurrence.form}</span> : null}
+        {occurrence.form ? (
+          <span className="ml-2 font-serif" {...script}>
+            {forms.length > 0 ? forms.join(' · ') : occurrence.form}
+          </span>
+        ) : null}
       </p>
       {words.length > 0 && (
         <ol
@@ -344,7 +353,7 @@ function VerseReading({ occurrence, rightToLeft }: { occurrence: LexiconOccurren
                 markedForm(word.form, occurrence) ? 'rounded-sm bg-muted px-1.5 py-0.5' : ''
               }`}
             >
-              <span className="font-serif text-base leading-snug">{word.form}</span>
+              <span className="font-serif text-base leading-snug" {...script}>{word.form}</span>
               {word.phonetic ? (
                 <span className="text-[11px] tracking-wide text-muted-foreground" dir="ltr">
                   /{word.phonetic}/
@@ -428,7 +437,7 @@ function OccurrenceIndex({
       </p>
       {open && (
         <div ref={panel} className="mt-4 border-y border-border/60">
-          {reading ? <VerseReading occurrence={reading} rightToLeft={rightToLeft} /> : <p className="py-4 text-sm text-muted-foreground">{status}</p>}
+          {reading ? <VerseReading occurrence={reading} language={language} rightToLeft={rightToLeft} /> : <p className="py-4 text-sm text-muted-foreground">{status}</p>}
         </div>
       )}
       <div className="mt-6 space-y-6">

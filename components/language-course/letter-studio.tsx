@@ -1,8 +1,8 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import type { CourseLetter, ScriptDirection, ScriptFace } from '@/lib/language-courses'
-import { scriptClass } from './script'
+import type { CourseId, CourseLetter, ScriptDirection, ScriptFace } from '@/lib/language-courses'
+import { scriptClass, scriptLang } from './script'
 
 function shuffle<T>(items: T[], seed: number): T[] {
   const copy = [...items]
@@ -21,12 +21,18 @@ export function LetterStudio({
   letters,
   direction,
   script,
+  language,
 }: {
   letters: CourseLetter[]
   direction: ScriptDirection
   script: ScriptFace
+  /** The course, which is what distinguishes Aramaic from Hebrew. */
+  language: CourseId
 }) {
   const face = scriptClass(script)
+  // Every glyph, form and example below is original-language text on an English
+  // page; the tag comes from the course, not from the font face.
+  const lang = scriptLang(language)
   const detailRef = useRef<HTMLElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [step, setStep] = useState(0)
@@ -80,6 +86,7 @@ export function LetterStudio({
               type="button"
               onClick={() => inspect(letter.id)}
               aria-pressed={active}
+              {...lang}
               className={`${face} rounded-lg border px-2 py-3 text-2xl leading-none transition-colors ${
                 active
                   ? 'border-accent bg-accent/10 text-accent'
@@ -98,14 +105,14 @@ export function LetterStudio({
       >
         {selected ? (
           <div>
-            <p className={`${face} text-5xl leading-none text-accent`} dir={direction}>
+            <p className={`${face} text-5xl leading-none text-accent`} {...lang} dir={direction}>
               {selected.forms}
             </p>
             <h2 className="mt-4 font-serif text-2xl text-foreground">{selected.name}</h2>
             <p className="mt-1 text-muted-foreground">{selected.sound}</p>
             {selected.note ? <p className="mt-3 text-sm text-muted-foreground">{selected.note}</p> : null}
             <div className="mt-5 border-t border-border pt-4">
-              <p className={`${face} text-3xl text-foreground`} dir={direction}>
+              <p className={`${face} text-3xl text-foreground`} {...lang} dir={direction}>
                 {selected.example}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">{selected.exampleSound}</p>
@@ -144,7 +151,7 @@ export function LetterStudio({
             </div>
           ) : (
             <div className="mt-4">
-              <p className={`${face} text-5xl text-accent`}>{current.glyph}</p>
+              <p className={`${face} text-5xl text-accent`} {...lang}>{current.glyph}</p>
               <div className="mt-4 grid grid-cols-2 gap-2">
                 {options.map((option) => {
                   const revealed = picked !== null

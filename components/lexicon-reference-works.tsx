@@ -4,6 +4,8 @@ import type {
   LexiconCorpusStats,
   LexiconReferenceGroup,
 } from '@/lib/services/lexicon-reference'
+import { OriginalLanguageText } from '@/components/original-language'
+import { hasOriginalScript } from '@/lib/script-language'
 
 /**
  * Two deliberately different sections.
@@ -82,19 +84,32 @@ export function ReferenceWorksSection({
                   <li key={`${group.source.id}-${entry.entryRef ?? index}`}>
                     {(group.entries.length > 1 || entry.entryRef) && (
                       <p className="text-xs font-medium text-muted-foreground">
-                        {entry.entryRef ?? `Entry ${index + 1}`}
-                        {entry.gloss ? ` — ${entry.gloss}` : ''}
+                        {entry.entryRef ? (
+                          <OriginalLanguageText text={entry.entryRef} />
+                        ) : (
+                          `Entry ${index + 1}`
+                        )}
+                        {entry.gloss ? (
+                          hasOriginalScript(entry.gloss) ? (
+                            <>
+                              {' — '}
+                              <OriginalLanguageText text={entry.gloss} />
+                            </>
+                          ) : (
+                            ` — ${entry.gloss}`
+                          )
+                        ) : null}
                       </p>
                     )}
                     <p className="mt-1 whitespace-pre-line text-sm leading-relaxed">
-                      {entry.bodyText}
+                      <OriginalLanguageText text={entry.bodyText} />
                     </p>
                   </li>
                 ))}
               </ol>
 
               <p className="mt-3 max-w-3xl text-[11px] leading-relaxed text-muted-foreground">
-                {group.source.attribution}{' '}
+                <OriginalLanguageText text={group.source.attribution} />{' '}
                 <a
                   href={group.source.sourceUrl}
                   target="_blank"
@@ -108,12 +123,12 @@ export function ReferenceWorksSection({
                 <p className="mt-1 max-w-3xl text-[11px] leading-relaxed text-muted-foreground/80">
                   <span className="font-medium">Attached by {group.source.alignmentMethod ?? 'a documented rule'}</span>
                   {' — '}
-                  {group.source.alignmentNote}
+                  <OriginalLanguageText text={group.source.alignmentNote} />
                 </p>
               ) : null}
               {group.source.notes ? (
                 <p className="mt-1 max-w-3xl text-[11px] leading-relaxed text-muted-foreground/80">
-                  {group.source.notes}
+                  <OriginalLanguageText text={group.source.notes} />
                 </p>
               ) : null}
             </article>
@@ -238,7 +253,7 @@ export function CorpusStatsSection({
               <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
                 {stats.forms.map((row) => (
                   <li key={row.form} className="whitespace-nowrap">
-                    <span className="font-serif">{row.form}</span>{' '}
+                    <OriginalLanguageText className="font-serif" text={row.form} />{' '}
                     <span className="text-xs text-muted-foreground">×{row.count}</span>
                   </li>
                 ))}

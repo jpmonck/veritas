@@ -1,6 +1,8 @@
 import Link from 'next/link'
 
+import { OriginalLanguageText } from '@/components/original-language'
 import { entryBreadcrumbTrail } from '@/lib/seo/lexicon-ranges'
+import { hasOriginalScript } from '@/lib/script-language'
 
 /**
  * The visible path up from an entry: Home → Lexicon → language → range → word.
@@ -48,7 +50,14 @@ export function LexiconTrail({
         ))}
         <li aria-hidden="true">/</li>
         <li aria-current="page" className="text-foreground">
-          {[strongsNumber, lemma].filter(Boolean).join(' ')}
+          {hasOriginalScript(lemma) ? (
+            <>
+              {strongsNumber ? `${strongsNumber} ` : ''}
+              <OriginalLanguageText text={lemma} language={language} />
+            </>
+          ) : (
+            [strongsNumber, lemma].filter(Boolean).join(' ')
+          )}
         </li>
       </ol>
     </nav>

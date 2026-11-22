@@ -7,6 +7,7 @@ import type {
   LexiconMixedVerse,
 } from '@/lib/services/lexicon-reference'
 import { DISTRIBUTIONAL_POSITIONING } from '@/lib/services/lexicon-reference'
+import { scriptProps } from '@/lib/script-language'
 
 /**
  * Corpus-wide analysis. Every panel is a query over our stored tokens and every
@@ -376,7 +377,7 @@ function BoundaryPanel({
                         : 'border-border/60'
                     }`}
                   >
-                    <span className="font-serif text-base leading-snug">{token.form}</span>
+                    <span className="font-serif text-base leading-snug" {...scriptProps(token.language)}>{token.form}</span>
                     <span className="text-[10px] uppercase tracking-wide text-muted-foreground" dir="ltr">
                       {token.language === 'aramaic' ? 'A' : 'H'}
                       {token.morphologicalCode ? ` · ${token.morphologicalCode}` : ''}

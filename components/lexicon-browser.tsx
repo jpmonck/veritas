@@ -8,7 +8,9 @@ import { Input } from '@/components/ui/input'
 import type { LexiconEntry, LexiconLanguage, LexiconSearchMatch } from '@/lib/services/lexicon-catalog'
 import { describeDecomposition } from '@/lib/services/transliteration-match'
 import { LexiconUntranslatedNote } from '@/components/lexicon-untranslated-note'
+import { OriginalLanguageText } from '@/components/original-language'
 import { PhraseResults } from '@/components/phrase-results'
+import { scriptProps } from '@/lib/script-language'
 
 // `Language` mirrors the languages the catalogue knows about, including Latin,
 // which is served from the Vulgate corpus rather than a Strong's lexicon.
@@ -96,8 +98,9 @@ export function LexiconBrowser() {
           <h1 className="font-serif text-4xl">Lexicon</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Words from the biblical text in Greek, Hebrew, Aramaic, and Latin: the lemma, how it is written in Latin letters, the sound when we have it, and the gloss.
-            A rough spelling of the sound is enough, such as hesed, ah-gah-pay, or theh-os. A prefixed spelling works too: bereshit finds רֵאשִׁית (H7225)
-            and names the preposition בְּ the token carries, without pretending the fused form is its own word.
+            A rough spelling of the sound is enough, such as hesed, ah-gah-pay, or theh-os. A prefixed spelling works too: bereshit finds{' '}
+            <OriginalLanguageText text="רֵאשִׁית" /> (H7225){' '}
+            and names the preposition <OriginalLanguageText text="בְּ" /> the token carries, without pretending the fused form is its own word.{' '}
             Latin is the Clementine Vulgate. It has no Strong’s numbers; the linked ones are the Greek or Hebrew words that Latin lemma translates. Psalm numbers in that edition follow the Greek.
           </p>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
@@ -172,7 +175,7 @@ export function LexiconBrowser() {
             <li key={`${word.language}-${word.strongsNumber}`}>
               <Link href={`/lexicon/${encodeURIComponent(word.strongsNumber)}?language=${word.language}`} className="block py-4 hover:bg-muted/40">
                 <div className="flex items-baseline justify-between gap-4">
-                  <span className="font-serif text-2xl leading-none">{word.lemma}</span>
+                  <span className="font-serif text-2xl leading-none" {...scriptProps(word.language)}>{word.lemma}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">{word.strongsNumber}</span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -180,7 +183,9 @@ export function LexiconBrowser() {
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
-                <p className="mt-1 text-sm leading-relaxed">{clip(word.definition, 180)}</p>
+                <p className="mt-1 text-sm leading-relaxed">
+                  <OriginalLanguageText text={clip(word.definition, 180)} />
+                </p>
               </Link>
               {word.match ? <FusedMatch entry={word} match={word.match} /> : null}
             </li>

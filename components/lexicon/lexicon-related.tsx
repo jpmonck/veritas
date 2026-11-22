@@ -1,6 +1,8 @@
 import Link from 'next/link'
 
+import { OriginalLanguageText } from '@/components/original-language'
 import type { LexiconRelations, RelatedLexiconEntry } from '@/lib/seo/lexicon-related'
+import { hasOriginalScript } from '@/lib/script-language'
 
 /**
  * The related-entry block on a lexicon page.
@@ -77,12 +79,21 @@ function RelatedList({
       {entries.map((entry) => (
         <li key={entry.strongsNumber}>
           <Link href={entry.href} className="text-foreground underline-offset-4 hover:underline">
-            {entry.lemma || entry.strongsNumber}
+            <OriginalLanguageText text={entry.lemma || entry.strongsNumber} />
           </Link>
           {entry.transliteration ? (
             <span className="ml-1 text-muted-foreground">{entry.transliteration}</span>
           ) : null}
-          {entry.gloss ? <span className="text-muted-foreground">{` — ${entry.gloss}`}</span> : null}
+          {entry.gloss ? (
+            hasOriginalScript(entry.gloss) ? (
+              <span className="text-muted-foreground">
+                {' — '}
+                <OriginalLanguageText text={entry.gloss} />
+              </span>
+            ) : (
+              <span className="text-muted-foreground">{` — ${entry.gloss}`}</span>
+            )
+          ) : null}
           <small className="ml-1 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
             {entry.strongsNumber}
             {sampledVerses && entry.sharedVerses > 0

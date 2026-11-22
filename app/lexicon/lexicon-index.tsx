@@ -1,4 +1,6 @@
 import type { LexiconIndexGroup } from '@/lib/seo/lexicon-index'
+import { OriginalLanguageText } from '@/components/original-language'
+import { hasOriginalScript } from '@/lib/script-language'
 
 /**
  * The server-rendered index of the lexicon's most frequent words.
@@ -31,7 +33,7 @@ export function LexiconIndex({ groups }: { groups: LexiconIndexGroup[] }) {
           <div key={group.language} className="mt-8">
             <h3 className="font-serif text-2xl">{group.label}</h3>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">{group.note}</p>
-            <ul className="mt-3 grid gap-x-8 sm:grid-cols-2 [&>li]:truncate [&>li]:border-b [&>li]:border-border/40 [&>li]:py-1 [&>li]:text-sm [&_a:hover]:underline [&_small]:ml-2 [&_small]:whitespace-nowrap [&_small]:text-xs [&_small]:tabular-nums [&_small]:text-muted-foreground">
+            <ul className="mt-3 grid gap-x-8 sm:grid-cols-2 [&>li]:border-b [&>li]:border-border/40 [&>li]:py-1 [&>li]:text-sm sm:[&>li]:truncate [&_a:hover]:underline [&_small]:ml-2 [&_small]:whitespace-nowrap [&_small]:text-xs [&_small]:tabular-nums [&_small]:text-muted-foreground">
               {group.entries.map((entry) => (
                 <li key={`${group.language}-${entry.strongsNumber}`}>
                   <a href={entry.href}>
@@ -39,7 +41,16 @@ export function LexiconIndex({ groups }: { groups: LexiconIndexGroup[] }) {
                       {entry.lemma}
                     </span>
                     {entry.transliteration ? ` ${entry.transliteration}` : ''}
-                    {entry.gloss ? <span className="text-muted-foreground">{` — ${entry.gloss}`}</span> : null}
+                    {entry.gloss ? (
+                      hasOriginalScript(entry.gloss) ? (
+                        <span className="text-muted-foreground">
+                          {' — '}
+                          <OriginalLanguageText text={entry.gloss} />
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">{` — ${entry.gloss}`}</span>
+                      )
+                    ) : null}
                     <small>
                       {`${entry.strongsNumber} · ${entry.frequency.toLocaleString('en-US')}×`}
                     </small>

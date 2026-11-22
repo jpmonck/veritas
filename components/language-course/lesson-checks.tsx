@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { LessonCheck, ScriptFace } from '@/lib/language-courses'
+import { OriginalLanguageText } from '@/components/original-language'
 import { scriptClass } from './script'
 
 export function LessonChecks({
@@ -25,7 +26,9 @@ export function LessonChecks({
             // checks in one lesson share a prompt, so the prompt is not a
             // unique key and React would drop one of the two answers.
             <li key={`${check.prompt}-${index}`} className="py-4">
-              <p className="text-foreground">{check.prompt}</p>
+              <p className="text-foreground">
+                <OriginalLanguageText text={check.prompt} />
+              </p>
               <button
                 type="button"
                 aria-expanded={shown}
@@ -42,7 +45,7 @@ export function LessonChecks({
                 // `auto` takes the direction of the answer's own first strong
                 // character, which is right for Hebrew answers and English alike.
                 <p className={`${face} mt-2 text-foreground`} dir="auto">
-                  {check.answer}
+                  <OriginalLanguageText text={check.answer} />
                 </p>
               ) : null}
             </li>
