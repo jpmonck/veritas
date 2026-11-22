@@ -3,6 +3,16 @@ import { cache } from 'react'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { ERA_LABELS, ERA_ORDER } from '@/lib/library/eras'
 import { slugify } from '@/lib/library/paths'
+import { proseFromStoredText } from '@/lib/library/prose'
+
+/**
+ * Rows with `prose_length = 0` are an importer's stored appendix (Indexes,
+ * References, `file:///` link lists), not a section of the work: the reader
+ * must not count or open them. `prose_length is null` is the normal case and a
+ * positive value is a chunk whose tail was furniture. Keeping this as a query
+ * predicate leaves the stored rows intact and reversible.
+ */
+const READABLE_PROSE = 'prose_length.is.null,prose_length.gt.0'
 
 // The era list is shared with the library shelf, so the two surfaces cannot
 // order or label a shelf differently.
@@ -156,6 +166,8 @@ export const listWorks = cache(async (): Promise<{ works: WorkSummary[]; error: 
       // duplicate the imported copy exactly; showing both would double a work's
       // section count and point two index links at one URL.
       .not('import_key', 'is', null)
+      // Stored appendix rows are not sections; see READABLE_PROSE.
+      .or(READABLE_PROSE)
       .order('author')
       .order('work_title')
       // A stable tie-breaker: rows within one work are identical on the first
@@ -219,6 +231,7 @@ export const getWorkIndex = cache(async (authorSlug: string, workSlug: string): 
       .eq('author', work.author)
       .eq('work_title', work.title)
       .not('import_key', 'is', null)
+      .or(READABLE_PROSE)
       .order('book_number')
       .order('chapter_number')
       .order('section_number')
@@ -272,6 +285,7 @@ export const getSection = cache(
         .eq('author', work.author)
         .eq('work_title', work.title)
         .not('import_key', 'is', null)
+        .or(READABLE_PROSE)
         .order('book_number')
         .order('chapter_number')
         .order('section_number')
@@ -290,11 +304,12 @@ export const getSection = cache(
     const { data, error } = await supabase
       .from('historical_texts')
       .select(
-        'author_dates, full_text, translator, source_edition, source_url, public_domain, book_number, chapter_number, section_number',
+        'author_dates, full_text, prose_length, translator, source_edition, source_url, public_domain, book_number, chapter_number, section_number',
       )
       .eq('author', work.author)
       .eq('work_title', work.title)
       .not('import_key', 'is', null)
+      .or(READABLE_PROSE)
       .eq('book_number', bookNumber)
       .eq('chapter_number', chapterNumber)
       .order('section_number')
@@ -304,7 +319,11 @@ export const getSection = cache(
     const row = ((data ?? []) as TextRow[])[0]
     if (!row) return null
 
-    const fullText = String(row.full_text ?? '').replace(/\r\n?/g, '\n').trim()
+    const storedText = proseFromStoredText(
+      String(row.full_text ?? ''),
+      row.prose_length,
+    )
+    const fullText = storedText.replace(/\r\n?/g, '\n').trim()
     const rawParagraphs = fullText
       .split(/\n{2,}/)
       .map((paragraph) => paragraph.replace(/\n/g, ' ').replace(/\s+/g, ' ').trim())

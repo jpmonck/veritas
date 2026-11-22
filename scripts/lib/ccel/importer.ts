@@ -11,6 +11,7 @@
  */
 
 import { deriveCcelId, contentHash, buildImportKey, chunkLocator, charRangeLocator } from './keys'
+import { assertNoAppendixText } from './appendix-guard'
 import {
   generateExcerpt,
   extractPassageReferences,
@@ -166,6 +167,7 @@ export function buildRows(work: WorkDefinition, parsed: ParsedVolume): Historica
     }
 
     assertProvenance(row)
+    assertNoAppendixText(row.full_text, `${work.title} ${locator}`)
     return row
   })
 
@@ -241,6 +243,7 @@ function buildSectionRows(
     }
 
     assertProvenance(row)
+    assertNoAppendixText(row.full_text, `${work.title} ${section.locator}`)
     return row
   })
 

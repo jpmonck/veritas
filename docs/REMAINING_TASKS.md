@@ -921,6 +921,27 @@ found and fixed by paging, so the library reports all 17 works and 1,712
 sections (Summa Theologica alone is 819 parts). Evidence and per-work counts:
 `docs/audits/2026-11-22-ccel-section-extractors.md`.
 
+### P2 - CCEL index appendixes were stored as text — RESOLVED 2026-11-22
+The Summa Theologica's final 60 rows (and 55 rows in six other works) were CCEL's
+auto-generated `Indexes` / `Index of Scripture References` / `Visible links` /
+`References` blocks, stored as if they were text. The chunked importer had no
+appendix boundary, so the reader rendered `file:///` URLs and bare pointer lists.
+
+Measured extent: **115 affected rows**, not the 94 that contain a URL — 107
+wholly index furniture (15 of them pointer-only, no URL) and 8 boundary rows
+whose real prose is followed by the appendix. Migration
+`20261122120000_historical_texts_prose_length.sql` adds a reversible
+`prose_length` column (`NULL` = all prose, `0` = furniture only, `n` = truncate
+at `n`) and backfills the measured boundaries; the reader excludes `0` and
+renders only the prose prefix of a boundary row. The library reports
+**2,483** sections (was 2,590) and the Summa **753** parts (was 819). No
+`full_text` was rewritten and no row was deleted. `scripts/lib/ccel/appendix-guard.ts`
+now fails a future import closed with `appendix_in_body` when a slice is
+URL-dominated, pointer-dominated or starts an appendix heading. Full counts,
+proof that the real text is intact, and residuals:
+`docs/audits/2026-11-22-index-appendix-quarantine.md`.
+
+
 ### P3 - browser verification
 Closed 2026-11-22. Phase-2 lexicon rendering has since been exercised in the
 browser, and so has the voice-capture path.

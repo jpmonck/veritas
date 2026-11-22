@@ -226,6 +226,7 @@ export type ParseErrorCode =
   | 'no_chunks'
   | 'missing_provenance'
   | 'section_extraction_failed'
+  | 'appendix_in_body'
 
 export class ParseError extends Error {
   readonly code: ParseErrorCode
