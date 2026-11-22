@@ -4,12 +4,13 @@ import { z } from 'zod'
 import { guardApiRequest } from '@/lib/rate-limit/guard'
 import { getClientIp } from '@/lib/rate-limit/identity'
 import { verifyTurnstile } from '@/lib/security/turnstile'
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/lib/auth/password'
 
 export const dynamic = 'force-dynamic'
 
 const Body = z.object({
   email: z.string().trim().email().max(320),
-  password: z.string().min(6).max(200),
+  password: z.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH),
   // Optional here so a missing token gets a clear, specific 400 instead of the
   // generic "valid email and password" message. It is required by the route.
   turnstileToken: z.string().max(4_096).optional(),

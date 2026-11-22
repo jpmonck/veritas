@@ -8,6 +8,10 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { X, Mail, Lock } from 'lucide-react'
 import { TurnstileWidget } from '@/components/turnstile-widget'
+import { useOptionalI18n } from '@/components/i18n-provider'
+import { formatMessage } from '@/lib/bible/edition-copy'
+import { MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH } from '@/lib/auth/password'
+import { FORGOT_PASSWORD_PATH } from '@/lib/auth/recovery'
 import { logger } from '@/lib/logger'
 
 interface AuthModalProps {
@@ -21,7 +25,10 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [usePassword, setUsePassword] = useState(true)
-  const [magicLinkSent, setMagicLinkSent] = useState(false)
+  // The request was accepted. This is deliberately not "an email was sent":
+  // the provider's default sender is best-effort and capped project-wide, and
+  // the answer must be the same whether or not the address has an account.
+  const [requestAccepted, setRequestAccepted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Turnstile tokens are single-use. Remounting the widget with a new key after
@@ -30,6 +37,7 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
   const [turnstileResetKey, setTurnstileResetKey] = useState(0)
   const turnstileConfigured = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
   const { signIn, signUp, signInWithPassword } = useAuth()
+  const { t } = useOptionalI18n()
 
   if (!isOpen) return null
 
@@ -38,13 +46,19 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
     setLoading(true)
     setError(null)
 
-    const { error } = await signIn(email)
+    const { outcome } = await signIn(email)
 
-    if (error) {
-      setError(error.message || 'Failed to send magic link')
-      logger.error('Magic link error', error)
+    if (outcome === 'rate_limited') {
+      setError(
+        t(
+          'auth.rateLimit',
+          'Supabase is limiting auth emails for the whole app. Sign in with a password. That does not send an email.',
+        ),
+      )
+    } else if (outcome === 'sent') {
+      setRequestAccepted(true)
     } else {
-      setMagicLinkSent(true)
+      setError(t('auth.magic.failed', 'Could not request a sign-in link. Try again shortly.'))
     }
 
     setLoading(false)
@@ -55,12 +69,12 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
     setLoading(true)
     setError(null)
 
-    const result = mode === 'signup' 
+    const result = mode === 'signup'
       ? await signUp(email, password, turnstileToken ?? undefined)
       : await signInWithPassword(email, password)
 
     if (result.error) {
-      setError(result.error.message || `Failed to ${mode === 'signup' ? 'sign up' : 'sign in'}`)
+      setError(result.error.message || `${mode === 'signup' ? 'Failed to sign up' : 'Failed to sign in'}`)
       logger.error(`${mode} error`, result.error)
       if (mode === 'signup') {
         // The token may have been consumed (or rejected); force a new challenge.
@@ -85,49 +99,62 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
             size="icon"
             className="absolute top-4 right-4 z-10"
             onClick={onClose}
+            aria-label={t('auth.modal.close', 'Close')}
           >
             <X className="h-4 w-4" />
           </Button>
 
           <CardHeader>
             <CardTitle className="font-serif text-2xl text-accent">
-              {magicLinkSent ? (
-                'Check Your Email'
+              {requestAccepted ? (
+                t('auth.request.sentTitle', 'Request received')
               ) : mode === 'signup' ? (
-                'Join Veritas'
+                t('auth.modal.signupTitle', 'Join Veritas')
               ) : (
-                'Welcome Back'
+                t('auth.modal.signinTitle', 'Welcome Back')
               )}
             </CardTitle>
           </CardHeader>
 
           <CardContent className="space-y-4">
-            {!magicLinkSent && (
+            {!requestAccepted && (
               <p className="text-sm text-muted-foreground">
-                Use a password. Magic-link email is capped by Supabase for the whole app, so a password is what keeps sign-in available.
+                {t(
+                  'auth.modal.hint',
+                  'Use a password. Magic-link email is capped by Supabase for the whole app, so a password is what keeps sign-in available.',
+                )}
               </p>
             )}
-            {magicLinkSent ? (
+            {requestAccepted ? (
               <div className="text-center space-y-4 py-4">
                 <div className="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mx-auto">
                   <Mail className="h-8 w-8 text-accent" />
                 </div>
                 <div>
                   <p className="font-semibold text-foreground mb-2">
-                    We sent you a magic link!
+                    {formatMessage(
+                      t(
+                        'auth.magic.sentBody',
+                        'If an account exists for {email}, a sign-in link was requested. We cannot confirm whether an account exists.',
+                      ),
+                      { email },
+                    )}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Check your email at <strong>{email}</strong> and click the link to sign in.
+                    {t(
+                      'auth.emailLimit',
+                      'Auth email is capped for the whole project at two messages an hour, so the link may not arrive, or may arrive late. Signing in with a password sends no email.',
+                    )}
                   </p>
                 </div>
                 <Button
                   variant="outline"
                   onClick={() => {
-                    setMagicLinkSent(false)
+                    setRequestAccepted(false)
                     setEmail('')
                   }}
                 >
-                  Use Different Email
+                  {t('auth.magic.useDifferent', 'Use a different email')}
                 </Button>
               </div>
             ) : (
@@ -154,7 +181,9 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                         disabled={loading || !email}
                       >
                         <Mail className="h-4 w-4 mr-2" />
-                        {mode === 'signup' ? 'Sign Up with Magic Link' : 'Sign In with Magic Link'}
+                        {mode === 'signup'
+                          ? t('auth.modal.magicSignup', 'Sign Up with Magic Link')
+                          : t('auth.modal.magicSignin', 'Sign In with Magic Link')}
                       </Button>
                     </form>
 
@@ -165,7 +194,7 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                         onClick={() => setUsePassword(true)}
                         className="text-sm text-muted-foreground hover:text-accent transition-colors"
                       >
-                        Use password instead
+                        {t('auth.modal.usePassword', 'Use password instead')}
                       </button>
                     </div>
                   </>
@@ -187,14 +216,36 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                       <div>
                         <Input
                           type="password"
-                          placeholder={mode === 'signup' ? 'Create a password' : 'Enter your password'}
+                          placeholder={
+                            mode === 'signup'
+                              ? t('auth.modal.passwordPlaceholder.signup', 'Create a password')
+                              : t('auth.modal.passwordPlaceholder.signin', 'Enter your password')
+                          }
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           required
                           disabled={loading}
-                          minLength={6}
+                          minLength={MIN_PASSWORD_LENGTH}
+                          maxLength={MAX_PASSWORD_LENGTH}
                         />
                       </div>
+
+                      {mode === 'signin' && (
+                        <div className="text-right">
+                          {/* A plain anchor, not `router.push`: the modal is
+                              portalled from the navigation, which survives a
+                              client-side route change, so it would stay open
+                              over the page it navigated to. A document
+                              navigation also unmounts it cleanly. */}
+                          <a
+                            href={FORGOT_PASSWORD_PATH}
+                            onClick={onClose}
+                            className="text-sm text-muted-foreground hover:text-accent transition-colors"
+                          >
+                            {t('auth.forgotPassword', 'Forgot password?')}
+                          </a>
+                        </div>
+                      )}
 
                       {mode === 'signup' && (
                         <TurnstileWidget
@@ -218,7 +269,9 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                         }
                       >
                         <Lock className="h-4 w-4 mr-2" />
-                        {mode === 'signup' ? 'Create Account' : 'Sign In'}
+                        {mode === 'signup'
+                          ? t('auth.modal.createAccount', 'Create Account')
+                          : t('auth.modal.signIn', 'Sign In')}
                       </Button>
                     </form>
 
@@ -229,7 +282,7 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                         onClick={() => setUsePassword(false)}
                         className="text-sm text-muted-foreground hover:text-accent transition-colors"
                       >
-                        Use magic link instead
+                        {t('auth.modal.useMagicLink', 'Use magic link instead')}
                       </button>
                     </div>
                   </>
@@ -239,7 +292,7 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                 <div className="text-center text-sm text-muted-foreground pt-4 border-t border-border">
                   {mode === 'signin' ? (
                     <>
-                      Don't have an account?{' '}
+                      {t('auth.modal.noAccount', "Don't have an account?")}{' '}
                       <button
                         type="button"
                         onClick={() => {
@@ -250,12 +303,12 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                         }}
                         className="text-accent hover:underline"
                       >
-                        Sign up
+                        {t('auth.modal.signUp', 'Sign up')}
                       </button>
                     </>
                   ) : (
                     <>
-                      Already have an account?{' '}
+                      {t('auth.modal.haveAccount', 'Already have an account?')}{' '}
                       <button
                         type="button"
                         onClick={() => {
@@ -265,7 +318,7 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                         }}
                         className="text-accent hover:underline"
                       >
-                        Sign in
+                        {t('auth.modal.signInLink', 'Sign in')}
                       </button>
                     </>
                   )}

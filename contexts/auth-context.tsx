@@ -5,15 +5,30 @@ import { createClient } from '@/lib/supabase/client'
 import type { User } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import { authCallbackUrl } from '@/lib/auth/redirect'
+import {
+  magicLinkOutcome,
+  passwordResetOutcome,
+  passwordResetRedirect,
+  type AuthEmailOutcome,
+} from '@/lib/auth/recovery'
 import { signOutWithTimeout } from '@/lib/auth/sign-out'
+
+/** What the UI may say after asking the provider to send an auth email. */
+interface AuthRequestResult {
+  outcome: AuthEmailOutcome
+  /** Set only for a genuine fault; never used to explain a known/unknown address. */
+  error?: any
+}
 
 interface AuthContextType {
   user: User | null
   loading: boolean
-  signIn: (email: string) => Promise<{ error?: any }>
+  signIn: (email: string) => Promise<AuthRequestResult>
   signInWithPassword: (email: string, password: string) => Promise<{ error?: any }>
   signOut: () => Promise<void>
   signUp: (email: string, password: string, turnstileToken?: string) => Promise<{ error?: any }>
+  requestPasswordReset: (email: string) => Promise<AuthRequestResult>
+  updatePassword: (password: string) => Promise<{ error?: any }>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -143,9 +158,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe()
   }, [supabase, ensureUserProfile])
 
-  const signIn = async (email: string) => {
+  const signIn = async (email: string): Promise<AuthRequestResult> => {
     if (!supabase) {
-      return { error: new Error('Supabase not configured') }
+      return { outcome: 'failed', error: new Error('Supabase not configured') }
     }
 
     try {
@@ -173,16 +188,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       })
 
-      if (error) {
+      // `/otp` answers 422 `otp_disabled` for an address with no account and
+      // 200 for one that has. `magicLinkOutcome` folds that probe into the
+      // same "request accepted" answer a real account gets, so the form is not
+      // an enumeration oracle. A rate limit or a fault is still reported — both
+      // are properties of the project, not of the address.
+      const outcome = magicLinkOutcome(error)
+
+      if (outcome === 'failed') {
         logger.error('Sign in error', error)
-        return { error: new Error(readableAuthError(error, 'Failed to send magic link')) }
+        return {
+          outcome,
+          error: new Error(readableAuthError(error, 'Failed to send magic link')),
+        }
       }
 
-      logger.info('Magic link sent', { email })
-      return {}
+      if (outcome === 'rate_limited') {
+        logger.warn('Magic-link request rate limited')
+      } else {
+        // Deliberately does not record whether the provider knew the address.
+        logger.info('Magic-link request accepted', { email })
+      }
+      return { outcome }
     } catch (error) {
       logger.error('Sign in exception', error)
-      return { error }
+      return { outcome: 'failed', error }
     }
   }
 
@@ -251,6 +281,76 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   /**
+   * Ask Supabase to email a recovery link.
+   *
+   * `resetPasswordForEmail` posts to `/recover`, which answers 200 for an
+   * unknown address exactly as it does for a known one. The only outcomes this
+   * function distinguishes are the project-wide rate limit and a transport
+   * fault, and neither says anything about the address. The redirect is built
+   * from the live origin through `passwordResetRedirect`, so a recovery begun
+   * on a preview host returns to that host's callback and then to the form.
+   */
+  const requestPasswordReset = async (email: string): Promise<AuthRequestResult> => {
+    if (!supabase) {
+      return { outcome: 'failed', error: new Error('Supabase not configured') }
+    }
+
+    try {
+      const redirectTo = passwordResetRedirect(window.location.origin)
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        email,
+        redirectTo ? { redirectTo } : undefined,
+      )
+      const outcome = passwordResetOutcome(error)
+
+      if (outcome === 'failed') {
+        logger.error('Password reset request failed', error)
+        return { outcome, error: new Error('Could not request a password reset') }
+      }
+
+      if (outcome === 'rate_limited') {
+        logger.warn('Password reset request rate limited')
+      } else {
+        logger.info('Password reset request accepted', { email })
+      }
+      return { outcome }
+    } catch (error) {
+      logger.error('Password reset request exception', error)
+      return { outcome: 'failed', error }
+    }
+  }
+
+  /**
+   * Set the password of the currently authenticated user.
+   *
+   * The recovery link lands on the callback route, which exchanges the code and
+   * creates a real session before redirecting to the form. So this call needs
+   * no token argument: it updates the user the session already names, and a
+   * visitor without a session gets the provider's own "not authenticated"
+   * refusal rather than being able to change any account's password.
+   */
+  const updatePassword = async (password: string) => {
+    if (!supabase) {
+      return { error: new Error('Supabase not configured') }
+    }
+
+    try {
+      const { data, error } = await supabase.auth.updateUser({ password })
+
+      if (error) {
+        logger.error('Password update error', error)
+        return { error }
+      }
+
+      logger.info('Password changed', { userId: data.user?.id })
+      return {}
+    } catch (error) {
+      logger.error('Password update exception', error)
+      return { error }
+    }
+  }
+
+  /**
    * Sign out, and never leave the UI in a signed-in state.
    *
    * `supabase.auth.signOut()` acquires the same auth-token lock the state
@@ -299,6 +399,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithPassword,
         signOut,
         signUp,
+        requestPasswordReset,
+        updatePassword,
       }}
     >
       {children}
