@@ -174,6 +174,9 @@ export function sectionLabel(
   if (chapterNumber === 0) {
     if (/proslog/i.test(workTitle)) return 'Preface'
     if (/^On the Trinity$/i.test(workTitle)) return `Book ${bookNumber} — Argument`
+    if (/^Commentary on Romans$/i.test(workTitle)) {
+      return bookNumber === 2 ? "Calvin's Version" : 'Preface and Argument'
+    }
     return `Book ${bookNumber} — Introduction`
   }
   if (/homil/i.test(workTitle)) return `Homily ${chapterNumber}`

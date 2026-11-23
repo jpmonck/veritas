@@ -427,9 +427,11 @@ const SEEDS: WorkSeed[] = [
     minExpectedChars: 50_000,
     sources: [
       // Work info: https://www.ccel.org/ccel/calvin/calcom38
-      // The declared plain-text download is the whole commentary (1,876,024
-      // chars), not a single chapter.
-      ccelText('calvin/calcom38', 'https://www.ccel.org/ccel/c/calvin/calcom38/cache/calcom38.txt', undefined, 'Rev. John Owen'),
+      // The declared plain-text download is the whole volume (1,876,024
+      // chars): the commentary (chapters 1-16) followed by Calvin's own
+      // version of the epistle (chapters 1-16). The printed headings are the
+      // split, so the extractor stores two books; see `calvin-romans`.
+      ccelSectionedText('calvin/calcom38', 'https://www.ccel.org/ccel/c/calvin/calcom38/cache/calcom38.txt', 'calvin-romans', 'Rev. John Owen'),
       archive('https://archive.org/details/commentaryonepis00calv'),
     ],
   },

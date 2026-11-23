@@ -3225,6 +3225,195 @@ const commentaryOnGalatians: SectionExtractor = {
   },
 }
 
+/* ------------------------------------------ Commentary on Romans (CCEL) */
+
+/**
+ * CCEL's Owen edition prints the work in two parts inside one volume. Part 1 is
+ * the commentary: the title page, the translator's preface, `THE ARGUMENT`,
+ * the epistle's half-title, then `CHAPTER 1`-`CHAPTER 16`. Part 2 is Calvin's
+ * own version of the epistle, introduced by the printed heading `A TRANSLATION
+ * OF` / `CALVIN'S VERSION OF` / `THE EPISTLE TO THE ROMANS.` and then its own
+ * `CHAPTER 1`-`CHAPTER 16`. The printed headings are the split, so the rows use
+ * book 1 for the commentary and book 2 for the version; each book keeps the
+ * printed chapter numerals. The volume's `Indexes` apparatus is not part of the
+ * work.
+ */
+const calvinRomans: SectionExtractor = {
+  sliceTitle: 'Commentary on Romans',
+  authorEvidence: 'John Calvin',
+  extract(text) {
+    const lines = toLines(text)
+
+    const titleLine = firstIndex(lines, /^COMMENTARIES ON THE$/)
+    if (titleLine < 0) fail('calvin-romans', 'the "COMMENTARIES ON THE" title page was not found')
+    if (titleLine !== 0) {
+      fail('calvin-romans', `the title page starts at line ${titleLine}, not at the download's first line`, { titleLine })
+    }
+    const romansLine = firstIndex(lines, /^THE ROMANS$/, titleLine)
+    if (romansLine < 0 || romansLine - titleLine > 8) {
+      fail('calvin-romans', 'the title page does not read through "THE ROMANS"', { titleLine, romansLine })
+    }
+    const authorLine = firstIndex(lines, /^BY JOHN CALVIN$/, romansLine)
+    if (authorLine < 0 || authorLine - romansLine > 8) {
+      fail('calvin-romans', 'the title page does not name "BY JOHN CALVIN"', { romansLine, authorLine })
+    }
+
+    let end = -1
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].text === 'Indexes') {
+        if (end >= 0) fail('calvin-romans', 'the "Indexes" end marker appears twice')
+        end = i
+      }
+    }
+    if (end < 0) fail('calvin-romans', 'the "Indexes" end marker was not found')
+
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = authorLine; i < end; i++) {
+      const match = /^CHAPTER (\d+)(?: \[\d+\])?$/.exec(lines[i].text)
+      if (match) chapters.push({ line: i, chapter: Number(match[1]) })
+    }
+    if (chapters.length !== 32) {
+      fail('calvin-romans', `expected 32 chapter headings (two 1-16 sequences), found ${chapters.length}`, {
+        chapters: chapters.length,
+      })
+    }
+    const commentaryChapters = chapters.slice(0, 16)
+    const versionChapters = chapters.slice(16)
+    assertConsecutive('calvin-romans', 'commentary chapter headings', commentaryChapters.map((entry) => entry.chapter))
+    assertConsecutive('calvin-romans', 'version chapter headings', versionChapters.map((entry) => entry.chapter))
+
+    const versionTitle = firstIndex(lines, /^A TRANSLATION OF$/, commentaryChapters[15].line)
+    if (versionTitle < 0) fail('calvin-romans', 'the "A TRANSLATION OF" heading was not found after the commentary')
+    const versionOwner = firstIndex(lines, /^CALVIN'S VERSION OF$/, versionTitle)
+    const versionEpistle = firstIndex(lines, /^THE EPISTLE TO THE ROMANS\.$/, versionOwner)
+    if (
+      versionOwner < 0 ||
+      versionEpistle < 0 ||
+      versionOwner - versionTitle > 4 ||
+      versionEpistle - versionOwner > 4
+    ) {
+      fail('calvin-romans', 'the translation title block does not read as printed', {
+        versionTitle,
+        versionOwner,
+        versionEpistle,
+      })
+    }
+    if (versionTitle <= commentaryChapters[15].line || versionTitle >= versionChapters[0].line) {
+      fail('calvin-romans', 'the translation title is not between the two chapter sequences', {
+        lastCommentaryChapter: commentaryChapters[15].line,
+        versionTitle,
+        firstVersionChapter: versionChapters[0].line,
+      })
+    }
+
+    // The commentary prints its own half-title before chapter 1; it is genuine
+    // text and stays in the opening row rather than being dropped.
+    const halfTitle = firstIndex(lines, /^EPISTLE OF ST\. PAUL TO THE ROMANS\.$/, authorLine)
+    if (halfTitle < 0 || halfTitle >= commentaryChapters[0].line) {
+      fail('calvin-romans', 'the commentary half-title was not found before chapter 1', { halfTitle })
+    }
+
+    // The title page is the opening row's heading; everything after it
+    // (translator's preface, THE ARGUMENT, the half-title) is its body.
+    const openingHeading = lines
+      .slice(titleLine, authorLine)
+      .map((line) => line.text)
+      .filter((line) => line.length > 0 && !RULE_LINE.test(line))
+      .join(' ')
+    if (!/^COMMENTARIES ON THE EPISTLE OF PAUL THE APOSTLE TO THE ROMANS$/.test(openingHeading)) {
+      fail('calvin-romans', `the title page does not read back as printed: "${openingHeading}"`)
+    }
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    let cursor = 0
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) {
+          fail('calvin-romans', `${label} overlaps another row at line ${i}`, { label, line: i })
+        }
+        covered[i] = 1
+      }
+    }
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) {
+        fail('calvin-romans', `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+      }
+    }
+    const push = (
+      bookNumber: number,
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) {
+        fail('calvin-romans', `book ${bookNumber} chapter ${chapterNumber} has no body text`, { heading })
+      }
+      expectFrom(fromLine, `book ${bookNumber} chapter ${chapterNumber}`)
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber,
+        chapterNumber,
+        sectionNumber: 0,
+        structure: chapterNumber > 0 ? `book:${bookNumber} chapter:${chapterNumber}` : `book:${bookNumber}`,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `${bookNumber}/${chapterNumber}`)
+      cursor = toLine
+    }
+
+    const firstCommentaryChapter = commentaryChapters[0].line
+    push(1, 0, openingHeading, cleanRange(text, lines, authorLine, firstCommentaryChapter), 0, firstCommentaryChapter)
+
+    for (let c = 0; c < commentaryChapters.length; c++) {
+      const chapter = commentaryChapters[c]
+      const boundary = c + 1 < commentaryChapters.length ? commentaryChapters[c + 1].line : versionTitle
+      const block = headingBlock(lines, chapter.line)
+      if (!new RegExp(`^CHAPTER ${chapter.chapter}(?: \\[\\d+\\])?$`).test(block.heading)) {
+        fail('calvin-romans', `commentary chapter ${chapter.chapter} heading does not read back as printed`, {
+          found: block.heading,
+        })
+      }
+      push(1, chapter.chapter, block.heading, cleanRange(text, lines, block.after, boundary), chapter.line, boundary)
+    }
+
+    // The second part's title is split across three printed lines. The first
+    // two become the row heading and the third its body, so the row stores the
+    // title exactly once and the page reads it as one title.
+    const versionHeading = [lines[versionTitle].text, lines[versionOwner].text].join(' ')
+    const firstVersionChapter = versionChapters[0].line
+    push(2, 0, versionHeading, cleanRange(text, lines, versionEpistle, firstVersionChapter), versionTitle, firstVersionChapter)
+
+    for (let c = 0; c < versionChapters.length; c++) {
+      const chapter = versionChapters[c]
+      const boundary = c + 1 < versionChapters.length ? versionChapters[c + 1].line : end
+      const block = headingBlock(lines, chapter.line)
+      if (!new RegExp(`^CHAPTER ${chapter.chapter}(?: \\[\\d+\\])?$`).test(block.heading)) {
+        fail('calvin-romans', `version chapter ${chapter.chapter} heading does not read back as printed`, {
+          found: block.heading,
+        })
+      }
+      push(2, chapter.chapter, block.heading, cleanRange(text, lines, block.after, boundary), chapter.line, boundary)
+    }
+
+    if (cursor !== end) {
+      fail('calvin-romans', `the last row ends at line ${cursor}, expected the end marker at ${end}`, { cursor, end })
+    }
+    for (let i = 0; i < end; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('calvin-romans', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -3259,6 +3448,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'augustine-confessions': confessionsOutler,
   'augustine-enchiridion': enchiridion,
   'luther-galatians-ccel': commentaryOnGalatians,
+  'calvin-romans': calvinRomans,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

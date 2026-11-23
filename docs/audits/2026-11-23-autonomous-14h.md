@@ -336,3 +336,127 @@ The capture rows' content and the browser evidence are already preserved in
 
 No orphaned bytes and no half-deleted user. No application code changed.
 
+
+---
+
+## D. Calvin's Romans — the two printed parts, sliced as books 1 and 2
+
+### D.1 What the source prints
+
+`https://www.ccel.org/ccel/c/calvin/calcom38/cache/calcom38.txt` is one volume of
+1,876,171 bytes. After the CCEL bibliographic header is stripped, it prints:
+
+| Region | Printed anchor | Lines in the raw download |
+| --- | --- | --- |
+| Commentary title page | `COMMENTARIES ON THE / EPISTLE OF PAUL THE APOSTLE / TO / THE ROMANS`, `BY JOHN CALVIN` | 16–23 |
+| Commentary front matter | `TRANSLATOR'S PREFACE`, then `EPISTLE TO THE ROMANS.` and `THE ARGUMENT` | 41–779 |
+| Commentary body | `COMMENTARIES ON THE / EPISTLE OF ST. PAUL TO THE ROMANS.`, then `CHAPTER 1`–`CHAPTER 16` | 1072–23269 |
+| Second part title | `A TRANSLATION OF / CALVIN'S VERSION OF / THE EPISTLE TO THE ROMANS.` | 23989–23993 |
+| Second part body | `CHAPTER 1`–`CHAPTER 16`, ending `END OF THE NEW TRANSLATION` | 23996–25456 |
+| Appendix | `Indexes`, `Index of Scripture References`, … | 25460 onward |
+
+The 34 chapter-level headings the handover noted are **32** `CHAPTER 1`–`CHAPTER 16`
+headings (one sequence per part) plus the two part titles. The fifteenth commentary
+heading is printed `CHAPTER 15 [436]`; the bracket is the source's own footnote
+reference and is stored with the heading rather than stripped.
+
+### D.2 The split the source itself supports
+
+The three-line `A TRANSLATION OF CALVIN'S VERSION OF THE EPISTLE TO THE ROMANS.`
+is a printed heading, not an inference, so the work is stored as two books:
+
+| `book_number` | Part | Rows |
+| ---: | --- | ---: |
+| 1 | The commentary: opening (title page, translator's preface, `THE ARGUMENT`, half-title) + chapters 1–16 | 17 |
+| 2 | Calvin's version: opening (the printed title) + chapters 1–16 | 17 |
+| | **total** | **34** |
+
+Chapter numbers keep the printed numerals 1–16 in each book, so the unique key
+`(book_number, chapter_number, section_number)` remains unique without renumbering
+anything. The reader's existing book grouping now prints `Book 1` and `Book 2`, and
+`sectionLabel` names the two openings `Preface and Argument` and `Calvin's Version`
+for this work only; chapter pages are unchanged.
+
+The second opening stores the title exactly once: its heading is the printed
+`A TRANSLATION OF CALVIN'S VERSION OF` and its body is the printed
+`THE EPISTLE TO THE ROMANS.`, so the pair reads as the source's three-line title.
+
+### D.3 Tiling and character reconciliation
+
+The extractor is `calvin-romans` in `scripts/lib/ccel/sections.ts`. It refuses the
+download unless it finds the title page, `BY JOHN CALVIN`, exactly 32 chapter
+headings in two consecutive 1–16 sequences, the commentary half-title before
+chapter 1, the three-line version title between the sequences, exactly one `Indexes`
+marker, and contiguous line claims from line 0 to that marker. The local probe
+(`/tmp/calvin-probe.ts`, throwaway) measured:
+
+| Measurement | Value |
+| --- | ---: |
+| normalized volume, non-whitespace characters | 1,526,470 |
+| before `Indexes`, excluding CCEL rule lines | **1,161,329** |
+| CCEL rule characters before `Indexes` | 20,460 |
+| `Indexes` appendix, non-whitespace | 344,681 |
+| **sum** | **1,526,470** |
+
+The 34 rows store **1,161,329** non-whitespace characters — exactly the source
+before the appendix — and the per-character census (not only the length) is equal
+to the source region. The only characters not stored are the 20,460 rule-line
+characters that `cleanBody` removes from every extractor and the 344,681-character
+appendix. No prose character is dropped.
+
+### D.4 Import and prune
+
+1. `npx tsx scripts/import-ccel-texts.ts --batch --only-work "Commentary on Romans" --dry-run --no-resume`
+   → `dry-run: would upsert 34 rows`.
+2. Import without pruning → `upserted 34 row(s)`. The work then held 127 rows:
+   the 93 old flat chunks plus the 34 new sections.
+3. Read-only SQL before pruning:
+
+| Check (new `book:` rows only) | Result |
+| --- | ---: |
+| rows | 34 |
+| distinct `(book, chapter, section)` | 34 |
+| null `import_key` | 0 |
+| openings | 1 in book 1, 1 in book 2 |
+| chapter rows | 32 |
+| non-whitespace characters | **1,161,329** |
+| `book_number` range | 1–2 |
+| rows still carrying `chunk:` locators | 0 |
+
+4. `--prune-stale` in a separate run → `pruned 93 stale/legacy row(s)`.
+5. Read-only SQL after pruning: 34 rows, 34 distinct keys, 0 null keys, 0 `chunk:`
+   locators, 0 `prose_length = 0`, 0 empty excerpts, non-whitespace **1,161,329**.
+
+The 93 old rows stored the whole volume, appendix included (their non-whitespace
+sum was 1,526,470, equal to the normalized source); the replacement stores the
+work and not its apparatus. They were deleted only after the replacement proved
+complete, unique and character-accounted.
+
+### D.5 Reader and sitemap verification (local dev, port 3912)
+
+| URL | Status | Rendered |
+| --- | ---: | --- |
+| `/scholar/historical-texts/john-calvin/commentary-on-romans` | 200 | `Sections: 34`, `Book 1` with 16 commentary chapters, `Book 2` with 16 version chapters; openings linked as `Preface and Argument` and `Calvin's Version` |
+| `/…/commentary-on-romans/1/0` | 200 | `<h1>COMMENTARIES ON THE EPISTLE OF PAUL THE APOSTLE TO THE ROMANS</h1>`, then `BY JOHN CALVIN`, `TRANSLATOR'S PREFACE`, `THE ARGUMENT` |
+| `/…/commentary-on-romans/1/1` | 200 | `<h1>CHAPTER 1</h1>`, `Romans 1:1-7`, the commentary |
+| `/…/commentary-on-romans/1/15` | 200 | `<h1>CHAPTER 15 [436]</h1>`, `Romans 15:1-3` |
+| `/…/commentary-on-romans/1/16` | 200 | chapter 16; Next crosses to book 2 |
+| `/…/commentary-on-romans/2/0` | 200 | `<h1>A TRANSLATION OF CALVIN'S VERSION OF</h1>`, body `THE EPISTLE TO THE ROMANS.` |
+| `/…/commentary-on-romans/2/1` | 200 | `<h1>CHAPTER 1</h1>`, the version's verses; Previous is `Calvin's Version` |
+| `/…/commentary-on-romans/2/16` | 200 | chapter 16 ending `END OF THE NEW TRANSLATION` |
+
+Every one of the 34 section URLs in the local sitemap returned 200 (0 non-200).
+The local `sitemap.xml` now carries 25,158 `<loc>` entries, all unique: production
+at `8395a25` had 25,124 and advertised only the Calvin work URL (flat chapters
+were chapter 0 and are not section URLs), so the +34 are exactly the new section
+URLs. The 59 old flat chunk URLs (`/3/0` … `/93/0`) were never in the sitemap and
+are no longer rows; the surviving flat URLs `/1/0` and `/2/0` keep their meaning
+(opening 1 and opening 2).
+
+### D.6 Verification
+
+- `npx tsc --noEmit` clean.
+- `npx vitest run`: **246 files / 3,672 tests** passed (baseline 3,666; six new
+  Calvin extractor tests, including the failed-closed anchors and a per-character
+  census against the fixture's source region).
+- No migration, no schema change, no verifier change, no model call.

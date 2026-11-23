@@ -1994,3 +1994,152 @@ describe('section extractors: Commentary on Galatians (Graebner, 2026-11-23)', (
     )
   })
 })
+
+// --- Calvin, Commentary on Romans (2026-11-23) ---------------------------
+//
+// The Owen volume prints the commentary and Calvin's own version of the
+// epistle back to back, each with its own CHAPTER 1-16. The fixture mirrors
+// that: book 1 is the commentary with its title page, preface, Argument and
+// half-title; book 2 is the version, introduced by the printed three-line
+// title. The volume's Indexes apparatus must stay outside both.
+
+function calvinRomansVolume(): string {
+  const out: string[] = [
+    'COMMENTARIES ON THE',
+    'EPISTLE OF PAUL THE APOSTLE',
+    'TO',
+    '',
+    'THE ROMANS',
+    '',
+    'BY JOHN CALVIN',
+    '',
+    'TRANSLATED AND EDITED',
+    '',
+    'BY THE REV. JOHN OWEN,',
+    '',
+    "TRANSLATOR'S PREFACE",
+    '',
+    'The translator explains the edition.',
+    '',
+    'EPISTLE TO THE ROMANS.',
+    '',
+    'THE ARGUMENT',
+    '',
+    'The argument of the epistle.',
+    '',
+    'COMMENTARIES ON THE',
+    '',
+    'EPISTLE OF ST. PAUL TO THE ROMANS.',
+    '',
+  ]
+  for (let chapter = 1; chapter <= 16; chapter += 1) {
+    // The source prints a footnote reference on the fifteenth chapter heading.
+    const heading = chapter === 15 ? 'CHAPTER 15 [436]' : `CHAPTER ${chapter}`
+    out.push(heading, '', `Romans ${chapter}:1-7`, '', `Commentary body for chapter ${chapter}.`, '')
+  }
+  out.push('A TRANSLATION OF', '', "CALVIN'S VERSION OF", '', 'THE EPISTLE TO THE ROMANS.', '')
+  for (let chapter = 1; chapter <= 16; chapter += 1) {
+    out.push(`CHAPTER ${chapter}`, '', `Version body for chapter ${chapter}.`, '')
+  }
+  out.push('END OF THE NEW TRANSLATION', '', 'Indexes', '', 'Index of Scripture References', '')
+  return out.join('\n')
+}
+
+function calvinRomansSourceRegion(): string {
+  const lines = calvinRomansVolume().split('\n')
+  return lines.slice(0, lines.indexOf('Indexes')).join('\n')
+}
+
+describe('section extractors: Calvin, Commentary on Romans (2026-11-23)', () => {
+  it('splits the volume into the commentary and the version, each with chapters 1-16', () => {
+    const extracted = extractSections('calvin-romans', calvinRomansVolume())
+    expect(extracted.sliceTitle).toBe('Commentary on Romans')
+    expect(extracted.authorEvidence).toBe('John Calvin')
+    expect(extracted.sections).toHaveLength(2 + 32)
+    expect(extracted.sections.filter((section) => section.bookNumber === 1)).toHaveLength(17)
+    expect(extracted.sections.filter((section) => section.bookNumber === 2)).toHaveLength(17)
+    expect(
+      extracted.sections
+        .filter((section) => section.bookNumber === 1 && section.chapterNumber > 0)
+        .map((section) => section.chapterNumber),
+    ).toEqual(Array.from({ length: 16 }, (_, index) => index + 1))
+    expect(
+      extracted.sections
+        .filter((section) => section.bookNumber === 2 && section.chapterNumber > 0)
+        .map((section) => section.chapterNumber),
+    ).toEqual(Array.from({ length: 16 }, (_, index) => index + 1))
+  })
+
+  it('keeps the title page, translator preface, Argument and half-title in the commentary opening', () => {
+    const first = extractSections('calvin-romans', calvinRomansVolume()).sections[0]
+    expect(first).toMatchObject({ bookNumber: 1, chapterNumber: 0, sectionNumber: 0 })
+    expect(first.heading).toBe('COMMENTARIES ON THE EPISTLE OF PAUL THE APOSTLE TO THE ROMANS')
+    expect(first.text).toContain('BY JOHN CALVIN')
+    expect(first.text).toContain("TRANSLATOR'S PREFACE")
+    expect(first.text).toContain('THE ARGUMENT')
+    expect(first.text).toContain('EPISTLE OF ST. PAUL TO THE ROMANS.')
+  })
+
+  it('prints the second part under its own title and keeps the footnote on chapter 15', () => {
+    const extracted = extractSections('calvin-romans', calvinRomansVolume())
+    const versionOpening = extracted.sections.find(
+      (section) => section.bookNumber === 2 && section.chapterNumber === 0,
+    )
+    expect(versionOpening).toMatchObject({
+      heading: "A TRANSLATION OF CALVIN'S VERSION OF",
+      text: 'THE EPISTLE TO THE ROMANS.',
+    })
+    const chapter15 = extracted.sections.find(
+      (section) => section.bookNumber === 1 && section.chapterNumber === 15,
+    )
+    expect(chapter15?.heading).toBe('CHAPTER 15 [436]')
+  })
+
+  it('loses no stored text and does not store the Indexes apparatus', () => {
+    const extracted = extractSections('calvin-romans', calvinRomansVolume())
+    const stored = extracted.sections
+      .map((section) => `${section.heading}\n\n${section.text}`)
+      .join('\n\n')
+    const packed = (value: string) => value.replace(/\s+/g, '')
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    expect(census(packed(stored))).toEqual(census(packed(calvinRomansSourceRegion())))
+    expect(stored).not.toContain('Index of Scripture References')
+  })
+
+  it('fails closed on a missing part title, a missing chapter, a broken sequence or a missing end marker', () => {
+    const volume = calvinRomansVolume()
+    expect(() => extractSections('calvin-romans', volume.replace('A TRANSLATION OF\n', ''))).toThrow(
+      /A TRANSLATION OF/,
+    )
+    expect(() => extractSections('calvin-romans', volume.replace('CHAPTER 9\n', ''))).toThrow(
+      /expected 32 chapter headings \(two 1-16 sequences\), found 31/,
+    )
+    expect(() =>
+      extractSections('calvin-romans', volume.replace('EPISTLE OF ST. PAUL TO THE ROMANS.\n', '')),
+    ).toThrow(/half-title/)
+    expect(() => extractSections('calvin-romans', volume.replace('Indexes', 'Contents'))).toThrow(
+      /"Indexes" end marker was not found/,
+    )
+  })
+
+  it('parses and builds 34 unique rows through the ordinary provenance path', () => {
+    const work = catalogWork('Commentary on Romans')
+    const parsed = parseVolume({
+      body: calvinRomansVolume(),
+      source: work.sources[0],
+      work,
+      retrievedAt: '2026-11-23T00:00:00.000Z',
+    })
+    expect(parsed.sections).toHaveLength(34)
+    const rows = buildRows(work, parsed)
+    expect(rows).toHaveLength(34)
+    expect(new Set(rows.map((row) => row.import_key)).size).toBe(34)
+    expect(rows.every((row) => row.full_text.trim().length > 0)).toBe(true)
+    expect(rows.filter((row) => row.book_number === 2 && row.chapter_number > 0)).toHaveLength(16)
+    expect(rows.some((row) => row.source_locator?.includes('chunk:'))).toBe(false)
+  })
+})
