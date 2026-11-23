@@ -432,3 +432,27 @@ missing printed title paragraph, an empty body, a missing `Indexes` boundary or
 an unclaimed printed line. Tests are in `tests/historical/sections.test.ts`; the
 download is in the verified list in `tests/historical/source-identity.test.ts`
 and the scope fixture in `tests/historical/source-scope.test.ts`.
+
+## I. Final census after Phases B–D (2026-11-24)
+
+| Measure | Start of sweep | After this pass |
+| --- | ---: | ---: |
+| Rows | 9,375 | **9,488** |
+| Works | 63 | **65** |
+| Authors | 32 | **32** |
+| Rows with `prose_length = 0` | 16 (quarantined appendix) | **0** |
+
+Additions: Origen, *On First Principles* (28 rows; ANF04, Crombie) and the
+anonymous *Theologia Germanica* (54 rows; CCEL, Winkworth 1893). Replacement:
+Athanasius, *On the Incarnation* (10 in-copyright rows → 57 NPNF2-04 sections).
+Removal: the 16 quarantined *Summa Contra Gentiles* appendix rows. No other
+work's row set changed.
+
+Sitemap measured against production after deployment:
+**28,165 unique `<loc>`**, up from 28,034 by exactly **131** = Origen's 28 unit
+paths + 1 work page + Theologia's 54 unit paths + 1 work page + the 47 net new
+*On the Incarnation* section paths. Spot-checked live: the two new work pages,
+Theologia 1/1 and 1/54, Origen 3/0 (the Rufinus preface), and *On the
+Incarnation* 1/57 all return 200. `npx tsc --noEmit` clean; `npx vitest run`
+251 files / 3,848 tests green. Deployment `dpl_Dm7mhqwt3yYBzZBwWfpttzDUWR94`
+(commit `3a7cdcc`) is READY on production.
