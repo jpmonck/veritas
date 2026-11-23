@@ -14,6 +14,23 @@ type I18nContextType = {
 
 const I18nContext = createContext<I18nContextType | null>(null)
 
+/**
+ * Resolve one catalogue key.
+ *
+ * Order: the locale's string, then the call site's English source, then the
+ * key. The last resort is deliberately the key rather than `undefined`: a raw
+ * key is a visible defect a screenshot can catch, while `undefined` renders as
+ * nothing and hides the gap. `tests/i18n/catalogue-guard.test.ts` makes the
+ * last resort unreachable for every key the code references.
+ */
+export function translateMessage(
+  messages: Record<string, string>,
+  key: string,
+  defaultText?: string,
+): string {
+  return messages[key] ?? defaultText ?? key
+}
+
 export function useI18n() {
   const ctx = useContext(I18nContext)
   if (!ctx) throw new Error('useI18n must be used within I18nProvider')
@@ -68,7 +85,7 @@ export function I18nProvider({ children, initialLocale }: I18nProviderProps) {
   }
 
   const t = useMemo(() => {
-    return (key: string, defaultText?: string) => messages[key] ?? defaultText ?? key
+    return (key: string, defaultText?: string) => translateMessage(messages, key, defaultText)
   }, [messages])
 
   const value: I18nContextType = useMemo(() => ({ locale, t, setLocale }), [locale, t])
