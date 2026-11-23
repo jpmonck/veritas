@@ -726,6 +726,31 @@ const SEEDS: WorkSeed[] = [
       ),
     ],
   },
+  {
+    author: 'Athanasius',
+    authorDates: 'c. 296-373 AD',
+    century: 4,
+    era: 'early-church',
+    title: 'Life of Antony',
+    abbreviation: 'Vit. Ant.',
+    minExpectedChars: 100_000,
+    sources: [
+      // NPNF2-04 (Schaff & Wace, 1892). Fetched and measured 2026-11-23: the
+      // body prints a numbered paragraph for every section, 1-94 consecutive,
+      // after the work's own address ("The life and conversation of our holy
+      // Father, Antony"). The volume's preliminary note to the work says "For
+      // the translation of the text I am indebted to my friend and colleague
+      // the Rev. H. Ellershaw, jun.", so the translator is recorded from the
+      // edition itself. The next work, "Introduction to Ad Episcopos Ægypti Et
+      // Libyæ Epistola Encyclica.", is the end boundary.
+      ccelSectionedText(
+        'schaff/npnf204',
+        'https://www.ccel.org/ccel/schaff/npnf204/cache/npnf204.txt',
+        'athanasius-life-of-antony',
+        'Rev. H. Ellershaw',
+      ),
+    ],
+  },
 
   // -------------------------------------------------------------------- Basil
   {
@@ -1803,6 +1828,92 @@ const SEEDS: WorkSeed[] = [
         '24284.txt',
         'newman-sermons-viii',
         'Project Gutenberg eBook #24284 (Longmans, Green & Co., 1891, New Edition, Vol. VIII)',
+      ),
+    ],
+  },
+
+  // ---------------------------------------------------------------- Pascal
+  {
+    author: 'Blaise Pascal',
+    authorDates: '1623-1662 AD',
+    century: 17,
+    era: 'modern',
+    title: 'Pensées',
+    abbreviation: 'Pensées',
+    minExpectedChars: 300_000,
+    sources: [
+      // Project Gutenberg #18269. The ebook states "Published 1958 by E. P.
+      // Dutton & Co., Inc." but does NOT print a translator's name anywhere in
+      // its front matter, so no translator is recorded: the reader must say
+      // "not stated in source", not repeat a name the edition withholds. The
+      // printed structure is 14 `SECTION` headings and 923 thoughts numbered
+      // 1–923 (measured 2026-11-23), which the extractor gates.
+      gutenbergSectioned(
+        18269,
+        '18269-0.txt',
+        'pascal-pensees',
+        'Project Gutenberg eBook #18269 (E. P. Dutton & Co. paperback edition, 1958)',
+      ),
+    ],
+  },
+
+  // ------------------------------------------------ Taylor, Law, and Wesley
+  {
+    author: 'Jeremy Taylor',
+    authorDates: '1613-1667 AD',
+    century: 17,
+    era: 'modern',
+    title: 'Holy Living',
+    abbreviation: 'Holy Living',
+    minExpectedChars: 300_000,
+    sources: [
+      // CCEL "Holy Living" (The Rule and Exercises of Holy Living). Fetched
+      // 2026-11-23: four `CHAPTER` headings and 23 Roman `SECTION` headings
+      // (3, 6, 4 and 10 per chapter), ending at the auto-generated `Indexes`.
+      // Written in English, so the edition names no translator.
+      ccelSectionedText(
+        'taylor/holy_living',
+        'https://www.ccel.org/ccel/taylor/holy_living/cache/holy_living.txt',
+        'taylor-holy-living',
+      ),
+    ],
+  },
+  {
+    author: 'William Law',
+    authorDates: '1686-1761 AD',
+    century: 18,
+    era: 'modern',
+    title: 'A Serious Call to a Devout and Holy Life',
+    abbreviation: 'Serious Call',
+    minExpectedChars: 300_000,
+    sources: [
+      // CCEL "A Serious Call to a Devout and Holy Life". Fetched 2026-11-23:
+      // the 1729 first edition's title page and 24 `CHAPTER` headings
+      // (I–XXIV), ending at the auto-generated `Indexes`. Original English.
+      ccelSectionedText(
+        'law/serious_call',
+        'https://www.ccel.org/ccel/law/serious_call/cache/serious_call.txt',
+        'law-serious-call',
+      ),
+    ],
+  },
+  {
+    author: 'John Wesley',
+    authorDates: '1703-1791 AD',
+    century: 18,
+    era: 'modern',
+    title: 'Sermons on Several Occasions',
+    abbreviation: 'Sermons',
+    minExpectedChars: 1_500_000,
+    sources: [
+      // CCEL "Sermons on Several Occasions". Fetched 2026-11-23: five printed
+      // series (`First Series` … `Fifth Series`) holding 141 consecutive
+      // numbered sermons (53, 55, 18, 7 and 8 per series), ending at the
+      // auto-generated `Indexes`. Original English.
+      ccelSectionedText(
+        'wesley/sermons',
+        'https://www.ccel.org/ccel/wesley/sermons/cache/sermons.txt',
+        'wesley-sermons',
       ),
     ],
   },

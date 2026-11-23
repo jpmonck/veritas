@@ -59,6 +59,12 @@ export const CATALOG: readonly CatalogEntry[] = [
     featured: true,
   },
   {
+    author: 'Athanasius',
+    title: 'Life of Antony',
+    blurb:
+      'Athanasius’s account of the desert father who sold his inheritance, outlasted the demons, and made the wilderness a city.',
+  },
+  {
     author: 'Augustine of Hippo',
     title: 'City of God',
     blurb:
@@ -365,6 +371,33 @@ export const CATALOG: readonly CatalogEntry[] = [
     originalEnglish: true,
     blurb:
       'Edwards’ philosophical defence of moral necessity against the Arminian notion of a self-determining will.',
+  },
+  {
+    author: 'Blaise Pascal',
+    title: 'Pensées',
+    blurb:
+      'Pascal’s fragments on reason, the wager and the hidden God, printed in the numbered order the reader can follow.',
+  },
+  {
+    author: 'Jeremy Taylor',
+    title: 'Holy Living',
+    originalEnglish: true,
+    blurb:
+      'The seventeenth-century devotional manual on the means of virtue and the remedies against vice, with prayers for every occasion.',
+  },
+  {
+    author: 'William Law',
+    title: 'A Serious Call to a Devout and Holy Life',
+    originalEnglish: true,
+    blurb:
+      'Law’s plain, unsettling argument that devotion must order the whole of ordinary life, not only its prayers.',
+  },
+  {
+    author: 'John Wesley',
+    title: 'Sermons on Several Occasions',
+    originalEnglish: true,
+    blurb:
+      'The standard sermons of Methodism, in five printed series, from “Salvation by Faith” to the last discourses.',
   },
 ] as const
 

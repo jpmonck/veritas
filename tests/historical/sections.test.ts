@@ -4399,3 +4399,201 @@ describe('section extractors: Bede, Ecclesiastical History (PG #38326)', () => {
     ).toThrow(/CONTINUATION/)
   })
 })
+
+/* ------------------------------- Pascal, Wesley, Taylor and Law (2026-11-23) */
+
+function pascalVolume(): string {
+  const parts = ['PASCAL’S PENSÉES', '', 'INTRODUCTION', '', 'A different work precedes the slice.', '']
+  const counts: number[] = []
+  for (let s = 1; s <= 14; s++) counts.push(s < 14 ? 66 : 65)
+  let thought = 1
+  for (let s = 1; s <= 14; s++) {
+    parts.push(`SECTION ${ROMAN_1_TO_26[s - 1]}`, '', `THOUGHTS OF SECTION ${s}`, '')
+    for (let n = 0; n < counts[s - 1]; n++) {
+      parts.push(String(thought), '', `${BODY} Thought ${thought}.`, '')
+      thought++
+    }
+  }
+  parts.push('NOTES', '', 'The following brief notes are mainly based on those of M. Brunschvicg.', '')
+  return parts.join('\n')
+}
+
+function wesleySermonsVolume(): string {
+  const names = ['First', 'Second', 'Third', 'Fourth', 'Fifth']
+  const counts = [53, 55, 18, 7, 8]
+  const parts = [
+    'Sermons on Several Occasions',
+    '',
+    'John Wesley',
+    '',
+    'Title Index',
+    '',
+    'First Series',
+    'Almost Christian, The (Sermon 2)--Acts 26:28',
+    '',
+  ]
+  let sermon = 1
+  for (let s = 0; s < names.length; s++) {
+    parts.push(`${names[s]} Series`, '')
+    for (let n = 0; n < counts[s]; n++) {
+      const bracket = sermon % 7 === 0 ? ' [99]' : ''
+      parts.push(`Sermon ${sermon}${bracket}`, '', `Sermon title ${sermon}`, '', BODY, '')
+      sermon++
+    }
+  }
+  parts.push('Indexes', '', 'Index of sermons.', '')
+  return parts.join('\n')
+}
+
+function taylorHolyLivingVolume(): string {
+  const counts = [3, 6, 4, 10]
+  const parts = ['THE RULE AND EXERCISES OF', '', 'HOLY LIVING', '']
+  for (let c = 1; c <= 4; c++) {
+    parts.push(`CHAPTER ${ROMAN_1_TO_26[c - 1]}${c === 1 ? '' : '.'}`, '', `Chapter title ${c}.`, '')
+    if (c === 1) parts.push('An introduction before the first section.', '')
+    for (let s = 1; s <= counts[c - 1]; s++) {
+      parts.push(`  SECTION ${ROMAN_1_TO_26[s - 1]}${s % 2 === 0 ? '.' : ''}`, '')
+      parts.push(`Section title ${c}.${s}.`, '', BODY, '')
+    }
+  }
+  parts.push('Indexes', '', 'Index of subjects.', '')
+  return parts.join('\n')
+}
+
+function lawSeriousCallVolume(): string {
+  const parts = ['A SERIOUS CALL TO', '', 'A DEVOUT AND HOLY LIFE', '']
+  for (let c = 1; c <= 24; c++) {
+    parts.push(`CHAPTER ${ROMAN_1_TO_26[c - 1]}`, '', `Chapter title ${c}.`, '', BODY, '')
+  }
+  parts.push('Indexes', '', 'Index of subjects.', '')
+  return parts.join('\n')
+}
+
+function athanasiusLifeVolume(): string {
+  const parts: string[] = []
+  // The volume's table of contents repeats the work title more than once; the
+  // body title is the one followed by the work's address.
+  parts.push('Table of Contents', '', 'Life of Antony.', '')
+  for (let n = 0; n < 140; n++) parts.push(`Contents filler line ${n}.`, '')
+  parts.push('Life of Antony.', '', '------------------------', '')
+  parts.push('The life and conversation of our holy Father, Antony: written and sent', 'to the monks in foreign parts.', '')
+  parts.push('Athanasius the bishop to the brethren in foreign parts.', '', 'The address before section one.', '')
+  parts.push('------------------------')
+  parts.push('[98] A preliminary note.', '------------------------')
+  for (let n = 1; n <= 94; n++) {
+    parts.push(`${n}. Section body ${n} begins here.`)
+    parts.push(`It continues for section ${n}.`)
+    if (n === 2) {
+      // A footnote block begins with a rule and a bracket; its continuation can
+      // itself begin with a bare number, which must not be read as a heading.
+      parts.push('------------------------')
+      parts.push('[99] A footnote mentioning Vit. Pachom.')
+      parts.push('63. The preface to the Evagrian version is important.')
+      parts.push('------------------------')
+    }
+    if (n === 3) {
+      // An inline bracket can also begin a line inside the body.
+      parts.push('[994] to be brought up in the discipline.')
+    }
+    parts.push('')
+  }
+  parts.push('Introduction to Ad Episcopos Ægypti Et Libyæ Epistola Encyclica.', '', 'Written A.D. 356.', '')
+  return parts.join('\n')
+}
+
+describe('section extractors: Pascal, Wesley, Taylor and Law (2026-11-23)', () => {
+  it('splits the Pensées into 14 sections and 923 consecutively numbered thoughts', () => {
+    const extraction = extractSections('pascal-pensees', pascalVolume())
+    expect(extraction.sliceTitle).toBe('Pensées')
+    expect(extraction.authorEvidence).toBe('Blaise Pascal')
+    expect(extraction.sections).toHaveLength(14 + 923)
+    expect(extraction.sections.filter((section) => section.chapterNumber === 0)).toHaveLength(14)
+    expect(extraction.sections[0]).toMatchObject({ bookNumber: 1, chapterNumber: 0, heading: 'SECTION I' })
+    expect(extraction.sections[0].text).toBe('THOUGHTS OF SECTION 1')
+    expect(extraction.sections[1]).toMatchObject({ bookNumber: 1, chapterNumber: 1, heading: 'Pensée 1' })
+    expect(extraction.sections.at(-1)).toMatchObject({ bookNumber: 14, chapterNumber: 923, heading: 'Pensée 923' })
+    expect(extraction.sections.some((section) => section.text.includes('Brunschvicg'))).toBe(false)
+  })
+
+  it('splits Wesley into five series and all 141 printed sermons, skipping the title index', () => {
+    const extraction = extractSections('wesley-sermons', wesleySermonsVolume())
+    expect(extraction.sections).toHaveLength(141)
+    expect(extraction.sections[0]).toMatchObject({ bookNumber: 1, chapterNumber: 1, heading: 'Sermon 1' })
+    expect(extraction.sections[53]).toMatchObject({ bookNumber: 2, chapterNumber: 54 })
+    expect(extraction.sections.at(-1)).toMatchObject({ bookNumber: 5, chapterNumber: 141 })
+    expect(extraction.sections.filter((section) => section.bookNumber === 1)).toHaveLength(53)
+    expect(extraction.sections.filter((section) => section.bookNumber === 2)).toHaveLength(55)
+    expect(extraction.sections.filter((section) => section.bookNumber === 3)).toHaveLength(18)
+    expect(extraction.sections.filter((section) => section.bookNumber === 4)).toHaveLength(7)
+    expect(extraction.sections.filter((section) => section.bookNumber === 5)).toHaveLength(8)
+    expect(extraction.sections.some((section) => section.text.includes('Index of sermons'))).toBe(false)
+    expect(extraction.sections.some((section) => section.text.includes('Almost Christian'))).toBe(false)
+  })
+
+  it('splits Holy Living into four chapters and their 23 printed sections', () => {
+    const extraction = extractSections('taylor-holy-living', taylorHolyLivingVolume())
+    expect(extraction.sections).toHaveLength(4 + 23)
+    expect(extraction.sections[0]).toMatchObject({ bookNumber: 1, chapterNumber: 0, heading: 'CHAPTER I' })
+    expect(extraction.sections[0].text).toContain('An introduction before the first section.')
+    expect(extraction.sections.filter((section) => section.chapterNumber === 1)).toHaveLength(4)
+    expect(extraction.sections.filter((section) => section.bookNumber === 4 && section.chapterNumber > 0)).toHaveLength(10)
+    expect(extraction.sections.at(-1)).toMatchObject({ bookNumber: 4, chapterNumber: 10, heading: 'SECTION X.' })
+    expect(extraction.sections.some((section) => section.text.includes('Index of subjects'))).toBe(false)
+  })
+
+  it('splits the Serious Call into its 24 printed chapters', () => {
+    const extraction = extractSections('law-serious-call', lawSeriousCallVolume())
+    expect(extraction.sliceTitle).toBe('A Serious Call to a Devout and Holy Life')
+    expect(extraction.sections).toHaveLength(24)
+    expect(extraction.sections[0]).toMatchObject({ chapterNumber: 1, heading: 'Chapter I' })
+    expect(extraction.sections.at(-1)).toMatchObject({ chapterNumber: 24, heading: 'Chapter XXIV' })
+    expect(extraction.sections.some((section) => section.text.includes('A DEVOUT AND HOLY LIFE'))).toBe(false)
+    expect(extraction.sections.some((section) => section.text.includes('Index of subjects'))).toBe(false)
+  })
+
+  it('fails closed when any work loses a printed heading or an end anchor', () => {
+    expect(() => extractSections('pascal-pensees', pascalVolume().replace('\n500\n', '\n')))
+      .toThrow(/expected 923 numbered thoughts/)
+    expect(() => extractSections('wesley-sermons', wesleySermonsVolume().replace('Sermon 69\n', '')))
+      .toThrow(/expected 141 sermon headings/)
+    expect(() => extractSections('taylor-holy-living', taylorHolyLivingVolume().replace('  SECTION III\n', '')))
+      .toThrow(/chapter 1 prints 3 sections/)
+    expect(() => extractSections('law-serious-call', lawSeriousCallVolume().replace('CHAPTER XXIV\n', '')))
+      .toThrow(/expected 24/)
+    expect(() => extractSections('law-serious-call', lawSeriousCallVolume().replace('Indexes\n', '')))
+      .toThrow(/end/)
+  })
+})
+
+describe('section extractor: Athanasius, Life of Antony (2026-11-23)', () => {
+  it('splits the Life into its 94 printed sections and keeps the address with section 1', () => {
+    const extraction = extractSections('athanasius-life-of-antony', athanasiusLifeVolume())
+    expect(extraction.sliceTitle).toBe('Life of Antony')
+    expect(extraction.authorEvidence).toBe('Athanasius')
+    expect(extraction.sections).toHaveLength(94)
+    expect(extraction.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 1,
+      heading: 'Section 1',
+    })
+    expect(extraction.sections[0].text).toContain('The address before section one.')
+    expect(extraction.sections.at(-1)).toMatchObject({ bookNumber: 1, chapterNumber: 94 })
+    expect(extraction.sections.some((section) => section.text.includes('Evagrian version'))).toBe(true)
+    expect(extraction.sections.some((section) => section.text.includes('Introduction to Ad Episcopos'))).toBe(false)
+  })
+
+  it('keeps an inline bracketed marker as prose but never as a new section heading', () => {
+    const extraction = extractSections('athanasius-life-of-antony', athanasiusLifeVolume())
+    const second = extraction.sections.find((section) => section.chapterNumber === 2)
+    expect(second?.text).toContain('A footnote mentioning Vit. Pachom.')
+    expect(second?.text).toContain('[99]')
+    expect(extraction.sections.some((section) => section.chapterNumber === 63 && section.text.includes('Evagrian'))).toBe(false)
+  })
+
+  it('fails closed when a section number or the next work boundary is missing', () => {
+    expect(() => extractSections('athanasius-life-of-antony', athanasiusLifeVolume().replace('40. Section body 40', 'Section body 40')))
+      .toThrow(/expected 94 numbered sections/)
+    expect(() => extractSections('athanasius-life-of-antony', athanasiusLifeVolume().replace('Introduction to Ad Episcopos', 'Introduction to something else')))
+      .toThrow(/next work/)
+  })
+})

@@ -211,6 +211,25 @@ describe('identity normalisation tolerance', () => {
     expect(parsed.chunks.length).toBeGreaterThan(0)
   })
 
+  it('accepts a three-letter surname as the author evidence', () => {
+    // William Law's only distinctive name token is three letters; the
+    // four-character title floor must not leave authorship resting on "William"
+    // alone.
+    const work = makeWork({
+      author: 'William Law',
+      title: 'A Serious Call to a Devout and Holy Life',
+      minExpectedChars: 40,
+    })
+    const parsed = parseVolume({
+      body: gutenberg('Title: A Serious Call to a Devout and Holy Life\nAuthor: William Law'),
+      source: GUTENBERG_SOURCE,
+      work,
+      retrievedAt: RETRIEVED_AT,
+    })
+
+    expect(parsed.text).toContain('Great art thou')
+  })
+
   it('does not let a shared first name stand in for a different author', () => {
     const work = makeWork({ author: 'John Bunyan', title: 'Grace Abounding' })
     const error = parseFailure(
@@ -440,6 +459,9 @@ const VERIFIED_CCEL_TEXT_PAGES = [
   'https://www.ccel.org/ccel/edwards/will/cache/will.txt',
   'https://www.ccel.org/ccel/s/schaff/anf03/cache/anf03.txt',
   'https://www.ccel.org/ccel/rolle/fire/cache/fire.txt',
+  'https://www.ccel.org/ccel/law/serious_call/cache/serious_call.txt',
+  'https://www.ccel.org/ccel/taylor/holy_living/cache/holy_living.txt',
+  'https://www.ccel.org/ccel/wesley/sermons/cache/sermons.txt',
 ]
 
 describe('catalog: no enabled CCEL source is a work-info landing page', () => {

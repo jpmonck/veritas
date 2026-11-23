@@ -9,7 +9,7 @@ import { authorCrumb, breadcrumbJsonLd, libraryCrumbs, workCrumb, workJsonLd } f
 import { eraLabel } from '@/lib/library/eras'
 import { authorPath, eraPath, LIBRARY_PATH, sectionPath, workPath } from '@/lib/library/paths'
 
-import { getWorkIndex, structureNames, type SectionSummary } from '@/app/scholar/historical-texts/data'
+import { getWorkIndex, partLabel, structureNames, type SectionSummary } from '@/app/scholar/historical-texts/data'
 
 export const revalidate = 3600
 
@@ -214,7 +214,7 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
               return (
                 <section key={bookNumber}>
                   <h2 className="mb-3 font-serif text-2xl text-foreground">
-                    {names.part} {bookNumber}
+                    {partLabel(work.title, bookNumber)}
                   </h2>
                   {opening ? (
                     <p className="mb-3 text-sm text-muted-foreground">

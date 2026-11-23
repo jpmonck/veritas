@@ -6195,6 +6195,512 @@ const bedeEcclesiasticalHistory: SectionExtractor = {
   },
 }
 
+/* --------------------------- Athanasius, Life of Antony (NPNF2-04) */
+
+/**
+ * Athanasius, *Life of Antony*, in NPNF2-04 (Schaff & Wace). The volume prints
+ * a table of contents before the work and then, inside the work, a numbered
+ * paragraph for every section: 1–94, consecutive (measured 2026-11-23). The
+ * numbering has to be read outside the footnote blocks, because a footnote's
+ * continuation can begin with a bare number ("Vit. Pachom. 63."); the gate
+ * below refuses any run that is not exactly 94 sections starting at 1.
+ *
+ * The address that precedes section 1 ("The life and conversation of our holy
+ * Father, Antony …") is the work's own prologue. It is stored as the opening of
+ * section 1 rather than as an invented "Prologue" row, so no printed prose is
+ * dropped and the reader index has no unlinkable chapter-0 page.
+ */
+const athanasiusLifeOfAntony: SectionExtractor = {
+  sliceTitle: 'Life of Antony',
+  authorEvidence: 'Athanasius',
+  extract(text) {
+    const lines = toLines(text)
+
+    let start = -1
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].text !== 'Life of Antony.') continue
+      for (let j = i + 1; j < Math.min(i + 120, lines.length); j++) {
+        if (/^The life and conversation of our holy Father, Antony/.test(lines[j].text)) {
+          start = i
+          break
+        }
+      }
+      if (start >= 0) break
+    }
+    if (start < 0) fail('athanasius-life-of-antony', 'the body\'s "Life of Antony." heading was not found')
+
+    const end = firstIndex(lines, /^Introduction to Ad Episcopos/, start + 1)
+    if (end < 0) {
+      fail('athanasius-life-of-antony', 'the next work\'s "Introduction to Ad Episcopos" boundary was not found')
+    }
+    const bodyEnd = trimNavigationBlock(lines, end)
+
+    const sectionsAt: Array<{ line: number; section: number }> = []
+    let inFootnote = false
+    let pendingRule = false
+    for (let i = start + 1; i < bodyEnd; i++) {
+      const line = lines[i].text
+      if (RULE_LINE.test(line)) {
+        inFootnote = false
+        pendingRule = true
+        continue
+      }
+      if (line.length === 0) continue
+      // A footnote block is a run of `[nnn]` entries opened by a rule. An inline
+      // marker can also begin a line inside the body ("convent\n[994] to be
+      // brought up"), so a bracket alone is not enough: only the first line
+      // after a rule opens a footnote block.
+      if (pendingRule) {
+        if (/^\[\d+\]/.test(line)) inFootnote = true
+        pendingRule = false
+      }
+      if (inFootnote) continue
+      const match = /^(\d{1,2})\.\s+\S/.exec(line)
+      if (match) sectionsAt.push({ line: i, section: Number(match[1]) })
+    }
+    if (sectionsAt.length !== 94) {
+      fail('athanasius-life-of-antony', `expected 94 numbered sections, found ${sectionsAt.length}`, {
+        found: sectionsAt.length,
+      })
+    }
+    assertConsecutive('athanasius-life-of-antony', 'numbered sections', sectionsAt.map((entry) => entry.section))
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(bodyEnd)
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail('athanasius-life-of-antony', `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+
+    const titleBlock = headingBlock(lines, start)
+    for (let s = 0; s < sectionsAt.length; s++) {
+      const entry = sectionsAt[s]
+      const boundary = s + 1 < sectionsAt.length ? sectionsAt[s + 1].line : bodyEnd
+      // The printed heading is the bare number on its own line; the paragraph
+      // that follows starts on the next line with no blank separator, so the
+      // heading block is exactly one line.
+      // The printed number and the first words of the paragraph share a line
+      // ("2. After the death of his father ..."), so only the number is the
+      // heading; the rest of that line is prose and must be kept.
+      const remainder = lines[entry.line].text.replace(/^\d{1,2}\.\s+/, '')
+      const prefix = s === 0 ? cleanRange(text, lines, titleBlock.after, entry.line) : ''
+      const rest = cleanRange(text, lines, entry.line + 1, boundary)
+      const body = [prefix, remainder, rest].filter((piece) => piece.length > 0).join('\n\n')
+      if (body.length === 0) {
+        fail('athanasius-life-of-antony', `section ${entry.section} has no body text`, { section: entry.section })
+      }
+      const span = contentSpan(lines, s === 0 ? start : entry.line, boundary)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber: entry.section,
+        sectionNumber: 0,
+        structure: `section:${entry.section}`,
+        heading: `Section ${entry.section}`,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(s === 0 ? start : entry.line, boundary, `section ${entry.section}`)
+    }
+
+    for (let i = start; i < bodyEnd; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('athanasius-life-of-antony', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
+/* ------------------------------------------------ Pascal, Pensées (Trotter) */
+
+/**
+ * Blaise Pascal, *Pensées*, in W. F. Trotter's English translation as Project
+ * Gutenberg #18269 prints it. The volume's own divisions are 14 `SECTION`
+ * headings (I–XIV), and each thought is introduced by its printed number alone
+ * on a line. Measured 2026-11-23: the body holds exactly 923 such number lines,
+ * they run 1–923 with no gap and no duplicate, and `NOTES` is the hard end
+ * boundary (the translator's notes cite "P. 1, l. 1" by page, not as thoughts).
+ *
+ * Each section's opening row (chapter 0) holds the printed section title. A
+ * thought's ordinals are `book=section, chapter=number`; the heading is
+ * "Pensée N" so the reader's `<h1>` names the unit its label names.
+ */
+const pascalPensees: SectionExtractor = {
+  sliceTitle: 'Pensées',
+  authorEvidence: 'Blaise Pascal',
+  extract(text) {
+    const lines = toLines(text)
+    const start = firstIndex(lines, /^SECTION I$/)
+    if (start < 0) fail('pascal-pensees', 'the "SECTION I" heading was not found')
+    const end = firstIndex(lines, /^NOTES$/, start + 1)
+    if (end < 0) fail('pascal-pensees', 'the "NOTES" end boundary was not found')
+    const bodyEnd = trimNavigationBlock(lines, end)
+
+    const sectionHeadings: Array<{ line: number; section: number }> = []
+    for (let i = start; i < bodyEnd; i++) {
+      const match = /^SECTION ([IVXL]+)$/.exec(lines[i].text)
+      if (!match) continue
+      let section: number
+      try {
+        section = romanToInt(match[1])
+      } catch {
+        fail('pascal-pensees', `section heading is not a roman numeral: ${lines[i].text}`, { line: i })
+      }
+      sectionHeadings.push({ line: i, section })
+    }
+    if (sectionHeadings.length !== 14) {
+      fail('pascal-pensees', `expected 14 section headings, found ${sectionHeadings.length}`, {
+        found: sectionHeadings.length,
+      })
+    }
+    if (sectionHeadings[0].line !== start) {
+      fail('pascal-pensees', 'the first section heading is not the slice start')
+    }
+    assertConsecutive('pascal-pensees', 'section headings', sectionHeadings.map((entry) => entry.section))
+
+    const thoughts: Array<{ line: number; number: number }> = []
+    for (let i = start; i < bodyEnd; i++) {
+      const match = /^(\d{1,3})$/.exec(lines[i].text)
+      if (match) thoughts.push({ line: i, number: Number(match[1]) })
+    }
+    if (thoughts.length !== 923) {
+      fail('pascal-pensees', `expected 923 numbered thoughts, found ${thoughts.length}`, { found: thoughts.length })
+    }
+    assertConsecutive('pascal-pensees', 'numbered thoughts', thoughts.map((entry) => entry.number))
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(bodyEnd)
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail('pascal-pensees', `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+
+    for (let s = 0; s < sectionHeadings.length; s++) {
+      const heading = sectionHeadings[s]
+      const sectionEnd = s + 1 < sectionHeadings.length ? sectionHeadings[s + 1].line : bodyEnd
+      const inSection = thoughts.filter((entry) => entry.line > heading.line && entry.line < sectionEnd)
+      if (inSection.length === 0) {
+        fail('pascal-pensees', `section ${heading.section} prints no numbered thoughts`, { section: heading.section })
+      }
+
+      const block = headingBlock(lines, heading.line)
+      const title = cleanRange(text, lines, block.after, inSection[0].line)
+      if (title.length === 0) {
+        fail('pascal-pensees', `section ${heading.section} prints no opening title`, { section: heading.section })
+      }
+      const titleSpan = contentSpan(lines, heading.line, inSection[0].line)
+      sections.push({
+        bookNumber: heading.section,
+        chapterNumber: 0,
+        sectionNumber: 0,
+        structure: `section:${heading.section}`,
+        heading: block.heading,
+        text: title,
+        charStart: titleSpan.start,
+        charEnd: titleSpan.end,
+      })
+      claim(heading.line, inSection[0].line, `section ${heading.section} opening`)
+
+      for (let t = 0; t < inSection.length; t++) {
+        const thought = inSection[t]
+        const boundary = t + 1 < inSection.length ? inSection[t + 1].line : sectionEnd
+        const thoughtBlock = headingBlock(lines, thought.line)
+        const body = cleanRange(text, lines, thoughtBlock.after, boundary)
+        if (body.length === 0) {
+          fail('pascal-pensees', `Pensée ${thought.number} has no body text`, { number: thought.number })
+        }
+        const span = contentSpan(lines, thought.line, boundary)
+        sections.push({
+          bookNumber: heading.section,
+          chapterNumber: thought.number,
+          sectionNumber: 0,
+          structure: `section:${heading.section} pensée:${thought.number}`,
+          heading: `Pensée ${thought.number}`,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+        claim(thought.line, boundary, `Pensée ${thought.number}`)
+      }
+    }
+
+    for (let i = start; i < bodyEnd; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('pascal-pensees', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
+/* ------------------------------------------- John Wesley, Sermons (CCEL) */
+
+/**
+ * John Wesley, *Sermons on Several Occasions*. The CCEL text opens with a
+ * title index whose entries mention the series names, so the slice starts at
+ * the series heading that is followed by a real `Sermon N` heading. The volume
+ * prints five series (First…Fifth) and 141 consecutive sermons; the printed
+ * counts per series are 53, 55, 18, 7 and 8 (measured 2026-11-23). Sermon
+ * headings carry the edition's bracketed cross-reference numbers
+ * ("Sermon 52 [55] [56]"); only the first number is the work's ordinal.
+ */
+const wesleySermons: SectionExtractor = {
+  sliceTitle: 'Sermons on Several Occasions',
+  authorEvidence: 'John Wesley',
+  extract(text) {
+    const lines = toLines(text)
+    const SERIES = /^(First|Second|Third|Fourth|Fifth) Series$/
+    const SERMON = /^Sermon (\d+)(?:\s+\[\d+\])*$/
+
+    let start = -1
+    for (let i = 0; i < lines.length; i++) {
+      const match = SERIES.exec(lines[i].text)
+      if (!match) continue
+      const next = nextContentLine(lines, i + 1)
+      if (next < lines.length && SERMON.test(lines[next].text)) {
+        start = i
+        break
+      }
+    }
+    if (start < 0) fail('wesley-sermons', 'the body\'s "First Series" heading was not found')
+
+    const end = firstIndex(lines, /^Indexes$/, start + 1)
+    if (end < 0) fail('wesley-sermons', 'the "Indexes" end boundary was not found')
+    const bodyEnd = trimNavigationBlock(lines, end)
+
+    const seriesHeadings: Array<{ line: number; series: number }> = []
+    const expectedNames = ['First', 'Second', 'Third', 'Fourth', 'Fifth']
+    for (let i = start; i < bodyEnd; i++) {
+      const match = SERIES.exec(lines[i].text)
+      if (!match) continue
+      const series = expectedNames.indexOf(match[1]) + 1
+      if (series !== seriesHeadings.length + 1) {
+        fail('wesley-sermons', `series headings are not the expected run: expected ${seriesHeadings.length + 1}`, {
+          found: match[1],
+        })
+      }
+      seriesHeadings.push({ line: i, series })
+      const next = nextContentLine(lines, i + 1)
+      if (next >= bodyEnd || !SERMON.test(lines[next].text)) {
+        fail('wesley-sermons', `${match[1]} Series is not followed by a sermon heading`, { line: i })
+      }
+    }
+    if (seriesHeadings.length !== 5) {
+      fail('wesley-sermons', `expected 5 series headings, found ${seriesHeadings.length}`, {
+        found: seriesHeadings.length,
+      })
+    }
+
+    const sermons: Array<{ line: number; number: number }> = []
+    for (let i = start; i < bodyEnd; i++) {
+      const match = SERMON.exec(lines[i].text)
+      if (match) sermons.push({ line: i, number: Number(match[1]) })
+    }
+    if (sermons.length !== 141) {
+      fail('wesley-sermons', `expected 141 sermon headings, found ${sermons.length}`, { found: sermons.length })
+    }
+    assertConsecutive('wesley-sermons', 'sermon headings', sermons.map((entry) => entry.number))
+
+    const expectedPerSeries = [53, 55, 18, 7, 8]
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(bodyEnd)
+    for (let s = 0; s < seriesHeadings.length; s++) {
+      const heading = seriesHeadings[s]
+      const seriesEnd = s + 1 < seriesHeadings.length ? seriesHeadings[s + 1].line : bodyEnd
+      const inSeries = sermons.filter((entry) => entry.line > heading.line && entry.line < seriesEnd)
+      if (inSeries.length !== expectedPerSeries[s]) {
+        fail(
+          'wesley-sermons',
+          `${expectedNames[s]} Series prints ${expectedPerSeries[s]} sermons; found ${inSeries.length}`,
+          { series: heading.series, expected: expectedPerSeries[s], found: inSeries.length },
+        )
+      }
+      covered[heading.line] = 1
+      for (let t = 0; t < inSeries.length; t++) {
+        const sermon = inSeries[t]
+        const boundary = t + 1 < inSeries.length ? inSeries[t + 1].line : seriesEnd
+        const block = headingBlock(lines, sermon.line)
+        const body = cleanRange(text, lines, block.after, boundary)
+        if (body.length === 0) {
+          fail('wesley-sermons', `Sermon ${sermon.number} has no body text`, { number: sermon.number })
+        }
+        const span = contentSpan(lines, sermon.line, boundary)
+        sections.push({
+          bookNumber: heading.series,
+          chapterNumber: sermon.number,
+          sectionNumber: 0,
+          structure: `series:${heading.series} sermon:${sermon.number}`,
+          heading: `Sermon ${sermon.number}`,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+        for (let i = sermon.line; i < boundary; i++) {
+          if (covered[i]) fail('wesley-sermons', `Sermon ${sermon.number} overlaps another row at line ${i}`, { line: i })
+          covered[i] = 1
+        }
+      }
+    }
+
+    for (let i = start; i < bodyEnd; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('wesley-sermons', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
+/* ------------------------------ Jeremy Taylor, Holy Living (CCEL, 4 books) */
+
+/**
+ * Jeremy Taylor, *The Rule and Exercises of Holy Living*. The CCEL edition
+ * prints four chapters, and each chapter's material is divided into Roman
+ * `SECTION` headings. Measured 2026-11-23: chapters 1–4 print 3, 6, 4 and 10
+ * sections. Chapter I also carries prose before its first section (the printed
+ * chapter title and the introduction), which becomes that chapter's opening
+ * row, so no prose is dropped. The auto-generated `Indexes` is the hard end.
+ */
+const taylorHolyLiving: SectionExtractor = {
+  sliceTitle: 'Holy Living',
+  authorEvidence: 'Jeremy Taylor',
+  extract(text) {
+    const lines = toLines(text)
+    const start = firstIndex(lines, /^HOLY LIVING$/)
+    if (start < 0) fail('taylor-holy-living', 'the "HOLY LIVING" title heading was not found')
+    const end = firstIndex(lines, /^Indexes$/, start + 1)
+    if (end < 0) fail('taylor-holy-living', 'the "Indexes" end boundary was not found')
+    const bodyEnd = trimNavigationBlock(lines, end)
+
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = start; i < bodyEnd; i++) {
+      const match = /^CHAPTER ([IVXL]+)\.?$/.exec(lines[i].text)
+      if (match) chapters.push({ line: i, chapter: romanToInt(match[1]) })
+    }
+    if (chapters.length !== 4) {
+      fail('taylor-holy-living', `expected 4 chapter headings, found ${chapters.length}`, { found: chapters.length })
+    }
+    assertConsecutive('taylor-holy-living', 'chapter headings', chapters.map((entry) => entry.chapter))
+
+    const expectedSections = [3, 6, 4, 10]
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(bodyEnd)
+    // The half-title line before chapter I is printed matter with no body.
+    covered[start] = 1
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail('taylor-holy-living', `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+
+    for (let c = 0; c < chapters.length; c++) {
+      const chapter = chapters[c]
+      const chapterEnd = c + 1 < chapters.length ? chapters[c + 1].line : bodyEnd
+      const subsections: Array<{ line: number; section: number }> = []
+      for (let i = chapter.line + 1; i < chapterEnd; i++) {
+        const match = /^SECTION ([IVXL]+)\.?$/.exec(lines[i].text)
+        if (match) subsections.push({ line: i, section: romanToInt(match[1]) })
+      }
+      if (subsections.length !== expectedSections[c]) {
+        fail(
+          'taylor-holy-living',
+          `chapter ${chapter.chapter} prints ${expectedSections[c]} sections; found ${subsections.length}`,
+          { chapter: chapter.chapter, expected: expectedSections[c], found: subsections.length },
+        )
+      }
+      assertConsecutive(
+        'taylor-holy-living',
+        `chapter ${chapter.chapter} section headings`,
+        subsections.map((entry) => entry.section),
+      )
+
+      const chapterBlock = headingBlock(lines, chapter.line)
+      const openingEnd = subsections[0].line
+      const opening = cleanRange(text, lines, chapterBlock.after, openingEnd)
+      if (opening.length === 0) {
+        fail('taylor-holy-living', `chapter ${chapter.chapter} prints no opening text`, {
+          chapter: chapter.chapter,
+        })
+      }
+      const openingSpan = contentSpan(lines, chapter.line, openingEnd)
+      sections.push({
+        bookNumber: chapter.chapter,
+        chapterNumber: 0,
+        sectionNumber: 0,
+        structure: `chapter:${chapter.chapter}`,
+        heading: chapterBlock.heading,
+        text: opening,
+        charStart: openingSpan.start,
+        charEnd: openingSpan.end,
+      })
+      claim(chapter.line, openingEnd, `chapter ${chapter.chapter} opening`)
+
+      for (let s = 0; s < subsections.length; s++) {
+        const subsection = subsections[s]
+        const boundary = s + 1 < subsections.length ? subsections[s + 1].line : chapterEnd
+        const block = headingBlock(lines, subsection.line)
+        const body = cleanRange(text, lines, block.after, boundary)
+        if (body.length === 0) {
+          fail('taylor-holy-living', `chapter ${chapter.chapter} section ${subsection.section} has no body`, {
+            chapter: chapter.chapter,
+            section: subsection.section,
+          })
+        }
+        const span = contentSpan(lines, subsection.line, boundary)
+        sections.push({
+          bookNumber: chapter.chapter,
+          chapterNumber: subsection.section,
+          sectionNumber: 0,
+          structure: `chapter:${chapter.chapter} section:${subsection.section}`,
+          heading: block.heading,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+        claim(subsection.line, boundary, `chapter ${chapter.chapter} section ${subsection.section}`)
+      }
+    }
+
+    for (let i = start; i < bodyEnd; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('taylor-holy-living', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
+/* --------------------------- William Law, Serious Call (CCEL, 24 chapters) */
+
+/**
+ * William Law, *A Serious Call to a Devout and Holy Life*. The CCEL edition
+ * prints the 1729 first edition's 24 chapters as `CHAPTER I` … `CHAPTER XXIV`
+ * (no periods), each followed by its printed title and body, and ends at the
+ * auto-generated `Indexes`. The chapter count and sequence are gated by
+ * `chapteredSlice`, so a short or reordered download fails closed.
+ */
+const lawSeriousCall = chapteredSlice({
+  extractor: 'law-serious-call',
+  sliceTitle: 'A Serious Call to a Devout and Holy Life',
+  authorEvidence: 'William Law',
+  start: /^A SERIOUS CALL TO$/,
+  end: /^Indexes$/,
+  chapter: /^CHAPTER ([IVXL]+)$/,
+  expectedChapters: 24,
+  label: 'A Serious Call',
+  heading: 'number',
+})
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -6259,6 +6765,11 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'calvin-psalms-vol5': calvinPsalmsVolumeFive,
   'origen-against-celsus': againstCelsusVolumeOne,
   'origen-against-celsus-vol2': againstCelsusVolumeTwo,
+  'pascal-pensees': pascalPensees,
+  'wesley-sermons': wesleySermons,
+  'taylor-holy-living': taylorHolyLiving,
+  'law-serious-call': lawSeriousCall,
+  'athanasius-life-of-antony': athanasiusLifeOfAntony,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

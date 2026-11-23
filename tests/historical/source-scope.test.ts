@@ -323,6 +323,11 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
       creators: 'Athanasius',
     },
     {
+      workTitle: 'Life of Antony',
+      title: 'Life of Antony',
+      creators: 'Athanasius',
+    },
+    {
       workTitle: 'Commentary on the Gospel According to John',
       title: 'Commentary on the Gospel According to John',
       creators: 'John Calvin',
@@ -402,6 +407,19 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
       workTitle: 'The Treatises of Cyprian',
       title: 'The Treatises of Cyprian',
       creators: 'Cyprian, Saint, Bishop of Carthage',
+    },
+    // 2026-11-23: Taylor, Law and Wesley (standalone CCEL downloads whose
+    // sources are sliced for their printed structure).
+    { workTitle: 'Holy Living', title: 'Holy Living', creators: 'Taylor, Jeremy (1613-1667)' },
+    {
+      workTitle: 'A Serious Call to a Devout and Holy Life',
+      title: 'A Serious Call to a Devout and Holy Life',
+      creators: 'Law, William (1686-1761)',
+    },
+    {
+      workTitle: 'Sermons on Several Occasions',
+      title: 'Sermons on Several Occasions',
+      creators: 'Wesley, John',
     },
   ]
 

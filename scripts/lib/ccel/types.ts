@@ -87,6 +87,11 @@ export type SectionExtractorId =
   | 'julian-revelations'
   | 'cloud-of-unknowing'
   | 'bede-ecclesiastical-history'
+  | 'pascal-pensees'
+  | 'wesley-sermons'
+  | 'taylor-holy-living'
+  | 'law-serious-call'
+  | 'athanasius-life-of-antony'
 
 export interface SourceCandidate {
   kind: SourceKind

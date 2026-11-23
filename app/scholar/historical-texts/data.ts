@@ -173,6 +173,22 @@ export function sectionLabel(
     if (chapterNumber === 0) return `Part ${bookNumber} — opening`
     return `Question ${chapterNumber}`
   }
+  // Pascal's printed divisions are sections, and each thought's own number is
+  // its address; "Chapter 923" would name the wrong unit.
+  if (/^Pensées$/i.test(workTitle)) {
+    return chapterNumber === 0 ? `Section ${bookNumber}` : `Pensée ${chapterNumber}`
+  }
+  // Taylor prints four chapters, each divided into Roman sections; both
+  // ordinals are needed to name a row, and the number alone would be ambiguous.
+  if (/^Holy Living$/i.test(workTitle)) {
+    return chapterNumber === 0 ? `Chapter ${bookNumber}` : `Chapter ${bookNumber}, Section ${chapterNumber}`
+  }
+  // Wesley's chapter number is the printed sermon number, continuous across
+  // the five series.
+  if (workTitle === 'Sermons on Several Occasions') return `Sermon ${chapterNumber}`
+  // The Life of Antony prints a bare number before every section; "Chapter 12"
+  // would name a unit the edition does not use.
+  if (workTitle === 'Life of Antony') return `Section ${chapterNumber}`
   if (chapterNumber === 0) {
     if (/proslog/i.test(workTitle)) return 'Preface'
     if (/^On the Trinity$/i.test(workTitle)) return `Book ${bookNumber} — Argument`
@@ -192,6 +208,22 @@ export function sectionLabel(
     if (chapterNumber === 2) return 'Application'
   }
   return `Chapter ${chapterNumber}`
+}
+
+/**
+ * The heading for a work index's group of rows (`bookNumber`). Most works store
+ * a printed Book at this level; Taylor stores a Chapter, Pascal a Section, and
+ * Wesley one of the five printed series. The fallback keeps every other work on
+ * the vocabulary the library already uses.
+ */
+export function partLabel(workTitle: string, bookNumber: number): string {
+  if (/^Pensées$/i.test(workTitle)) return `Section ${bookNumber}`
+  if (/^Holy Living$/i.test(workTitle)) return `Chapter ${bookNumber}`
+  if (workTitle === 'Sermons on Several Occasions') {
+    const series = ['First', 'Second', 'Third', 'Fourth', 'Fifth'][bookNumber - 1]
+    return series ? `${series} Series` : `Series ${bookNumber}`
+  }
+  return `Book ${bookNumber}`
 }
 
 /**

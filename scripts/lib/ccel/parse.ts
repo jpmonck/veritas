@@ -170,11 +170,28 @@ export function normaliseIdentityText(value: string): string {
     .trim()
 }
 
-function identityTokens(value: string): string[] {
+function identityTokensAtLeast(value: string, minimumChars: number): string[] {
   const tokens = normaliseIdentityText(value)
     .split(' ')
-    .filter((token) => token.length >= MIN_IDENTITY_TOKEN_CHARS && !IDENTITY_STOPWORDS.has(token))
+    .filter((token) => token.length >= minimumChars && !IDENTITY_STOPWORDS.has(token))
   return [...new Set(tokens)]
+}
+
+function identityTokens(value: string): string[] {
+  return identityTokensAtLeast(value, MIN_IDENTITY_TOKEN_CHARS)
+}
+
+/**
+ * Author evidence keeps a three-letter surname that the title floor drops.
+ * "Law" is a real surname and the whole of William Law's distinctive name, but
+ * the four-character floor used for title tokens would delete it and leave only
+ * the given name "William", which COMMON_GIVEN_NAMES then refuses as authorship
+ * evidence. Only the author comparison uses this wider floor; title matching is
+ * unchanged. Comparison is still expected→observed, so extra three-letter words
+ * in a document cannot match a title token.
+ */
+function authorIdentityTokens(value: string): string[] {
+  return identityTokensAtLeast(value, 3)
 }
 
 function editDistance(a: string, b: string): number {
@@ -216,12 +233,18 @@ interface IdentityMatch {
 }
 
 function matchIdentity(expected: string, observed: string): IdentityMatch {
-  const expectedTokens = identityTokens(expected)
-  const observedTokens = identityTokens(observed)
+  return matchTokenLists(identityTokens(expected), identityTokens(observed))
+}
+
+function matchTokenLists(expectedTokens: string[], observedTokens: string[]): IdentityMatch {
   const matched = expectedTokens.filter((expectedToken) =>
     observedTokens.some((observedToken) => identityTokenMatches(expectedToken, observedToken)),
   )
   return { expected: expectedTokens, matched }
+}
+
+function matchAuthorIdentity(expected: string, observed: string): IdentityMatch {
+  return matchTokenLists(authorIdentityTokens(expected), authorIdentityTokens(observed))
 }
 
 interface WorkTitleMatch extends IdentityMatch {
@@ -532,7 +555,7 @@ function assertIdentityEvidence(
   format: IdentityFormat,
   startLine?: string,
 ): string[] {
-  const author = matchIdentity(work.author, evidence.authorText)
+  const author = matchAuthorIdentity(work.author, evidence.authorText)
   const title = matchWorkTitle(work, evidence.titleText)
   const label = IDENTITY_FORMAT_LABEL[format]
 
