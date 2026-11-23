@@ -1571,21 +1571,32 @@ export function BibleReader({
               <Button
                 variant="outline"
                 size="sm"
+                className="h-11 w-11"
+                aria-label={t('reader.nav.previous', 'Previous chapter')}
                 onClick={prevChapter}
                 disabled={selectedChapter === 1 && BOOKS.findIndex(b => b.name === selectedBook) === 0}
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </Button>
               <Button
                 variant="outline"
                 size="sm"
+                className="h-11 w-11"
+                aria-label={t('reader.nav.next', 'Next chapter')}
                 onClick={nextChapter}
                 disabled={selectedChapter === currentBook?.chapters && BOOKS.findIndex(b => b.name === selectedBook) === BOOKS.length - 1}
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </div>
+          {/* Keyboard chapter navigation changes the page without moving focus;
+              the live region is the only announcement a screen reader gets. */}
+          <p className="sr-only" role="status" aria-live="polite">
+            {loading
+              ? t('reader.status.loading', 'Loading chapter')
+              : `${selectedBookLabel} ${selectedChapter}`}
+          </p>
           {translation === 'AIV' && (
             <div className="mt-4 space-y-3">
               <div>

@@ -30,12 +30,29 @@ const getChurchFatherCommentary = createTool({
 
       const supabase = createClient(supabaseUrl, supabaseKey);
 
-      // Build query
-      let query = supabase.from('historical_texts').select('*').limit(10);
+      // Build query. The topic is matched against the prose, the work title and
+      // the author, so a reader who types "Pensées" or "Pascal" reaches the
+      // work even when the name never appears in its body. Ordering is explicit:
+      // without it Postgres returns an arbitrary ten rows and the same query
+      // answers differently run to run.
+      let query = supabase
+        .from('historical_texts')
+        .select('*')
+        .order('author', { ascending: true })
+        .order('work_title', { ascending: true })
+        .order('book_number', { ascending: true })
+        .order('chapter_number', { ascending: true })
+        .order('section_number', { ascending: true })
+        .limit(10);
 
       // Search by topic/keywords
       if (context.topic) {
-        query = query.or(`full_text.ilike.%${context.topic}%,topics.cs.{${context.topic}}`);
+        const topic = context.topic.replace(/[%_,()]/g, ' ').trim()
+        if (topic.length > 0) {
+          query = query.or(
+            `full_text.ilike.%${topic}%,work_title.ilike.%${topic}%,author.ilike.%${topic}%,topics.cs.{${topic}}`,
+          )
+        }
       }
 
       // Filter by specific Church Father if provided

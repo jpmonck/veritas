@@ -279,6 +279,38 @@ export const listWorks = cache(async (): Promise<{ works: WorkSummary[]; error: 
   const supabase = await createServerSupabaseClient()
   if (!supabase) return { works: [], error: 'The historical-text library is not configured.' }
 
+  // One row per work from the database, not one row per section. The fallback
+  // below pages through every readable row (about 9,400 rows, ten round trips)
+  // and is kept so a deployment against a database without the function still
+  // renders instead of failing the shelf.
+  const indexed = await supabase.rpc('historical_work_index')
+  if (!indexed.error && Array.isArray(indexed.data)) {
+    const works = (indexed.data as Array<Record<string, unknown>>)
+      .map((row): WorkSummary | null => {
+        const author = String(row.author ?? '').trim()
+        const title = String(row.work_title ?? '').trim()
+        if (!author || !title) return null
+        const sections = asNumber(
+          typeof row.sections === 'string' ? Number(row.sections) : row.sections,
+          Number.NaN,
+        )
+        if (!Number.isFinite(sections)) return null
+        return {
+          author,
+          title,
+          authorSlug: slugify(author),
+          workSlug: slugify(title),
+          era: String(row.era ?? ''),
+          century: asNumber(row.century),
+          authorDates: typeof row.author_dates === 'string' && row.author_dates.trim() ? row.author_dates : null,
+          sections,
+          originalEnglish: isOriginalEnglish(author, title),
+        }
+      })
+      .filter((work): work is WorkSummary => work !== null)
+    return { works: sortWorks(works), error: null }
+  }
+
   const { rows: data, error: queryError } = await collectRows((from, to) =>
     supabase
       .from('historical_texts')
@@ -323,16 +355,21 @@ export const listWorks = cache(async (): Promise<{ works: WorkSummary[]; error: 
     })
   }
 
-  const works = [...grouped.values()].sort((a, b) => {
+  const works = sortWorks([...grouped.values()])
+
+  return { works, error: null }
+})
+
+/** Era shelf order, then author, then title — shared by both list paths. */
+function sortWorks(works: WorkSummary[]): WorkSummary[] {
+  return works.sort((a, b) => {
     const eraA = ERA_ORDER.indexOf(a.era as (typeof ERA_ORDER)[number])
     const eraB = ERA_ORDER.indexOf(b.era as (typeof ERA_ORDER)[number])
     if (eraA !== eraB) return eraA - eraB
     if (a.author !== b.author) return a.author.localeCompare(b.author)
     return a.title.localeCompare(b.title)
   })
-
-  return { works, error: null }
-})
+}
 
 export async function resolveWork(authorSlug: string, workSlug: string): Promise<WorkSummary | null> {
   const { works } = await listWorks()

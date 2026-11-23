@@ -283,7 +283,7 @@ export function ChapterPassageView({
         {previous ? (
           <Link
             href={`/read/${previous.slug}/${previous.chapter}`}
-            className="rounded-md border border-border px-3 py-2 text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
+            className="inline-flex min-h-11 items-center rounded-md border border-border px-3 py-2 text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
             rel="prev"
           >
             ← {previous.label}
@@ -297,7 +297,7 @@ export function ChapterPassageView({
         {next ? (
           <Link
             href={`/read/${next.slug}/${next.chapter}`}
-            className="rounded-md border border-border px-3 py-2 text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
+            className="inline-flex min-h-11 items-center rounded-md border border-border px-3 py-2 text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
             rel="next"
           >
             {next.label} →
