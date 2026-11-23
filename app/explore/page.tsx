@@ -44,8 +44,8 @@ export default async function LibraryIndexPage() {
           <h1 className="font-serif text-4xl leading-tight text-foreground sm:text-5xl">The Library</h1>
           <p className="mt-4 max-w-3xl text-muted-foreground">
             Public-domain editions of the theologians who shaped the church — complete, sectioned from the
-            editions that Christian Classics Ethereal Library publishes. Every work names its edition,
-            translator and source; nothing here is generated or paraphrased.
+            editions that Christian Classics Ethereal Library publishes. Every work names its edition and
+            source, and its translator where the edition states one; nothing here is generated or paraphrased.
           </p>
           {!error && works.length > 0 ? (
             <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-3 text-sm">

@@ -283,7 +283,7 @@ export function sectionDescription(input: SectionIdentity): string {
   let lead = compose(subject)
   if (lead.length > MAX_DESCRIPTION_CHARS && phrase) lead = compose(place)
   const sentence = lead.endsWith('.') ? lead : `${lead}.`
-  const tail = ' Full text with its translator and source edition.'
+  const tail = ' Full text with its source edition and translator where named.'
   // The closing clause is dropped whole; the lead is still a complete sentence.
   return sentence.length + tail.length <= MAX_DESCRIPTION_CHARS ? `${sentence}${tail}` : sentence
 }

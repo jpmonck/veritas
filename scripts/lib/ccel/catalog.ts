@@ -29,13 +29,14 @@ interface WorkSeed {
 
 const GUTENBERG_BASE = 'https://www.gutenberg.org/files'
 
-function gutenberg(ebook: number | string, disabledReason?: string): SourceCandidate {
+function gutenberg(ebook: number | string, disabledReason?: string, translator?: string): SourceCandidate {
   const id = String(ebook)
   return {
     kind: 'gutenberg',
     url: `${GUTENBERG_BASE}/${id}/${id}-0.txt`,
     edition: `Project Gutenberg eBook #${id}`,
     disabledReason,
+    translator,
   }
 }
 
@@ -55,11 +56,12 @@ function gutenbergSectioned(
   file: string,
   extractor: SectionExtractorId,
   edition: string,
+  translator?: string,
 ): SourceCandidate {
   const id = String(ebook)
   const shard = id.padStart(4, '0')
   const url = `${GUTENBERG_MIRROR}/${shard[0]}/${shard[1]}/${shard[2]}/${shard[3]}/${id}/${file}`
-  return { kind: 'gutenberg', url, edition, sections: { extractor } }
+  return { kind: 'gutenberg', url, edition, sections: { extractor }, translator }
 }
 
 function ccel(path: string, disabledReason?: string): SourceCandidate {
@@ -82,7 +84,7 @@ function ccel(path: string, disabledReason?: string): SourceCandidate {
  * pattern. The `edition` stays the canonical work path so the import key is
  * about the edition, not the file format.
  */
-function ccelText(path: string, url: string, disabledReason?: string): SourceCandidate {
+function ccelText(path: string, url: string, disabledReason?: string, translator?: string): SourceCandidate {
   const canonicalPath = path.replace(/\.html?$/i, '')
   return {
     kind: 'ccel',
@@ -92,6 +94,7 @@ function ccelText(path: string, url: string, disabledReason?: string): SourceCan
     // legacy ccel_id column.
     ccelId: canonicalPath.split('/').filter(Boolean).pop(),
     disabledReason,
+    translator,
   }
 }
 
@@ -176,6 +179,7 @@ const SEEDS: WorkSeed[] = [
         '45304-0.txt',
         'augustine-city-of-god',
         'Project Gutenberg eBook #45304 (Marcus Dods translation, Volume I)',
+        'Rev. Marcus Dods, M.A.',
       ),
       // BOOK FOURTEENTH through BOOK TWENTY-SECOND (books XIV-XXII) with the
       // same word-ordinal headings and `N. _Title_` chapters; ends at the
@@ -185,6 +189,7 @@ const SEEDS: WorkSeed[] = [
         '45305-0.txt',
         'augustine-city-of-god-vol2',
         'Project Gutenberg eBook #45305 (Marcus Dods translation, Volume II)',
+        'Rev. Marcus Dods, M.A.',
       ),
       gutenberg(
         45304,
@@ -252,6 +257,7 @@ const SEEDS: WorkSeed[] = [
         'augustine/enchiridion',
         'https://www.ccel.org/ccel/a/augustine/enchiridion/cache/enchiridion.txt',
         'augustine-enchiridion',
+        'Albert C. Outler',
       ),
     ],
   },
@@ -389,7 +395,7 @@ const SEEDS: WorkSeed[] = [
       // Work info: https://www.ccel.org/ccel/aquinas/gentiles
       // The declared plain-text download is CCEL's complete edition of the
       // work (2,072,793 chars), not a single section.
-      ccelText('aquinas/gentiles', 'https://www.ccel.org/ccel/a/aquinas/gentiles/cache/gentiles.txt'),
+      ccelText('aquinas/gentiles', 'https://www.ccel.org/ccel/a/aquinas/gentiles/cache/gentiles.txt', undefined, 'Joseph Rickaby, S.J.'),
       archive('https://archive.org/details/summacontragenti00thom'),
     ],
   },
@@ -404,11 +410,11 @@ const SEEDS: WorkSeed[] = [
     abbreviation: 'Inst.',
     minExpectedChars: 300_000,
     sources: [
-      gutenberg(45001),
+      gutenberg(45001, undefined, 'John Allen'),
       // Work info: https://www.ccel.org/ccel/calvin/institutes
       // The declared plain-text download is the whole Beveridge translation
       // (4,618,322 chars), not a section.
-      ccelText('calvin/institutes', 'https://www.ccel.org/ccel/c/calvin/institutes/cache/institutes.txt'),
+      ccelText('calvin/institutes', 'https://www.ccel.org/ccel/c/calvin/institutes/cache/institutes.txt', undefined, 'Henry Beveridge'),
     ],
   },
   {
@@ -423,7 +429,7 @@ const SEEDS: WorkSeed[] = [
       // Work info: https://www.ccel.org/ccel/calvin/calcom38
       // The declared plain-text download is the whole commentary (1,876,024
       // chars), not a single chapter.
-      ccelText('calvin/calcom38', 'https://www.ccel.org/ccel/c/calvin/calcom38/cache/calcom38.txt'),
+      ccelText('calvin/calcom38', 'https://www.ccel.org/ccel/c/calvin/calcom38/cache/calcom38.txt', undefined, 'Rev. John Owen'),
       archive('https://archive.org/details/commentaryonepis00calv'),
     ],
   },
@@ -441,7 +447,7 @@ const SEEDS: WorkSeed[] = [
       gutenberg(27431, 'HTTP 404 on 2026-10-26; the path does not resolve'),
       // Work info: https://www.ccel.org/ccel/luther/tabletalk
       // The declared plain-text download is the whole work (819,411 chars).
-      ccelText('luther/tabletalk', 'https://www.ccel.org/ccel/l/luther/tabletalk/cache/tabletalk.txt'),
+      ccelText('luther/tabletalk', 'https://www.ccel.org/ccel/l/luther/tabletalk/cache/tabletalk.txt', undefined, 'William Hazlitt'),
     ],
   },
   {

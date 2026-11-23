@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const dates = index.work.authorDates ? ` (${index.work.authorDates})` : ''
   const description =
     `Read ${index.work.title} by ${index.work.author}${dates}, ${eraLabel(index.work.era)}: ` +
-    `${shape}, with the edition, translator and source named.`
+    `${shape}, with the edition and source named, and the translator where the edition states one.`
   return pageMetadata({
     title: workTitle(index.work),
     description,
@@ -126,7 +126,9 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
               <dd className="inline">{work.century}</dd>
             </div>
             <div>
-              <dt className="inline font-medium text-foreground">Translator: </dt>
+              <dt className="inline font-medium text-foreground">
+                {index.translatorKind === 'original' ? 'Language: ' : 'Translator: '}
+              </dt>
               <dd className="inline">{index.translator}</dd>
             </div>
             <div>

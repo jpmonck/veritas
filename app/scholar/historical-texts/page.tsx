@@ -33,8 +33,8 @@ export default async function HistoricalTextsIndexPage() {
           <h1 className="mb-4 font-serif text-4xl text-foreground">Historical Theology Texts</h1>
           <p className="max-w-3xl text-muted-foreground">
             Public-domain primary sources, sectioned from the editions that Christian Classics Ethereal Library
-            publishes. Every page names its edition, translator and source URL; nothing here is generated or
-            paraphrased.
+            publishes. Every page names its edition and source URL, and its translator where the edition
+            states one; nothing here is generated or paraphrased.
           </p>
           <p className="mt-4 max-w-3xl text-sm text-muted-foreground">
             {works.length} works, {works.reduce((total, work) => total + work.sections, 0).toLocaleString()} sections.

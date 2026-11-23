@@ -2,8 +2,10 @@ import { cache } from 'react'
 
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { ERA_LABELS, ERA_ORDER } from '@/lib/library/eras'
+import { isOriginalEnglish } from '@/lib/library/catalog'
 import { slugify } from '@/lib/library/paths'
 import { proseFromStoredText } from '@/lib/library/prose'
+import { translatorCredit, type TranslatorKind } from '@/lib/historical/provenance'
 
 /**
  * Rows with `prose_length = 0` are an importer's stored appendix (Indexes,
@@ -27,6 +29,12 @@ export interface WorkSummary {
   century: number
   authorDates: string | null
   sections: number
+  /**
+   * True when the work was composed in English. The reader uses it to present
+   * an absent translator as "Original English" rather than as a sentinel; it is
+   * a fact about the work, not an inference from the stored translator.
+   */
+  originalEnglish: boolean
 }
 
 export interface SectionSummary {
@@ -63,6 +71,8 @@ export interface WorkIndex {
    */
   editions: Array<{ edition: string; url: string }>
   translator: string
+  /** Whether `translator` is a name, an English original, or genuinely unstated. */
+  translatorKind: TranslatorKind
   publicDomain: boolean
 }
 
@@ -79,6 +89,8 @@ export interface SectionDetail {
   work: WorkSummary
   authorDates: string | null
   translator: string
+  /** Whether `translator` is a name, an English original, or genuinely unstated. */
+  translatorKind: TranslatorKind
   sourceEdition: string
   sourceUrl: string
   publicDomain: boolean
@@ -265,6 +277,7 @@ export const listWorks = cache(async (): Promise<{ works: WorkSummary[]; error: 
       century: asNumber(row.century),
       authorDates: typeof row.author_dates === 'string' && row.author_dates.trim() ? row.author_dates : null,
       sections: 1,
+      originalEnglish: isOriginalEnglish(author, title),
     })
   }
 
@@ -347,6 +360,8 @@ export const getWorkIndex = cache(async (authorSlug: string, workSlug: string): 
     editions.push({ edition, url: typeof row.source_url === 'string' ? row.source_url : '' })
   }
 
+  const translator = translatorCredit(rows[0]?.translator, work.originalEnglish)
+
   return {
     work,
     sections,
@@ -357,7 +372,8 @@ export const getWorkIndex = cache(async (authorSlug: string, workSlug: string): 
     sourceEdition: String(rows[0]?.source_edition ?? ''),
     sourceUrl: String(rows[0]?.source_url ?? ''),
     editions,
-    translator: String(rows[0]?.translator ?? 'not stated in source'),
+    translator: translator.label,
+    translatorKind: translator.kind,
     publicDomain: rows[0]?.public_domain === true,
   }
 })
@@ -508,10 +524,13 @@ export const getSection = cache(
         asNumber(candidate.book_number, 1) === bookNumber && asNumber(candidate.chapter_number) === chapterNumber,
     )
 
+    const translator = translatorCredit(row.translator, work.originalEnglish)
+
     return {
       work,
       authorDates: typeof row.author_dates === 'string' ? row.author_dates : null,
-      translator: String(row.translator ?? 'not stated in source'),
+      translator: translator.label,
+      translatorKind: translator.kind,
       sourceEdition: String(row.source_edition ?? ''),
       sourceUrl: String(row.source_url ?? ''),
       publicDomain: row.public_domain === true,

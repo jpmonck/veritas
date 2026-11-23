@@ -213,7 +213,10 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
 
         <div className="mt-8 border-t border-border pt-6 text-xs text-muted-foreground">
           <p>
-            {detail.sourceEdition} · Translator: {detail.translator}
+            {detail.sourceEdition}
+            {detail.translatorKind === 'original'
+              ? ' · Original English'
+              : ` · Translator: ${detail.translator}`}
             {detail.publicDomain ? ' · Public domain' : ''}
           </p>
           {detail.sourceUrl ? (

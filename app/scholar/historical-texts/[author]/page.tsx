@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: `${author.author} — Historical Theology`,
     description: `${summary} ${author.works} ${
       author.works === 1 ? 'work' : 'works'
-    }, ${author.sections.toLocaleString()} readable sections, with edition, translator and source named on every page.`,
+    }, ${author.sections.toLocaleString()} readable sections, with edition and source named on every page, and the translator where the edition states one.`,
     path: authorPath(author.authorSlug),
     type: 'website',
   })
@@ -119,7 +119,8 @@ export default async function HistoricalAuthorPage({ params }: PageProps) {
             Works by {author.author}
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Every section is readable online; each page names its edition, translator and source.
+            Every section is readable online; each page names its edition and source, and its translator
+            where the edition states one.
           </p>
           <AuthorWorkList works={byAuthor} />
         </section>

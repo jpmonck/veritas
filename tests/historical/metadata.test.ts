@@ -304,7 +304,7 @@ describe('section descriptions', () => {
     expect(description).toContain('Chapter 1 of Book I of Against Heresies')
     expect(description).toContain('Irenaeus of Lyons')
     expect(description).toContain('Early Church')
-    expect(description).toContain('translator and source edition')
+    expect(description).toContain('source edition and translator where named')
     // The stored body opens "The remarks, therefore, which I made…"; the
     // description must not become a summary of it.
     expect(description).not.toContain('remarks')

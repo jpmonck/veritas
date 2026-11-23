@@ -24,7 +24,7 @@ export function LibraryShelf() {
             </h2>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
               Public-domain editions of Augustine, Aquinas, Chrysostom, Anselm and more — complete, with the
-              translator and source named on every page.
+              edition and source named on every page, and the translator wherever the edition states one.
             </p>
           </div>
           <Link

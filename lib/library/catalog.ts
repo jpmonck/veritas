@@ -40,6 +40,14 @@ type CatalogEntry = {
   title: string
   blurb: string
   featured?: boolean
+  /**
+   * True when the work was composed in English. Its `translator` is empty
+   * because there is no translator to name, not because the edition is silent:
+   * the reader presents these works as original English rather than as a
+   * missing-translator sentinel. A work is a translation only when this is
+   * absent; the flag is a property of the work, never inferred from an author.
+   */
+  originalEnglish?: boolean
 }
 
 export const CATALOG: readonly CatalogEntry[] = [
@@ -110,18 +118,21 @@ export const CATALOG: readonly CatalogEntry[] = [
   {
     author: 'John Bunyan',
     title: 'Grace Abounding',
+    originalEnglish: true,
     blurb:
       'The tinker-preacher’s own account of despair and mercy — the spiritual autobiography behind Pilgrim’s Progress.',
   },
   {
     author: 'John Bunyan',
     title: 'The Pilgrim\u2019s Progress',
+    originalEnglish: true,
     blurb:
       'The most widely read Protestant allegory in English: the Christian life as a journey, in images that will not leave you.',
   },
   {
     author: 'Jonathan Edwards',
     title: 'Sinners in the Hands of an Angry God',
+    originalEnglish: true,
     blurb:
       'The sermon that became a byword — read it and meet a preacher of God’s sovereignty, not a caricature.',
   },
@@ -246,36 +257,42 @@ export const CATALOG: readonly CatalogEntry[] = [
   {
     author: 'John Henry Newman',
     title: 'Apologia pro Vita Sua',
+    originalEnglish: true,
     blurb:
       'Newman’s own account of his religious development and his move from the Church of England to Rome.',
   },
   {
     author: 'John Henry Newman',
     title: 'An Essay on the Development of Christian Doctrine',
+    originalEnglish: true,
     blurb:
       'Newman’s argument that Christian doctrine grows and is clarified in history without becoming another faith.',
   },
   {
     author: 'John Henry Newman',
     title: 'An Essay in Aid of a Grammar of Assent',
+    originalEnglish: true,
     blurb:
       'Newman’s account of how we come to believe — not by formal proof alone, but by the convergence of evidence and conscience.',
   },
   {
     author: 'John Henry Newman',
     title: 'The Idea of a University',
+    originalEnglish: true,
     blurb:
       'Nine discourses and ten lectures on what a university is for, and what a liberal education is.',
   },
   {
     author: 'John Henry Newman',
     title: 'Parochial and Plain Sermons, Vol. VII',
+    originalEnglish: true,
     blurb:
       'Eighteen sermons from Newman’s Anglican ministry, on faith, repentance and the life of the church.',
   },
   {
     author: 'John Henry Newman',
     title: 'Parochial and Plain Sermons, Vol. VIII',
+    originalEnglish: true,
     blurb:
       'Eighteen more sermons from the same series, on worship, obedience and the hope of heaven.',
   },
@@ -284,8 +301,26 @@ export const CATALOG: readonly CatalogEntry[] = [
 /** The map is keyed by the pair, so a shared title by two authors cannot collide. */
 const BLURBS = new Map(CATALOG.map((entry) => [catalogKey(entry.author, entry.title), entry.blurb]))
 
+/**
+ * Works whose original language is English, keyed by reader slug rather than by
+ * the exact display string: the corpus stores `The Pilgrim's Progress` with a
+ * straight apostrophe while the catalogue prints a typographic one, and that is
+ * the same work. A missing translator on these works means "there is no
+ * translator", not "the edition withheld one".
+ */
+const ENGLISH_ORIGINALS = new Set(
+  CATALOG.filter((entry) => entry.originalEnglish).map(
+    (entry) => `${slugify(entry.author)}\u001f${slugify(entry.title)}`,
+  ),
+)
+
 export function catalogKey(author: string, title: string): string {
   return `${author}\u001f${title}`
+}
+
+/** True when the work was composed in English and therefore has no translator. */
+export function isOriginalEnglish(author: string, title: string): boolean {
+  return ENGLISH_ORIGINALS.has(`${slugify(author)}\u001f${slugify(title)}`)
 }
 
 /**
@@ -296,7 +331,7 @@ export function catalogKey(author: string, title: string): string {
 export function workBlurb(author: string, title: string): string {
   return (
     BLURBS.get(catalogKey(author, title)) ??
-    'A public-domain edition, read with its edition, translator and source named on every page.'
+    'A public-domain edition, read with its edition and source named, and its translator where the edition states one.'
   )
 }
 

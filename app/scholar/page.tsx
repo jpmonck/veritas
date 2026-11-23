@@ -19,7 +19,7 @@ export default function ScholarPage() {
           <h1 className="font-serif text-4xl text-foreground">Primary sources for theological research</h1>
           <p className="mt-4 max-w-3xl text-muted-foreground">
             The scholar shelf holds complete public-domain editions, addressed section by section, with the source
-            edition and translator named on every page.
+            edition named on every page and the translator wherever the edition states one.
           </p>
         </header>
 
