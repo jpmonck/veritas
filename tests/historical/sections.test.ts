@@ -1908,6 +1908,111 @@ describe('section extractors: Enchiridion (Outler, 2026-11-23)', () => {
 })
 
 /**
+ * On the Incarnation fixture (CCEL, nine chapters).
+ *
+ * The edition prints `Chapter 1`-`Chapter 9`, each with its title on the next
+ * paragraph, and the received 57 numbered paragraphs `(1)`-`(57)` inside. The
+ * footnote block after each chapter is content; the `Indexes` apparatus and its
+ * `file:///` link list are not. Every chapter prints a title, so a missing one
+ * is a failed slice.
+ */
+function incarnationVolume(): string {
+  const out: string[] = [
+    'On the Incarnation',
+    '',
+    'by St. Athanasius',
+    '',
+    '__________________________________________________________________',
+    '',
+  ]
+  for (let chapter = 1; chapter <= 9; chapter += 1) {
+    out.push(
+      `Chapter ${chapter}`,
+      '',
+      `Title of chapter ${chapter}`,
+      '',
+      `(${chapter * 6 - 5}) Body of chapter ${chapter}.`,
+      '',
+      `[${chapter}] A printed footnote for chapter ${chapter}.`,
+      '',
+      '__________________________________________________________________',
+      '',
+    )
+  }
+  out.push('Indexes', '', 'Index of Scripture References', '', 'Genesis  1:1', '')
+  return out.join('\n')
+}
+
+function incarnationSourceRegion(): string {
+  const lines = incarnationVolume().split('\n')
+  return lines.slice(0, lines.indexOf('Indexes')).join('\n')
+}
+
+describe('section extractors: On the Incarnation (CCEL, 2026-11-23)', () => {
+  it('splits the one book into the nine printed chapters', () => {
+    const extracted = extractSections('athanasius-incarnation', incarnationVolume())
+    expect(extracted.sliceTitle).toBe('On the Incarnation')
+    expect(extracted.authorEvidence).toBe('Athanasius')
+    expect(extracted.sections).toHaveLength(1 + 9)
+    expect(new Set(extracted.sections.map((section) => section.bookNumber))).toEqual(new Set([1]))
+    expect(
+      extracted.sections.filter((section) => section.chapterNumber > 0).map((section) => section.chapterNumber),
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+  })
+
+  it('keeps the printed title paragraph in the heading, not in the body', () => {
+    const extracted = extractSections('athanasius-incarnation', incarnationVolume())
+    const chapter = extracted.sections.find((section) => section.chapterNumber === 3)
+    expect(chapter?.heading).toBe('Chapter 3 Title of chapter 3')
+    expect(chapter?.structure).toBe('book:1 chapter:3')
+    expect(chapter?.text).toBe('(13) Body of chapter 3.\n\n[3] A printed footnote for chapter 3.')
+  })
+
+  it('keeps the title page in the opening without storing the title twice', () => {
+    const extracted = extractSections('athanasius-incarnation', incarnationVolume())
+    const first = extracted.sections[0]
+    expect(first).toMatchObject({ bookNumber: 1, chapterNumber: 0, sectionNumber: 0 })
+    expect(first.heading).toBe('On the Incarnation')
+    expect(first.text).toBe('by St. Athanasius')
+  })
+
+  it('loses no printed text: the rows equal the region before Indexes, rule lines aside', () => {
+    const extracted = extractSections('athanasius-incarnation', incarnationVolume())
+    const stored = extracted.sections
+      .map((section) => (section.heading ? `${section.heading}\n\n${section.text}` : section.text))
+      .join('\n\n')
+    const packed = (value: string) =>
+      value
+        .split('\n')
+        .filter((line) => !/^\s*(?:_{10,}|-{10,})\s*$/.test(line))
+        .join('')
+        .replace(/\s+/g, '')
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    expect(census(packed(stored))).toEqual(census(packed(incarnationSourceRegion())))
+  })
+
+  it('fails closed on a missing chapter, a broken sequence, a missing title or a missing end marker', () => {
+    const volume = incarnationVolume()
+    expect(() =>
+      extractSections('athanasius-incarnation', volume.replace('Chapter 5\n', '')),
+    ).toThrow(/expected 9 chapter headings, found 8/)
+    expect(() =>
+      extractSections('athanasius-incarnation', volume.replace('Chapter 2\n', 'Chapter 3\n')),
+    ).toThrow(/not consecutive|does not read back as printed/)
+    expect(() =>
+      extractSections('athanasius-incarnation', volume.replace('Title of chapter 4\n', '')),
+    ).toThrow(/has no printed title paragraph/)
+    expect(() => extractSections('athanasius-incarnation', volume.replace('Indexes', 'Contents'))).toThrow(
+      /"Indexes" end marker was not found/,
+    )
+  })
+})
+
+/**
  * Commentary on Galatians fixture (Graebner, CCEL).
  *
  * The epistle's six chapters print as bare `CHAPTER I`–`CHAPTER VI` headings;

@@ -521,10 +521,16 @@ const SEEDS: WorkSeed[] = [
       gutenberg(18805, 'HTTP 404 on 2026-10-26; the path does not resolve'),
       // Work info: https://www.ccel.org/ccel/athanasius/incarnation
       // The declared plain-text download is the whole work (147,333 chars),
-      // not the paginated reader's title page (incarnation.i.html).
-      ccelText(
+      // not the paginated reader's title page (incarnation.i.html). Fetched
+      // 2026-11-23: it prints the nine `Chapter 1`-`Chapter 9` headings this
+      // edition uses (each holding the received numbered paragraphs `(1)`-
+      // `(57)`), so the extractor slices those chapters and stops at the
+      // auto-generated `Indexes` apparatus. The edition states no translator,
+      // and the rows record that sentinel.
+      ccelSectionedText(
         'athanasius/incarnation',
         'https://www.ccel.org/ccel/a/athanasius/incarnation/cache/incarnation.txt',
+        'athanasius-incarnation',
       ),
     ],
   },

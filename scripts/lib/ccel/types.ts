@@ -60,6 +60,7 @@ export type SectionExtractorId =
   | 'calvin-romans'
   | 'calvin-institutes'
   | 'calvin-institutes-vol2'
+  | 'athanasius-incarnation'
 
 export interface SourceCandidate {
   kind: SourceKind

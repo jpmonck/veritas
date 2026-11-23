@@ -3351,6 +3351,163 @@ const enchiridion: SectionExtractor = {
   },
 }
 
+/* -------------------------------------- On the Incarnation (CCEL, 9 chapters) */
+
+/**
+ * CCEL's plain-text "On the Incarnation" is the whole treatise in the
+ * nine-chapter division this edition prints: `Chapter 1`-`Chapter 9`, each with
+ * a title line and the edition's numbered paragraphs `(1)`-`(57)` inside. The
+ * chapter heading is the only printed unit above the paragraph, so the work is
+ * one book with nine chapters, exactly as the Enchiridion is one book with 33.
+ * Nothing is invented: the received 57-section numbering is printed inside the
+ * prose and the reader keeps it there.
+ *
+ * The same download carries a printed footnote block at the end of each chapter
+ * (content, and the appendix guard's `Footnotes` exemption says so) and the
+ * auto-generated `Indexes` -> `Index of Scripture References` -> `file:///`
+ * link list, which is apparatus. The chunked import had no boundary and stored
+ * that list: its last row rendered 9,488 characters of URLs as prose. The slice
+ * ends on the printed `Indexes` heading, so the apparatus is not stored.
+ */
+const athanasiusIncarnation: SectionExtractor = {
+  sliceTitle: 'On the Incarnation',
+  authorEvidence: 'Athanasius',
+  extract(text) {
+    const lines = toLines(text)
+
+    const titleLine = firstIndex(lines, /^On the Incarnation$/)
+    if (titleLine !== 0) {
+      fail(
+        'athanasius-incarnation',
+        `the "On the Incarnation" title is at line ${titleLine}; the CCEL wrapper is expected to end there`,
+        { titleLine },
+      )
+    }
+
+    let end = -1
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].text === 'Indexes') {
+        if (end >= 0) fail('athanasius-incarnation', 'the "Indexes" end marker appears twice')
+        end = i
+      }
+    }
+    if (end < 0) fail('athanasius-incarnation', 'the "Indexes" end marker was not found')
+    if (firstIndex(lines, /^Index of Scripture References$/, end) !== nextContentLine(lines, end + 1)) {
+      fail(
+        'athanasius-incarnation',
+        'the "Indexes" appendix is not followed by "Index of Scripture References"',
+      )
+    }
+
+    const chapterPattern = /^Chapter ([0-9]+)$/
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = titleLine; i < end; i++) {
+      const match = chapterPattern.exec(lines[i].text)
+      if (match) chapters.push({ line: i, chapter: Number(match[1]) })
+    }
+    if (chapters.length !== 9) {
+      fail('athanasius-incarnation', `expected 9 chapter headings, found ${chapters.length}`, {
+        chapters: chapters.length,
+      })
+    }
+    assertConsecutive('athanasius-incarnation', 'chapter headings', chapters.map((c) => c.chapter))
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    let cursor = 0
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) {
+          fail('athanasius-incarnation', `${label} overlaps another row at line ${i}`, { label, line: i })
+        }
+        covered[i] = 1
+      }
+    }
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) {
+        fail('athanasius-incarnation', `${label} starts at line ${fromLine}, expected ${cursor}`, {
+          fromLine,
+          cursor,
+        })
+      }
+    }
+    const push = (
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) {
+        fail('athanasius-incarnation', `chapter ${chapterNumber} has no body text`, { heading })
+      }
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber,
+        sectionNumber: 0,
+        structure: chapterNumber > 0 ? `book:1 chapter:${chapterNumber}` : 'book:1',
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `1/${chapterNumber}`)
+      cursor = toLine
+    }
+
+    // The opening row is the edition's title page: the printed title becomes the
+    // heading and the author line is the body, so no character is stored twice.
+    const title = headingBlock(lines, titleLine)
+    push(0, title.heading, cleanRange(text, lines, title.after, chapters[0].line), titleLine, chapters[0].line)
+
+    for (let c = 0; c < chapters.length; c++) {
+      const chapter = chapters[c]
+      const boundary = c + 1 < chapters.length ? chapters[c + 1].line : end
+      expectFrom(chapter.line, `chapter ${chapter.chapter}`)
+      const label = headingBlock(lines, chapter.line)
+      const expected = /^Chapter ([0-9]+)$/.exec(label.heading)
+      if (!expected || Number(expected[1]) !== chapter.chapter) {
+        fail('athanasius-incarnation', `chapter ${chapter.chapter} label does not read back as printed`, {
+          found: label.heading,
+        })
+      }
+      // The printed title is its own paragraph under the label (with a blank line
+      // either side). It is the chapter's real heading, so both lines become the
+      // heading and the body starts after the title. Every chapter in this
+      // edition prints one; a missing title is a failed slice, not a bare label.
+      const titleLine = nextContentLine(lines, label.after)
+      const title = lines[titleLine]?.text ?? ''
+      if (
+        titleLine >= boundary ||
+        title.length > 120 ||
+        title.startsWith('(') ||
+        (titleLine + 1 < boundary && lines[titleLine + 1].text.length > 0)
+      ) {
+        fail('athanasius-incarnation', `chapter ${chapter.chapter} has no printed title paragraph`, {
+          found: title.slice(0, 80),
+        })
+      }
+      const heading = `${label.heading} ${title}`
+      push(chapter.chapter, heading, cleanRange(text, lines, titleLine + 1, boundary), chapter.line, boundary)
+    }
+
+    if (cursor !== end) {
+      fail('athanasius-incarnation', `the last row ends at line ${cursor}, expected the end marker at ${end}`, {
+        cursor,
+        end,
+      })
+    }
+    for (let i = 0; i < end; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('athanasius-incarnation', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 /* ------------------------------------------ Commentary on Galatians (CCEL) */
 
 /**
@@ -3696,6 +3853,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'augustine-city-of-god-vol2': cityOfGodVolumeTwo,
   'augustine-confessions': confessionsOutler,
   'augustine-enchiridion': enchiridion,
+  'athanasius-incarnation': athanasiusIncarnation,
   'luther-galatians-ccel': commentaryOnGalatians,
   'calvin-romans': calvinRomans,
   'calvin-institutes': calvinInstitutes,

@@ -212,3 +212,106 @@ text.
 | SHA | What |
 | --- | --- |
 | (this commit) | Assemble Calvin's *Institutes* from Gutenberg #45001 + #64392; 84 rows, sitemap 25,242 |
+
+---
+
+# Phase B — the remaining flat works, re-measured
+
+Each work was re-examined against a better edition, not against the previous
+pass's note. One ships; three are blocked with the new measurement.
+
+## B.1 Athanasius, *On the Incarnation* — shipped (9 printed chapters)
+
+The stored CCEL text was chunked flat (8 rows, 115,389 non-whitespace
+characters). It prints **`Chapter 1`–`Chapter 9`**, each label followed by its
+own title paragraph (`Creation and the Fall`, `The Divine Dilemma…`,
+`The Death of Christ`, …, `Conclusion`), and the received 57 numbered
+paragraphs `(1)`–`(57)` inside the chapters. So the edition does print a
+complete chaptering of the whole treatise; the nine chapters cover the whole
+work, they do not truncate it. The nine-chapter division is this edition's, and
+the 57-section numbering stays in the prose where it is printed.
+
+Shipped: `athanasius-incarnation` extractor, `ccelSectionedText` source on the
+same edition (`CCEL: ccel.org/ccel/athanasius/incarnation`, translator remains
+`not stated in source` — the download's translator field is empty).
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Rows | 8 (all `chunk:`) | **10** (1 opening + 9 chapters) |
+| Distinct coordinates | 8 | **10** |
+| `chunk:` locators | 8 | **0** |
+| Non-whitespace characters | 115,389 | 106,547 |
+| Rows containing `file:///` | 1 | **0** |
+
+The 8,842-character difference is fully accounted, not lost prose:
+
+- **7,588** characters are the auto-generated `Indexes` → `Index of Scripture
+  References` → `file:///` link list, which the chunked import stored as the
+  last row's prose. The slice stops at the printed `Indexes` heading.
+- **1,254** characters are 19 CCEL rule lines (`___…`, 66 characters each),
+  which every sectioned CCEL extractor drops as furniture.
+
+Region before `Indexes` = 107,801 non-whitespace characters; 107,801 − 1,254 =
+**106,547**, exactly the stored total. Appendix guard trips: **0**.
+
+## B.2 Aquinas, *Summa Contra Gentiles* — blocked (no usable public-domain text)
+
+This is the most-wanted work and the honest answer is still no.
+
+- The **unabridged English translation exists and is now public domain**: the
+  English Dominican Fathers' literal translation (Burns, Oates & Washbourne),
+  Book I 1924, Book IV 1929, "literally translated from the latest Leonine
+  edition". Internet Archive holds the five physical volumes
+  (`summacontragenti01thomuoft` … `04thomuoft`).
+- The only machine-readable form is **OCR of those 1920s scans**, and the OCR is
+  too corrupted to store as verified prose. Sample from Book I (archive.org
+  `_djvu.txt`, line ~455): `the  universal  end  of  all  things,jfo£y.„ajft  called  wise`,
+  `being  wise  simpjy  is  reserved`, `direct  things  themselves^and`. The
+  running heads (`2  THE  SUMMA  CONTRA  GENTILES`) sit inside sentences and
+  the footnote rule prints as `1  2  Top.  1.  5.  2  1  Metaph.  ii.  3.`
+  mid-page. Importing it would degrade the reader, not improve it.
+- CCEL carries only Rickaby's **abridgement** ("Of God and His Creatures"),
+  which is what the library already stores: no `BOOK II` heading at all, and
+  nine chapter runs that never reach a consecutive 1–n (Book I: 1–16, 18, 20…).
+  A hierarchy built from it would invent the Book II boundary and the missing
+  chapters — the failure mode the deep-structure pass refused.
+- Gutenberg has no edition, and the modern translations (Gilby; Pegis) are in
+  copyright.
+
+Recorded, not shipped. The reachable improvement would be an OCR-corrected
+transcription, which is a different project from this pass.
+
+## B.3 Luther, *Table Talk* — left flat (the edition's chapters are unnumbered)
+
+Fetched the CCEL download again (819,411 bytes, "Proofed"). It prints **47**
+all-caps topic headings and a single continuous saying sequence numbered
+`I`–`DCCCXLIX` (849) across them, with the OCR duplicates already recorded
+(140 twice, 190 where 141 belongs, 362 twice, 625/726/790/764 misnumbered). The
+translator's own preface calls the topics "the chapters … of Antichrist, of the
+Devil and his works, and of the Turks", so they are chapters — but they are
+**not numbered**: the only printed numbers belong to the sayings, and those
+fail any consecutive gate. Numbering 47 chapters would invent 47 numbers the
+edition does not print and regroup the sayings, so the work stays flat. The
+readable text is unchanged.
+
+## B.4 Bunyan — left flat (no printed division above the paragraph)
+
+- *The Pilgrim's Progress*: 16 rows / 245,476 characters, no `CHAPTER` or
+  `BOOK` heading; the edition prints a single "Part One" line and continuous
+  allegory. A two-part hierarchy would need a printed `PART II` boundary and
+  chapter divisions the text does not have.
+- *Grace Abounding*: 16 rows / 248,501 characters, no `CHAPTER`/`BOOK` heading;
+  its 347 numbered paragraphs are paragraphs, not chapters.
+- Fresh fetches could not be used as new evidence: `www.gutenberg.org` answered
+  **HTTP 503** and `gutenberg.pglaf.org/1/3/1/131/` answered **HTTP 404**. The
+  stored Gutenberg #131 / #654 texts are the measurement.
+
+## B.5 Verification
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npx vitest run` | **246 files / 3,696 tests** (Phase A end: 3,691; +5) |
+| Sitemap | 25,242 → **25,252** (+10: the opening plus nine chapters; a work gains all of its row paths once it has a unit) |
+| `/…/athanasius/on-the-incarnation` | 200; `/1/0`, `/1/1`, `/1/9` all 200 |
+| Chapter title sample | `Conclusion — On the Incarnation, Book I, Chapter 9 — Athanasius \| Veritas` |
