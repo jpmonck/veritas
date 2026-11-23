@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { AUTHOR_NOTES, authorNote, authorSummary } from '@/lib/library/authors'
+import { AUTHOR_NOTES, authorDescription, authorNote, authorSummary } from '@/lib/library/authors'
 import { CATALOG, workBlurb, type LibraryAuthor } from '@/lib/library/catalog'
 
 /**
- * The 19 authors the corpus holds at this commit (measured 2026-11-23 with
- * `select distinct author from historical_texts where import_key is not null`).
- * A new import must add a note or fall back honestly; it must never render a
- * silent gap.
+ * The 20 authors the corpus holds at this commit (measured 2026-11-23 with
+ * `select distinct author from historical_texts where import_key is not null`
+ * — 20 since The Imitation of Christ added Thomas à Kempis). A new import must
+ * add a note or fall back honestly; it must never render a silent gap.
  */
 const AUTHORS = [
   'Anselm of Canterbury',
@@ -28,6 +28,7 @@ const AUTHORS = [
   'Justin Martyr',
   'Martin Luther',
   'Mathetes',
+  'Thomas à Kempis',
   'Thomas Aquinas',
 ] as const
 
@@ -67,6 +68,35 @@ describe('author orientation copy', () => {
 
   it('uses the written note when one exists', () => {
     expect(authorSummary(author())).toBe(AUTHOR_NOTES['John Henry Newman'])
+  })
+})
+
+describe('author meta description', () => {
+  it('states the counts once, not once per sentence', () => {
+    // The fallback summary already carries the counts; the page appended them
+    // again, so Thomas à Kempis read "…1 work and 115 readable sections here.
+    // 1 work, 115 readable sections, with edition and source named…".
+    const description = authorDescription(
+      author({ author: 'A New Author', authorSlug: 'a-new-author', eras: ['medieval'], works: 1, sections: 115 }),
+    )
+    expect(description.match(/1 work/g)?.length).toBe(1)
+    expect(description.match(/115 readable sections/g)?.length).toBe(1)
+  })
+
+  it('fits the length Google renders, for both a noted and an un-noted author', () => {
+    for (const input of [
+      author(),
+      author({ author: 'A New Author', authorSlug: 'a-new-author', eras: ['medieval'], works: 1, sections: 115 }),
+    ]) {
+      const description = authorDescription(input)
+      expect(description.length, input.author).toBeLessThanOrEqual(165)
+      expect(description.endsWith('.'), input.author).toBe(true)
+    }
+  })
+
+  it('counts the works and sections it can see', () => {
+    const description = authorDescription(author({ works: 6, sections: 88 }))
+    expect(description).toContain('6 works, 88 readable sections')
   })
 })
 

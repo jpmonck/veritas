@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { AuthorWorkList } from '@/components/library/author-work-list'
 import { SameShelfAuthors } from '@/components/library/same-shelf-authors'
 import { authorsFromWorks } from '@/lib/library/catalog'
-import { authorSummary } from '@/lib/library/authors'
+import { authorDescription, authorSummary } from '@/lib/library/authors'
 import { ERA_LABELS } from '@/lib/library/eras'
 import { authorPath, eraPath, LIBRARY_PATH } from '@/lib/library/paths'
 import { pageMetadata } from '@/lib/seo'
@@ -32,12 +32,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }
   }
 
-  const summary = authorSummary(author)
   return pageMetadata({
     title: `${author.author} — Historical Theology`,
-    description: `${summary} ${author.works} ${
-      author.works === 1 ? 'work' : 'works'
-    }, ${author.sections.toLocaleString()} readable sections, with edition and source named on every page, and the translator where the edition states one.`,
+    description: authorDescription(author),
     path: authorPath(author.authorSlug),
     type: 'website',
   })

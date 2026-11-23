@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 
 import { pageMetadata } from '@/lib/seo'
 import { OriginalLanguageText } from '@/components/original-language'
-import { workTitle } from '@/lib/historical/metadata'
+import { workDescription, workTitle } from '@/lib/historical/metadata'
 import { authorCrumb, breadcrumbJsonLd, libraryCrumbs, workCrumb, workJsonLd } from '@/lib/seo/library'
 import { eraLabel } from '@/lib/library/eras'
 import { authorPath, eraPath, LIBRARY_PATH, sectionPath, workPath } from '@/lib/library/paths'
@@ -36,10 +36,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const shape = index.hasArticles
     ? `${parts} parts, ${questions.toLocaleString()} questions and ${index.articleSections.toLocaleString()} articles`
     : `${index.totalSections.toLocaleString()} sections`
-  const dates = index.work.authorDates ? ` (${index.work.authorDates})` : ''
-  const description =
-    `Read ${index.work.title} by ${index.work.author}${dates}, ${eraLabel(index.work.era)}: ` +
-    `${shape}, with the edition and source named, and the translator where the edition states one.`
+  const description = workDescription({
+    title: index.work.title,
+    author: index.work.author,
+    authorDates: index.work.authorDates,
+    era: index.work.era,
+    shape,
+  })
   return pageMetadata({
     title: workTitle(index.work),
     description,

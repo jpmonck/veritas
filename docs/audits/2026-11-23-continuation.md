@@ -700,3 +700,133 @@ is that none of these defects is visible on screen.
 | Sitemap | 25,269 `<loc>`, unchanged — no route or row added |
 | Database | untouched — no SQL, no migration |
 | Live measurement | Chrome 375/320/768/1280 against the dev server; screenshots not required, geometry recorded above |
+
+## F. Phase F — search discoverability
+
+### F.1 What the sitemap advertises, decomposed
+
+`/sitemap.xml` from the dev server, split by the route that produced each
+`<loc>` (every path counted once; the sets are disjoint by construction):
+
+| Group | Count | Derivation |
+| --- | ---: | --- |
+| Lexicon entry pages | 14,362 | 5,599 Greek + 8,723 Hebrew/Aramaic + 40 Latin (`lexiconPaths`) |
+| Lexicon hubs and analysis | 5 | `/lexicon`, `/lexicon/greek`, `/lexicon/hebrew`, `/lexicon/latin`, `/lexicon/analysis` |
+| Lexicon browse windows | 40 | `lexiconBrowsePaths` — three hubs × 500-number windows |
+| Library authors and works | 60 | 20 authors + 40 works (`libraryRoutesForPairs`) |
+| Library units | 6,467 | book/chapter/article pages (`librarySectionRoutesForRows`) |
+| Everything else | 4,335 | education 3,102, `/read` 1,189, docs 17, research guides 5, explore 5, blog 2, misc 15 |
+| **Total** | **25,269** | all unique — 25,269 `<loc>`, 25,269 distinct paths, 0 duplicates |
+
+### F.2 Reconciliation against the database
+
+The two numbers that could drift are the unit count and the entry count. Both
+were read from the corpus and compared, not assumed:
+
+- **Units.** SQL over `historical_texts` (`import_key` set, `prose_length`
+  null or positive, grouped by work, `distinct (author, work, book, chapter,
+  section)` for works with a chapter or article) returns **6,467**. The sitemap
+  emits **6,467**. Works = 40, authors = 20, so scholar URLs = 6,527 and the
+  sitemap emits 60 author/work + 6,467 units.
+- **Entries.** `greek_words` 5,599 + `hebrew_words` 8,723 + curated Latin 40 =
+  **14,362**, the same figure as the AGENTS.md census and the sitemap.
+- **Every expanded work advertises every unit it holds:** Institutes **84**,
+  Imitation of Christ **115**, On the Incarnation **10**, City of God **683**,
+  Confessions **288**, Summa Theologica **3,738** — each equal to its stored
+  readable row count.
+- Rows excluded from URLs are the documented ones: **16** stored appendix rows
+  (`prose_length = 0`) out of 6,643. Every stored row carries an `import_key`
+  (0 nulls — the pre-provenance duplicates were removed in an earlier pass), so
+  nothing else is filtered.
+
+So `<loc>` = (14,362 entry pages) + (4,380 hub/window/base surfaces) +
+(60 author/work) + (6,467 units) = 25,269, with no row advertised twice.
+
+### F.3 Titles, descriptions, breadcrumbs and JSON-LD
+
+**Titles.** Sampled 20 units across the four newest and largest works. Every
+one leads with the source's printed heading when the heading fits, and with the
+locator when it does not:
+
+```
+Chapter 1 — Institutes of the Christian Religion, Book III — John Calvin | Veritas
+Of the good, peaceable man — The Imitation of Christ, Book II, Chapter 3 — Thomas à Kempis
+The Death of Christ — On the Incarnation, Book I, Chapter 4 — Athanasius | Veritas
+Whether the existence of God is self-evident? — Summa Theologica, Part I, Q. 2, Art. 3 — Thomas Aquinas
+```
+
+`| Veritas` is appended only inside the 90-character budget the module
+documents (and `tests/historical/metadata.test.ts` pins); the four titles above
+without it are 90–113 characters, where adding the suffix would push the title
+into the truncation Google applies anyway. That is deliberate, recorded, and
+not a missing suffix.
+
+**Breadcrumbs now nest through the book.** `sectionCrumbs` omitted the Book
+level for every book/chapter work. It is restored where — and only where — the
+book has a page: a Book crumb is published when the caller supplies the book's
+rows and one of them is the opening row (`chapter_number = 0`), because
+`/book/0` is the only address that level has. Measured:
+
+- Calvin, *Institutes* Book III, ch. 1 → `Home / Library / John Calvin /
+  Institutes of the Christian Religion / Book III (/3/0) / <printed heading>`.
+  Both the visible trail and the `BreadcrumbList` carry the six items, and
+  `/3/0` answers 200.
+- Thomas à Kempis, *Imitation* Book II, ch. 3 → no Book crumb: `/2/0` returns
+  **404** (Benham prints no opening for Books II–IV), so a crumb there would
+  advertise a page that does not exist. **18 of the 36 structured works** have
+  at least one book without an opening row; the crumb is decided per book, from
+  the rows the page already holds.
+- Summa article → `Home / Library / Thomas Aquinas / Summa Theologica / Part I
+  (/1/0) / Question 1 (/1/1) / <heading> (/1/1/1)`, seven items.
+
+**`sectionJsonLd`'s `url` is the page's own URL at every level.** On
+`/summa-theologica/1/1/1` the `Chapter` node's `url` is `/1/1/1`, its Question
+parent's `/1/1`, its Part parent's `/1/0`, its Book parent's the work page, and
+the `Person`'s the author page. `name` and `headline` are the page's own
+`<title>`; `alternativeHeadline` keeps the printed heading verbatim.
+
+**Two description defects found and fixed.**
+
+1. *Author pages repeated their own counts.* `authorSummary`'s fallback already
+   states "1 work and 115 readable sections"; the page appended the counts
+   again, so Thomas à Kempis read "…115 readable sections here. 1 work, 115
+   readable sections, with edition and source named…". The description is now
+   built by `authorDescription` (`lib/library/authors.ts`): counts stated once,
+   closing clauses dropped whole inside 165 characters. Measured after the fix:
+   à Kempis 150 chars, Augustine 123, Newman 131 — all previously 199–201.
+2. *Work descriptions overran the budget.* `[author]/[work]` built a 174–182
+   character sentence. It now goes through `workDescription`
+   (`lib/historical/metadata.ts`) with the same clause ladder: translator
+   clause out, then provenance clause, never a cut. Measured: Institutes 133,
+   Imitation 125, Summa 143, On the Incarnation 165.
+
+**One author note added.** Thomas à Kempis had no entry in `AUTHOR_NOTES`, so
+his page fell back to the shelf sentence. He now has a note stating only what
+the record supports — a fifteenth-century Augustinian canon, traditionally
+credited with *The Imitation of Christ*, authorship disputed — and
+`tests/library/author-pages.test.ts` moves from 19 to 20 measured authors, the
+corpus's actual count.
+
+### F.4 The live crawl
+
+**70 advertised URLs crawled against the running app, every one 200**, weighted
+to the newest works (20 Institutes, 14 Imitation, 10 On the Incarnation, 8 City
+of God, 6 Summa, plus the work and author pages, `/explore`, the lexicon hubs,
+`/lexicon/analysis`, two entries and a browse window). Total 64 s, zero
+non-200. Per-URL status lines are in `/tmp/crawl-results.txt` at run time.
+
+**Six of them were also fetched from production** (`https://www.veritasapp.au`,
+the host the sitemap names) before this phase's changes deployed: Institutes
+work page and `/3/1`, Imitation `/2/3`, On the Incarnation `/1/4`, City of God
+`/22/30`, `/lexicon/h8674` — **6/6 returned 200**.
+
+### F.5 Verification
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npx vitest run` | **247 files / 3,727 tests** green |
+| Sitemap | 25,269 `<loc>`, all unique; equal to 14,362 entries + 4,380 base + 60 author/work + 6,467 units |
+| Crawl | 70/70 dev URLs 200; 6/6 production URLs 200 |
+| Database | read-only — no SQL write, no migration |
+| AGENTS.md census | still true (entry pages, sitemap total, unit count unchanged); the author total in the test docstring corrected 19 → 20 |

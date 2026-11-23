@@ -8,6 +8,7 @@ import {
   sectionMetadata,
   sectionStructuredData,
   sectionTitle,
+  workDescription,
   workTitle,
   type SectionIdentity,
 } from '@/lib/historical/metadata'
@@ -375,13 +376,61 @@ describe('section breadcrumbs', () => {
     ])
   })
 
-  it('leaves a chaptered work at author → work → chapter, as before', () => {
+  it('leaves a chaptered work at author → work → chapter when its book prints no opening', () => {
     expect(sectionCrumbs(irenaeus).map((crumb) => crumb.name)).toEqual([
       'Home',
       'Library',
       'Irenaeus of Lyons',
       'Against Heresies',
       'Chapter I.--Absurd ideas of the disciples of Valentinus as to the origin, name, order, and conjugal productions of their fancied Æons, with the passages of Scripture which they adapt to their opinions.',
+    ])
+  })
+
+  it('names the book between the work and the chapter when its opening row exists', () => {
+    const withOpening = {
+      ...irenaeus,
+      bookSections: [
+        { chapterNumber: 0 },
+        { chapterNumber: 1 },
+        { chapterNumber: 2 },
+      ],
+    }
+    const crumbs = sectionCrumbs(withOpening)
+    expect(crumbs.map((crumb) => crumb.name)).toEqual([
+      'Home',
+      'Library',
+      'Irenaeus of Lyons',
+      'Against Heresies',
+      'Book I',
+      'Chapter I.--Absurd ideas of the disciples of Valentinus as to the origin, name, order, and conjugal productions of their fancied Æons, with the passages of Scripture which they adapt to their opinions.',
+    ])
+    // The Book crumb must be the book opening's own address, which is the only
+    // page that level has; a different path would be a crumb no reader can click.
+    expect(crumbs[4].path).toBe('/scholar/historical-texts/irenaeus-of-lyons/against-heresies/1/0')
+  })
+
+  it('omits the book crumb for a book with no opening row (Imitation of Christ, Book II)', () => {
+    const imitation = {
+      ...irenaeus,
+      work: {
+        title: 'The Imitation of Christ',
+        author: 'Thomas à Kempis',
+        authorSlug: 'thomas-a-kempis',
+        workSlug: 'the-imitation-of-christ',
+        era: 'medieval',
+      },
+      bookNumber: 2,
+      chapterNumber: 3,
+      heading: 'CHAPTER III Of the good, peaceable man',
+      // Book II begins at chapter 1 in Benham's translation: `/2/0` 404s.
+      bookSections: [{ chapterNumber: 1 }, { chapterNumber: 2 }, { chapterNumber: 3 }],
+    }
+    expect(sectionCrumbs(imitation).map((crumb) => crumb.name)).toEqual([
+      'Home',
+      'Library',
+      'Thomas à Kempis',
+      'The Imitation of Christ',
+      'CHAPTER III Of the good, peaceable man',
     ])
   })
 })
@@ -423,6 +472,44 @@ describe('work titles', () => {
         era: 'medieval',
       }),
     ).toBe('Summa Theologica — Thomas Aquinas | Veritas')
+  })
+})
+
+describe('work descriptions', () => {
+  const institutes = {
+    title: 'Institutes of the Christian Religion',
+    author: 'John Calvin',
+    authorDates: '1509-1564 AD',
+    era: 'reformation',
+    shape: '84 sections',
+  }
+
+  it('leads with the work, author, dates, era and real shape', () => {
+    const description = workDescription(institutes)
+    expect(description.startsWith('Read Institutes of the Christian Religion by John Calvin (1509-1564 AD), Reformation: 84 sections')).toBe(true)
+    expect(description.endsWith('.')).toBe(true)
+  })
+
+  it('drops its closing clauses whole rather than cutting the sentence', () => {
+    const description = workDescription(institutes)
+    expect(description.length).toBeLessThanOrEqual(165)
+    expect(description).not.toContain('…')
+    // The dropped clause is the translator one; what remains is still a
+    // complete statement about the page.
+    expect(description).toContain('with the edition and source named')
+    expect(description).not.toContain('translator where the edition states one')
+  })
+
+  it('keeps the translator clause when the whole sentence fits', () => {
+    const short = workDescription({
+      title: 'Proslogion',
+      author: 'Anselm of Canterbury',
+      authorDates: '1033-1109 AD',
+      era: 'medieval',
+      shape: '2 sections',
+    })
+    expect(short).toContain('translator where the edition states one')
+    expect(short.length).toBeLessThanOrEqual(165)
   })
 })
 

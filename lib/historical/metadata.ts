@@ -52,6 +52,16 @@ export interface SectionIdentity {
   isSectioned: boolean
   /** The row's 1-based position in the work. */
   position: number
+  /**
+   * The rows of this section's book, when the caller already holds them.
+   *
+   * Used for one decision only: whether a `Book` crumb can be published. The
+   * book's own address is `/book/0`, i.e. its opening row, and an edition that
+   * prints no opening (Benham's *Imitation of Christ*, Books II–IV, begin at
+   * chapter 1) has no such page — a crumb pointing there would be a 404 the
+   * breadcrumb itself advertised.
+   */
+  bookSections?: ReadonlyArray<{ chapterNumber: number }>
 }
 
 const ROMAN: ReadonlyArray<readonly [number, string]> = [
@@ -156,6 +166,29 @@ export function workTitle(work: SectionIdentity['work']): string {
 }
 
 /**
+ * The work page's meta description.
+ *
+ * The same rule the section description follows: the lead is one complete
+ * sentence about the page, and the closing clauses are dropped whole (never
+ * cut mid-word) when the sentence outgrows what a result renders. The
+ * translator clause goes first, then the provenance clause, then nothing.
+ */
+export function workDescription(input: {
+  title: string
+  author: string
+  authorDates?: string | null
+  era: string
+  shape: string
+}): string {
+  const dates = input.authorDates ? ` (${input.authorDates})` : ''
+  const lead = `Read ${input.title} by ${input.author}${dates}, ${eraLabel(input.era)}: ${input.shape}`
+  const full = `${lead}, with the edition and source named, and the translator where the edition states one.`
+  if (full.length <= MAX_DESCRIPTION_CHARS) return full
+  const named = `${lead}, with the edition and source named.`
+  return named.length <= MAX_DESCRIPTION_CHARS ? named : `${lead}.`
+}
+
+/**
  * The heading a title may use.
  *
  * Only a row that sits *under* an ordinal has a printed heading: a chapter, a
@@ -220,6 +253,13 @@ function positionSuffix(input: SectionIdentity, withHeading: boolean): string {
   }
   if (withHeading) return `, Book ${roman(bookNumber)}, Chapter ${chapterNumber}`
   return `, Book ${roman(bookNumber)}`
+}
+
+/** True when the book this section belongs to has its own opening row. */
+function bookHasOpeningPage(input: SectionIdentity): boolean {
+  const sections = input.bookSections
+  if (!sections || sections.length === 0) return false
+  return sections.some((section) => section.chapterNumber === 0)
 }
 
 /**
@@ -311,6 +351,11 @@ export function sectionMetadata(input: SectionIdentity): Metadata {
  * Question, Article. The trail names each one, and every crumb is a URL the
  * reader can click (the part opening is `/book/0`, the question `/book/chapter`),
  * so the structured data cannot claim a path the page does not offer.
+ *
+ * A book/chapter work gets a Book crumb only when its book prints an opening
+ * row, because `/book/0` is the only address that level has. The caller
+ * supplies the book's rows (`bookSections`) when it has them; without them the
+ * trail stays Author → Work → Chapter, which is still a complete click path.
  */
 export function sectionCrumbs(input: SectionIdentity): Crumb[] {
   const { work, bookNumber, chapterNumber, sectionNumber } = input
@@ -329,6 +374,14 @@ export function sectionCrumbs(input: SectionIdentity): Crumb[] {
     if (sectionNumber > 0) {
       trail.push({ name: `Question ${chapterNumber}`, path: path(0) })
     }
+  } else if (input.isSectioned && chapterNumber > 0 && bookHasOpeningPage(input)) {
+    // A book/chapter work whose book prints an opening row has a real
+    // Book page to point at, so the trail names it: Chapter → Book → Work →
+    // Author, each step a URL the reader can click.
+    trail.push({
+      name: `Book ${roman(bookNumber)}`,
+      path: sectionPath(work.authorSlug, work.workSlug, bookNumber, 0),
+    })
   }
 
   trail.push({ name: input.heading, path: path() })

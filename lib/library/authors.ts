@@ -52,6 +52,8 @@ export const AUTHOR_NOTES: Readonly<Record<string, string>> = {
     'A sixteenth-century reformer of Wittenberg, read here in his Commentary on Galatians and Table Talk.',
   Mathetes:
     'The second-century author of the Epistle to Diognetus; “Mathetes” means “disciple” and is the work’s author label rather than a personal name.',
+  'Thomas à Kempis':
+    'A fifteenth-century Augustinian canon, traditionally credited with The Imitation of Christ; its authorship is disputed.',
   'Thomas Aquinas':
     'A thirteenth-century Dominican theologian, read here in the Summa Theologica and the Summa Contra Gentiles.',
 }
@@ -72,4 +74,36 @@ export function authorSummary(author: LibraryAuthor): string {
   return `An author on the ${shelf} shelf, with ${works} and ${author.sections.toLocaleString()} readable ${
     author.sections === 1 ? 'section' : 'sections'
   } here.`
+}
+
+/** The longest meta description Google renders before it cuts the tail. */
+const MAX_DESCRIPTION_CHARS = 165
+
+/**
+ * The author page's meta description.
+ *
+ * `authorSummary` is the page's own visible sentence, and for an author the
+ * note map has never seen it already states the work and section counts. The
+ * page used to append the counts again unconditionally, so Thomas à Kempis
+ * read "…with 1 work and 115 readable sections here. 1 work, 115 readable
+ * sections, with edition and source named…". The counts are stated once here:
+ * in the fallback sentence when there is no note, and as their own clause when
+ * there is one. The closing clause is dropped whole rather than cut.
+ */
+export function authorDescription(author: LibraryAuthor): string {
+  const known = authorNote(author.author)
+  if (!known) {
+    const base = authorSummary(author)
+    const full = `${base} Every page names its edition and source, and its translator where the edition states one.`
+    return full.length <= MAX_DESCRIPTION_CHARS ? full : base
+  }
+  const counts = `${author.works} ${author.works === 1 ? 'work' : 'works'}, ${author.sections.toLocaleString()} readable ${
+    author.sections === 1 ? 'section' : 'sections'
+  }`
+  const full = `${known} ${counts}, with the edition and source named on every page, and the translator where the edition states one.`
+  if (full.length <= MAX_DESCRIPTION_CHARS) return full
+  const counted = `${known} ${counts}.`
+  // The closing clause goes first; the counts go next; the note itself is the
+  // sentence that describes the person and is never cut.
+  return counted.length <= MAX_DESCRIPTION_CHARS ? counted : known
 }
