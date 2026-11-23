@@ -58,6 +58,8 @@ export type SectionExtractorId =
   | 'augustine-enchiridion'
   | 'luther-galatians-ccel'
   | 'calvin-romans'
+  | 'calvin-institutes'
+  | 'calvin-institutes-vol2'
 
 export interface SourceCandidate {
   kind: SourceKind

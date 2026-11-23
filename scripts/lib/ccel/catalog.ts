@@ -409,12 +409,42 @@ const SEEDS: WorkSeed[] = [
     title: 'Institutes of the Christian Religion',
     abbreviation: 'Inst.',
     minExpectedChars: 300_000,
+    // The sixth American edition of John Allen's translation was printed in two
+    // volumes, and Gutenberg has each as its own ebook. They are the same catalog
+    // work: Volume I prints Books I-III (chapter 13 of Book III is where the
+    // volume ends), Volume II resumes Book III at chapter XIV and carries all of
+    // Book IV. Neither reprints the other, so `combineSources` assembles the one
+    // work and fails the whole import if either volume cannot be read.
+    combineSources: true,
     sources: [
-      gutenberg(45001, undefined, 'John Allen'),
+      gutenbergSectioned(
+        45001,
+        '45001-0.txt',
+        'calvin-institutes',
+        'Project Gutenberg eBook #45001 (John Allen translation, Volume I)',
+        'John Allen',
+      ),
+      gutenbergSectioned(
+        64392,
+        '64392-0.txt',
+        'calvin-institutes-vol2',
+        'Project Gutenberg eBook #64392 (John Allen translation, Volume II)',
+        'John Allen',
+      ),
+      gutenberg(
+        45001,
+        'Superseded by the sectioned Volume I source above; the flat ebook path has no book/chapter rows',
+      ),
       // Work info: https://www.ccel.org/ccel/calvin/institutes
-      // The declared plain-text download is the whole Beveridge translation
-      // (4,618,322 chars), not a section.
-      ccelText('calvin/institutes', 'https://www.ccel.org/ccel/c/calvin/institutes/cache/institutes.txt', undefined, 'Henry Beveridge'),
+      // The declared plain-text download is Beveridge's translation of the whole
+      // work (4,618,322 chars). It is a different translation from the stored
+      // Allen rows, so it cannot be mixed into this work.
+      ccelText(
+        'calvin/institutes',
+        'https://www.ccel.org/ccel/c/calvin/institutes/cache/institutes.txt',
+        'Beveridge translation of the whole work; the stored rows are the two Allen volumes (#45001, #64392) and a second translation cannot share one work without re-keying every row',
+        'Henry Beveridge',
+      ),
     ],
   },
   {

@@ -2143,3 +2143,300 @@ describe('section extractors: Calvin, Commentary on Romans (2026-11-23)', () => 
     expect(rows.some((row) => row.source_locator?.includes('chunk:'))).toBe(false)
   })
 })
+
+// --- Calvin, Institutes of the Christian Religion (Allen, 2 vols; 2026-11-23)
+//
+// The sixth American edition of Allen's translation was printed in two
+// volumes. Volume I (#45001) prints Books I-III with `Chapter N. Title`
+// headings and stops at Book III chapter XIII; Volume II (#64392) resumes
+// Book III at chapter XIV, then prints Book IV with its title and argument.
+// The fixture mirrors both, including the contents list Volume I prints before
+// its first BOOK heading and the apparatus each volume puts after its last
+// chapter (Volume I `FOOTNOTES`, Volume II two indexes).
+
+const INSTITUTES_VOL1_CHAPTER_COUNTS = [18, 17, 13]
+const INSTITUTES_VOL1_BOOK_TITLES = [
+  'BOOK I. ON THE KNOWLEDGE OF GOD THE CREATOR.',
+  'BOOK II. ON THE KNOWLEDGE OF GOD THE REDEEMER IN CHRIST, WHICH WAS\nREVEALED FIRST TO THE FATHERS UNDER THE LAW.',
+  'BOOK III. ON THE MANNER OF RECEIVING THE GRACE OF CHRIST, THE BENEFITS\nWHICH WE DERIVE FROM IT.',
+]
+
+function institutesVolumeOne(): string {
+  const out: string[] = [
+    'INSTITUTES OF THE CHRISTIAN RELIGION.',
+    '',
+    'BY',
+    '',
+    'JOHN CALVIN.',
+    '',
+    'TRANSLATED FROM THE ORIGINAL LATIN, AND COLLATED WITH THE AUTHOR’S LAST',
+    'EDITION IN FRENCH,',
+    '',
+    'BY JOHN ALLEN.',
+    '',
+    'SIXTH AMERICAN EDITION, REVISED AND CORRECTED.',
+    '',
+    'VOL. I.',
+    '',
+    'CONTENTS',
+  ]
+  for (let b = 0; b < 3; b++) {
+    out.push(`Book ${['I', 'II', 'III'][b]}. A contents heading that is not a body heading.`, '')
+    for (let c = 1; c <= INSTITUTES_VOL1_CHAPTER_COUNTS[b]; c++) {
+      out.push(`   Chapter ${romansUpTo(c)[c - 1]}. A contents line that must not become a row.`)
+    }
+  }
+  for (let b = 0; b < 3; b++) {
+    out.push('', INSTITUTES_VOL1_BOOK_TITLES[b], '', 'Argument.', '', `Argument for book ${b + 1}.`, '')
+    for (let c = 1; c <= INSTITUTES_VOL1_CHAPTER_COUNTS[b]; c++) {
+      out.push(
+        `Chapter ${romansUpTo(c)[c - 1]}. Title of book ${b + 1} chapter ${c}.`,
+        '',
+        `Body of book ${b + 1} chapter ${c}. ` + BODY,
+        '',
+      )
+    }
+  }
+  out.push('FOOTNOTES', '', '   1 An endnote that is apparatus, not prose.', '')
+  return out.join('\n')
+}
+
+function institutesVolumeOneSourceRegion(): string {
+  const lines = institutesVolumeOne().split('\n')
+  return lines.slice(0, lines.indexOf('FOOTNOTES')).join('\n')
+}
+
+const INSTITUTES_VOL2_CHAPTER_COUNTS = [12, 20]
+const INSTITUTES_VOL2_FIRST_CHAPTERS = [14, 1]
+
+function institutesVolumeTwo(): string {
+  const out: string[] = [
+    'Institutes of the Christian Religion',
+    '',
+    'INSTITUTES OF THE CHRISTIAN RELIGION.',
+    '',
+    'BY',
+    '',
+    'JOHN CALVIN.',
+    '',
+    'TRANSLATED BY JOHN ALLEN.',
+    '',
+    'VOL. II.',
+    '',
+    'BOOK III.',
+    '',
+  ]
+  const books: Array<[string, number, string | null]> = [
+    ['BOOK III.', 0, null],
+    ['BOOK IV.\nON THE EXTERNAL MEANS OR AIDS BY WHICH GOD CALLS US INTO COMMUNION\nWITH CHRIST.', 1, 'Argument for book 4.'],
+  ]
+  for (const [heading, index, argument] of books) {
+    if (index > 0) out.push('', heading, '')
+    if (argument) out.push('ARGUMENT.', '', argument, '')
+    for (let c = 0; c < INSTITUTES_VOL2_CHAPTER_COUNTS[index]; c++) {
+      const chapter = INSTITUTES_VOL2_FIRST_CHAPTERS[index] + c
+      out.push(
+        `CHAPTER ${romansUpTo(chapter)[chapter - 1]}.`,
+        `TITLE OF CHAPTER ${chapter}.`,
+        '',
+        `Body of book ${index + 3} chapter ${chapter}. ` + BODY,
+        '',
+      )
+    }
+  }
+  out.push('INDEX OF THE PRINCIPAL MATTERS.', '', 'An index entry.', '', "SCRIPTURE INDEX TO CALVIN'S INSTITUTES.", '')
+  return out.join('\n')
+}
+
+function institutesVolumeTwoSourceRegion(): string {
+  const lines = institutesVolumeTwo().split('\n')
+  return lines.slice(0, lines.indexOf('INDEX OF THE PRINCIPAL MATTERS.')).join('\n')
+}
+
+describe('section extractors: Institutes, Allen Volume I (2026-11-23)', () => {
+  it('splits the three printed books into 48 printed chapters', () => {
+    const extracted = extractSections('calvin-institutes', institutesVolumeOne())
+    expect(extracted.sliceTitle).toBe('Institutes of the Christian Religion')
+    expect(extracted.authorEvidence).toBe('John Calvin')
+    expect(extracted.sections).toHaveLength(3 + 48)
+    expect(
+      [1, 2, 3].map(
+        (book) => extracted.sections.filter((section) => section.bookNumber === book && section.chapterNumber > 0).length,
+      ),
+    ).toEqual(INSTITUTES_VOL1_CHAPTER_COUNTS)
+    expect(
+      extracted.sections.filter((section) => section.chapterNumber === 0).map((section) => section.bookNumber),
+    ).toEqual([1, 2, 3])
+  })
+
+  it('keeps the front matter and the printed contents in the Book I opening', () => {
+    const first = extractSections('calvin-institutes', institutesVolumeOne()).sections[0]
+    expect(first).toMatchObject({ bookNumber: 1, chapterNumber: 0 })
+    expect(first.heading).toBe('BOOK I. ON THE KNOWLEDGE OF GOD THE CREATOR.')
+    expect(first.text.startsWith('INSTITUTES OF THE CHRISTIAN RELIGION.')).toBe(true)
+    expect(first.text).toContain('A contents line that must not become a row.')
+    expect(first.text).toContain('Argument for book 1.')
+  })
+
+  it('addresses the volume’s last printed chapter and joins a wrapped book heading', () => {
+    const extracted = extractSections('calvin-institutes', institutesVolumeOne())
+    const last = extracted.sections.find((section) => section.bookNumber === 3 && section.chapterNumber === 13)
+    expect(last?.heading).toBe('Chapter XIII. Title of book 3 chapter 13.')
+    expect(last?.structure).toBe('book:3 chapter:13')
+    expect(last?.text).not.toContain('FOOTNOTES')
+    const bookTwo = extracted.sections.find((section) => section.bookNumber === 2 && section.chapterNumber === 0)
+    expect(bookTwo?.heading).toBe(
+      'BOOK II. ON THE KNOWLEDGE OF GOD THE REDEEMER IN CHRIST, WHICH WAS REVEALED FIRST TO THE FATHERS UNDER THE LAW.',
+    )
+  })
+
+  it('loses no stored text: the rows are the source region before FOOTNOTES', () => {
+    const extracted = extractSections('calvin-institutes', institutesVolumeOne())
+    const stored = extracted.sections
+      .map((section) => (section.heading ? `${section.heading}\n\n${section.text}` : section.text))
+      .join('\n\n')
+    const packed = (value: string) => value.replace(/\s+/g, '')
+    expect(packed(stored).length).toBe(packed(institutesVolumeOneSourceRegion()).length)
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    expect(census(packed(stored))).toEqual(census(packed(institutesVolumeOneSourceRegion())))
+    expect(stored).not.toContain('An endnote that is apparatus')
+  })
+
+  it('fails closed on a missing book, a missing chapter, a skipped numeral or a missing end marker', () => {
+    const volume = institutesVolumeOne()
+    expect(() => extractSections('calvin-institutes', volume.replace('BOOK III. ', 'BOOK THREE. '))).toThrow(
+      /expected 3 printed books \(Volume I\), found 2/,
+    )
+    expect(() =>
+      extractSections('calvin-institutes', volume.replace('Chapter XIII. Title of book 3 chapter 13.\n', '')),
+    ).toThrow(/book 3 has 12 chapter headings, expected 13/)
+    expect(() =>
+      extractSections(
+        'calvin-institutes',
+        volume.replace('Chapter II. Title of book 2 chapter 2.', 'Chapter III. Title of book 2 chapter 2.'),
+      ),
+    ).toThrow(/not consecutive/)
+    expect(() => extractSections('calvin-institutes', volume.replace('FOOTNOTES', 'NOTES'))).toThrow(/FOOTNOTES/)
+  })
+})
+
+describe('section extractors: Institutes, Allen Volume II (2026-11-23)', () => {
+  it('continues Book III at chapter XIV and prints Book IV with its own opening', () => {
+    const extracted = extractSections('calvin-institutes-vol2', institutesVolumeTwo())
+    expect(extracted.sections).toHaveLength(1 + 12 + 20)
+    expect(
+      extracted.sections
+        .filter((section) => section.bookNumber === 3)
+        .map((section) => section.chapterNumber),
+    ).toEqual(Array.from({ length: 12 }, (_, index) => index + 14))
+    const bookFour = extracted.sections.find((section) => section.bookNumber === 4 && section.chapterNumber === 0)
+    expect(bookFour?.text).toBe('ARGUMENT.\n\nArgument for book 4.')
+    expect(extracted.sections.find((section) => section.bookNumber === 4 && section.chapterNumber === 20)?.heading).toBe(
+      'CHAPTER XX. TITLE OF CHAPTER 20.',
+    )
+  })
+
+  it('gives a bare continuation BOOK heading no empty row: chapter XIV claims it', () => {
+    const extracted = extractSections('calvin-institutes-vol2', institutesVolumeTwo())
+    expect(extracted.sections.some((section) => section.bookNumber === 3 && section.chapterNumber === 0)).toBe(false)
+    const chapter = extracted.sections[0]
+    expect(chapter).toMatchObject({ bookNumber: 3, chapterNumber: 14 })
+    expect(chapter.heading).toBe('CHAPTER XIV. TITLE OF CHAPTER 14.')
+    expect(chapter.text.startsWith('Institutes of the Christian Religion')).toBe(true)
+    expect(chapter.text).toContain('VOL. II.')
+    expect(chapter.text).toContain('BOOK III.')
+  })
+
+  it('loses no stored text: the rows are the source region before the index', () => {
+    const extracted = extractSections('calvin-institutes-vol2', institutesVolumeTwo())
+    const stored = extracted.sections
+      .map((section) => (section.heading ? `${section.heading}\n\n${section.text}` : section.text))
+      .join('\n\n')
+    const packed = (value: string) => value.replace(/\s+/g, '')
+    expect(packed(stored).length).toBe(packed(institutesVolumeTwoSourceRegion()).length)
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    expect(census(packed(stored))).toEqual(census(packed(institutesVolumeTwoSourceRegion())))
+    expect(stored).not.toContain('An index entry.')
+  })
+
+  it('fails closed on a missing book, a missing chapter, a restart or a missing end marker', () => {
+    const volume = institutesVolumeTwo()
+    expect(() => extractSections('calvin-institutes-vol2', volume.replace('BOOK IV.', 'BOOK FOUR.'))).toThrow(
+      /expected 2 printed books \(Volume II\), found 1/,
+    )
+    expect(() =>
+      extractSections('calvin-institutes-vol2', volume.replace('CHAPTER I.\nTITLE OF CHAPTER 1.\n', '')),
+    ).toThrow(/book 4 has 19 chapter headings, expected 20/)
+    expect(() =>
+      extractSections(
+        'calvin-institutes-vol2',
+        volume.replace('CHAPTER XXV.\nTITLE OF CHAPTER 25.', 'CHAPTER I.\nTITLE OF CHAPTER 25.'),
+      ),
+    ).toThrow(/not consecutive/)
+    expect(() =>
+      extractSections('calvin-institutes-vol2', volume.replace('INDEX OF THE PRINCIPAL MATTERS.', 'INDEX.')),
+    ).toThrow(/INDEX OF THE PRINCIPAL MATTERS/)
+  })
+
+  it('pairs with Volume I as one work of 4 books and 84 rows with disjoint keys', () => {
+    const first = extractSections('calvin-institutes', institutesVolumeOne())
+    const second = extractSections('calvin-institutes-vol2', institutesVolumeTwo())
+    const all = [...first.sections, ...second.sections]
+    expect(first.sliceTitle).toBe(second.sliceTitle)
+    expect(first.authorEvidence).toBe(second.authorEvidence)
+    expect(all).toHaveLength(4 + 80)
+    expect([
+      ...new Set(all.filter((section) => section.chapterNumber === 0).map((section) => section.bookNumber)),
+    ]).toEqual([1, 2, 3, 4])
+    expect([
+      ...new Set(all.filter((section) => section.chapterNumber > 0).map((section) => section.bookNumber)),
+    ]).toEqual([1, 2, 3, 4])
+    // Book III runs 1-25 across the volume boundary; it never restarts.
+    expect(
+      [
+        ...new Set(
+          all
+            .filter((section) => section.bookNumber === 3 && section.chapterNumber > 0)
+            .map((section) => section.chapterNumber),
+        ),
+      ],
+    ).toEqual(Array.from({ length: 25 }, (_, index) => index + 1))
+    const coordinates = all.map((section) => `${section.bookNumber}/${section.chapterNumber}/${section.sectionNumber}`)
+    expect(new Set(coordinates).size).toBe(coordinates.length)
+  })
+
+  it('builds 84 unique rows through the ordinary provenance path with no chunk locators', () => {
+    const catalogEntry = CCEL_CATALOG.find((entry) => entry.title === 'Institutes of the Christian Religion')
+    if (!catalogEntry) throw new Error('catalog has no Institutes of the Christian Religion')
+    const work: WorkDefinition = {
+      ...catalogEntry,
+      minExpectedChars: 100,
+      sources: catalogEntry.sources.filter((source) => source.sections),
+    }
+    expect(work.combineSources).toBe(true)
+    expect(work.sources).toHaveLength(2)
+    const gutenberg = (ebook: number, body: string) =>
+      `*** START OF THE PROJECT GUTENBERG EBOOK ${ebook} ***\n\n${body}\n\n*** END OF THE PROJECT GUTENBERG EBOOK ${ebook} ***\n`
+    const rows = work.sources.flatMap((source) => {
+      const body =
+        source.sections?.extractor === 'calvin-institutes'
+          ? gutenberg(45001, institutesVolumeOne())
+          : gutenberg(64392, institutesVolumeTwo())
+      return buildRows(work, parseVolume({ body, source, work, retrievedAt: '2026-11-23T00:00:00.000Z' }))
+    })
+    expect(rows).toHaveLength(84)
+    expect(new Set(rows.map((row) => row.import_key)).size).toBe(84)
+    expect(new Set(rows.map((row) => `${row.book_number}/${row.chapter_number}/${row.section_number}`)).size).toBe(84)
+    expect(rows.some((row) => row.source_locator?.includes('chunk:'))).toBe(false)
+    expect(rows.filter((row) => row.chapter_number === 0)).toHaveLength(4)
+    expect(new Set(rows.map((row) => row.source_edition)).size).toBe(2)
+  })
+})

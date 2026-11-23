@@ -307,7 +307,9 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
     { workTitle: 'Enchiridion', title: 'Handbook on Faith, Hope, and Love', creators: 'Saint Augustine' },
     { workTitle: 'Summa Theologica', title: 'Summa Theologica', creators: 'Thomas Aquinas, Saint (1225?-1274)' },
     { workTitle: 'Summa Contra Gentiles', title: 'Of God and His Creatures', creators: 'Aquinas, Thomas, Saint (1225?-1274)' },
-    { workTitle: 'Institutes of the Christian Religion', title: 'The Institutes of the Christian Religion', creators: 'Calvin, John (1509-1564); Beveridge, Henry' },
+    // Institutes is absent from this list on 2026-11-23: its CCEL download is
+    // Beveridge's translation, disabled because the stored rows are the two
+    // Allen volumes (#45001 / #64392). A second translation cannot share one work.
     { workTitle: 'Commentary on Romans', title: 'Commentary on Romans', creators: 'Calvin, John (1509-1564)' },
     { workTitle: 'Table Talk', title: 'Table Talk', creators: 'Luther, Martin (1483-1546); WILLIAM HAZLITT, Esq.' },
     { workTitle: 'Commentary on Galatians', title: "A Commentary on St. Paul's Epistle to the Galatians", creators: 'Luther, Martin (1483-1546)' },

@@ -167,8 +167,14 @@ stripped the offending text.
   40 Latin. Browse path: `/lexicon` → language hub → 500-number window
   (`/lexicon/hebrew/501` links H501–H1000) → entry. The 10,520 entries with
   zero inbound links before 2026-11-21 now all have a window parent; 0 orphans.
-- `https://www.veritasapp.au/sitemap.xml` serves **18,837** `<loc>` entries
-  (14,462 entries + 4,375 listing/chapter/static surfaces).
+- `https://www.veritasapp.au/sitemap.xml` serves **25,242** `<loc>` entries,
+  all unique (measured locally 2026-11-23 after Calvin's *Institutes* was
+  assembled from two Gutenberg volumes): 14,462 lexicon entry pages + 4,438
+  listing/chapter/static surfaces + 6,342 historical-work book/chapter/article
+  units. The 18,837 figure recorded on 2026-11-22 predates the historical
+  hierarchy; the count must stay equal to the base surfaces plus the live
+  `historical_texts` unit paths (`librarySectionRoutesForRows` derives them, so
+  a new structured work raises it by exactly its row count).
 
 ### Lexicon census (2026-11-14)
 

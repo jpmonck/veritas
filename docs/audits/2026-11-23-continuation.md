@@ -1,0 +1,214 @@
+# Continuation pass, 2026-11-23: phases A–F
+
+Date: 2026-11-23. Project `quxkresmbyfgfzaemadj` (`veritas`), production
+`https://www.veritasapp.au`. HEAD before the pass: `1ee2563` ("Clarify the
+reverted-row digest note"). Baseline: `npx tsc --noEmit` clean,
+`npx vitest run` **246 files / 3,681 tests** green, sitemap **25,158**
+`<loc>` locally (the 25,124 figure in `autonomous-14h.md` predates the
+Calvin's-Romans slicing at `4b37e47`).
+
+No LLM, translation, embedding or verifier-model call was made in this pass.
+No migration was applied. `POSTGRES_URL` was not retried (it answers `28P01`);
+every query below went through the Supabase MCP `execute_sql` against
+`quxkresmbyfgfzaemadj`.
+
+---
+
+# Phase A — Calvin's *Institutes* completed from two volumes
+
+## A.1 The gap
+
+`historical_texts` held John Allen's translation only as **Project Gutenberg
+#45001, Volume 1 of 2**: it prints `BOOK I`, `BOOK II`, `BOOK III` and 48 body
+`CHAPTER` headings (18 / 17 / 13), then stops mid-Book III at chapter XIII and
+moves to `FOOTNOTES`. The work has four books and 80 chapters, so a three-book
+hierarchy or a "complete work to III.xiii" hierarchy would both have been
+false. The deep-structure pass refused to slice it and recorded the reason
+(`docs/audits/2026-11-23-deep-structure-all-works.md`, line 273).
+
+This pass adds **Volume II** as a second, disjoint source of the same catalog
+work (the `combineSources` pattern used for City of God) and stores Books
+III.xiv–III.xxv and Book IV without rewriting a Volume I row.
+
+Result: **84 rows, 4 books, 80 printed chapters, 3,019,502 non-whitespace
+characters**, one slug, two source editions.
+
+## A.2 Source acquisition
+
+| Candidate | Result |
+| --- | --- |
+| Gutenberg **#45002** (guessed companion) | Fetch succeeded but the text is Frédéric Bastiat, *Harmonies of Political Economy*. Wrong work; discarded. |
+| Gutenberg search for the Allen Volume II | Found **eBook #64392, "Institutes of the Christian Religion (Vol. 2 of 2)"**. |
+| `https://www.gutenberg.org/...` | **HTTP 503** today (the block already recorded in the City of God audit). Not a parse result. |
+| `https://gutenberg.pglaf.org/6/4/3/9/64392/64392-0.txt` | **HTTP 200**, 2,114,843 bytes, 38,343 lines. Used. sha256 `c0bc17d36b19ae24f7d8f1c1a08651df0198b942f4f88f367f8669b7ed915497`. |
+| `scripts/tmp/sources/institutes_vol1.txt` (the stored source) | 1,925,120 bytes, 31,165 lines. sha256 `aedfd786fc341044222c2cf50b0506faa4496a0cebcdf01a760e8af0e90f68de`. |
+
+Volume II's own title page is the provenance check, and it prints exactly what
+`AGENTS.md`-style provenance needs:
+
+```
+INSTITUTES OF THE CHRISTIAN RELIGION.
+BY JOHN CALVIN.
+TRANSLATED FROM THE ORIGINAL LATIN, ... BY JOHN ALLEN.
+SIXTH AMERICAN EDITION, REVISED AND CORRECTED.
+IN TWO VOLUMES.
+VOL. II.
+PHILADELPHIA:
+PRESBYTERIAN BOARD OF PUBLICATION.
+```
+
+That is the same translation, the same edition, and the second of the two
+printed volumes, so the two ebooks are one work rather than two.
+
+## A.3 Measured structure
+
+`scripts/tmp/probe-institutes.ts` (re-runnable) measures both volumes against
+the raw source text after Gutenberg-wrapper stripping and whitespace
+normalisation:
+
+| | Volume I (#45001) | Volume II (#64392) |
+| --- | --- | --- |
+| Book headings | `BOOK I`, `BOOK II`, `BOOK III` | `BOOK III` (continuation), `BOOK IV` |
+| Chapters | 18 / 17 / 13 = 48 | 12 (XIV–XXV) + 20 (I–XX) = 32 |
+| Rows built | 51 (3 openings + 48 chapters) | 33 (1 opening + 32 chapters) |
+| Region non-whitespace chars | 1,497,407 | 1,522,095 |
+| Stored non-whitespace chars | 1,497,407 | 1,522,095 |
+| Lost characters | **0** | **0** |
+| Appendix guard trips | 0 | 0 |
+| Apparatus beyond end marker (not stored) | 33,992 | 37,134 |
+
+Volume I's end marker is `FOOTNOTES`; Volume II's is `INDEX OF THE PRINCIPAL
+MATTERS.`. Both are printed headings in the source, not conventions invented by
+the extractor.
+
+Combined: **84 rows, 84 distinct coordinates, books 1–4**, chapter numbering
+continuous across the volume seam (Book III runs 1–25; Book IV 1–20). Volume II
+prints no second Book III argument, so no empty opening row is invented:
+chapter XIV claims the volume's front matter and the `BOOK III.` heading, while
+Book IV has its own printed argument and opening row.
+
+## A.4 Code
+
+- `scripts/lib/ccel/types.ts`: `'calvin-institutes' | 'calvin-institutes-vol2'`
+  added to `SectionExtractorId`.
+- `scripts/lib/ccel/sections.ts`: `institutesVolume(spec)` factory with fail-
+  closed gates — exact book-heading regex, per-book chapter counts, consecutive
+  chapter numbering inside each book, required opening argument, required end
+  marker, and the shared tiling gate. Two instances:
+  `calvinInstitutes` (Books I–III) and `calvinInstitutesVolumeTwo`
+  (Book III xiv–xxv, Book IV).
+- `scripts/lib/ccel/catalog.ts`: `combineSources: true` with two
+  `gutenbergSectioned` sources (#45001 Volume I, #64392 Volume II), both
+  attributed to `John Allen`. The flat #45001 source and the CCEL Beveridge
+  text are retained as **disabled** candidates with their reasons: the flat
+  path has no book/chapter rows, and Beveridge is a different translation that
+  cannot share a work with Allen's rows without re-keying every one.
+
+## A.5 Import and verification
+
+Lifecycle: fingerprint the existing work → dry-run (rows built, gates passed) →
+import **without** prune → SQL verification → prune of the superseded flat
+edition → SQL re-verification.
+
+Only one kind of row was deleted: **102 `chunk:` rows** of the old flat #45001
+edition. Volume I's 51 section rows were kept.
+
+Final SQL state for `author = 'John Calvin' AND work_title = 'Institutes of the
+Christian Religion'`:
+
+| Measure | Value |
+| --- | --- |
+| Rows | **84** |
+| Distinct `(book, chapter, section)` | **84** |
+| Null `import_key` | **0** |
+| `chunk:` locators | **0** |
+| Book openings (`chapter = 0`) | **4** |
+| Printed chapters | **80** |
+| Distinct source editions | **2** |
+| Rows with `translator = 'John Allen'` | **84** |
+| Non-whitespace characters | **3,019,502** |
+
+Per book: Book I **19** rows (1 opening + 18), Book II **18** (1 + 17),
+Book III **26** (1 + 25), Book IV **21** (1 + 20).
+
+**Volume I unchanged, proved by content rather than timestamp.** The importer
+upserts by `import_key` and writes `updated_at` on every row, so timestamp
+comparison cannot prove anything. Instead the stored `content_sha256` multiset
+was compared against the hashes of the rows the extractor builds today:
+
+| Edition | Rows | Stored hash-multiset md5 | Rebuilt hash-multiset md5 |
+| --- | ---: | --- | --- |
+| #45001 Volume I | 51 | `8e02e550be9d0de986846cb6fc2fc2e5` | `8e02e550be9d0de986846cb6fc2fc2e5` |
+| #64392 Volume II | 33 | `9fa4da7a24e1e2c317c01b0d972877c6` | `9fa4da7a24e1e2c317c01b0d972877c6` |
+
+Both match exactly, and the per-volume character totals above match the source
+region totals with a difference of 0, so every stored row is byte-identical to
+the text the source prints at its coordinates.
+
+## A.6 Reader and discovery
+
+Dev server probes (all HTTP 200, non-empty):
+
+| Path | Bytes |
+| --- | ---: |
+| `/john-calvin/institutes-of-the-christian-religion` | 87–110 KB |
+| `/…/3/0` (Book III opening, Volume II's first row) | 87,351 |
+| `/…/3/13` (Volume I's last row) | 109,796 |
+| `/…/3/14` (Volume II's first chapter) | 209,472 |
+| `/…/3/25` (Book III's last chapter) | 232,636 |
+| `/…/4/0` (Book IV opening) | 83,965 |
+| `/…/4/1` | 260,144 |
+| `/…/4/20` (the work's last chapter) | 282,938 |
+
+The work page lists all four books, 84 unit links, and **both** source editions
+by their honest names (`Project Gutenberg eBook #45001 (John Allen translation,
+Volume I)` and `#64392 … Volume II`), with `John Allen` as translator on every
+row. Chapter page `<title>` sample for `/3/14`:
+
+```
+Chapter 14 — Institutes of the Christian Religion, Book III — John Calvin | Veritas
+```
+
+with a `BreadcrumbList` JSON-LD whose page `url` is that page's own URL.
+
+Sitemap, generated locally from `app/sitemap.ts` with the project's anonymous
+client:
+
+| Measure | Before pass (`1ee2563`) | After |
+| --- | ---: | ---: |
+| `<loc>` entries | 25,158 | **25,242** |
+| Unique | 25,158 | **25,242** |
+| Duplicates | 0 | **0** |
+| Institutes URLs | 1 (work page) | **85** (work page + 84 units) |
+
+The rise is **exactly +84**, the new unit count. Recomputed independently:
+base surfaces **18,900** (14,462 lexicon entries + 4,438 listing/chapter/static)
+plus **6,342** distinct historical-work unit paths = 25,242, and the database's
+unit-row count is 6,342 (`(author, work_title, book, chapter, section)` distinct
+= rows, no duplicates). Book III advertises 26 URLs and Book IV 21, matching
+their row counts.
+
+`AGENTS.md`'s sitemap line was updated from 18,837 to the measured 25,242 with
+the composition and the reason.
+
+## A.7 Tests
+
+`tests/historical/sections.test.ts` gained synthetic-fixture suites for both
+volumes: 84-row assembly, continuous Book III numbering across the seam,
+opening assignment (Volume II invents no Book III opening), character tiling
+equality, and fail-closed cases (missing book heading, missing chapter, broken
+chapter sequence, missing end marker, missing Gutenberg wrapper). Catalog
+suites (`catalog-url-validation`, `source-scope`, `source-identity`) were
+updated for the two sectioned Gutenberg sources and the disabled Beveridge
+text.
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npx vitest run` | **246 files / 3,691 tests passed** (baseline 3,681; +10) |
+
+## A.8 Commits
+
+| SHA | What |
+| --- | --- |
+| (this commit) | Assemble Calvin's *Institutes* from Gutenberg #45001 + #64392; 84 rows, sitemap 25,242 |

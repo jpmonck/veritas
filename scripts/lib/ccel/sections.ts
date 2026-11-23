@@ -2766,6 +2766,255 @@ const cityOfGodVolumeTwo = cityOfGodVolume({
   label: 'Volume II',
 })
 
+/* ---------------------- Institutes of the Christian Religion (Allen, 2 vols.) */
+
+interface InstitutesVolumeSpec {
+  extractor: SectionExtractorId
+  /**
+   * `BOOK` heading pattern whose first group reads back as the book's numeral.
+   * Volume I prints the book title on the heading's own line (and sometimes a
+   * wrapped second line); Volume II prints a bare `BOOK III.` / `BOOK IV.`.
+   */
+  bookHeading: RegExp
+  /**
+   * The printed chapter heading whose first group is the chapter numeral.
+   * Volume I prints `Chapter I. Title` at the left margin; Volume II prints a
+   * centred all-caps `CHAPTER XIV.` followed by its title on the next line.
+   */
+  chapterHeading: RegExp
+  /** The chapter number the first heading of each book prints. */
+  chapterStarts: readonly number[]
+  /** Printed chapter counts, one per book, in reading order. */
+  chapterCounts: readonly number[]
+  /**
+   * The heading where the volume's apparatus begins. Volume I gathers its 2,016
+   * notes under `FOOTNOTES`; Volume II prints two indexes. The slice ends on the
+   * line before it, so no apparatus becomes a row.
+   */
+  endMarker: string
+  label: string
+}
+
+/**
+ * Calvin's *Institutes*, John Allen's translation (sixth American edition,
+ * revised and corrected, Presbyterian Board of Publication). Project Gutenberg
+ * publishes the two-volume set as #45001 (Vol. I) and #64392 (Vol. II):
+ *
+ * - Volume I prints `BOOK I.` / `BOOK II.` / `BOOK III.` as a single line
+ *   carrying each book's title, then 48 `Chapter N. Title` headings
+ *   (18 / 17 / 13). It stops at Book III chapter XIII, mid-book, because the
+ *   sixth American edition splits the set there.
+ * - Volume II prints a bare `BOOK III.` (the continuation), then chapters
+ *   XIV-XXV of Book III (12), then `BOOK IV.` with its title and argument, then
+ *   chapters I-XX (20). Its front matter (title page of Vol. II) precedes
+ *   `BOOK III.` and is claimed by the first chapter row, because Book III's own
+ *   opening row — its `Argument.` — is printed in Volume I.
+ *
+ * Together the two volumes are the complete work: 4 books, 80 printed chapters,
+ * 4 printed book openings (Books I, II, III from Volume I; Book IV from Volume
+ * II). Chapter numbers continue across the volume boundary rather than
+ * restarting, so Book III's rows read 1-13 (Vol. I) then 14-25 (Vol. II).
+ *
+ * A book heading with no printed body before chapter 1 is not given an empty
+ * row: its lines are claimed by the book's first chapter, so the tiling gate
+ * still accounts for every line and no address is invented.
+ */
+function institutesVolume(spec: InstitutesVolumeSpec): SectionExtractor {
+  return {
+    sliceTitle: 'Institutes of the Christian Religion',
+    authorEvidence: 'John Calvin',
+    extract(text) {
+      const lines = toLines(text)
+      let end = -1
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].text === spec.endMarker) {
+          if (end >= 0) fail(spec.extractor, `the "${spec.endMarker}" end marker appears twice`)
+          end = i
+        }
+      }
+      if (end < 0) fail(spec.extractor, `the "${spec.endMarker}" end marker was not found`)
+
+      const books: Array<{ line: number; book: number; heading: string }> = []
+      for (let i = 0; i < end; i++) {
+        const match = spec.bookHeading.exec(lines[i].text)
+        if (match) books.push({ line: i, book: romanToInt(match[1]), heading: lines[i].text })
+      }
+      if (books.length !== spec.chapterCounts.length) {
+        fail(spec.extractor, `expected ${spec.chapterCounts.length} printed books (${spec.label}), found ${books.length}`, {
+          books: books.map((book) => book.heading),
+        })
+      }
+      for (let b = 1; b < books.length; b++) {
+        if (books[b].book <= books[b - 1].book) {
+          fail(spec.extractor, `book heading ${b + 1} reads as book ${books[b].book}, which does not follow book ${books[b - 1].book}`, {
+            index: b,
+            heading: books[b].heading,
+          })
+        }
+      }
+
+      const chaptersPerBook: Array<Array<{ line: number; chapter: number }>> = []
+      for (let b = 0; b < books.length; b++) {
+        const bookEnd = b + 1 < books.length ? books[b + 1].line : end
+        const chapters: Array<{ line: number; chapter: number }> = []
+        // Volume I prints a contents list before its first `BOOK` heading; the
+        // same `Chapter N.` shape appears there. Searching only after the book
+        // heading keeps the contents in the opening row instead of turning it
+        // into chapter rows.
+        for (let i = books[b].line + 1; i < bookEnd; i++) {
+          const match = spec.chapterHeading.exec(lines[i].text)
+          if (match) chapters.push({ line: i, chapter: romanToInt(match[1]) })
+        }
+        if (chapters.length !== spec.chapterCounts[b]) {
+          fail(
+            spec.extractor,
+            `book ${books[b].book} has ${chapters.length} chapter headings, expected ${spec.chapterCounts[b]}`,
+            { book: books[b].book, expected: spec.chapterCounts[b], found: chapters.length },
+          )
+        }
+        const start = spec.chapterStarts[b]
+        for (let c = 0; c < chapters.length; c++) {
+          if (chapters[c].chapter !== start + c) {
+            fail(
+              spec.extractor,
+              `book ${books[b].book} chapter headings are not consecutive: expected ${start + c}, found ${chapters[c].chapter}`,
+              { book: books[b].book, expected: start + c, found: chapters[c].chapter },
+            )
+          }
+        }
+        chaptersPerBook.push(chapters)
+      }
+
+      const sections: ExtractedSection[] = []
+      const covered = new Uint8Array(end)
+      let cursor = 0
+      const claim = (fromLine: number, toLine: number, label: string): void => {
+        for (let i = fromLine; i < toLine; i++) {
+          if (covered[i]) {
+            fail(spec.extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+          }
+          covered[i] = 1
+        }
+      }
+      const expectFrom = (fromLine: number, label: string): void => {
+        if (fromLine !== cursor) {
+          fail(spec.extractor, `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+        }
+      }
+      const push = (
+        bookNumber: number,
+        chapterNumber: number,
+        heading: string,
+        body: string,
+        fromLine: number,
+        toLine: number,
+      ): void => {
+        if (body.length === 0) {
+          fail(spec.extractor, `${bookNumber}/${chapterNumber} has no body text`, { heading })
+        }
+        const span = contentSpan(lines, fromLine, toLine)
+        sections.push({
+          bookNumber,
+          chapterNumber,
+          sectionNumber: 0,
+          structure: [`book:${bookNumber}`, chapterNumber > 0 ? `chapter:${chapterNumber}` : null]
+            .filter(Boolean)
+            .join(' '),
+          heading,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+        claim(fromLine, toLine, `${bookNumber}/${chapterNumber}`)
+        cursor = toLine
+      }
+
+      for (let b = 0; b < books.length; b++) {
+        const bookNumber = books[b].book
+        const chapters = chaptersPerBook[b]
+        const firstChapter = chapters[0].line
+        const bookLine = books[b].line
+        const block = headingBlock(lines, bookLine)
+        const openingFrom = b === 0 ? 0 : bookLine
+        // A volume that resumes inside a book prints the book heading with no
+        // argument under it (Volume II's `BOOK III.`). That heading is claimed
+        // by chapter 1 below; an empty opening row is never invented.
+        const hasOpening = nextContentLine(lines, block.after) < firstChapter
+
+        if (hasOpening) {
+          expectFrom(openingFrom, `book ${bookNumber} opening`)
+          const openingBody = [
+            b === 0 ? cleanRange(text, lines, 0, bookLine) : '',
+            cleanRange(text, lines, block.after, firstChapter),
+          ]
+            .filter((piece) => piece.length > 0)
+            .join('\n\n')
+          push(bookNumber, 0, block.heading, openingBody, openingFrom, firstChapter)
+        }
+
+        for (let c = 0; c < chapters.length; c++) {
+          const chapter = chapters[c]
+          const nextChapter = chapters[c + 1]
+          const boundary = nextChapter ? nextChapter.line : b + 1 < books.length ? books[b + 1].line : end
+          const chapterBlock = headingBlock(lines, chapter.line)
+          const claimFrom = c === 0 && !hasOpening ? openingFrom : chapter.line
+          expectFrom(claimFrom, `book ${bookNumber} chapter ${chapter.chapter}`)
+          const body = [
+            claimFrom < chapter.line ? cleanRange(text, lines, claimFrom, chapter.line) : '',
+            cleanRange(text, lines, chapterBlock.after, boundary),
+          ]
+            .filter((piece) => piece.length > 0)
+            .join('\n\n')
+          push(bookNumber, chapter.chapter, chapterBlock.heading, body, claimFrom, boundary)
+        }
+      }
+
+      if (cursor !== end) {
+        fail(spec.extractor, `the last row ends at line ${cursor}, expected the end marker at ${end}`, { cursor, end })
+      }
+      for (let i = 0; i < end; i++) {
+        if (covered[i]) continue
+        if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+        fail(spec.extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+      }
+
+      return sections
+    },
+  }
+}
+
+/**
+ * Volume I of Allen's translation (Gutenberg #45001): Books I-III, chapters
+ * 1-18 / 1-17 / 1-13. The volume stops mid-Book III at chapter XIII; its 2,016
+ * endnotes follow under the printed `FOOTNOTES` heading and are apparatus.
+ */
+const calvinInstitutes = institutesVolume({
+  extractor: 'calvin-institutes',
+  bookHeading: /^BOOK ([IVX]+)\./,
+  chapterHeading: /^Chapter ([IVXL]+)\./,
+  chapterStarts: [1, 1, 1],
+  chapterCounts: [18, 17, 13],
+  endMarker: 'FOOTNOTES',
+  label: 'Volume I',
+})
+
+/**
+ * Volume II of Allen's translation (Gutenberg #64392): the continuation of Book
+ * III from chapter XIV to XXV, then Book IV with its printed title, argument and
+ * chapters I-XX. Its title page precedes `BOOK III.`; it is stored at the head of
+ * chapter XIV, the first row this volume contributes. The volume's two indexes
+ * follow the last chapter and are apparatus.
+ */
+const calvinInstitutesVolumeTwo = institutesVolume({
+  extractor: 'calvin-institutes-vol2',
+  bookHeading: /^BOOK ([IVX]+)\.$/,
+  chapterHeading: /^CHAPTER ([IVXL]+)\.$/,
+  chapterStarts: [14, 1],
+  chapterCounts: [12, 20],
+  endMarker: 'INDEX OF THE PRINCIPAL MATTERS.',
+  label: 'Volume II',
+})
+
 /* ------------------------------------------------------ Confessions (Outler) */
 
 const CONFESSIONS_BOOK_WORDS: Record<string, number> = {
@@ -3449,6 +3698,8 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'augustine-enchiridion': enchiridion,
   'luther-galatians-ccel': commentaryOnGalatians,
   'calvin-romans': calvinRomans,
+  'calvin-institutes': calvinInstitutes,
+  'calvin-institutes-vol2': calvinInstitutesVolumeTwo,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

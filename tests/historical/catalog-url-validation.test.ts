@@ -145,7 +145,11 @@ describe('catalog URL validation (2026-10-26)', () => {
       'https://gutenberg.pglaf.org/4/5/3/0/45304/45304-0.txt', // City of God, Augustine (sectioned Dods Vol. I; the gutenberg.org mirror was blocked)
       'https://www.gutenberg.org/files/1549/1549-0.txt', // Galatians, Luther
       'https://www.gutenberg.org/files/131/131-0.txt', // Pilgrim's Progress, Bunyan
-      'https://www.gutenberg.org/files/45001/45001-0.txt', // Institutes, Calvin
+      // Institutes, Calvin: the flat #45001 path is now a disabled duplicate —
+      // the work is assembled from the two Allen volumes through their section
+      // extractors (2026-11-23), and both mirrors served the files.
+      'https://gutenberg.pglaf.org/4/5/0/0/45001/45001-0.txt',
+      'https://gutenberg.pglaf.org/6/4/3/9/64392/64392-0.txt',
       'https://www.gutenberg.org/files/654/654-0.txt', // Grace Abounding, Bunyan
     ]) {
       expect(enabled.has(url), `${url} should remain enabled`).toBe(true)

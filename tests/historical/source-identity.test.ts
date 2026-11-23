@@ -406,7 +406,8 @@ const VERIFIED_CCEL_TEXT_PAGES = [
   'https://www.ccel.org/ccel/a/augustine/enchiridion/cache/enchiridion.txt',
   'https://www.ccel.org/ccel/a/aquinas/summa/cache/summa.txt',
   'https://www.ccel.org/ccel/a/aquinas/gentiles/cache/gentiles.txt',
-  'https://www.ccel.org/ccel/c/calvin/institutes/cache/institutes.txt',
+  // calvin/institutes is absent: its Beveridge download was disabled on
+  // 2026-11-23 because the work's rows are the two Allen volumes (#45001/#64392).
   'https://www.ccel.org/ccel/c/calvin/calcom38/cache/calcom38.txt',
   'https://www.ccel.org/ccel/l/luther/tabletalk/cache/tabletalk.txt',
   'https://www.ccel.org/ccel/l/luther/galatians/cache/galatians.txt',
