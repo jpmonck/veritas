@@ -2658,3 +2658,155 @@ describe('section extractors: Institutes, Allen Volume II (2026-11-23)', () => {
     expect(new Set(rows.map((row) => row.source_edition)).size).toBe(2)
   })
 })
+
+/**
+ * Commentary on Genesis fixture (Calvin Translation Society, John King, 1847).
+ *
+ * CCEL publishes the two printed volumes as `calcom01` and `calcom02`. Volume I
+ * prints the title page, translator's preface and chapters 1-23; Volume II
+ * prints chapters 24-50 with no second preface. The chapter labels vary in case
+ * and terminal punctuation in the real download (`Chapter 1`, `CHAPTER 2.`,
+ * `chapter 33.`, `CHAPTER 35`), so the fixture reproduces that variation.
+ */
+function genesisTitlePage(volumeWord: 'FIRST' | 'SECOND'): string[] {
+  return [
+    'COMMENTARIES',
+    '',
+    'ON',
+    '',
+    'THE FIRST BOOK OF MOSES',
+    '',
+    'CALLED',
+    '',
+    'GENESIS',
+    '',
+    'BY JOHN CALVIN',
+    '',
+    'TRANSLATED FROM THE ORIGINAL LATIN, AND COMPARED',
+    'WITH THE FRENCH EDITION,',
+    '',
+    'BY THE REV. JOHN KING, M.A.,',
+    '',
+    "OF QUEEN'S COLLEGE, CAMBRIDGE, INCUMBENT OF CHRIST'S CHURCH, HULL",
+    '',
+    `VOLUME ${volumeWord}`,
+    '',
+    'CHRISTIAN CLASSICS ETHEREAL LIBRARY',
+    '',
+  ]
+}
+
+function genesisVolumeOne(): string {
+  const out = [
+    ...genesisTitlePage('FIRST'),
+    "Translator's Preface",
+    '',
+    'The translator explains the edition.',
+    '',
+  ]
+  for (let chapter = 1; chapter <= 23; chapter += 1) {
+    out.push(chapter === 1 ? 'Chapter 1' : `CHAPTER ${chapter}.`, '', `Genesis ${chapter}:1-31`, '', `Body of chapter ${chapter}.`, '')
+  }
+  out.push('Indexes', '', 'Index of Scripture References', '', 'Genesis  1:1', '')
+  return out.join('\n')
+}
+
+function genesisVolumeTwo(): string {
+  const out = [...genesisTitlePage('SECOND')]
+  for (let chapter = 24; chapter <= 50; chapter += 1) {
+    const label =
+      chapter === 33 ? 'chapter 33.' : chapter === 35 ? 'CHAPTER 35' : `CHAPTER ${chapter}.`
+    out.push(label, '', `Genesis ${chapter}:1-31`, '', `Body of chapter ${chapter}.`, '')
+  }
+  out.push('Indexes', '', 'Index of Scripture References', '', 'Genesis  24:1', '')
+  return out.join('\n')
+}
+
+function genesisSourceRegion(volume: string): string {
+  const lines = volume.split('\n')
+  return lines.slice(0, lines.indexOf('Indexes')).join('\n')
+}
+
+describe('section extractors: Calvin, Commentary on Genesis (King, 2026-11-23)', () => {
+  it('splits the two volumes into one opening row and 50 printed chapters', () => {
+    const first = extractSections('calvin-genesis', genesisVolumeOne())
+    expect(first.sliceTitle).toBe('Commentary on Genesis')
+    expect(first.authorEvidence).toBe('John Calvin')
+    expect(first.sections).toHaveLength(1 + 23)
+    expect(first.sections[0]).toMatchObject({ bookNumber: 1, chapterNumber: 0, sectionNumber: 0 })
+    expect(first.sections[0].heading).toBe('COMMENTARIES ON THE FIRST BOOK OF MOSES CALLED GENESIS')
+    expect(first.sections[0].structure).toBe('book:1')
+
+    const second = extractSections('calvin-genesis-vol2', genesisVolumeTwo())
+    expect(second.sections).toHaveLength(27)
+    expect(second.sections[0].chapterNumber).toBe(24)
+    expect(second.sections.at(-1)?.chapterNumber).toBe(50)
+    expect(second.sections.at(-1)?.structure).toBe('book:1 chapter:50')
+
+    const coordinates = [...first.sections, ...second.sections].map(
+      (section) => `${section.bookNumber}/${section.chapterNumber}/${section.sectionNumber}`,
+    )
+    expect(coordinates).toHaveLength(51)
+    expect(new Set(coordinates).size).toBe(51)
+  })
+
+  it('keeps the title page, translator preface and CCEL imprint in the one opening row', () => {
+    const first = extractSections('calvin-genesis', genesisVolumeOne()).sections[0]
+    expect(first.text).toContain('BY JOHN CALVIN')
+    expect(first.text).toContain('BY THE REV. JOHN KING, M.A.,')
+    expect(first.text).toContain('VOLUME FIRST')
+    expect(first.text).toContain('The translator explains the edition.')
+    expect(first.text).not.toContain('Body of chapter 1')
+  })
+
+  it('claims Volume II’s own title page with chapter 24, inventing no second opening', () => {
+    const second = extractSections('calvin-genesis-vol2', genesisVolumeTwo()).sections
+    expect(second.filter((section) => section.chapterNumber === 0)).toHaveLength(0)
+    expect(second[0].heading).toBe('CHAPTER 24.')
+    expect(second[0].text.split('\n')[0]).toBe('COMMENTARIES')
+    expect(second[0].text).toContain('VOLUME SECOND')
+    expect(second[0].text).toContain('Body of chapter 24.')
+  })
+
+  it('reads the mixed-case, unpunctuated chapter labels as their printed ordinals', () => {
+    const second = extractSections('calvin-genesis-vol2', genesisVolumeTwo()).sections
+    const thirtyThree = second.find((section) => section.chapterNumber === 33)
+    const thirtyFive = second.find((section) => section.chapterNumber === 35)
+    expect(thirtyThree?.heading).toBe('chapter 33.')
+    expect(thirtyFive?.heading).toBe('CHAPTER 35')
+    expect(thirtyThree?.text).toContain('Body of chapter 33.')
+    expect(thirtyFive?.text).toContain('Body of chapter 35.')
+  })
+
+  it('loses no printed text', () => {
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value.replace(/\s+/g, '')) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    for (const [extractor, volume] of [
+      ['calvin-genesis', genesisVolumeOne()],
+      ['calvin-genesis-vol2', genesisVolumeTwo()],
+    ] as const) {
+      const stored = extractSections(extractor, volume)
+        .sections.map((section) => (section.heading ? `${section.heading}\n\n${section.text}` : section.text))
+        .join('\n\n')
+      expect(census(stored)).toEqual(census(genesisSourceRegion(volume)))
+    }
+  })
+
+  it('fails closed on a missing title line, volume word, chapter, sequence or end marker', () => {
+    const first = genesisVolumeOne()
+    expect(() => extractSections('calvin-genesis', first.replace('GENESIS\n', 'EXODUS\n'))).toThrow(/GENESIS/)
+    expect(() => extractSections('calvin-genesis', first.replace('VOLUME FIRST\n', ''))).toThrow(/VOLUME FIRST/)
+
+    const second = genesisVolumeTwo()
+    expect(() => extractSections('calvin-genesis-vol2', second.replace('CHAPTER 25.\n', ''))).toThrow(
+      /expected 27 chapter headings, found 26/,
+    )
+    expect(() => extractSections('calvin-genesis-vol2', second.replace('CHAPTER 26.', 'CHAPTER 25.'))).toThrow(
+      /not consecutive/,
+    )
+    expect(() => extractSections('calvin-genesis-vol2', second.replace('Indexes', 'INDEXES.'))).toThrow(/Indexes/)
+  })
+})

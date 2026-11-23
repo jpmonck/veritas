@@ -3998,6 +3998,207 @@ const calvinRomans: SectionExtractor = {
   },
 }
 
+/* ------------------- Calvin's Commentary on Genesis (CTS, King, 1847) */
+
+interface CalvinGenesisVolumeSpec {
+  extractor: SectionExtractorId
+  /** The chapter numeral the volume's first heading prints. */
+  chapterStart: number
+  /** Printed chapter headings in this volume, asserted exactly. */
+  chapterCount: number
+  /** The word the title page prints after `VOLUME`. */
+  volumeWord: 'FIRST' | 'SECOND'
+  /**
+   * Volume I begins with the work's own title page and translator's preface, so
+   * those lines become the work's one chapter-0 row. Volume II begins at
+   * `CHAPTER 24.` after its volume title page, and that front matter is claimed
+   * by chapter 24 because a chapter-0 row already exists for the work.
+   */
+  hasOpening: boolean
+}
+
+/**
+ * The Calvin Translation Society's *Commentary on Genesis*, translated by
+ * John King (Edinburgh: Calvin Translation Society, 1847; the CCEL download
+ * states "Print Basis: Baker, 1996", a photographic reprint of that
+ * translation). CCEL publishes the two printed volumes as `calcom01` and
+ * `calcom02`.
+ *
+ * What the volumes print (measured 2026-11-23):
+ *
+ * - Volume I: `COMMENTARIES` / `ON` / `THE FIRST BOOK OF MOSES` / `CALLED` /
+ *   `GENESIS` / `BY JOHN CALVIN` / translator block / `VOLUME FIRST`, then the
+ *   translator's preface, then 23 chapter headings (`Chapter 1`, `CHAPTER 2.`
+ *   ... `CHAPTER 23.`) and the volume's `Indexes` apparatus.
+ * - Volume II: the same title block with `VOLUME SECOND`, then chapters 24-50
+ *   (27 headings; chapter 33's label is set in lower case, `chapter 33.`, and
+ *   chapter 35's carries no period), then `Indexes`.
+ *
+ * The heading case and terminal period vary between chapter labels, so the
+ * pattern is case-insensitive and the period optional; the ordinal is read back
+ * and must be consecutive. A missing or duplicated label is a failed slice.
+ * Each chapter's printed notes follow its body and before the next heading, so
+ * they stay in that chapter's row, exactly as the volume sets them.
+ */
+function calvinGenesisVolume(spec: CalvinGenesisVolumeSpec): SectionExtractor {
+  return {
+    sliceTitle: 'Commentary on Genesis',
+    authorEvidence: 'John Calvin',
+    extract(text) {
+      const lines = toLines(text)
+
+      let end = -1
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].text === 'Indexes') {
+          if (end >= 0) fail(spec.extractor, 'the "Indexes" end marker appears twice')
+          end = i
+        }
+      }
+      if (end < 0) fail(spec.extractor, 'the "Indexes" end marker was not found')
+
+      // The title page is the provenance check. The download is two volumes of
+      // one work; a file that does not read through these lines is not this
+      // volume, and the import must fail rather than store a different book.
+      const commentaries = firstIndex(lines, /^COMMENTARIES$/, 0)
+      if (commentaries < 0 || commentaries > 5) {
+        fail(spec.extractor, `the "COMMENTARIES" title line is at ${commentaries}, expected within the first six lines`, {
+          commentaries,
+        })
+      }
+      const genesis = firstIndex(lines, /^GENESIS$/, commentaries)
+      if (genesis < 0 || genesis - commentaries > 8) {
+        fail(spec.extractor, 'the title page does not read through "GENESIS"', { commentaries, genesis })
+      }
+      const byCalvin = firstIndex(lines, /^BY JOHN CALVIN$/, genesis)
+      if (byCalvin < 0 || byCalvin - genesis > 6) {
+        fail(spec.extractor, 'the title page does not name "BY JOHN CALVIN"', { genesis, byCalvin })
+      }
+      const translatorLine = firstIndex(lines, /^BY THE REV\. JOHN KING, M\.A\.,?$/, byCalvin)
+      if (translatorLine < 0 || translatorLine - byCalvin > 20) {
+        fail(spec.extractor, 'the title page does not name "BY THE REV. JOHN KING, M.A."', { byCalvin, translatorLine })
+      }
+      const volumeLine = firstIndex(lines, new RegExp(`^VOLUME ${spec.volumeWord}$`), translatorLine)
+      if (volumeLine < 0 || volumeLine - translatorLine > 12) {
+        fail(spec.extractor, `the title page does not print "VOLUME ${spec.volumeWord}"`, { translatorLine, volumeLine })
+      }
+
+      // `Chapter 1`, `CHAPTER 2.`, `chapter 33.` and `CHAPTER 35` all occur.
+      const chapterPattern = /^CHAPTER (\d+)\.?$/i
+      const chapters: Array<{ line: number; chapter: number }> = []
+      for (let i = 0; i < end; i++) {
+        const match = chapterPattern.exec(lines[i].text)
+        if (match) chapters.push({ line: i, chapter: Number(match[1]) })
+      }
+      if (chapters.length !== spec.chapterCount) {
+        fail(spec.extractor, `expected ${spec.chapterCount} chapter headings, found ${chapters.length}`, {
+          expected: spec.chapterCount,
+          found: chapters.length,
+        })
+      }
+      for (let c = 0; c < chapters.length; c++) {
+        const expected = spec.chapterStart + c
+        if (chapters[c].chapter !== expected) {
+          fail(spec.extractor, `chapter headings are not consecutive: expected ${expected}, found ${chapters[c].chapter}`, {
+            expected,
+            found: chapters[c].chapter,
+          })
+        }
+      }
+
+      const sections: ExtractedSection[] = []
+      const covered = new Uint8Array(end)
+      let cursor = 0
+      const claim = (fromLine: number, toLine: number, label: string): void => {
+        for (let i = fromLine; i < toLine; i++) {
+          if (covered[i]) fail(spec.extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+          covered[i] = 1
+        }
+      }
+      const expectFrom = (fromLine: number, label: string): void => {
+        if (fromLine !== cursor) {
+          fail(spec.extractor, `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+        }
+      }
+      const push = (
+        chapterNumber: number,
+        heading: string,
+        body: string,
+        fromLine: number,
+        toLine: number,
+      ): void => {
+        if (body.length === 0) {
+          fail(spec.extractor, `chapter ${chapterNumber} has no body text`, { heading })
+        }
+        if (fromLine < 0 || toLine > lines.length || fromLine >= lines.length) { console.error('DBG', spec.extractor, {fromLine,toLine,len:lines.length,chapterNumber}); throw new Error('dbg') }
+        const span = contentSpan(lines, fromLine, toLine)
+        sections.push({
+          bookNumber: 1,
+          chapterNumber,
+          sectionNumber: 0,
+          structure: chapterNumber > 0 ? `book:1 chapter:${chapterNumber}` : 'book:1',
+          heading,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+        claim(fromLine, toLine, `1/${chapterNumber}`)
+        cursor = toLine
+      }
+
+      const firstChapter = chapters[0].line
+      if (spec.hasOpening) {
+        const titleHeading = lines
+          .slice(commentaries, genesis + 1)
+          .map((line) => line.text)
+          .filter((line) => line.length > 0)
+          .join(' ')
+        push(0, titleHeading, cleanRange(text, lines, genesis + 1, firstChapter), 0, firstChapter)
+      }
+
+      for (let c = 0; c < chapters.length; c++) {
+        const chapter = chapters[c]
+        const boundary = c + 1 < chapters.length ? chapters[c + 1].line : end
+        const claimFrom = c === 0 && !spec.hasOpening ? 0 : chapter.line
+        expectFrom(claimFrom, `chapter ${chapter.chapter}`)
+        const block = headingBlock(lines, chapter.line)
+        const prefix =
+          claimFrom < chapter.line ? cleanRange(text, lines, claimFrom, chapter.line) : ''
+        const body = [prefix, cleanRange(text, lines, block.after, boundary)]
+          .filter((piece) => piece.length > 0)
+          .join('\n\n')
+        push(chapter.chapter, block.heading, body, claimFrom, boundary)
+      }
+
+      if (cursor !== end) {
+        fail(spec.extractor, `the last row ends at line ${cursor}, expected the end marker at ${end}`, { cursor, end })
+      }
+      for (let i = 0; i < end; i++) {
+        if (covered[i]) continue
+        if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+        fail(spec.extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+      }
+
+      return sections
+    },
+  }
+}
+
+const calvinGenesis = calvinGenesisVolume({
+  extractor: 'calvin-genesis',
+  chapterStart: 1,
+  chapterCount: 23,
+  volumeWord: 'FIRST',
+  hasOpening: true,
+})
+
+const calvinGenesisVolumeTwo = calvinGenesisVolume({
+  extractor: 'calvin-genesis-vol2',
+  chapterStart: 24,
+  chapterCount: 27,
+  volumeWord: 'SECOND',
+  hasOpening: false,
+})
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -4037,6 +4238,8 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'calvin-romans': calvinRomans,
   'calvin-institutes': calvinInstitutes,
   'calvin-institutes-vol2': calvinInstitutesVolumeTwo,
+  'calvin-genesis': calvinGenesis,
+  'calvin-genesis-vol2': calvinGenesisVolumeTwo,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

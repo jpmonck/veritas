@@ -472,6 +472,38 @@ const SEEDS: WorkSeed[] = [
     authorDates: '1509-1564 AD',
     century: 16,
     era: 'reformation',
+    title: 'Commentary on Genesis',
+    abbreviation: 'Gen.',
+    minExpectedChars: 500_000,
+    // The Calvin Translation Society's edition (John King, 1847) was printed in
+    // two volumes and CCEL publishes each as its own download. They are the
+    // same catalog work: Volume I prints the title page, preface and chapters
+    // 1-23; Volume II prints chapters 24-50, and neither reprints the other.
+    // `combineSources` reads BOTH and fails the whole work if either cannot be
+    // read, so a reader is never shown 23 chapters as the whole commentary.
+    // The CCEL header states "Print Basis: Baker, 1996", a photographic reprint
+    // of the 1847 translation; the translation itself is public domain.
+    combineSources: true,
+    sources: [
+      ccelSectionedText(
+        'calvin/calcom01',
+        'https://www.ccel.org/ccel/c/calvin/calcom01/cache/calcom01.txt',
+        'calvin-genesis',
+        'Rev. John King, M.A.',
+      ),
+      ccelSectionedText(
+        'calvin/calcom02',
+        'https://www.ccel.org/ccel/c/calvin/calcom02/cache/calcom02.txt',
+        'calvin-genesis-vol2',
+        'Rev. John King, M.A.',
+      ),
+    ],
+  },
+  {
+    author: 'John Calvin',
+    authorDates: '1509-1564 AD',
+    century: 16,
+    era: 'reformation',
     title: 'Commentary on Romans',
     abbreviation: 'Rom.',
     minExpectedChars: 50_000,
