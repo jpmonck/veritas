@@ -5924,6 +5924,80 @@ const rolleMendingOfLife: SectionExtractor = {
   },
 }
 
+/* ------------- Julian of Norwich, Revelations of Divine Love (Warrack) */
+
+/**
+ * Julian of Norwich's *Revelations of Divine Love* in Grace Warrack's 1901
+ * Methuen edition (Project Gutenberg #52958). The printed work is a single
+ * sequence of 86 chapters, each headed `CHAPTER I`–`CHAPTER LXXXVI` with a
+ * short quoted title line beneath it. The work ends at the editor's
+ * `POSTSCRIPT BY A SCRIBE`; the front matter (contents, introduction) and
+ * the glossary after it are not part of the revelations.
+ */
+const julianRevelations: SectionExtractor = {
+  sliceTitle: 'Revelations of Divine Love',
+  authorEvidence: 'Julian of Norwich',
+  extract(text) {
+    const lines = toLines(text)
+
+    const end = firstIndex(lines, /^POSTSCRIPT BY A SCRIBE$/, 0)
+    if (end < 0) fail('julian-revelations', 'the "POSTSCRIPT BY A SCRIBE" end heading was not found')
+
+    const chapterPattern = /^CHAPTER ([IVXLC]+)$/
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = 0; i < end; i++) {
+      const match = chapterPattern.exec(lines[i].text)
+      if (!match) continue
+      let chapter: number
+      try {
+        chapter = romanToInt(match[1])
+      } catch {
+        fail('julian-revelations', `chapter heading is not a roman numeral: ${lines[i].text}`, { line: i })
+      }
+      chapters.push({ line: i, chapter })
+    }
+    if (chapters.length !== 86) {
+      fail('julian-revelations', `expected 86 chapter headings, found ${chapters.length}`, { found: chapters.length })
+    }
+    for (let c = 0; c < chapters.length; c++) {
+      if (chapters[c].chapter !== c + 1) {
+        fail('julian-revelations', `chapter headings are not consecutive: expected ${c + 1}, found ${chapters[c].chapter}`, {
+          expected: c + 1,
+          found: chapters[c].chapter,
+        })
+      }
+    }
+
+    const sections: ExtractedSection[] = []
+    for (let c = 0; c < chapters.length; c++) {
+      const entry = chapters[c]
+      const boundary = c + 1 < chapters.length ? chapters[c + 1].line : end
+      // The chapter line is followed by a blank line and the scribe's quoted
+      // title. headingBlock stops at the blank line, so take that one quoted
+      // line explicitly as part of the heading and begin the body after it.
+      const titleAt = nextContentLine(lines, entry.line + 1)
+      const quotedTitle =
+        titleAt < boundary && /^"[^"]+"$/.test(lines[titleAt].text) ? lines[titleAt].text : null
+      const heading = quotedTitle === null ? lines[entry.line].text : `${lines[entry.line].text} ${quotedTitle}`
+      const body = cleanRange(text, lines, quotedTitle === null ? entry.line + 1 : titleAt + 1, boundary)
+      if (body.length === 0) fail('julian-revelations', `chapter ${entry.chapter} has no body text`, { heading })
+      const span = contentSpan(lines, entry.line, boundary)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber: entry.chapter,
+        sectionNumber: 0,
+        structure: `chapter:${entry.chapter}`,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -5944,6 +6018,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'augustine-soliloquies': augustineSoliloquies,
   'rolle-fire-of-love': rolleFireOfLove,
   'rolle-mending-of-life': rolleMendingOfLife,
+  'julian-revelations': julianRevelations,
   'anf05-cyprian-epistles': cyprianEpistles,
   'anf05-cyprian-treatises': cyprianTreatises,
   'anselm-monologium': monologium,

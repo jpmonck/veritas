@@ -84,6 +84,7 @@ export type SectionExtractorId =
   | 'augustine-soliloquies'
   | 'rolle-fire-of-love'
   | 'rolle-mending-of-life'
+  | 'julian-revelations'
 
 export interface SourceCandidate {
   kind: SourceKind

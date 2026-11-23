@@ -772,3 +772,38 @@ SQL verification:
 No null `content_sha256` and no null `import_key`. `npx tsc --noEmit` clean;
 174 section tests and 100 catalog/scope/identity tests green.
 
+## 12. Julian of Norwich, *Revelations of Divine Love* (2026-11-23)
+
+The CCEL plain text of this work (`julian/revelations/cache/revelations.txt`)
+was deferred on 2026-11-23 because its chapter headings run to 86 but include
+**two `CHAPTER LXXII` headings and no `CHAPTER LXXXII`** — an OCR defect, not
+a printed structure. A different edition repairs it:
+
+- Source: Project Gutenberg eBook **#52958**, `52958-0.txt`, fetched
+  2026-11-23 from the PGLAF shard mirror
+  (`https://gutenberg.pglaf.org/5/2/9/5/52958/52958-0.txt`; the main host
+  answers 503).
+- Edition: *Revelations of Divine Love*, "A version from the MS. in the
+  British Museum edited by Grace Warrack", Methuen & Company, London, 1901.
+  Warrack is the **editor**, not a translator; the catalog records no
+  translator and the rows carry the source's "not stated in source" sentinel.
+- Printed structure: 86 chapters, `CHAPTER I`–`CHAPTER LXXXVI`, **consecutive
+  with 0 duplicates and 0 gaps**; each chapter carries the scribe's quoted
+  title line, which is folded into the row heading. The work ends at the
+  editor's `POSTSCRIPT BY A SCRIBE`; the front matter (contents, introduction)
+  and the glossary after the postscript are excluded.
+
+Character reconciliation: slice 259,776 chars, rows 258,835 + headings 941,
+**diff 0**. Every row is `book_number = 1`; the printed work has no book
+division beyond the chapter sequence.
+
+Dry run: `would upsert 86 row(s)`; the import wrote 86 and pruned nothing.
+SQL verification:
+
+| book | rows | range | Σ chars | translator |
+| ---: | ---: | :---: | ---: | :---: |
+| 1 | 86 | 1–86 | 322,444 | `not stated in source` |
+
+No null `content_sha256` and no null `import_key`. `npx tsc --noEmit` clean;
+192 section/catalog tests green.
+

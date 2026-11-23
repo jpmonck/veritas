@@ -958,6 +958,31 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  // ------------------------------------------------------ Julian of Norwich
+  {
+    author: 'Julian of Norwich',
+    authorDates: '1342-c. 1416 AD',
+    century: 14,
+    era: 'medieval',
+    title: 'Revelations of Divine Love',
+    abbreviation: 'Rev. Div. Love',
+    minExpectedChars: 250_000,
+    sources: [
+      // Grace Warrack's 1901 Methuen edition, the earliest modern English
+      // edition. Fetched 2026-11-23 from the PGLAF mirror (the main host
+      // answers 503): 86 printed `CHAPTER I`-`CHAPTER LXXXVI` headings, all
+      // consecutive with no duplicate, ending at `POSTSCRIPT BY A SCRIBE`.
+      // Warrack is the editor, not a translator; the catalog records no
+      // translator and the rows carry the sentinel.
+      gutenbergSectioned(
+        52958,
+        '52958-0.txt',
+        'julian-revelations',
+        'Project Gutenberg eBook #52958; edited by Grace Warrack (Methuen, 1901)',
+      ),
+    ],
+  },
+
   // ------------------------------------------------------- Thomas à Kempis
   {
     author: 'Thomas à Kempis',

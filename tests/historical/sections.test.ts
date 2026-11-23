@@ -4255,3 +4255,43 @@ describe('section extractors: Rolle, The Mending of Life (CCEL, 2026-11-23)', ()
     ).toThrow(/colophon/)
   })
 })
+
+/** Julian of Norwich, Revelations of Divine Love fixture (PG #52958, 2026-11-23). */
+function julianRevelationsVolume(): string {
+  const out = ['REVELATIONS', 'of DIVINE LOVE', '', 'CONTENTS', '', 'CHAPTER headings are not listed here.', '']
+  for (let chapter = 1; chapter <= 86; chapter++) {
+    out.push(`CHAPTER ${toRoman(chapter)}`, '', `"Title of chapter ${chapter}"`, '', `Body of chapter ${chapter}.`, '')
+  }
+  out.push('POSTSCRIPT BY A SCRIBE', '', 'Editorial note.', '')
+  return out.join('\n')
+}
+
+describe('section extractors: Julian of Norwich, Revelations of Divine Love (PG #52958)', () => {
+  it('stores all 86 printed chapters with their quoted titles', () => {
+    const extraction = extractSections('julian-revelations', julianRevelationsVolume())
+    expect(extraction.sliceTitle).toBe('Revelations of Divine Love')
+    expect(extraction.authorEvidence).toBe('Julian of Norwich')
+    expect(extraction.sections).toHaveLength(86)
+    expect(extraction.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 1,
+      structure: 'chapter:1',
+      heading: 'CHAPTER I "Title of chapter 1"',
+    })
+    expect(extraction.sections[0].text).toBe('Body of chapter 1.')
+    expect(extraction.sections[85].heading).toBe('CHAPTER LXXXVI "Title of chapter 86"')
+    expect(extraction.sections[85].text).not.toContain('POSTSCRIPT')
+  })
+
+  it('fails closed on a missing chapter, a duplicate ordinal or the end anchor', () => {
+    expect(() =>
+      extractSections('julian-revelations', julianRevelationsVolume().replace('CHAPTER LXXXVI\n', '')),
+    ).toThrow(/expected 86 chapter headings, found 85/)
+    expect(() =>
+      extractSections('julian-revelations', julianRevelationsVolume().replace('CHAPTER II\n', 'CHAPTER III\n')),
+    ).toThrow(/not consecutive/)
+    expect(() =>
+      extractSections('julian-revelations', julianRevelationsVolume().replace('POSTSCRIPT BY A SCRIBE', 'GLOSSARY')),
+    ).toThrow(/POSTSCRIPT/)
+  })
+})

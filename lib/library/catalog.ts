@@ -297,6 +297,13 @@ export const CATALOG: readonly CatalogEntry[] = [
       'Eighteen more sermons from the same series, on worship, obedience and the hope of heaven.',
   },
   {
+    author: 'Julian of Norwich',
+    title: 'Revelations of Divine Love',
+    originalEnglish: true,
+    blurb:
+      'The anchorite’s sixteen shewings of divine love, in eighty-six chapters, in Grace Warrack’s 1901 edition.',
+  },
+  {
     author: 'Richard Rolle',
     title: 'The Fire of Love',
     blurb:
