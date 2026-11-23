@@ -1748,7 +1748,10 @@ that remain:
 - **City of God** — **complete, 22 books**. The work now merges Dods Volume I
   (Gutenberg #45304, Books I–XIII, 383 rows) and Dods Volume II (#45305, Books
   XIV–XXII, 300 rows) into 683 rows / 661 chapters through the catalog's
-  `combineSources` flag. The 383 Volume I rows were not rewritten. See
+  `combineSources` flag. The 383 Volume I rows were not rewritten. Their
+  `translator` column still reads the `not stated in source` sentinel although
+  both title pages print Marcus Dods; correcting it would rewrite the verified
+  rows and is left as a deliberate follow-up. See
   `docs/audits/2026-11-23-city-of-god-volume-ii.md`.
 - **Summa Contra Gentiles** — still flat. CCEL's Aquinas page
   (`https://www.ccel.org/a/aquinas/`, checked 2026-11-23) lists exactly one
