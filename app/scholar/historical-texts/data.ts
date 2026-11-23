@@ -4,7 +4,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { ERA_LABELS, ERA_ORDER } from '@/lib/library/eras'
 import { isOriginalEnglish } from '@/lib/library/catalog'
 import { slugify } from '@/lib/library/paths'
-import { proseFromStoredText } from '@/lib/library/prose'
+import { proseFromStoredText, readableExcerpt, titleFromExcerpt } from '@/lib/library/prose'
 import { translatorCredit, type TranslatorKind } from '@/lib/historical/provenance'
 
 /**
@@ -194,10 +194,7 @@ export function sectionLabel(
  * ordinal alone.
  */
 export function storedTitle(excerpt: string | null | undefined): string | null {
-  if (typeof excerpt !== 'string') return null
-  const [first] = excerpt.split('\n\n')
-  const text = first.replace(/\s+/g, ' ').trim()
-  return text.length > 0 ? text : null
+  return titleFromExcerpt(excerpt)
 }
 
 /**
@@ -348,7 +345,7 @@ export const getWorkIndex = cache(async (authorSlug: string, workSlug: string): 
       bookNumber,
       chapterNumber,
       sectionNumber: asNumber(row.section_number),
-      excerpt,
+      excerpt: readableExcerpt(excerpt),
       label: sectionLabel(work.title, bookNumber, chapterNumber, isSectioned, hasArticles),
       title: storedTitle(excerpt),
     }
@@ -500,7 +497,7 @@ export const getSection = cache(
         .split(/\n{2,}/)
       return {
         ...key(candidate),
-        heading: candidateParagraphs[0]?.replace(/\s+/g, ' ').trim() ?? null,
+        heading: titleFromExcerpt(candidateParagraphs[0]),
       }
     })
 

@@ -552,3 +552,113 @@ code change.
 - `npx tsc --noEmit` clean.
 - `npx vitest run tests/api/translation-ai-route.test.ts tests/services/aiv-cache.test.ts`:
   **81 / 81** passed.
+
+## F. Library-wide integrity sweep
+
+Read-only census of `historical_texts` first; one display-only fix was then
+made and tested. Nothing in the database was written.
+
+### F.1 Census
+
+| Measure | Value |
+| --- | ---: |
+| Rows | **6,544** |
+| Distinct works | **39** |
+| `prose_length = 0` (stored appendix) | **18** |
+| `prose_length` 1–200 | **0** |
+| `prose_length` positive (all) | **4** (1,389 / 3,303 / 3,980 / 6,266) |
+| `prose_length` null | **6,522** |
+| Empty `full_text` / empty `excerpt` | **0 / 0** |
+| Null `content_sha256` / null `import_key` | **0 / 0** |
+
+The 18 zero rows are 16 Summa Contra Gentiles and 2 Calvin Institutes chunks
+(`chunk:` locators, books 89–104). They are the importer's link/footnote
+appendix, and the reader's `prose_length is null or prose_length > 0` predicate
+already excludes them from the work index and the sitemap. They render nowhere;
+they are kept as stored evidence, not deleted. There is no positive
+`prose_length` below 1,389, so no small truncation hides a reading unit.
+
+### F.2 Duplicates and URL collisions
+
+| Check | Groups / rows |
+| --- | ---: |
+| Exact duplicate `full_text` (`md5`) | **0 groups** |
+| Whitespace-normalised duplicate `full_text` | **0 groups** |
+| Duplicate groups spanning different works | **0** |
+| Colliding `(author, work_title, book, chapter, section)` | **0** |
+
+### F.3 Sitemap sample
+
+`https://www.veritasapp.au/sitemap.xml` serves **25,158** `<loc>` entries and
+**25,158** are unique (0 duplicates). The historical library occupies 58
+bases: 39 works plus 19 author pages.
+
+Sampled deterministically: the first, middle and last URL of every work base,
+plus ten evenly spaced Calvin's Romans URLs (the newest work, whose 34 section
+URLs were all checked in phase D):
+
+| Measure | Value |
+| --- | ---: |
+| URLs requested | **132** |
+| HTTP 200 | **132** |
+| Non-200 or network error | **0** |
+
+The sample is saved at `/tmp/sitemap-sample.json`; it covered every work,
+largest share to Calvin's Romans.
+
+### F.4 Raw machine text in headings — 30 cards fixed
+
+No readable row has a `file:///` or `Indexes` **first paragraph**; the 13
+Summa Contra Gentiles rows that carry `file:///` are all `prose_length = 0` and
+therefore hidden. Two readable rows cite a URL inside their prose (On the
+Incarnation part 8, Table Talk part 40) and are not apparatus; they were left
+alone.
+
+A real defect remained in plain sight. Thirty readable section-0 rows have an
+apparatus paragraph as their first paragraph, and the work index printed it as
+the card text:
+
+| Work | Rows | Example first paragraph |
+| --- | ---: | --- |
+| Summa Contra Gentiles | 29 | `[334] Abu Walid Mohammed Ibn Roschd (Averroes) …` |
+| On the Incarnation | 1 | `[45] Isaiah liii. 6-8` |
+
+The reader's `storedTitle` and the excerpt paragraph showed that raw footnote.
+`lib/library/prose.ts` now exports:
+
+- `titleFromExcerpt` — returns null when the first paragraph begins with a
+  footnote marker (`[334]`), a `file:///` link or numbered link list, a rule
+  line, or an index/references heading;
+- `readableExcerpt` — suppresses the whole excerpt when its first paragraph is
+  apparatus, rather than showing half a footnote.
+
+`app/scholar/historical-texts/data.ts` uses both for `SectionSummary.title` and
+`SectionSummary.excerpt`, and for the `heading` in `chapterSections`. The
+stored `full_text` and `excerpt` are untouched, so this is reversible at the
+display layer. Numbered prose headings such as `3. Those propositions …` still
+render.
+
+Verified on the local dev server (port 3912):
+
+| Page | Before | After |
+| --- | --- | --- |
+| Summa Contra Gentiles work index, Part 27 | card showed `[334] Abu Walid …` | `Part 27` with no footnote paragraph |
+| Summa Contra Gentiles, Part 3 | prose excerpt | unchanged; still shows `3. Those propositions …` |
+| Summa Contra Gentiles, Part 51 | prose excerpt | unchanged; still shows `7. Concerning the origin of things …` |
+| On the Incarnation, Part 6 | card showed `[45] Isaiah liii. 6-8` | `Part 6` with no footnote paragraph |
+| On the Incarnation, Part 1 | prose excerpt | unchanged; still shows `On the Incarnation` |
+
+### F.5 Not fixed, recorded
+
+The flat Summa Contra Gentiles volume interleaves Thomas's text with the
+translator's notes in 20,000-character chunks. Twenty-nine of its 88 readable
+chunks begin inside a note; after F.4 the index no longer advertises those
+notes, but the reading page still prints them as part of the chunk body. The
+honest fix is a sectioned re-import that separates the notes from the work,
+not a display truncation that would drop source text. Same class, measured:
+88 readable SCG chunks, 29 note-leading.
+
+- `npx tsc --noEmit` clean.
+- `npx vitest run`: **246 files / 3,681 tests** passed (3,672 before phase F;
+  +9 prose-helper tests).
+- No database write, no migration, no model call.
