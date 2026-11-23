@@ -5579,6 +5579,85 @@ const edwardsFreedomOfWill: SectionExtractor = {
   },
 }
 
+/* --------------- Tertullian, The Apology */
+
+/**
+ * Tertullian's *Apology* in ANF03 (Schaff), translated by S. Thelwall.
+ *
+ * The work prints `The Apology.` and then exactly fifty `Chapter I.`–`Chapter
+ * L.` headings, each on its own line followed immediately by the chapter text
+ * (no blank line between the heading and its first paragraph). The slice ends
+ * at the volume's editorial `Elucidations.` The extractor gates on the exact
+ * fifty-heading run and on each chapter's body being non-empty.
+ */
+const tertullianApology: SectionExtractor = {
+  sliceTitle: 'The Apology',
+  authorEvidence: 'Tertullian',
+  extract(text) {
+    const lines = toLines(text)
+
+    const titleLine = firstIndex(lines, /^The Apology\. \[\d+\]$/, 0)
+    if (titleLine < 0) {
+      fail('tertullian-apology', 'the "The Apology." title line with its footnote marker was not found')
+    }
+
+    let end = -1
+    for (let i = titleLine + 1; i < lines.length; i++) {
+      if (lines[i].text === 'Elucidations.') {
+        end = i
+        break
+      }
+    }
+    if (end < 0) fail('tertullian-apology', 'the "Elucidations." end marker was not found')
+
+    const chapterPattern = /^Chapter ([IVXLC]+)\.$/
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = titleLine + 1; i < end; i++) {
+      const match = chapterPattern.exec(lines[i].text)
+      if (!match) continue
+      let chapter: number
+      try {
+        chapter = romanToInt(match[1])
+      } catch {
+        fail('tertullian-apology', `chapter heading is not a roman numeral: ${lines[i].text}`, { line: i })
+      }
+      chapters.push({ line: i, chapter })
+    }
+    if (chapters.length !== 50) {
+      fail('tertullian-apology', `expected 50 chapter headings, found ${chapters.length}`, { found: chapters.length })
+    }
+    for (let c = 0; c < chapters.length; c++) {
+      if (chapters[c].chapter !== c + 1) {
+        fail('tertullian-apology', `chapter headings are not consecutive: expected ${c + 1}, found ${chapters[c].chapter}`, {
+          expected: c + 1,
+          found: chapters[c].chapter,
+        })
+      }
+    }
+
+    const sections: ExtractedSection[] = []
+    for (let c = 0; c < chapters.length; c++) {
+      const entry = chapters[c]
+      const boundary = c + 1 < chapters.length ? chapters[c + 1].line : end
+      const body = cleanRange(text, lines, entry.line + 1, boundary)
+      if (body.length === 0) fail('tertullian-apology', `chapter ${entry.chapter} has no body text`)
+      const span = contentSpan(lines, entry.line, boundary)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber: entry.chapter,
+        sectionNumber: 0,
+        structure: `chapter:${entry.chapter}`,
+        heading: lines[entry.line].text,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -5595,6 +5674,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'edwards-affections': edwardsReligiousAffections,
   'owen-death-of-death': owenDeathOfDeath,
   'edwards-freedom': edwardsFreedomOfWill,
+  'tertullian-apology': tertullianApology,
   'anf05-cyprian-epistles': cyprianEpistles,
   'anf05-cyprian-treatises': cyprianTreatises,
   'anselm-monologium': monologium,

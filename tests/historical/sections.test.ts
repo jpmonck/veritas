@@ -4025,3 +4025,47 @@ describe('section extractors: Edwards, Freedom of the Will (CCEL, 2026-11-23)', 
     )
   })
 })
+
+/** Tertullian, The Apology fixture (ANF03, Thelwall, fetched 2026-11-23). */
+function tertullianApologyVolume(): string {
+  const out = ['Tertullian', '', 'The Apology. [77]', '']
+  for (let chapter = 1; chapter <= 50; chapter++) {
+    out.push(`Chapter ${toRoman(chapter)}.`, `Body of chapter ${chapter}.`, '')
+  }
+  out.push('Elucidations.', '', 'I.', '', 'Editorial note.', '')
+  return out.join('\n')
+}
+
+describe('section extractors: Tertullian, The Apology (ANF03, 2026-11-23)', () => {
+  it('stores the fifty printed chapters with their immediate bodies', () => {
+    const extraction = extractSections('tertullian-apology', tertullianApologyVolume())
+    expect(extraction.sliceTitle).toBe('The Apology')
+    expect(extraction.authorEvidence).toBe('Tertullian')
+    expect(extraction.sections).toHaveLength(50)
+    expect(extraction.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 1,
+      structure: 'chapter:1',
+      heading: 'Chapter I.',
+    })
+    expect(extraction.sections[0].text).toBe('Body of chapter 1.')
+    expect(extraction.sections[49].heading).toBe('Chapter L.')
+    expect(extraction.sections[49].text).toContain('Body of chapter 50.')
+    expect(extraction.sections[49].text).not.toContain('Elucidations')
+  })
+
+  it('fails closed on a missing title, chapter, sequence or end marker', () => {
+    expect(() =>
+      extractSections('tertullian-apology', tertullianApologyVolume().replace('The Apology. [77]\n', '')),
+    ).toThrow(/title line/)
+    expect(() =>
+      extractSections('tertullian-apology', tertullianApologyVolume().replace('Chapter L.\nBody of chapter 50.\n', '')),
+    ).toThrow(/expected 50 chapter headings, found 49/)
+    expect(() =>
+      extractSections('tertullian-apology', tertullianApologyVolume().replace('Chapter II.\nBody of chapter 2.', 'Chapter III.\nBody of chapter 2.')),
+    ).toThrow(/not consecutive/)
+    expect(() => extractSections('tertullian-apology', tertullianApologyVolume().replace('Elucidations.', 'Elucidation.'))).toThrow(
+      /Elucidations/,
+    )
+  })
+})

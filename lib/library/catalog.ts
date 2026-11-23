@@ -297,6 +297,12 @@ export const CATALOG: readonly CatalogEntry[] = [
       'Eighteen more sermons from the same series, on worship, obedience and the hope of heaven.',
   },
   {
+    author: 'Tertullian',
+    title: 'Apology',
+    blurb:
+      'Tertullian’s defence of the Christians before the Roman authorities, in fifty chapters of urgent, combative Latin prose.',
+  },
+  {
     author: 'Cyprian of Carthage',
     title: 'The Epistles of Cyprian',
     blurb:

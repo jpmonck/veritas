@@ -576,3 +576,60 @@ eighteenth-century death date basis.
 prints `Original English` rather than the missing-translator sentinel. The
 four Parts produce book headings; the section list is 5/13/7/7 and labels are
 the printed `Section N`, not an invented chapter number.
+
+---
+
+## 8. Tertullian, *The Apology* — shipped
+
+| Item | Measured value |
+| --- | --- |
+| Work | *Apologeticus* (c. 197), ANF03 |
+| Edition | `https://www.ccel.org/ccel/s/schaff/anf03/cache/anf03.txt`, 4,427,171 chars |
+| Translator | the work's own credit line `[Translated by the Rev. S. Thelwall, Late Scholar of Christ's College, Cantab.]` |
+| Rows | **50** |
+| Books | 1 (the source prints no book division) |
+| Chapters | I–L, all consecutive, no gap |
+| Characters reconciled | 163,144 non-whitespace, non-underscore from `Chapter I.` to `Elucidations.`; **diff 0** |
+
+### Structure evidence
+
+ANF03 prints `The Apology. [77]`, the Thelwall credit, then `Chapter I.` …
+`Chapter L.` The chapter heading is its own line and the body begins on the
+next line with no intervening blank, so the extractor stores the ordinal line
+as the heading and the following line through the next heading as the body.
+It gates on exactly 50 headings, on the consecutive run 1–50, and on a
+non-empty body for every chapter. The slice ends at the volume's editorial
+`Elucidations.`, which is apparatus, not part of the apology.
+
+### Tiling and character reconciliation
+
+| Component | Characters |
+| --- | ---: |
+| Stored row bodies | 162,563 |
+| Heading lines (`Chapter <roman>.`) | 581 |
+| Rule lines (`___`) | 5,412 |
+| **Non-whitespace, non-underscore total** | **163,144** |
+
+The extractor consumes every line from `Chapter I.` to `Elucidations.`; the
+body of chapter L ends at its own footnote 153, and the editorial Elucidations
+are excluded.
+
+### SQL verification
+
+```sql
+select count(*) rows, min(chapter_number) lo, max(chapter_number) hi,
+       sum(length(full_text)) chars,
+       count(*) filter (where length(btrim(coalesce(full_text,''))) = 0) empty
+from historical_texts
+where author = 'Tertullian' and work_title = 'Apology';
+```
+
+| rows | chapters | chars in DB (with whitespace) | empty |
+| ---: | --- | ---: | ---: |
+| 50 | 1–50 | 199,042 | 0 |
+
+Dry run: `would upsert 50 row(s)`; the import wrote 50 and pruned nothing.
+`source_edition` is the CCEL ANF03 download; `public_domain` is true on the
+third-century death date basis. The same batch upserted the already-imported
+Justin apologies because `--only-work Apology` is a substring match; their row
+counts (68 and 15) and prose were unchanged.

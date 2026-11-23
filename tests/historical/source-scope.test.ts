@@ -364,6 +364,11 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
       creators: 'Owen, John (1616-1683)',
     },
     {
+      workTitle: 'Apology',
+      title: 'The Apology.',
+      creators: 'Tertullian (c. 160-c. 230)',
+    },
+    {
       workTitle: 'Freedom of the Will',
       title: 'Jonathan Edwards - On the Freedom of the Will',
       creators: 'Edwards, Jonathan (1703-1758)',

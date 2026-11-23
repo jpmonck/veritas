@@ -1402,9 +1402,27 @@ const SEEDS: WorkSeed[] = [
     era: 'early-church',
     title: 'Apology',
     abbreviation: 'Apol.',
-    minExpectedChars: 20_000,
+    minExpectedChars: 100_000,
     sources: [
       gutenberg(18805, 'Gutenberg #18805 is Athanasius, On the Incarnation, not Tertullian; do not use it'),
+      ccel(
+        'schaff/anf03',
+        'CCEL page is ANF03, the whole Tertullian volume (Apologetic, Anti-Marcion, Ethical), not the single apology',
+      ),
+      ccelText(
+        'schaff/anf03',
+        'https://www.ccel.org/ccel/s/schaff/anf03/cache/anf03.txt',
+        'Whole ANF03 volume (4,427,171 bytes); needs a section extractor',
+      ),
+      // Sliced from `The Apology.` to the volume's `Elucidations.` Fetched
+      // 2026-11-23: chapters I-L, all consecutive, each heading followed
+      // immediately by its body.
+      ccelSectionedText(
+        'schaff/anf03',
+        'https://www.ccel.org/ccel/s/schaff/anf03/cache/anf03.txt',
+        'tertullian-apology',
+        'Rev. S. Thelwall',
+      ),
     ],
   },
   {

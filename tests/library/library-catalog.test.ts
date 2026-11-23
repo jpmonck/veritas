@@ -26,8 +26,8 @@ const work = (overrides: Partial<LibraryWork> = {}): LibraryWork => ({
 })
 
 describe('library catalogue: coverage and copy', () => {
-  it('carries the 43 curated works in the corpus', () => {
-    expect(CATALOG).toHaveLength(43)
+  it('carries the 44 curated works in the corpus', () => {
+    expect(CATALOG).toHaveLength(44)
   })
 
   it('keys every entry by author and title, with no duplicate', () => {

@@ -192,7 +192,7 @@ describe('catalog validation', () => {
   it('reports archive-only works instead of silently importing nothing for them', () => {
     const selection = selectImportableWorks()
     const disabledTitles = selection.disabled.map((entry) => entry.work.title)
-    expect(disabledTitles).toContain('Apology')
+    expect(disabledTitles).toContain('The Reformed Pastor')
   })
 })
 

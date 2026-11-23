@@ -80,6 +80,7 @@ export type SectionExtractorId =
   | 'anf05-cyprian-epistles'
   | 'anf05-cyprian-treatises'
   | 'edwards-freedom'
+  | 'tertullian-apology'
 
 export interface SourceCandidate {
   kind: SourceKind
