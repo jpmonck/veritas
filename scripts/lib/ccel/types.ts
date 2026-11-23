@@ -65,6 +65,8 @@ export type SectionExtractorId =
   | 'calvin-genesis-vol2'
   | 'calvin-john'
   | 'calvin-john-vol2'
+  | 'origen-against-celsus'
+  | 'origen-against-celsus-vol2'
   | 'athanasius-incarnation'
   | 'kempis-imitation'
 
@@ -93,6 +95,16 @@ export interface SourceCandidate {
    * the extractor must still find its anchors, or the import fails closed.
    */
   sections?: SectionSpec
+  /**
+   * Set when the download is a whole volume whose own declared title names the
+   * collection rather than this work (Origen's two-volume *Writings*, say).
+   * The extractor's slice title then carries the identity claim, exactly as it
+   * does for a CCEL volume; the ebook's stated author is still required to
+   * match, so a file by another author fails. Never set this without
+   * `sections`: the flag only redirects the title claim, it does not weaken
+   * the author check or the extractor's anchors.
+   */
+  identityFromSlice?: boolean
   /** Set when this candidate must not be used (missing/bogus/unsupported URL). */
   disabledReason?: string
 }

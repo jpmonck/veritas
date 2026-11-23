@@ -1,0 +1,116 @@
+# Library breadth, second pass (2026-11-23)
+
+This pass retries the works deferred in
+`docs/audits/2026-11-23-library-breadth.md` against **different editions**, then
+adds new works whose sources print clean structure. Every figure below was
+measured; no heading, translation credit, chapter number, book boundary or
+publisher was invented.
+
+Hard rules honoured throughout: zero model spend (no LLM/translation/
+verification calls), `POSTGRES_URL` never retried (its password is stale), all
+database work through the Supabase MCP on project `quxkresmbyfgfzaemadj`, no
+change to `full_text` of existing verified rows, no
+touch of `lib/verification/` or `lexicon_*`, imports written **without**
+`--prune-stale`, and no `supabase db push`.
+
+---
+
+## 1. Origen, *Against Celsus* — shipped
+
+| Item | Measured value |
+| --- | --- |
+| Work | *Against Celsus* (Κατὰ Κέλσου), eight books |
+| Translation | Frederick Crombie (Books I–VI); W. H. Cairns (Books VII–VIII) |
+| Edition | T. & T. Clark, Edinburgh, 1869 (Vol. I) and 1872 (Vol. II) |
+| Sources | Project Gutenberg eBook #70561 (`pg70561.txt`, Vol. I of *The Writings of Origen*) and #70693 (`pg70693.txt`, Vol. II) |
+| Source URLs | `https://gutenberg.pglaf.org/cache/epub/70561/pg70561.txt`, `https://gutenberg.pglaf.org/cache/epub/70693/pg70693.txt` |
+| Rows | **623** (Volume I: Preface + 71 chapters; Volume II: 551 chapters) |
+| Books | **8**, chapters per book 71 / 79 / 81 / 99 / 65 / 81 / 70 / 76 = **622** printed chapters |
+| Opening row | Book I, chapter 0 — Origen's printed `PREFACE.` (233 lines in the source) |
+| Characters reconciled | Vol. I 147,313 non-whitespace; Vol. II 1,029,975 non-whitespace; **diff 0** both |
+
+### Translator evidence
+
+The title page of Volume II prints, verbatim:
+
+```
+                         THE WRITINGS OF ORIGEN.
+                            TRANSLATED BY THE
+                      REV. FREDERICK CROMBIE, D.D.,
+...
+Books VII. and VIII. have been translated by the late W. H. CAIRNS,
+M.A., Rector of the Dumfries Academy, and the rest by PROFESSOR CROMBIE.
+```
+
+The stored credit is the work-level statement those lines support:
+`Frederick Crombie (Books I-VI); W. H. Cairns (Books VII-VIII)`. Volume I's
+title page names only Crombie, which is correct for the one book it contains.
+
+### Why the CCEL ANF04 deferral does not apply
+
+The deferral recorded that ANF04's plain text drops `Chapter L.` from Book II,
+leaving 78 headings for 79 chapters. The Gutenberg transcription of the same
+translation prints **every** heading, including Book II's `Chapter L.` and the
+`Chapter XC.`–`Chapter XCIX.` run of Book IV (99 chapters). The earlier note
+that Book IV had 99 chapters is confirmed; an intermediate count of 89 was a
+bad scan of the file, not a defect in the source (the chapter numerals XC–XCIX
+contain `C`, which the scan's character class omitted).
+
+### Structure gate
+
+The extractor (`origen-against-celsus`, `origen-against-celsus-vol2`):
+
+1. requires the work's own `ORIGEN AGAINST CELSUS.` line;
+2. requires the exact book run (Book I in Vol. I; Books II–VIII in Vol. II);
+3. requires the exact printed chapter count in each book and a consecutive
+   1..n run, read back from the roman numeral;
+4. ends on the volume's own boundary — Vol. I's printer imprint
+   (`MURRAY AND GIBB, EDINBURGH, PRINTERS TO HER MAJESTY’S STATIONERY` /
+   `OFFICE.`), Vol. II's `INDEXES.` followed by
+   `I.—INDEX OF PASSAGES OF SCRIPTURE.`;
+5. tiles every line between the work title and that boundary; only the work
+   title, the book headings and blank lines are allowed outside a row.
+
+### Identity exception (deliberate, narrow)
+
+The ebook header names the **collection** (`The writings of Origen, Vol. 1
+(of 2)`), which cannot name one work, so both sources are marked
+`sections.identityFromSlice` in the catalog. The parser then takes the
+**title** claim from the extracted slice (`Against Celsus`) while still
+requiring the ebook's stated author to match; the extractor's anchors fail
+closed if the file is not this work. A volume by another author is refused (test
+`takes the title from the slice but still refuses a volume written by another
+author`). This is the same evidence rule the CCEL section path already uses,
+now applied explicitly to a Gutenberg volume instead of silently widening the
+alias list.
+
+### SQL verification
+
+```sql
+select source_edition, count(*) rows,
+       count(*) filter (where chapter_number = 0) openings,
+       min(book_number) bmin, max(book_number) bmax,
+       sum(length(full_text)) chars
+from historical_texts
+where author = 'Origen' and work_title = 'Against Celsus'
+group by 1 order by 1;
+```
+
+| Edition | rows | openings | books | chars (DB) |
+| --- | ---: | ---: | --- | ---: |
+| #70561 (Vol. I) | 72 | 1 | 1 | 179,242 |
+| #70693 (Vol. II) | 551 | 0 | 2–8 | 1,254,702 |
+
+Per book: 71, 79, 81, 99, 65, 81, 70, 76 chapters; `min(chapter_number)=1` and
+`max=cmax` in every book; no stored row has `prose_length <= 0`.
+
+Stored `length()` is Postgres characters; the reconciliation figures above are
+JavaScript string lengths (UTF-16 code units), so the DB totals are smaller by
+the number of astral characters. The non-whitespace reconciliation against the
+source region is exact (`diff 0`), and the section-level digest over
+`content_sha256` is `a31cedf2b9bbcb0b35bd4b1fce867fbf` (Vol. I) and
+`9dc693b12fe18b9a66062da423492856` (Vol. II).
+
+### Commit
+
+`Add Origen's Against Celsus from both Gutenberg volumes (Crombie/Cairns)`

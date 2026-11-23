@@ -1405,7 +1405,11 @@ function parseSectionVolume(input: ParseVolumeInput): ParsedVolume {
  *
  * The Gutenberg header is read BEFORE the wrapper is stripped and must identify
  * the catalog author and title, exactly as in the ordinary path. The extractor's
- * own heading is not the identity claim here; the ebook header is.
+ * own heading is not the identity claim here; the ebook header is. The one
+ * documented exception is a source marked `identityFromSlice`: a volume whose
+ * own title names the collection rather than this work (Origen's two-volume
+ * *Writings*) proves the title through its slice, while the header's stated
+ * author is still required.
  */
 function parseGutenbergSectionVolume(input: ParseVolumeInput): ParsedVolume {
   const { body, source, work, retrievedAt } = input
@@ -1432,15 +1436,39 @@ function parseGutenbergSectionVolume(input: ParseVolumeInput): ParsedVolume {
     )
   }
 
+  const normalized = normalizeWhitespace(extracted.body)
+  const extraction = extractSections(spec.extractor, normalized)
+
   const warnings = [
-    ...assertGutenbergIdentity(work, source, readGutenbergIdentity(extracted.metadata, extracted.body)),
+    ...(source.identityFromSlice
+      ? assertIdentityEvidence(
+          work,
+          source,
+          {
+            // The volume's own `Author:` field is still required evidence; only
+            // the title is taken from the slice, because a collection title
+            // ("The writings of Origen, Vol. 1 of 2") cannot name one work.
+            authorText: readGutenbergIdentity(extracted.metadata, extracted.body).authorText,
+            titleText: extraction.sliceTitle,
+            titleClaim: extraction.sliceTitle,
+            statedAuthor: extracted.metadata.author,
+            statedTitle: extracted.metadata.title,
+            titlePageExcerpt: extraction.sliceTitle,
+          },
+          'gutenberg',
+          extracted.metadata.startLine,
+        )
+      : assertGutenbergIdentity(work, source, readGutenbergIdentity(extracted.metadata, extracted.body))),
   ]
+  if (source.identityFromSlice) {
+    warnings.push(
+      `the ebook header names the volume "${extracted.metadata.title ?? 'not stated'}"; ` +
+        `identity accepted from the extracted slice "${extraction.sliceTitle}" and its author evidence`,
+    )
+  }
   if (extracted.metadata.title) warnings.push(`source title: ${extracted.metadata.title}`)
   if (extracted.metadata.author) warnings.push(`source author: ${extracted.metadata.author}`)
   if (extracted.metadata.language) warnings.push(`source language: ${extracted.metadata.language}`)
-
-  const normalized = normalizeWhitespace(extracted.body)
-  const extraction = extractSections(spec.extractor, normalized)
 
   // The floor runs on the slices, not on the whole ebook: front matter, the
   // contents list and the ebook trailer are deliberately excluded, and a

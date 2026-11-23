@@ -639,6 +639,198 @@ const sinners: SectionExtractor = {
   },
 }
 
+/* --------------------------------------------------- Against Celsus (Origen) */
+
+interface AgainstCelsusVolumeSpec {
+  extractor: SectionExtractorId
+  /** The first book numeral the volume prints (1 for Volume I, 2 for Volume II). */
+  bookStart: number
+  /** Printed chapter count for each book the volume carries, in order. */
+  chapterCounts: number[]
+  /**
+   * The line that ends the work in this volume. Volume I's work ends at the
+   * printer's imprint (there is no index); Volume II's ends at `INDEXES.`,
+   * exactly as the volume sets it.
+   */
+  end: RegExp
+  /** The apparatus line that must follow the end line, proving the slice stops there. */
+  endFollow: RegExp
+}
+
+/**
+ * Origen's *Against Celsus*, trans. Frederick Crombie (Books I-VI) and W. H.
+ * Cairns (Books VII-VIII), T. & T. Clark, 1869-1872.
+ *
+ * CCEL's ANF04 transcription of this work drops the printed `Chapter L.` of
+ * Book II, so the CCEL volume could not be gated on a consecutive chapter run.
+ * The Project Gutenberg edition of the same translation (eBooks #70561 and
+ * #70693, April-May 2023) prints every heading: Volume I carries Origen's
+ * Preface and Book I (71 chapters), Volume II carries Books II-VIII (79, 81,
+ * 99, 65, 81, 70 and 76 chapters). Every numeral reads back as printed and no
+ * chapter is missing (measured 2026-11-23).
+ *
+ * The Gutenberg header names the two-volume collection, not this work, so the
+ * catalog marks these sources `identityFromSlice`; the extractor's own title
+ * (`ORIGEN AGAINST CELSUS.`) is the identity claim and a file without it fails.
+ * Chapter footnotes are printed after the chapter prose ("Footnote 1250:") and
+ * stay inside their chapter, exactly as the volume sets them.
+ */
+function againstCelsusVolume(spec: AgainstCelsusVolumeSpec): SectionExtractor {
+  return {
+    sliceTitle: 'Against Celsus',
+    authorEvidence: 'Origen',
+    extract(text) {
+      const lines = toLines(text)
+
+      // The volume may hold another work before this one (Volume I prints the
+      // De Principiis first). The title line names the slice, and the first
+      // `BOOK` heading after it must be the spec's first book.
+      const titleLine = firstIndex(lines, /^ORIGEN AGAINST CELSUS\.$/)
+      if (titleLine < 0) {
+        fail(spec.extractor, 'the "ORIGEN AGAINST CELSUS." title line was not found')
+      }
+
+      const end = firstIndex(lines, spec.end, titleLine + 1)
+      if (end < 0) fail(spec.extractor, `the end marker ${spec.end} was not found after the title`)
+      const follow = nextContentLine(lines, end + 1)
+      if (follow >= lines.length || !spec.endFollow.test(lines[follow].text)) {
+        fail(spec.extractor, `the end marker is not followed by ${spec.endFollow}`, {
+          end: lines[end].text,
+          follow: lines[follow]?.text ?? '',
+        })
+      }
+
+      const books: Array<{ line: number; book: number; roman: string }> = []
+      for (let i = titleLine; i < end; i++) {
+        const match = /^BOOK ([IVX]+)\.$/.exec(lines[i].text)
+        if (match) books.push({ line: i, book: romanToInt(match[1]), roman: match[1] })
+      }
+      if (books.length !== spec.chapterCounts.length) {
+        fail(spec.extractor, `expected ${spec.chapterCounts.length} book headings, found ${books.length}`, {
+          books: books.map((entry) => entry.roman),
+        })
+      }
+      for (let b = 0; b < books.length; b++) {
+        const expected = spec.bookStart + b
+        if (books[b].book !== expected) {
+          fail(spec.extractor, `book headings are not the expected run: expected ${expected}, found ${books[b].book}`, {
+            expected,
+            found: books[b].book,
+          })
+        }
+      }
+
+      const sections: ExtractedSection[] = []
+      const covered = new Uint8Array(end)
+      // The title line and every book heading are printed matter with no body
+      // of their own; they are the only lines outside a row. Claim them
+      // explicitly so any other unclaimed line still fails the slice.
+      covered[titleLine] = 1
+      for (const book of books) covered[book.line] = 1
+      const claim = (fromLine: number, toLine: number, label: string): void => {
+        for (let i = fromLine; i < toLine; i++) {
+          if (covered[i]) fail(spec.extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+          covered[i] = 1
+        }
+      }
+
+      for (let b = 0; b < books.length; b++) {
+        const book = books[b]
+        const block = /^BOOK ([IVX]+)\.$/.exec(lines[book.line].text)
+        const bookEnd = b + 1 < books.length ? books[b + 1].line : end
+
+        const chapters: Array<{ line: number; chapter: number }> = []
+        for (let i = book.line + 1; i < bookEnd; i++) {
+          const match = /^Chapter ([IVXLC]+)\.$/.exec(lines[i].text)
+          if (match) chapters.push({ line: i, chapter: romanToInt(match[1]) })
+        }
+        if (chapters.length !== spec.chapterCounts[b]) {
+          fail(spec.extractor, `Book ${book.roman} prints ${spec.chapterCounts[b]} chapters; found ${chapters.length}`, {
+            book: block?.[1],
+            expected: spec.chapterCounts[b],
+            found: chapters.length,
+          })
+        }
+        assertConsecutive(spec.extractor, `Book ${book.roman} chapter headings`, chapters.map((entry) => entry.chapter))
+
+        // Book I prints Origen's own Preface before chapter I. It is the
+        // book's front matter and becomes that book's chapter-0 row; the other
+        // books open directly on chapter I (measured 2026-11-23).
+        const preface = firstIndex(lines, /^PREFACE\.$/, book.line + 1)
+        if (preface >= 0 && preface < chapters[0].line) {
+          if (book.book !== 1) {
+            fail(spec.extractor, `Book ${book.roman} prints a preface; only Book I is expected to have one`, {
+              book: block?.[1],
+              prefaceLine: preface,
+            })
+          }
+          const prefaceBlock = headingBlock(lines, preface)
+          const span = sectionSpan(text, lines, preface, chapters[0].line)
+          sections.push({
+            bookNumber: book.book,
+            chapterNumber: 0,
+            sectionNumber: 0,
+            structure: `book:${book.book}`,
+            heading: prefaceBlock.heading,
+            text: cleanRange(text, lines, prefaceBlock.after, chapters[0].line),
+            charStart: span.start,
+            charEnd: span.end,
+          })
+          claim(preface, chapters[0].line, `Book ${book.roman} preface`)
+        }
+
+        for (let c = 0; c < chapters.length; c++) {
+          const chapter = chapters[c]
+          const boundary = c + 1 < chapters.length ? chapters[c + 1].line : bookEnd
+          const chapterBlock = headingBlock(lines, chapter.line)
+          const body = cleanRange(text, lines, chapterBlock.after, boundary)
+          if (body.length === 0) {
+            fail(spec.extractor, `Book ${book.roman} chapter ${chapter.chapter} has no body text`, {
+              heading: chapterBlock.heading,
+            })
+          }
+          const span = contentSpan(lines, chapter.line, boundary)
+          sections.push({
+            bookNumber: book.book,
+            chapterNumber: chapter.chapter,
+            sectionNumber: 0,
+            structure: `book:${book.book} chapter:${chapter.chapter}`,
+            heading: chapterBlock.heading,
+            text: body,
+            charStart: span.start,
+            charEnd: span.end,
+          })
+          claim(chapter.line, boundary, `Book ${book.roman} chapter ${chapter.chapter}`)
+        }
+      }
+
+      for (let i = titleLine; i < end; i++) {
+        if (covered[i]) continue
+        if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+        fail(spec.extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+      }
+
+      return sections
+    },
+  }
+}
+
+const againstCelsusVolumeOne = againstCelsusVolume({
+  extractor: 'origen-against-celsus',
+  bookStart: 1,
+  chapterCounts: [71],
+  end: /^MURRAY AND GIBB, EDINBURGH, PRINTERS TO HER MAJESTY’S STATIONERY$/,
+  endFollow: /^OFFICE\.$/,
+})
+
+const againstCelsusVolumeTwo = againstCelsusVolume({
+  extractor: 'origen-against-celsus-vol2',
+  bookStart: 2,
+  chapterCounts: [79, 81, 99, 65, 81, 70, 76],
+  end: /^INDEXES\.$/,
+  endFollow: /^I\.—INDEX OF PASSAGES OF SCRIPTURE\.$/,
+})
+
 /* ------------------------------------------------- Tractates on St. John */
 
 /**
@@ -4374,6 +4566,8 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'calvin-genesis-vol2': calvinGenesisVolumeTwo,
   'calvin-john': calvinJohn,
   'calvin-john-vol2': calvinJohnVolumeTwo,
+  'origen-against-celsus': againstCelsusVolumeOne,
+  'origen-against-celsus-vol2': againstCelsusVolumeTwo,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

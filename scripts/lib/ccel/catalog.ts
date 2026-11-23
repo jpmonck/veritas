@@ -57,11 +57,12 @@ function gutenbergSectioned(
   extractor: SectionExtractorId,
   edition: string,
   translator?: string,
+  options: { identityFromSlice?: boolean } = {},
 ): SourceCandidate {
   const id = String(ebook)
   const shard = id.padStart(4, '0')
   const url = `${GUTENBERG_MIRROR}/${shard[0]}/${shard[1]}/${shard[2]}/${shard[3]}/${id}/${file}`
-  return { kind: 'gutenberg', url, edition, sections: { extractor }, translator }
+  return { kind: 'gutenberg', url, edition, sections: { extractor }, translator, ...options }
 }
 
 /**
@@ -78,10 +79,11 @@ function gutenbergCacheSectioned(
   extractor: SectionExtractorId,
   edition: string,
   translator?: string,
+  options: { identityFromSlice?: boolean } = {},
 ): SourceCandidate {
   const id = String(ebook)
   const url = `${GUTENBERG_CACHE_MIRROR}/${id}/pg${id}.txt`
-  return { kind: 'gutenberg', url, edition, sections: { extractor }, translator }
+  return { kind: 'gutenberg', url, edition, sections: { extractor }, translator, ...options }
 }
 
 function ccel(path: string, disabledReason?: string): SourceCandidate {
@@ -1292,7 +1294,57 @@ const SEEDS: WorkSeed[] = [
     title: 'On First Principles',
     abbreviation: 'Princ.',
     minExpectedChars: 50_000,
-    sources: [archive('https://archive.org/details/onfirstprinciples00orig')],
+    sources: [
+      archive('https://archive.org/details/onfirstprinciples00orig'),
+      // Project Gutenberg #70561 (The Writings of Origen, Vol. I, 1869) prints
+      // the whole work, but Books III and IV are set as parallel columns of
+      // Rufinus' Latin and the Greek fragments: the e-book linearises them as
+      // repeated `CHAPTER I.` headings with `TRANSLATED FROM LATIN OF RUFINUS.`
+      // / `TRANSLATION FROM THE GREEK.` / `FROM THE LATIN.` rubrics between
+      // them. Neither the chapter ordinals nor a book-level row can be gated on
+      // that run without merging or choosing a stream editorially, so the
+      // extractor refuses it (measured 2026-11-23).
+      gutenberg(
+        70561,
+        'The Gutenberg volume interleaves the Latin and Greek versions of Books III-IV (repeated CHAPTER I headings and FROM THE LATIN/FROM THE GREEK rubrics), so no contiguous chapter run can be extracted without editorial merging; the flat ebook path stores no book/chapter structure',
+      ),
+    ],
+  },
+  {
+    author: 'Origen',
+    authorDates: 'c. 185-254 AD',
+    century: 3,
+    era: 'early-church',
+    title: 'Against Celsus',
+    abbreviation: 'Cels.',
+    // The two Gutenberg volumes are the same work: Volume I prints Origen's
+    // Preface and Book I (71 printed chapters), Volume II prints Books II-VIII
+    // (79, 81, 99, 65, 81, 70 and 76 chapters). Neither reprints the other, so
+    // `combineSources` reads both and fails the work if either cannot be read.
+    // The translation is Crombie's for Books I-VI and Cairns's for VII-VIII,
+    // as the title page of Volume II states ("Books VII. and VIII. have been
+    // translated by the late W. H. CAIRNS ... and the rest by PROFESSOR
+    // CROMBIE"). The Gutenberg header names the collection, not this work, so
+    // both sources take their title identity from the extracted slice while
+    // the header's `Author: Origen` is still required.
+    combineSources: true,
+    minExpectedChars: 150_000,
+    sources: [
+      gutenbergCacheSectioned(
+        70561,
+        'origen-against-celsus',
+        'Project Gutenberg eBook #70561 (The Writings of Origen, Vol. I; T. & T. Clark, 1869)',
+        'Frederick Crombie (Books I-VI); W. H. Cairns (Books VII-VIII)',
+        { identityFromSlice: true },
+      ),
+      gutenbergCacheSectioned(
+        70693,
+        'origen-against-celsus-vol2',
+        'Project Gutenberg eBook #70693 (The Writings of Origen, Vol. II; T. & T. Clark, 1872)',
+        'Frederick Crombie (Books I-VI); W. H. Cairns (Books VII-VIII)',
+        { identityFromSlice: true },
+      ),
+    ],
   },
 
   // ------------------------------------------------------- John Henry Newman

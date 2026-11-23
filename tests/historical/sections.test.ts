@@ -3026,3 +3026,239 @@ describe('section extractors: Chrysostom, Homilies on Hebrews (2026-11-23)', () 
     ).toThrow(/INDEXES OF SUBJECTS/)
   })
 })
+
+/**
+ * Against Celsus fixture (Crombie/Cairns, T. & T. Clark, 1869-1872).
+ *
+ * The Gutenberg edition prints Volume I with Origen's Preface and Book I, and
+ * Volume II with Books II-VIII. Every book opens on its own `BOOK <roman>.`
+ * line; Book I's Preface is the only pre-chapter text; chapter footnotes are
+ * printed as `Footnote N:` blocks after the chapter prose, and the volume ends
+ * at an imprint (Volume I) or its `INDEXES.` apparatus (Volume II).
+ */
+const CELSUS_CHAPTER_COUNTS = [71, 79, 81, 99, 65, 81, 70, 76]
+
+function celsusRoman(value: number): string {
+  const table: Array<[number, string]> = [
+    [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
+  ]
+  let out = ''
+  let rest = value
+  for (const [amount, glyph] of table) {
+    while (rest >= amount) {
+      out += glyph
+      rest -= amount
+    }
+  }
+  return out
+}
+
+function celsusBook(book: number, chapterCount: number, heading = true): string[] {
+  const out = heading ? [`BOOK ${celsusRoman(book)}.`, '', ''] : []
+  for (let chapter = 1; chapter <= chapterCount; chapter += 1) {
+    out.push(
+      `Chapter ${celsusRoman(chapter)}.`,
+      '',
+      `Body of book ${book} chapter ${chapter}.`,
+      '',
+      `Footnote ${book * 1000 + chapter}:`,
+      '',
+      '  A note.',
+      '',
+      '',
+    )
+  }
+  return out
+}
+
+function celsusVolumeOne(): string {
+  // The same volume prints the De Principiis first; the extractor must start at
+  // its own title, not at the download's first line.
+  return [
+    'ORIGEN DE PRINCIPIIS.',
+    '',
+    'A different work in the same volume.',
+    '',
+    'ORIGEN AGAINST CELSUS.',
+    '',
+    'BOOK I.',
+    '',
+    'PREFACE.',
+    '',
+    'Origen explains why he undertakes the reply.',
+    '',
+    ...celsusBook(1, 71, false),
+    'MURRAY AND GIBB, EDINBURGH, PRINTERS TO HER MAJESTY’S STATIONERY',
+    'OFFICE.',
+    '',
+    '● Transcriber’s Notes:',
+    '',
+    '  Footnotes have been moved to follow the chapters.',
+    '',
+  ].join('\n')
+}
+
+function celsusVolumeTwo(): string {
+  const out = ['ORIGEN AGAINST CELSUS.', '']
+  for (let book = 2; book <= 8; book += 1) out.push(...celsusBook(book, CELSUS_CHAPTER_COUNTS[book - 1]))
+  out.push('INDEXES.', '', 'I.—INDEX OF PASSAGES OF SCRIPTURE.', '', ' Genesis.', '', '   i. 1,     i. 127', '')
+  out.push('END OF VOL. II.', '', 'MURRAY AND GIBB, EDINBURGH,', '')
+  return out.join('\n')
+}
+
+function gutenbergBody(title: string, author: string, body: string): string {
+  return [
+    `Title: ${title}`,
+    '',
+    `Author: ${author}`,
+    '',
+    `*** START OF THE PROJECT GUTENBERG EBOOK ${title.toUpperCase()} ***`,
+    '',
+    body,
+    '',
+    `*** END OF THE PROJECT GUTENBERG EBOOK ${title.toUpperCase()} ***`,
+    '',
+  ].join('\n')
+}
+
+describe('section extractors: Origen, Against Celsus (2026-11-23)', () => {
+  it('splits Volume I into the Preface and 71 printed chapters of Book I', () => {
+    const result = extractSections('origen-against-celsus', celsusVolumeOne())
+    expect(result.sliceTitle).toBe('Against Celsus')
+    expect(result.authorEvidence).toBe('Origen')
+    expect(result.sections).toHaveLength(72)
+    expect(result.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 0,
+      sectionNumber: 0,
+      structure: 'book:1',
+      heading: 'PREFACE.',
+    })
+    expect(result.sections[0].text).toContain('Origen explains why')
+    expect(result.sections[1].heading).toBe('Chapter I.')
+    expect(result.sections.at(-1)?.heading).toBe('Chapter LXXI.')
+    expect(result.sections.at(-1)?.chapterNumber).toBe(71)
+  })
+
+  it('splits Volume II into Books II-VIII with every printed chapter', () => {
+    const result = extractSections('origen-against-celsus-vol2', celsusVolumeTwo())
+    expect(result.sections).toHaveLength(551)
+    expect(result.sections[0]).toMatchObject({ bookNumber: 2, chapterNumber: 1, structure: 'book:2 chapter:1' })
+    expect(result.sections.at(-1)).toMatchObject({ bookNumber: 8, chapterNumber: 76, heading: 'Chapter LXXVI.' })
+    for (let book = 2; book <= 8; book += 1) {
+      const chapters = result.sections.filter((section) => section.bookNumber === book)
+      expect(chapters.map((section) => section.chapterNumber)).toEqual(
+        Array.from({ length: CELSUS_CHAPTER_COUNTS[book - 1] }, (_, index) => index + 1),
+      )
+    }
+    const coordinates = result.sections.map(
+      (section) => `${section.bookNumber}/${section.chapterNumber}/${section.sectionNumber}`,
+    )
+    expect(new Set(coordinates).size).toBe(coordinates.length)
+  })
+
+  it('keeps each chapter’s printed footnote block inside that chapter', () => {
+    const result = extractSections('origen-against-celsus-vol2', celsusVolumeTwo())
+    const chapter = result.sections.find((section) => section.bookNumber === 2 && section.chapterNumber === 50)
+    expect(chapter?.text).toContain('Body of book 2 chapter 50.')
+    expect(chapter?.text).toContain('Footnote 2050:')
+    expect(chapter?.text).not.toContain('Body of book 2 chapter 51.')
+  })
+
+  it('loses no printed text', () => {
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value.replace(/\s+/g, '')) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    const volume = celsusVolumeTwo()
+    const stored = extractSections('origen-against-celsus-vol2', volume)
+      .sections.map((section) => `${section.heading}\n\n${section.text}`)
+      .join('\n\n')
+    const lines = volume.split('\n')
+    // The work title and the seven book headings are printed structure with no
+    // body of their own; the extractor claims them explicitly and stores no
+    // row for them, exactly as the Trinity extractor leaves its work heading.
+    const region = lines
+      .slice(lines.indexOf('BOOK II.'), lines.indexOf('INDEXES.'))
+      .filter((line) => line !== 'ORIGEN AGAINST CELSUS.' && !/^BOOK [IVX]+\.$/.test(line))
+      .join('\n')
+    expect(census(stored)).toEqual(census(region))
+  })
+
+  it('builds 623 unique rows across both volumes through the ordinary provenance path', () => {
+    const catalogEntry = CCEL_CATALOG.find((entry) => entry.title === 'Against Celsus')
+    if (!catalogEntry) throw new Error('catalog has no Against Celsus')
+    const work: WorkDefinition = { ...catalogEntry, minExpectedChars: 100 }
+    expect(work.combineSources).toBe(true)
+    expect(work.sources).toHaveLength(2)
+    const volumeOne = work.sources[0]
+    const volumeTwo = work.sources[1]
+    const rows = [
+      ...buildRows(
+        work,
+        parseVolume({
+          body: gutenbergBody('The writings of Origen, Vol. 1 (of 2)', 'Origen', celsusVolumeOne()),
+          source: volumeOne,
+          work,
+          retrievedAt: '2026-11-23T00:00:00.000Z',
+        }),
+      ),
+      ...buildRows(
+        work,
+        parseVolume({
+          body: gutenbergBody('The writings of Origen, Vol. 2 (of 2)', 'Origen', celsusVolumeTwo()),
+          source: volumeTwo,
+          work,
+          retrievedAt: '2026-11-23T00:00:00.000Z',
+        }),
+      ),
+    ]
+    expect(rows).toHaveLength(623)
+    expect(new Set(rows.map((row) => row.import_key)).size).toBe(623)
+    expect(new Set(rows.map((row) => `${row.book_number}/${row.chapter_number}`)).size).toBe(623)
+    expect(rows.some((row) => row.source_locator?.includes('chunk:'))).toBe(false)
+    expect(new Set(rows.map((row) => row.source_edition)).size).toBe(2)
+    expect(rows.filter((row) => row.chapter_number === 0)).toHaveLength(1)
+  })
+
+  it('takes the title from the slice but still refuses a volume written by another author', () => {
+    const catalogEntry = CCEL_CATALOG.find((entry) => entry.title === 'Against Celsus')
+    if (!catalogEntry) throw new Error('catalog has no Against Celsus')
+    const work: WorkDefinition = { ...catalogEntry, minExpectedChars: 100 }
+    const source = work.sources[0]
+    expect(source.identityFromSlice).toBe(true)
+    expect(() =>
+      parseVolume({
+        body: gutenbergBody('The writings of Origen, Vol. 1 (of 2)', 'Celsus', celsusVolumeOne()),
+        source,
+        work,
+        retrievedAt: '2026-11-23T00:00:00.000Z',
+      }),
+    ).toThrow(/identity mismatch/)
+  })
+
+  it('fails closed on a missing title, book, chapter, sequence or end marker', () => {
+    const one = celsusVolumeOne()
+    expect(() => extractSections('origen-against-celsus', one.replace('ORIGEN AGAINST CELSUS.\n', ''))).toThrow(
+      /title line/,
+    )
+    expect(() => extractSections('origen-against-celsus', one.replace('Chapter L.\n', ''))).toThrow(
+      /Book I prints 71 chapters; found 70/,
+    )
+    expect(() => extractSections('origen-against-celsus', one.replace('OFFICE.', 'OFFICES.'))).toThrow(
+      /end marker/,
+    )
+
+    const two = celsusVolumeTwo()
+    expect(() => extractSections('origen-against-celsus-vol2', two.replace('BOOK V.\n', ''))).toThrow(
+      /expected 7 book headings, found 6/,
+    )
+    expect(() => extractSections('origen-against-celsus-vol2', two.replace('Chapter L.\n', ''))).toThrow(
+      /Book II prints 79 chapters; found 78/,
+    )
+    expect(() => extractSections('origen-against-celsus-vol2', two.replace('INDEXES.', 'INDEX.'))).toThrow(
+      /end marker/,
+    )
+  })
+})
