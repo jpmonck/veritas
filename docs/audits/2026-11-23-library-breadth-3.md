@@ -225,3 +225,11 @@ one or more JSON-LD blocks that parsed as JSON. Types observed: `Book`/
   transcription with printed sermon numbers located.
 - **Chrysostom, *Homilies on Matthew***: no transcription prints all 90
   homilies (CCEL misses 20, 53, 54, 58, 79; IA ABBYY misses LVIII).
+- **Gregory the Great, *Moralia in Job* / *Forty Gospel Homilies***: CCEL's
+  author page (`https://ccel.org/ccel/gregory`) lists only *Pastoral Rule*
+  (already shipped); `ccel.org/ccel/gregory/moralia` and `/homilies` return
+  404. Internet Archive has no English *Moralia in Job* (the 21 hits are Latin
+  manuscripts) and its only *Forty Gospel Homilies* record is the 2009
+  Cistercian Publications edition, not a public-domain transcription.
+  sacred-texts.com returned 403 (fetch block, not a parse result). Deferred:
+  no public-domain English text with printed book/homily numbers located.
