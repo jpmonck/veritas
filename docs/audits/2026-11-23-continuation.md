@@ -406,3 +406,152 @@ heading.
 | --- | --- |
 | `npx tsc --noEmit` | clean |
 | `npx vitest run` | **246 files / 3,701 tests** (Phase B end: 3,696; +5) |
+
+---
+
+# Phase D — the recorded known defects
+
+All four items in `AGENTS.md` are now closed. Two were **not** what the record
+said, and the correction is the substance of this phase.
+
+## D.1 `hebrew_words.strongs_number = 'H'` — deleted as a broken duplicate
+
+| Field | The malformed row | The real row, `H8674` |
+| --- | --- | --- |
+| lemma | תַּתְּנַי | תַּתְּנַי |
+| transliteration | `ʼâb` | `ta.te.nay` |
+| phonetic | `awb` | `tat-ten-ah'-ee` |
+| definition | "Tattenai, a Persian \| KJV: Tatnai." | "Tattenai … Usage: Tatnai" plus the BDB and Strong's readings |
+| occurrences | **0** | **4** — Ezra 5:3, 5:6, 6:6, 6:13 |
+| reference works | none | `bdb`, `gesenius`, `strongs-h`, `tbesh` |
+| id | `fb4d8370-86bd-4f0d-bd22-ac7cb1130451` | `5cafed2e-0bd1-4e74-8f82-8808ae17d146` |
+
+`ʼâb`/`awb` is the entry for **H1** אָב ("father"): the row had the Tattenai
+lemma with the wrong word's sound. It was a partial duplicate, not a word the
+numbering lost.
+
+Reference census before deletion — zero rows in every table that could point at
+it: `hebrew_occurrences` 0, `hebrew_occurrence_morphemes` 0,
+`lexicon_corpus_tokens` 0, `lexicon_form_filings` 0, `personal_lexicon_entries`
+0, `word_study_entries` 0, `political_semantics` 0, `semantic_evolution` 0,
+`translation_memory` 0, `word_sense_disambiguation` 0, `lexicon_reference_entries`
+0. The other numbered Hebrew rows are all attested or referenced (rows with 0
+occurrences **and** 0 reference entries: **0**).
+
+Deleted. Probes: `/lexicon/H` **404**, `/lexicon/H8674` **200** (it renders all
+four Ezra verses, `tat-ten-ah'-ee`, "Tattenai"). `hebrew_words` 8,724 → **8,723**
+and the count of Hebrew rows with no linked occurrence 92 → **91**.
+
+## D.2 `G3203`/`G3207` — the record undercounted by 98 rows
+
+The recorded defect was two rows. Measured, it is **100 rows in G3203–G3302**,
+which is a block Strong's Greek numbering does not assign:
+
+- `TBESG`, the only Greek reference work, has **0** entries for any number in
+  3203–3302. It runs G3201, G3202, then **G3303**. (The 416 reference rows whose
+  number falls in that numeric range are all **Hebrew**, H3203–H3302.)
+- The corpus's own tagging never uses the block either: `greek_occurrences` has
+  exactly **one** token in it (see below), and it tags μενοῦν/μενοῦνγε as
+  **G3304** and μέντοι as **G3305** — the canonical numbering.
+- 54 of the 100 rows (G3247–G3300) carry the single lemma **μετρέω**, which no
+  numbered lexicon does. They were generated filler.
+
+`G3203` μέν and `G3207` μένω were the two that duplicated real words: the real
+rows are `G3303` μέν (196 occurrences) and `G3306` μένω (119), so remapping had
+nothing to gain and would have produced a second row for the same lemma.
+
+**99 of the 100 were deleted**, each proven to have zero references in ten
+tables (`greek_occurrences`, `lexicon_corpus_tokens`, `lexicon_form_filings`,
+`personal_lexicon_entries`, `word_study_entries`, `translation_memory`,
+`semantic_evolution`, `word_sense_disambiguation`, `political_semantics`,
+`lexicon_reference_entries`). Also deleted: **`G5625`** ὠφελέω, a second row for
+`G5623` (15 occurrences) numbered beyond the end of Strong's Greek (G5624), with
+zero references. `scripts/verify-greek-extended.ts` had already excluded it by
+name; the exclusion is kept as a guard and its comment now records the deletion.
+
+**`G3237` was kept.** It is the one row in the gap with a live token: James 4:9
+`μετατραπήτω` (position 11) is filed at G3237, and G3237's lemma is
+**μετατρέπω**. It is not a duplicate — no other row carries that lemma. TBESG
+files the word as a sub-entry *inside* **G3344**, whose body reads
+"[in LXX chiefly for הָפַךְ ;] to turn about … Jas.4:9 (WH, txt., μετατρέπω,
+which see); … μετα-τρέπω … to turn about". Renumbering the token to G3344 was
+considered and refused: the token's lemma becomes μεταστρέφω, and the James 4:9
+row's prose (which cites μετατρέπω and is `partially_verified` with an empty
+annotation list) would then fail the verifier's own lemma check — a regression
+bought with a cosmetic fix. A number Strong's does not assign is the smaller
+defect, so the row and the token stay and this note is the record.
+
+### Effect
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| `greek_words` rows | 5,699 | **5,599** |
+| `hebrew_words` rows | 8,724 | **8,723** |
+| lexicon entry pages (G + H + 40 L) | 14,462 | **14,362** |
+| sitemap `<loc>` (all unique) | 25,369 | **25,269** |
+| base surfaces | 18,900 | **18,800** |
+
+The 100 URLs removed are exactly the deleted rows: 25,369 − 100 = 25,269,
+measured on a dev server from this tree (`grep -c '<loc>'` = `sort -u | wc -l` =
+25,269), so no other surface moved.
+
+Route probes on the same server:
+
+| URL | Status |
+| --- | --- |
+| `/lexicon/G3203`, `/lexicon/G3207`, `/lexicon/G5625`, `/lexicon/H` | **404** |
+| `/lexicon/G3237` | 200 (μετατρέπω, James 4:9) |
+| `/lexicon/G3303` | 200 (μέν) |
+| `/lexicon/H8674` | 200 (Tattenai) |
+| `/lexicon/greek/3001`, `/lexicon/hebrew/8501` | 200 |
+
+`/lexicon` now describes **14,362** entries (it hardcoded 14,462), and the
+`/lexicon/greek` and `/lexicon/hebrew` hubs report 5,599 and 8,723 live. The
+`STRONGS_ID` guard in `lib/seo/sitemap-sources.ts` stays — its comment now
+records that the bare-`H` row it was written for is gone, so the guard is
+defence against a future import, not a live exception. The 2026-11-21 indexing
+audit's example URL `/lexicon/G3203` (200 at the time) is now a 404; that audit
+is a dated measurement and was not rewritten.
+
+## D.3 The 25 out-of-canon coordinates — re-verified, already closed today
+
+Re-measured read-only: of the 52 no-report rows, **25** are the scripture
+coordinates and **25/25** carry `metadata.unservable = true`; the other 27 are
+the `box:`/`text:` rows of D.4. The disposition recorded in
+`docs/audits/2026-11-23-autonomous-14h.md` §E still holds, and the pre-quarantine
+text and metadata are preserved in
+`docs/audits/2026-11-23-no-report-census.json`:
+
+- 24 rows sit beyond the chapter's last oracle verse (Ephesians 3:22–23, Jude
+  1:26–31, Mark 11:34, Mark 15:48–58, Mark 16:21–24) and hold **scrambled,
+  incomplete 1 Corinthians** at the same chapter:verse. Every counterpart
+  (1 Cor 3:22–23, 1:26–31, 11:34, 15:48–58, 16:21–24) exists and is graded; the
+  stored token order is not the verse's and tokens are missing, so repointing
+  would create a second bad row rather than fix one.
+- Nehemiah 7:68 holds the Hebrew verse that English prints at 7:69; 7:69
+  already carries it, `partially_verified`. English 7:68 ("horses and mules")
+  has no Hebrew verse.
+
+New evidence this phase, which bounds the corruption: every *in-range* neighbour
+is genuine. `Mark 11:1–33`, `Mark 15:1–47`, `Mark 16:1–20`, `Ephesians 3:1–21`
+and `Jude 1:1–25` all open with their own book's text (checked by reference), so
+the fault is confined to the 24 coordinates past each chapter's end, not a
+whole-chapter mis-filing. Nothing was changed.
+
+## D.4 The 27 non-scripture rows — confirmed intentional surfaces
+
+Counted: **24 `box:`** rows (`translate-box-v1`, `generation_mode =
+machine-text`, reference = `box:<sha1>` of the source box) and **3 `text:`** rows
+(`translate-v1`, `text:<lang>:<hash>`). They are cached outputs of the box and
+text translation routes for non-scripture input, so a scripture verification
+report does not apply and no reader surface asks for one. No row or field
+changed.
+
+## D.5 Verification
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npx vitest run` | **246 files / 3,701 tests** green |
+| migration | none — data-only repair, no schema change |
+| verifier semantics | untouched |

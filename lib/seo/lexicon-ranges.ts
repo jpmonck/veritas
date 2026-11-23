@@ -10,7 +10,7 @@ import { normalizeStrongsId } from '@/lib/services/strongs'
  *
  * Why this exists
  * ---------------
- * The sitemap advertises 14,462 `/lexicon/[strongs]` URLs, and `/lexicon`
+ * The sitemap advertises 14,362 `/lexicon/[strongs]` URLs, and `/lexicon`
  * links 1,551 of them — the most frequent words in each language. Everything
  * else was reachable only from the sitemap, which is a discovery hint, not
  * crawl demand: the shape that stays "Discovered — currently not indexed".

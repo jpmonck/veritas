@@ -17,8 +17,9 @@ From `npm run audit:occurrences -- --lexicon --scope=database` (live, read-only)
 | Hebrew | 305,507 | 98.1% | 98.1% | 100% | 0 of 23,213 |
 | Aramaic | 4,305 | 100% | 100% | 100% | 193 of 268 (known partial table) |
 
-Lexicon tables: `greek_words` 5,699; `hebrew_words` 8,724; `aramaic_words` 641
-(measured 2026-11-19) — each with a Strong's number and a real definition.
+Lexicon tables: `greek_words` 5,599; `hebrew_words` 8,723; `aramaic_words` 641
+(measured 2026-11-23, after the 100 ghost Greek rows and the bare-`H` Hebrew
+duplicate were deleted) — each with a Strong's number and a real definition.
 
 **The old "only 30% of lexicon data complete" claim is false.** The real gap is
 5,951 Hebrew occurrence rows (1.9%) with no `hebrew_word_id`, mostly fused
@@ -1076,18 +1077,25 @@ Strong's-matched.
 
 ### Two pre-existing data defects (recorded, NOT remapped)
 
-Both need editorial judgement, so neither was changed:
+**Repaired 2026-11-23** (see `docs/audits/2026-11-23-continuation.md` phase D):
 
-- `hebrew_words` has one malformed row: `strongs_number = 'H'`, lemma
-  תַּתְּנַי, definition "Tattenai, a Persian", transliteration `ʼâb`. It has
-  **0** linked occurrences, so no reader is served it, but any audit that
-  assumes `^H[0-9]+$` must skip it rather than fail.
-- `greek_words` has mis-numbered duplicates: `G3203` μέν and `G3207` μένω are
-  bogus rows with **0** occurrences (their ids are hand-patterned
-  `00000000-0000-4000-a000-…`), while the real rows are `G3303` μέν (196
-  occurrences) and `G3306` μένω (119). Remapping the bogus numbers would be a
-  guess: the Strong's-keyed reference works also carry entries under G3203 and
-  G3207, and merging them could attach the wrong text.
+- The malformed `hebrew_words` row `strongs_number = 'H'` (lemma תַּתְּנַי,
+  transliteration `ʼâb`, which is H1's) was a partial duplicate of the real
+  **H8674** row — same lemma, correct transliteration, 4 occurrences (Ezra 5:3,
+  5:6, 6:6, 6:13), entries in all four Hebrew reference works. It had no
+  occurrence, morpheme or cross-table reference, and was **deleted**.
+  `/lexicon/H` is now a 404; `/lexicon/H8674` serves the word. Audits that
+  assume `^H[0-9]+$` no longer need an exception.
+- `G3203` μέν and `G3207` μένω were **not** remapped. They were two of
+  **100** rows in **G3203–G3302**, the block Strong's Greek numbering leaves
+  unassigned (TBESG jumps G3202 → G3303, 0 rows in the gap; 54 of the 100
+  shared the lemma μετρέω). 99 of the 100 had zero references in ten other
+  tables and were **deleted**, plus the out-of-range `G5625` ὠφελέω duplicate
+  of `G5623`. `G3237` μετατρέπω was **kept**: it is the corpus's only filing
+  for the James 4:9 token and renumbering it to G3344 (where TBESG carries the
+  word as a sub-entry) would turn that row's correct lemma claim into a
+  mismatch. The earlier warning about the reference works carrying G3203/G3207
+  is measurably wrong: no reference work keys any number in the block.
 - `greek_words` also files an **inflected form as its own entry**: `G2258` ἦν
   (“was”, the imperfect of εἰμί) with `frequency = 0` and **0** linked
   occurrences, while all 317 tokens written ἦν are linked to `G1510` εἰμί
@@ -1466,7 +1474,8 @@ and `lib/services/corpus-attestation.ts` caches their answers per cached
 catalogue for ten minutes:
 
 - `lexicon_occurrence_counts(language)` — linked occurrence count per Strong's
-  number (Greek 5,699 rows; Hebrew 8,724). This is deliberately **not** the
+  number (Greek 5,599 rows; Hebrew 8,723, after the 2026-11-23 ghost-row
+  deletions). This is deliberately **not** the
   `frequency` column: 25 Greek rows have `frequency = 0` and do occur, and 92
   Hebrew rows have no linked occurrence at all.
 - `lexicon_form_owners(language, forms)` — for each written form, the numbers

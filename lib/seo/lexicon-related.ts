@@ -24,7 +24,7 @@ import { normalizeStrongsId } from '@/lib/services/strongs'
  *
  * A third relation the brief mentions — collocation over the whole corpus —
  * is not used. `lexicon_collocations()` takes ~2.2 s per word on the live
- * database, and 14,462 entry pages cannot each pay that on first crawl. The
+ * database, and 14,362 entry pages cannot each pay that on first crawl. The
  * sampled shared-verse read is 0.5 ms per verse on the same server because it
  * uses the `(language, book, chapter, verse)` index; caching 14,000 slow calls
  * would not make them cheap, only hidden.

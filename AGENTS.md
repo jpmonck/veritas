@@ -161,18 +161,19 @@ closures, and 14 new Hebrew `lexicon_form_filings` rows covering 18 closures;
 330 stayed red at that point, 5 of them because an earlier verifier had already
 stripped the offending text.
 
-### Lexicon browse and sitemap (measured 2026-11-22)
+### Lexicon browse and sitemap (measured 2026-11-23, after the ghost-row repair)
 
-- **14,462** entry pages: 8,723 Hebrew (including Aramaic rows), 5,699 Greek,
+- **14,362** entry pages: 8,723 Hebrew (including Aramaic rows), 5,599 Greek,
   40 Latin. Browse path: `/lexicon` → language hub → 500-number window
   (`/lexicon/hebrew/501` links H501–H1000) → entry. The 10,520 entries with
   zero inbound links before 2026-11-21 now all have a window parent; 0 orphans.
-- `https://www.veritasapp.au/sitemap.xml` serves **25,369** `<loc>` entries,
+- `https://www.veritasapp.au/sitemap.xml` serves **25,269** `<loc>` entries,
   all unique (measured locally 2026-11-23 after Calvin's *Institutes* was
   assembled from two Gutenberg volumes, Athanasius' *On the Incarnation* was
-  sliced into its nine printed chapters, and Thomas à Kempis' *Imitation of
-  Christ* was added with four books / 114 chapters): 18,900 base surfaces
-  (14,462 lexicon entry pages + 4,438 listing/chapter/static) + 2 new
+  sliced into its nine printed chapters, Thomas à Kempis' *Imitation of Christ*
+  was added with four books / 114 chapters, and 100 Greek ghost rows were
+  deleted): 18,800 base surfaces
+  (14,362 lexicon entry pages + 4,438 listing/chapter/static) + 2 new
   author/work pages + 6,467 historical-work book/chapter/article units. The
   18,837 figure recorded on 2026-11-22 predates the historical hierarchy; the
   count must stay equal to the base surfaces plus the live `historical_texts`
@@ -246,15 +247,37 @@ absent part (`— him`) instead of going blank. See
 `docs/audits/2026-11-18-lexicon-clitic-composition.md` and
 `docs/REMAINING_TASKS.md` for the inventory and the exact next command.
 
-### Known data defects (recorded, not remapped)
+### Lexicon numbering defects (repaired 2026-11-23)
 
-These predate the lexicon work and need editorial judgement:
+The rows recorded here were **fixed** on 2026-11-23, and the audit is the
+evidence (`docs/audits/2026-11-23-continuation.md` phase D):
 
-- `hebrew_words` has one row with `strongs_number = 'H'` (lemma תַּתְּנַי,
-  definition "Tattenai", transliteration `ʼâb`). It has **0** linked
-  occurrences and no page can reach it under a valid number.
-- `greek_words` carries two bogus duplicates of real numbers:
-  `G3203` μέν and `G3207` μένω. Both have **0** occurrences; the real rows are
-  `G3303` μέν (196 occurrences) and `G3306` μένω (119). Do not silently remap
-  G3203→G3303 or G3207→G3306 in bulk: the numbers are also used by the
-  Strong's-keyed reference works.
+- `hebrew_words` held one row with `strongs_number = 'H'` (lemma תַּתְּנַי,
+  definition "Tattenai", transliteration `ʼâb`/`awb` — the transliteration and
+  phonetic of **H1** אָב, not of this word). It was a partial duplicate of the
+  real **H8674** row, which carries the same lemma, the right transliteration
+  (`ta.te.nay`), 4 occurrences (Ezra 5:3, 5:6, 6:6, 6:13) and an entry in all
+  four Hebrew reference works. The duplicate had 0 occurrences, 0 morpheme
+  links and 0 references from any other table, so it was deleted. `/lexicon/H`
+  is now a 404 and `/lexicon/H8674` serves the word.
+- `greek_words` carried **100** rows in **G3203–G3302**, the block Strong's
+  Greek numbering does not assign (TBESG jumps G3202 → G3303 and has 0 rows in
+  the gap; 54 of the 100 shared the single lemma μετρέω, which is the giveaway
+  that they were generated filler). `G3203` μέν and `G3207` μένω were the two
+  duplicates of real rows (`G3303` μέν, 196 occurrences; `G3306` μένω, 119).
+  **99 had zero references in ten other tables** and were deleted, plus the
+  out-of-range `G5625` ὠφελέω duplicate of `G5623` (Strong's Greek ends at
+  G5624).
+- **`G3237` was kept.** It is one of the 100, but it is not a duplicate: it is
+  the corpus's only filing for **μετατρέπω**, James 4:9 `μετατραπήτω` (1 token,
+  0 reference-work rows in the gap). TBESG files the word as a sub-entry inside
+  **G3344** (whose body says "Jas.4:9 (WH, txt., μετατρέπω, which see"), so
+  renumbering it to G3344 was considered and refused: the token's lemma would
+  become μεταστρέφω and the James 4:9 prose, which cites μετατρέπω and is
+  `partially_verified` with no annotation, would fail its own lemma check. A
+  number that does not exist in Strong's is the smaller defect. Do not remap
+  `G3237`; do not re-add the gap block.
+- Consequence: 100 fewer lexicon URLs (14,462 → 14,362 entry pages, sitemap
+  25,369 → 25,269). The `STRONGS_ID` guard in `lib/seo/sitemap-sources.ts` stays
+  so a malformed number cannot become an advertised URL again. The `aiv-20`
+  audit's example URL `/lexicon/G3203` (200 at the time) is now a 404.

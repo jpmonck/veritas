@@ -17,7 +17,7 @@ import { siteUrl } from '@/lib/site'
 /**
  * A single sitemap, regenerated at most once a day.
  *
- * The corpus counts are 5,699 Greek + 8,723 Hebrew words (the 674 Aramaic rows
+ * The corpus counts are 5,599 Greek + 8,723 Hebrew words (the 674 Aramaic rows
  * reuse Hebrew numbers and add no unique URL), plus 40 curated Latin entries,
  * 3,096 lessons, the historical works' 6,224 printed book openings, chapters
  * and articles (3,738 of them the Summa's and 683 the City of God's, which
@@ -65,7 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       toEntry({ path: pathname, changeFrequency: 'monthly', priority: 0.5 }),
     ),
     ...educationRoutes().map(toEntry),
-    // The lexicon browse hubs and range pages. Without these, the 14,462
+    // The lexicon browse hubs and range pages. Without these, the 14,362
     // entry URLs have no crawlable parent and most are sitemap-only.
     ...(await lexiconBrowseRoutes()).map(toEntry),
     // The chapter passage pages. Without these the reader's richest content

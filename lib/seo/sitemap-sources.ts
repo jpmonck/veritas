@@ -402,8 +402,10 @@ async function lexiconTableIds(
 
     for (const row of data as Array<{ strongs_number: string | null }>) {
       const id = normalizeStrongsId(String(row.strongs_number ?? ''))
-      // `hebrew_words` holds one row whose number is the bare letter `H`; it
-      // would otherwise become a `/lexicon/H` URL that 404s.
+      // A number must be a letter plus digits. Anything else has no entry
+      // page — the bare `H` row that this guard was written for was deleted on
+      // 2026-11-23 as a duplicate of H8674, but a future import can reintroduce
+      // a malformed number and it must not become a `/lexicon/…` URL.
       if (STRONGS_ID.test(id)) ids.push(id)
     }
 

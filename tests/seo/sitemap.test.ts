@@ -12,7 +12,7 @@ import { chapterRoutes } from '@/lib/seo/chapter-sitemap'
 
 /**
  * The sitemap is the only discovery path for most of the site: `/` carries 11
- * internal links and `/lexicon` links 1,551 URLs of its 14,462 entries. So an
+ * internal links and `/lexicon` links 1,551 URLs of its 14,362 entries. So an
  * entry in the sitemap is a promise, and two kinds of URL must never be in it —
  * one the app cannot serve, and one that tells Google not to index it.
  *

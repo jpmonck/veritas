@@ -9,8 +9,8 @@ import { hasOriginalScript } from '@/lib/script-language'
  *
  * Before this, an entry page's only upward link was `/lexicon?language=…` in
  * the client entry header, and the JSON-LD breadcrumb stopped at `/lexicon`.
- * The range link is what makes the 14,462 entry pages a hierarchy a crawler can
- * walk in both directions instead of 14,462 leaves hanging off the sitemap.
+ * The range link is what makes the 14,362 entry pages a hierarchy a crawler can
+ * walk in both directions instead of 14,362 leaves hanging off the sitemap.
  *
  * The middle crumbs come from `entryBreadcrumbTrail`, the same function the
  * page's BreadcrumbList uses, so the two cannot drift apart.

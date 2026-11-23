@@ -13,7 +13,7 @@ import { siteUrl } from '@/lib/site'
 import { websiteJsonLd } from '@/lib/seo'
 
 /**
- * The lexicon detail page is 14,462 of the site's URLs, and until this change
+ * The lexicon detail page is 14,362 of the site's URLs, and until this change
  * every one of them was titled "H430 — Lexicon", described by the same
  * sentence with the number swapped, and rendered no entry text at all without
  * JavaScript. These tests pin the three things that fix: the title names the

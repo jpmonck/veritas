@@ -22,7 +22,7 @@
  *    per number would be cut off at PostgREST's 1,000-row cap, which is how
  *    the ghost this module exists to catch survived the first fix). This is
  *    deliberately not the `frequency` column: 25 Greek rows have `frequency =
- *    0` and do occur, and 92 Hebrew rows have no linked occurrence at all.
+ *    0` and do occur, and 91 Hebrew rows have no linked occurrence at all.
  *  · **Form ownership** — `lexicon_form_owners(language, forms)` returns, for
  *    each written form, the numbers the corpus actually links that *exact*
  *    written form to. The corpus itself says which entry carries ἦν (G1510,

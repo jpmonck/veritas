@@ -7,7 +7,7 @@ import { LEXICON_INDEX_HEAD, frequencyPath, type LexiconIndexGroup } from '@/lib
  *
  * This section used to render all 1,540 rows. That was ~1.1 MB of HTML, and the
  * RSC payload carried the same tree again, so `/lexicon` — the entry point to
- * 14,462 pages — was the heaviest document on the site. The windows already
+ * 14,362 pages — was the heaviest document on the site. The windows already
  * enumerate every entry in Strong's order, so the index does not need a second
  * full listing to stay reachable; the complete frequency ranking now lives on
  * `/lexicon/frequency/<language>`, 250 links a page.

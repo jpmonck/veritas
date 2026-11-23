@@ -10,7 +10,7 @@ import { normalizeStrongsId } from '@/lib/services/strongs'
  *
  * Why this exists
  * ---------------
- * The sitemap lists 14,462 `/lexicon/[strongs]` URLs, but a sitemap is a
+ * The sitemap lists 14,362 `/lexicon/[strongs]` URLs, but a sitemap is a
  * discovery hint, not crawl demand. A page nothing links to is fetched late, if
  * at all, and the long tail sits at "Crawled — currently not indexed". This
  * module reads the entries a reader is most likely to want — the most frequent
@@ -46,7 +46,7 @@ export const LEXICON_INDEX_LIMIT = 500
 /**
  * How many rows each language keeps on `/lexicon` itself.
  *
- * The page is the entry point to 14,462 entries and the largest listing on the
+ * The page is the entry point to 14,362 entries and the largest listing on the
  * site; 1,540 rows made it ~1.1 MB plus the RSC copy. Twelve per language is
  * enough to show what the index is and link the rest.
  */

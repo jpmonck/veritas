@@ -96,7 +96,7 @@ export default async function LexiconEntryPage({ params, searchParams }: PagePro
   // with "That word is not in the lexicon." in the client bundle — a soft 404
   // that a crawler learns to distrust. `getLexiconEntrySummary` reads the same
   // table with the same key as the reader's own fetch, so this cannot turn a
-  // served entry into a 404 on its own; the 14,462 sitemap URLs are those rows.
+  // served entry into a 404 on its own; the 14,362 sitemap URLs are those rows.
   if (!data) notFound()
 
   const canonical = await canonicalPath(id, hint)

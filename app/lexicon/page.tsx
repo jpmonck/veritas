@@ -22,7 +22,7 @@ export const metadata: Metadata = pageMetadata({
   // morphology, so it is named separately rather than folded into that list.
   title: 'Hebrew, Aramaic and Greek Strong\'s lexicon, plus Latin from the Vulgate | Veritas',
   description:
-    '14,462 biblical-word entries in Hebrew, Aramaic, Greek and Latin: lemma, transliteration, sound and gloss. Strong\'s, BDB, TBESH, Gesenius and TBESG for the original languages; Latin words from the Clementine Vulgate, which has no Strong\'s numbers or morphology.',
+    '14,362 biblical-word entries in Hebrew, Aramaic, Greek and Latin: lemma, transliteration, sound and gloss. Strong\'s, BDB, TBESH, Gesenius and TBESG for the original languages; Latin words from the Clementine Vulgate, which has no Strong\'s numbers or morphology.',
   path: '/lexicon',
 })
 

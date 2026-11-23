@@ -19,7 +19,7 @@ import {
 
 /**
  * The browse index is the only listing surface that links every one of the
- * 14,462 Strong's-keyed entries, so its arithmetic is load-bearing:
+ * 14,362 Strong's-keyed entries, so its arithmetic is load-bearing:
  *
  *  · every id must land in exactly one range, and every range must be non-empty
  *    (an empty range is a thin page; a missing range is an orphan);

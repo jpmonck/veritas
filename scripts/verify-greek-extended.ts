@@ -92,7 +92,9 @@ async function main() {
     allWords.push(...page)
     if (page.length < 1000) break
   }
-  // G5625 predates this work (created 2025-11-06, no occurrences) and was not touched.
+  // G5625 (a second ὠφελέω row, no occurrences, outside Strong's G1–G5624) was
+  // deleted on 2026-11-23 with the 99 unused rows in the unassigned G3203–G3302
+  // block. The filter stays so a future import cannot silently join the census.
   const extended = allWords.filter(
     (row) => Number(row.strongs_number.replace(/\D/g, '')) > 5624 && row.strongs_number !== 'G5625',
   )

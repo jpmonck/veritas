@@ -4,7 +4,7 @@ import { LEXICON_INDEX_LIMIT, strongsIndexEntries } from '@/lib/seo/lexicon-inde
 import { curatedLatinIds, getLatinLexiconEntry } from '@/lib/services/latin-lexicon'
 
 /**
- * The index on `/lexicon` is the only internal link most of the 14,462
+ * The index on `/lexicon` is the only internal link most of the 14,362
  * Strong's-keyed entries will ever receive, so a link it emits pointing at an
  * entry the detail page cannot resolve is worse than no link: a crawled 404 is
  * a quality signal against the whole section.
