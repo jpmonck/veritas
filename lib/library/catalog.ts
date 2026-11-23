@@ -297,6 +297,12 @@ export const CATALOG: readonly CatalogEntry[] = [
       'Eighteen more sermons from the same series, on worship, obedience and the hope of heaven.',
   },
   {
+    author: 'Augustine of Hippo',
+    title: 'Soliloquies',
+    blurb:
+      'Augustine’s earliest Christian work: two books of prayer and reasoning about the soul, truth and immortality.',
+  },
+  {
     author: 'Tertullian',
     title: 'Apology',
     blurb:

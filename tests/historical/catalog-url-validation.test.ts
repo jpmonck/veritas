@@ -111,12 +111,13 @@ describe('catalog URL validation (2026-10-26)', () => {
       expect(work?.sources[0].disabledReason).toBeUndefined()
     }
 
-    // NPNF1-07 serves two different works through two different extractors.
+    // NPNF1-07 serves three different works through three different extractors.
     const npnf107 = selection.enabled.filter((work) =>
       work.sources.some((source) => source.url.includes('npnf107/cache/npnf107.txt')),
     )
     expect(npnf107.map((work) => work.title).sort()).toEqual([
       'Homilies on the First Epistle of John',
+      'Soliloquies',
       'Tractates on the Gospel of John',
     ])
   })

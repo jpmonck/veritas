@@ -288,6 +288,37 @@ const SEEDS: WorkSeed[] = [
     authorDates: '354-430 AD',
     century: 4,
     era: 'early-church',
+    title: 'Soliloquies',
+    abbreviation: 'Solil.',
+    minExpectedChars: 80_000,
+    sources: [
+      // NPNF1-07 holds the Tractates, Homilies on 1 John and Soliloquies in
+      // one volume, so the whole-volume download is not this work.
+      ccel(
+        'schaff/npnf107',
+        'CCEL page is NPNF1-07, a volume containing the Tractates, the Homilies on 1 John and the Soliloquies, not the single work',
+      ),
+      ccelText(
+        'schaff/npnf107',
+        'https://www.ccel.org/ccel/s/schaff/npnf107/cache/npnf107.txt',
+        'Whole NPNF1-07 volume (3,204,445 bytes); needs a section extractor',
+      ),
+      // Sliced from the printed `Book I.` to the generated `Indexes`. Fetched
+      // 2026-11-23: the source prints exactly two Book headings and no chapter
+      // headings, so this is a book-level structure only.
+      ccelSectionedText(
+        'schaff/npnf107',
+        'https://www.ccel.org/ccel/s/schaff/npnf107/cache/npnf107.txt',
+        'augustine-soliloquies',
+        'Rev. Charles C. Starbuck, A.M.',
+      ),
+    ],
+  },
+  {
+    author: 'Augustine of Hippo',
+    authorDates: '354-430 AD',
+    century: 4,
+    era: 'early-church',
     title: 'On the Trinity',
     abbreviation: 'Trin.',
     minExpectedChars: 200_000,

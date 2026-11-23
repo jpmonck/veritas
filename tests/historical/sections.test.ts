@@ -4069,3 +4069,80 @@ describe('section extractors: Tertullian, The Apology (ANF03, 2026-11-23)', () =
     )
   })
 })
+
+/** Augustine, Soliloquies fixture (NPNF1-07, Starbuck, fetched 2026-11-23). */
+function soliloquiesVolume(): string {
+  return [
+    'St. AUGUSTIN:',
+    '',
+    'two books',
+    '',
+    'of',
+    '',
+    'soliloquies.',
+    '',
+    'translated by',
+    '',
+    'rev. charles c. starbuck, a.m.,',
+    '',
+    '------------------------',
+    '',
+    'Preface to Soliloquies.',
+    '',
+    'Editorial preface.',
+    '',
+    '------------------------',
+    '',
+    'Book I.',
+    '',
+    '1. Body of Book I.',
+    '',
+    '2. More of Book I.',
+    '',
+    '------------------------',
+    '',
+    'Book II.',
+    '',
+    '1. Body of Book II.',
+    '',
+    '2. More of Book II.',
+    '',
+    'Indexes',
+    '',
+  ].join('\n')
+}
+
+describe('section extractors: Augustine, Soliloquies (NPNF1-07, 2026-11-23)', () => {
+  it('stores the two printed books, with no invented chapter numbers', () => {
+    const extraction = extractSections('augustine-soliloquies', soliloquiesVolume())
+    expect(extraction.sliceTitle).toBe('Soliloquies')
+    expect(extraction.authorEvidence).toBe('Augustine')
+    expect(extraction.sections).toHaveLength(2)
+    expect(extraction.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 0,
+      structure: 'book:1',
+      heading: 'Book I.',
+    })
+    expect(extraction.sections[0].text).toContain('Body of Book I.')
+    expect(extraction.sections[0].text).not.toContain('Preface')
+    expect(extraction.sections[1]).toMatchObject({ bookNumber: 2, chapterNumber: 0, structure: 'book:2', heading: 'Book II.' })
+    expect(extraction.sections[1].text).toContain('Body of Book II.')
+    expect(extraction.sections[1].text).not.toContain('Indexes')
+  })
+
+  it('fails closed on a missing Book, a third Book or a missing end marker', () => {
+    expect(() => extractSections('augustine-soliloquies', soliloquiesVolume().replace('Book I.\n', ''))).toThrow(
+      /Book I\." heading was not found/,
+    )
+    expect(() => extractSections('augustine-soliloquies', soliloquiesVolume().replace('Book II.\n', ''))).toThrow(
+      /Book II\." heading was not found/,
+    )
+    expect(() =>
+      extractSections('augustine-soliloquies', soliloquiesVolume().replace('Indexes', 'Book III.\n\nBody.\n\nIndexes')),
+    ).toThrow(/third Book/)
+    expect(() => extractSections('augustine-soliloquies', soliloquiesVolume().replace('Indexes', 'INDEXES.'))).toThrow(
+      /Indexes/,
+    )
+  })
+})

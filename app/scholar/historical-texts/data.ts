@@ -166,6 +166,8 @@ export function sectionLabel(
   isSectioned: boolean,
   hasArticles = false,
 ): string {
+  // The Soliloquies print two books and no chapters; the book is the section.
+  if (/^Soliloquies$/i.test(workTitle)) return `Book ${bookNumber}`
   if (!isSectioned) return `Part ${bookNumber}`
   if (hasArticles) {
     if (chapterNumber === 0) return `Part ${bookNumber} — opening`

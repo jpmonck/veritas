@@ -5658,6 +5658,67 @@ const tertullianApology: SectionExtractor = {
   },
 }
 
+/* --------------- Augustine, Soliloquies */
+
+/**
+ * Augustine's *Soliloquia* in NPNF1-07 (Schaff), translated by Charles C.
+ * Starbuck.
+ *
+ * The volume prints the work's own title block and a preface, then exactly two
+ * printed book headings, `Book I.` and `Book II.`. The books carry numbered
+ * paragraphs but no chapter headings, so the structure is **book-level only**:
+ * two rows, each with `chapter_number = 0`. No chapter ordinal is invented.
+ * The slice ends at the auto-generated `Indexes`.
+ */
+const augustineSoliloquies: SectionExtractor = {
+  sliceTitle: 'Soliloquies',
+  authorEvidence: 'Augustine',
+  extract(text) {
+    const lines = toLines(text)
+
+    const bookOne = firstIndex(lines, /^Book I\.$/, 0)
+    if (bookOne < 0) fail('augustine-soliloquies', 'the "Book I." heading was not found')
+    const bookTwo = firstIndex(lines, /^Book II\.$/, bookOne + 1)
+    if (bookTwo < 0) fail('augustine-soliloquies', 'the "Book II." heading was not found')
+    const extraBook = firstIndex(lines, /^Book III\.$/, bookTwo + 1)
+    if (extraBook >= 0) {
+      fail('augustine-soliloquies', 'a third Book heading was found; the source prints only two books', { line: extraBook })
+    }
+
+    let end = -1
+    for (let i = bookTwo + 1; i < lines.length; i++) {
+      if (lines[i].text === 'Indexes') {
+        end = i
+        break
+      }
+    }
+    if (end < 0) fail('augustine-soliloquies', 'the "Indexes" end marker was not found')
+
+    const sections: ExtractedSection[] = []
+    const bounds: Array<{ book: number; line: number; next: number }> = [
+      { book: 1, line: bookOne, next: bookTwo },
+      { book: 2, line: bookTwo, next: end },
+    ]
+    for (const bound of bounds) {
+      const body = cleanRange(text, lines, bound.line + 1, bound.next)
+      if (body.length === 0) fail('augustine-soliloquies', `Book ${bound.book} has no body text`)
+      const span = contentSpan(lines, bound.line, bound.next)
+      sections.push({
+        bookNumber: bound.book,
+        chapterNumber: 0,
+        sectionNumber: 0,
+        structure: `book:${bound.book}`,
+        heading: lines[bound.line].text,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -5675,6 +5736,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'owen-death-of-death': owenDeathOfDeath,
   'edwards-freedom': edwardsFreedomOfWill,
   'tertullian-apology': tertullianApology,
+  'augustine-soliloquies': augustineSoliloquies,
   'anf05-cyprian-epistles': cyprianEpistles,
   'anf05-cyprian-treatises': cyprianTreatises,
   'anselm-monologium': monologium,

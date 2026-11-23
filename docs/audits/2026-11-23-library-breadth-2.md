@@ -633,3 +633,55 @@ Dry run: `would upsert 50 row(s)`; the import wrote 50 and pruned nothing.
 third-century death date basis. The same batch upserted the already-imported
 Justin apologies because `--only-work Apology` is a substring match; their row
 counts (68 and 15) and prose were unchanged.
+
+---
+
+## 9. Augustine, *Soliloquies* — shipped (book-level)
+
+| Item | Measured value |
+| --- | --- |
+| Work | *Soliloquia* (386–387), NPNF1-07 |
+| Edition | `https://www.ccel.org/ccel/s/schaff/npnf107/cache/npnf107.txt`, 3,204,445 bytes |
+| Translator | the volume's own byline `translated by rev. charles c. starbuck, a.m., andover, mass.` |
+| Rows | **2** |
+| Books | **2** — printed `Book I.` and `Book II.` |
+| Chapters | none printed; `chapter_number = 0` on both rows |
+| Characters reconciled | 96,030 non-whitespace, non-underscore from `Book I.` to `Indexes`; **diff 0** |
+
+### Structure evidence
+
+NPNF1-07 prints `St. AUGUSTIN: two books of soliloquies.`, the Starbuck
+byline, `Preface to Soliloquies.`, and then exactly two headings: `Book I.`
+and `Book II.`. Inside the books the paragraphs are numbered (`1.`, `2.`, …),
+but those are paragraph numbers, not chapter headings; the source prints no
+`Chapter` ordinal at all. This pass therefore ships **book-level structure
+only**: two rows, no invented chapter number, no preface row. The slice starts
+at `Book I.` and ends at the generated `Indexes`, so the preface is excluded
+from both rows rather than being misattributed to Book I.
+
+### Tiling and character reconciliation
+
+| Component | Characters |
+| --- | ---: |
+| Stored row bodies | 96,017 |
+| Heading lines (`Book I.`, `Book II.`) | 13 |
+| Rule lines (`___`) | 66 |
+| **Non-whitespace, non-underscore total** | **96,030** |
+
+### SQL verification
+
+| book | chapter | chars in DB (with whitespace) | stored heading |
+| ---: | ---: | ---: | --- |
+| 1 | 0 | 52,974 | `Book I.` |
+| 2 | 0 | 65,582 | `Book II.` |
+
+Dry run: `would upsert 2 row(s)`; the import wrote 2 and pruned nothing.
+`source_edition` is the CCEL NPNF1-07 download; `public_domain` is true on the
+fourth/fifth-century death date basis.
+
+### Reader
+
+`sectionLabel` gains a Soliloquies branch that names the printed unit: `Book 1`
+and `Book 2`, instead of the generic non-sectioned `Part N` or a fabricated
+chapter. The work's catalogue entry marks it as a translation, so the reader
+prints the Starbuck credit the volume supplies.

@@ -364,6 +364,11 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
       creators: 'Owen, John (1616-1683)',
     },
     {
+      workTitle: 'Soliloquies',
+      title: 'Soliloquies',
+      creators: 'Augustine, Saint, Bishop of Hippo',
+    },
+    {
       workTitle: 'Apology',
       title: 'The Apology.',
       creators: 'Tertullian (c. 160-c. 230)',
