@@ -53,6 +53,7 @@ export type SectionExtractorId =
   | 'aquinas-summa'
   | 'augustine-doctrine'
   | 'augustine-city-of-god'
+  | 'augustine-confessions'
 
 export interface SourceCandidate {
   kind: SourceKind

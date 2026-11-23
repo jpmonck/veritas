@@ -2702,6 +2702,216 @@ const cityOfGod: SectionExtractor = {
   },
 }
 
+/* ------------------------------------------------------ Confessions (Outler) */
+
+const CONFESSIONS_BOOK_WORDS: Record<string, number> = {
+  ONE: 1,
+  TWO: 2,
+  THREE: 3,
+  FOUR: 4,
+  FIVE: 5,
+  SIX: 6,
+  SEVEN: 7,
+  EIGHT: 8,
+  NINE: 9,
+  TEN: 10,
+  ELEVEN: 11,
+  TWELVE: 12,
+  THIRTEEN: 13,
+}
+
+/**
+ * Confessions, Albert C. Outler's translation (CCEL `augustine/confessions`,
+ * 850,578 chars, fetched 2026-11-23). The download is titled "Confessions and
+ * Enchiridion" but its body is Confessions only: 13 `BOOK` headings and 275
+ * `CHAPTER` headings, with no Enchiridion section. The extractor anchors the
+ * slice on the work's own title and refuses any `THE ENCHIRIDION` heading
+ * before its end, so a future download that does append the second work cannot
+ * be stored under Confessions.
+ *
+ * Book XIII prints chapters 1-35, 37, 38: the edition has no `CHAPTER XXXVI`
+ * heading. That gap is measured and accepted; a heading the source does not
+ * print is not invented.
+ */
+const confessionsOutler: SectionExtractor = {
+  sliceTitle: 'Confessions',
+  authorEvidence: 'Augustine of Hippo',
+  extract(text) {
+    const lines = toLines(text)
+
+    const start = firstIndex(lines, /^The Confessions of Saint Augustine$/)
+    if (start < 0) fail('augustine-confessions', 'the "The Confessions of Saint Augustine" title was not found')
+
+    let end = -1
+    for (let i = start; i < lines.length; i++) {
+      if (lines[i].text === 'Indexes') {
+        if (end >= 0) fail('augustine-confessions', 'the "Indexes" end marker appears twice')
+        end = i
+      }
+    }
+    if (end < 0) fail('augustine-confessions', 'the "Indexes" end marker was not found')
+    if (firstIndex(lines, /^Index of Scripture References$/, end) !== nextContentLine(lines, end + 1)) {
+      fail('augustine-confessions', 'the "Indexes" appendix is not followed by "Index of Scripture References"')
+    }
+
+    for (let i = start; i < end; i++) {
+      if (/^(?:THE )?ENCHIRIDION$/.test(lines[i].text)) {
+        fail('augustine-confessions', 'an Enchiridion heading appears inside the Confessions slice', { line: i })
+      }
+    }
+
+    const wordPattern = Object.keys(CONFESSIONS_BOOK_WORDS).join('|')
+    const bookPattern = new RegExp(`^BOOK (${wordPattern})$`)
+    const books: Array<{ line: number; book: number }> = []
+    for (let i = start; i < end; i++) {
+      const match = bookPattern.exec(lines[i].text)
+      if (match) books.push({ line: i, book: CONFESSIONS_BOOK_WORDS[match[1]] })
+    }
+    if (books.length !== 13) {
+      fail('augustine-confessions', `expected 13 book headings, found ${books.length}`, { books: books.length })
+    }
+    for (let i = 0; i < books.length; i++) {
+      if (books[i].book !== i + 1) {
+        fail('augustine-confessions', `book ${i + 1} heading reads as book ${books[i].book}`, { index: i })
+      }
+    }
+
+    const expectedCounts = [19, 10, 12, 15, 14, 16, 21, 12, 13, 43, 31, 32, 37]
+    const chapterPattern = /^CHAPTER ([IVXLC]+)(?:\s*\[\d+\])?$/
+    const chaptersPerBook: Array<Array<{ line: number; chapter: number; heading: string }>> = []
+    for (let b = 0; b < books.length; b++) {
+      const bookEnd = b + 1 < books.length ? books[b + 1].line : end
+      const chapters: Array<{ line: number; chapter: number; heading: string }> = []
+      for (let i = books[b].line + 1; i < bookEnd; i++) {
+        const match = chapterPattern.exec(lines[i].text)
+        if (match) {
+          chapters.push({ line: i, chapter: romanToInt(match[1]), heading: lines[i].text })
+        }
+      }
+      if (chapters.length !== expectedCounts[b]) {
+        fail(
+          'augustine-confessions',
+          `book ${b + 1} has ${chapters.length} chapter headings, expected ${expectedCounts[b]}`,
+          { book: b + 1, expected: expectedCounts[b], found: chapters.length },
+        )
+      }
+      for (let c = 0; c < chapters.length; c++) {
+        const expected = b === 12 && c >= 35 ? c + 2 : c + 1
+        if (chapters[c].chapter !== expected) {
+          fail(
+            'augustine-confessions',
+            `book ${b + 1} chapter headings are not in the printed sequence: expected ${expected}, found ${chapters[c].chapter}`,
+            { book: b + 1, expected, found: chapters[c].chapter },
+          )
+        }
+      }
+      chaptersPerBook.push(chapters)
+    }
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    let cursor = start
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) {
+          fail('augustine-confessions', `${label} overlaps another row at line ${i}`, { label, line: i })
+        }
+        covered[i] = 1
+      }
+    }
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) {
+        fail('augustine-confessions', `${label} starts at line ${fromLine}, expected ${cursor}`, {
+          fromLine,
+          cursor,
+        })
+      }
+    }
+    const push = (
+      bookNumber: number,
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) {
+        fail('augustine-confessions', `${bookNumber}/${chapterNumber} has no body text`, { heading })
+      }
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber,
+        chapterNumber,
+        sectionNumber: 0,
+        structure: [`book:${bookNumber}`, chapterNumber > 0 ? `chapter:${chapterNumber}` : null]
+          .filter(Boolean)
+          .join(' '),
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `${bookNumber}/${chapterNumber}`)
+      cursor = toLine
+    }
+
+    for (let b = 0; b < books.length; b++) {
+      const chapters = chaptersPerBook[b]
+      const firstChapter = chapters[0].line
+      const openingFrom = b === 0 ? start : books[b].line
+      expectFrom(openingFrom, `book ${b + 1} opening`)
+      const block = headingBlock(lines, books[b].line)
+      if (block.heading !== `BOOK ${Object.keys(CONFESSIONS_BOOK_WORDS)[b]}`) {
+        fail('augustine-confessions', `book ${b + 1} heading does not read back as printed`, {
+          expected: `BOOK ${Object.keys(CONFESSIONS_BOOK_WORDS)[b]}`,
+          found: block.heading,
+        })
+      }
+      const openingBody = [
+        b === 0 ? cleanRange(text, lines, start, books[b].line) : '',
+        cleanRange(text, lines, block.after, firstChapter),
+      ]
+        .filter((piece) => piece.length > 0)
+        .join('\n\n')
+      push(b + 1, 0, block.heading, openingBody, openingFrom, firstChapter)
+
+      for (let c = 0; c < chapters.length; c++) {
+        const chapter = chapters[c]
+        const nextChapter = chapters[c + 1]
+        const boundary = nextChapter
+          ? nextChapter.line
+          : b + 1 < books.length
+            ? books[b + 1].line
+            : end
+        expectFrom(chapter.line, `book ${b + 1} chapter ${chapter.chapter}`)
+        const chapterBlock = headingBlock(lines, chapter.line)
+        push(
+          b + 1,
+          chapter.chapter,
+          chapterBlock.heading,
+          cleanRange(text, lines, chapterBlock.after, boundary),
+          chapter.line,
+          boundary,
+        )
+      }
+    }
+
+    if (cursor !== end) {
+      fail('augustine-confessions', `the last row ends at line ${cursor}, expected the end marker at ${end}`, {
+        cursor,
+        end,
+      })
+    }
+    for (let i = start; i < end; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('augustine-confessions', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -2732,6 +2942,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'aquinas-summa': summaTheologica,
   'augustine-doctrine': onChristianDoctrine,
   'augustine-city-of-god': cityOfGod,
+  'augustine-confessions': confessionsOutler,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

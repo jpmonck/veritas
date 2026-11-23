@@ -133,19 +133,23 @@ const SEEDS: WorkSeed[] = [
     abbreviation: 'Conf.',
     minExpectedChars: 100_000,
     sources: [
-      gutenberg(3296),
-      // CCEL work info: https://www.ccel.org/ccel/augustine/confessions
-      // Both the landing page and the page's own plain-text download are the
-      // two-work Outler volume "Confessions and Enchiridion" (850,555 chars,
-      // verified 2026-10-26), not Confessions alone.
-      ccel(
-        'augustine/confessions',
-        'CCEL page is the combined "Confessions and Enchiridion" (Outler) volume, not the single work',
-      ),
-      ccelText(
+      // Outler prints 13 BOOK headings and 275 CHAPTER headings (Book XIII
+      // prints 1-35, 37, 38: no CHAPTER XXXVI). The download's title names the
+      // two-work volume, but its body is Confessions only; the extractor also
+      // refuses an Enchiridion heading inside the slice.
+      ccelSectionedText(
         'augustine/confessions',
         'https://www.ccel.org/ccel/a/augustine/confessions/cache/confessions.txt',
-        'CCEL plain-text download is the same combined "Confessions and Enchiridion" (Outler) volume, not Confessions alone',
+        'augustine-confessions',
+        'Albert C. Outler',
+      ),
+      gutenberg(
+        3296,
+        'Pusey text prints 13 BOOK headings but no chapter headings; superseded by the sectioned Outler edition above',
+      ),
+      ccel(
+        'augustine/confessions',
+        'CCEL page is the combined "Confessions and Enchiridion" (Outler) volume; the sectioned text source above is used instead',
       ),
     ],
   },

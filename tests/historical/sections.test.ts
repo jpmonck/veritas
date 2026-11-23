@@ -1531,3 +1531,132 @@ describe('section extractors: City of God (Dods Vol. I, 2026-11-23)', () => {
     ).toThrow(/not consecutive/)
   })
 })
+
+/**
+ * Confessions fixture (Outler, CCEL "Confessions and Enchiridion" volume).
+ *
+ * The body is Confessions alone: 13 word-ordinal BOOK headings and 275 CHAPTER
+ * headings. Book XIII prints 1-35, 37, 38; the edition has no CHAPTER XXXVI,
+ * and the fixture reproduces that gap rather than smoothing it over.
+ */
+const CONFESSIONS_BOOK_WORDS = [
+  'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN',
+  'EIGHT', 'NINE', 'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN',
+]
+const CONFESSIONS_CHAPTER_COUNTS = [19, 10, 12, 15, 14, 16, 21, 12, 13, 43, 31, 32, 37]
+
+function romanFor(value: number): string {
+  const table: Array<[number, string]> = [
+    [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
+  ]
+  let remaining = value
+  let out = ''
+  for (const [amount, glyph] of table) {
+    while (remaining >= amount) {
+      out += glyph
+      remaining -= amount
+    }
+  }
+  return out
+}
+
+function confessionsVolume(): string {
+  const out: string[] = [
+    'AUGUSTINE: CONFESSIONS',
+    '',
+    'Introduction by the editor, which is not the work.',
+    '',
+    'The Confessions of Saint Augustine',
+    '',
+  ]
+  for (let b = 0; b < CONFESSIONS_BOOK_WORDS.length; b++) {
+    out.push(`BOOK ${CONFESSIONS_BOOK_WORDS[b]}`, '', `Headnote for book ${b + 1}.`, '')
+    for (let i = 0; i < CONFESSIONS_CHAPTER_COUNTS[b]; i++) {
+      const number = b === 12 && i >= 35 ? i + 2 : i + 1
+      const marker = b === 11 && number === 19 ? ' [487]' : ''
+      out.push(`CHAPTER ${romanFor(number)}${marker}`, '', `Body of book ${b + 1} chapter ${number}.`, '')
+    }
+    out.push('[1] A note for this book.', '')
+  }
+  out.push('Indexes', '', 'Index of Scripture References', '', 'Genesis  1:1', '')
+  return out.join('\n')
+}
+
+function confessionsSourceRegion(): string {
+  const lines = confessionsVolume().split('\n')
+  const start = lines.indexOf('The Confessions of Saint Augustine')
+  return lines.slice(start, lines.indexOf('Indexes')).join('\n')
+}
+
+describe('section extractors: Confessions (Outler, 2026-11-23)', () => {
+  it('splits the work into 13 books and 275 printed chapters', () => {
+    const extracted = extractSections('augustine-confessions', confessionsVolume())
+    expect(extracted.sliceTitle).toBe('Confessions')
+    expect(extracted.authorEvidence).toBe('Augustine of Hippo')
+    expect(extracted.sections).toHaveLength(13 + 275)
+
+    for (let b = 1; b <= 13; b++) {
+      const inBook = extracted.sections.filter((section) => section.bookNumber === b)
+      expect(inBook.filter((section) => section.chapterNumber === 0)).toHaveLength(1)
+      expect(inBook.filter((section) => section.chapterNumber > 0)).toHaveLength(CONFESSIONS_CHAPTER_COUNTS[b - 1])
+    }
+  })
+
+  it('accepts the printed Book XIII gap (no CHAPTER XXXVI) instead of inventing it', () => {
+    const extracted = extractSections('augustine-confessions', confessionsVolume())
+    const chapters = extracted.sections
+      .filter((section) => section.bookNumber === 13 && section.chapterNumber > 0)
+      .map((section) => section.chapterNumber)
+    expect(chapters).toContain(35)
+    expect(chapters).not.toContain(36)
+    expect(chapters).toContain(37)
+    expect(chapters).toContain(38)
+    expect(chapters).toHaveLength(37)
+  })
+
+  it('stores a chapter heading with its footnote marker and not the editor front matter', () => {
+    const extracted = extractSections('augustine-confessions', confessionsVolume())
+    const chapter = extracted.sections.find(
+      (section) => section.bookNumber === 12 && section.chapterNumber === 19,
+    )
+    expect(chapter?.heading).toBe('CHAPTER XIX [487]')
+    expect(chapter?.text.startsWith('Body of book 12 chapter 19.')).toBe(true)
+    const opening = extracted.sections[0]
+    expect(opening.heading).toBe('BOOK ONE')
+    expect(opening.text.startsWith('The Confessions of Saint Augustine')).toBe(true)
+    expect(opening.text).not.toContain('Introduction by the editor')
+  })
+
+  it('loses no stored text: the rows are the source region minus rule lines', () => {
+    const extracted = extractSections('augustine-confessions', confessionsVolume())
+    const stored = extracted.sections
+      .map((section) => (section.heading ? `${section.heading}\n\n${section.text}` : section.text))
+      .join('\n\n')
+    const packed = (value: string) => value.replace(/\s+/g, '')
+    const source = packed(confessionsSourceRegion())
+    const total = packed(stored)
+    expect(total.length).toBe(source.length)
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    expect(census(total)).toEqual(census(source))
+  })
+
+  it('fails closed on a missing book, a missing chapter, an Enchiridion heading or a broken sequence', () => {
+    const volume = confessionsVolume()
+    expect(() => extractSections('augustine-confessions', volume.replace('BOOK FOUR\n', ''))).toThrow(
+      /expected 13 book headings/,
+    )
+    expect(() =>
+      extractSections('augustine-confessions', volume.replace('CHAPTER I\n', '')),
+    ).toThrow(/book 1 has 18 chapter headings, expected 19/)
+    expect(() =>
+      extractSections('augustine-confessions', volume.replace('BOOK TWO\n', 'THE ENCHIRIDION\n\nBOOK TWO\n')),
+    ).toThrow(/Enchiridion heading/)
+    expect(() =>
+      extractSections('augustine-confessions', volume.replace('CHAPTER II\n', 'CHAPTER III\n', 1)),
+    ).toThrow(/not in the printed sequence/)
+  })
+})
