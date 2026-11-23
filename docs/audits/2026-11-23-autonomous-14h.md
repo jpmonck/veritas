@@ -283,3 +283,56 @@ Digest after the deletion: **31,289 rows**, prose
 from the post-phase-A `e1da8f9e…` because the row set changed; no surviving row's prose was
 edited in this phase.
 
+---
+
+## C. Test accounts and voice captures — verified, then removed in the app's order
+
+### C.1 State before (read-only)
+
+| Object | Value |
+| --- | --- |
+| `audit+signup1795316304@veritasapp.au` | id `88cc4ab4-b637-4b31-9459-1531d22e016f`, confirmed 2026-11-22 03:12:24Z, last sign-in 04:02:32Z |
+| `audit+voice20261122192834@veritasapp.au` | id `7379cd4c-212a-4908-8ecb-2333882cddfd`, confirmed 2026-11-22 08:28:34Z, last sign-in 08:30:05Z |
+| `voice_captures` for those users | **2** rows, both `audio_status = 'present'` |
+| storage objects under both user prefixes | **2**, in bucket `voice-captures` |
+| `user_profiles` rows | **2** |
+| every other public table with a `user_id`/owner column | **0** rows (24 tables checked, including `personal_lexicon_*`, `sermon_runs`, `study_*`, `community_*`, `word_study_entries`) |
+
+The two captures:
+
+| id | object path | mime | row `audio_bytes` | object `metadata.size` |
+| --- | --- | --- | ---: | ---: |
+| `f9919909-aa33-4bab-9699-165ac5051d48` | `7379cd4c…/f9919909…/source.webm` | `audio/webm` | 128,751 | 128,751 |
+| `f62ac2c7-dcf7-46e6-968c-4b7f04fa5677` | `7379cd4c…/f62ac2c7…/source.wav` | `audio/wav` | 24,044 | 24,044 |
+
+Both object sizes equal the row's stored `audio_bytes`, so the bytes on disk are the bytes the
+rows describe. No other object in any bucket names either user.
+
+### C.2 The order, and why it matters
+
+`app/api/capture/[id]/route.ts` deletes the **storage object first**, and only deletes the row
+once Storage confirms; `voice_captures.user_id` and `user_profiles.user_id` both cascade from
+`auth.users`. Deleting the user first would therefore remove the rows and leave the objects
+orphaned in the private bucket. The cleanup repeated the app's order for each capture:
+
+1. `storage.from('voice-captures').remove([path])` — returned the object metadata for both
+   (sizes 128,751 and 24,044), so the bytes were really removed.
+2. `delete from public.voice_captures where id = …` — one row each.
+3. Only then `auth.admin.deleteUser(id)` for the voice account and the signup account.
+
+The capture rows' content and the browser evidence are already preserved in
+`docs/audits/2026-11-22-voice-capture-browser.md`; this pass deleted only the two test rows.
+
+### C.3 After
+
+| Object | Before | After |
+| --- | ---: | ---: |
+| auth users matching the two emails | 2 | **0** |
+| `auth.identities` for them | 2 | **0** |
+| `auth.sessions` for them | — | **0** |
+| `voice_captures` rows | 2 | **0** |
+| storage objects under both prefixes | 2 | **0** |
+| `user_profiles` rows | 2 | **0** |
+
+No orphaned bytes and no half-deleted user. No application code changed.
+
