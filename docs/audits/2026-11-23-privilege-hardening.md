@@ -354,8 +354,13 @@ census in §3, where every retained grant matches the policy set.
 
 ### Signed-in write paths
 
-Read, not exercised (no credentials): every remaining authenticated write is
-row-scoped by `auth.uid()` and unchanged by this migration. Server writes use
-`service_role`, which keeps every grant (`relacl` still carries
-`service_role=arwdDxtm` on every table). The one path that could have broken —
-`audio_cache` — is service-role only by construction.
+Read, not exercised (no credentials). Every remaining authenticated write is
+row-scoped by `auth.uid()` and unchanged by this migration, including the two
+`app/api` routes that read `sermon_runs` (`/api/sermons/recent` and
+`/api/voice/generate` both use the caller's session client, so they run as
+`authenticated`, whose four policies are `to authenticated`).
+
+Server writes use `service_role`, which kept every grant. Measured after the
+migration: there is **no** table in `public` where `service_role` lacks SELECT,
+INSERT, UPDATE or DELETE. The one path that could have broken — `audio_cache` —
+is service-role only by construction.
