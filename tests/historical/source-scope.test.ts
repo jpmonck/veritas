@@ -369,6 +369,11 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
       creators: 'Rolle, Richard (1290-1349)',
     },
     {
+      workTitle: 'The Mending of Life',
+      title: 'THE MENDING OF LIFE',
+      creators: 'Rolle, Richard (1290-1349)',
+    },
+    {
       workTitle: 'Soliloquies',
       title: 'Soliloquies',
       creators: 'Augustine, Saint, Bishop of Hippo',

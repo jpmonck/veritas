@@ -745,3 +745,30 @@ group by book_number order by book_number;
 Dry run: `would upsert 42 row(s)`; the import wrote 42 and pruned nothing.
 `source_edition` is the CCEL Methuen download; the work is public domain and
 the reader prints the Misyn translator credit the title page states.
+## 11. Richard Rolle, *The Mending of Life* (2026-11-23)
+
+The companion treatise in the same CCEL Methuen volume as *The Fire of Love*
+(`https://www.ccel.org/ccel/rolle/fire/cache/fire.txt`, 494,959 bytes), in
+Richard Misyn's 1434 English translation. The half-title `THE MENDING OF LIFE`
+is followed by twelve printed chapters, each with an all-caps title paragraph,
+and the work closes with its own colophon, `Thus endys the xij chapetyrs of
+Richarde Hampole into englys translate be ffrere Richard Misyn … Anno domine
+Millimo cccc xxxiiij.` The volume's `NOTES` apparatus begins after that colophon
+and is not part of the work.
+
+Measured source scope: 12 headings, `CHAPTER I`–`CHAPTER XII`, consecutive with
+0 gaps and 0 duplicates. Slice runs from the first chapter to the closing
+colophon. Character reconciliation: slice 55,372 chars, rows 55,091 + headings
+281, **diff 0**. Every row is `book_number = 1`; the source prints no higher
+book division for this treatise.
+
+Dry run: `would upsert 12 row(s)`; the import wrote 12 and pruned nothing.
+SQL verification:
+
+| book | chapters | range | Σ chars | translators |
+| ---: | ---: | :---: | ---: | :---: |
+| 1 | 12 | 1–12 | 68,036 | 1 (`Richard Misyn`) |
+
+No null `content_sha256` and no null `import_key`. `npx tsc --noEmit` clean;
+174 section tests and 100 catalog/scope/identity tests green.
+

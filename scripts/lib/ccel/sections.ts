@@ -5842,6 +5842,88 @@ const rolleFireOfLove: SectionExtractor = {
   },
 }
 
+/* --------------- Rolle, The Mending of Life */
+
+/**
+ * Richard Rolle's *The Mending of Life* (*De Emendatione Vitae*), the companion
+ * work in the same CCEL Methuen volume, in Richard Misyn's translation.
+ *
+ * The half-title `THE MENDING OF LIFE` is followed by twelve printed chapters
+ * (`CHAPTER I`–`CHAPTER XII`), each with an all-caps title paragraph. The
+ * work ends at the volume's `NOTES`, which are apparatus. This is a
+ * single-book work, so every row is `book_number = 1`.
+ */
+const rolleMendingOfLife: SectionExtractor = {
+  sliceTitle: 'The Mending of Life',
+  authorEvidence: 'Richard Rolle',
+  extract(text) {
+    const lines = toLines(text)
+
+    const titleLine = firstIndex(lines, /^THE MENDING OF LIFE$/, 0)
+    if (titleLine < 0) fail('rolle-mending-of-life', 'the "THE MENDING OF LIFE" half-title was not found')
+
+    let end = -1
+    for (let i = titleLine + 1; i < lines.length; i++) {
+      if (lines[i].text.startsWith('Thus endys the xij chapetyrs')) {
+        end = i
+        break
+      }
+    }
+    if (end < 0) fail('rolle-mending-of-life', 'the work\'s own "Thus endys the xij chapetyrs" colophon was not found')
+
+    const chapterPattern = /^CHAPTER ([IVXLC]+)$/
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = titleLine + 1; i < end; i++) {
+      const match = chapterPattern.exec(lines[i].text)
+      if (!match) continue
+      let chapter: number
+      try {
+        chapter = romanToInt(match[1])
+      } catch {
+        fail('rolle-mending-of-life', `chapter heading is not a roman numeral: ${lines[i].text}`, { line: i })
+      }
+      chapters.push({ line: i, chapter })
+    }
+    if (chapters.length !== 12) {
+      fail('rolle-mending-of-life', `expected 12 chapter headings, found ${chapters.length}`, { found: chapters.length })
+    }
+    for (let c = 0; c < chapters.length; c++) {
+      if (chapters[c].chapter !== c + 1) {
+        fail('rolle-mending-of-life', `chapter headings are not consecutive: expected ${c + 1}, found ${chapters[c].chapter}`, {
+          expected: c + 1,
+          found: chapters[c].chapter,
+        })
+      }
+    }
+
+    const sections: ExtractedSection[] = []
+    for (let c = 0; c < chapters.length; c++) {
+      const entry = chapters[c]
+      const boundary = c + 1 < chapters.length ? chapters[c + 1].line : end
+      const titleAt = nextContentLine(lines, entry.line + 1)
+      const titleBlock = titleAt < boundary ? headingBlock(lines, titleAt) : null
+      const hasTitle = titleBlock !== null && /^[A-Z][A-Z0-9 ,;.'’\-—]+\.?$/.test(titleBlock.heading)
+      const heading = hasTitle ? `${lines[entry.line].text} ${titleBlock!.heading}` : lines[entry.line].text
+      const bodyStart = hasTitle ? titleBlock!.after : entry.line + 1
+      const body = cleanRange(text, lines, bodyStart, boundary)
+      if (body.length === 0) fail('rolle-mending-of-life', `chapter ${entry.chapter} has no body text`, { heading })
+      const span = contentSpan(lines, entry.line, boundary)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber: entry.chapter,
+        sectionNumber: 0,
+        structure: `chapter:${entry.chapter}`,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -5861,6 +5943,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'tertullian-apology': tertullianApology,
   'augustine-soliloquies': augustineSoliloquies,
   'rolle-fire-of-love': rolleFireOfLove,
+  'rolle-mending-of-life': rolleMendingOfLife,
   'anf05-cyprian-epistles': cyprianEpistles,
   'anf05-cyprian-treatises': cyprianTreatises,
   'anselm-monologium': monologium,

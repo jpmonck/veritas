@@ -303,6 +303,12 @@ export const CATALOG: readonly CatalogEntry[] = [
       'The fourteenth-century hermit’s ardent account of the love of God, in Richard Misyn’s 1435 English translation.',
   },
   {
+    author: 'Richard Rolle',
+    title: 'The Mending of Life',
+    blurb:
+      'Rolle’s twelve-chapter guide to conversion, penance and contemplation, in Richard Misyn’s 1434 English translation.',
+  },
+  {
     author: 'Augustine of Hippo',
     title: 'Soliloquies',
     blurb:

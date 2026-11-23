@@ -4204,3 +4204,54 @@ describe('section extractors: Rolle, The Fire of Love (CCEL, 2026-11-23)', () =>
     ).toThrow(/colophon/)
   })
 })
+
+/** Richard Rolle, The Mending of Life fixture (same CCEL volume, fetched 2026-11-23). */
+function mendingOfLifeVolume(): string {
+  const out = ['THE FIRE OF LOVE', '', 'BOOK I', '', 'CHAPTER I', '', 'Body.', '', 'Explicit liber de Incendio Amoris.', '', 'THE MENDING OF LIFE', '']
+  for (let chapter = 1; chapter <= 12; chapter++) {
+    out.push(
+      `CHAPTER ${toRoman(chapter)}`,
+      '',
+      chapter === 1 ? 'FIRST OF CONVERSION' : `TITLE OF CHAPTER ${chapter}.`,
+      '',
+      `Body of chapter ${chapter}.`,
+      '',
+    )
+  }
+  out.push('Thus endys the xij chapetyrs of Richarde Hampole.', '', 'NOTES', '')
+  return out.join('\n')
+}
+
+describe('section extractors: Rolle, The Mending of Life (CCEL, 2026-11-23)', () => {
+  it('stores the twelve printed chapters with their titles', () => {
+    const extraction = extractSections('rolle-mending-of-life', mendingOfLifeVolume())
+    expect(extraction.sliceTitle).toBe('The Mending of Life')
+    expect(extraction.authorEvidence).toBe('Richard Rolle')
+    expect(extraction.sections).toHaveLength(12)
+    expect(extraction.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 1,
+      structure: 'chapter:1',
+      heading: 'CHAPTER I FIRST OF CONVERSION',
+    })
+    expect(extraction.sections[0].text).toBe('Body of chapter 1.')
+    expect(extraction.sections[11]).toMatchObject({ chapterNumber: 12, heading: 'CHAPTER XII TITLE OF CHAPTER 12.' })
+    expect(extraction.sections[11].text).not.toContain('Thus endys')
+    expect(extraction.sections[11].text).not.toContain('NOTES')
+  })
+
+  it('fails closed on a missing half-title, chapter, sequence or colophon', () => {
+    expect(() =>
+      extractSections('rolle-mending-of-life', mendingOfLifeVolume().replace('THE MENDING OF LIFE\n', '')),
+    ).toThrow(/half-title/)
+    expect(() =>
+      extractSections('rolle-mending-of-life', mendingOfLifeVolume().replace('CHAPTER XII\n\nTITLE OF CHAPTER 12.\n\nBody of chapter 12.\n', '')),
+    ).toThrow(/expected 12 chapter headings, found 11/)
+    expect(() =>
+      extractSections('rolle-mending-of-life', mendingOfLifeVolume().replace('CHAPTER II\n\nTITLE OF CHAPTER 2.', 'CHAPTER III\n\nTITLE OF CHAPTER 2.')),
+    ).toThrow(/not consecutive/)
+    expect(() =>
+      extractSections('rolle-mending-of-life', mendingOfLifeVolume().replace('Thus endys the xij chapetyrs of Richarde Hampole.', 'Thus endys.')),
+    ).toThrow(/colophon/)
+  })
+})

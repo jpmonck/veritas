@@ -933,6 +933,31 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  {
+    author: 'Richard Rolle',
+    authorDates: '1290-1349 AD',
+    century: 14,
+    era: 'medieval',
+    title: 'The Mending of Life',
+    abbreviation: 'Emend.',
+    minExpectedChars: 40_000,
+    sources: [
+      ccelText(
+        'rolle/fire',
+        'https://www.ccel.org/ccel/rolle/fire/cache/fire.txt',
+        'Whole volume (494,959 bytes) also containing The Fire of Love; needs a section extractor',
+      ),
+      // Sliced from the companion work's own half-title to its closing
+      // colophon. Fetched 2026-11-23: 12 chapters, all consecutive.
+      ccelSectionedText(
+        'rolle/fire',
+        'https://www.ccel.org/ccel/rolle/fire/cache/fire.txt',
+        'rolle-mending-of-life',
+        'Richard Misyn',
+      ),
+    ],
+  },
+
   // ------------------------------------------------------- Thomas à Kempis
   {
     author: 'Thomas à Kempis',

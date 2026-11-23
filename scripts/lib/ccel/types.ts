@@ -83,6 +83,7 @@ export type SectionExtractorId =
   | 'tertullian-apology'
   | 'augustine-soliloquies'
   | 'rolle-fire-of-love'
+  | 'rolle-mending-of-life'
 
 export interface SourceCandidate {
   kind: SourceKind
