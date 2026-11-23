@@ -150,9 +150,9 @@ row, and the prose digest is unchanged at `6211a10f…`. The audit checked all
 142,096 Greek occurrences against TAGNT's dictionary form and found 2,860
 grammar-number/dictionary-form divergences: 2,235 are pronoun forms under
 TAGNT's family-head case numbers (`G3165`/`G1473`/`G4771`), 255 are compounds or
-crases under one of their own components, and 370 are inflectional or
-principal-part numbers (`εἶναι` `G1511`, `ἐρέω` `G2046`, …). Only Acts 21:6
-names a different lexeme; the 12 compound rows whose exact entry exists
+crases under one of their own components, 369 are inflectional or
+principal-part numbers (`εἶναι` `G1511`, `ἐρέω` `G2046`, …) and one — Acts
+21:6 — names a different lexeme; the 12 compound rows whose exact entry exists
 (`G4315`, `G638`, `G1222`, `G3380`, `G1512`, `G5249`) are recorded, not
 re-keyed. The Hebrew homograph filings (`H5493`/`H5637`, `H5381`/`H7686`) are
 clean. Counts, classes and every rejected candidate are in

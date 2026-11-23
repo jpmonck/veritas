@@ -65,7 +65,7 @@ Three probes were run:
 | High-signal subset (`docs/audits/2026-11-23-greek-link-candidates.json`) | 177 | difference where the dictionary form resolves to a *different existing* `greek_words` row — TAGNT itself offers another filing |
 | Prefix/stem probe | 21 | surface stem diverges from the linked lemma by a prefix or one letter (the `ἀποσπάω`/`ἀσπάζομαι` shape) |
 
-### The full scan: 2,860 divergences, three classes
+### The full scan: 2,860 divergences, four classes
 
 `docs/audits/2026-11-23-greek-link-full-scan.json` holds every row with its
 TAGNT grammar column, Strong's column, alternate column, dictionary form and
@@ -75,7 +75,7 @@ class.
 | --- | ---: | --- | --- |
 | A. pronoun family head | 2,235 | TAGNT prints one case-number for every first/second-person form; the exact form number is in the alternate column | `ἡμῶν` filed `G3165 μέ` (TAGNT grammar `G3165=P-1GP`, alternate `G2257 ἡμῶν`) — 2,035 rows; `G1473 ἐγώ` 121; `G4771 σύ` 79 |
 | B. compound / crasis component | 255 | one word written as a compound, filed under one of its own components (TAGNT's Strong's column lists the components) | `κἀγώ` under `G2532 καί` (alternate `G2504`); `μήποτε` under `G4218 ποτέ` (`G3379`); `προσάββατον` under `G4521 σάββατον` (`G4315`); `ἀπέπνιξαν` under `G4155 πνίγω` (`G638`) |
-| C. inflectional / principal-part number | 370 | the linked entry is the exact inflected form or a verb's principal part | `εἶναι` `G1511`; `ῥηθέν` `G2046 ἐρέω`; `ὄψονται` `G3700`; `ἴσασιν` `G2467`; `ἅγιον` `G39`; `χρησάμενος` `G5530` |
+| C. inflectional / principal-part number | 369 | the linked entry is the exact inflected form or a verb's principal part | `εἶναι` `G1511`; `ῥηθέν` `G2046 ἐρέω`; `ὄψονται` `G3700`; `ἴσασιν` `G2467`; `ἅγιον` `G39`; `χρησάμενος` `G5530` |
 | **D. cross-lexeme misfiling** | **1** | the linked entry's lemma is a different word from the printed form and TAGNT's own dictionary column | **Acts 21:6** `ἀπησπασάμεθα` filed `G782 ἀσπάζομαι` (to greet), dictionary `ἀποσπάω` (to draw away) |
 
 Top number pairs in the divergence scan (`filed → dictionary-form entry`,
