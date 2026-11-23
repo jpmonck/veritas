@@ -389,6 +389,11 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
       creators: 'Edwards, Jonathan (1703-1758)',
     },
     {
+      workTitle: 'The Cloud of Unknowing',
+      title: 'The Cloud of Unknowing',
+      creators: 'Anonymous (14th. c. English)',
+    },
+    {
       workTitle: 'The Epistles of Cyprian',
       title: 'The Epistles of Cyprian',
       creators: 'Cyprian, Saint, Bishop of Carthage',
