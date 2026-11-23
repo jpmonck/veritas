@@ -64,6 +64,26 @@ function gutenbergSectioned(
   return { kind: 'gutenberg', url, edition, sections: { extractor }, translator }
 }
 
+/**
+ * A Gutenberg ebook that the PGLAF mirror serves only from its `cache/epub/`
+ * copy (`/cache/epub/<id>/pg<id>.txt`). Older ebooks such as #1653 are absent
+ * from the shard tree on the mirror — every `/<d>/<d>/<d>/<d>/<id>/<file>`
+ * path answers 404 there — while the cache copy answers 200 with the same file
+ * the main host serves. Measured 2026-11-23.
+ */
+const GUTENBERG_CACHE_MIRROR = 'https://gutenberg.pglaf.org/cache/epub'
+
+function gutenbergCacheSectioned(
+  ebook: number,
+  extractor: SectionExtractorId,
+  edition: string,
+  translator?: string,
+): SourceCandidate {
+  const id = String(ebook)
+  const url = `${GUTENBERG_CACHE_MIRROR}/${id}/pg${id}.txt`
+  return { kind: 'gutenberg', url, edition, sections: { extractor }, translator }
+}
+
 function ccel(path: string, disabledReason?: string): SourceCandidate {
   return {
     kind: 'ccel',
@@ -687,6 +707,30 @@ const SEEDS: WorkSeed[] = [
         'bernard/loving_god',
         'https://www.ccel.org/ccel/b/bernard/loving_god/cache/loving_god.txt',
         'bernard-loving-god',
+      ),
+    ],
+  },
+
+  // ------------------------------------------------------- Thomas à Kempis
+  {
+    author: 'Thomas à Kempis',
+    authorDates: 'c. 1380-1471 AD',
+    century: 15,
+    era: 'medieval',
+    title: 'The Imitation of Christ',
+    abbreviation: 'Imit.',
+    minExpectedChars: 200_000,
+    sources: [
+      // Gutenberg #1653, the Rev. William Benham translation (Benham
+      // 1831-1910). The edition prints four `THE ... BOOK` headings and 114
+      // `CHAPTER ...` headings (25 / 12 / 59 / 18), each chapter label
+      // followed by its title. Its title page, contents and introductory note
+      // are stored as the one chapter-0 row.
+      gutenbergCacheSectioned(
+        1653,
+        'kempis-imitation',
+        'Project Gutenberg eBook #1653 (William Benham translation)',
+        'William Benham',
       ),
     ],
   },

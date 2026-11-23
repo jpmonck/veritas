@@ -3508,6 +3508,184 @@ const athanasiusIncarnation: SectionExtractor = {
   },
 }
 
+/* ---------------------------------- The Imitation of Christ (Benham, 1905) */
+
+/**
+ * Project Gutenberg #1653, the Rev. William Benham translation.
+ *
+ * The edition prints four books (`THE FIRST BOOK` ... `THE FOURTH BOOK`, each
+ * followed by its subtitle) and 114 chapters (`CHAPTER I`-`CHAPTER XXV`,
+ * `CHAPTER I`-`CHAPTER XII`, `CHAPTER I`-`CHAPTER LIX`, `CHAPTER I`-`CHAPTER
+ * XVIII`), each chapter label followed by its title in one or two wrapped
+ * lines. The chapter numbers restart in every book, so the coordinate is
+ * (book, chapter) and the book run is asserted per book.
+ *
+ * The volume's title page, contents list and introductory note come before the
+ * first book; they become the work's single chapter-0 row. The two printed
+ * lines of each book's own heading are kept at the head of that book's first
+ * chapter's text — they are printed, they are not furniture, and dropping them
+ * would leave the tiling gate a gap it must refuse.
+ *
+ * Benham's edition prints its notes inline at the end of the paragraph they
+ * annotate ("(1) Proverbs xxv. 27"), so no endnote block has to be trimmed.
+ */
+const kempisImitation: SectionExtractor = {
+  sliceTitle: 'The Imitation of Christ',
+  authorEvidence: 'Thomas à Kempis',
+  extract(text) {
+    const lines = toLines(text)
+
+    const titleLine = firstIndex(lines, /^The Imitation of Christ$/)
+    if (titleLine !== 0) {
+      fail('kempis-imitation', `the "The Imitation of Christ" title is at line ${titleLine}, expected 0`, {
+        titleLine,
+      })
+    }
+
+    const bookWords = ['FIRST', 'SECOND', 'THIRD', 'FOURTH'] as const
+    const bookPattern = /^THE (FIRST|SECOND|THIRD|FOURTH) BOOK$/
+    const books: Array<{ line: number; book: number }> = []
+    for (let i = titleLine; i < lines.length; i++) {
+      const match = bookPattern.exec(lines[i].text)
+      if (match) books.push({ line: i, book: bookWords.indexOf(match[1] as (typeof bookWords)[number]) + 1 })
+    }
+    if (books.length !== 4) {
+      fail('kempis-imitation', `expected 4 book headings, found ${books.length}`, { books: books.length })
+    }
+    for (let i = 0; i < books.length; i++) {
+      if (books[i].book !== i + 1) {
+        fail('kempis-imitation', `book ${i + 1} heading reads as book ${books[i].book}`, { index: i })
+      }
+    }
+
+    const expectedCounts = [25, 12, 59, 18]
+    const chapterPattern = /^CHAPTER ([IVXLC]+)$/
+    const perBook: Array<Array<{ line: number; chapter: number }>> = []
+    for (let b = 0; b < books.length; b++) {
+      const bookEnd = b + 1 < books.length ? books[b + 1].line : lines.length
+      const chapters: Array<{ line: number; chapter: number }> = []
+      for (let i = books[b].line + 1; i < bookEnd; i++) {
+        const match = chapterPattern.exec(lines[i].text)
+        if (match) chapters.push({ line: i, chapter: romanToInt(match[1]) })
+      }
+      if (chapters.length !== expectedCounts[b]) {
+        fail('kempis-imitation', `book ${b + 1} has ${chapters.length} chapter headings, expected ${expectedCounts[b]}`, {
+          book: b + 1,
+          expected: expectedCounts[b],
+          found: chapters.length,
+        })
+      }
+      assertConsecutive('kempis-imitation', `book ${b + 1} chapter headings`, chapters.map((c) => c.chapter))
+      perBook.push(chapters)
+    }
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(lines.length)
+    let cursor = 0
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) {
+          fail('kempis-imitation', `${label} overlaps another row at line ${i}`, { label, line: i })
+        }
+        covered[i] = 1
+      }
+    }
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) {
+        fail('kempis-imitation', `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+      }
+    }
+    const push = (
+      bookNumber: number,
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) {
+        fail('kempis-imitation', `${bookNumber}/${chapterNumber} has no body text`, { heading })
+      }
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber,
+        chapterNumber,
+        sectionNumber: 0,
+        structure:
+          chapterNumber > 0 ? `book:${bookNumber} chapter:${chapterNumber}` : `book:${bookNumber}`,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `${bookNumber}/${chapterNumber}`)
+      cursor = toLine
+    }
+
+    // The volume's front matter — title page, contents and introductory note —
+    // is the one chapter-0 row; the half-title it ends with is printed text.
+    const title = headingBlock(lines, titleLine)
+    push(1, 0, title.heading, cleanRange(text, lines, title.after, books[0].line), titleLine, books[0].line)
+
+    for (let b = 0; b < books.length; b++) {
+      const book = books[b]
+      const chapters = perBook[b]
+      expectFrom(book.line, `book ${b + 1}`)
+      for (let c = 0; c < chapters.length; c++) {
+        const chapter = chapters[c]
+        const boundary = c + 1 < chapters.length ? chapters[c + 1].line : b + 1 < books.length ? books[b + 1].line : lines.length
+        const label = headingBlock(lines, chapter.line)
+        const expected = /^CHAPTER ([IVXLC]+)$/.exec(label.heading)
+        if (!expected || romanToInt(expected[1]) !== chapter.chapter) {
+          fail('kempis-imitation', `book ${b + 1} chapter ${chapter.chapter} label does not read back as printed`, {
+            found: label.heading,
+          })
+        }
+        const titleStart = nextContentLine(lines, label.after)
+        const titleBlock = headingBlock(lines, titleStart)
+        // Benham's chapter titles never open with a numeral or an underscore,
+        // while its numbered paragraphs ("2. …") and scripture epigraphs
+        // ("_He that followeth me_ …") do. Without this the first body
+        // paragraph would be silently promoted to the heading.
+        if (
+          titleBlock.heading.length === 0 ||
+          titleBlock.heading.length > 200 ||
+          /^[0-9_]/.test(titleBlock.heading)
+        ) {
+          fail('kempis-imitation', `book ${b + 1} chapter ${chapter.chapter} has no printed title paragraph`, {
+            found: titleBlock.heading.slice(0, 80),
+          })
+        }
+        const heading = `${label.heading} ${titleBlock.heading}`
+        const pieces = [cleanRange(text, lines, titleBlock.after, boundary)]
+        if (c === 0) pieces.unshift(cleanRange(text, lines, book.line, chapter.line))
+        push(
+          b + 1,
+          chapter.chapter,
+          heading,
+          pieces.filter((piece) => piece.length > 0).join('\n\n'),
+          c === 0 ? book.line : chapter.line,
+          boundary,
+        )
+      }
+    }
+
+    if (cursor !== lines.length) {
+      fail('kempis-imitation', `the last row ends at line ${cursor}, expected the end of the text at ${lines.length}`, {
+        cursor,
+        end: lines.length,
+      })
+    }
+    for (let i = 0; i < lines.length; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0) continue
+      fail('kempis-imitation', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 /* ------------------------------------------ Commentary on Galatians (CCEL) */
 
 /**
@@ -3854,6 +4032,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'augustine-confessions': confessionsOutler,
   'augustine-enchiridion': enchiridion,
   'athanasius-incarnation': athanasiusIncarnation,
+  'kempis-imitation': kempisImitation,
   'luther-galatians-ccel': commentaryOnGalatians,
   'calvin-romans': calvinRomans,
   'calvin-institutes': calvinInstitutes,

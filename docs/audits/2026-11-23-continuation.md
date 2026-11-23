@@ -315,3 +315,94 @@ readable text is unchanged.
 | Sitemap | 25,242 → **25,252** (+10: the opening plus nine chapters; a work gains all of its row paths once it has a unit) |
 | `/…/athanasius/on-the-incarnation` | 200; `/1/0`, `/1/1`, `/1/9` all 200 |
 | Chapter title sample | `Conclusion — On the Incarnation, Book I, Chapter 9 — Athanasius \| Veritas` |
+
+---
+
+# Phase C — library breadth: Thomas à Kempis, *The Imitation of Christ*
+
+One work added. It is the obvious gap: the library had Augustine, Bernard,
+Anselm and Boethius but not the most widely read devotional book of the later
+Middle Ages. Chosen because its source prints an unambiguous hierarchy and its
+provenance is a named translator with a public-domain edition.
+
+## C.1 Source
+
+| Candidate | Result |
+| --- | --- |
+| CCEL `kempis/imitation` | HTTP 200, but its print basis is **"Milwaukee: Bruce Publishing Company, 1949, c1940"** — a 1940-copyright translation that CCEL labels public domain. Licence unclear, so not used. |
+| Project Gutenberg **#1653**, *The Imitation of Christ*, translated by Rev. **William Benham** (1831–1910) | Used. Header prints `Translator: William Benham`; the ebook is public domain in the USA. |
+| `https://gutenberg.pglaf.org/1/6/5/3/1653/1653-0.txt` (and the shard forms) | **HTTP 404** — old ebooks are not in the mirror's shard tree. |
+| `https://gutenberg.pglaf.org/cache/epub/1653/pg1653.txt` | **HTTP 200**, 374,959 bytes, sha256 `7e9f72139575c267b0e65dd1c9665cc8541a289538fda4cff370dedd0cc83a74`. Used. |
+| `https://www.gutenberg.org/cache/epub/1653/pg1653.txt` | **HTTP 503** ("temporarily unavailable"), same maintenance block as the rest of the host. |
+
+New catalog helper `gutenbergCacheSectioned` records the working cache URL and
+documents why the shard path cannot be used for this ebook.
+
+## C.2 Measured structure
+
+The edition prints:
+
+- 4 book headings: `THE FIRST BOOK` (25 chapters), `THE SECOND BOOK` (12),
+  `THE THIRD BOOK` (59), `THE FOURTH BOOK` (18); each followed by its subtitle.
+- **114 chapter headings**, each followed by a title paragraph of one or two
+  wrapped lines. The longest printed title is 129 characters.
+- Title page, contents list and introductory note before the first book.
+- Notes inline in the paragraph they annotate (`(1) Proverbs xxv. 27 (Vulg.)`),
+  so there is no endnote block to trim and no `Indexes` apparatus.
+
+Stored coordinates: books 1–4, chapter numbers restarting in each book,
+`section_number = 0`, and one chapter-0 row carrying the volume front matter.
+Each book's two printed heading lines stay at the head of that book's first
+chapter's text — they are printed, and dropping them would be an unclaimed gap
+the tiling gate refuses.
+
+## C.3 Import and verification
+
+Dry-run → import with no prior rows for the work → SQL verification.
+
+| Measure | Value |
+| --- | ---: |
+| Rows | **115** (1 opening + 114 chapters) |
+| Distinct coordinates | **115** |
+| Books | **4** (26 / 12 / 59 / 18 rows) |
+| Null `import_key` | **0** |
+| `chunk:` locators | **0** |
+| Non-whitespace characters | **282,624** |
+| Source body non-whitespace characters | **282,624** |
+| Appendix guard trips | **0** |
+| Translator | `William Benham` on every row |
+
+The stored total equals the source body exactly — no apparatus (the Gutenberg
+wrapper is stripped by the parser) and no lost prose.
+
+## C.4 Reader and sitemap
+
+| Path probe | Result |
+| --- | --- |
+| `/…/thomas-a-kempis/the-imitation-of-christ` | 200 |
+| `/1/0` (title page + introductory note) | 200 |
+| `/1/1` | 200 |
+| `/3/59` | 200 |
+| `/4/18` | 200 |
+
+Chapter `<title>`s lead with the printed chapter title:
+`That all hope and trust is to be fixed in God alone — The Imitation of Christ,
+Book III, Chapter 59 — Thomas à Kempis | Veritas`.
+
+Sitemap: **25,252 → 25,369** (+117 = 115 unit paths + 1 work page + 1 new
+author page), all unique. Book I advertises 26 URLs (opening + 25 chapters) and
+Book IV 18, matching the rows.
+
+## C.5 Tests and result
+
+Five new extractor tests (115-row shape, heading/body split, opening row,
+lossless census, four fail-closed mutations), plus a title guard discovered
+while writing them: Benham's chapter titles never begin with a numeral or an
+underscore, while its numbered paragraphs and scripture epigraphs do, so the
+extractor refuses a slice whose first body paragraph would be promoted to the
+heading.
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npx vitest run` | **246 files / 3,701 tests** (Phase B end: 3,696; +5) |

@@ -2013,6 +2013,119 @@ describe('section extractors: On the Incarnation (CCEL, 2026-11-23)', () => {
 })
 
 /**
+ * The Imitation of Christ fixture (Benham, Project Gutenberg #1653).
+ *
+ * Four printed `THE ... BOOK` headings and 114 printed chapters (25 / 12 / 59 /
+ * 18), each chapter label followed by its title paragraph. The title page,
+ * contents and introductory note precede the first book and become the single
+ * chapter-0 row; each book's two printed heading lines stay at the head of its
+ * first chapter's text.
+ */
+function imitationVolume(): string {
+  const out: string[] = [
+    'The Imitation of Christ',
+    '',
+    'by Thomas à Kempis',
+    '',
+    'Translated by Rev. William Benham',
+    '',
+    'Contents',
+    '',
+    'INTRODUCTORY NOTE',
+    '',
+    'The introductory note.',
+    '',
+    'THE IMITATION OF CHRIST',
+    '',
+  ]
+  const words = ['FIRST', 'SECOND', 'THIRD', 'FOURTH']
+  const counts = [25, 12, 59, 18]
+  for (let b = 0; b < 4; b += 1) {
+    out.push(`THE ${words[b]} BOOK`, `SUBTITLE OF BOOK ${b + 1}`, '')
+    for (let chapter = 1; chapter <= counts[b]; chapter += 1) {
+      out.push(
+        `CHAPTER ${romanFor(chapter)}`,
+        '',
+        `Title of book ${b + 1} chapter ${chapter}`,
+        '',
+        `2. Body of book ${b + 1} chapter ${chapter}.`,
+        '',
+      )
+    }
+  }
+  return out.join('\n')
+}
+
+describe('section extractors: The Imitation of Christ (Benham, 2026-11-23)', () => {
+  it('splits four printed books into 114 printed chapters', () => {
+    const extracted = extractSections('kempis-imitation', imitationVolume())
+    expect(extracted.sliceTitle).toBe('The Imitation of Christ')
+    expect(extracted.authorEvidence).toBe('Thomas à Kempis')
+    expect(extracted.sections).toHaveLength(1 + 114)
+    expect(extracted.sections.filter((section) => section.chapterNumber === 0)).toHaveLength(1)
+    expect(
+      [1, 2, 3, 4].map(
+        (book) => extracted.sections.filter((section) => section.bookNumber === book && section.chapterNumber > 0).length,
+      ),
+    ).toEqual([25, 12, 59, 18])
+    expect(extracted.sections.filter((section) => section.bookNumber === 3 && section.chapterNumber === 1)[0].structure).toBe(
+      'book:3 chapter:1',
+    )
+  })
+
+  it('keeps the chapter title in the heading and the book heading at the head of its first chapter', () => {
+    const extracted = extractSections('kempis-imitation', imitationVolume())
+    const second = extracted.sections.find((section) => section.bookNumber === 2 && section.chapterNumber === 1)
+    expect(second?.heading).toBe('CHAPTER I Title of book 2 chapter 1')
+    expect(second?.text.split('\n')[0]).toBe('THE SECOND BOOK')
+    expect(second?.text).toContain('SUBTITLE OF BOOK 2')
+    expect(second?.text).toContain('2. Body of book 2 chapter 1.')
+    const later = extracted.sections.find((section) => section.bookNumber === 2 && section.chapterNumber === 2)
+    expect(later?.text).toBe('2. Body of book 2 chapter 2.')
+  })
+
+  it('keeps the title page and introductory note in the one opening row', () => {
+    const extracted = extractSections('kempis-imitation', imitationVolume())
+    const first = extracted.sections[0]
+    expect(first).toMatchObject({ bookNumber: 1, chapterNumber: 0, sectionNumber: 0 })
+    expect(first.heading).toBe('The Imitation of Christ')
+    expect(first.text).toContain('by Thomas à Kempis')
+    expect(first.text).toContain('The introductory note.')
+    expect(first.text).not.toContain('Title of book 1 chapter 1')
+  })
+
+  it('loses no printed text', () => {
+    const extracted = extractSections('kempis-imitation', imitationVolume())
+    const stored = extracted.sections
+      .map((section) => (section.heading ? `${section.heading}\n\n${section.text}` : section.text))
+      .join('\n\n')
+    const packed = (value: string) => value.replace(/\s+/g, '')
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    expect(census(packed(stored))).toEqual(census(packed(imitationVolume())))
+  })
+
+  it('fails closed on a missing book, a missing chapter, a broken sequence or a missing title', () => {
+    const volume = imitationVolume()
+    expect(() => extractSections('kempis-imitation', volume.replace('THE THIRD BOOK\n', ''))).toThrow(
+      /expected 4 book headings, found 3/,
+    )
+    expect(() => extractSections('kempis-imitation', volume.replace('CHAPTER XXV\n', ''))).toThrow(
+      /book 1 has 24 chapter headings, expected 25/,
+    )
+    expect(() => extractSections('kempis-imitation', volume.replace('CHAPTER II\n\nTitle of book 1 chapter 2', 'CHAPTER III\n\nTitle of book 1 chapter 2'))).toThrow(
+      /not consecutive|does not read back as printed/,
+    )
+    expect(() =>
+      extractSections('kempis-imitation', volume.replace("Title of book 2 chapter 1\n", '')),
+    ).toThrow(/has no printed title paragraph|has no body text/)
+  })
+})
+
+/**
  * Commentary on Galatians fixture (Graebner, CCEL).
  *
  * The epistle's six chapters print as bare `CHAPTER I`–`CHAPTER VI` headings;
