@@ -429,6 +429,7 @@ const VERIFIED_CCEL_TEXT_PAGES = [
   'https://www.ccel.org/ccel/schaff/npnf204/cache/npnf204.txt',
   'https://www.ccel.org/ccel/a/anselm/basic_works/cache/basic_works.txt',
   'https://www.ccel.org/ccel/e/edwards/sermons/cache/sermons.txt',
+  'https://www.ccel.org/ccel/e/edwards/affections/cache/affections.txt',
   'https://www.ccel.org/ccel/b/boethius/consolation/cache/consolation.txt',
   'https://www.ccel.org/ccel/b/bernard/loving_god/cache/loving_god.txt',
   'https://www.ccel.org/ccel/b/boethius/trinity/cache/trinity.txt',

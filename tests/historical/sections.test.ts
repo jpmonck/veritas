@@ -3128,6 +3128,150 @@ describe('section extractors: Athanasius, Four Discourses Against the Arians (NP
 })
 
 /**
+ * Religious Affections fixture (CCEL). The work is `IN THREE PARTS`; Part I
+ * prints no chapter ordinal, and Parts II and III each print twelve numbered
+ * signs, each preceded by the horizontal rule the edition sets between
+ * sections. Part II's introduction also contains run-in `I.`/`II.`
+ * enumerations, which are not signs because no rule precedes them.
+ */
+function affectionsVolume(): string {
+  const out = [
+    'A TREATISE',
+    '',
+    'CONCERNING',
+    '',
+    'RELIGIOUS AFFECTIONS.',
+    '',
+    'IN THREE PARTS.',
+    '',
+    'BY',
+    '',
+    'JONATHAN EDWARDS',
+    '',
+    '------------------------',
+    '',
+    'INTRODUCTION.',
+    '',
+    'There is no question of greater importance.',
+    '',
+    'II. The second thing proposed.',
+    '',
+    '------------------------',
+    '',
+    'PART 1.',
+    '',
+    'CONCERNING THE NATURE OF THE AFFECTIONS.',
+    '',
+    'Body of Part 1.',
+    '',
+    '------------------------',
+    '',
+    'PART II.',
+    '',
+    'SHOWING WHAT ARE NO CERTAIN SIGNS.',
+    '',
+    'I. I would mention some things.',
+    '',
+    'II. I would observe some things.',
+    '',
+  ]
+  for (let sign = 1; sign <= 12; sign += 1) {
+    out.push('------------------------', '', `${toRoman(sign)}. Sign ${sign} of Part II.`, '', `Body of sign ${sign}.`, '')
+  }
+  out.push('------------------------', '', 'PART III.', '', 'SHOWING WHAT ARE CERTAIN SIGNS.', '', 'Intro to Part III.', '')
+  for (let sign = 1; sign <= 12; sign += 1) {
+    out.push('------------------------', '', `${toRoman(sign)}. Sign ${sign} of Part III.`, '', `Body of sign ${sign}.`, '')
+  }
+  out.push('Indexes', '', 'Index of Scripture References', '', '1 John  4:7', '')
+  return out.join('\n')
+}
+
+function affectionsSourceRegion(): string {
+  const lines = affectionsVolume().split('\n')
+  return lines
+    .slice(lines.indexOf('A TREATISE'), lines.indexOf('Indexes'))
+    .filter((line) => !/^\s*(?:_{10,}|-{10,})\s*$/.test(line))
+    .join('\n')
+}
+
+describe('section extractors: Edwards, Religious Affections (CCEL, 2026-11-23)', () => {
+  it('stores three Parts and the twelve signs of Parts II and III', () => {
+    const extraction = extractSections('edwards-affections', affectionsVolume())
+    expect(extraction.sliceTitle).toBe('Religious Affections')
+    expect(extraction.authorEvidence).toBe('Jonathan Edwards')
+    expect(extraction.sections).toHaveLength(27)
+    expect(extraction.sections.filter((section) => section.bookNumber === 1)).toHaveLength(1)
+    expect(extraction.sections.filter((section) => section.bookNumber === 2)).toHaveLength(13)
+    expect(extraction.sections.filter((section) => section.bookNumber === 3)).toHaveLength(13)
+    expect(extraction.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 0,
+      heading: 'A TREATISE CONCERNING RELIGIOUS AFFECTIONS. IN THREE PARTS. BY JONATHAN EDWARDS',
+      structure: 'part:1',
+    })
+    expect(extraction.sections.find((section) => section.bookNumber === 2 && section.chapterNumber === 0)?.heading).toBe(
+      'PART II.',
+    )
+    expect(extraction.sections.find((section) => section.bookNumber === 3 && section.chapterNumber === 0)?.heading).toBe(
+      'PART III.',
+    )
+  })
+
+  it('numbers both sign runs 1-12 and ignores rule-less run-in enumerations', () => {
+    const sections = extractSections('edwards-affections', affectionsVolume()).sections
+    expect(sections.filter((section) => section.bookNumber === 2 && section.chapterNumber > 0).map((s) => s.chapterNumber)).toEqual(
+      Array.from({ length: 12 }, (_, index) => index + 1),
+    )
+    expect(sections.filter((section) => section.bookNumber === 3 && section.chapterNumber > 0).map((s) => s.chapterNumber)).toEqual(
+      Array.from({ length: 12 }, (_, index) => index + 1),
+    )
+    const partTwoOpening = sections.find((section) => section.bookNumber === 2 && section.chapterNumber === 0)!
+    expect(partTwoOpening.text).toContain('I. I would mention some things.')
+    expect(partTwoOpening.text).toContain('II. I would observe some things.')
+  })
+
+  it('keeps the title page, Introduction and the whole of Part I in Book 1', () => {
+    const first = extractSections('edwards-affections', affectionsVolume()).sections[0]
+    expect(first.text).toContain('INTRODUCTION.')
+    expect(first.text).toContain('PART 1.')
+    expect(first.text).toContain('Body of Part 1.')
+    expect(first.text).not.toContain('PART II.')
+  })
+
+  it('loses no printed text', () => {
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value.replace(/\s+/g, '')) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    const stored = extractSections('edwards-affections', affectionsVolume())
+      .sections.map((section) => `${section.heading}\n\n${section.text}`)
+      .join('\n\n')
+    expect(census(stored)).toEqual(census(affectionsSourceRegion()))
+  })
+
+  it('fails closed on a missing title line, Part, sign or end marker', () => {
+    const volume = affectionsVolume()
+    expect(() => extractSections('edwards-affections', volume.replace('A TREATISE\n', 'A DISCOURSE\n'))).toThrow(
+      /A TREATISE/,
+    )
+    expect(() => extractSections('edwards-affections', volume.replace('PART II.\n', ''))).toThrow(
+      /expected 3 Part headings, found 2/,
+    )
+    expect(() =>
+      extractSections('edwards-affections', volume.replace('------------------------\n\nII. Sign 2 of Part II.\n', '')),
+    ).toThrow(/Part II should print 12 numbered signs, found 11/)
+    expect(() =>
+      extractSections(
+        'edwards-affections',
+        volume.replace('III. Sign 3 of Part III.', 'II. Sign 3 of Part III.'),
+      ),
+    ).toThrow(/Part III signs are not consecutive/)
+    expect(() => extractSections('edwards-affections', volume.replace('Indexes', 'INDEXES.'))).toThrow(/Indexes/)
+  })
+})
+
+/**
  * Commentary on the Gospel According to John fixture (Calvin Translation
  * Society, William Pringle, 1847). CCEL prints the two volumes as `calcom34`
  * (chapters 1-11) and `calcom35` (chapters 12-21); the chapter label for John

@@ -284,3 +284,59 @@ the paragraph-long summary is the lead.
 ### Commit
 
 `Add Athanasius' Four Discourses Against the Arians (NPNF2-04, book-level IV)`
+
+---
+
+## 4. Jonathan Edwards, *Religious Affections* — shipped
+
+| Item | Measured value |
+| --- | --- |
+| Work | *A Treatise Concerning Religious Affections* |
+| Edition | CCEL `edwards/affections`; the text prints the 1746 title page but no publisher line, so none is recorded |
+| Rows | **27** — Book 1 chapter 0 (title page, `INTRODUCTION.` and all of Part I); Books 2 and 3 each hold a chapter 0 and twelve numbered signs |
+| Books | **3** (the printed `PART 1.`, `PART II.`, `PART III.`) |
+| Chapters | 0 in Book 1; **12** in Book 2; **12** in Book 3 |
+| Characters reconciled | 763,203 non-whitespace from `A TREATISE` to `Indexes`; **diff 0** |
+
+### Structure evidence
+
+The title page prints `A TREATISE` / `CONCERNING` / `RELIGIOUS AFFECTIONS.` /
+`IN THREE PARTS.` / `BY` / `JONATHAN EDWARDS`, followed by `INTRODUCTION.`.
+Every part heading prints as `PART 1.`, `PART II.`, `PART III.`. Parts II and
+III each print twelve signs, set off by the edition's horizontal rule:
+`I. It is no sign one way or the other…` through `XII. Nothing can be certainly
+concluded…` in Part II, and `I. Affections that are truly spiritual…` through
+`XII. Gracious and holy affections have their exercise and fruit…` in Part III.
+
+The rule line is the gate that matters: Part II's introduction contains run-in
+`I.`/`II.` enumerations ("I would mention some things…", "I would observe some
+things…") that are **not** signs. Only a Roman numeral immediately preceded by
+the edition's rule is read as a chapter, which yields exactly 12 + 12 and a
+consecutive 1–12 run in each part. Part I prints no chapter ordinal at all, so
+its whole text is stored with the front matter in Book 1's chapter-0 row; no
+chapter number is invented for it.
+
+### SQL verification
+
+```sql
+select book_number, count(*) rows,
+       count(*) filter (where chapter_number = 0) openings,
+       min(chapter_number) cmin, max(chapter_number) cmax,
+       sum(length(full_text)) chars
+from historical_texts
+where author = 'Jonathan Edwards' and work_title = 'Religious Affections'
+group by book_number order by book_number;
+```
+
+| Book | rows | openings | chapters | chars (DB) |
+| --- | ---: | ---: | --- | ---: |
+| 1 | 1 | 1 | — (chapter 0) | 95,098 |
+| 2 | 13 | 1 | 1–12 | 164,132 |
+| 3 | 13 | 1 | 1–12 | 672,516 |
+
+27 rows, none empty, coordinates unique. Dry run: `would upsert 27 row(s)`;
+the import wrote 27 rows and pruned nothing.
+
+### Commit
+
+`Add Edwards' Religious Affections (three Parts, 12+12 printed signs)`

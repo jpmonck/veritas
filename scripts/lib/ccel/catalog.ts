@@ -1290,9 +1290,21 @@ const SEEDS: WorkSeed[] = [
     era: 'modern',
     title: 'Religious Affections',
     abbreviation: 'Affections',
-    minExpectedChars: 50_000,
+    minExpectedChars: 800_000,
     sources: [
       gutenberg(37799, 'Gutenberg #37799 was also mapped to three other works; a verified edition URL is required'),
+      // CCEL "Religious Affections". Fetched 2026-11-23: the title page
+      // (`A TREATISE` / `CONCERNING` / `RELIGIOUS AFFECTIONS.` / `IN THREE
+      // PARTS.` / `BY` / `JONATHAN EDWARDS`), `INTRODUCTION.`, the three
+      // `PART` headings, the twelve rule-separated signs in Part II and the
+      // twelve in Part III, and the auto-generated `Indexes` end boundary are
+      // all intact. Part I prints no chapter subdivision, so it is stored with
+      // the title page and Introduction in Book 1's chapter-0 row.
+      ccelSectionedText(
+        'edwards/affections',
+        'https://www.ccel.org/ccel/e/edwards/affections/cache/affections.txt',
+        'edwards-affections',
+      ),
     ],
   },
   {

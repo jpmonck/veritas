@@ -4759,7 +4759,211 @@ const calvinPsalmsVolumeFive = calvinPsalmsVolume({
   end: { anchor: /^A NEW TRANSLATION OF$/, evidence: /^THE BOOK OF PSALMS\.?$/ },
 })
 
-/* --------------- Athanasius, Four Discourses Against the Arians */
+/* --------------- Edwards, A Treatise Concerning Religious Affections */
+
+/**
+ * *A Treatise Concerning Religious Affections* (1746), as CCEL publishes it.
+ *
+ * The work is printed `IN THREE PARTS`. Part I has no subdivisions; Parts II
+ * and III each print twelve numbered signs (`I.`–`XII.`), set off from the
+ * preceding text by a horizontal rule. The parts are the books and the signs
+ * are the chapters; Part I has no chapter ordinal, so its text is stored as
+ * Book 1's chapter-0 row together with the work's printed title page and
+ * `INTRODUCTION.` — this is the same chapter-0 shape the other works without a
+ * printed first chapter use.
+ *
+ * The rule line is what distinguishes a sign heading from a run-in enumeration
+ * (`I. I would mention some things…` in Part II's introduction is not a sign),
+ * so only a Roman numeral immediately preceded by a rule is a chapter. The
+ * work ends at the auto-generated `Indexes` apparatus.
+ */
+const edwardsReligiousAffections: SectionExtractor = {
+  sliceTitle: 'Religious Affections',
+  authorEvidence: 'Jonathan Edwards',
+  extract(text) {
+    const lines = toLines(text)
+
+    const titleFirst = firstIndex(lines, /^A TREATISE$/, 0)
+    if (titleFirst < 0 || titleFirst > 10) {
+      fail('edwards-affections', `the "A TREATISE" title line is at ${titleFirst}, expected within the first eleven lines`, {
+        titleFirst,
+      })
+    }
+    const titleLines = [
+      /^CONCERNING$/,
+      /^RELIGIOUS AFFECTIONS\.$/,
+      /^IN THREE PARTS\.$/,
+      /^BY$/,
+      /^JONATHAN EDWARDS$/,
+    ]
+    let titleCursor = titleFirst
+    for (const pattern of titleLines) {
+      const found = firstIndex(lines, pattern, titleCursor + 1)
+      if (found < 0 || found - titleCursor > 3) {
+        fail('edwards-affections', `the title page does not read through ${pattern}`, { titleCursor, found })
+      }
+      titleCursor = found
+    }
+    const introduction = firstIndex(lines, /^INTRODUCTION\.$/, titleCursor + 1)
+    if (introduction < 0 || introduction - titleCursor > 4) {
+      fail('edwards-affections', 'the title page is not followed by "INTRODUCTION."', { titleCursor, introduction })
+    }
+
+    const partLines: number[] = []
+    for (let i = introduction + 1; i < lines.length; i++) {
+      if (/^PART (?:1|II|III)\.$/.test(lines[i].text)) partLines.push(i)
+    }
+    if (partLines.length !== 3) {
+      fail('edwards-affections', `expected 3 Part headings, found ${partLines.length}`, { found: partLines.length })
+    }
+
+    let end = -1
+    for (let i = partLines[2] + 1; i < lines.length; i++) {
+      if (lines[i].text === 'Indexes') {
+        end = i
+        break
+      }
+    }
+    if (end < 0) fail('edwards-affections', 'the "Indexes" end marker was not found')
+
+    // A sign heading is a Roman numeral preceded by the horizontal rule the
+    // edition prints between sections; the introduction's `I.`/`II.` run-ins
+    // are not preceded by one.
+    const sectionPattern = /^([IVX]+)\. \S/
+    const sectionAt = (from: number, to: number): Array<{ line: number; chapter: number }> => {
+      const found: Array<{ line: number; chapter: number }> = []
+      for (let i = from; i < to; i++) {
+        const match = sectionPattern.exec(lines[i].text)
+        if (!match) continue
+        let previous = i - 1
+        while (previous >= from && lines[previous].text.length === 0) previous -= 1
+        if (previous < from || !RULE_LINE.test(lines[previous].text)) continue
+        let chapter: number
+        try {
+          chapter = romanToInt(match[1])
+        } catch {
+          fail('edwards-affections', `section heading is not a roman numeral: ${lines[i].text.slice(0, 80)}`, { line: i })
+        }
+        found.push({ line: i, chapter })
+      }
+      return found
+    }
+
+    const partTwoSections = sectionAt(partLines[1], partLines[2])
+    const partThreeSections = sectionAt(partLines[2], end)
+    for (const [label, sections] of [
+      ['Part II', partTwoSections],
+      ['Part III', partThreeSections],
+    ] as const) {
+      if (sections.length !== 12) {
+        fail('edwards-affections', `${label} should print 12 numbered signs, found ${sections.length}`, {
+          found: sections.length,
+        })
+      }
+      for (let s = 0; s < sections.length; s++) {
+        if (sections[s].chapter !== s + 1) {
+          fail('edwards-affections', `${label} signs are not consecutive: expected ${s + 1}, found ${sections[s].chapter}`, {
+            expected: s + 1,
+            found: sections[s].chapter,
+          })
+        }
+      }
+    }
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    let cursor = titleFirst
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail('edwards-affections', `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) {
+        fail('edwards-affections', `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+      }
+    }
+    const push = (
+      bookNumber: number,
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) {
+        fail('edwards-affections', `Book ${bookNumber}, chapter ${chapterNumber} has no body text`, { heading })
+      }
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber,
+        chapterNumber,
+        sectionNumber: 0,
+        structure: chapterNumber > 0 ? `part:${bookNumber} section:${chapterNumber}` : `part:${bookNumber}`,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `${bookNumber}/${chapterNumber}`)
+      cursor = toLine
+    }
+
+    // Book 1: the title page and Introduction are printed before Part 1, and
+    // Part I prints no chapter ordinal, so all of it is the one chapter-0 row.
+    const workTitle = lines
+      .slice(titleFirst, titleCursor + 1)
+      .map((line) => line.text)
+      .filter((line) => line.length > 0)
+      .join(' ')
+    push(1, 0, workTitle, cleanRange(text, lines, titleCursor + 1, partLines[1]), titleFirst, partLines[1])
+
+    // Books 2 and 3: the Part heading and its unnumbered introduction are the
+    // chapter-0 row; the twelve signs are chapters 1-12.
+    for (const [bookNumber, partLine, firstSection, partSections] of [
+      [2, partLines[1], partTwoSections[0].line, partTwoSections],
+      [3, partLines[2], partThreeSections[0].line, partThreeSections],
+    ] as const) {
+      expectFrom(partLine, `Part ${bookNumber}`)
+      const partBlock = headingBlock(lines, partLine)
+      push(
+        bookNumber,
+        0,
+        partBlock.heading,
+        cleanRange(text, lines, partBlock.after, firstSection),
+        partLine,
+        firstSection,
+      )
+      const partEnd = bookNumber === 2 ? partLines[2] : end
+      for (let s = 0; s < partSections.length; s++) {
+        const section = partSections[s]
+        const boundary = s + 1 < partSections.length ? partSections[s + 1].line : partEnd
+        expectFrom(section.line, `Part ${bookNumber} section ${section.chapter}`)
+        const block = headingBlock(lines, section.line)
+        push(
+          bookNumber,
+          section.chapter,
+          block.heading,
+          cleanRange(text, lines, block.after, boundary),
+          section.line,
+          boundary,
+        )
+      }
+    }
+
+    if (cursor !== end) {
+      fail('edwards-affections', `the last row ends at line ${cursor}, expected "Indexes" at ${end}`, { cursor, end })
+    }
+    for (let i = titleFirst; i < end; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('edwards-affections', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
 
 /**
  * *Four Discourses Against the Arians*, in the NPNF2-04 (Schaff) volume.
@@ -4941,6 +5145,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'boethius-consolation': consolation,
   'bernard-loving-god': lovingGod,
   'edwards-sinners': sinners,
+  'edwards-affections': edwardsReligiousAffections,
   'anselm-monologium': monologium,
   'boethius-trinity': trinityTreatise,
   'anf01-clement': firstClement,

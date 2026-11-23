@@ -36,6 +36,7 @@ export type SectionExtractorId =
   | 'boethius-consolation'
   | 'bernard-loving-god'
   | 'edwards-sinners'
+  | 'edwards-affections'
   | 'anselm-monologium'
   | 'boethius-trinity'
   | 'anf01-clement'

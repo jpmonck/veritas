@@ -336,6 +336,7 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
     { workTitle: 'Homilies on Hebrews', title: 'Homilies on Hebrews', creators: 'St. John Chrysostom, Archbishop of Constantinople' },
     { workTitle: 'Proslogion', title: "Anselm's Proslogion, or Discourse on the Existence of God", creators: 'Anselm, Archbishop of Canterbury' },
     { workTitle: 'Sinners in the Hands of an Angry God', title: 'Sinners in the Hands of an Angry God', creators: 'Jonathan Edwards' },
+    { workTitle: 'Religious Affections', title: 'Religious Affections', creators: 'Edwards, Jonathan (1703-1758)' },
     // Library expansion (2026-11-22).
     { workTitle: 'Confessions', title: 'Confessions', creators: 'Augustine, Saint, Bishop of Hippo (345-430)' },
     { workTitle: 'Tractates on the Gospel of John', title: 'Lectures or Tractates on the Gospel According to St. John', creators: 'St. Augustin (Augustine of Hippo)' },
