@@ -109,11 +109,14 @@ and every title is unique.
 
 ## 6. Deliberately left alone
 
-- **`lib/seo/**`** — owned by the concurrent sitemap pass. The new helpers live
-  in `lib/historical/metadata.ts`; no edit was made to `lib/seo/library.ts`.
-  The section JSON-LD is built in the new module because it must publish the
-  improved title and the article-level URL chain. `workJsonLd` still names the
-  `Book` by its own title (correct for a `Book`); only the section nodes changed.
+- **`lib/seo/**`** — owned by the concurrent sitemap pass (it landed its commit
+  `3c7703d` while this pass was in progress). No edit was made to
+  `lib/seo/library.ts`. The new helpers live in `lib/historical/metadata.ts`,
+  and the section node still comes from `sectionJsonLd`; this pass adds the
+  improved `name`/`headline` and the printed `alternativeHeadline` on top, so
+  the article/question/part/book chain cannot drift from the sitemap's.
+  `workJsonLd` still names the `Book` by its own title (correct for a `Book`);
+  only the section nodes changed.
 - **`app/scholar/historical-texts/[author]/page.tsx`** — off-limits. Its title
   is still `<author> — Historical Theology` with no site suffix; its description
   already names the author, work count and section count honestly. If a
@@ -126,16 +129,24 @@ and every title is unique.
 ## 7. Verification
 
 - `npx tsc --noEmit`: clean.
-- `npx vitest run`: **245 files / 3,620 tests** (baseline re-measured at
-  `e28eee3` with the sibling's uncommitted tests: 244 / 3,591; +1 file, +29
+- `npx vitest run`: **245 files / 3,620 tests** (baseline re-measured before
+  this pass, including the sitemap pass's tests: 244 / 3,591; +1 file, +29
   tests in `tests/historical/metadata.test.ts`).
+- `npx next build`: succeeds; the two section routes are dynamic (`ƒ`), as
+  before.
 - The new tests simulate every Summa position (5 parts × 190 questions × 18
   articles) and every Irenaeus book/chapter: **all titles distinct**, none ends
   in an ellipsis, a space or a hyphen, and every title matches `\w( | Veritas)?$`.
-- A crawl of the local server sampled **116 section pages across 39 work
-  indexes** (first, middle and last section of each): **0 duplicate titles, 0
-  malformed titles**, longest title 120 characters, median 67; 31 carried the
-  site suffix and 85 dropped it whole. Longest description 165 characters.
+- A crawl of the **deployed** production build (commit `34d7a78`, Vercel
+  deployment `dpl_4jgfKQ4H8LanNP1Q8dAYzB3VvvKo`, state `READY`) sampled **116
+  section pages across 39 work indexes** (first, middle and last section of
+  each): **0 duplicate titles, 0 malformed titles**, longest title 120
+  characters, median 67; 31 carried the site suffix and 85 dropped it whole.
+  Longest description 161 characters.
+- The same eight URLs were re-fetched from `https://www.veritasapp.au` after the
+  deployment and the new `<title>`, description and parsed JSON-LD are the ones
+  printed in §4. The author page (`Irenaeus of Lyons — Historical Theology`) is
+  unchanged, as recorded in §6.
 - Rendered breadcrumbs and JSON-LD `BreadcrumbList` were parsed from the HTML
   for an article, a question, a part opening and a chapter: identical trails,
   and every `item` is a URL the page links.
