@@ -547,6 +547,60 @@ const SEEDS: WorkSeed[] = [
       archive('https://archive.org/details/commentaryonepis00calv'),
     ],
   },
+  {
+    author: 'John Calvin',
+    authorDates: '1509-1564 AD',
+    century: 16,
+    era: 'reformation',
+    title: 'Commentary on the Book of Psalms',
+    abbreviation: 'Ps.',
+    // The floor applies to each volume's slice, not the assembled work; the
+    // smallest volume (V) parses ~760k chars and the largest (I) ~1.43M.
+    minExpectedChars: 600_000,
+    // James Anderson's translation, as CCEL publishes it. The edition is
+    // printed in five volumes (`calcom08`-`calcom12`) and the title page
+    // prints the translator, with no date or publisher line; the Psalm
+    // numbers continue across the seams
+    // (Psalms 1-35, 36-66, 67-92, 93-119, 120-150), so the reader hierarchy is
+    // five books keyed on the printed volume with the Psalm as the chapter.
+    // Volume V's download also carries a metrical paraphrase of the Psalter
+    // after the commentary; the extractor stops at its printed title, so that
+    // different work is not stored as this one. No volume reprints another,
+    // and the work fails whole if any volume cannot be read.
+    combineSources: true,
+    sources: [
+      ccelSectionedText(
+        'calvin/calcom08',
+        'https://www.ccel.org/ccel/c/calvin/calcom08/cache/calcom08.txt',
+        'calvin-psalms',
+        'Rev. James Anderson',
+      ),
+      ccelSectionedText(
+        'calvin/calcom09',
+        'https://www.ccel.org/ccel/c/calvin/calcom09/cache/calcom09.txt',
+        'calvin-psalms-vol2',
+        'Rev. James Anderson',
+      ),
+      ccelSectionedText(
+        'calvin/calcom10',
+        'https://www.ccel.org/ccel/c/calvin/calcom10/cache/calcom10.txt',
+        'calvin-psalms-vol3',
+        'Rev. James Anderson',
+      ),
+      ccelSectionedText(
+        'calvin/calcom11',
+        'https://www.ccel.org/ccel/c/calvin/calcom11/cache/calcom11.txt',
+        'calvin-psalms-vol4',
+        'Rev. James Anderson',
+      ),
+      ccelSectionedText(
+        'calvin/calcom12',
+        'https://www.ccel.org/ccel/c/calvin/calcom12/cache/calcom12.txt',
+        'calvin-psalms-vol5',
+        'Rev. James Anderson',
+      ),
+    ],
+  },
 
   // ------------------------------------------------------------------- Luther
   {

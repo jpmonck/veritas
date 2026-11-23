@@ -4521,6 +4521,244 @@ const calvinJohnVolumeTwo = calvinCtsCommentaryVolume({
   hasOpening: false,
 })
 
+/* --------------- Calvin, Commentary on the Book of Psalms (Anderson) */
+
+interface CalvinPsalmsVolumeSpec {
+  extractor: SectionExtractorId
+  /** The word the title page prints after `VOLUME`. */
+  volumeWord: 'FIRST' | 'SECOND' | 'THIRD' | 'FOURTH' | 'FIFTH'
+  /**
+   * The printed volume this download is. The five volumes are the five books
+   * of the reader hierarchy; no volume invents a book boundary the edition
+   * does not print, and the Psalm numbers continue across the seams (1-35,
+   * 36-66, 67-92, 93-119, 120-150).
+   */
+  volumeNumber: 1 | 2 | 3 | 4 | 5
+  /** The first Psalm heading this volume prints. */
+  psalmStart: number
+  /** Printed Psalm headings in this volume, asserted exactly. */
+  psalmCount: number
+  /**
+   * Volumes I-IV print `Indexes` after the last Psalm. Volume V is followed in
+   * the same download by a metrical paraphrase of the whole Psalter ("A NEW
+   * TRANSLATION OF THE BOOK OF PSALMS"), which is a different work, so that
+   * volume's commentary ends where the paraphrase begins.
+   */
+  end: { anchor: RegExp; evidence: RegExp }
+}
+
+/**
+ * Calvin's *Commentary on the Book of Psalms*, trans. James Anderson
+ * (Edinburgh: Calvin Translation Society, 1845-49), as CCEL publishes it.
+ *
+ * The edition is printed in five volumes, so the reader hierarchy is five
+ * books rather than one book of 150 chapters: `book_number` is the volume and
+ * `chapter_number` is the Psalm, exactly the ordinals the source prints. The
+ * five downloads are `calcom08`-`calcom12`; the Psalm numbers continue across
+ * the volume seams (I: 1-35, II: 36-66, III: 67-92, IV: 93-119, V: 120-150),
+ * which the consecutive-number gate proves.
+ *
+ * Every volume prints its own title page (`COMMENTARY` / `ON` / `THE BOOK OF
+ * PSALMS` / `BY JOHN CALVIN` / the Anderson translation block / `VOLUME
+ * FIRST`...), so every volume opens with a chapter-0 row holding that title
+ * page. Volume I's opening also holds the `INTRODUCTORY NOTICE` and Volume V's
+ * holds the `TRANSLATOR'S PREFACE`, because those are printed before the first
+ * Psalm heading and belong to no Psalm.
+ *
+ * Psalm headings vary in case and terminal punctuation in the real downloads
+ * (`PSALMS 1-5.` group headings are not Psalm ordinals; `PSALM 120.`,
+ * `PSALM 71 [100]` and `Psalm 36` are), so only an individual `PSALM <n>` line
+ * is a chapter heading, the ordinal is read back, and a missing or duplicated
+ * heading fails the slice. Group headings and every other printed line stay in
+ * the row of the Psalm that follows them, so no text is dropped.
+ */
+function calvinPsalmsVolume(spec: CalvinPsalmsVolumeSpec): SectionExtractor {
+  return {
+    sliceTitle: 'Commentary on the Book of Psalms',
+    authorEvidence: 'John Calvin',
+    extract(text) {
+      const lines = toLines(text)
+
+      let end = -1
+      for (let i = 0; i < lines.length; i++) {
+        if (!spec.end.anchor.test(lines[i].text)) continue
+        if (end >= 0) fail(spec.extractor, 'the end-of-commentary marker appears twice')
+        end = i
+      }
+      if (end < 0) fail(spec.extractor, `the end-of-commentary marker ${spec.end.anchor} was not found`)
+      const evidence = firstIndex(lines, spec.end.evidence, end + 1)
+      if (evidence < 0 || evidence - end > 3) {
+        fail(spec.extractor, `the end-of-commentary marker is not followed by ${spec.end.evidence}`, { end, evidence })
+      }
+
+      // The title page is the provenance check: a download that does not read
+      // through the work's title page, Calvin's name and Anderson's name is not
+      // this volume, and must fail rather than be stored as a different book.
+      const titleFirst = firstIndex(lines, /^COMMENTAR(?:Y|IES)$/, 0)
+      if (titleFirst < 0 || titleFirst > 5) {
+        fail(spec.extractor, `the "COMMENTARY" title line is at ${titleFirst}, expected within the first six lines`, {
+          titleFirst,
+        })
+      }
+      const onLine = firstIndex(lines, /^ON$/, titleFirst)
+      if (onLine < 0 || onLine - titleFirst > 3) {
+        fail(spec.extractor, 'the title page does not read "COMMENTARY" / "ON"', { titleFirst, onLine })
+      }
+      const bookLine = firstIndex(lines, /^THE BOOK OF PSALMS$/, onLine)
+      if (bookLine < 0 || bookLine - onLine > 3) {
+        fail(spec.extractor, 'the title page does not read "ON" / "THE BOOK OF PSALMS"', { onLine, bookLine })
+      }
+      const byCalvin = firstIndex(lines, /^BY JOHN CALVIN$/, bookLine)
+      if (byCalvin < 0 || byCalvin - bookLine > 4) {
+        fail(spec.extractor, 'the title page does not name "BY JOHN CALVIN"', { bookLine, byCalvin })
+      }
+      const latinLine = firstIndex(lines, /^TRANSLATED FROM THE ORIGINAL LATIN, AND COLLATED$/, byCalvin)
+      if (latinLine < 0 || latinLine - byCalvin > 6) {
+        fail(spec.extractor, 'the title page does not print the Anderson translation line', { byCalvin, latinLine })
+      }
+      const translatorLine = firstIndex(lines, /^BY THE REV\. JAMES ANDERSON$/, latinLine)
+      if (translatorLine < 0 || translatorLine - latinLine > 6) {
+        fail(spec.extractor, 'the title page does not name "BY THE REV. JAMES ANDERSON"', { latinLine, translatorLine })
+      }
+      const volumeLine = firstIndex(lines, new RegExp(`^VOLUME ${spec.volumeWord}$`), translatorLine)
+      if (volumeLine < 0 || volumeLine - translatorLine > 8) {
+        fail(spec.extractor, `the title page does not print "VOLUME ${spec.volumeWord}"`, { translatorLine, volumeLine })
+      }
+
+      // `PSALM 120.`, `Psalm 36`, `PSALM 71 [100]`; a group heading such as
+      // `PSALMS 120-124.` is not an ordinal and is left to the next row.
+      const psalmPattern = /^PSALM (\d+)(?: \[\d+\])?\.?$/i
+      const psalms: Array<{ line: number; psalm: number }> = []
+      for (let i = 0; i < end; i++) {
+        const match = psalmPattern.exec(lines[i].text)
+        if (match) psalms.push({ line: i, psalm: Number(match[1]) })
+      }
+      if (psalms.length !== spec.psalmCount) {
+        fail(spec.extractor, `expected ${spec.psalmCount} Psalm headings, found ${psalms.length}`, {
+          expected: spec.psalmCount,
+          found: psalms.length,
+        })
+      }
+      for (let p = 0; p < psalms.length; p++) {
+        const expected = spec.psalmStart + p
+        if (psalms[p].psalm !== expected) {
+          fail(spec.extractor, `Psalm headings are not consecutive: expected ${expected}, found ${psalms[p].psalm}`, {
+            expected,
+            found: psalms[p].psalm,
+          })
+        }
+      }
+
+      const sections: ExtractedSection[] = []
+      const covered = new Uint8Array(end)
+      let cursor = 0
+      const claim = (fromLine: number, toLine: number, label: string): void => {
+        for (let i = fromLine; i < toLine; i++) {
+          if (covered[i]) fail(spec.extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+          covered[i] = 1
+        }
+      }
+      const expectFrom = (fromLine: number, label: string): void => {
+        if (fromLine !== cursor) {
+          fail(spec.extractor, `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+        }
+      }
+      const push = (psalmNumber: number, heading: string, body: string, fromLine: number, toLine: number): void => {
+        if (body.length === 0) {
+          fail(spec.extractor, `Psalm ${psalmNumber} has no body text`, { heading })
+        }
+        const span = contentSpan(lines, fromLine, toLine)
+        sections.push({
+          bookNumber: spec.volumeNumber,
+          chapterNumber: psalmNumber,
+          sectionNumber: 0,
+          structure: psalmNumber > 0 ? `volume:${spec.volumeNumber} psalm:${psalmNumber}` : `volume:${spec.volumeNumber}`,
+          heading,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+        claim(fromLine, toLine, `${spec.volumeNumber}/${psalmNumber}`)
+        cursor = toLine
+      }
+
+      // The title page (and, on Volume V, the translator's preface) is the one
+      // chapter-0 row. Its heading is the work title the title page prints.
+      const titleHeading = lines
+        .slice(titleFirst, bookLine + 1)
+        .map((line) => line.text)
+        .filter((line) => line.length > 0)
+        .join(' ')
+      push(0, titleHeading, cleanRange(text, lines, bookLine + 1, psalms[0].line), 0, psalms[0].line)
+
+      for (let p = 0; p < psalms.length; p++) {
+        const psalm = psalms[p]
+        const boundary = p + 1 < psalms.length ? psalms[p + 1].line : end
+        expectFrom(psalm.line, `Psalm ${psalm.psalm}`)
+        const block = headingBlock(lines, psalm.line)
+        const body = cleanRange(text, lines, block.after, boundary)
+        push(psalm.psalm, block.heading, body, psalm.line, boundary)
+      }
+
+      if (cursor !== end) {
+        fail(spec.extractor, `the last row ends at line ${cursor}, expected the end marker at ${end}`, { cursor, end })
+      }
+      for (let i = 0; i < end; i++) {
+        if (covered[i]) continue
+        if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+        fail(spec.extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+      }
+
+      return sections
+    },
+  }
+}
+
+const calvinPsalms = calvinPsalmsVolume({
+  extractor: 'calvin-psalms',
+  volumeWord: 'FIRST',
+  volumeNumber: 1,
+  psalmStart: 1,
+  psalmCount: 35,
+  end: { anchor: /^Indexes$/, evidence: /^INDEX OF SCRIPTURE REFERENCES$/i },
+})
+
+const calvinPsalmsVolumeTwo = calvinPsalmsVolume({
+  extractor: 'calvin-psalms-vol2',
+  volumeWord: 'SECOND',
+  volumeNumber: 2,
+  psalmStart: 36,
+  psalmCount: 31,
+  end: { anchor: /^Indexes$/, evidence: /^INDEX OF SCRIPTURE REFERENCES$/i },
+})
+
+const calvinPsalmsVolumeThree = calvinPsalmsVolume({
+  extractor: 'calvin-psalms-vol3',
+  volumeWord: 'THIRD',
+  volumeNumber: 3,
+  psalmStart: 67,
+  psalmCount: 26,
+  end: { anchor: /^Indexes$/, evidence: /^INDEX OF SCRIPTURE REFERENCES$/i },
+})
+
+const calvinPsalmsVolumeFour = calvinPsalmsVolume({
+  extractor: 'calvin-psalms-vol4',
+  volumeWord: 'FOURTH',
+  volumeNumber: 4,
+  psalmStart: 93,
+  psalmCount: 27,
+  end: { anchor: /^Indexes$/, evidence: /^INDEX OF SCRIPTURE REFERENCES$/i },
+})
+
+const calvinPsalmsVolumeFive = calvinPsalmsVolume({
+  extractor: 'calvin-psalms-vol5',
+  volumeWord: 'FIFTH',
+  volumeNumber: 5,
+  psalmStart: 120,
+  psalmCount: 31,
+  end: { anchor: /^A NEW TRANSLATION OF$/, evidence: /^THE BOOK OF PSALMS\.?$/ },
+})
+
 
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
@@ -4566,6 +4804,11 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'calvin-genesis-vol2': calvinGenesisVolumeTwo,
   'calvin-john': calvinJohn,
   'calvin-john-vol2': calvinJohnVolumeTwo,
+  'calvin-psalms': calvinPsalms,
+  'calvin-psalms-vol2': calvinPsalmsVolumeTwo,
+  'calvin-psalms-vol3': calvinPsalmsVolumeThree,
+  'calvin-psalms-vol4': calvinPsalmsVolumeFour,
+  'calvin-psalms-vol5': calvinPsalmsVolumeFive,
   'origen-against-celsus': againstCelsusVolumeOne,
   'origen-against-celsus-vol2': againstCelsusVolumeTwo,
 }

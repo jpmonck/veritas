@@ -114,3 +114,90 @@ source region is exact (`diff 0`), and the section-level digest over
 ### Commit
 
 `Add Origen's Against Celsus from both Gutenberg volumes (Crombie/Cairns)`
+
+---
+
+## 2. Calvin, *Commentary on the Book of Psalms* — shipped
+
+| Item | Measured value |
+| --- | --- |
+| Work | *Commentary on the Book of Psalms* |
+| Translation | James Anderson (title page: `BY THE REV. JAMES ANDERSON`) |
+| Edition | As published by CCEL, `calcom08`–`calcom12`; the title page prints the translator but no date or publisher line, so none is recorded |
+| Sources | CCEL `calcom08`–`calcom12` (five printed volumes), combined as one work |
+| Rows | **155** (5 volume openings + **150** Psalms) |
+| Books | **5** (the five printed volumes), Psalms per book 35 / 31 / 26 / 27 / 31 |
+| Characters reconciled | Vol. I 1,176,777; II 918,982; III 985,844; IV 944,754; V 606,410 non-whitespace; **diff 0** all five |
+
+### Why this is not an invented book boundary
+
+The earlier deferral said the five front matters "cannot be represented without
+inventing a printed book boundary". That is true of a **1-book/150-chapter**
+hierarchy, and this entry does not use one. The edition is printed in five
+volumes; each volume prints its own title page
+(`COMMENTARY` / `ON` / `THE BOOK OF PSALMS` / `BY JOHN CALVIN` / `TRANSLATED
+FROM THE ORIGINAL LATIN, AND COLLATED` / `WITH THE AUTHOR'S FRENCH VERSION,` /
+`BY THE REV. JAMES ANDERSON` / `VOLUME FIRST|SECOND|THIRD|FOURTH|FIFTH`). The
+volume is therefore the printed book, and the Psalm number the source prints
+(`PSALM 120.`) is the chapter. The number run continues across the volume seams
+— Psalms 1–35, 36–66, 67–92, 93–119, 120–150 — which the consecutive-number
+gate proves, so no volume is missing or duplicated.
+
+Each volume's chapter-0 row holds exactly what the volume prints before its
+first Psalm heading: Volume I the `INTRODUCTORY NOTICE`, Volumes II–IV the
+title page tail and the Psalter group heading (`PSALMS 36-41.` etc.), Volume V
+the `TRANSLATOR'S PREFACE`. No text is moved across a volume seam.
+
+### Structure gate
+
+The extractor (`calvin-psalms`, `…-vol2` … `…-vol5`):
+
+1. requires the title page to read `COMMENTARY` / `ON` / `THE BOOK OF PSALMS` /
+   `BY JOHN CALVIN` / the Anderson translation lines / `VOLUME <word>`;
+2. requires the exact printed Psalm count per volume (35 / 31 / 26 / 27 / 31)
+   and a consecutive run from that volume's first Psalm;
+3. reads only a singular `PSALM <n>` line as a heading (`PSALM 120.`,
+   `Psalm 36`, `PSALM 66`, `PSALM 71 [100]` all occur); plural range headings
+   (`PSALMS 120-124.`) and verse sub-headings (`Psalm 35:19-23`) are text, not
+   chapters;
+4. ends Volumes I–IV at `Indexes` (followed by
+   `Index of Scripture References`), and Volume V at `A NEW TRANSLATION OF` /
+   `THE BOOK OF PSALMS.` — the metrical paraphrase that follows the commentary
+   in the same download is a **different work** and is not stored;
+5. tiles every line to that boundary; only blank lines and rule lines may sit
+   outside a row.
+
+The measured heading counts are exactly the regex counts in the live files, and
+each volume's stored rows sum to the source region's non-whitespace characters
+with `diff 0`.
+
+### SQL verification
+
+```sql
+select book_number, count(*) rows,
+       count(*) filter (where chapter_number = 0) openings,
+       min(chapter_number) cmin, max(chapter_number) cmax,
+       sum(length(full_text)) chars
+from historical_texts
+where author = 'John Calvin' and work_title = 'Commentary on the Book of Psalms'
+group by book_number order by book_number;
+```
+
+| Book (volume) | rows | openings | Psalms | chars (DB) |
+| --- | ---: | ---: | --- | ---: |
+| 1 | 36 | 1 | 1–35 | 1,433,607 |
+| 2 | 32 | 1 | 36–66 | 1,119,452 |
+| 3 | 27 | 1 | 67–92 | 1,199,839 |
+| 4 | 28 | 1 | 93–119 | 1,149,662 |
+| 5 | 32 | 1 | 120–150 | 738,855 |
+
+`count(*) = 155`, `count(distinct (book_number, chapter_number)) = 155`,
+`count(distinct chapter_number) = 150`, no row is empty, every row is
+`public_domain = true`, and every row's `translator` is `Rev. James Anderson`.
+
+Dry run: `would upsert 155 row(s) from 5 segment(s)`; the import wrote 155
+rows from 5 segments and pruned nothing.
+
+### Commit
+
+`Add Calvin's Commentary on the Book of Psalms (five CTS volumes, Anderson)`

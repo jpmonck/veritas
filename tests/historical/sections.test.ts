@@ -2812,6 +2812,171 @@ describe('section extractors: Calvin, Commentary on Genesis (King, 2026-11-23)',
 })
 
 /**
+ * Commentary on the Book of Psalms fixture (James Anderson's translation, as
+ * CCEL publishes it). CCEL prints the five volumes as `calcom08`-`calcom12`;
+ * the Psalm numbers continue across the seams (1-35, 36-66, 67-92, 93-119,
+ * 120-150), so the printed volume is the book and the Psalm is the chapter.
+ *
+ * The real headings vary: `PSALM 1.`, `Psalm 36`, `PSALM 66`, and
+ * `PSALM 71 [100]` all occur, and each group of Psalms is preceded by a
+ * plural range heading (`PSALMS 1-5.`) that is not an ordinal. Volume V's
+ * download continues with a metrical paraphrase, which the fixture includes
+ * after the commentary's end marker to prove it is not stored.
+ */
+function psalmsTitlePage(volumeWord: 'FIRST' | 'SECOND' | 'THIRD' | 'FOURTH' | 'FIFTH'): string[] {
+  return [
+    'COMMENTARY',
+    '',
+    'ON',
+    '',
+    'THE BOOK OF PSALMS',
+    '',
+    'BY JOHN CALVIN',
+    '',
+    'TRANSLATED FROM THE ORIGINAL LATIN, AND COLLATED',
+    'WITH THE AUTHOR’S FRENCH VERSION,',
+    '',
+    'BY THE REV. JAMES ANDERSON',
+    '',
+    `VOLUME ${volumeWord}`,
+    '',
+    'CHRISTIAN CLASSICS ETHEREAL LIBRARY',
+    '',
+  ]
+}
+
+const PSALMS_VOLUMES = [
+  { extractor: 'calvin-psalms', word: 'FIRST', book: 1, start: 1, count: 35 },
+  { extractor: 'calvin-psalms-vol2', word: 'SECOND', book: 2, start: 36, count: 31 },
+  { extractor: 'calvin-psalms-vol3', word: 'THIRD', book: 3, start: 67, count: 26 },
+  { extractor: 'calvin-psalms-vol4', word: 'FOURTH', book: 4, start: 93, count: 27 },
+  { extractor: 'calvin-psalms-vol5', word: 'FIFTH', book: 5, start: 120, count: 31 },
+] as const
+
+function psalmsVolume(volume: (typeof PSALMS_VOLUMES)[number]): string {
+  const out = [...psalmsTitlePage(volume.word)]
+  if (volume.book === 1) out.push('INTRODUCTORY NOTICE', '', 'The general introduction to the Psalter.', '')
+  if (volume.book === 5) out.push("TRANSLATOR'S PREFACE", '', 'The translator explains the fifth volume.', '')
+  out.push('PSALMS ' + volume.start + '-' + (volume.start + 4) + '.', '')
+  for (let index = 0; index < volume.count; index += 1) {
+    const psalm = volume.start + index
+    const label =
+      psalm === 36 ? 'Psalm 36' : psalm === 71 ? 'PSALM 71 [100]' : psalm === 66 ? 'PSALM 66' : `PSALM ${psalm}.`
+    out.push(label, '', `Psalm ${psalm}:1-6`, '', `Body of Psalm ${psalm}.`, '')
+  }
+  if (volume.book === 5) {
+    out.push('A NEW TRANSLATION OF', '', 'THE BOOK OF PSALMS.', '', 'PSALMS 1-35', '', 'Metrical paraphrase.', '')
+  } else {
+    out.push('Indexes', '', 'Index of Scripture References', '', 'Psalms  1:1', '')
+  }
+  return out.join('\n')
+}
+
+function psalmsSourceRegion(volume: (typeof PSALMS_VOLUMES)[number]): string {
+  const lines = psalmsVolume(volume).split('\n')
+  const anchor = volume.book === 5 ? 'A NEW TRANSLATION OF' : 'Indexes'
+  return lines.slice(0, lines.indexOf(anchor)).join('\n')
+}
+
+describe('section extractors: Calvin, Commentary on the Book of Psalms (Anderson, 2026-11-23)', () => {
+  it('splits each printed volume into one opening row and its consecutive Psalms', () => {
+    for (const volume of PSALMS_VOLUMES) {
+      const extraction = extractSections(volume.extractor, psalmsVolume(volume))
+      expect(extraction.sliceTitle).toBe('Commentary on the Book of Psalms')
+      expect(extraction.authorEvidence).toBe('John Calvin')
+      expect(extraction.sections).toHaveLength(1 + volume.count)
+      expect(extraction.sections[0]).toMatchObject({
+        bookNumber: volume.book,
+        chapterNumber: 0,
+        sectionNumber: 0,
+        heading: 'COMMENTARY ON THE BOOK OF PSALMS',
+        structure: `volume:${volume.book}`,
+      })
+      const psalms = extraction.sections.slice(1)
+      expect(psalms[0].chapterNumber).toBe(volume.start)
+      expect(psalms.at(-1)?.chapterNumber).toBe(volume.start + volume.count - 1)
+      expect(psalms.at(-1)?.structure).toBe(`volume:${volume.book} psalm:${volume.start + volume.count - 1}`)
+    }
+  })
+
+  it('numbers the Psalms 1-150 once across the five books', () => {
+    const all = PSALMS_VOLUMES.flatMap((volume) =>
+      extractSections(volume.extractor, psalmsVolume(volume)).sections,
+    )
+    expect(all).toHaveLength(155)
+    const psalms = all.filter((section) => section.chapterNumber > 0).map((section) => section.chapterNumber)
+    expect(psalms).toEqual(Array.from({ length: 150 }, (_, index) => index + 1))
+  })
+
+  it('keeps each volume title page and its preface in the volume opening', () => {
+    const first = extractSections('calvin-psalms', psalmsVolume(PSALMS_VOLUMES[0])).sections[0]
+    expect(first.text).toContain('BY THE REV. JAMES ANDERSON')
+    expect(first.text).toContain('VOLUME FIRST')
+    expect(first.text).toContain('The general introduction to the Psalter.')
+    expect(first.text).not.toContain('Body of Psalm 1')
+
+    const fifth = extractSections('calvin-psalms-vol5', psalmsVolume(PSALMS_VOLUMES[4])).sections[0]
+    expect(fifth.text).toContain('VOLUME FIFTH')
+    expect(fifth.text).toContain('The translator explains the fifth volume.')
+  })
+
+  it('reads `Psalm 36`, `PSALM 66` and `PSALM 71 [100]` as printed ordinals', () => {
+    const second = extractSections('calvin-psalms-vol2', psalmsVolume(PSALMS_VOLUMES[1])).sections
+    expect(second.find((section) => section.chapterNumber === 36)?.heading).toBe('Psalm 36')
+    expect(second.find((section) => section.chapterNumber === 66)?.heading).toBe('PSALM 66')
+    const third = extractSections('calvin-psalms-vol3', psalmsVolume(PSALMS_VOLUMES[2])).sections
+    expect(third.find((section) => section.chapterNumber === 71)?.heading).toBe('PSALM 71 [100]')
+  })
+
+  it('does not let the plural range heading or a verse sub-heading become a Psalm', () => {
+    const second = extractSections('calvin-psalms-vol2', psalmsVolume(PSALMS_VOLUMES[1])).sections
+    expect(second.filter((section) => section.chapterNumber > 0)).toHaveLength(31)
+    expect(second.find((section) => section.chapterNumber === 36)?.text).toContain('Psalm 36:1-6')
+  })
+
+  it('ends Volume V at the metrical paraphrase and stores none of it', () => {
+    const fifth = extractSections('calvin-psalms-vol5', psalmsVolume(PSALMS_VOLUMES[4])).sections
+    expect(fifth).toHaveLength(32)
+    expect(fifth.at(-1)?.chapterNumber).toBe(150)
+    const stored = fifth.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+    expect(stored).not.toContain('Metrical paraphrase')
+    expect(stored).not.toContain('A NEW TRANSLATION OF')
+  })
+
+  it('loses no printed text', () => {
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value.replace(/\s+/g, '')) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    for (const volume of PSALMS_VOLUMES) {
+      const stored = extractSections(volume.extractor, psalmsVolume(volume))
+        .sections.map((section) => `${section.heading}\n\n${section.text}`)
+        .join('\n\n')
+      expect(census(stored)).toEqual(census(psalmsSourceRegion(volume)))
+    }
+  })
+
+  it('fails closed on a wrong translator, missing Psalm, broken sequence or missing end marker', () => {
+    const second = psalmsVolume(PSALMS_VOLUMES[1])
+    expect(() => extractSections('calvin-psalms-vol2', second.replace('BY THE REV. JAMES ANDERSON\n', ''))).toThrow(
+      /JAMES ANDERSON/,
+    )
+    expect(() => extractSections('calvin-psalms-vol2', second.replace('Psalm 36\n', ''))).toThrow(
+      /expected 31 Psalm headings, found 30/,
+    )
+    expect(() => extractSections('calvin-psalms-vol2', second.replace('PSALM 38.', 'PSALM 37.'))).toThrow(
+      /not consecutive/,
+    )
+    expect(() => extractSections('calvin-psalms-vol2', second.replace('Indexes', 'INDEXES.'))).toThrow(/Indexes/)
+    const fifth = psalmsVolume(PSALMS_VOLUMES[4])
+    expect(() => extractSections('calvin-psalms-vol5', fifth.replace('A NEW TRANSLATION OF\n', ''))).toThrow(
+      /A NEW TRANSLATION OF/,
+    )
+  })
+})
+
+/**
  * Commentary on the Gospel According to John fixture (Calvin Translation
  * Society, William Pringle, 1847). CCEL prints the two volumes as `calcom34`
  * (chapters 1-11) and `calcom35` (chapters 12-21); the chapter label for John
