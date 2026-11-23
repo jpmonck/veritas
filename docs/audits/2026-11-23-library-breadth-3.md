@@ -127,3 +127,101 @@ recorded where the transcription cannot supply a faithful structure.
   `Section N`.
 - `tests/historical/source-scope.test.ts`: the new sectioned title is registered.
 - `tests/library/library-catalog.test.ts`: curated count 55.
+
+## D. Phase C: site-wide quality (measured 2026-11-24)
+
+### D.1 Scripture reader
+
+- **Keyboard navigation.** On `/word/read` (John 1), `ArrowRight` moved the
+  reader to John 2 without a reload: the live region read `John 2`, 437 linked
+  Greek words rendered, and the first ESV verse was present ("On the third day
+  there was a wedding at Cana…"). No blank pane. `ArrowLeft`/`ArrowRight` are
+  ignored inside inputs, selects, contenteditable areas and the interlinear
+  token grid, as `components/bible-reader.tsx` documents.
+- **Focus management.** Keyboard chapter changes deliberately leave focus on
+  `BODY`; the polite live region announces the new book and chapter. This is
+  the contract pinned by `tests/components/reader-navigation-contract.test.ts`,
+  and it held in the browser (`document.activeElement` was `BODY`).
+- **Language runs.** `/word/read` John 1 carried **1,704** elements with
+  `lang="he"`, `lang="grc"` or `lang="el"`.
+- **Touch targets.** The Previous/Next chapter buttons measured **44 × 44 px**
+  at a 320 px viewport.
+- **Overflow.** `document.documentElement.scrollWidth` equalled `innerWidth`
+  at **320, 375, 768 and 1,280 px** on `/read/psalms/119`, and at 320 px on
+  `/word/read`: no horizontal overflow.
+- **No silent blank panes.** Server HTML for `/read/obadiah/1` and
+  `/read/2-john/1` contains the verses ("The vision of Obadiah", "Edom",
+  "Verse 1"), not a loading placeholder. `/read/psalms/119` serves 326 KB of
+  rendered HTML with no unavailability notice.
+
+### D.2 Search coverage
+
+The public search page composes its answer through `/api/research`, which calls
+an external model; evaluating that page would spend model budget, so it was not
+invoked. Coverage was measured at the deterministic layer the historical agent
+actually queries (`lib/agents/historical-agent.ts`, `historical_texts` with
+`full_text`/`work_title`/`author` matching), using read-only SQL:
+
+| Query | Rows | Authors | Works |
+| --- | ---: | ---: | ---: |
+| `Cloud of Unknowing` | 75 | 1 | 1 |
+| `Life of Antony` | 94 | 1 | 1 |
+| `Pascal` | 944 | 3 | 6 |
+| `Wesley` | 148 | 3 | 6 |
+| `Bede` | 250 | 17 | 26 |
+| `Hooker` | 14 | 5 | 9 |
+
+Every newly added work is reachable by its own title; every newly added author
+is reachable by surname. The `Hooker` rows are mentions inside other works;
+Hooker himself remains unshipped (see D.5).
+
+### D.3 Performance
+
+Five sequential production requests per route, warm CDN; TTFB medians:
+
+| Route | Median TTFB |
+| --- | ---: |
+| `/` | 118 ms |
+| `/read/psalms/119` | 219 ms |
+| `/lexicon` | 129 ms |
+| `/scholar/historical-texts` | 153 ms |
+| `/scholar/historical-texts/augustine-of-hippo/city-of-god/3/14` | 220 ms |
+
+The library index no longer makes ten sequential PostgREST round trips: the
+`historical_work_index()` RPC returns all 63 grouped works in one call.
+`EXPLAIN (ANALYZE)` measured **44.4 ms** execution / 1.4 ms planning for the
+grouped scan. No route regressed; the two slowest (a Psalm of 176 verses and a
+deep article page) are content-size bound, not query bound.
+
+### D.4 Internal linking and ordering
+
+A two-hop crawl from `/explore` and `/scholar` (following only listing pages)
+reached **95 / 95** historical author and work pages advertised in the
+sitemap: **32** author pages and **63** work pages, **0 orphans**. `/explore`
+renders the four eras in order (Early Church, Medieval, Reformation, Modern)
+with works grouped under each author and authors alphabetical within the era;
+its "Browse by author" block links all 32 author pages directly.
+
+### D.5 Metadata spot-audit
+
+Twenty random sitemap URLs (plus the new Pascal and Antony work pages and a
+deep Calvin article) were fetched from production. **20 / 20** returned 200,
+had an absolute self-referential canonical, a unique non-empty `<title>`, and
+one or more JSON-LD blocks that parsed as JSON. Types observed: `Book`/
+`Chapter` + `BreadcrumbList`, `DefinedTerm` + `BreadcrumbList`, and
+`LearningResource` + `BreadcrumbList` for the lesson pages. No failures.
+
+### D.6 Deferrals after re-measurement
+
+- **Origen, *On First Principles***: still blocked by the printed structure
+  (Rufinus's Books I–IV with the Greek recension of III–IV interleaved and
+  repeated chapter ordinals). No single-recension English transcription found.
+- **Athanasius, *Life of Antony***: **shipped** (94 sections); the earlier
+  deferral was a parser defect, not a source gap.
+- **Origen, *Against Celsus***: already shipped.
+- **Hooker, *Laws***: CCEL 404/image placeholders; Gutenberg #18816 is a
+  different book; the Liberty Fund text is Books I–III only; IA OCR garbled.
+- **Bernard, *Sermons on the Song of Songs***: no public-domain English
+  transcription with printed sermon numbers located.
+- **Chrysostom, *Homilies on Matthew***: no transcription prints all 90
+  homilies (CCEL misses 20, 53, 54, 58, 79; IA ABBYY misses LVIII).

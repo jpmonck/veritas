@@ -167,22 +167,25 @@ stripped the offending text.
   40 Latin. Browse path: `/lexicon` → language hub → 500-number window
   (`/lexicon/hebrew/501` links H501–H1000) → entry. The 10,520 entries with
   zero inbound links before 2026-11-21 now all have a window parent; 0 orphans.
-- `https://www.veritasapp.au/sitemap.xml` serves **26,802** `<loc>` entries,
-  all unique (measured locally 2026-11-23 after the breadth pass added Origen's
-  *Against Celsus*, Calvin's *Psalms*, Athanasius' *Four Discourses*, Edwards'
-  *Religious Affections* and *Freedom of the Will*, Owen's *Death of Death*,
-  Cyprian's *Epistles* and *Treatises*, Tertullian's *Apology*, Augustine's
-  *Soliloquies*, Rolle's *Fire of Love* and *Mending of Life*, Julian's
-  *Revelations*, *The Cloud of Unknowing* and Bede's *Ecclesiastical History*):
+- `https://www.veritasapp.au/sitemap.xml` serves **28,034** `<loc>` entries,
+  all unique (measured 2026-11-24 against production, after the breadth pass
+  added Origen's *Against Celsus*, Calvin's *Psalms*, Athanasius' *Four
+  Discourses*, Edwards' *Religious Affections* and *Freedom of the Will*,
+  Owen's *Death of Death*, Cyprian's *Epistles* and *Treatises*, Tertullian's
+  *Apology*, Augustine's *Soliloquies*, Rolle's *Fire of Love* and *Mending of
+  Life*, Julian's *Revelations*, *The Cloud of Unknowing*, Bede's
+  *Ecclesiastical History*, Pascal's *Pensées*, Taylor's *Holy Living*, Law's
+  *Serious Call*, Wesley's *Sermons* and Athanasius' *Life of Antony*):
   14,407 lexicon surfaces (14,362 entry pages + 5 hubs + 40 browse windows) +
-  4,335 other listing/chapter/static surfaces + 86 author/work pages (28
-  authors + 58 works) + 7,974 historical-work book/chapter/article units. The
-  18,837 figure recorded on 2026-11-22 predates the historical hierarchy; the
-  count must stay equal to the base surfaces plus the live `historical_texts`
-  unit paths (`librarySectionRoutesForRows` derives them, so a new structured
-  work raises it by exactly its row count plus one work page). The 2026-11-23
-  pass measured 26,802 from a local production-shaped server; a later change
-  must re-measure rather than extrapolate.
+  4,335 other listing/chapter/static surfaces + 95 author/work pages (32
+  authors + 63 works) + 9,197 historical-work book/chapter/article units
+  = 28,034. The 18,837 figure recorded on 2026-11-22 predates the historical
+  hierarchy; the count must stay equal to the base surfaces plus the live
+  `historical_texts` unit paths (`librarySectionRoutesForRows` derives them, so
+  a new structured work raises it by exactly its row count plus one work page).
+  The 2026-11-23 pass measured 26,802 from a local production-shaped server;
+  the 2026-11-24 figure is the live sitemap and a later change must re-measure
+  rather than extrapolate.
 
 ### Lexicon census (2026-11-14)
 
