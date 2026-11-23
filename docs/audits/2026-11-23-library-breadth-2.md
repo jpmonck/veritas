@@ -340,3 +340,77 @@ the import wrote 27 rows and pruned nothing.
 ### Commit
 
 `Add Edwards' Religious Affections (three Parts, 12+12 printed signs)`
+
+---
+
+## 5. John Owen, *The Death of Death in the Death of Christ* — shipped
+
+| Item | Measured value |
+| --- | --- |
+| Work | *Salus electorum, sanguis Jesu; or, the death of death in the death of Christ* |
+| Edition | CCEL `owen/deathofdeath` (`https://www.ccel.org/ccel/owen/deathofdeath/cache/deathofdeath.txt`), 2,859,192 chars; its header prints `Print Basis: The Banner of Truth Trust, Edinburgh, 1967.` |
+| Translator | none printed — the edition's title page names only the author, so the stored credit is `not stated in source` |
+| Rows | **32** — 31 chapters plus Book 1's chapter-0 row (title page, epistle and preface) |
+| Books | **4** (the printed `Book I.` … `Book IV.`) |
+| Chapters | 8 / 5 / 11 / 7, each book restarting at `Chapter I.` |
+| Characters reconciled | 712,165 non-whitespace from `Salus electorum, sanguis Jesu;` to `Indexes`; **diff 0** |
+
+### Structure evidence
+
+The title page prints `Salus electorum, sanguis Jesu;` / `or,` / `the death
+of death in the death of Christ:` and then `In four parts.` Each book prints a
+centred `Book I.` / `Book II.` / `Book III.` / `Book IV.` line, and the chapter
+headings are flush-left `Chapter I.` … `Chapter VIII.` in Book I, `Chapter I.`
+… `Chapter V.` in Book II, `Chapter I.` … `Chapter XI.` in Book III, and
+`Chapter I.` … `Chapter VII.` in Book IV. The extractor gates on exactly
+4 + 31 headings and on the consecutive run restarting in each book.
+
+The printed `Analysis.` at the front summarises every chapter with run-in text
+(`Chapter I. treats…`). Those lines are not headings: the heading rule requires
+the whole line to be `Chapter <roman>.`, so the analysis cannot inflate the
+count. The gate catches that class of error by expecting exactly 8/5/11/7.
+
+### Tiling and character reconciliation
+
+The slice is the title line through the line before `Indexes`, with the
+`Indexes` boundary excluded. Of its 712,165 non-whitespace characters:
+
+| Component | Characters |
+| --- | ---: |
+| Stored row bodies | 707,103 |
+| Heading lines (the 31 chapter ordinals and the title heading, stored as `heading`) | 376 |
+| The edition's `___` rule lines between rows | 4,686 |
+| **Total** | **712,165** |
+
+No other character is unclaimed; the extractor fails if any non-empty,
+non-rule line from the title to `Indexes` is outside a row.
+
+### SQL verification
+
+```sql
+select book_number, count(*) rows,
+       count(*) filter (where chapter_number = 0) openings,
+       min(chapter_number) cmin, max(chapter_number) cmax,
+       sum(length(full_text)) chars,
+       count(*) filter (where length(btrim(coalesce(full_text,''))) = 0) empty_rows
+from historical_texts
+where author = 'John Owen' and work_title = 'The Death of Death in the Death of Christ'
+group by book_number order by book_number;
+```
+
+| Book | rows | openings | chapters | chars (DB) | empty |
+| --- | ---: | ---: | --- | ---: | ---: |
+| 1 | 9 | 1 | 0–8 | 192,315 | 0 |
+| 2 | 5 | 0 | 1–5 | 103,830 | 0 |
+| 3 | 11 | 0 | 1–11 | 170,467 | 0 |
+| 4 | 7 | 0 | 1–7 | 398,889 | 0 |
+
+32 rows, none empty, coordinates unique. Dry run: `would upsert 32 row(s)`;
+the import wrote 32 rows and pruned nothing. `source_edition` is the CCEL
+download; `retrieved_at` is the fetch date; `public_domain` is true with the
+Banner 1967 print basis recorded, because Owen died in 1683 and the work is a
+public-domain English text.
+
+### Commit
+
+`Add John Owen's The Death of Death in the Death of Christ (four books, 31 chapters)`

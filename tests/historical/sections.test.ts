@@ -3272,6 +3272,118 @@ describe('section extractors: Edwards, Religious Affections (CCEL, 2026-11-23)',
 })
 
 /**
+ * The Death of Death in the Death of Christ fixture (CCEL, Banner of Truth
+ * 1967). The title page prints the Latin and English titles and `In four
+ * parts.`; each part opens with a centred `Book I.`-`Book IV.` heading and its
+ * chapters restart at `Chapter I.`. The chapter counts are 8 / 5 / 11 / 7, and
+ * the printed `Analysis.` summarises them with run-in text that must not be
+ * read as headings.
+ */
+function owenDeathVolume(): string {
+  const out = [
+    'Salus electorum, sanguis Jesu;',
+    '',
+    'or,',
+    '',
+    'the death of death in the death of Christ:',
+    '',
+    'a treatise of the redemption and reconciliation that is in the blood of',
+    'Christ;',
+    '',
+    'In four parts.',
+    '',
+    '1. Declaring the eternal counsel.',
+    '',
+    '------------------------',
+    '',
+    'Analysis.',
+    '',
+    'Chapter I. treats in general of the end of the death of Christ. -- Ed.',
+    '',
+    'To the Right Honourable Robert, Earl of Warwick.',
+    '',
+    'My Lord, the dedication.',
+    '',
+  ]
+  const plan = [8, 5, 11, 7]
+  for (let book = 1; book <= 4; book += 1) {
+    out.push('------------------------', '', `Book ${toRoman(book)}.`, '')
+    for (let chapter = 1; chapter <= plan[book - 1]; chapter += 1) {
+      out.push(`Chapter ${toRoman(chapter)}.`, '', `Subtitle of ${book}/${chapter}.`, '', `Body of ${book}/${chapter}.`, '')
+    }
+  }
+  out.push('Indexes', '', 'Index of Scripture References', '', 'John  3:16', '')
+  return out.join('\n')
+}
+
+function owenDeathSourceRegion(): string {
+  const lines = owenDeathVolume().split('\n')
+  return lines
+    .slice(lines.indexOf('Salus electorum, sanguis Jesu;'), lines.indexOf('Indexes'))
+    .filter((line) => !/^\s*(?:_{10,}|-{10,})\s*$/.test(line))
+    .join('\n')
+}
+
+describe('section extractors: Owen, The Death of Death (CCEL, 2026-11-23)', () => {
+  it('stores four Books and the 31 printed chapters, restarting each book at I', () => {
+    const extraction = extractSections('owen-death-of-death', owenDeathVolume())
+    expect(extraction.sliceTitle).toBe('The Death of Death in the Death of Christ')
+    expect(extraction.authorEvidence).toBe('John Owen')
+    expect(extraction.sections).toHaveLength(32)
+    expect(extraction.sections.filter((section) => section.bookNumber === 1)).toHaveLength(9)
+    expect(extraction.sections.filter((section) => section.bookNumber === 2)).toHaveLength(5)
+    expect(extraction.sections.filter((section) => section.bookNumber === 3)).toHaveLength(11)
+    expect(extraction.sections.filter((section) => section.bookNumber === 4)).toHaveLength(7)
+    expect(extraction.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 0,
+      heading: 'Salus electorum, sanguis Jesu; or, the death of death in the death of Christ:',
+      structure: 'book:1',
+    })
+    for (const book of [2, 3, 4]) {
+      expect(extraction.sections.find((s) => s.bookNumber === book && s.chapterNumber === 1)?.text).toContain(
+        `Book ${toRoman(book)}.`,
+      )
+    }
+  })
+
+  it('does not read the Analysis summary run-ins as chapter headings', () => {
+    const first = extractSections('owen-death-of-death', owenDeathVolume()).sections[0]
+    expect(first.text).toContain('Chapter I. treats in general of the end of the death of Christ.')
+    expect(first.text).toContain('My Lord, the dedication.')
+  })
+
+  it('loses no printed text', () => {
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value.replace(/\s+/g, '')) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    const stored = extractSections('owen-death-of-death', owenDeathVolume())
+      .sections.map((section) => `${section.heading}\n\n${section.text}`)
+      .join('\n\n')
+    expect(census(stored)).toEqual(census(owenDeathSourceRegion()))
+  })
+
+  it('fails closed on a missing title, Book, chapter or end marker', () => {
+    const volume = owenDeathVolume()
+    expect(() =>
+      extractSections('owen-death-of-death', volume.replace('Salus electorum, sanguis Jesu;\n', '')),
+    ).toThrow(/Salus electorum/)
+    expect(() => extractSections('owen-death-of-death', volume.replace('Book II.\n', ''))).toThrow(
+      /expected 4 Book headings, found 3/,
+    )
+    expect(() =>
+      extractSections('owen-death-of-death', volume.replace('Chapter VIII.\n\nSubtitle of 1/8.', '')),
+    ).toThrow(/chapter counts are 7\/5\/11\/7/)
+    expect(() =>
+      extractSections('owen-death-of-death', volume.replace('Chapter III.\n', 'Chapter IV.\n')),
+    ).toThrow(/not consecutive/)
+    expect(() => extractSections('owen-death-of-death', volume.replace('Indexes', 'INDEXES.'))).toThrow(/Indexes/)
+  })
+})
+
+/**
  * Commentary on the Gospel According to John fixture (Calvin Translation
  * Society, William Pringle, 1847). CCEL prints the two volumes as `calcom34`
  * (chapters 1-11) and `calcom35` (chapters 12-21); the chapter label for John

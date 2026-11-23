@@ -1354,8 +1354,23 @@ const SEEDS: WorkSeed[] = [
     era: 'modern',
     title: 'The Death of Death in the Death of Christ',
     abbreviation: 'Death',
-    minExpectedChars: 100_000,
-    sources: [archive('https://archive.org/details/deathofdeathinde00owen')],
+    minExpectedChars: 600_000,
+    sources: [
+      archive('https://archive.org/details/deathofdeathinde00owen'),
+      // CCEL's plain-text download of the Banner of Truth 1967 edition
+      // (2,859,192 chars). Fetched 2026-11-23: the Latin/English title page,
+      // `In four parts.`, the four centred `Book I.`-`Book IV.` headings,
+      // the 31 flush-left chapter headings (8 / 5 / 11 / 7, restarting at
+      // `Chapter I.` in each book), and the auto-generated `Indexes` boundary
+      // are all intact. The printed `Analysis.` summarises chapters with
+      // run-in `Chapter I. treats…` text, so only an exact heading line is a
+      // chapter.
+      ccelSectionedText(
+        'owen/deathofdeath',
+        'https://www.ccel.org/ccel/owen/deathofdeath/cache/deathofdeath.txt',
+        'owen-death-of-death',
+      ),
+    ],
   },
   {
     author: 'Richard Baxter',

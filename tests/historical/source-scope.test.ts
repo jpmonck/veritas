@@ -357,6 +357,12 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
     { workTitle: 'The Second Apology', title: 'The Second Apology of Justin', creators: 'Justin Martyr' },
     { workTitle: 'Dialogue with Trypho', title: 'Dialogue with Trypho', creators: 'Justin Martyr' },
     { workTitle: 'Against Heresies', title: 'Against Heresies', creators: 'Irenaeus of Lyons' },
+    // Owen (2026-11-23): CCEL's Banner of Truth 1967 download.
+    {
+      workTitle: 'The Death of Death in the Death of Christ',
+      title: 'The Death of Death in the Death of Christ',
+      creators: 'Owen, John (1616-1683)',
+    },
   ]
 
   it('covers every enabled CCEL plain-text download', () => {

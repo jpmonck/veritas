@@ -4965,6 +4965,185 @@ const edwardsReligiousAffections: SectionExtractor = {
   },
 }
 
+/* --------------- Owen, The Death of Death in the Death of Christ */
+
+/**
+ * *The Death of Death in the Death of Christ* (1647), as CCEL publishes the
+ * Banner of Truth 1967 edition.
+ *
+ * The treatise is printed `In four parts`; each part opens with a centred
+ * `Book I.`–`Book IV.` heading and prints chapters as flush-left
+ * `Chapter I.`–`Chapter VIII.` headings, restarting at `Chapter I.` in every
+ * book. The measured chapter runs are 8, 5, 11 and 7. The front matter — the
+ * Latin/English title page, the dedication to the Earl of Warwick, the preface
+ * and the printed `Analysis.` — is stored as Book 1's chapter-0 row, because
+ * the source prints no chapter number before `Book I.`. The work ends at the
+ * auto-generated `Indexes` apparatus.
+ *
+ * The `Analysis.` summarises each chapter with run-in text (`Chapter I. treats
+ * in general…`), which is why a chapter heading is only an exact
+ * `Chapter <roman>.` line and not a line beginning with one.
+ */
+const owenDeathOfDeath: SectionExtractor = {
+  sliceTitle: 'The Death of Death in the Death of Christ',
+  authorEvidence: 'John Owen',
+  extract(text) {
+    const lines = toLines(text)
+
+    const titleFirst = firstIndex(lines, /^Salus electorum, sanguis Jesu;$/, 0)
+    if (titleFirst < 0 || titleFirst > 6) {
+      fail('owen-death-of-death', `the "Salus electorum" title line is at ${titleFirst}, expected within the first seven lines`, {
+        titleFirst,
+      })
+    }
+    const orLine = firstIndex(lines, /^or,$/, titleFirst + 1)
+    if (orLine < 0 || orLine - titleFirst > 2) {
+      fail('owen-death-of-death', 'the title page does not print "or,"', { titleFirst, orLine })
+    }
+    const englishTitle = firstIndex(lines, /^the death of death in the death of Christ:$/, orLine + 1)
+    if (englishTitle < 0 || englishTitle - orLine > 2) {
+      fail('owen-death-of-death', 'the title page does not print the English title', { orLine, englishTitle })
+    }
+    const fourParts = firstIndex(lines, /^In four parts\.$/, englishTitle + 1)
+    if (fourParts < 0 || fourParts - englishTitle > 45) {
+      fail('owen-death-of-death', 'the title page does not print "In four parts."', { englishTitle, fourParts })
+    }
+
+    const bookPattern = /^Book (I|II|III|IV)\.$/
+    const bookLines: number[] = []
+    for (let i = fourParts + 1; i < lines.length; i++) {
+      if (bookPattern.test(lines[i].text)) bookLines.push(i)
+    }
+    if (bookLines.length !== 4) {
+      fail('owen-death-of-death', `expected 4 Book headings, found ${bookLines.length}`, { found: bookLines.length })
+    }
+
+    let end = -1
+    for (let i = bookLines[3] + 1; i < lines.length; i++) {
+      if (lines[i].text === 'Indexes') {
+        end = i
+        break
+      }
+    }
+    if (end < 0) fail('owen-death-of-death', 'the "Indexes" end marker was not found')
+
+    const chapterPattern = /^Chapter ([IVXLC]+)\.$/
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = titleFirst + 1; i < end; i++) {
+      const match = chapterPattern.exec(lines[i].text)
+      if (!match) continue
+      let chapter: number
+      try {
+        chapter = romanToInt(match[1])
+      } catch {
+        fail('owen-death-of-death', `chapter heading is not a roman numeral: ${lines[i].text}`, { line: i })
+      }
+      chapters.push({ line: i, chapter })
+    }
+
+    const expectedCounts = [8, 5, 11, 7]
+    const bookOfChapter = (line: number): number => {
+      if (line < bookLines[1]) return 1
+      if (line < bookLines[2]) return 2
+      if (line < bookLines[3]) return 3
+      return 4
+    }
+    const counts = [0, 0, 0, 0]
+    for (const chapter of chapters) counts[bookOfChapter(chapter.line) - 1] += 1
+    if (counts.join(',') !== expectedCounts.join(',')) {
+      fail('owen-death-of-death', `chapter counts are ${counts.join('/')}, expected ${expectedCounts.join('/')}`, {
+        counts,
+      })
+    }
+    for (let c = 0; c < chapters.length; c++) {
+      const bookNumber = bookOfChapter(chapters[c].line)
+      const expected =
+        c === 0 || bookOfChapter(chapters[c - 1].line) !== bookNumber ? 1 : chapters[c - 1].chapter + 1
+      if (chapters[c].chapter !== expected) {
+        fail('owen-death-of-death', `chapter headings are not consecutive: expected ${expected}, found ${chapters[c].chapter}`, {
+          expected,
+          found: chapters[c].chapter,
+        })
+      }
+    }
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    let cursor = titleFirst
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail('owen-death-of-death', `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) {
+        fail('owen-death-of-death', `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+      }
+    }
+    const push = (
+      bookNumber: number,
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) {
+        fail('owen-death-of-death', `Book ${bookNumber}, chapter ${chapterNumber} has no body text`, { heading })
+      }
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber,
+        chapterNumber,
+        sectionNumber: 0,
+        structure: chapterNumber > 0 ? `book:${bookNumber} chapter:${chapterNumber}` : `book:${bookNumber}`,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `${bookNumber}/${chapterNumber}`)
+      cursor = toLine
+    }
+
+    const titleHeading = lines
+      .slice(titleFirst, englishTitle + 1)
+      .map((line) => line.text)
+      .filter((line) => line.length > 0)
+      .join(' ')
+    push(1, 0, titleHeading, cleanRange(text, lines, englishTitle + 1, bookLines[0]), titleFirst, bookLines[0])
+
+    for (let c = 0; c < chapters.length; c++) {
+      const chapter = chapters[c]
+      const bookNumber = bookOfChapter(chapter.line)
+      const bookEnd = bookNumber < 4 ? bookLines[bookNumber] : end
+      const nextChapterLine = c + 1 < chapters.length ? chapters[c + 1].line : end
+      const boundary = Math.min(nextChapterLine, bookEnd)
+      const firstOfBook = c === 0 || bookOfChapter(chapters[c - 1].line) !== bookNumber
+      const claimFrom = firstOfBook ? bookLines[bookNumber - 1] : chapter.line
+      expectFrom(claimFrom, `Book ${bookNumber}, chapter ${chapter.chapter}`)
+      const block = headingBlock(lines, chapter.line)
+      const prefix = claimFrom < chapter.line ? cleanRange(text, lines, claimFrom, chapter.line) : ''
+      const body = [prefix, cleanRange(text, lines, block.after, boundary)]
+        .filter((piece) => piece.length > 0)
+        .join('\n\n')
+      push(bookNumber, chapter.chapter, block.heading, body, claimFrom, boundary)
+    }
+
+    if (cursor !== end) {
+      fail('owen-death-of-death', `the last row ends at line ${cursor}, expected "Indexes" at ${end}`, { cursor, end })
+    }
+    for (let i = titleFirst; i < end; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('owen-death-of-death', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 /**
  * *Four Discourses Against the Arians*, in the NPNF2-04 (Schaff) volume.
  *
@@ -5146,6 +5325,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'bernard-loving-god': lovingGod,
   'edwards-sinners': sinners,
   'edwards-affections': edwardsReligiousAffections,
+  'owen-death-of-death': owenDeathOfDeath,
   'anselm-monologium': monologium,
   'boethius-trinity': trinityTreatise,
   'anf01-clement': firstClement,

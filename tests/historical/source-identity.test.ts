@@ -433,6 +433,7 @@ const VERIFIED_CCEL_TEXT_PAGES = [
   'https://www.ccel.org/ccel/b/boethius/consolation/cache/consolation.txt',
   'https://www.ccel.org/ccel/b/bernard/loving_god/cache/loving_god.txt',
   'https://www.ccel.org/ccel/b/boethius/trinity/cache/trinity.txt',
+  'https://www.ccel.org/ccel/owen/deathofdeath/cache/deathofdeath.txt',
   'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
 ]
 
