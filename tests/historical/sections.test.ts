@@ -1757,3 +1757,91 @@ describe('section extractors: Enchiridion (Outler, 2026-11-23)', () => {
     )
   })
 })
+
+/**
+ * Commentary on Galatians fixture (Graebner, CCEL).
+ *
+ * The epistle's six chapters print as bare `CHAPTER I`–`CHAPTER VI` headings;
+ * the editor's PREFACE and the three-line title block precede them. The Gutenberg
+ * #1549 printing of the same translation uses arabic headings and is only a
+ * fallback, so it is not what this extractor reads.
+ */
+function galatiansVolume(): string {
+  const out: string[] = [
+    'A Commentary',
+    "on St. Paul's Epistle",
+    'to the Galatians',
+    '',
+    'by Martin Luther',
+    '',
+    'PREFACE',
+    '',
+    'The editor explains the translation.',
+    '',
+  ]
+  for (let chapter = 1; chapter <= 6; chapter += 1) {
+    out.push(`CHAPTER ${romanFor(chapter)}`, '', `Verse 1. Body of chapter ${chapter}.`, '')
+  }
+  out.push('Indexes', '', 'Index of Scripture References', '', 'Galatians  1:1', '')
+  return out.join('\n')
+}
+
+function galatiansSourceRegion(): string {
+  const lines = galatiansVolume().split('\n')
+  return lines.slice(0, lines.indexOf('Indexes')).join('\n')
+}
+
+describe('section extractors: Commentary on Galatians (Graebner, 2026-11-23)', () => {
+  it('splits the commentary into the epistle\u2019s six printed chapters', () => {
+    const extracted = extractSections('luther-galatians-ccel', galatiansVolume())
+    expect(extracted.sliceTitle).toBe('Commentary on Galatians')
+    expect(extracted.authorEvidence).toBe('Martin Luther')
+    expect(extracted.sections).toHaveLength(1 + 6)
+    expect(extracted.sections.map((section) => section.chapterNumber)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(extracted.sections.filter((section) => section.chapterNumber === 0)).toHaveLength(1)
+  })
+
+  it('addresses a printed chapter and keeps its bare heading', () => {
+    const extracted = extractSections('luther-galatians-ccel', galatiansVolume())
+    const chapter = extracted.sections.find((section) => section.chapterNumber === 6)
+    expect(chapter?.heading).toBe('CHAPTER VI')
+    expect(chapter?.structure).toBe('book:1 chapter:6')
+    expect(chapter?.text).toBe('Verse 1. Body of chapter 6.')
+  })
+
+  it('keeps the title page and PREFACE in the opening without storing the title twice', () => {
+    const extracted = extractSections('luther-galatians-ccel', galatiansVolume())
+    const first = extracted.sections[0]
+    expect(first.heading).toBe("A Commentary on St. Paul's Epistle to the Galatians")
+    expect(first.text).toContain('by Martin Luther')
+    expect(first.text).toContain('PREFACE')
+    expect(first.text).not.toContain("A Commentary on St. Paul's Epistle")
+  })
+
+  it('loses no stored text: the rows are the source region before Indexes', () => {
+    const extracted = extractSections('luther-galatians-ccel', galatiansVolume())
+    const stored = extracted.sections
+      .map((section) => (section.heading ? `${section.heading}\n\n${section.text}` : section.text))
+      .join('\n\n')
+    const packed = (value: string) => value.replace(/\s+/g, '')
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    expect(census(packed(stored))).toEqual(census(packed(galatiansSourceRegion())))
+  })
+
+  it('fails closed on a missing chapter, a broken sequence or a missing end marker', () => {
+    const volume = galatiansVolume()
+    expect(() => extractSections('luther-galatians-ccel', volume.replace('CHAPTER III\n', ''))).toThrow(
+      /expected 6 chapter headings, found 5/,
+    )
+    expect(() =>
+      extractSections('luther-galatians-ccel', volume.replace('CHAPTER II\n', 'CHAPTER III\n')),
+    ).toThrow(/not consecutive|does not read back as printed/)
+    expect(() => extractSections('luther-galatians-ccel', volume.replace('Indexes', 'Contents'))).toThrow(
+      /"Indexes" end marker was not found/,
+    )
+  })
+})

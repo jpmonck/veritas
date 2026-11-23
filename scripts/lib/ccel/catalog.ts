@@ -438,11 +438,20 @@ const SEEDS: WorkSeed[] = [
     abbreviation: 'Gal.',
     minExpectedChars: 50_000,
     sources: [
-      gutenberg(1549),
       // Work info: https://www.ccel.org/ccel/luther/galatians
-      // The declared plain-text download is the whole commentary (532,038
-      // chars), not a single chapter.
-      ccelText('luther/galatians', 'https://www.ccel.org/ccel/l/luther/galatians/cache/galatians.txt'),
+      // The declared plain-text download is the whole Graebner translation
+      // (532,038 chars) and prints the epistle's six chapters as CHAPTER I-VI.
+      // It is primary because it is the chaptered text.
+      ccelSectionedText(
+        'luther/galatians',
+        'https://www.ccel.org/ccel/l/luther/galatians/cache/galatians.txt',
+        'luther-galatians-ccel',
+        'Theodore Graebner',
+      ),
+      // Gutenberg #1549 is the same translation, stored flat by the 2026-10
+      // import. Kept enabled as a fallback only: it was HTTP 503 on
+      // 2026-11-23 and its chapters print as "CHAPTER 1", not roman numerals.
+      gutenberg(1549),
     ],
   },
 

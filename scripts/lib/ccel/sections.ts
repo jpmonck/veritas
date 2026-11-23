@@ -3038,6 +3038,129 @@ const enchiridion: SectionExtractor = {
   },
 }
 
+/* ------------------------------------------ Commentary on Galatians (CCEL) */
+
+/**
+ * CCEL's Graebner abridged translation prints six `CHAPTER I`–`CHAPTER VI`
+ * headings, one per chapter of the epistle, with the editor's PREFACE and title
+ * page before them. The volume's `Indexes` apparatus is not part of the work.
+ * The Gutenberg #1549 printing of the same translation stores the same six
+ * chapters under arabic headings; it is a flat fallback only (the API returned
+ * HTTP 503 on 2026-11-23), so the chaptered CCEL text is the primary source.
+ */
+const commentaryOnGalatians: SectionExtractor = {
+  sliceTitle: 'Commentary on Galatians',
+  authorEvidence: 'Martin Luther',
+  extract(text) {
+    const lines = toLines(text)
+
+    const titleLine = firstIndex(lines, /^A Commentary$/)
+    if (titleLine < 0) fail('luther-galatians-ccel', 'the "A Commentary" title block was not found')
+    const title = headingBlock(lines, titleLine)
+    if (!/Galatians$/.test(title.heading)) {
+      fail('luther-galatians-ccel', `the title block does not name Galatians: "${title.heading}"`)
+    }
+
+    let end = -1
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].text === 'Indexes') {
+        if (end >= 0) fail('luther-galatians-ccel', 'the "Indexes" end marker appears twice')
+        end = i
+      }
+    }
+    if (end < 0) fail('luther-galatians-ccel', 'the "Indexes" end marker was not found')
+
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = titleLine; i < end; i++) {
+      const match = /^CHAPTER ([IVXL]+)$/.exec(lines[i].text)
+      if (match) chapters.push({ line: i, chapter: romanToInt(match[1]) })
+    }
+    if (chapters.length !== 6) {
+      fail('luther-galatians-ccel', `expected 6 chapter headings, found ${chapters.length}`, {
+        chapters: chapters.length,
+      })
+    }
+    assertConsecutive('luther-galatians-ccel', 'chapter headings', chapters.map((c) => c.chapter))
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    let cursor = 0
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) {
+          fail('luther-galatians-ccel', `${label} overlaps another row at line ${i}`, { label, line: i })
+        }
+        covered[i] = 1
+      }
+    }
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) {
+        fail('luther-galatians-ccel', `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+      }
+    }
+    const push = (
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) {
+        fail('luther-galatians-ccel', `chapter ${chapterNumber} has no body text`, { heading })
+      }
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber,
+        sectionNumber: 0,
+        structure: chapterNumber > 0 ? `book:1 chapter:${chapterNumber}` : 'book:1',
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `1/${chapterNumber}`)
+      cursor = toLine
+    }
+
+    const firstChapter = chapters[0].line
+    const openingBody = [
+      cleanRange(text, lines, 0, titleLine),
+      cleanRange(text, lines, title.after, firstChapter),
+    ]
+      .filter((piece) => piece.length > 0)
+      .join('\n\n')
+    push(0, title.heading, openingBody, 0, firstChapter)
+
+    for (let c = 0; c < chapters.length; c++) {
+      const chapter = chapters[c]
+      const boundary = c + 1 < chapters.length ? chapters[c + 1].line : end
+      expectFrom(chapter.line, `chapter ${chapter.chapter}`)
+      const block = headingBlock(lines, chapter.line)
+      if (block.heading !== `CHAPTER ${intToRoman(chapter.chapter)}`) {
+        fail('luther-galatians-ccel', `chapter ${chapter.chapter} heading does not read back as printed`, {
+          found: block.heading,
+        })
+      }
+      push(chapter.chapter, block.heading, cleanRange(text, lines, block.after, boundary), chapter.line, boundary)
+    }
+
+    if (cursor !== end) {
+      fail('luther-galatians-ccel', `the last row ends at line ${cursor}, expected the end marker at ${end}`, {
+        cursor,
+        end,
+      })
+    }
+    for (let i = 0; i < end; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('luther-galatians-ccel', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -3070,6 +3193,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'augustine-city-of-god': cityOfGod,
   'augustine-confessions': confessionsOutler,
   'augustine-enchiridion': enchiridion,
+  'luther-galatians-ccel': commentaryOnGalatians,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

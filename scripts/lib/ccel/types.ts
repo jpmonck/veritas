@@ -55,6 +55,7 @@ export type SectionExtractorId =
   | 'augustine-city-of-god'
   | 'augustine-confessions'
   | 'augustine-enchiridion'
+  | 'luther-galatians-ccel'
 
 export interface SourceCandidate {
   kind: SourceKind
