@@ -845,3 +845,40 @@ SQL verification:
 
 No null `content_sha256` and no null `import_key`.
 
+## 14. Bede, *Ecclesiastical History of England* (2026-11-23)
+
+The earlier deferral measured the CCEL `bede/history` plain text: Book I is
+missing `CHAP. VII`, and Book V is missing chapters 6 and 23. A different
+transcription repairs it:
+
+- Source: Project Gutenberg eBook **#38326**, `38326-0.txt`, fetched
+  2026-11-23 from `https://gutenberg.pglaf.org/3/8/3/2/38326/38326-0.txt`.
+- Edition: *Bede's Ecclesiastical History of England: A Revised Translation
+  with Introduction, Life, and Notes*, translated by **A. M. Sellar**, George
+  Bell and Sons, London, 1907.
+- Printed structure: five books (`BOOK I`–`BOOK V`) with 34, 20, 30, 32 and
+  24 chapters respectively — **140 chapters**, each with a printed
+  `Chap. I.`–`Chap. XXIV.` heading carrying its own title. Every book's run is
+  consecutive with 0 gaps and 0 duplicates. Book I's first row carries the
+  `BOOK I` heading; no chapter is invented for a missing unit. The work ends
+  at the later hand's `CONTINUATION`, which is not Bede's Book V; the
+  chronological recapitulation and Bede's autobiographical colophon remain in
+  Book V chapter XXIV, where the edition prints them.
+
+Character reconciliation: slice 530,035 chars, rows 513,878 + headings 16,157,
+**diff 0**.
+
+Dry run: `would upsert 140 row(s)`; the import wrote 140 and pruned nothing.
+SQL verification:
+
+| book | rows | range | Σ chars |
+| ---: | ---: | :---: | ---: |
+| 1 | 34 | 1–34 | 122,333 |
+| 2 | 20 | 1–20 | 100,423 |
+| 3 | 30 | 1–30 | 133,339 |
+| 4 | 32 | 1–32 | 144,701 |
+| 5 | 24 | 1–24 | 145,423 |
+
+No null `content_sha256` and no null `import_key`; every row names A. M.
+Sellar as translator.
+

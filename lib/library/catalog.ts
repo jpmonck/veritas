@@ -297,6 +297,12 @@ export const CATALOG: readonly CatalogEntry[] = [
       'Eighteen more sermons from the same series, on worship, obedience and the hope of heaven.',
   },
   {
+    author: 'Bede',
+    title: "Bede's Ecclesiastical History of England",
+    blurb:
+      'The Venerable Bede’s five-book history of the English church, in A. M. Sellar’s 1907 translation.',
+  },
+  {
     author: 'Anonymous',
     title: 'The Cloud of Unknowing',
     originalEnglish: true,

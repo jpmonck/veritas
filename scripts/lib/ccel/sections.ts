@@ -6086,6 +6086,115 @@ const cloudOfUnknowing: SectionExtractor = {
   },
 }
 
+/* ------------------------- Bede, Ecclesiastical History (Sellar 1907) */
+
+/**
+ * Bede's *Ecclesiastical History of the English People*, in A. M. Sellar's
+ * 1907 revised translation (George Bell and Sons, London), Project Gutenberg
+ * #38326. The printed division is five books, each with `Chap. I.`–`Chap. N.`
+ * headings carrying their own titles. Book I has 34 chapters, II 20, III 30,
+ * IV 32 and V 24. The CCEL transcription drops headings in Books I and V;
+ * this edition prints all 140.
+ */
+const bedeEcclesiasticalHistory: SectionExtractor = {
+  sliceTitle: "Bede's Ecclesiastical History of England",
+  authorEvidence: 'Bede',
+  extract(text) {
+    const lines = toLines(text)
+
+    const books: Array<{ line: number; book: number }> = []
+    for (let i = 0; i < lines.length; i++) {
+      const match = /^BOOK ([IVXLC]+)$/.exec(lines[i].text)
+      if (!match) continue
+      let book: number
+      try {
+        book = romanToInt(match[1])
+      } catch {
+        fail('bede-ecclesiastical-history', `book heading is not a roman numeral: ${lines[i].text}`, { line: i })
+      }
+      books.push({ line: i, book })
+    }
+    if (books.length !== 5) {
+      fail('bede-ecclesiastical-history', `expected 5 book headings, found ${books.length}`, { found: books.length })
+    }
+    for (let b = 0; b < books.length; b++) {
+      if (books[b].book !== b + 1) {
+        fail('bede-ecclesiastical-history', `book headings are not consecutive: expected ${b + 1}, found ${books[b].book}`, {
+          expected: b + 1,
+          found: books[b].book,
+        })
+      }
+    }
+
+    // The `CONTINUATION` is another hand's appendix, not Bede's Book V.
+    const end = firstIndex(lines, /^CONTINUATION$/, books[4].line + 1)
+    if (end < 0) fail('bede-ecclesiastical-history', 'the "CONTINUATION" appendix heading was not found')
+
+    const expectedChapters = [34, 20, 30, 32, 24]
+    const chapterPattern = /^Chap\. ([IVXLC]+)\./
+    const sections: ExtractedSection[] = []
+    for (let b = 0; b < books.length; b++) {
+      const book = books[b]
+      const bookEnd = b + 1 < books.length ? books[b + 1].line : end
+      const chapters: Array<{ line: number; chapter: number }> = []
+      for (let i = book.line + 1; i < bookEnd; i++) {
+        const match = chapterPattern.exec(lines[i].text)
+        if (!match) continue
+        let chapter: number
+        try {
+          chapter = romanToInt(match[1])
+        } catch {
+          fail('bede-ecclesiastical-history', `chapter heading is not a roman numeral: ${lines[i].text.slice(0, 80)}`, {
+            line: i,
+          })
+        }
+        chapters.push({ line: i, chapter })
+      }
+      if (chapters.length !== expectedChapters[b]) {
+        fail(
+          'bede-ecclesiastical-history',
+          `Book ${book.book}: expected ${expectedChapters[b]} chapter headings, found ${chapters.length}`,
+          { book: book.book, found: chapters.length },
+        )
+      }
+      for (let c = 0; c < chapters.length; c++) {
+        if (chapters[c].chapter !== c + 1) {
+          fail(
+            'bede-ecclesiastical-history',
+            `Book ${book.book}: chapter headings are not consecutive: expected ${c + 1}, found ${chapters[c].chapter}`,
+            { book: book.book, expected: c + 1, found: chapters[c].chapter },
+          )
+        }
+      }
+
+      for (let c = 0; c < chapters.length; c++) {
+        const entry = chapters[c]
+        const boundary = c + 1 < chapters.length ? chapters[c + 1].line : bookEnd
+        const block = headingBlock(lines, entry.line)
+        const prefix = c === 0 ? cleanRange(text, lines, book.line, entry.line) : ''
+        const rest = cleanRange(text, lines, block.after, boundary)
+        const body = [prefix, rest].filter((piece) => piece.length > 0).join('\n\n')
+        if (body.length === 0) fail('bede-ecclesiastical-history', `Book ${book.book} chapter ${entry.chapter} has no body`, {
+          heading: block.heading,
+        })
+        const span = contentSpan(lines, c === 0 ? book.line : entry.line, boundary)
+        sections.push({
+          bookNumber: book.book,
+          chapterNumber: entry.chapter,
+          sectionNumber: 0,
+          structure: `book:${book.book} chapter:${entry.chapter}`,
+          heading: block.heading,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+      }
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -6108,6 +6217,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'rolle-mending-of-life': rolleMendingOfLife,
   'julian-revelations': julianRevelations,
   'cloud-of-unknowing': cloudOfUnknowing,
+  'bede-ecclesiastical-history': bedeEcclesiasticalHistory,
   'anf05-cyprian-epistles': cyprianEpistles,
   'anf05-cyprian-treatises': cyprianTreatises,
   'anselm-monologium': monologium,

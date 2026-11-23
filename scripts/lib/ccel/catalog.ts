@@ -958,6 +958,33 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  // ------------------------------------------------------------------ Bede
+  {
+    author: 'Bede',
+    authorDates: 'c. 673-735 AD',
+    century: 8,
+    era: 'early-church',
+    title: "Bede's Ecclesiastical History of England",
+    alternateTitles: ['Ecclesiastical History of the English People'],
+    abbreviation: 'Hist. Eccl.',
+    minExpectedChars: 500_000,
+    sources: [
+      // A. M. Sellar's 1907 revised translation (George Bell and Sons,
+      // London), Project Gutenberg #38326, fetched 2026-11-23 from the PGLAF
+      // shard mirror. The 140 printed `Chap. I.`-`Chap. XXIV.` headings across
+      // Books I-V are all present and consecutive; this repairs the CCEL
+      // transcription, which drops Book I chapter VII and Book V chapters VI
+      // and XXIII.
+      gutenbergSectioned(
+        38326,
+        '38326-0.txt',
+        'bede-ecclesiastical-history',
+        'Project Gutenberg eBook #38326; translated by A. M. Sellar (George Bell and Sons, 1907)',
+        'A. M. Sellar',
+      ),
+    ],
+  },
+
   // --------------------------------------------------- The Cloud of Unknowing
   {
     author: 'Anonymous',

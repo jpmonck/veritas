@@ -4349,3 +4349,53 @@ describe('section extractors: The Cloud of Unknowing (CCEL, Underhill 1922)', ()
     ).toThrow(/Indexes/)
   })
 })
+
+/** Bede, Ecclesiastical History fixture (PG #38326, Sellar 1907, 2026-11-23). */
+function bedeEcclesiasticalHistoryVolume(): string {
+  const counts = [34, 20, 30, 32, 24]
+  const out = ['BEDE’S ECCLESIASTICAL HISTORY', '', 'PREFACE', '', 'Editorial preface.', '']
+  counts.forEach((count, index) => {
+    out.push(`BOOK ${toRoman(index + 1)}`, '')
+    for (let chapter = 1; chapter <= count; chapter++) {
+      out.push(`Chap. ${toRoman(chapter)}. Title of ${index + 1}.${chapter}.`, '', `Body of ${index + 1}.${chapter}.`, '')
+    }
+  })
+  out.push('CONTINUATION', '', 'The Continuation of Bede.', '')
+  return out.join('\n')
+}
+
+describe('section extractors: Bede, Ecclesiastical History (PG #38326)', () => {
+  it('stores five books and all 140 printed chapters', () => {
+    const extraction = extractSections('bede-ecclesiastical-history', bedeEcclesiasticalHistoryVolume())
+    expect(extraction.sliceTitle).toBe("Bede's Ecclesiastical History of England")
+    expect(extraction.authorEvidence).toBe('Bede')
+    expect(extraction.sections).toHaveLength(140)
+    expect(extraction.sections.filter((section) => section.bookNumber === 1)).toHaveLength(34)
+    expect(extraction.sections.filter((section) => section.bookNumber === 2)).toHaveLength(20)
+    expect(extraction.sections.filter((section) => section.bookNumber === 3)).toHaveLength(30)
+    expect(extraction.sections.filter((section) => section.bookNumber === 4)).toHaveLength(32)
+    expect(extraction.sections.filter((section) => section.bookNumber === 5)).toHaveLength(24)
+    expect(extraction.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 1,
+      structure: 'book:1 chapter:1',
+      heading: 'Chap. I. Title of 1.1.',
+    })
+    expect(extraction.sections[0].text).toContain('BOOK I')
+    expect(extraction.sections[0].text).toContain('Body of 1.1.')
+    expect(extraction.sections[139].heading).toBe('Chap. XXIV. Title of 5.24.')
+    expect(extraction.sections[139].text).not.toContain('CONTINUATION')
+  })
+
+  it('fails closed on a missing chapter, a broken sequence or the appendix anchor', () => {
+    expect(() =>
+      extractSections('bede-ecclesiastical-history', bedeEcclesiasticalHistoryVolume().replace('Chap. VII. Title of 1.7.\n', '')),
+    ).toThrow(/Book 1: expected 34 chapter headings, found 33/)
+    expect(() =>
+      extractSections('bede-ecclesiastical-history', bedeEcclesiasticalHistoryVolume().replace('Chap. II. Title of 1.2.', 'Chap. III. Title of 1.2.')),
+    ).toThrow(/not consecutive/)
+    expect(() =>
+      extractSections('bede-ecclesiastical-history', bedeEcclesiasticalHistoryVolume().replace('\nCONTINUATION\n', '\nAPPENDIX\n')),
+    ).toThrow(/CONTINUATION/)
+  })
+})

@@ -86,6 +86,7 @@ export type SectionExtractorId =
   | 'rolle-mending-of-life'
   | 'julian-revelations'
   | 'cloud-of-unknowing'
+  | 'bede-ecclesiastical-history'
 
 export interface SourceCandidate {
   kind: SourceKind
