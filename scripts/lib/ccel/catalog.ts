@@ -1226,6 +1226,49 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  // ----------------------------------------------------------------- Cyprian
+  {
+    author: 'Cyprian of Carthage',
+    authorDates: 'c. 200-258 AD',
+    century: 3,
+    era: 'early-church',
+    title: 'The Epistles of Cyprian',
+    abbreviation: 'Cyp. Ep.',
+    minExpectedChars: 500_000,
+    sources: [
+      // ANF05 (Roberts-Donaldson) prints the 82 letters before the Treatises.
+      // Fetched 2026-11-23: `The Epistles of Cyprian.` then `Epistle I.` through
+      // `Epistle LXXXII.`, each with its own printed title and `Argument.--`;
+      // the volume's ThML breadcrumb for the next work is navigation, not text.
+      ccelSectionedText(
+        'schaff/anf05',
+        'https://www.ccel.org/ccel/s/schaff/anf05/cache/anf05.txt',
+        'anf05-cyprian-epistles',
+        'Rev. Ernest Wallis, Ph.D.',
+      ),
+    ],
+  },
+  {
+    author: 'Cyprian of Carthage',
+    authorDates: 'c. 200-258 AD',
+    century: 3,
+    era: 'early-church',
+    title: 'The Treatises of Cyprian',
+    abbreviation: 'Cyp. Treat.',
+    minExpectedChars: 450_000,
+    sources: [
+      // The same ANF05 download, after the Epistles: `The Treatises of Cyprian.`
+      // then `Treatise I.` through `Treatise XII.`, closing before `Elucidations.`
+      // (the volume's editorial apparatus, not part of the work).
+      ccelSectionedText(
+        'schaff/anf05',
+        'https://www.ccel.org/ccel/s/schaff/anf05/cache/anf05.txt',
+        'anf05-cyprian-treatises',
+        'Rev. Ernest Wallis, Ph.D.',
+      ),
+    ],
+  },
+
   // ------------------------------------------------------------------- Bunyan
   {
     author: 'John Bunyan',

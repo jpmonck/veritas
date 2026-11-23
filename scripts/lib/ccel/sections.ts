@@ -192,13 +192,31 @@ function assertConsecutive(extractor: SectionExtractorId, label: string, values:
  * the first line that is real text. A boundary with no such block is unchanged.
  */
 function trimNavigationBlock(lines: Line[], boundary: number): number {
+  // CCEL sometimes prints a bare breadcrumb before the next work's title:
+  //   rule
+  //   "treatises anf05 cyprian-treatises The Treatises of Cyprian"
+  //   "/ccel/schaff/anf05.iv.v.html"
+  //   rule
+  //   "The Treatises of Cyprian"
+  //   rule
+  //   "The Treatises of Cyprian."
+  // When that bare URL is within reach of the boundary, the whole block (and
+  // the duplicate title line above it) is navigation, not the previous work's
+  // text. Walk back to the rule that opens the block and end the body there.
+  for (let k = boundary - 1; k >= 0 && k >= boundary - 30; k--) {
+    if (!/^(?:(?:https?:\/\/)?(?:www\.)?ccel\.org\/ccel\/|\/ccel\/)\S+\.html$/.test(lines[k].text)) continue
+    let j = k - 1
+    while (j >= 0 && !RULE_LINE.test(lines[j].text)) j--
+    if (j >= 0) return j
+  }
+
   let i = boundary - 1
   while (i >= 0 && lines[i].text.length === 0) i--
   if (i < 0 || !RULE_LINE.test(lines[i].text)) return boundary
   i--
   let sawUrl = false
   while (i >= 0 && !RULE_LINE.test(lines[i].text)) {
-    if (/ccel\.org\/ccel\//.test(lines[i].text)) sawUrl = true
+    if (/ccel\.org\/ccel\/|\/ccel\/[^\s]*\.html/.test(lines[i].text)) sawUrl = true
     i--
   }
   return sawUrl && i >= 0 ? i + 1 : boundary
@@ -5311,6 +5329,115 @@ const fourDiscoursesAgainstArians: SectionExtractor = {
 }
 
 
+/**
+ * Cyprian's two largest works in ANF05 (Wallis's translation): the Epistles and
+ * the Treatises. Both are runs of Roman-numbered units with their own printed
+ * titles; the numeral and title are the heading, the Argument and numbered
+ * paragraphs are the body. The volume's ThML breadcrumb before the Treatises is
+ * navigation, not text, and is trimmed rather than stored.
+ */
+interface CyprianNumberedSlice {
+  extractor: SectionExtractorId
+  sliceTitle: string
+  authorEvidence: string
+  start: RegExp
+  end: RegExp
+  item: RegExp
+  expected: number
+  label: string
+  unit: 'Epistle' | 'Treatise'
+}
+
+function cyprianNumberedSlice(spec: CyprianNumberedSlice): SectionExtractor {
+  return {
+    sliceTitle: spec.sliceTitle,
+    authorEvidence: spec.authorEvidence,
+    extract(text) {
+      const lines = toLines(text)
+      const nav = navigationSpans(lines)
+
+      const start = firstHeading(lines, spec.start, 0, nav)
+      if (start < 0) fail(spec.extractor, `the "${spec.sliceTitle}." title was not found`)
+      const end = firstHeading(lines, spec.end, start + 1, nav)
+      if (end < 0) fail(spec.extractor, `the next work after ${spec.label} was not found; the slice has no end boundary`)
+      if (end <= start) fail(spec.extractor, `the ${spec.label} slice end precedes its start`)
+      const bodyEnd = Math.max(start + 1, trimNavigationBlock(lines, end))
+
+      const items: Array<{ line: number; ordinal: number; roman: string }> = []
+      for (let i = start + 1; i < bodyEnd; i++) {
+        const match = spec.item.exec(lines[i].text)
+        if (match) items.push({ line: i, ordinal: romanToInt(match[1]), roman: match[1] })
+      }
+      if (items.length !== spec.expected) {
+        fail(spec.extractor, `expected ${spec.expected} ${spec.unit.toLowerCase()} headings, found ${items.length}`, {
+          found: items.length,
+        })
+      }
+      assertConsecutive(spec.extractor, `${spec.label} ${spec.unit.toLowerCase()} headings`, items.map((entry) => entry.ordinal))
+
+      const sections: ExtractedSection[] = []
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i]
+        const boundary = i + 1 < items.length ? items[i + 1].line : bodyEnd
+        const numeral = `${spec.unit} ${item.roman}.`
+
+        // The printed title is its own paragraph between the numeral and the
+        // Argument. When it is absent the Argument starts the body directly.
+        const titleLine = nextContentLine(lines, item.line + 1)
+        let heading = numeral
+        let bodyStart = item.line + 1
+        if (titleLine < boundary && !/^Argument\.--/.test(lines[titleLine].text)) {
+          const block = headingBlock(lines, titleLine)
+          if (block.after <= boundary) {
+            heading = `${numeral} ${block.heading}`
+            bodyStart = block.after
+          }
+        }
+
+        const body = cleanRange(text, lines, bodyStart, boundary)
+        if (body.length === 0) fail(spec.extractor, `${spec.unit} ${item.roman} has no body text`)
+        const span = contentSpan(lines, item.line, boundary)
+        sections.push({
+          bookNumber: 1,
+          chapterNumber: item.ordinal,
+          sectionNumber: 0,
+          structure: `${spec.unit.toLowerCase()}:${item.ordinal}`,
+          heading,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+      }
+
+      return sections
+    },
+  }
+}
+
+const cyprianEpistles = cyprianNumberedSlice({
+  extractor: 'anf05-cyprian-epistles',
+  sliceTitle: 'The Epistles of Cyprian',
+  authorEvidence: 'Cyprian',
+  start: /^The Epistles of Cyprian\.$/,
+  end: /^The Treatises of Cyprian\.$/,
+  item: /^Epistle ([IVXLC]+)\.\s*(?:\[\d+\])?\s*$/,
+  expected: 82,
+  label: 'Cyprian epistles',
+  unit: 'Epistle',
+})
+
+const cyprianTreatises = cyprianNumberedSlice({
+  extractor: 'anf05-cyprian-treatises',
+  sliceTitle: 'The Treatises of Cyprian',
+  authorEvidence: 'Cyprian',
+  start: /^The Treatises of Cyprian\.$/,
+  end: /^Elucidations\.$/,
+  item: /^Treatise ([IVXLC]+)\.\s*(?:\[\d+\])?\s*$/,
+  expected: 12,
+  label: 'Cyprian treatises',
+  unit: 'Treatise',
+})
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -5326,6 +5453,8 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'edwards-sinners': sinners,
   'edwards-affections': edwardsReligiousAffections,
   'owen-death-of-death': owenDeathOfDeath,
+  'anf05-cyprian-epistles': cyprianEpistles,
+  'anf05-cyprian-treatises': cyprianTreatises,
   'anselm-monologium': monologium,
   'boethius-trinity': trinityTreatise,
   'anf01-clement': firstClement,

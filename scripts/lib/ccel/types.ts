@@ -77,6 +77,8 @@ export type SectionExtractorId =
   | 'athanasius-incarnation'
   | 'athanasius-four-discourses'
   | 'kempis-imitation'
+  | 'anf05-cyprian-epistles'
+  | 'anf05-cyprian-treatises'
 
 export interface SourceCandidate {
   kind: SourceKind

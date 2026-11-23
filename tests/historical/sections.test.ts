@@ -3834,3 +3834,106 @@ describe('section extractors: Origen, Against Celsus (2026-11-23)', () => {
     )
   })
 })
+
+/**
+ * Cyprian fixtures: ANF05 prints the 82 Epistles before the 12 Treatises. Each
+ * unit is a numeral line, a printed title, an `Argument.--` paragraph and
+ * numbered paragraphs; the ThML breadcrumb for the next work sits between two
+ * rule lines and must be trimmed, not stored.
+ */
+function cyprianEpistlesVolume(): string {
+  const out = ['The Epistles of Cyprian.', '', '-'.repeat(24), '']
+  for (let n = 1; n <= 82; n += 1) {
+    out.push(
+      `Epistle ${toRoman(n)}. [${2100 + n}]`,
+      '',
+      `To reader ${n}.`,
+      '',
+      `Argument.--The argument of letter ${n}.`,
+      '',
+      `1. Body of epistle ${n}.`,
+      '',
+      '-'.repeat(24),
+      '',
+    )
+  }
+  out.push(
+    '-'.repeat(24),
+    'cyprian treatises anf05 cyprian-treatises The Treatises of Cyprian',
+    '/ccel/schaff/anf05.iv.v.html',
+    '-'.repeat(24),
+    '',
+    'The Treatises of Cyprian.',
+    '',
+  )
+  return out.join('\n')
+}
+
+function cyprianTreatisesVolume(): string {
+  const out = ['The Treatises of Cyprian.', '', '-'.repeat(24), '']
+  for (let n = 1; n <= 12; n += 1) {
+    out.push(
+      `Treatise ${toRoman(n)}. [${3100 + n}]`,
+      '',
+      `On treatise ${n}.`,
+      '',
+      `Argument.--The argument of treatise ${n}.`,
+      '',
+      `1. Body of treatise ${n}.`,
+      '',
+      '-'.repeat(24),
+      '',
+    )
+  }
+  out.push('Elucidations.', '', '-'.repeat(24), '')
+  return out.join('\n')
+}
+
+describe('section extractors: Cyprian, Epistles and Treatises (ANF05, 2026-11-23)', () => {
+  it('stores the 82 printed Epistles with their own titles', () => {
+    const extraction = extractSections('anf05-cyprian-epistles', cyprianEpistlesVolume())
+    expect(extraction.sliceTitle).toBe('The Epistles of Cyprian')
+    expect(extraction.authorEvidence).toBe('Cyprian')
+    expect(extraction.sections).toHaveLength(82)
+    expect(extraction.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 1,
+      heading: 'Epistle I. To reader 1.',
+      structure: 'epistle:1',
+    })
+    expect(extraction.sections[81].heading).toMatch(/^Epistle LXXXII\. To reader 82\.$/)
+    expect(extraction.sections[81].text).toContain('Body of epistle 82.')
+    expect(extraction.sections[81].text).not.toContain('cyprian treatises')
+  })
+
+  it('stores the 12 printed Treatises and stops before Elucidations', () => {
+    const extraction = extractSections('anf05-cyprian-treatises', cyprianTreatisesVolume())
+    expect(extraction.sliceTitle).toBe('The Treatises of Cyprian')
+    expect(extraction.sections).toHaveLength(12)
+    expect(extraction.sections[0].heading).toBe('Treatise I. On treatise 1.')
+    expect(extraction.sections[11].heading).toBe('Treatise XII. On treatise 12.')
+    expect(extraction.sections[11].text).toContain('Body of treatise 12.')
+    expect(extraction.sections[11].text).not.toContain('Elucidations')
+  })
+
+  it('fails closed on a missing title, item, sequence or end marker', () => {
+    expect(() =>
+      extractSections('anf05-cyprian-epistles', cyprianEpistlesVolume().replace('The Epistles of Cyprian.\n', '')),
+    ).toThrow(/title was not found/)
+    expect(() =>
+      extractSections('anf05-cyprian-epistles', cyprianEpistlesVolume().replace('Epistle LXXXII. [2182]\n', '')),
+    ).toThrow(/expected 82 epistle headings, found 81/)
+    expect(() =>
+      extractSections('anf05-cyprian-epistles', cyprianEpistlesVolume().replace('Epistle X. [2110]', 'Epistle XI. [2110]')),
+    ).toThrow(/not consecutive/)
+    expect(() =>
+      extractSections('anf05-cyprian-epistles', cyprianEpistlesVolume().replace('The Treatises of Cyprian.', 'The Treatise of Cyprian.')),
+    ).toThrow(/next work/)
+    expect(() =>
+      extractSections('anf05-cyprian-treatises', cyprianTreatisesVolume().replace('Treatise XII. [3112]\n', '')),
+    ).toThrow(/expected 12 treatise headings, found 11/)
+    expect(() =>
+      extractSections('anf05-cyprian-treatises', cyprianTreatisesVolume().replace('Elucidations.', 'Elucidation.')),
+    ).toThrow(/next work/)
+  })
+})

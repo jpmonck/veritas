@@ -435,6 +435,7 @@ const VERIFIED_CCEL_TEXT_PAGES = [
   'https://www.ccel.org/ccel/b/boethius/trinity/cache/trinity.txt',
   'https://www.ccel.org/ccel/owen/deathofdeath/cache/deathofdeath.txt',
   'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',
+  'https://www.ccel.org/ccel/s/schaff/anf05/cache/anf05.txt',
 ]
 
 describe('catalog: no enabled CCEL source is a work-info landing page', () => {

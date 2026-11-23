@@ -183,6 +183,8 @@ export function sectionLabel(
     return `Book ${bookNumber} — Introduction`
   }
   if (/homil/i.test(workTitle)) return `Homily ${chapterNumber}`
+  if (workTitle === 'The Epistles of Cyprian') return `Epistle ${chapterNumber}`
+  if (workTitle === 'The Treatises of Cyprian') return `Treatise ${chapterNumber}`
   if (workTitle === 'Sinners in the Hands of an Angry God') {
     if (chapterNumber === 1) return 'Sermon'
     if (chapterNumber === 2) return 'Application'

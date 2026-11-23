@@ -363,6 +363,16 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
       title: 'The Death of Death in the Death of Christ',
       creators: 'Owen, John (1616-1683)',
     },
+    {
+      workTitle: 'The Epistles of Cyprian',
+      title: 'The Epistles of Cyprian',
+      creators: 'Cyprian, Saint, Bishop of Carthage',
+    },
+    {
+      workTitle: 'The Treatises of Cyprian',
+      title: 'The Treatises of Cyprian',
+      creators: 'Cyprian, Saint, Bishop of Carthage',
+    },
   ]
 
   it('covers every enabled CCEL plain-text download', () => {

@@ -414,3 +414,92 @@ public-domain English text.
 ### Commit
 
 `Add John Owen's The Death of Death in the Death of Christ (four books, 31 chapters)`
+
+---
+
+## 6. Cyprian of Carthage, *The Epistles* and *The Treatises* — shipped
+
+Both works come from the same volume, ANF05, and are sliced by two named
+extractors. The volume header prints `Title: ANF05. Fathers of the Third
+Century: Hippolytus, Cyprian, Caius, Novatian, Appendix`, `Creator(s): Schaff,
+Philip (1819-1893) (Editor)`, the 1885 T&T Clark / Eerdmans imprint, and the
+Cyprian section's own credit line `[Translated by the Rev. Ernest Wallis,
+Ph.D.]` (line 26,835 of the download). The stored translator is therefore the
+name the source prints, not an inference.
+
+| Item | *The Epistles of Cyprian* | *The Treatises of Cyprian* |
+| --- | --- | --- |
+| Source | `https://www.ccel.org/ccel/s/schaff/anf05/cache/anf05.txt` | same volume |
+| Extractor | `anf05-cyprian-epistles` | `anf05-cyprian-treatises` |
+| Printed headings | **82** — `Epistle I.` … `Epistle LXXXII.` | **12** — `Treatise I.` … `Treatise XII.` |
+| Rows | **82** | **12** |
+| Books | 1 (the source prints no book division inside the collection) | 1 |
+| Chapters | 1–82, no gap | 1–12, no gap |
+| Non-whitespace characters | 648,912 | 596,772 |
+| Stored row bodies | 642,913 | 596,196 |
+| Heading text | 5,483 | 522 |
+| Footnote refs on the ordinal line (`[2828]`-style, excluded from the heading) | 516 | 54 |
+| Reconciliation | **diff 0** | **diff 0** |
+
+### Structure evidence
+
+The volume prints `The Epistles of Cyprian.` as the work title, then each
+letter as its own paragraph `Epistle <roman>.` followed by the addressee title
+(`To Quintus, Concerning the Baptism of Heretics.`) and an `Argument.--`
+paragraph. The extractor gates on exactly 82 headings and on the consecutive
+run 1–82; it also requires each letter's title line between the ordinal and
+`Argument.--`. The Treatises use the same shape with `Treatise <roman>.` and
+`On the Dress of Virgins.`-style titles, gated on 12 and 1–12. Neither gate can
+be satisfied by the volume's `Analysis.` or table of contents, which do not
+print the full `Epistle <roman>.` / `Treatise <roman>.` line at the start of a
+paragraph in the same form.
+
+The two ordinal runs are the source's own; the extractor's
+`assertConsecutive` fails closed if either skips a numeral. Treatises I–XII are
+the printed sequence, including the composite `Three Books of Testimonies
+Against the Jews` as Treatise XII (its internal books are not promoted to
+`book_number`, because the source prints them under one treatise ordinal).
+
+### The breadcrumb defect this pass fixed
+
+The last `Epistle LXXXII` initially ended with the next work's ThML breadcrumb:
+a rule, the lowercase `cyprian treatises anf05 cyprian-treatises The Treatises
+of Cyprian`, the bare relative URL `/ccel/schaff/anf05.iv.v.html`, a rule, a
+duplicate `The Treatises of Cyprian` line, and a second rule. Epistle LXXXII
+therefore stored 516 extra characters (108 non-whitespace) that are navigation,
+not Cyprian. The existing `trimNavigationBlock` only recognised absolute
+`ccel.org/ccel/` URLs and stopped at the rule under the token line.
+
+The helper now recognises a bare relative `/ccel/<path>.html` line and, when
+one appears within 30 lines of a boundary, walks back to the rule that opens
+the block. Re-importing both works (upsert, no prune) rewrote the affected row
+and nothing else; the tail of Epistle LXXXII now ends at its own footnote 3096.
+This also tightens other sectioned volumes that print the same relative
+breadcrumb, without changing any row whose boundary had no such URL.
+
+### SQL verification
+
+```sql
+select work_title, count(*) rows, sum(length(full_text)) chars,
+       min(chapter_number) lo, max(chapter_number) hi
+from historical_texts
+where author = 'Cyprian of Carthage'
+group by work_title order by work_title;
+```
+
+| Work | rows | chars in DB (with whitespace) | chapter range |
+| --- | ---: | ---: | --- |
+| The Epistles of Cyprian | 82 | 788,942 | 1–82 |
+| The Treatises of Cyprian | 12 | 732,699 | 1–12 |
+
+`minExpectedChars` floors are 500,000 and 450,000; the measured non-whitespace
+bodies clear both (642,913 and 596,196). No row is empty, no coordinate is
+duplicated, and the import pruned nothing. `source_edition` is the CCEL ANF05
+download; `public_domain` is true, with the third-century death date basis.
+
+### Reader
+
+`sectionLabel` now names the printed unit instead of a generic chapter:
+`Epistle 12` and `Treatise 3`, matching the source's own vocabulary. Both
+works have one `book_number`, so the index does not invent a Book heading; the
+section list is the 82 letters or 12 treatises in printed order.
