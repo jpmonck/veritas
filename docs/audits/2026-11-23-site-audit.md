@@ -129,9 +129,10 @@ Verified programmatically:
 Fixed:
 
 - `components/source-language-line.tsx` — the original-language token button
-  did not advertise the word-meaning card. Added `aria-expanded={isSelected}`
-  and `aria-controls={WORD_MEANING_POPOVER_ID}` so a screen reader announces
-  both the state and the controlled region. `components/word-meaning-popover.tsx`
+  did not advertise the word-meaning card. Added `aria-expanded={expanded}`
+  and, while that token's card is mounted, `aria-controls={popoverId}` so a
+  screen reader announces both the state and the controlled region (the id is
+  only referenced while the element exists, as ARIA requires). `components/word-meaning-popover.tsx`
   now exports `WORD_MEANING_POPOVER_ID` and puts it on the portal container;
   `chapter-passage.tsx` and `bible-reader.tsx` pass it down.
 - Keyboard dismissal and focus return on the word card were confirmed live:
@@ -309,3 +310,27 @@ Eight representative pages (`/`, `/read/john/1`, `/lexicon`,
 `NEXT_PUBLIC_*` names, JWT-shaped strings (`eyJ…`), and stack-trace markers
 (`Error: …`, `at Object.`, `at async`). **All eight were clean.** No `.env`
 value, internal key, or trace appeared.
+
+---
+
+## Production verification (2026-11-24)
+
+Deployment `dpl_2uZPkbyF3yCTviQDdmBFybzqFgeK` (commit `f777c96`) reached
+**READY**. Spot checks against `https://www.veritasapp.au`:
+
+- `/`, `/blog`, `/read/john/1`, `/lexicon`, `/lexicon/analysis`,
+  `/scholar/historical-texts` and `/api/health` all return **200**.
+- `/read/john/1` serves **857** token buttons with `aria-expanded="false"`;
+  `aria-controls` is absent until a card is open, which is the intended
+  conditional contract. The navigation buttons carry their
+  `aria-expanded`/`aria-haspopup`/`aria-controls` triples.
+- `/lexicon/analysis` cold **4.30 s**, next request in the same instance
+  **0.17 s** (the local measurement isolates the cache itself: 4.007 s cold →
+  0.008 s warm). The Vercel number includes function wake-up and network.
+- `sitemap.xml` now serves **28,166** unique `<loc>` — the inherited 28,165
+  plus the new `/blog` index, exactly the one-surface increase Phase A added.
+
+Phase E (library breadth) was not forced. The candidates named for this window
+(Baxter, Charnock, Hilton, Watson, Flavel) are the same ones whose measured
+deferrals are recorded in the earlier audits; no new public-domain source was
+fetched, so no work was added and no structure was stretched to fit one.
