@@ -313,6 +313,16 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
     { workTitle: 'Commentary on Romans', title: 'Commentary on Romans', creators: 'Calvin, John (1509-1564)' },
     { workTitle: 'Commentary on Genesis', title: 'Commentary on Genesis', creators: 'John Calvin' },
     {
+      workTitle: 'Commentary on the Book of Psalms',
+      title: 'Commentary on the Book of Psalms',
+      creators: 'Calvin, John (1509-1564)',
+    },
+    {
+      workTitle: 'Four Discourses Against the Arians',
+      title: 'Four Discourses Against the Arians',
+      creators: 'Athanasius',
+    },
+    {
       workTitle: 'Commentary on the Gospel According to John',
       title: 'Commentary on the Gospel According to John',
       creators: 'John Calvin',

@@ -670,6 +670,31 @@ const SEEDS: WorkSeed[] = [
       ),
     ],
   },
+  {
+    author: 'Athanasius',
+    authorDates: 'c. 296-373 AD',
+    century: 4,
+    era: 'early-church',
+    title: 'Four Discourses Against the Arians',
+    abbreviation: 'Or. Ar.',
+    minExpectedChars: 800_000,
+    sources: [
+      // NPNF2-04 (Schaff, 1892) is the only edition CCEL publishes. Fetched
+      // 2026-11-23: the work's own title block, its four `Discourse I.`-
+      // `Discourse IV.` headings, the 30 continuous chapter headings
+      // (`Chapter I.`-`Chapter XXX.`) of Discourses I-III and the next work's
+      // `Introduction to de Synodis.` end boundary are all intact. Discourse
+      // IV prints no chapter headings, so it is stored as its Discourse's one
+      // chapter-0 row; no chapter is invented for it. The volume names no
+      // individual translator for these Discourses, and the rows record that
+      // sentinel.
+      ccelSectionedText(
+        'schaff/npnf204',
+        'https://www.ccel.org/ccel/schaff/npnf204/cache/npnf204.txt',
+        'athanasius-four-discourses',
+      ),
+    ],
+  },
 
   // -------------------------------------------------------------------- Basil
   {

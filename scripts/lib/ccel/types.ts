@@ -73,6 +73,7 @@ export type SectionExtractorId =
   | 'origen-against-celsus'
   | 'origen-against-celsus-vol2'
   | 'athanasius-incarnation'
+  | 'athanasius-four-discourses'
   | 'kempis-imitation'
 
 export interface SourceCandidate {

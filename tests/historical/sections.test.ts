@@ -2977,6 +2977,157 @@ describe('section extractors: Calvin, Commentary on the Book of Psalms (Anderson
 })
 
 /**
+ * Four Discourses Against the Arians fixture (NPNF2-04, Schaff, 1892).
+ *
+ * The printed chapters run continuously through Discourses I-III
+ * (`Chapter I.`-`Chapter XXX.`), and Discourse IV prints no chapter heading at
+ * all, only numbered paragraphs. The fixture reproduces that asymmetry with
+ * the real chapter split: I-XIII under Discourse I, XIV-XXII under II,
+ * XXIII-XXX under III, then Discourse IV with no chapter.
+ */
+function fourDiscoursesVolume(): string {
+  const out = [
+    'A SELECT LIBRARY',
+    '',
+    'Four Discourses Against the Arians.',
+    '',
+    'Discourse I.',
+    '',
+    '------------------------',
+    '',
+  ]
+  const plan = [
+    { book: 1, chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] },
+    { book: 2, chapters: [14, 15, 16, 17, 18, 19, 20, 21, 22] },
+    { book: 3, chapters: [23, 24, 25, 26, 27, 28, 29, 30] },
+  ]
+  for (const { book, chapters } of plan) {
+    if (book > 1) out.push(`Discourse ${toRoman(book)}.`, '', '------------------------', '')
+    for (const chapter of chapters) {
+      out.push(
+        `Chapter ${toRoman(chapter)}.--Summary of chapter ${chapter}.`,
+        '',
+        `Body of chapter ${chapter}.`,
+        '',
+      )
+    }
+  }
+  out.push(
+    'Discourse IV.',
+    '',
+    '------------------------',
+    '',
+    '§§1-5. The substantiality of the Word proved from Scripture.',
+    '',
+    '1. The Word is God from God.',
+    '',
+    '2. Therefore the Word is not a creature.',
+    '',
+    'Introduction to de Synodis.',
+    '',
+    '------------------------',
+    '',
+    'Body of the next work.',
+    '',
+  )
+  return out.join('\n')
+}
+
+function fourDiscoursesSourceRegion(): string {
+  const lines = fourDiscoursesVolume().split('\n')
+  return lines
+    .slice(lines.indexOf('Four Discourses Against the Arians.'), lines.indexOf('Introduction to de Synodis.'))
+    .filter((line) => !/^\s*(?:_{10,}|-{10,})\s*$/.test(line))
+    .join('\n')
+}
+
+describe('section extractors: Athanasius, Four Discourses Against the Arians (NPNF2-04, 2026-11-23)', () => {
+  it('stores four books: 30 printed chapters under three Discourses and Discourse IV as chapter 0', () => {
+    const extraction = extractSections('athanasius-four-discourses', fourDiscoursesVolume())
+    expect(extraction.sliceTitle).toBe('Four Discourses Against the Arians')
+    expect(extraction.authorEvidence).toBe('Athanasius')
+    expect(extraction.sections).toHaveLength(31)
+    expect(extraction.sections.filter((section) => section.bookNumber === 1)).toHaveLength(13)
+    expect(extraction.sections.filter((section) => section.bookNumber === 2)).toHaveLength(9)
+    expect(extraction.sections.filter((section) => section.bookNumber === 3)).toHaveLength(8)
+    expect(extraction.sections.filter((section) => section.bookNumber === 4)).toHaveLength(1)
+    expect(extraction.sections.filter((section) => section.chapterNumber === 0)).toHaveLength(1)
+    expect(extraction.sections.at(-1)).toMatchObject({
+      bookNumber: 4,
+      chapterNumber: 0,
+      sectionNumber: 0,
+      heading: 'Discourse IV.',
+      structure: 'discourse:4',
+    })
+  })
+
+  it('numbers the chapters continuously across the first three Discourses', () => {
+    const sections = extractSections('athanasius-four-discourses', fourDiscoursesVolume()).sections
+    expect(sections.filter((section) => section.chapterNumber > 0).map((section) => section.chapterNumber)).toEqual(
+      Array.from({ length: 30 }, (_, index) => index + 1),
+    )
+    expect(sections.find((section) => section.chapterNumber === 14)?.bookNumber).toBe(2)
+    expect(sections.find((section) => section.chapterNumber === 23)?.bookNumber).toBe(3)
+    expect(sections.find((section) => section.chapterNumber === 30)?.structure).toBe('discourse:3 chapter:30')
+  })
+
+  it('keeps the work title and each Discourse heading with the row that follows it', () => {
+    const sections = extractSections('athanasius-four-discourses', fourDiscoursesVolume()).sections
+    expect(sections[0].text).toContain('Four Discourses Against the Arians.')
+    expect(sections[0].text).toContain('Discourse I.')
+    const fourteenth = sections.find((section) => section.chapterNumber === 14)
+    expect(fourteenth?.text).toContain('Discourse II.')
+    expect(fourteenth?.text).toContain('Body of chapter 14')
+    const second = sections.find((section) => section.chapterNumber === 2)
+    expect(second?.text).not.toContain('Discourse II.')
+  })
+
+  it('keeps all of Discourse IV in its one row, with no invented chapter', () => {
+    const fourth = extractSections('athanasius-four-discourses', fourDiscoursesVolume()).sections.at(-1)!
+    expect(fourth.text).toContain('§§1-5. The substantiality of the Word proved from Scripture.')
+    expect(fourth.text).toContain('2. Therefore the Word is not a creature.')
+    expect(fourth.text).not.toContain('Introduction to de Synodis.')
+  })
+
+  it('loses no printed text', () => {
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value.replace(/\s+/g, '')) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    const stored = extractSections('athanasius-four-discourses', fourDiscoursesVolume())
+      .sections.map((section) => `${section.heading}\n\n${section.text}`)
+      .join('\n\n')
+    expect(census(stored)).toEqual(census(fourDiscoursesSourceRegion()))
+  })
+
+  it('fails closed on a missing Discourse, a missing or repeated chapter, a chapter after Discourse IV or a missing end marker', () => {
+    const volume = fourDiscoursesVolume()
+    expect(() => extractSections('athanasius-four-discourses', volume.replace('Discourse III.\n', ''))).toThrow(
+      /expected 4 Discourse headings, found 3/,
+    )
+    expect(() =>
+      extractSections('athanasius-four-discourses', volume.replace('Chapter II.--Summary of chapter 2.\n', '')),
+    ).toThrow(/expected 30 chapter headings, found 29/)
+    expect(() =>
+      extractSections(
+        'athanasius-four-discourses',
+        volume.replace('Chapter III.--Summary of chapter 3.', 'Chapter II.--Summary of chapter 3.'),
+      ),
+    ).toThrow(/not consecutive/)
+    expect(() =>
+      extractSections(
+        'athanasius-four-discourses',
+        volume.replace('Discourse IV.\n', 'Discourse IV.\n\nChapter XXXI.--An invented chapter.'),
+      ),
+    ).toThrow(/expected 30 chapter headings, found 31|appears after "Discourse IV/)
+    expect(() =>
+      extractSections('athanasius-four-discourses', volume.replace('Introduction to de Synodis.\n', '')),
+    ).toThrow(/Introduction to de Synodis/)
+  })
+})
+
+/**
  * Commentary on the Gospel According to John fixture (Calvin Translation
  * Society, William Pringle, 1847). CCEL prints the two volumes as `calcom34`
  * (chapters 1-11) and `calcom35` (chapters 12-21); the chapter label for John

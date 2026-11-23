@@ -177,6 +177,9 @@ export function sectionLabel(
     if (/^Commentary on Romans$/i.test(workTitle)) {
       return bookNumber === 2 ? "Calvin's Version" : 'Preface and Argument'
     }
+    // NPNF2-04 prints this work as four Discourses, and the fourth prints no
+    // chapters; its one row is the Discourse itself, not a "Book" opening.
+    if (/^Four Discourses Against the Arians$/i.test(workTitle)) return `Discourse ${bookNumber}`
     return `Book ${bookNumber} — Introduction`
   }
   if (/homil/i.test(workTitle)) return `Homily ${chapterNumber}`
@@ -215,7 +218,10 @@ export function structureNames(hasArticles: boolean): { part: string; chapter: s
  * from the summary and keep both, rather than truncating the source.
  */
 function splitStoredHeading(value: string): { heading: string; lead: string | null } {
-  const match = /^(Chapter \d+)\.--\s*([\s\S]+)$/.exec(value)
+  // NPNF prints the Trinity's chapters as `Chapter 1.--` and Athanasius'
+  // Discourses as `Chapter I.--`; both are the source's own ordinal plus a
+  // paragraph-long summary, so both split the same way.
+  const match = /^(Chapter (?:\d+|[IVXLC]+))\.--\s*([\s\S]+)$/.exec(value)
   if (match) return { heading: match[1], lead: match[2].trim() }
   // A translator's bracketed note may follow a question or article heading
   // ("… (FOUR ARTICLES) [*There is no further mention …]"). The note is the

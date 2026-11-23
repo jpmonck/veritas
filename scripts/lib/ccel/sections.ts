@@ -4759,6 +4759,174 @@ const calvinPsalmsVolumeFive = calvinPsalmsVolume({
   end: { anchor: /^A NEW TRANSLATION OF$/, evidence: /^THE BOOK OF PSALMS\.?$/ },
 })
 
+/* --------------- Athanasius, Four Discourses Against the Arians */
+
+/**
+ * *Four Discourses Against the Arians*, in the NPNF2-04 (Schaff) volume.
+ *
+ * The printed structure is four **Discourses**, and the chapter ordinals run
+ * continuously through the first three (Chapter I-XIII in Discourse I,
+ * XIV-XXII in II, XXIII-XXX in III). Discourse IV prints **no chapter
+ * headings at all** — it is divided only into numbered paragraphs (§1 ff.) —
+ * so the work is stored at the hierarchy the source supports: four books
+ * (the Discourses), the 30 printed chapters under Books 1-3, and the whole of
+ * Discourse IV as its one chapter-0 row. No chapter is invented for Book 4,
+ * and its heading is the source's own `Discourse IV.`.
+ *
+ * The title line `Four Discourses Against the Arians.` opens Book 1's first
+ * chapter row, exactly as the volume prints it before `Discourse I.`. The
+ * work ends at `Introduction to de Synodis.`, the next work in the volume.
+ */
+const fourDiscoursesAgainstArians: SectionExtractor = {
+  sliceTitle: 'Four Discourses Against the Arians',
+  authorEvidence: 'Athanasius',
+  extract(text) {
+    const lines = toLines(text)
+
+    const titleLine = firstIndex(lines, /^Four Discourses Against the Arians\.$/, 0)
+    if (titleLine < 0) fail('athanasius-four-discourses', 'the work title line was not found')
+
+    const discourseLines: number[] = []
+    for (let i = titleLine + 1; i < lines.length; i++) {
+      if (/^Discourse (?:I|II|III|IV)\.$/.test(lines[i].text)) discourseLines.push(i)
+    }
+    if (discourseLines.length !== 4) {
+      fail('athanasius-four-discourses', `expected 4 Discourse headings, found ${discourseLines.length}`, {
+        found: discourseLines.length,
+      })
+    }
+    for (let b = 0; b < 4; b++) {
+      if (discourseLines[b] <= (b === 0 ? titleLine : discourseLines[b - 1])) {
+        fail('athanasius-four-discourses', `Discourse ${b + 1} does not follow the previous Discourse`, { b })
+      }
+    }
+
+    const end = firstIndex(lines, /^Introduction to de Synodis\.$/, discourseLines[3] + 1)
+    if (end < 0) fail('athanasius-four-discourses', 'the next work\'s "Introduction to de Synodis." was not found')
+
+    const chapterPattern = /^Chapter ([IVXLC]+)\.--/
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = titleLine + 1; i < end; i++) {
+      const match = chapterPattern.exec(lines[i].text)
+      if (match) {
+        let chapter: number
+        try {
+          chapter = romanToInt(match[1])
+        } catch {
+          fail('athanasius-four-discourses', `chapter heading is not a roman numeral: ${lines[i].text.slice(0, 80)}`, {
+            line: i,
+          })
+        }
+        chapters.push({ line: i, chapter })
+      }
+    }
+    if (chapters.length !== 30) {
+      fail('athanasius-four-discourses', `expected 30 chapter headings, found ${chapters.length}`, {
+        found: chapters.length,
+      })
+    }
+    for (let c = 0; c < chapters.length; c++) {
+      if (chapters[c].chapter !== c + 1) {
+        fail('athanasius-four-discourses', `chapter headings are not consecutive: expected ${c + 1}, found ${chapters[c].chapter}`, {
+          expected: c + 1,
+          found: chapters[c].chapter,
+        })
+      }
+    }
+    // Discourse IV prints no chapters: a chapter after its heading is a defect.
+    for (const chapter of chapters) {
+      if (chapter.line > discourseLines[3]) {
+        fail('athanasius-four-discourses', 'a chapter heading appears after "Discourse IV."', { line: chapter.line })
+      }
+    }
+
+    const bookOfChapter = (line: number): number => {
+      if (line < discourseLines[1]) return 1
+      if (line < discourseLines[2]) return 2
+      return 3
+    }
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    let cursor = titleLine
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail('athanasius-four-discourses', `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) {
+        fail('athanasius-four-discourses', `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+      }
+    }
+    const push = (
+      bookNumber: number,
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) {
+        fail('athanasius-four-discourses', `Book ${bookNumber}, chapter ${chapterNumber} has no body text`, { heading })
+      }
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber,
+        chapterNumber,
+        sectionNumber: 0,
+        structure: chapterNumber > 0 ? `discourse:${bookNumber} chapter:${chapterNumber}` : `discourse:${bookNumber}`,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `${bookNumber}/${chapterNumber}`)
+      cursor = toLine
+    }
+
+    for (let c = 0; c < chapters.length; c++) {
+      const chapter = chapters[c]
+      const bookNumber = bookOfChapter(chapter.line)
+      const nextChapterLine = c + 1 < chapters.length ? chapters[c + 1].line : end
+      const nextDiscourseLine = discourseLines.find((line) => line > chapter.line) ?? end
+      const boundary = Math.min(nextChapterLine, nextDiscourseLine)
+      const firstOfBook = c === 0 || bookOfChapter(chapters[c - 1].line) !== bookNumber
+      const claimFrom = c === 0 ? titleLine : firstOfBook ? discourseLines[bookNumber - 1] : chapter.line
+      expectFrom(claimFrom, `Chapter ${chapter.chapter}`)
+      const block = headingBlock(lines, chapter.line)
+      const prefix = claimFrom < chapter.line ? cleanRange(text, lines, claimFrom, chapter.line) : ''
+      const body = [prefix, cleanRange(text, lines, block.after, boundary)]
+        .filter((piece) => piece.length > 0)
+        .join('\n\n')
+      push(bookNumber, chapter.chapter, block.heading, body, claimFrom, boundary)
+    }
+
+    // Discourse IV has no chapter headings; its whole text is the book's one row.
+    const fourth = headingBlock(lines, discourseLines[3])
+    push(
+      4,
+      0,
+      fourth.heading,
+      cleanRange(text, lines, fourth.after, end),
+      discourseLines[3],
+      end,
+    )
+
+    if (cursor !== end) {
+      fail('athanasius-four-discourses', `the last row ends at line ${cursor}, expected the next work at ${end}`, { cursor, end })
+    }
+    for (let i = titleLine; i < end; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('athanasius-four-discourses', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
@@ -4795,6 +4963,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'augustine-confessions': confessionsOutler,
   'augustine-enchiridion': enchiridion,
   'athanasius-incarnation': athanasiusIncarnation,
+  'athanasius-four-discourses': fourDiscoursesAgainstArians,
   'kempis-imitation': kempisImitation,
   'luther-galatians-ccel': commentaryOnGalatians,
   'calvin-romans': calvinRomans,

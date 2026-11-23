@@ -201,3 +201,86 @@ rows from 5 segments and pruned nothing.
 ### Commit
 
 `Add Calvin's Commentary on the Book of Psalms (five CTS volumes, Anderson)`
+
+---
+
+## 3. Athanasius, *Four Discourses Against the Arians* — shipped (book-level for Discourse IV)
+
+| Item | Measured value |
+| --- | --- |
+| Work | *Four Discourses Against the Arians* |
+| Translation | No individual translator is named by the volume for these Discourses; the rows record that sentinel |
+| Edition | NPNF2-04, *Athanasius: Select Works and Letters*, ed. Philip Schaff (New York: Christian Literature Publishing Co., 1892), as published by CCEL |
+| Source | CCEL `schaff/npnf204` (`npnf204.txt`); the volume's `Print Basis` line states the 1892 New York edition |
+| Rows | **31** — Books 1–3 hold the 30 printed chapters; Book 4 holds Discourse IV as its one chapter-0 row |
+| Books | **4** (the four printed Discourses), chapters per book 13 / 9 / 8 / 0 |
+| Characters reconciled | 689,724 non-whitespace over the region from the work title to `Introduction to de Synodis.`; **diff 0** |
+
+### The measured structure, and why Discourse IV is chapter 0
+
+The volume prints `Four Discourses Against the Arians.`, then `Discourse I.`,
+`Discourse II.`, `Discourse III.`, `Discourse IV.`. The chapter ordinals run
+**continuously across the first three Discourses**: Chapters I–XIII sit under
+Discourse I, XIV–XXII under II, XXIII–XXX under III. Discourse IV prints **no
+chapter heading at all**; its text is divided only into numbered paragraphs
+(`1.`, `2.`, …) and the editor's bracketed `§§1-5.` group summaries. That is
+exactly the deferral the previous pass measured, and it is still true here.
+
+The hierarchy stored is the hierarchy printed: four books, the 30 real chapters
+under Books 1–3, and Discourse IV as the single chapter-0 row of Book 4
+(`structure = discourse:4`). No chapter is invented for Discourse IV, no
+paragraph number is promoted to a chapter, and the row's heading is the
+source's own `Discourse IV.`. The reader's generic level word is "Book"; these
+rows are keyed on the printed Discourses, and the audit records the difference.
+
+### Structure gate
+
+The extractor (`athanasius-four-discourses`):
+
+1. requires the work's own `Four Discourses Against the Arians.` line;
+2. requires exactly four `Discourse I.`–`Discourse IV.` headings, in order;
+3. requires exactly 30 `Chapter <roman>.--` headings, consecutive I–XXX, and
+   refuses any chapter heading after `Discourse IV.`;
+4. assigns chapters to books by the printed Discourse boundaries;
+5. ends at `Introduction to de Synodis.`, the next work in the volume;
+6. tiles every line from the work title to that boundary (blank and rule lines
+   may sit outside a row).
+
+The title line and each `Discourse N.` heading are stored with the first row of
+their book, so no printed line is dropped and no heading is moved across a book
+boundary.
+
+### SQL verification
+
+```sql
+select book_number, count(*) rows,
+       count(*) filter (where chapter_number = 0) openings,
+       min(chapter_number) cmin, max(chapter_number) cmax,
+       sum(length(full_text)) chars
+from historical_texts
+where author = 'Athanasius' and work_title = 'Four Discourses Against the Arians'
+group by book_number order by book_number;
+```
+
+| Book | rows | openings | chapters | chars (DB) |
+| --- | ---: | ---: | --- | ---: |
+| 1 | 13 | 0 | 1–13 | 257,170 |
+| 2 | 9 | 0 | 14–22 | 271,064 |
+| 3 | 8 | 0 | 23–30 | 244,964 |
+| 4 | 1 | 1 | — (chapter 0) | 78,356 |
+
+31 rows total, none empty, one chapter-0 row (Book 4), and the chapter ordinals
+are unique. Dry run: `would upsert 31 rows from CCEL:
+ccel.org/ccel/schaff/npnf204`; the import wrote 31 rows and pruned nothing.
+
+### Reader
+
+`sectionLabel` labels Book 4's single row `Discourse 4` rather than "Book 4 —
+Introduction", and the stored-heading splitter now recognises the Roman chapter
+ordinals this volume prints (`Chapter I.--…`) as well as the Trinity's Arabic
+ones (`Chapter 1.--…`), so the chapter page's `<h1>` is the printed ordinal and
+the paragraph-long summary is the lead.
+
+### Commit
+
+`Add Athanasius' Four Discourses Against the Arians (NPNF2-04, book-level IV)`
