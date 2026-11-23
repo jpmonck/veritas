@@ -456,3 +456,23 @@ Theologia 1/1 and 1/54, Origen 3/0 (the Rufinus preface), and *On the
 Incarnation* 1/57 all return 200. `npx tsc --noEmit` clean; `npx vitest run`
 251 files / 3,848 tests green. Deployment `dpl_Dm7mhqwt3yYBzZBwWfpttzDUWR94`
 (commit `3a7cdcc`) is READY on production.
+
+## J. Phase D candidates measured and deferred (2026-11-24)
+
+- **Thomas Watson, *A Body of Divinity*.** CCEL's `watson/divinity` download
+  (1,127,241 bytes) prints a Spurgeon memoir and then continuous exposition: it
+  carries **0** `CHAPTER`/`CHAP` headings and **0** `Quest. N` headings for the
+  Westminster Catechism questions it expounds. The only ordinal markers are
+  inline proposition numerals inside paragraphs (`I. It is the duty of
+  Christians to be settled…`), which are not section boundaries. Deferred: no
+  printed division to import.
+- **Thomas Watson, *The Beatitudes*.** CCEL's `watson/beatitudes` download
+  (928,985 bytes) likewise prints **0** `CHAPTER`/`SERMON` headings and **0**
+  numbered sermon divisions; the beatitudes are expounded in continuous prose.
+  Deferred.
+- **Stephen Charnock, John Flavel, Walter Hilton, Richard Baxter** author pages
+  were probed (`ccel.org/ccel/{charnock,baxter,flavel,hilton}` all 200) but they
+  carry only encyclopedia entries or no work text; every direct work path tried
+  (`charnock/attributes`, `charnock/existence`, `baxter/saintsrest`,
+  `baxter/rest`, `flavel/providence`, `hilton/scale`, `hilton/scala`) answered
+  404. No public-domain sliceable text at CCEL for these.
