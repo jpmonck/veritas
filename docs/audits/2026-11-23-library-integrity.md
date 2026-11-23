@@ -264,3 +264,69 @@ unit tests for the 57-section slice, the preserved title/summary text, the
 Reader effect: the work's nine chapter URLs become 57 section URLs. Old
 `chapter-1`…`chapter-9` links are retired; the work page and the new
 `chapter-1`…`chapter-57` links are advertised from the sitemap after deploy.
+
+## D. Origen, *On First Principles* — the Rufinus recension in ANF04
+
+The work had been deferred because CCEL's standalone `origen/de_principiis`
+text and Project Gutenberg #70561 print Books III and IV as **parallel columns**
+(the Rufinus Latin recension beside the Greek fragments), so there is no single
+recension to tile. ANF04 (*Ante-Nicene Fathers*, vol. 4, Schaff 1885) prints the
+whole work in one column from Rufinus' Latin, translated by **Rev. Frederick
+Crombie**: the printed title block "Origen De Principiis.", a Preface, and four
+books with the printed chapter rubric `Chapter I.--` through the printed numbers.
+
+| Measure | Value |
+| --- | ---: |
+| Printed books | I–IV |
+| Printed chapters | I: 8, II: 11, III: 6, IV: 1 |
+| Extra printed units | Preface (book 1, chapter 0), Rufinus' Preface to Book III (book 3, chapter 0) |
+| Rows imported | 28 |
+| Distinct coordinates | 28 |
+| Duplicate Greek chapters skipped | 2 (Book III ch. I; Book IV ch. I, each headed `Translation from the Greek.`) |
+| Stored non-space characters | 492,677 |
+| Source region non-space characters (`Origen De Principiis.` → `Origen Against Celsus.`) | 676,188 |
+| Difference | −183,511 = 179,231 chars in the two skipped Greek doublets + 5,610 chars of CCEL rule lines − 1,330 chars of synthetic row headings |
+
+The two Greek blocks are labelled in the volume itself, so nothing is inferred:
+Book III prints `Translation from the Greek.` above the repeated `Chapter I.--`,
+and Book IV prints the same rubric before its repeated chapter. The extractor
+(`anf04-first-principles`, `scripts/lib/ccel/sections.ts`) keeps the first
+occurrence of a repeated chapter number only when a `Translation from the Greek.`
+rubric sits immediately above it, and fails closed otherwise; it also asserts 4
+book headings, 8/11/6/1 chapters, and the Rufinus preface inside Book III.
+
+Import path: `npx tsx scripts/import-ccel-texts.ts --batch --only-work "On First
+Principles" --force --prune-stale`; it upserted 28 rows and pruned nothing (the
+work had no prior rows). Work: Origen, *On First Principles*, translator Rev.
+Frederick Crombie, source edition `CCEL: ccel.org/ccel/schaff/anf04`, source URL
+`https://www.ccel.org/ccel/s/schaff/anf04/cache/anf04.txt`, 1885, public domain.
+Unit tests cover the book/chapter census, the two skipped Greek doublets, the
+Rufinus preface placement, character reconciliation against the source slice,
+and fail-closed cases for missing headings or an unexpected duplicate without
+the rubric (`tests/historical/sections.test.ts`); `anf04.txt` is added to the
+verified-source list in `tests/historical/source-identity.test.ts`.
+
+## E. Phase B measurements recorded as deferrals
+
+- **Richard Hooker, *Of the Laws of Ecclesiastical Polity*.** Project
+  Canterbury (`anglicanhistory.org/hooker/`) hosts the 1876 Keble text, Books
+  I–VIII, but as **image-only page PDFs**: `1/197-207.pdf` is a 6-page scan with
+  0 extractable text characters. archive.org's Keble/Walton scans
+  (`worksthatlearne01hookgoog`, `worksthatlearne00hookgoog`, 1874;
+  `worksofthatlear01hookuoft`, 1820; `worksmrrichardh02waltgoog`, 1821) OCR the
+  body as double-spaced running text with the printed page header folded into
+  each line (`BOOK I. I. xxE that goeth about…`) and **do not capture a single
+  `CHAP.` rubric** — `grep -c '^ *CHAP'` is 0 in both 1874 volumes. Book
+  boundaries are recoverable (8 in the volume contents), chapter numbers are
+  not. Deferred: no public-domain source yet found that pairs all eight books
+  with machine-readable printed chapter numbers.
+- **Bernard of Clairvaux, *Sermons on the Song of Songs*.** The Eales
+  translation (1889) exists as archive.org `LifeAndWorksOfSaintBernardV4_djvu.txt`
+  (2,097,939 bytes) and `LifeWorksOfSBernardClairvauxV4` (2,087,239 bytes). Both
+  are Google scans: 84/86 headings match `SERMON <roman>.` exactly, and the two
+  misses are OCR corruptions of the heading itself (`SERMON  XXI V.i` for XXIV,
+  `SERMON  XXVI.1` for XXVI); the body is double-spaced with page headers and
+  running numbers inside the prose. The archive.org search for another Bernard
+  Song-of-Songs edition returns only a French manuscript fragment. Deferred
+  pending a cleaner transcription; the printed sermon numbers themselves are
+  1–86 with no gap (measured by normalising the two damaged headings).

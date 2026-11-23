@@ -4599,6 +4599,123 @@ describe('section extractor: Athanasius, Life of Antony (2026-11-23)', () => {
 })
 
 /**
+ * On First Principles fixture (ANF04, Rufinus recension).
+ *
+ * Four books with 8, 11, 6 and 1 chapters; Book III also prints Rufinus'
+ * preface, and Books III-IV print a duplicate Greek translation of chapter I
+ * after a rubric. The next work is "Origen Against Celsus.".
+ */
+function anf04FirstPrinciplesVolume(): string {
+  const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']
+  const out: string[] = ['Origen De Principiis.', '', '------------------------', '', 'Preface.', '', 'Preface body.', '']
+  for (let book = 1; book <= 4; book += 1) {
+    const count = [8, 11, 6, 1][book - 1]
+    out.push(`Book ${romans[book - 1]}.`, '')
+    if (book === 3) {
+      out.push('Preface of Rufinus.', '', 'Rufinus preface body.', '', 'Translated from Latin of Rufinus.', '')
+    }
+    if (book === 4) {
+      out.push('Translated from the Latin of Rufinus.', '')
+    }
+    for (let chapter = 0; chapter < count; chapter += 1) {
+      out.push(
+        `Chapter ${romans[chapter]}.--Title of ${book}/${chapter + 1}.`,
+        '',
+        `Body of chapter ${book}/${chapter + 1}.`,
+        '',
+        `[${book}${chapter}] Footnote for ${book}/${chapter + 1}.`,
+        '',
+        '__________________________________________________________________',
+        '',
+      )
+      if (book === 3 && chapter === 0) {
+        out.push('Translation from the Greek.', '', 'Chapter I.--Title from the Greek.', '', 'Greek body.', '', '________', '')
+      }
+      if (book === 4 && chapter === 0) {
+        out.push('Translated from the Greek.', '', 'Chapter I.--Title from the Greek.', '', 'Greek body.', '', '________', '')
+      }
+    }
+  }
+  out.push('Origen Against Celsus.', '', 'Another work.', '')
+  return out.join('\n')
+}
+
+describe('section extractor: Origen, On First Principles (ANF04, 2026-11-24)', () => {
+  it('splits the Rufinus recension into 4 books, 26 chapters and two prefaces', () => {
+    const extraction = extractSections('anf04-first-principles', anf04FirstPrinciplesVolume())
+    expect(extraction.sliceTitle).toBe('On First Principles')
+    expect(extraction.authorEvidence).toBe('Origen')
+    expect(extraction.sections).toHaveLength(28)
+    for (const [book, count] of [
+      [1, 8],
+      [2, 11],
+      [3, 6],
+      [4, 1],
+    ] as const) {
+      expect(
+        extraction.sections
+          .filter((section) => section.bookNumber === book && section.chapterNumber > 0)
+          .map((section) => section.chapterNumber),
+      ).toEqual(Array.from({ length: count }, (_, index) => index + 1))
+    }
+    expect(extraction.sections[0].heading).toBe('Origen De Principiis. Preface.')
+    expect(extraction.sections.find((section) => section.bookNumber === 3 && section.chapterNumber === 0)?.heading).toBe(
+      'Book III. Preface of Rufinus.',
+    )
+  })
+
+  it('keeps the first (Latin) chapter I and drops the Greek doublet', () => {
+    const extraction = extractSections('anf04-first-principles', anf04FirstPrinciplesVolume())
+    const third = extraction.sections.find((section) => section.bookNumber === 3 && section.chapterNumber === 1)
+    expect(third?.text).toContain('Body of chapter 3/1.')
+    expect(third?.text).not.toContain('Greek body.')
+    const fourth = extraction.sections.find((section) => section.bookNumber === 4 && section.chapterNumber === 1)
+    expect(fourth?.text).toContain('Body of chapter 4/1.')
+    expect(fourth?.text).not.toContain('Greek body.')
+  })
+
+  it('loses no printed text: the rows equal the region before the next work, Greek doublets and rubric lines aside', () => {
+    const extraction = extractSections('anf04-first-principles', anf04FirstPrinciplesVolume())
+    const nws = (value: string) => [...value].filter((char) => !/\s/.test(char)).length
+    const stored = extraction.sections
+      .map((section) => `${section.heading}\n\n${section.text}`)
+      .join('\n\n')
+    const all = anf04FirstPrinciplesVolume().split('\n')
+    const kept: string[] = []
+    let inGreek = false
+    for (const line of all) {
+      if (/^Origen Against Celsus\.$/.test(line)) break
+      if (/^(?:Translation from the Greek|Translated from the Greek)\.$/.test(line)) {
+        inGreek = true
+        continue
+      }
+      if (inGreek) {
+        if (/^Chapter (?:II|III|IV|V|VI)\.--/.test(line) || /^Book /.test(line)) inGreek = false
+        else continue
+      }
+      if (/^\s*(?:_{4,}|-{4,})\s*$/.test(line)) continue
+      if (/^(?:Translated|Translation) from (?:the )?(?:Latin of Rufinus|Greek)\.$/.test(line)) continue
+      kept.push(line)
+    }
+    expect(nws(stored)).toBe(nws(kept.join('\n')))
+  })
+
+  it('fails closed on a missing book, a repeated chapter without a rubric or a missing boundary', () => {
+    const volume = anf04FirstPrinciplesVolume()
+    expect(() => extractSections('anf04-first-principles', volume.replace('Book IV.\n', ''))).toThrow(
+      /expected 4 book headings, found 3/,
+    )
+    expect(() =>
+      extractSections('anf04-first-principles', volume.replace('Translation from the Greek.\n', 'Something else.\n')),
+    ).toThrow(/has no Greek rubric/)
+    expect(() => extractSections('anf04-first-principles', volume.replace('Origen Against Celsus.', 'Another work'))).toThrow(
+      /boundary was not found/,
+    )
+  })
+})
+
+
+/**
  * On the Incarnation fixture (NPNF2-04, 57 sections).
  *
  * The volume prints the work's own title block, then `§1.`-`§57.` headings whose

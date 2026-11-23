@@ -1674,6 +1674,20 @@ const SEEDS: WorkSeed[] = [
     abbreviation: 'Princ.',
     minExpectedChars: 50_000,
     sources: [
+      // ANF04 (Schaff, 1885) prints Origen's *De Principiis* from Rufinus'
+      // Latin: Preface, Book I (8 chapters), Book II (11), Book III (6) and
+      // Book IV (1). The volume also prints a second, literal translation
+      // "from the Greek" of Book III ch. I and Book IV ch. I; those two
+      // repeated chapters are skipped so the work is one recension, not a
+      // doublet. The volume's own bracket names the translator:
+      // "[Translated by the Rev. Frederick Crombie, D.D.]". End boundary:
+      // "Origen Against Celsus.".
+      ccelSectionedText(
+        'schaff/anf04',
+        'https://www.ccel.org/ccel/s/schaff/anf04/cache/anf04.txt',
+        'anf04-first-principles',
+        'Rev. Frederick Crombie',
+      ),
       archive('https://archive.org/details/onfirstprinciples00orig'),
       // Project Gutenberg #70561 (The Writings of Origen, Vol. I, 1869) prints
       // the whole work, but Books III and IV are set as parallel columns of

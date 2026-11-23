@@ -6407,6 +6407,213 @@ const npnf204Incarnation: SectionExtractor = {
   },
 }
 
+/* --------------------------- Origen, On First Principles (ANF04, Crombie) */
+
+/**
+ * Origen, *On First Principles* (*De Principiis*), in ANF04 (Schaff, 1885),
+ * translated by the Rev. Frederick Crombie (the volume's own bracket:
+ * "[Translated by the Rev. Frederick Crombie, D.D.]").
+ *
+ * ANF04 prints the work from Rufinus' Latin: a Preface, Book I (8 chapters),
+ * Book II (11), Book III (6) and Book IV (1). For Book III chapter I and Book
+ * IV chapter I it also prints a second, literal translation "from the Greek";
+ * those two blocks repeat a chapter already stored from the Latin recension,
+ * so they are skipped rather than stored twice. Everything else is the single
+ * Rufinus recension. Measured 2026-11-24: the kept chapters run 1-8, 1-11,
+ * 1-6 and 1 with no gap, and "Origen Against Celsus." is the next work.
+ */
+const anf04FirstPrinciples: SectionExtractor = {
+  sliceTitle: 'On First Principles',
+  authorEvidence: 'Origen',
+  extract(text) {
+    const lines = toLines(text)
+
+    const start = firstIndex(lines, /^Origen De Principiis\.$/)
+    if (start < 0) fail('anf04-first-principles', 'the body\'s "Origen De Principiis." heading was not found')
+    const end = firstIndex(lines, /^Origen Against Celsus\.$/, start + 1)
+    if (end < 0) fail('anf04-first-principles', 'the next work\'s "Origen Against Celsus." boundary was not found')
+    const bodyEnd = trimNavigationBlock(lines, end)
+
+    const prefaceLine = firstIndex(lines, /^Preface\.$/, start + 1)
+    if (prefaceLine < 0 || prefaceLine > bodyEnd) {
+      fail('anf04-first-principles', 'the printed "Preface." heading was not found')
+    }
+
+    const books: Array<{ line: number; book: number }> = []
+    for (let i = start + 1; i < bodyEnd; i++) {
+      const match = /^Book (I|II|III|IV)\.$/.exec(lines[i].text)
+      if (match) {
+        books.push({ line: i, book: romanToInt(match[1]) })
+      }
+    }
+    if (books.length !== 4) {
+      fail('anf04-first-principles', `expected 4 book headings, found ${books.length}`, { found: books.length })
+    }
+    assertConsecutive('anf04-first-principles', 'book headings', books.map((entry) => entry.book))
+
+    const chaptersAt: Array<{ line: number; book: number; chapter: number; heading: string }> = []
+    for (let i = start + 1; i < bodyEnd; i++) {
+      const match = /^Chapter ([IVXL]+)\.--/.exec(lines[i].text)
+      if (!match) continue
+      const book = books.filter((entry) => entry.line < i).at(-1)
+      if (!book) fail('anf04-first-principles', `chapter heading before Book I at line ${i}`, { line: i })
+      chaptersAt.push({
+        line: i,
+        book: book.book,
+        chapter: romanToInt(match[1]),
+        heading: headingBlock(lines, i).heading,
+      })
+    }
+
+    // Keep the first occurrence of each chapter number in each book; a repeated
+    // number is the "Translation from the Greek" doublet. Its block starts at
+    // the rubric line immediately above the repeated heading and ends at the
+    // next kept chapter, the next book, or the work boundary.
+    const kept: typeof chaptersAt = []
+    const skipped: Array<{ from: number; to: number }> = []
+    for (let i = 0; i < chaptersAt.length; i++) {
+      const entry = chaptersAt[i]
+      const previous = kept.filter((k) => k.book === entry.book).at(-1)
+      if (previous && entry.chapter <= previous.chapter) {
+        let rubric = entry.line - 1
+        while (rubric > start && (lines[rubric].text.length === 0 || RULE_LINE.test(lines[rubric].text))) rubric--
+        if (!/^Translation from the Greek\.$|^Translated from the Greek\.$/.test(lines[rubric]?.text ?? '')) {
+          fail('anf04-first-principles', `repeated chapter ${entry.book}/${entry.chapter} has no Greek rubric`, {
+            line: entry.line,
+            found: lines[rubric]?.text ?? '',
+          })
+        }
+        const nextKept = chaptersAt.slice(i + 1).find((k) => k.chapter > (previous?.chapter ?? 0))
+        const nextBook = books.find((b) => b.line > entry.line)
+        const to = Math.min(
+          nextKept?.line ?? Number.POSITIVE_INFINITY,
+          nextBook?.line ?? Number.POSITIVE_INFINITY,
+          bodyEnd,
+        )
+        skipped.push({ from: rubric, to })
+        continue
+      }
+      kept.push(entry)
+    }
+
+    const expected: Record<number, number> = { 1: 8, 2: 11, 3: 6, 4: 1 }
+    for (const book of [1, 2, 3, 4]) {
+      const numbers = kept.filter((entry) => entry.book === book).map((entry) => entry.chapter)
+      if (numbers.length !== expected[book]) {
+        fail('anf04-first-principles', `Book ${book} has ${numbers.length} chapters, expected ${expected[book]}`, {
+          book,
+          found: numbers.length,
+        })
+      }
+      assertConsecutive('anf04-first-principles', `Book ${book} chapter headings`, numbers)
+    }
+
+    const inSkipped = (line: number): boolean => skipped.some((span) => line >= span.from && line < span.to)
+    const covered = new Uint8Array(bodyEnd)
+
+    // Book III prints Rufinus' own preface between the book heading and
+    // chapter I. It is a printed unit of the edition, so it gets its own
+    // chapter-0 row rather than being folded into chapter I.
+    const rufinusPreface = firstIndex(lines, /^Preface of Rufinus\.$/, books[2].line)
+    const firstBookThreeChapter = kept.find((entry) => entry.book === 3)
+    if (!firstBookThreeChapter || rufinusPreface < 0 || rufinusPreface > firstBookThreeChapter.line) {
+      fail('anf04-first-principles', 'Book III\'s "Preface of Rufinus." was not found')
+    }
+    const rufinusRubric = firstIndex(lines, /^Translated from Latin of Rufinus\.$/, rufinusPreface + 1)
+    if (rufinusRubric < 0 || rufinusRubric > firstBookThreeChapter.line) {
+      fail('anf04-first-principles', 'Book III\'s "Translated from Latin of Rufinus." rubric was not found')
+    }
+    const openingEnds = new Map<number, number>([[3, rufinusRubric]])
+
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail('anf04-first-principles', `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+
+    const sections: ExtractedSection[] = []
+    const push = (
+      bookNumber: number,
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) {
+        fail('anf04-first-principles', `${bookNumber}/${chapterNumber} has no body text`, { heading })
+      }
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber,
+        chapterNumber,
+        sectionNumber: 0,
+        structure: `book:${bookNumber}${chapterNumber > 0 ? ` chapter:${chapterNumber}` : ''}`,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `${bookNumber}/${chapterNumber}`)
+    }
+
+    push(
+      1,
+      0,
+      `${lines[start].text} ${lines[prefaceLine].text}`,
+      cleanRange(text, lines, prefaceLine + 1, books[0].line),
+      start,
+      books[0].line,
+    )
+
+    push(
+      3,
+      0,
+      `${lines[books[2].line].text} ${lines[rufinusPreface].text}`,
+      cleanRange(text, lines, rufinusPreface + 1, rufinusRubric),
+      books[2].line,
+      rufinusRubric,
+    )
+
+    for (let i = 0; i < kept.length; i++) {
+      const entry = kept[i]
+      const nextKept = kept[i + 1]
+      const nextBook = books.find((b) => b.line > entry.line)
+      const skipAfter = skipped.find((span) => span.from > entry.line)
+      const boundary = Math.min(
+        nextKept?.line ?? Number.POSITIVE_INFINITY,
+        nextBook?.line ?? Number.POSITIVE_INFINITY,
+        skipAfter?.from ?? Number.POSITIVE_INFINITY,
+        bodyEnd,
+      )
+      const book = books.find((b) => b.line < entry.line && b.book === entry.book)
+      if (!book) fail('anf04-first-principles', `chapter ${entry.book}/${entry.chapter} has no book heading`)
+      const openingEnd = openingEnds.get(entry.book)
+      const firstOfBook = kept.find((k) => k.book === entry.book) === entry && openingEnd === undefined
+      const heading = firstOfBook ? `${lines[book.line].text} ${entry.heading}` : entry.heading
+      const block = headingBlock(lines, entry.line)
+      const fromLine = firstOfBook ? book.line : openingEnd !== undefined && kept.find((k) => k.book === entry.book) === entry ? openingEnd : entry.line
+      push(
+        entry.book,
+        entry.chapter,
+        heading,
+        cleanRange(text, lines, block.after, boundary),
+        fromLine,
+        boundary,
+      )
+    }
+
+    for (let i = start; i < bodyEnd; i++) {
+      if (covered[i] || inSkipped(i)) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('anf04-first-principles', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 /* ------------------------------------------------ Pascal, Pensées (Trotter) */
 
 /**
@@ -6863,6 +7070,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'law-serious-call': lawSeriousCall,
   'athanasius-life-of-antony': athanasiusLifeOfAntony,
   'npnf204-incarnation': npnf204Incarnation,
+  'anf04-first-principles': anf04FirstPrinciples,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {
