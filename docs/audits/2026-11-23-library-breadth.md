@@ -479,3 +479,75 @@ list from the John phase.
 | --- | --- |
 | `npx tsc --noEmit` | clean |
 | `npx vitest run tests/historical` | **15 files / 359 tests** green |
+
+---
+
+# Phase 4 — reader quality of the new works, and the candidates measured but deferred
+
+## 4.1 Production crawl
+
+Both deployments are `READY` (John `dpl_6EPz7KCX3eJCEYuH2BrPKnULUsTq`,
+Hebrews `dpl_EWf44py4Pe6F8ENvNw99kwCNzUXr`). Every advertised URL for the two
+new works was fetched from `https://www.veritasapp.au`, **59 of 59 returned
+200** — 23 John paths (work page + opening + 21 chapters) and 36 Hebrews paths
+(work page + opening + 34 homilies). The production sitemap serves **25,380**
+`<loc>` entries, equal to the locally generated count.
+
+Metadata read from the rendered HTML:
+
+| Check | John | Hebrews |
+| --- | --- | --- |
+| `<html lang>` | `en` | `en` |
+| `<title>` (chapter) | `Chapter 1 — Commentary on the Gospel According to John, Book I — John Calvin \| Veritas` | `Homily 1 — Homilies on Hebrews, Book I — John Chrysostom \| Veritas` |
+| JSON-LD `Chapter.url` | equals the canonical URL | equals the canonical URL |
+| `BreadcrumbList` | present | present |
+| Breadcrumb levels | Home / Library / John Calvin / work / Book I / chapter | Home / Library / John Chrysostom / work / Book I / homily |
+| Translator credit in the page footer | `Translator: Rev. William Pringle` | `Translator: Rev. Frederic Gardiner, D.D.` |
+| `<h1>` | the printed heading (`CHAPTER 1`, and the volume title on `/1/0`) | the printed heading (`Homily I.`) |
+
+The opening page for John (`/1/0`) stores and renders the volume title page,
+Pringle's 1847 translator's preface, the 1553 Fetherstone dedication, the
+author's epistle dedicatory and the Argument — all printed prose in the source,
+none of it synthesised.
+
+Horizontal overflow measured with `Emulation.setDeviceMetricsOverride` on the
+production pages: John chapter 1 and Hebrews homily 1 both report
+`scrollWidth === innerWidth` at **320, 375, 768 and 1280** px. The smallest
+interactive target on the Hebrews page at 768 px is 18 px (an inline footer
+link); the breadcrumb and listing links keep their existing `py-3` height and
+were not changed by these phases. Both author pages list the new works (Calvin:
+Genesis, Romans, John; Chrysostom: John, Hebrews) and `/explore` surfaces both.
+
+## 4.2 Candidates measured and deferred
+
+Every figure below was measured on 2026-11-23 from the CCEL downloads; none is
+a guess.
+
+| Candidate | Measurement | Verdict |
+| --- | --- | --- |
+| Chrysostom, *Homilies on Matthew* (`npnf110`) | 90 homilies printed, but heading 20 is `Homily XX. [883]` and headings 53, 54, 58 and 79 are **absent** from the plain text (the surrounding text survives under the previous homily). A contiguous 1..90 gate cannot be satisfied without inventing headings. | **Rejected** (source structure damaged). |
+| Chrysostom, *Homilies on Acts* (`npnf111`) | 55 homilies printed; heading 49 is absent from the plain text. | **Rejected** (same defect). |
+| Chrysostom, *Homilies on Romans* (`npnf111`) | 32 homilies printed; the `Homily I.` heading is absent (the volume's note says Field counts the first as a homily). | **Rejected** (same defect). |
+| Origen, *On First Principles* (`anf04`) | Book I 8 chapters, Book II 11, Book III printed **twice** (Jerome's fragments and Rufinus's version, each restarting at `Chapter I`), Book IV one printed chapter. Ordinals repeat within Book III. | **Deferred**: unique `(book, chapter)` cannot represent the printed structure without inventing a section layer. |
+| Origen, *Against Celsus* (`anf04`) | Eight books with 71, 78, 81, 99, 65, 81, 70 and 76 chapters; Book II's chapter 50 heading is absent from the plain text. | **Deferred** (same OCR defect as the Chrysostom homilies). |
+| Athanasius, *Four Discourses Against the Arians* (`npnf204`) | Four `Discourse I.`–`Discourse IV.` headings; chapters `Chapter I.--`… appear only inside Discourses I–III (13, 9 and 8), and Discourse IV prints no chapter headings. | **Deferred**; a mixed book/chapter model would misstate Discourse IV. |
+| Athanasius, *Life of Antony* (`npnf204`) | The text is continuous prose; the only `§` numbers are in the printed table of contents, not in headings. | **Rejected** (no printed section structure). |
+| Augustine, *Soliloquies* (`npnf107`) | Two `Book I.`/`Book II.` headings and no chapter headings. | **Rejected** (two rows would not be a usable hierarchy). |
+| Calvin, *Commentary on Psalms* (`calcom08`–`calcom12`) | Five volumes, **150** psalms: headings measured 1–35, 36–66, 67–92 (Psalm 71 carries a page suffix `[100]`), 93–119 (Psalm 111 carries `[334]`), 120–150. `calcom13` is not Psalms (0 headings). Volume I opens with the translator's notice and Calvin's preface; Volume V opens with a translator's preface; every volume reprints its own title page. | **Deferred**: a single `book_number` cannot both keep Psalm numbers as chapters and store five separate volume front matters without inventing a printed book boundary (or orphaning the Volume V preface). The measurement is recorded here for the next pass. |
+
+No work was added from a source whose structure could not be measured and
+gated; no heading, translator or chapter was synthesised.
+
+---
+
+# Final state of this pass
+
+| Measure | Value |
+| --- | --- |
+| Works added | **2** — Calvin, *Commentary on the Gospel According to John* (Pringle, 1847); Chrysostom, *Homilies on Hebrews* (NPNF1-14, Gardiner revision) |
+| Rows added | **57** (22 John + 35 Hebrews) |
+| Prose characters reconciled | **2,095,687** non-whitespace (1,332,710 + 762,977), zero lost |
+| Sitemap | 25,269 → **25,380** (+111; 52 Genesis prior, +23 John, +36 Hebrews) |
+| Commits | `5cc2de4` (John), `23ccd0d` (Hebrews) |
+| Checks | `npx tsc --noEmit` clean; `npx vitest run` **247 files / 3,744 tests** green |
+| Production | sitemap serves **25,380**; all 59 new URLs 200 |
