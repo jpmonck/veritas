@@ -8,6 +8,7 @@ import {
   lexiconBrowseRoutes,
   lexiconPaths,
   libraryCorpusRoutes,
+  librarySectionRoutes,
   type SitemapRoute,
 } from '@/lib/seo/sitemap-sources'
 import { chapterRoutes } from '@/lib/seo/chapter-sitemap'
@@ -18,9 +19,10 @@ import { siteUrl } from '@/lib/site'
  *
  * The corpus counts are 5,699 Greek + 8,723 Hebrew words (the 674 Aramaic rows
  * reuse Hebrew numbers and add no unique URL), plus 40 curated Latin entries,
- * 3,096 lessons and ~48 editorial pages. That is comfortably below Google's
- * 50,000-URL / 50 MB per-file limit, so `generateSitemaps` sharding would add
- * complexity without buying anything.
+ * 3,096 lessons, the Summa's 3,738 printed parts/questions/articles and ~48
+ * editorial pages. That is comfortably below Google's 50,000-URL / 50 MB
+ * per-file limit, so `generateSitemaps` sharding would add complexity without
+ * buying anything.
  *
  * `revalidate` makes the generated XML an ISR route: the Supabase read happens
  * on the build/regeneration pass, not on every crawler request.
@@ -69,11 +71,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // still has no indexable address; see docs/audits/2026-11-21-indexing.md.
     ...chapterRoutes().map(toEntry),
     // The library index and its era shelves, plus one URL per work and per
-    // author. Without the work URLs the full-text pages have no sitemap entry;
-    // the sections themselves are linked from each work index and from
-    // previous/next, so they stay crawlable without 1,712 more `<loc>` lines.
+    // author. Without the work URLs the full-text pages have no sitemap entry.
     ...LIBRARY_ROUTES.map(toEntry),
     ...(await libraryCorpusRoutes()).map(toEntry),
+    // A work whose source prints parts, questions and articles contributes one
+    // URL per printed unit; the chunks of the works that were never re-sliced
+    // stay out, because a chunk boundary is the importer's, not the text's.
+    ...(await librarySectionRoutes()).map(toEntry),
   ]
 
   for (const pathname of await resolveLexiconPaths()) {

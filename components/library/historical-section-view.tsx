@@ -285,6 +285,7 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
               position: detail.position,
               bookNumber: detail.bookNumber,
               chapterNumber: detail.chapterNumber,
+              sectionNumber: detail.sectionNumber,
             }),
             breadcrumbJsonLd(crumbs),
           ]).replace(/</g, '\\u003c'),

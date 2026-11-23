@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { LANGUAGE_COURSES, lessonPath } from '@/lib/language-courses'
 import { ERA_ORDER } from '@/lib/library/eras'
-import { authorPath, eraPath, slugify, workPath } from '@/lib/library/paths'
+import { authorPath, eraPath, sectionPath, slugify, workPath } from '@/lib/library/paths'
 import { DOCS_SLUGS } from '@/lib/seo'
 import { lexiconBrowsePaths } from '@/lib/seo/lexicon-ranges'
 import { curatedLatinIds } from '@/lib/services/latin-lexicon'
@@ -172,6 +172,71 @@ export function libraryRoutesForPairs(pairs: readonly HistoricalPair[]): Sitemap
   return routes
 }
 
+/** One readable row of `historical_texts`, as the section sitemap reads it. */
+export type HistoricalSectionRow = {
+  author: string | null
+  work_title: string | null
+  book_number: number | null
+  chapter_number: number | null
+  section_number: number | null
+}
+
+function ordinal(value: number | null): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null
+}
+
+/**
+ * The printed units of every work whose source stores articles.
+ *
+ * A work only qualifies when it has at least one `section_number > 0` row: that
+ * is the same test the reader uses for `hasArticles`, so a work that was never
+ * re-sliced contributes nothing here and keeps the existing "one work URL, no
+ * chunk URLs" treatment. For a qualifying work every row is a real page — the
+ * part opening (`/book/0`), a question (`/book/chapter`) or an article
+ * (`/book/chapter/article`) — and each row's address is exactly the path the
+ * page's own canonical names. The Summa is 3,738 such rows (5 + 613 + 3,120).
+ */
+export function librarySectionRoutesForRows(
+  rows: readonly HistoricalSectionRow[],
+): SitemapRoute[] {
+  type WorkUnits = { authorSlug: string; workSlug: string; hasArticles: boolean; paths: Set<string> }
+  const works = new Map<string, WorkUnits>()
+
+  for (const row of rows) {
+    const author = String(row.author ?? '').trim()
+    const title = String(row.work_title ?? '').trim()
+    const bookNumber = ordinal(row.book_number)
+    const chapterNumber = ordinal(row.chapter_number)
+    const sectionNumber = ordinal(row.section_number)
+    if (!author || !title || bookNumber === null || chapterNumber === null || sectionNumber === null) {
+      continue
+    }
+    const authorSlug = slugify(author)
+    const workSlug = slugify(title)
+    if (!authorSlug || !workSlug) continue
+
+    const key = `${authorSlug}\u001f${workSlug}`
+    const work = works.get(key) ?? {
+      authorSlug,
+      workSlug,
+      hasArticles: false,
+      paths: new Set<string>(),
+    }
+    if (sectionNumber > 0) work.hasArticles = true
+    work.paths.add(sectionPath(authorSlug, workSlug, bookNumber, chapterNumber, sectionNumber))
+    works.set(key, work)
+  }
+
+  const routes: SitemapRoute[] = []
+  for (const work of works.values()) {
+    if (!work.hasArticles) continue
+    for (const path of [...work.paths].sort()) {
+      routes.push({ path, changeFrequency: 'yearly', priority: 0.4 })
+    }
+  }
+  return routes
+}
+
 /**
  * The corpus half of the library sitemap.
  *
@@ -215,6 +280,55 @@ export async function libraryCorpusRoutes(): Promise<SitemapRoute[]> {
   }
 
   return libraryRoutesForPairs(pairs)
+}
+
+/**
+ * The article-level half of the library sitemap.
+ *
+ * Read with the same predicates the reader applies: `import_key` is set (the
+ * pre-provenance duplicates are not pages) and `prose_length` is null or
+ * positive (a stored appendix row is not a section and would 404). The rows are
+ * paged because PostgREST caps a response at the project's max-rows setting.
+ * The table holds ~4,000 rows today; only the Summa's 3,738 become URLs, and
+ * the derivation is in `librarySectionRoutesForRows` so it is testable without
+ * a database.
+ */
+export async function librarySectionRoutes(): Promise<SitemapRoute[]> {
+  const client = corpusClient()
+  if (!client) {
+    console.warn('Sitemap: Supabase is not configured; historical section URLs were skipped.')
+    return []
+  }
+
+  const rows: HistoricalSectionRow[] = []
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await client
+      .from('historical_texts')
+      .select('author, work_title, book_number, chapter_number, section_number')
+      .not('import_key', 'is', null)
+      // The reader's READABLE_PROSE predicate, repeated here because lib/ must
+      // not import from app/. A row with prose_length = 0 is stored appendix.
+      .or('prose_length.is.null,prose_length.gt.0')
+      .order('author')
+      .order('work_title')
+      .order('book_number')
+      .order('chapter_number')
+      .order('section_number')
+      .order('id')
+      .range(from, from + PAGE_SIZE - 1)
+
+    if (error) {
+      console.warn('Sitemap: could not read historical_texts sections:', error.message)
+      return []
+    }
+    if (!data || data.length === 0) break
+
+    for (const row of data as HistoricalSectionRow[]) rows.push(row)
+
+    if (data.length < PAGE_SIZE) break
+  }
+
+  return librarySectionRoutesForRows(rows)
 }
 
 /**

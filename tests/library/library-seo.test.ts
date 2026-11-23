@@ -10,7 +10,7 @@ import {
   workCrumb,
   workJsonLd,
 } from '@/lib/seo/library'
-import { LIBRARY_ROUTES, libraryRoutesForPairs } from '@/lib/seo/sitemap-sources'
+import { LIBRARY_ROUTES, libraryRoutesForPairs, librarySectionRoutesForRows } from '@/lib/seo/sitemap-sources'
 import { siteUrl } from '@/lib/site'
 
 const trinity = {
@@ -67,6 +67,57 @@ describe('section JSON-LD', () => {
     const book = jsonLd.isPartOf as Record<string, unknown>
     expect(book['@type']).toBe('Book')
     expect(book.name).toBe('On the Trinity')
+  })
+
+  it('places an article at its own URL, inside its question, part and work', () => {
+    const jsonLd = sectionJsonLd({
+      author: 'Thomas Aquinas',
+      title: 'Summa Theologica',
+      authorSlug: 'thomas-aquinas',
+      workSlug: 'summa-theologica',
+      heading: 'Whether God exists?',
+      position: 16,
+      bookNumber: 1,
+      chapterNumber: 2,
+      sectionNumber: 3,
+    })
+    const base = '/scholar/historical-texts/thomas-aquinas/summa-theologica'
+
+    expect(jsonLd['@type']).toBe('Chapter')
+    expect(jsonLd['@id']).toBe(siteUrl(`${base}/1/2/3#article`))
+    expect(jsonLd.url).toBe(siteUrl(`${base}/1/2/3`))
+
+    const question = jsonLd.isPartOf as Record<string, unknown>
+    expect(question['@type']).toBe('Chapter')
+    expect(question.name).toBe('Question 2')
+    expect(question.url).toBe(siteUrl(`${base}/1/2`))
+    expect(question.position).toBe(2)
+
+    const part = question.isPartOf as Record<string, unknown>
+    expect(part['@type']).toBe('Chapter')
+    expect(part.name).toBe('Part 1')
+    expect(part.url).toBe(siteUrl(`${base}/1/0`))
+    expect(part.position).toBe(1)
+
+    const book = part.isPartOf as Record<string, unknown>
+    expect(book['@type']).toBe('Book')
+    expect(book.name).toBe('Summa Theologica')
+    expect(book.url).toBe(siteUrl(base))
+  })
+
+  it('keeps a question page at its two-level URL', () => {
+    const jsonLd = sectionJsonLd({
+      ...trinity,
+      heading: 'Question 2',
+      position: 2,
+      bookNumber: 1,
+      chapterNumber: 2,
+      sectionNumber: 0,
+    })
+    expect(jsonLd['@id']).toBe(
+      siteUrl('/scholar/historical-texts/augustine-of-hippo/on-the-trinity/1/2#chapter'),
+    )
+    expect((jsonLd.isPartOf as Record<string, unknown>)['@type']).toBe('Book')
   })
 })
 
@@ -131,5 +182,42 @@ describe('library sitemap routes', () => {
       '/scholar/historical-texts/john-calvin/institutes-of-the-christian-religion',
       '/scholar/historical-texts/john-calvin',
     ])
+  })
+})
+
+describe('library section sitemap routes', () => {
+  const base = '/scholar/historical-texts/thomas-aquinas/summa-theologica'
+
+  it('advertises every printed unit of a work that stores articles', () => {
+    const routes = librarySectionRoutesForRows([
+      { author: 'Thomas Aquinas', work_title: 'Summa Theologica', book_number: 1, chapter_number: 0, section_number: 0 },
+      { author: 'Thomas Aquinas', work_title: 'Summa Theologica', book_number: 1, chapter_number: 2, section_number: 0 },
+      { author: 'Thomas Aquinas', work_title: 'Summa Theologica', book_number: 1, chapter_number: 2, section_number: 3 },
+    ])
+    expect(routes.map((route) => route.path)).toEqual([
+      `${base}/1/0`,
+      `${base}/1/2`,
+      `${base}/1/2/3`,
+    ])
+    expect(routes.every((route) => route.changeFrequency === 'yearly')).toBe(true)
+  })
+
+  it('leaves a flat work out, because a chunk boundary is not a printed unit', () => {
+    const routes = librarySectionRoutesForRows([
+      { author: 'Augustine of Hippo', work_title: 'Confessions', book_number: 1, chapter_number: 0, section_number: 0 },
+      { author: 'Augustine of Hippo', work_title: 'Confessions', book_number: 2, chapter_number: 0, section_number: 0 },
+    ])
+    expect(routes).toEqual([])
+  })
+
+  it('emits one URL per distinct row and skips unusable rows', () => {
+    const routes = librarySectionRoutesForRows([
+      { author: 'Thomas Aquinas', work_title: 'Summa Theologica', book_number: 1, chapter_number: 2, section_number: 3 },
+      { author: 'Thomas Aquinas', work_title: 'Summa Theologica', book_number: 1, chapter_number: 2, section_number: 3 },
+      { author: 'Thomas Aquinas', work_title: 'Summa Theologica', book_number: 1, chapter_number: 2, section_number: 4 },
+      { author: null, work_title: 'Summa Theologica', book_number: 1, chapter_number: 2, section_number: 5 },
+      { author: 'Thomas Aquinas', work_title: 'Summa Theologica', book_number: null, chapter_number: 2, section_number: 6 },
+    ])
+    expect(routes.map((route) => route.path)).toEqual([`${base}/1/2/3`, `${base}/1/2/4`])
   })
 })

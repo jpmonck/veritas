@@ -1,5 +1,5 @@
 import { siteUrl } from '@/lib/site'
-import { authorPath, eraPath, LIBRARY_PATH, workPath } from '@/lib/library/paths'
+import { authorPath, eraPath, LIBRARY_PATH, sectionPath, workPath } from '@/lib/library/paths'
 
 /**
  * Structured data for the library.
@@ -59,25 +59,72 @@ type SectionIdentity = WorkIdentity & {
   position: number
   bookNumber: number
   chapterNumber: number
+  /**
+   * The article ordinal under its question. Absent or 0 is the question's own
+   * page, which is addressed by `(book, chapter)` exactly as before.
+   */
+  sectionNumber?: number
 }
 
+/**
+ * One stored row as structured data.
+ *
+ * A flat work's chapter is a `Chapter` of the `Book`, as it always was. A work
+ * whose source prints articles adds two real levels above the row: the article
+ * sits inside its Question, the Question inside its Part, and the Part inside
+ * the work. The `url` (and `@id`) therefore has to be the article's own address,
+ * not its question's — the bug the deep-structure pass handed over. Every node
+ * names a URL the reader actually renders: the part opening is `/book/0`, the
+ * question is `/book/chapter`, and the article is `/book/chapter/article`.
+ */
 export function sectionJsonLd(detail: SectionIdentity): Record<string, unknown> {
-  const path = `${workPath(detail.authorSlug, detail.workSlug)}/${detail.bookNumber}/${detail.chapterNumber}`
-  return {
+  const sectionNumber = detail.sectionNumber ?? 0
+  const path = sectionPath(
+    detail.authorSlug,
+    detail.workSlug,
+    detail.bookNumber,
+    detail.chapterNumber,
+    sectionNumber,
+  )
+  const workNode = {
+    '@type': 'Book',
+    name: detail.title,
+    url: siteUrl(workPath(detail.authorSlug, detail.workSlug)),
+    author: {
+      '@type': 'Person',
+      name: detail.author,
+      url: siteUrl(authorPath(detail.authorSlug)),
+    },
+  }
+  const section = {
     '@context': 'https://schema.org',
     '@type': 'Chapter',
-    '@id': siteUrl(`${path}#chapter`),
     name: detail.heading,
     position: detail.position,
     url: siteUrl(path),
     inLanguage: 'en',
+  }
+
+  if (sectionNumber <= 0) {
+    return { ...section, '@id': siteUrl(`${path}#chapter`), isPartOf: workNode }
+  }
+
+  return {
+    ...section,
+    '@id': siteUrl(`${path}#article`),
     isPartOf: {
-      '@type': 'Book',
-      name: detail.title,
-      author: {
-        '@type': 'Person',
-        name: detail.author,
-        url: siteUrl(authorPath(detail.authorSlug)),
+      '@type': 'Chapter',
+      name: `Question ${detail.chapterNumber}`,
+      url: siteUrl(
+        sectionPath(detail.authorSlug, detail.workSlug, detail.bookNumber, detail.chapterNumber, 0),
+      ),
+      position: detail.chapterNumber,
+      isPartOf: {
+        '@type': 'Chapter',
+        name: `Part ${detail.bookNumber}`,
+        url: siteUrl(sectionPath(detail.authorSlug, detail.workSlug, detail.bookNumber, 0)),
+        position: detail.bookNumber,
+        isPartOf: workNode,
       },
     },
   }
