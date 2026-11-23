@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Download, FileText } from "lucide-react"
+import { FileText } from "lucide-react"
 import Link from "next/link"
 import { pageMetadata } from "@/lib/seo"
 
@@ -158,21 +158,16 @@ export default function ScholarlyPapersPage() {
                       </details>
                     )}
 
-                    <div className="flex justify-between items-center mt-6">
-                      <div className="flex gap-2">
-                        <Link href={paper.slug ? `/scholarly-papers/${paper.slug}` : "#"}>
+                    {paper.slug && (
+                      <div className="mt-6">
+                        <Link href={`/scholarly-papers/${paper.slug}`}>
                           <Button variant="outline" size="sm" className="flex items-center gap-2">
                             <FileText className="w-4 h-4" />
                             Read Full Paper
                           </Button>
                         </Link>
-                        <Button variant="outline" size="sm" className="flex items-center gap-2">
-                          <Download className="w-4 h-4" />
-                          Download PDF
-                        </Button>
                       </div>
-                      <span className="text-sm text-muted-foreground">12 pages • Peer reviewed</span>
-                    </div>
+                    )}
                   </CardContent>
                 </Card>
               ))}

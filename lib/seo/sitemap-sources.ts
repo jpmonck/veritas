@@ -83,6 +83,8 @@ export const STATIC_ROUTES: SitemapRoute[] = [
   { path: '/community', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/search', changeFrequency: 'monthly', priority: 0.4 },
   { path: '/search/semantic', changeFrequency: 'monthly', priority: 0.3 },
+  // The index both posts link back to; it answered 404 until 2026-11-23.
+  { path: '/blog', changeFrequency: 'yearly', priority: 0.6 },
   {
     path: '/blog/why-original-languages',
     changeFrequency: 'yearly',

@@ -248,9 +248,21 @@ export default function ResearchGuidesPage() {
                         )}
                       </div>
                     )}
-                    <Link href={guide.slug ? `/research-guides/${guide.slug}` : "#"} className="w-full">
-                      <Button className="w-full mt-auto">Start Guide</Button>
-                    </Link>
+                    {guide.hasFullContent ? (
+                      <Link href={`/research-guides/${guide.slug}`} className="w-full">
+                        <Button className="w-full mt-auto">Start Guide</Button>
+                      </Link>
+                    ) : (
+                      /*
+                       * Five cards name a guide with no page behind it. Linking
+                       * them sent the reader to a 404, so the card says plainly
+                       * that the write-up does not exist yet instead of
+                       * pretending a destination.
+                       */
+                      <span className="mt-auto flex w-full items-center justify-center rounded-md border border-border bg-muted px-4 py-2 text-sm text-muted-foreground">
+                        In preparation
+                      </span>
+                    )}
                   </CardContent>
                 </Card>
               ))}
