@@ -4146,3 +4146,61 @@ describe('section extractors: Augustine, Soliloquies (NPNF1-07, 2026-11-23)', ()
     )
   })
 })
+
+/** Richard Rolle, The Fire of Love fixture (CCEL Methuen 1920, fetched 2026-11-23). */
+function fireOfLoveVolume(): string {
+  const out = ['THE FIRE OF LOVE', '', '------------------------', '']
+  const counts = [30, 12]
+  for (let book = 1; book <= 2; book++) {
+    out.push(`BOOK ${toRoman(book)}`, '', '------------------------', '')
+    for (let chapter = 1; chapter <= counts[book - 1]; chapter++) {
+      out.push(
+        `CHAPTER ${toRoman(chapter)}`,
+        '',
+        `TITLE OF BOOK ${book} CHAPTER ${chapter}.`,
+        '',
+        `Body of Book ${book}, chapter ${chapter}.`,
+        '',
+      )
+    }
+  }
+  out.push('Explicit liber de Incendio Amoris, Ricardi Hampole heremite.', '', 'THE MENDING OF LIFE', '')
+  return out.join('\n')
+}
+
+describe('section extractors: Rolle, The Fire of Love (CCEL, 2026-11-23)', () => {
+  it('stores two books with 30 and 12 printed chapters', () => {
+    const extraction = extractSections('rolle-fire-of-love', fireOfLoveVolume())
+    expect(extraction.sliceTitle).toBe('The Fire of Love')
+    expect(extraction.authorEvidence).toBe('Richard Rolle')
+    expect(extraction.sections).toHaveLength(42)
+    expect(extraction.sections.filter((s) => s.bookNumber === 1)).toHaveLength(30)
+    expect(extraction.sections.filter((s) => s.bookNumber === 2)).toHaveLength(12)
+    expect(extraction.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 1,
+      structure: 'book:1 chapter:1',
+      heading: 'CHAPTER I TITLE OF BOOK 1 CHAPTER 1.',
+    })
+    expect(extraction.sections[0].text).toContain('BOOK I')
+    expect(extraction.sections[0].text).toContain('Body of Book 1, chapter 1.')
+    expect(extraction.sections[0].text).not.toContain('TITLE OF BOOK')
+    expect(extraction.sections[41]).toMatchObject({ bookNumber: 2, chapterNumber: 12, heading: 'CHAPTER XII TITLE OF BOOK 2 CHAPTER 12.' })
+    expect(extraction.sections[41].text).not.toContain('Explicit')
+  })
+
+  it('fails closed on a missing Book, chapter, sequence or colophon', () => {
+    expect(() => extractSections('rolle-fire-of-love', fireOfLoveVolume().replace('BOOK I\n', ''))).toThrow(
+      /expected 2 Book headings, found 1/,
+    )
+    expect(() =>
+      extractSections('rolle-fire-of-love', fireOfLoveVolume().replace('CHAPTER XII\n\nTITLE OF BOOK 2 CHAPTER 12.\n\nBody of Book 2, chapter 12.\n', '')),
+    ).toThrow(/chapter counts are|not consecutive/)
+    expect(() =>
+      extractSections('rolle-fire-of-love', fireOfLoveVolume().replace('CHAPTER II\n\nTITLE OF BOOK 1 CHAPTER 2.', 'CHAPTER III\n\nTITLE OF BOOK 1 CHAPTER 2.')),
+    ).toThrow(/not consecutive/)
+    expect(() =>
+      extractSections('rolle-fire-of-love', fireOfLoveVolume().replace('Explicit liber de Incendio Amoris, Ricardi Hampole heremite.', 'Explicit.')),
+    ).toThrow(/colophon/)
+  })
+})

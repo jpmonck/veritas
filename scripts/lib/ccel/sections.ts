@@ -5719,6 +5719,129 @@ const augustineSoliloquies: SectionExtractor = {
   },
 }
 
+/* --------------- Rolle, The Fire of Love */
+
+/**
+ * Richard Rolle's *The Fire of Love* (*Incendium Amoris*) in Richard Misyn's
+ * 1435 English translation, in the 1920 Methuen edition CCEL publishes.
+ *
+ * The work prints two books, `BOOK I` and `BOOK II`, and chapters as
+ * `CHAPTER I` … restarting in each book. The measured runs are 30 and 12.
+ * Each chapter heading is followed by an all-caps title paragraph, which is
+ * kept in the row's heading; the body begins after that title. The slice ends
+ * at the half-title of the companion work, `THE MENDING OF LIFE`.
+ */
+const rolleFireOfLove: SectionExtractor = {
+  sliceTitle: 'The Fire of Love',
+  authorEvidence: 'Richard Rolle',
+  extract(text) {
+    const lines = toLines(text)
+
+    const titleLine = firstIndex(lines, /^THE FIRE OF LOVE$/, 0)
+    if (titleLine < 0) fail('rolle-fire-of-love', 'the "THE FIRE OF LOVE" title line was not found')
+
+    const bookPattern = /^BOOK (I|II)$/
+    let end = -1
+    for (let i = titleLine + 1; i < lines.length; i++) {
+      if (lines[i].text.startsWith('Explicit liber de Incendio Amoris')) {
+        end = i
+        break
+      }
+    }
+    if (end < 0) fail('rolle-fire-of-love', 'the work\'s own "Explicit liber de Incendio Amoris" colophon was not found')
+
+    const bookLines: number[] = []
+    for (let i = titleLine + 1; i < end; i++) {
+      if (bookPattern.test(lines[i].text)) bookLines.push(i)
+    }
+    if (bookLines.length !== 2) {
+      fail('rolle-fire-of-love', `expected 2 Book headings, found ${bookLines.length}`, { found: bookLines.length })
+    }
+
+    const chapterPattern = /^CHAPTER ([IVXLC]+)$/
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = bookLines[0] + 1; i < end; i++) {
+      const match = chapterPattern.exec(lines[i].text)
+      if (!match) continue
+      let chapter: number
+      try {
+        chapter = romanToInt(match[1])
+      } catch {
+        fail('rolle-fire-of-love', `chapter heading is not a roman numeral: ${lines[i].text}`, { line: i })
+      }
+      chapters.push({ line: i, chapter })
+    }
+
+    const expectedCounts = [30, 12]
+    const bookOfLine = (line: number): number => (line < bookLines[1] ? 1 : 2)
+    const counts = [0, 0]
+    for (const entry of chapters) counts[bookOfLine(entry.line) - 1] += 1
+    if (counts.join(',') !== expectedCounts.join(',')) {
+      fail('rolle-fire-of-love', `chapter counts are ${counts.join('/')}, expected ${expectedCounts.join('/')}`, { counts })
+    }
+    for (let c = 0; c < chapters.length; c++) {
+      const bookNumber = bookOfLine(chapters[c].line)
+      const expected = c === 0 || bookOfLine(chapters[c - 1].line) !== bookNumber ? 1 : chapters[c - 1].chapter + 1
+      if (chapters[c].chapter !== expected) {
+        fail('rolle-fire-of-love', `chapter headings are not consecutive: expected ${expected}, found ${chapters[c].chapter}`, {
+          expected,
+          found: chapters[c].chapter,
+        })
+      }
+    }
+
+    const sections: ExtractedSection[] = []
+    let cursor = bookLines[0]
+    for (let c = 0; c < chapters.length; c++) {
+      const entry = chapters[c]
+      const bookNumber = bookOfLine(entry.line)
+      const bookEnd = bookNumber === 1 ? bookLines[1] : end
+      const nextChapterLine = c + 1 < chapters.length ? chapters[c + 1].line : end
+      const boundary = Math.min(nextChapterLine, bookEnd)
+      const firstOfBook = c === 0 || bookOfLine(chapters[c - 1].line) !== bookNumber
+      const claimFrom = firstOfBook ? bookLines[bookNumber - 1] : entry.line
+      if (claimFrom !== cursor) {
+        fail('rolle-fire-of-love', `Book ${bookNumber}, chapter ${entry.chapter} starts at line ${claimFrom}, expected ${cursor}`, {
+          fromLine: claimFrom,
+          cursor,
+        })
+      }
+
+      const titleAt = nextContentLine(lines, entry.line + 1)
+      const titleBlock = titleAt < boundary ? headingBlock(lines, titleAt) : null
+      const hasTitle = titleBlock !== null && /^[A-Z][A-Z0-9 ,;.'’\-—]+\.$/.test(titleBlock.heading)
+      const heading = hasTitle ? `${lines[entry.line].text} ${titleBlock!.heading}` : lines[entry.line].text
+      const bodyStart = hasTitle ? titleBlock!.after : entry.line + 1
+      const prefix = claimFrom < entry.line ? cleanRange(text, lines, claimFrom, entry.line) : ''
+      const body = [prefix, cleanRange(text, lines, bodyStart, boundary)].filter((piece) => piece.length > 0).join('\n\n')
+      if (body.length === 0) {
+        fail('rolle-fire-of-love', `Book ${bookNumber}, chapter ${entry.chapter} has no body text`, { heading })
+      }
+      const span = contentSpan(lines, claimFrom, boundary)
+      sections.push({
+        bookNumber,
+        chapterNumber: entry.chapter,
+        sectionNumber: 0,
+        structure: `book:${bookNumber} chapter:${entry.chapter}`,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      cursor = boundary
+    }
+
+    if (cursor !== end) {
+      fail('rolle-fire-of-love', `the last row ends at line ${cursor}, expected the Explicit colophon at ${end}`, {
+        cursor,
+        end,
+      })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -5737,6 +5860,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'edwards-freedom': edwardsFreedomOfWill,
   'tertullian-apology': tertullianApology,
   'augustine-soliloquies': augustineSoliloquies,
+  'rolle-fire-of-love': rolleFireOfLove,
   'anf05-cyprian-epistles': cyprianEpistles,
   'anf05-cyprian-treatises': cyprianTreatises,
   'anselm-monologium': monologium,

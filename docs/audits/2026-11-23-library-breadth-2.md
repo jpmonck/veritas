@@ -685,3 +685,63 @@ fourth/fifth-century death date basis.
 and `Book 2`, instead of the generic non-sectioned `Part N` or a fabricated
 chapter. The work's catalogue entry marks it as a translation, so the reader
 prints the Starbuck credit the volume supplies.
+
+---
+
+## 10. Richard Rolle, *The Fire of Love* — shipped
+
+| Item | Measured value |
+| --- | --- |
+| Work | *Incendium Amoris*, in Richard Misyn's 1435 English translation |
+| Edition | CCEL `rolle/fire` (`https://www.ccel.org/ccel/rolle/fire/cache/fire.txt`), 494,959 bytes; the title page prints `METHUEN & CO. LTD.`, `Second Edition … 1920`, and `Translated by Richard Misyn` |
+| Translator | **Richard Misyn** (the edition's own title-page statement) |
+| Rows | **42** |
+| Books | **2** — printed `BOOK I` and `BOOK II` |
+| Chapters | 30 / 12, each book restarting at `CHAPTER I` |
+| Characters reconciled | 217,054 non-whitespace, non-underscore from `BOOK I` to the Explicit; **diff 0** |
+
+### Structure evidence
+
+The volume prints its own half-title `THE FIRE OF LOVE`, an Introduction by
+Evelyn Underhill, then `BOOK I` / `BOOK II`, each followed by a rule and
+chapters as `CHAPTER <roman>` with an all-caps title paragraph beneath. The
+extractor gates on exactly two Book headings, on the chapter runs 30/12, and
+on each run being consecutive from I. It keeps the all-caps title in the
+stored heading (for example `CHAPTER I OF MAN'S TURNING TO GOD; AND WHAT HELPS
+AND WHAT LETS HIS TURNING.`) and starts the body after it.
+
+The work closes with its own Latin Explicit colophon
+(`Explicit liber de Incendio Amoris …`). The extractor ends the slice at that
+line, because the lines after it in the plain text are malformed HTML close
+tags (`&lt;/div3&gt;` …) from the volume's conversion, not work text. Excluding
+the colophon and those artefacts keeps the stored prose clean; the 42
+chapters themselves are complete and character-accounted.
+
+### Tiling and character reconciliation
+
+| Component | Characters |
+| --- | ---: |
+| Stored row bodies | 216,587 |
+| Heading lines (chapter ordinals plus their all-caps titles) | 467 |
+| Rule lines (`___`) | 3,234 |
+| **Non-whitespace, non-underscore total** | **217,054** |
+
+### SQL verification
+
+```sql
+select book_number, count(*) rows, min(chapter_number) lo,
+       max(chapter_number) hi, sum(length(full_text)) chars,
+       count(*) filter (where length(btrim(coalesce(full_text,''))) = 0) empty
+from historical_texts
+where author = 'Richard Rolle' and work_title = 'The Fire of Love'
+group by book_number order by book_number;
+```
+
+| Book | rows | chapters | chars in DB (with whitespace) | empty |
+| ---: | ---: | --- | ---: | ---: |
+| 1 | 30 | 1–30 | 171,240 | 0 |
+| 2 | 12 | 1–12 | 95,303 | 0 |
+
+Dry run: `would upsert 42 row(s)`; the import wrote 42 and pruned nothing.
+`source_edition` is the CCEL Methuen download; the work is public domain and
+the reader prints the Misyn translator credit the title page states.

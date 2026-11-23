@@ -904,6 +904,35 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  // ------------------------------------------------------------ Richard Rolle
+  {
+    author: 'Richard Rolle',
+    authorDates: '1290-1349 AD',
+    century: 14,
+    era: 'medieval',
+    title: 'The Fire of Love',
+    abbreviation: 'Incend.',
+    minExpectedChars: 150_000,
+    sources: [
+      // CCEL's 1920 Methuen edition, Richard Misyn's 1435 English translation
+      // (modernised). The whole download contains The Fire of Love and its
+      // companion The Mending of Life, so it is not a single-work source.
+      ccelText(
+        'rolle/fire',
+        'https://www.ccel.org/ccel/rolle/fire/cache/fire.txt',
+        'Whole volume (494,959 bytes) also containing The Mending of Life; needs a section extractor',
+      ),
+      // Sliced from `BOOK I` to the work's own Explicit colophon. Fetched
+      // 2026-11-23: 30 chapters in Book I and 12 in Book II, both consecutive.
+      ccelSectionedText(
+        'rolle/fire',
+        'https://www.ccel.org/ccel/rolle/fire/cache/fire.txt',
+        'rolle-fire-of-love',
+        'Richard Misyn',
+      ),
+    ],
+  },
+
   // ------------------------------------------------------- Thomas à Kempis
   {
     author: 'Thomas à Kempis',

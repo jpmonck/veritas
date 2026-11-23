@@ -364,6 +364,11 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
       creators: 'Owen, John (1616-1683)',
     },
     {
+      workTitle: 'The Fire of Love',
+      title: 'THE FIRE OF LOVE',
+      creators: 'Rolle, Richard (1290-1349)',
+    },
+    {
       workTitle: 'Soliloquies',
       title: 'Soliloquies',
       creators: 'Augustine, Saint, Bishop of Hippo',

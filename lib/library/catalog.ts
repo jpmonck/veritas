@@ -297,6 +297,12 @@ export const CATALOG: readonly CatalogEntry[] = [
       'Eighteen more sermons from the same series, on worship, obedience and the hope of heaven.',
   },
   {
+    author: 'Richard Rolle',
+    title: 'The Fire of Love',
+    blurb:
+      'The fourteenth-century hermit’s ardent account of the love of God, in Richard Misyn’s 1435 English translation.',
+  },
+  {
     author: 'Augustine of Hippo',
     title: 'Soliloquies',
     blurb:
