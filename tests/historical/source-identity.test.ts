@@ -401,6 +401,7 @@ const KNOWN_WORK_INFO_PAGES = [
  * whole-VOLUME downloads enabled on 2026-11-22 through a named section
  * extractor (`sections`), not as standalone works. */
 const VERIFIED_CCEL_TEXT_PAGES = [
+  'https://www.ccel.org/ccel/a/augustine/confessions/cache/confessions.txt',
   'https://www.ccel.org/ccel/a/augustine/doctrine/cache/doctrine.txt',
   'https://www.ccel.org/ccel/a/augustine/enchiridion/cache/enchiridion.txt',
   'https://www.ccel.org/ccel/a/aquinas/summa/cache/summa.txt',
@@ -477,10 +478,18 @@ describe('catalog: no enabled CCEL source is a work-info landing page', () => {
     }
 
     const confessions = CCEL_CATALOG.find((entry) => entry.title === 'Confessions')
-    const ccelSources = (confessions?.sources ?? []).filter((source) => source.kind === 'ccel')
+    const ccelSources = (confessions?.sources ?? []).filter(
+      (source) => source.kind === 'ccel' && !source.sections,
+    )
     expect(ccelSources.length).toBeGreaterThan(0)
     for (const source of ccelSources) {
       expect(source.disabledReason).toMatch(/combined/i)
     }
+    // The same URL is enabled through the Confessions-only section extractor.
+    const sectioned = (confessions?.sources ?? []).filter(
+      (source) => source.kind === 'ccel' && source.sections,
+    )
+    expect(sectioned.length).toBe(1)
+    expect(sectioned[0].disabledReason).toBeUndefined()
   })
 })

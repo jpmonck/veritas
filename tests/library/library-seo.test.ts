@@ -204,10 +204,23 @@ describe('library section sitemap routes', () => {
 
   it('leaves a flat work out, because a chunk boundary is not a printed unit', () => {
     const routes = librarySectionRoutesForRows([
-      { author: 'Augustine of Hippo', work_title: 'Confessions', book_number: 1, chapter_number: 0, section_number: 0 },
-      { author: 'Augustine of Hippo', work_title: 'Confessions', book_number: 2, chapter_number: 0, section_number: 0 },
+      { author: 'Augustine of Hippo', work_title: 'On the Incarnation', book_number: 1, chapter_number: 0, section_number: 0 },
+      { author: 'Augustine of Hippo', work_title: 'On the Incarnation', book_number: 2, chapter_number: 0, section_number: 0 },
     ])
     expect(routes).toEqual([])
+  })
+
+  it('advertises a two-level work\u2019s book openings and printed chapters', () => {
+    const routes = librarySectionRoutesForRows([
+      { author: 'Augustine of Hippo', work_title: 'Confessions', book_number: 1, chapter_number: 0, section_number: 0 },
+      { author: 'Augustine of Hippo', work_title: 'Confessions', book_number: 1, chapter_number: 1, section_number: 0 },
+      { author: 'Augustine of Hippo', work_title: 'Confessions', book_number: 13, chapter_number: 38, section_number: 0 },
+    ])
+    expect(routes.map((route) => route.path)).toEqual([
+      '/scholar/historical-texts/augustine-of-hippo/confessions/1/0',
+      '/scholar/historical-texts/augustine-of-hippo/confessions/1/1',
+      '/scholar/historical-texts/augustine-of-hippo/confessions/13/38',
+    ])
   })
 
   it('emits one URL per distinct row and skips unusable rows', () => {

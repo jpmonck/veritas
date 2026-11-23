@@ -140,8 +140,9 @@ describe('catalog URL validation (2026-10-26)', () => {
   it('keeps the Gutenberg URLs that were confirmed to be the titled works', () => {
     const enabled = new Set(enabledUrls())
     for (const url of [
-      'https://www.gutenberg.org/files/3296/3296-0.txt', // Confessions, Augustine
-      'https://www.gutenberg.org/files/45304/45304-0.txt', // City of God, Augustine
+      // Gutenberg #3296 (Confessions, Pusey) is verified but disabled: the
+      // chaptered Outler slice supersedes it, and a work imports one source.
+      'https://gutenberg.pglaf.org/4/5/3/0/45304/45304-0.txt', // City of God, Augustine (sectioned Dods Vol. I; the gutenberg.org mirror was blocked)
       'https://www.gutenberg.org/files/1549/1549-0.txt', // Galatians, Luther
       'https://www.gutenberg.org/files/131/131-0.txt', // Pilgrim's Progress, Bunyan
       'https://www.gutenberg.org/files/45001/45001-0.txt', // Institutes, Calvin

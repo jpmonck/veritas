@@ -64,6 +64,9 @@ type SectionIdentity = WorkIdentity & {
    * page, which is addressed by `(book, chapter)` exactly as before.
    */
   sectionNumber?: number
+  /** The enclosing level's own name ("Question 2", "Book III — Argument"). */
+  bookLabel?: string
+  chapterLabel?: string
 }
 
 /**
@@ -109,19 +112,24 @@ export function sectionJsonLd(detail: SectionIdentity): Record<string, unknown> 
     return { ...section, '@id': siteUrl(`${path}#chapter`), isPartOf: workNode }
   }
 
+  // The names come from the work's own labels when the caller supplies them, so
+  // a work whose sections are Homilies or Articles is not called a Question.
+  const chapterLabel = detail.chapterLabel ?? `Question ${detail.chapterNumber}`
+  const bookLabel = detail.bookLabel ?? `Part ${detail.bookNumber}`
+
   return {
     ...section,
     '@id': siteUrl(`${path}#article`),
     isPartOf: {
       '@type': 'Chapter',
-      name: `Question ${detail.chapterNumber}`,
+      name: chapterLabel,
       url: siteUrl(
         sectionPath(detail.authorSlug, detail.workSlug, detail.bookNumber, detail.chapterNumber, 0),
       ),
       position: detail.chapterNumber,
       isPartOf: {
         '@type': 'Chapter',
-        name: `Part ${detail.bookNumber}`,
+        name: bookLabel,
         url: siteUrl(sectionPath(detail.authorSlug, detail.workSlug, detail.bookNumber, 0)),
         position: detail.bookNumber,
         isPartOf: workNode,

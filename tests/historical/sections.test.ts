@@ -1656,7 +1656,7 @@ describe('section extractors: Confessions (Outler, 2026-11-23)', () => {
       extractSections('augustine-confessions', volume.replace('BOOK TWO\n', 'THE ENCHIRIDION\n\nBOOK TWO\n')),
     ).toThrow(/Enchiridion heading/)
     expect(() =>
-      extractSections('augustine-confessions', volume.replace('CHAPTER II\n', 'CHAPTER III\n', 1)),
+      extractSections('augustine-confessions', volume.replace('CHAPTER II\n', 'CHAPTER III\n')),
     ).toThrow(/not in the printed sequence/)
   })
 })

@@ -186,20 +186,24 @@ function ordinal(value: number | null): number | null {
 }
 
 /**
- * The printed units of every work whose source stores articles.
+ * The printed units of every work whose source was sliced into chapters.
  *
- * A work only qualifies when it has at least one `section_number > 0` row: that
- * is the same test the reader uses for `hasArticles`, so a work that was never
- * re-sliced contributes nothing here and keeps the existing "one work URL, no
- * chunk URLs" treatment. For a qualifying work every row is a real page — the
- * part opening (`/book/0`), a question (`/book/chapter`) or an article
- * (`/book/chapter/article`) — and each row's address is exactly the path the
- * page's own canonical names. The Summa is 3,738 such rows (5 + 613 + 3,120).
+ * A work qualifies when it has at least one row with a real `chapter_number` or
+ * `section_number`: a flat import leaves every chapter at 0 (its `book_number`
+ * is a chunk ordinal, not a printed book), so it contributes nothing here and
+ * keeps the "one work URL, no chunk URLs" treatment. For a qualifying work
+ * every row is a real page — a book opening (`/book/0`), a chapter
+ * (`/book/chapter`) or an article (`/book/chapter/article`) — and each row's
+ * address is exactly the path the page's own canonical names.
+ *
+ * The two-level works (City of God, Confessions, On Christian Doctrine, the
+ * Trinity, the homilies, Newman, …) contribute their book/chapter pages; the
+ * Summa contributes 3,738 rows (5 + 613 + 3,120).
  */
 export function librarySectionRoutesForRows(
   rows: readonly HistoricalSectionRow[],
 ): SitemapRoute[] {
-  type WorkUnits = { authorSlug: string; workSlug: string; hasArticles: boolean; paths: Set<string> }
+  type WorkUnits = { authorSlug: string; workSlug: string; hasUnits: boolean; paths: Set<string> }
   const works = new Map<string, WorkUnits>()
 
   for (const row of rows) {
@@ -219,17 +223,17 @@ export function librarySectionRoutesForRows(
     const work = works.get(key) ?? {
       authorSlug,
       workSlug,
-      hasArticles: false,
+      hasUnits: false,
       paths: new Set<string>(),
     }
-    if (sectionNumber > 0) work.hasArticles = true
+    if (chapterNumber > 0 || sectionNumber > 0) work.hasUnits = true
     work.paths.add(sectionPath(authorSlug, workSlug, bookNumber, chapterNumber, sectionNumber))
     works.set(key, work)
   }
 
   const routes: SitemapRoute[] = []
   for (const work of works.values()) {
-    if (!work.hasArticles) continue
+    if (!work.hasUnits) continue
     for (const path of [...work.paths].sort()) {
       routes.push({ path, changeFrequency: 'yearly', priority: 0.4 })
     }

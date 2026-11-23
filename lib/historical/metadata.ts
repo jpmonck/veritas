@@ -348,6 +348,24 @@ export function sectionStructuredData(
   input: SectionIdentity,
   title: string = sectionTitle(input),
 ): Record<string, unknown> {
+  const bookLabel = input.hasArticles
+    ? `Part ${input.bookNumber}`
+    : sectionLabel(
+        input.work.title,
+        input.bookNumber,
+        0,
+        input.isSectioned,
+        false,
+      ).replace(/ — (?:Introduction|Argument|opening)$/, '')
+  const chapterLabel = input.hasArticles
+    ? `Question ${input.chapterNumber}`
+    : sectionLabel(
+        input.work.title,
+        input.bookNumber,
+        input.chapterNumber,
+        input.isSectioned,
+        false,
+      )
   const section = sectionJsonLd({
     author: input.work.author,
     title: input.work.title,
@@ -358,6 +376,8 @@ export function sectionStructuredData(
     bookNumber: input.bookNumber,
     chapterNumber: input.chapterNumber,
     sectionNumber: input.sectionNumber,
+    bookLabel,
+    chapterLabel,
   })
 
   return {
