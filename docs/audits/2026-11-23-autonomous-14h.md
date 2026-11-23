@@ -806,7 +806,7 @@ therefore cannot lift these five; lifting them would need a verifier-semantic
 change (not permitted) or the editorial `stripped` record the verifier expects,
 which these rows do not carry.
 
-The John 1:35 edit was reverted verbatim, so the database and the
-`6211a10f…` digest are unchanged. The five rows stay red with this measurement;
-their empty citations are recorded here rather than half-cleaned in a pass that
+The John 1:35 edit was reverted verbatim, so the prose and the `6211a10f…`
+digest are unchanged. The five rows stay red with this measurement; their
+empty citations are recorded here rather than half-cleaned in a pass that
 cannot change their grade.
