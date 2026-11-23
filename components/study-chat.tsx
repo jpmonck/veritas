@@ -320,8 +320,16 @@ export function StudyChat() {
                 )}
               </article>
             ))}
-            {sending && <p className="text-sm text-muted-foreground">Reading the passage and the lexicon…</p>}
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {sending && (
+              <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+                Reading the passage and the lexicon…
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
           </div>
 
           <form
@@ -340,6 +348,7 @@ export function StudyChat() {
                   send()
                 }
               }}
+              aria-label="Ask about a passage, a word, or a conversation you need to prepare"
               placeholder="Ask about a passage, a word, or a conversation you need to prepare."
               className="min-h-[80px]"
             />

@@ -97,6 +97,8 @@ function SourceTokenView({
   token,
   anchorId,
   tabIndex,
+  expanded,
+  controlsId,
   onSelect,
   onDismiss,
   onHoverStart,
@@ -107,6 +109,10 @@ function SourceTokenView({
   token: SourceToken
   anchorId: string
   tabIndex: number
+  /** This token opened the meaning card that is currently open. */
+  expanded: boolean
+  /** The card it controls, while that card is mounted. */
+  controlsId: string | undefined
   onSelect: () => void
   onDismiss: () => void
   onHoverStart: () => void
@@ -137,6 +143,8 @@ function SourceTokenView({
       data-reader-token
       data-word-meaning-anchor={anchorId}
       tabIndex={tabIndex}
+      aria-expanded={expanded}
+      aria-controls={controlsId}
       dir={script.dir}
       lang={script.lang}
       onPointerEnter={(event) => {
@@ -195,12 +203,18 @@ function SourceTokenView({
  */
 export const SourceLanguageLine = memo(function SourceLanguageLine({
   unit,
+  selectedAnchorId = null,
+  popoverId,
   onSelectToken,
   onDismiss,
   onHoverStart,
   onHoverEnd,
 }: {
   unit?: VerseUnit
+  /** The anchor of the token whose meaning card is open, if any. */
+  selectedAnchorId?: string | null
+  /** The id of that card, so the trigger can name what it controls. */
+  popoverId?: string
   onSelectToken: (token: SourceToken, reference: string) => void
   onDismiss: () => void
   onHoverStart: () => void
@@ -274,12 +288,17 @@ export const SourceLanguageLine = memo(function SourceLanguageLine({
         { reference: unit.reference },
       )}
     >
-      {tokens.map((token, index) => (
+      {tokens.map((token, index) => {
+        const tokenAnchorId = wordMeaningAnchorId(unit.reference, token.index)
+        const expanded = selectedAnchorId === tokenAnchorId
+        return (
         <SourceTokenView
           key={`${token.index}-${token.form}`}
           token={token}
-          anchorId={wordMeaningAnchorId(unit.reference, token.index)}
+          anchorId={tokenAnchorId}
           tabIndex={index === rovingIndex ? 0 : -1}
+          expanded={expanded}
+          controlsId={expanded ? popoverId : undefined}
           onSelect={() => {
             setActiveIndex(index)
             onSelectToken(token, unit.reference)
@@ -292,7 +311,8 @@ export const SourceLanguageLine = memo(function SourceLanguageLine({
             buttonRefs.current[index] = node
           }}
         />
-      ))}
+        )
+      })}
     </div>
   )
 })

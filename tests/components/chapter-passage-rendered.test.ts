@@ -29,6 +29,7 @@ vi.mock('@/components/source-language-line', () => ({
 }))
 
 vi.mock('@/components/word-meaning-popover', () => ({
+  WORD_MEANING_POPOVER_ID: 'word-meaning-card',
   WordMeaningPopover: () => createElement('span', { 'data-mock': 'word-meaning' }),
 }))
 

@@ -2,8 +2,27 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { SemanticBibleMap3D } from './semantic-bible-map-3d'
+import dynamic from 'next/dynamic'
 import { SemanticBibleMap2D } from './semantic-bible-map-2d'
+
+/*
+ * Three.js is 645 KB uncompressed. The 3D view is one tab of this panel, and
+ * the panel itself sits behind the Search page's Semantic Map tab, so a static
+ * import put the whole renderer in /search's initial bundle whether or not any
+ * map was ever opened. The async chunk is fetched only when this tab renders.
+ */
+const SemanticBibleMap3D = dynamic(
+  () => import('./semantic-bible-map-3d').then((module) => module.SemanticBibleMap3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[420px] items-center justify-center" role="status">
+        <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+        <span className="sr-only">Loading the three-dimensional map…</span>
+      </div>
+    ),
+  },
+)
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'

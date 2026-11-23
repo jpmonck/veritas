@@ -30,9 +30,11 @@ import {
   type VerseVerificationState,
 } from '@/components/chapter-verification'
 import {
+  WORD_MEANING_POPOVER_ID,
   WordMeaningPopover,
   type WordMeaningSelection,
 } from '@/components/word-meaning-popover'
+import { wordMeaningAnchorId } from '@/lib/bible/word-meaning-position'
 import type { ChapterKeyWord } from '@/lib/bible/chapter-words'
 import type { AivDuplicate } from '@/lib/bible/passage-aiv'
 import type { PassageVerse } from '@/lib/bible/passage-verses'
@@ -121,7 +123,18 @@ export function ChapterPassageView({
   useEffect(() => {
     if (!wordMeaning) return
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setWordMeaning(null)
+      if (event.key !== 'Escape') return
+      // If focus had moved into the card (its lexicon link or study star),
+      // unmounting it would drop focus to the document. Put the reader back on
+      // the word that opened it instead.
+      const active = document.activeElement
+      if (active instanceof Element && active.closest('[data-word-meaning-popover]')) {
+        const anchor = document.querySelector<HTMLElement>(
+          `[data-word-meaning-anchor="${wordMeaningAnchorId(wordMeaning.reference, wordMeaning.token.index)}"]`,
+        )
+        anchor?.focus()
+      }
+      setWordMeaning(null)
     }
     window.addEventListener('keydown', handleEscape)
     return () => window.removeEventListener('keydown', handleEscape)
@@ -229,6 +242,12 @@ export function ChapterPassageView({
                   ) : null}
                   <SourceLanguageLine
                     unit={unit}
+                    selectedAnchorId={
+                      wordMeaning
+                        ? wordMeaningAnchorId(wordMeaning.reference, wordMeaning.token.index)
+                        : null
+                    }
+                    popoverId={WORD_MEANING_POPOVER_ID}
                     onSelectToken={(token, reference) => {
                       cancelDismiss()
                       setWordMeaning({ token, reference })

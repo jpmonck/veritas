@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '@/contexts/auth-context'
 import { Button } from '@/components/ui/button'
@@ -38,6 +38,64 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
   const turnstileConfigured = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
   const { signIn, signUp, signInWithPassword } = useAuth()
   const { t } = useOptionalI18n()
+
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const restoreFocusRef = useRef<HTMLElement | null>(null)
+  const titleId = useId()
+
+  /*
+   * A portal at document.body is visually modal but is not modal to assistive
+   * technology until it says so. This gives it dialog semantics, moves focus
+   * inside on open, keeps Tab inside, closes on Escape and puts focus back on
+   * the control that opened it. It previously did none of those things.
+   */
+  useEffect(() => {
+    if (!isOpen) return
+    restoreFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    const focusables = () => {
+      const dialog = dialogRef.current
+      if (!dialog) return []
+      return Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => element.getAttribute('aria-hidden') !== 'true')
+    }
+
+    const timer = window.setTimeout(() => {
+      const preferred = dialogRef.current?.querySelector<HTMLElement>('[data-autofocus]')
+      ;(preferred ?? focusables()[0])?.focus()
+    }, 0)
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const nodes = focusables()
+      if (nodes.length === 0) return
+      const first = nodes[0]
+      const last = nodes[nodes.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('keydown', onKeyDown)
+      restoreFocusRef.current?.focus()
+    }
+  }, [isOpen, onClose])
 
   if (!isOpen) return null
 
@@ -91,7 +149,13 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
 
   // Render modal in a portal at document.body level to escape nav bar container
   const modalContent = (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4 overflow-y-auto">
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4 overflow-y-auto"
+    >
       <div className="flex items-center justify-center min-h-full w-full py-8">
         <Card className="w-full max-w-md relative mx-auto">
           <Button
@@ -105,7 +169,7 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
           </Button>
 
           <CardHeader>
-            <CardTitle className="font-serif text-2xl text-accent">
+            <CardTitle id={titleId} className="font-serif text-2xl text-accent">
               {requestAccepted ? (
                 t('auth.request.sentTitle', 'Request received')
               ) : mode === 'signup' ? (
@@ -164,8 +228,14 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                   <>
                     <form onSubmit={handleMagicLink} className="space-y-3">
                       <div>
+                        <label htmlFor="auth-magic-email" className="sr-only">
+                          {t('auth.emailLabel', 'Email address')}
+                        </label>
                         <Input
+                          id="auth-magic-email"
                           type="email"
+                          autoComplete="email"
+                          data-autofocus
                           placeholder="your.email@example.com"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
@@ -203,8 +273,14 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                     {/* Email/Password Form */}
                     <form onSubmit={handleEmailPassword} className="space-y-3">
                       <div>
+                        <label htmlFor="auth-email" className="sr-only">
+                          {t('auth.emailLabel', 'Email address')}
+                        </label>
                         <Input
+                          id="auth-email"
                           type="email"
+                          autoComplete="email"
+                          data-autofocus
                           placeholder="your.email@example.com"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
@@ -214,8 +290,13 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                       </div>
 
                       <div>
+                        <label htmlFor="auth-password" className="sr-only">
+                          {t('auth.passwordLabel', 'Password')}
+                        </label>
                         <Input
+                          id="auth-password"
                           type="password"
+                          autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                           placeholder={
                             mode === 'signup'
                               ? t('auth.modal.passwordPlaceholder.signup', 'Create a password')
@@ -327,7 +408,11 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
             )}
 
             {error && (
-              <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive">
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive"
+              >
                 {error}
               </div>
             )}

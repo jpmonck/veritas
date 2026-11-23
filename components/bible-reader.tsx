@@ -17,7 +17,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Switch } from '@/components/ui/switch'
 import { ChapterLexicon, scriptFor } from './chapter-lexicon'
-import { WordMeaningPopover, type WordMeaningSelection } from './word-meaning-popover'
+import {
+  WORD_MEANING_POPOVER_ID,
+  WordMeaningPopover,
+  type WordMeaningSelection,
+} from './word-meaning-popover'
+import { wordMeaningAnchorId } from '@/lib/bible/word-meaning-position'
 import { LatinVerseLive } from './latin-hover-live'
 import { SourceLanguageLine } from './source-language-line'
 import type { LatinHover } from '@/lib/latin/lemmas'
@@ -1838,6 +1843,15 @@ export function BibleReader({
                           {interlinearEnabled && (
                             <SourceLanguageLine
                               unit={sourceUnits[verseData.verse]}
+                              selectedAnchorId={
+                                wordMeaning
+                                  ? wordMeaningAnchorId(
+                                      wordMeaning.reference,
+                                      wordMeaning.token.index,
+                                    )
+                                  : null
+                              }
+                              popoverId={WORD_MEANING_POPOVER_ID}
                               onSelectToken={selectSourceToken}
                               onDismiss={dismissWordMeaning}
                               onHoverStart={cancelHoverDismiss}

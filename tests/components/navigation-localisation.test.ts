@@ -206,6 +206,8 @@ describe('navbar items: identity is separate from the display label', () => {
   })
 
   it('still localises the menu button label', () => {
-    expect(source).toContain('aria-label={t("nav.openMenu", "Open menu")}')
+    // The label reflects the button's action, so both states are localised.
+    expect(source).toContain('t("nav.openMenu", "Open menu")')
+    expect(source).toContain('t("nav.closeMenu", "Close menu")')
   })
 })

@@ -341,6 +341,31 @@
   .reading-progress {
     display: none;
   }
+
+  /*
+   * The entrance animations (`.animate-fade-in` and friends) and every
+   * Tailwind utility (`animate-spin`, `animate-pulse`, tw-animate's
+   * `animate-in`) were unaffected by the setting: they moved regardless. The
+   * reduced-motion reader now gets the final state immediately. Durations are
+   * collapsed rather than removed so an animation with `fill-mode: forwards`
+   * still lands on its end frame.
+   */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-fade-in,
+  .animate-slide-up,
+  .animate-scale-in {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* A reader of patristics may well print a chapter. Hide chrome, drop the

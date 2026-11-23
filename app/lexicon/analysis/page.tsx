@@ -1,14 +1,13 @@
 import type { Metadata } from 'next'
 import { LexiconCorpusAnalysis } from '@/components/lexicon-corpus-analysis'
 import { LexiconUntranslatedNote } from '@/components/lexicon-untranslated-note'
+import { DEFAULT_CLUSTER_PARAMETERS, isCorpusLanguage } from '@/lib/services/lexicon-reference'
 import {
-  DEFAULT_CLUSTER_PARAMETERS,
-  getLexiconAramaicSummary,
-  getLexiconBoundary,
-  getLexiconClusterAnalysis,
-  getLexiconConcentrationOutliers,
-  isCorpusLanguage,
-} from '@/lib/services/lexicon-reference'
+  getCachedLexiconAramaicSummary,
+  getCachedLexiconBoundary,
+  getCachedLexiconClusterAnalysis,
+  getCachedLexiconConcentrationOutliers,
+} from '@/lib/services/lexicon-analysis-cache'
 import { pageMetadata } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
@@ -44,7 +43,7 @@ export default async function LexiconAnalysisPage({ searchParams }: PageProps) {
   )
 
   const [clusters, outliers, aramaic, boundary] = await Promise.all([
-    getLexiconClusterAnalysis({
+    getCachedLexiconClusterAnalysis({
       language,
       k,
       minTokens,
@@ -52,9 +51,9 @@ export default async function LexiconAnalysisPage({ searchParams }: PageProps) {
       minJoint: DEFAULT_CLUSTER_PARAMETERS.minJoint,
       maxIterations: DEFAULT_CLUSTER_PARAMETERS.maxIterations,
     }),
-    getLexiconConcentrationOutliers(language),
-    getLexiconAramaicSummary(),
-    getLexiconBoundary(),
+    getCachedLexiconConcentrationOutliers(language, 30, 3, 15),
+    getCachedLexiconAramaicSummary(),
+    getCachedLexiconBoundary(8),
   ])
 
   return (

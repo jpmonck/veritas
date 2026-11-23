@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId, useRef } from 'react'
 import { enhancedBibleService } from '@/lib/services/enhanced-bible-service'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -31,12 +31,65 @@ export function WordStudyPanel({ passage, isOpen, onClose }: WordStudyPanelProps
   const [wordStudies, setWordStudies] = useState<WordStudy[]>([])
   const [loading, setLoading] = useState(false)
   const [selectedWord, setSelectedWord] = useState<string | null>(null)
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const restoreFocusRef = useRef<HTMLElement | null>(null)
+  const titleId = useId()
 
   useEffect(() => {
     if (isOpen && passage) {
       loadWordStudies()
     }
   }, [isOpen, passage])
+
+  /*
+   * The overlay is visually modal, so it also has to be modal to the keyboard:
+   * dialog semantics, focus moved inside, Tab held inside, Escape to close,
+   * and focus returned to whatever opened it.
+   */
+  useEffect(() => {
+    if (!isOpen) return
+    restoreFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    const focusables = () => {
+      const dialog = dialogRef.current
+      if (!dialog) return []
+      return Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      )
+    }
+
+    const timer = window.setTimeout(() => focusables()[0]?.focus(), 0)
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const nodes = focusables()
+      if (nodes.length === 0) return
+      const first = nodes[0]
+      const last = nodes[nodes.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('keydown', onKeyDown)
+      restoreFocusRef.current?.focus()
+    }
+  }, [isOpen, onClose])
 
   async function loadWordStudies() {
     setLoading(true)
@@ -54,20 +107,26 @@ export function WordStudyPanel({ passage, isOpen, onClose }: WordStudyPanelProps
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-card rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col border border-border">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="bg-card rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col border border-border"
+      >
         {/* Header */}
         <div className="bg-gradient-to-r from-accent/20 to-accent/10 p-6 border-b border-border">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-2xl font-serif text-foreground mb-1">
+              <CardTitle id={titleId} className="text-2xl font-serif text-foreground mb-1">
                 Word Studies: {passage}
               </CardTitle>
               <p className="text-muted-foreground text-sm">
                 Deep dive into original language and semantic connections
               </p>
             </div>
-            <Button variant="ghost" size="icon" onClick={onClose}>
-              <X className="h-5 w-5" />
+            <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close word studies">
+              <X className="h-5 w-5" aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -75,8 +134,9 @@ export function WordStudyPanel({ passage, isOpen, onClose }: WordStudyPanelProps
         {/* Content */}
         <ScrollArea className="flex-1 p-6">
           {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+            <div className="flex items-center justify-center py-12" role="status">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent" aria-hidden="true"></div>
+              <span className="sr-only">Loading word studies…</span>
             </div>
           ) : (
             <div className="space-y-4">

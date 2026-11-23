@@ -78,6 +78,13 @@ function displayReference(reference: string, t: BookNameTranslate): string {
 
 const IDLE: VerseUnitState = { reference: null, status: 'idle', unit: null }
 
+/**
+ * The one meaning card a page can have open. Token triggers name it with
+ * `aria-controls` while they are expanded; keeping the id stable is what makes
+ * that reference resolve.
+ */
+export const WORD_MEANING_POPOVER_ID = 'word-meaning-card'
+
 /** The scroll container whose edges the anchor must stay inside. */
 const VERSE_VIEWPORT_SELECTOR = '[data-reader-verse-viewport]'
 
@@ -477,6 +484,7 @@ export function WordMeaningPopover({
   return createPortal(
     <div
       ref={cardRef}
+      id={WORD_MEANING_POPOVER_ID}
       data-word-meaning-popover
       data-side={placement?.side ?? 'below'}
       role="region"

@@ -75,9 +75,10 @@ export function HeroSection() {
                    <div className="relative group" ref={searchRef}>
                      <div className="absolute inset-0 bg-accent/20 rounded-lg blur-xl group-hover:bg-accent/30 transition-all duration-300" />
                      <div className="relative flex items-center gap-2 bg-card border-2 border-border rounded-lg p-2 shadow-lg glow-gold transition-all duration-300 group-hover:scale-[1.02]">
-                       <Search className="ml-3 h-5 w-5 text-muted-foreground transition-colors group-hover:text-accent" />
+                       <Search className="ml-3 h-5 w-5 text-muted-foreground transition-colors group-hover:text-accent" aria-hidden="true" />
                        <Input
                          type="text"
+                         aria-label="Search across Scripture, creeds, commentaries, and history"
                          placeholder="Search across Scripture, creeds, commentaries, and history..."
                          className="flex-1 border-0 bg-transparent text-base focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground/60"
                          value={query}
@@ -113,9 +114,10 @@ export function HeroSection() {
         <div className="max-w-3xl mx-auto animate-fade-in" style={{ animationDelay: '400ms' }}>
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-5 gap-2 text-left">
             <div className="sm:col-span-2">
-              <label className="block text-xs text-muted-foreground mb-1.5 font-medium">Book</label>
+              <label htmlFor="hero-passage-book" className="block text-xs text-muted-foreground mb-1.5 font-medium">Book</label>
               <div className="relative">
                 <select
+                  id="hero-passage-book"
                   className="w-full h-10 rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none cursor-pointer transition-colors hover:bg-accent/5"
                   value={book}
                   onChange={(e) => setBook(e.target.value)}
@@ -142,8 +144,9 @@ export function HeroSection() {
               </div>
             </div>
             <div>
-              <label className="block text-xs text-muted-foreground mb-1.5 font-medium">Chapter</label>
+              <label htmlFor="hero-passage-chapter" className="block text-xs text-muted-foreground mb-1.5 font-medium">Chapter</label>
               <Input
+                id="hero-passage-chapter"
                 type="number"
                 min={1}
                 className="w-full"
@@ -153,8 +156,9 @@ export function HeroSection() {
               />
             </div>
             <div>
-              <label className="block text-xs text-muted-foreground mb-1.5 font-medium">Verse</label>
+              <label htmlFor="hero-passage-verse" className="block text-xs text-muted-foreground mb-1.5 font-medium">Verse</label>
               <Input
+                id="hero-passage-verse"
                 type="number"
                 min={1}
                 className="w-full"

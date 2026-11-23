@@ -120,9 +120,19 @@ export function Navigation() {
       }
     }
 
+    // Escape closes whichever menu is open. The dropdown triggers are buttons,
+    // so they are reachable by keyboard and must be dismissible without a mouse.
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      setOpenDropdown(null)
+      setMobileMenuOpen(false)
+    }
+
     document.addEventListener("mousedown", handleClickOutside)
+    document.addEventListener("keydown", handleKeyDown)
     return () => {
       document.removeEventListener("mousedown", handleClickOutside)
+      document.removeEventListener("keydown", handleKeyDown)
       if (hoverTimeoutRef.current) {
         clearTimeout(hoverTimeoutRef.current)
       }
@@ -197,6 +207,9 @@ export function Navigation() {
               >
                 <button
                   type="button"
+                  aria-expanded={openDropdown === category.name}
+                  aria-haspopup="true"
+                  aria-controls={`nav-panel-${category.key}`}
                   onClick={() => setOpenDropdown(openDropdown === category.name ? null : category.name)}
                   className={`flex items-center px-4 py-2 text-sm font-medium transition-colors rounded-lg ${
                     openDropdown === category.name || category.items.some((item) => isActive(item.href))
@@ -216,6 +229,7 @@ export function Navigation() {
                 {/* Mega Dropdown */}
                 {openDropdown === category.name && (
                   <div
+                    id={`nav-panel-${category.key}`}
                     className={`absolute left-0 top-full pt-2 ${category.twoColumn ? "w-[44rem]" : "w-96"}`}
                     onMouseEnter={() => {
                       if (hoverTimeoutRef.current) {
@@ -286,7 +300,13 @@ export function Navigation() {
               size="sm"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2"
-              aria-label={t("nav.openMenu", "Open menu")}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-menu"
+              aria-label={
+                mobileMenuOpen
+                  ? t("nav.closeMenu", "Close menu")
+                  : t("nav.openMenu", "Open menu")
+              }
             >
               {mobileMenuOpen ? (
                 <X className="h-6 w-6" />
@@ -300,11 +320,19 @@ export function Navigation() {
 
       {/* Mobile menu */}
       {mobileMenuOpen && (
-        <div ref={mobileMenuRef} className="lg:hidden border-t border-border/40 bg-background/98 backdrop-blur-sm max-h-[calc(100vh-4rem)] overflow-y-auto" style={{ touchAction: 'manipulation' }}>
+        <div
+          id="mobile-nav-menu"
+          ref={mobileMenuRef}
+          className="lg:hidden border-t border-border/40 bg-background/98 backdrop-blur-sm max-h-[calc(100vh-4rem)] overflow-y-auto"
+          style={{ touchAction: 'manipulation' }}
+        >
           <div className="px-2 pt-2 pb-3 space-y-1">
             {navigationStructure.map((category) => (
               <div key={category.name}>
                 <button
+                  type="button"
+                  aria-expanded={openDropdown === category.name}
+                  aria-controls={`mobile-nav-panel-${category.key}`}
                   onClick={(e) => {
                     e.stopPropagation()
                     setOpenDropdown(openDropdown === category.name ? null : category.name)
@@ -326,7 +354,10 @@ export function Navigation() {
                   />
                 </button>
                 {openDropdown === category.name && (
-                  <div className="ml-4 mt-1 space-y-1 border-l-2 border-accent/20 pl-4">
+                  <div
+                    id={`mobile-nav-panel-${category.key}`}
+                    className="ml-4 mt-1 space-y-1 border-l-2 border-accent/20 pl-4"
+                  >
                     {category.items.map((item) => (
                       <Link
                         key={item.key}
