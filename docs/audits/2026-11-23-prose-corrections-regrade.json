@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-11-23T08:41:18.131Z",
+  "mode": "write",
+  "verifier": "aiv-22",
+  "allow_degradations": false,
+  "reported_rows": null,
+  "candidates": 2,
+  "before": {
+    "status": {
+      "contradicted": 2
+    },
+    "grade": {
+      "contradicted": 2
+    }
+  },
+  "after": {
+    "partially_verified": 2
+  },
+  "transitions": {
+    "contradicted -> partially_verified": 2
+  },
+  "changed": [
+    {
+      "id": "30aba848-8dad-469b-a774-782a41eed6f4",
+      "reference": "John 12:23",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "933c5265-7d29-47f4-8cfe-2a2936134270",
+      "reference": "Matthew 26:74",
+      "before": "contradicted",
+      "after": "partially_verified"
+    }
+  ],
+  "degradations": [],
+  "new_contradictions": [],
+  "failures": [],
+  "write": {
+    "action": "written",
+    "written": 2,
+    "ids": [
+      "933c5265-7d29-47f4-8cfe-2a2936134270",
+      "30aba848-8dad-469b-a774-782a41eed6f4"
+    ],
+    "written_at": {
+      "30aba848-8dad-469b-a774-782a41eed6f4": "2026-11-23T08:40:54.104Z",
+      "933c5265-7d29-47f4-8cfe-2a2936134270": "2026-11-23T08:40:54.108Z"
+    }
+  },
+  "metadata_moved": [],
+  "prose_moved": [],
+  "needs_regeneration_cleared": [],
+  "digests": {
+    "rows_before": 31354,
+    "rows_after": 31354,
+    "prose_before": "e1da8f9e30ade12a49e7c8102a11cc7b5b5cd1d1cd9c7f9a4ea8066e7f6c5f97",
+    "prose_after": "e1da8f9e30ade12a49e7c8102a11cc7b5b5cd1d1cd9c7f9a4ea8066e7f6c5f97",
+    "prose_equal": true,
+    "metadata_before": "85a688451f39f90bb1cbc2c09a97992f1b84ffe6fb74b7eb91a0f2eab019446b",
+    "metadata_after": "a1798bca0021cbf89a21070c842e0a65c7527f67a207d180e1eb107b03dd102f",
+    "metadata_equal": false,
+    "prose_moved": [],
+    "metadata_moved": [
+      "30aba848-8dad-469b-a774-782a41eed6f4",
+      "933c5265-7d29-47f4-8cfe-2a2936134270"
+    ],
+    "created": [],
+    "deleted": []
+  },
+  "model_requests_attempted": 0
+}
