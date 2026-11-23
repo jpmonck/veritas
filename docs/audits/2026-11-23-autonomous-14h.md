@@ -23,7 +23,7 @@ project `prj_nvaB6AVdsfIldb6STRvFdK2RWNrZ`). Verified against `https://www.verit
 | Check | Result |
 | --- | --- |
 | `sitemap.xml` `<loc>` | **25,124**, all unique |
-| no advertised URL 404s | sampled below (step 0 sample all 200) |
+| no advertised URL 404s | the ten work pages below all returned 200; the wider 50-URL sample is in section F |
 | City of God | `Translator: Rev. Marcus Dods, M.A.` |
 | Enchiridion | `Translator: Albert C. Outler` |
 | Calvin, Commentary on Romans | `Translator: Rev. John Owen` |
@@ -183,4 +183,103 @@ digest moved while the prose digest stayed at its post-edit value.
 - Regrade record: `docs/audits/2026-11-23-prose-corrections-regrade.json`.
 - `AGENTS.md` updated: grade table, floor description, digest, and the "awaiting approval"
   paragraph now records the closure.
+
+---
+
+## B. The 65 phantom Song of Songs rows — verified and deleted
+
+### B.1 What the table held
+
+`cached_translations` carried **182** rows whose `reference` begins `Song Of Songs`. Only
+**117** are the English Song of Songs (its canonical verse count). The other **65** were Greek
+text under Song coordinates:
+
+| Coordinates | Rows | Song of Songs canonical verses in that chapter |
+| --- | ---: | ---: |
+| 1:18–1:31 | 14 | 17 |
+| 3:12–3:23 | 12 | 11 |
+| 4:17–4:21 | 5 | 16 |
+| 6:14–6:20 | 7 | 13 |
+| 7:14–7:40 | 27 | 13 |
+| **total** | **65** | |
+
+`lib/bible/chapter-verse-counts.ts` prints Song of Songs as
+`[17, 17, 11, 16, 16, 13, 13, 14]`, so every one of those coordinates is beyond the book's own
+verse count. All 65 carried `metadata.unservable = true` from the 2026-11-16 quarantine
+(`scripts/repair-song-of-songs.ts`), whose reason string names the out-of-range coordinate.
+
+### B.2 Proof the text is 1 Corinthians, not Song of Songs
+
+Every stored `original_text` token in the 65 rows is Greek (0 Hebrew characters). Comparing the
+token multiset accent-insensitively (NFD, combining marks removed) against `greek_occurrences`
+for `1 Corinthians` at the same `chapter:verse`:
+
+| Measure | Value |
+| --- | ---: |
+| rows compared | 65 |
+| stored tokens | 787 |
+| tokens matching 1 Corinthians exactly | **746** |
+| non-matching tokens | 41 |
+
+The 41 non-matching tokens are Greek spelling/elision variants of the same words (`αλλ’`,
+`εφ’`, `εστιν` vs `ἐστίν`, `Θελω` vs `θέλω`, …); no token is Hebrew or from another book. The
+sample 1 Cor 1:18 is decisive: the stored text is the same 16 tokens as the oracle's
+`Ὁ λόγος γὰρ ὁ τοῦ σταυροῦ … δύναμις θεοῦ ἐστιν`, reordered and differently accented.
+
+The 117 surviving Song rows are the inverse: **117 / 117** carry Hebrew `original_text`, none
+carries Greek, and no verse number exceeds 17.
+
+### B.3 Proof nothing replaces them and nothing depends on them
+
+- Each of the 65 coordinates has a served `1 Corinthians <chapter>:<verse>` row:
+  **65 / 65 replaced, 0 missing**.
+- The 65 carried no verification value: **64 "no report" + 1 `unverified`**.
+- Foreign keys into `cached_translations`: `translation_quality_reports` (cascade) and
+  `commentary_runs`. Rows referencing any of the 65: **0 and 0**.
+- `lib/services/aiv-cache.ts` and `app/api/translation/ai/route.ts` already treat
+  `metadata.unservable === true` as a cache miss and refuse regeneration of the reference, so no
+  reader or API ever served these rows.
+- The reader addresses books by canonical chapter/verse; a Song URL beyond chapter length was
+  already out of range. No sitemap entry names these coordinates.
+
+Character accounting of the deleted rows (they are duplicate 1 Corinthians prose, not Song
+prose): **3,999** non-whitespace `original_text` characters and **5,499** non-whitespace
+`translation` characters. The same verses remain under their correct 1 Corinthians references.
+
+### B.4 Deletion, by id, in three batches
+
+Deleted with `delete … where id = any(array[…]) and reference ilike 'Song Of Songs%'
+and metadata->>'unservable' = 'true'`, so the guard is repeated on every batch:
+
+| Batch | Ids offered | Rows deleted |
+| --- | ---: | ---: |
+| 1 | 22 | **22** |
+| 2 | 22 | **22** |
+| 3 | 21 | **21** |
+| **total** | **65** | **65** |
+
+The ids, references, reasons, grades and pre-deletion text are preserved in
+`docs/audits/2026-11-23-song-phantoms.json`, so the deletion is reversible from the record.
+
+### B.5 After
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| `cached_translations` rows | 31,354 | **31,289** |
+| Song of Songs rows | 182 | **117** |
+| Song rows with `unservable = true` | 65 | **0** |
+| `unverified` | 65 | **64** |
+| no report | 116 | **52** |
+| `1 Corinthians 1:18` still present | 1 | **1** |
+
+Grades after: `verified` 13,528, `partially_verified` 17,317, `contradicted` 328,
+`unverified` 64, no report 52 (total 31,289). Coverage rises to
+**31,237 / 31,289 = 99.83%** because 64 no-report rows were removed along with one reported
+`unverified` row.
+
+Digest after the deletion: **31,289 rows**, prose
+`eadc3e4d3dbc92201d2b9743689792208d3456463dc07b04acb8806b73a1db17`, metadata
+`e384233760bbe7a19543d47709cd9c4aef258741b48df6a2d687937efd6db349`. The prose digest moved
+from the post-phase-A `e1da8f9e…` because the row set changed; no surviving row's prose was
+edited in this phase.
 

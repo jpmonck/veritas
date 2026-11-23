@@ -53,9 +53,9 @@ each `apply_migration`, and treat the schema plus the files as the source of
 truth. A `db push` against the live project will still offer to replay the 26
 unledgered files; do not accept that blindly.
 
-### Verification census (measured 2026-11-22, read-only)
+### Verification census (measured 2026-11-23, read-only)
 
-`cached_translations` holds **31,354** rows. Grades are
+`cached_translations` holds **31,289** rows. Grades are
 `metadata.verification.ledger.grade`; a row with no `metadata.verification` is
 "no report".
 
@@ -64,29 +64,40 @@ unledgered files; do not accept that blindly.
 | `verified` | 13,528 |
 | `partially_verified` | 17,317 |
 | `contradicted` | 328 |
-| `unverified` | 65 |
-| no report | 116 |
-| **total** | **31,354** |
+| `unverified` | 64 |
+| no report | 52 |
+| **total** | **31,289** |
 
-Coverage is **31,238 / 31,354 = 99.63%**. The 116 no-report rows are 89
+Coverage is **31,237 / 31,289 = 99.83%**. The 52 no-report rows are 25
 references with no oracle rows (mostly verses beyond the chapter's verse count)
 and 27 non-scripture `box:`/`text:` rows. The live verifier is **`aiv-22`**
-(`lib/verification/index.ts`): 31,042 stored reports were written by `aiv-19`,
-98 by `aiv-21`, 85 by `aiv-22`, 13 by older versions (`aiv-12`/`aiv-20`), and
-116 have no report. `aiv-21` widened transliteration acceptance and did not
+(`lib/verification/index.ts`): 31,039 stored reports were written by `aiv-19`,
+98 by `aiv-21`, 87 by `aiv-22`, 13 by older versions (`aiv-12`/`aiv-20`), and
+52 have no report. `aiv-21` widened transliteration acceptance and did not
 move the grade distribution; `aiv-22` splits an ellipsis in a word-study
 headword into its named words (`מִן...עַד` is a range, not one surface) and was
 paired with the evidenced form-index filings recorded below.
 
-**Prose digest** = `e1da8f9e30ade12a49e7c8102a11cc7b5b5cd1d1cd9c7f9a4ea8066e7f6c5f97`
-over the 31,354 rows (`scripts/lib/cached-prose-digest.ts`). It moved on 2026-11-23
-from `13206ce8…` by exactly two rows, the two authorised editorial rewrites:
-John 12:23 (`δοξασθῆναι` → `δοξασθῇ`, "passive infinitive" → "aorist passive
-subjunctive"; token 11 is `V-APS-3S`) and Matthew 26:74 (`καταθεματίζω` → the
-lemma `καταναθεματίζω` plus the printed form `καταθεματίζειν`, dropping the
-`κατά` prefix claim, which is not a token of the verse). Both are now
-`partially_verified`; pre-edit text and evidence are in
-`docs/audits/2026-11-23-autonomous-14h.md` section A. Before that it moved from
+The row count fell from 31,354 on 2026-11-23 when the 65 phantom
+`Song Of Songs` rows were deleted. They held 1 Corinthians Greek under
+coordinates Song of Songs does not print (chapter 1 beyond v17, 3 beyond v11,
+4 beyond v16, 6 beyond v13, 7 beyond v13), each carried
+`metadata.unservable = true`, and each coordinate already has a served
+1 Corinthians cache row. Evidence is in section B of
+`docs/audits/2026-11-23-autonomous-14h.md`.
+
+**Prose digest** = `eadc3e4d3dbc92201d2b9743689792208d3456463dc07b04acb8806b73a1db17`
+over the 31,289 rows (`scripts/lib/cached-prose-digest.ts`). It moved on
+2026-11-23 in two measured steps: `13206ce8…` → `e1da8f9e…` by exactly the two
+authorised editorial rewrites (John 12:23, `δοξασθῆναι` → `δοξασθῇ`,
+"passive infinitive" → "aorist passive subjunctive", token 11 is `V-APS-3S`;
+Matthew 26:74, `καταθεματίζω` → the lemma `καταναθεματίζω` plus the printed
+form `καταθεματίζειν`, dropping the `κατά` prefix claim, which is not a token
+of the verse), then `e1da8f9e…` → `eadc3e4d…` when the 65 phantom Song of
+Songs rows were deleted — a row-set change, not a change to surviving prose.
+Both corrected rows are now `partially_verified`; pre-edit text and evidence
+are in `docs/audits/2026-11-23-autonomous-14h.md` sections A and B. Before that
+it moved from
 `ee3946c3…` in the 2026-11-22 contradiction-floor pass, which corrected nine
 tokens the oracle attests — 2 Cor 11:25, Heb 9:19, Heb 9:21, Luke 7:29,
 Matt 24:3, 2 Kings 20:8, Isa 58:9, Rev 2:3, Rom 1:21. Heb 9:21 moved prose but
