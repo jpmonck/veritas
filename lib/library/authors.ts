@@ -1,0 +1,75 @@
+import { ERA_LABELS } from './eras'
+import type { LibraryAuthor } from './catalog'
+
+/**
+ * One orientation line per author, shown under the heading on an author page.
+ *
+ * The corpus stores no biography. These lines are therefore built only from
+ * what the database already holds — the author's dates, the era they are
+ * shelved in, and the works on this shelf — plus widely established reference
+ * facts about the person (bishop of X, reformer of Y). Where a work's
+ * authorship is disputed (the Epistle of Barnabas, the Epistle to Diognetus),
+ * the line says so rather than resolving it.
+ *
+ * An author the map has never seen is not hidden: `authorSummary` falls back to
+ * a truthful line drawn from the shelf, so a concurrent corpus import gets a
+ * page immediately rather than a 404 or an empty heading.
+ */
+export const AUTHOR_NOTES: Readonly<Record<string, string>> = {
+  'Anselm of Canterbury':
+    'An eleventh-century monk of Bec and archbishop of Canterbury, read here in his three treatises on God, freedom and the atonement.',
+  Athanasius:
+    'A fourth-century bishop of Alexandria, read here in his On the Incarnation.',
+  'Augustine of Hippo':
+    'Bishop of Hippo, represented here by seven works from the Confessions to the City of God.',
+  Barnabas:
+    'The apostolic-era figure to whom the Epistle of Barnabas is traditionally ascribed; its authorship is disputed.',
+  'Basil the Great':
+    'A fourth-century bishop of Caesarea and Cappadocian father, read here in On the Holy Spirit.',
+  'Bernard of Clairvaux':
+    'A twelfth-century Cistercian abbot and preacher, read here in On Loving God.',
+  Boethius:
+    'A sixth-century Roman philosopher and statesman, read here in The Consolation of Philosophy and his treatise on the Trinity.',
+  'Clement of Rome':
+    'A first-century bishop of Rome whose letter to the Corinthians is among the earliest Christian writings outside the New Testament.',
+  'Gregory the Great':
+    'A sixth-century bishop of Rome, read here in his Pastoral Rule.',
+  'Irenaeus of Lyons':
+    'A second-century bishop of Lyons, read here in his Against Heresies.',
+  'John Bunyan':
+    'A seventeenth-century English preacher and allegorist, read here in Grace Abounding and The Pilgrim’s Progress.',
+  'John Calvin':
+    'A sixteenth-century reformer of Geneva, read here in the Institutes and the Commentary on Romans.',
+  'John Chrysostom':
+    'A fourth-century preacher of Antioch and Constantinople, read here in his Homilies on John.',
+  'John Henry Newman':
+    'A nineteenth-century English theologian and cardinal, read here in his Apologia, essays and sermons.',
+  'Jonathan Edwards':
+    'An eighteenth-century New England pastor and theologian, read here in his sermon “Sinners in the Hands of an Angry God.”',
+  'Justin Martyr':
+    'A second-century Christian apologist, read here in his two Apologies and the Dialogue with Trypho.',
+  'Martin Luther':
+    'A sixteenth-century reformer of Wittenberg, read here in his Commentary on Galatians and Table Talk.',
+  Mathetes:
+    'The second-century author of the Epistle to Diognetus; “Mathetes” means “disciple” and is the work’s author label rather than a personal name.',
+  'Thomas Aquinas':
+    'A thirteenth-century Dominican theologian, read here in the Summa Theologica and the Summa Contra Gentiles.',
+}
+
+export function authorNote(author: string): string | null {
+  return AUTHOR_NOTES[author] ?? null
+}
+
+/** The author's orientation line, or an honest fallback drawn from the shelf. */
+export function authorSummary(author: LibraryAuthor): string {
+  const known = authorNote(author.author)
+  if (known) return known
+
+  const shelf = author.eras.length
+    ? author.eras.map((era) => ERA_LABELS[era]).join(' and ')
+    : 'the library'
+  const works = `${author.works} ${author.works === 1 ? 'work' : 'works'}`
+  return `An author on the ${shelf} shelf, with ${works} and ${author.sections.toLocaleString()} readable ${
+    author.sections === 1 ? 'section' : 'sections'
+  } here.`
+}

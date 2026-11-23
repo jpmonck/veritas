@@ -38,8 +38,17 @@ export function sectionPath(
   return `${workPath(authorSlug, workSlug)}/${bookNumber}/${chapterNumber}`
 }
 
+/**
+ * An author's canonical landing page.
+ *
+ * Authors live beside their works in the reader namespace rather than under a
+ * library-only prefix: the work page's breadcrumb, the shelf's author rail and
+ * the sitemap all point at one URL, so a reader can never be sent to an author
+ * route that does not exist. `/explore/authors/<slug>` remains a permanent
+ * redirect for links published before this move.
+ */
 export function authorPath(authorSlug: string): string {
-  return `${LIBRARY_PATH}/authors/${authorSlug}`
+  return `/scholar/historical-texts/${authorSlug}`
 }
 
 export function eraPath(era: Era | string): string {

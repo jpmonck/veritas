@@ -26,8 +26,8 @@ const work = (overrides: Partial<LibraryWork> = {}): LibraryWork => ({
 })
 
 describe('library catalogue: coverage and copy', () => {
-  it('carries exactly the 17 works measured in the corpus', () => {
-    expect(CATALOG).toHaveLength(17)
+  it('carries exactly the 39 works measured in the corpus', () => {
+    expect(CATALOG).toHaveLength(39)
   })
 
   it('keys every entry by author and title, with no duplicate', () => {
@@ -126,7 +126,7 @@ describe('library paths', () => {
     expect(sectionPath('augustine-of-hippo', 'on-the-trinity', 1, 2)).toBe(
       '/scholar/historical-texts/augustine-of-hippo/on-the-trinity/1/2',
     )
-    expect(authorPath('augustine-of-hippo')).toBe('/explore/authors/augustine-of-hippo')
+    expect(authorPath('augustine-of-hippo')).toBe('/scholar/historical-texts/augustine-of-hippo')
     expect(eraPath('medieval')).toBe('/explore/era/medieval')
   })
 

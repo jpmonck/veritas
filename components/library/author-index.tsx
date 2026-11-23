@@ -7,9 +7,9 @@ import { authorPath } from '@/lib/library/paths'
 /**
  * The author rail: a plain list of links, one per writer.
  *
- * It is the second browse axis (the first is the era shelf above it) and it is
- * the only inbound link to `/explore/authors/<author>`, which in turn links
- * every work that author wrote. Nothing here is client-rendered.
+ * It is the second browse axis (the first is the era shelf above it) and the
+ * library's door into every author page, which in turn links every work that
+ * author wrote. Nothing here is client-rendered.
  */
 export function AuthorIndex({ authors }: { authors: readonly LibraryAuthor[] }) {
   if (authors.length === 0) return null

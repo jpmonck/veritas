@@ -103,6 +103,31 @@ export function authorCrumb(author: string, authorSlug: string): Crumb {
   return { name: author, path: authorPath(authorSlug) }
 }
 
+/**
+ * An author's landing page is about a person, not a book, so it names a
+ * `Person`. It claims no dates as structured data: the corpus stores a
+ * human-readable range ("c. 130-202 AD"), not ISO birth/death dates, and
+ * inventing one would be the same fake precision the sitemap refuses with
+ * `lastModified`. The editorial orientation line is included as `description`
+ * because it is the page's own visible copy.
+ */
+export function authorJsonLd(input: {
+  author: string
+  authorSlug: string
+  description?: string | null
+}): Record<string, unknown> {
+  const path = authorPath(input.authorSlug)
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': siteUrl(`${path}#person`),
+    name: input.author,
+    url: siteUrl(path),
+    mainEntityOfPage: siteUrl(path),
+    ...(input.description ? { description: input.description } : {}),
+  }
+}
+
 export function workCrumb(work: WorkIdentity): Crumb {
   return { name: work.title, path: workPath(work.authorSlug, work.workSlug) }
 }

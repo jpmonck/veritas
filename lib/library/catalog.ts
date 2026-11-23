@@ -149,6 +149,136 @@ export const CATALOG: readonly CatalogEntry[] = [
     blurb:
       'Luther unbuttoned: the table conversation preserved by his students, by turns profound, earthy and quotable.',
   },
+  {
+    author: 'Anselm of Canterbury',
+    title: 'Cur Deus Homo',
+    blurb:
+      'Why God became man: Anselm’s dialogue on necessity, satisfaction and the atonement.',
+  },
+  {
+    author: 'Anselm of Canterbury',
+    title: 'Monologium',
+    blurb: 'Anselm’s meditation on the being of God, reasoning from creation to its source.',
+  },
+  {
+    author: 'Augustine of Hippo',
+    title: 'Homilies on the First Epistle of John',
+    blurb:
+      'Augustine preaching through 1 John, where love of God and love of neighbour are one command.',
+  },
+  {
+    author: 'Augustine of Hippo',
+    title: 'Tractates on the Gospel of John',
+    blurb:
+      'Augustine’s verse-by-verse sermons on the Fourth Gospel, from the Word made flesh to the resurrection.',
+  },
+  {
+    author: 'Barnabas',
+    title: 'The Epistle of Barnabas',
+    blurb:
+      'An early Christian letter reading the Old Testament as a figure of Christ and the church.',
+  },
+  {
+    author: 'Basil the Great',
+    title: 'On the Holy Spirit',
+    blurb:
+      'Basil’s defence of the divinity of the Spirit, and of the church’s worship of Father, Son and Spirit.',
+  },
+  {
+    author: 'Bernard of Clairvaux',
+    title: 'On Loving God',
+    blurb:
+      'Bernard’s short treatise on why and how we are to love God, and the degrees by which love grows.',
+  },
+  {
+    author: 'Boethius',
+    title: 'The Consolation of Philosophy',
+    blurb:
+      'Philosophy visits a condemned Roman and answers his grief with providence, fortune and the highest good.',
+  },
+  {
+    author: 'Boethius',
+    title: 'The Trinity is One God Not Three Gods',
+    blurb:
+      'A short Latin treatise on the unity of God and the meaning of person and substance in the Trinity.',
+  },
+  {
+    author: 'Clement of Rome',
+    title: 'The First Epistle of Clement to the Corinthians',
+    blurb:
+      'The church of Rome writes to Corinth on order, humility and the resurrection — an early witness to the apostolic tradition.',
+  },
+  {
+    author: 'Gregory the Great',
+    title: 'Pastoral Rule',
+    blurb:
+      'Gregory’s guide to the care of souls: who should be a pastor, how to live, and how to teach each kind of person.',
+  },
+  {
+    author: 'Irenaeus of Lyons',
+    title: 'Against Heresies',
+    blurb:
+      'Irenaeus’s five-book refutation of Gnostic teaching, and the earliest large-scale account of the church’s rule of faith.',
+  },
+  {
+    author: 'Justin Martyr',
+    title: 'The First Apology',
+    blurb:
+      'Justin’s defence of Christians to the emperor: their worship, their morals, and the charges against them.',
+  },
+  {
+    author: 'Justin Martyr',
+    title: 'The Second Apology',
+    blurb: 'Justin’s shorter defence of the faith, written at Rome and addressed to the senate.',
+  },
+  {
+    author: 'Justin Martyr',
+    title: 'Dialogue with Trypho',
+    blurb:
+      'A two-day dialogue with a Jewish teacher, arguing the Old Testament’s hope from the law and the prophets to Christ.',
+  },
+  {
+    author: 'Mathetes',
+    title: 'The Epistle of Mathetes to Diognetus',
+    blurb:
+      'An early defence of the Christian life addressed to a pagan enquirer: why the church is in the world but not of it.',
+  },
+  {
+    author: 'John Henry Newman',
+    title: 'Apologia pro Vita Sua',
+    blurb:
+      'Newman’s own account of his religious development and his move from the Church of England to Rome.',
+  },
+  {
+    author: 'John Henry Newman',
+    title: 'An Essay on the Development of Christian Doctrine',
+    blurb:
+      'Newman’s argument that Christian doctrine grows and is clarified in history without becoming another faith.',
+  },
+  {
+    author: 'John Henry Newman',
+    title: 'An Essay in Aid of a Grammar of Assent',
+    blurb:
+      'Newman’s account of how we come to believe — not by formal proof alone, but by the convergence of evidence and conscience.',
+  },
+  {
+    author: 'John Henry Newman',
+    title: 'The Idea of a University',
+    blurb:
+      'Nine discourses and ten lectures on what a university is for, and what a liberal education is.',
+  },
+  {
+    author: 'John Henry Newman',
+    title: 'Parochial and Plain Sermons, Vol. VII',
+    blurb:
+      'Eighteen sermons from Newman’s Anglican ministry, on faith, repentance and the life of the church.',
+  },
+  {
+    author: 'John Henry Newman',
+    title: 'Parochial and Plain Sermons, Vol. VIII',
+    blurb:
+      'Eighteen more sermons from the same series, on worship, obedience and the hope of heaven.',
+  },
 ] as const
 
 /** The map is keyed by the pair, so a shared title by two authors cannot collide. */

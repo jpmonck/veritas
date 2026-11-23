@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   authorCrumb,
+  authorJsonLd,
   breadcrumbJsonLd,
   eraCrumb,
   libraryCrumbs,
@@ -35,7 +36,7 @@ describe('library breadcrumbs', () => {
     expect(jsonLd['@type']).toBe('BreadcrumbList')
     const items = jsonLd.itemListElement as Array<Record<string, unknown>>
     expect(items.map((item) => item.position)).toEqual([1, 2, 3])
-    expect(items[2].item).toBe(siteUrl('/explore/authors/augustine-of-hippo'))
+    expect(items[2].item).toBe(siteUrl('/scholar/historical-texts/augustine-of-hippo'))
   })
 })
 
@@ -69,6 +70,29 @@ describe('section JSON-LD', () => {
   })
 })
 
+describe('author JSON-LD', () => {
+  it('names the person at the canonical reader URL without inventing dates', () => {
+    const jsonLd = authorJsonLd({
+      author: 'John Henry Newman',
+      authorSlug: 'john-henry-newman',
+      description: 'A nineteenth-century English theologian.',
+    })
+    const path = '/scholar/historical-texts/john-henry-newman'
+    expect(jsonLd['@type']).toBe('Person')
+    expect(jsonLd['@id']).toBe(siteUrl(`${path}#person`))
+    expect(jsonLd.name).toBe('John Henry Newman')
+    expect(jsonLd.url).toBe(siteUrl(path))
+    expect(jsonLd.description).toBe('A nineteenth-century English theologian.')
+    expect(jsonLd).not.toHaveProperty('birthDate')
+    expect(jsonLd).not.toHaveProperty('deathDate')
+  })
+
+  it('omits a description when no orientation line exists', () => {
+    const jsonLd = authorJsonLd({ author: 'Someone', authorSlug: 'someone' })
+    expect(jsonLd).not.toHaveProperty('description')
+  })
+})
+
 describe('library sitemap routes', () => {
   it('advertises the index and every non-empty era shelf', () => {
     expect(LIBRARY_ROUTES.map((route) => route.path)).toEqual([
@@ -88,10 +112,10 @@ describe('library sitemap routes', () => {
     ])
     expect(routes.map((route) => route.path)).toEqual([
       '/scholar/historical-texts/augustine-of-hippo/on-the-trinity',
-      '/explore/authors/augustine-of-hippo',
+      '/scholar/historical-texts/augustine-of-hippo',
       '/scholar/historical-texts/augustine-of-hippo/confessions',
       '/scholar/historical-texts/anselm-of-canterbury/proslogion',
-      '/explore/authors/anselm-of-canterbury',
+      '/scholar/historical-texts/anselm-of-canterbury',
     ])
     expect(new Set(routes.map((route) => route.path)).size).toBe(routes.length)
   })
@@ -105,7 +129,7 @@ describe('library sitemap routes', () => {
     ])
     expect(routes.map((route) => route.path)).toEqual([
       '/scholar/historical-texts/john-calvin/institutes-of-the-christian-religion',
-      '/explore/authors/john-calvin',
+      '/scholar/historical-texts/john-calvin',
     ])
   })
 })

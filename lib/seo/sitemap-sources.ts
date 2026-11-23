@@ -119,7 +119,9 @@ export const NOINDEX_DOC_PATHS: readonly string[] = [
  * These are static and always answer. The per-work and per-author routes are
  * derived from the corpus (`libraryCorpusRoutes` below) so the sitemap cannot
  * advertise a work the database no longer holds, nor miss one a concurrent
- * import added.
+ * import added. Authors are advertised at their canonical reader address
+ * (`/scholar/historical-texts/<author>`), the same namespace as their works;
+ * the older `/explore/authors/<author>` addresses redirect there.
  */
 export const LIBRARY_ROUTES: SitemapRoute[] = [
   { path: '/explore', changeFrequency: 'monthly', priority: 0.8 },
@@ -140,6 +142,10 @@ type HistoricalPair = { author: string; title: string }
  * Pure so the route shape can be tested without a database. It dedupes: a work
  * contributes one URL, and an author contributes one URL however many works
  * they wrote. Empty slugs are skipped rather than emitted as `/…//`.
+ *
+ * Authors share the reader namespace with their works, so a single derivation
+ * keeps both namespaces complete: a newly imported author is advertised the
+ * moment their first row is readable.
  */
 export function libraryRoutesForPairs(pairs: readonly HistoricalPair[]): SitemapRoute[] {
   const routes: SitemapRoute[] = []
