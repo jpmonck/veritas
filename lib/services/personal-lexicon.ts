@@ -1120,7 +1120,17 @@ function isTargetStillPresent(
   return core.some((candidate) => entryTargetsCandidate(entry, candidate))
 }
 
-/** The core sense a split sense cites, resolved against the live core entry when possible. */
+/**
+ * The core sense a split sense cites.
+ *
+ * The stored `core_sense_text` snapshot is the reference the user actually
+ * split from, so it wins. Resolving `coreSenseIndex` against the live list
+ * instead would re-point the citation silently whenever a core entry's senses
+ * are reordered upstream: the index would still exist, so nothing fails, and
+ * the citation would name a different sense than the user chose. The index is
+ * still reported for a caller that wants the current position, and the live
+ * text is the fallback only for rows written before the snapshot was stored.
+ */
 function splitLineage(
   sense: PersonalLexiconSplitSense,
   candidate: CoreLexiconCandidate | null,
@@ -1129,8 +1139,9 @@ function splitLineage(
     sense.coreSenseIndex !== null && Number.isInteger(sense.coreSenseIndex) && sense.coreSenseIndex >= 0
       ? sense.coreSenseIndex
       : null
+  const snapshot = cleanText(sense.coreSenseText)
   const live = index !== null ? candidate?.senses[index] : undefined
-  const text = cleanText(live) ?? cleanText(sense.coreSenseText)
+  const text = snapshot ?? cleanText(live)
   return { index, text }
 }
 

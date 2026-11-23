@@ -305,6 +305,50 @@ describe('split resolution', () => {
     expect(resolution.senses[0].derivedFrom?.index).toBe(0)
   })
 
+  it('cites the stored core sense snapshot when the live list is reordered upstream', () => {
+    // The user split from `mercy`, which was index 0 when they saved. Core then
+    // reordered its senses, so index 0 is now `steadfast love`. Resolving the
+    // index against the live list would silently re-point the citation at a
+    // sense the user never chose; the stored snapshot must win.
+    const reordered: CoreLexiconCandidate = {
+      ...HESED,
+      senses: ['steadfast love', 'mercy', 'kindness'],
+    }
+    const resolution = resolvePersonalLexicon({
+      core: [reordered],
+      personal: [
+        entry({
+          id: 'split-1',
+          rowKind: 'split',
+          strongsNumber: 'H2617',
+          language: 'hebrew',
+          splitSenses: [sense(0, 'my mercy', 0, 'mercy')],
+        }),
+      ],
+      lookup: { form: 'hesed', strongsNumber: 'H2617', language: 'hebrew' },
+    })
+
+    expect(resolution.senses[0].derivedFrom).toEqual({ index: 0, text: 'mercy' })
+  })
+
+  it('falls back to the live sense text for a row written before the snapshot existed', () => {
+    const resolution = resolvePersonalLexicon({
+      core: [HESED],
+      personal: [
+        entry({
+          id: 'split-1',
+          rowKind: 'split',
+          strongsNumber: 'H2617',
+          language: 'hebrew',
+          splitSenses: [sense(0, 'my loyalty', 1, null)],
+        }),
+      ],
+      lookup: { form: 'hesed', strongsNumber: 'H2617', language: 'hebrew' },
+    })
+
+    expect(resolution.senses[0].derivedFrom).toEqual({ index: 1, text: 'steadfast love' })
+  })
+
   it('does not answer when the split targets a different core entry', () => {
     const resolution = resolvePersonalLexicon({
       core: [RACHAM],
