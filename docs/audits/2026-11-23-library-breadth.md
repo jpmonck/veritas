@@ -339,3 +339,143 @@ John`, and the verified CCEL download list gains `calcom34` and `calcom35`.
 | --- | --- |
 | `npx tsc --noEmit` | clean |
 | `npx vitest run tests/historical` | **15 files / 355 tests** green |
+
+---
+
+# Phase 3 — Chrysostom, *Homilies on Hebrews* (NPNF1-14, Gardiner revision)
+
+## 3.1 Why this work
+
+The library held Chrysostom's *Homilies on John*, extracted from the same
+NPNF1-14 volume. That volume's second work, the 34 homilies on Hebrews, was
+left unimported when John's slice was bounded at the Hebrews title heading. The
+slice already existed physically; this phase gives it its own catalog work and
+extractor, so the volume yields both printed works rather than one.
+
+## 3.2 Source
+
+| Candidate | Result |
+| --- | --- |
+| `https://www.ccel.org/ccel/s/schaff/npnf114/cache/npnf114.txt` | **HTTP 200**, 3,557,698 bytes (shared with *Homilies on John*). Used as a slice. |
+
+Provenance, read from the slice's own title block:
+
+```
+the homilies of St. john Chrysostom,
+archbishop of constantinople,
+on the
+epistle to the hebrews
+
+The Oxford Translation Revised, with Introduction and Notes, by
+rev. frederic gardiner, d.d.
+```
+
+The Oxford translation is public domain; the CCEL volume prints the NPNF
+`Print Basis: New York: Christian Literature Publishing Co., 1886` (the volume
+also carries the 1890/1892 series imprints). The catalog names
+`Rev. Frederic Gardiner, D.D.` on every row from that title block; the download's
+`(Translator)` field is empty.
+
+## 3.3 Measured structure (recorded before code was written)
+
+| Level | Printed form | Count |
+| --- | --- | ---: |
+| Title block | `the homilies of St. john Chrysostom` … `epistle to the hebrews`, then the translator block | 1 |
+| Translator's preface | `Preface.` | 1 |
+| Argument | `Argument.` + `and Summary of the Epistle.` | 1 |
+| Homily | `Homily I.` … `Homily XXXIV.` | **34** |
+| End matter | `INDEXES OF SUBJECTS.` (homily end), `Indexes` (CCEL wrapper) | 1 |
+
+The 34 headings run I..XXXIV with no gap and no duplicate. The earlier John
+slice's end anchor is the Hebrews title, which is exactly this slice's start, so
+the two works meet without overlap.
+
+## 3.4 Gates
+
+| Gate | Result |
+| --- | --- |
+| Title anchor (last exact `the homilies of St. john Chrysostom`) | found |
+| First homily (`Homily I.`) | found |
+| Homily headings | **34**, numbered 1..34 contiguously (explicit gate) |
+| End marker (`INDEXES OF SUBJECTS.`) | found |
+| Appendix guard | **passes** (first attempt at the CCEL `Indexes` wrapper tripped it with 4,023 bracketed pointers; the slice now ends at the printed subject index, keeping the reference block out of Homily XXXIV) |
+| Tiling (title through subject index) | exact |
+
+## 3.5 Character reconciliation
+
+| Measure | Value |
+| --- | ---: |
+| Source region, non-whitespace | 768,065 |
+| Decorative rule lines | 79 |
+| Rule characters, non-whitespace | 5,088 |
+| Region minus rules | **762,977** |
+| Stored, non-whitespace | **762,977** |
+| Difference | **0** |
+
+## 3.6 Import lifecycle
+
+1. `--dry-run` → `would upsert 35 row(s)`.
+2. Import **without** `--prune-stale` → `upserted 35 row(s)`.
+3. No stale rows existed for the work, so nothing was pruned.
+
+## 3.7 SQL verification (read-only)
+
+`execute_sql` against `quxkresmbyfgfzaemadj`, filtering
+`author = 'John Chrysostom' and work_title = 'Homilies on Hebrews'`:
+
+| Check | Result |
+| --- | --- |
+| Rows | **35** |
+| Distinct `(book_number, chapter_number, section_number)` | **35** |
+| Null `import_key` | **0** |
+| `chunk:` locators | **0** |
+| Book openings (`chapter = 0, section = 0`) | **1** (title block, preface, Argument) |
+| Printed homilies | **34** (min 0, max 34) |
+| Distinct translators | **1** — `Rev. Frederic Gardiner, D.D.` |
+| Non-whitespace characters in `full_text` | **762,977** |
+
+## 3.8 Reader and sitemap
+
+Dev server (`next dev -p 3104`/`3105`), 2026-11-23:
+
+| Path | Status | Bytes |
+| --- | ---: | ---: |
+| `/scholar/historical-texts/john-chrysostom/homilies-on-hebrews` | 200 | 118,629 |
+| `…/1/0` (title block, preface, Argument) | 200 | 347,689 |
+| `…/1/1` | 200 | 150,352 |
+| `…/1/34` | 200 | 151,283 |
+| `/scholar/historical-texts/john-chrysostom` (author page) | 200 | — |
+
+Titles: `Homilies on Hebrews — John Chrysostom | Veritas`; homily 1 `Homily 1 —
+Homilies on Hebrews, Book I — John Chrysostom | Veritas`. The homily 34 page
+does **not** contain `INDEXES OF SUBJECTS` or `Index of Scripture`, and its text
+ends with the volume's own `Thanks be to God`, so the appendix guard held in the
+rendered output.
+
+Sitemap generated locally through `app/sitemap.ts`:
+
+| Measure | Before phase | After |
+| --- | ---: | ---: |
+| `<loc>` entries | 25,344 | **25,380** |
+| Unique | 25,344 | **25,380** |
+| Duplicates | 0 | **0** |
+| Hebrews URLs | 0 | **36** (work page + 35 units) |
+
+The rise is exactly +36: 35 new unit paths (1 opening + 34 homilies) and 1 new
+work page. The author page already existed for Chrysostom.
+
+## 3.9 Tests
+
+`tests/historical/sections.test.ts` gained 3 tests: the 35-row shape with the
+printed title block as chapter 0 and homilies 1–34, character-for-character
+tiling against the source region, and fail-closed mutations (missing title,
+missing homily, a homily reprinted under the wrong ordinal, renamed end marker).
+
+`tests/historical/source-scope.test.ts` gains `Homilies on Hebrews` in the
+enabled-title table; the CCEL download (`npnf114`) was already in the verified
+list from the John phase.
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npx vitest run tests/historical` | **15 files / 359 tests** green |

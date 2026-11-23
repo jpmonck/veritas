@@ -2930,3 +2930,99 @@ describe('section extractors: Calvin, Commentary on John (Pringle, 2026-11-23)',
     expect(() => extractSections('calvin-john-vol2', second.replace('Indexes', 'INDEXES.'))).toThrow(/Indexes/)
   })
 })
+
+/**
+ * Homilies on Hebrews fixture (NPNF1-14, Oxford translation revised by
+ * Frederic Gardiner). The 34 homilies follow the 88 Johannine homilies in the
+ * same volume; the slice opens at its own title block and closes at `Indexes`.
+ */
+function hebrewsVolume(): string {
+  const out = [
+    'the homilies of St. john Chrysostom',
+    '',
+    'archbishop of constantinople,',
+    '',
+    'on the',
+    '',
+    'epistle to the hebrews',
+    '',
+    'The Oxford Translation Revised, with Introduction and Notes, by',
+    '',
+    'rev. frederic gardiner, d.d.',
+    '',
+    'Preface.',
+    '',
+    'The translator explains the edition.',
+    '',
+    'Argument.',
+    '',
+    'A summary of the epistle.',
+    '',
+  ]
+  for (let homily = 1; homily <= 34; homily += 1) {
+    out.push(`Homily ${toRoman(homily)}.`, '', `Hebrews ${homily}:1`, '', `Body of homily ${homily}.`, '')
+  }
+  out.push('INDEXES OF SUBJECTS.', '', 'Index of Scripture References', '', 'Hebrews  1:1', '')
+  return out.join('\n')
+}
+
+function toRoman(value: number): string {
+  const table: Array<[number, string]> = [
+    [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
+  ]
+  let out = ''
+  let rest = value
+  for (const [amount, glyph] of table) {
+    while (rest >= amount) {
+      out += glyph
+      rest -= amount
+    }
+  }
+  return out
+}
+
+describe('section extractors: Chrysostom, Homilies on Hebrews (2026-11-23)', () => {
+  it('reads the printed title block as chapter 0 and 34 homilies as chapters 1-34', () => {
+    const result = extractSections('npnf114-hebrews', hebrewsVolume())
+    expect(result.sliceTitle).toBe('Homilies on Hebrews')
+    expect(result.authorEvidence).toBe('St. John Chrysostom, Archbishop of Constantinople')
+    expect(result.sections).toHaveLength(35)
+    expect(result.sections[0].chapterNumber).toBe(0)
+    expect(result.sections[0].heading).toBe('the homilies of St. john Chrysostom')
+    expect(result.sections[0].text).toContain('The Oxford Translation Revised')
+    expect(result.sections[0].text).toContain('A summary of the epistle.')
+    expect(result.sections.at(-1)?.chapterNumber).toBe(34)
+    expect(result.sections.at(-1)?.heading).toBe('Homily XXXIV.')
+  })
+
+  it('loses no printed text', () => {
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value.replace(/\s+/g, '')) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    const volume = hebrewsVolume()
+    const stored = extractSections('npnf114-hebrews', volume)
+      .sections.map((section) => `${section.heading}\n\n${section.text}`)
+      .join('\n\n')
+    const lines = volume.split('\n')
+    const region = lines.slice(0, lines.indexOf('INDEXES OF SUBJECTS.')).join('\n')
+    expect(census(stored)).toEqual(census(region))
+  })
+
+  it('fails closed on a missing title, missing homily, reordered numbering or missing end marker', () => {
+    const volume = hebrewsVolume()
+    expect(() =>
+      extractSections('npnf114-hebrews', volume.replace('the homilies of St. john Chrysostom\n', '')),
+    ).toThrow(/title heading/)
+    expect(() => extractSections('npnf114-hebrews', volume.replace('Homily XX.\n', ''))).toThrow(
+      /expected 34 homilies, found 33/,
+    )
+    expect(() => extractSections('npnf114-hebrews', volume.replace('Homily XI.', 'Homily XII.'))).toThrow(
+      /is printed as XII/,
+    )
+    expect(() =>
+      extractSections('npnf114-hebrews', volume.replace('INDEXES OF SUBJECTS.', 'INDEXES.')),
+    ).toThrow(/INDEXES OF SUBJECTS/)
+  })
+})

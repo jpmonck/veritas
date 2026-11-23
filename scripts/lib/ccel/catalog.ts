@@ -718,6 +718,27 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  {
+    author: 'John Chrysostom',
+    authorDates: 'c. 349-407 AD',
+    century: 4,
+    era: 'early-church',
+    title: 'Homilies on Hebrews',
+    abbreviation: 'Hom. Heb.',
+    minExpectedChars: 300_000,
+    sources: [
+      // The 34 homilies follow the 88 Johannine homilies in the same NPNF1-14
+      // download; the slice begins at their own title block and ends at the
+      // volume's Indexes. Fetched 2026-11-23.
+      ccelSectionedText(
+        'schaff/npnf114',
+        'https://www.ccel.org/ccel/s/schaff/npnf114/cache/npnf114.txt',
+        'npnf114-hebrews',
+        'Rev. Frederic Gardiner, D.D.',
+      ),
+    ],
+  },
+
   // ----------------------------------------------------------------- Boethius
   {
     author: 'Boethius',

@@ -415,6 +415,94 @@ const homiliesOnJohn: SectionExtractor = {
   },
 }
 
+/* ------------------------------------------------------------- Homilies on Hebrews */
+
+/**
+ * The second work in the same NPNF1-14 volume. Its own title block ("the
+ * homilies of St. john Chrysostom ... on the epistle to the hebrews") opens the
+ * slice and the volume's `Indexes` section closes it; 34 homilies are printed
+ * between them, numbered I..XXXIV with no gap (measured 2026-11-23). The
+ * translator's preface and the printed Argument belong to the work's front
+ * matter and are stored as chapter 0.
+ */
+const homiliesOnHebrews: SectionExtractor = {
+  sliceTitle: 'Homilies on Hebrews',
+  authorEvidence: 'St. John Chrysostom, Archbishop of Constantinople',
+  extract(text) {
+    const lines = toLines(text)
+    // The Johannine slice is introduced by the same words earlier in the
+    // volume; the Hebrews title block is the last exact occurrence.
+    let title = -1
+    for (let i = 0; i < lines.length; i++) {
+      if (/^the homilies of St\. john Chrysostom$/i.test(lines[i].text)) title = i
+    }
+    if (title < 0) fail('npnf114-hebrews', 'the Hebrews title heading was not found')
+
+    const firstHomily = firstIndex(lines, /^Homily I\.$/, title)
+    if (firstHomily < 0) fail('npnf114-hebrews', 'no "Homily I." heading followed the Hebrews title')
+
+    // The homilies end at the volume's subject index. The CCEL wrapper's
+    // `Indexes` section follows it; slicing at the index heading keeps the
+    // reference block out of Homily XXXIV.
+    const end = firstIndex(lines, /^INDEXES OF SUBJECTS\.$/, firstHomily + 1)
+    if (end < 0) fail('npnf114-hebrews', 'the volume end marker "INDEXES OF SUBJECTS." was not found')
+
+    const homilies: Array<{ line: number; homily: number; roman: string }> = []
+    for (let i = firstHomily; i < end; i++) {
+      const match = HOMILY_HEADING.exec(lines[i].text)
+      if (match) homilies.push({ line: i, homily: romanToInt(match[1]), roman: match[1] })
+    }
+    if (homilies.length !== 34) {
+      fail('npnf114-hebrews', `expected 34 homilies, found ${homilies.length}`, { homilies: homilies.length })
+    }
+    for (let index = 0; index < homilies.length; index++) {
+      if (homilies[index].homily !== index + 1) {
+        fail('npnf114-hebrews', `homily ${index + 1} is printed as ${homilies[index].roman}`, {
+          expected: index + 1,
+          found: homilies[index].homily,
+        })
+      }
+    }
+
+    const sections: ExtractedSection[] = []
+
+    const block = headingBlock(lines, title)
+    const frontStart = lines[block.after - 1].end
+    const frontEnd = lines[firstHomily].start
+    const frontSpan = trimmedSpan(text, frontStart, frontEnd)
+    const frontBody = cleanBody(text.slice(frontSpan.start, frontSpan.end))
+    if (!frontBody) fail('npnf114-hebrews', 'the Hebrews front matter has no body')
+    sections.push({
+      bookNumber: 1,
+      chapterNumber: 0,
+      sectionNumber: 0,
+      heading: block.heading,
+      text: frontBody,
+      charStart: frontSpan.start,
+      charEnd: frontSpan.end,
+    })
+
+    for (let index = 0; index < homilies.length; index++) {
+      const homily = homilies[index]
+      const boundary = index + 1 < homilies.length ? homilies[index + 1].line : end
+      const body = bodyAfterHeading(text, lines, homily.line, boundary)
+      if (!body) fail('npnf114-hebrews', `Homily ${homily.roman} has no body before its next boundary`)
+      const span = sectionSpan(text, lines, homily.line, boundary)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber: homily.homily,
+        sectionNumber: 0,
+        heading: `Homily ${homily.roman}.`,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+    }
+
+    return sections
+  },
+}
+
 /* ---------------------------------------------------------------- Proslogion */
 
 /**
@@ -4247,6 +4335,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf107-tractates': tractatesOnJohn,
   'npnf107-first-john': homiliesOnFirstJohn,
   'npnf114-john': homiliesOnJohn,
+  'npnf114-hebrews': homiliesOnHebrews,
   'npnf208-spirit': onTheHolySpirit,
   'npnf212-pastoral': pastoralRule,
   'anselm-proslogion': proslogion,

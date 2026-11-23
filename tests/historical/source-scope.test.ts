@@ -323,6 +323,7 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
     // Sectioned volumes (2026-11-22): the slice heading, not the volume title.
     { workTitle: 'On the Trinity', title: 'On the Trinity', creators: 'Aurelius Augustinus (Augustine of Hippo)' },
     { workTitle: 'Homilies on John', title: 'Homilies on the Gospel of St. John', creators: 'St. John Chrysostom, Archbishop of Constantinople' },
+    { workTitle: 'Homilies on Hebrews', title: 'Homilies on Hebrews', creators: 'St. John Chrysostom, Archbishop of Constantinople' },
     { workTitle: 'Proslogion', title: "Anselm's Proslogion, or Discourse on the Existence of God", creators: 'Anselm, Archbishop of Canterbury' },
     { workTitle: 'Sinners in the Hands of an Angry God', title: 'Sinners in the Hands of an Angry God', creators: 'Jonathan Edwards' },
     // Library expansion (2026-11-22).

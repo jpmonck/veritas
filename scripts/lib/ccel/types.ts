@@ -28,6 +28,7 @@ export type SectionExtractorId =
   | 'npnf107-tractates'
   | 'npnf107-first-john'
   | 'npnf114-john'
+  | 'npnf114-hebrews'
   | 'npnf208-spirit'
   | 'npnf212-pastoral'
   | 'anselm-proslogion'
