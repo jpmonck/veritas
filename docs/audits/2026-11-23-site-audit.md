@@ -334,3 +334,16 @@ Phase E (library breadth) was not forced. The candidates named for this window
 (Baxter, Charnock, Hilton, Watson, Flavel) are the same ones whose measured
 deferrals are recorded in the earlier audits; no new public-domain source was
 fetched, so no work was added and no structure was stretched to fit one.
+
+### False positives in the first production crawl (rate-limit errors)
+
+The first full crawl pointed at production (600-URL cap, 686 s) logged
+`BROKEN error /read/genesis/<n>#v<m> <- /lexicon/H1` and seven sibling entry
+links (`H157`, `H1697`, `H2896`, `H3820`, `H7200`, `H8064`). Status was
+`error`, not `404`: the crawl had outrun the connection under load. All eight
+return **200** on both production and the local build when requested directly.
+No lexicon entry is missing, and no reader link needs changing. The same crawl
+predated the deploy of Phase A and still reported `href="#"` on
+`/scholarly-papers`; that page now renders **0** placeholders in both
+environments. Lesson for future crawls: treat a status of `error` as transport,
+not a verdict, and re-request the URL before recording it.
