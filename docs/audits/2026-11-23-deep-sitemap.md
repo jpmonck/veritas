@@ -79,6 +79,21 @@ Local (`next dev -p 3911`, 2026-11-23):
 | article JSON-LD parse | Question 2 (`/1/2`) → Part 1 (`/1/0`) → Book |
 | JSON-LD breadcrumb vs visible | six items, same names and URLs |
 
+Deployed (commit `3c7703d`, production `www.veritasapp.au`, 2026-11-23T01:28Z):
+
+| Check | Result |
+| --- | --- |
+| sitemap HTTP / `x-vercel-cache` | 200, MISS, 2,991,549 bytes |
+| `<loc>` | **22,638**, no duplicates, `xmllint` clean |
+| three-level Summa URLs | 3,120 |
+| two-level Summa URLs | 618 |
+| Summa URLs total | 3,739 (3,738 units + the work index) |
+| `/1/2/3` and `/5/101/1` in sitemap | present |
+| deep pages fetched (`1/2/3`, `5/101/1`, `3/45`) | 200, canonical self-referential |
+| work index canonical | self-referential |
+| `/1/2/3` JSON-LD | parses; Question 2 → Part 1 → Book |
+| `BreadcrumbList` names | Home, Library, Thomas Aquinas, Summa Theologica, Question 2, Whether God exists? (matches the visible trail) |
+
 `npx tsc --noEmit` clean; `npx vitest run` → **244 files / 3,591 tests** passing
 (baseline 3,586; the 5 new are two JSON-LD and three sitemap derivation tests).
 
