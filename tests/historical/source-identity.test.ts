@@ -439,7 +439,9 @@ const VERIFIED_CCEL_TEXT_PAGES = [
   'https://www.ccel.org/ccel/c/calvin/calcom35/cache/calcom35.txt',
   'https://www.ccel.org/ccel/l/luther/tabletalk/cache/tabletalk.txt',
   'https://www.ccel.org/ccel/l/luther/galatians/cache/galatians.txt',
-  'https://www.ccel.org/ccel/a/athanasius/incarnation/cache/incarnation.txt',
+  // athanasius/incarnation is absent: the standalone CCEL text is the 1944
+  // C.S.M.V. translation, withdrawn as in copyright on 2026-11-24; the work is
+  // now enabled from NPNF2-04 (npnf204.txt, listed below).
   'https://www.ccel.org/ccel/s/schaff/npnf103/cache/npnf103.txt',
   'https://www.ccel.org/ccel/s/schaff/npnf107/cache/npnf107.txt',
   'https://www.ccel.org/ccel/s/schaff/npnf114/cache/npnf114.txt',

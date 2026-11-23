@@ -92,6 +92,7 @@ export type SectionExtractorId =
   | 'taylor-holy-living'
   | 'law-serious-call'
   | 'athanasius-life-of-antony'
+  | 'npnf204-incarnation'
 
 export interface SourceCandidate {
   kind: SourceKind

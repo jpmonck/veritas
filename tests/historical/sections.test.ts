@@ -4597,3 +4597,94 @@ describe('section extractor: Athanasius, Life of Antony (2026-11-23)', () => {
       .toThrow(/next work/)
   })
 })
+
+/**
+ * On the Incarnation fixture (NPNF2-04, 57 sections).
+ *
+ * The volume prints the work's own title block, then `§1.`-`§57.` headings whose
+ * summary wraps over the next lines until a blank. The next work's
+ * "Depositio Arii." is the end boundary.
+ */
+function npnf204IncarnationVolume(): string {
+  const out: string[] = [
+    'On the Incarnation of the Word.',
+    '',
+    '------------------------',
+    '',
+  ]
+  for (let section = 1; section <= 57; section += 1) {
+    out.push(
+      `§${section}. Summary of section ${section} which runs on`,
+      `across a second printed line.`,
+      '',
+      `Body of section ${section} with its first paragraph.`,
+      '',
+      `[${section}] A printed footnote for section ${section}.`,
+      '',
+      '__________________________________________________________________',
+      '',
+    )
+  }
+  out.push('Depositio Arii.', '', 'Arius was deposed.', '')
+  return out.join('\n')
+}
+
+function npnf204IncarnationRegion(): string {
+  const lines = npnf204IncarnationVolume().split('\n')
+  return lines.slice(0, lines.indexOf('Depositio Arii.')).join('\n')
+}
+
+describe('section extractor: Athanasius, On the Incarnation (NPNF2-04, 2026-11-24)', () => {
+  it('splits the work into the 57 printed sections', () => {
+    const extraction = extractSections('npnf204-incarnation', npnf204IncarnationVolume())
+    expect(extraction.sliceTitle).toBe('On the Incarnation of the Word')
+    expect(extraction.authorEvidence).toBe('Athanasius')
+    expect(extraction.sections).toHaveLength(57)
+    expect(extraction.sections.map((section) => section.chapterNumber)).toEqual(
+      Array.from({ length: 57 }, (_, index) => index + 1),
+    )
+    expect(extraction.sections.every((section) => section.bookNumber === 1 && section.sectionNumber === 0)).toBe(true)
+  })
+
+  it('keeps the printed title and summary in the body and names the row by its number', () => {
+    const extraction = extractSections('npnf204-incarnation', npnf204IncarnationVolume())
+    const first = extraction.sections[0]
+    expect(first.heading).toBe('Section 1')
+    expect(first.text).toContain('On the Incarnation of the Word.')
+    expect(first.text).toMatch(/Summary of section 1 which runs on\s+across a second printed line\./)
+    expect(first.text).not.toContain('§1.')
+    expect(first.text).toContain('Body of section 1 with its first paragraph.')
+  })
+
+  it('loses no printed text: the rows equal the region before Depositio, rule lines and synthetic headings aside', () => {
+    const extraction = extractSections('npnf204-incarnation', npnf204IncarnationVolume())
+    const nws = (value: string) => [...value].filter((char) => !/\s/.test(char)).length
+    const stored = extraction.sections
+      .map((section) => `${section.heading}\n\n${section.text}`)
+      .join('\n\n')
+    const source = npnf204IncarnationRegion()
+      .split('\n')
+      .filter((line) => !/^\s*(?:_{10,}|-{10,})\s*$/.test(line))
+      .join('\n')
+    // Each `§N.` (3 non-space characters at every width) becomes `Section N`
+    // (8 non-space characters), so the replacement adds exactly 5 per row.
+    expect(nws(stored)).toBe(nws(source) + 57 * 5)
+  })
+
+  it('fails closed on a missing section, a broken sequence, a missing title or a missing end boundary', () => {
+    const volume = npnf204IncarnationVolume()
+    expect(() => extractSections('npnf204-incarnation', volume.replace('§5. Summary', 'Summary'))).toThrow(
+      /expected 57 numbered sections, found 56/,
+    )
+    expect(() => extractSections('npnf204-incarnation', volume.replace('§2. Summary', '§3. Summary'))).toThrow(
+      /not consecutive/,
+    )
+    expect(() =>
+      extractSections('npnf204-incarnation', volume.replace('On the Incarnation of the Word.', 'Some other work')),
+    ).toThrow(/heading was not found/)
+    expect(() => extractSections('npnf204-incarnation', volume.replace('Depositio Arii.', 'Something else'))).toThrow(
+      /boundary was not found/,
+    )
+  })
+})
+

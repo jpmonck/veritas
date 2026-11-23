@@ -685,19 +685,24 @@ const SEEDS: WorkSeed[] = [
     abbreviation: 'Incarn.',
     minExpectedChars: 20_000,
     sources: [
-      gutenberg(18805, 'HTTP 404 on 2026-10-26; the path does not resolve'),
-      // Work info: https://www.ccel.org/ccel/athanasius/incarnation
-      // The declared plain-text download is the whole work (147,333 chars),
-      // not the paginated reader's title page (incarnation.i.html). Fetched
-      // 2026-11-23: it prints the nine `Chapter 1`-`Chapter 9` headings this
-      // edition uses (each holding the received numbered paragraphs `(1)`-
-      // `(57)`), so the extractor slices those chapters and stops at the
-      // auto-generated `Indexes` apparatus. The edition states no translator,
-      // and the rows record that sentinel.
+      // In-copyright source withdrawn 2026-11-24: the CCEL standalone
+      // `athanasius/incarnation` text is the 1944 C.S.M.V. translation ("a
+      // Religious of C.S.M.V."), which CCEL labels public domain but which is
+      // not. Its ten rows were pruned when the NPNF2-04 import replaced them.
+      //
+      // NPNF2-04 (Schaff & Wace, 1892). Fetched and measured 2026-11-24: the
+      // work's own title block opens at "On the Incarnation of the Word.", the
+      // body prints exactly 57 headings `§1.`-`§57.` in order, and the next
+      // work's "Depositio Arii." is the hard end boundary. The volume's
+      // introduction to the work says "The translation which follows is that
+      // printed in 1885 (D. Nutt, second edition, 1891) by the editor of this
+      // volume", i.e. Archibald Robertson, so the translator is recorded from
+      // the edition itself; the analytical § headings are his.
       ccelSectionedText(
-        'athanasius/incarnation',
-        'https://www.ccel.org/ccel/a/athanasius/incarnation/cache/incarnation.txt',
-        'athanasius-incarnation',
+        'schaff/npnf204',
+        'https://www.ccel.org/ccel/schaff/npnf204/cache/npnf204.txt',
+        'npnf204-incarnation',
+        'Archibald Robertson',
       ),
     ],
   },
@@ -716,13 +721,16 @@ const SEEDS: WorkSeed[] = [
       // (`Chapter I.`-`Chapter XXX.`) of Discourses I-III and the next work's
       // `Introduction to de Synodis.` end boundary are all intact. Discourse
       // IV prints no chapter headings, so it is stored as its Discourse's one
-      // chapter-0 row; no chapter is invented for it. The volume names no
-      // individual translator for these Discourses, and the rows record that
-      // sentinel.
+      // chapter-0 row; no chapter is invented for it. The introduction to the
+      // work says "The translation which follows is that of Cardinal Newman,
+      // published in 1844 ... in the Oxford Library of the Fathers", and that
+      // it has been "touched by the present editor" (Archibald Robertson), so
+      // both are recorded from the edition itself.
       ccelSectionedText(
         'schaff/npnf204',
         'https://www.ccel.org/ccel/schaff/npnf204/cache/npnf204.txt',
         'athanasius-four-discourses',
+        'John Henry Newman (revised by Archibald Robertson)',
       ),
     ],
   },

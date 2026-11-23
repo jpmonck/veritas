@@ -6315,6 +6315,98 @@ const athanasiusLifeOfAntony: SectionExtractor = {
   },
 }
 
+/* ---------------------------------- Athanasius, On the Incarnation (NPNF2-04) */
+
+/**
+ * Athanasius, *On the Incarnation of the Word*, in NPNF2-04 (Schaff & Wace,
+ * 1892), the Robertson revision of Newman's translation.
+ *
+ * This replaces the standalone CCEL `athanasius/incarnation` text, which is the
+ * 1944 C.S.M.V. translation ("a Religious of C.S.M.V.") and therefore not
+ * public domain; its rows were pruned when this source was imported.
+ *
+ * Measured 2026-11-24: the work's own title block ("On the Incarnation of the
+ * Word.") opens the body, exactly 57 printed headings `§1.`–`§57.` follow in
+ * order with no gap or duplicate, and the next work's "Depositio Arii." is the
+ * hard end boundary. Each heading shares its line with the printed summary
+ * (which continues over the following lines until a blank), so the number alone
+ * becomes the row heading "Section N" and the summary text stays in the body.
+ * The work's title line is kept as the opening of section 1.
+ */
+const npnf204Incarnation: SectionExtractor = {
+  sliceTitle: 'On the Incarnation of the Word',
+  authorEvidence: 'Athanasius',
+  extract(text) {
+    const lines = toLines(text)
+
+    const start = firstIndex(lines, /^On the Incarnation of the Word\.$/)
+    if (start < 0) {
+      fail('npnf204-incarnation', 'the body\'s "On the Incarnation of the Word." heading was not found')
+    }
+
+    const end = firstIndex(lines, /^Depositio Arii\.$/, start + 1)
+    if (end < 0) {
+      fail('npnf204-incarnation', 'the next work\'s "Depositio Arii." boundary was not found')
+    }
+    const bodyEnd = trimNavigationBlock(lines, end)
+
+    const sectionsAt: Array<{ line: number; section: number }> = []
+    for (let i = start + 1; i < bodyEnd; i++) {
+      const match = /^§(\d{1,2})\.\s+\S/.exec(lines[i].text)
+      if (match) sectionsAt.push({ line: i, section: Number(match[1]) })
+    }
+    if (sectionsAt.length !== 57) {
+      fail('npnf204-incarnation', `expected 57 numbered sections, found ${sectionsAt.length}`, {
+        found: sectionsAt.length,
+      })
+    }
+    assertConsecutive('npnf204-incarnation', 'numbered sections', sectionsAt.map((entry) => entry.section))
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(bodyEnd)
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail('npnf204-incarnation', `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+
+    for (let s = 0; s < sectionsAt.length; s++) {
+      const entry = sectionsAt[s]
+      const boundary = s + 1 < sectionsAt.length ? sectionsAt[s + 1].line : bodyEnd
+      // The printed number and the first line of the summary share a line; the
+      // summary continues until the blank line, so only `§N.` is the heading.
+      const remainder = lines[entry.line].text.replace(/^§\d{1,2}\.\s+/, '')
+      const prefix = s === 0 ? cleanRange(text, lines, start, entry.line) : ''
+      const rest = cleanRange(text, lines, entry.line + 1, boundary)
+      const body = [prefix, remainder, rest].filter((piece) => piece.length > 0).join('\n\n')
+      if (body.length === 0) {
+        fail('npnf204-incarnation', `section ${entry.section} has no body text`, { section: entry.section })
+      }
+      const span = contentSpan(lines, s === 0 ? start : entry.line, boundary)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber: entry.section,
+        sectionNumber: 0,
+        structure: `section:${entry.section}`,
+        heading: `Section ${entry.section}`,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(s === 0 ? start : entry.line, boundary, `section ${entry.section}`)
+    }
+
+    for (let i = start; i < bodyEnd; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('npnf204-incarnation', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 /* ------------------------------------------------ Pascal, Pensées (Trotter) */
 
 /**
@@ -6770,6 +6862,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'taylor-holy-living': taylorHolyLiving,
   'law-serious-call': lawSeriousCall,
   'athanasius-life-of-antony': athanasiusLifeOfAntony,
+  'npnf204-incarnation': npnf204Incarnation,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {
