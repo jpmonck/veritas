@@ -1729,3 +1729,31 @@ person does not mistake them for the old contiguity claim:
   forms); it is not a reason to refuse Aramaic, and the zero state names the
   entries it used, so the reader is not told the words are absent from the text.
 
+
+### Deep structure in the historical library (2026-11-23)
+
+The Summa Theologica is now sliced Part → Question → Article: 3,738 rows
+(5 part openings, 613 questions, 3,120 articles) instead of 819 flat chunks, and
+the reader renders one article as its own page
+(`/scholar/historical-texts/thomas-aquinas/summa-theologica/1/2/3`). The 819 old
+rows were pruned only after a character-identical replacement was verified. See
+`docs/audits/2026-11-23-deep-structure.md`.
+
+Five works are still flat, for measured reasons recorded there:
+
+- **Confessions** (32 rows): the stored Pusey text (Gutenberg #3296) prints 13
+  books and **no chapter headings**, so chapter-level rows need the CCEL Outler
+  two-work volume instead.
+- **City of God** (70 rows): the stored text is Dods **Volume I** only — Books
+  I–XIII of 22. Books XIV–XXII are absent from the library; Volume II must be
+  imported before any hierarchy work pays off.
+- **Summa Contra Gentiles** (104 rows): the CCEL transcription has no `BOOK II`
+  heading (only I, III, IV) and Rickaby's edition is abridged, so chapter
+  numerals skip. Not shippable as a verified hierarchy.
+- **On Christian Doctrine** (21 rows): 4 books and 150 printed `Chapter N`
+  headings; the body prints only one `BOOK` heading and the book boundaries are
+  chapter-number resets. The next tractable work.
+- **On the Incarnation** (8 rows): the source marks 9 of 57 chapters.
+
+Gutenberg returned HTTP 503 for #3296 and #45304 on 2026-11-23, so re-downloading
+either volume was not possible in that session.
