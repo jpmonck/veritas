@@ -73,3 +73,40 @@ describe('education metadata', () => {
     }
   })
 })
+
+describe('education lesson structured data', () => {
+  it('emits a LearningResource with the course as its containing work', async () => {
+    const { lessonJsonLd } = await import('@/lib/seo/education')
+    const course = LANGUAGE_COURSES.find((entry) => entry.id === 'greek')!
+    const lesson = course.lessons.find((entry) => entry.slug === 'alphabet')!
+    const data = lessonJsonLd({
+      courseId: course.id,
+      courseName: course.name,
+      courseDescription: course.description,
+      lessonSlug: lesson.slug,
+      lessonTitle: lesson.title,
+      lessonAim: lesson.aim,
+    })
+    expect(data['@type']).toBe('LearningResource')
+    expect(data.name).toBe(lesson.title)
+    expect((data.isPartOf as Record<string, unknown>)['@type']).toBe('Course')
+    expect(data.url).toBe(`https://www.veritasapp.au${lessonPath('greek', 'alphabet')}`)
+    expect(() => JSON.parse(JSON.stringify(data))).not.toThrow()
+  })
+
+  it('emits a three-level breadcrumb whose last item is the lesson itself', async () => {
+    const { lessonBreadcrumbJsonLd } = await import('@/lib/seo/education')
+    const course = LANGUAGE_COURSES.find((entry) => entry.id === 'greek')!
+    const lesson = course.lessons.find((entry) => entry.slug === 'alphabet')!
+    const data = lessonBreadcrumbJsonLd({
+      courseId: course.id,
+      courseName: course.name,
+      lessonSlug: lesson.slug,
+      lessonTitle: lesson.title,
+    })
+    const items = data.itemListElement as Array<Record<string, unknown>>
+    expect(items).toHaveLength(3)
+    expect(items.map((item) => item.position)).toEqual([1, 2, 3])
+    expect(items.at(-1)?.item).toBe(`https://www.veritasapp.au${lessonPath('greek', 'alphabet')}`)
+  })
+})

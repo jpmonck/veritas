@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { LessonView } from '@/components/language-course/lesson-view'
 import { LANGUAGE_COURSES, courseLesson, languageCourse, lessonPath } from '@/lib/language-courses'
 import { pageMetadata } from '@/lib/seo'
+import { lessonBreadcrumbJsonLd, lessonJsonLd } from '@/lib/seo/education'
 
 type PageProps = { params: Promise<{ course: string; lesson: string }> }
 
@@ -36,5 +37,29 @@ export default async function LanguageLessonPage({ params }: PageProps) {
   const course = languageCourse(id)
   const lesson = course ? courseLesson(course, slug) : undefined
   if (!course || !lesson) notFound()
-  return <LessonView course={course} slug={lesson.slug} />
+  const jsonLd = [
+    lessonJsonLd({
+      courseId: course.id,
+      courseName: course.name,
+      courseDescription: course.description,
+      lessonSlug: lesson.slug,
+      lessonTitle: lesson.title,
+      lessonAim: lesson.aim,
+    }),
+    lessonBreadcrumbJsonLd({
+      courseId: course.id,
+      courseName: course.name,
+      lessonSlug: lesson.slug,
+      lessonTitle: lesson.title,
+    }),
+  ]
+  return (
+    <>
+      <LessonView course={course} slug={lesson.slug} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      />
+    </>
+  )
 }
