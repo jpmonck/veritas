@@ -151,7 +151,18 @@ the library's import discipline forbids.
   regression).
 - Prose digest `6211a10f…`: unchanged. This pass issued no SQL write; every
   stored row, excerpt and verification report is what it was.
-- Sitemap: no route added or removed; the pinned counts in
-  `tests/seo/sitemap.test.ts` pass unchanged (28,167 `<loc>`).
+- Sitemap: no route added or removed. Production serves **28,167** unique
+  `<loc>` (re-measured 2026-11-24 against `https://www.veritasapp.au`), and
+  the pinned counts in `tests/seo/sitemap.test.ts` pass unchanged.
+- Production spot-checks after deploy: `religious-affections` index shows
+  Part 1/2/3 and the Part 1 opening is reachable; `pensees` groups carry their
+  printed titles; Summa I and Owen 1/0 print **Front Matter**; both listings
+  show 65 work links with 0 generic fallbacks.
 
-Commits: `412f7a5` (Phase A), and the Phase B commit that follows it.
+Commits and deploys:
+
+| Phase | Commit | Deployment | State |
+| --- | --- | --- | --- |
+| A — reader labels, headings, part titles | `412f7a5` | `dpl_Co4mYfVSZE2D1Kie99gBwJrNw3BU` | READY (production) |
+| B — descriptions for all 65 works | `ea8f7e3` | `dpl_4mh1Pc4TcguAYXuNrwDpD54nnGV4` | READY (production) |
+
