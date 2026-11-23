@@ -4295,3 +4295,57 @@ describe('section extractors: Julian of Norwich, Revelations of Divine Love (PG 
     ).toThrow(/POSTSCRIPT/)
   })
 })
+
+/** The Cloud of Unknowing fixture (CCEL Underhill 1922, 2026-11-23). */
+function cloudOfUnknowingVolume(): string {
+  const ordinals = [
+    'FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH', 'SEVENTH', 'EIGHTH', 'NINTH', 'TENTH',
+    'ELEVENTH', 'TWELFTH', 'THIRTEENTH', 'FOURTEENTH', 'FIFTEENTH', 'SIXTEENTH', 'SEVENTEENTH', 'EIGHTEENTH', 'NINETEENTH', 'TWENTIETH',
+    'ONE AND TWENTIETH', 'TWO AND TWENTIETH', 'THREE AND TWENTIETH', 'FOUR AND TWENTIETH', 'FIVE AND TWENTIETH',
+    'SIX AND TWENTIETH', 'SEVEN AND TWENTIETH', 'EIGHT AND TWENTIETH', 'NINE AND TWENTIETH', 'THIRTIETH',
+    'ONE AND THIRTIETH', 'TWO AND THIRTIETH', 'THREE AND THIRTIETH', 'FOUR AND THIRTIETH', 'FIVE AND THIRTIETH',
+    'SIX AND THIRTIETH', 'SEVEN AND THIRTIETH', 'EIGHT AND THIRTIETH', 'NINE AND THIRTIETH', 'FORTIETH',
+    'ONE AND FORTIETH', 'TWO AND FORTIETH', 'THREE AND FORTIETH', 'FOUR AND FORTIETH', 'FIVE AND FORTIETH',
+    'SIX AND FORTIETH', 'SEVEN AND FORTIETH', 'EIGHT AND FORTIETH', 'NINE AND FORTIETH', 'FIFTIETH',
+    'ONE AND FIFTIETH', 'TWO AND FIFTIETH', 'THREE AND FIFTIETH', 'FOUR AND FIFTIETH', 'FIVE AND FIFTIETH',
+    'SIX AND FIFTIETH', 'SEVEN AND FIFTIETH', 'EIGHT AND FIFTIETH', 'NINE AND FIFTIETH', 'SIXTIETH',
+    'ONE AND SIXTIETH', 'TWO AND SIXTIETH', 'THREE AND SIXTIETH', 'FOUR AND SIXTIETH', 'FIVE AND SIXTIETH',
+    'SIX AND SIXTIETH', 'SEVEN AND SIXTIETH', 'EIGHT AND SIXTIETH', 'NINE AND SIXTIETH', 'SEVENTIETH',
+    'ONE AND SEVENTIETH', 'TWO AND SEVENTIETH', 'THREE AND SEVENTIETH', 'FOUR AND SEVENTIETH', 'FIVE AND SEVENTIETH',
+  ]
+  const out = ['HERE BEGINNETH A BOOK OF CONTEMPLATION', '', 'THE CLOUD OF UNKNOWING', '', 'CONTENTS', '']
+  out.push(...ordinals.map((ordinal, index) => `THE ${ordinal} CHAPTER — argument ${index + 1}`))
+  out.push('')
+  for (let chapter = 0; chapter < ordinals.length; chapter++) {
+    out.push(`HERE BEGINNETH THE ${ordinals[chapter]} CHAPTER`, '', `Argument of chapter ${chapter + 1}.`, '', `Body of chapter ${chapter + 1}.`, '')
+  }
+  out.push('Indexes', '')
+  return out.join('\n')
+}
+
+describe('section extractors: The Cloud of Unknowing (CCEL, Underhill 1922)', () => {
+  it('stores all 75 printed chapters with their arguments', () => {
+    const extraction = extractSections('cloud-of-unknowing', cloudOfUnknowingVolume())
+    expect(extraction.sliceTitle).toBe('The Cloud of Unknowing')
+    expect(extraction.sections).toHaveLength(75)
+    expect(extraction.sections[0]).toMatchObject({ bookNumber: 1, chapterNumber: 1, structure: 'chapter:1' })
+    expect(extraction.sections[0].heading).toBe('HERE BEGINNETH THE FIRST CHAPTER\nArgument of chapter 1.')
+    expect(extraction.sections[0].text).toBe('Body of chapter 1.')
+    expect(extraction.sections[54].chapterNumber).toBe(55)
+    expect(extraction.sections[55].heading).toContain('SIX AND FIFTIETH')
+    expect(extraction.sections[74].heading).toContain('FIVE AND SEVENTIETH')
+    expect(extraction.sections[74].text).not.toContain('Indexes')
+  })
+
+  it('fails closed on a missing chapter, a broken ordinal or the appendix anchor', () => {
+    expect(() =>
+      extractSections('cloud-of-unknowing', cloudOfUnknowingVolume().replace('HERE BEGINNETH THE SIX AND FIFTIETH CHAPTER\n', '')),
+    ).toThrow(/expected 75 chapter headings, found 74/)
+    expect(() =>
+      extractSections('cloud-of-unknowing', cloudOfUnknowingVolume().replace('HERE BEGINNETH THE SIX AND FIFTIETH CHAPTER', 'HERE BEGINNETH THE SIXTH CHAPTER')),
+    ).toThrow(/not consecutive/)
+    expect(() =>
+      extractSections('cloud-of-unknowing', cloudOfUnknowingVolume().replace('\nIndexes\n', '\nNotes\n')),
+    ).toThrow(/Indexes/)
+  })
+})

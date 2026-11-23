@@ -958,6 +958,31 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  // --------------------------------------------------- The Cloud of Unknowing
+  {
+    author: 'Anonymous',
+    authorDates: '14th century',
+    century: 14,
+    era: 'medieval',
+    title: 'The Cloud of Unknowing',
+    abbreviation: 'Cloud',
+    minExpectedChars: 130_000,
+    sources: [
+      // Evelyn Underhill's second edition (John M. Watkins, London, 1922),
+      // from the CCEL plain-text download. Fetched 2026-11-23: the 75 printed
+      // `HERE BEGINNETH THE FIRST CHAPTER`-`... FIVE AND SEVENTIETH CHAPTER`
+      // headings are consecutive with 0 gaps and 0 duplicates. Underhill is
+      // the editor of the Middle English text, not a translator; the catalog
+      // records no translator and the rows carry the sentinel.
+      ccelSectionedText(
+        'anonymous2/cloud',
+        'https://ccel.org/ccel/anonymous2/cloud/cache/cloud.txt',
+        'cloud-of-unknowing',
+        'Evelyn Underhill (editor)',
+      ),
+    ],
+  },
+
   // ------------------------------------------------------ Julian of Norwich
   {
     author: 'Julian of Norwich',

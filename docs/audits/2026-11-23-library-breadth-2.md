@@ -807,3 +807,41 @@ SQL verification:
 No null `content_sha256` and no null `import_key`. `npx tsc --noEmit` clean;
 192 section/catalog tests green.
 
+## 13. Anonymous, *The Cloud of Unknowing* (2026-11-23)
+
+The earlier pass tried `anonymous/cloud/cache/cloud.txt` and got a 404, then
+rejected the Internet Archive scans for broken Roman numerals. CCEL publishes
+the same Underhill edition under a **different directory**,
+`anonymous2/cloud`, and that plain text is clean:
+
+- Source: `https://ccel.org/ccel/anonymous2/cloud/cache/cloud.txt`, fetched
+  2026-11-23 (262,242 bytes on disk; 277,242 bytes over the wire).
+- Edition: *A Book of Contemplation the which is called the Cloud of
+  Unknowing*, "Edited from the British Museum MS. Harl. 674, With an
+  Introduction by Evelyn Underhill", Second Edition, John M. Watkins, London,
+  1922. Underhill is the **editor** of the Middle English text, not its
+  translator; the catalog records `Evelyn Underhill (editor)` and the rows
+  carry that credit.
+- Printed structure: 75 chapters headed `HERE BEGINNETH THE FIRST CHAPTER`
+  through `HERE BEGINNETH THE FIVE AND SEVENTIETH CHAPTER` (spelled ordinals,
+  including `THE SIX AND FIFTIETH CHAPTER`). Sequence is consecutive, 0 gaps,
+  0 duplicates. Each chapter's printed argument paragraph is folded into the
+  row heading with a newline. The work ends at the CCEL `Indexes` apparatus,
+  which is excluded.
+
+The first 75-heading scan of the file missed one heading because that line is
+indented three spaces while the others use two; the extractor matches any
+leading whitespace, and the count gate now refuses a 74-heading file.
+
+Character reconciliation: slice 152,734 chars, rows 141,165 + headings 11,569,
+**diff 0**. Every row is `book_number = 1`.
+
+Dry run: `would upsert 75 row(s)`; the import wrote 75 and pruned nothing.
+SQL verification:
+
+| book | rows | range | Σ chars | credit |
+| ---: | ---: | :---: | ---: | :---: |
+| 1 | 75 | 1–75 | 188,556 | `Evelyn Underhill (editor)` |
+
+No null `content_sha256` and no null `import_key`.
+

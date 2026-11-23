@@ -5998,6 +5998,94 @@ const julianRevelations: SectionExtractor = {
   },
 }
 
+/* ------------- Anonymous, The Cloud of Unknowing (Underhill 1922) */
+
+/** Spelled-out English ordinals used by the Cloud's printed chapter headings. */
+function cloudOrdinal(words: string): number | null {
+  const units: Record<string, number> = {
+    ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5, SIX: 6, SEVEN: 7, EIGHT: 8, NINE: 9,
+    FIRST: 1, SECOND: 2, THIRD: 3, FOURTH: 4, FIFTH: 5, SIXTH: 6, SEVENTH: 7,
+    EIGHTH: 8, NINTH: 9, TENTH: 10, ELEVENTH: 11, TWELFTH: 12, THIRTEENTH: 13,
+    FOURTEENTH: 14, FIFTEENTH: 15, SIXTEENTH: 16, SEVENTEENTH: 17, EIGHTEENTH: 18,
+    NINETEENTH: 19, TWENTIETH: 20, THIRTIETH: 30, FORTIETH: 40, FIFTIETH: 50,
+    SIXTIETH: 60, SEVENTIETH: 70,
+  }
+  const tokens = words.trim().split(/\s+/).filter((token) => token !== 'AND')
+  if (tokens.length === 1) return units[tokens[0]] ?? null
+  if (tokens.length === 2 && tokens[0] in units && units[tokens[0]] < 10 && units[tokens[1]] >= 20) {
+    return units[tokens[0]] + units[tokens[1]]
+  }
+  return null
+}
+
+/**
+ * The anonymous *Cloud of Unknowing*, in Evelyn Underhill's 1922 second
+ * edition (John M. Watkins, London), from the CCEL plain-text download. The
+ * printed chapters are headed `HERE BEGINNETH THE FIRST CHAPTER` through
+ * `HERE BEGINNETH THE FIVE AND SEVENTIETH CHAPTER`, each followed by its
+ * descriptive argument. The work ends at the CCEL `Indexes` apparatus.
+ */
+const cloudOfUnknowing: SectionExtractor = {
+  sliceTitle: 'The Cloud of Unknowing',
+  authorEvidence: 'Anonymous',
+  extract(text) {
+    const lines = toLines(text)
+
+    const chapterPattern = /^HERE BEGINNETH THE (.+) CHAPTER$/
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = 0; i < lines.length; i++) {
+      const match = chapterPattern.exec(lines[i].text)
+      if (!match) continue
+      const chapter = cloudOrdinal(match[1])
+      if (chapter === null) {
+        fail('cloud-of-unknowing', `chapter heading is not a known English ordinal: ${lines[i].text}`, { line: i })
+      }
+      chapters.push({ line: i, chapter })
+    }
+    if (chapters.length !== 75) {
+      fail('cloud-of-unknowing', `expected 75 chapter headings, found ${chapters.length}`, { found: chapters.length })
+    }
+    for (let c = 0; c < chapters.length; c++) {
+      if (chapters[c].chapter !== c + 1) {
+        fail('cloud-of-unknowing', `chapter headings are not consecutive: expected ${c + 1}, found ${chapters[c].chapter}`, {
+          expected: c + 1,
+          found: chapters[c].chapter,
+        })
+      }
+    }
+
+    const end = firstIndex(lines, /^Indexes$/, chapters[chapters.length - 1].line + 1)
+    if (end < 0) fail('cloud-of-unknowing', 'the "Indexes" appendix was not found')
+
+    const sections: ExtractedSection[] = []
+    for (let c = 0; c < chapters.length; c++) {
+      const entry = chapters[c]
+      const boundary = c + 1 < chapters.length ? chapters[c + 1].line : end
+      // The printed argument between the heading and the body is part of the
+      // chapter's title; headingBlock stops at its blank line, so take the
+      // contiguous paragraph after it explicitly.
+      const argumentAt = nextContentLine(lines, entry.line + 1)
+      const argument = argumentAt < boundary ? headingBlock(lines, argumentAt) : null
+      const heading = argument === null ? lines[entry.line].text : `${lines[entry.line].text}\n${argument.heading}`
+      const body = cleanRange(text, lines, argument === null ? entry.line + 1 : argument.after, boundary)
+      if (body.length === 0) fail('cloud-of-unknowing', `chapter ${entry.chapter} has no body text`, { heading })
+      const span = contentSpan(lines, entry.line, boundary)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber: entry.chapter,
+        sectionNumber: 0,
+        structure: `chapter:${entry.chapter}`,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -6019,6 +6107,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'rolle-fire-of-love': rolleFireOfLove,
   'rolle-mending-of-life': rolleMendingOfLife,
   'julian-revelations': julianRevelations,
+  'cloud-of-unknowing': cloudOfUnknowing,
   'anf05-cyprian-epistles': cyprianEpistles,
   'anf05-cyprian-treatises': cyprianTreatises,
   'anselm-monologium': monologium,

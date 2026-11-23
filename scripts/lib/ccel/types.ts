@@ -85,6 +85,7 @@ export type SectionExtractorId =
   | 'rolle-fire-of-love'
   | 'rolle-mending-of-life'
   | 'julian-revelations'
+  | 'cloud-of-unknowing'
 
 export interface SourceCandidate {
   kind: SourceKind

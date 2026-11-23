@@ -297,6 +297,13 @@ export const CATALOG: readonly CatalogEntry[] = [
       'Eighteen more sermons from the same series, on worship, obedience and the hope of heaven.',
   },
   {
+    author: 'Anonymous',
+    title: 'The Cloud of Unknowing',
+    originalEnglish: true,
+    blurb:
+      'The fourteenth-century guide to contemplative prayer, in seventy-five chapters, edited by Evelyn Underhill.',
+  },
+  {
     author: 'Julian of Norwich',
     title: 'Revelations of Divine Love',
     originalEnglish: true,
