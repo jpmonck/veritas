@@ -460,3 +460,95 @@ are no longer rows; the surviving flat URLs `/1/0` and `/2/0` keep their meaning
   Calvin extractor tests, including the failed-closed anchors and a per-character
   census against the fixture's source region).
 - No migration, no schema change, no verifier change, no model call.
+
+## E. Coverage: the 52 no-report rows — 25 quarantined, 27 left
+
+After phase B removed the 65 Song phantom rows, `cached_translations` held
+**31,289** rows and **52** with no `metadata.verification`. The four classes,
+measured with read-only SQL:
+
+| Class | Rows | `generation_mode` | Created |
+| --- | ---: | --- | --- |
+| `box:*` / `text:*` (non-scripture) | 24 + 3 | `machine-text` | 2026-11-15/16 |
+| Out-of-canon scripture coordinates | 24 | `auto` | 2025-11-12/16 |
+| Nehemiah 7:68 versification | 1 | `auto` | 2025-11-14 |
+| **total** | **52** | | |
+
+### E.1 Oracle bounds prove the 24 coordinates do not exist
+
+`greek_occurrences` is the oracle. Its last verse in each chapter:
+
+| Book / chapter | Oracle last verse | Rows filed beyond it |
+| --- | ---: | --- |
+| Ephesians 3 | 21 | 3:22, 3:23 (2) |
+| Jude 1 | 25 | 1:26–1:31 (6) |
+| Mark 11 | 33 | 11:34 (1) |
+| Mark 15 | 47 | 15:48–15:58 (11) |
+| Mark 16 | 20 | 16:21–16:24 (4) |
+
+Each row's Greek is a scrambled, incomplete subset of **1 Corinthians** at the
+same chapter:verse, and every one of those 24 counterparts already exists with
+a report: 15 `verified`, 9 `partially_verified`, 0 missing. Examples:
+
+| Stored reference | Stored Greek (first tokens) | Counterpart | Counterpart grade |
+| --- | --- | --- | --- |
+| Ephesians 3:22 | `Κηφᾶς μέλλοντα κόσμος ⸀ὑμῶν Παῦλος θάνατος …` | 1 Corinthians 3:22 | `verified` |
+| Jude 1:26 | `ὅτι Βλέπετε κατὰ ὑμῶν δυνατοί …` | 1 Corinthians 1:26 | `partially_verified` |
+| Mark 15:48 | `οἱ οἷος χοϊκοί καὶ ἐπουράνιοι` | 1 Corinthians 15:48 | `verified` |
+| Mark 16:21 | `χειρὶ τῇ ἀσπασμὸς ἐμῇ Παύλου` | 1 Corinthians 16:21 | `verified` |
+
+They are **not repointable**: the stored token order is not the verse's order
+and tokens are missing, so changing the reference would replace one bad row
+with a duplicate bad row. The correct rows are already present and graded.
+
+### E.2 Nehemiah 7:68 is the verse English prints at 7:69
+
+The stored Hebrew is the WLC verse `גְּמַלִּים אַרְבַּע מֵאוֹת …` ("435 camels;
+6,720 donkeys"), and `Nehemiah 7:69` already carries that same verse with
+`partially_verified`. English Nehemiah 7:68 (horses and mules) has no Hebrew
+verse; `lib/bible/hebrew-versification.ts` returns it as `unresolved` and leaves
+display 68 absent. Repointing the row would duplicate 7:69, so it stays at its
+coordinate but must not be served.
+
+### E.3 What was wrong: the 24 rows were servable
+
+Unlike the 65 Song rows, these 24 did **not** carry `metadata.unservable`. The
+cached path in `app/api/translation/ai/route.ts` returns before
+`fetchOriginalText` runs its `englishVerseRangeViolation` guard, so a request
+for Ephesians 3:22 would have served the scrambled 1 Corinthians text. The
+route already treats `metadata.unservable === true` as a cache miss and then
+answers 404 at the range guard. The fix is the existing quarantine mechanism,
+not a code change and not a deletion:
+
+- 25 rows flagged `metadata.unservable = true` with `unservableReason` naming
+  the English verse bound and `unservableEvidence` naming the replaced
+  reference (or, for Nehemiah, the served 7:69 coordinate).
+- The pre-quarantine metadata and the stored text are preserved in
+  `docs/audits/2026-11-23-no-report-census.json`; removing the three keys
+  reverts the change. No row was deleted and no prose was edited.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| `cached_translations` rows | 31,289 | **31,289** |
+| no report | 52 | **52** |
+| `unservable = true` | 10 | **35** |
+| no-report rows that are quarantined scripture | 0 | **25** |
+| FK references from `translation_quality_reports` | 0 | **0** |
+
+### E.4 Coverage after the audit
+
+Raw table coverage is unchanged at **31,237 / 31,289 = 99.83%** because no row
+was regraded. Among scripture rows a reader can actually be served, coverage is
+**31,237 / 31,237 = 100%**: the 25 remaining no-report scripture rows are
+quarantined, and the other 27 are the non-scripture `box:`/`text:` inputs to
+which a verse report does not apply. Prose digest is unchanged
+(`eadc3e4d…`, 31,289 rows) because no text was written.
+
+`app/api/translation/ai/route.ts` carried a stale comment saying the 65 Song
+rows were "kept, not deleted"; it now records the 2026-11-23 deletion and this
+quarantine, and points at the database as the census. That comment is the only
+code change.
+
+- `npx tsc --noEmit` clean.
+- `npx vitest run tests/api/translation-ai-route.test.ts tests/services/aiv-cache.test.ts`:
+  **81 / 81** passed.

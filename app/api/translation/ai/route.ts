@@ -225,16 +225,20 @@ function isStoredFallbackRow(row: CachedTranslationRow): boolean {
 
 /**
  * Rows whose reference does not exist in the source edition and whose stored
- * text is foreign to the book. They are kept, not deleted (deleting destroys
- * the evidence of what happened), but they must never be served.
+ * text is foreign to the book. They must never be served. The flag is the
+ * durable evidence; the database is the census, not this comment.
  *
- * The 65 `Song Of Songs` rows at 1:18-31, 3:12-23, 4:17-21, 6:14-20 and
- * 7:14-40 are this case: they hold 1 Corinthians text under Song of Songs
- * references that English Song of Songs does not have. Treating the row as a
- * cache miss is deliberate — generation then refuses the out-of-range
- * reference (404) exactly as it does for any other non-existent verse. No text
- * is invented and no row is deleted; the reader gets the same "that verse does
- * not exist" answer it gets for John 3:37, instead of Paul's prose.
+ * The 2026-11-16 sweep flagged 75 such rows. The 65 `Song Of Songs` rows
+ * (1:18-31, 3:12-23, 4:17-21, 6:14-20, 7:14-40) were deleted on 2026-11-23
+ * after the 1 Corinthians rows at the same chapter:verse were proven to
+ * replace them. The 24 rows filed under Ephesians 3:22-23, Jude 1:26-31 and
+ * Mark 11:34, 15:48-58 and 16:21-24 (1 Corinthians text beyond those chapters'
+ * verse counts) and Nehemiah 7:68 (the stored Hebrew is the verse English
+ * prints at 7:69) were quarantined the same day. Treating a quarantined row as
+ * a cache miss is deliberate — generation then refuses the out-of-range
+ * reference (404) exactly as it does for any other non-existent verse, and no
+ * text is invented. The reader gets the "that verse does not exist" answer it
+ * gets for John 3:37, instead of Paul's prose.
  */
 function isUnservableRow(row: CachedTranslationRow): boolean {
   const metadata = row.metadata

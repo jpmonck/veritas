@@ -1,0 +1,489 @@
+{
+  "generated_at": "2026-11-23",
+  "claim": "The 25 no-report scripture rows that are not the 27 non-scripture box:/text: rows. Twenty-four hold scrambled 1 Corinthians Greek under English coordinates that do not exist (Ephesians 3, Jude 1, Mark 11/15/16); one holds the Hebrew verse English prints at Nehemiah 7:69 under the absent English coordinate Nehemiah 7:68. All 25 were quarantined with metadata.unservable = true on 2026-11-23; no row and no prose was deleted. This file preserves the pre-quarantine metadata and text so the flag can be reverted.",
+  "oracle_bounds": {
+    "Ephesians": {
+      "chapter": 3,
+      "max_verse": 21,
+      "verses": 21
+    },
+    "Jude": {
+      "chapter": 1,
+      "max_verse": 25,
+      "verses": 25
+    },
+    "Mark": {
+      "11": {
+        "max_verse": 33,
+        "verses": 33
+      },
+      "15": {
+        "max_verse": 47,
+        "verses": 47
+      },
+      "16": {
+        "max_verse": 20,
+        "verses": 20
+      }
+    },
+    "Nehemiah": {
+      "7": {
+        "note": "Hebrew verses 1-72 with no display for English 7:68; the stored text is Hebrew 7:68, served at Nehemiah 7:69",
+        "stored_verse": 68,
+        "english_display": 69
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "f50062f3-e103-4944-be1d-b462b94540b9",
+      "reference": "Ephesians 3:22",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-12T14:12:32.967693+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "Κηφᾶς μέλλοντα κόσμος ⸀ὑμῶν Παῦλος θάνατος εἴτε Ἀπολλῶς ἐνεστῶτα πάντα ζωὴ",
+      "translation": "Cephas, the world that is about to be yours, Paul's death, whether Apollos, all life is present.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Ephesians 3 has 21 verses; Ephesians 3:22 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 3:22; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "7abaf71c-fddb-4f52-8781-3536eae2921b",
+      "reference": "Ephesians 3:23",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-12T14:13:00.09879+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "Χριστὸς θεοῦ δὲ ὑμεῖς",
+      "translation": "But you are Christ's of God",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Ephesians 3 has 21 verses; Ephesians 3:23 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 3:23; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "27017d84-7015-416b-b778-9be878f233be",
+      "reference": "Jude 1:26",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T06:20:13.111617+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "ὅτι Βλέπετε κατὰ ὑμῶν δυνατοί οὐ εὐγενεῖς ἀδελφοί πολλοὶ σοφοὶ τὴν γὰρ σάρκα κλῆσιν",
+      "translation": "For you see that among you, the powerful are not the noble brothers; many are wise according to the fleshly calling.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Jude 1 has 25 verses; Jude 1:26 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 1:26; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "a365dcdb-8d9e-4b03-8554-96ac7708d70a",
+      "reference": "Jude 1:27",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T06:20:13.577006+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "μωρὰ καὶ καταισχύνῃ θεός ἀλλὰ τὰ σοφούς⸃ κόσμου ἀσθενῆ ἰσχυρά ἐξελέξατο ἵνα",
+      "translation": "But God chose the foolish things of the world to shame the wise, and God chose the weak things of the world to shame the strong.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Jude 1 has 25 verses; Jude 1:27 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 1:27; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "11d68a48-98a7-4e36-8824-d67eab30ad85",
+      "reference": "Jude 1:28",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T06:20:08.829536+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "ἐξελέξατο ἀγενῆ μὴ ὄντα ἐξουθενημένα καταργήσῃ καὶ θεός τὰ κόσμου ἵνα",
+      "translation": "And God chose the base things that are not, that He might bring to nothing the things that are despised of the world,",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Jude 1 has 25 verses; Jude 1:28 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 1:28; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "821ffb18-797a-45a3-aec4-ee5d9ac753b3",
+      "reference": "Jude 1:29",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T06:20:16.147458+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "θεοῦ ἐνώπιον καυχήσηται μὴ πᾶσα τοῦ ὅπως σὰρξ",
+      "translation": "Let no one boast before God in such a way that all flesh might glory.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Jude 1 has 25 verses; Jude 1:29 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 1:29; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "eb3c9eee-1e7e-4940-a819-2fb433fa75f1",
+      "reference": "Jude 1:30",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T06:20:08.771539+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "ἐγενήθη ἀπολύτρωσις Ἰησοῦ ἁγιασμὸς ἐξ ⸂σοφία αὐτοῦ ἡμῖν⸃ ἐστε δικαιοσύνη ὑμεῖς θεοῦ ἐν τε ὃς δὲ ἀπὸ Χριστῷ καὶ",
+      "translation": "But from Him you are in Christ Jesus, who became for us wisdom from God—and righteousness and sanctification and redemption—",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Jude 1 has 25 verses; Jude 1:30 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 1:30; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "fc8cd6b4-2516-4360-b034-46e84096b726",
+      "reference": "Jude 1:31",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T06:20:49.420035+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "ἵνα καθὼς καυχάσθω Ὁ ἐν γέγραπται κυρίῳ",
+      "translation": "So that, just as it is written, 'The Lord who is and who was and who is to come' may boast.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Jude 1 has 25 verses; Jude 1:31 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 1:31; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "b838726e-d7d9-4739-85d0-b0c6514f296b",
+      "reference": "Mark 11:34",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:02:55.211688+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "⸀εἴ Τὰ εἰς ἐν λοιπὰ κρίμα οἴκῳ ὡς ἵνα ἔλθω συνέρχησθε πεινᾷ δὲ ἐσθιέτω ἂν μὴ διατάξομαι",
+      "translation": "If the remaining judgment comes to the house, so that when I come you may assemble, and if anyone is hungry, let him eat, unless I command otherwise.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 11 has 33 verses; Mark 11:34 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 11:34; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "2f2b9eb3-4065-49e8-ba57-6785cb0b4e84",
+      "reference": "Mark 15:48",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:21:04.039317+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "οἱ οἷος χοϊκοί καὶ ἐπουράνιοι",
+      "translation": "the earthly and the heavenly",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 15 has 47 verses; Mark 15:48 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 15:48; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "7782219c-79b6-40c5-a7dc-e641f7bdf3fd",
+      "reference": "Mark 15:49",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:21:05.903793+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "εἰκόνα καθὼς ἐπουρανίου ⸀φορέσομεν τοῦ καὶ χοϊκοῦ",
+      "translation": "Just as we have borne the image of the earthly, we shall also bear the image of the heavenly.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 15 has 47 verses; Mark 15:49 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 15:49; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "9a8c12e9-1170-43db-bac8-5a3120872b74",
+      "reference": "Mark 15:50",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:21:14.400425+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "σὰρξ φθορὰ δέ οὐ καὶ βασιλείαν θεοῦ Τοῦτο κληρονομεῖ φημι ⸀δύναται αἷμα ἀφθαρσίαν ἀδελφοί οὐδὲ ὅτι τὴν",
+      "translation": "Now I declare this to you, brothers: flesh and blood cannot inherit the kingdom of God, nor does corruption inherit incorruption.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 15 has 47 verses; Mark 15:50 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 15:50; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "cf210564-c394-4eb5-a4bf-f38a6998e057",
+      "reference": "Mark 15:51",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:21:36.12685+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "ὑμῖν δὲ ἰδοὺ μυστήριον λέγω ἀλλαγησόμεθα πάντες οὐ",
+      "translation": "But behold, I tell you a mystery: We shall not all be changed.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 15 has 47 verses; Mark 15:51 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 15:51; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "784fa251-9474-40b6-8fe4-6314d95fd5a0",
+      "reference": "Mark 15:52",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:21:44.198174+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "ῥιπῇ ἐγερθήσονται ἐν καὶ ἀτόμῳ νεκροὶ ὀφθαλμοῦ ἄφθαρτοι γάρ οἱ ἡμεῖς ἐσχάτῃ ἀλλαγησόμεθα σαλπίσει",
+      "translation": "In the twinkling of an eye, the dead will be raised incorruptible, for we shall be changed at the last trumpet.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 15 has 47 verses; Mark 15:52 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 15:52; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "540765d1-dd3f-41c7-baf4-24f81600322e",
+      "reference": "Mark 15:53",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:21:47.1568+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "ἀθανασίαν τὸ φθαρτὸν τοῦτο ἀφθαρσίαν ἐνδύσασθαι καὶ θνητὸν δεῖ ἀθανασίαν γὰρ",
+      "translation": "For this perishable must clothe itself with imperishability, and this mortal must clothe itself with immortality.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 15 has 47 verses; Mark 15:53 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 15:53; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "cb236ad1-8ff1-49e8-b7b3-909ec07465f7",
+      "reference": "Mark 15:54",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:21:45.401523+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "ὁ ⸀ἀθανασίαν εἰς ὅταν δὲ θάνατος ⸂φθαρτὸν τότε τοῦτο ἐνδύσηται ἀφθαρσίαν λόγος θνητὸν Κατεπόθη καὶ γενήσεται γεγραμμένος νῖκος",
+      "translation": "But when this mortal puts on immortality and this corruptible puts on incorruptibility, then the word that is written will come to pass: 'Death is swallowed up in victory.'",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 15 has 47 verses; Mark 15:54 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 15:54; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "04667f14-7ba3-44b9-b84a-e7be91c44c61",
+      "reference": "Mark 15:55",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:21:36.795194+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "σου θάνατε ποῦ τὸ ⸂νῖκος κέντρον⸃",
+      "translation": "O Death, where is your victory? O Death, where is your sting?",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 15 has 47 verses; Mark 15:55 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 15:55; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "a5a83a05-c461-458b-9ae9-020976ed01d2",
+      "reference": "Mark 15:56",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:22:15.239158+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "ἁμαρτίας δὲ κέντρον ὁ νόμος θανάτου δύναμις",
+      "translation": "But the sting of sin is the law, and the power of sin is death.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 15 has 47 verses; Mark 15:56 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 15:56; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "29849cd8-3229-47a2-86f6-b28c5a876d18",
+      "reference": "Mark 15:57",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:22:15.283279+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "τοῦ Χριστοῦ χάρις Ἰησοῦ δὲ κυρίου διὰ θεῷ διδόντι νῖκος ἡμῶν",
+      "translation": "The grace of Christ Jesus our Lord, through God who gives us victory.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 15 has 47 verses; Mark 15:57 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 15:57; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "2b0b543c-df79-4023-b847-7ef5515bc1c8",
+      "reference": "Mark 15:58",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:22:16.171932+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "ἔργῳ κενὸς ὁ ἔστιν ἀγαπητοί πάντοτε περισσεύοντες ὑμῶν γίνεσθε ἀδελφοί ἑδραῖοι ὅτι ἐν οὐκ μου κυρίῳ ἀμετακίνητοι κόπος",
+      "translation": "Beloved, always be abounding in your work, for you know that in the Lord your labor is not in vain. Therefore, my beloved brothers, be steadfast, immovable,",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 15 has 47 verses; Mark 15:58 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 15:58; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "5423ccfe-40d4-4725-b7fa-6d7ac4ff027d",
+      "reference": "Mark 16:21",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:25:27.26709+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "χειρὶ τῇ ἀσπασμὸς ἐμῇ Παύλου",
+      "translation": "The greeting is by my hand, Paul's",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 16 has 20 verses; Mark 16:21 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 16:21; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "733c2bba-b5f6-43eb-b125-52c2256e747b",
+      "reference": "Mark 16:22",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:25:25.621737+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "ἀνάθεμα οὐ φιλεῖ ⸀κύριον εἴ ἤτω τὸν",
+      "translation": "If anyone does not love the Lord, let him be accursed.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 16 has 20 verses; Mark 16:22 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 16:22; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "bb3532b5-0eb1-4c8f-9b71-91c60ab366bc",
+      "reference": "Mark 16:23",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:25:27.893846+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "χάρις μεθ’ κυρίου ὑμῶν τοῦ ⸀Ἰησοῦ",
+      "translation": "Grace be with you from the Lord Jesus.",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 16 has 20 verses; Mark 16:23 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 16:23; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "4de81913-6237-46f5-be76-29de89612290",
+      "reference": "Mark 16:24",
+      "source_language": "greek",
+      "generation_mode": "auto",
+      "created_at": "2025-11-16T03:25:42.470464+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "μου ⸀Ἰησοῦ ἡ ἐν ἀγάπη μετὰ Χριστῷ πάντων ὑμῶν",
+      "translation": "I, Jesus, who am in love with Christ, [greet] all of you",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Mark 16 has 20 verses; Mark 16:24 does not exist",
+        "unservableEvidence": "Stored tokens are a scrambled subset of 1 Corinthians 16:24; the graded row at that reference already exists."
+      }
+    },
+    {
+      "id": "cfa09734-25fa-4006-8a0e-5657a451b065",
+      "reference": "Nehemiah 7:68",
+      "source_language": "hebrew",
+      "generation_mode": "auto",
+      "created_at": "2025-11-14T02:00:57.18971+00:00",
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false
+      },
+      "original_text": "גְּמַלִּ֕ים אַרְבַּ֥ע מֵא֖וֹת שְׁלֹשִׁ֣ים וַ/חֲמִשָּׁ֑ה חֲמֹרִ֕ים שֵׁ֣שֶׁת אֲלָפִ֔ים שְׁבַ֥ע מֵא֖וֹת וְ/עֶשְׂרִֽים",
+      "translation": "Four hundred thirty-five camels; six thousand seven hundred twenty donkeys",
+      "applied_quarantine": {
+        "unservable": true,
+        "unservableReason": "English Nehemiah 7:68 has no Hebrew verse; the stored text is Hebrew 7:68, which English prints at 7:69",
+        "unservableEvidence": "Stored Hebrew is the WLC verse already served at Nehemiah 7:69; English 7:68 (horses and mules) is absent from the Hebrew."
+      }
+    }
+  ]
+}
