@@ -61,9 +61,9 @@ unledgered files; do not accept that blindly.
 
 | Grade | Rows |
 | --- | ---: |
-| `verified` | 13,528 |
-| `partially_verified` | 17,317 |
-| `contradicted` | 328 |
+| `verified` | 13,534 |
+| `partially_verified` | 17,321 |
+| `contradicted` | 318 |
 | `unverified` | 64 |
 | no report | 52 |
 | **total** | **31,289** |
@@ -71,8 +71,8 @@ unledgered files; do not accept that blindly.
 Coverage is **31,237 / 31,289 = 99.83%**. The 52 no-report rows are 25
 references with no oracle rows (mostly verses beyond the chapter's verse count)
 and 27 non-scripture `box:`/`text:` rows. The live verifier is **`aiv-22`**
-(`lib/verification/index.ts`): 31,039 stored reports were written by `aiv-19`,
-98 by `aiv-21`, 87 by `aiv-22`, 13 by older versions (`aiv-12`/`aiv-20`), and
+(`lib/verification/index.ts`): 31,032 stored reports were written by `aiv-19`,
+94 by `aiv-21`, 98 by `aiv-22`, 13 by older versions (`aiv-12`/`aiv-20`), and
 52 have no report. `aiv-21` widened transliteration acceptance and did not
 move the grade distribution; `aiv-22` splits an ellipsis in a word-study
 headword into its named words (`מִן...עַד` is a range, not one surface) and was
@@ -86,18 +86,24 @@ coordinates Song of Songs does not print (chapter 1 beyond v17, 3 beyond v11,
 1 Corinthians cache row. Evidence is in section B of
 `docs/audits/2026-11-23-autonomous-14h.md`.
 
-**Prose digest** = `eadc3e4d3dbc92201d2b9743689792208d3456463dc07b04acb8806b73a1db17`
+**Prose digest** = `6211a10f53f93de3cc6fd231202b26d998a8e5b0ee33ace2b7416e80b4766888`
 over the 31,289 rows (`scripts/lib/cached-prose-digest.ts`). It moved on
-2026-11-23 in two measured steps: `13206ce8…` → `e1da8f9e…` by exactly the two
+2026-11-23 in three measured steps: `13206ce8…` → `e1da8f9e…` by exactly the two
 authorised editorial rewrites (John 12:23, `δοξασθῆναι` → `δοξασθῇ`,
 "passive infinitive" → "aorist passive subjunctive", token 11 is `V-APS-3S`;
 Matthew 26:74, `καταθεματίζω` → the lemma `καταναθεματίζω` plus the printed
 form `καταθεματίζειν`, dropping the `κατά` prefix claim, which is not a token
 of the verse), then `e1da8f9e…` → `eadc3e4d…` when the 65 phantom Song of
 Songs rows were deleted — a row-set change, not a change to surviving prose.
-Both corrected rows are now `partially_verified`; pre-edit text and evidence
-are in `docs/audits/2026-11-23-autonomous-14h.md` sections A and B. Before that
-it moved from
+The third move, `eadc3e4d…` → `6211a10f…`, is the 2026-11-23 phase-G repair of
+eleven rows whose `word_studies`/`insights` cited a form or lemma the verse
+does not print: 1 Kings 2:22, 2 Chronicles 20:10, 2 John 1:12, Acts 20:5,
+Acts 21:6, Acts 8:14, Deuteronomy 9:12, Jeremiah 18:12, Psalms 73:12,
+Psalms 103:18 and Romans 13:12. Every replacement is a form in
+`greek_occurrences`/`hebrew_occurrences`, and the row-by-row before/after
+evidence is in `docs/audits/2026-11-23-autonomous-14h.md` section G. The
+regrade wrote only `metadata.verification`; no other row's prose moved. Before
+that it moved from
 `ee3946c3…` in the 2026-11-22 contradiction-floor pass, which corrected nine
 tokens the oracle attests — 2 Cor 11:25, Heb 9:19, Heb 9:21, Luke 7:29,
 Matt 24:3, 2 Kings 20:8, Isa 58:9, Rev 2:3, Rom 1:21. Heb 9:21 moved prose but
@@ -119,12 +125,26 @@ operation is allowed per pair (one dagesh-forte doubling *or* one silent final
 he), so `chanah`/`chanan` stays a `mismatch`. It never stems or uses edit
 distance; a substituted vowel is `scheme-variant`, not `match`.
 
-**Known remaining defects, recorded not fixed.** The 328 `contradicted` rows
-carry live (non-historical) sound annotations: 135 `lexical-lemma`, 155
-`quote-occurrence`, 42 `lexical-form` (a row can hold more than one class).
-Two further rows carry weak `lexical-transliteration` notes (3 annotations).
-The 328 is the measured floor, not a target: 317 legitimate readings the
-verifier should not credit and 11 genuine model errors. The two flagged
+**Known remaining defects, recorded not fixed.** The 318 `contradicted` rows
+carry live (non-historical) sound annotations: 123 `lexical-lemma`, 154
+`quote-occurrence`, 40 `lexical-form` (a row can hold more than one class; 313
+rows carry at least one, and 5 carry none because an earlier verifier had
+already stripped the offending text). Two further rows carry weak
+`lexical-transliteration` notes (3 annotations). The 318 is the measured floor,
+not a target: 317 are legitimate readings the verifier should not credit, and
+Acts 21:6 is also a correct reading that the corpus mis-files. Its printed
+`ἀπησπασάμεθα` is linked to G782 `ἀσπάζομαι` (to greet) rather than
+`ἀποσπάω` (to tear away), so the prose's correct `ἀποσπάω` cannot match any
+entry; changing the prose to the filing would misstate the verse. The row's
+other wrong form, `ἐνέβημεν`, was corrected to the printed `ἀνέβημεν` (G305
+`ἀναβαίνω`) on 2026-11-23, but the row stays red on the filing. The 2026-11-23
+phase-G pass repaired ten of the eleven genuine model errors (1 Kings 2:22,
+2 Chronicles 20:10, 2 John 1:12, Acts 20:5, Acts 8:14, Deuteronomy 9:12,
+Jeremiah 18:12, Psalms 73:12, Psalms 103:18, Romans 13:12): six are now
+`verified`, four `partially_verified`; the before/after forms and oracle rows
+are in `docs/audits/2026-11-23-autonomous-14h.md` section G. No genuine
+wrong-form model error remains.
+The two flagged
 editorial rewrites were closed on 2026-11-23 by the minimal corpus-evidenced
 prose: John 12:23 now cites `δοξασθῇ` (token 11, `V-APS-3S`) and calls it an
 aorist passive subjunctive, and Matthew 26:74 now cites the lemma

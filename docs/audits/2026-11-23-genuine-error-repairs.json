@@ -1,0 +1,2394 @@
+{
+  "generated_at": "2026-11-23",
+  "claim": "Pre-edit payloads for the eleven rows the 2026-11-22 contradiction floor classified as a genuine wrong word, number, or tense. Ten are corrected in place from the oracle; Acts 21:6 is left unchanged because the corpus files its printed form under G782 ἀσπάζομαι, while the prose names ἀποσπάω, and changing the prose to the corpus filing would misstate the verse. Every field below is the value before the edit.",
+  "rows": [
+    {
+      "id": "e93ccba8-c13b-4db4-bc32-46a34439382b",
+      "reference": "1 Kings 2:22",
+      "insights": [
+        "Theologically, Solomon recognizes that Adonijah's request for Abishag (who had been David's companion) represents a symbolic claim to the throne, as royal concubines were considered part of the king's inheritance and their possession signified royal succession.",
+        "Historically, this exchange reveals the political tensions following David's death, where Solomon perceives his mother Bathsheba's intercession as potentially undermining his divinely established kingship (1 Kings 1-2).",
+        "Literarily, Solomon's rhetorical question and ironic command ('Ask for the kingdom for him as well') employs sarcasm to emphasize the gravity of Adonijah's perceived power grab, revealing Solomon's political acumen and the seriousness of the threat to his reign."
+      ],
+      "word_studies": [
+        {
+          "word": "וַיַּעַן",
+          "definition": "to answer, respond, testify, speak, shout",
+          "significance": "The verb emphasizes the authoritative nature of Solomon's response as king, establishing his royal authority even over his mother",
+          "semanticDomains": [
+            "speech",
+            "revelation",
+            "command"
+          ],
+          "transliteration": "wayya'an",
+          "contextualMeaning": "Solomon's formal and weighty response to his mother's request, indicating this is not casual conversation but a serious royal pronouncement"
+        },
+        {
+          "word": "מֶלֶךְ",
+          "definition": "king, ruler, monarch",
+          "significance": "Highlights the theological importance of Solomon's kingship as part of the Davidic covenant and messianic lineage",
+          "semanticDomains": [
+            "kingship",
+            "leadership",
+            "messiah"
+          ],
+          "transliteration": "melek",
+          "contextualMeaning": "Solomon's established royal authority as David's successor and divinely appointed ruler of Israel"
+        },
+        {
+          "word": "שָׁאַל",
+          "definition": "to ask, enquire, borrow, beg",
+          "significance": "The repeated use of this verb underscores how a seemingly simple request masks a serious challenge to Solomon's divinely established throne",
+          "semanticDomains": [
+            "speech",
+            "request",
+            "authority"
+          ],
+          "transliteration": "sha'al",
+          "contextualMeaning": "Bathsheba's request that carries profound political implications, understood by Solomon as a veiled claim to royal power"
+        },
+        {
+          "word": "מַמְלָכָה",
+          "definition": "kingdom, dominion, reign",
+          "significance": "Reveals Solomon's insight that the request for Abishag is fundamentally about challenging his God-given right to rule Israel",
+          "semanticDomains": [
+            "kingship",
+            "authority",
+            "government"
+          ],
+          "transliteration": "mamlakah",
+          "contextualMeaning": "The royal authority and sovereignty that Solomon perceives Adonijah is actually seeking through this request"
+        }
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 6,
+          "ledger": {
+            "grade": "contradicted",
+            "checked": 7,
+            "matched": 6,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 4,
+                "matched": 3,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "transliteration": {
+                "checked": 3,
+                "matched": 3,
+                "strength": "weak",
+                "unresolved": 1
+              }
+            },
+            "oracleRows": 27,
+            "unresolved": 1,
+            "annotations": [
+              {
+                "note": "the corpus files מַמְלָכָה under מַמְלָכָה (H4467), which no token of 1 Kings 2:22 carries",
+                "class": "lexical-lemma",
+                "field": "wordStudies[3].word",
+                "strength": "sound"
+              }
+            ],
+            "unverifiable": {
+              "total": 8,
+              "senses": 4,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "מַמְלָכָה is not in 1 Kings 2:22, so its transliteration cannot be compared",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[3].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "contradicted",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 4,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 4
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 3,
+              "checked": 4,
+              "supported": 3,
+              "unresolved": 0,
+              "independent": 1,
+              "contradicted": 1,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 3,
+              "checked": 4,
+              "supported": 3,
+              "unresolved": 1,
+              "independent": 1,
+              "contradicted": 0,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "hebrew",
+          "stripped": [],
+          "warnings": [],
+          "reference": "1 Kings 2:22",
+          "annotations": [
+            {
+              "note": "the corpus files מַמְלָכָה under מַמְלָכָה (H4467), which no token of 1 Kings 2:22 carries",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "wordStudies[3].word",
+              "claimId": "wordStudies[3]#lexical-lemma:0"
+            }
+          ],
+          "independent": 2,
+          "claimsEvaluated": 13,
+          "verifierVersion": "aiv-19",
+          "unresolvedClaims": [
+            {
+              "note": "מַמְלָכָה is not in 1 Kings 2:22, so its transliteration cannot be compared",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[3].transliteration",
+              "claimId": "wordStudies[3]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 8
+        },
+        "originalTextDerivation": {
+          "at": "2026-11-17T04:10:31.206Z",
+          "reason": "source re-derived from the occurrence oracle after the English was written; the added clitic was already rendered by the English, so no regeneration was billed (docs/audits/2026-11-17-hebrew-morpheme-source-assessment.md class b)",
+          "verdict": "restored",
+          "version": 1,
+          "oracleTokens": 27,
+          "storedTokens": 25
+        }
+      }
+    },
+    {
+      "id": "7df785c1-15bf-478c-9b4e-b2cf14f98d9b",
+      "reference": "2 Chronicles 20:10",
+      "insights": [
+        "Theologically, this passage highlights God's sovereign control over Israel's territorial boundaries and His specific prohibitions regarding neighboring nations, demonstrating that conquest was not indiscriminate but divinely directed",
+        "Historically, this references the Exodus period when God specifically forbade Israel from attacking certain nations (Deuteronomy 2), showing continuity in Israel's historical memory of God's precise instructions",
+        "Literarily, the passage employs a legal-style argumentation where Jehoshaphat recounts God's past dealings as precedent for expecting divine intervention in the current crisis"
+      ],
+      "word_studies": [
+        {
+          "word": "עַתָּ֡ה",
+          "definition": "now, at this time",
+          "significance": "Bridges historical precedent with present circumstance in prayerful appeal",
+          "semanticDomains": [
+            "time",
+            "transition"
+          ],
+          "transliteration": "attah",
+          "contextualMeaning": "Temporal marker introducing the present crisis while connecting it to past divine actions"
+        },
+        {
+          "word": "בֵּן",
+          "definition": "son, descendant, people",
+          "significance": "Emphasizes the genealogical and national identity of Israel's adversaries",
+          "semanticDomains": [
+            "kinship",
+            "ethnicity",
+            "collectivity"
+          ],
+          "transliteration": "ben",
+          "contextualMeaning": "Collective reference to the Ammonite and Moabite peoples as descendants"
+        },
+        {
+          "word": "נָתַן",
+          "definition": "to give, permit, allow",
+          "significance": "Highlights God's active role in directing Israel's military and territorial decisions",
+          "semanticDomains": [
+            "divine_will",
+            "permission",
+            "restriction"
+          ],
+          "transliteration": "natan",
+          "contextualMeaning": "Divine prohibition - what God did NOT permit Israel to do"
+        },
+        {
+          "word": "סָרַר",
+          "definition": "to turn aside, depart, avoid",
+          "significance": "Demonstrates Israel's past faithfulness to God's specific commands regarding neighboring nations",
+          "semanticDomains": [
+            "obedience",
+            "movement",
+            "avoidance"
+          ],
+          "transliteration": "sur",
+          "contextualMeaning": "Israel's obedience in avoiding conflict as God commanded"
+        }
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 6,
+          "ledger": {
+            "grade": "contradicted",
+            "checked": 7,
+            "matched": 6,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 4,
+                "matched": 3,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "transliteration": {
+                "checked": 3,
+                "matched": 3,
+                "strength": "weak",
+                "unresolved": 1
+              }
+            },
+            "oracleRows": 21,
+            "unresolved": 1,
+            "annotations": [
+              {
+                "note": "the corpus files סָרַר under סָרַר (H5637), which no token of 2 Chronicles 20:10 carries",
+                "class": "lexical-lemma",
+                "field": "wordStudies[3].word",
+                "strength": "sound"
+              }
+            ],
+            "unverifiable": {
+              "total": 8,
+              "senses": 4,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "סָרַר is not in 2 Chronicles 20:10, so its transliteration cannot be compared",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[3].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "contradicted",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 4,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 4
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 3,
+              "checked": 4,
+              "supported": 3,
+              "unresolved": 0,
+              "independent": 1,
+              "contradicted": 1,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 3,
+              "checked": 4,
+              "supported": 3,
+              "unresolved": 1,
+              "independent": 1,
+              "contradicted": 0,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "hebrew",
+          "stripped": [],
+          "warnings": [],
+          "reference": "2 Chronicles 20:10",
+          "annotations": [
+            {
+              "note": "the corpus files סָרַר under סָרַר (H5637), which no token of 2 Chronicles 20:10 carries",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "wordStudies[3].word",
+              "claimId": "wordStudies[3]#lexical-lemma:0"
+            }
+          ],
+          "independent": 2,
+          "claimsEvaluated": 13,
+          "verifierVersion": "aiv-19",
+          "unresolvedClaims": [
+            {
+              "note": "סָרַר is not in 2 Chronicles 20:10, so its transliteration cannot be compared",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[3].transliteration",
+              "claimId": "wordStudies[3]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 8
+        },
+        "originalTextDerivation": {
+          "at": "2026-11-17T04:09:35.039Z",
+          "reason": "source re-derived from the occurrence oracle after the English was written; the added clitic was already rendered by the English, so no regeneration was billed (docs/audits/2026-11-17-hebrew-morpheme-source-assessment.md class b)",
+          "verdict": "restored",
+          "version": 1,
+          "oracleTokens": 21,
+          "storedTokens": 20
+        }
+      }
+    },
+    {
+      "id": "3657e9fb-4efc-4880-ab12-9a5769cc9fd7",
+      "reference": "2 John 1:12",
+      "insights": [
+        "Theological insight: The author emphasizes the superiority of personal presence over written communication for achieving complete spiritual joy, reflecting the incarnational principle that personal relationship enhances spiritual fellowship.",
+        "Historical/cultural insight: In the 1st century Mediterranean world, personal visits carried greater relational weight than written correspondence, which was often limited by practical constraints of papyrus availability and messenger reliability.",
+        "Literary or stylistic insight: The contrast between written communication ('paper and ink') and oral communication ('speak face to face') creates a powerful rhetorical device that emphasizes the value of personal presence in early Christian community building."
+      ],
+      "word_studies": [
+        {
+          "word": "γράφω",
+          "definition": "to 'grave', especially to write; figuratively, to describe",
+          "significance": "Highlights the limitations of written communication for achieving complete spiritual fellowship",
+          "semanticDomains": [
+            "Communication",
+            "Documentation",
+            "Recording"
+          ],
+          "transliteration": "graphō",
+          "contextualMeaning": "The act of written communication, contrasted with oral speech"
+        },
+        {
+          "word": "χάρτης",
+          "definition": "a sheet ('chart') of writing-material (as to be scribbled over)",
+          "significance": "Represents the physical limitations of ancient communication methods",
+          "semanticDomains": [
+            "Materials",
+            "Writing",
+            "Communication Tools"
+          ],
+          "transliteration": "chartēs",
+          "contextualMeaning": "Papyrus or writing material, representing the medium of written communication"
+        },
+        {
+          "word": "χαρά",
+          "definition": "cheerfulness, i.e. calm delight",
+          "significance": "Central theological concept - joy is perfected through personal presence and relationship",
+          "semanticDomains": [
+            "Emotion",
+            "Spiritual State",
+            "Community"
+          ],
+          "transliteration": "chara",
+          "contextualMeaning": "Spiritual joy that finds its completion in personal fellowship"
+        },
+        {
+          "word": "στόμα",
+          "definition": "the mouth, as a means of speech",
+          "significance": "Emphasizes the value of direct, personal communication in early Christian practice",
+          "semanticDomains": [
+            "Speech",
+            "Communication",
+            "Personal Interaction"
+          ],
+          "transliteration": "stoma",
+          "contextualMeaning": "Oral communication through direct personal interaction"
+        },
+        {
+          "word": "μέλας",
+          "definition": "black (as the color of ink)",
+          "significance": "Completes the imagery of written communication contrasted with oral speech",
+          "semanticDomains": [
+            "Materials",
+            "Writing",
+            "Color"
+          ],
+          "transliteration": "melas",
+          "contextualMeaning": "Ink used for writing, representing the written medium"
+        }
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 8,
+          "ledger": {
+            "grade": "contradicted",
+            "checked": 9,
+            "matched": 8,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 5,
+                "matched": 4,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "transliteration": {
+                "checked": 4,
+                "matched": 4,
+                "strength": "weak",
+                "unresolved": 1
+              }
+            },
+            "oracleRows": 26,
+            "unresolved": 1,
+            "annotations": [
+              {
+                "note": "the corpus files μέλας under μέλας (G3189), which no token of 2 John 1:12 carries",
+                "class": "lexical-lemma",
+                "field": "wordStudies[4].word",
+                "strength": "sound"
+              }
+            ],
+            "unverifiable": {
+              "total": 9,
+              "senses": 5,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "μέλας is not in 2 John 1:12, so its transliteration cannot be compared",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[4].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "contradicted",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 5,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 5
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 4,
+              "checked": 5,
+              "supported": 4,
+              "unresolved": 0,
+              "independent": 1,
+              "contradicted": 1,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 4,
+              "checked": 5,
+              "supported": 4,
+              "unresolved": 1,
+              "independent": 1,
+              "contradicted": 0,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "greek",
+          "stripped": [],
+          "warnings": [],
+          "reference": "2 John 1:12",
+          "annotations": [
+            {
+              "note": "the corpus files μέλας under μέλας (G3189), which no token of 2 John 1:12 carries",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "wordStudies[4].word",
+              "claimId": "wordStudies[4]#lexical-lemma:0"
+            }
+          ],
+          "independent": 2,
+          "claimsEvaluated": 16,
+          "verifierVersion": "aiv-19",
+          "unresolvedClaims": [
+            {
+              "note": "μέλας is not in 2 John 1:12, so its transliteration cannot be compared",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[4].transliteration",
+              "claimId": "wordStudies[4]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 10
+        }
+      }
+    },
+    {
+      "id": "0845a619-7c06-476b-990a-a46f2b1e65a3",
+      "reference": "Acts 20:5",
+      "insights": [
+        "Theological insight: The particle δέ (de) introduces a contrast or transition in the narrative, highlighting the distinction between the speaker's group and others mentioned previously, emphasizing divine orchestration in missionary movements",
+        "Historical/cultural insight: This passage reflects the collaborative nature of early Christian missionary teams where different members had varying roles and travel patterns within the diaspora networks",
+        "Literary or stylistic insight: Luke's use of the aorist participle προσελθόντες (proselthontes) followed by the imperfect ἔμενον (emenon) creates a temporal sequence where the arrival precedes the ongoing action of remaining"
+      ],
+      "word_studies": [
+        {
+          "word": "δέ",
+          "definition": "a primary particle (adversative or continuative); but, and, etc.",
+          "significance": "Marks narrative transitions and helps structure the account of Paul's missionary journeys",
+          "semanticDomains": [
+            "Discourse Marker",
+            "Conjunction"
+          ],
+          "transliteration": "de",
+          "contextualMeaning": "Continuative particle indicating transition to a new subject or contrast with previous context"
+        },
+        {
+          "word": "προσελθόντες",
+          "definition": "to approach, come near, visit, or (figuratively) worship, assent to",
+          "significance": "Describes the physical movement of the missionary team, emphasizing their intentional travel for ministry purposes",
+          "semanticDomains": [
+            "Motion",
+            "Arrival"
+          ],
+          "transliteration": "proselthontes",
+          "contextualMeaning": "Aorist participle indicating completed action of arriving or coming to a location"
+        },
+        {
+          "word": "ἔμενον",
+          "definition": "to stay, abide, remain",
+          "significance": "Highlights the temporary settlement pattern of early Christian workers in strategic locations for ministry",
+          "semanticDomains": [
+            "Duration",
+            "Location"
+          ],
+          "transliteration": "emenon",
+          "contextualMeaning": "Imperfect tense indicating ongoing action of remaining or staying in a location"
+        },
+        {
+          "word": "οὗτοι",
+          "definition": "this, these; the he (she or it)",
+          "significance": "Points to specific companions in Paul's missionary team, showing the collaborative nature of early Christian ministry",
+          "semanticDomains": [
+            "Reference",
+            "Identification"
+          ],
+          "transliteration": "houtoi",
+          "contextualMeaning": "Demonstrative pronoun referring to specific individuals previously mentioned in the context"
+        }
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 8,
+          "ledger": {
+            "grade": "contradicted",
+            "checked": 10,
+            "matched": 8,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 6,
+                "matched": 4,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 1,
+                "matched": 1,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "transliteration": {
+                "checked": 3,
+                "matched": 3,
+                "strength": "weak",
+                "unresolved": 1
+              }
+            },
+            "oracleRows": 7,
+            "unresolved": 1,
+            "annotations": [
+              {
+                "note": "the corpus files προσελθόντες under προσέρχομαι (G4334), which no token of Acts 20:5 carries",
+                "class": "lexical-lemma",
+                "field": "insights[2]",
+                "strength": "sound"
+              },
+              {
+                "note": "the corpus files προσελθόντες under προσέρχομαι (G4334), which no token of Acts 20:5 carries",
+                "class": "lexical-lemma",
+                "field": "wordStudies[1].word",
+                "strength": "sound"
+              }
+            ],
+            "unverifiable": {
+              "total": 8,
+              "senses": 4,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "προσελθόντες is not in Acts 20:5, so its transliteration cannot be compared",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[1].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "contradicted",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 4,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 4
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-form": {
+              "echo": 1,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 4,
+              "checked": 6,
+              "supported": 4,
+              "unresolved": 0,
+              "independent": 2,
+              "contradicted": 2,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 3,
+              "checked": 4,
+              "supported": 3,
+              "unresolved": 1,
+              "independent": 1,
+              "contradicted": 0,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "greek",
+          "stripped": [],
+          "warnings": [],
+          "reference": "Acts 20:5",
+          "annotations": [
+            {
+              "note": "the corpus files προσελθόντες under προσέρχομαι (G4334), which no token of Acts 20:5 carries",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "insights[2]",
+              "claimId": "insights[2]#lexical-lemma:0"
+            },
+            {
+              "note": "the corpus files προσελθόντες under προσέρχομαι (G4334), which no token of Acts 20:5 carries",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "wordStudies[1].word",
+              "claimId": "wordStudies[1]#lexical-lemma:0"
+            }
+          ],
+          "independent": 3,
+          "claimsEvaluated": 16,
+          "verifierVersion": "aiv-19",
+          "unresolvedClaims": [
+            {
+              "note": "προσελθόντες is not in Acts 20:5, so its transliteration cannot be compared",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[1].transliteration",
+              "claimId": "wordStudies[1]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 11
+        }
+      }
+    },
+    {
+      "id": "097aac85-db6b-4313-a8be-9622558f4ecd",
+      "reference": "Acts 21:6",
+      "insights": [
+        "Theologically, the phrase 'torn ourselves away' (ἀπησπασάμεθα) conveys the deep emotional and spiritual bonds between believers, suggesting that Christian fellowship creates connections that are painful to sever, reflecting the unity of the body of Christ.",
+        "Historically, this scene depicts the typical Mediterranean travel patterns of early Christian missionaries, where sea voyages were common but departures from Christian communities were emotionally charged events due to persecution risks and uncertain reunions.",
+        "Literarily, Luke employs a vivid verb (ἀποσπάω) typically used for violent separation to heighten the emotional intensity, creating a poignant contrast with the mundane act of boarding a ship, thus emphasizing the cost of discipleship and missionary calling."
+      ],
+      "word_studies": [
+        {
+          "word": "ἀπησπασάμεθα",
+          "definition": "to drag forth, tear away, withdraw forcibly",
+          "significance": "Theologically significant as it illustrates the depth of Christian fellowship and the sacrifices required for missionary work",
+          "semanticDomains": [
+            "Separation",
+            "Emotion",
+            "Social Interaction"
+          ],
+          "transliteration": "apēspasametha",
+          "contextualMeaning": "In this context, describes the emotionally painful separation between Paul's company and the Ephesian elders, suggesting a bond so strong it required forceful breaking"
+        },
+        {
+          "word": "ἐκεῖνοι",
+          "definition": "those ones, they",
+          "significance": "Highlights the specific community relationships in early Christianity and the personal nature of these missionary journeys",
+          "semanticDomains": [
+            "Pronouns",
+            "Reference"
+          ],
+          "transliteration": "ekeinoi",
+          "contextualMeaning": "Refers to the Ephesian elders from whom Paul and his companions were separating"
+        },
+        {
+          "word": "ἴδια",
+          "definition": "their own, private, separate",
+          "significance": "Demonstrates the practical arrangements and resources supporting early Christian missionary activity",
+          "semanticDomains": [
+            "Possession",
+            "Relationship"
+          ],
+          "transliteration": "idia",
+          "contextualMeaning": "Modifies 'ship,' indicating the vessel belonged to Paul's traveling party or was designated for their use"
+        },
+        {
+          "word": "ἐνέβημεν",
+          "definition": "we embarked, we went aboard",
+          "significance": "Marks the transition in missionary journeys and the mobility required for spreading the gospel",
+          "semanticDomains": [
+            "Motion",
+            "Travel"
+          ],
+          "transliteration": "enebēmen",
+          "contextualMeaning": "Describes the physical act of boarding the ship that would carry Paul's company to their next destination"
+        },
+        {
+          "word": "ὑπέστρεψαν",
+          "definition": "they returned, they turned back",
+          "significance": "Illustrates the balance between missionary outreach and local church ministry in early Christianity",
+          "semanticDomains": [
+            "Motion",
+            "Completion"
+          ],
+          "transliteration": "hupestrepsan",
+          "contextualMeaning": "Describes the Ephesian elders returning to their homes and ministries after the emotional farewell"
+        }
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 9,
+          "ledger": {
+            "grade": "contradicted",
+            "checked": 11,
+            "matched": 9,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 6,
+                "matched": 4,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 1,
+                "matched": 1,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "transliteration": {
+                "checked": 4,
+                "matched": 4,
+                "strength": "weak",
+                "unresolved": 1
+              }
+            },
+            "oracleRows": 13,
+            "unresolved": 1,
+            "annotations": [
+              {
+                "note": "the corpus files no written form ἀποσπάω under any entry, and no token of Acts 21:6 carries it",
+                "class": "lexical-lemma",
+                "field": "insights[2]",
+                "strength": "sound"
+              },
+              {
+                "note": "the corpus files no written form ἐνέβημεν under any entry, and no token of Acts 21:6 carries it",
+                "class": "lexical-lemma",
+                "field": "wordStudies[3].word",
+                "strength": "sound"
+              }
+            ],
+            "unverifiable": {
+              "total": 9,
+              "senses": 5,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "ἐνέβημεν is not in Acts 21:6, so its transliteration cannot be compared",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[3].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "contradicted",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 5,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 5
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-form": {
+              "echo": 1,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 4,
+              "checked": 6,
+              "supported": 4,
+              "unresolved": 0,
+              "independent": 2,
+              "contradicted": 2,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 4,
+              "checked": 5,
+              "supported": 4,
+              "unresolved": 1,
+              "independent": 1,
+              "contradicted": 0,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "greek",
+          "stripped": [],
+          "warnings": [],
+          "reference": "Acts 21:6",
+          "annotations": [
+            {
+              "note": "the corpus files no written form ἀποσπάω under any entry, and no token of Acts 21:6 carries it",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "insights[2]",
+              "claimId": "insights[2]#lexical-lemma:0"
+            },
+            {
+              "note": "the corpus files no written form ἐνέβημεν under any entry, and no token of Acts 21:6 carries it",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "wordStudies[3].word",
+              "claimId": "wordStudies[3]#lexical-lemma:0"
+            }
+          ],
+          "independent": 3,
+          "claimsEvaluated": 18,
+          "verifierVersion": "aiv-21",
+          "unresolvedClaims": [
+            {
+              "note": "ἐνέβημεν is not in Acts 21:6, so its transliteration cannot be compared",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[3].transliteration",
+              "claimId": "wordStudies[3]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 12
+        }
+      }
+    },
+    {
+      "id": "2b4f2d90-58d2-4b13-8a61-46161ce8a25f",
+      "reference": "Acts 8:14",
+      "insights": [
+        "Theological insight: The phrase 'received the word of God' (δέδεκται τὸν λόγον τοῦ θεοῦ) uses δέχομαι in the middle voice, indicating a personal, volitional acceptance of the gospel message. This confirms the Samaritans' genuine response to Philip's preaching, prompting apostolic verification and the later outpouring of the Spirit (Acts 8:15-17).",
+        "Historical/cultural insight: The sending of Peter and John from Jerusalem to Samaria bridges the historic Jewish-Samaritan divide. The apostles' action validates the Samaritan mission and signals the gospel's expansion beyond Jerusalem, in fulfillment of Acts 1:8.",
+        "Literary/stylistic insight: The aorist participle Ἀκούσαντες ('having heard') is temporally antecedent to the main verb ἀπέστειλαν ('they sent'), creating a clear cause-and-effect narrative flow. The use of δέ as a continuative particle links this verse to the preceding account of Philip's ministry in Samaria."
+      ],
+      "word_studies": [
+        {
+          "word": "ἀκούσαντες",
+          "language": "greek",
+          "definition": "to hear (in various senses)",
+          "significance": "The apostles' hearing triggers their authoritative response, showing the importance of reported news in the early church's decision-making.",
+          "semanticDomains": [
+            "perception",
+            "cognition",
+            "communication"
+          ],
+          "transliteration": "akousantes",
+          "contextualMeaning": "Having heard the report of the Samaritan reception of the gospel"
+        },
+        {
+          "word": "ἀπόστολοι",
+          "language": "greek",
+          "definition": "a delegate; specially, an ambassador of the Gospel; officially a commissioner of Christ ('apostle')",
+          "significance": "Their role as sent ones underscores the church's apostolic foundation and the Jerusalem church's oversight of new missions.",
+          "semanticDomains": [
+            "religious leadership",
+            "commission",
+            "authority"
+          ],
+          "transliteration": "apostoloi",
+          "contextualMeaning": "The twelve apostles based in Jerusalem, who exercise leadership over the expanding mission"
+        },
+        {
+          "word": "δεκται",
+          "language": "greek",
+          "definition": "to receive (in various applications, literally or figuratively)",
+          "significance": "The perfect tense δέδεκται emphasizes the settled, completed reception of the gospel by the Samaritans, confirming the reality of their conversion.",
+          "semanticDomains": [
+            "acceptance",
+            "reception",
+            "faith response"
+          ],
+          "transliteration": "dedektai",
+          "contextualMeaning": "Samaria has welcomed and accepted the word of God, i.e., the gospel message"
+        },
+        {
+          "word": "λόγον",
+          "language": "greek",
+          "definition": "something said (including the thought); by implication, a topic; specially, the Divine Expression",
+          "significance": "The 'word of God' is the dynamic, life-giving message whose reception defines true conversion (cf. 1 Thess 2:13).",
+          "semanticDomains": [
+            "communication",
+            "divine revelation",
+            "gospel"
+          ],
+          "transliteration": "logon",
+          "contextualMeaning": "The message of God, the gospel proclaimed by Philip"
+        },
+        {
+          "word": "ἀπέστειλαν",
+          "language": "greek",
+          "definition": "set apart, i.e. (by implication) to send out (properly, on a mission)",
+          "significance": "This verb, cognate with ἀπόστολοι, highlights the apostles' role in sending others, mirroring the pattern of authoritative mission in Acts.",
+          "semanticDomains": [
+            "commission",
+            "mission",
+            "authority"
+          ],
+          "transliteration": "apesteilan",
+          "contextualMeaning": "The apostles commissioned Peter and John for a specific mission to Samaria"
+        }
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 13,
+          "ledger": {
+            "grade": "contradicted",
+            "checked": 16,
+            "matched": 14,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 7,
+                "matched": 6,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 5,
+                "matched": 4,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "transliteration": {
+                "checked": 4,
+                "matched": 4,
+                "strength": "weak",
+                "unresolved": 1
+              }
+            },
+            "oracleRows": 21,
+            "unresolved": 1,
+            "annotations": [
+              {
+                "note": "an earlier verifier flagged this (δεκται is not a form or lemma in Acts 8:14); re-checking it under aiv-12 does not extract the claim, so it no longer holds a contradiction",
+                "class": "lexical-form",
+                "field": "wordStudies[2].word",
+                "strength": "weak",
+                "historical": true
+              },
+              {
+                "note": "quotation skips 2 word(s) of Acts 8:14: η σαμαρεια",
+                "class": "quote-occurrence",
+                "field": "insights[0]",
+                "strength": "sound"
+              },
+              {
+                "note": "the corpus files no written form δεκται under any entry, and no token of Acts 8:14 carries it",
+                "class": "lexical-lemma",
+                "field": "wordStudies[2].word",
+                "strength": "sound"
+              }
+            ],
+            "unverifiable": {
+              "total": 9,
+              "senses": 5,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "δεκται is not in Acts 8:14, so its transliteration cannot be compared",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[2].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "contradicted",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 5,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 5
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-form": {
+              "echo": 2,
+              "checked": 2,
+              "supported": 2,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 6,
+              "checked": 7,
+              "supported": 6,
+              "unresolved": 0,
+              "independent": 1,
+              "contradicted": 1,
+              "unverifiable": 0
+            },
+            "quote-occurrence": {
+              "echo": 1,
+              "checked": 1,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 1,
+              "unverifiable": 0
+            },
+            "citation-existence": {
+              "echo": 0,
+              "checked": 2,
+              "supported": 2,
+              "unresolved": 0,
+              "independent": 2,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 4,
+              "checked": 5,
+              "supported": 4,
+              "unresolved": 1,
+              "independent": 1,
+              "contradicted": 0,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "greek",
+          "stripped": [],
+          "warnings": [],
+          "reference": "Acts 8:14",
+          "annotations": [
+            {
+              "note": "an earlier verifier flagged this (δεκται is not a form or lemma in Acts 8:14); re-checking it under aiv-12 does not extract the claim, so it no longer holds a contradiction",
+              "check": "weak",
+              "class": "lexical-form",
+              "field": "wordStudies[2].word",
+              "claimId": "wordStudies[2]#lexical-form:0",
+              "historical": true
+            },
+            {
+              "note": "quotation skips 2 word(s) of Acts 8:14: η σαμαρεια",
+              "check": "sound",
+              "class": "quote-occurrence",
+              "field": "insights[0]",
+              "claimId": "insights[0]#quote-occurrence:0"
+            },
+            {
+              "note": "the corpus files no written form δεκται under any entry, and no token of Acts 8:14 carries it",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "wordStudies[2].word",
+              "claimId": "wordStudies[2]#lexical-lemma:0"
+            }
+          ],
+          "independent": 4,
+          "claimsEvaluated": 23,
+          "verifierVersion": "aiv-19",
+          "unresolvedClaims": [
+            {
+              "note": "δεκται is not in Acts 8:14, so its transliteration cannot be compared",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[2].transliteration",
+              "claimId": "wordStudies[2]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 17
+        },
+        "promptVersion": "aiv-3",
+        "sourceTextHash": "624c442c8f47cd68ed15ff0e37824f2774f20e942508b5e4fc423a7f04587e78",
+        "promptFingerprint": "59649b70",
+        "originalTextDerivation": {
+          "at": "2026-11-16T05:00:21.764Z",
+          "verdict": "generated",
+          "version": 1,
+          "oracleTokens": 21,
+          "storedTokens": 21
+        }
+      }
+    },
+    {
+      "id": "53ace585-1e9e-41d4-b998-6fd99fe11a52",
+      "reference": "Deuteronomy 9:12",
+      "insights": [
+        "Theologically, this passage reveals God's immediate response to covenant violation, emphasizing His holiness and the seriousness of idolatry. The use of 'your people' (not 'My people') reflects relational disruption due to sin.",
+        "Historically, this reflects the golden calf incident at Sinai, where Israel's rapid apostasy demonstrated their spiritual immaturity despite recent divine deliverance from Egypt.",
+        "Literarily, the repetition of 'quickly' creates dramatic urgency, contrasting God's swift command with Israel's swift disobedience, highlighting the gravity of their covenant breach."
+      ],
+      "word_studies": [
+        {
+          "word": "יְהוָה",
+          "definition": "LORD, Yahweh, the covenant name of God, I AM",
+          "significance": "Emphasizes God's personal relationship with Israel and His authority to judge covenant violations",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "divine_name"
+          ],
+          "transliteration": "YHWH",
+          "contextualMeaning": "The covenant-keeping God who speaks authoritatively to His servant Moses"
+        },
+        {
+          "word": "שָׁחַת",
+          "definition": "to destroy, corrupt, go to ruin, decay",
+          "significance": "Describes the fundamental breach of covenant relationship through idol worship",
+          "semanticDomains": [
+            "theology",
+            "conduct",
+            "covenant"
+          ],
+          "transliteration": "shachat",
+          "contextualMeaning": "Moral and spiritual corruption through idolatry, violating covenant faithfulness"
+        },
+        {
+          "word": "סָרַר",
+          "definition": "to turn aside, depart, rebel, revolt",
+          "significance": "Indicates willful rebellion rather than accidental straying from God's way",
+          "semanticDomains": [
+            "conduct",
+            "covenant",
+            "path"
+          ],
+          "transliteration": "sur",
+          "contextualMeaning": "Deliberate turning away from God's commanded path to follow idolatry"
+        },
+        {
+          "word": "מַסֵּכָה",
+          "definition": "molten image, cast metal idol",
+          "significance": "Represents the ultimate covenant violation - worshiping a created thing instead of the Creator",
+          "semanticDomains": [
+            "theology",
+            "covenant",
+            "creation"
+          ],
+          "transliteration": "massekah",
+          "contextualMeaning": "A physical idol made by melting and casting metal, specifically the golden calf"
+        }
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 6,
+          "ledger": {
+            "grade": "contradicted",
+            "checked": 7,
+            "matched": 6,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 4,
+                "matched": 3,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "transliteration": {
+                "checked": 3,
+                "matched": 3,
+                "strength": "weak",
+                "unresolved": 1
+              }
+            },
+            "oracleRows": 22,
+            "unresolved": 1,
+            "annotations": [
+              {
+                "note": "the corpus files סָרַר under סָרַר (H5637), which no token of Deuteronomy 9:12 carries",
+                "class": "lexical-lemma",
+                "field": "wordStudies[2].word",
+                "strength": "sound"
+              }
+            ],
+            "unverifiable": {
+              "total": 8,
+              "senses": 4,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "סָרַר is not in Deuteronomy 9:12, so its transliteration cannot be compared",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[2].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "contradicted",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 4,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 4
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 3,
+              "checked": 4,
+              "supported": 3,
+              "unresolved": 0,
+              "independent": 1,
+              "contradicted": 1,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 3,
+              "checked": 4,
+              "supported": 3,
+              "unresolved": 1,
+              "independent": 1,
+              "contradicted": 0,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "hebrew",
+          "stripped": [],
+          "warnings": [],
+          "reference": "Deuteronomy 9:12",
+          "annotations": [
+            {
+              "note": "the corpus files סָרַר under סָרַר (H5637), which no token of Deuteronomy 9:12 carries",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "wordStudies[2].word",
+              "claimId": "wordStudies[2]#lexical-lemma:0"
+            }
+          ],
+          "independent": 2,
+          "claimsEvaluated": 13,
+          "verifierVersion": "aiv-21",
+          "unresolvedClaims": [
+            {
+              "note": "סָרַר is not in Deuteronomy 9:12, so its transliteration cannot be compared",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[2].transliteration",
+              "claimId": "wordStudies[2]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 8
+        },
+        "originalTextDerivation": {
+          "at": "2026-11-17T04:09:14.317Z",
+          "reason": "source re-derived from the occurrence oracle after the English was written; the added clitic was already rendered by the English, so no regeneration was billed (docs/audits/2026-11-17-hebrew-morpheme-source-assessment.md class b)",
+          "verdict": "restored",
+          "version": 1,
+          "oracleTokens": 22,
+          "storedTokens": 21
+        }
+      }
+    },
+    {
+      "id": "86780019-ac93-475d-8646-ee1d45226731",
+      "reference": "Jeremiah 18:12",
+      "insights": [
+        "Theologically, this passage reveals humanity's fundamental rebellion against God's sovereignty - choosing human wisdom over divine guidance, which represents the core of sin as autonomous self-determination apart from God",
+        "Historically, this reflects the prophetic confrontation with Judah's persistent idolatry and moral corruption during Jeremiah's ministry, showing how spiritual rebellion manifests as deliberate choice rather than mere ignorance",
+        "Literarily, the verse employs a powerful chiastic structure that emphasizes the connection between human plans ('our own thoughts') and the stubborn evil heart, creating a theological indictment of willful disobedience"
+      ],
+      "word_studies": [
+        {
+          "word": "יוֹאַשׁ",
+          "definition": "to despair, be desperate, consider hopeless",
+          "significance": "Theologically significant as it represents not just emotional despair but a willful abandonment of God's offered redemption",
+          "semanticDomains": [
+            "emotion",
+            "volition",
+            "spiritual state"
+          ],
+          "transliteration": "yo'ash",
+          "contextualMeaning": "A deliberate rejection of hope and repentance, expressing determined resignation to their chosen path of rebellion"
+        },
+        {
+          "word": "מַחְשְׁבוֹתֵינוּ",
+          "definition": "our thoughts, plans, devices, purposes",
+          "significance": "Represents the fundamental sin of trusting human reasoning over divine revelation",
+          "semanticDomains": [
+            "cognition",
+            "planning",
+            "volition"
+          ],
+          "transliteration": "machshevoteinu",
+          "contextualMeaning": "Human wisdom and autonomous planning in opposition to God's revealed will"
+        },
+        {
+          "word": "שְׁרִירוּת",
+          "definition": "stubbornness, hardness, firmness, obstinacy",
+          "significance": "Describes a heart condition that actively resists repentance and persists in sin despite divine warning",
+          "semanticDomains": [
+            "volition",
+            "character",
+            "spiritual condition"
+          ],
+          "transliteration": "sherirut",
+          "contextualMeaning": "Deliberate, willful resistance to God's authority and correction"
+        },
+        {
+          "word": "לֵב",
+          "definition": "heart, inner man, mind, will, understanding",
+          "significance": "In biblical anthropology, the heart represents the core of human identity and moral agency before God",
+          "semanticDomains": [
+            "anthropology",
+            "psychology",
+            "spiritual life"
+          ],
+          "transliteration": "lev",
+          "contextualMeaning": "The comprehensive center of human personality, including intellect, emotions, and volition"
+        }
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 6,
+          "ledger": {
+            "grade": "contradicted",
+            "checked": 6,
+            "matched": 5,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 4,
+                "matched": 3,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "transliteration": {
+                "checked": 2,
+                "matched": 2,
+                "strength": "weak",
+                "unresolved": 2
+              }
+            },
+            "oracleRows": 11,
+            "unresolved": 2,
+            "annotations": [
+              {
+                "note": "the corpus files יוֹאַשׁ under יוֹאָשׁ (H3101), which no token of Jeremiah 18:12 carries",
+                "class": "lexical-lemma",
+                "field": "wordStudies[0].word",
+                "strength": "sound"
+              }
+            ],
+            "unverifiable": {
+              "total": 8,
+              "senses": 4,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "יוֹאַשׁ is not in Jeremiah 18:12, so its transliteration cannot be compared",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[0].transliteration",
+                "strength": "weak"
+              },
+              {
+                "note": "machshevoteinu has the consonants of מַחְשְׁבוֹתֵינוּ but a different vocalisation (machashavah, mahsbotenu); schemes vary, so the claim is not contradicted",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[1].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "contradicted",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 4,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 4
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 3,
+              "checked": 4,
+              "supported": 3,
+              "unresolved": 0,
+              "independent": 1,
+              "contradicted": 1,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 3,
+              "checked": 4,
+              "supported": 2,
+              "unresolved": 2,
+              "independent": 1,
+              "contradicted": 0,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "hebrew",
+          "stripped": [],
+          "warnings": [],
+          "reference": "Jeremiah 18:12",
+          "annotations": [
+            {
+              "note": "the corpus files יוֹאַשׁ under יוֹאָשׁ (H3101), which no token of Jeremiah 18:12 carries",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "wordStudies[0].word",
+              "claimId": "wordStudies[0]#lexical-lemma:0"
+            }
+          ],
+          "independent": 2,
+          "claimsEvaluated": 13,
+          "verifierVersion": "aiv-21",
+          "unresolvedClaims": [
+            {
+              "note": "יוֹאַשׁ is not in Jeremiah 18:12, so its transliteration cannot be compared",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[0].transliteration",
+              "claimId": "wordStudies[0]#lexical-transliteration:0"
+            },
+            {
+              "note": "machshevoteinu has the consonants of מַחְשְׁבוֹתֵינוּ but a different vocalisation (machashavah, mahsbotenu); schemes vary, so the claim is not contradicted",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[1].transliteration",
+              "claimId": "wordStudies[1]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 8
+        }
+      }
+    },
+    {
+      "id": "a3e7c692-fb86-4e69-8951-a6f2e1965697",
+      "reference": "Psalms 103:18",
+      "insights": [
+        "Theologically, this passage emphasizes the reciprocal nature of covenant relationship - God's faithfulness is met by human obedience through both remembrance and action.",
+        "Historically, this reflects the Jewish understanding of Torah observance where remembering God's commands naturally leads to practical obedience in daily life.",
+        "Literarily, the parallel structure connects covenant-keeping with precept-remembering, showing that true covenant relationship involves both relational commitment and specific obedience."
+      ],
+      "word_studies": [
+        {
+          "word": "שׁמר",
+          "definition": "to keep, guard, observe, preserve, watch over",
+          "significance": "Indicates continuous, vigilant observance rather than passive acceptance",
+          "semanticDomains": [
+            "obedience",
+            "protection",
+            "covenant"
+          ],
+          "transliteration": "shamar",
+          "contextualMeaning": "active, ongoing obedience to covenant terms"
+        },
+        {
+          "word": "ברית",
+          "definition": "covenant, alliance, pact, agreement",
+          "significance": "The foundational concept of Israel's relationship with God, involving mutual commitments",
+          "semanticDomains": [
+            "covenant",
+            "theology",
+            "relationship"
+          ],
+          "transliteration": "berit",
+          "contextualMeaning": "the binding relationship between God and His people"
+        },
+        {
+          "word": "זכר",
+          "definition": "to remember, recall, call to mind",
+          "significance": "More than mere recollection - implies meditation and application",
+          "semanticDomains": [
+            "cognition",
+            "obedience"
+          ],
+          "transliteration": "zakhar",
+          "contextualMeaning": "active mental engagement with God's commands that leads to action"
+        },
+        {
+          "word": "פקד",
+          "definition": "precept, statute, commandment",
+          "significance": "The practical outworking of covenant relationship through specific commands",
+          "semanticDomains": [
+            "law",
+            "instruction"
+          ],
+          "transliteration": "piqqud",
+          "contextualMeaning": "specific divine instructions that guide covenant living"
+        },
+        {
+          "word": "עשה",
+          "definition": "to do, make, accomplish, perform",
+          "significance": "Emphasizes that true remembrance necessarily results in concrete action",
+          "semanticDomains": [
+            "action",
+            "obedience"
+          ],
+          "transliteration": "asah",
+          "contextualMeaning": "the practical implementation of remembered precepts"
+        }
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 8,
+          "ledger": {
+            "grade": "contradicted",
+            "checked": 9,
+            "matched": 8,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 5,
+                "matched": 4,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "transliteration": {
+                "checked": 4,
+                "matched": 4,
+                "strength": "weak",
+                "unresolved": 1
+              }
+            },
+            "oracleRows": 5,
+            "unresolved": 1,
+            "annotations": [
+              {
+                "note": "the corpus files פקד under פָּקַד (H6485), which no token of Psalms 103:18 carries",
+                "class": "lexical-lemma",
+                "field": "wordStudies[3].word",
+                "strength": "sound"
+              }
+            ],
+            "unverifiable": {
+              "total": 9,
+              "senses": 5,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "פקד is not in Psalms 103:18, so its transliteration cannot be compared",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[3].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "contradicted",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 5,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 5
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 4,
+              "checked": 5,
+              "supported": 4,
+              "unresolved": 0,
+              "independent": 1,
+              "contradicted": 1,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 4,
+              "checked": 5,
+              "supported": 4,
+              "unresolved": 1,
+              "independent": 1,
+              "contradicted": 0,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "hebrew",
+          "stripped": [],
+          "warnings": [],
+          "reference": "Psalms 103:18",
+          "annotations": [
+            {
+              "note": "the corpus files פקד under פָּקַד (H6485), which no token of Psalms 103:18 carries",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "wordStudies[3].word",
+              "claimId": "wordStudies[3]#lexical-lemma:0"
+            }
+          ],
+          "independent": 2,
+          "claimsEvaluated": 16,
+          "verifierVersion": "aiv-19",
+          "unresolvedClaims": [
+            {
+              "note": "פקד is not in Psalms 103:18, so its transliteration cannot be compared",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[3].transliteration",
+              "claimId": "wordStudies[3]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 10
+        }
+      }
+    },
+    {
+      "id": "033063f1-5d3e-4e99-a35f-d5e8ae954016",
+      "reference": "Psalms 73:12",
+      "insights": [
+        "Theologically, this verse highlights the tension between divine justice and apparent worldly prosperity, questioning why the wicked seem to flourish while the righteous suffer—a theme central to wisdom literature's exploration of theodicy.",
+        "Historically, this reflects the socio-economic realities of ancient Israel where material wealth was often (mis)interpreted as divine favor, creating spiritual crises for the faithful experiencing hardship.",
+        "Literarily, the verse employs stark contrast between the descriptor 'wicked' and their prosperous condition, using the emphatic 'behold' to draw attention to this theological paradox that challenges conventional wisdom."
+      ],
+      "word_studies": [
+        {
+          "word": "רְשָׁעִים",
+          "definition": "wicked, criminal, guilty ones, those hostile to God",
+          "significance": "Establishes the moral character of the subjects, creating tension with their prosperous condition",
+          "semanticDomains": [
+            "ethics",
+            "divine judgment",
+            "sin"
+          ],
+          "transliteration": "rəšāʿîm",
+          "contextualMeaning": "Those who actively oppose God's moral order and live in rebellion against divine commandments"
+        },
+        {
+          "word": "שַׁלְוֵי",
+          "definition": "at ease, tranquil, secure, prosperous, careless",
+          "significance": "Highcomes the paradox of wicked people enjoying what should belong to the righteous",
+          "semanticDomains": [
+            "peace",
+            "prosperity",
+            "security"
+          ],
+          "transliteration": "šalwê",
+          "contextualMeaning": "A state of undisturbed peace and security that appears unjust given their wicked character"
+        },
+        {
+          "word": "עוֹלָם",
+          "definition": "forever, everlasting, perpetual, ancient",
+          "significance": "Intensifies the theological problem by suggesting this unjust state appears permanent",
+          "semanticDomains": [
+            "time",
+            "eternity",
+            "duration"
+          ],
+          "transliteration": "ʿôlām",
+          "contextualMeaning": "Continuous, unending duration emphasizing the persistent nature of their ease"
+        },
+        {
+          "word": "הִשִּׂיגוּ",
+          "definition": "they have attained, acquired, increased, grown",
+          "significance": "Emphasizes the active success of the wicked in material pursuits",
+          "semanticDomains": [
+            "wealth",
+            "growth",
+            "acquisition"
+          ],
+          "transliteration": "hiśśîgû",
+          "contextualMeaning": "Active accumulation and growth of resources, suggesting purposeful acquisition"
+        },
+        {
+          "word": "חַיִל",
+          "definition": "wealth, strength, power, army, substance",
+          "significance": "Represents the tangible evidence of prosperity that makes the wicked's condition so troubling to observe",
+          "semanticDomains": [
+            "wealth",
+            "power",
+            "resources"
+          ],
+          "transliteration": "ḥayil",
+          "contextualMeaning": "Material wealth and resources that represent power and security in ancient context"
+        }
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 6,
+          "ledger": {
+            "grade": "contradicted",
+            "checked": 7,
+            "matched": 6,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 4,
+                "matched": 3,
+                "strength": "sound",
+                "unresolved": 1
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "transliteration": {
+                "checked": 3,
+                "matched": 3,
+                "strength": "weak",
+                "unresolved": 2
+              }
+            },
+            "oracleRows": 7,
+            "unresolved": 3,
+            "annotations": [
+              {
+                "note": "the corpus files הִשִּׂיגוּ under נָשַׂג (H5381), which no token of Psalms 73:12 carries",
+                "class": "lexical-lemma",
+                "field": "wordStudies[3].word",
+                "strength": "sound"
+              }
+            ],
+            "unverifiable": {
+              "total": 9,
+              "senses": 5,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "שַׁלְוֵי is not a written token but matches וְ/שַׁלְוֵ֥י once clitics are ignored; identity is not adjudicable",
+                "class": "lexical-lemma",
+                "field": "wordStudies[1].word",
+                "strength": "weak"
+              },
+              {
+                "note": "שַׁלְוֵי is not in Psalms 73:12, so its transliteration cannot be compared",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[1].transliteration",
+                "strength": "weak"
+              },
+              {
+                "note": "הִשִּׂיגוּ is not in Psalms 73:12, so its transliteration cannot be compared",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[3].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "contradicted",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 5,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 5
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 3,
+              "checked": 5,
+              "supported": 3,
+              "unresolved": 1,
+              "independent": 2,
+              "contradicted": 1,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 3,
+              "checked": 5,
+              "supported": 3,
+              "unresolved": 2,
+              "independent": 2,
+              "contradicted": 0,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "hebrew",
+          "stripped": [],
+          "warnings": [],
+          "reference": "Psalms 73:12",
+          "annotations": [
+            {
+              "note": "the corpus files הִשִּׂיגוּ under נָשַׂג (H5381), which no token of Psalms 73:12 carries",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "wordStudies[3].word",
+              "claimId": "wordStudies[3]#lexical-lemma:0"
+            }
+          ],
+          "independent": 4,
+          "claimsEvaluated": 16,
+          "verifierVersion": "aiv-19",
+          "unresolvedClaims": [
+            {
+              "note": "שַׁלְוֵי is not a written token but matches וְ/שַׁלְוֵ֥י once clitics are ignored; identity is not adjudicable",
+              "check": "weak",
+              "class": "lexical-lemma",
+              "field": "wordStudies[1].word",
+              "claimId": "wordStudies[1]#lexical-lemma:0"
+            },
+            {
+              "note": "שַׁלְוֵי is not in Psalms 73:12, so its transliteration cannot be compared",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[1].transliteration",
+              "claimId": "wordStudies[1]#lexical-transliteration:0"
+            },
+            {
+              "note": "הִשִּׂיגוּ is not in Psalms 73:12, so its transliteration cannot be compared",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[3].transliteration",
+              "claimId": "wordStudies[3]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 10
+        }
+      }
+    },
+    {
+      "id": "fd66ece5-76a8-4128-afa4-11178b1711f5",
+      "reference": "Romans 13:12",
+      "insights": [
+        "Theologically, this passage presents an eschatological urgency - the present age (night) is ending while the messianic age (day) is imminent, requiring ethical transformation",
+        "Historically, this reflects early Christian apocalyptic expectation where believers lived in tension between the 'already' and 'not yet' of salvation",
+        "Literarily, Paul employs military imagery ('armor') alongside昼夜 (day/night) contrast to create a powerful call to ethical vigilance"
+      ],
+      "word_studies": [
+        {
+          "word": "ἀποβαλώμεθα",
+          "definition": "to throw off; figuratively, to lose",
+          "significance": "Indicates active, volitional rejection of previous ways of living",
+          "semanticDomains": [
+            "Ethical Action",
+            "Renunciation"
+          ],
+          "transliteration": "apoballōmetha",
+          "contextualMeaning": "Deliberately discard or reject as inappropriate for the new era"
+        },
+        {
+          "word": "ἐγγίζω",
+          "definition": "to make near, approach",
+          "significance": "Creates urgency - the new age isn't distant but immediately relevant to present conduct",
+          "semanticDomains": [
+            "Eschatology",
+            "Temporal Proximity"
+          ],
+          "transliteration": "eggizō",
+          "contextualMeaning": "The eschatological day of salvation is imminent and pressing"
+        },
+        {
+          "word": "προκόπτω",
+          "definition": "to drive forward, advance",
+          "significance": "Emphasizes the advanced stage of salvation history",
+          "semanticDomains": [
+            "Temporal Progress",
+            "Eschatology"
+          ],
+          "transliteration": "prokoptō",
+          "contextualMeaning": "The night has progressed significantly toward its conclusion"
+        },
+        {
+          "word": "ἐνδύω",
+          "definition": "to invest with clothing",
+          "significance": "Metaphor for complete identification with Christ's character and mission",
+          "semanticDomains": [
+            "Ethical Transformation",
+            "Spiritual Armor"
+          ],
+          "transliteration": "endyō",
+          "contextualMeaning": "Deliberately take on new identity and equipment for spiritual warfare"
+        },
+        {
+          "word": "ὅπλα",
+          "definition": "tools, implements, weapons",
+          "significance": "Transforms military terminology into metaphor for Christian virtues and spiritual resources",
+          "semanticDomains": [
+            "Military Imagery",
+            "Spiritual Equipment"
+          ],
+          "transliteration": "hopla",
+          "contextualMeaning": "Spiritual equipment for ethical living and spiritual warfare"
+        }
+      ],
+      "metadata": {
+        "model": "deepseek-chat",
+        "fallback": false,
+        "verification": {
+          "echo": 8,
+          "ledger": {
+            "grade": "contradicted",
+            "checked": 9,
+            "matched": 8,
+            "version": 1,
+            "categories": {
+              "lemma": {
+                "checked": 5,
+                "matched": 4,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "strongs": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "morphology": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "weak",
+                "unresolved": 0
+              },
+              "originalText": {
+                "checked": 0,
+                "matched": 0,
+                "strength": "sound",
+                "unresolved": 0
+              },
+              "transliteration": {
+                "checked": 4,
+                "matched": 4,
+                "strength": "weak",
+                "unresolved": 1
+              }
+            },
+            "oracleRows": 20,
+            "unresolved": 1,
+            "annotations": [
+              {
+                "note": "the corpus files no written form ἀποβαλώμεθα under any entry, and no token of Romans 13:12 carries it",
+                "class": "lexical-lemma",
+                "field": "wordStudies[0].word",
+                "strength": "sound"
+              }
+            ],
+            "unverifiable": {
+              "total": 9,
+              "senses": 5,
+              "insights": 3,
+              "rendering": 1
+            },
+            "minimumChecked": 4,
+            "unresolvedClaims": [
+              {
+                "note": "ἀποβαλώμεθα is not in Romans 13:12, so its transliteration cannot be compared",
+                "class": "lexical-transliteration",
+                "field": "wordStudies[0].transliteration",
+                "strength": "weak"
+              }
+            ]
+          },
+          "origin": "cache-recheck",
+          "status": "contradicted",
+          "byClass": {
+            "sense": {
+              "echo": 0,
+              "checked": 5,
+              "supported": 0,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 5
+            },
+            "display": {
+              "echo": 0,
+              "checked": 1,
+              "supported": 1,
+              "unresolved": 0,
+              "independent": 0,
+              "contradicted": 0,
+              "unverifiable": 0
+            },
+            "lexical-lemma": {
+              "echo": 4,
+              "checked": 5,
+              "supported": 4,
+              "unresolved": 0,
+              "independent": 1,
+              "contradicted": 1,
+              "unverifiable": 0
+            },
+            "lexical-transliteration": {
+              "echo": 4,
+              "checked": 5,
+              "supported": 4,
+              "unresolved": 1,
+              "independent": 1,
+              "contradicted": 0,
+              "unverifiable": 0
+            }
+          },
+          "surface": "aiv",
+          "language": "greek",
+          "stripped": [],
+          "warnings": [],
+          "reference": "Romans 13:12",
+          "annotations": [
+            {
+              "note": "the corpus files no written form ἀποβαλώμεθα under any entry, and no token of Romans 13:12 carries it",
+              "check": "sound",
+              "class": "lexical-lemma",
+              "field": "wordStudies[0].word",
+              "claimId": "wordStudies[0]#lexical-lemma:0"
+            }
+          ],
+          "independent": 2,
+          "claimsEvaluated": 16,
+          "verifierVersion": "aiv-21",
+          "unresolvedClaims": [
+            {
+              "note": "ἀποβαλώμεθα is not in Romans 13:12, so its transliteration cannot be compared",
+              "check": "weak",
+              "class": "lexical-transliteration",
+              "field": "wordStudies[0].transliteration",
+              "claimId": "wordStudies[0]#lexical-transliteration:0"
+            }
+          ],
+          "sourceClaimsEvaluated": 10
+        }
+      }
+    }
+  ]
+}

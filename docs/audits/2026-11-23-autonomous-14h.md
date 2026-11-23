@@ -662,3 +662,124 @@ not a display truncation that would drop source text. Same class, measured:
 - `npx vitest run`: **246 files / 3,681 tests** passed (3,672 before phase F;
   +9 prose-helper tests).
 - No database write, no migration, no model call.
+
+---
+
+## G. The eleven genuine model errors — ten repaired, one left on a corpus filing
+
+### G.1 Scope
+
+`docs/audits/2026-11-22-contradiction-floor.md` classified eleven of the 328
+remaining `contradicted` rows as a genuine wrong word, number or tense rather
+than a legitimate reading the verifier should not credit. Each was re-read
+against the occurrence tables before any prose was touched. Ten could be
+corrected to a form the verse actually prints; the eleventh (Acts 21:6) cannot
+be corrected without changing a correct Greek lemma to a wrong one.
+
+The pre-edit payload of all eleven rows — every `word_studies` and `insights`
+entry, plus the stored text and metadata — is preserved verbatim in
+`docs/audits/2026-11-23-genuine-error-repairs.json`. The regrade record for the
+ten-row batch is
+`docs/audits/2026-11-23-genuine-error-repairs-regrade.json`.
+
+### G.2 The repairs
+
+Each “after” form below is a `form` in `greek_occurrences` or
+`hebrew_occurrences` at the same reference; each “after” lemma is the lemma the
+occurrence row carries. No definition was invented: where the old definition
+belonged to a different Strong's number, only the senses that belong to the
+printed lemma were kept.
+
+| Reference | Field(s) | Before | After | Oracle / grade |
+| --- | --- | --- | --- | --- |
+| 1 Kings 2:22 | `word_studies[3].word`, `.transliteration`, `.definition` | `מַמְלָכָה`, `mamlakah`, “kingdom, dominion, reign” | `הַ/מְּלוּכָ֔ה`, `me.lu.khah`, “royalty, kingship, reign” | form `הַ/מְּלוּכָ֔ה`, lemma `מְלוּכָה` H4410 — not H4467 `מַמְלָכָה`. **verified** |
+| 2 Chronicles 20:10 | `word_studies[3].word` | `סָרַר` (H5637) | `סָ֥רוּ` | form `סָ֥רוּ`, lemma `סוּר` H5493. **verified** |
+| 2 John 1:12 | `word_studies[4].word`, `.transliteration`, `.definition`, `.semanticDomains` | `μέλας`, `melas`, “black (as the color of ink)”, `["Materials","Writing","Color"]` | `μέλανος`, `melan`, “ink”, `["Materials","Writing"]` | form `μέλανος`, lemma `μέλαν` G3188 (ink, a noun) — not the adjective G3189 `μέλας`. **verified** |
+| Acts 20:5 | `insights[2]`, `word_studies[1].word`, `.transliteration`, `.definition`, `.contextualMeaning`, `.semanticDomains` | `προσελθόντες` (G4334, to approach), “arrival”; insight says the arrival precedes the remaining | `προελθόντες` (G4281, to go before), “going ahead”; insight corrected | form `προελθόντες`, lemma `προέρχομαι` G4281. **verified** |
+| Acts 21:6 | `word_studies[3].word`, `.transliteration` | `ἐνέβημεν`, `enebēmen` | `ἀνέβημεν`, `anebēmen` | form `ἀνέβημεν`, lemma `ἀναβαίνω` G305. **stays contradicted** (see G.3) |
+| Acts 8:14 | `insights[0]`, `word_studies[2].word` | “The phrase ‘received the word of God’ (δέδεκται τὸν λόγον τοῦ θεοῦ)”; `δεκται` | “The phrase ‘Samaria received the word of God’ (ἡ Σαμαρεία δέδεκται τὸν λόγον τοῦ θεοῦ)”; `δέδεκται` | form `δέδεκται`, lemma `δέχομαι` G1209; the verse opens `ἡ Σαμαρεία …`. **partially_verified** |
+| Deuteronomy 9:12 | `word_studies[2].word`, `.definition` | `סָרַר`, “to turn aside, depart, rebel, revolt” | `סָ֣רוּ`, “to turn aside, depart, avoid” | form `סָ֣רוּ`, lemma `סוּר` H5493 — not H5637. **verified** |
+| Jeremiah 18:12 | `word_studies[0].word`, `.transliteration` | `יוֹאַשׁ`, `yo'ash` (H3101) | `נוֹאָ֑שׁ`, `no.ash` | form `נוֹאָ֑שׁ`, lemma `יָאַשׁ` H2976 — not the name H3101 `יוֹאָשׁ`. **partially_verified** |
+| Psalms 73:12 | `word_studies[3].word`, `.transliteration`, `.definition`, `.contextualMeaning` | `הִשִּׂיגוּ`, `hiśśîgû`, “attained, acquired, increased, grown” | `הִשְׂגּוּ`, `sagah`, “they have grown, increased, become great” | form `הִשְׂגּוּ`, lemma `שָׂגָה` H7685 — not H5381 `נָשַׂג`. **partially_verified** |
+| Psalms 103:18 | `word_studies[3].word` | `פקד` (H6485) | `פִ֝קֻּדָ֗י/ו` | form `פִ֝קֻּדָ֗י/ו`, lemma `פִּקּוּד` H6490 — not H6485 `פָּקַד`. **partially_verified** |
+| Romans 13:12 | `word_studies[0].word`, `.transliteration`, `.definition`, `.contextualMeaning` | `ἀποβαλώμεθα`, `apoballōmetha`, “to throw off; figuratively, to lose” | `ἀποθώμεθα`, `apothōmetha`, “to put off, lay aside” | form `ἀποθώμεθα`, lemma `ἀποτίθημι` G659 — not `ἀποβάλλω`. **verified** |
+
+The four `partially_verified` rows stop there for existing reasons that are not
+contradictions: Acts 8:14 keeps a weak unresolved note about the word order of
+the quotation (every quoted word occurs in the verse); Jeremiah 18:12 keeps a
+weak transliteration note; Psalms 73:12 and Psalms 103:18 keep weak
+lemma/transliteration notes about forms the index cannot adjudicate
+(`שַׁלְוֵי`, the ketiv/qere of `פִקּוּד`). All sound annotations on those rows
+are now `historical: true`.
+
+### G.3 Why Acts 21:6 stays red
+
+The verse prints `ἀπησπασάμεθα`, and the stored insight calls it “a vivid verb
+(ἀποσπάω) … used for violent separation” — the correct lexeme. But
+`greek_occurrences` links that token to `greek_words` **G782 `ἀσπάζομαι`**
+(“to greet”), not to `ἀποσπάω`. The verifier is corpus-bound, so it reports
+that no token of the verse carries `ἀποσπάω` and the row remains
+`contradicted`.
+
+Repointing the occurrence or rewriting the prose to `ἀσπάζομαι` would both be
+wrong: the first would edit the oracle to make a row pass, and the second would
+say the Ephesian elders “greeted themselves away” from Paul. The row is left
+red with this measurement. `word_studies[3]`'s `ἐνέβημεν` was still corrected
+to the printed `ἀνέβημεν` (G305), because that error is independent of the
+filing; the report now records it as historical and supported, leaving only
+the `ἀποσπάω` contradiction.
+
+### G.4 Grades and distribution
+
+Ten rows moved out of `contradicted`; Acts 21:6 stayed in it. All eleven were
+regraded through `scripts/aiv-12-regrade.ts --ids-file` (stored payload,
+`cache-recheck`); every run reported `model requests attempted: 0`.
+
+```
+contradicted -> verified                 6
+contradicted -> partially_verified       4
+contradicted -> contradicted             1   (Acts 21:6)
+```
+
+| Grade | Before G | After G |
+| --- | ---: | ---: |
+| `verified` | 13,528 | **13,534** |
+| `partially_verified` | 17,317 | **17,321** |
+| `contradicted` | 328 | **318** |
+| `unverified` | 64 | **64** |
+| no report | 52 | **52** |
+| **total** | **31,289** | **31,289** |
+
+Coverage is unchanged at **31,237 / 31,289 = 99.83%**: all eleven rows already
+carried reports. The 318 rows now carry live sound annotations on 313 distinct
+rows (123 `lexical-lemma`, 154 `quote-occurrence`, 40 `lexical-form`; a row can
+hold more than one class). Five carry no live sound annotation because an
+earlier verifier had already stripped the offending text; two carry weak
+`lexical-transliteration` notes (3 annotations).
+
+The floor has therefore fallen by exactly the ten evidenced corrections. No
+genuine wrong-form model error remains: the 317 “legitimate reading” rows plus
+Acts 21:6 account for all 318, and Acts 21:6 is a correct reading with a
+corpus-filing defect.
+
+### G.5 Prose digest
+
+The table digest moved from `eadc3e4d3dbc92201d2b9743689792208d3456463dc07b04acb8806b73a1db17`
+to `6211a10f53f93de3cc6fd231202b26d998a8e5b0ee33ace2b7416e80b4766888`
+(31,289 rows both times). The move is exactly the eleven rows in G.2: each
+changed a `word_studies` entry, and Acts 20:5 and Acts 8:14 also changed an
+`insights` entry. No other row's prose moved. The regrade runs wrote
+`metadata.verification` only — each run reported `prose moved on a written
+row: 0` and `needsRegeneration cleared: 0`.
+
+The per-row after-state can be re-read from the ids in
+`docs/audits/2026-11-23-genuine-error-repairs.json`; applying the “before”
+values from that file restores the prior digest.
+
+### G.6 Verification
+
+- `npx tsc --noEmit` clean.
+- `npx vitest run`: **246 files / 3,681 tests** passed (unchanged from phase F;
+  no code or schema changed).
+- No model, embedding or translation call; no `lib/verification/**` change; no
+  migration; no `supabase db push`.

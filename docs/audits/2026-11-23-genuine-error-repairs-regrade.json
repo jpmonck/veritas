@@ -1,0 +1,146 @@
+{
+  "generated_at": "2026-11-23T09:16:19.484Z",
+  "mode": "write",
+  "verifier": "aiv-22",
+  "allow_degradations": false,
+  "reported_rows": null,
+  "candidates": 10,
+  "before": {
+    "status": {
+      "contradicted": 10
+    },
+    "grade": {
+      "contradicted": 10
+    }
+  },
+  "after": {
+    "verified": 6,
+    "partially_verified": 4
+  },
+  "transitions": {
+    "contradicted -> verified": 6,
+    "contradicted -> partially_verified": 4
+  },
+  "changed": [
+    {
+      "id": "e93ccba8-c13b-4db4-bc32-46a34439382b",
+      "reference": "1 Kings 2:22",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "7df785c1-15bf-478c-9b4e-b2cf14f98d9b",
+      "reference": "2 Chronicles 20:10",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "3657e9fb-4efc-4880-ab12-9a5769cc9fd7",
+      "reference": "2 John 1:12",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "0845a619-7c06-476b-990a-a46f2b1e65a3",
+      "reference": "Acts 20:5",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "2b4f2d90-58d2-4b13-8a61-46161ce8a25f",
+      "reference": "Acts 8:14",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "53ace585-1e9e-41d4-b998-6fd99fe11a52",
+      "reference": "Deuteronomy 9:12",
+      "before": "contradicted",
+      "after": "verified"
+    },
+    {
+      "id": "86780019-ac93-475d-8646-ee1d45226731",
+      "reference": "Jeremiah 18:12",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "a3e7c692-fb86-4e69-8951-a6f2e1965697",
+      "reference": "Psalms 103:18",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "033063f1-5d3e-4e99-a35f-d5e8ae954016",
+      "reference": "Psalms 73:12",
+      "before": "contradicted",
+      "after": "partially_verified"
+    },
+    {
+      "id": "fd66ece5-76a8-4128-afa4-11178b1711f5",
+      "reference": "Romans 13:12",
+      "before": "contradicted",
+      "after": "verified"
+    }
+  ],
+  "degradations": [],
+  "new_contradictions": [],
+  "failures": [],
+  "write": {
+    "action": "written",
+    "written": 10,
+    "ids": [
+      "3657e9fb-4efc-4880-ab12-9a5769cc9fd7",
+      "0845a619-7c06-476b-990a-a46f2b1e65a3",
+      "e93ccba8-c13b-4db4-bc32-46a34439382b",
+      "7df785c1-15bf-478c-9b4e-b2cf14f98d9b",
+      "a3e7c692-fb86-4e69-8951-a6f2e1965697",
+      "53ace585-1e9e-41d4-b998-6fd99fe11a52",
+      "2b4f2d90-58d2-4b13-8a61-46161ce8a25f",
+      "86780019-ac93-475d-8646-ee1d45226731",
+      "fd66ece5-76a8-4128-afa4-11178b1711f5",
+      "033063f1-5d3e-4e99-a35f-d5e8ae954016"
+    ],
+    "written_at": {
+      "7df785c1-15bf-478c-9b4e-b2cf14f98d9b": "2026-11-23T09:15:56.281Z",
+      "e93ccba8-c13b-4db4-bc32-46a34439382b": "2026-11-23T09:15:56.296Z",
+      "3657e9fb-4efc-4880-ab12-9a5769cc9fd7": "2026-11-23T09:15:56.304Z",
+      "0845a619-7c06-476b-990a-a46f2b1e65a3": "2026-11-23T09:15:56.309Z",
+      "a3e7c692-fb86-4e69-8951-a6f2e1965697": "2026-11-23T09:15:56.529Z",
+      "86780019-ac93-475d-8646-ee1d45226731": "2026-11-23T09:15:56.530Z",
+      "53ace585-1e9e-41d4-b998-6fd99fe11a52": "2026-11-23T09:15:56.538Z",
+      "2b4f2d90-58d2-4b13-8a61-46161ce8a25f": "2026-11-23T09:15:56.539Z",
+      "fd66ece5-76a8-4128-afa4-11178b1711f5": "2026-11-23T09:15:56.716Z",
+      "033063f1-5d3e-4e99-a35f-d5e8ae954016": "2026-11-23T09:15:56.746Z"
+    }
+  },
+  "metadata_moved": [],
+  "prose_moved": [],
+  "needs_regeneration_cleared": [],
+  "digests": {
+    "rows_before": 31289,
+    "rows_after": 31289,
+    "prose_before": "d0ec36b3c9f6c2cbda55a022bdcc973f64397e44471b52262b1bb95e091c15d8",
+    "prose_after": "d0ec36b3c9f6c2cbda55a022bdcc973f64397e44471b52262b1bb95e091c15d8",
+    "prose_equal": true,
+    "metadata_before": "768353027abc20ddcd6b2905c9d0a1129ab2c01ef0ae024cc9a2585faeb8b733",
+    "metadata_after": "3c831f35eb66cb6d6052cad6d3996f9bcea8437813383c5a8cb340104f9e23d5",
+    "metadata_equal": false,
+    "prose_moved": [],
+    "metadata_moved": [
+      "033063f1-5d3e-4e99-a35f-d5e8ae954016",
+      "0845a619-7c06-476b-990a-a46f2b1e65a3",
+      "2b4f2d90-58d2-4b13-8a61-46161ce8a25f",
+      "3657e9fb-4efc-4880-ab12-9a5769cc9fd7",
+      "53ace585-1e9e-41d4-b998-6fd99fe11a52",
+      "7df785c1-15bf-478c-9b4e-b2cf14f98d9b",
+      "86780019-ac93-475d-8646-ee1d45226731",
+      "a3e7c692-fb86-4e69-8951-a6f2e1965697",
+      "e93ccba8-c13b-4db4-bc32-46a34439382b",
+      "fd66ece5-76a8-4128-afa4-11178b1711f5"
+    ],
+    "created": [],
+    "deleted": []
+  },
+  "model_requests_attempted": 0
+}
