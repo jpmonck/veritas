@@ -80,11 +80,17 @@ export default async function HistoricalAuthorPage({ params }: PageProps) {
           aria-label="Breadcrumb"
           className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"
         >
-          <Link href="/" className="hover:text-accent">
+          <Link
+            href="/"
+            className="rounded-sm py-3 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
             Home
           </Link>
           <span aria-hidden="true">/</span>
-          <Link href={LIBRARY_PATH} className="hover:text-accent">
+          <Link
+            href={LIBRARY_PATH}
+            className="rounded-sm py-3 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
             Library
           </Link>
           <span aria-hidden="true">/</span>
@@ -103,7 +109,7 @@ export default async function HistoricalAuthorPage({ params }: PageProps) {
               </>
             ) : null}
           </p>
-          <h1 className="font-serif text-4xl leading-tight text-foreground sm:text-5xl">{author.author}</h1>
+          <h1 className="break-words font-serif text-4xl leading-tight text-foreground sm:text-5xl">{author.author}</h1>
           {author.authorDates ? (
             <p className="mt-2 text-lg text-muted-foreground">{author.authorDates}</p>
           ) : null}
@@ -127,11 +133,17 @@ export default async function HistoricalAuthorPage({ params }: PageProps) {
 
         <nav aria-label="Continue browsing" className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm">
           {era ? (
-            <Link href={eraPath(era)} className="text-accent underline underline-offset-2">
+            <Link
+              href={eraPath(era)}
+              className="inline-flex min-h-11 items-center text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
               All authors and works on the {ERA_LABELS[era]} shelf
             </Link>
           ) : null}
-          <Link href={LIBRARY_PATH} className="text-accent underline underline-offset-2">
+          <Link
+            href={LIBRARY_PATH}
+            className="inline-flex min-h-11 items-center text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
             Back to the library
           </Link>
         </nav>

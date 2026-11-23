@@ -555,3 +555,148 @@ changed.
 | `npx vitest run` | **246 files / 3,701 tests** green |
 | migration | none — data-only repair, no schema change |
 | verifier semantics | untouched |
+
+## E. Phase E — accessibility and reader quality
+
+### E.1 What was changed
+
+The reader is server-rendered prose, so the whole contract is in the HTML and
+the CSS: a run of Greek or Hebrew must carry its own `lang`, a control must be
+reachable and visibly focused, and a long heading must wrap instead of pushing
+the column sideways.
+
+| Surface | Change |
+| --- | --- |
+| `components/navigation.tsx` | Skip link `#main-content`, the first focusable element on every route |
+| `app/layout.tsx` | `<main id="main-content" tabIndex={-1}>` — the skip target is focusable, so the skip moves focus and not just the scroll |
+| `locales/{en,es,fr,zh,zh-Hant}/common.json` | `nav.skipToContent` in all five locales |
+| `components/library/section-navigator.tsx` | 44 px rows and summary; visible focus ring; the summary names the book, how many rows it holds, and the work total |
+| `components/library/historical-section-view.tsx` | `break-words` on the heading and body; `OriginalLanguageText` on the heading; 44 px breadcrumb and Previous/Next |
+| `app/scholar/historical-texts/[author]/[work]/page.tsx` | `break-words`; `OriginalLanguageText` on the work title, every chapter/article title and every excerpt; 44 px rows and actions |
+| `app/scholar/historical-texts/[author]/page.tsx` | `break-words`; 44 px rows and actions |
+| `components/library/author-work-list.tsx` | `break-words` on titles; visible focus ring on the row |
+| `components/library/era-filter.tsx` | 44 px chips (`min-h-11 items-center`); visible focus ring |
+| `components/word-study/word-study-star-button.tsx` | 44 px in both the ready and the loading state; visible focus ring |
+| `components/word-study/word-study-note-editor.tsx` | 44 px Save; visible focus ring on the field and the button |
+| `components/word-study/word-study-panel.tsx` | 44 px on every action (exports, retry, remove, save) with focus rings |
+| `components/word-study/lexicon-study-panel.tsx` | Visible focus ring on the "Open my word study" link |
+| `components/word-meaning-popover.tsx` | The study row's `min-h-[34px]` becomes `min-h-11`, matching the star it now holds |
+
+No copy was translated into a new language and no string was invented: the skip
+label is the only new string, and it exists in the five shipped locales.
+
+### E.2 Language tagging, measured
+
+`OriginalLanguageText` was already the tagger for body prose; the headings and
+excerpts it did not reach now go through it. Rendered output of the real
+component (`tests/components/library-reader-accessibility.test.ts`):
+
+- `… the word <span lang="grc">λόγος</span>, which John renders …` — the run is
+  `grc` (Koine), not `el`; the surrounding English stays untagged.
+- A Hebrew heading renders `<h1 …><span lang="he">עַל־כֵּן</span></h1>`.
+- The article is `<article lang="en">`: the translation is English in every UI
+  locale, so the reading language is declared once rather than per paragraph.
+- On `/lexicon/h8674` the live DOM carries `<h1 lang="he">תַּתְּנַי</h1>` and the
+  page's distinct `lang` set is `zh, he, grc` — the lemma, its Greek cognates
+  and the Chinese chrome each say what they are.
+
+### E.3 Keyboard, measured in the browser (Chrome, dev server :3911)
+
+- **Skip link is first.** `/lexicon/h8674` has 32 focusable elements in tab
+  order; `all[0]` is `a[href="#main-content"]`, ahead of the brand link and the
+  menu button.
+- **Skip link becomes visible on focus.** With focus emulation on, focusing it
+  computes `position: fixed`, `clip-path: none`, 88 × 44 px at (16, 16), a
+  `2px solid` outline and the primary background. Unfocused it is 1 × 1 and
+  clipped (`sr-only`), so it does not occupy the header.
+- **The skip moves focus.** Activating the link sets `location.hash` to
+  `#main-content` and `document.activeElement` to `MAIN` — the `tabIndex={-1}`
+  on `<main>` is what makes that true.
+- **Navigator rows are real 44 px targets with a real ring.** On the Calvin
+  reader, a row reports `:focus-visible === true`, height 44, and
+  `outline: 2px solid <accent>` at `-2px` offset (inset, so the ring is never
+  clipped by the scrolling list).
+- **The disclosure is native.** `<details>`/`<summary>` with an `aria-label`
+  ("Chapters in Book 3: 26 of 84 in this work"), so keyboard operation, Escape
+  and screen-reader state are the browser's own, not a script's.
+
+### E.4 Touch targets, measured
+
+| Page | Element | Measured |
+| --- | --- | --- |
+| Calvin reader, 375 px | navigator summary | 44 px |
+| Calvin reader, 375 px | navigator rows (3 sampled) | 44, 44, 44 px |
+| Summa Part I index, 375 px | navigator rows (**all 120**) | min 44, max 44 px |
+| `/explore`, 320 px | era chips (5) | 44 px each; widths 205/132/100/121/92 |
+| Word-study star | ready and loading states | `min-h-11` in the rendered markup |
+| Word-study note editor | Save button | `min-h-11` (source-bound test) |
+
+Two measured exceptions, both the WCAG 2.5.8 inline exemption rather than a
+miss: the "Book 1 — Introduction" links are 18 px inline links inside a
+sentence, and the footer links are 21 px with `space-y-2`, i.e. 29 px
+centre-to-centre. Neither was changed.
+
+### E.5 Layout, measured at four widths
+
+Reading column on
+`/scholar/historical-texts/john-calvin/institutes-of-the-christian-religion/1/1`:
+
+| Viewport | `scrollWidth` | Overflow | `<article>` width | `<h1>` width | Navigator summary |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 320 | 320 | **0** | 288 | 288 | 64 |
+| 375 | 375 | **0** | 343 | 343 | 44 |
+| 768 | 768 | **0** | 678 | 736 | 44 |
+| 1280 | 1280 | **0** | 701 | 736 | 44 |
+
+No element's right edge exceeded the viewport at any width (`offenders: []`).
+The desktop measure stays at ~66 characters (line-height 32.68 px on a 701 px
+column), and the 768 px column is 678 px because the page padding, not the
+prose, is what shrinks.
+
+**The 200-character case is measured, not asserted.** On the Summa reader at
+375 px the `<h1>` was replaced in the live DOM with a single 196-character
+unbroken token. It wrapped from 150 px to 338 px tall, `scrollWidth` stayed 375
+and overflow stayed 0 — `break-words` is doing the work. The Hebrew case is
+narrower than the alphabet allows: `/lexicon/h8674`'s `<h1 lang="he">` is
+102 × 48 px with zero overflow at 375 px.
+
+Two further pages were measured at 320 px, because the chip and list changes
+touch them: `/explore` and the Calvin work index both report
+`scrollWidth === 320`, overflow 0, and no offender. The work index's 85 section
+links range 18–92 px tall; the only sub-44 rows are the four inline
+"Book N — Introduction" links already named above.
+
+### E.6 The regression test
+
+`tests/components/library-reader-accessibility.test.ts` — **18 tests**. It
+renders the real `HistoricalSectionView`, `SectionNavigator` and
+`WordStudyStarButton` (auth and i18n mocked at the provider boundary), and
+asserts:
+
+- the Greek run is `<span lang="grc">`, the Hebrew heading is `lang="he"`, and
+  the article is `lang="en"`;
+- the navigator is a `<details>` with the book/count `aria-label`, every `<ol>`
+  row carries `min-h-11` and `focus-visible:outline`, and the current chapter is
+  `aria-current="page"`;
+- a single-row book renders no navigator at all;
+- the `<h1>` carries `break-words`, the Previous/Next pair carries the focus
+  ring, and the star button renders signed-out with `aria-pressed` and a 44 px
+  target in both states;
+- the note editor's Save button and the era chips keep `min-h-11` (source
+  bounds: they only render dirty/interactive, and the chips are a server
+  component whose only regression is a class edit);
+- the skip link precedes the fixed nav in `navigation.tsx` and points at a
+  `tabIndex={-1}` `<main>` in `layout.tsx`.
+
+Each of these fails on the edit that would undo it — the reason the test exists
+is that none of these defects is visible on screen.
+
+### E.7 Verification
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npx vitest run` | **247 files / 3,719 tests** green (+1 file, +18 tests) |
+| Sitemap | 25,269 `<loc>`, unchanged — no route or row added |
+| Database | untouched — no SQL, no migration |
+| Live measurement | Chrome 375/320/768/1280 against the dev server; screenshots not required, geometry recorded above |

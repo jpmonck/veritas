@@ -56,3 +56,6 @@ migration-ledger-actual.json
 # probes are reproducible, not evidence: the committed `docs/audits/*.json` are
 # the evidence, and this directory must never be committed.
 scripts/tmp/
+
+# Cursor workspace state (per-machine editor/plugin config)
+.cursor/

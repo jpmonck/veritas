@@ -23,7 +23,10 @@ export function EraFilter({
 
   const itemClass = (active: boolean) =>
     [
-      'inline-flex items-baseline gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition-colors',
+      // `min-h-11` is the 44 px touch target; `items-center` (rather than the
+      // baseline pair the pill used at its old height) keeps the label and its
+      // count on the pill's centre line.
+      'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
       active
         ? 'border-accent/60 bg-accent/10 text-foreground'
         : 'border-border text-muted-foreground hover:border-accent/40 hover:text-foreground',

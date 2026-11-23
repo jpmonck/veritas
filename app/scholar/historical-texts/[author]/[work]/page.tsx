@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { pageMetadata } from '@/lib/seo'
+import { OriginalLanguageText } from '@/components/original-language'
 import { workTitle } from '@/lib/historical/metadata'
 import { authorCrumb, breadcrumbJsonLd, libraryCrumbs, workCrumb, workJsonLd } from '@/lib/seo/library'
 import { eraLabel } from '@/lib/library/eras'
@@ -86,15 +87,24 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
     <div className="reading-shell min-h-screen bg-background py-12">
       <div className="container mx-auto max-w-4xl px-4">
         <nav aria-label="Breadcrumb" className="print-hide mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-          <Link href="/" className="hover:text-accent">
+          <Link
+            href="/"
+            className="rounded-sm py-3 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
             Home
           </Link>
           <span aria-hidden="true">/</span>
-          <Link href={LIBRARY_PATH} className="hover:text-accent">
+          <Link
+            href={LIBRARY_PATH}
+            className="rounded-sm py-3 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
             Library
           </Link>
           <span aria-hidden="true">/</span>
-          <Link href={authorPath(work.authorSlug)} className="hover:text-accent">
+          <Link
+            href={authorPath(work.authorSlug)}
+            className="rounded-sm py-3 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
             {work.author}
           </Link>
           <span aria-hidden="true">/</span>
@@ -106,7 +116,9 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
             {eraLabel(work.era)}
             {work.authorDates ? ` · ${work.authorDates}` : ''}
           </p>
-          <h1 className="mt-2 font-serif text-4xl leading-tight text-foreground sm:text-5xl">{work.title}</h1>
+          <h1 className="mt-2 break-words font-serif text-4xl leading-tight text-foreground sm:text-5xl">
+            <OriginalLanguageText text={work.title} />
+          </h1>
           <p className="mt-2 text-lg text-muted-foreground">
             <Link href={authorPath(work.authorSlug)} className="hover:text-accent">
               {work.author}
@@ -175,11 +187,14 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
           <div className="mb-8 flex flex-wrap items-center gap-4">
             <Link
               href={hrefFor(first)}
-              className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+              className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Read from the beginning
             </Link>
-            <Link href={LIBRARY_PATH} className="text-sm text-muted-foreground underline underline-offset-2 hover:text-accent">
+            <Link
+              href={LIBRARY_PATH}
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
               Back to the library
             </Link>
           </div>
@@ -200,10 +215,10 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
                   </h2>
                   {opening ? (
                     <p className="mb-3 text-sm text-muted-foreground">
-                      <Link
-                        href={sectionPath(work.authorSlug, work.workSlug, opening.bookNumber, opening.chapterNumber)}
-                        className="text-accent underline underline-offset-2 hover:opacity-80"
-                      >
+                        <Link
+                          href={sectionPath(work.authorSlug, work.workSlug, opening.bookNumber, opening.chapterNumber)}
+                          className="text-accent underline underline-offset-2 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
                         {opening.label}
                       </Link>
                     </p>
@@ -211,12 +226,19 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
                   <ol className="divide-y divide-border rounded-lg border border-border bg-card">
                     {bookSections.map((section) => (
                       <li key={`${section.bookNumber}-${section.chapterNumber}-${section.sectionNumber}`}>
-                        <Link href={hrefFor(section)} className="block px-4 py-3 hover:bg-accent/5">
-                          <div className="font-medium text-foreground">{section.label}</div>
+                        <Link
+                          href={hrefFor(section)}
+                          className="block px-4 py-3 hover:bg-accent/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                        >
+                          <div className="break-words font-medium text-foreground">{section.label}</div>
                           {hasArticles && section.title ? (
-                            <p className="mt-1 font-serif text-sm text-muted-foreground">{section.title}</p>
+                            <p className="mt-1 break-words font-serif text-sm text-muted-foreground">
+                              <OriginalLanguageText text={section.title} />
+                            </p>
                           ) : section.excerpt ? (
-                            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{section.excerpt}</p>
+                            <p className="mt-1 line-clamp-2 break-words text-sm text-muted-foreground">
+                              <OriginalLanguageText text={section.excerpt} />
+                            </p>
                           ) : null}
                         </Link>
                       </li>
@@ -230,10 +252,15 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
           <ol className="divide-y divide-border rounded-lg border border-border bg-card">
             {listable.map((section) => (
               <li key={`${section.bookNumber}-${section.chapterNumber}-${section.sectionNumber}`}>
-                <Link href={hrefFor(section)} className="block px-4 py-3 hover:bg-accent/5">
-                  <div className="font-medium text-foreground">{section.label}</div>
+                <Link
+                  href={hrefFor(section)}
+                  className="block px-4 py-3 hover:bg-accent/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                >
+                  <div className="break-words font-medium text-foreground">{section.label}</div>
                   {section.excerpt ? (
-                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{section.excerpt}</p>
+                    <p className="mt-1 line-clamp-2 break-words text-sm text-muted-foreground">
+                      <OriginalLanguageText text={section.excerpt} />
+                    </p>
                   ) : null}
                 </Link>
               </li>

@@ -160,7 +160,7 @@ export function WordStudyNoteEditor({
           <button
             type="button"
             onClick={flushNow}
-            className="rounded-sm border border-amber-600/50 px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100 dark:text-amber-200 dark:hover:bg-amber-900/30"
+            className="inline-flex min-h-11 items-center rounded-sm border border-amber-600/50 px-2.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 dark:text-amber-200 dark:hover:bg-amber-900/30"
           >
             Save now
           </button>
@@ -184,7 +184,7 @@ export function WordStudyNoteEditor({
         rows={compact ? 3 : 4}
         maxLength={20000}
         placeholder={enabled ? 'Write what you want to remember about this word.' : 'Sign in to keep a private note.'}
-        className="mt-2 w-full resize-y rounded-sm border border-amber-600/30 bg-background/80 px-2.5 py-2 font-sans text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/70 focus:border-amber-600/70 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-2 w-full resize-y rounded-sm border border-amber-600/30 bg-background/80 px-2.5 py-2 font-sans text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/70 focus:border-amber-600/70 focus:ring-2 focus:ring-amber-600/40 disabled:cursor-not-allowed disabled:opacity-60"
       />
       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
         <p

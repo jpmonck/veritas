@@ -25,9 +25,12 @@ export function AuthorWorkList({ works }: { works: readonly LibraryWork[] }) {
     <ul className="mt-6 divide-y divide-border rounded-lg border border-border bg-card">
       {works.map((work) => (
         <li key={`${work.author}\u001f${work.title}`}>
-          <Link href={workPath(work.authorSlug, work.workSlug)} className="group block px-5 py-4 hover:bg-accent/[0.035]">
+          <Link
+            href={workPath(work.authorSlug, work.workSlug)}
+            className="group block px-5 py-4 hover:bg-accent/[0.035] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          >
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 className="font-serif text-xl leading-tight text-foreground transition-colors group-hover:text-accent">
+              <h3 className="break-words font-serif text-xl leading-tight text-foreground transition-colors group-hover:text-accent">
                 {work.title}
               </h3>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">

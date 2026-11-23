@@ -55,7 +55,7 @@ export default async function RootLayout({
             <I18nProvider initialLocale={initialLocale}>
               <Navigation />
               <div className="pt-16 min-h-screen flex flex-col">
-                <main className="flex-1">
+                <main id="main-content" tabIndex={-1} className="flex-1">
                   {children}
                 </main>
                 <TrustFooter />

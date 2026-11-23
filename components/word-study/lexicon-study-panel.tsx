@@ -156,7 +156,7 @@ export function LexiconStudyPanel({ strongs, language }: { strongs: string; lang
           <Lock className="h-4 w-4" aria-hidden="true" />
           Your word study — private
         </h2>
-        <Link href="/word-study" className="text-xs text-muted-foreground underline-offset-2 hover:underline">
+        <Link href="/word-study" className="text-xs text-muted-foreground underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           Open my word study →
         </Link>
       </div>

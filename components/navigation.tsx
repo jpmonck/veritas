@@ -145,6 +145,21 @@ export function Navigation() {
     item.description ? t(`nav.${item.key}.description`, item.description) : ""
 
   return (
+    <>
+      {/*
+        The first focusable element on every page. The header is a fixed nav
+        with two dozen links, so without this a keyboard reader tabs through all
+        of them before reaching the page they asked for. `sr-only` until focused,
+        then a real button at the top-left; the target is the layout's `<main>`,
+        which carries `id="main-content"` and `tabindex="-1"` so the jump moves
+        focus as well as scroll.
+      */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-accent"
+      >
+        {t('nav.skipToContent', 'Skip to content')}
+      </a>
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border/40">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
@@ -338,5 +353,6 @@ export function Navigation() {
         </div>
       )}
     </nav>
+    </>
   )
 }

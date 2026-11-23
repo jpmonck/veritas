@@ -69,7 +69,7 @@ export function WordStudyStarButton({
       <button
         type="button"
         disabled
-        className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground"
+        className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground"
       >
         <Star className="h-4 w-4" aria-hidden="true" />
         {t('word.study.checking', 'Checking sign-in…')}
@@ -84,7 +84,7 @@ export function WordStudyStarButton({
         onClick={toggle}
         disabled={busy}
         aria-pressed={favourited}
-        className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition-colors ${
+        className={`inline-flex min-h-11 items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
           favourited
             ? 'border-amber-500/60 bg-amber-100/70 text-amber-950 hover:bg-amber-100 dark:bg-amber-900/30 dark:text-amber-100'
             : 'border-border hover:bg-muted'

@@ -155,7 +155,7 @@ export function WordStudyPanel() {
         <button
           type="button"
           onClick={() => setAuthOpen(true)}
-          className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <Star className="h-4 w-4" aria-hidden="true" />
           Sign in to start
@@ -203,7 +203,7 @@ export function WordStudyPanel() {
             <a
               href={`/api/word-study/export?format=markdown&sort=${sort}`}
               download
-              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               Export Markdown
@@ -211,7 +211,7 @@ export function WordStudyPanel() {
             <a
               href={`/api/word-study/export?format=json&sort=${sort}`}
               download
-              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               Export JSON
@@ -233,7 +233,7 @@ export function WordStudyPanel() {
           <button
             type="button"
             onClick={() => void load(sort)}
-            className="mt-2 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
+            className="mt-2 inline-flex min-h-11 items-center rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             Try again
           </button>
@@ -313,7 +313,7 @@ export function WordStudyPanel() {
                     <button
                       type="button"
                       onClick={() => void removeEntry(entry)}
-                      className="rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-destructive"
+                      className="inline-flex min-h-11 items-center rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-destructive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive"
                     >
                       Remove
                     </button>
@@ -481,7 +481,7 @@ function AddWordForm({ onAdded }: { onAdded: () => void }) {
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Star className="h-4 w-4" aria-hidden="true" />}
             Save to my word study

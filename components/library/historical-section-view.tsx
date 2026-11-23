@@ -78,7 +78,10 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
               {index === crumbs.length - 1 ? (
                 <span className="text-foreground">{crumb.name}</span>
               ) : (
-                <Link href={crumb.path} className="hover:text-accent">
+                <Link
+                  href={crumb.path}
+                  className="rounded-sm py-3 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
                   {crumb.name}
                 </Link>
               )}
@@ -105,7 +108,9 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
               {isArticle ? ` · ${names.article} ${detail.sectionNumber}` : ''}
             </p>
           ) : null}
-          <h1 className="font-serif text-3xl leading-tight text-foreground sm:text-4xl">{detail.heading}</h1>
+          <h1 className="break-words font-serif text-3xl leading-tight text-foreground sm:text-4xl">
+            <OriginalLanguageText text={detail.heading} />
+          </h1>
           <p className="mt-3 text-sm text-muted-foreground">
             <Link href={workHref} className="hover:text-accent">
               {work.title}
@@ -136,13 +141,15 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
                 <li key={article.sectionNumber}>
                   <Link
                     href={hrefFor(article.bookNumber, article.chapterNumber, article.sectionNumber)}
-                    className="block px-4 py-3 hover:bg-accent/5"
+                    className="block px-4 py-3 hover:bg-accent/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                   >
                     <div className="font-medium text-foreground">
                       {names.article} {article.sectionNumber}
                     </div>
                     {article.heading ? (
-                      <p className="mt-1 font-serif text-sm text-muted-foreground">{article.heading}</p>
+                      <p className="mt-1 break-words font-serif text-sm text-muted-foreground">
+                        <OriginalLanguageText text={article.heading} />
+                      </p>
                     ) : null}
                   </Link>
                 </li>
@@ -190,7 +197,7 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
                 detail.previous.chapterNumber,
                 detail.previous.sectionNumber,
               )}
-              className="rounded-lg border border-border p-4 text-sm hover:border-accent/50 hover:bg-accent/5"
+              className="rounded-lg border border-border p-4 text-sm hover:border-accent/50 hover:bg-accent/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <span className="block text-xs uppercase tracking-wide text-muted-foreground">Previous</span>
               <span className="mt-1 block text-foreground">{detail.previous.label}</span>
@@ -201,7 +208,7 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
           {detail.next ? (
             <Link
               href={hrefFor(detail.next.bookNumber, detail.next.chapterNumber, detail.next.sectionNumber)}
-              className="rounded-lg border border-border p-4 text-sm hover:border-accent/50 hover:bg-accent/5 sm:text-right"
+              className="rounded-lg border border-border p-4 text-sm hover:border-accent/50 hover:bg-accent/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-right"
             >
               <span className="block text-xs uppercase tracking-wide text-muted-foreground">Next</span>
               <span className="mt-1 block text-foreground">{detail.next.label}</span>
@@ -222,7 +229,7 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
           {detail.sourceUrl ? (
             <p className="mt-1">
               <a
-                className="text-accent underline underline-offset-2"
+                className="inline-flex min-h-11 items-center text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 href={detail.sourceUrl}
                 rel="noopener noreferrer"
                 target="_blank"

@@ -47,7 +47,7 @@ export function SectionNavigator({
     <details className="print-hide group mt-6 rounded-lg border border-border bg-card/60">
       <summary
         aria-label={`${group}: ${sections.length} of ${total.toLocaleString()} in this work`}
-        className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm font-medium text-foreground marker:content-none hover:bg-accent/[0.04]"
+        className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm font-medium text-foreground marker:content-none hover:bg-accent/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       >
         <span>
           {group}
@@ -69,7 +69,7 @@ export function SectionNavigator({
               <Link
                 href={hrefFor(section)}
                 aria-current={current ? 'page' : undefined}
-                className={`flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-sm ${
+                className={`flex min-h-11 items-center justify-between gap-3 rounded-md px-2.5 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
                   current
                     ? 'bg-accent/10 font-medium text-foreground'
                     : 'text-muted-foreground hover:bg-accent/[0.05] hover:text-foreground'
@@ -85,7 +85,10 @@ export function SectionNavigator({
         })}
       </ol>
       <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-        <Link href={workPath(authorSlug, workSlug)} className="text-accent underline underline-offset-2">
+        <Link
+          href={workPath(authorSlug, workSlug)}
+          className="inline-flex min-h-11 items-center text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
           Every section of {work}
         </Link>
       </p>

@@ -552,9 +552,9 @@ function WordStudyControl({
     <div
       data-word-study-control
       dir="ltr"
-      // Matches the star button's own height, so the row does not resize the
-      // card when the lazy read lands and the button appears.
-      className="mt-2 flex min-h-[34px] flex-wrap items-center gap-2 border-t border-border/60 pt-2"
+      // Matches the star button's own 44 px height, so the row does not resize
+      // the card when the lazy read lands and the button appears.
+      className="mt-2 flex min-h-11 flex-wrap items-center gap-2 border-t border-border/60 pt-2"
       // The card body is transparent to the pointer (see above); this row is
       // the second thing that must stay clickable.
       style={{ pointerEvents: 'auto' }}
