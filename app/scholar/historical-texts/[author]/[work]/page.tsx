@@ -140,20 +140,31 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
             </div>
           </dl>
           <p className="mt-3 text-sm text-muted-foreground">
-            {index.sourceEdition}
-            {index.sourceUrl ? (
-              <>
-                {' · '}
-                <a
-                  className="text-accent underline underline-offset-2"
-                  href={index.sourceUrl}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  View the source edition
-                </a>
-              </>
-            ) : null}
+            {index.editions.length > 0 ? (
+              <span className="block">
+                {index.editions.map((entry, position) => (
+                  <span className="block" key={entry.edition}>
+                    {position > 0 ? <span aria-hidden="true">· </span> : null}
+                    {entry.edition}
+                    {entry.url ? (
+                      <>
+                        {' · '}
+                        <a
+                          className="text-accent underline underline-offset-2"
+                          href={entry.url}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          View the source edition
+                        </a>
+                      </>
+                    ) : null}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              index.sourceEdition
+            )}
             {index.publicDomain ? ' · Public domain' : ''}
           </p>
         </header>

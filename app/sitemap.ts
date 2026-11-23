@@ -19,9 +19,10 @@ import { siteUrl } from '@/lib/site'
  *
  * The corpus counts are 5,699 Greek + 8,723 Hebrew words (the 674 Aramaic rows
  * reuse Hebrew numbers and add no unique URL), plus 40 curated Latin entries,
- * 3,096 lessons, the historical works' 5,924 printed book openings, chapters
- * and articles (3,738 of them the Summa's) and ~48 editorial pages. That is
- * comfortably below Google's 50,000-URL / 50 MB per-file limit, so
+ * 3,096 lessons, the historical works' 6,224 printed book openings, chapters
+ * and articles (3,738 of them the Summa's and 683 the City of God's, which
+ * merged Dods Vol. I and Vol. II on 2026-11-23) and ~48 editorial pages. That
+ * is comfortably below Google's 50,000-URL / 50 MB per-file limit, so
  * `generateSitemaps` sharding would add complexity without buying anything.
  *
  * `revalidate` makes the generated XML an ISR route: the Supabase read happens

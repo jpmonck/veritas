@@ -1739,21 +1739,21 @@ the reader renders one article as its own page
 rows were pruned only after a character-identical replacement was verified. See
 `docs/audits/2026-11-23-deep-structure.md`.
 
-Five works are still flat, for measured reasons recorded there:
+The five works that pass left flat (Confessions, City of God, Summa Contra
+Gentiles, On Christian Doctrine, On the Incarnation) were re-measured and four
+were shipped the same day; see
+`docs/audits/2026-11-23-deep-structure-all-works.md`. Current state of the ones
+that remain:
 
-- **Confessions** (32 rows): the stored Pusey text (Gutenberg #3296) prints 13
-  books and **no chapter headings**, so chapter-level rows need the CCEL Outler
-  two-work volume instead.
-- **City of God** (70 rows): the stored text is Dods **Volume I** only — Books
-  I–XIII of 22. Books XIV–XXII are absent from the library; Volume II must be
-  imported before any hierarchy work pays off.
-- **Summa Contra Gentiles** (104 rows): the CCEL transcription has no `BOOK II`
-  heading (only I, III, IV) and Rickaby's edition is abridged, so chapter
-  numerals skip. Not shippable as a verified hierarchy.
-- **On Christian Doctrine** (21 rows): 4 books and 150 printed `Chapter N`
-  headings; the body prints only one `BOOK` heading and the book boundaries are
-  chapter-number resets. The next tractable work.
-- **On the Incarnation** (8 rows): the source marks 9 of 57 chapters.
-
-Gutenberg returned HTTP 503 for #3296 and #45304 on 2026-11-23, so re-downloading
-either volume was not possible in that session.
+- **City of God** — **complete, 22 books**. The work now merges Dods Volume I
+  (Gutenberg #45304, Books I–XIII, 383 rows) and Dods Volume II (#45305, Books
+  XIV–XXII, 300 rows) into 683 rows / 661 chapters through the catalog's
+  `combineSources` flag. The 383 Volume I rows were not rewritten. See
+  `docs/audits/2026-11-23-city-of-god-volume-ii.md`.
+- **Summa Contra Gentiles** — still flat. CCEL's Aquinas page
+  (`https://www.ccel.org/a/aquinas/`, checked 2026-11-23) lists exactly one
+  edition of the work, Rickaby's abridged *Of God and His Creatures*; there is
+  no English Dominican unabridged text to slice. Rickaby prints no `BOOK II`
+  heading and its chapter numerals skip, so no verified hierarchy is possible
+  from that source.
+- **On the Incarnation** — still flat; the source marks 9 of 57 chapters.

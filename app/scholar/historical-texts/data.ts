@@ -55,6 +55,13 @@ export interface WorkIndex {
   articleSections: number
   sourceEdition: string
   sourceUrl: string
+  /**
+   * One entry per source volume that supplied a stored row, in book order.
+   * A work assembled from two volumes (City of God's Dods Vol. I + Vol. II)
+   * names both, so the source line cannot imply the first volume is the whole
+   * work. Single-volume works have one entry.
+   */
+  editions: Array<{ edition: string; url: string }>
   translator: string
   publicDomain: boolean
 }
@@ -331,6 +338,15 @@ export const getWorkIndex = cache(async (authorSlug: string, workSlug: string): 
     }
   })
 
+  const editions: Array<{ edition: string; url: string }> = []
+  const seenEditions = new Set<string>()
+  for (const row of rows) {
+    const edition = typeof row.source_edition === 'string' ? row.source_edition.trim() : ''
+    if (!edition || seenEditions.has(edition)) continue
+    seenEditions.add(edition)
+    editions.push({ edition, url: typeof row.source_url === 'string' ? row.source_url : '' })
+  }
+
   return {
     work,
     sections,
@@ -340,6 +356,7 @@ export const getWorkIndex = cache(async (authorSlug: string, workSlug: string): 
     articleSections,
     sourceEdition: String(rows[0]?.source_edition ?? ''),
     sourceUrl: String(rows[0]?.source_url ?? ''),
+    editions,
     translator: String(rows[0]?.translator ?? 'not stated in source'),
     publicDomain: rows[0]?.public_domain === true,
   }
