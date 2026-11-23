@@ -129,7 +129,9 @@ distance; a substituted vowel is `scheme-variant`, not `match`.
 carry live (non-historical) sound annotations: 123 `lexical-lemma`, 154
 `quote-occurrence`, 40 `lexical-form` (a row can hold more than one class; 313
 rows carry at least one, and 5 carry none because an earlier verifier had
-already stripped the offending text). Two further rows carry weak
+already stripped the offending text; section G.7 of the audit measures why
+cleaning the residue cannot lift them — the regrade carries the prior
+annotation forward by design). Two further rows carry weak
 `lexical-transliteration` notes (3 annotations). The 318 is the measured floor,
 not a target: 317 are legitimate readings the verifier should not credit, and
 Acts 21:6 is also a correct reading that the corpus mis-files. Its printed

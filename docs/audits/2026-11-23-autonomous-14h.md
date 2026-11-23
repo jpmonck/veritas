@@ -783,3 +783,30 @@ values from that file restores the prior digest.
   no code or schema changed).
 - No model, embedding or translation call; no `lib/verification/**` change; no
   migration; no `supabase db push`.
+
+### G.7 The five no-live-annotation rows — measured, not shipped
+
+Five of the 318 contradicted rows carry no live sound annotation:
+1 Corinthians 16:1, John 1:10, John 1:20, John 1:34 and John 1:35. Each has a
+historical (non-live) sound annotation recording that an earlier verifier
+stripped the offending Greek, and each insight still carries the artifact the
+strip left behind — an empty citation such as `('')` or `()` in John 1:35,
+John 1:34 and John 1:10, or a bare transliteration such as `(logeia)` and
+`(ὁμολογέω)` in 1 Corinthians 16:1 and John 1:20.
+
+The artifacts are real prose defects, so John 1:35 was cleaned as a test:
+`insights[2]` changed from “uses a genitive absolute ('')” to “uses a genitive
+absolute”. A dry regrade returned `contradicted -> contradicted`.
+
+The cause is in the regrade path, not the sentence: `scripts/aiv-12-regrade.ts`
+passes the stored `annotations` back to `verifyAivTranslation` as `prior`, and
+the verifier deliberately keeps a prior sound annotation so a stripped row
+cannot be silently re-badged as verified. Cleaning the remaining text
+therefore cannot lift these five; lifting them would need a verifier-semantic
+change (not permitted) or the editorial `stripped` record the verifier expects,
+which these rows do not carry.
+
+The John 1:35 edit was reverted verbatim, so the database and the
+`6211a10f…` digest are unchanged. The five rows stay red with this measurement;
+their empty citations are recorded here rather than half-cleaned in a pass that
+cannot change their grade.
