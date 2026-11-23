@@ -52,6 +52,7 @@ export type SectionExtractorId =
   | 'newman-sermons-viii'
   | 'aquinas-summa'
   | 'augustine-doctrine'
+  | 'augustine-city-of-god'
 
 export interface SourceCandidate {
   kind: SourceKind

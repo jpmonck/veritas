@@ -158,7 +158,19 @@ const SEEDS: WorkSeed[] = [
     abbreviation: 'Civ.',
     minExpectedChars: 300_000,
     sources: [
-      gutenberg(45304),
+      // The ebook is Dods Volume I only: BOOK FIRST through BOOK THIRTEENTH
+      // (13 of 22 books) with a printed argument and consecutive chapter
+      // headings. Books XIV-XXII are not in this source and are not invented.
+      gutenbergSectioned(
+        45304,
+        '45304-0.txt',
+        'augustine-city-of-god',
+        'Project Gutenberg eBook #45304 (Marcus Dods translation, Volume I)',
+      ),
+      gutenberg(
+        45304,
+        'Superseded by the sectioned Dods Volume I source above; the flat ebook path has no book/chapter rows',
+      ),
       ccel('augustine/city_of_god.html', 'HTTP 404 on 2026-10-26; the path does not resolve'),
       // The real work page is /ccel/augustine/city/city (found from the author
       // page, 2026-10-26). Its "Read Online" page serves no reader-compatible

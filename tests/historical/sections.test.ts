@@ -1413,3 +1413,121 @@ describe('section extractors: On Christian Doctrine (2026-11-23)', () => {
     expect(chapter?.source_locator).toContain('book:02 chapter:001')
   })
 })
+
+/**
+ * City of God fixture (Dods Volume I, Gutenberg #45304).
+ *
+ * The source prints 13 word-ordinal book headings (FIRST..THIRTEENTH) of the
+ * work's 22, a book argument before each chapter 1, and `N. _Title_` chapter
+ * headings. Each book's footnotes follow its last chapter; the publisher's
+ * `LIST OF WORKS` catalogue is the end boundary.
+ */
+const CITY_BOOK_WORDS = [
+  'FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH', 'SEVENTH',
+  'EIGHTH', 'NINTH', 'TENTH', 'ELEVENTH', 'TWELFTH', 'THIRTEENTH',
+]
+const CITY_CHAPTER_COUNTS = [36, 29, 31, 34, 26, 12, 35, 27, 23, 32, 34, 27, 24]
+
+function cityOfGodVolume(): string {
+  const out: string[] = [
+    'THE WORKS OF AURELIUS AUGUSTINE, BISHOP OF HIPPO.',
+    '',
+    'VOL. I.',
+    '',
+    'THE CITY OF GOD, VOLUME I.',
+    '',
+  ]
+  for (let b = 0; b < CITY_BOOK_WORDS.length; b++) {
+    // Books IV and V carry a Gutenberg footnote marker on the heading.
+    const marker = b === 3 ? '[155]' : b === 4 ? '[183]' : ''
+    out.push(`BOOK ${CITY_BOOK_WORDS[b]}.${marker}`, '', 'ARGUMENT.', '', `Argument for book ${b + 1}.`, '')
+    for (let c = 1; c <= CITY_CHAPTER_COUNTS[b]; c++) {
+      out.push(`${c}. _Title of book ${b + 1} chapter ${c}._`, '', BODY, '')
+    }
+    out.push('[1] A footnote to this book.', '')
+  }
+  out.push('LIST OF WORKS', '', 'PUBLISHED BY T. & T. CLARK.', '')
+  return out.join('\n')
+}
+
+function citySourceRegion(): string {
+  const lines = cityOfGodVolume().split('\n')
+  return lines.slice(0, lines.indexOf('LIST OF WORKS')).join('\n')
+}
+
+describe('section extractors: City of God (Dods Vol. I, 2026-11-23)', () => {
+  it('splits the 13 printed books into 370 printed chapters', () => {
+    const extracted = extractSections('augustine-city-of-god', cityOfGodVolume())
+    expect(extracted.sliceTitle).toBe('City of God')
+    expect(extracted.authorEvidence).toBe('Augustine of Hippo')
+    expect(extracted.sections).toHaveLength(13 + 370)
+
+    for (let b = 1; b <= 13; b++) {
+      const inBook = extracted.sections.filter((section) => section.bookNumber === b)
+      expect(inBook.filter((section) => section.chapterNumber === 0)).toHaveLength(1)
+      expect(inBook.filter((section) => section.chapterNumber > 0)).toHaveLength(CITY_CHAPTER_COUNTS[b - 1])
+    }
+    expect(new Set(extracted.sections.map((section) => section.bookNumber)).size).toBe(13)
+  })
+
+  it('addresses one printed chapter and keeps its wrapped italic heading', () => {
+    const extracted = extractSections('augustine-city-of-god', cityOfGodVolume())
+    const chapter = extracted.sections.find(
+      (section) => section.bookNumber === 4 && section.chapterNumber === 34,
+    )
+    expect(chapter?.heading).toBe('34. _Title of book 4 chapter 34._')
+    expect(chapter?.text.startsWith(BODY.trim())).toBe(true)
+    expect(chapter?.structure).toBe('book:4 chapter:34')
+  })
+
+  it('keeps the edition front matter, the Book I argument and the later book arguments in their openings', () => {
+    const extracted = extractSections('augustine-city-of-god', cityOfGodVolume())
+    const first = extracted.sections[0]
+    expect(first).toMatchObject({ bookNumber: 1, chapterNumber: 0 })
+    expect(first.heading).toBe('BOOK FIRST.')
+    expect(first.text.startsWith('THE WORKS OF AURELIUS AUGUSTINE')).toBe(true)
+    expect(first.text).toContain('Argument for book 1.')
+    expect(first.text).not.toContain('Title of book 1 chapter 1')
+
+    const fourth = extracted.sections.find(
+      (section) => section.bookNumber === 4 && section.chapterNumber === 0,
+    )
+    expect(fourth?.heading).toBe('BOOK FOURTH.[155]')
+    expect(fourth?.text).toBe('ARGUMENT.\n\nArgument for book 4.')
+  })
+
+  it('loses no stored text: the rows are the source region before LIST OF WORKS', () => {
+    const extracted = extractSections('augustine-city-of-god', cityOfGodVolume())
+    const stored = extracted.sections
+      .map((section) => (section.heading ? `${section.heading}\n\n${section.text}` : section.text))
+      .join('\n\n')
+    const packed = (value: string) => value.replace(/\s+/g, '')
+    const source = packed(citySourceRegion())
+    const total = packed(stored)
+    expect(total.length).toBe(source.length)
+    // A row stores its heading first, so Book I's heading precedes the edition
+    // front matter. The characters themselves are unchanged.
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    expect(census(total)).toEqual(census(source))
+  })
+
+  it('fails closed when a book, a chapter, the end marker or a chapter sequence is missing', () => {
+    const volume = cityOfGodVolume()
+    expect(() => extractSections('augustine-city-of-god', volume.replace('BOOK SEVENTH.\n', ''))).toThrow(
+      /expected 13 printed books/,
+    )
+    expect(() =>
+      extractSections('augustine-city-of-god', volume.replace('34. _Title of book 4 chapter 34._\n', '')),
+    ).toThrow(/book 4 has 33 chapter headings, expected 34/)
+    expect(() => extractSections('augustine-city-of-god', volume.replace('LIST OF WORKS', 'CATALOGUE'))).toThrow(
+      /LIST OF WORKS/,
+    )
+    expect(() =>
+      extractSections('augustine-city-of-god', volume.replace('2. _Title of book 5 chapter 2._', '3. _Title of book 5 chapter 2._')),
+    ).toThrow(/not consecutive/)
+  })
+})
