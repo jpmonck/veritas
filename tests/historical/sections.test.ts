@@ -3937,3 +3937,91 @@ describe('section extractors: Cyprian, Epistles and Treatises (ANF05, 2026-11-23
     ).toThrow(/next work/)
   })
 })
+
+/**
+ * Edwards, Freedom of the Will fixture (CCEL `edwards/will`, fetched 2026-11-23).
+ *
+ * Four `PART` divisions with 5 / 13 / 7 / 7 `Section` ordinals, each part
+ * restarting at `Section I.`. The fixture keeps the real shape: the Part line
+ * is followed by a descriptive paragraph, a rule, then the first Section.
+ */
+function freedomOfWillVolume(): string {
+  const out = [
+    'Jonathan Edwards - On the Freedom of the Will',
+    '',
+    '------------------------',
+    '',
+    'PART I.',
+    '',
+    'WHEREIN ARE EXPLAINED VARIOUS TERMS.',
+    '',
+    '------------------------',
+    '',
+  ]
+  const counts = [5, 13, 7, 7]
+  for (let book = 1; book <= 4; book++) {
+    if (book > 1) {
+      out.push(`PART ${toRoman(book)}.`, '', `WHEREIN IS CONSIDERED PART ${book}.`, '', '------------------------', '')
+    }
+    for (let chapter = 1; chapter <= counts[book - 1]; chapter++) {
+      out.push(
+        `Section ${toRoman(chapter)}.`,
+        '',
+        `Showing the point of Part ${book}, Section ${chapter}.`,
+        '',
+        `Body of Part ${book}, Section ${chapter}.`,
+        '',
+      )
+    }
+  }
+  out.push('Indexes', '', 'Index of Scripture References', '')
+  return out.join('\n')
+}
+
+describe('section extractors: Edwards, Freedom of the Will (CCEL, 2026-11-23)', () => {
+  it('stores four Parts with 5/13/7/7 printed Sections and no invented front row', () => {
+    const extraction = extractSections('edwards-freedom', freedomOfWillVolume())
+    expect(extraction.sliceTitle).toBe('Freedom of the Will')
+    expect(extraction.authorEvidence).toBe('Jonathan Edwards')
+    expect(extraction.sections).toHaveLength(32)
+    expect([1, 2, 3, 4].map((book) => extraction.sections.filter((s) => s.bookNumber === book).length)).toEqual([
+      5, 13, 7, 7,
+    ])
+    expect(extraction.sections[0]).toMatchObject({
+      bookNumber: 1,
+      chapterNumber: 1,
+      structure: 'book:1 chapter:1',
+      heading: 'Section I.',
+    })
+    expect(extraction.sections[0].text).toContain('PART I.')
+    expect(extraction.sections[0].text).toContain('Showing the point of Part 1, Section 1.')
+    expect(extraction.sections[31]).toMatchObject({ bookNumber: 4, chapterNumber: 7, structure: 'book:4 chapter:7' })
+    expect(extraction.sections[31].text).toContain('Body of Part 4, Section 7.')
+  })
+
+  it('starts each Part at Section I and numbers no chapter twice', () => {
+    const sections = extractSections('edwards-freedom', freedomOfWillVolume()).sections
+    for (const book of [1, 2, 3, 4]) {
+      const chapters = sections.filter((s) => s.bookNumber === book).map((s) => s.chapterNumber)
+      expect(chapters).toEqual(Array.from({ length: chapters.length }, (_, index) => index + 1))
+    }
+  })
+
+  it('fails closed on a missing title, Part, Section, broken sequence or end marker', () => {
+    expect(() =>
+      extractSections('edwards-freedom', freedomOfWillVolume().replace('Jonathan Edwards - On the Freedom of the Will\n', '')),
+    ).toThrow(/title line was not found/)
+    expect(() => extractSections('edwards-freedom', freedomOfWillVolume().replace('PART IV.\n', ''))).toThrow(
+      /expected 4 Part headings, found 3/,
+    )
+    expect(() =>
+      extractSections('edwards-freedom', freedomOfWillVolume().replace('Section VII.\n\nShowing the point of Part 4, Section 7.\n', '')),
+    ).toThrow(/expected Section VII|section counts are|section headings are not consecutive/)
+    expect(() =>
+      extractSections('edwards-freedom', freedomOfWillVolume().replace('Section II.\n\nShowing the point of Part 1, Section 2.', 'Section III.\n\nShowing the point of Part 1, Section 2.')),
+    ).toThrow(/not consecutive/)
+    expect(() => extractSections('edwards-freedom', freedomOfWillVolume().replace('Indexes', 'INDEXES.'))).toThrow(
+      /Indexes/,
+    )
+  })
+})

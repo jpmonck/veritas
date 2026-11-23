@@ -364,6 +364,11 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
       creators: 'Owen, John (1616-1683)',
     },
     {
+      workTitle: 'Freedom of the Will',
+      title: 'Jonathan Edwards - On the Freedom of the Will',
+      creators: 'Edwards, Jonathan (1703-1758)',
+    },
+    {
       workTitle: 'The Epistles of Cyprian',
       title: 'The Epistles of Cyprian',
       creators: 'Cyprian, Saint, Bishop of Carthage',

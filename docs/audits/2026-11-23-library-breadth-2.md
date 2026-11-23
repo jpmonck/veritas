@@ -503,3 +503,76 @@ download; `public_domain` is true, with the third-century death date basis.
 `Epistle 12` and `Treatise 3`, matching the source's own vocabulary. Both
 works have one `book_number`, so the index does not invent a Book heading; the
 section list is the 82 letters or 12 treatises in printed order.
+
+---
+
+## 7. Jonathan Edwards, *Freedom of the Will* — shipped
+
+| Item | Measured value |
+| --- | --- |
+| Work | *A Careful and Strict Enquiry into the Modern Prevailing Notions of that Freedom of Will* (1754) |
+| Edition | CCEL `edwards/will` (`https://www.ccel.org/ccel/edwards/will/cache/will.txt`), 608,746 chars |
+| Translator | none — the work was written in English, so the reader prints `Original English` |
+| Rows | **32** |
+| Parts | **4** — printed `PART I.` … `PART IV.` |
+| Sections | 5 / 13 / 7 / 7, each Part restarting at `Section I.` |
+| Characters reconciled | 446,890 non-whitespace, non-underscore from `PART I.` to `Indexes`; **diff 0** |
+
+### Structure evidence
+
+The plain text begins `Jonathan Edwards - On the Freedom of the Will`, then the
+first printed division is a flush-left `PART I.` followed by its descriptive
+paragraph and a rule. Section headings are indented two spaces
+(`  Section I.`) with a blank line and their own descriptive title beneath.
+The extractor requires the whole line (after trimming) to be
+`Section <roman>.`; a line that merely begins with one cannot inflate the
+count. Every Part restarts at `Section I.`, and the gate fixes the runs at
+5/13/7/7 and checks each run consecutively. The last row ends before the
+auto-generated `Indexes` apparatus.
+
+The title line above `PART I.` is metadata, not a printed section, so the
+slice starts at `PART I.` and no chapter-0 row is invented. Each Part's
+descriptive paragraph is kept as the prefix of that Part's first Section, not
+dropped.
+
+### Tiling and character reconciliation
+
+| Component | Characters |
+| --- | ---: |
+| Stored row bodies | 446,567 |
+| Section heading lines (`Section <roman>.`) | 323 |
+| Rule lines (`___`) | 2,310 |
+| **Non-whitespace, non-underscore total** | **446,890** |
+
+The extractor claims every line from `PART I.` to `Indexes` in exactly one
+row; an unclaimed non-empty, non-rule line fails the import. No gap exists
+between consecutive rows' character spans.
+
+### SQL verification
+
+```sql
+select book_number, count(*) rows, min(chapter_number) lo,
+       max(chapter_number) hi, sum(length(full_text)) chars,
+       count(*) filter (where length(btrim(coalesce(full_text,''))) = 0) empty
+from historical_texts
+where author = 'Jonathan Edwards' and work_title = 'Freedom of the Will'
+group by book_number order by book_number;
+```
+
+| Part | rows | sections | chars in DB (with whitespace) | empty |
+| --- | ---: | --- | ---: | ---: |
+| 1 | 5 | 1–5 | 70,060 | 0 |
+| 2 | 13 | 1–13 | 235,943 | 0 |
+| 3 | 7 | 1–7 | 132,858 | 0 |
+| 4 | 7 | 1–7 | 105,361 | 0 |
+
+Dry run: `would upsert 32 row(s)`; the import wrote 32 and pruned nothing.
+`source_edition` is the CCEL download; `public_domain` is true on the
+eighteenth-century death date basis.
+
+### Reader
+
+`isOriginalEnglish` now has the catalogue entry for this work, so the reader
+prints `Original English` rather than the missing-translator sentinel. The
+four Parts produce book headings; the section list is 5/13/7/7 and labels are
+the printed `Section N`, not an invented chapter number.

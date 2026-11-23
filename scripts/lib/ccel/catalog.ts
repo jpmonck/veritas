@@ -1357,9 +1357,26 @@ const SEEDS: WorkSeed[] = [
     era: 'modern',
     title: 'Freedom of the Will',
     abbreviation: 'Will',
-    minExpectedChars: 50_000,
+    minExpectedChars: 400_000,
     sources: [
       gutenberg(37799, 'Gutenberg #37799 was also mapped to three other works; a verified edition URL is required'),
+      ccel(
+        'edwards/will',
+        'CCEL page is the whole work, but the flat download chunks at 20,000 characters and would cut through the Part/Section headings',
+      ),
+      ccelText(
+        'e/edwards/will',
+        'https://www.ccel.org/ccel/edwards/will/cache/will.txt',
+        'Whole work (608,746 chars) in one file; chunking would cut through the printed Part/Section hierarchy',
+      ),
+      // Fetched 2026-11-23: four `PART` headings and 5/13/7/7 `Section`
+      // ordinals (32 sections), each part restarting at `Section I.`, closing
+      // at the generated `Indexes`.
+      ccelSectionedText(
+        'edwards/will',
+        'https://www.ccel.org/ccel/edwards/will/cache/will.txt',
+        'edwards-freedom',
+      ),
     ],
   },
 

@@ -79,6 +79,7 @@ export type SectionExtractorId =
   | 'kempis-imitation'
   | 'anf05-cyprian-epistles'
   | 'anf05-cyprian-treatises'
+  | 'edwards-freedom'
 
 export interface SourceCandidate {
   kind: SourceKind

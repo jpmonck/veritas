@@ -296,6 +296,32 @@ export const CATALOG: readonly CatalogEntry[] = [
     blurb:
       'Eighteen more sermons from the same series, on worship, obedience and the hope of heaven.',
   },
+  {
+    author: 'Cyprian of Carthage',
+    title: 'The Epistles of Cyprian',
+    blurb:
+      'The letters of the third-century bishop of Carthage, written under persecution and in the baptismal controversy.',
+  },
+  {
+    author: 'Cyprian of Carthage',
+    title: 'The Treatises of Cyprian',
+    blurb:
+      'Cyprian’s short treatises on almsgiving, the lapsed, the Lord’s Prayer and martyrdom.',
+  },
+  {
+    author: 'John Owen',
+    title: 'The Death of Death in the Death of Christ',
+    originalEnglish: true,
+    blurb:
+      'The Puritan case for definite atonement, argued from Scripture and the covenant in four books.',
+  },
+  {
+    author: 'Jonathan Edwards',
+    title: 'Freedom of the Will',
+    originalEnglish: true,
+    blurb:
+      'Edwards’ philosophical defence of moral necessity against the Arminian notion of a self-determining will.',
+  },
 ] as const
 
 /** The map is keyed by the pair, so a shared title by two authors cannot collide. */

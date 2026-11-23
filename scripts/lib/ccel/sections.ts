@@ -5438,6 +5438,147 @@ const cyprianTreatises = cyprianNumberedSlice({
   unit: 'Treatise',
 })
 
+/* --------------- Edwards, Freedom of the Will */
+
+/**
+ * *A Careful and Strict Enquiry into the Modern Prevailing Notions of that
+ * Freedom of Will* (1754), in CCEL's whole-work download.
+ *
+ * The work is printed in four `PART I.`–`PART IV.` divisions, and each part
+ * opens with a descriptive paragraph before a rule. Within each part the
+ * sections are `Section I.` … restarting in every part; the measured runs are
+ * 5 / 13 / 7 / 7. Section headings are indented two spaces in the plain text,
+ * so the heading rule tolerates leading whitespace but still requires the
+ * whole line to be the ordinal. The slice starts at `PART I.` (the title line
+ * above it is metadata, not a section) and ends at the auto-generated
+ * `Indexes` apparatus.
+ */
+const edwardsFreedomOfWill: SectionExtractor = {
+  sliceTitle: 'Freedom of the Will',
+  authorEvidence: 'Jonathan Edwards',
+  extract(text) {
+    const lines = toLines(text)
+
+    const titleLine = firstIndex(lines, /^Jonathan Edwards - On the Freedom of the Will$/, 0)
+    if (titleLine < 0) {
+      fail('edwards-freedom', 'the "Jonathan Edwards - On the Freedom of the Will" title line was not found')
+    }
+
+    const partPattern = /^PART (I|II|III|IV)\.$/
+    const partLines: number[] = []
+    for (let i = titleLine + 1; i < lines.length; i++) {
+      if (partPattern.test(lines[i].text)) partLines.push(i)
+    }
+    if (partLines.length !== 4) {
+      fail('edwards-freedom', `expected 4 Part headings, found ${partLines.length}`, { found: partLines.length })
+    }
+
+    let end = -1
+    for (let i = partLines[3] + 1; i < lines.length; i++) {
+      if (lines[i].text === 'Indexes') {
+        end = i
+        break
+      }
+    }
+    if (end < 0) fail('edwards-freedom', 'the "Indexes" end marker was not found')
+
+    const sectionPattern = /^Section ([IVXLC]+)\.$/
+    const sectionsByLine: Array<{ line: number; chapter: number }> = []
+    for (let i = partLines[0] + 1; i < end; i++) {
+      const match = sectionPattern.exec(lines[i].text)
+      if (!match) continue
+      let chapter: number
+      try {
+        chapter = romanToInt(match[1])
+      } catch {
+        fail('edwards-freedom', `section heading is not a roman numeral: ${lines[i].text}`, { line: i })
+      }
+      sectionsByLine.push({ line: i, chapter })
+    }
+
+    const expectedCounts = [5, 13, 7, 7]
+    const bookOfLine = (line: number): number => {
+      if (line < partLines[1]) return 1
+      if (line < partLines[2]) return 2
+      if (line < partLines[3]) return 3
+      return 4
+    }
+    const counts = [0, 0, 0, 0]
+    for (const entry of sectionsByLine) counts[bookOfLine(entry.line) - 1] += 1
+    if (counts.join(',') !== expectedCounts.join(',')) {
+      fail('edwards-freedom', `section counts are ${counts.join('/')}, expected ${expectedCounts.join('/')}`, {
+        counts,
+      })
+    }
+    for (let s = 0; s < sectionsByLine.length; s++) {
+      const bookNumber = bookOfLine(sectionsByLine[s].line)
+      const expected = s === 0 || bookOfLine(sectionsByLine[s - 1].line) !== bookNumber ? 1 : sectionsByLine[s - 1].chapter + 1
+      if (sectionsByLine[s].chapter !== expected) {
+        fail('edwards-freedom', `section headings are not consecutive: expected ${expected}, found ${sectionsByLine[s].chapter}`, {
+          expected,
+          found: sectionsByLine[s].chapter,
+        })
+      }
+    }
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    let cursor = partLines[0]
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail('edwards-freedom', `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) {
+        fail('edwards-freedom', `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+      }
+    }
+
+    for (let s = 0; s < sectionsByLine.length; s++) {
+      const entry = sectionsByLine[s]
+      const bookNumber = bookOfLine(entry.line)
+      const bookEnd = bookNumber < 4 ? partLines[bookNumber] : end
+      const nextLine = s + 1 < sectionsByLine.length ? sectionsByLine[s + 1].line : end
+      const boundary = Math.min(nextLine, bookEnd)
+      const firstOfBook = s === 0 || bookOfLine(sectionsByLine[s - 1].line) !== bookNumber
+      const claimFrom = firstOfBook ? partLines[bookNumber - 1] : entry.line
+      expectFrom(claimFrom, `Part ${bookNumber}, section ${entry.chapter}`)
+      const block = headingBlock(lines, entry.line)
+      const prefix = claimFrom < entry.line ? cleanRange(text, lines, claimFrom, entry.line) : ''
+      const body = [prefix, cleanRange(text, lines, block.after, boundary)].filter((piece) => piece.length > 0).join('\n\n')
+      if (body.length === 0) {
+        fail('edwards-freedom', `Part ${bookNumber}, section ${entry.chapter} has no body text`, { heading: block.heading })
+      }
+      const span = contentSpan(lines, claimFrom, boundary)
+      sections.push({
+        bookNumber,
+        chapterNumber: entry.chapter,
+        sectionNumber: 0,
+        structure: `book:${bookNumber} chapter:${entry.chapter}`,
+        heading: block.heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(claimFrom, boundary, `${bookNumber}/${entry.chapter}`)
+      cursor = boundary
+    }
+
+    if (cursor !== end) {
+      fail('edwards-freedom', `the last row ends at line ${cursor}, expected "Indexes" at ${end}`, { cursor, end })
+    }
+    for (let i = partLines[0]; i < end; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('edwards-freedom', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -5453,6 +5594,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'edwards-sinners': sinners,
   'edwards-affections': edwardsReligiousAffections,
   'owen-death-of-death': owenDeathOfDeath,
+  'edwards-freedom': edwardsFreedomOfWill,
   'anf05-cyprian-epistles': cyprianEpistles,
   'anf05-cyprian-treatises': cyprianTreatises,
   'anselm-monologium': monologium,
