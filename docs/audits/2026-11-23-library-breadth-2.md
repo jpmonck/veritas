@@ -882,3 +882,54 @@ SQL verification:
 No null `content_sha256` and no null `import_key`; every row names A. M.
 Sellar as translator.
 
+## 15. Phase C reader audit and remaining deferrals (2026-11-23)
+
+### Reader verification
+
+- `npx tsc --noEmit` clean; `npx vitest run` **247 files / 3,806 tests**
+  green.
+- Sitemap measured from a local production-shaped server and then from
+  production: **26,802** `<loc>`, all unique — 14,407 lexicon surfaces + 4,335
+  other listing/chapter/static surfaces + 86 author/work pages (28 authors +
+  58 works) + 7,974 historical-work book/chapter/article units.
+- Crawled **57** newly advertised work and chapter URLs (Julian 15, Cloud 15,
+  Bede 15, Mending 12): every one returned **200**, with a self-referential
+  canonical, the page's own URL in JSON-LD, and a non-empty title. The four new
+  work-root pages were checked separately for the same three properties.
+- `/explore`, `/scholar`, `/scholar/historical-texts` and the new author hubs
+  (`julian-of-norwich`, `anonymous`, `bede`, `richard-rolle`) return 200; the
+  explore surface lists the new works under their authors and eras.
+- Responsive check on Bede Book I chapter 7 (the restored chapter the CCEL
+  transcription drops): at a 320 px emulated viewport the document and body
+  scroll widths both equal `innerWidth` (320), so there is no horizontal
+  overflow; the 320 px screenshot shows the chapter heading, book/chapter
+  selectors and navigation intact.
+- Production deployment for the final docs commit (`b15c8ab`) is **READY**.
+
+### Remaining deferrals, re-measured
+
+- **Chrysostom, *Homilies on Matthew***. Two further transcriptions were
+  measured. The CCEL plain text (`npnf110`) lacks headings 20 (it prints
+  `Homily XX. [883]` in a variant form), 53, 54, 58 and 79. The Internet
+  Archive ABBYY scan of the same NPNF volume (`HomiliesOnTheGospelOfSt.Matthew`,
+  2,500,823 bytes) prints 89 of 90 headings but **has no `HOMILY LVIII`**:
+  homily LVII runs into `HOMILY LIX` with no LVIII heading. A second IA scan
+  (`saintchrysostomh0000john`, 1888) has heavier OCR damage and only 9 exact
+  `HOMILY` headings. No measured transcription prints all 90 headings, so the
+  work stays deferred rather than inventing LVIII.
+- **Bernard of Clairvaux, *Sermons on the Song of Songs***. CCEL's bibliography
+  lists the title as **Wanted** (no text), and the only plain-text Bernard
+  download is the selected *Letters* (John Hodges, 1904). The Internet Archive
+  search for *Cantica Canticorum* / *Sermons on the Song of Songs* returns the
+  Latin editions (Mabillon/Migne) but no English Eales translation text.
+  Deferred: no public-domain English transcription with printed sermon numbers.
+- **Origen, *On First Principles***. Re-confirmed from the inherited
+  measurement: CCEL `anf04` prints Book III twice (Jerome's fragments and
+  Rufinus's version, each restarting at `Chapter I`), and the Gutenberg volume
+  interleaves `FROM THE LATIN` / `FROM THE GREEK` text. A single
+  `(book, chapter)` key would have to merge or duplicate Book III, so the work
+  stays deferred.
+- **Athanasius, *Life of Antony***. The NPNF2-04 text is continuous prose; its
+  only `§` numbers are in the printed table of contents, not in headings.
+  Book-level structure is not printed for this Life, so there is nothing
+  truthful to key on.
