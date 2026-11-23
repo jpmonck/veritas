@@ -3998,10 +3998,19 @@ const calvinRomans: SectionExtractor = {
   },
 }
 
-/* ------------------- Calvin's Commentary on Genesis (CTS, King, 1847) */
+/* --------------- Calvin Translation Society commentaries (King, Pringle) */
 
-interface CalvinGenesisVolumeSpec {
+interface CalvinCtsCommentarySpec {
   extractor: SectionExtractorId
+  /** The work title as the catalog and the title page name it. */
+  sliceTitle: string
+  /**
+   * The last line of the title block, mapped to the line its heading ends on.
+   * Genesis: `GENESIS`; John: `GOSPEL ACCORDING TO JOHN`.
+   */
+  titleAnchor: RegExp
+  /** The translator line the title page prints, exactly as set. */
+  translatorLine: RegExp
   /** The chapter numeral the volume's first heading prints. */
   chapterStart: number
   /** Printed chapter headings in this volume, asserted exactly. */
@@ -4010,29 +4019,35 @@ interface CalvinGenesisVolumeSpec {
   volumeWord: 'FIRST' | 'SECOND'
   /**
    * Volume I begins with the work's own title page and translator's preface, so
-   * those lines become the work's one chapter-0 row. Volume II begins at
-   * `CHAPTER 24.` after its volume title page, and that front matter is claimed
-   * by chapter 24 because a chapter-0 row already exists for the work.
+   * those lines become the work's one chapter-0 row. Volume II begins at its
+   * first chapter after the volume title page, and that front matter is claimed
+   * by that chapter because a chapter-0 row already exists for the work.
    */
   hasOpening: boolean
 }
 
 /**
- * The Calvin Translation Society's *Commentary on Genesis*, translated by
- * John King (Edinburgh: Calvin Translation Society, 1847; the CCEL download
- * states "Print Basis: Baker, 1996", a photographic reprint of that
- * translation). CCEL publishes the two printed volumes as `calcom01` and
- * `calcom02`.
+ * The Calvin Translation Society's commentaries, as CCEL publishes them.
  *
- * What the volumes print (measured 2026-11-23):
+ * Two works share this factory because their volumes print the same shape:
  *
- * - Volume I: `COMMENTARIES` / `ON` / `THE FIRST BOOK OF MOSES` / `CALLED` /
- *   `GENESIS` / `BY JOHN CALVIN` / translator block / `VOLUME FIRST`, then the
- *   translator's preface, then 23 chapter headings (`Chapter 1`, `CHAPTER 2.`
- *   ... `CHAPTER 23.`) and the volume's `Indexes` apparatus.
- * - Volume II: the same title block with `VOLUME SECOND`, then chapters 24-50
- *   (27 headings; chapter 33's label is set in lower case, `chapter 33.`, and
- *   chapter 35's carries no period), then `Indexes`.
+ * - *Commentary on Genesis*, trans. John King (Edinburgh, 1847; CCEL prints
+ *   `calcom01` and `calcom02`; its header states "Print Basis: Baker, 1996", a
+ *   photographic reprint of that translation).
+ *   Volume I prints `COMMENTARIES` / `ON` / `THE FIRST BOOK OF MOSES` /
+ *   `CALLED` / `GENESIS` / `BY JOHN CALVIN` / translator block / `VOLUME
+ *   FIRST`, the translator's preface, then 23 chapter headings (`Chapter 1`,
+ *   `CHAPTER 2.` ... `CHAPTER 23.`) and `Indexes`. Volume II is the same title
+ *   block with `VOLUME SECOND`, then chapters 24-50 (27 headings; chapter 33
+ *   is set `chapter 33.` and chapter 35 `CHAPTER 35`), then `Indexes`.
+ *
+ * - *Commentary on the Gospel According to John*, trans. William Pringle
+ *   (Edinburgh, 1847; CCEL `calcom34` and `calcom35`). The title block reads
+ *   `COMMENTARY` / `ON THE` / `GOSPEL ACCORDING TO JOHN` / `BY JOHN CALVIN` /
+ *   `A NEW TRANSLATION, FROM THE ORIGINAL LATIN,` / `BY THE REV. WILLIAM
+ *   PRINGLE` / `VOLUME FIRST|SECOND`. Volume I prints chapters 1-11 and Volume
+ *   II chapters 12-21 (chapter 15 is set `Chapter 15`), so the numbers continue
+ *   across the seam exactly as Genesis's do.
  *
  * The heading case and terminal period vary between chapter labels, so the
  * pattern is case-insensitive and the period optional; the ordinal is read back
@@ -4040,9 +4055,9 @@ interface CalvinGenesisVolumeSpec {
  * Each chapter's printed notes follow its body and before the next heading, so
  * they stay in that chapter's row, exactly as the volume sets them.
  */
-function calvinGenesisVolume(spec: CalvinGenesisVolumeSpec): SectionExtractor {
+function calvinCtsCommentaryVolume(spec: CalvinCtsCommentarySpec): SectionExtractor {
   return {
-    sliceTitle: 'Commentary on Genesis',
+    sliceTitle: spec.sliceTitle,
     authorEvidence: 'John Calvin',
     extract(text) {
       const lines = toLines(text)
@@ -4059,23 +4074,23 @@ function calvinGenesisVolume(spec: CalvinGenesisVolumeSpec): SectionExtractor {
       // The title page is the provenance check. The download is two volumes of
       // one work; a file that does not read through these lines is not this
       // volume, and the import must fail rather than store a different book.
-      const commentaries = firstIndex(lines, /^COMMENTARIES$/, 0)
-      if (commentaries < 0 || commentaries > 5) {
-        fail(spec.extractor, `the "COMMENTARIES" title line is at ${commentaries}, expected within the first six lines`, {
-          commentaries,
+      const titleFirst = firstIndex(lines, /^COMMENTAR(?:Y|IES)$/, 0)
+      if (titleFirst < 0 || titleFirst > 5) {
+        fail(spec.extractor, `the "COMMENTARY"/"COMMENTARIES" title line is at ${titleFirst}, expected within the first six lines`, {
+          titleFirst,
         })
       }
-      const genesis = firstIndex(lines, /^GENESIS$/, commentaries)
-      if (genesis < 0 || genesis - commentaries > 8) {
-        fail(spec.extractor, 'the title page does not read through "GENESIS"', { commentaries, genesis })
+      const titleAnchor = firstIndex(lines, spec.titleAnchor, titleFirst)
+      if (titleAnchor < 0 || titleAnchor - titleFirst > 8) {
+        fail(spec.extractor, `the title page does not read through ${spec.titleAnchor}`, { titleFirst, titleAnchor })
       }
-      const byCalvin = firstIndex(lines, /^BY JOHN CALVIN$/, genesis)
-      if (byCalvin < 0 || byCalvin - genesis > 6) {
-        fail(spec.extractor, 'the title page does not name "BY JOHN CALVIN"', { genesis, byCalvin })
+      const byCalvin = firstIndex(lines, /^BY JOHN CALVIN$/, titleAnchor)
+      if (byCalvin < 0 || byCalvin - titleAnchor > 6) {
+        fail(spec.extractor, 'the title page does not name "BY JOHN CALVIN"', { titleAnchor, byCalvin })
       }
-      const translatorLine = firstIndex(lines, /^BY THE REV\. JOHN KING, M\.A\.,?$/, byCalvin)
+      const translatorLine = firstIndex(lines, spec.translatorLine, byCalvin)
       if (translatorLine < 0 || translatorLine - byCalvin > 20) {
-        fail(spec.extractor, 'the title page does not name "BY THE REV. JOHN KING, M.A."', { byCalvin, translatorLine })
+        fail(spec.extractor, `the title page does not name the translator ${spec.translatorLine}`, { byCalvin, translatorLine })
       }
       const volumeLine = firstIndex(lines, new RegExp(`^VOLUME ${spec.volumeWord}$`), translatorLine)
       if (volumeLine < 0 || volumeLine - translatorLine > 12) {
@@ -4129,7 +4144,6 @@ function calvinGenesisVolume(spec: CalvinGenesisVolumeSpec): SectionExtractor {
         if (body.length === 0) {
           fail(spec.extractor, `chapter ${chapterNumber} has no body text`, { heading })
         }
-        if (fromLine < 0 || toLine > lines.length || fromLine >= lines.length) { console.error('DBG', spec.extractor, {fromLine,toLine,len:lines.length,chapterNumber}); throw new Error('dbg') }
         const span = contentSpan(lines, fromLine, toLine)
         sections.push({
           bookNumber: 1,
@@ -4148,11 +4162,11 @@ function calvinGenesisVolume(spec: CalvinGenesisVolumeSpec): SectionExtractor {
       const firstChapter = chapters[0].line
       if (spec.hasOpening) {
         const titleHeading = lines
-          .slice(commentaries, genesis + 1)
+          .slice(titleFirst, titleAnchor + 1)
           .map((line) => line.text)
           .filter((line) => line.length > 0)
           .join(' ')
-        push(0, titleHeading, cleanRange(text, lines, genesis + 1, firstChapter), 0, firstChapter)
+        push(0, titleHeading, cleanRange(text, lines, titleAnchor + 1, firstChapter), 0, firstChapter)
       }
 
       for (let c = 0; c < chapters.length; c++) {
@@ -4183,21 +4197,50 @@ function calvinGenesisVolume(spec: CalvinGenesisVolumeSpec): SectionExtractor {
   }
 }
 
-const calvinGenesis = calvinGenesisVolume({
+const calvinGenesis = calvinCtsCommentaryVolume({
   extractor: 'calvin-genesis',
+  sliceTitle: 'Commentary on Genesis',
+  titleAnchor: /^GENESIS$/,
+  translatorLine: /^BY THE REV\. JOHN KING, M\.A\.,?$/,
   chapterStart: 1,
   chapterCount: 23,
   volumeWord: 'FIRST',
   hasOpening: true,
 })
 
-const calvinGenesisVolumeTwo = calvinGenesisVolume({
+const calvinGenesisVolumeTwo = calvinCtsCommentaryVolume({
   extractor: 'calvin-genesis-vol2',
+  sliceTitle: 'Commentary on Genesis',
+  titleAnchor: /^GENESIS$/,
+  translatorLine: /^BY THE REV\. JOHN KING, M\.A\.,?$/,
   chapterStart: 24,
   chapterCount: 27,
   volumeWord: 'SECOND',
   hasOpening: false,
 })
+
+const calvinJohn = calvinCtsCommentaryVolume({
+  extractor: 'calvin-john',
+  sliceTitle: 'Commentary on the Gospel According to John',
+  titleAnchor: /^GOSPEL ACCORDING TO JOHN$/,
+  translatorLine: /^BY THE REV\. WILLIAM PRINGLE$/,
+  chapterStart: 1,
+  chapterCount: 11,
+  volumeWord: 'FIRST',
+  hasOpening: true,
+})
+
+const calvinJohnVolumeTwo = calvinCtsCommentaryVolume({
+  extractor: 'calvin-john-vol2',
+  sliceTitle: 'Commentary on the Gospel According to John',
+  titleAnchor: /^GOSPEL ACCORDING TO JOHN$/,
+  translatorLine: /^BY THE REV\. WILLIAM PRINGLE$/,
+  chapterStart: 12,
+  chapterCount: 10,
+  volumeWord: 'SECOND',
+  hasOpening: false,
+})
+
 
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
@@ -4240,6 +4283,8 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'calvin-institutes-vol2': calvinInstitutesVolumeTwo,
   'calvin-genesis': calvinGenesis,
   'calvin-genesis-vol2': calvinGenesisVolumeTwo,
+  'calvin-john': calvinJohn,
+  'calvin-john-vol2': calvinJohnVolumeTwo,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

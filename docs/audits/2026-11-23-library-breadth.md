@@ -183,3 +183,159 @@ CCEL download list gains `calcom01` and `calcom02`.
 | --- | --- |
 | `npx tsc --noEmit` | clean |
 | `npx vitest run tests/historical` | **15 files / 349 tests** green |
+
+---
+
+# Phase 2 — Calvin, *Commentary on the Gospel According to John* (William Pringle, 1847)
+
+## 2.1 Why this work
+
+Calvin's Johannine commentary is the companion to the Genesis phase and the
+largest Calvin Translation Society commentary left unimported. It is printed in
+two volumes and CCEL publishes each as its own plain-text download, so the
+`combineSources` path used for the *Institutes* and for Genesis applies again.
+The library already held Calvin's *Romans* and *Genesis*; this fills the
+Gospel gap.
+
+## 2.2 Source
+
+| Candidate | Result |
+| --- | --- |
+| `https://www.ccel.org/ccel/c/calvin/calcom34/cache/calcom34.txt` | **HTTP 200**, 1,206,378 bytes. Used (Volume I). |
+| `https://www.ccel.org/ccel/c/calvin/calcom35/cache/calcom35.txt` | **HTTP 200**, 805,767 bytes. Used (Volume II). |
+| `https://www.ccel.org/ccel/c/calvin/calcom34` / `calcom35` (work-info pages) | List the "Unicode Text (utf-8)" downloads used above. |
+
+Provenance, read from the downloads' own title pages:
+
+```
+COMMENTARY / ON THE / GOSPEL ACCORDING TO JOHN / BY JOHN CALVIN
+A NEW TRANSLATION, FROM THE ORIGINAL LATIN,
+BY THE REV. WILLIAM PRINGLE
+VOLUME FIRST        (Volume II prints VOLUME SECOND)
+```
+
+The translation is the Calvin Translation Society's (Edinburgh, 1847). CCEL's
+header states a photographic reprint basis; the translation itself is public
+domain (Pringle died in 1874). The catalog names `Rev. William Pringle` on every
+row and the edition per volume (`CCEL: ccel.org/ccel/calvin/calcom34`,
+`…/calcom35`), because the download's own `(Translator)` field is empty.
+
+## 2.3 Measured structure (recorded before code was written)
+
+| Level | Printed form | Volume I | Volume II |
+| --- | --- | ---: | ---: |
+| Title page | `COMMENTARY` … `GOSPEL ACCORDING TO JOHN`, `BY JOHN CALVIN`, translator block, `VOLUME FIRST/SECOND` | 1 | 1 |
+| Translator's preface | `Translator's Preface` | 1 | — |
+| Chapter | `CHAPTER 1` … `CHAPTER 11` / `CHAPTER 12` … `CHAPTER 21.` | 11 | 10 |
+| End matter | `Indexes` (scripture index and general index) | 1 | 1 |
+
+The labels are not uniform: Volume II prints `CHAPTER 12`–`CHAPTER 14` without
+a full stop, `Chapter 15` in mixed case, `CHAPTER 16`–`CHAPTER 17` without a
+full stop, and `CHAPTER 18.`–`CHAPTER 21.` with one. The extractor accepts the
+printed label in either case and with or without the stop, and records it
+verbatim as the heading; it does not normalise the source's typography.
+
+## 2.4 Gates
+
+| Gate | Volume I | Volume II |
+| --- | --- | --- |
+| Title anchor (`GOSPEL ACCORDING TO JOHN`) | found | found |
+| Translator line (`BY THE REV. WILLIAM PRINGLE`) | found | found |
+| Chapter headings | **11**, numbered 1–11 without gaps | **10**, numbered 12–21 without gaps |
+| End marker (`Indexes`) | found | found |
+| Appendix guard trips | **0** | **0** |
+| Tiling (region before `Indexes`) | exact | exact |
+
+The heading-count gate refuses a volume whose labels do not run 1..11 / 12..21,
+and both volumes must parse before `combineSources` stores anything.
+
+## 2.5 Character reconciliation
+
+| Measure | Volume I | Volume II | Total |
+| --- | ---: | ---: | ---: |
+| Source region, non-whitespace | 815,953 | 540,055 | 1,356,008 |
+| Decorative rule lines | 202 | 151 | 353 |
+| Rule characters, non-whitespace | 13,332 | 9,966 | 23,298 |
+| Region minus rules | 802,621 | 530,089 | **1,332,710** |
+| Stored, non-whitespace | 802,621 | 530,089 | **1,332,710** |
+| Difference | **0** | **0** | **0** |
+
+The CCEL rule lines (`_____` / `-----`) are stripped by `cleanBody`; every other
+non-whitespace character before `Indexes` is stored exactly once. The SQL total
+below re-measures the stored figure from the database, so the reconciliation is
+not only a dry-run claim.
+
+## 2.6 Import lifecycle
+
+1. `--dry-run` → `would upsert 22 row(s) from 2 segment(s)`.
+2. Import **without** `--prune-stale` → `upserted 22 row(s) from 2 segment(s)`.
+3. No stale rows existed for the work before this phase, so nothing was pruned.
+
+## 2.7 SQL verification (read-only)
+
+`execute_sql` against `quxkresmbyfgfzaemadj`, filtering
+`author = 'John Calvin' and work_title = 'Commentary on the Gospel According to John'`:
+
+| Check | Result |
+| --- | --- |
+| Rows | **22** |
+| Distinct `(book_number, chapter_number, section_number)` | **22** |
+| Null `import_key` | **0** |
+| `chunk:` locators | **0** |
+| Book openings (`chapter = 0, section = 0`) | **1** |
+| Printed chapters | **21** (min 0, max 21) |
+| Distinct source URLs | **2** |
+| Distinct translators | **1** — `Rev. William Pringle` |
+| Non-whitespace characters in `full_text` | **1,332,710** |
+
+The stored character total equals the sum of both volumes' reconciled figures
+exactly, so no prose was lost or duplicated at the seam.
+
+## 2.8 Reader and sitemap
+
+Dev server (`next dev -p 3103`), 2026-11-23:
+
+| Path | Status | Bytes |
+| --- | ---: | ---: |
+| `/scholar/historical-texts/john-calvin/commentary-on-the-gospel-according-to-john` | 200 | 93,294 |
+| `…/1/0` (title page, translator's preface) | 200 | 145,469 |
+| `…/1/1` | 200 | 371,551 |
+| `…/1/15` (the mixed-case label) | 200 | 220,909 |
+| `…/1/21` | 200 | 171,527 |
+| `/scholar/historical-texts/john-calvin` (author page) | 200 | 54,809 |
+
+Titles: `Commentary on the Gospel According to John — John Calvin | Veritas`;
+chapter 15 `Chapter 15 — Commentary on the Gospel According to John, Book I —
+John Calvin | Veritas`. The chapter page text contains `In the beginning was
+the Speech` (Pringle's rendering of λόγος) and `John 1:1`, and no `Index of
+Scripture` furniture, so the appendix guard held in the rendered output too.
+
+Sitemap generated locally through `app/sitemap.ts`:
+
+| Measure | Before phase | After |
+| --- | ---: | ---: |
+| `<loc>` entries | 25,321 | **25,344** |
+| Unique | 25,321 | **25,344** |
+| Duplicates | 0 | **0** |
+| John URLs | 0 | **23** (work page + 22 units) |
+
+The rise is exactly +23: 22 new unit paths (1 opening + 21 chapters) and 1 new
+work page. The author page already existed for Calvin.
+
+## 2.9 Tests
+
+`tests/historical/sections.test.ts` gained 5 tests: the 12/10-row split and the
+22-coordinate assembly, the opening row holding the title page and preface and
+Volume II's front matter claimed by chapter 12, the mixed-case `Chapter 15`
+label read as its ordinal, character-for-character tiling against the source
+region for both volumes, and fail-closed mutations (missing title anchor,
+missing translator line, missing chapter, renamed end marker).
+
+`tests/historical/source-scope.test.ts` and `source-identity.test.ts` were
+updated: the enabled-title table gains `Commentary on the Gospel According to
+John`, and the verified CCEL download list gains `calcom34` and `calcom35`.
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npx vitest run tests/historical` | **15 files / 355 tests** green |

@@ -2810,3 +2810,123 @@ describe('section extractors: Calvin, Commentary on Genesis (King, 2026-11-23)',
     expect(() => extractSections('calvin-genesis-vol2', second.replace('Indexes', 'INDEXES.'))).toThrow(/Indexes/)
   })
 })
+
+/**
+ * Commentary on the Gospel According to John fixture (Calvin Translation
+ * Society, William Pringle, 1847). CCEL prints the two volumes as `calcom34`
+ * (chapters 1-11) and `calcom35` (chapters 12-21); the chapter label for John
+ * 15 is set `Chapter 15` while its neighbours are all caps.
+ */
+function johnTitlePage(volumeWord: 'FIRST' | 'SECOND'): string[] {
+  return [
+    'COMMENTARY',
+    '',
+    'ON THE',
+    '',
+    'GOSPEL ACCORDING TO JOHN',
+    '',
+    'BY JOHN CALVIN',
+    '',
+    'A NEW TRANSLATION, FROM THE ORIGINAL LATIN,',
+    '',
+    'BY THE REV. WILLIAM PRINGLE',
+    '',
+    `VOLUME ${volumeWord}`,
+    '',
+    'CHRISTIAN CLASSICS ETHEREAL LIBRARY',
+    '',
+  ]
+}
+
+function johnVolumeOne(): string {
+  const out = [...johnTitlePage('FIRST'), "Translator's Preface", '', 'The translator explains the edition.', '']
+  for (let chapter = 1; chapter <= 11; chapter += 1) {
+    out.push(`CHAPTER ${chapter}`, '', `John ${chapter}:1-5`, '', `Body of chapter ${chapter}.`, '')
+  }
+  out.push('Indexes', '', 'Index of Scripture References', '', 'John  1:1', '')
+  return out.join('\n')
+}
+
+function johnVolumeTwo(): string {
+  const out = [...johnTitlePage('SECOND')]
+  // Measured labels: 12-14 and 16-17 carry no period, 15 is mixed case, 18-21 do.
+  const punctuation: Record<number, string> = { 12: '', 13: '', 14: '', 16: '', 17: '' }
+  for (let chapter = 12; chapter <= 21; chapter += 1) {
+    const label = chapter === 15 ? 'Chapter 15' : `CHAPTER ${chapter}${punctuation[chapter] ?? '.'}`
+    out.push(label, '', `John ${chapter}:1-5`, '', `Body of chapter ${chapter}.`, '')
+  }
+  out.push('Indexes', '', 'Index of Scripture References', '', 'John  12:1', '')
+  return out.join('\n')
+}
+
+describe('section extractors: Calvin, Commentary on John (Pringle, 2026-11-23)', () => {
+  it('assembles the two volumes into one opening row and 21 printed chapters', () => {
+    const first = extractSections('calvin-john', johnVolumeOne())
+    expect(first.sliceTitle).toBe('Commentary on the Gospel According to John')
+    expect(first.authorEvidence).toBe('John Calvin')
+    expect(first.sections).toHaveLength(1 + 11)
+    expect(first.sections[0].heading).toBe('COMMENTARY ON THE GOSPEL ACCORDING TO JOHN')
+
+    const second = extractSections('calvin-john-vol2', johnVolumeTwo())
+    expect(second.sections).toHaveLength(10)
+    expect(second.sections[0].chapterNumber).toBe(12)
+    expect(second.sections.at(-1)?.chapterNumber).toBe(21)
+
+    const coordinates = [...first.sections, ...second.sections].map(
+      (section) => `${section.bookNumber}/${section.chapterNumber}/${section.sectionNumber}`,
+    )
+    expect(coordinates).toHaveLength(22)
+    expect(new Set(coordinates).size).toBe(22)
+  })
+
+  it('keeps the title page and preface in the opening row and Volume II front matter in chapter 12', () => {
+    const first = extractSections('calvin-john', johnVolumeOne()).sections[0]
+    expect(first.text).toContain('BY THE REV. WILLIAM PRINGLE')
+    expect(first.text).toContain('The translator explains the edition.')
+    const second = extractSections('calvin-john-vol2', johnVolumeTwo()).sections[0]
+    expect(second.heading).toBe('CHAPTER 12')
+    expect(second.text).toContain('VOLUME SECOND')
+    expect(second.text).toContain('Body of chapter 12.')
+  })
+
+  it('reads the mixed-case chapter label as its printed ordinal', () => {
+    const second = extractSections('calvin-john-vol2', johnVolumeTwo()).sections
+    const fifteen = second.find((section) => section.chapterNumber === 15)
+    expect(fifteen?.heading).toBe('Chapter 15')
+    expect(fifteen?.text).toContain('Body of chapter 15.')
+  })
+
+  it('loses no printed text', () => {
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value.replace(/\s+/g, '')) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    for (const [extractor, volume] of [
+      ['calvin-john', johnVolumeOne()],
+      ['calvin-john-vol2', johnVolumeTwo()],
+    ] as const) {
+      const stored = extractSections(extractor, volume)
+        .sections.map((section) => (section.heading ? `${section.heading}\n\n${section.text}` : section.text))
+        .join('\n\n')
+      const lines = volume.split('\n')
+      const region = lines.slice(0, lines.indexOf('Indexes')).join('\n')
+      expect(census(stored)).toEqual(census(region))
+    }
+  })
+
+  it('fails closed on a missing title anchor, translator, chapter or end marker', () => {
+    const first = johnVolumeOne()
+    expect(() => extractSections('calvin-john', first.replace('GOSPEL ACCORDING TO JOHN\n', ''))).toThrow(
+      /does not read through/,
+    )
+    expect(() => extractSections('calvin-john', first.replace('BY THE REV. WILLIAM PRINGLE\n', ''))).toThrow(
+      /translator/,
+    )
+    const second = johnVolumeTwo()
+    expect(() => extractSections('calvin-john-vol2', second.replace('CHAPTER 20.\n', ''))).toThrow(
+      /expected 10 chapter headings, found 9/,
+    )
+    expect(() => extractSections('calvin-john-vol2', second.replace('Indexes', 'INDEXES.'))).toThrow(/Indexes/)
+  })
+})

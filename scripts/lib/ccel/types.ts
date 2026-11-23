@@ -62,6 +62,8 @@ export type SectionExtractorId =
   | 'calvin-institutes-vol2'
   | 'calvin-genesis'
   | 'calvin-genesis-vol2'
+  | 'calvin-john'
+  | 'calvin-john-vol2'
   | 'athanasius-incarnation'
   | 'kempis-imitation'
 

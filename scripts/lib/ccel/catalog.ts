@@ -504,6 +504,34 @@ const SEEDS: WorkSeed[] = [
     authorDates: '1509-1564 AD',
     century: 16,
     era: 'reformation',
+    title: 'Commentary on the Gospel According to John',
+    abbreviation: 'John',
+    minExpectedChars: 400_000,
+    // Calvin Translation Society, William Pringle's translation (Edinburgh,
+    // 1847). CCEL prints the two volumes as `calcom34` (chapters 1-11) and
+    // `calcom35` (chapters 12-21); neither reprints the other, so the work is
+    // assembled from both and fails whole if either cannot be read.
+    combineSources: true,
+    sources: [
+      ccelSectionedText(
+        'calvin/calcom34',
+        'https://www.ccel.org/ccel/c/calvin/calcom34/cache/calcom34.txt',
+        'calvin-john',
+        'Rev. William Pringle',
+      ),
+      ccelSectionedText(
+        'calvin/calcom35',
+        'https://www.ccel.org/ccel/c/calvin/calcom35/cache/calcom35.txt',
+        'calvin-john-vol2',
+        'Rev. William Pringle',
+      ),
+    ],
+  },
+  {
+    author: 'John Calvin',
+    authorDates: '1509-1564 AD',
+    century: 16,
+    era: 'reformation',
     title: 'Commentary on Romans',
     abbreviation: 'Rom.',
     minExpectedChars: 50_000,

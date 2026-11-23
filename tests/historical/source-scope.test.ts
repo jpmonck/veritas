@@ -312,6 +312,11 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
     // Allen volumes (#45001 / #64392). A second translation cannot share one work.
     { workTitle: 'Commentary on Romans', title: 'Commentary on Romans', creators: 'Calvin, John (1509-1564)' },
     { workTitle: 'Commentary on Genesis', title: 'Commentary on Genesis', creators: 'John Calvin' },
+    {
+      workTitle: 'Commentary on the Gospel According to John',
+      title: 'Commentary on the Gospel According to John',
+      creators: 'John Calvin',
+    },
     { workTitle: 'Table Talk', title: 'Table Talk', creators: 'Luther, Martin (1483-1546); WILLIAM HAZLITT, Esq.' },
     { workTitle: 'Commentary on Galatians', title: "A Commentary on St. Paul's Epistle to the Galatians", creators: 'Luther, Martin (1483-1546)' },
     { workTitle: 'On the Incarnation', title: 'On the Incarnation of the Word', creators: 'Athanasius, St. Archbishop of Alexandria (c.296-c.373)' },

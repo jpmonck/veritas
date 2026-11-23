@@ -411,6 +411,8 @@ const VERIFIED_CCEL_TEXT_PAGES = [
   'https://www.ccel.org/ccel/c/calvin/calcom38/cache/calcom38.txt',
   'https://www.ccel.org/ccel/c/calvin/calcom01/cache/calcom01.txt',
   'https://www.ccel.org/ccel/c/calvin/calcom02/cache/calcom02.txt',
+  'https://www.ccel.org/ccel/c/calvin/calcom34/cache/calcom34.txt',
+  'https://www.ccel.org/ccel/c/calvin/calcom35/cache/calcom35.txt',
   'https://www.ccel.org/ccel/l/luther/tabletalk/cache/tabletalk.txt',
   'https://www.ccel.org/ccel/l/luther/galatians/cache/galatians.txt',
   'https://www.ccel.org/ccel/a/athanasius/incarnation/cache/incarnation.txt',
