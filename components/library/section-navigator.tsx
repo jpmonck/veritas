@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
-import type { SectionLink } from '@/app/scholar/historical-texts/data'
-import { workPath } from '@/lib/library/paths'
+import { structureNames, type SectionLink } from '@/app/scholar/historical-texts/data'
+import { sectionPath, workPath } from '@/lib/library/paths'
 
 /**
  * The long-work affordance.
@@ -12,9 +12,9 @@ import { workPath } from '@/lib/library/paths'
  * with zero JavaScript and no client bundle, and it collapses to one line for
  * the common case of a short work.
  *
- * The list is scoped to the current book. That keeps the Trinity's Book 1 at 29
- * links instead of 237, and still gives the Summa's one-section books a useful
- * "elsewhere in this work" link.
+ * The list is scoped to the current book (or Part). That keeps the Trinity's
+ * Book 1 at 29 links instead of 237, and gives the Summa's Part 1 a list of its
+ * 119 Questions rather than 580 Articles.
  */
 export function SectionNavigator({
   sections,
@@ -24,6 +24,7 @@ export function SectionNavigator({
   bookNumber,
   chapterNumber,
   total,
+  hasArticles = false,
 }: {
   sections: readonly SectionLink[]
   work: string
@@ -32,20 +33,24 @@ export function SectionNavigator({
   bookNumber: number
   chapterNumber: number
   total: number
+  hasArticles?: boolean
 }) {
   if (sections.length <= 1) return null
 
+  const names = structureNames(hasArticles)
+  const group = `${names.chapter}s in ${names.part} ${bookNumber}`
+
   const hrefFor = (section: SectionLink) =>
-    `${workPath(authorSlug, workSlug)}/${section.bookNumber}/${section.chapterNumber}`
+    sectionPath(authorSlug, workSlug, section.bookNumber, section.chapterNumber, section.sectionNumber)
 
   return (
     <details className="print-hide group mt-6 rounded-lg border border-border bg-card/60">
       <summary
-        aria-label={`Sections in Book ${bookNumber}: ${sections.length} of ${total.toLocaleString()} in this work`}
+        aria-label={`${group}: ${sections.length} of ${total.toLocaleString()} in this work`}
         className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm font-medium text-foreground marker:content-none hover:bg-accent/[0.04]"
       >
         <span>
-          Sections in Book {bookNumber}
+          {group}
           <span className="ml-2 font-normal text-muted-foreground">· {sections.length}</span>
         </span>
         <span className="flex items-center gap-2 text-xs text-muted-foreground">

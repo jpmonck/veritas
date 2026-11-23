@@ -35,12 +35,24 @@ export interface SectionSummary {
   sectionNumber: number
   excerpt: string | null
   label: string
+  /**
+   * The source's own heading paragraph (the first stored paragraph). A work
+   * that prints its own question titles stores each one here, so the index can
+   * show "Question 2 — The existence of God" instead of a bare ordinal.
+   */
+  title: string | null
 }
 
 export interface WorkIndex {
   work: WorkSummary
   sections: SectionSummary[]
   isSectioned: boolean
+  /** True when the work stores article-level rows under its chapters. */
+  hasArticles: boolean
+  /** Every readable row, including article rows the index does not list. */
+  totalSections: number
+  /** Article-level rows, i.e. `totalSections - sections.length`. */
+  articleSections: number
   sourceEdition: string
   sourceUrl: string
   translator: string
@@ -52,6 +64,8 @@ export interface SectionLink {
   chapterNumber: number
   sectionNumber: number
   label: string
+  /** The source's own heading for this row, when the row stores one. */
+  heading?: string | null
 }
 
 export interface SectionDetail {
@@ -74,11 +88,18 @@ export interface SectionDetail {
   paragraphs: string[]
   /** Every section in this work's current book, for the in-page navigator. */
   bookSections: SectionLink[]
+  /** Every row of this chapter, including this one: articles when the work has them. */
+  chapterSections: SectionLink[]
+  /** True when this chapter stores article-level rows under it. */
+  hasArticles: boolean
   isSectioned: boolean
   position: number
   total: number
   previous: SectionLink | null
   next: SectionLink | null
+  /** The previous/next chapter (question), ignoring the articles inside one. */
+  previousChapter: SectionLink | null
+  nextChapter: SectionLink | null
 }
 
 function asNumber(value: unknown, fallback = 0): number {
@@ -119,8 +140,18 @@ async function collectRows(
   return { rows, error: null }
 }
 
-export function sectionLabel(workTitle: string, bookNumber: number, chapterNumber: number, isSectioned: boolean): string {
+export function sectionLabel(
+  workTitle: string,
+  bookNumber: number,
+  chapterNumber: number,
+  isSectioned: boolean,
+  hasArticles = false,
+): string {
   if (!isSectioned) return `Part ${bookNumber}`
+  if (hasArticles) {
+    if (chapterNumber === 0) return `Part ${bookNumber} — opening`
+    return `Question ${chapterNumber}`
+  }
   if (chapterNumber === 0) {
     if (/proslog/i.test(workTitle)) return 'Preface'
     if (/^On the Trinity$/i.test(workTitle)) return `Book ${bookNumber} — Argument`
@@ -135,6 +166,30 @@ export function sectionLabel(workTitle: string, bookNumber: number, chapterNumbe
 }
 
 /**
+ * The source's own heading paragraph, as `full_text` stores it at the top.
+ * Question titles and article headings ("Whether …?") are both stored this
+ * way, so the index and the article list can quote the source instead of an
+ * ordinal alone.
+ */
+export function storedTitle(excerpt: string | null | undefined): string | null {
+  if (typeof excerpt !== 'string') return null
+  const [first] = excerpt.split('\n\n')
+  const text = first.replace(/\s+/g, ' ').trim()
+  return text.length > 0 ? text : null
+}
+
+/**
+ * The level names a work's stored structure implies. Only a work that stores
+ * article rows under its chapters is called a Part/Question/Article work; every
+ * other work keeps the Book/Chapter vocabulary the library already uses.
+ */
+export function structureNames(hasArticles: boolean): { part: string; chapter: string; article: string } {
+  return hasArticles
+    ? { part: 'Part', chapter: 'Question', article: 'Article' }
+    : { part: 'Book', chapter: 'Chapter', article: 'Section' }
+}
+
+/**
  * The stored first paragraph is the source's own heading. NPNF prints the
  * Trinity's chapter headings as "Chapter 1.--<a paragraph-long summary>"; using
  * that whole paragraph as `<h1>` makes the page unreadable. Split the ordinal
@@ -143,6 +198,11 @@ export function sectionLabel(workTitle: string, bookNumber: number, chapterNumbe
 function splitStoredHeading(value: string): { heading: string; lead: string | null } {
   const match = /^(Chapter \d+)\.--\s*([\s\S]+)$/.exec(value)
   if (match) return { heading: match[1], lead: match[2].trim() }
+  // A translator's bracketed note may follow a question or article heading
+  // ("… (FOUR ARTICLES) [*There is no further mention …]"). The note is the
+  // source's own words, so it moves to the rubric line rather than being cut.
+  const note = /^([\s\S]+?)\s*\[\*([\s\S]+)\]$/.exec(value)
+  if (note) return { heading: note[1].trim(), lead: `[*${note[2].trim()}]` }
   return { heading: value, lead: null }
 }
 
@@ -232,6 +292,9 @@ export const getWorkIndex = cache(async (authorSlug: string, workSlug: string): 
       .eq('work_title', work.title)
       .not('import_key', 'is', null)
       .or(READABLE_PROSE)
+      // One entry per chapter. A work that stores articles under its chapters
+      // would otherwise list every article here; the chapter page lists them.
+      .eq('section_number', 0)
       .order('book_number')
       .order('chapter_number')
       .order('section_number')
@@ -240,17 +303,31 @@ export const getWorkIndex = cache(async (authorSlug: string, workSlug: string): 
 
   if (error) return null
 
+  const { count: articleCount } = await supabase
+    .from('historical_texts')
+    .select('id', { count: 'exact', head: true })
+    .eq('author', work.author)
+    .eq('work_title', work.title)
+    .not('import_key', 'is', null)
+    .or(READABLE_PROSE)
+    .gt('section_number', 0)
+
+  const articleSections = articleCount ?? 0
+  const hasArticles = articleSections > 0
+
   const rows = data
   const isSectioned = rows.some((row) => asNumber(row.chapter_number) > 0)
   const sections: SectionSummary[] = rows.map((row) => {
     const bookNumber = asNumber(row.book_number, 1)
     const chapterNumber = asNumber(row.chapter_number)
+    const excerpt = typeof row.excerpt === 'string' ? row.excerpt : null
     return {
       bookNumber,
       chapterNumber,
       sectionNumber: asNumber(row.section_number),
-      excerpt: typeof row.excerpt === 'string' ? row.excerpt : null,
-      label: sectionLabel(work.title, bookNumber, chapterNumber, isSectioned),
+      excerpt,
+      label: sectionLabel(work.title, bookNumber, chapterNumber, isSectioned, hasArticles),
+      title: storedTitle(excerpt),
     }
   })
 
@@ -258,6 +335,9 @@ export const getWorkIndex = cache(async (authorSlug: string, workSlug: string): 
     work,
     sections,
     isSectioned,
+    hasArticles,
+    totalSections: sections.length + articleSections,
+    articleSections,
     sourceEdition: String(rows[0]?.source_edition ?? ''),
     sourceUrl: String(rows[0]?.source_url ?? ''),
     translator: String(rows[0]?.translator ?? 'not stated in source'),
@@ -271,6 +351,7 @@ export const getSection = cache(
     workSlug: string,
     bookNumber: number,
     chapterNumber: number,
+    sectionNumber = 0,
   ): Promise<SectionDetail | null> => {
     const work = await resolveWork(authorSlug, workSlug)
     if (!work) return null
@@ -295,9 +376,37 @@ export const getSection = cache(
     if (keysQuery.error) return null
     const keys = keysQuery.rows
     const isSectioned = keys.some((row) => asNumber(row.chapter_number) > 0)
+    const hasArticles = keys.some((row) => asNumber(row.section_number) > 0)
 
+    const labelFor = (row: TextRow): string => {
+      const section = asNumber(row.section_number)
+      // An article row is addressed as "Article N", not by repeating its
+      // parent Question, so Previous/Next read the row the link opens.
+      if (hasArticles && section > 0) return `Article ${section}`
+      return sectionLabel(
+        work.title,
+        asNumber(row.book_number, 1),
+        asNumber(row.chapter_number),
+        isSectioned,
+        hasArticles,
+      )
+    }
+
+    const key = (row: TextRow): SectionLink => ({
+      bookNumber: asNumber(row.book_number, 1),
+      chapterNumber: asNumber(row.chapter_number),
+      sectionNumber: asNumber(row.section_number),
+      label: labelFor(row),
+    })
+
+    // A chapter now holds more than one row when the source prints articles.
+    // Section 0 is the chapter's own opening; an article is addressed by its
+    // ordinal under the same book/chapter.
     const index = keys.findIndex(
-      (row) => asNumber(row.book_number, 1) === bookNumber && asNumber(row.chapter_number) === chapterNumber,
+      (row) =>
+        asNumber(row.book_number, 1) === bookNumber &&
+        asNumber(row.chapter_number) === chapterNumber &&
+        asNumber(row.section_number) === sectionNumber,
     )
     if (index < 0) return null
 
@@ -313,10 +422,10 @@ export const getSection = cache(
       .eq('book_number', bookNumber)
       .eq('chapter_number', chapterNumber)
       .order('section_number')
-      .limit(1)
 
     if (error) return null
-    const row = ((data ?? []) as TextRow[])[0]
+    const chapterRows = (data ?? []) as TextRow[]
+    const row = chapterRows.find((candidate) => asNumber(candidate.section_number) === sectionNumber)
     if (!row) return null
 
     const storedText = proseFromStoredText(
@@ -329,7 +438,8 @@ export const getSection = cache(
       .map((paragraph) => paragraph.replace(/\n/g, ' ').replace(/\s+/g, ' ').trim())
       .filter((paragraph) => paragraph.length > 0)
 
-    let heading = sectionLabel(work.title, bookNumber, chapterNumber, isSectioned)
+    let heading = sectionLabel(work.title, bookNumber, chapterNumber, isSectioned, hasArticles)
+    if (hasArticles && sectionNumber > 0) heading = `Article ${sectionNumber}`
     let lead: string | null = null
     let paragraphs = rawParagraphs
     // Section rows store the source's own heading as the first paragraph. Keep
@@ -341,35 +451,45 @@ export const getSection = cache(
       paragraphs = rawParagraphs.slice(1)
     }
 
-    // The navigator lists this book, not the whole work: the Trinity's Book 1
-    // has 29 entries while the Summa stores one section per book, so a
-    // book-scoped list is useful in both cases and never becomes 819 links.
+    // Every row of this chapter, so a question page can list its articles and
+    // an article page can offer the next one. The heading is the row's own
+    // first paragraph, quoted as the source prints it.
+    const chapterSections: SectionLink[] = chapterRows.map((candidate) => {
+      const candidateParagraphs = proseFromStoredText(
+        String(candidate.full_text ?? ''),
+        candidate.prose_length,
+      )
+        .replace(/\r\n?/g, '\n')
+        .trim()
+        .split(/\n{2,}/)
+      return {
+        ...key(candidate),
+        heading: candidateParagraphs[0]?.replace(/\s+/g, ' ').trim() ?? null,
+      }
+    })
+
+    // The navigator lists this book's chapters, not every article: the Summa's
+    // First Part has 119 questions and 580 articles, and a question list stays
+    // a usable map. Other works keep one row per chapter.
     const bookSections: SectionLink[] = keys
-      .filter((key) => asNumber(key.book_number, 1) === bookNumber)
-      .map((key) => ({
-        bookNumber: asNumber(key.book_number, 1),
-        chapterNumber: asNumber(key.chapter_number),
-        sectionNumber: asNumber(key.section_number),
-        label: sectionLabel(
-          work.title,
-          asNumber(key.book_number, 1),
-          asNumber(key.chapter_number),
-          isSectioned,
-        ),
-      }))
+      .filter(
+        (candidate) =>
+          asNumber(candidate.book_number, 1) === bookNumber && asNumber(candidate.section_number) === 0,
+      )
+      .map(key)
 
     const link = (rowIndex: number): SectionLink | null => {
       const neighbour = keys[rowIndex]
-      if (!neighbour) return null
-      const neighbourBook = asNumber(neighbour.book_number, 1)
-      const neighbourChapter = asNumber(neighbour.chapter_number)
-      return {
-        bookNumber: neighbourBook,
-        chapterNumber: neighbourChapter,
-        sectionNumber: asNumber(neighbour.section_number),
-        label: sectionLabel(work.title, neighbourBook, neighbourChapter, isSectioned),
-      }
+      return neighbour ? key(neighbour) : null
     }
+
+    const chapters = keys.filter(
+      (candidate) => asNumber(candidate.chapter_number) > 0 && asNumber(candidate.section_number) === 0,
+    )
+    const chapterIndex = chapters.findIndex(
+      (candidate) =>
+        asNumber(candidate.book_number, 1) === bookNumber && asNumber(candidate.chapter_number) === chapterNumber,
+    )
 
     return {
       work,
@@ -385,11 +505,15 @@ export const getSection = cache(
       lead,
       paragraphs,
       bookSections,
+      chapterSections,
+      hasArticles,
       isSectioned,
       position: index + 1,
       total: keys.length,
       previous: link(index - 1),
       next: link(index + 1),
+      previousChapter: chapterIndex > 0 ? key(chapters[chapterIndex - 1]) : null,
+      nextChapter: chapterIndex >= 0 ? (chapters[chapterIndex + 1] ? key(chapters[chapterIndex + 1]) : null) : null,
     }
   },
 )

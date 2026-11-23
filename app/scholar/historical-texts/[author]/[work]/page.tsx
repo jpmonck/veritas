@@ -7,7 +7,7 @@ import { authorCrumb, breadcrumbJsonLd, libraryCrumbs, workCrumb, workJsonLd } f
 import { eraLabel } from '@/lib/library/eras'
 import { authorPath, eraPath, LIBRARY_PATH, sectionPath, workPath } from '@/lib/library/paths'
 
-import { getWorkIndex, type SectionSummary } from '@/app/scholar/historical-texts/data'
+import { getWorkIndex, structureNames, type SectionSummary } from '@/app/scholar/historical-texts/data'
 
 export const revalidate = 3600
 
@@ -26,9 +26,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       robots: { index: false, follow: true },
     }
   }
+  const parts = new Set(index.sections.map((section) => section.bookNumber)).size
+  const shape = index.hasArticles
+    ? `${parts} parts, ${index.sections.length.toLocaleString()} questions and ${index.articleSections.toLocaleString()} articles`
+    : `${index.sections.length.toLocaleString()} sections`
   return pageMetadata({
     title: `${index.work.title} — ${index.work.author}`,
-    description: `Read ${index.work.title} by ${index.work.author} in ${index.sections.length} sections, with edition, translator and source attribution.`,
+    description: `Read ${index.work.title} by ${index.work.author} in ${shape}, with edition, translator and source attribution.`,
     path: workPath(index.work.authorSlug, index.work.workSlug),
     type: 'article',
   })
@@ -39,11 +43,25 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
   const index = await getWorkIndex(author, workSlug)
   if (!index) notFound()
 
-  const { work, sections, isSectioned } = index
-  const first = sections[0]
+  const { work, sections, isSectioned, hasArticles, totalSections } = index
+  const names = structureNames(hasArticles)
+
+  // Chapter 0 is the part's or book's own opening page, not a readable chapter:
+  // keep it as a link inside its group rather than a row competing with the
+  // list. Everything the reader navigates by is a chapter (question) row.
+  const openings = new Map<number, SectionSummary>()
+  const chapters: SectionSummary[] = []
+  for (const section of sections) {
+    if (section.chapterNumber > 0) chapters.push(section)
+    else openings.set(section.bookNumber, section)
+  }
+  // A work with no chapter rows (a flat, one-row-per-book text) falls back to
+  // listing every row exactly as before.
+  const listable = chapters.length > 0 ? chapters : sections
+  const first = listable[0]
 
   const books = new Map<number, SectionSummary[]>()
-  for (const section of sections) {
+  for (const section of listable) {
     const list = books.get(section.bookNumber) ?? []
     list.push(section)
     books.set(section.bookNumber, list)
@@ -104,7 +122,12 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
             </div>
             <div>
               <dt className="inline font-medium text-foreground">Sections: </dt>
-              <dd className="inline">{sections.length.toLocaleString()}</dd>
+              <dd className="inline">
+                {totalSections.toLocaleString()}
+                {hasArticles
+                  ? ` (${books.size} ${books.size === 1 ? 'part' : 'parts'}, ${chapters.length.toLocaleString()} ${names.part.toLowerCase()}s, ${index.articleSections.toLocaleString()} articles)`
+                  : ''}
+              </dd>
             </div>
           </dl>
           <p className="mt-3 text-sm text-muted-foreground">
@@ -140,33 +163,50 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
           </div>
         ) : null}
 
-        {sections.length === 0 ? (
+        {listable.length === 0 ? (
           <div className="rounded-lg border border-border bg-muted/30 p-6 text-sm text-muted-foreground">
             This work has no stored sections.
           </div>
         ) : showBookHeadings ? (
           <div className="space-y-10">
-            {[...books.entries()].map(([bookNumber, bookSections]) => (
-              <section key={bookNumber}>
-                <h2 className="mb-3 font-serif text-2xl text-foreground">Book {bookNumber}</h2>
-                <ol className="divide-y divide-border rounded-lg border border-border bg-card">
-                  {bookSections.map((section) => (
-                    <li key={`${section.bookNumber}-${section.chapterNumber}-${section.sectionNumber}`}>
-                      <Link href={hrefFor(section)} className="block px-4 py-3 hover:bg-accent/5">
-                        <div className="font-medium text-foreground">{section.label}</div>
-                        {section.excerpt ? (
-                          <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{section.excerpt}</p>
-                        ) : null}
+            {[...books.entries()].map(([bookNumber, bookSections]) => {
+              const opening = openings.get(bookNumber)
+              return (
+                <section key={bookNumber}>
+                  <h2 className="mb-3 font-serif text-2xl text-foreground">
+                    {names.part} {bookNumber}
+                  </h2>
+                  {opening ? (
+                    <p className="mb-3 text-sm text-muted-foreground">
+                      <Link
+                        href={sectionPath(work.authorSlug, work.workSlug, opening.bookNumber, opening.chapterNumber)}
+                        className="text-accent underline underline-offset-2 hover:opacity-80"
+                      >
+                        {opening.label}
                       </Link>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            ))}
+                    </p>
+                  ) : null}
+                  <ol className="divide-y divide-border rounded-lg border border-border bg-card">
+                    {bookSections.map((section) => (
+                      <li key={`${section.bookNumber}-${section.chapterNumber}-${section.sectionNumber}`}>
+                        <Link href={hrefFor(section)} className="block px-4 py-3 hover:bg-accent/5">
+                          <div className="font-medium text-foreground">{section.label}</div>
+                          {hasArticles && section.title ? (
+                            <p className="mt-1 font-serif text-sm text-muted-foreground">{section.title}</p>
+                          ) : section.excerpt ? (
+                            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{section.excerpt}</p>
+                          ) : null}
+                        </Link>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )
+            })}
           </div>
         ) : (
           <ol className="divide-y divide-border rounded-lg border border-border bg-card">
-            {sections.map((section) => (
+            {listable.map((section) => (
               <li key={`${section.bookNumber}-${section.chapterNumber}-${section.sectionNumber}`}>
                 <Link href={hrefFor(section)} className="block px-4 py-3 hover:bg-accent/5">
                   <div className="font-medium text-foreground">{section.label}</div>

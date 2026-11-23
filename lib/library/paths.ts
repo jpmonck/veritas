@@ -34,8 +34,12 @@ export function sectionPath(
   workSlug: string,
   bookNumber: number,
   chapterNumber: number,
+  sectionNumber?: number,
 ): string {
-  return `${workPath(authorSlug, workSlug)}/${bookNumber}/${chapterNumber}`
+  const chapter = `${workPath(authorSlug, workSlug)}/${bookNumber}/${chapterNumber}`
+  // A source that prints articles under a chapter addresses one article by a
+  // third ordinal; section 0 is the chapter's own page and stays canonical.
+  return typeof sectionNumber === 'number' && sectionNumber > 0 ? `${chapter}/${sectionNumber}` : chapter
 }
 
 /**

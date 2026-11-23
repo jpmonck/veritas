@@ -325,8 +325,15 @@ const SEEDS: WorkSeed[] = [
       // Work info: https://www.ccel.org/ccel/aquinas/summa
       // "Read Online" is summa.i.html (paginated). The page's own plain-text
       // download is the whole Summa (16,815,228 chars, Title: "Summa
-      // Theologica", Creator(s): Thomas Aquinas).
-      ccelText('aquinas/summa', 'https://www.ccel.org/ccel/a/aquinas/summa/cache/summa.txt'),
+      // Theologica", Creator(s): Thomas Aquinas). It prints its own Parts,
+      // Questions and Articles; the extractor stores one row per Part, per
+      // Question (section 0) and per Article, instead of fixed-size chunks.
+      ccelSectionedText(
+        'aquinas/summa',
+        'https://www.ccel.org/ccel/a/aquinas/summa/cache/summa.txt',
+        'aquinas-summa',
+        'Fathers of the English Dominican Province',
+      ),
       archive('https://archive.org/details/summatheologica00thom'),
     ],
   },

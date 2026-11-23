@@ -22,6 +22,12 @@ export interface ExtractedSection {
   bookNumber: number
   chapterNumber: number
   sectionNumber: number
+  /**
+   * The same ordinals in the vocabulary the source prints ("part:1 question:2
+   * article:3"). `locator` stays numeric for the import key; this names the
+   * structure to a reader of the database.
+   */
+  structure?: string
   heading: string
   text: string
   charStart: number
@@ -1860,6 +1866,402 @@ const newmanSermonsViii = newmanParochialSermons(
   'VIII',
 )
 
+/* ------------------------------------------------------------------ Summa */
+
+interface SummaPart {
+  /** The single printed line that starts the part, used as the find anchor. */
+  firstLine: string
+  /** The whole heading block as printed (the Supplement's runs to two lines). */
+  heading: string
+  part: number
+  questions: number
+  articles: number
+}
+
+/**
+ * The Summa Theologica is CCEL's single UTF-8 download of the whole work, but
+ * the old import chunked it into 819 fixed-size pieces (`book:0001…0819,
+ * chapter:0`), so a reader could not open "First Part, Question 2, Article 3".
+ *
+ * The volume prints its own three levels, and those are the only boundaries
+ * this extractor uses:
+ *
+ *   FIRST PART (FP: QQ 1-119)                      -> bookNumber  (the part)
+ *   TREATISE ON THE ONE GOD (QQ[2]-26)             -> part of the next row's text
+ *   THE EXISTENCE OF GOD (THREE ARTICLES)          -> chapterNumber (the question, section 0)
+ *   Whether the existence of God is self-evident?  -> sectionNumber (the article)
+ *
+ * The part headings and question titles are the volume's own all-caps
+ * paragraphs, and every article opens with a "Whether …?" paragraph. The
+ * "Indexes" heading is where the auto-generated appendix begins; every row
+ * ends before it, so `appendix-guard` never sees furniture.
+ *
+ * Measured on the 2026-11-23 download (normalized, header stripped):
+ * 5 parts, 613 questions, 3,120 articles. The counts below are a fail-closed
+ * gate, not a claim about the number of Questions the text *should* have: the
+ * volume's printed "(N ARTICLES)" tags disagree with the body in six places
+ * (for example "ON THE WORK OF THE FIFTH DAY (ONE ARTICLE)" has no "Whether"
+ * paragraph at all), so the gate counts the headings that are actually present.
+ */
+const SUMMA_PARTS: readonly SummaPart[] = [
+  {
+    firstLine: 'FIRST PART (FP: QQ 1-119)',
+    heading: 'FIRST PART (FP: QQ 1-119)',
+    part: 1,
+    questions: 119,
+    articles: 580,
+  },
+  {
+    firstLine: 'FIRST PART OF THE SECOND PART (FS) (QQ[1]-114)',
+    heading: 'FIRST PART OF THE SECOND PART (FS) (QQ[1]-114)',
+    part: 2,
+    questions: 114,
+    articles: 619,
+  },
+  {
+    firstLine: 'SECOND PART OF THE SECOND PART (SS) (QQ[1]-189)',
+    heading: 'SECOND PART OF THE SECOND PART (SS) (QQ[1]-189)',
+    part: 3,
+    questions: 189,
+    articles: 916,
+  },
+  {
+    firstLine: 'THIRD PART (TP) OF THE SUMMA THEOLOGICA (QQ[1]-90)',
+    heading: 'THIRD PART (TP) OF THE SUMMA THEOLOGICA (QQ[1]-90)',
+    part: 4,
+    questions: 90,
+    articles: 549,
+  },
+  {
+    firstLine: 'SUPPLEMENT (XP): TO THE THIRD PART OF THE SUMMA THEOLOGICA OF ST. THOMAS AQUINAS',
+    heading:
+      'SUPPLEMENT (XP): TO THE THIRD PART OF THE SUMMA THEOLOGICA OF ST. THOMAS AQUINAS GATHERED FROM HIS COMMENTARY ON BOOK IV OF THE SENTENCES (QQ[1] -99)',
+    part: 5,
+    questions: 101,
+    articles: 456,
+  },
+]
+
+const SUMMA_QUESTION_TAIL = /\(([A-Z][A-Z ,;'’-]*) ARTICLES?\)$/
+const SUMMA_TREATISE = /^TREATISE ON /
+/** A "Whether …?" heading is one short paragraph; a body sentence is longer. */
+const SUMMA_ARTICLE_HEADING_MAX = 700
+
+/**
+ * True when the paragraph is one of the volume's question titles:
+ * an all-caps title followed by a "(N ARTICLES)" tag. A translator's note may
+ * follow the tag (`… (FOUR ARTICLES) [*There is no further mention …]`), and
+ * the whole paragraph — note included — is the stored heading, so no source
+ * words are dropped.
+ */
+function summaQuestionTitle(paragraph: string): boolean {
+  const collapsed = paragraph.replace(/\s+/g, ' ').trim()
+  const withoutNote = collapsed.replace(/\s*\[\*[\s\S]*\]\s*$/, '').trim()
+  const match = SUMMA_QUESTION_TAIL.exec(withoutNote)
+  if (!match) return false
+  const head = withoutNote.slice(0, match.index).replace(/\[[^\]]*\]/g, ' ')
+  const letters = head.replace(/[^A-Za-z]/g, '')
+  return letters.length >= 4 && letters === letters.toUpperCase()
+}
+
+/** The body a row owns, with CCEL's rule lines and blank-line runs removed. */
+function cleanRange(text: string, lines: Line[], fromLine: number, toLine: number): string {
+  const last = Math.min(toLine, lines.length)
+  if (fromLine >= last) return ''
+  const raw = text.slice(lines[fromLine].start, last < lines.length ? lines[last].start : text.length)
+  return cleanBody(raw)
+}
+
+/** Character span of the printable lines in [fromLine, toLine). */
+function contentSpan(lines: Line[], fromLine: number, toLine: number): { start: number; end: number } {
+  const last = Math.min(toLine, lines.length)
+  let a = fromLine
+  while (a < last && (lines[a].text.length === 0 || RULE_LINE.test(lines[a].text))) a++
+  let b = last - 1
+  while (b >= a && (lines[b].text.length === 0 || RULE_LINE.test(lines[b].text))) b--
+  if (a > b) {
+    const at = lines[Math.min(fromLine, lines.length - 1)]?.start ?? 0
+    return { start: at, end: at }
+  }
+  return { start: lines[a].start, end: lines[b].end }
+}
+
+const summaTheologica: SectionExtractor = {
+  sliceTitle: 'Summa Theologica',
+  authorEvidence: 'Thomas Aquinas',
+  extract(text) {
+    const lines = toLines(text)
+
+    // The auto-generated appendix (Indexes, Index of Scripture References,
+    // References, file:/// link lists) is not part of the work. The last row
+    // ends on the line before this heading.
+    const appendix: number[] = []
+    for (let i = 0; i < lines.length; i++) if (lines[i].text === 'Indexes') appendix.push(i)
+    if (appendix.length !== 1) {
+      fail('aquinas-summa', `expected exactly one "Indexes" appendix heading, found ${appendix.length}`, {
+        appendix,
+      })
+    }
+    const end = appendix[0]
+
+    // The five part headings are the volume's own division; each must appear
+    // exactly once, in this order.
+    const parts = SUMMA_PARTS.map((definition) => {
+      const found: number[] = []
+      for (let i = 0; i < end; i++) if (lines[i].text === definition.firstLine) found.push(i)
+      if (found.length !== 1) {
+        fail('aquinas-summa', `expected exactly one "${definition.firstLine}" heading, found ${found.length}`, {
+          heading: definition.firstLine,
+          lines: found,
+        })
+      }
+      return { ...definition, line: found[0] }
+    })
+    for (let i = 1; i < parts.length; i++) {
+      if (parts[i].line <= parts[i - 1].line) {
+        fail('aquinas-summa', `part ${i + 1} starts before part ${i}`, {
+          previous: parts[i - 1].line,
+          current: parts[i].line,
+        })
+      }
+    }
+
+    interface Heading {
+      line: number
+      after: number
+      heading: string
+    }
+
+    // Every heading in these volumes begins a paragraph (the preceding line is
+    // blank), so a block start is a line after a blank line.
+    const treatsies: Array<{ line: number }> = []
+    const questions: Heading[] = []
+    const articles: Heading[] = []
+    for (let i = parts[0].line; i < end; i++) {
+      if (i > 0 && lines[i - 1].text.length > 0) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      const block = headingBlock(lines, i)
+      if (block.heading.length === 0) continue
+      if (SUMMA_TREATISE.test(block.heading) && block.heading.length < 220) {
+        treatsies.push({ line: i })
+        continue
+      }
+      if (
+        /^Whether\b/.test(block.heading) &&
+        block.heading.length < SUMMA_ARTICLE_HEADING_MAX &&
+        /\?/.test(block.heading)
+      ) {
+        articles.push({ line: i, after: block.after, heading: block.heading })
+        continue
+      }
+      if (summaQuestionTitle(block.heading)) {
+        questions.push({ line: i, after: block.after, heading: block.heading })
+      }
+    }
+
+    const expectedQuestions = SUMMA_PARTS.reduce((sum, part) => sum + part.questions, 0)
+    const expectedArticles = SUMMA_PARTS.reduce((sum, part) => sum + part.articles, 0)
+    if (questions.length !== expectedQuestions) {
+      fail('aquinas-summa', `expected ${expectedQuestions} question headings, found ${questions.length}`, {
+        expected: expectedQuestions,
+        found: questions.length,
+      })
+    }
+    if (articles.length !== expectedArticles) {
+      fail('aquinas-summa', `expected ${expectedArticles} article headings, found ${articles.length}`, {
+        expected: expectedArticles,
+        found: articles.length,
+      })
+    }
+
+    // A treatise must introduce the question that follows it. If one is not
+    // immediately before a question heading, the grouping below would move it
+    // into the previous article's body, so refuse the download instead.
+    const boundaries = [
+      ...parts.map((part) => part.line),
+      ...treatsies.map((treatise) => treatise.line),
+      ...questions.map((question) => question.line),
+      ...articles.map((article) => article.line),
+    ].sort((a, b) => a - b)
+    if (new Set(boundaries).size !== boundaries.length) {
+      fail('aquinas-summa', 'two headings share one line; the boundary set is ambiguous')
+    }
+    const kindAt = new Map<number, 'part' | 'treatise' | 'question' | 'article'>()
+    for (const part of parts) kindAt.set(part.line, 'part')
+    for (const treatise of treatsies) kindAt.set(treatise.line, 'treatise')
+    for (const question of questions) kindAt.set(question.line, 'question')
+    for (const article of articles) kindAt.set(article.line, 'article')
+    const boundaryIndex = new Map<number, number>()
+    boundaries.forEach((line, index) => boundaryIndex.set(line, index))
+
+    for (const treatise of treatsies) {
+      const nextLine = boundaries[(boundaryIndex.get(treatise.line) ?? 0) + 1]
+      if (nextLine === undefined || kindAt.get(nextLine) !== 'question') {
+        fail('aquinas-summa', 'a TREATISE heading is not immediately followed by a question title', {
+          line: treatise.line,
+          nextKinds: nextLine === undefined ? 'end' : kindAt.get(nextLine),
+        })
+      }
+    }
+
+    // A question owns the treatise that introduces it; the first question of a
+    // part does not, because that treatise follows the part heading and is
+    // stored with the part opening.
+    const questionStart = new Map<number, number>()
+    for (const question of questions) {
+      let start = question.line
+      let index = boundaryIndex.get(question.line) ?? 0
+      while (index > 0 && kindAt.get(boundaries[index - 1]) === 'treatise') {
+        index -= 1
+        start = boundaries[index]
+      }
+      questionStart.set(question.line, start)
+    }
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    // Rows are emitted in document order and their line spans tile the work
+    // exactly once; `cursor` and `expectFrom` prove the tiling as it goes.
+    let cursor = 0
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) {
+          fail('aquinas-summa', `${label} overlaps another row at line ${i}`, { label, line: i })
+        }
+        covered[i] = 1
+      }
+    }
+    const push = (
+      bookNumber: number,
+      chapterNumber: number,
+      sectionNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) {
+        fail('aquinas-summa', `${bookNumber}/${chapterNumber}/${sectionNumber} has no body text`, {
+          heading,
+        })
+      }
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber,
+        chapterNumber,
+        sectionNumber,
+        structure: [`part:${bookNumber}`, chapterNumber > 0 ? `question:${chapterNumber}` : null, sectionNumber > 0 ? `article:${sectionNumber}` : null]
+          .filter(Boolean)
+          .join(' '),
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `${bookNumber}/${chapterNumber}/${sectionNumber}`)
+      cursor = toLine
+    }
+
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) {
+        fail('aquinas-summa', `${label} starts at line ${fromLine}, expected ${cursor}`, {
+          fromLine,
+          cursor,
+        })
+      }
+    }
+
+    for (let p = 0; p < parts.length; p++) {
+      const part = parts[p]
+      const partEnd = p + 1 < parts.length ? parts[p + 1].line : end
+      const partQuestions = questions.filter((question) => question.line > part.line && question.line < partEnd)
+      if (partQuestions.length !== part.questions) {
+        fail('aquinas-summa', `part ${part.part} has ${partQuestions.length} questions, expected ${part.questions}`, {
+          part: part.part,
+          expected: part.questions,
+          found: partQuestions.length,
+        })
+      }
+      const firstQuestion = partQuestions[0]
+      const openingFrom = part.part === 1 ? 0 : part.line
+      const openingTo = firstQuestion ? firstQuestion.line : partEnd
+      expectFrom(openingFrom, `part ${part.part} opening`)
+      const block = headingBlock(lines, part.line)
+      if (block.heading !== part.heading) {
+        fail('aquinas-summa', `part ${part.part} heading does not read back as printed`, {
+          expected: part.heading,
+          found: block.heading,
+        })
+      }
+      const openingBody = [
+        part.part === 1 ? cleanRange(text, lines, 0, part.line) : '',
+        cleanRange(text, lines, block.after, openingTo),
+      ]
+        .filter((piece) => piece.length > 0)
+        .join('\n\n')
+      push(part.part, 0, 0, block.heading, openingBody, openingFrom, openingTo)
+      cursor = openingTo
+
+      const partArticles = articles.filter((article) => article.line > part.line && article.line < partEnd)
+      if (partArticles.length !== part.articles) {
+        fail(
+          'aquinas-summa',
+          `part ${part.part} has ${partArticles.length} article headings, expected ${part.articles}`,
+          { part: part.part, expected: part.articles, found: partArticles.length },
+        )
+      }
+
+      for (let q = 0; q < partQuestions.length; q++) {
+        const question = partQuestions[q]
+        const nextQuestion = partQuestions[q + 1]
+        const questionArticles = articles.filter(
+          (article) =>
+            article.line > question.line &&
+            (nextQuestion ? article.line < nextQuestion.line : article.line < partEnd),
+        )
+        const from =
+          q === 0 ? question.line : questionStart.get(question.line) ?? question.line
+        const headerTo = questionArticles.length > 0 ? questionArticles[0].line : nextQuestion ? questionStart.get(nextQuestion.line) ?? nextQuestion.line : partEnd
+        expectFrom(from, `part ${part.part} question ${q + 1} header`)
+        const headerBody = [
+          cleanRange(text, lines, from, question.line),
+          cleanRange(text, lines, question.after, headerTo),
+        ]
+          .filter((piece) => piece.length > 0)
+          .join('\n\n')
+        push(part.part, q + 1, 0, question.heading, headerBody, from, headerTo)
+
+        for (let a = 0; a < questionArticles.length; a++) {
+          const article = questionArticles[a]
+          const nextArticle = questionArticles[a + 1]
+          const to = nextArticle
+            ? nextArticle.line
+            : nextQuestion
+              ? questionStart.get(nextQuestion.line) ?? nextQuestion.line
+              : partEnd
+          expectFrom(article.line, `part ${part.part} question ${q + 1} article ${a + 1}`)
+          const body = cleanRange(text, lines, article.after, to)
+          push(part.part, q + 1, a + 1, article.heading, body, article.line, to)
+        }
+      }
+    }
+
+    if (cursor !== end) {
+      fail('aquinas-summa', `the last row ends at line ${cursor}, expected the appendix at ${end}`, {
+        cursor,
+        end,
+      })
+    }
+    for (let i = 0; i < end; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('aquinas-summa', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -1887,6 +2289,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'newman-grammar-assent': newmanGrammarAssent,
   'newman-sermons-vii': newmanSermonsVii,
   'newman-sermons-viii': newmanSermonsViii,
+  'aquinas-summa': summaTheologica,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

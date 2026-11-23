@@ -1035,3 +1035,215 @@ describe('section extractors: John Henry Newman (2026-11-22)', () => {
     }
   })
 })
+
+/**
+ * Summa Theologica fixture.
+ *
+ * The real volume is 16 MB and its 613 questions are the source's own headings,
+ * so the fixture reproduces the same three levels with the measured counts
+ * (5 parts / 613 questions / 3,120 articles). The extractor's count gate is
+ * exactly what these numbers exercise; a smaller sample would pass the gate
+ * while hiding an off-by-one in the walk.
+ */
+const RULE = '_'.repeat(64)
+
+const SUMMA_PART_SPECS = [
+  { part: 1, firstLine: 'FIRST PART (FP: QQ 1-119)', extra: null, questions: 119, articles: 580 },
+  {
+    part: 2,
+    firstLine: 'FIRST PART OF THE SECOND PART (FS) (QQ[1]-114)',
+    extra: null,
+    questions: 114,
+    articles: 619,
+  },
+  {
+    part: 3,
+    firstLine: 'SECOND PART OF THE SECOND PART (SS) (QQ[1]-189)',
+    extra: null,
+    questions: 189,
+    articles: 916,
+  },
+  {
+    part: 4,
+    firstLine: 'THIRD PART (TP) OF THE SUMMA THEOLOGICA (QQ[1]-90)',
+    extra: null,
+    questions: 90,
+    articles: 549,
+  },
+  {
+    part: 5,
+    firstLine: 'SUPPLEMENT (XP): TO THE THIRD PART OF THE SUMMA THEOLOGICA OF ST. THOMAS AQUINAS',
+    extra: 'GATHERED FROM HIS COMMENTARY ON BOOK IV OF THE SENTENCES (QQ[1] -99)',
+    questions: 101,
+    articles: 456,
+  },
+] as const
+
+/** Spread a part's articles over its questions, keeping the measured total. */
+function summaArticleCounts(spec: (typeof SUMMA_PART_SPECS)[number]): number[] {
+  const base = Math.floor(spec.articles / spec.questions)
+  const remainder = spec.articles % spec.questions
+  const counts = new Array<number>(spec.questions).fill(base)
+  for (let i = 0; i < remainder; i++) counts[i] += 1
+  // The real volume has questions whose printed "(N ARTICLES)" tag has no
+  // "Whether" paragraph at all (First Part, QQ 71-72). Reproduce one so the
+  // header-only row is covered.
+  if (spec.part === 1) {
+    const moved = counts[70]
+    counts[70] = 0
+    counts[71] += moved
+  }
+  return counts
+}
+
+function summaVolume(): string {
+  const out: string[] = ['ST. THOMAS AQUINAS', '', 'SUMMA THEOLOGICA', '', RULE, '']
+  for (const spec of SUMMA_PART_SPECS) {
+    out.push(spec.firstLine)
+    if (spec.extra) out.push(spec.extra)
+    out.push(RULE, '')
+    out.push(`TREATISE ON PART ${spec.part}`, RULE, '')
+    const counts = summaArticleCounts(spec)
+    for (let q = 1; q <= spec.questions; q++) {
+      if (spec.part === 1 && q === 3) out.push('TREATISE ON PART 1, SECOND DIVISION', RULE, '')
+      out.push(`OF PART ${spec.part} QUESTION ${q} (MANY ARTICLES)`, '')
+      out.push(`Concerning part ${spec.part} question ${q} there are points of inquiry.`, '')
+      for (let a = 1; a <= counts[q - 1]; a++) {
+        out.push(`Whether part ${spec.part} question ${q} article ${a}?`, '')
+        out.push(`Objection 1: It seems that part ${spec.part} question ${q} article ${a} is so.`, '')
+        out.push(`I answer that, ${BODY}`, '')
+      }
+    }
+  }
+  out.push(RULE, '', 'Indexes', '', 'Index of Scripture References', '', 'Genesis [1]1 [2]1', '')
+  return out.join('\n')
+}
+
+const SUMMA_RULE_LINE = /^\s*(?:_{10,}|-{10,})\s*$/
+
+function summaSourceRegion(): string {
+  const lines = summaVolume().split('\n')
+  const cut = lines.indexOf('Indexes')
+  return lines
+    .slice(0, cut)
+    .filter((line) => !SUMMA_RULE_LINE.test(line))
+    .join('\n')
+}
+
+describe('section extractors: Summa Theologica (2026-11-23)', () => {
+  it('splits the Summa into 5 parts, 613 questions and 3,120 articles', () => {
+    const extracted = extractSections('aquinas-summa', summaVolume())
+    expect(extracted.sliceTitle).toBe('Summa Theologica')
+    expect(extracted.authorEvidence).toBe('Thomas Aquinas')
+    expect(extracted.sections).toHaveLength(5 + 613 + 3120)
+
+    for (const spec of SUMMA_PART_SPECS) {
+      const inPart = extracted.sections.filter((section) => section.bookNumber === spec.part)
+      expect(inPart.filter((section) => section.chapterNumber === 0)).toHaveLength(1)
+      expect(inPart.filter((section) => section.chapterNumber > 0 && section.sectionNumber === 0)).toHaveLength(
+        spec.questions,
+      )
+      expect(inPart.filter((section) => section.sectionNumber > 0)).toHaveLength(spec.articles)
+    }
+  })
+
+  it('addresses a single article as its own row, under its question', () => {
+    const extracted = extractSections('aquinas-summa', summaVolume())
+    const question = extracted.sections.find(
+      (section) => section.bookNumber === 1 && section.chapterNumber === 2 && section.sectionNumber === 0,
+    )
+    expect(question?.heading).toBe('OF PART 1 QUESTION 2 (MANY ARTICLES)')
+    expect(question?.text).toContain('Concerning part 1 question 2 there are points of inquiry.')
+
+    const article = extracted.sections.find(
+      (section) => section.bookNumber === 1 && section.chapterNumber === 2 && section.sectionNumber === 3,
+    )
+    expect(article?.heading).toBe('Whether part 1 question 2 article 3?')
+    expect(article?.text.startsWith('Objection 1: It seems that part 1 question 2 article 3 is so.')).toBe(true)
+    expect(article?.text).not.toContain('article 4?')
+  })
+
+  it('keeps the part opening, the front matter and the first treatise in one row', () => {
+    const extracted = extractSections('aquinas-summa', summaVolume())
+    const opening = extracted.sections[0]
+    expect(opening).toMatchObject({ bookNumber: 1, chapterNumber: 0, sectionNumber: 0 })
+    expect(opening.heading).toBe('FIRST PART (FP: QQ 1-119)')
+    expect(opening.text.startsWith('ST. THOMAS AQUINAS')).toBe(true)
+    expect(opening.text).toContain('TREATISE ON PART 1')
+
+    const supplement = extracted.sections.find(
+      (section) => section.bookNumber === 5 && section.chapterNumber === 0,
+    )
+    expect(supplement?.heading).toContain('GATHERED FROM HIS COMMENTARY ON BOOK IV OF THE SENTENCES')
+  })
+
+  it('moves a TREATISE heading into the question it introduces, not the article before it', () => {
+    const extracted = extractSections('aquinas-summa', summaVolume())
+    const question = extracted.sections.find(
+      (section) => section.bookNumber === 1 && section.chapterNumber === 3 && section.sectionNumber === 0,
+    )
+    expect(question?.text).toContain('TREATISE ON PART 1, SECOND DIVISION')
+    const previousArticle = extracted.sections.find(
+      (section) => section.bookNumber === 1 && section.chapterNumber === 2 && section.sectionNumber > 0,
+    )
+    expect(previousArticle?.text).not.toContain('TREATISE ON PART 1, SECOND DIVISION')
+  })
+
+  it('loses no stored text: the rows are the source region minus rule lines', () => {
+    const extracted = extractSections('aquinas-summa', summaVolume())
+    const stored = extracted.sections.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+    const packed = (value: string) => value.replace(/\s+/g, '')
+    const source = packed(summaSourceRegion())
+    const total = packed(stored)
+    expect(total.length).toBe(source.length)
+    // The extractor's line claims prove every source line lands in exactly one
+    // row; the character census proves no character was added or dropped. Two
+    // deliberate reorderings remain, both heading-only: a row stores its
+    // heading first (so the First Part's heading precedes the volume's title
+    // page) and a TREATISE heading sits at the top of the question body it
+    // introduces rather than before that question's title.
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    expect(census(total)).toEqual(census(source))
+    expect(total.startsWith(packed('FIRST PART (FP: QQ 1-119)'))).toBe(true)
+  })
+
+  it('fails closed when a part heading, a question heading or an article heading is missing', () => {
+    const volume = summaVolume()
+    expect(() =>
+      extractSections('aquinas-summa', volume.replace('SECOND PART OF THE SECOND PART (SS) (QQ[1]-189)', 'MISSING PART')),
+    ).toThrow(/SECOND PART OF THE SECOND PART/)
+    expect(() =>
+      extractSections('aquinas-summa', volume.replace('OF PART 2 QUESTION 7 (MANY ARTICLES)', '')),
+    ).toThrow(/expected 613 question headings/)
+    expect(() =>
+      extractSections('aquinas-summa', volume.replace('Whether part 3 question 4 article 2?', '')),
+    ).toThrow(/expected 3120 article headings/)
+    expect(() => extractSections('aquinas-summa', volume.replace('Indexes', 'Appendix'))).toThrow(/Indexes/)
+  })
+
+  it('parses and builds rows through the ordinary provenance path', () => {
+    const work = catalogWork('Summa Theologica')
+    const parsed = parseVolume({
+      body: summaVolume(),
+      source: work.sources[0],
+      work,
+      retrievedAt: '2026-11-23T00:00:00.000Z',
+    })
+    expect(parsed.chunks).toEqual([])
+    expect(parsed.sections).toHaveLength(3738)
+    expect(parsed.translator).toBe('Fathers of the English Dominican Province')
+
+    const rows = buildRows(work, parsed)
+    expect(rows).toHaveLength(3738)
+    expect(new Set(rows.map((row) => row.import_key)).size).toBe(3738)
+    const article = rows.find(
+      (row) => row.book_number === 1 && row.chapter_number === 2 && row.section_number === 3,
+    )
+    expect(article?.full_text.startsWith('Whether part 1 question 2 article 3?')).toBe(true)
+    expect(article?.source_locator).toContain('book:01 chapter:002 section:03')
+  })
+})

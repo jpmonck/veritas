@@ -50,6 +50,7 @@ export type SectionExtractorId =
   | 'newman-grammar-assent'
   | 'newman-sermons-vii'
   | 'newman-sermons-viii'
+  | 'aquinas-summa'
 
 export interface SourceCandidate {
   kind: SourceKind
@@ -166,6 +167,12 @@ export interface ParsedSection {
   chapterNumber: number
   /** 1-based part within a chapter; 0 when the source does not subdivide it. */
   sectionNumber: number
+  /**
+   * The source's own names for the three levels, when they are not the generic
+   * Book/Chapter/Section ("part:1 question:2 article:3"). Stored in
+   * `source_locator`; never part of the import key.
+   */
+  structure?: string
   /** The source's own heading for this section, e.g. "Chapter 3.--What ...". */
   heading: string
   /** Section body without the heading (the heading is stored separately). */

@@ -229,7 +229,9 @@ function buildSectionRows(
       public_domain: work.publicDomain,
       public_domain_rationale: work.publicDomainBasis,
       content_sha256: contentHash(fullText),
-      source_locator: `${section.locator} ${charRangeLocator(section.charStart, section.charEnd)}`,
+      source_locator: [section.structure, section.locator, charRangeLocator(section.charStart, section.charEnd)]
+        .filter((part): part is string => typeof part === 'string' && part.length > 0)
+        .join(' '),
       import_key: buildImportKey({
         author: work.author,
         workTitle: work.title,
