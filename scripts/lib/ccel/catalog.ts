@@ -188,9 +188,13 @@ const SEEDS: WorkSeed[] = [
       // The page's "Unicode Text (utf-8)" download is the whole work (405,382
       // chars, Title: "On Christian Doctrine, in Four Books", Creator(s): Saint
       // Augustine).
-      ccelText(
+      // The volume prints four books in its contents and 150 chapter headings,
+      // but only one BOOK heading in the body; the three later boundaries are
+      // chapter-number resets. The extractor derives and verifies them.
+      ccelSectionedText(
         'augustine/doctrine',
         'https://www.ccel.org/ccel/a/augustine/doctrine/cache/doctrine.txt',
+        'augustine-doctrine',
       ),
     ],
   },

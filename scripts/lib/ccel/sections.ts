@@ -2262,6 +2262,249 @@ const summaTheologica: SectionExtractor = {
   },
 }
 
+/* ------------------------------------------- On Christian Doctrine */
+
+/**
+ * On Christian Doctrine (CCEL `augustine/doctrine`, 405,382 chars, fetched
+ * 2026-11-23) prints its four books in the contents but only one `BOOK`
+ * heading in the body. The three later boundaries are unambiguous
+ * chapter-number resets: chapters run 1-40, 1-42, 1-37, 1-31 (150 headings),
+ * and each reset is preceded by CCEL's double rule and the book's own unheaded
+ * argument.
+ *
+ * The extractor refuses the download unless the contents prints exactly the
+ * four book numerals, the body prints exactly one `BOOK` heading, exactly three
+ * double rules mark the later books, and the four chapter sequences are
+ * consecutive with those counts. The later books' rows are labelled from the
+ * contents' own numerals; no book boundary or chapter number is guessed.
+ */
+const onChristianDoctrine: SectionExtractor = {
+  sliceTitle: 'On Christian Doctrine',
+  authorEvidence: 'Augustine of Hippo',
+  extract(text) {
+    const lines = toLines(text)
+
+    // CCEL's own end marker, not the last chapter heading: the prose after the
+    // final chapter is the volume's "Indexes" apparatus.
+    let end = -1
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].text === 'End of - On Christian Doctrine') {
+        if (end >= 0) fail('augustine-doctrine', 'the "End of - On Christian Doctrine" marker appears twice')
+        end = i
+      }
+    }
+    if (end < 0) fail('augustine-doctrine', 'the "End of - On Christian Doctrine" end marker was not found')
+
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = 0; i < end; i++) {
+      const match = /^Chapter (\d+)$/.exec(lines[i].text)
+      if (match) chapters.push({ line: i, chapter: Number(match[1]) })
+    }
+    if (chapters.length !== 150) {
+      fail('augustine-doctrine', `expected 150 chapter headings, found ${chapters.length}`, {
+        chapters: chapters.length,
+      })
+    }
+    const firstChapterOne = chapters.find((chapter) => chapter.chapter === 1)?.line
+    if (firstChapterOne === undefined) fail('augustine-doctrine', 'no "Chapter 1" heading was found')
+
+    // The contents prints BOOK I-IV, but only BOOK I is repeated as a body
+    // heading; the exact "BOOK I." immediately before the first chapter 1 is
+    // that body heading. A second one, or a later BOOK heading before the
+    // chapter, would make the boundary set ambiguous.
+    let bodyBook = -1
+    for (let i = 0; i < firstChapterOne; i++) {
+      if (lines[i].text === 'BOOK I.') bodyBook = i
+    }
+    if (bodyBook < 0) fail('augustine-doctrine', 'no "BOOK I." body heading was found before chapter 1')
+    for (let i = bodyBook + 1; i < firstChapterOne; i++) {
+      if (/^BOOK [IVX]+\./.test(lines[i].text)) {
+        fail('augustine-doctrine', 'a second printed book heading appears before chapter 1', { line: i })
+      }
+    }
+
+    const contentsBooks: Array<{ line: number; roman: string; heading: string }> = []
+    for (let i = 0; i < bodyBook; i++) {
+      const match = /^(BOOK ([IVX]+)\.)/.exec(lines[i].text)
+      if (match) contentsBooks.push({ line: i, roman: match[2], heading: match[1] })
+    }
+    const contentsOrdinals = contentsBooks.map((book) => romanToInt(book.roman))
+    if (contentsOrdinals.join(',') !== '1,2,3,4') {
+      fail('augustine-doctrine', 'the contents does not print exactly BOOK I, II, III and IV in order', {
+        contentsOrdinals,
+      })
+    }
+
+    // Book boundaries are the chapter resets. A reset mid-book (or a skipped
+    // numeral inside a book) is not a boundary; refuse it rather than invent a
+    // partition.
+    const books: Array<Array<{ line: number; chapter: number }>> = []
+    for (const chapter of chapters) {
+      if (chapter.chapter === 1) {
+        books.push([])
+      } else if (books.length === 0) {
+        fail('augustine-doctrine', `the first chapter heading is ${chapter.chapter}, not 1`)
+      }
+      const current = books[books.length - 1]
+      const expected = current.length + 1
+      if (chapter.chapter !== expected) {
+        fail(
+          'augustine-doctrine',
+          `book ${books.length} chapter headings are not consecutive: expected ${expected}, found ${chapter.chapter}`,
+          { book: books.length, expected, found: chapter.chapter },
+        )
+      }
+      current.push(chapter)
+    }
+    const expectedCounts = [40, 42, 37, 31]
+    if (books.length !== expectedCounts.length) {
+      fail('augustine-doctrine', `expected ${expectedCounts.length} books by chapter reset, found ${books.length}`, {
+        counts: books.map((book) => book.length),
+      })
+    }
+    for (let b = 0; b < books.length; b++) {
+      if (books[b].length !== expectedCounts[b]) {
+        fail('augustine-doctrine', `book ${b + 1} has ${books[b].length} chapters, expected ${expectedCounts[b]}`, {
+          book: b + 1,
+          expected: expectedCounts[b],
+          found: books[b].length,
+        })
+      }
+    }
+
+    // CCEL separates each later book with two consecutive rule lines. There is
+    // no such pair anywhere else in this volume; exactly three are required.
+    const doubleRules: number[] = []
+    for (let i = 1; i < end; i++) {
+      if (RULE_LINE.test(lines[i].text) && RULE_LINE.test(lines[i - 1].text)) doubleRules.push(i - 1)
+    }
+    if (doubleRules.length !== 3) {
+      fail('augustine-doctrine', `expected exactly 3 double rule boundaries, found ${doubleRules.length}`, {
+        doubleRules,
+      })
+    }
+    for (let b = 1; b < books.length; b++) {
+      const boundary = doubleRules[b - 1]
+      const previousLast = books[b - 1][books[b - 1].length - 1].line
+      const first = books[b][0].line
+      if (boundary <= previousLast || boundary >= first) {
+        fail('augustine-doctrine', `the boundary before book ${b + 1} is not between chapter ${b} and chapter 1`, {
+          book: b + 1,
+          boundary,
+          previousLast,
+          first,
+        })
+      }
+    }
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    let cursor = 0
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) {
+          fail('augustine-doctrine', `${label} overlaps another row at line ${i}`, { label, line: i })
+        }
+        covered[i] = 1
+      }
+    }
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) {
+        fail('augustine-doctrine', `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+      }
+    }
+    const push = (
+      bookNumber: number,
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) {
+        fail('augustine-doctrine', `${bookNumber}/${chapterNumber} has no body text`, { heading })
+      }
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber,
+        chapterNumber,
+        sectionNumber: 0,
+        structure: [`book:${bookNumber}`, chapterNumber > 0 ? `chapter:${chapterNumber}` : null]
+          .filter(Boolean)
+          .join(' '),
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `${bookNumber}/${chapterNumber}`)
+      cursor = toLine
+    }
+
+    const firstChapter = books[0][0].line
+    const bookOneBlock = headingBlock(lines, bodyBook)
+    if (bookOneBlock.heading !== 'BOOK I.') {
+      fail('augustine-doctrine', `the "BOOK I." heading does not read back as printed: "${bookOneBlock.heading}"`)
+    }
+    const openingBody = [
+      cleanRange(text, lines, 0, bodyBook),
+      cleanRange(text, lines, bookOneBlock.after, firstChapter),
+    ]
+      .filter((piece) => piece.length > 0)
+      .join('\n\n')
+    push(1, 0, bookOneBlock.heading, openingBody, 0, firstChapter)
+
+    for (let b = 0; b < books.length; b++) {
+      const book = books[b]
+      if (b > 0) {
+        const from = doubleRules[b - 1]
+        const to = book[0].line
+        expectFrom(from, `book ${b + 1} opening`)
+        // The later books' arguments have no printed heading. The label is the
+        // numeral printed for that book in the contents, which the gate above
+        // read; the body is exactly the unheaded argument the volume prints.
+        push(b + 1, 0, contentsBooks[b].heading, cleanRange(text, lines, from, to), from, to)
+      }
+      for (let c = 0; c < book.length; c++) {
+        const chapter = book[c]
+        const nextChapter = book[c + 1]
+        const boundary = nextChapter ? nextChapter.line : b + 1 < books.length ? doubleRules[b] : end
+        expectFrom(chapter.line, `book ${b + 1} chapter ${chapter.chapter}`)
+        const block = headingBlock(lines, chapter.line)
+        const expected = `Chapter ${chapter.chapter}`
+        if (block.heading !== expected) {
+          fail('augustine-doctrine', `chapter ${chapter.chapter} heading does not read back as printed`, {
+            expected,
+            found: block.heading,
+          })
+        }
+        push(
+          b + 1,
+          chapter.chapter,
+          block.heading,
+          cleanRange(text, lines, block.after, boundary),
+          chapter.line,
+          boundary,
+        )
+      }
+    }
+
+    if (cursor !== end) {
+      fail('augustine-doctrine', `the last row ends at line ${cursor}, expected the end marker at ${end}`, {
+        cursor,
+        end,
+      })
+    }
+    for (let i = 0; i < end; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('augustine-doctrine', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -2290,6 +2533,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'newman-sermons-vii': newmanSermonsVii,
   'newman-sermons-viii': newmanSermonsViii,
   'aquinas-summa': summaTheologica,
+  'augustine-doctrine': onChristianDoctrine,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

@@ -1247,3 +1247,169 @@ describe('section extractors: Summa Theologica (2026-11-23)', () => {
     expect(article?.source_locator).toContain('book:01 chapter:002 section:03')
   })
 })
+
+/**
+ * On Christian Doctrine fixture.
+ *
+ * The real volume prints four books in its contents and 150 chapters, but only
+ * one BOOK heading in the body; the three later boundaries are CCEL double
+ * rules followed by the book's unheaded argument and a chapter reset. The
+ * fixture reproduces the measured counts (40/42/37/31) and that exact shape.
+ */
+const DOCTRINE_CHAPTER_COUNTS = [40, 42, 37, 31]
+
+function doctrineVolume(): string {
+  const out: string[] = [
+    'ON CHRISTIAN DOCTRINE, IN FOUR BOOKS',
+    '',
+    'by St. Augustine',
+    '',
+    RULE,
+    '',
+    'CONTENTS',
+    '',
+    'BOOK I. Containing a general view of the subjects treated in Holy Scripture.',
+    '',
+    'BOOK II.',
+    '',
+    'BOOK III.',
+    '',
+    'BOOK IV.',
+    '',
+    'Preface showing the utility of the treatise.',
+    '',
+    RULE,
+    '',
+    'BOOK I.',
+    '',
+    'Argument for book one.',
+    '',
+  ]
+  for (let b = 0; b < DOCTRINE_CHAPTER_COUNTS.length; b++) {
+    if (b > 0) {
+      // The previous chapter ends with its rule; the boundary rule follows it
+      // with no blank line between, exactly as CCEL prints the pair.
+      out.push(RULE, '', `Argument for book ${b + 1}.`, '', RULE, '')
+    }
+    for (let c = 1; c <= DOCTRINE_CHAPTER_COUNTS[b]; c++) {
+      out.push(`Chapter ${c}`, '', BODY, '', RULE)
+      if (c < DOCTRINE_CHAPTER_COUNTS[b]) out.push('')
+    }
+  }
+  out.push('', 'End of - On Christian Doctrine', '', RULE, '', 'Indexes', '', 'Index of Latin Words and Phrases', '')
+  return out.join('\n')
+}
+
+function doctrineSourceRegion(): string {
+  const lines = doctrineVolume().split('\n')
+  const cut = lines.indexOf('End of - On Christian Doctrine')
+  return lines
+    .slice(0, cut)
+    .filter((line) => !SUMMA_RULE_LINE.test(line))
+    .join('\n')
+}
+
+describe('section extractors: On Christian Doctrine (2026-11-23)', () => {
+  it('splits the work into 4 books and 150 printed chapters', () => {
+    const extracted = extractSections('augustine-doctrine', doctrineVolume())
+    expect(extracted.sliceTitle).toBe('On Christian Doctrine')
+    expect(extracted.authorEvidence).toBe('Augustine of Hippo')
+    expect(extracted.sections).toHaveLength(4 + 150)
+
+    for (let b = 1; b <= 4; b++) {
+      const inBook = extracted.sections.filter((section) => section.bookNumber === b)
+      expect(inBook.filter((section) => section.chapterNumber === 0)).toHaveLength(1)
+      expect(inBook.filter((section) => section.chapterNumber > 0)).toHaveLength(DOCTRINE_CHAPTER_COUNTS[b - 1])
+    }
+  })
+
+  it('addresses a single printed chapter as its own row', () => {
+    const extracted = extractSections('augustine-doctrine', doctrineVolume())
+    const chapter = extracted.sections.find(
+      (section) => section.bookNumber === 3 && section.chapterNumber === 37,
+    )
+    expect(chapter?.heading).toBe('Chapter 37')
+    expect(chapter?.text.startsWith(BODY.trim())).toBe(true)
+    expect(chapter?.structure).toBe('book:3 chapter:37')
+  })
+
+  it('keeps the front matter and the only printed BOOK heading in the first opening', () => {
+    const extracted = extractSections('augustine-doctrine', doctrineVolume())
+    const opening = extracted.sections[0]
+    expect(opening).toMatchObject({ bookNumber: 1, chapterNumber: 0, sectionNumber: 0 })
+    expect(opening.heading).toBe('BOOK I.')
+    expect(opening.text.startsWith('ON CHRISTIAN DOCTRINE')).toBe(true)
+    expect(opening.text).toContain('Argument for book one.')
+    expect(opening.text).not.toContain('Chapter 1')
+  })
+
+  it('derives the later books from the chapter resets, not from an invented heading', () => {
+    const extracted = extractSections('augustine-doctrine', doctrineVolume())
+    for (let b = 2; b <= 4; b++) {
+      const opening = extracted.sections.find(
+        (section) => section.bookNumber === b && section.chapterNumber === 0,
+      )
+      // The label is the numeral printed in the contents; the body is the
+      // unheaded argument the body actually prints.
+      expect(opening?.heading).toBe(`BOOK ${['I', 'II', 'III', 'IV'][b - 1]}.`)
+      expect(opening?.text).toBe(`Argument for book ${b}.`)
+    }
+  })
+
+  it('loses no stored text: the rows are the source region minus rule lines plus the 3 contents labels', () => {
+    const extracted = extractSections('augustine-doctrine', doctrineVolume())
+    const stored = extracted.sections
+      .map((section) => (section.heading ? `${section.heading}\n\n${section.text}` : section.text))
+      .join('\n\n')
+    const packed = (value: string) => value.replace(/\s+/g, '')
+    const source = packed(doctrineSourceRegion())
+    const total = packed(stored)
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    const derived = packed('BOOK II.BOOK III.BOOK IV.')
+    expect(total.length).toBe(source.length + derived.length)
+    const adjusted = census(total)
+    for (const char of derived) adjusted.set(char, (adjusted.get(char) ?? 0) - 1)
+    expect(adjusted).toEqual(census(source))
+  })
+
+  it('fails closed when the end marker, a chapter heading, a book heading or a boundary is missing', () => {
+    const volume = doctrineVolume()
+    expect(() =>
+      extractSections('augustine-doctrine', volume.replace('End of - On Christian Doctrine', 'The End')),
+    ).toThrow(/End of - On Christian Doctrine/)
+    expect(() =>
+      extractSections('augustine-doctrine', volume.replace('Chapter 40\n', 'Chapter 41\n')),
+    ).toThrow(/expected 150 chapter headings|not consecutive/)
+    expect(() => extractSections('augustine-doctrine', volume.replace('BOOK I.\n', 'BOOK ONE\n'))).toThrow(
+      /BOOK I\./,
+    )
+    // Removing one of the two boundary rules leaves only two boundaries.
+    const parts = volume.split('\n')
+    const firstDouble = parts.findIndex((line, index) => line === RULE && parts[index + 1] === RULE)
+    parts.splice(firstDouble, 1)
+    expect(() => extractSections('augustine-doctrine', parts.join('\n'))).toThrow(/3 double rule boundaries/)
+  })
+
+  it('parses and builds rows through the ordinary provenance path', () => {
+    const work = catalogWork('On Christian Doctrine')
+    const parsed = parseVolume({
+      body: doctrineVolume(),
+      source: work.sources[0],
+      work,
+      retrievedAt: '2026-11-23T00:00:00.000Z',
+    })
+    expect(parsed.chunks).toEqual([])
+    expect(parsed.sections).toHaveLength(154)
+
+    const rows = buildRows(work, parsed)
+    expect(rows).toHaveLength(154)
+    expect(new Set(rows.map((row) => row.import_key)).size).toBe(154)
+    const chapter = rows.find((row) => row.book_number === 2 && row.chapter_number === 1)
+    expect(chapter?.full_text.startsWith('Chapter 1')).toBe(true)
+    expect(chapter?.source_locator).toContain('book:02 chapter:001')
+  })
+})
