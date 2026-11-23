@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { HistoricalSectionView, shortHeading } from '@/components/library/historical-section-view'
-import { getSection, sectionLabel } from '@/app/scholar/historical-texts/data'
+import { HistoricalSectionView } from '@/components/library/historical-section-view'
+import { getSection } from '@/app/scholar/historical-texts/data'
+import { sectionMetadata } from '@/lib/historical/metadata'
 import { pageMetadata } from '@/lib/seo'
-import { sectionPath, workPath } from '@/lib/library/paths'
+import { workPath } from '@/lib/library/paths'
 
 export const revalidate = 3600
 
@@ -44,31 +45,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }
   }
 
-  const question = sectionLabel(
-    detail.work.title,
-    detail.bookNumber,
-    detail.chapterNumber,
-    detail.isSectioned,
-    detail.hasArticles,
-  )
-  const label = `Article ${detail.sectionNumber} — ${detail.heading}`
-  const description = (detail.lead ?? detail.paragraphs[0])?.slice(0, 155)
-
-  return pageMetadata({
-    title: `${shortHeading(`Article ${detail.sectionNumber}: ${detail.heading}`)} — ${detail.work.title}`,
-    description:
-      description && description.length > 0
-        ? description
-        : `${detail.work.title} by ${detail.work.author}, ${question}, Article ${detail.sectionNumber}.`,
-    path: sectionPath(
-      detail.work.authorSlug,
-      detail.work.workSlug,
-      detail.bookNumber,
-      detail.chapterNumber,
-      detail.sectionNumber,
-    ),
-    type: 'article',
-  })
+  // The printed question ("Whether God exists?") leads the title, followed by
+  // its Part / Question / Article position and the author.
+  return sectionMetadata(detail)
 }
 
 export default async function HistoricalArticlePage({ params }: PageProps) {

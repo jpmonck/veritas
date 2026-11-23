@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { pageMetadata } from '@/lib/seo'
+import { workTitle } from '@/lib/historical/metadata'
 import { authorCrumb, breadcrumbJsonLd, libraryCrumbs, workCrumb, workJsonLd } from '@/lib/seo/library'
 import { eraLabel } from '@/lib/library/eras'
 import { authorPath, eraPath, LIBRARY_PATH, sectionPath, workPath } from '@/lib/library/paths'
@@ -26,13 +27,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       robots: { index: false, follow: true },
     }
   }
+  // `index.sections` holds the section-0 rows: a part's opening plus its
+  // questions. Counting them all as "questions" (the old copy did) overstates
+  // the Summa by its five part openings.
   const parts = new Set(index.sections.map((section) => section.bookNumber)).size
+  const questions = index.sections.filter((section) => section.chapterNumber > 0).length
   const shape = index.hasArticles
-    ? `${parts} parts, ${index.sections.length.toLocaleString()} questions and ${index.articleSections.toLocaleString()} articles`
-    : `${index.sections.length.toLocaleString()} sections`
+    ? `${parts} parts, ${questions.toLocaleString()} questions and ${index.articleSections.toLocaleString()} articles`
+    : `${index.totalSections.toLocaleString()} sections`
+  const dates = index.work.authorDates ? ` (${index.work.authorDates})` : ''
+  const description =
+    `Read ${index.work.title} by ${index.work.author}${dates}, ${eraLabel(index.work.era)}: ` +
+    `${shape}, with the edition, translator and source named.`
   return pageMetadata({
-    title: `${index.work.title} — ${index.work.author}`,
-    description: `Read ${index.work.title} by ${index.work.author} in ${shape}, with edition, translator and source attribution.`,
+    title: workTitle(index.work),
+    description,
     path: workPath(index.work.authorSlug, index.work.workSlug),
     type: 'article',
   })

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { HistoricalSectionView, shortHeading } from '@/components/library/historical-section-view'
-import { getSection, sectionLabel } from '@/app/scholar/historical-texts/data'
+import { HistoricalSectionView } from '@/components/library/historical-section-view'
+import { getSection } from '@/app/scholar/historical-texts/data'
+import { sectionMetadata } from '@/lib/historical/metadata'
 import { pageMetadata } from '@/lib/seo'
-import { sectionPath, workPath } from '@/lib/library/paths'
+import { workPath } from '@/lib/library/paths'
 
 export const revalidate = 3600
 
@@ -36,29 +37,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }
   }
 
-  const label = sectionLabel(
-    detail.work.title,
-    detail.bookNumber,
-    detail.chapterNumber,
-    detail.isSectioned,
-    detail.hasArticles,
-  )
-  const description = (detail.lead ?? detail.paragraphs[0])?.slice(0, 155)
-
-  return pageMetadata({
-    title: `${shortHeading(label)} — ${detail.work.title}`,
-    description:
-      description && description.length > 0
-        ? description
-        : `${detail.work.title} by ${detail.work.author}, ${label}.`,
-    path: sectionPath(
-      detail.work.authorSlug,
-      detail.work.workSlug,
-      detail.bookNumber,
-      detail.chapterNumber,
-    ),
-    type: 'article',
-  })
+  // The title names the work, the row's real position and the author; the
+  // description names the page, not a summary of the argument it contains.
+  return sectionMetadata(detail)
 }
 
 export default async function HistoricalSectionPage({ params }: PageProps) {

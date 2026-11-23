@@ -1,24 +1,14 @@
+import { Fragment } from 'react'
 import Link from 'next/link'
 
 import { OriginalLanguageText } from '@/components/original-language'
 import { ReadingProgress } from '@/components/library/reading-progress'
 import { SectionNavigator } from '@/components/library/section-navigator'
-import { sectionLabel, structureNames, type SectionDetail } from '@/app/scholar/historical-texts/data'
-import {
-  authorCrumb,
-  breadcrumbJsonLd,
-  libraryCrumbs,
-  sectionJsonLd,
-  workCrumb,
-} from '@/lib/seo/library'
+import { structureNames, type SectionDetail } from '@/app/scholar/historical-texts/data'
+import { sectionCrumbs, sectionStructuredData } from '@/lib/historical/metadata'
+import { breadcrumbJsonLd } from '@/lib/seo/library'
 import { eraLabel } from '@/lib/library/eras'
-import { authorPath, eraPath, LIBRARY_PATH, sectionPath, workPath } from '@/lib/library/paths'
-
-export function shortHeading(value: string, max = 90): string {
-  const firstSentence = value.split(/\.\s/)[0] ?? value
-  const text = firstSentence.length > max ? `${firstSentence.slice(0, max - 1).trimEnd()}…` : firstSentence
-  return text
-}
+import { authorPath, eraPath, sectionPath, workPath } from '@/lib/library/paths'
 
 /** A drop cap only where the first glyph is a letter or an opening quote. */
 function startsWithLetter(value: string | undefined): boolean {
@@ -63,30 +53,15 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
     sectionPath(work.authorSlug, work.workSlug, bookNumber, chapterNumber, sectionNumber)
 
   const isArticle = detail.hasArticles && detail.sectionNumber > 0
-  const question = detail.chapterSections.find((entry) => entry.sectionNumber === 0) ?? null
   // A Question page's own row is section 0; its Articles are the other rows.
   const articles = detail.hasArticles
     ? detail.chapterSections.filter((entry) => entry.sectionNumber > 0)
     : []
 
-  const questionCrumb =
-    isArticle && question
-      ? [
-          {
-            name: sectionLabel(work.title, detail.bookNumber, detail.chapterNumber, detail.isSectioned, true),
-            path: hrefFor(detail.bookNumber, detail.chapterNumber, 0),
-          },
-        ]
-      : []
-  const crumbs = libraryCrumbs(
-    authorCrumb(work.author, work.authorSlug),
-    workCrumb(work),
-    ...questionCrumb,
-    {
-      name: detail.heading,
-      path: hrefFor(detail.bookNumber, detail.chapterNumber, detail.sectionNumber),
-    },
-  )
+  // One trail for the visible nav and the BreadcrumbList: Home → Library →
+  // author → work → Part → Question → this row. Article-level works add two
+  // parents the old trail omitted; every crumb names a URL that exists.
+  const crumbs = sectionCrumbs(detail)
 
   const { rubrics, body } = splitRubrics(detail.paragraphs)
   const showDropCap = (body[0]?.length ?? 0) >= 120 && startsWithLetter(body[0])
@@ -97,34 +72,18 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
 
       <div className="container mx-auto max-w-3xl px-4">
         <nav aria-label="Breadcrumb" className="print-hide mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-          <Link href="/" className="hover:text-accent">
-            Home
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link href={LIBRARY_PATH} className="hover:text-accent">
-            Library
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link href={authorPath(work.authorSlug)} className="hover:text-accent">
-            {work.author}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link href={workHref} className="hover:text-accent">
-            {work.title}
-          </Link>
-          <span aria-hidden="true">/</span>
-          {isArticle ? (
-            <>
-              <Link
-                href={hrefFor(detail.bookNumber, detail.chapterNumber, 0)}
-                className="hover:text-accent"
-              >
-                Question {detail.chapterNumber}
-              </Link>
-              <span aria-hidden="true">/</span>
-            </>
-          ) : null}
-          <span className="text-foreground">{detail.heading}</span>
+          {crumbs.map((crumb, index) => (
+            <Fragment key={`${crumb.path}#${index}`}>
+              {index > 0 ? <span aria-hidden="true">/</span> : null}
+              {index === crumbs.length - 1 ? (
+                <span className="text-foreground">{crumb.name}</span>
+              ) : (
+                <Link href={crumb.path} className="hover:text-accent">
+                  {crumb.name}
+                </Link>
+              )}
+            </Fragment>
+          ))}
         </nav>
 
         <header className="mb-6 border-b border-border pb-6">
@@ -276,17 +235,9 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify([
-            sectionJsonLd({
-              author: work.author,
-              title: work.title,
-              authorSlug: work.authorSlug,
-              workSlug: work.workSlug,
-              heading: detail.heading,
-              position: detail.position,
-              bookNumber: detail.bookNumber,
-              chapterNumber: detail.chapterNumber,
-              sectionNumber: detail.sectionNumber,
-            }),
+            // `name` and `headline` are the page's own `<title>`; the printed
+            // heading stays verbatim in `alternativeHeadline`.
+            sectionStructuredData(detail),
             breadcrumbJsonLd(crumbs),
           ]).replace(/</g, '\\u003c'),
         }}
