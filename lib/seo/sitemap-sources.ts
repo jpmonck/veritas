@@ -127,6 +127,12 @@ export const NOINDEX_DOC_PATHS: readonly string[] = [
  */
 export const LIBRARY_ROUTES: SitemapRoute[] = [
   { path: '/explore', changeFrequency: 'monthly', priority: 0.8 },
+  // The listing the works themselves were advertised under before `/explore`
+  // existed: 65 works by era, each with a blurb, and its canonical is itself.
+  // `/explore` links it as "Browse the same works as a library, shelf by
+  // shelf", so leaving it out gave every child a crawlable page but the parent
+  // none — the same orphaned-index shape `/education` and `/blog` had.
+  { path: '/scholar/historical-texts', changeFrequency: 'monthly', priority: 0.7 },
   ...ERA_ORDER.map(
     (era): SitemapRoute => ({
       path: eraPath(era),

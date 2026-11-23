@@ -78,4 +78,14 @@ describe('the sitemap source lists', () => {
       expect(route.path.startsWith('/education/')).toBe(true)
     }
   })
+
+  it('advertises the historical-texts listing that every work page hangs from', () => {
+    // The 65 works and their 9,326 chapter/article URLs are derived from the
+    // corpus; this listing is the page that names all 65 by era and says where
+    // the editions come from. It was missing while every child was advertised,
+    // so a crawl of the sitemap reached the works with no parent index.
+    const paths = LIBRARY_ROUTES.map((route) => route.path)
+    expect(paths).toContain('/scholar/historical-texts')
+    expect(paths).toContain('/explore')
+  })
 })

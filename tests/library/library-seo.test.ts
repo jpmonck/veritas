@@ -145,9 +145,10 @@ describe('author JSON-LD', () => {
 })
 
 describe('library sitemap routes', () => {
-  it('advertises the index and every non-empty era shelf', () => {
+  it('advertises the index, the historical-texts listing and every non-empty era shelf', () => {
     expect(LIBRARY_ROUTES.map((route) => route.path)).toEqual([
       '/explore',
+      '/scholar/historical-texts',
       '/explore/era/early-church',
       '/explore/era/medieval',
       '/explore/era/reformation',
