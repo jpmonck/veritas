@@ -26,8 +26,8 @@ const work = (overrides: Partial<LibraryWork> = {}): LibraryWork => ({
 })
 
 describe('library catalogue: coverage and copy', () => {
-  it('carries the 55 curated works in the corpus', () => {
-    expect(CATALOG).toHaveLength(55)
+  it('carries the 65 curated works in the corpus', () => {
+    expect(CATALOG).toHaveLength(65)
   })
 
   it('keys every entry by author and title, with no duplicate', () => {
@@ -44,6 +44,11 @@ describe('library catalogue: coverage and copy', () => {
 
   it('returns the catalogue blurb for a known work', () => {
     expect(workBlurb('Anselm of Canterbury', 'Proslogion')).toContain('ontological argument')
+  })
+
+  it('matches a stored title whose apostrophe differs from the printed one', () => {
+    // The corpus stores a straight apostrophe; the catalogue prints a curly one.
+    expect(workBlurb('John Bunyan', "The Pilgrim's Progress")).toContain('Protestant allegory')
   })
 
   it('falls back honestly for a work the catalogue has not seen', () => {

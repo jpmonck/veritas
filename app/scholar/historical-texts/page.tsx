@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { pageMetadata } from '@/lib/seo'
+import { workBlurb } from '@/lib/library/catalog'
 
 import { ERA_LABELS, ERA_ORDER, listWorks } from './data'
 import { workPath } from './slug'
@@ -32,9 +33,10 @@ export default async function HistoricalTextsIndexPage() {
           <p className="mb-2 text-sm font-medium uppercase tracking-wide text-accent">Scholar</p>
           <h1 className="mb-4 font-serif text-4xl text-foreground">Historical Theology Texts</h1>
           <p className="max-w-3xl text-muted-foreground">
-            Public-domain primary sources, sectioned from the editions that Christian Classics Ethereal Library
-            publishes. Every page names its edition and source URL, and its translator where the edition
-            states one; nothing here is generated or paraphrased.
+            Public-domain primary sources, sectioned from the public-domain editions the library imports
+            (Christian Classics Ethereal Library and Project Gutenberg). Every page names its edition and
+            source URL, and its translator where the edition states one; nothing here is generated or
+            paraphrased.
           </p>
           <p className="mt-4 max-w-3xl text-sm text-muted-foreground">
             {works.length} works, {works.reduce((total, work) => total + work.sections, 0).toLocaleString()} sections.
@@ -77,6 +79,9 @@ export default async function HistoricalTextsIndexPage() {
                         {work.author}
                         {work.authorDates ? ` · ${work.authorDates}` : ''}
                       </div>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        {workBlurb(work.author, work.title)}
+                      </p>
                       <div className="mt-3 text-xs text-muted-foreground">
                         {work.sections.toLocaleString()} {work.sections === 1 ? 'section' : 'sections'}
                       </div>

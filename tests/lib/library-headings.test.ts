@@ -116,6 +116,14 @@ describe('chapterHeading', () => {
     })
   })
 
+  it('splits the NPNF argument when the book ordinal leads the same line', () => {
+    expect(chapterHeading(['Book I. Chapter I.--On God.', 'Body.'], 'Chapter 1')).toEqual({
+      heading: 'Chapter I',
+      lead: 'On God.',
+      body: ['Body.'],
+    })
+  })
+
   it('keeps a translator note as the lead rather than in the heading', () => {
     const result = chapterHeading(
       ['OF THE MARKS OF THE CHURCH (FOUR ARTICLES) [*There is no further mention of them]', 'Body.'],

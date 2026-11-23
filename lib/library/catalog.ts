@@ -393,6 +393,67 @@ export const CATALOG: readonly CatalogEntry[] = [
       'Law’s plain, unsettling argument that devotion must order the whole of ordinary life, not only its prayers.',
   },
   {
+    author: 'Origen',
+    title: 'Against Celsus',
+    blurb:
+      'Origen’s answer to the pagan critic Celsus, in eight books, chapter by chapter, in the 1869 T. & T. Clark translation.',
+  },
+  {
+    author: 'Origen',
+    title: 'On First Principles',
+    blurb:
+      'Origen’s four books on first principles, with the work’s own preface and Rufinus’ preface to Book III.',
+  },
+  {
+    author: 'Athanasius',
+    title: 'Four Discourses Against the Arians',
+    blurb:
+      'Athanasius against the Arians in four discourses, in Newman’s translation as revised by Archibald Robertson.',
+  },
+  {
+    author: 'John Calvin',
+    title: 'Commentary on the Gospel According to John',
+    blurb:
+      'Calvin on the Fourth Gospel in William Pringle’s translation, with the translator’s 1847 preface and the printed chapter arguments.',
+  },
+  {
+    author: 'John Calvin',
+    title: 'Commentary on Genesis',
+    blurb:
+      'Calvin’s commentary on Genesis in John King’s translation, in fifty chapters from the creation onward.',
+  },
+  {
+    author: 'John Calvin',
+    title: 'Commentary on the Book of Psalms',
+    blurb:
+      'Calvin’s commentary on all 150 psalms in James Anderson’s translation, in five volumes with their own openings.',
+  },
+  {
+    author: 'John Chrysostom',
+    title: 'Homilies on Hebrews',
+    blurb:
+      'Chrysostom’s thirty-four homilies on Hebrews in Frederic Gardiner’s translation, with the edition’s preface.',
+  },
+  {
+    author: 'Jonathan Edwards',
+    title: 'Religious Affections',
+    originalEnglish: true,
+    blurb:
+      'Edwards’ treatise on religious affections in three parts, from the nature of the affections to Christian practice.',
+  },
+  {
+    author: 'Thomas à Kempis',
+    title: 'The Imitation of Christ',
+    blurb:
+      'The four books of the Imitation in William Benham’s translation, with the edition’s title page and its own chapter titles.',
+  },
+  {
+    author: 'Anonymous',
+    title: 'Theologia Germanica',
+    blurb:
+      'The German mystical treatise in Susanna Winkworth’s translation, in fifty-four chapters, with the edition’s own chapter titles.',
+  },
+  {
     author: 'John Wesley',
     title: 'Sermons on Several Occasions',
     originalEnglish: true,
@@ -401,8 +462,17 @@ export const CATALOG: readonly CatalogEntry[] = [
   },
 ] as const
 
-/** The map is keyed by the pair, so a shared title by two authors cannot collide. */
-const BLURBS = new Map(CATALOG.map((entry) => [catalogKey(entry.author, entry.title), entry.blurb]))
+/**
+ * The map is keyed by the pair's reader slugs, not by the display strings: the
+ * corpus stores `The Pilgrim's Progress` with a straight apostrophe while the
+ * catalogue prints a typographic one, and that is the same work.
+ */
+const BLURBS = new Map(
+  CATALOG.map((entry) => [
+    `${slugify(entry.author)}\u001f${slugify(entry.title)}`,
+    entry.blurb,
+  ]),
+)
 
 /**
  * Works whose original language is English, keyed by reader slug rather than by
@@ -433,7 +503,7 @@ export function isOriginalEnglish(author: string, title: string): boolean {
  */
 export function workBlurb(author: string, title: string): string {
   return (
-    BLURBS.get(catalogKey(author, title)) ??
+    BLURBS.get(`${slugify(author)}\u001f${slugify(title)}`) ??
     'A public-domain edition, read with its edition and source named, and its translator where the edition states one.'
   )
 }

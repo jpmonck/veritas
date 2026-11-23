@@ -86,8 +86,15 @@ const RUBRIC_LINE = /^(?:HERE\s+(?:BEGINNETH|BEGINS|BEGINNETH)|INCIPIT)\b/i
 /** A CCEL footnote anchor: `[436]`, `[*12]`, never a bracketed word. */
 const FOOTNOTE_ANCHOR = /\s*\[\*?\d+\]\s*/g
 
-/** The NPNF chapter form: an ordinal, `.--`, then the chapter's argument. */
-const NPNF_CHAPTER = /^(chapter\s+(?:\d+|[ivxlcdm]+))\.--\s*([\s\S]+)$/i
+/**
+ * The NPNF chapter form: an ordinal (sometimes after the book's own ordinal,
+ * because the edition prints both on one line), a dash run, then the chapter's
+ * argument.
+ */
+const NPNF_CHAPTER = new RegExp(
+  `^(?:book\\s+(?:\\d+|[ivxlcdm]+)\\.\\s*)?(chapter\\s+(?:\\d+|[ivxlcdm]+))\\.?\\s*(?:--+|—+|–+)\\s*([\\s\\S]+)$`,
+  'i',
+)
 
 /** A translator's bracketed note at the end of a heading. */
 const TRAILING_NOTE = /^([\s\S]+?)\s*\[\*([\s\S]+)\]$/
