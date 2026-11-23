@@ -2912,6 +2912,132 @@ const confessionsOutler: SectionExtractor = {
   },
 }
 
+/* --------------------------------------------------- Enchiridion (Outler) */
+
+/**
+ * CCEL's "Handbook on Faith, Hope, and Love" is the whole Enchiridion in one
+ * book. Outler prints 33 `CHAPTER I.`–`CHAPTER XXXIII.` headings, each with its
+ * own title; the chapter headings are the only structural markers the text
+ * prints (its 122 numbered paragraphs are not headings). The volume's
+ * auto-generated `Indexes` and `References` apparatus is not part of the work.
+ */
+const enchiridion: SectionExtractor = {
+  sliceTitle: 'Enchiridion',
+  authorEvidence: 'Augustine of Hippo',
+  extract(text) {
+    const lines = toLines(text)
+
+    const titleLine = firstIndex(lines, /^Handbook on Faith, Hope, and Love$/)
+    if (titleLine < 0) {
+      fail('augustine-enchiridion', 'the "Handbook on Faith, Hope, and Love" title was not found')
+    }
+
+    let end = -1
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].text === 'Indexes') {
+        if (end >= 0) fail('augustine-enchiridion', 'the "Indexes" end marker appears twice')
+        end = i
+      }
+    }
+    if (end < 0) fail('augustine-enchiridion', 'the "Indexes" end marker was not found')
+
+    const chapterPattern = /^CHAPTER ([IVXL]+)(?:\s*\[\d+\])?\s*[.:]\s*\S/
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = titleLine; i < end; i++) {
+      const match = chapterPattern.exec(lines[i].text)
+      if (match) chapters.push({ line: i, chapter: romanToInt(match[1]) })
+    }
+    if (chapters.length !== 33) {
+      fail('augustine-enchiridion', `expected 33 chapter headings, found ${chapters.length}`, {
+        chapters: chapters.length,
+      })
+    }
+    assertConsecutive('augustine-enchiridion', 'chapter headings', chapters.map((c) => c.chapter))
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    let cursor = 0
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) {
+          fail('augustine-enchiridion', `${label} overlaps another row at line ${i}`, { label, line: i })
+        }
+        covered[i] = 1
+      }
+    }
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) {
+        fail('augustine-enchiridion', `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+      }
+    }
+    const push = (
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) {
+        fail('augustine-enchiridion', `chapter ${chapterNumber} has no body text`, { heading })
+      }
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber,
+        sectionNumber: 0,
+        structure: chapterNumber > 0 ? `book:1 chapter:${chapterNumber}` : 'book:1',
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `1/${chapterNumber}`)
+      cursor = toLine
+    }
+
+    // The opening row is the volume's front matter and title page; the printed
+    // title line moves into the row's heading, exactly as the other extractors
+    // move a printed heading, so no character is stored twice.
+    const title = headingBlock(lines, titleLine)
+    const firstChapter = chapters[0].line
+    const openingBody = [
+      cleanRange(text, lines, 0, titleLine),
+      cleanRange(text, lines, title.after, firstChapter),
+    ]
+      .filter((piece) => piece.length > 0)
+      .join('\n\n')
+    push(0, 'Handbook on Faith, Hope, and Love', openingBody, 0, firstChapter)
+
+    for (let c = 0; c < chapters.length; c++) {
+      const chapter = chapters[c]
+      const boundary = c + 1 < chapters.length ? chapters[c + 1].line : end
+      expectFrom(chapter.line, `chapter ${chapter.chapter}`)
+      const block = headingBlock(lines, chapter.line)
+      const expected = /^CHAPTER ([IVXL]+)(?:\s*\[\d+\])?\s*[.:]/.exec(block.heading)
+      if (!expected || romanToInt(expected[1]) !== chapter.chapter) {
+        fail('augustine-enchiridion', `chapter ${chapter.chapter} heading does not read back as printed`, {
+          found: block.heading,
+        })
+      }
+      push(chapter.chapter, block.heading, cleanRange(text, lines, block.after, boundary), chapter.line, boundary)
+    }
+
+    if (cursor !== end) {
+      fail('augustine-enchiridion', `the last row ends at line ${cursor}, expected the end marker at ${end}`, {
+        cursor,
+        end,
+      })
+    }
+    for (let i = 0; i < end; i++) {
+      if (covered[i]) continue
+      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('augustine-enchiridion', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -2943,6 +3069,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'augustine-doctrine': onChristianDoctrine,
   'augustine-city-of-god': cityOfGod,
   'augustine-confessions': confessionsOutler,
+  'augustine-enchiridion': enchiridion,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

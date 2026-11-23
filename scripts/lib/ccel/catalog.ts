@@ -230,10 +230,13 @@ const SEEDS: WorkSeed[] = [
       gutenberg(1237, 'Gutenberg #1237 is "Father Goriot" by Honore de Balzac, not Augustine; verified 2026-10-26'),
       // Work info: https://www.ccel.org/ccel/augustine/enchiridion
       // "Read Online" is enchiridion.i.html (title page of a paginated reader).
-      // The declared plain-text download is the whole work (241,157 chars).
-      ccelText(
+      // The declared plain-text download is the whole work (241,157 chars) and
+      // prints 33 `CHAPTER I.`–`CHAPTER XXXIII.` headings. The extractor slices
+      // those chapters and stops at the auto-generated `Indexes` apparatus.
+      ccelSectionedText(
         'augustine/enchiridion',
         'https://www.ccel.org/ccel/a/augustine/enchiridion/cache/enchiridion.txt',
+        'augustine-enchiridion',
       ),
     ],
   },

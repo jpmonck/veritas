@@ -1660,3 +1660,100 @@ describe('section extractors: Confessions (Outler, 2026-11-23)', () => {
     ).toThrow(/not in the printed sequence/)
   })
 })
+
+/**
+ * Enchiridion fixture (Outler, CCEL "Handbook on Faith, Hope, and Love").
+ *
+ * One book and 33 printed `CHAPTER I.`–`CHAPTER XXXIII.` headings. Chapter XVIII
+ * carries the edition's bracketed note (`CHAPTER XVIII [141] : Faith and
+ * Works`), which is printed, not a defect. The 122 numbered paragraphs are not
+ * headings and are not promoted into one.
+ */
+function enchiridionVolume(): string {
+  const out: string[] = [
+    'Handbook on Faith, Hope, and Love',
+    '',
+    'Saint Augustine',
+    '',
+    'Translated by Albert C. Outler',
+    '',
+    'A brief handbook on the proper mode of serving God.',
+    '',
+  ]
+  for (let chapter = 1; chapter <= 33; chapter += 1) {
+    const heading =
+      chapter === 18
+        ? `CHAPTER ${romanFor(chapter)} [141] : Faith and Works`
+        : `CHAPTER ${romanFor(chapter)}. Title of chapter ${chapter}`
+    out.push(heading, '', `1. Body of chapter ${chapter}.`, '')
+  }
+  out.push('Indexes', '', 'Index of Scripture References', '', 'Genesis  18:4', '')
+  return out.join('\n')
+}
+
+function enchiridionSourceRegion(): string {
+  const lines = enchiridionVolume().split('\n')
+  return lines.slice(0, lines.indexOf('Indexes')).join('\n')
+}
+
+describe('section extractors: Enchiridion (Outler, 2026-11-23)', () => {
+  it('splits the one printed book into 33 printed chapters', () => {
+    const extracted = extractSections('augustine-enchiridion', enchiridionVolume())
+    expect(extracted.sliceTitle).toBe('Enchiridion')
+    expect(extracted.authorEvidence).toBe('Augustine of Hippo')
+    expect(extracted.sections).toHaveLength(1 + 33)
+    expect(new Set(extracted.sections.map((section) => section.bookNumber))).toEqual(new Set([1]))
+    expect(extracted.sections.filter((section) => section.chapterNumber === 0)).toHaveLength(1)
+    expect(
+      extracted.sections.filter((section) => section.chapterNumber > 0).map((section) => section.chapterNumber),
+    ).toEqual(Array.from({ length: 33 }, (_, index) => index + 1))
+  })
+
+  it('keeps the bracketed chapter XVIII heading exactly as printed', () => {
+    const extracted = extractSections('augustine-enchiridion', enchiridionVolume())
+    const chapter = extracted.sections.find((section) => section.chapterNumber === 18)
+    expect(chapter?.heading).toBe('CHAPTER XVIII [141] : Faith and Works')
+    expect(chapter?.structure).toBe('book:1 chapter:18')
+    expect(chapter?.text).toBe('1. Body of chapter 18.')
+  })
+
+  it('keeps the title page in the opening without storing the title twice', () => {
+    const extracted = extractSections('augustine-enchiridion', enchiridionVolume())
+    const first = extracted.sections[0]
+    expect(first).toMatchObject({ bookNumber: 1, chapterNumber: 0, sectionNumber: 0 })
+    expect(first.heading).toBe('Handbook on Faith, Hope, and Love')
+    expect(first.text).toContain('Saint Augustine')
+    expect(first.text).toContain('Translated by Albert C. Outler')
+    expect(first.text).not.toContain('Handbook on Faith, Hope, and Love')
+  })
+
+  it('loses no stored text: the rows are the source region before Indexes', () => {
+    const extracted = extractSections('augustine-enchiridion', enchiridionVolume())
+    const stored = extracted.sections
+      .map((section) => (section.heading ? `${section.heading}\n\n${section.text}` : section.text))
+      .join('\n\n')
+    const packed = (value: string) => value.replace(/\s+/g, '')
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    expect(census(packed(stored))).toEqual(census(packed(enchiridionSourceRegion())))
+  })
+
+  it('fails closed on a missing chapter, a broken sequence or a missing end marker', () => {
+    const volume = enchiridionVolume()
+    expect(() =>
+      extractSections('augustine-enchiridion', volume.replace('CHAPTER V. Title of chapter 5\n', '')),
+    ).toThrow(/expected 33 chapter headings, found 32/)
+    expect(() =>
+      extractSections(
+        'augustine-enchiridion',
+        volume.replace('CHAPTER II. Title of chapter 2', 'CHAPTER III. Title of chapter 2'),
+      ),
+    ).toThrow(/not consecutive|does not read back as printed/)
+    expect(() => extractSections('augustine-enchiridion', volume.replace('Indexes', 'Contents'))).toThrow(
+      /"Indexes" end marker was not found/,
+    )
+  })
+})
