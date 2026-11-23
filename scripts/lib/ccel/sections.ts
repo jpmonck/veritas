@@ -7000,6 +7000,94 @@ const lawSeriousCall = chapteredSlice({
   heading: 'number',
 })
 
+/**
+ * Theologia Germanica (CCEL `anonymous/theologia`, Winkworth's translation of
+ * the 1893 Golden Treasury printing). The body prints `CHAPTER I`–`CHAPTER LIV`
+ * consecutively, each followed by its own printed title paragraph, and ends at
+ * the volume's `Indexes` apparatus. The editorial front matter before Chapter I
+ * (Kingsley's preface and Bunsen's letter) is not part of the work, so the
+ * slice begins at the first printed chapter heading.
+ */
+const theologiaGermanica: SectionExtractor = {
+  sliceTitle: 'Theologia Germanica',
+  authorEvidence: 'anonymous',
+  extract(text) {
+    const lines = toLines(text)
+
+    const end = firstIndex(lines, /^ *Indexes *$/)
+    if (end < 0) fail('theologia-germanica', 'the volume\'s "Indexes" boundary was not found')
+    // The volume's half-title is printed immediately before the first chapter;
+    // the same words also occur on the title page near the top of the file, so
+    // take the last occurrence before the chapter run.
+    let start = -1
+    for (let i = end - 1; i >= 0; i--) {
+      if (/^Theologia Germanica$/.test(lines[i].text)) {
+        start = i
+        break
+      }
+    }
+    if (start < 0) fail('theologia-germanica', 'the body\'s "Theologia Germanica" title was not found')
+
+    const chapters: Array<{ line: number; chapter: number }> = []
+    for (let i = start + 1; i < end; i++) {
+      const match = /^ *CHAPTER ([IVXLC]+)$/.exec(lines[i].text)
+      if (match) chapters.push({ line: i, chapter: romanToInt(match[1]) })
+    }
+    if (chapters.length !== 54) {
+      fail('theologia-germanica', `expected 54 chapter headings, found ${chapters.length}`, {
+        found: chapters.length,
+      })
+    }
+    assertConsecutive('theologia-germanica', 'chapter headings', chapters.map((entry) => entry.chapter))
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(lines.length)
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail('theologia-germanica', `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+
+    for (let c = 0; c < chapters.length; c++) {
+      const chapter = chapters[c]
+      const boundary = c + 1 < chapters.length ? chapters[c + 1].line : end
+      const label = headingBlock(lines, chapter.line)
+      const titleStart = nextContentLine(lines, label.after)
+      const titleBlock = headingBlock(lines, titleStart)
+      if (titleBlock.heading.length === 0 || titleBlock.heading.length > 600) {
+        fail('theologia-germanica', `chapter ${chapter.chapter} has no printed title paragraph`, {
+          found: titleBlock.heading.slice(0, 80),
+        })
+      }
+      const heading = `${label.heading} ${titleBlock.heading}`
+      const body = cleanRange(text, lines, titleBlock.after, boundary)
+      if (body.length === 0) {
+        fail('theologia-germanica', `chapter ${chapter.chapter} has no body text`, { heading })
+      }
+      const span = contentSpan(lines, chapter.line, boundary)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber: chapter.chapter,
+        sectionNumber: 0,
+        structure: `book:1 chapter:${chapter.chapter}`,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(chapter.line, boundary, `chapter ${chapter.chapter}`)
+    }
+
+    for (let i = start + 1; i < end; i++) {
+      if (covered[i] || lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail('theologia-germanica', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -7071,6 +7159,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'athanasius-life-of-antony': athanasiusLifeOfAntony,
   'npnf204-incarnation': npnf204Incarnation,
   'anf04-first-principles': anf04FirstPrinciples,
+  'theologia-germanica': theologiaGermanica,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

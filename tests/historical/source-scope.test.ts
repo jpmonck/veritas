@@ -335,6 +335,9 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
     { workTitle: 'Table Talk', title: 'Table Talk', creators: 'Luther, Martin (1483-1546); WILLIAM HAZLITT, Esq.' },
     { workTitle: 'Commentary on Galatians', title: "A Commentary on St. Paul's Epistle to the Galatians", creators: 'Luther, Martin (1483-1546)' },
     { workTitle: 'On the Incarnation', title: 'On the Incarnation of the Word', creators: 'Athanasius, St. Archbishop of Alexandria (c.296-c.373)' },
+    // Sectioned volumes (2026-11-24): the slice heading, not the volume title.
+    { workTitle: 'On First Principles', title: 'On First Principles', creators: 'Origen' },
+    { workTitle: 'Theologia Germanica', title: 'Theologia Germanica', creators: 'anonymous' },
     // Sectioned volumes (2026-11-22): the slice heading, not the volume title.
     { workTitle: 'On the Trinity', title: 'On the Trinity', creators: 'Aurelius Augustinus (Augustine of Hippo)' },
     { workTitle: 'Homilies on John', title: 'Homilies on the Gospel of St. John', creators: 'St. John Chrysostom, Archbishop of Constantinople' },

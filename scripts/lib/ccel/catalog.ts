@@ -1043,6 +1043,32 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  // -------------------------------------------------- Theologia Germanica
+  {
+    author: 'Anonymous',
+    authorDates: '14th century',
+    century: 14,
+    era: 'medieval',
+    title: 'Theologia Germanica',
+    abbreviation: 'Theol. Germ.',
+    minExpectedChars: 150_000,
+    sources: [
+      // Susanna Winkworth's translation, from the 1893 Golden Treasury
+      // printing (first published 1874; reprinted 1901 and 1907). Fetched
+      // 2026-11-24: the text prints `CHAPTER I`-`CHAPTER LIV` consecutively,
+      // each with its own title paragraph, 0 gaps and 0 duplicates, and ends
+      // at the volume's `Indexes` apparatus. The translator's name is printed
+      // on the title page; Kingsley's preface and Bunsen's letter are
+      // editorial front matter and are not part of the work.
+      ccelSectionedText(
+        'anonymous/theologia',
+        'https://ccel.org/ccel/a/anonymous/theologia/cache/theologia.txt',
+        'theologia-germanica',
+        'Susanna Winkworth',
+      ),
+    ],
+  },
+
   // ------------------------------------------------------ Julian of Norwich
   {
     author: 'Julian of Norwich',

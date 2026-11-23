@@ -4805,3 +4805,67 @@ describe('section extractor: Athanasius, On the Incarnation (NPNF2-04, 2026-11-2
   })
 })
 
+
+/**
+ * Theologia Germanica fixture (CCEL, Winkworth 1893).
+ *
+ * One book: `CHAPTER I`-`CHAPTER LIV`, each with its own printed title
+ * paragraph, then the volume's `Indexes` apparatus. The editorial front matter
+ * precedes the first chapter and is outside the slice.
+ */
+function theologiaGermanicaVolume(): string {
+  const out: string[] = ['Theologia Germanica', '', '__________________________________________________________________', '']
+  for (let chapter = 1; chapter <= 54; chapter += 1) {
+    out.push(
+      `CHAPTER ${ROMAN_1_TO_88[chapter - 1]}`,
+      '',
+      `Title of chapter ${chapter}.`,
+      '',
+      `Body of chapter ${chapter}.`,
+      '',
+      '__________________________________________________________________',
+      '',
+    )
+  }
+  out.push('Indexes', '', 'Index of Scripture References', '')
+  return out.join('\n')
+}
+
+describe('section extractor: Theologia Germanica (CCEL, 2026-11-24)', () => {
+  it('splits the work into its 54 printed chapters under one book', () => {
+    const extraction = extractSections('theologia-germanica', theologiaGermanicaVolume())
+    expect(extraction.sliceTitle).toBe('Theologia Germanica')
+    expect(extraction.authorEvidence).toBe('anonymous')
+    expect(extraction.sections).toHaveLength(54)
+    expect(extraction.sections.map((section) => section.bookNumber)).toEqual(Array(54).fill(1))
+    expect(extraction.sections.map((section) => section.chapterNumber)).toEqual(
+      Array.from({ length: 54 }, (_, index) => index + 1),
+    )
+    expect(extraction.sections[0].heading).toBe('CHAPTER I Title of chapter 1.')
+    expect(extraction.sections[53].heading).toBe('CHAPTER LIV Title of chapter 54.')
+    expect(extraction.sections[53].text).toContain('Body of chapter 54.')
+    expect(extraction.sections[53].text).not.toContain('Index of Scripture References')
+  })
+
+  it('loses no printed text: every non-empty line of the slice is in a row', () => {
+    const extraction = extractSections('theologia-germanica', theologiaGermanicaVolume())
+    const all = theologiaGermanicaVolume().split('\n')
+    const stored = extraction.sections.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+    const nws = (value: string) => [...value].filter((char) => !/\s/.test(char)).length
+    const kept = all
+      .slice(all.indexOf('CHAPTER I'), all.indexOf('Indexes'))
+      .filter((line) => !/^\s*_{4,}\s*$/.test(line))
+    expect(nws(stored)).toBe(nws(kept.join('\n')))
+  })
+
+  it('fails closed on a missing chapter, a missing title or a missing boundary', () => {
+    const volume = theologiaGermanicaVolume()
+    expect(() => extractSections('theologia-germanica', volume.replace('CHAPTER XX\n', ''))).toThrow(/found 53/)
+    expect(() => extractSections('theologia-germanica', volume.replace('Title of chapter 2.\n', ''))).toThrow(
+      /has no body text/,
+    )
+    expect(() => extractSections('theologia-germanica', volume.replace('Indexes', 'Appendix'))).toThrow(
+      /boundary was not found/,
+    )
+  })
+})

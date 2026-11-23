@@ -330,3 +330,105 @@ verified-source list in `tests/historical/source-identity.test.ts`.
   Song-of-Songs edition returns only a French manuscript fragment. Deferred
   pending a cleaner transcription; the printed sermon numbers themselves are
   1–86 with no gap (measured by normalising the two damaged headings).
+
+## F. Phase B re-measurements (2026-11-24)
+
+Each deferral was retried at the source, not inferred from the earlier note.
+
+- **Richard Hooker, *Of the Laws of Ecclesiastical Polity*.** Project
+  Canterbury does host the complete 1876 Keble text under
+  `anglicanhistory.org/hooker/1/`–`/8/`, but each unit is an image-only PDF
+  (Book I is nine files of ~6 pages; `1/197-207.pdf` yields **0 text characters**
+  through `pypdf`). Internet Archive's Keble/Walton scans
+  (`worksthatlearne01hookgoog` and `worksthatlearne00hookgoog`, 1874;
+  `worksofthatlear01hookuoft`, 1820; `worksmrrichardh02waltgoog`, 1821) OCR the
+  body as double-spaced running text and **capture no `CHAP.` rubric at all** —
+  `grep -cE '^ *CHAP'` returns 0 in both 1874 volumes. Book headings survive
+  (`BOOK I.`–`BOOK VIII.`), chapter ordinals do not. No public-domain source
+  found pairs all eight books with machine-readable printed chapter numbers.
+- **Bernard of Clairvaux, *Sermons on the Song of Songs*.** Eales 1889 exists as
+  archive.org `LifeAndWorksOfSaintBernardV4_djvu.txt` (2,097,939 bytes) and
+  `LifeWorksOfSBernardClairvauxV4_djvu.txt` (2,087,239 bytes). Both are Google
+  scans. Normalising the roman numerals finds **84 of 86** headings; the two
+  misses are the heading itself mis-OCR'd (`SERMON  XXI V.i` for XXIV,
+  `SERMON  XXVI.1` for XXVI), and the body is double-spaced with running page
+  headers inside the prose. An archive.org search for another English edition
+  returns only a French manuscript fragment
+  (`fragment_201605`). Deferred on transcription quality, not on the printed
+  sermon numbers, which run 1–86 continuously.
+- **John Chrysostom, *Homilies on Matthew*.** CCEL's plain text prints
+  `Homily I.`–`Homily XC.` but only **86 structural divisions**; CCEL's own XML
+  (`npnf110.xml`) confirms `<div2 type="Homily" n="I">`–`n="LXXXVI"` with the
+  in-body printed labels drifting upward to `Homily XC.` (for example the div
+  numbered LIII opens `Homily LV.`). Four printed homily boundaries (XX, LIII,
+  LIV, LVIII/LXXIX among the damaged runs) are therefore absent from the
+  transcription, and no contiguous 90-homily run exists. The 1888 archive.org
+  scan `saintchrysostomh0000john_djvu.txt` has a full 90-homily table of
+  contents but OCRs the body headings (`Homity LIII.`, `HomMILy LXXIX.`).
+  Deferred: an import would have to invent four boundaries or misnumber the
+  rest.
+- **Gregory the Great, *Moralia in Job*.** The complete 1844–1850 Oxford
+  translation (Library of the Fathers) **was located** in four archive.org
+  volumes: `18ALibraryOfFathersOfTheHolyCatholicV18` (Books I–X),
+  `21ALibraryOfFathersOfTheHolyCatholicV21` (XI–XXII),
+  `moralsonbookofjo00greg` (XXIII–XXIX) and
+  `31ALibraryOfFathersOfTheHolyCatholicV31` (XXX–XXXV). All four print the book
+  headings (`BOOK I.`–`BOOK XXXV.`), but all four are Google double-spaced OCR
+  with page numbers, `Digitized by Google`, running heads and marginal scripture
+  citations inside the prose (`Job 30,`, `2 Pet. 2,`); the volume for Books
+  XXIII–XXIX additionally OCRs `Joh` for Job and `slated` for stated. Books are
+  recoverable; a clean body is not. No non-OCR transcription located (CCEL's
+  `/ccel/gregory/moralia` is 404, Gutenberg is unreachable/503). Deferred on
+  text quality.
+- **Luther, *The Bondage of the Will*; *The Large Catechism*.** Re-checked:
+  CCEL's Cole *bondage* prints descriptive subheadings with no consecutive
+  numbered chapters, and *largecat* prints five unnumbered part headings with
+  the commandments inline and unnumbered. Nothing changed; still deferred.
+
+## G. Phase C re-measurement: Augustine, *Soliloquies*
+
+The work remains two book-level rows because **no public-domain edition checked
+prints chapter divisions**. NPNF1-07's XML (`npnf107.xml`) has
+`<div1 title="Two Books of Soliloquies.">` with only `Title Page`, `Preface`,
+`Book I` and `Book II` beneath it, and the slice contains **0** occurrences of
+the word `Chapter`. Rose Elizabeth Cleveland's 1910 translation
+(`soliloquiesstau00clevgoog`) also prints only `BOOK I`/`BOOK II` (OCR
+`BOOK  n`), numbering paragraphs `1.`, `2.` inside each book, not chapters. No
+chapter headings exist to import, so the two rows stay. Athanasius' *Four
+Discourses* was already deepened to 31 rows (30 chapters across Discourses
+I–III plus Discourse IV's chapter-0 row) in the preceding pass.
+
+## H. Phase D: Theologia Germanica (Winkworth, 1893)
+
+A new work, `Theologia Germanica`, from CCEL's `anonymous/theologia` plain-text
+download. The title page prints **"Translated from the German by Susanna
+Winkworth"**, the edition is the 1893 Golden Treasury printing (first published
+1874; reprinted 1901 and 1907), and the text is marked public domain by CCEL.
+
+| Measure | Value |
+| --- | ---: |
+| Printed chapters | 54 (`CHAPTER I`–`CHAPTER LIV`) |
+| Gaps / duplicates | 0 / 0 |
+| Rows imported | 54 |
+| Distinct coordinates | 54 (book 1, chapters 1–54) |
+| Stored non-space characters | 137,165 |
+| Source region non-space characters (half-title → `Indexes`) | 142,727 |
+| Rule-line characters stripped | 5,544 |
+| Half-title line not stored | 18 |
+| Reconciliation | 142,727 − 5,544 − 18 = **137,165** exactly |
+
+The slice begins at the half-title `Theologia Germanica` immediately before
+Chapter I (the same words occur on the title page, so the extractor takes the
+last occurrence before the chapter run) and ends at the volume's `Indexes`
+apparatus. Kingsley's preface and Bunsen's letter are editorial front matter and
+are not part of the work. Each row's heading is the printed `CHAPTER N` plus the
+chapter's own title paragraph; no heading is invented.
+
+Import path: `npx tsx scripts/import-ccel-texts.ts --batch --only-work
+"Theologia Germanica" --force --prune-stale`; it reported "pruned 0 stale/legacy
+row(s); upserted 54 row(s)". Extractor `theologia-germanica`
+(`scripts/lib/ccel/sections.ts`) fails closed on a missing/duplicate chapter, a
+missing printed title paragraph, an empty body, a missing `Indexes` boundary or
+an unclaimed printed line. Tests are in `tests/historical/sections.test.ts`; the
+download is in the verified list in `tests/historical/source-identity.test.ts`
+and the scope fixture in `tests/historical/source-scope.test.ts`.

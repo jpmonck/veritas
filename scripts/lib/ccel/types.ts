@@ -94,6 +94,7 @@ export type SectionExtractorId =
   | 'athanasius-life-of-antony'
   | 'npnf204-incarnation'
   | 'anf04-first-principles'
+  | 'theologia-germanica'
 
 export interface SourceCandidate {
   kind: SourceKind
