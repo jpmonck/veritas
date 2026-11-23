@@ -1,0 +1,63 @@
+{
+  "generated_at": "2026-11-23T16:43:54.807Z",
+  "mode": "write",
+  "verifier": "aiv-22",
+  "allow_degradations": false,
+  "reported_rows": null,
+  "candidates": 1,
+  "before": {
+    "status": {
+      "contradicted": 1
+    },
+    "grade": {
+      "contradicted": 1
+    }
+  },
+  "after": {
+    "verified": 1
+  },
+  "transitions": {
+    "contradicted -> verified": 1
+  },
+  "changed": [
+    {
+      "id": "097aac85-db6b-4313-a8be-9622558f4ecd",
+      "reference": "Acts 21:6",
+      "before": "contradicted",
+      "after": "verified"
+    }
+  ],
+  "degradations": [],
+  "new_contradictions": [],
+  "failures": [],
+  "write": {
+    "action": "written",
+    "written": 1,
+    "ids": [
+      "097aac85-db6b-4313-a8be-9622558f4ecd"
+    ],
+    "written_at": {
+      "097aac85-db6b-4313-a8be-9622558f4ecd": "2026-11-23T16:43:34.860Z"
+    }
+  },
+  "metadata_moved": [],
+  "prose_moved": [],
+  "needs_regeneration_cleared": [],
+  "digests": {
+    "rows_before": 31289,
+    "rows_after": 31289,
+    "prose_before": "6211a10f53f93de3cc6fd231202b26d998a8e5b0ee33ace2b7416e80b4766888",
+    "prose_after": "6211a10f53f93de3cc6fd231202b26d998a8e5b0ee33ace2b7416e80b4766888",
+    "prose_equal": true,
+    "metadata_before": "11bcf9ca0cf03ba0465052cdcda539e010057bcbb8645fba09b5e51c725af236",
+    "metadata_after": "6ed9412c7819b6c4eb873892d0e34de97942b0eeab75dcc8e359dd4c81775538",
+    "metadata_equal": false,
+    "prose_moved": [],
+    "metadata_moved": [
+      "097aac85-db6b-4313-a8be-9622558f4ecd"
+    ],
+    "created": [],
+    "deleted": []
+  },
+  "model_requests_attempted": 0
+}

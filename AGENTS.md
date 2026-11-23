@@ -84,9 +84,9 @@ same four statements. See `docs/audits/2026-11-23-privilege-hardening.md`.
 
 | Grade | Rows |
 | --- | ---: |
-| `verified` | 13,534 |
+| `verified` | 13,535 |
 | `partially_verified` | 17,321 |
-| `contradicted` | 318 |
+| `contradicted` | 317 |
 | `unverified` | 64 |
 | no report | 52 |
 | **total** | **31,289** |
@@ -95,7 +95,7 @@ Coverage is **31,237 / 31,289 = 99.83%**. The 52 no-report rows are 25
 references with no oracle rows (mostly verses beyond the chapter's verse count)
 and 27 non-scripture `box:`/`text:` rows. The live verifier is **`aiv-22`**
 (`lib/verification/index.ts`): 31,032 stored reports were written by `aiv-19`,
-94 by `aiv-21`, 98 by `aiv-22`, 13 by older versions (`aiv-12`/`aiv-20`), and
+94 by `aiv-21`, 99 by `aiv-22`, 13 by older versions (`aiv-12`/`aiv-20`), and
 52 have no report. `aiv-21` widened transliteration acceptance and did not
 move the grade distribution; `aiv-22` splits an ellipsis in a word-study
 headword into its named words (`מִן...עַד` is a range, not one surface) and was
@@ -140,6 +140,25 @@ Mark 6:22 `syananakeimenois`→`synanakeimenois`; those ids are in
 `docs/audits/2026-11-22-transliteration-class.md` and the new nine are in
 `docs/audits/2026-11-22-contradiction-floor.md`.
 
+**The 2026-11-23 link audit moved one row and no prose.** Acts 21:6's first
+token `ἀπησπασάμεθα` was re-pointed from G782 `ἀσπάζομαι` (to greet) to G645
+`ἀποσπάω` (to draw away) — the lemma the printed form and the verse's sense
+require — and the cached row was regraded through `scripts/aiv-12-regrade.ts`
+(`contradicted` → `verified`, 12 of 12 claims matched). The regrade wrote
+`metadata.verification` only: `prose_moved: []`, `metadata_moved` exactly that
+row, and the prose digest is unchanged at `6211a10f…`. The audit checked all
+142,096 Greek occurrences against TAGNT's dictionary form and found 2,860
+grammar-number/dictionary-form divergences: 2,235 are pronoun forms under
+TAGNT's family-head case numbers (`G3165`/`G1473`/`G4771`), 255 are compounds or
+crases under one of their own components, and 370 are inflectional or
+principal-part numbers (`εἶναι` `G1511`, `ἐρέω` `G2046`, …). Only Acts 21:6
+names a different lexeme; the 12 compound rows whose exact entry exists
+(`G4315`, `G638`, `G1222`, `G3380`, `G1512`, `G5249`) are recorded, not
+re-keyed. The Hebrew homograph filings (`H5493`/`H5637`, `H5381`/`H7686`) are
+clean. Counts, classes and every rejected candidate are in
+`docs/audits/2026-11-23-corpus-links-and-i18n.md` and the two artifact JSONs it
+names.
+
 **`aiv-21` transliteration fold.** `compareTransliterations` folds documented
 scheme spellings only: Greek digraphs (`ph`/`th`/`ch`/`kh`/`rh`, `ng`/`gg`/`gk`,
 `y`/`ou` for upsilon) and Hebrew/Aramaic spirantisation (`b`/`v`/`w`, `p`/`f`,
@@ -148,22 +167,27 @@ operation is allowed per pair (one dagesh-forte doubling *or* one silent final
 he), so `chanah`/`chanan` stays a `mismatch`. It never stems or uses edit
 distance; a substituted vowel is `scheme-variant`, not `match`.
 
-**Known remaining defects, recorded not fixed.** The 318 `contradicted` rows
-carry live (non-historical) sound annotations: 123 `lexical-lemma`, 154
-`quote-occurrence`, 40 `lexical-form` (a row can hold more than one class; 313
-rows carry at least one, and 5 carry none because an earlier verifier had
-already stripped the offending text; section G.7 of the audit measures why
-cleaning the residue cannot lift them — the regrade carries the prior
-annotation forward by design). Two further rows carry weak
-`lexical-transliteration` notes (3 annotations). The 318 is the measured floor,
-not a target: 317 are legitimate readings the verifier should not credit, and
-Acts 21:6 is also a correct reading that the corpus mis-files. Its printed
-`ἀπησπασάμεθα` is linked to G782 `ἀσπάζομαι` (to greet) rather than
-`ἀποσπάω` (to tear away), so the prose's correct `ἀποσπάω` cannot match any
-entry; changing the prose to the filing would misstate the verse. The row's
-other wrong form, `ἐνέβημεν`, was corrected to the printed `ἀνέβημεν` (G305
-`ἀναβαίνω`) on 2026-11-23, but the row stays red on the filing. The 2026-11-23
-phase-G pass repaired ten of the eleven genuine model errors (1 Kings 2:22,
+**Known remaining defects, recorded not fixed.** The 317 `contradicted` rows
+all carry live (non-historical) sound annotations: 155 `quote-occurrence` rows
+(161 annotations), 122 `lexical-lemma` rows (129) and 44 `lexical-form` rows
+(48). A row can hold more than one class; every one of the 317 would still be
+red if its residual text were cleaned, because the regrade carries the prior
+annotation forward by design (section G.7 of the 14h audit measures this). Two
+rows also carry weak `lexical-transliteration` notes (3 annotations). The 317
+is the measured floor, not a target: each is a legitimate reading the verifier
+should not credit. Acts 21:6 was the 318th and closed on 2026-11-23: its
+printed `ἀπησπασάμεθα` was linked to G782 `ἀσπάζομαι` (to greet) rather than
+G645 `ἀποσπάω` (to draw away); the occurrence was re-pointed to G645 (the
+lemma TAGNT itself prints for the line) and the row regraded to `verified` with
+no prose change. The row's other wrong form, `ἐνέβημεν`, had already been
+corrected to the printed `ἀνέβημεν` (G305 `ἀναβαίνω`). The audit that closed it
+also measured the 176 tokens whose TAGNT alternate number names a *derived*
+lemma (ἐμός under ἐγώ, σεαυτοῦ under σύ, δούλη under δοῦλος, σωτήριον under
+σωτηρία, the -αΰ- spellings under πρᾷος/πρᾳότης): those stay filed under the
+family head as imported, because the head is the entry the reader glosses and
+the prose cites, and changing them is a corpus-wide migration rather than a
+correction of a misreading. G782/G645 is the one cross-family misfiling. The
+2026-11-23 phase-G pass repaired ten of the eleven genuine model errors (1 Kings 2:22,
 2 Chronicles 20:10, 2 John 1:12, Acts 20:5, Acts 8:14, Deuteronomy 9:12,
 Jeremiah 18:12, Psalms 73:12, Psalms 103:18, Romans 13:12): six are now
 `verified`, four `partially_verified`; the before/after forms and oracle rows
@@ -190,25 +214,33 @@ stripped the offending text.
   40 Latin. Browse path: `/lexicon` → language hub → 500-number window
   (`/lexicon/hebrew/501` links H501–H1000) → entry. The 10,520 entries with
   zero inbound links before 2026-11-21 now all have a window parent; 0 orphans.
-- `https://www.veritasapp.au/sitemap.xml` serves **28,034** `<loc>` entries,
-  all unique (measured 2026-11-24 against production, after the breadth pass
-  added Origen's *Against Celsus*, Calvin's *Psalms*, Athanasius' *Four
-  Discourses*, Edwards' *Religious Affections* and *Freedom of the Will*,
-  Owen's *Death of Death*, Cyprian's *Epistles* and *Treatises*, Tertullian's
-  *Apology*, Augustine's *Soliloquies*, Rolle's *Fire of Love* and *Mending of
-  Life*, Julian's *Revelations*, *The Cloud of Unknowing*, Bede's
-  *Ecclesiastical History*, Pascal's *Pensées*, Taylor's *Holy Living*, Law's
-  *Serious Call*, Wesley's *Sermons* and Athanasius' *Life of Antony*):
+- `https://www.veritasapp.au/sitemap.xml` serves **28,167** `<loc>` entries,
+  all unique (re-measured 2026-11-24 against production and against a local
+  production-shaped server, after the breadth pass added Origen's *Against
+  Celsus*, Calvin's *Psalms*, Athanasius' *Four Discourses*, Edwards'
+  *Religious Affections* and *Freedom of the Will*, Owen's *Death of Death*,
+  Cyprian's *Epistles* and *Treatises*, Tertullian's *Apology*, Augustine's
+  *Soliloquies*, Rolle's *Fire of Love* and *Mending of Life*, Julian's
+  *Revelations*, *The Cloud of Unknowing*, Bede's *Ecclesiastical History*,
+  Pascal's *Pensées*, Taylor's *Holy Living*, Law's *Serious Call*, Wesley's
+  *Sermons* and Athanasius' *Life of Antony*):
   14,407 lexicon surfaces (14,362 entry pages + 5 hubs + 40 browse windows) +
-  4,335 other listing/chapter/static surfaces + 95 author/work pages (32
-  authors + 63 works) + 9,197 historical-work book/chapter/article units
-  = 28,034. The 18,837 figure recorded on 2026-11-22 predates the historical
-  hierarchy; the count must stay equal to the base surfaces plus the live
-  `historical_texts` unit paths (`librarySectionRoutesForRows` derives them, so
-  a new structured work raises it by exactly its row count plus one work page).
-  The 2026-11-23 pass measured 26,802 from a local production-shaped server;
-  the 2026-11-24 figure is the live sitemap and a later change must re-measure
-  rather than extrapolate.
+  4,337 other listing, era, static, docs, education and blog surfaces + 97
+  author/work pages (32 authors + 65 works) + 9,326 historical-work
+  book/chapter/article units = 28,167. The 28,166 figure measured earlier on
+  2026-11-24 omitted `/scholar/historical-texts` itself: the 65 works and their
+  9,326 units were advertised while the listing that names all 65 by era was
+  not, so the pass adds that one parent index (and pins it in
+  `tests/seo/sitemap.test.ts`). The 28,034 figure recorded before that counted
+  63 works and 9,197 units; the library now holds 65 works
+  (9,488 rows under 32 authors, plus the four era shelves), of which 9,326 rows
+  become chapter or article URLs and the rest are work-level only. The 18,837
+  figure recorded on 2026-11-22 predates the historical hierarchy; the count
+  must stay equal to the base surfaces plus the live `historical_texts` unit
+  paths (`librarySectionRoutesForRows` derives them, so a new structured work
+  raises it by exactly its readable row count plus one work page). The
+  2026-11-23 pass measured 26,802 from a local production-shaped server; a
+  later change must re-measure rather than extrapolate.
 
 ### Lexicon census (2026-11-14)
 

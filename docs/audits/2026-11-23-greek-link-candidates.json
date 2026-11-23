@@ -1,0 +1,3741 @@
+{
+ "generatedFor": "docs/audits/2026-11-23-corpus-links-and-i18n.md",
+ "method": "greek_occurrences cross-matched to STEPBible TAGNT; candidate = the TAGNT dictionary form differs from the lemma of the filed greek_words row and the line carries an alternate Strong’s number",
+ "occurrencesAudited": 142096,
+ "tagntTokensMatched": 119509,
+ "candidates": 177,
+ "kept": 176,
+ "repointed": 1,
+ "pairs": {
+  "G4771->G4572": 37,
+  "G4235->G4239": 3,
+  "G4771->G4674": 23,
+  "G1473->G1683": 27,
+  "G1473->G1699": 61,
+  "G1401->G1399": 3,
+  "G4991->G4992": 4,
+  "G4771->G5212": 8,
+  "G1473->G2251": 5,
+  "G782->G645": 1,
+  "G4236->G4240": 5
+ },
+ "rows": [
+  {
+   "reference": "Matthew 4:6",
+   "position": 10,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Matthew 5:5",
+   "position": 3,
+   "form": "πραεῖς,",
+   "morphology": "A-NPM",
+   "filed": {
+    "strongs": "G4235",
+    "lemma": "πρᾷος"
+   },
+   "tagnt": {
+    "mainNumber": "G4235",
+    "dictionaryForm": "πραΰς",
+    "alternateNumber": "G4239"
+   },
+   "exactLemma": {
+    "strongs": "G4239",
+    "lemma": "πραΰς"
+   },
+   "decision": "kept",
+   "reason": "the same adjective under two Strong’s spellings (πρᾷος / πραΰς); TAGNT’s main number is the -ᾳ- head"
+  },
+  {
+   "reference": "Matthew 7:3",
+   "position": 17,
+   "form": "σῷ",
+   "morphology": "S-2SDSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Matthew 7:22",
+   "position": 12,
+   "form": "σῷ",
+   "morphology": "S-2SDSN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Matthew 7:22",
+   "position": 17,
+   "form": "σῷ",
+   "morphology": "S-2SDSN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Matthew 7:22",
+   "position": 23,
+   "form": "σῷ",
+   "morphology": "S-2SDSN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Matthew 8:4",
+   "position": 11,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Matthew 8:9",
+   "position": 11,
+   "form": "ἐμαυτὸν",
+   "morphology": "F-1ASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "Matthew 11:29",
+   "position": 12,
+   "form": "πραΰς",
+   "morphology": "A-NSM",
+   "filed": {
+    "strongs": "G4235",
+    "lemma": "πρᾷος"
+   },
+   "tagnt": {
+    "mainNumber": "G4235",
+    "dictionaryForm": "πραΰς",
+    "alternateNumber": "G4239"
+   },
+   "exactLemma": {
+    "strongs": "G4239",
+    "lemma": "πραΰς"
+   },
+   "decision": "kept",
+   "reason": "the same adjective under two Strong’s spellings (πρᾷος / πραΰς); TAGNT’s main number is the -ᾳ- head"
+  },
+  {
+   "reference": "Matthew 13:27",
+   "position": 16,
+   "form": "σῷ",
+   "morphology": "S-2SDSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Matthew 18:20",
+   "position": 10,
+   "form": "ἐμὸν",
+   "morphology": "S-1SASN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Matthew 19:19",
+   "position": 14,
+   "form": "σεαυτόν.¶",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Matthew 20:14",
+   "position": 3,
+   "form": "σὸν",
+   "morphology": "S-2SASN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Matthew 20:15",
+   "position": 10,
+   "form": "ἐμοῖς;",
+   "morphology": "S-1SDPN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Matthew 20:23",
+   "position": 28,
+   "form": "ἐμὸν",
+   "morphology": "S-1SNSN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Matthew 21:5",
+   "position": 11,
+   "form": "πραῢς",
+   "morphology": "A-NSM",
+   "filed": {
+    "strongs": "G4235",
+    "lemma": "πρᾷος"
+   },
+   "tagnt": {
+    "mainNumber": "G4235",
+    "dictionaryForm": "πραΰς",
+    "alternateNumber": "G4239"
+   },
+   "exactLemma": {
+    "strongs": "G4239",
+    "lemma": "πραΰς"
+   },
+   "decision": "kept",
+   "reason": "the same adjective under two Strong’s spellings (πρᾷος / πραΰς); TAGNT’s main number is the -ᾳ- head"
+  },
+  {
+   "reference": "Matthew 22:39",
+   "position": 10,
+   "form": "σεαυτόν.",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Matthew 24:3",
+   "position": 26,
+   "form": "σῆς",
+   "morphology": "S-2SGSF",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Matthew 25:25",
+   "position": 14,
+   "form": "σόν.",
+   "morphology": "S-2SASN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Matthew 25:27",
+   "position": 16,
+   "form": "ἐμὸν",
+   "morphology": "S-1SASN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Matthew 27:40",
+   "position": 13,
+   "form": "σεαυτόν·",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Mark 1:44",
+   "position": 10,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Mark 2:18",
+   "position": 29,
+   "form": "σοὶ",
+   "morphology": "S-2SNPM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Mark 5:19",
+   "position": 18,
+   "form": "σοὺς",
+   "morphology": "S-2SAPM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Mark 8:38",
+   "position": 8,
+   "form": "ἐμοὺς",
+   "morphology": "S-1SAPM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Mark 10:40",
+   "position": 13,
+   "form": "ἐμὸν",
+   "morphology": "S-1SNSN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Mark 12:31",
+   "position": 10,
+   "form": "σεαυτόν.",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Mark 15:30",
+   "position": 2,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Luke 1:38",
+   "position": 6,
+   "form": "δούλη",
+   "morphology": "N-NSF",
+   "filed": {
+    "strongs": "G1401",
+    "lemma": "δοῦλος"
+   },
+   "tagnt": {
+    "mainNumber": "G1401",
+    "dictionaryForm": "δούλη",
+    "alternateNumber": "G1399"
+   },
+   "exactLemma": {
+    "strongs": "G1399",
+    "lemma": "δούλη"
+   },
+   "decision": "kept",
+   "reason": "feminine δούλη of the δοῦλος entry, under the family head"
+  },
+  {
+   "reference": "Luke 1:48",
+   "position": 7,
+   "form": "δούλης",
+   "morphology": "N-GSF",
+   "filed": {
+    "strongs": "G1401",
+    "lemma": "δοῦλος"
+   },
+   "tagnt": {
+    "mainNumber": "G1401",
+    "dictionaryForm": "δούλη",
+    "alternateNumber": "G1399"
+   },
+   "exactLemma": {
+    "strongs": "G1399",
+    "lemma": "δούλη"
+   },
+   "decision": "kept",
+   "reason": "feminine δούλη of the δοῦλος entry, under the family head"
+  },
+  {
+   "reference": "Luke 3:6",
+   "position": 6,
+   "form": "σωτήριον",
+   "morphology": "N-ASN",
+   "filed": {
+    "strongs": "G4991",
+    "lemma": "σωτηρία"
+   },
+   "tagnt": {
+    "mainNumber": "G4991",
+    "dictionaryForm": "σωτήριον",
+    "alternateNumber": "G4992"
+   },
+   "exactLemma": {
+    "strongs": "G4992",
+    "lemma": "σωτήριον"
+   },
+   "decision": "kept",
+   "reason": "neuter concrete noun σωτήριον of the σωτηρία root, under the family head"
+  },
+  {
+   "reference": "Luke 4:9",
+   "position": 25,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Luke 4:23",
+   "position": 13,
+   "form": "σεαυτόν·",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Luke 5:14",
+   "position": 10,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Luke 5:33",
+   "position": 23,
+   "form": "σοὶ",
+   "morphology": "S-2SNPM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Luke 6:20",
+   "position": 16,
+   "form": "ὑμετέρα",
+   "morphology": "A-NSF",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "ὑμέτερος",
+    "alternateNumber": "G5212"
+   },
+   "exactLemma": {
+    "strongs": "G5212",
+    "lemma": "ὑμέτερος"
+   },
+   "decision": "kept",
+   "reason": "second-person plural possessive under the σύ family head"
+  },
+  {
+   "reference": "Luke 6:30",
+   "position": 12,
+   "form": "σὰ",
+   "morphology": "S-2SAPN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Luke 7:7",
+   "position": 3,
+   "form": "ἐμαυτὸν",
+   "morphology": "F-1ASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "Luke 7:8",
+   "position": 11,
+   "form": "ἐμαυτὸν",
+   "morphology": "F-1ASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "Luke 9:26",
+   "position": 8,
+   "form": "ἐμοὺς",
+   "morphology": "S-1SAPM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Luke 10:27",
+   "position": 38,
+   "form": "σεαυτόν.¶",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Luke 15:31",
+   "position": 14,
+   "form": "ἐμὰ",
+   "morphology": "S-1SNPN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Luke 15:31",
+   "position": 15,
+   "form": "σά",
+   "morphology": "S-2SNPN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Luke 16:12",
+   "position": 10,
+   "form": "ὑμέτερον",
+   "morphology": "A-ASN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "ὑμέτερος",
+    "alternateNumber": "G5212"
+   },
+   "exactLemma": {
+    "strongs": "G5212",
+    "lemma": "ὑμέτερος"
+   },
+   "decision": "kept",
+   "reason": "second-person plural possessive under the σύ family head"
+  },
+  {
+   "reference": "Luke 22:19",
+   "position": 23,
+   "form": "ἐμὴν",
+   "morphology": "S-1SASF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Luke 22:42",
+   "position": 18,
+   "form": "σὸν",
+   "morphology": "S-2SNSN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Luke 23:37",
+   "position": 11,
+   "form": "σεαυτόν.",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Luke 23:39",
+   "position": 15,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "John 1:22",
+   "position": 15,
+   "form": "σεαυτοῦ;",
+   "morphology": "F-2GSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "John 3:29",
+   "position": 29,
+   "form": "ἐμὴ",
+   "morphology": "S-1SNSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 4:34",
+   "position": 5,
+   "form": "ἐμὸν",
+   "morphology": "S-1SNSN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 4:42",
+   "position": 9,
+   "form": "σὴν",
+   "morphology": "S-2SASF",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "John 5:30",
+   "position": 6,
+   "form": "ἐμαυτοῦ",
+   "morphology": "F-1GSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 5:30",
+   "position": 15,
+   "form": "ἐμὴ",
+   "morphology": "S-1SNSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 5:30",
+   "position": 24,
+   "form": "ἐμὸν",
+   "morphology": "S-1SASN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 5:31",
+   "position": 5,
+   "form": "ἐμαυτοῦ,",
+   "morphology": "F-1GSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 5:47",
+   "position": 10,
+   "form": "ἐμοῖς",
+   "morphology": "S-1SDPN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 6:38",
+   "position": 12,
+   "form": "ἐμὸν",
+   "morphology": "S-1SASN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 7:4",
+   "position": 17,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "John 7:6",
+   "position": 9,
+   "form": "ἐμὸς",
+   "morphology": "S-1SNSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 7:6",
+   "position": 16,
+   "form": "ὑμέτερος",
+   "morphology": "A-NSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "ὑμέτερος",
+    "alternateNumber": "G5212"
+   },
+   "exactLemma": {
+    "strongs": "G5212",
+    "lemma": "ὑμέτερος"
+   },
+   "decision": "kept",
+   "reason": "second-person plural possessive under the σύ family head"
+  },
+  {
+   "reference": "John 7:8",
+   "position": 16,
+   "form": "ἐμὸς",
+   "morphology": "S-1SNSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 7:16",
+   "position": 9,
+   "form": "ἐμὴ",
+   "morphology": "S-1SNSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 7:16",
+   "position": 13,
+   "form": "ἐμὴ",
+   "morphology": "S-1SNSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 7:17",
+   "position": 20,
+   "form": "ἐμαυτοῦ",
+   "morphology": "F-1GSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 7:28",
+   "position": 19,
+   "form": "ἐμαυτοῦ",
+   "morphology": "F-1GSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 8:13",
+   "position": 8,
+   "form": "σεαυτοῦ",
+   "morphology": "F-2GSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "John 8:14",
+   "position": 10,
+   "form": "ἐμαυτοῦ,",
+   "morphology": "F-1GSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 8:16",
+   "position": 9,
+   "form": "ἐμὴ",
+   "morphology": "S-1SNSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 8:17",
+   "position": 7,
+   "form": "ὑμετέρῳ",
+   "morphology": "A-DSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "ὑμέτερος",
+    "alternateNumber": "G5212"
+   },
+   "exactLemma": {
+    "strongs": "G5212",
+    "lemma": "ὑμέτερος"
+   },
+   "decision": "kept",
+   "reason": "second-person plural possessive under the σύ family head"
+  },
+  {
+   "reference": "John 8:18",
+   "position": 6,
+   "form": "ἐμαυτοῦ,",
+   "morphology": "F-1GSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 8:28",
+   "position": 19,
+   "form": "ἐμαυτοῦ",
+   "morphology": "F-1GSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 8:31",
+   "position": 17,
+   "form": "ἐμῷ,",
+   "morphology": "S-1SDSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 8:37",
+   "position": 14,
+   "form": "ἐμὸς",
+   "morphology": "S-1SNSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 8:42",
+   "position": 26,
+   "form": "ἐμαυτοῦ",
+   "morphology": "F-1GSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 8:43",
+   "position": 6,
+   "form": "ἐμὴν",
+   "morphology": "S-1SASF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 8:43",
+   "position": 16,
+   "form": "ἐμόν.",
+   "morphology": "S-1SASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 8:51",
+   "position": 8,
+   "form": "ἐμὸν",
+   "morphology": "S-1SASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 8:53",
+   "position": 16,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "John 8:54",
+   "position": 6,
+   "form": "ἐμαυτόν,",
+   "morphology": "F-1ASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 8:56",
+   "position": 11,
+   "form": "ἐμὴν",
+   "morphology": "S-1SASF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 10:14",
+   "position": 10,
+   "form": "ἐμά,",
+   "morphology": "S-1SAPN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 10:14",
+   "position": 15,
+   "form": "ἐμά,",
+   "morphology": "S-1SNPN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 10:18",
+   "position": 11,
+   "form": "ἐμαυτοῦ.",
+   "morphology": "F-1GSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 10:26",
+   "position": 12,
+   "form": "ἐμῶν",
+   "morphology": "S-1SGPN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 10:27",
+   "position": 4,
+   "form": "ἐμὰ",
+   "morphology": "S-1SNPN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 10:33",
+   "position": 21,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "John 12:26",
+   "position": 16,
+   "form": "ἐμὸς",
+   "morphology": "S-1SNSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 12:32",
+   "position": 10,
+   "form": "ἐμαυτόν.",
+   "morphology": "F-1ASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 12:49",
+   "position": 4,
+   "form": "ἐμαυτοῦ",
+   "morphology": "F-1GSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 13:35",
+   "position": 6,
+   "form": "ἐμοὶ",
+   "morphology": "S-1SNPM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 14:3",
+   "position": 14,
+   "form": "ἐμαυτόν,",
+   "morphology": "F-1ASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 14:10",
+   "position": 21,
+   "form": "ἐμαυτοῦ",
+   "morphology": "F-1GSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 14:15",
+   "position": 7,
+   "form": "ἐμὰς",
+   "morphology": "S-1SAPF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 14:21",
+   "position": 29,
+   "form": "ἐμαυτόν.¶",
+   "morphology": "F-1ASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 14:22",
+   "position": 15,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "John 14:24",
+   "position": 17,
+   "form": "ἐμὸς",
+   "morphology": "S-1SNSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 14:27",
+   "position": 6,
+   "form": "ἐμὴν",
+   "morphology": "S-1SASF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 15:8",
+   "position": 13,
+   "form": "ἐμοὶ",
+   "morphology": "S-1SNPM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 15:9",
+   "position": 14,
+   "form": "ἐμῇ.",
+   "morphology": "S-1SDSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 15:11",
+   "position": 8,
+   "form": "ἐμὴ",
+   "morphology": "S-1SNSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 15:12",
+   "position": 6,
+   "form": "ἐμὴ",
+   "morphology": "S-1SNSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 15:20",
+   "position": 28,
+   "form": "ὑμέτερον",
+   "morphology": "A-ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "ὑμέτερος",
+    "alternateNumber": "G5212"
+   },
+   "exactLemma": {
+    "strongs": "G5212",
+    "lemma": "ὑμέτερος"
+   },
+   "decision": "kept",
+   "reason": "second-person plural possessive under the σύ family head"
+  },
+  {
+   "reference": "John 16:14",
+   "position": 7,
+   "form": "ἐμοῦ",
+   "morphology": "S-1SGSN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 16:15",
+   "position": 6,
+   "form": "ἐμά",
+   "morphology": "S-1SNPN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 17:5",
+   "position": 8,
+   "form": "σεαυτῷ",
+   "morphology": "F-2DSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "John 17:10",
+   "position": 3,
+   "form": "ἐμὰ",
+   "morphology": "S-1SNPN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 17:10",
+   "position": 5,
+   "form": "σά",
+   "morphology": "S-2SNPN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "John 17:10",
+   "position": 9,
+   "form": "σὰ",
+   "morphology": "S-2SNPN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "John 17:10",
+   "position": 10,
+   "form": "ἐμά·",
+   "morphology": "S-1SNPN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 17:13",
+   "position": 17,
+   "form": "ἐμὴν",
+   "morphology": "S-1SASF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 17:17",
+   "position": 10,
+   "form": "σὸς",
+   "morphology": "S-2SNSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "John 17:19",
+   "position": 6,
+   "form": "ἐμαυτόν,",
+   "morphology": "F-1ASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "John 17:24",
+   "position": 19,
+   "form": "ἐμὴν",
+   "morphology": "S-1SASF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 18:34",
+   "position": 6,
+   "form": "σεαυτοῦ",
+   "morphology": "F-2GSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "John 18:35",
+   "position": 11,
+   "form": "σὸν",
+   "morphology": "S-2SNSN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "John 18:36",
+   "position": 7,
+   "form": "ἐμὴ",
+   "morphology": "S-1SNSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 18:36",
+   "position": 23,
+   "form": "ἐμή,",
+   "morphology": "S-1SNSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 18:36",
+   "position": 27,
+   "form": "ἐμοὶ",
+   "morphology": "S-1SNPM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 18:36",
+   "position": 40,
+   "form": "ἐμὴ",
+   "morphology": "S-1SNSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "John 21:18",
+   "position": 9,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Acts 2:11",
+   "position": 12,
+   "form": "ἡμετέραις",
+   "morphology": "S-1PDPF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἡμέτερος",
+    "alternateNumber": "G2251"
+   },
+   "exactLemma": {
+    "strongs": "G2251",
+    "lemma": "ἡμέτερος"
+   },
+   "decision": "kept",
+   "reason": "first-person plural possessive under the ἐγώ family head"
+  },
+  {
+   "reference": "Acts 2:18",
+   "position": 10,
+   "form": "δούλας",
+   "morphology": "N-APF",
+   "filed": {
+    "strongs": "G1401",
+    "lemma": "δοῦλος"
+   },
+   "tagnt": {
+    "mainNumber": "G1401",
+    "dictionaryForm": "δούλη",
+    "alternateNumber": "G1399"
+   },
+   "exactLemma": {
+    "strongs": "G1399",
+    "lemma": "δούλη"
+   },
+   "decision": "kept",
+   "reason": "feminine δούλη of the δοῦλος entry, under the family head"
+  },
+  {
+   "reference": "Acts 5:4",
+   "position": 9,
+   "form": "σῇ",
+   "morphology": "S-2SDSF",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Acts 9:34",
+   "position": 15,
+   "form": "σεαυτῷ.",
+   "morphology": "F-2DSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Acts 16:28",
+   "position": 10,
+   "form": "σεαυτῷ",
+   "morphology": "F-2DSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Acts 20:24",
+   "position": 11,
+   "form": "ἐμαυτῷ,",
+   "morphology": "F-1DSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "Acts 21:6",
+   "position": 1,
+   "form": "ἀπησπασάμεθα",
+   "morphology": "V-AMI-1P",
+   "filed": {
+    "strongs": "G782",
+    "lemma": "ἀσπάζομαι"
+   },
+   "tagnt": {
+    "mainNumber": "G782",
+    "dictionaryForm": "ἀποσπάω",
+    "alternateNumber": "G645"
+   },
+   "exactLemma": {
+    "strongs": "G645",
+    "lemma": "ἀποσπάω"
+   },
+   "decision": "repointed",
+   "reason": "unrelated verb: the line’s printed form and dictionary form are ἀποσπάω (to draw away), and only G645 carries that lemma; G782 ἀσπάζομαι (to greet) is a different lexeme. Re-pointed."
+  },
+  {
+   "reference": "Acts 24:2",
+   "position": 22,
+   "form": "σῆς",
+   "morphology": "S-2SGSF",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Acts 24:4",
+   "position": 14,
+   "form": "σῇ",
+   "morphology": "S-2SDSF",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Acts 24:6",
+   "position": 13,
+   "form": "ἡμέτερον",
+   "morphology": "S-1PASN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἡμέτερος",
+    "alternateNumber": "G2251"
+   },
+   "exactLemma": {
+    "strongs": "G2251",
+    "lemma": "ἡμέτερος"
+   },
+   "decision": "kept",
+   "reason": "first-person plural possessive under the ἐγώ family head"
+  },
+  {
+   "reference": "Acts 24:10",
+   "position": 23,
+   "form": "ἐμαυτοῦ",
+   "morphology": "F-1GSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "Acts 26:1",
+   "position": 10,
+   "form": "σεαυτοῦ",
+   "morphology": "F-2GSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Acts 26:2",
+   "position": 10,
+   "form": "ἐμαυτὸν",
+   "morphology": "F-1ASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "Acts 26:5",
+   "position": 13,
+   "form": "ἡμετέρας",
+   "morphology": "S-1PGSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἡμέτερος",
+    "alternateNumber": "G2251"
+   },
+   "exactLemma": {
+    "strongs": "G2251",
+    "lemma": "ἡμέτερος"
+   },
+   "decision": "kept",
+   "reason": "first-person plural possessive under the ἐγώ family head"
+  },
+  {
+   "reference": "Acts 26:9",
+   "position": 5,
+   "form": "ἐμαυτῷ",
+   "morphology": "F-1DSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "Acts 27:34",
+   "position": 10,
+   "form": "ὑμετέρας",
+   "morphology": "A-GSF",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "ὑμέτερος",
+    "alternateNumber": "G5212"
+   },
+   "exactLemma": {
+    "strongs": "G5212",
+    "lemma": "ὑμέτερος"
+   },
+   "decision": "kept",
+   "reason": "second-person plural possessive under the σύ family head"
+  },
+  {
+   "reference": "Acts 28:28",
+   "position": 11,
+   "form": "σωτήριον",
+   "morphology": "N-NSN",
+   "filed": {
+    "strongs": "G4991",
+    "lemma": "σωτηρία"
+   },
+   "tagnt": {
+    "mainNumber": "G4991",
+    "dictionaryForm": "σωτήριον",
+    "alternateNumber": "G4992"
+   },
+   "exactLemma": {
+    "strongs": "G4992",
+    "lemma": "σωτήριον"
+   },
+   "decision": "kept",
+   "reason": "neuter concrete noun σωτήριον of the σωτηρία root, under the family head"
+  },
+  {
+   "reference": "Romans 2:1",
+   "position": 15,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Romans 2:5",
+   "position": 10,
+   "form": "σεαυτῷ",
+   "morphology": "F-2DSM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Romans 2:19",
+   "position": 3,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Romans 2:21",
+   "position": 5,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Romans 3:7",
+   "position": 9,
+   "form": "ἐμῷ",
+   "morphology": "S-1SDSN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Romans 10:1",
+   "position": 6,
+   "form": "ἐμῆς",
+   "morphology": "S-1SGSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Romans 11:4",
+   "position": 8,
+   "form": "ἐμαυτῷ",
+   "morphology": "F-1DSM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "Romans 11:31",
+   "position": 7,
+   "form": "ὑμετέρῳ",
+   "morphology": "A-DSN",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "ὑμέτερος",
+    "alternateNumber": "G5212"
+   },
+   "exactLemma": {
+    "strongs": "G5212",
+    "lemma": "ὑμέτερος"
+   },
+   "decision": "kept",
+   "reason": "second-person plural possessive under the σύ family head"
+  },
+  {
+   "reference": "Romans 13:9",
+   "position": 30,
+   "form": "σεαυτόν.",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Romans 14:22",
+   "position": 6,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Romans 15:4",
+   "position": 7,
+   "form": "ἡμετέραν",
+   "morphology": "S-1PASF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἡμέτερος",
+    "alternateNumber": "G2251"
+   },
+   "exactLemma": {
+    "strongs": "G2251",
+    "lemma": "ἡμέτερος"
+   },
+   "decision": "kept",
+   "reason": "first-person plural possessive under the ἐγώ family head"
+  },
+  {
+   "reference": "Galatians 1:13",
+   "position": 4,
+   "form": "ἐμὴν",
+   "morphology": "S-1SASF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Galatians 2:18",
+   "position": 9,
+   "form": "ἐμαυτὸν",
+   "morphology": "F-1ASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "Galatians 5:14",
+   "position": 16,
+   "form": "σεαυτόν.",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Galatians 6:1",
+   "position": 19,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Galatians 6:11",
+   "position": 7,
+   "form": "ἐμῇ",
+   "morphology": "S-1SDSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Galatians 6:13",
+   "position": 15,
+   "form": "ὑμετέρᾳ",
+   "morphology": "A-DSF",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "ὑμέτερος",
+    "alternateNumber": "G5212"
+   },
+   "exactLemma": {
+    "strongs": "G5212",
+    "lemma": "ὑμέτερος"
+   },
+   "decision": "kept",
+   "reason": "second-person plural possessive under the σύ family head"
+  },
+  {
+   "reference": "Ephesians 4:2",
+   "position": 5,
+   "form": "πραΰτητος,",
+   "morphology": "N-GSF",
+   "filed": {
+    "strongs": "G4236",
+    "lemma": "πρᾳότης"
+   },
+   "tagnt": {
+    "mainNumber": "G4236",
+    "dictionaryForm": "πραΰτης",
+    "alternateNumber": "G4240"
+   },
+   "exactLemma": {
+    "strongs": "G4240",
+    "lemma": "πραΰτης"
+   },
+   "decision": "kept",
+   "reason": "the same noun under two Strong’s spellings (πρᾳότης / πραΰτης); TAGNT’s main number is the -ᾳ- head"
+  },
+  {
+   "reference": "Ephesians 6:17",
+   "position": 5,
+   "form": "σωτηρίου",
+   "morphology": "N-GSN",
+   "filed": {
+    "strongs": "G4991",
+    "lemma": "σωτηρία"
+   },
+   "tagnt": {
+    "mainNumber": "G4991",
+    "dictionaryForm": "σωτήριον",
+    "alternateNumber": "G4992"
+   },
+   "exactLemma": {
+    "strongs": "G4992",
+    "lemma": "σωτήριον"
+   },
+   "decision": "kept",
+   "reason": "neuter concrete noun σωτήριον of the σωτηρία root, under the family head"
+  },
+  {
+   "reference": "Philippians 1:26",
+   "position": 13,
+   "form": "ἐμῆς",
+   "morphology": "S-1SGSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Philippians 3:9",
+   "position": 7,
+   "form": "ἐμὴν",
+   "morphology": "S-1SASF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Philippians 3:13",
+   "position": 3,
+   "form": "ἐμαυτὸν",
+   "morphology": "F-1ASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "Colossians 3:12",
+   "position": 14,
+   "form": "πραΰτητα,",
+   "morphology": "N-ASF",
+   "filed": {
+    "strongs": "G4236",
+    "lemma": "πρᾳότης"
+   },
+   "tagnt": {
+    "mainNumber": "G4236",
+    "dictionaryForm": "πραΰτης",
+    "alternateNumber": "G4240"
+   },
+   "exactLemma": {
+    "strongs": "G4240",
+    "lemma": "πραΰτης"
+   },
+   "decision": "kept",
+   "reason": "the same noun under two Strong’s spellings (πρᾳότης / πραΰτης); TAGNT’s main number is the -ᾳ- head"
+  },
+  {
+   "reference": "Colossians 4:18",
+   "position": 4,
+   "form": "ἐμῇ",
+   "morphology": "S-1SDSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Titus 2:7",
+   "position": 3,
+   "form": "σεαυτὸν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "Titus 2:11",
+   "position": 8,
+   "form": "σωτήριος",
+   "morphology": "N-NSF",
+   "filed": {
+    "strongs": "G4991",
+    "lemma": "σωτηρία"
+   },
+   "tagnt": {
+    "mainNumber": "G4991",
+    "dictionaryForm": "σωτήριον",
+    "alternateNumber": "G4992"
+   },
+   "exactLemma": {
+    "strongs": "G4992",
+    "lemma": "σωτήριον"
+   },
+   "decision": "kept",
+   "reason": "neuter concrete noun σωτήριον of the σωτηρία root, under the family head"
+  },
+  {
+   "reference": "Titus 3:2",
+   "position": 8,
+   "form": "πραΰτητα",
+   "morphology": "N-ASF",
+   "filed": {
+    "strongs": "G4236",
+    "lemma": "πρᾳότης"
+   },
+   "tagnt": {
+    "mainNumber": "G4236",
+    "dictionaryForm": "πραΰτης",
+    "alternateNumber": "G4240"
+   },
+   "exactLemma": {
+    "strongs": "G4240",
+    "lemma": "πραΰτης"
+   },
+   "decision": "kept",
+   "reason": "the same noun under two Strong’s spellings (πρᾳότης / πραΰτης); TAGNT’s main number is the -ᾳ- head"
+  },
+  {
+   "reference": "Titus 3:14",
+   "position": 5,
+   "form": "ἡμέτεροι",
+   "morphology": "S-1PNPM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἡμέτερος",
+    "alternateNumber": "G2251"
+   },
+   "exactLemma": {
+    "strongs": "G2251",
+    "lemma": "ἡμέτερος"
+   },
+   "decision": "kept",
+   "reason": "first-person plural possessive under the ἐγώ family head"
+  },
+  {
+   "reference": "Philemon 1:10",
+   "position": 5,
+   "form": "ἐμοῦ",
+   "morphology": "S-1SGSN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Philemon 1:12",
+   "position": 9,
+   "form": "ἐμὰ",
+   "morphology": "S-1SAPN",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Philemon 1:13",
+   "position": 5,
+   "form": "ἐμαυτὸν",
+   "morphology": "F-1ASM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμαυτοῦ",
+    "alternateNumber": "G1683"
+   },
+   "exactLemma": {
+    "strongs": "G1683",
+    "lemma": "ἐμαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "first-person reflexive under the ἐγώ family head"
+  },
+  {
+   "reference": "Philemon 1:14",
+   "position": 4,
+   "form": "σῆς",
+   "morphology": "S-2SGSF",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σός",
+    "alternateNumber": "G4674"
+   },
+   "exactLemma": {
+    "strongs": "G4674",
+    "lemma": "σός"
+   },
+   "decision": "kept",
+   "reason": "second-person possessive under the σύ family head"
+  },
+  {
+   "reference": "Philemon 1:19",
+   "position": 5,
+   "form": "ἐμῇ",
+   "morphology": "S-1SDSF",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Philemon 1:19",
+   "position": 15,
+   "form": "σεαυτόν",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "James 1:21",
+   "position": 9,
+   "form": "πραΰτητι",
+   "morphology": "N-DSF",
+   "filed": {
+    "strongs": "G4236",
+    "lemma": "πρᾳότης"
+   },
+   "tagnt": {
+    "mainNumber": "G4236",
+    "dictionaryForm": "πραΰτης",
+    "alternateNumber": "G4240"
+   },
+   "exactLemma": {
+    "strongs": "G4240",
+    "lemma": "πραΰτης"
+   },
+   "decision": "kept",
+   "reason": "the same noun under two Strong’s spellings (πρᾳότης / πραΰτης); TAGNT’s main number is the -ᾳ- head"
+  },
+  {
+   "reference": "James 2:8",
+   "position": 14,
+   "form": "σεαυτόν,",
+   "morphology": "F-2ASM",
+   "filed": {
+    "strongs": "G4771",
+    "lemma": "σύ"
+   },
+   "tagnt": {
+    "mainNumber": "G4771",
+    "dictionaryForm": "σεαυτοῦ",
+    "alternateNumber": "G4572"
+   },
+   "exactLemma": {
+    "strongs": "G4572",
+    "lemma": "σεαυτοῦ"
+   },
+   "decision": "kept",
+   "reason": "second-person reflexive under the σύ family head"
+  },
+  {
+   "reference": "James 3:13",
+   "position": 16,
+   "form": "πραΰτητι",
+   "morphology": "N-DSF",
+   "filed": {
+    "strongs": "G4236",
+    "lemma": "πρᾳότης"
+   },
+   "tagnt": {
+    "mainNumber": "G4236",
+    "dictionaryForm": "πραΰτης",
+    "alternateNumber": "G4240"
+   },
+   "exactLemma": {
+    "strongs": "G4240",
+    "lemma": "πραΰτης"
+   },
+   "decision": "kept",
+   "reason": "the same noun under two Strong’s spellings (πρᾳότης / πραΰτης); TAGNT’s main number is the -ᾳ- head"
+  },
+  {
+   "reference": "Revelation 2:20",
+   "position": 21,
+   "form": "ἐμοὺς",
+   "morphology": "S-1SAPM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  },
+  {
+   "reference": "Revelation 13:14",
+   "position": 4,
+   "form": "ἐμοὺς",
+   "morphology": "S-1SAPM",
+   "filed": {
+    "strongs": "G1473",
+    "lemma": "ἐγώ"
+   },
+   "tagnt": {
+    "mainNumber": "G1473",
+    "dictionaryForm": "ἐμός",
+    "alternateNumber": "G1699"
+   },
+   "exactLemma": {
+    "strongs": "G1699",
+    "lemma": "ἐμός"
+   },
+   "decision": "kept",
+   "reason": "first-person possessive adjective under the ἐγώ family head; the exact lexeme is the alternate number"
+  }
+ ]
+}
