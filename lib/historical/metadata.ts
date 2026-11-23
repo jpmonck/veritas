@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { sectionLabel } from '@/app/scholar/historical-texts/data'
 import { eraLabel } from '@/lib/library/eras'
+import { titleCaseHeading } from '@/lib/library/headings'
 import { sectionPath } from '@/lib/library/paths'
 import { pageMetadata } from '@/lib/seo'
 import {
@@ -48,6 +49,12 @@ export interface SectionIdentity {
   sectionNumber: number
   /** The source's own first paragraph: the printed chapter, question or article heading. */
   heading: string
+  /**
+   * The honest label when the row is printed front matter ("Preface",
+   * "Front Matter"), else null. A title page is not "Book I — Introduction",
+   * and its title should not claim a chapter number it does not have.
+   */
+  frontMatter?: string | null
   hasArticles: boolean
   isSectioned: boolean
   /** The row's 1-based position in the work. */
@@ -90,38 +97,9 @@ export function roman(value: number): string {
   return text
 }
 
-/** Words a title-case render leaves lowercase unless they open the phrase. */
-const SMALL_WORDS = new Set([
-  'a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'from', 'in', 'into',
-  'nor', 'of', 'on', 'or', 'over', 'the', 'to', 'with',
-])
-
-/** The structural abbreviations the Summa prints, which are not words to lowercase. */
-const KEEP_UPPERCASE = new Set(['QQ', 'FP', 'FS', 'SS', 'TP', 'XP'])
-
-/**
- * A printed heading that is set in full capitals ("THE EXISTENCE OF GOD") is
- * rendered in title case for the tab and the result. Case only: not one word is
- * added, removed or reordered.
- */
-function titleCaseCaps(value: string): string {
-  if (/[a-z]/.test(value)) return value
-  return value
-    .split(/\s+/)
-    .map((token, index) => {
-      const letters = token.replace(/[^A-Za-z]/g, '')
-      if (letters.length === 0) return token
-      if (KEEP_UPPERCASE.has(letters.toUpperCase())) return token
-      const lower = token.toLowerCase()
-      if (index > 0 && SMALL_WORDS.has(letters.toLowerCase())) return lower
-      return lower.replace(/[a-z]/, (letter) => letter.toUpperCase())
-    })
-    .join(' ')
-}
-
 /** A leading "Chapter I.", "SERMON I. —", "Homily 2" is the locator, not the title. */
 const ORDINAL_PREFIX =
-  /^\s*(?:chapter|homily|sermon|book|part|article|question|treatise|section)\s+(?:[0-9]{1,4}|[ivxlcdm]{1,8})\b\.?\s*(?:[—–-]{1,2}|:)?\s*/i
+  /^\s*(?:chapter|chap\.?|homily|sermon|book|part|article|question|treatise|section|psalm|discourse|epistle|pens[ée]e)\s+(?:[0-9]{1,4}|[ivxlcdm]{1,8})\b\.?\s*(?:[—–-]{1,2}|:)?\s*/i
 
 /** A heading longer than this is prose, not a heading; the locator stands in. */
 const MAX_HEADING_CHARS = 80
@@ -155,7 +133,7 @@ export function headingPhrase(heading: string): string | null {
   if (text.length === 0) return null
   // A bare numeral left behind ("Chapter I. II") is still a locator.
   if (/^(?:[ivxlcdm]+|[0-9]+)$/i.test(text)) return null
-  text = titleCaseCaps(text)
+  text = titleCaseHeading(text)
   return text.length > MAX_HEADING_CHARS ? null : text
 }
 
@@ -206,6 +184,8 @@ function headingForTitle(input: SectionIdentity): string | null {
 /** The locator a title falls back to when the source prints no usable heading. */
 function ordinalLabel(input: SectionIdentity): string {
   const { bookNumber, chapterNumber, sectionNumber } = input
+  // Front matter has no ordinal: its honest label is the title's opening.
+  if (input.frontMatter) return input.frontMatter
   if (input.hasArticles) {
     if (sectionNumber > 0) return `Article ${sectionNumber}`
     if (chapterNumber > 0) return `Question ${chapterNumber}`
@@ -284,6 +264,8 @@ export function sectionTitle(input: SectionIdentity): string {
 /** "Article 3 of Question 2, Part I", "Chapter 5 of Book II", "Homily 1 of Book I", "Part 7". */
 function locatorPhrase(input: SectionIdentity): string {
   const { bookNumber, chapterNumber, sectionNumber } = input
+  // A title page is not "Book I": name what the row is.
+  if (input.frontMatter) return input.frontMatter
   if (input.hasArticles) {
     if (sectionNumber > 0) return `Article ${sectionNumber} of Question ${chapterNumber}, Part ${roman(bookNumber)}`
     if (chapterNumber > 0) return `Question ${chapterNumber} of Part ${roman(bookNumber)}`

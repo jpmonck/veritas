@@ -115,7 +115,12 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
             <Link href={workHref} className="hover:text-accent">
               {work.title}
             </Link>{' '}
-            · Section {detail.position} of {detail.total.toLocaleString()}
+            ·{' '}
+            {detail.frontMatter
+              ? // A title page is not "Section 1 of 22": it is the edition's own
+                // front matter, printed before the numbered text.
+                detail.frontMatter
+              : `Section ${detail.position} of ${detail.total.toLocaleString()}`}
           </p>
         </header>
 
@@ -128,6 +133,7 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
           chapterNumber={detail.chapterNumber}
           total={detail.total}
           hasArticles={detail.hasArticles}
+          groupLabel={detail.navigatorLabel}
         />
 
         {articles.length > 0 ? (

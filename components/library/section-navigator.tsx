@@ -25,6 +25,7 @@ export function SectionNavigator({
   chapterNumber,
   total,
   hasArticles = false,
+  groupLabel,
 }: {
   sections: readonly SectionLink[]
   work: string
@@ -34,11 +35,17 @@ export function SectionNavigator({
   chapterNumber: number
   total: number
   hasArticles?: boolean
+  /**
+   * The group's heading in the work's own vocabulary ("Pensées in Section 3",
+   * "Homilies"). Computed by the reader from the work's labels; the default
+   * keeps the Book/Chapter wording for callers that have no better name.
+   */
+  groupLabel?: string
 }) {
   if (sections.length <= 1) return null
 
   const names = structureNames(hasArticles)
-  const group = `${names.chapter}s in ${names.part} ${bookNumber}`
+  const group = groupLabel ?? `${names.chapter}s in ${names.part} ${bookNumber}`
 
   const hrefFor = (section: SectionLink) =>
     sectionPath(authorSlug, workSlug, section.bookNumber, section.chapterNumber, section.sectionNumber)

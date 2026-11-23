@@ -71,7 +71,9 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
   // A work with no chapter rows (a flat, one-row-per-book text) falls back to
   // listing every row exactly as before.
   const listable = chapters.length > 0 ? chapters : sections
-  const first = listable[0]
+  // "Read from the beginning" opens the work's first stored row, which is the
+  // printed front matter when the edition carries it, not chapter 1.
+  const first = sections[0] ?? listable[0]
 
   const books = new Map<number, SectionSummary[]>()
   for (const section of listable) {
@@ -79,7 +81,28 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
     list.push(section)
     books.set(section.bookNumber, list)
   }
+  // A book whose only stored row is its opening (Edwards' Part I is a title
+  // page and an introduction, with no chapters of its own) still needs its
+  // group, or the row is dropped from the index altogether.
+  for (const bookNumber of openings.keys()) {
+    if (!books.has(bookNumber)) books.set(bookNumber, [])
+  }
+  const bookEntries = [...books.entries()].sort(([a], [b]) => a - b)
   const showBookHeadings = isSectioned && books.size > 1
+
+  // A single-book work has no group heading for its opening row to sit under,
+  // and the old page dropped the row entirely: Calvin's prefaces, Chrysostom's
+  // preface and à Kempis's title page were unreachable from the index.
+  const soloBook = isSectioned && books.size === 1 ? [...books.keys()][0] : null
+  const soloOpening = soloBook === null ? null : openings.get(soloBook) ?? null
+  const flat: SectionSummary[] = soloOpening ? [soloOpening, ...listable] : listable
+
+  const rangeFor = (list: readonly SectionSummary[]) => {
+    const numbers = list.map((section) => section.chapterNumber).filter((value) => value > 0)
+    return numbers.length > 0
+      ? { from: Math.min(...numbers), to: Math.max(...numbers) }
+      : undefined
+  }
 
   const hrefFor = (section: SectionSummary) =>
     sectionPath(work.authorSlug, work.workSlug, section.bookNumber, section.chapterNumber)
@@ -209,12 +232,20 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
           </div>
         ) : showBookHeadings ? (
           <div className="space-y-10">
-            {[...books.entries()].map(([bookNumber, bookSections]) => {
+            {bookEntries.map(([bookNumber, bookSections]) => {
               const opening = openings.get(bookNumber)
+              const groupHeading = partLabel(work.title, bookNumber, rangeFor(bookSections))
+              // A work whose parts are named sections (Pascal) prints a title
+              // for each one; the ordinal alone is a poor table of contents.
+              const printedTitle =
+                opening?.title && groupHeading.startsWith('Section ') ? opening.title : null
               return (
                 <section key={bookNumber}>
                   <h2 className="mb-3 font-serif text-2xl text-foreground">
-                    {partLabel(work.title, bookNumber)}
+                    {groupHeading}
+                    {printedTitle ? (
+                      <span className="text-muted-foreground"> — {printedTitle}</span>
+                    ) : null}
                   </h2>
                   {opening ? (
                     <p className="mb-3 text-sm text-muted-foreground">
@@ -226,6 +257,7 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
                       </Link>
                     </p>
                   ) : null}
+                  {bookSections.length > 0 ? (
                   <ol className="divide-y divide-border rounded-lg border border-border bg-card">
                     {bookSections.map((section) => (
                       <li key={`${section.bookNumber}-${section.chapterNumber}-${section.sectionNumber}`}>
@@ -247,13 +279,14 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
                       </li>
                     ))}
                   </ol>
+                  ) : null}
                 </section>
               )
             })}
           </div>
         ) : (
           <ol className="divide-y divide-border rounded-lg border border-border bg-card">
-            {listable.map((section) => (
+            {flat.map((section) => (
               <li key={`${section.bookNumber}-${section.chapterNumber}-${section.sectionNumber}`}>
                 <Link
                   href={hrefFor(section)}

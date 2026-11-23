@@ -42,7 +42,7 @@ export function isReadableProse(proseLength: unknown): boolean {
  * This is a display rule only: `full_text` and `excerpt` keep every byte.
  */
 const APPARATUS_FIRST_LINE =
-  /^(?:\[\d+\]|file:\/\/\/|\*\s|\d+\.\s+file:\/\/\/|_+\s*$|index(?:es)?\b|references?\b)/i
+  /^(?:\[\d+\]|file:\/\/\/|\*\s|\d+\.\s+file:\/\/\/|_+\s*$|index(?:es)?\b|references?\b|notes?\s*:|^the\s*$)/i
 
 export function titleFromExcerpt(excerpt: string | null | undefined): string | null {
   if (typeof excerpt !== 'string') return null
