@@ -884,15 +884,48 @@ real: signup fails closed with 503 until these exist.
 - the daily prune is scheduled in Postgres already (`pg_cron` job
   `veritas-prune-api-rate-limits`, `17 3 * * *` UTC); no Vercel var needed.
 
-### P1 - stop the class recurring
-`pg_default_acl` grants ALL on every new `public` table to `anon` and
-`authenticated`, which is why this class keeps reappearing in every new
-migration. Fix the default privileges once, plus a policy template.
+### P1 - stop the class recurring ✅ closed 2026-11-23
+`pg_default_acl` granted `arwdDxtm` on every new `public` table (and `rwU` on
+sequences, `X` on functions) to `anon` and `authenticated`, which is why this
+class kept reappearing in every new migration. Fixed once, for the `postgres`
+grantor, in `20261124120000_privilege_hardening.sql`; the remaining grants on
+existing tables were tightened to what their policies can exercise. The
+copy-paste skeleton for new tables is `docs/guides/MIGRATION_TEMPLATE.md`.
+
+Measured after the fix (grantor `postgres`):
+
+| object | before | after |
+| --- | --- | --- |
+| tables | `anon=arwdDxtm, authenticated=arwdDxtm` | `postgres`, `service_role` only |
+| sequences | `anon=rwU, authenticated=rwU` | `postgres`, `service_role` only |
+| functions | `anon=X, authenticated=X` | `postgres`, `service_role` only |
+
+The `supabase_admin` grantor still carries the old defaults: it owns only the
+PostGIS objects in `public`, and `postgres` is not a member of that superuser
+role, so the migration's guarded block raises a notice instead of pretending.
+A superuser connection must run the same four statements for it.
+
+Existing tables: 50 of 81 held a client write grant; 49 were tightened (23 lost
+every write, 26 kept the writes their policies describe). `spatial_ref_sys` is
+the one left alone — PostGIS-owned, and the migration guards forbid altering it.
+Full census, proofs and the `security definer` findings are in
+`docs/audits/2026-11-23-privilege-hardening.md`.
+
+**Function caveat, measured.** `ALTER DEFAULT PRIVILEGES ... REVOKE EXECUTE ON
+FUNCTIONS FROM PUBLIC` does not remove PostgreSQL's hard-wired `PUBLIC=X` on
+functions; a function created after the change still carried `{=X/postgres,...}`.
+`anon` inherits `PUBLIC`, so a new function stays anonymously callable until its
+migration revokes it. The template therefore ends every function with
+`revoke all on function ... from public;` before its explicit grant.
 
 ### P2 - known defects
-- A split's `from core:` citation resolves against the live core sense list, so
-  an upstream reorder silently re-points it; prefer the `core_sense_text`
-  snapshot.
+- A split's `from core:` citation resolved against the **live** core sense list,
+  so an upstream reorder silently re-pointed it. Fixed 2026-11-23:
+  `splitLineage` in `lib/services/personal-lexicon.ts` now prefers the stored
+  `core_sense_text` snapshot and falls back to the live sense only for rows
+  written before the snapshot existed. Pinned by
+  `tests/personal-lexicon/phase2.test.ts` ("cites the stored core sense snapshot
+  when the live list is reordered upstream").
 - Voice capture's `audio_status` never becomes `missing`, so audio removed
   out-of-band still shows Listen and answers 503 "temporarily unavailable".
   There is also no sweeper for abandoned `pending` reservations.
@@ -919,6 +952,8 @@ migration. Fix the default privileges once, plus a policy template.
   product decision.
 - `hebrew_occurrence_morphemes` retains `REFERENCES`/`TRIGGER`/`MAINTAIN` grants
   for `anon`/`authenticated`. They cannot write a row, but it is untidy.
+  ✅ closed 2026-11-23 by `20261124120000_privilege_hardening.sql`, which
+  revoked those three from both roles and left the SELECT policy intact.
 
 ### P2 - four CCEL works still need a section extractor — RESOLVED 2026-11-22
 On the Trinity (NPNF1-03), Homilies on John (NPNF1-14), Proslogion (Anselm's

@@ -23,12 +23,12 @@ in the same namespace; prefer `apply_migration` over handing SQL to the user.
 The directory is not 1:1 with the ledger, and that is the documented state,
 verified 2026-11-14:
 
-- **105 migration files** in `supabase/migrations/`, **79 rows** in
-  `supabase_migrations.schema_migrations` (re-measured 2026-11-22 with
+- **110 migration files** in `supabase/migrations/`, **84 rows** in
+  `supabase_migrations.schema_migrations` (re-measured 2026-11-23 with
   `list_migrations`; the phrase-search group's fifth file,
   `20261115200000_phrase_search_total_distinct_verses`, is ledgered as
   `version 20261115033720`; the newest is
-  `20261121120000_lexicon_filing_repairs`, ledgered as `version 20261121130404`).
+  `20261124120000_privilege_hardening`, ledgered as `version 20261123161814`).
 - **Every ledger row has a file** (no orphans in that direction).
 - **26 files have no ledger row.** They were applied out of band before the
   MCP/CLI workflow. Their durable objects were checked against the catalog:
@@ -52,6 +52,29 @@ Consequences: keep every migration **idempotent** (`if not exists`,
 each `apply_migration`, and treat the schema plus the files as the source of
 truth. A `db push` against the live project will still offer to replay the 26
 unledgered files; do not accept that blindly.
+
+### New tables: privileges are not inherited any more (2026-11-23)
+
+`20261124120000_privilege_hardening.sql` removed the `public` default grants:
+a new table, sequence or function is no longer created with `arwdDxtm`/`rwU`/`X`
+for `anon` and `authenticated`. Access is granted by the migration that needs it.
+Copy `docs/guides/MIGRATION_TEMPLATE.md`, which lays out the required shape —
+`enable row level security`, explicit `revoke`/`grant`, a `select` policy, and a
+`comment on table` naming the owner. Two facts the template exists to encode:
+
+- **A function still starts callable by anon.** PostgreSQL's hard-wired default
+  is `EXECUTE` to `PUBLIC`, and `ALTER DEFAULT PRIVILEGES ... REVOKE` merges with
+  it instead of replacing it (measured 2026-11-23: a function created after the
+  fix carried `{=X/postgres,...}`). End every function with
+  `revoke all on function ... from public;` then grant explicitly — mandatory for
+  `SECURITY DEFINER`.
+- **`service_role` is the server role.** Imports and routes holding the service
+  key write as `service_role` and need a grant, not a policy.
+
+The `supabase_admin` grantor (PostGIS objects in `public`) still carries the old
+defaults: `postgres` is not a member of that superuser role, so the migration's
+guarded block only raises a notice for it. A superuser connection must run the
+same four statements. See `docs/audits/2026-11-23-privilege-hardening.md`.
 
 ### Verification census (measured 2026-11-23, read-only)
 
