@@ -22,6 +22,14 @@ export interface HistoricalTextStore {
   upsertRows(rows: HistoricalTextRow[]): Promise<number>
   /** Delete rows for this author/work whose key is missing or not in keepKeys. */
   deleteStaleRows(scope: ScopeKey, keepKeys: string[]): Promise<number>
+  /**
+   * Stored content hashes by import key, used by a work assembled from several
+   * volumes: a row whose hash already matches is not rewritten, so re-running
+   * the import leaves an already-verified volume untouched. Optional so the
+   * narrow test stores do not have to implement it; a store without it simply
+   * rewrites identical rows (the upsert is still idempotent).
+   */
+  readContentHashes?(scope: ScopeKey): Promise<Map<string, string>>
 }
 
 export interface LegacyHistoricalTextRow extends Omit<HistoricalTextRow, 'import_key'> {
@@ -77,6 +85,15 @@ export class MemoryStore implements HistoricalTextStore {
     return deleted
   }
 
+  async readContentHashes(scope: ScopeKey): Promise<Map<string, string>> {
+    const hashes = new Map<string, string>()
+    for (const [key, row] of this.rows) {
+      if (row.author !== scope.author || row.work_title !== scope.workTitle) continue
+      hashes.set(key, row.content_sha256)
+    }
+    return hashes
+  }
+
   allRows(): Array<LegacyHistoricalTextRow & { isLegacy: boolean }> {
     return [
       ...[...this.rows.values()].map((row) => ({ ...row, isLegacy: false })),
@@ -124,6 +141,32 @@ export function createSupabaseStore(client: SupabaseClient): HistoricalTextStore
       }
 
       return written
+    },
+
+    async readContentHashes(scope: ScopeKey): Promise<Map<string, string>> {
+      const hashes = new Map<string, string>()
+      for (let from = 0; ; from += 1000) {
+        const page = await client
+          .from('historical_texts')
+          .select('import_key, content_sha256')
+          .eq('author', scope.author)
+          .eq('work_title', scope.workTitle)
+          .not('import_key', 'is', null)
+          .order('id')
+          .range(from, from + 999)
+
+        if (page.error) {
+          throw new ImportError('fingerprint_failed', `failed to read stored hashes: ${page.error.message}`, {
+            code: page.error.code,
+          })
+        }
+        const batch = (page.data ?? []) as Array<{ import_key: string; content_sha256: string | null }>
+        for (const row of batch) {
+          if (row.content_sha256) hashes.set(row.import_key, row.content_sha256)
+        }
+        if (batch.length < 1000) break
+      }
+      return hashes
     },
 
     async deleteStaleRows(scope: ScopeKey, keepKeys: string[]): Promise<number> {

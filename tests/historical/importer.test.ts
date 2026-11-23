@@ -266,3 +266,140 @@ describe('resumability', () => {
     expect(second.imported).toBe(0)
   })
 })
+
+describe('combineSources (one work from disjoint volumes)', () => {
+  const BODY = 'The city of God we speak of is the one whose founder is God.'
+  const VOL1_BOOKS: Array<[string, number]> = [
+    ['FIRST', 1], ['SECOND', 2], ['THIRD', 3], ['FOURTH', 4], ['FIFTH', 5],
+    ['SIXTH', 6], ['SEVENTH', 7], ['EIGHTH', 8], ['NINTH', 9], ['TENTH', 10],
+    ['ELEVENTH', 11], ['TWELFTH', 12], ['THIRTEENTH', 13],
+  ]
+  const VOL1_COUNTS = [36, 29, 31, 34, 26, 12, 35, 27, 23, 32, 34, 27, 24]
+  const VOL2_BOOKS: Array<[string, number]> = [
+    ['FOURTEENTH', 14], ['FIFTEENTH', 15], ['SIXTEENTH', 16],
+    ['SEVENTEENTH', 17], ['EIGHTEENTH', 18], ['NINETEENTH', 19],
+    ['TWENTIETH', 20], ['TWENTY-FIRST', 21], ['TWENTY-SECOND', 22],
+  ]
+  const VOL2_COUNTS = [28, 27, 43, 24, 54, 28, 30, 27, 30]
+
+  function volume(front: string, books: Array<[string, number]>, counts: number[], end: string): string {
+    const lines = [front, '']
+    for (let b = 0; b < books.length; b++) {
+      lines.push(`BOOK ${books[b][0]}.`, '', 'ARGUMENT.', '', `Argument for book ${books[b][1]}.`, '')
+      for (let c = 1; c <= counts[b]; c++) {
+        lines.push(`${c}. _Title of book ${books[b][1]} chapter ${c}._`, '', BODY, '')
+      }
+    }
+    lines.push(end, '')
+    return `Title: The City of God\n\n*** START OF THE PROJECT GUTENBERG EBOOK THE CITY OF GOD ***\n\n${lines.join('\n')}\n*** END OF THE PROJECT GUTENBERG EBOOK THE CITY OF GOD ***\n`
+  }
+
+  const vol1Body = volume('THE CITY OF GOD, VOLUME I.', VOL1_BOOKS, VOL1_COUNTS, 'LIST OF WORKS')
+  const vol2Body = volume('THE CITY OF GOD, VOLUME II.', VOL2_BOOKS, VOL2_COUNTS, 'INDEXES.')
+
+  const VOL1: SourceCandidate = {
+    kind: 'gutenberg',
+    url: 'https://example.test/city-vol1.txt',
+    edition: 'Project Gutenberg eBook #45304',
+    sections: { extractor: 'augustine-city-of-god' },
+  }
+  const VOL2: SourceCandidate = {
+    kind: 'gutenberg',
+    url: 'https://example.test/city-vol2.txt',
+    edition: 'Project Gutenberg eBook #45305',
+    sections: { extractor: 'augustine-city-of-god-vol2' },
+  }
+  const CITY: WorkDefinition = {
+    author: 'Augustine of Hippo',
+    authorDates: '354-430 AD',
+    century: 4,
+    era: 'early-church',
+    title: 'City of God',
+    minExpectedChars: 40,
+    publicDomain: true,
+    publicDomainBasis: 'Author died before 1930; source publishes as public domain.',
+    combineSources: true,
+    sources: [VOL1, VOL2],
+  }
+
+  function twoVolumes(body1 = vol1Body, body2 = vol2Body): HttpTextClient {
+    return {
+      getText: async (url: string) => ({
+        body: url === VOL1.url ? body1 : body2,
+        finalUrl: url,
+        retrievedAt: RETRIEVED_AT,
+        attempts: 1,
+      }),
+    }
+  }
+
+  it('stores both volumes under one work and keeps each row\u2019s own edition', async () => {
+    const store = new MemoryStore()
+    const result = await importWork(CITY, deps(store, twoVolumes()))
+
+    expect(result.status).toBe('imported')
+    expect(result.rows).toBe(683)
+    expect(result.segments?.map((segment) => segment.rows)).toEqual([383, 300])
+    expect(store.count()).toBe(683)
+    const rows = store.allRows()
+    expect(new Set(rows.map((row) => row.work_title))).toEqual(new Set(['City of God']))
+    expect(rows.filter((row) => row.source_edition === VOL2.edition)).toHaveLength(300)
+    expect(
+      rows.filter((row) => row.book_number >= 14).every((row) => row.source_edition === VOL2.edition),
+    ).toBe(true)
+    expect([...new Set(rows.map((row) => row.book_number))]).toEqual(
+      Array.from({ length: 22 }, (_, index) => index + 1),
+    )
+  })
+
+  it('does not rewrite rows whose stored content already matches', async () => {
+    const store = new MemoryStore()
+    await importWork(CITY, deps(store, twoVolumes()))
+    const callsAfterFirst = store.upsertCalls
+
+    const second = await importWork(CITY, deps(store, twoVolumes()))
+    expect(second.status).toBe('imported')
+    expect(second.unchanged).toBe(683)
+    expect(store.upsertCalls).toBe(callsAfterFirst)
+  })
+
+  it('fails the whole work when one volume cannot be read', async () => {
+    const store = new MemoryStore()
+    const result = await importWork(
+      CITY,
+      deps(store, twoVolumes(vol1Body, '<html><body>Table of Contents</body></html>')),
+    )
+
+    expect(result.status).toBe('failed')
+    expect(result.errorCode).toBe('missing_gutenberg_markers')
+    expect(store.count()).toBe(0)
+  })
+
+  it('fails closed when two volumes claim the same unit', async () => {
+    const store = new MemoryStore()
+    // Two editions of the same extractor: the import keys differ (each edition
+    // hashes its own key) but both volumes address the same book/chapter units.
+    const twice: WorkDefinition = {
+      ...CITY,
+      sources: [
+        VOL1,
+        { ...VOL1, url: 'https://example.test/city-vol1-copy.txt', edition: 'Project Gutenberg eBook #45304 (copy)' },
+      ],
+    }
+    const result = await importWork(
+      twice,
+      deps(store, {
+        getText: async (url: string) => ({
+          body: vol1Body,
+          finalUrl: url,
+          retrievedAt: RETRIEVED_AT,
+          attempts: 1,
+        }),
+      }),
+    )
+
+    expect(result.status).toBe('failed')
+    expect(result.errorCode).toBe('duplicate_coordinates')
+    expect(store.count()).toBe(0)
+  })
+})

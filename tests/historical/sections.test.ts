@@ -1533,6 +1533,155 @@ describe('section extractors: City of God (Dods Vol. I, 2026-11-23)', () => {
 })
 
 /**
+ * City of God fixture (Dods Volume II, Gutenberg #45305).
+ *
+ * The source prints 9 word-ordinal book headings (FOURTEENTH..TWENTY-SECOND,
+ * hyphenated for the last two) for the work's books XIV-XXII, a book argument
+ * before each chapter 1, and `N. _Title_` chapter headings like Volume I. Its
+ * own title pages precede BOOK FOURTEENTH; the publisher's `INDEXES.`
+ * apparatus is the end boundary.
+ */
+const CITY_VOL2_BOOK_WORDS: Array<[string, number]> = [
+  ['FOURTEENTH', 14], ['FIFTEENTH', 15], ['SIXTEENTH', 16],
+  ['SEVENTEENTH', 17], ['EIGHTEENTH', 18], ['NINETEENTH', 19],
+  ['TWENTIETH', 20], ['TWENTY-FIRST', 21], ['TWENTY-SECOND', 22],
+]
+const CITY_VOL2_CHAPTER_COUNTS = [28, 27, 43, 24, 54, 28, 30, 27, 30]
+
+function cityOfGodVolumeTwo(): string {
+  const out: string[] = [
+    'THE WORKS OF AURELIUS AUGUSTINE, BISHOP OF HIPPO.',
+    '',
+    'VOL. II.',
+    '',
+    'THE CITY OF GOD, VOLUME II.',
+    '',
+  ]
+  for (let b = 0; b < CITY_VOL2_BOOK_WORDS.length; b++) {
+    const [word, bookNumber] = CITY_VOL2_BOOK_WORDS[b]
+    // Book XIV carries a Gutenberg footnote marker on the heading.
+    const marker = b === 0 ? '[1]' : ''
+    out.push(`BOOK ${word}.${marker}`, '', 'ARGUMENT.', '', `Argument for book ${bookNumber}.`, '')
+    for (let c = 1; c <= CITY_VOL2_CHAPTER_COUNTS[b]; c++) {
+      out.push(`${c}. _Title of book ${bookNumber} chapter ${c}._`, '', BODY, '')
+    }
+    out.push('[1] A footnote to this book.', '')
+  }
+  out.push('INDEXES.', '', 'Index of Scripture References', '')
+  return out.join('\n')
+}
+
+function cityOfGodVolumeTwoSourceRegion(): string {
+  const lines = cityOfGodVolumeTwo().split('\n')
+  return lines.slice(0, lines.indexOf('INDEXES.')).join('\n')
+}
+
+describe('section extractors: City of God (Dods Vol. II, 2026-11-23)', () => {
+  it('splits the 9 printed books into 291 printed chapters', () => {
+    const extracted = extractSections('augustine-city-of-god-vol2', cityOfGodVolumeTwo())
+    expect(extracted.sliceTitle).toBe('City of God')
+    expect(extracted.authorEvidence).toBe('Augustine of Hippo')
+    expect(extracted.sections).toHaveLength(9 + 291)
+
+    for (let b = 0; b < CITY_VOL2_BOOK_WORDS.length; b++) {
+      const bookNumber = CITY_VOL2_BOOK_WORDS[b][1]
+      const inBook = extracted.sections.filter((section) => section.bookNumber === bookNumber)
+      expect(inBook.filter((section) => section.chapterNumber === 0)).toHaveLength(1)
+      expect(inBook.filter((section) => section.chapterNumber > 0)).toHaveLength(
+        CITY_VOL2_CHAPTER_COUNTS[b],
+      )
+    }
+    expect([...new Set(extracted.sections.map((section) => section.bookNumber))]).toEqual([
+      14, 15, 16, 17, 18, 19, 20, 21, 22,
+    ])
+  })
+
+  it('addresses the work\u2019s last printed chapter', () => {
+    const extracted = extractSections('augustine-city-of-god-vol2', cityOfGodVolumeTwo())
+    const chapter = extracted.sections.find(
+      (section) => section.bookNumber === 22 && section.chapterNumber === 30,
+    )
+    expect(chapter?.heading).toBe('30. _Title of book 22 chapter 30._')
+    expect(chapter?.structure).toBe('book:22 chapter:30')
+    expect(chapter?.text.startsWith(BODY.trim())).toBe(true)
+    expect(chapter?.text).not.toContain('INDEXES')
+  })
+
+  it('keeps the volume front matter in the Book XIV opening and later arguments in their own', () => {
+    const extracted = extractSections('augustine-city-of-god-vol2', cityOfGodVolumeTwo())
+    const first = extracted.sections[0]
+    expect(first).toMatchObject({ bookNumber: 14, chapterNumber: 0 })
+    expect(first.heading).toBe('BOOK FOURTEENTH.[1]')
+    expect(first.text.startsWith('THE WORKS OF AURELIUS AUGUSTINE')).toBe(true)
+    expect(first.text).toContain('VOL. II.')
+    expect(first.text).toContain('Argument for book 14.')
+    expect(first.text).not.toContain('Title of book 14 chapter 1')
+
+    const eighteenth = extracted.sections.find(
+      (section) => section.bookNumber === 18 && section.chapterNumber === 0,
+    )
+    expect(eighteenth?.heading).toBe('BOOK EIGHTEENTH.')
+    expect(eighteenth?.text).toBe('ARGUMENT.\n\nArgument for book 18.')
+  })
+
+  it('loses no stored text: the rows are the source region before INDEXES.', () => {
+    const extracted = extractSections('augustine-city-of-god-vol2', cityOfGodVolumeTwo())
+    const stored = extracted.sections
+      .map((section) => (section.heading ? `${section.heading}\n\n${section.text}` : section.text))
+      .join('\n\n')
+    const packed = (value: string) => value.replace(/\s+/g, '')
+    expect(packed(stored).length).toBe(packed(cityOfGodVolumeTwoSourceRegion()).length)
+    const census = (value: string) => {
+      const counts = new Map<string, number>()
+      for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
+      return counts
+    }
+    expect(census(packed(stored))).toEqual(census(packed(cityOfGodVolumeTwoSourceRegion())))
+  })
+
+  it('fails closed when a book, a chapter, the end marker or a chapter sequence is missing', () => {
+    const volume = cityOfGodVolumeTwo()
+    expect(() =>
+      extractSections('augustine-city-of-god-vol2', volume.replace('BOOK NINETEENTH.\n', '')),
+    ).toThrow(/expected 9 printed books \(Volume II\), found 8/)
+    expect(() =>
+      extractSections(
+        'augustine-city-of-god-vol2',
+        volume.replace('43. _Title of book 16 chapter 43._\n', ''),
+      ),
+    ).toThrow(/book 16 has 42 chapter headings, expected 43/)
+    expect(() =>
+      extractSections('augustine-city-of-god-vol2', volume.replace('INDEXES.', 'INDEX')),
+    ).toThrow(/INDEXES/)
+    expect(() =>
+      extractSections(
+        'augustine-city-of-god-vol2',
+        volume.replace('2. _Title of book 20 chapter 2._', '3. _Title of book 20 chapter 2._'),
+      ),
+    ).toThrow(/not consecutive/)
+  })
+
+  it('pairs with Volume I as one work of 22 books and 683 rows with disjoint keys', () => {
+    const first = extractSections('augustine-city-of-god', cityOfGodVolume())
+    const second = extractSections('augustine-city-of-god-vol2', cityOfGodVolumeTwo())
+    const all = [...first.sections, ...second.sections]
+    expect(first.sliceTitle).toBe(second.sliceTitle)
+    expect(first.authorEvidence).toBe(second.authorEvidence)
+    expect(all).toHaveLength(22 + 661)
+    expect([...new Set(all.map((section) => section.bookNumber))]).toEqual(
+      Array.from({ length: 22 }, (_, index) => index + 1),
+    )
+    const coordinates = new Set(
+      all.map(
+        (section) => `${section.bookNumber}/${section.chapterNumber}/${section.sectionNumber}`,
+      ),
+    )
+    expect(coordinates.size).toBe(all.length)
+    expect(all.filter((section) => section.chapterNumber > 0)).toHaveLength(661)
+  })
+})
+
+/**
  * Confessions fixture (Outler, CCEL "Confessions and Enchiridion" volume).
  *
  * The body is Confessions alone: 13 word-ordinal BOOK headings and 275 CHAPTER

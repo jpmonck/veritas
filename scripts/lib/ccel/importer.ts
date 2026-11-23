@@ -60,6 +60,10 @@ export interface WorkImportResult {
   sourceUsed?: { kind: string; url: string; edition: string }
   rows: number
   chunks: number
+  /** Rows already stored with identical content, left untouched (combined works). */
+  unchanged?: number
+  /** Per-source row counts for a work assembled from several segments. */
+  segments?: Array<{ edition: string; url: string; rows: number }>
   importKeys: string[]
   pruned: number
   warnings: string[]
@@ -272,6 +276,218 @@ function describeError(error: unknown): { message: string; code?: string } {
 }
 
 /**
+ * Import a work whose text is split across several volumes.
+ *
+ * Every enabled source is a disjoint segment (a volume) of the same author/work.
+ * Unlike the fallback chain, a segment is not an alternative to another: the
+ * work is complete only when every segment parses, so a fetch or extraction
+ * failure fails the whole work instead of storing a silently shorter one.
+ *
+ * Each segment keeps its own edition in the import key, so rows from different
+ * volumes cannot collide, and pruning is given the union of every segment's
+ * keys. Existing rows whose content hash already matches are not rewritten: a
+ * re-run is a no-op, and an already-verified volume is not even touched.
+ */
+async function importCombinedWork(
+  work: WorkDefinition,
+  deps: ImportDependencies,
+  options: ImportWorkOptions,
+): Promise<WorkImportResult> {
+  const log = deps.log ?? (() => {})
+  const workId = `${work.author} - ${work.title}`
+  const attempts: SourceAttempt[] = []
+  const warnings: string[] = []
+  const rows: HistoricalTextRow[] = []
+  const segments: Array<{ edition: string; url: string; rows: number }> = []
+
+  for (const source of work.sources) {
+    try {
+      log(`fetching ${source.kind}: ${source.url}`)
+      const fetched = await deps.http.getText(source.url)
+      const parsed = parseVolume({
+        body: fetched.body,
+        source,
+        work,
+        retrievedAt: fetched.retrievedAt,
+        chunkChars: options.chunkChars,
+      })
+      warnings.push(...parsed.warnings)
+      const segmentRows = buildRows(work, parsed)
+      rows.push(...segmentRows)
+      segments.push({ edition: source.edition, url: source.url, rows: segmentRows.length })
+      log(`segment ${source.edition}: ${segmentRows.length} row(s)`)
+    } catch (error) {
+      const described = describeError(error)
+      attempts.push({
+        sourceUrl: source.url,
+        sourceKind: source.kind,
+        error: described.message,
+        errorCode: described.code,
+      })
+      return {
+        workId,
+        author: work.author,
+        title: work.title,
+        status: 'failed',
+        rows: 0,
+        chunks: 0,
+        importKeys: [],
+        pruned: 0,
+        warnings,
+        attempts,
+        segments,
+        error: `required segment ${source.edition} failed: ${described.message}`,
+        errorCode: described.code ?? 'segment_failed',
+      }
+    }
+  }
+
+  const importKeys = rows.map((row) => row.import_key)
+  if (new Set(importKeys).size !== importKeys.length) {
+    return {
+      workId,
+      author: work.author,
+      title: work.title,
+      status: 'failed',
+      rows: 0,
+      chunks: 0,
+      importKeys: [],
+      pruned: 0,
+      warnings,
+      attempts,
+      segments,
+      error: 'segments produced duplicate import keys; two volumes claim the same locator',
+      errorCode: 'duplicate_keys',
+    }
+  }
+  const coordinates = rows.map((row) => `${row.book_number}/${row.chapter_number}/${row.section_number}`)
+  if (new Set(coordinates).size !== coordinates.length) {
+    return {
+      workId,
+      author: work.author,
+      title: work.title,
+      status: 'failed',
+      rows: 0,
+      chunks: 0,
+      importKeys: [],
+      pruned: 0,
+      warnings,
+      attempts,
+      segments,
+      error: 'segments produced duplicate book/chapter/section addresses; two volumes claim the same unit',
+      errorCode: 'duplicate_coordinates',
+    }
+  }
+
+  const scope = { author: work.author, workTitle: work.title }
+  const fingerprints = deps.store.readContentHashes ? await deps.store.readContentHashes(scope) : null
+  const toWrite = fingerprints
+    ? rows.filter((row) => fingerprints.get(row.import_key) !== row.content_sha256)
+    : rows
+  const unchanged = rows.length - toWrite.length
+
+  if (options.dryRun) {
+    log(
+      `dry-run: would upsert ${toWrite.length} row(s)` +
+        `${unchanged > 0 ? ` (${unchanged} already stored unchanged would be skipped)` : ''} ` +
+        `from ${segments.length} segment(s), ${rows.length} row(s) total`,
+    )
+    return {
+      workId,
+      author: work.author,
+      title: work.title,
+      status: 'dry-run',
+      sourceUsed: segments[0] ? { kind: work.sources[0].kind, url: segments[0].url, edition: segments[0].edition } : undefined,
+      rows: rows.length,
+      chunks: 0,
+      unchanged,
+      segments,
+      importKeys,
+      pruned: 0,
+      warnings,
+      attempts,
+    }
+  }
+
+  try {
+    if (toWrite.length > 0) {
+      const upserted = await deps.store.upsertRows(toWrite)
+      if (upserted !== toWrite.length) {
+        throw new ImportError(
+          'upsert_count_mismatch',
+          `expected to upsert ${toWrite.length} rows for ${workId}, database reported ${upserted}`,
+        )
+      }
+    }
+  } catch (error) {
+    const described = describeError(error)
+    return {
+      workId,
+      author: work.author,
+      title: work.title,
+      status: 'failed',
+      sourceUsed: segments[0] ? { kind: work.sources[0].kind, url: segments[0].url, edition: segments[0].edition } : undefined,
+      rows: 0,
+      chunks: 0,
+      unchanged,
+      segments,
+      importKeys,
+      pruned: 0,
+      warnings,
+      attempts,
+      error: described.message,
+      errorCode: described.code ?? 'write_failed',
+    }
+  }
+
+  let pruned = 0
+  if (options.pruneStale) {
+    try {
+      pruned = await deps.store.deleteStaleRows(scope, importKeys)
+    } catch (error) {
+      const described = describeError(error)
+      return {
+        workId,
+        author: work.author,
+        title: work.title,
+        status: 'failed',
+        rows: rows.length,
+        chunks: 0,
+        unchanged,
+        segments,
+        importKeys,
+        pruned: 0,
+        warnings,
+        attempts,
+        error: `rows upserted but pruning failed: ${described.message}`,
+        errorCode: described.code ?? 'prune_failed',
+      }
+    }
+    log(`pruned ${pruned} stale/legacy row(s)`)
+  }
+
+  log(
+    `upserted ${toWrite.length} row(s) from ${segments.length} segment(s)` +
+      `${unchanged > 0 ? `; ${unchanged} row(s) were already stored unchanged` : ''}`,
+  )
+  return {
+    workId,
+    author: work.author,
+    title: work.title,
+    status: 'imported',
+    sourceUsed: segments[0] ? { kind: work.sources[0].kind, url: segments[0].url, edition: segments[0].edition } : undefined,
+    rows: rows.length,
+    chunks: 0,
+    unchanged,
+    segments,
+    importKeys,
+    pruned,
+    warnings,
+    attempts,
+  }
+}
+
+/**
  * Import one work, trying its sources in order.
  *
  * A source that fails to fetch or parse is abandoned; the next source is tried.
@@ -283,6 +499,8 @@ export async function importWork(
   deps: ImportDependencies,
   options: ImportWorkOptions = {},
 ): Promise<WorkImportResult> {
+  if (work.combineSources) return importCombinedWork(work, deps, options)
+
   const log = deps.log ?? (() => {})
   const workId = `${work.author} - ${work.title}`
   const attempts: SourceAttempt[] = []

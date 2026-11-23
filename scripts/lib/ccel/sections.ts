@@ -2505,202 +2505,266 @@ const onChristianDoctrine: SectionExtractor = {
   },
 }
 
-/* ----------------------------------------------- City of God (Dods, Vol. I) */
+/* ------------------------------------- City of God (Dods, Vols. I and II) */
 
-const CITY_BOOK_WORDS: Record<string, number> = {
-  FIRST: 1,
-  SECOND: 2,
-  THIRD: 3,
-  FOURTH: 4,
-  FIFTH: 5,
-  SIXTH: 6,
-  SEVENTH: 7,
-  EIGHTH: 8,
-  NINTH: 9,
-  TENTH: 10,
-  ELEVENTH: 11,
-  TWELFTH: 12,
-  THIRTEENTH: 13,
+interface CityOfGodVolumeSpec {
+  extractor: SectionExtractorId
+  /** Printed word ordinals in reading order, each with the number it denotes. */
+  books: ReadonlyArray<readonly [string, number]>
+  /** Chapter headings measured in this volume, one count per book. */
+  chapterCounts: readonly number[]
+  /**
+   * The volume's own appendix heading. The slice ends on the line before it:
+   * Volume I ends at the printer's `LIST OF WORKS` catalogue, Volume II at its
+   * `INDEXES.` apparatus.
+   */
+  endMarker: string
+  /** Names the volume in refusal messages. */
+  label: string
 }
 
 /**
- * City of God, Marcus Dods translation, Project Gutenberg #45304. The ebook is
- * Volume I only: it prints `BOOK FIRST` through `BOOK THIRTEENTH` of the
- * work's 22 books and nothing after Book XIII. Books XIV-XXII are not in this
- * source and are not invented here.
+ * City of God, Marcus Dods translation, Project Gutenberg #45304 (books I-XIII)
+ * and #45305 (books XIV-XXII). Each ebook is one volume; neither prints the
+ * other's books, so each volume is its own source for the one catalog work.
  *
- * The body prints book ordinals as words (`BOOK FIRST.`, `BOOK FOURTH.[155]`)
+ * The body prints book ordinals as words (`BOOK FIRST.`, `BOOK FOURTEENTH.[1]`)
  * and chapter headings as `N. _Title_`, with the italic title allowed to wrap.
  * Each book's argument (and, for some books, a preface) sits between the book
- * heading and chapter 1; it belongs to the book opening. End-of-book footnotes
- * are kept with the book's last chapter; the slice ends at the publisher's
- * `LIST OF WORKS` catalogue, which is not part of the work.
+ * heading and chapter 1; it belongs to the book opening, which is also where
+ * the volume's title page and contents are kept for the volume's first book.
+ * Footnotes are kept with the chapter they follow; the slice ends at the
+ * volume's own appendix.
  */
-const cityOfGod: SectionExtractor = {
-  sliceTitle: 'City of God',
-  authorEvidence: 'Augustine of Hippo',
-  extract(text) {
-    const lines = toLines(text)
-    let end = -1
-    for (let i = 0; i < lines.length; i++) {
-      if (lines[i].text === 'LIST OF WORKS') {
-        if (end >= 0) fail('augustine-city-of-god', 'the "LIST OF WORKS" end marker appears twice')
-        end = i
-      }
-    }
-    if (end < 0) fail('augustine-city-of-god', 'the "LIST OF WORKS" end marker was not found')
+function cityOfGodVolume(spec: CityOfGodVolumeSpec): SectionExtractor {
+  const bookNumbers = new Map(spec.books)
+  const wordPattern = spec.books.map(([word]) => word.replace(/-/g, '\\-')).join('|')
+  const bookPattern = new RegExp(`^BOOK (${wordPattern})\\.(?:\\s*\\[\\d+\\])?$`)
 
-    const wordPattern = Object.keys(CITY_BOOK_WORDS).join('|')
-    const bookPattern = new RegExp(`^BOOK (${wordPattern})\\.(?:\\s*\\[\\d+\\])?$`)
-    const books: Array<{ line: number; book: number; heading: string }> = []
-    for (let i = 0; i < end; i++) {
-      const match = bookPattern.exec(lines[i].text)
-      if (match) books.push({ line: i, book: CITY_BOOK_WORDS[match[1]], heading: lines[i].text })
-    }
-    if (books.length !== 13) {
-      fail('augustine-city-of-god', `expected 13 printed books (Volume I), found ${books.length}`, {
-        books: books.map((book) => book.heading),
-      })
-    }
-    for (let i = 0; i < books.length; i++) {
-      if (books[i].book !== i + 1) {
-        fail('augustine-city-of-god', `book ${i + 1} heading reads as book ${books[i].book}`, {
-          index: i,
-          heading: books[i].heading,
+  return {
+    sliceTitle: 'City of God',
+    authorEvidence: 'Augustine of Hippo',
+    extract(text) {
+      const lines = toLines(text)
+      let end = -1
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].text === spec.endMarker) {
+          if (end >= 0) fail(spec.extractor, `the "${spec.endMarker}" end marker appears twice`)
+          end = i
+        }
+      }
+      if (end < 0) fail(spec.extractor, `the "${spec.endMarker}" end marker was not found`)
+
+      const books: Array<{ line: number; book: number; heading: string }> = []
+      for (let i = 0; i < end; i++) {
+        const match = bookPattern.exec(lines[i].text)
+        if (match) books.push({ line: i, book: bookNumbers.get(match[1]) ?? -1, heading: lines[i].text })
+      }
+      if (books.length !== spec.books.length) {
+        fail(spec.extractor, `expected ${spec.books.length} printed books (${spec.label}), found ${books.length}`, {
+          books: books.map((book) => book.heading),
         })
       }
-    }
-
-    const expectedCounts = [36, 29, 31, 34, 26, 12, 35, 27, 23, 32, 34, 27, 24]
-    const chapterPattern = /^(\d{1,2})\. _/
-    const chaptersPerBook: Array<Array<{ line: number; chapter: number }>> = []
-    for (let b = 0; b < books.length; b++) {
-      const bookEnd = b + 1 < books.length ? books[b + 1].line : end
-      const chapters: Array<{ line: number; chapter: number }> = []
-      for (let i = books[b].line + 1; i < bookEnd; i++) {
-        const match = chapterPattern.exec(lines[i].text)
-        if (match) chapters.push({ line: i, chapter: Number(match[1]) })
-      }
-      if (chapters.length !== expectedCounts[b]) {
-        fail(
-          'augustine-city-of-god',
-          `book ${b + 1} has ${chapters.length} chapter headings, expected ${expectedCounts[b]}`,
-          { book: b + 1, expected: expectedCounts[b], found: chapters.length },
-        )
-      }
-      for (let c = 0; c < chapters.length; c++) {
-        if (chapters[c].chapter !== c + 1) {
+      for (let i = 0; i < books.length; i++) {
+        if (books[i].book !== spec.books[i][1]) {
           fail(
-            'augustine-city-of-god',
-            `book ${b + 1} chapter headings are not consecutive: expected ${c + 1}, found ${chapters[c].chapter}`,
-            { book: b + 1, expected: c + 1, found: chapters[c].chapter },
+            spec.extractor,
+            `printed book ${i + 1} heading reads as book ${books[i].book}, expected ${spec.books[i][1]}`,
+            { index: i, heading: books[i].heading, expected: spec.books[i][1] },
           )
         }
       }
-      chaptersPerBook.push(chapters)
-    }
 
-    const sections: ExtractedSection[] = []
-    const covered = new Uint8Array(end)
-    let cursor = 0
-    const claim = (fromLine: number, toLine: number, label: string): void => {
-      for (let i = fromLine; i < toLine; i++) {
-        if (covered[i]) {
-          fail('augustine-city-of-god', `${label} overlaps another row at line ${i}`, { label, line: i })
+      const expectedCounts = spec.chapterCounts
+      const chapterPattern = /^(\d{1,2})\. _/
+      const chaptersPerBook: Array<Array<{ line: number; chapter: number }>> = []
+      for (let b = 0; b < books.length; b++) {
+        const bookNumber = spec.books[b][1]
+        const bookEnd = b + 1 < books.length ? books[b + 1].line : end
+        const chapters: Array<{ line: number; chapter: number }> = []
+        for (let i = books[b].line + 1; i < bookEnd; i++) {
+          const match = chapterPattern.exec(lines[i].text)
+          if (match) chapters.push({ line: i, chapter: Number(match[1]) })
         }
-        covered[i] = 1
+        if (chapters.length !== expectedCounts[b]) {
+          fail(
+            spec.extractor,
+            `book ${bookNumber} has ${chapters.length} chapter headings, expected ${expectedCounts[b]}`,
+            { book: bookNumber, expected: expectedCounts[b], found: chapters.length },
+          )
+        }
+        for (let c = 0; c < chapters.length; c++) {
+          if (chapters[c].chapter !== c + 1) {
+            fail(
+              spec.extractor,
+              `book ${bookNumber} chapter headings are not consecutive: expected ${c + 1}, found ${chapters[c].chapter}`,
+              { book: bookNumber, expected: c + 1, found: chapters[c].chapter },
+            )
+          }
+        }
+        chaptersPerBook.push(chapters)
       }
-    }
-    const expectFrom = (fromLine: number, label: string): void => {
-      if (fromLine !== cursor) {
-        fail('augustine-city-of-god', `${label} starts at line ${fromLine}, expected ${cursor}`, {
-          fromLine,
+
+      const sections: ExtractedSection[] = []
+      const covered = new Uint8Array(end)
+      let cursor = 0
+      const claim = (fromLine: number, toLine: number, label: string): void => {
+        for (let i = fromLine; i < toLine; i++) {
+          if (covered[i]) {
+            fail(spec.extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+          }
+          covered[i] = 1
+        }
+      }
+      const expectFrom = (fromLine: number, label: string): void => {
+        if (fromLine !== cursor) {
+          fail(spec.extractor, `${label} starts at line ${fromLine}, expected ${cursor}`, {
+            fromLine,
+            cursor,
+          })
+        }
+      }
+      const push = (
+        bookNumber: number,
+        chapterNumber: number,
+        heading: string,
+        body: string,
+        fromLine: number,
+        toLine: number,
+      ): void => {
+        if (body.length === 0) {
+          fail(spec.extractor, `${bookNumber}/${chapterNumber} has no body text`, { heading })
+        }
+        const span = contentSpan(lines, fromLine, toLine)
+        sections.push({
+          bookNumber,
+          chapterNumber,
+          sectionNumber: 0,
+          structure: [`book:${bookNumber}`, chapterNumber > 0 ? `chapter:${chapterNumber}` : null]
+            .filter(Boolean)
+            .join(' '),
+          heading,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+        claim(fromLine, toLine, `${bookNumber}/${chapterNumber}`)
+        cursor = toLine
+      }
+
+      for (let b = 0; b < books.length; b++) {
+        const bookNumber = spec.books[b][1]
+        const chapters = chaptersPerBook[b]
+        const firstChapter = chapters[0].line
+        const openingFrom = b === 0 ? 0 : books[b].line
+        expectFrom(openingFrom, `book ${bookNumber} opening`)
+        const block = headingBlock(lines, books[b].line)
+        // The heading block is stored as `heading`; the body starts after it so
+        // the printed heading is stored once, not also at the top of the body.
+        const openingBody = [
+          b === 0 ? cleanRange(text, lines, 0, books[b].line) : '',
+          cleanRange(text, lines, block.after, firstChapter),
+        ]
+          .filter((piece) => piece.length > 0)
+          .join('\n\n')
+        // The volume's first book opening also carries the edition's title
+        // pages, contents and translator's note, exactly as the source places
+        // them before the volume's first book heading.
+        push(bookNumber, 0, block.heading, openingBody, openingFrom, firstChapter)
+
+        for (let c = 0; c < chapters.length; c++) {
+          const chapter = chapters[c]
+          const nextChapter = chapters[c + 1]
+          const boundary = nextChapter
+            ? nextChapter.line
+            : b + 1 < books.length
+              ? books[b + 1].line
+              : end
+          expectFrom(chapter.line, `book ${bookNumber} chapter ${chapter.chapter}`)
+          const chapterBlock = headingBlock(lines, chapter.line)
+          push(
+            bookNumber,
+            chapter.chapter,
+            chapterBlock.heading,
+            cleanRange(text, lines, chapterBlock.after, boundary),
+            chapter.line,
+            boundary,
+          )
+        }
+      }
+
+      if (cursor !== end) {
+        fail(spec.extractor, `the last row ends at line ${cursor}, expected the end marker at ${end}`, {
           cursor,
+          end,
         })
       }
-    }
-    const push = (
-      bookNumber: number,
-      chapterNumber: number,
-      heading: string,
-      body: string,
-      fromLine: number,
-      toLine: number,
-    ): void => {
-      if (body.length === 0) {
-        fail('augustine-city-of-god', `${bookNumber}/${chapterNumber} has no body text`, { heading })
+      for (let i = 0; i < end; i++) {
+        if (covered[i]) continue
+        if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+        fail(spec.extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
       }
-      const span = contentSpan(lines, fromLine, toLine)
-      sections.push({
-        bookNumber,
-        chapterNumber,
-        sectionNumber: 0,
-        structure: [`book:${bookNumber}`, chapterNumber > 0 ? `chapter:${chapterNumber}` : null]
-          .filter(Boolean)
-          .join(' '),
-        heading,
-        text: body,
-        charStart: span.start,
-        charEnd: span.end,
-      })
-      claim(fromLine, toLine, `${bookNumber}/${chapterNumber}`)
-      cursor = toLine
-    }
 
-    for (let b = 0; b < books.length; b++) {
-      const chapters = chaptersPerBook[b]
-      const firstChapter = chapters[0].line
-      const openingFrom = b === 0 ? 0 : books[b].line
-      expectFrom(openingFrom, `book ${b + 1} opening`)
-      const block = headingBlock(lines, books[b].line)
-      // The heading block is stored as `heading`; the body starts after it so
-      // the printed heading is stored once, not also at the top of the body.
-      const openingBody = [
-        b === 0 ? cleanRange(text, lines, 0, books[b].line) : '',
-        cleanRange(text, lines, block.after, firstChapter),
-      ]
-        .filter((piece) => piece.length > 0)
-        .join('\n\n')
-      // Book I's opening also carries the edition's title pages, contents and
-      // editor's preface, exactly as the source places them before BOOK FIRST.
-      push(b + 1, 0, block.heading, openingBody, openingFrom, firstChapter)
-
-      for (let c = 0; c < chapters.length; c++) {
-        const chapter = chapters[c]
-        const nextChapter = chapters[c + 1]
-        const boundary = nextChapter
-          ? nextChapter.line
-          : b + 1 < books.length
-            ? books[b + 1].line
-            : end
-        expectFrom(chapter.line, `book ${b + 1} chapter ${chapter.chapter}`)
-        const chapterBlock = headingBlock(lines, chapter.line)
-        push(
-          b + 1,
-          chapter.chapter,
-          chapterBlock.heading,
-          cleanRange(text, lines, chapterBlock.after, boundary),
-          chapter.line,
-          boundary,
-        )
-      }
-    }
-
-    if (cursor !== end) {
-      fail('augustine-city-of-god', `the last row ends at line ${cursor}, expected the end marker at ${end}`, {
-        cursor,
-        end,
-      })
-    }
-    for (let i = 0; i < end; i++) {
-      if (covered[i]) continue
-      if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
-      fail('augustine-city-of-god', `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
-    }
-
-    return sections
-  },
+      return sections
+    },
+  }
 }
+
+/**
+ * Volume I of Dods (`BOOK FIRST` … `BOOK THIRTEENTH`, 13 of the work's 22
+ * books) with 370 printed chapters. Books XIV-XXII are not in this source.
+ */
+const cityOfGod = cityOfGodVolume({
+  extractor: 'augustine-city-of-god',
+  books: [
+    ['FIRST', 1],
+    ['SECOND', 2],
+    ['THIRD', 3],
+    ['FOURTH', 4],
+    ['FIFTH', 5],
+    ['SIXTH', 6],
+    ['SEVENTH', 7],
+    ['EIGHTH', 8],
+    ['NINTH', 9],
+    ['TENTH', 10],
+    ['ELEVENTH', 11],
+    ['TWELFTH', 12],
+    ['THIRTEENTH', 13],
+  ],
+  chapterCounts: [36, 29, 31, 34, 26, 12, 35, 27, 23, 32, 34, 27, 24],
+  endMarker: 'LIST OF WORKS',
+  label: 'Volume I',
+})
+
+/**
+ * Volume II of Dods (`BOOK FOURTEENTH` … `BOOK TWENTY-SECOND`, the work's last
+ * nine books) with 291 printed chapters. The volume prints its books'
+ * footnotes together before its own `INDEXES.` apparatus; the guard refuses
+ * that heading, and the slice ends on the line before it.
+ *
+ * Book numerals are printed as words, with a hyphen in the last two
+ * (`BOOK TWENTY-FIRST.`, `BOOK TWENTY-SECOND.`), exactly as the source sets
+ * them. Its title page, contents and translator's note precede `BOOK
+ * FOURTEENTH` and are kept in that book's opening row, the same place Volume
+ * I keeps its front matter.
+ */
+const cityOfGodVolumeTwo = cityOfGodVolume({
+  extractor: 'augustine-city-of-god-vol2',
+  books: [
+    ['FOURTEENTH', 14],
+    ['FIFTEENTH', 15],
+    ['SIXTEENTH', 16],
+    ['SEVENTEENTH', 17],
+    ['EIGHTEENTH', 18],
+    ['NINETEENTH', 19],
+    ['TWENTIETH', 20],
+    ['TWENTY-FIRST', 21],
+    ['TWENTY-SECOND', 22],
+  ],
+  chapterCounts: [28, 27, 43, 24, 54, 28, 30, 27, 30],
+  endMarker: 'INDEXES.',
+  label: 'Volume II',
+})
 
 /* ------------------------------------------------------ Confessions (Outler) */
 
@@ -3191,6 +3255,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'aquinas-summa': summaTheologica,
   'augustine-doctrine': onChristianDoctrine,
   'augustine-city-of-god': cityOfGod,
+  'augustine-city-of-god-vol2': cityOfGodVolumeTwo,
   'augustine-confessions': confessionsOutler,
   'augustine-enchiridion': enchiridion,
   'luther-galatians-ccel': commentaryOnGalatians,

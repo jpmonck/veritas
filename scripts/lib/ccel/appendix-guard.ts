@@ -28,6 +28,14 @@
  * the 0.03 the first draft used: at 0.03, 52 patristic prose chunks whose
  * footnotes are bracketed (`[15]`) were falsely refused. See
  * `docs/audits/2026-11-22-index-appendix-quarantine.md`.
+ *
+ * Footnote labels (2026-11-23, measured on the cleaned table). A volume that
+ * prints its notes after the chapter leaves lines like `[446] Ps. xlv. 1-9.`;
+ * those are content, which this guard's `Footnotes` exemption already states.
+ * A line-initial bracketed number followed by whitespace is therefore counted
+ * as `footnoteLabels`, not as a page pointer. The 37 stored furniture rows
+ * carry 4,641 bracketed tokens and zero line-initial labels, so the refinement
+ * unflags no furniture; Dods Volume II's book-end notes are why it exists.
  */
 
 import { ParseError } from './types'
@@ -46,10 +54,16 @@ export interface AppendixEvidence {
   urlRatio: number
   /** ASCII letters as a fraction of the slice. */
   letterRatio: number
-  /** Bracketed citation tokens such as `[1523]`. */
+  /** Bracketed page/citation tokens such as `[1523]` (footnote labels excluded). */
   pointerTokens: number
   /** Characters inside those tokens as a fraction of the slice. */
   pointerRatio: number
+  /**
+   * Line-initial `[n] ` labels, i.e. a printed footnote block. Counted apart
+   * from `pointerTokens`: a volume that prints its notes at the foot of the
+   * page or the end of a book is content, not index furniture.
+   */
+  footnoteLabels: number
   /** Lines that begin with a short citation number and stay under 60 chars. */
   numberedLines: number
   /** Those lines as a fraction of the slice's non-empty lines. */
@@ -98,10 +112,28 @@ function findAppendixHeading(text: string): string | null {
   for (const line of text.split('\n')) {
     const trimmed = line.trim()
     if (trimmed.length === 0) continue
-    const normalized = trimmed.toLowerCase()
+    // Volume II of Dods prints `INDEXES.` with the period; an appendix heading
+    // is the same heading whatever terminal punctuation the typesetter used.
+    const normalized = trimmed.toLowerCase().replace(/\s*[.:;]+$/, '')
     if (APPENDIX_HEADINGS.has(normalized)) return trimmed
   }
   return null
+}
+
+/**
+ * True when the bracketed token at `index` is a printed footnote label: it
+ * stands at the start of a line and is followed by whitespace (`[446] Ps. xlv.`).
+ *
+ * Measured 2026-11-23 against `historical_texts`: the 37 stored furniture rows
+ * carry 4,641 bracketed tokens and **zero** line-initial labels, while prose
+ * rows carry 15,105 of them. Treating labels as pointers would refuse a real
+ * endnote block (Dods prints each book's notes after its last chapter), and
+ * excluding them can never unflag a furniture row: none has one.
+ */
+function isFootnoteLabel(text: string, index: number, length: number): boolean {
+  if (index > 0 && text[index - 1] !== '\n') return false
+  const after = text[index + length]
+  return after === ' ' || after === '\t'
 }
 
 export function inspectForAppendix(text: string): AppendixEvidence | null {
@@ -109,8 +141,11 @@ export function inspectForAppendix(text: string): AppendixEvidence | null {
   const urls = text.match(URL_PATTERN) ?? []
   const urlChars = urls.reduce((total, url) => total + url.length, 0)
   const letters = (text.match(/[A-Za-z]/g) ?? []).length
-  const pointers = text.match(/\[\d+\]/g) ?? []
-  const pointerChars = pointers.reduce((total, token) => total + token.length, 0)
+  const allPointers = [...text.matchAll(/\[\d+\]/g)]
+  const pagePointers = allPointers.filter(
+    (match) => !isFootnoteLabel(text, match.index ?? 0, match[0].length),
+  )
+  const pagePointerChars = pagePointers.reduce((total, match) => total + match[0].length, 0)
   const lines = text.split('\n').filter((line) => line.trim().length > 0)
   const numberedLines = lines.filter(
     (line) => /^\s*\d{1,4}[.)]?\s+[A-Z0-9]/.test(line) && line.trim().length < NUMBERED_MAX_LINE_CHARS,
@@ -121,8 +156,9 @@ export function inspectForAppendix(text: string): AppendixEvidence | null {
     urlCount: urls.length,
     urlRatio: text.length > 0 ? urlChars / text.length : 0,
     letterRatio: text.length > 0 ? letters / text.length : 1,
-    pointerTokens: pointers.length,
-    pointerRatio: text.length > 0 ? pointerChars / text.length : 0,
+    pointerTokens: pagePointers.length,
+    pointerRatio: text.length > 0 ? pagePointerChars / text.length : 0,
+    footnoteLabels: allPointers.length - pagePointers.length,
     numberedLines,
     numberedLineRatio: lines.length > 0 ? numberedLines / lines.length : 0,
   }
@@ -148,7 +184,7 @@ export function inspectForAppendix(text: string): AppendixEvidence | null {
     return evidence
   }
 
-  if (pointers.length >= POINTER_MIN_TOKENS && evidence.pointerRatio >= POINTER_MIN_RATIO) {
+  if (evidence.pointerTokens >= POINTER_MIN_TOKENS && evidence.pointerRatio >= POINTER_MIN_RATIO) {
     evidence.reason = 'pointer_dominated'
     return evidence
   }

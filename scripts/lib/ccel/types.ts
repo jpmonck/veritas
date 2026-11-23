@@ -53,6 +53,7 @@ export type SectionExtractorId =
   | 'aquinas-summa'
   | 'augustine-doctrine'
   | 'augustine-city-of-god'
+  | 'augustine-city-of-god-vol2'
   | 'augustine-confessions'
   | 'augustine-enchiridion'
   | 'luther-galatians-ccel'
@@ -107,6 +108,17 @@ export interface WorkDefinition {
    */
   alternateTitles?: string[]
   sources: SourceCandidate[]
+  /**
+   * True when the enabled sources are disjoint segments of ONE work rather than
+   * fallbacks for the same text (City of God: Dods Volume I prints books I-XIII,
+   * Volume II prints books XIV-XXII). Every segment must import: a segment that
+   * cannot be read fails the whole work, because storing the other segment alone
+   * would present a partial work as complete. Rows keep their per-source import
+   * key, so the reader groups one work by `author`/`work_title` and pruning
+   * keeps the union of every segment's keys. A row whose stored content hash
+   * already matches is not rewritten.
+   */
+  combineSources?: boolean
   /**
    * A conservative fail-closed floor. A parse that yields fewer characters than
    * this is treated as an error, never written as though it were a complete text.

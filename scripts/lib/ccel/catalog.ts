@@ -23,6 +23,7 @@ interface WorkSeed {
   abbreviation?: string
   alternateTitles?: string[]
   minExpectedChars: number
+  combineSources?: boolean
   sources: SourceCandidate[]
 }
 
@@ -161,15 +162,29 @@ const SEEDS: WorkSeed[] = [
     title: 'City of God',
     abbreviation: 'Civ.',
     minExpectedChars: 300_000,
+    // Dods published the work in two volumes and Project Gutenberg has each as
+    // its own ebook. They are the same catalog work: Volume I prints books
+    // I-XIII, Volume II prints books XIV-XXII, and neither reprints the other.
+    // `combineSources` makes the importer read BOTH and fail if either is
+    // unreadable, so no surface ever presents thirteen books as the whole work.
+    combineSources: true,
     sources: [
-      // The ebook is Dods Volume I only: BOOK FIRST through BOOK THIRTEENTH
-      // (13 of 22 books) with a printed argument and consecutive chapter
-      // headings. Books XIV-XXII are not in this source and are not invented.
+      // BOOK FIRST through BOOK THIRTEENTH (13 of 22 books) with a printed
+      // argument and consecutive chapter headings.
       gutenbergSectioned(
         45304,
         '45304-0.txt',
         'augustine-city-of-god',
         'Project Gutenberg eBook #45304 (Marcus Dods translation, Volume I)',
+      ),
+      // BOOK FOURTEENTH through BOOK TWENTY-SECOND (books XIV-XXII) with the
+      // same word-ordinal headings and `N. _Title_` chapters; ends at the
+      // volume's own `INDEXES.` apparatus.
+      gutenbergSectioned(
+        45305,
+        '45305-0.txt',
+        'augustine-city-of-god-vol2',
+        'Project Gutenberg eBook #45305 (Marcus Dods translation, Volume II)',
       ),
       gutenberg(
         45304,

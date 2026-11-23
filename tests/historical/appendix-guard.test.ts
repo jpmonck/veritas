@@ -141,6 +141,28 @@ describe('inspectForAppendix', () => {
     expect(inspectForAppendix(verses)).toBeNull()
   })
 
+  it('allows a printed footnote block whose lines are labelled `[n]`', () => {
+    // Dods prints each book's notes after its last chapter (`[446] Ps. xlv.`).
+    const prose = Array.from(
+      { length: 12 },
+      (_, i) => `The prophet and the psalmist agree in this, and the city of God is one [${400 + i}].`,
+    ).join(' ')
+    const notes = Array.from(
+      { length: 80 },
+      (_, i) => `[${400 + i}] Ps. ${i + 1}. ${(i % 20) + 1}-${(i % 20) + 2}.`,
+    ).join('\n')
+
+    const evidence = inspectForAppendix(`${prose}\n\n${notes}`)
+    expect(evidence).toBeNull()
+  })
+
+  it('flags an `INDEXES.` heading with the typesetter’s period', () => {
+    const body = `${PROSE}\n\nINDEXES.\n\nI.--INDEX OF TEXTS OF SCRIPTURE.\n\nGenesis\n  i. 1,   i. 439`
+
+    expect(inspectForAppendix(body)?.reason).toBe('appendix_heading')
+    expect(inspectForAppendix(body)?.heading).toBe('INDEXES.')
+  })
+
   it('ignores ratios on a very short slice', () => {
     expect(inspectForAppendix('See [1] and [2].')).toBeNull()
   })
