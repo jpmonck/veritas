@@ -47,6 +47,16 @@ Each identifier above was fetched from `archive.org/metadata/<id>` on
 translations (`dialoguesofgrego00clor*`) are not English and were not
 considered.
 
+**No Project Gutenberg edition exists to fall back on.** Open Library's
+`search.json?q=title:(dialogues) author:(gregory)` returns 40 records and
+**0 carry an `id_project_gutenberg`**; a wider `q=dialogues gregory great` sweep
+(79 records) likewise names only IA scans, in-copyright 1959/1967/2002
+translations and a Latin *Dialogi* (1479). On 2026-11-25 `gutendex.com` answered
+nothing (curl 28, 0 bytes in 60 s) and `www.gutenberg.org` returned HTTP 503 from
+this host; the `gutenberg.pglaf.org` mirror serves files but its 21 MB catalog
+downloaded at ~32 KB/s, so the catalog itself was not enumerated — the Open
+Library field is the evidence, and it is the same index gutendex republishes.
+
 **Measurement 1 — dictionary coverage.** Over the 11,380 non-blank lines of the
 primary scan, 81,107 alphabetic tokens of three letters or more occur; 70,143
 are in `/usr/share/dict/words` (86.48 %). The other **10,964 tokens** are not
