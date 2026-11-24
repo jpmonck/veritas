@@ -358,3 +358,45 @@ tests/seo/sitemap.test.ts              /read, /scholar, /lexicon advertised
 tests/library/library-seo.test.ts      lastmod derivation, /scholar in LIBRARY_ROUTES
 tests/components/footer-localisation.test.ts  the corpus column's keys
 ```
+## Deployment gap, 2026-11-24 20:53
+
+Pushing is not deploying. `5696b3e` reached GitHub at 20:52:47 but Vercel's
+GitHub integration never triggered a build: at 20:56 the newest production
+deployment was still `953d728` (`dpl_7pyps97zN5VBDy5KXKV1PYTt7Srd`), and
+`list_deployments` filtered on the commit SHA returned **zero** deployments in
+any state, production or preview. Production therefore kept serving the old
+sitemap — 28,167 `<loc>`, 2 `<lastmod>` — for the whole window in which this
+audit claimed the fix was live.
+
+The deployment was created directly against the commit
+(`dpl_F5zE6dMp9Y1rmV7RVQc3RTH75a9L`), READY in 77 s, aliased to
+`www.veritasapp.au`. Verified after the alias moved:
+
+| Surface | Before | After |
+| --- | ---: | ---: |
+| sitemap `<loc>` | 28,167 | **28,177** |
+| sitemap unique `<loc>` | 28,167 | **28,177** (no duplicates) |
+| `<lastmod>` stamps | 2 | **23,747** |
+| distinct `lastmod` dates | — | **12**, newest `2026-11-23` |
+| `/read` in sitemap | absent | present |
+| `/scholar*` in sitemap | partial | present, per-author and per-work |
+
+Crawl shape on the live site:
+
+```
+/                → /lexicon ×1, /read ×1, /scholar/historical-texts ×1,
+                   /education ×1, /explore ×2   (zero hrefs containing "?")
+/read            → 200, 1,189 chapter links, 1,189 unique
+/read/genesis/1  → 200, zero hrefs containing "?", footer /lexicon present
+/lexicon/H430    → 200, zero /study?mode= links, footer /read present
+```
+
+The one remaining query href on a lexicon entry is the Aramaic hint, which is
+the only address for those rows and canonicalises to the entry.
+
+Lesson to carry: a commit is not a deploy. Verify the alias moved by reading the
+production HTML, not the GitHub ref, and check `list_deployments` filtered on the
+SHA returns a READY deployment before reporting a fix live. This repo may have a
+GitHub-integration gap worth watching on the next push.
+
+`npx tsc --noEmit` clean; 256 test files / 3,976 tests pass on the deployed tree.
