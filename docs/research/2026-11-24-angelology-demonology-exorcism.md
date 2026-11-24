@@ -53,7 +53,21 @@ The stored text is Dods's translation, 683 rows, one row per chapter plus a chap
 
 ### 1.3 What is *not* there, despite being obvious candidates
 
-None of these are in the library: Pseudo-Dionysius; Gregory the Great's *Dialogues*; Cassian; Lactantius; Athenagoras; Cyril of Jerusalem; the *Apostolic Constitutions*; Sulpicius Severus; 1 Enoch, Jubilees or the *Testaments of the Twelve Patriarchs*; the *Rituale Romanum*; and the whole early-modern witchcraft corpus. That is the gap the rest of this note addresses.
+**Superseded in part on 2026-11-25.** When this note was written, none of the following were present. Five were imported the same evening (22 rows in `6dbf967`, 555 rows in `47e084a`), so the list below is now the *remaining* gap only:
+
+| Imported 2026-11-25 | Rows | Translation |
+| --- | ---: | --- |
+| Pseudo-Dionysius, *The Heavenly Hierarchy* | 15 | John Parker, 1897 |
+| Pseudo-Dionysius, *The Ecclesiastical Hierarchy* | 7 | John Parker, 1897 |
+| John Cassian, *The Institutes* | 280 | Edgar C. S. Gibson (NPNF2-11) |
+| John Cassian, *The Conferences* | 27 | Edgar C. S. Gibson (NPNF2-11) |
+| Lactantius, *The Divine Institutes* | 186 | William Fletcher (ANF07) |
+| Athenagoras, *A Plea for the Christians* | 38 | B. P. Pratten (ANF02) |
+| Cyril of Jerusalem, *The Catechetical Lectures* | 24 | Edwin Hamilton Gifford (NPNF2-07) |
+
+Two of these carry content the note did not anticipate. Lactantius mentions exorcism or possession in **43 of 186 rows**, Cyril in 12 of 24, and Cassian's *Institutes* in 29 of 280 — substantial exorcism material, though all of it doctrinal and anecdotal rather than the ordered witness narratives that Gregory's *Dialogues* supplies. Cassian's *Conferences* XII and XXII are stored honestly as "Not translated": NPNF2-11 prints the titles and omits the bodies.
+
+Still missing, and the gap the rest of this note addresses: Gregory the Great's *Dialogues* (scan-only); the *Apostolic Constitutions*; Sulpicius Severus; 1 Enoch, Jubilees or the *Testaments of the Twelve Patriarchs*; the *Rituale Romanum*; and the whole early-modern witchcraft corpus.
 
 ---
 
