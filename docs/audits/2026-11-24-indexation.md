@@ -394,9 +394,12 @@ Crawl shape on the live site:
 The one remaining query href on a lexicon entry is the Aramaic hint, which is
 the only address for those rows and canonicalises to the entry.
 
+The integration is not broken. The next push (`001c2ca`, this record) built
+normally and automatically (`dpl_6YpYeqN7hcCSV1PWiFvqbUJJk5T3`, READY, 31 s
+after the push), so the gap was one dropped webhook, not a systemic failure.
+
 Lesson to carry: a commit is not a deploy. Verify the alias moved by reading the
 production HTML, not the GitHub ref, and check `list_deployments` filtered on the
-SHA returns a READY deployment before reporting a fix live. This repo may have a
-GitHub-integration gap worth watching on the next push.
+SHA returns a READY deployment before reporting a fix live.
 
 `npx tsc --noEmit` clean; 256 test files / 3,976 tests pass on the deployed tree.
