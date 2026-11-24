@@ -506,6 +506,26 @@ export const CATALOG: readonly CatalogEntry[] = [
     blurb:
       'Cyril’s procatechesis and twenty-three lectures to the catechumens of Jerusalem, on faith, baptism and the eucharist, in Gifford’s revised translation.',
   },
+  // The Apostolic Constitutions and Sulpitius Severus (2026-11-25): one work
+  // from ANF07 and two from NPNF2-11, each sliced from a multi-author volume.
+  {
+    author: 'Pseudo-Clement of Rome',
+    title: 'The Apostolic Constitutions',
+    blurb:
+      'The fourth-century church order in eight books — bishops, baptism, the eucharist and the liturgy — in Whiston’s translation as Donaldson revised it.',
+  },
+  {
+    author: 'Sulpitius Severus',
+    title: 'The Life of St. Martin',
+    blurb:
+      'Severus’ life of the soldier-bishop of Tours, in twenty-seven chapters and a preface to Desiderius, in Alexander Roberts’ translation.',
+  },
+  {
+    author: 'Sulpitius Severus',
+    title: 'Dialogues of Sulpitius Severus',
+    blurb:
+      'Three dialogues with Gallus on the monks of the East, the virtues of Martin and the miracles of Egyptian hermits, in Roberts’ translation.',
+  },
 ] as const
 
 /**

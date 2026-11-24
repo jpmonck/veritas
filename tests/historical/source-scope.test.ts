@@ -453,6 +453,16 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
       title: 'The Ecclesiastical Hierarchy',
       creators: 'Dionysius the Areopagite',
     },
+    // 2026-11-25: three more slices from volumes already in this set (ANF07 and
+    // NPNF2-11), so each entry is the slice heading again, and no download URL
+    // is added to the verified set below.
+    { workTitle: 'The Apostolic Constitutions', title: 'The Apostolic Constitutions', creators: 'Clement of Rome' },
+    { workTitle: 'The Life of St. Martin', title: 'On the Life of St. Martin', creators: 'Sulpitius Severus' },
+    {
+      workTitle: 'Dialogues of Sulpitius Severus',
+      title: 'Dialogues of Sulpitius Severus',
+      creators: 'Sulpitius Severus',
+    },
   ]
 
   it('covers every enabled CCEL plain-text download', () => {

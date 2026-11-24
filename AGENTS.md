@@ -315,6 +315,26 @@ deleted on 2026-11-23 — both are correct as they stand.
   above remain the indexation pass's measurement, not a description of the
   current corpus.
 
+ **Dated correction, 2026-11-25, second import (after the numbers above).** The
+ constitutions-and-Severus import
+ (`docs/audits/2026-11-25-constitutions-severus-dialogues.md`) added three
+ works — *The Apostolic Constitutions* (38 rows, one section per printed
+ `Sec.` division), *The Life of St. Martin* (28) and *Dialogues of Sulpitius
+ Severus* (62) — 128 rows in total, plus two authors. Re-read live from
+ `historical_texts` after the import: 39 authors, 75 works, 10,031
+ de-duplicated section paths, 10,193 rows. So the derived sitemap total is now
+ **28,899** = 14,407 + 4,347 + (39 + 75) + 10,031, and a local production build
+ served exactly 28,899 `<loc>`, none duplicated. The 10,031 is the count
+ `librarySectionRoutesForRows` returns over the readable rows (10,193 rows −
+ the same 162 duplicate coordinates that collapsed before this import). The
+ 128 new rows add 128 section URLs plus three work pages and two author pages,
+ so the 2026-11-25 total rose by 133: 28,766 → 28,899. Each new row carries
+ `updated_at` 2026-11-24 21:17 (UTC); the 10,065 pre-existing rows were not
+ rewritten (their newest `updated_at` is still 2026-11-24 13:05:39). Gregory
+ the Great's *Dialogues* remains deferred: no public-domain English text is
+ clean enough to gate (see the audit's section D). The terms above remain the
+ indexation pass's measurement, not a description of the current corpus.
+
 ### Lexicon census (2026-11-14)
 
 `/lexicon/[strongs]`, `/lexicon/analysis` and `/credits` are the lexicon

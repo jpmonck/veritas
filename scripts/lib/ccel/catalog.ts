@@ -1590,6 +1590,44 @@ const SEEDS: WorkSeed[] = [
     ],
   },
   {
+    author: 'Pseudo-Clement of Rome',
+    authorDates: '4th century AD',
+    century: 4,
+    era: 'early-church',
+    title: 'The Apostolic Constitutions',
+    abbreviation: 'Apost. Const.',
+    alternateTitles: ['Constitutions of the Holy Apostles', 'Apostolic Constitutions'],
+    minExpectedChars: 550_000,
+    sources: [
+      // ANF07 prints the Constitutions between the Teaching apparatus and the
+      // separate Ecclesiastical Canons. The Edinburgh title page subjoined "by
+      // Clement, bishop and citizen of Rome" (footnote [2537], line 37117 of the
+      // download), and that is the only authorship the volume states; the
+      // compiler is unknown and fourth-century, so the catalog names the
+      // ascription with `Pseudo-`, as it does for Pseudo-Dionysius.
+      //
+      // The volume brackets the editor, `[Edited, with Notes, by James
+      // Donaldson, D.D.]` (line 36371), and Donaldson's Introductory Notice says
+      // plainly: "Whiston devoted the second volume of his Primitive
+      // Christianity to the Constitutions and Canons ... It is his translation
+      // which we have republished, with considerable alterations." (lines
+      // 36582-36585). No translator's bracket of the Lactantius kind is printed
+      // for this work, so the translator is recorded as Whiston revised by
+      // Donaldson, not as Fletcher.
+      //
+      // The slice begins at the work's own body title, `constitutions of the
+      // holy apostles. [2537]` (line 36648), the first line after the Notice;
+      // it ends at the Canons' own title (line 47666). Fetched 2026-11-25:
+      // Books I-VIII print 3/8/2/2/3/6/5/5 `Sec.` divisions.
+      ccelSectionedText(
+        'schaff/anf07',
+        'https://www.ccel.org/ccel/s/schaff/anf07/cache/anf07.txt',
+        'anf07-constitutions',
+        'William Whiston (revised by James Donaldson, D.D.)',
+      ),
+    ],
+  },
+  {
     author: 'Athenagoras of Athens',
     authorDates: 'c. 133-c. 190 AD',
     century: 2,
@@ -1639,6 +1677,58 @@ const SEEDS: WorkSeed[] = [
         'https://www.ccel.org/ccel/s/schaff/npnf207/cache/npnf207.txt',
         'npnf207-cyril',
         'Edwin Hamilton Gifford, D.D.',
+      ),
+    ],
+  },
+  // ------------------------------------------- Sulpitius Severus (NPNF2-11)
+  // The volume opens with the *Works of Sulpitius Severus* under its own part
+  // title page: "Translated, / with preface, and notes, / by / Rev. Alexander
+  // Roberts, D.D., / Professor of Humanity, University of St. Andrews,
+  // Scotland." (lines 60-70 of the download). That page is the volume's
+  // statement of the Severus translator, and it is not Gibson's Cassian page.
+  {
+    author: 'Sulpitius Severus',
+    authorDates: 'c. 363-c. 420 AD',
+    century: 5,
+    era: 'early-church',
+    title: 'The Life of St. Martin',
+    abbreviation: 'Vit. Mart.',
+    alternateTitles: ['Life of St. Martin', 'On the Life of St. Martin'],
+    minExpectedChars: 75_000,
+    sources: [
+      // The Life is printed with `Preface to Desiderius.` and then 27 numbered
+      // chapters, each followed by its own title line -- not, as an earlier
+      // research note recorded, without chapter headings. The slice begins at
+      // the work's own title line (`On the Life of St. Martin.`, line 212) and
+      // ends at the next work's title (`The Letters of Sulpitius Severus.`,
+      // line 1621).
+      ccelSectionedText(
+        'schaff/npnf211',
+        'https://www.ccel.org/ccel/s/schaff/npnf211/cache/npnf211.txt',
+        'npnf211-severus-life',
+        'Rev. Alexander Roberts, D.D.',
+      ),
+    ],
+  },
+  {
+    author: 'Sulpitius Severus',
+    authorDates: 'c. 363-c. 420 AD',
+    century: 5,
+    era: 'early-church',
+    title: 'Dialogues of Sulpitius Severus',
+    abbreviation: 'Dial.',
+    alternateTitles: ['The Dialogues of Sulpitius Severus'],
+    minExpectedChars: 140_000,
+    sources: [
+      // The same NPNF2-11 download. Three printed `Dialogue I.`-`Dialogue III.`
+      // divisions with 27/14/18 chapters, each Dialogue restarting at Chapter I
+      // and carrying its own subtitle. The slice ends at the separate *Doubtful
+      // Letters of Sulpitius Severus* (line 4901), which the volume prints next.
+      ccelSectionedText(
+        'schaff/npnf211',
+        'https://www.ccel.org/ccel/s/schaff/npnf211/cache/npnf211.txt',
+        'npnf211-severus-dialogues',
+        'Rev. Alexander Roberts, D.D.',
       ),
     ],
   },

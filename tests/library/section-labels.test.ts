@@ -55,3 +55,27 @@ describe('historical reader labels for the 2026-11-25 works', () => {
     expect(sectionLabel('The Institutes', 12, 33, true)).toBe('Chapter 33')
   })
 })
+
+describe('historical reader labels for the 2026-11-25 Constitutions and Severus', () => {
+  it('addresses a Constitution by its printed Sec. division, and the book title page by its Book', () => {
+    // Books I, II, VII and VIII carry a chapter-0 row that is CCEL's book title
+    // page; Books III-VI print no such row, so their first Section holds the
+    // book's own heading inside the section text.
+    expect(sectionLabel('The Apostolic Constitutions', 1, 0, true)).toBe('Book 1')
+    expect(sectionLabel('The Apostolic Constitutions', 2, 4, true)).toBe('Section 4')
+    expect(sectionLabel('The Apostolic Constitutions', 8, 2, true)).toBe('Section 2')
+    expect(partLabel('The Apostolic Constitutions', 8)).toBe('Book 8')
+  })
+
+  it('calls the Life\'s opening row the Preface, not an introduction', () => {
+    expect(sectionLabel('The Life of St. Martin', 1, 0, true)).toBe('Preface')
+    expect(sectionLabel('The Life of St. Martin', 1, 7, true)).toBe('Chapter 7')
+  })
+
+  it('names a Dialogue chapter under its printed Dialogue, which restarts at Chapter I', () => {
+    expect(sectionLabel('Dialogues of Sulpitius Severus', 1, 0, true)).toBe('Dialogue 1')
+    expect(sectionLabel('Dialogues of Sulpitius Severus', 2, 9, true)).toBe('Chapter 9')
+    expect(sectionLabel('Dialogues of Sulpitius Severus', 3, 18, true)).toBe('Chapter 18')
+    expect(partLabel('Dialogues of Sulpitius Severus', 3)).toBe('Dialogue 3')
+  })
+})

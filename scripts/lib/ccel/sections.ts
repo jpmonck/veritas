@@ -7313,6 +7313,19 @@ interface BookedVolume {
    * book's row; it is printed text and must be claimed by a row.
    */
   runningHead?: RegExp
+  /**
+   * The word the edition prints for a top-level division. Severus' *Dialogues*
+   * prints `Dialogue I.`, not `Book I.`, and the stored `structure` must say
+   * what the edition says rather than translating it.
+   */
+  bookUnit?: 'book' | 'dialogue'
+  /**
+   * The word the edition prints for the division `chapterHeading` matches. The
+   * *Apostolic Constitutions* prints `Sec. I.--`, so its stored rows say
+   * `section:N`; calling that a chapter would name a unit the edition never
+   * prints.
+   */
+  unit?: 'chapter' | 'section'
   label: string
 }
 
@@ -7421,7 +7434,10 @@ function bookedVolume(spec: BookedVolume): SectionExtractor {
           bookNumber,
           chapterNumber,
           sectionNumber: 0,
-          structure: [`book:${bookNumber}`, chapterNumber > 0 ? `chapter:${chapterNumber}` : null]
+          structure: [
+            `${spec.bookUnit ?? 'book'}:${bookNumber}`,
+            chapterNumber > 0 ? `${spec.unit ?? 'chapter'}:${chapterNumber}` : null,
+          ]
             .filter(Boolean)
             .join(' '),
           heading,
@@ -7533,6 +7549,175 @@ const lactantiusInstitutes = bookedVolume({
   chapterCounts: [23, 20, 30, 30, 24, 25, 27],
   runningHead: /^the divine institutes$/i,
   label: 'Lactantius Divine Institutes',
+})
+
+/* ------------------------------------------- ANF07: Apostolic Constitutions */
+
+/**
+ * The *Apostolic Constitutions* is the fourth-century church order that ANF07
+ * prints between the *Teaching of the Twelve Apostles* apparatus and the
+ * separate *Ecclesiastical Canons of the Same Holy Apostles*. The volume heads
+ * it `Constitutions of the Holy Apostles. [2523]` and brackets the editor,
+ * `[Edited, with Notes, by James Donaldson, D.D.]`; Donaldson's Introductory
+ * Notice says the English is Whiston's, "republished, with considerable
+ * alterations."
+ *
+ * The work's own body title is the running-head line
+ * `constitutions of the holy apostles. [2537]`, which is the first line after
+ * that Notice; the slice starts there, exactly as the Lactantius slice in the
+ * same volume starts at `the divine institutes` after the same kind of notice.
+ * It ends at the Canons' own title, which the volume prints as a separate work.
+ *
+ * Each book is divided into printed `Sec. I.--Title.` divisions; the numbered
+ * paragraphs inside a section are the chapters the tradition cites (Book II
+ * prints 63), and they stay in the body exactly as Chrysostom's homilies keep
+ * their internal divisions. The stored unit is the printed Section, so the row
+ * says `section:N` rather than calling it a chapter. Measured section counts
+ * from the downloaded bytes (2026-11-25): 3 / 8 / 2 / 2 / 3 / 6 / 5 / 5.
+ */
+const apostolicConstitutions = bookedVolume({
+  extractor: 'anf07-constitutions',
+  sliceTitle: 'The Apostolic Constitutions',
+  authorEvidence: 'Clement, bishop and citizen of Rome',
+  start: /^constitutions of the holy apostles\.(?: \[\d+\])?$/,
+  end: /^The Ecclesiastical Canons of the Same Holy Apostles\.(?: \[\d+\])?$/,
+  bookHeading: /^Book ([IVXLC]+)\.$/,
+  books: [1, 2, 3, 4, 5, 6, 7, 8],
+  chapterHeading: /^Sec\. ([IVXLC]+)\.--/,
+  chapterStarts: [1, 1, 1, 1, 1, 1, 1, 1],
+  chapterCounts: [3, 8, 2, 2, 3, 6, 5, 5],
+  unit: 'section',
+  label: 'Apostolic Constitutions',
+})
+
+/* ---------------------------------------------- NPNF2-11: Sulpitius Severus */
+
+/**
+ * NPNF2-11 opens with the *Works of Sulpitius Severus* under its own part title
+ * page ("Translated, with preface, and notes, by / Rev. Alexander Roberts,
+ * D.D."), then the editor's Life, *On the Life of St. Martin*, the *Letters*
+ * and the *Dialogues*. Two slices are taken from that run, and each names the
+ * next work as its end boundary so neither can swallow the other.
+ *
+ * *On the Life of St. Martin* contradicts the note in
+ * `docs/research/2026-11-24-angelology-demonology-exorcism.md`, which recorded
+ * that the Life has no chapter headings: it prints `Preface to Desiderius.` and
+ * then `Chapter I.` through `Chapter XXVII.`, each followed by its own title
+ * line. The chapter headings are the edition's own (`Chapter I.`), so the
+ * heading is stored verbatim; the title line below it is the first line of the
+ * row's body. Every non-blank line from the work's title to the Letters' title
+ * is claimed by exactly one row.
+ */
+const severusLife: SectionExtractor = {
+  sliceTitle: 'On the Life of St. Martin',
+  authorEvidence: 'Sulpitius Severus',
+  extract(text) {
+    const extractor: SectionExtractorId = 'npnf211-severus-life'
+    const lines = toLines(text)
+    const nav = navigationSpans(lines)
+
+    const start = firstHeading(lines, /^On the Life of St\. Martin\.$/, 0, nav)
+    if (start < 0) fail(extractor, 'the "On the Life of St. Martin." title line was not found')
+    const end = firstHeading(lines, /^The Letters of Sulpitius Severus\.$/, start + 1, nav)
+    if (end < 0) {
+      fail(extractor, "the next work's title (\"The Letters of Sulpitius Severus\") was not found; the slice has no end")
+    }
+    if (end <= start) fail(extractor, 'the Life slice end precedes its start')
+    const bodyEnd = Math.max(start + 1, trimNavigationBlock(lines, end))
+
+    const chapters: Array<{ line: number; chapter: number; roman: string }> = []
+    for (let i = start + 1; i < bodyEnd; i++) {
+      const match = /^Chapter ([IVXLC]+)\.$/.exec(lines[i].text)
+      if (match) chapters.push({ line: i, chapter: romanToInt(match[1]), roman: match[1] })
+    }
+    if (chapters.length !== 27) {
+      fail(extractor, `expected 27 printed chapter headings, found ${chapters.length}`, { found: chapters.length })
+    }
+    assertConsecutive(extractor, 'chapters', chapters.map((entry) => entry.chapter))
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(bodyEnd)
+    let cursor = start
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail(extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+    const push = (
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+    ): void => {
+      if (body.length === 0) fail(extractor, `the Life ${chapterNumber}/${heading} has no body text`, { heading })
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber,
+        sectionNumber: 0,
+        structure: chapterNumber > 0 ? `book:1 chapter:${chapterNumber}` : 'book:1',
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, `${chapterNumber} ${heading}`)
+      cursor = toLine
+    }
+
+    // The work's own title is the preface row's heading, so the printed title is
+    // claimed once; the Preface to Desiderius and its note begin the body.
+    const title = headingBlock(lines, start)
+    const firstChapter = chapters[0].line
+    push(0, title.heading, cleanRange(text, lines, title.after, firstChapter), start, firstChapter)
+
+    for (let i = 0; i < chapters.length; i++) {
+      const chapter = chapters[i]
+      const boundary = i + 1 < chapters.length ? chapters[i + 1].line : bodyEnd
+      if (chapter.line !== cursor) {
+        fail(extractor, `chapter ${chapter.roman} starts at line ${chapter.line}, expected ${cursor}`, {
+          line: chapter.line,
+          cursor,
+        })
+      }
+      const block = headingBlock(lines, chapter.line)
+      push(chapter.chapter, block.heading, cleanRange(text, lines, block.after, boundary), chapter.line, boundary)
+    }
+
+    if (cursor !== bodyEnd) {
+      fail(extractor, `the last row ends at line ${cursor}, expected the slice end at ${bodyEnd}`, { cursor, bodyEnd })
+    }
+    for (let i = start; i < bodyEnd; i++) {
+      if (covered[i] || lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail(extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
+/**
+ * *The Dialogues of Sulpitius Severus* print three `Dialogue I.`-`Dialogue III.`
+ * divisions, each with its own subtitle and its own chapter run (27 / 14 / 18).
+ * The chapter numbering restarts in every Dialogue, so the Dialogue is the book
+ * and the row says `dialogue:N`. The slice ends at the separate *Doubtful
+ * Letters of Sulpitius Severus*, which the volume prints next.
+ */
+const severusDialogues = bookedVolume({
+  extractor: 'npnf211-severus-dialogues',
+  sliceTitle: 'Dialogues of Sulpitius Severus',
+  authorEvidence: 'Sulpitius Severus',
+  start: /^Dialogues of Sulpitius Severus\.$/,
+  end: /^The Doubtful Letters Of Sulpitius Severus\.$/,
+  bookHeading: /^Dialogue ([IVXLC]+)\.$/,
+  books: [1, 2, 3],
+  chapterHeading: /^Chapter ([IVXLC]+)\.$/,
+  chapterStarts: [1, 1, 1],
+  chapterCounts: [27, 14, 18],
+  bookUnit: 'dialogue',
+  label: 'Sulpitius Severus Dialogues',
 })
 
 /* ------------------------------------------------- NPNF2-11: Conferences */
@@ -7946,6 +8131,9 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf211-cassian-institutes': cassianInstitutes,
   'npnf211-cassian-conferences': cassianConferences,
   'anf07-lactantius': lactantiusInstitutes,
+  'anf07-constitutions': apostolicConstitutions,
+  'npnf211-severus-life': severusLife,
+  'npnf211-severus-dialogues': severusDialogues,
   'anf02-athenagoras': athenagorasPlea,
   'npnf207-cyril': cyrilLectures,
 }

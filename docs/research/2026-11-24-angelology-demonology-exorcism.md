@@ -67,7 +67,9 @@ The stored text is Dods's translation, 683 rows, one row per chapter plus a chap
 
 Two of these carry content the note did not anticipate. Lactantius mentions exorcism or possession in **43 of 186 rows**, Cyril in 12 of 24, and Cassian's *Institutes* in 29 of 280 — substantial exorcism material, though all of it doctrinal and anecdotal rather than the ordered witness narratives that Gregory's *Dialogues* supplies. Cassian's *Conferences* XII and XXII are stored honestly as "Not translated": NPNF2-11 prints the titles and omits the bodies.
 
-Still missing, and the gap the rest of this note addresses: Gregory the Great's *Dialogues* (scan-only); the *Apostolic Constitutions*; Sulpicius Severus; 1 Enoch, Jubilees or the *Testaments of the Twelve Patriarchs*; the *Rituale Romanum*; and the whole early-modern witchcraft corpus.
+**Also imported 2026-11-25** (`5af4425`, 128 rows): the *Apostolic Constitutions* (38 rows, Whiston's translation as Donaldson revised it, ANF07), Sulpitius Severus' *Life of St. Martin* (28 rows) and his *Dialogues* (62 rows), the last two in Alexander Roberts' NPNF2-11 translation. Two corrections to this note's table in section 5: the Life **does** print `Preface to Desiderius.` and `Chapter I.`–`XXVII.`, and the Constitutions' English is not Donaldson's own but Whiston's revised by him — see `docs/audits/2026-11-25-constitutions-severus-dialogues.md` for the line-quoted evidence.
+
+Still missing, and the gap the rest of this note addresses: Gregory the Great's *Dialogues* (scan-only; now measured and deferred — the 1911 scan corrupts 79 of its 81 body chapter numbers and every speaker label, see the audit's section 2); 1 Enoch, Jubilees or the *Testaments of the Twelve Patriarchs*; the *Rituale Romanum*; and the whole early-modern witchcraft corpus.
 
 ---
 
@@ -253,13 +255,13 @@ Status meanings: **CCEL-OK** = work page and plain-text download fetched on 2026
 | Work | Author / date | PD edition and translator | Source (verified) | Tiling | Era / levels | ≈ units | Verdict |
 | --- | --- | --- | --- | --- | --- | ---: | --- |
 | *Celestial Hierarchy*; *Ecclesiastical Hierarchy* | Pseudo-Dionysius, 6th c. | John Parker, *Works*, 1897/1899 | CCEL `dionysius/works` (200; 664,383 B) | CAPUT I–XV / I–VII; plausible | early-church; 1 book each | 22 | **Top pick** |
-| *Dialogues* | Gregory the Great, 6th c. | "P.W." (1608), ed. E. G. Gardner, 1911 | IA `dialoguesofsaint00greg` (685,407 B OCR) | 4 books; OCR shows ~180 `CHAPTER` tokens including the contents list, and is too noisy | early-church; 4 books | ~150–190 | **Top pick for exorcism; scan-only** |
+| *Dialogues* | Gregory the Great, 6th c. | "P.W." (1608), ed. E. G. Gardner, 1911 | IA `dialoguesofsaint00greg` (685,407 B OCR) | 4 books; 81 body chapter headings, 79 with OCR-corrupt number tokens; no clean speaker label | early-church; 4 books | ~150–190 | **Top pick for exorcism; scan-only, deferred 2026-11-25** |
 | *Institutes*; *Conferences* | John Cassian, 5th c. | Edgar C. S. Gibson (NPNF2-11) | CCEL `schaff/npnf211` (200; 3,470,230 B) | Book/Chapter headings; plausible | early-church; 12 books + 24 conferences | ~300 | Strong |
 | *Divine Institutes* | Lactantius, 4th c. | William Fletcher (ANF07) | CCEL `schaff/anf07` (200; 3,986,919 B) | Book I–VII, Chap. headings; plausible | early-church; 7 books | ~130 | Strong |
 | *Plea for the Christians* | Athenagoras, 2nd c. | B. P. Pratten (ANF02) | CCEL `schaff/anf02` (200; 3,768,675 B) | Chapter I–XXXVII; plausible | early-church; 1 book | ~62 | Strong |
 | *Catechetical Lectures* | Cyril of Jerusalem, 4th c. | Edwin Hamilton Gifford (NPNF2-07) | CCEL `schaff/npnf207` (200; 3,388,014 B) | Procatechesis + Lectures I–XXIII; plausible | early-church; 1 book | ~24 | Next tier |
-| *Life of St Martin*; *Dialogues* | Sulpicius Severus, 5th c. | Alexander Roberts (NPNF2-11) | CCEL `schaff/npnf211` (200; 3,470,230 B) | Life has no chapter headings; Dialogues do | early-church; 1 + 3 books | ~51 | Next tier |
-| *Apostolic Constitutions* | 4th-c. compilation | James Donaldson (ANF07) | CCEL `schaff/anf07` (200) | 8 books, chapter headings; plausible | early-church; 8 books | ~250 | Next tier |
+| *Life of St Martin*; *Dialogues* | Sulpicius Severus, 5th c. | Alexander Roberts (NPNF2-11) | CCEL `schaff/npnf211` (200; 3,470,230 B) | Preface + 27 chapters; 3 Dialogues restarting at Chapter I | early-church; 1 + 3 books | 28 + 62 | **Imported 2026-11-25** |
+| *Apostolic Constitutions* | 4th-c. compilation | Whiston, rev. James Donaldson (ANF07) | CCEL `schaff/anf07` (200) | 8 books x printed `Sec.` divisions | early-church; 8 books | 38 | **Imported 2026-11-25** |
 | *1 Enoch* | R. H. Charles, 1912 | Charles, Oxford Clarendon | IA `bookofenochor1en00char` (metadata verified) | 108 chapters; OCR | early-church (Jewish background) | ~108 | Background |
 | *Jubilees* | R. H. Charles, 1902/1917 | Charles | IA `cu31924060029984`; `bookofjubileesor01char` | 50 chapters; OCR | early-church (Jewish background) | ~50 | Background |
 | *Testaments of the Twelve Patriarchs* | R. H. Charles, 1908/1917 | Charles, SPCK | IA `cu31924060181264` (metadata verified) | 12 testaments; OCR | early-church (Jewish background) | ~12 | Background |

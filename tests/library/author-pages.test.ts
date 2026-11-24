@@ -4,11 +4,12 @@ import { AUTHOR_NOTES, authorDescription, authorNote, authorSummary } from '@/li
 import { CATALOG, workBlurb, type LibraryAuthor } from '@/lib/library/catalog'
 
 /**
- * The 37 authors the corpus holds at this commit (measured 2026-11-25 with
+ * The 39 authors the corpus holds at this commit (measured 2026-11-25 with
  * `select distinct author from historical_texts where import_key is not null` —
  * 33 before the patristic import added John Cassian, Lactantius, Athenagoras
- * and Cyril of Jerusalem). A new import must add a note or fall back honestly;
- * it must never render a silent gap.
+ * and Cyril of Jerusalem, then 37, and 39 when Pseudo-Clement of Rome and
+ * Sulpitius Severus followed). A new import must add a note or fall back
+ * honestly; it must never render a silent gap.
  */
 const AUTHORS = [
   'Anonymous',
@@ -42,8 +43,10 @@ const AUTHORS = [
   'Martin Luther',
   'Mathetes',
   'Origen',
+  'Pseudo-Clement of Rome',
   'Pseudo-Dionysius the Areopagite',
   'Richard Rolle',
+  'Sulpitius Severus',
   'Tertullian',
   'Thomas Aquinas',
   'Thomas à Kempis',

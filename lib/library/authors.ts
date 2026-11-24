@@ -78,10 +78,14 @@ export const AUTHOR_NOTES: Readonly<Record<string, string>> = {
     'The second-century author of the Epistle to Diognetus; “Mathetes” means “disciple” and is the work’s author label rather than a personal name.',
   Origen:
     'A third-century Alexandrian theologian, read here in On First Principles and Against Celsus.',
+  'Pseudo-Clement of Rome':
+    'The unknown fourth-century compiler of the Apostolic Constitutions, which the Edinburgh edition’s title page ascribed to Clement of Rome; that ascription is traditional, not the author’s own.',
   'Pseudo-Dionysius the Areopagite':
     'The sixth-century writer who took the name of Paul’s Athenian convert, read here in the Heavenly and Ecclesiastical Hierarchies; the attribution is traditional, not the author’s own.',
   'Richard Rolle':
     'A fourteenth-century English hermit and mystic, read here in The Fire of Love and The Mending of Life.',
+  'Sulpitius Severus':
+    'A fifth-century Aquitanian writer and disciple of St. Martin, read here in his Life of St. Martin and the Dialogues.',
   Tertullian:
     'A second-century Carthaginian apologist, read here in his Apology.',
   'Thomas Aquinas':

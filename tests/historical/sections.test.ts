@@ -5490,3 +5490,232 @@ describe('section extractors: Cyril, Catechetical Lectures (2026-11-25)', () => 
     )
   })
 })
+
+// ---------------------------------------- Constitutions and Severus (2026-11-25)
+//
+// Two more slices out of ANF07 and NPNF2-11, the volumes already sliced for
+// Lactantius and Cassian. The fixtures reproduce the printed shapes that matter
+// to the extractors: the Constitutions' Books III-VI print no book-title page
+// (their `Sec. I.` follows `Book N.` directly, so they have no chapter-0 row),
+// the Life prints `Preface to Desiderius.` before `Chapter I.`, and every
+// Dialogue restarts its chapter numbering at `Chapter I.`.
+
+function ccelConstitutionsVolume(): string {
+  const lines: string[] = [
+    '[2536] [A valuable work, apart from many of Dr. Chase\'s personal ideas.]',
+    PATRISTIC_RULE,
+    '',
+    'constitutions of the holy apostles. [2537]',
+    '',
+    'Book I.',
+    '',
+    'Concerning the Laity.',
+    PATRISTIC_RULE,
+    '',
+  ]
+  const counts = [3, 8, 2, 2, 3, 6, 5, 5]
+  const titlePages: Record<number, string> = {
+    1: 'Concerning the Laity.',
+    2: 'Of Bishops, Presbyters, and Deacons.',
+    7: 'Concerning the Christian Life, and the Eucharist.',
+    8: 'Concerning Gifts, and Ordinations, and the Ecclesiastical Canons.',
+  }
+  counts.forEach((count, index) => {
+    const book = index + 1
+    if (book > 1) {
+      lines.push(`Book ${toRoman(book)}.`, '')
+      // Books III-VI print no title page: `Sec. I.` follows the book heading.
+      if (titlePages[book]) lines.push(titlePages[book], PATRISTIC_RULE, '')
+    }
+    for (let section = 1; section <= count; section += 1) {
+      if (section > 1) lines.push(PATRISTIC_RULE, '')
+      lines.push(
+        `Sec. ${toRoman(section)}.--Title of constitution ${book}.${section}.`,
+        '',
+        `Body of constitution ${book}.${section}.`,
+        '',
+      )
+    }
+  })
+  lines.push(PATRISTIC_RULE, '', 'The Ecclesiastical Canons of the Same Holy Apostles. [3769]', '', 'Body of the Canons.', '')
+  return lines.join('\n')
+}
+
+function ccelSeverusVolume(): string {
+  const lines: string[] = [
+    '[600] footnote closing the previous work.',
+    PATRISTIC_RULE,
+    '',
+    'On the Life of St. Martin.',
+    PATRISTIC_RULE,
+    '',
+    'Preface to Desiderius.',
+    '',
+    'Severus to his dearest brother Desiderius sendeth greeting.',
+    '',
+    PATRISTIC_RULE,
+    '',
+  ]
+  for (let chapter = 1; chapter <= 27; chapter += 1) {
+    lines.push(`Chapter ${toRoman(chapter)}.`, '', `Title of Life chapter ${chapter}.`, '', `Body of Life chapter ${chapter}.`, '', PATRISTIC_RULE, '')
+  }
+  lines.push(
+    '',
+    'The Letters of Sulpitius Severus.',
+    '',
+    'Body of the letters.',
+    PATRISTIC_RULE,
+    '',
+    'Dialogues of Sulpitius Severus.',
+    PATRISTIC_RULE,
+    '',
+  )
+  const dialogues = [
+    { dialogue: 1, chapters: 27, subtitle: 'Concerning the Virtues of the Monks of the East.' },
+    { dialogue: 2, chapters: 14, subtitle: 'Concerning the Virtues of St. Martin.' },
+    { dialogue: 3, chapters: 18, subtitle: 'The Virtues of Martin Continued.' },
+  ]
+  for (const spec of dialogues) {
+    lines.push(`Dialogue ${toRoman(spec.dialogue)}.`, '', spec.subtitle, PATRISTIC_RULE, '')
+    for (let chapter = 1; chapter <= spec.chapters; chapter += 1) {
+      lines.push(`Chapter ${toRoman(chapter)}.`, '', `Body of dialogue ${spec.dialogue}.${chapter}.`, '', PATRISTIC_RULE, '')
+    }
+  }
+  lines.push('The Doubtful Letters Of Sulpitius Severus.', '', 'Body of the doubtful letters.', '')
+  return lines.join('\n')
+}
+
+const nwsOf = (value: string): number => [...value].filter((char) => !/\s/.test(char)).length
+
+describe('section extractors: Apostolic Constitutions (2026-11-25)', () => {
+  it('slices the eight books and stores the printed Sec. division as the unit', () => {
+    const extraction = extractSections('anf07-constitutions', ccelConstitutionsVolume())
+    expect(extraction.sliceTitle).toBe('The Apostolic Constitutions')
+    expect(extraction.authorEvidence).toBe('Clement, bishop and citizen of Rome')
+    expect(extraction.sections).toHaveLength(38)
+    // Books I, II, VII and VIII print a title page before `Sec. I.`; each gets
+    // one chapter-0 row. Books III-VI print none.
+    expect(extraction.sections.filter((section) => section.chapterNumber === 0).map((section) => section.bookNumber)).toEqual([
+      1, 2, 7, 8,
+    ])
+    const perBook = new Map<number, number>()
+    for (const section of extraction.sections) {
+      if (section.chapterNumber > 0) perBook.set(section.bookNumber, (perBook.get(section.bookNumber) ?? 0) + 1)
+    }
+    expect([...perBook.entries()]).toEqual([
+      [1, 3], [2, 8], [3, 2], [4, 2], [5, 3], [6, 6], [7, 5], [8, 5],
+    ])
+    expect(extraction.sections[0].heading).toBe('Book I.')
+    expect(extraction.sections[0].text).toContain('constitutions of the holy apostles. [2537]')
+    expect(extraction.sections[0].text).toContain('Concerning the Laity.')
+    expect(extraction.sections[1].heading).toBe('Sec. I.--Title of constitution 1.1.')
+    expect(extraction.sections[1].structure).toBe('book:1 section:1')
+  })
+
+  it('claims the book heading of Books III-VI inside their first Section, losing no character', () => {
+    const extraction = extractSections('anf07-constitutions', ccelConstitutionsVolume())
+    const bookThree = extraction.sections.find((section) => section.bookNumber === 3 && section.chapterNumber === 1)
+    expect(bookThree).toBeDefined()
+    expect(bookThree?.heading).toBe('Sec. I.--Title of constitution 3.1.')
+    // The edition prints `Book III.` above `Sec. I.` with no title page; the
+    // heading is claimed by the section's body rather than dropped.
+    expect(bookThree?.text.startsWith('Book III.')).toBe(true)
+    const last = extraction.sections[extraction.sections.length - 1]
+    expect(last.heading).toBe('Sec. V.--Title of constitution 8.5.')
+    expect(last.text).toContain('Body of constitution 8.5.')
+    expect(last.text).not.toContain('Body of the Canons')
+  })
+
+  it('loses no printed character', () => {
+    const volume = ccelConstitutionsVolume()
+    const extraction = extractSections('anf07-constitutions', volume)
+    const stored = extraction.sections.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+    const first = extraction.sections[0]
+    const last = extraction.sections[extraction.sections.length - 1]
+    const region = volume
+      .slice(first.charStart, last.charEnd)
+      .split('\n')
+      .filter((line) => line.trim() !== PATRISTIC_RULE)
+      .join('\n')
+    expect(nwsOf(stored)).toBe(nwsOf(region))
+  })
+
+  it('fails closed on a lost Section, a renumbered Book or a lost boundary', () => {
+    const volume = ccelConstitutionsVolume()
+    expect(() =>
+      extractSections('anf07-constitutions', volume.replace('Sec. II.--Title of constitution 1.2.\n\nBody of constitution 1.2.\n\n', '')),
+    ).toThrow(/book 1 has 2 chapter headings, expected 3/)
+    expect(() => extractSections('anf07-constitutions', volume.replace('Book VIII.', 'Book VII.'))).toThrow(
+      /printed book 8 reads as book 7/,
+    )
+    expect(() =>
+      extractSections('anf07-constitutions', volume.replace('The Ecclesiastical Canons of the Same Holy Apostles.', 'The Canons.')),
+    ).toThrow(/next work's title after Apostolic Constitutions was not found/)
+  })
+})
+
+describe('section extractors: Sulpitius Severus (2026-11-25)', () => {
+  it('stores the Life as the title, the Preface to Desiderius and 27 chapters', () => {
+    const extraction = extractSections('npnf211-severus-life', ccelSeverusVolume())
+    expect(extraction.sliceTitle).toBe('On the Life of St. Martin')
+    expect(extraction.authorEvidence).toBe('Sulpitius Severus')
+    expect(extraction.sections).toHaveLength(28)
+    expect(extraction.sections[0].chapterNumber).toBe(0)
+    expect(extraction.sections[0].heading).toBe('On the Life of St. Martin.')
+    expect(extraction.sections[0].text).toContain('Preface to Desiderius.')
+    expect(extraction.sections[1].heading).toBe('Chapter I.')
+    expect(extraction.sections[27].heading).toBe('Chapter XXVII.')
+    expect(extraction.sections[27].text).toContain('Body of Life chapter 27.')
+    expect(extraction.sections[27].text).not.toContain('Body of the letters')
+  })
+
+  it('slices the three Dialogues, each restarting at Chapter I', () => {
+    const extraction = extractSections('npnf211-severus-dialogues', ccelSeverusVolume())
+    expect(extraction.sliceTitle).toBe('Dialogues of Sulpitius Severus')
+    expect(extraction.sections).toHaveLength(62)
+    expect(extraction.sections.filter((section) => section.chapterNumber === 0)).toHaveLength(3)
+    const perDialogue = new Map<number, number>()
+    for (const section of extraction.sections) {
+      if (section.chapterNumber > 0) perDialogue.set(section.bookNumber, (perDialogue.get(section.bookNumber) ?? 0) + 1)
+    }
+    expect([...perDialogue.entries()]).toEqual([
+      [1, 27], [2, 14], [3, 18],
+    ])
+    expect(extraction.sections[0].heading).toBe('Dialogue I.')
+    expect(extraction.sections[0].structure).toBe('dialogue:1')
+    expect(extraction.sections[0].text).toContain('Concerning the Virtues of the Monks of the East.')
+    const last = extraction.sections[extraction.sections.length - 1]
+    expect(last.heading).toBe('Chapter XVIII.')
+    expect(last.structure).toBe('dialogue:3 chapter:18')
+    expect(last.text).not.toContain('Body of the doubtful letters')
+  })
+
+  it('loses no printed character in either Severus work', () => {
+    const volume = ccelSeverusVolume()
+    for (const extractor of ['npnf211-severus-life', 'npnf211-severus-dialogues'] as const) {
+      const extraction = extractSections(extractor, volume)
+      const stored = extraction.sections.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+      const first = extraction.sections[0]
+      const last = extraction.sections[extraction.sections.length - 1]
+      const region = volume
+        .slice(first.charStart, last.charEnd)
+        .split('\n')
+        .filter((line) => line.trim() !== PATRISTIC_RULE)
+        .join('\n')
+      expect(nwsOf(stored), extractor).toBe(nwsOf(region))
+    }
+  })
+
+  it('fails closed on a lost chapter, a renumbered Dialogue or a lost boundary', () => {
+    const volume = ccelSeverusVolume()
+    expect(() =>
+      extractSections('npnf211-severus-life', volume.replace('Chapter XII.\n\nTitle of Life chapter 12.\n\nBody of Life chapter 12.\n\n', '')),
+    ).toThrow(/expected 27 printed chapter headings, found 26/)
+    expect(() =>
+      extractSections('npnf211-severus-life', volume.replace('The Letters of Sulpitius Severus.', 'The Letters.')),
+    ).toThrow(/next work's title \("The Letters of Sulpitius Severus"\) was not found/)
+    expect(() =>
+      extractSections('npnf211-severus-dialogues', volume.replace('Dialogue III.', 'Dialogue II.')),
+    ).toThrow(/printed book 3 reads as book 2/)
+  })
+})

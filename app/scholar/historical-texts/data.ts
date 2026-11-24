@@ -243,6 +243,19 @@ export function sectionLabel(
   if (/^Commentary on the Book of Psalms$/i.test(workTitle)) {
     return chapterNumber === 0 ? `Book ${bookNumber} — Introduction` : `Psalm ${chapterNumber}`
   }
+  // The Apostolic Constitutions' stored unit is the printed `Sec. I.--`
+  // division, not the numbered paragraph the tradition cites as a chapter. A
+  // book whose title page CCEL prints before `Sec. I.` gets one chapter-0 row
+  // that is that title page, so it is the Book itself, not an "Introduction".
+  if (/^The Apostolic Constitutions$/.test(workTitle)) {
+    return chapterNumber === 0 ? `Book ${bookNumber}` : `Section ${chapterNumber}`
+  }
+  // Severus' Life opens with the Preface to Desiderius before Chapter I.
+  if (/^The Life of St\. Martin$/i.test(workTitle)) return chapterNumber === 0 ? 'Preface' : `Chapter ${chapterNumber}`
+  // The Dialogues' book is a printed Dialogue, and each restarts at Chapter I.
+  if (/^Dialogues of Sulpitius Severus$/.test(workTitle)) {
+    return chapterNumber === 0 ? `Dialogue ${bookNumber}` : `Chapter ${chapterNumber}`
+  }
   if (chapterNumber === 0) {
     if (/proslog/i.test(workTitle)) return 'Preface'
     if (/^On the Trinity$/i.test(workTitle)) return `Book ${bookNumber} — Argument`
@@ -298,6 +311,8 @@ export function partLabel(
   if (/^Commentary on the Book of Psalms$/i.test(workTitle) && range) {
     return `Psalms ${range.from}–${range.to}`
   }
+  if (/^The Apostolic Constitutions$/.test(workTitle)) return `Book ${bookNumber}`
+  if (/^Dialogues of Sulpitius Severus$/.test(workTitle)) return `Dialogue ${bookNumber}`
   return `Book ${bookNumber}`
 }
 
@@ -338,6 +353,7 @@ export function navigatorGroupLabel(
   else if (/^(?:The Heavenly|The Ecclesiastical) Hierarchy$/.test(workTitle)) noun = 'Caputs'
   else if (workTitle === 'The Conferences') noun = 'Conferences'
   else if (workTitle === 'The Catechetical Lectures') noun = 'Lectures'
+  else if (workTitle === 'The Apostolic Constitutions') noun = 'Sections'
 
   // A single-book work has no Book 2 to be "in"; the navigator is simply "Homilies".
   if (!input.multiBook) return noun

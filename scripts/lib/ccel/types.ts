@@ -100,6 +100,9 @@ export type SectionExtractorId =
   | 'npnf211-cassian-institutes'
   | 'npnf211-cassian-conferences'
   | 'anf07-lactantius'
+  | 'anf07-constitutions'
+  | 'npnf211-severus-life'
+  | 'npnf211-severus-dialogues'
   | 'anf02-athenagoras'
   | 'npnf207-cyril'
 
