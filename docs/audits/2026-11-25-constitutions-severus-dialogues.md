@@ -115,6 +115,35 @@ against. That is not an import, and it is not done here. This is the same
 disposition as Hooker, Bernard, Luther's *Bondage of the Will* and Chrysostom on
 Matthew.
 
+### 2.1 Independent re-measurement, 2026-11-25 08:40
+
+A second reader re-fetched the 1911 scan and re-ran the checks without reusing
+the figures above. The conclusion is unchanged, and two counts came out slightly
+worse than recorded here:
+
+| Check | Section 2 above | Independent run |
+| --- | --- | --- |
+| Chapter-heading lines matching `^Chapter .* :` | 81 | 70 |
+| Headings whose token is a clean cardinal | 2 | **0** |
+| Lines beginning `PETER.` or `GREGORY.` | 0 | 0 |
+| Dictionary coverage | 86.48 % | 86.87 % |
+
+The heading count differs because the two runs used different regexes over the
+same corruption; the corruption itself is identical and is the deciding fact.
+Verbatim sample from the independent run, with HTML escaping intact:
+
+```
+Chapter  Ctoo :  of  iUbertmus,  prior  of  tfre  same
+Chapter  Cftree :  of  a  certain  monk,  t&at  toas
+Chapter  %&gt;ix :  of  ^arcellinus,  16i0f)op  of  ancona
+Chapter  ^etien :  of  Jftonnosus,  Iptior  of  tbe  abfcep
+```
+
+`Ctoo`/`Cftree`/`%&gt;ix`/`^etien` are Two/Three/Six/Seven. A gate that counts
+headings cannot match against this, and no printed text exists to reconcile
+characters against, so diff 0 is unattainable by construction. The deferral
+holds on either run's numbers.
+
 ## 3. What was imported
 
 | Work | Author | Volume | Rows | Unit |
