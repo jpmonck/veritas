@@ -92,8 +92,8 @@ describe('the sitemap source lists', () => {
   })
 
   it('advertises the historical-texts listing that every work page hangs from', () => {
-    // The 67 works and their 9,348 chapter/article URLs are derived from the
-    // corpus; this listing is the page that names all 67 by era and says where
+    // The 72 works and their 9,903 chapter/article URLs are derived from the
+    // corpus; this listing is the page that names all 72 by era and says where
     // the editions come from. It was missing while every child was advertised,
     // so a crawl of the sitemap reached the works with no parent index.
     const paths = LIBRARY_ROUTES.map((route) => route.path)

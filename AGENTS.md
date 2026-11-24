@@ -299,6 +299,22 @@ deleted on 2026-11-23 — both are correct as they stand.
   terms above are the indexation pass's measurement, not a description of the
   current corpus.
 
+  **Dated correction, 2026-11-25 (after the numbers above).** The patristic
+  volume-slice import (`docs/audits/2026-11-25-patristic-volume-slices.md`)
+  added five works — John Cassian's *Institutes* (280 rows) and *Conferences*
+  (27), Lactantius' *Divine Institutes* (186), Athenagoras' *A Plea for the
+  Christians* (38) and Cyril of Jerusalem's *Catechetical Lectures* (24) — 555
+  rows in total, plus four authors. Re-read live from `historical_texts` after
+  the import: 37 authors, 72 works, 9,903 section URLs, 10,065 rows. So the
+  derived sitemap total is now **28,766** = 14,407 + 4,347 + (37 + 72) + 9,903,
+  and a local production build served exactly 28,766 `<loc>`. The 9,903 is not
+  the 9,759 unit rows but every readable row of a work that has at least one
+  unit (openings included); the previous 9,348 rose by all 555 new rows. The
+  lexicon terms are unchanged. Each of the 555 new rows and their five work
+  pages and four author pages carries `updated_at` 2026-11-24 (UTC). The terms
+  above remain the indexation pass's measurement, not a description of the
+  current corpus.
+
 ### Lexicon census (2026-11-14)
 
 `/lexicon/[strongs]`, `/lexicon/analysis` and `/credits` are the lexicon

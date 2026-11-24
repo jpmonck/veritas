@@ -226,6 +226,19 @@ export function sectionLabel(
   if (/^Religious Affections$/i.test(workTitle)) {
     return chapterNumber === 0 ? `Part ${bookNumber}` : `Chapter ${chapterNumber}`
   }
+  // The Institutes' Book VI is not translated in this edition: its only row is
+  // Gibson's note that the book is omitted, so it must not read "Introduction".
+  if (/^The Institutes$/i.test(workTitle) && chapterNumber === 0) {
+    return bookNumber === 6 ? 'Book 6 — Omitted' : `Book ${bookNumber} — Introduction`
+  }
+  // Cassian's Conferences are grouped by printed Part; the unit is a Conference.
+  if (/^The Conferences$/i.test(workTitle)) {
+    return chapterNumber === 0 ? `Part ${bookNumber}` : `Conference ${chapterNumber}`
+  }
+  // Cyril's first row is the Procatechesis; the rest are the printed Lectures.
+  if (/^The Catechetical Lectures$/i.test(workTitle)) {
+    return chapterNumber === 0 ? 'Procatechesis' : `Lecture ${chapterNumber}`
+  }
   // Calvin's Psalm commentary stores the Psalm as the chapter number.
   if (/^Commentary on the Book of Psalms$/i.test(workTitle)) {
     return chapterNumber === 0 ? `Book ${bookNumber} — Introduction` : `Psalm ${chapterNumber}`
@@ -274,6 +287,7 @@ export function partLabel(
   }
   // Edwards prints Parts, Gregory Parts, Athanasius Discourses; none of them
   // prints a Book, so the group heading must not claim one.
+  if (workTitle === 'The Conferences') return `Part ${bookNumber}`
   if (workTitle === 'Freedom of the Will') return `Part ${bookNumber}`
   if (/^Pastoral Rule$/i.test(workTitle)) return `Part ${bookNumber}`
   if (/^Religious Affections$/i.test(workTitle)) return `Part ${bookNumber}`
@@ -322,6 +336,8 @@ export function navigatorGroupLabel(
   else if (/homil/i.test(workTitle)) noun = 'Homilies'
   else if (/^Four Discourses Against the Arians$/i.test(workTitle)) noun = 'Discourses'
   else if (/^(?:The Heavenly|The Ecclesiastical) Hierarchy$/.test(workTitle)) noun = 'Caputs'
+  else if (workTitle === 'The Conferences') noun = 'Conferences'
+  else if (workTitle === 'The Catechetical Lectures') noun = 'Lectures'
 
   // A single-book work has no Book 2 to be "in"; the navigator is simply "Homilies".
   if (!input.multiBook) return noun

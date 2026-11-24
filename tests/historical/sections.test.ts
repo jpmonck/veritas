@@ -4991,3 +4991,502 @@ describe('section extractors: Pseudo-Dionysius, Parker translation (2026-11-24)'
     ).toThrow(/sits between the Ecclesiastical Hierarchy title and CAPUT I/)
   })
 })
+
+// ------------------------------------------------- Cassian, Lactantius,
+// Athenagoras and Cyril (2026-11-25)
+//
+// Four CCEL volumes, five works. Each fixture reproduces the shape the real
+// downloads have: the preceding work's footnotes, the target work's own title
+// page, decorative rules at page breaks, and the next work's title (or, for
+// Athenagoras, the breadcrumb that opens it) after the slice.
+const PATRISTIC_RULE = '_'.repeat(70)
+
+function ccelCassianVolume(): string {
+  const lines: string[] = [
+    '[636] in veritate. Another reading is veritatem.',
+    PATRISTIC_RULE,
+    '',
+    'The Twelve Books of John Cassian',
+    '',
+    'on the',
+    '',
+    'Institutes of the Coenobia,',
+    '',
+    'and the',
+    '',
+    'Remedies for the Eight Principal Faults.',
+    '',
+    PATRISTIC_RULE,
+    '',
+  ]
+  const counts = [11, 18, 12, 43, 41, 0, 31, 22, 13, 25, 19, 33]
+  counts.forEach((count, index) => {
+    const book = index + 1
+    lines.push(`Book ${toRoman(book)}.`, '')
+    if (count === 0) {
+      lines.push(
+        'On the Spirit of Fornication.',
+        '',
+        'We have thought best to omit altogether the translation of this book.',
+        '',
+        PATRISTIC_RULE,
+        '',
+      )
+      return
+    }
+    lines.push(`Argument of institute book ${book}.`, '', PATRISTIC_RULE, '')
+    for (let chapter = 1; chapter <= count; chapter += 1) {
+      lines.push(`Chapter ${toRoman(chapter)}.`, '', `Body of institute ${book}.${chapter}.`, '', PATRISTIC_RULE, '')
+    }
+  })
+
+  const parts = [
+    { part: 1, first: 1, last: 10, preface: true },
+    { part: 2, first: 11, last: 17, preface: true },
+    { part: 3, first: 18, last: 24, preface: false },
+  ]
+  for (const spec of parts) {
+    lines.push(
+      'The Conferences of John Cassian.',
+      '',
+      `Part ${toRoman(spec.part)}.`,
+      '',
+      `Containing Conferences ${toRoman(spec.first)}-${toRoman(spec.last)}.`,
+      '',
+    )
+    if (spec.preface) lines.push('Preface.', '', `Preface to part ${spec.part}.`, '')
+    lines.push(PATRISTIC_RULE, '')
+    for (let conference = spec.first; conference <= spec.last; conference += 1) {
+      lines.push(
+        `${toRoman(conference)}. Conference of Abbot Number ${conference}.`,
+        '',
+        `Body of conference ${conference}.`,
+        '',
+        PATRISTIC_RULE,
+        '',
+      )
+    }
+  }
+  lines.push(
+    PATRISTIC_RULE,
+    '',
+    'THE SEVEN BOOKS OF JOHN CASSIAN',
+    '',
+    'ON THE',
+    '',
+    'INCARNATION OF THE LORD, AGAINST NESTORIUS.',
+    '',
+    PATRISTIC_RULE,
+    '',
+    'Preface.',
+    '',
+    'When I had now finished the books of Spiritual Conferences, I began this work.',
+    '',
+    'Book II.',
+    '',
+    'Chapter I.',
+    '',
+    'Body of the Nestorius work.',
+    '',
+  )
+  return lines.join('\n')
+}
+
+function ccelLactantiusVolume(): string {
+  const lines: string[] = [
+    "[20] [Which reduces many of Virgil's finest passages to song and ballad.]",
+    '',
+    'lactantius institutes anf07 lactantius-institutes The Divine Institutes',
+    '/ccel/schaff/anf07.iii.ii.html',
+    PATRISTIC_RULE,
+    '',
+    'the divine institutes',
+    PATRISTIC_RULE,
+    '',
+  ]
+  const counts = [23, 20, 30, 30, 24, 25, 27]
+  counts.forEach((count, index) => {
+    const book = index + 1
+    lines.push(`book ${toRoman(book).toLowerCase()}.`, '', `of the argument of book ${book}.`, '', PATRISTIC_RULE, '')
+    for (let chapter = 1; chapter <= count; chapter += 1) {
+      const heading = chapter % 3 === 0 ? 'CHAP.' : chapter % 2 === 0 ? 'Chapter' : 'Chap.'
+      lines.push(
+        `${heading} ${toRoman(chapter)}.--Title of chapter ${book}.${chapter}.`,
+        '',
+        `Body of divine institutes ${book}.${chapter}.`,
+        '',
+        PATRISTIC_RULE,
+        '',
+      )
+    }
+  })
+  lines.push(PATRISTIC_RULE, '', 'The Epitome of the Divine Institutes.', '', 'Body of the epitome.', '')
+  return lines.join('\n')
+}
+
+function ccelAthenagorasVolume(): string {
+  const lines: string[] = [
+    "of the apostle's speech to the men of Athens.]",
+    PATRISTIC_RULE,
+    '',
+    'A Plea [698] For the Christians',
+    '',
+    'By Athenagoras the Athenian: Philosopher and Christian',
+    PATRISTIC_RULE,
+    '',
+    'To the Emperors Marcus Aurelius Anoninus and Lucius Aurelius Commodus,',
+    '',
+    'conquerors of Armenia and Sarmatia, and more than all, philosophers.',
+    '',
+    PATRISTIC_RULE,
+    '',
+  ]
+  for (let chapter = 1; chapter <= 37; chapter += 1) {
+    lines.push(
+      `Chapter ${toRoman(chapter)}.--Title of plea chapter ${chapter}.`,
+      '',
+      `Body of plea chapter ${chapter}.`,
+      '',
+      PATRISTIC_RULE,
+      '',
+    )
+  }
+  lines.push(
+    '',
+    '[698] Literally, "embassy." [By this name best known to scholars.]',
+    '',
+    'athenagoras treatise anf02 athenagoras_treatise The Treatise of',
+    'Athenagoras /ccel/schaff/anf02.v.iii.html',
+    PATRISTIC_RULE,
+    '',
+    'The Treatise of Athenagoras',
+    '',
+    'The Athenian, Philosopher and Christian, on the Resurrection of the Dead.',
+    '',
+    'Chapter I.--Defence of the Truth Should Precede Discussions Regarding It.',
+    '',
+    'Body of the resurrection treatise.',
+    '',
+  )
+  return lines.join('\n')
+}
+
+function ccelCyrilVolume(): string {
+  const lines: string[] = [
+    // The volume's own title page also prints "Catechetical Lectures"; the
+    // extractor must not start there.
+    'The',
+    '',
+    'Catechetical Lectures',
+    '',
+    'of',
+    '',
+    'S. Cyril,',
+    '',
+    'Archbishop of Jerusalem,',
+    '',
+    'with a revised translation, introduction, notes, and indices,',
+    '',
+    'E. H. G',
+    PATRISTIC_RULE,
+    PATRISTIC_RULE,
+    '',
+    // The work's own display title, immediately above the Procatechesis.
+    'The',
+    '',
+    'Catechetical Lectures',
+    '',
+    'of',
+    '',
+    'S. Cyril,',
+    '',
+    'Archbishop of Jerusalem.',
+    '',
+    '------------------------',
+    '',
+    'PROCATECHESIS,',
+    '',
+    'OR,',
+    '',
+    'PROLOGUE TO THE CATECHETICAL LECTURES OF OUR HOLY FATHER,',
+    '',
+    'CYRIL, ARCHBISHOP OF JERUSALEM.',
+    '',
+    '------------------------',
+    '',
+    'Body of the procatechesis.',
+    '',
+    PATRISTIC_RULE,
+    '',
+    'FIRST CATECHETICAL LECTURE',
+    '',
+    'of',
+    '',
+    'Our Holy Father Cyril,',
+    '',
+    'Body of lecture 1.',
+    '',
+    PATRISTIC_RULE,
+    '',
+  ]
+  for (let lecture = 2; lecture <= 23; lecture += 1) {
+    lines.push(`Lecture ${toRoman(lecture)}.`, '', `Body of lecture ${lecture}.`, '', PATRISTIC_RULE, '')
+  }
+  lines.push(
+    PATRISTIC_RULE,
+    '',
+    'Select Orations',
+    '',
+    'of',
+    '',
+    'Saint Gregory Nazianzen,',
+    '',
+    'Body of the next work.',
+    '',
+  )
+  return lines.join('\n')
+}
+
+describe('section extractors: Cassian, Institutes and Conferences (2026-11-25)', () => {
+  it('slices the twelve books of the Institutes out of NPNF2-11', () => {
+    const extraction = extractSections('npnf211-cassian-institutes', ccelCassianVolume())
+    expect(extraction.sliceTitle).toBe(
+      'The Twelve Books of John Cassian on the Institutes of the Coenobia, and the Remedies for the Eight Principal Faults',
+    )
+    expect(extraction.authorEvidence).toBe('John Cassian')
+    expect(extraction.sections).toHaveLength(280)
+    expect(extraction.sections.filter((section) => section.chapterNumber === 0)).toHaveLength(12)
+    expect(extraction.sections[0].heading).toBe('Book I.')
+    expect(extraction.sections[0].text).toContain('The Twelve Books of John Cassian')
+    const perBook = new Map<number, number>()
+    for (const section of extraction.sections) {
+      if (section.chapterNumber > 0) {
+        perBook.set(section.bookNumber, (perBook.get(section.bookNumber) ?? 0) + 1)
+      }
+    }
+    expect([...perBook.entries()]).toEqual([
+      [1, 11], [2, 18], [3, 12], [4, 43], [5, 41], [7, 31], [8, 22], [9, 13], [10, 25], [11, 19], [12, 33],
+    ])
+    // Book VI is the translator's note, stored as its own opening row.
+    const bookSix = extraction.sections.filter((section) => section.bookNumber === 6)
+    expect(bookSix).toHaveLength(1)
+    expect(bookSix[0].chapterNumber).toBe(0)
+    expect(bookSix[0].text).toContain('omit altogether the translation of this book')
+    const last = extraction.sections[extraction.sections.length - 1]
+    expect(last.heading).toBe('Chapter XXXIII.')
+    expect(last.text).toContain('Body of institute 12.33.')
+    expect(last.text).not.toContain('Conference of Abbot')
+    expect(last.text).not.toContain('NESTORIUS')
+  })
+
+  it('slices the twenty-four Conferences into their three printed Parts', () => {
+    const extraction = extractSections('npnf211-cassian-conferences', ccelCassianVolume())
+    expect(extraction.sliceTitle).toBe('The Conferences of John Cassian')
+    expect(extraction.authorEvidence).toBe('John Cassian')
+    expect(extraction.sections).toHaveLength(27)
+    expect(extraction.sections.filter((section) => section.chapterNumber === 0)).toHaveLength(3)
+    const perPart = new Map<number, number>()
+    for (const section of extraction.sections) {
+      if (section.chapterNumber > 0) perPart.set(section.bookNumber, (perPart.get(section.bookNumber) ?? 0) + 1)
+    }
+    expect([...perPart.entries()]).toEqual([[1, 10], [2, 7], [3, 7]])
+    expect(extraction.sections.map((section) => section.chapterNumber).filter((n) => n > 0)).toEqual(
+      Array.from({ length: 24 }, (_, index) => index + 1),
+    )
+    expect(extraction.sections[0].heading).toBe('Part I.')
+    expect(extraction.sections[0].text).toContain('The Conferences of John Cassian.')
+    expect(extraction.sections[0].text).toContain('Preface to part 1.')
+    const last = extraction.sections[extraction.sections.length - 1]
+    expect(last.heading).toBe('XXIV. Conference of Abbot Number 24.')
+    expect(last.text).toContain('Body of conference 24.')
+    expect(last.text).not.toContain('Spiritual Conferences')
+    expect(last.text).not.toContain('INCARNATION OF THE LORD')
+  })
+
+  it('loses no printed character in either Cassian work', () => {
+    const volume = ccelCassianVolume()
+    const nws = (value: string): number => [...value].filter((char) => !/\s/.test(char)).length
+    for (const extractor of ['npnf211-cassian-institutes', 'npnf211-cassian-conferences'] as const) {
+      const extraction = extractSections(extractor, volume)
+      const stored = extraction.sections.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+      const first = extraction.sections[0]
+      const last = extraction.sections[extraction.sections.length - 1]
+      const region = volume
+        .slice(first.charStart, last.charEnd)
+        .split('\n')
+        .filter((line) => line.trim() !== PATRISTIC_RULE)
+        .join('\n')
+      expect(nws(stored), extractor).toBe(nws(region))
+    }
+  })
+
+  it('fails closed on a lost chapter, a renumbered book, or a lost boundary', () => {
+    const volume = ccelCassianVolume()
+    expect(() =>
+      extractSections(
+        'npnf211-cassian-institutes',
+        volume.replace('Chapter XI.\n\nBody of institute 1.11.', 'Body of institute 1.11.'),
+      ),
+    ).toThrow(/book 1 has 10 chapter headings, expected 11/)
+    expect(() =>
+      extractSections('npnf211-cassian-institutes', volume.replace('Book XII.', 'Book XI.')),
+    ).toThrow(/printed book 12 reads as book 11/)
+    expect(() =>
+      extractSections('npnf211-cassian-institutes', volume.replace(/The Conferences of John Cassian\./g, 'The Conferences')),
+    ).toThrow(/title after Cassian Institutes was not found/)
+    expect(() =>
+      extractSections(
+        'npnf211-cassian-conferences',
+        volume.replace('XXIV. Conference of Abbot Number 24.', 'XXIII. Conference of Abbot Number 24.'),
+      ),
+    ).toThrow(/Conferences are not consecutive/)
+    expect(() =>
+      extractSections('npnf211-cassian-conferences', volume.replace('THE SEVEN BOOKS OF JOHN CASSIAN', 'THE SEVEN BOOKS')),
+    ).toThrow(/the next work's title \(the Seven Books against Nestorius\) was not found/)
+  })
+})
+
+describe('section extractors: Lactantius, Divine Institutes (2026-11-25)', () => {
+  it('slices the seven books and keeps each printed heading shape', () => {
+    const extraction = extractSections('anf07-lactantius', ccelLactantiusVolume())
+    expect(extraction.sliceTitle).toBe('The Divine Institutes')
+    expect(extraction.authorEvidence).toBe('Lactantius')
+    expect(extraction.sections).toHaveLength(186)
+    expect(extraction.sections.filter((section) => section.chapterNumber === 0)).toHaveLength(7)
+    expect(extraction.sections[0].heading).toBe('book i.')
+    expect(extraction.sections[0].text).toContain('the divine institutes')
+    expect(extraction.sections[0].text).toContain('of the argument of book 1.')
+    expect(extraction.sections[1].heading).toBe('Chap. I.--Title of chapter 1.1.')
+    expect(extraction.sections[2].heading).toBe('Chapter II.--Title of chapter 1.2.')
+    expect(extraction.sections[3].heading).toBe('CHAP. III.--Title of chapter 1.3.')
+    const perBook = new Map<number, number>()
+    for (const section of extraction.sections) {
+      if (section.chapterNumber > 0) perBook.set(section.bookNumber, (perBook.get(section.bookNumber) ?? 0) + 1)
+    }
+    expect([...perBook.entries()]).toEqual([[1, 23], [2, 20], [3, 30], [4, 30], [5, 24], [6, 25], [7, 27]])
+    const last = extraction.sections[extraction.sections.length - 1]
+    expect(last.heading).toBe('CHAP. XXVII.--Title of chapter 7.27.')
+    expect(last.text).toContain('Body of divine institutes 7.27.')
+    expect(last.text).not.toContain('epitome')
+  })
+
+  it('loses no printed character', () => {
+    const volume = ccelLactantiusVolume()
+    const nws = (value: string): number => [...value].filter((char) => !/\s/.test(char)).length
+    const extraction = extractSections('anf07-lactantius', volume)
+    const stored = extraction.sections.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+    const first = extraction.sections[0]
+    const last = extraction.sections[extraction.sections.length - 1]
+    const region = volume
+      .slice(first.charStart, last.charEnd)
+      .split('\n')
+      .filter((line) => line.trim() !== PATRISTIC_RULE)
+      .join('\n')
+    expect(nws(stored)).toBe(nws(region))
+  })
+
+  it('fails closed on a lost chapter or a lost next-work boundary', () => {
+    const volume = ccelLactantiusVolume()
+    expect(() =>
+      extractSections('anf07-lactantius', volume.replace('Chapter XX.--Title of chapter 1.20.\n\n', '')),
+    ).toThrow(/book 1 has 22 chapter headings, expected 23/)
+    expect(() =>
+      extractSections('anf07-lactantius', volume.replace(/The Epitome of the Divine Institutes\./g, 'The Epitome')),
+    ).toThrow(/title after Lactantius Divine Institutes was not found/)
+  })
+})
+
+describe('section extractors: Athenagoras, Plea for the Christians (2026-11-25)', () => {
+  it('keeps the printed title with its footnote mark and stops before the next work', () => {
+    const extraction = extractSections('anf02-athenagoras', ccelAthenagorasVolume())
+    expect(extraction.sliceTitle).toBe('A Plea for the Christians')
+    expect(extraction.authorEvidence).toBe('Athenagoras the Athenian')
+    expect(extraction.sections).toHaveLength(38)
+    expect(extraction.sections[0].chapterNumber).toBe(0)
+    expect(extraction.sections[0].heading).toBe('A Plea [698] For the Christians')
+    expect(extraction.sections[0].text).toContain('By Athenagoras the Athenian')
+    expect(extraction.sections[1].heading).toBe('Chapter I.--Title of plea chapter 1.')
+    expect(extraction.sections.map((section) => section.chapterNumber).filter((n) => n > 0)).toEqual(
+      Array.from({ length: 37 }, (_, index) => index + 1),
+    )
+    const last = extraction.sections[extraction.sections.length - 1]
+    expect(last.heading).toBe('Chapter XXXVII.--Title of plea chapter 37.')
+    expect(last.text).toContain('Body of plea chapter 37.')
+    // The title's own footnote is printed before the next work's breadcrumb and
+    // belongs to this work; the next work's title and body do not.
+    expect(last.text).toContain('[698] Literally, "embassy."')
+    expect(last.text).not.toContain('The Treatise of Athenagoras')
+    expect(last.text).not.toContain('resurrection treatise')
+  })
+
+  it('loses no printed character', () => {
+    const volume = ccelAthenagorasVolume()
+    const nws = (value: string): number => [...value].filter((char) => !/\s/.test(char)).length
+    const extraction = extractSections('anf02-athenagoras', volume)
+    const stored = extraction.sections.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+    const first = extraction.sections[0]
+    const last = extraction.sections[extraction.sections.length - 1]
+    const region = volume
+      .slice(first.charStart, last.charEnd)
+      .split('\n')
+      .filter((line) => line.trim() !== PATRISTIC_RULE)
+      .join('\n')
+    expect(nws(stored)).toBe(nws(region))
+  })
+
+  it('fails closed on a lost chapter or a lost next-work breadcrumb', () => {
+    const volume = ccelAthenagorasVolume()
+    expect(() =>
+      extractSections('anf02-athenagoras', volume.replace('Chapter XXXVII.--Title of plea chapter 37.\n\n', '')),
+    ).toThrow(/expected 37 Athenagoras Plea chapters, found 36/)
+    expect(() =>
+      extractSections(
+        'anf02-athenagoras',
+        volume.replace('athenagoras treatise anf02 athenagoras_treatise The Treatise of', 'breadcrumb removed'),
+      ),
+    ).toThrow(/next work's heading after Athenagoras Plea was not found/)
+  })
+})
+
+describe('section extractors: Cyril, Catechetical Lectures (2026-11-25)', () => {
+  it('stores the work title, the Procatechesis and Lectures I-XXIII', () => {
+    const extraction = extractSections('npnf207-cyril', ccelCyrilVolume())
+    expect(extraction.sliceTitle).toBe('The Catechetical Lectures of S. Cyril, Archbishop of Jerusalem')
+    expect(extraction.authorEvidence).toBe('Cyril, Archbishop of Jerusalem')
+    expect(extraction.sections).toHaveLength(24)
+    expect(extraction.sections[0].chapterNumber).toBe(0)
+    expect(extraction.sections[0].heading).toBe('PROCATECHESIS,')
+    expect(extraction.sections[0].text).toContain('The')
+    expect(extraction.sections[0].text).toContain('Catechetical Lectures')
+    expect(extraction.sections[1].heading).toBe('FIRST CATECHETICAL LECTURE')
+    expect(extraction.sections[1].chapterNumber).toBe(1)
+    expect(extraction.sections[23].heading).toBe('Lecture XXIII.')
+    expect(extraction.sections[23].chapterNumber).toBe(23)
+    expect(extraction.sections[23].text).toContain('Body of lecture 23.')
+    expect(extraction.sections[23].text).not.toContain('Select Orations')
+    expect(extraction.sections[23].text).not.toContain('next work')
+  })
+
+  it('loses no printed character', () => {
+    const volume = ccelCyrilVolume()
+    const nws = (value: string): number => [...value].filter((char) => !/\s/.test(char)).length
+    const extraction = extractSections('npnf207-cyril', volume)
+    const stored = extraction.sections.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+    const first = extraction.sections[0]
+    const last = extraction.sections[extraction.sections.length - 1]
+    const region = volume.slice(first.charStart, last.charEnd)
+    expect(nws(stored)).toBe(
+      nws(region.split('\n').filter((line) => !/^\s*(?:_{10,}|-{10,})\s*$/.test(line)).join('\n')),
+    )
+  })
+
+  it('fails closed on a lost lecture or a lost next-work boundary', () => {
+    const volume = ccelCyrilVolume()
+    expect(() => extractSections('npnf207-cyril', volume.replace('Lecture V.\n\nBody of lecture 5.\n\n', ''))).toThrow(
+      /expected 23 lectures after the Procatechesis, found 22/,
+    )
+    expect(() => extractSections('npnf207-cyril', volume.replace('Select Orations', 'Orations'))).toThrow(
+      /next work's half-title after the Lectures was not found/,
+    )
+  })
+})

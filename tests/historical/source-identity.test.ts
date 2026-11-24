@@ -467,6 +467,12 @@ const VERIFIED_CCEL_TEXT_PAGES = [
   'https://www.ccel.org/ccel/law/serious_call/cache/serious_call.txt',
   'https://www.ccel.org/ccel/taylor/holy_living/cache/holy_living.txt',
   'https://www.ccel.org/ccel/wesley/sermons/cache/sermons.txt',
+  // Four patristic volumes sliced for five works (2026-11-25); npnf211 serves
+  // both Cassian works through two distinct extractors.
+  'https://www.ccel.org/ccel/s/schaff/npnf211/cache/npnf211.txt',
+  'https://www.ccel.org/ccel/s/schaff/anf07/cache/anf07.txt',
+  'https://www.ccel.org/ccel/s/schaff/anf02/cache/anf02.txt',
+  'https://www.ccel.org/ccel/s/schaff/npnf207/cache/npnf207.txt',
 ]
 
 describe('catalog: no enabled CCEL source is a work-info landing page', () => {

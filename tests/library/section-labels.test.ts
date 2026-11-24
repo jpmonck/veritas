@@ -36,3 +36,22 @@ describe('historical reader labels for the 2026-11-23 works', () => {
     expect(sectionLabel('The Ecclesiastical Hierarchy', 1, 7, true)).toBe('Caput 7')
   })
 })
+
+describe('historical reader labels for the 2026-11-25 works', () => {
+  it('names a Conference by its printed number and groups by Part', () => {
+    expect(sectionLabel('The Conferences', 2, 14, true)).toBe('Conference 14')
+    expect(sectionLabel('The Conferences', 2, 0, true)).toBe('Part 2')
+    expect(partLabel('The Conferences', 3)).toBe('Part 3')
+  })
+
+  it('names the Procatechesis and the printed Lectures', () => {
+    expect(sectionLabel('The Catechetical Lectures', 1, 0, true)).toBe('Procatechesis')
+    expect(sectionLabel('The Catechetical Lectures', 1, 23, true)).toBe('Lecture 23')
+  })
+
+  it('marks the Institutes\' untranslated Book VI instead of calling it an introduction', () => {
+    expect(sectionLabel('The Institutes', 6, 0, true)).toBe('Book 6 — Omitted')
+    expect(sectionLabel('The Institutes', 5, 0, true)).toBe('Book 5 — Introduction')
+    expect(sectionLabel('The Institutes', 12, 33, true)).toBe('Chapter 33')
+  })
+})

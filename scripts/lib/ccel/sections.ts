@@ -1458,9 +1458,14 @@ interface ChapteredSlice {
   /**
    * Text before the first chapter that belongs to the work. Either a real
    * heading in the source, or the slice's own opening line when the edition
-   * prints no preface heading.
+   * prints no preface heading. `heading: 'source'` stores the preface's own
+   * printed heading block verbatim, which is required when that heading is the
+   * work's title line and carries characters (a footnote mark) that a fixed
+   * label would drop.
    */
-  preface?: { pattern: RegExp; heading: string } | { fromStart: true; heading: string }
+  preface?:
+    | { pattern: RegExp; heading: string | 'source' }
+    | { fromStart: true; heading: string | 'source' }
 }
 
 /**
@@ -1512,7 +1517,12 @@ function chapteredSlice(spec: ChapteredSlice): SectionExtractor {
         let span: { start: number; end: number }
         if ('pattern' in spec.preface) {
           body = bodyAfterHeading(text, lines, prefaceLine, firstChapter)
-          span = sectionSpan(text, lines, prefaceLine, firstChapter)
+          // A source-headed preface stores the printed heading line as its
+          // heading, so the row's character span starts at that line.
+          span =
+            spec.preface.heading === 'source'
+              ? contentSpan(lines, prefaceLine, firstChapter)
+              : sectionSpan(text, lines, prefaceLine, firstChapter)
         } else {
           // The slice's first line is prose, not a heading, so it must not be
           // consumed as one; the whole run up to chapter I is the preface.
@@ -1524,7 +1534,8 @@ function chapteredSlice(spec: ChapteredSlice): SectionExtractor {
           bookNumber: 1,
           chapterNumber: 0,
           sectionNumber: 0,
-          heading: spec.preface.heading,
+          heading:
+            spec.preface.heading === 'source' ? headingBlock(lines, prefaceLine).heading : spec.preface.heading,
           text: body,
           charStart: span.start,
           charEnd: span.end,
@@ -2277,7 +2288,7 @@ function contentSpan(lines: Line[], fromLine: number, toLine: number): { start: 
   while (a < last && (lines[a].text.length === 0 || RULE_LINE.test(lines[a].text))) a++
   let b = last - 1
   while (b >= a && (lines[b].text.length === 0 || RULE_LINE.test(lines[b].text))) b--
-  if (a > b) {
+  if (a > b || a >= lines.length) {
     const at = lines[Math.min(fromLine, lines.length - 1)]?.start ?? 0
     return { start: at, end: at }
   }
@@ -7257,6 +7268,607 @@ const ecclesiasticalHierarchy = caputVolume({
   label: 'Ecclesiastical Hierarchy',
 })
 
+/* ------------------------------------------- Book-and-chapter slice volumes */
+
+/**
+ * A work printed as numbered books, each divided into numbered chapters, inside
+ * a volume that holds other works. Two sources use this shape: Cassian's
+ * *Institutes* (NPNF2-11, books I-XII) and Lactantius' *Divine Institutes*
+ * (ANF07, books I-VII). The book and chapter numbers are the edition's own; the
+ * extractor stores the printed heading verbatim so the stored characters are
+ * the source's characters.
+ *
+ * The slice begins at the work's own title line and ends at the next work's
+ * title. A book's printed title line, and an edition's repeated running head
+ * (`the divine institutes`), are claimed by that book's opening row, never
+ * dropped: the row's body is the printed lines between the book heading and the
+ * first chapter, so every non-blank line belongs to exactly one row.
+ *
+ * Book VI of the *Institutes* is printed with no chapters — the translator's
+ * note "We have thought best to omit altogether the translation of this book."
+ * is the whole book. It is stored as a book-opening row, so the omission is
+ * visible in the data instead of being a silent gap in the numbering.
+ */
+interface BookedVolume {
+  extractor: SectionExtractorId
+  sliceTitle: string
+  authorEvidence: string
+  /** The work's own title line. */
+  start: RegExp
+  /** The next work's title line, or the volume's marker for it. */
+  end: RegExp
+  /** The printed book heading; group 1 is the book's Roman numeral. */
+  bookHeading: RegExp
+  /** The printed book numbers, in reading order. */
+  books: readonly number[]
+  /** The printed chapter heading; group 1 is the chapter's Roman numeral. */
+  chapterHeading: RegExp
+  /** The chapter number each book's first heading prints. */
+  chapterStarts: readonly number[]
+  /** The printed chapter count, one per book. */
+  chapterCounts: readonly number[]
+  /**
+   * A running head the edition repeats before some books (`the divine
+   * institutes`). When present, the nearest one above a book heading opens that
+   * book's row; it is printed text and must be claimed by a row.
+   */
+  runningHead?: RegExp
+  label: string
+}
+
+function bookedVolume(spec: BookedVolume): SectionExtractor {
+  return {
+    sliceTitle: spec.sliceTitle,
+    authorEvidence: spec.authorEvidence,
+    extract(text) {
+      const lines = toLines(text)
+      const nav = navigationSpans(lines)
+
+      const start = firstHeading(lines, spec.start, 0, nav)
+      if (start < 0) fail(spec.extractor, `the ${spec.label} title line was not found`)
+      const end = firstHeading(lines, spec.end, start + 1, nav)
+      if (end < 0) {
+        fail(spec.extractor, `the next work's title after ${spec.label} was not found; the slice has no end boundary`)
+      }
+      if (end <= start) fail(spec.extractor, `the ${spec.label} slice end precedes its start`)
+      const bodyEnd = Math.max(start + 1, trimNavigationBlock(lines, end))
+
+      const bookLines: Array<{ line: number; book: number }> = []
+      for (let i = start + 1; i < bodyEnd; i++) {
+        const match = spec.bookHeading.exec(lines[i].text)
+        if (match) bookLines.push({ line: i, book: romanToInt(match[1]) })
+      }
+      if (bookLines.length !== spec.books.length) {
+        fail(spec.extractor, `expected ${spec.books.length} printed book headings, found ${bookLines.length}`, {
+          books: bookLines.map((entry) => entry.book),
+        })
+      }
+      for (let b = 0; b < bookLines.length; b++) {
+        if (bookLines[b].book !== spec.books[b]) {
+          fail(spec.extractor, `printed book ${b + 1} reads as book ${bookLines[b].book}, expected ${spec.books[b]}`, {
+            index: b,
+            found: bookLines[b].book,
+            expected: spec.books[b],
+          })
+        }
+      }
+
+      // The printed title/running-head line that opens a book's page. For the
+      // first book it is the work's own title line; for later books it is the
+      // nearest matching line above the heading, or the heading itself.
+      const openFrom = (b: number): number => {
+        if (b === 0) return start
+        if (!spec.runningHead) return bookLines[b].line
+        for (let k = bookLines[b].line - 1; k >= Math.max(0, bookLines[b].line - 8); k--) {
+          if (lines[k].text.length === 0 || RULE_LINE.test(lines[k].text)) continue
+          return spec.runningHead.test(lines[k].text) ? k : bookLines[b].line
+        }
+        return bookLines[b].line
+      }
+
+      const chaptersPerBook: Array<Array<{ line: number; chapter: number }>> = []
+      for (let b = 0; b < bookLines.length; b++) {
+        const bookEnd = b + 1 < bookLines.length ? openFrom(b + 1) : bodyEnd
+        const chapters: Array<{ line: number; chapter: number }> = []
+        for (let i = bookLines[b].line + 1; i < bookEnd; i++) {
+          const match = spec.chapterHeading.exec(lines[i].text)
+          if (match) chapters.push({ line: i, chapter: romanToInt(match[1]) })
+        }
+        if (chapters.length !== spec.chapterCounts[b]) {
+          fail(
+            spec.extractor,
+            `book ${bookLines[b].book} has ${chapters.length} chapter headings, expected ${spec.chapterCounts[b]}`,
+            { book: bookLines[b].book, expected: spec.chapterCounts[b], found: chapters.length },
+          )
+        }
+        for (let c = 0; c < chapters.length; c++) {
+          if (chapters[c].chapter !== spec.chapterStarts[b] + c) {
+            fail(
+              spec.extractor,
+              `book ${bookLines[b].book} chapter headings are not consecutive: expected ${spec.chapterStarts[b] + c}, found ${chapters[c].chapter}`,
+              { book: bookLines[b].book, expected: spec.chapterStarts[b] + c, found: chapters[c].chapter },
+            )
+          }
+        }
+        chaptersPerBook.push(chapters)
+      }
+
+      const sections: ExtractedSection[] = []
+      const covered = new Uint8Array(bodyEnd)
+      let cursor = start
+      const claim = (fromLine: number, toLine: number, label: string): void => {
+        for (let i = fromLine; i < toLine; i++) {
+          if (covered[i]) fail(spec.extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+          covered[i] = 1
+        }
+      }
+      const expectFrom = (fromLine: number, label: string): void => {
+        if (fromLine !== cursor) {
+          fail(spec.extractor, `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+        }
+      }
+      const push = (
+        bookNumber: number,
+        chapterNumber: number,
+        heading: string,
+        body: string,
+        fromLine: number,
+        toLine: number,
+      ): void => {
+        if (body.length === 0) fail(spec.extractor, `${spec.label} ${bookNumber}/${chapterNumber} has no body text`, { heading })
+        const span = contentSpan(lines, fromLine, toLine)
+        sections.push({
+          bookNumber,
+          chapterNumber,
+          sectionNumber: 0,
+          structure: [`book:${bookNumber}`, chapterNumber > 0 ? `chapter:${chapterNumber}` : null]
+            .filter(Boolean)
+            .join(' '),
+          heading,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+        claim(fromLine, toLine, `${bookNumber}/${chapterNumber}`)
+        cursor = toLine
+      }
+
+      for (let b = 0; b < bookLines.length; b++) {
+        const bookNumber = bookLines[b].book
+        const chapters = chaptersPerBook[b]
+        const from = openFrom(b)
+        const bookLine = bookLines[b].line
+        const bookBlock = headingBlock(lines, bookLine)
+        const bookEnd = b + 1 < bookLines.length ? openFrom(b + 1) : bodyEnd
+        const firstChapter = chapters.length > 0 ? chapters[0].line : bookEnd
+        const hasPreamble = from < bookLine
+        const hasOpening = hasPreamble || chapters.length === 0 || nextContentLine(lines, bookBlock.after) < firstChapter
+
+        if (hasOpening) {
+          expectFrom(from, `book ${bookNumber} opening`)
+          const pieces: string[] = []
+          if (hasPreamble) pieces.push(cleanRange(text, lines, from, bookLine))
+          const afterBook = cleanRange(text, lines, bookBlock.after, firstChapter)
+          if (afterBook.length > 0) pieces.push(afterBook)
+          push(bookNumber, 0, bookBlock.heading, pieces.filter((piece) => piece.length > 0).join('\n\n'), from, firstChapter)
+        }
+
+        for (let c = 0; c < chapters.length; c++) {
+          const chapter = chapters[c]
+          const boundary = c + 1 < chapters.length ? chapters[c + 1].line : bookEnd
+          const claimFrom = c === 0 && !hasOpening ? from : chapter.line
+          expectFrom(claimFrom, `book ${bookNumber} chapter ${chapter.chapter}`)
+          const chapterBlock = headingBlock(lines, chapter.line)
+          const body = [
+            claimFrom < chapter.line ? cleanRange(text, lines, claimFrom, chapter.line) : '',
+            cleanRange(text, lines, chapterBlock.after, boundary),
+          ]
+            .filter((piece) => piece.length > 0)
+            .join('\n\n')
+          push(bookNumber, chapter.chapter, chapterBlock.heading, body, claimFrom, boundary)
+        }
+      }
+
+      if (cursor !== bodyEnd) {
+        fail(spec.extractor, `the last row ends at line ${cursor}, expected the slice end at ${bodyEnd}`, { cursor, bodyEnd })
+      }
+      for (let i = start; i < bodyEnd; i++) {
+        if (covered[i] || lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+        fail(spec.extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+      }
+
+      return sections
+    },
+  }
+}
+
+/**
+ * NPNF2-11 prints John Cassian's *Institutes* as the "Twelve Books ... on the
+ * Institutes of the Coenobia, and the Remedies for the Eight Principal Faults",
+ * translated by Edgar C. S. Gibson. The volume also holds Sulpitius Severus,
+ * Vincent of Lerins, the *Conferences* and the *Seven Books against Nestorius*;
+ * the slice runs from the Institutes' own title to the Conferences' title.
+ *
+ * Book VI is not translated (Gibson's note, measured 2026-11-24): it has no
+ * chapters and is stored as its own opening row. The chapter counts below were
+ * measured from the downloaded bytes, not assumed:
+ * 11 / 18 / 12 / 43 / 41 / 0 / 31 / 22 / 13 / 25 / 19 / 33.
+ */
+const cassianInstitutes = bookedVolume({
+  extractor: 'npnf211-cassian-institutes',
+  sliceTitle: 'The Twelve Books of John Cassian on the Institutes of the Coenobia, and the Remedies for the Eight Principal Faults',
+  authorEvidence: 'John Cassian',
+  start: /^The Twelve Books of John Cassian$/,
+  end: /^The Conferences of John Cassian\.$/,
+  bookHeading: /^Book ([IVXLC]+)\.$/,
+  books: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  chapterHeading: /^Chapter ([IVXLC]+)\./,
+  chapterStarts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  chapterCounts: [11, 18, 12, 43, 41, 0, 31, 22, 13, 25, 19, 33],
+  label: 'Cassian Institutes',
+})
+
+/**
+ * ANF07 prints Lactantius' *Divine Institutes* as seven books. The edition's
+ * chapter headings vary in case and abbreviation ("Chap. i.--", "Chapter IV.--",
+ * "CHAP. XVI.--"), and the running head "the divine institutes" recurs above
+ * Books III-VI; both shapes are the source's own, so the heading regex is
+ * case-insensitive and the running head is claimed by each book's opening row.
+ *
+ * Measured chapter counts (2026-11-24): 23 / 20 / 30 / 30 / 24 / 25 / 27. The
+ * apparent gaps in an earlier count (Book I ch. VII, Book IV ch. IV, Book V
+ * ch. XI and XIII) were heading-spelling variants, not missing chapters; the
+ * gate below proves each book's run is consecutive.
+ */
+const lactantiusInstitutes = bookedVolume({
+  extractor: 'anf07-lactantius',
+  sliceTitle: 'The Divine Institutes',
+  authorEvidence: 'Lactantius',
+  start: /^the divine institutes$/i,
+  end: /^The Epitome of the Divine Institutes\.$/,
+  bookHeading: /^Book ([IVXLC]+)\.$/i,
+  books: [1, 2, 3, 4, 5, 6, 7],
+  chapterHeading: /^Chap(?:ter)?\.?\s*([IVXLC]+)\.?(?:\s*\[\d+\])?\s*--/i,
+  chapterStarts: [1, 1, 1, 1, 1, 1, 1],
+  chapterCounts: [23, 20, 30, 30, 24, 25, 27],
+  runningHead: /^the divine institutes$/i,
+  label: 'Lactantius Divine Institutes',
+})
+
+/* ------------------------------------------------- NPNF2-11: Conferences */
+
+const CASSIAN_PART = /^Part ([IVXLC]+)\.$/
+const CASSIAN_CONFERENCE = /^([IVXLC]+)\.\s+.*\bConference of Abbot\b/
+
+/**
+ * *The Conferences of John Cassian* (NPNF2-11, Gibson) is printed in three
+ * Parts: I (Conferences I-X), II (XI-XVII) and III (XVIII-XXIV). Each Part opens
+ * with its own `Part N.` heading, a contents line and a Preface; each Conference
+ * then prints a chaptered discourse. The row is the Conference — the unit the
+ * edition and the later tradition cite ("Conference XIV") — and its printed
+ * chapters stay in the body, exactly as Chrysostom's homilies store their
+ * internal divisions.
+ *
+ * Two Conferences are not translated in this edition: XII prints only "Not
+ * translated." and XXII only "This Conference is omitted." Both are stored as
+ * rows with their headings and that sentence, so the gap is visible and the
+ * printed numbering I-XXIV stays complete.
+ *
+ * The slice ends at the next work's half-title, `THE SEVEN BOOKS OF JOHN
+ * CASSIAN` (the *Against Nestorius*), whose Preface follows it.
+ */
+const cassianConferences: SectionExtractor = {
+  sliceTitle: 'The Conferences of John Cassian',
+  authorEvidence: 'John Cassian',
+  extract(text) {
+    const extractor: SectionExtractorId = 'npnf211-cassian-conferences'
+    const lines = toLines(text)
+    const nav = navigationSpans(lines)
+
+    const start = firstHeading(lines, /^The Conferences of John Cassian\.$/, 0, nav)
+    if (start < 0) fail(extractor, 'the Conferences title line was not found')
+
+    const end = firstHeading(lines, /^THE SEVEN BOOKS OF JOHN CASSIAN$/, start + 1, nav)
+    if (end < 0) {
+      fail(extractor, "the next work's title (the Seven Books against Nestorius) was not found; the slice has no end")
+    }
+    const bodyEnd = Math.max(start + 1, trimNavigationBlock(lines, end))
+
+    const parts: Array<{ line: number; part: number }> = []
+    for (let i = start + 1; i < bodyEnd; i++) {
+      const match = CASSIAN_PART.exec(lines[i].text)
+      if (match) parts.push({ line: i, part: romanToInt(match[1]) })
+    }
+    if (parts.length !== 3) fail(extractor, `expected 3 printed Parts, found ${parts.length}`, { found: parts.length })
+    for (let p = 0; p < parts.length; p++) {
+      if (parts[p].part !== p + 1) {
+        fail(extractor, `printed Part ${p + 1} reads as ${parts[p].part}`, { index: p, found: parts[p].part })
+      }
+    }
+
+    const conferences: Array<{ line: number; conference: number; part: number }> = []
+    for (let i = start + 1; i < bodyEnd; i++) {
+      const match = CASSIAN_CONFERENCE.exec(lines[i].text)
+      if (!match) continue
+      const conference = romanToInt(match[1])
+      let part = 0
+      for (const candidate of parts) if (candidate.line < i) part = candidate.part
+      conferences.push({ line: i, conference, part })
+    }
+    if (conferences.length !== 24) {
+      fail(extractor, `expected 24 printed Conferences, found ${conferences.length}`, {
+        found: conferences.length,
+        conferences: conferences.map((entry) => entry.conference),
+      })
+    }
+    assertConsecutive(extractor, 'Conferences', conferences.map((entry) => entry.conference))
+    const partCounts = [10, 7, 7]
+    const partStarts = [1, 11, 18]
+    for (let p = 0; p < parts.length; p++) {
+      const inPart = conferences.filter((entry) => entry.part === p + 1)
+      if (inPart.length !== partCounts[p]) {
+        fail(extractor, `Part ${p + 1} prints ${inPart.length} Conferences, expected ${partCounts[p]}`, {
+          part: p + 1,
+          expected: partCounts[p],
+          found: inPart.length,
+        })
+      }
+      for (let c = 0; c < inPart.length; c++) {
+        if (inPart[c].conference !== partStarts[p] + c) {
+          fail(extractor, `Part ${p + 1} Conference numbering is not consecutive`, {
+            part: p + 1,
+            expected: partStarts[p] + c,
+            found: inPart[c].conference,
+          })
+        }
+      }
+    }
+
+    // The Part's page opens with the volume's title line; for Parts II and III
+    // that line recurs above the Part heading.
+    const partOpenFrom = (p: number): number => {
+      if (p === 0) return start
+      for (let k = parts[p].line - 1; k >= Math.max(0, parts[p].line - 8); k--) {
+        if (lines[k].text.length === 0 || RULE_LINE.test(lines[k].text)) continue
+        return lines[k].text === 'The Conferences of John Cassian.' ? k : parts[p].line
+      }
+      return parts[p].line
+    }
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(bodyEnd)
+    let cursor = start
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail(extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+    const expectFrom = (fromLine: number, label: string): void => {
+      if (fromLine !== cursor) fail(extractor, `${label} starts at line ${fromLine}, expected ${cursor}`, { fromLine, cursor })
+    }
+    const push = (
+      bookNumber: number,
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+      structure: string,
+    ): void => {
+      if (body.length === 0) fail(extractor, `${structure} has no body text`, { heading })
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber,
+        chapterNumber,
+        sectionNumber: 0,
+        structure,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, structure)
+      cursor = toLine
+    }
+
+    for (let p = 0; p < parts.length; p++) {
+      const partNumber = parts[p].part
+      const from = partOpenFrom(p)
+      const block = headingBlock(lines, parts[p].line)
+      const inPart = conferences.filter((entry) => entry.part === partNumber)
+      const firstConference = inPart[0].line
+      const partEnd = p + 1 < parts.length ? partOpenFrom(p + 1) : bodyEnd
+
+      expectFrom(from, `Part ${partNumber} opening`)
+      const pieces: string[] = []
+      if (from < parts[p].line) pieces.push(cleanRange(text, lines, from, parts[p].line))
+      const afterHeading = cleanRange(text, lines, block.after, firstConference)
+      if (afterHeading.length > 0) pieces.push(afterHeading)
+      push(partNumber, 0, block.heading, pieces.filter((piece) => piece.length > 0).join('\n\n'), from, firstConference, `part:${partNumber}`)
+
+      for (let c = 0; c < inPart.length; c++) {
+        const conference = inPart[c]
+        const boundary = c + 1 < inPart.length ? inPart[c + 1].line : partEnd
+        const conferenceBlock = headingBlock(lines, conference.line)
+        expectFrom(conference.line, `Conference ${conference.conference}`)
+        const body = cleanRange(text, lines, conferenceBlock.after, boundary)
+        push(
+          partNumber,
+          conference.conference,
+          conferenceBlock.heading,
+          body,
+          conference.line,
+          boundary,
+          `part:${partNumber} conference:${conference.conference}`,
+        )
+      }
+    }
+
+    if (cursor !== bodyEnd) {
+      fail(extractor, `the last row ends at line ${cursor}, expected the slice end at ${bodyEnd}`, { cursor, bodyEnd })
+    }
+    for (let i = start; i < bodyEnd; i++) {
+      if (covered[i] || lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail(extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
+/* ---------------------------------------------------------------- ANF02: Athenagoras */
+
+/**
+ * ANF02 holds five authors. Athenagoras' *Plea for the Christians* prints its own
+ * title, the imperial address, then `Chapter I.--` to `Chapter XXXVII.--`; the
+ * next work (*On the Resurrection*) prints its own `Chapter I.--`, so the end
+ * anchor is that work's title, never a chapter number. The Plea's own title line
+ * carries a footnote mark (`A Plea [698] For the Christians`); it is stored as
+ * the opening row's printed heading, so no printed character is dropped.
+ */
+const athenagorasPlea = chapteredSlice({
+  extractor: 'anf02-athenagoras',
+  sliceTitle: 'A Plea for the Christians',
+  authorEvidence: 'Athenagoras the Athenian',
+  start: /^A Plea(?: \[\d+\])? For the Christians$/,
+  // The Plea's title carries footnote [698], whose definition the volume prints
+  // just before the next work's breadcrumb. Anchoring on the title would drop
+  // that printed note, so the boundary is the breadcrumb itself; the audit
+  // records the two lines between them.
+  end: /^athenagoras treatise anf02 athenagoras_treatise The Treatise of$/,
+  chapter: /^Chapter ([IVXLC]+)\.--/,
+  expectedChapters: 37,
+  label: 'Athenagoras Plea',
+  heading: 'source',
+  preface: { pattern: /^A Plea(?: \[\d+\])? For the Christians$/, heading: 'source' },
+})
+
+/* ------------------------------------------------------------ NPNF2-07: Cyril */
+
+/**
+ * NPNF2-07 prints Cyril's *Catechetical Lectures* as the Procatechesis, then
+ * Lectures I-XXIII. Lecture I is headed `FIRST CATECHETICAL LECTURE` in words,
+ * not `Lecture I.` — the only heading in the run that does not print a numeral —
+ * so the extractor accepts that line as lecture 1 and requires Lectures II-XXIII
+ * to follow consecutively. The slice ends at the next work's half-title,
+ * `Select Orations` (Gregory Nazianzen).
+ */
+const cyrilLectures: SectionExtractor = {
+  sliceTitle: 'The Catechetical Lectures of S. Cyril, Archbishop of Jerusalem',
+  authorEvidence: 'Cyril, Archbishop of Jerusalem',
+  extract(text) {
+    const extractor: SectionExtractorId = 'npnf207-cyril'
+    const lines = toLines(text)
+
+    const procatechesisLine = firstIndex(lines, /^PROCATECHESIS,$/)
+    if (procatechesisLine < 0) fail(extractor, 'the Procatechesis heading was not found')
+
+    // The work's title is a display block printed immediately above the
+    // Procatechesis heading: "The / Catechetical Lectures / of / S. Cyril, /
+    // Archbishop of Jerusalem." Search backwards from the Procatechesis (the
+    // volume's own title page also prints "Catechetical Lectures", far above)
+    // and walk back to the leading "The" so the title is stored, not cut off.
+    let start = -1
+    for (let k = procatechesisLine - 1; k >= Math.max(0, procatechesisLine - 20); k--) {
+      if (lines[k].text !== 'Catechetical Lectures') continue
+      for (let j = k - 1; j >= Math.max(0, k - 4); j--) {
+        if (lines[j].text.length === 0) continue
+        start = lines[j].text === 'The' ? j : k
+        break
+      }
+      break
+    }
+    if (start < 0) fail(extractor, 'the Catechetical Lectures title block was not found above the Procatechesis')
+    if (start === procatechesisLine) fail(extractor, 'the Catechetical Lectures title block is empty')
+    const end = firstIndex(lines, /^Select Orations$/, start + 1)
+    if (end < 0) fail(extractor, "the next work's half-title after the Lectures was not found; the slice has no end")
+    if (end <= start) fail(extractor, 'the Lectures slice end precedes its start')
+    const bodyEnd = Math.max(start + 1, trimNavigationBlock(lines, end))
+
+    const firstLecture = firstIndex(lines, /^FIRST CATECHETICAL LECTURE$/, start + 1)
+    if (firstLecture < 0 || firstLecture >= bodyEnd) {
+      fail(extractor, 'the FIRST CATECHETICAL LECTURE heading was not found after the Procatechesis')
+    }
+    const lectures: Array<{ line: number; lecture: number }> = [{ line: firstLecture, lecture: 1 }]
+    for (let i = firstLecture + 1; i < bodyEnd; i++) {
+      const match = /^Lecture ([IVXLC]+)\.$/.exec(lines[i].text)
+      if (match) lectures.push({ line: i, lecture: romanToInt(match[1]) })
+    }
+    if (lectures.length !== 23) {
+      fail(extractor, `expected 23 lectures after the Procatechesis, found ${lectures.length}`, {
+        found: lectures.length,
+        lectures: lectures.map((entry) => entry.lecture),
+      })
+    }
+    assertConsecutive(extractor, 'Catechetical Lectures', lectures.map((entry) => entry.lecture))
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(bodyEnd)
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail(extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+    const push = (
+      chapterNumber: number,
+      heading: string,
+      body: string,
+      fromLine: number,
+      toLine: number,
+      structure: string,
+    ): void => {
+      if (body.length === 0) fail(extractor, `${structure} has no body text`, { heading })
+      if (
+        !Number.isInteger(fromLine) ||
+        !Number.isInteger(toLine) ||
+        fromLine < 0 ||
+        toLine > lines.length ||
+        fromLine >= toLine
+      ) {
+        fail(extractor, `${structure} span ${fromLine}..${toLine} is outside the ${lines.length}-line slice`)
+      }
+      const span = contentSpan(lines, fromLine, toLine)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber,
+        sectionNumber: 0,
+        structure,
+        heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(fromLine, toLine, structure)
+    }
+
+    const procatechesis = headingBlock(lines, procatechesisLine)
+    const procatechesisBody = [
+      cleanRange(text, lines, start, procatechesisLine),
+      cleanRange(text, lines, procatechesis.after, firstLecture),
+    ]
+      .filter((piece) => piece.length > 0)
+      .join('\n\n')
+    push(0, procatechesis.heading, procatechesisBody, start, firstLecture, 'procatechesis')
+
+    for (let i = 0; i < lectures.length; i++) {
+      const lecture = lectures[i]
+      const boundary = i + 1 < lectures.length ? lectures[i + 1].line : bodyEnd
+      const block = headingBlock(lines, lecture.line)
+      const body = cleanRange(text, lines, block.after, boundary)
+      push(lecture.lecture, block.heading, body, lecture.line, boundary, `lecture:${lecture.lecture}`)
+    }
+
+    for (let i = start; i < bodyEnd; i++) {
+      if (covered[i] || lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail(extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -7331,6 +7943,11 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'theologia-germanica': theologiaGermanica,
   'dionysius-heavenly-hierarchy': heavenlyHierarchy,
   'dionysius-ecclesiastical-hierarchy': ecclesiasticalHierarchy,
+  'npnf211-cassian-institutes': cassianInstitutes,
+  'npnf211-cassian-conferences': cassianConferences,
+  'anf07-lactantius': lactantiusInstitutes,
+  'anf02-athenagoras': athenagorasPlea,
+  'npnf207-cyril': cyrilLectures,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

@@ -1504,6 +1504,145 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  // ------------------------- Cassian, Lactantius, Athenagoras, Cyril (CCEL)
+  // Four patristic volumes, five works, imported 2026-11-25. Each is a slice of
+  // a volume that prints several authors; the extractors and their measured
+  // boundaries are recorded in docs/audits/2026-11-25-patristic-volume-slices.md.
+  {
+    author: 'John Cassian',
+    authorDates: 'c. 360-435 AD',
+    century: 5,
+    era: 'early-church',
+    title: 'The Institutes',
+    abbreviation: 'Inst.',
+    alternateTitles: [
+      'The Twelve Books of John Cassian on the Institutes of the Coenobia, and the Remedies for the Eight Principal Faults',
+      'The Institutes of the Coenobia',
+    ],
+    minExpectedChars: 420_000,
+    sources: [
+      // NPNF2-11 holds Sulpitius Severus, Vincent of Lerins, Cassian's
+      // Institutes, the Conferences and the Seven Books against Nestorius.
+      // The slice runs from the Institutes' own title page (`The Twelve Books
+      // of John Cassian`) to the Conferences' title line. Fetched 2026-11-24:
+      // Books I-XII print 11/18/12/43/41/0/31/22/13/25/19/33 chapters; Book VI
+      // is the translator's note that the book is omitted, stored as its own
+      // opening row. The volume's own title page says "The Works of John
+      // Cassian. Translated ... by / Rev. Edgar C. S. Gibson, M.A., / Principal
+      // of the Theological College, Wells, Somerset."
+      ccelSectionedText(
+        'schaff/npnf211',
+        'https://www.ccel.org/ccel/s/schaff/npnf211/cache/npnf211.txt',
+        'npnf211-cassian-institutes',
+        'Rev. Edgar C. S. Gibson, M.A.',
+      ),
+    ],
+  },
+  {
+    author: 'John Cassian',
+    authorDates: 'c. 360-435 AD',
+    century: 5,
+    era: 'early-church',
+    title: 'The Conferences',
+    abbreviation: 'Coll.',
+    alternateTitles: ['The Conferences of John Cassian', 'Conferences'],
+    minExpectedChars: 1_150_000,
+    sources: [
+      // The same NPNF2-11 download, after the Institutes. Three printed Parts:
+      // Conferences I-X, XI-XVII, XVIII-XXIV. Conferences XII and XXII are not
+      // translated in this edition ("Not translated." / "This Conference is
+      // omitted.") and are stored as rows with those sentences, so the printed
+      // numbering I-XXIV stays complete. The slice ends at the next work's
+      // half-title, `THE SEVEN BOOKS OF JOHN CASSIAN`; its Preface (which the
+      // volume prints before that title) is not part of this work and is
+      // excluded by construction.
+      ccelSectionedText(
+        'schaff/npnf211',
+        'https://www.ccel.org/ccel/s/schaff/npnf211/cache/npnf211.txt',
+        'npnf211-cassian-conferences',
+        'Rev. Edgar C. S. Gibson, M.A.',
+      ),
+    ],
+  },
+  {
+    author: 'Lactantius',
+    authorDates: 'c. 250-c. 325 AD',
+    century: 4,
+    era: 'early-church',
+    title: 'The Divine Institutes',
+    abbreviation: 'Inst. Div.',
+    alternateTitles: ['Divine Institutes', 'The Divine Institutes of Lactantius'],
+    minExpectedChars: 1_130_000,
+    sources: [
+      // ANF07 prints Lactantius first, under the bracket "[translated by the
+      // rev. william fletcher, d.d.]" (line 123 of the download). The slice
+      // begins at the work's own half-title `the divine institutes` and ends at
+      // the next work's title, `The Epitome of the Divine Institutes.`. Fetched
+      // 2026-11-24: Books I-VII print 23/20/30/30/24/25/27 chapters; the
+      // chapter headings vary in case ("Chap. i.--", "Chapter IV.--",
+      // "CHAP. XVI.--") and the extractor accepts every printed shape.
+      ccelSectionedText(
+        'schaff/anf07',
+        'https://www.ccel.org/ccel/s/schaff/anf07/cache/anf07.txt',
+        'anf07-lactantius',
+        'Rev. William Fletcher, D.D.',
+      ),
+    ],
+  },
+  {
+    author: 'Athenagoras of Athens',
+    authorDates: 'c. 133-c. 190 AD',
+    century: 2,
+    era: 'early-church',
+    title: 'A Plea for the Christians',
+    abbreviation: 'Leg.',
+    alternateTitles: ['Plea for the Christians', 'Legatio pro Christianis'],
+    minExpectedChars: 100_000,
+    sources: [
+      // ANF02 holds Hermas, Tatian, Theophilus, Athenagoras and Clement of
+      // Alexandria. The Plea's title line carries a footnote mark (`A Plea
+      // [698] For the Christians`) and is stored verbatim as the opening
+      // heading; Chapters I-XXXVII follow, and the slice ends at the breadcrumb
+      // that opens the next work (*On the Resurrection*). The volume's bracket
+      // reads "[Translated by the Rev. B. P. Pratten.]" (line 11194).
+      ccelSectionedText(
+        'schaff/anf02',
+        'https://www.ccel.org/ccel/s/schaff/anf02/cache/anf02.txt',
+        'anf02-athenagoras',
+        'Rev. B. P. Pratten.',
+      ),
+    ],
+  },
+  {
+    author: 'Cyril of Jerusalem',
+    authorDates: 'c. 313-386 AD',
+    century: 4,
+    era: 'early-church',
+    title: 'The Catechetical Lectures',
+    abbreviation: 'Cat.',
+    alternateTitles: [
+      'The Catechetical Lectures of S. Cyril, Archbishop of Jerusalem',
+      'Catechetical Lectures',
+    ],
+    minExpectedChars: 860_000,
+    sources: [
+      // NPNF2-07 prints Cyril's Procatechesis and Lectures I-XXIII, then
+      // Gregory Nazianzen's Select Orations. The slice begins at Cyril's own
+      // display title (`The / Catechetical Lectures / of / S. Cyril, /
+      // Archbishop of Jerusalem.`) and ends at the next work's half-title,
+      // `Select Orations`. Lecture I is headed `FIRST CATECHETICAL LECTURE` in
+      // words; Lectures II-XXIII print `Lecture N.`. The volume's title page
+      // reads "with a revised translation, introduction, notes, and indices,
+      // by / Edwin Hamilton Gifford, D.D."
+      ccelSectionedText(
+        'schaff/npnf207',
+        'https://www.ccel.org/ccel/s/schaff/npnf207/cache/npnf207.txt',
+        'npnf207-cyril',
+        'Edwin Hamilton Gifford, D.D.',
+      ),
+    ],
+  },
+
   // ----------------------------------------------------------------- Cyprian
   {
     author: 'Cyprian of Carthage',

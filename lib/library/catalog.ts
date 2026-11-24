@@ -474,6 +474,38 @@ export const CATALOG: readonly CatalogEntry[] = [
     blurb:
       'The sixth-century mystical theology of the church’s liturgy and orders — baptism, eucharist, ordination — in John Parker’s translation.',
   },
+  // Cassian, Lactantius, Athenagoras and Cyril (2026-11-25): five works sliced
+  // out of four patristic volumes.
+  {
+    author: 'John Cassian',
+    title: 'The Institutes',
+    blurb:
+      'Cassian’s twelve books on the monastic life and the eight principal faults, in Gibson’s translation for the Nicene and Post-Nicene Fathers.',
+  },
+  {
+    author: 'John Cassian',
+    title: 'The Conferences',
+    blurb:
+      'Cassian’s twenty-four conferences with the desert fathers, from Abbot Moses on the goal of the monk to Abbot Abraham on mortification.',
+  },
+  {
+    author: 'Lactantius',
+    title: 'The Divine Institutes',
+    blurb:
+      'Lactantius’ seven books of Christian apology and instruction, from the false worship of the gods to the blessed life, in Fletcher’s translation.',
+  },
+  {
+    author: 'Athenagoras of Athens',
+    title: 'A Plea for the Christians',
+    blurb:
+      'Athenagoras’ second-century defence of the Christians before Marcus Aurelius, answering the charges of atheism, cannibalism and incest.',
+  },
+  {
+    author: 'Cyril of Jerusalem',
+    title: 'The Catechetical Lectures',
+    blurb:
+      'Cyril’s procatechesis and twenty-three lectures to the catechumens of Jerusalem, on faith, baptism and the eucharist, in Gifford’s revised translation.',
+  },
 ] as const
 
 /**

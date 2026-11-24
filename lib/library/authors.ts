@@ -16,48 +16,80 @@ import type { LibraryAuthor } from './catalog'
  * page immediately rather than a 404 or an empty heading.
  */
 export const AUTHOR_NOTES: Readonly<Record<string, string>> = {
+  Anonymous:
+    'The author is unnamed in the manuscripts; the library files the Cloud of Unknowing and the Theologia Germanica under this label.',
   'Anselm of Canterbury':
     'An eleventh-century monk of Bec and archbishop of Canterbury, read here in his three treatises on God, freedom and the atonement.',
   Athanasius:
     'A fourth-century bishop of Alexandria, read here in his On the Incarnation.',
+  'Athenagoras of Athens':
+    'A second-century Athenian philosopher and apologist, read here in his Plea for the Christians addressed to Marcus Aurelius.',
   'Augustine of Hippo':
     'Bishop of Hippo, represented here by seven works from the Confessions to the City of God.',
   Barnabas:
     'The apostolic-era figure to whom the Epistle of Barnabas is traditionally ascribed; its authorship is disputed.',
   'Basil the Great':
     'A fourth-century bishop of Caesarea and Cappadocian father, read here in On the Holy Spirit.',
+  Bede:
+    'An eighth-century monk of Jarrow, read here in his Ecclesiastical History of the English People.',
   'Bernard of Clairvaux':
     'A twelfth-century Cistercian abbot and preacher, read here in On Loving God.',
+  'Blaise Pascal':
+    'A seventeenth-century French mathematician and apologist, read here in the Pensées.',
   Boethius:
     'A sixth-century Roman philosopher and statesman, read here in The Consolation of Philosophy and his treatise on the Trinity.',
   'Clement of Rome':
     'A first-century bishop of Rome whose letter to the Corinthians is among the earliest Christian writings outside the New Testament.',
+  'Cyprian of Carthage':
+    'A third-century bishop of Carthage, read here in his Epistles and Treatises.',
+  'Cyril of Jerusalem':
+    'A fourth-century bishop of Jerusalem, read here in the Catechetical Lectures he delivered to those preparing for baptism.',
   'Gregory the Great':
     'A sixth-century bishop of Rome, read here in his Pastoral Rule.',
   'Irenaeus of Lyons':
     'A second-century bishop of Lyons, read here in his Against Heresies.',
+  'Jeremy Taylor':
+    'A seventeenth-century bishop and devotional writer, read here in Holy Living.',
   'John Bunyan':
     'A seventeenth-century English preacher and allegorist, read here in Grace Abounding and The Pilgrim’s Progress.',
   'John Calvin':
     'A sixteenth-century reformer of Geneva, read here in the Institutes and the Commentary on Romans.',
+  'John Cassian':
+    'A fifth-century monk of Marseille, read here in the Institutes and the Conferences, the books that carried desert monasticism to the Latin West.',
   'John Chrysostom':
     'A fourth-century preacher of Antioch and Constantinople, read here in his Homilies on John.',
   'John Henry Newman':
     'A nineteenth-century English theologian and cardinal, read here in his Apologia, essays and sermons.',
+  'John Owen':
+    'A seventeenth-century Puritan theologian, read here in The Death of Death in the Death of Christ.',
+  'John Wesley':
+    'An eighteenth-century founder of Methodism, read here in his Sermons on Several Occasions.',
   'Jonathan Edwards':
     'An eighteenth-century New England pastor and theologian, read here in his sermon “Sinners in the Hands of an Angry God.”',
+  'Julian of Norwich':
+    'A fourteenth-century English anchoress, read here in her Revelations of Divine Love.',
   'Justin Martyr':
     'A second-century Christian apologist, read here in his two Apologies and the Dialogue with Trypho.',
+  Lactantius:
+    'A fourth-century Latin apologist and tutor at Constantine’s court, read here in The Divine Institutes.',
   'Martin Luther':
     'A sixteenth-century reformer of Wittenberg, read here in his Commentary on Galatians and Table Talk.',
   Mathetes:
     'The second-century author of the Epistle to Diognetus; “Mathetes” means “disciple” and is the work’s author label rather than a personal name.',
+  Origen:
+    'A third-century Alexandrian theologian, read here in On First Principles and Against Celsus.',
   'Pseudo-Dionysius the Areopagite':
     'The sixth-century writer who took the name of Paul’s Athenian convert, read here in the Heavenly and Ecclesiastical Hierarchies; the attribution is traditional, not the author’s own.',
-  'Thomas à Kempis':
-    'A fifteenth-century Augustinian canon, traditionally credited with The Imitation of Christ; its authorship is disputed.',
+  'Richard Rolle':
+    'A fourteenth-century English hermit and mystic, read here in The Fire of Love and The Mending of Life.',
+  Tertullian:
+    'A second-century Carthaginian apologist, read here in his Apology.',
   'Thomas Aquinas':
     'A thirteenth-century Dominican theologian, read here in the Summa Theologica and the Summa Contra Gentiles.',
+  'Thomas à Kempis':
+    'A fifteenth-century Augustinian canon, traditionally credited with The Imitation of Christ; its authorship is disputed.',
+  'William Law':
+    'An eighteenth-century English divine, read here in A Serious Call to a Devout and Holy Life.',
 }
 
 export function authorNote(author: string): string | null {

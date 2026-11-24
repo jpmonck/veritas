@@ -365,7 +365,23 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
     { workTitle: 'The Second Apology', title: 'The Second Apology of Justin', creators: 'Justin Martyr' },
     { workTitle: 'Dialogue with Trypho', title: 'Dialogue with Trypho', creators: 'Justin Martyr' },
     { workTitle: 'Against Heresies', title: 'Against Heresies', creators: 'Irenaeus of Lyons' },
-    // Owen (2026-11-23): CCEL's Banner of Truth 1967 download.
+    // Patristic volumes (2026-11-25): each entry is the slice heading, not the
+    // volume title, because the sectioned path judges identity on the slice.
+  {
+    workTitle: 'The Institutes',
+    title:
+      'The Twelve Books of John Cassian on the Institutes of the Coenobia, and the Remedies for the Eight Principal Faults',
+    creators: 'John Cassian',
+  },
+  { workTitle: 'The Conferences', title: 'The Conferences of John Cassian', creators: 'John Cassian' },
+  { workTitle: 'The Divine Institutes', title: 'The Divine Institutes', creators: 'Lactantius' },
+  { workTitle: 'A Plea for the Christians', title: 'A Plea for the Christians', creators: 'Athenagoras the Athenian' },
+  {
+    workTitle: 'The Catechetical Lectures',
+    title: 'The Catechetical Lectures of S. Cyril, Archbishop of Jerusalem',
+    creators: 'Cyril, Archbishop of Jerusalem',
+  },
+  // Owen (2026-11-23): CCEL's Banner of Truth 1967 download.
     {
       workTitle: 'The Death of Death in the Death of Christ',
       title: 'The Death of Death in the Death of Christ',

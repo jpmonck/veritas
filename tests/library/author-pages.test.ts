@@ -4,34 +4,50 @@ import { AUTHOR_NOTES, authorDescription, authorNote, authorSummary } from '@/li
 import { CATALOG, workBlurb, type LibraryAuthor } from '@/lib/library/catalog'
 
 /**
- * The 21 authors the corpus holds at this commit (measured 2026-11-24 with
- * `select distinct author from historical_texts where import_key is not null`
- * — 21 since the Parker Dionysius volume added Pseudo-Dionysius the
- * Areopagite). A new import must add a note or fall back honestly; it must
- * never render a silent gap.
+ * The 37 authors the corpus holds at this commit (measured 2026-11-25 with
+ * `select distinct author from historical_texts where import_key is not null` —
+ * 33 before the patristic import added John Cassian, Lactantius, Athenagoras
+ * and Cyril of Jerusalem). A new import must add a note or fall back honestly;
+ * it must never render a silent gap.
  */
 const AUTHORS = [
+  'Anonymous',
   'Anselm of Canterbury',
   'Athanasius',
+  'Athenagoras of Athens',
   'Augustine of Hippo',
   'Barnabas',
   'Basil the Great',
+  'Bede',
   'Bernard of Clairvaux',
+  'Blaise Pascal',
   'Boethius',
   'Clement of Rome',
+  'Cyprian of Carthage',
+  'Cyril of Jerusalem',
   'Gregory the Great',
   'Irenaeus of Lyons',
+  'Jeremy Taylor',
   'John Bunyan',
   'John Calvin',
+  'John Cassian',
   'John Chrysostom',
   'John Henry Newman',
+  'John Owen',
+  'John Wesley',
   'Jonathan Edwards',
+  'Julian of Norwich',
   'Justin Martyr',
+  'Lactantius',
   'Martin Luther',
   'Mathetes',
+  'Origen',
   'Pseudo-Dionysius the Areopagite',
-  'Thomas à Kempis',
+  'Richard Rolle',
+  'Tertullian',
   'Thomas Aquinas',
+  'Thomas à Kempis',
+  'William Law',
 ] as const
 
 const author = (overrides: Partial<LibraryAuthor> = {}): LibraryAuthor => ({

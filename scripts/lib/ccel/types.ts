@@ -97,6 +97,11 @@ export type SectionExtractorId =
   | 'theologia-germanica'
   | 'dionysius-heavenly-hierarchy'
   | 'dionysius-ecclesiastical-hierarchy'
+  | 'npnf211-cassian-institutes'
+  | 'npnf211-cassian-conferences'
+  | 'anf07-lactantius'
+  | 'anf02-athenagoras'
+  | 'npnf207-cyril'
 
 export interface SourceCandidate {
   kind: SourceKind
