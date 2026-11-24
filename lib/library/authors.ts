@@ -52,6 +52,8 @@ export const AUTHOR_NOTES: Readonly<Record<string, string>> = {
     'A sixteenth-century reformer of Wittenberg, read here in his Commentary on Galatians and Table Talk.',
   Mathetes:
     'The second-century author of the Epistle to Diognetus; “Mathetes” means “disciple” and is the work’s author label rather than a personal name.',
+  'Pseudo-Dionysius the Areopagite':
+    'The sixth-century writer who took the name of Paul’s Athenian convert, read here in the Heavenly and Ecclesiastical Hierarchies; the attribution is traditional, not the author’s own.',
   'Thomas à Kempis':
     'A fifteenth-century Augustinian canon, traditionally credited with The Imitation of Christ; its authorship is disputed.',
   'Thomas Aquinas':

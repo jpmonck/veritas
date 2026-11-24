@@ -424,6 +424,19 @@ describe('scope guard: every enabled CCEL plain-text title passes', () => {
       title: 'Sermons on Several Occasions',
       creators: 'Wesley, John',
     },
+    // 2026-11-24: two treatises sliced from the Parker volume, whose own
+    // `Creator(s)` field reads `Dionysius the Areopagite` and whose Part II
+    // title page names `REV. JOHN PARKER, M.A.` as the translator.
+    {
+      workTitle: 'The Heavenly Hierarchy',
+      title: 'The Heavenly Hierarchy',
+      creators: 'Dionysius the Areopagite',
+    },
+    {
+      workTitle: 'The Ecclesiastical Hierarchy',
+      title: 'The Ecclesiastical Hierarchy',
+      creators: 'Dionysius the Areopagite',
+    },
   ]
 
   it('covers every enabled CCEL plain-text download', () => {

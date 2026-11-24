@@ -95,6 +95,8 @@ export type SectionExtractorId =
   | 'npnf204-incarnation'
   | 'anf04-first-principles'
   | 'theologia-germanica'
+  | 'dionysius-heavenly-hierarchy'
+  | 'dionysius-ecclesiastical-hierarchy'
 
 export interface SourceCandidate {
   kind: SourceKind

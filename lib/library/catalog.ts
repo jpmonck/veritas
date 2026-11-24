@@ -460,6 +460,20 @@ export const CATALOG: readonly CatalogEntry[] = [
     blurb:
       'The standard sermons of Methodism, in five printed series, from “Salvation by Faith” to the last discourses.',
   },
+  // Pseudo-Dionysius (6th c.), the Parker translation (1897/1899): two treatises
+  // of one CCEL volume, imported 2026-11-24.
+  {
+    author: 'Pseudo-Dionysius the Areopagite',
+    title: 'The Heavenly Hierarchy',
+    blurb:
+      'The nine angelic orders and the images Scripture uses for them, in John Parker’s 1897 translation of the Dionysian corpus.',
+  },
+  {
+    author: 'Pseudo-Dionysius the Areopagite',
+    title: 'The Ecclesiastical Hierarchy',
+    blurb:
+      'The sixth-century mystical theology of the church’s liturgy and orders — baptism, eucharist, ordination — in John Parker’s translation.',
+  },
 ] as const
 
 /**

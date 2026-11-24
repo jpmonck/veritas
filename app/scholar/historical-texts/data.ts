@@ -248,6 +248,9 @@ export function sectionLabel(
     if (chapterNumber === 1) return 'Sermon'
     if (chapterNumber === 2) return 'Application'
   }
+  // The Parker Dionysius prints CAPUT chapters with Roman numerals; the edition
+  // never says "Chapter", so the address must not either.
+  if (/^(?:The Heavenly|The Ecclesiastical) Hierarchy$/.test(workTitle)) return `Caput ${chapterNumber}`
   return `Chapter ${chapterNumber}`
 }
 
@@ -318,6 +321,7 @@ export function navigatorGroupLabel(
   else if (workTitle === 'The Treatises of Cyprian') noun = 'Treatises'
   else if (/homil/i.test(workTitle)) noun = 'Homilies'
   else if (/^Four Discourses Against the Arians$/i.test(workTitle)) noun = 'Discourses'
+  else if (/^(?:The Heavenly|The Ecclesiastical) Hierarchy$/.test(workTitle)) noun = 'Caputs'
 
   // A single-book work has no Book 2 to be "in"; the navigator is simply "Homilies".
   if (!input.multiBook) return noun

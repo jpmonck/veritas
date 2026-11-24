@@ -288,6 +288,17 @@ deleted on 2026-11-23 — both are correct as they stand.
   2026-11-23 pass measured 26,802 from a local production-shaped server; a
   later change must re-measure rather than extrapolate.
 
+  **Dated correction, 2026-11-24 (after the numbers above).** The Parker
+  Dionysius import (`docs/audits/2026-11-24-pseudo-dionysius.md`) added two works
+  (*The Heavenly Hierarchy* 15 rows, *The Ecclesiastical Hierarchy* 7), 22 unit
+  URLs and one author. Re-read live from `historical_texts` after the import:
+  33 authors, 67 works, 9,348 section URLs, 9,510 rows. So the derived sitemap
+  total is now **28,202** = 14,407 + 4,347 + (33 + 67) + 9,348, and the `lastmod`
+  paragraph above is short by those 25 entities — each of the 22 new rows and
+  their two work pages and one author page carries `updated_at` 2026-11-24. The
+  terms above are the indexation pass's measurement, not a description of the
+  current corpus.
+
 ### Lexicon census (2026-11-14)
 
 `/lexicon/[strongs]`, `/lexicon/analysis` and `/credits` are the lexicon

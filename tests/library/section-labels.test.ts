@@ -30,4 +30,9 @@ describe('historical reader labels for the 2026-11-23 works', () => {
     expect(sectionLabel('Confessions', 9, 0, true)).toBe('Book 9 — Introduction')
     expect(partLabel('Confessions', 9)).toBe('Book 9')
   })
+
+  it('names a Dionysian chapter by the CAPUT the edition prints, not "Chapter"', () => {
+    expect(sectionLabel('The Heavenly Hierarchy', 1, 4, true)).toBe('Caput 4')
+    expect(sectionLabel('The Ecclesiastical Hierarchy', 1, 7, true)).toBe('Caput 7')
+  })
 })

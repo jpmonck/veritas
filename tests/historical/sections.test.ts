@@ -4869,3 +4869,125 @@ describe('section extractor: Theologia Germanica (CCEL, 2026-11-24)', () => {
     )
   })
 })
+
+// The Parker volume (CCEL `dionysius/works`, 664,383 bytes on 2026-11-24) is
+// one download holding *The Heavenly Hierarchy* and *The Ecclesiastical
+// Hierarchy* back to back, each divided into Latin `CAPUT` chapters. The
+// fixture reproduces that shape — two title lines, decorative rules inside and
+// between the works, an appendix after the second — so both extractors are
+// tested against the same bytes the volume supplies.
+const DIONYSIUS_RULE = '_'.repeat(70)
+
+function dionysiusVolume(): string {
+  const lines: string[] = [
+    'The Works of Dionysius the Areopagite',
+    '',
+    DIONYSIUS_RULE,
+    '',
+    'DIONYSIUS THE AREOPAGITE',
+    '',
+    'ON THE',
+    'HEAVENLY HIERARCHY.',
+    DIONYSIUS_RULE,
+    '',
+  ]
+  for (let caput = 1; caput <= 15; caput += 1) {
+    lines.push(`CAPUT ${ROMAN_1_TO_88[caput - 1]}.`, '')
+    if (caput === 1) {
+      lines.push(
+        'To my Fellow Presbyter Timothy.',
+        '',
+        'That every divine illumination, whilst going forth lovingly to the objects',
+        'of its forethought under various forms, remains simplex.',
+        '',
+        'Section I.',
+        '',
+      )
+    }
+    lines.push(`Body of heavenly caput ${caput}.`, '', DIONYSIUS_RULE, '')
+  }
+  lines.push(DIONYSIUS_RULE, '', 'ECCLESIASTICAL HIERARCHY.', DIONYSIUS_RULE, '')
+  for (let caput = 1; caput <= 7; caput += 1) {
+    lines.push(`CAPUT ${ROMAN_1_TO_88[caput - 1]}.`, '')
+    if (caput === 1) {
+      lines.push('What is the traditional view of the Ecclesiastical Hierarchy?', '', 'Section I.', '')
+    }
+    lines.push(`Body of ecclesiastical caput ${caput}.`, '', DIONYSIUS_RULE, '')
+  }
+  lines.push('APPENDIX.', '', 'LIST OF BISHOPS.', '')
+  return lines.join('\n')
+}
+
+describe('section extractors: Pseudo-Dionysius, Parker translation (2026-11-24)', () => {
+  it('splits the heavenly hierarchy into its printed CAPUT chapters under one book', () => {
+    const extraction = extractSections('dionysius-heavenly-hierarchy', dionysiusVolume())
+    expect(extraction.sliceTitle).toBe('The Heavenly Hierarchy')
+    expect(extraction.authorEvidence).toBe('Dionysius the Areopagite')
+    expect(extraction.sections).toHaveLength(15)
+    expect(extraction.sections.map((section) => section.bookNumber)).toEqual(Array(15).fill(1))
+    expect(extraction.sections.map((section) => section.chapterNumber)).toEqual(
+      Array.from({ length: 15 }, (_, index) => index + 1),
+    )
+    expect(extraction.sections.map((section) => section.sectionNumber)).toEqual(Array(15).fill(0))
+    expect(extraction.sections[0].heading).toBe('CAPUT I.')
+    expect(extraction.sections[14].heading).toBe('CAPUT XV.')
+    // Parker's own opening, the wording that marks this translation apart from
+    // CCEL's unattributed standalone text ("while going forth with love").
+    expect(extraction.sections[0].text).toContain('whilst going forth lovingly')
+    expect(extraction.sections[0].text).toContain('Section I.')
+    expect(extraction.sections[0].text).not.toContain('ecclesiastical caput')
+    expect(extraction.sections[14].text).toContain('Body of heavenly caput 15.')
+    expect(extraction.sections[14].text).not.toContain('LIST OF BISHOPS')
+  })
+
+  it('splits the ecclesiastical hierarchy from its own half-title to the appendix', () => {
+    const extraction = extractSections('dionysius-ecclesiastical-hierarchy', dionysiusVolume())
+    expect(extraction.sliceTitle).toBe('The Ecclesiastical Hierarchy')
+    expect(extraction.sections).toHaveLength(7)
+    expect(extraction.sections.map((section) => section.chapterNumber)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(extraction.sections[0].heading).toBe('CAPUT I.')
+    expect(extraction.sections[6].heading).toBe('CAPUT VII.')
+    expect(extraction.sections[0].text).toContain('traditional view of the Ecclesiastical Hierarchy')
+    expect(extraction.sections[0].text).not.toContain('heavenly caput')
+    expect(extraction.sections[6].text).not.toContain('LIST OF BISHOPS')
+  })
+
+  it('loses no printed character: the slice equals the rows minus the decorative rules', () => {
+    const volume = dionysiusVolume()
+    const nws = (value: string): number => [...value].filter((char) => !/\s/.test(char)).length
+    for (const extractor of ['dionysius-heavenly-hierarchy', 'dionysius-ecclesiastical-hierarchy'] as const) {
+      const extraction = extractSections(extractor, volume)
+      const stored = extraction.sections.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+      const first = extraction.sections[0]
+      const last = extraction.sections[extraction.sections.length - 1]
+      const region = volume
+        .slice(first.charStart, last.charEnd)
+        .split('\n')
+        .filter((line) => line.trim() !== DIONYSIUS_RULE)
+        .join('\n')
+      expect(nws(stored), extractor).toBe(nws(region))
+    }
+  })
+
+  it('fails closed on a missing CAPUT, a duplicate CAPUT, a lost boundary or a stray preface', () => {
+    const volume = dionysiusVolume()
+    expect(() => extractSections('dionysius-heavenly-hierarchy', volume.replace('CAPUT II.\n', ''))).toThrow(
+      /expected 15 CAPUT headings, found 14/,
+    )
+    expect(() => extractSections('dionysius-heavenly-hierarchy', volume.replace('CAPUT XV.', 'CAPUT I.'))).toThrow(
+      /not consecutive/,
+    )
+    expect(() =>
+      extractSections('dionysius-heavenly-hierarchy', volume.replace('ECCLESIASTICAL HIERARCHY.\n', '')),
+    ).toThrow(/boundary after Heavenly Hierarchy was not found/)
+    expect(() =>
+      extractSections('dionysius-ecclesiastical-hierarchy', volume.replace('APPENDIX.', 'Indexes')),
+    ).toThrow(/boundary after Ecclesiastical Hierarchy was not found/)
+    expect(() =>
+      extractSections(
+        'dionysius-ecclesiastical-hierarchy',
+        volume.replace('ECCLESIASTICAL HIERARCHY.', 'ECCLESIASTICAL HIERARCHY.\n\nA stray preface.'),
+      ),
+    ).toThrow(/sits between the Ecclesiastical Hierarchy title and CAPUT I/)
+  })
+})

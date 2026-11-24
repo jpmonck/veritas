@@ -4,10 +4,11 @@ import { AUTHOR_NOTES, authorDescription, authorNote, authorSummary } from '@/li
 import { CATALOG, workBlurb, type LibraryAuthor } from '@/lib/library/catalog'
 
 /**
- * The 20 authors the corpus holds at this commit (measured 2026-11-23 with
+ * The 21 authors the corpus holds at this commit (measured 2026-11-24 with
  * `select distinct author from historical_texts where import_key is not null`
- * — 20 since The Imitation of Christ added Thomas à Kempis). A new import must
- * add a note or fall back honestly; it must never render a silent gap.
+ * — 21 since the Parker Dionysius volume added Pseudo-Dionysius the
+ * Areopagite). A new import must add a note or fall back honestly; it must
+ * never render a silent gap.
  */
 const AUTHORS = [
   'Anselm of Canterbury',
@@ -28,6 +29,7 @@ const AUTHORS = [
   'Justin Martyr',
   'Martin Luther',
   'Mathetes',
+  'Pseudo-Dionysius the Areopagite',
   'Thomas à Kempis',
   'Thomas Aquinas',
 ] as const

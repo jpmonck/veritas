@@ -455,6 +455,7 @@ const VERIFIED_CCEL_TEXT_PAGES = [
   'https://www.ccel.org/ccel/b/bernard/loving_god/cache/loving_god.txt',
   'https://www.ccel.org/ccel/b/boethius/trinity/cache/trinity.txt',
   'https://www.ccel.org/ccel/owen/deathofdeath/cache/deathofdeath.txt',
+  'https://www.ccel.org/ccel/dionysius/works/cache/works.txt',
   'https://ccel.org/ccel/anonymous2/cloud/cache/cloud.txt',
   'https://ccel.org/ccel/a/anonymous/theologia/cache/theologia.txt',
   'https://www.ccel.org/ccel/s/schaff/anf01/cache/anf01.txt',

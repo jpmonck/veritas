@@ -1447,6 +1447,63 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  // ------------------------------------------------ Pseudo-Dionysius (CCEL)
+  {
+    // The corpus was printed as the work of Dionysius the Areopagite, Paul's
+    // convert at Athens; the author is unknown and sixth-century, so the
+    // catalog names the traditional ascription with `Pseudo-` and dates it
+    // honestly. The volume's own front matter says `DIONYSIUS THE AREOPAGITE`
+    // and that is what the slice's author evidence reads.
+    author: 'Pseudo-Dionysius the Areopagite',
+    authorDates: 'c. 500 AD',
+    century: 6,
+    era: 'early-church',
+    title: 'The Heavenly Hierarchy',
+    abbreviation: 'Hier. Cael.',
+    alternateTitles: ['The Celestial Hierarchy'],
+    minExpectedChars: 70_000,
+    sources: [
+      // Part II of the 1897/1899 Parker volume, sliced from the work's own
+      // `HEAVENLY HIERARCHY.` half-title to the next work's half-title.
+      // Fetched 2026-11-24 (664,383 bytes): `CAPUT I.`-`CAPUT XV.`, all
+      // consecutive, 20 decorative rule lines inside the slice, and the slice's
+      // non-whitespace characters (excluding those rules) equal the stored
+      // characters exactly. Parker's own opening reads "whilst going forth
+      // lovingly" here, where CCEL's unattributed standalone `celestial` text
+      // reads "while going forth with love in various ways" — that file is a
+      // different translation and is never a source for this work.
+      ccelSectionedText(
+        'dionysius/works',
+        'https://www.ccel.org/ccel/dionysius/works/cache/works.txt',
+        'dionysius-heavenly-hierarchy',
+        'Rev. John Parker, M.A.',
+      ),
+    ],
+  },
+  {
+    author: 'Pseudo-Dionysius the Areopagite',
+    authorDates: 'c. 500 AD',
+    century: 6,
+    era: 'early-church',
+    title: 'The Ecclesiastical Hierarchy',
+    abbreviation: 'Hier. Eccl.',
+    minExpectedChars: 100_000,
+    sources: [
+      // The same download, after the Heavenly Hierarchy: `ECCLESIASTICAL
+      // HIERARCHY.` then `CAPUT I.`-`CAPUT VII.`, closing at the volume's
+      // `APPENDIX.` (the lists of bishops and the editor's apparatus). Fetched
+      // 2026-11-24: 7 CAPUT headings, 12 decorative rules inside the slice,
+      // and non-whitespace characters (excluding rules) equal to the stored
+      // characters exactly.
+      ccelSectionedText(
+        'dionysius/works',
+        'https://www.ccel.org/ccel/dionysius/works/cache/works.txt',
+        'dionysius-ecclesiastical-hierarchy',
+        'Rev. John Parker, M.A.',
+      ),
+    ],
+  },
+
   // ----------------------------------------------------------------- Cyprian
   {
     author: 'Cyprian of Carthage',

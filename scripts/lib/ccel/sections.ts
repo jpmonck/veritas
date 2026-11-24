@@ -7088,6 +7088,175 @@ const theologiaGermanica: SectionExtractor = {
   },
 }
 
+/* --------------------------------------- Dionysius the Areopagite (CCEL) */
+
+/**
+ * The Parker translation of the Dionysian corpus (CCEL `dionysius/works`,
+ * 664,383 bytes on 2026-11-24) is one volume in two parts, and each part holds
+ * several treatises. Part II prints *The Heavenly Hierarchy* and *The
+ * Ecclesiastical Hierarchy*, one after the other, both divided into Latin
+ * `CAPUT` chapters. This is the verified public-domain edition: its own title
+ * page names `REV. JOHN PARKER, M.A.` and `James Parker and Co, ... 1899`, and
+ * its opening sentence reads "whilst going forth lovingly to the objects of its
+ * forethought", where CCEL's unattributed standalone *Celestial Hierarchy*
+ * reads "while going forth with love in various ways". The standalone text is
+ * NOT this translation and must never be substituted for it.
+ *
+ * The volume's CAPUT chapters are long: the edition sets no chapter title as a
+ * heading, so each CAPUT's printed title is the first paragraph of its body and
+ * the row is named by the CAPUT itself ("Caput IV"). The printed `Section`
+ * rubrics inside a CAPUT are not extracted: the Ecclesiastical Hierarchy
+ * restarts that numbering inside CAPUT II (two runs of I-VIII), CAPUT V (I-VII,
+ * then I-VIII) and CAPUT VI (I-III, then I-VI), so a section-level address would
+ * have to invent a disambiguator. They stay in the body, exactly as printed.
+ *
+ * The stored region is the work's own title line through the last line of its
+ * last CAPUT; the volume's front matter above the title (Part II's title page,
+ * Parker's essay) and the apparatus after it (the Appendix) are not part of the
+ * work. A CAPUT heading may never be missing, reordered or repeated, and every
+ * non-blank line after the title must belong to exactly one CAPUT row.
+ */
+interface CaputVolume {
+  extractor: SectionExtractorId
+  /** The heading the slice states about itself; the identity gate reads it. */
+  sliceTitle: string
+  /** The author name the slice's own front matter gives. */
+  authorEvidence: string
+  /** The work's own title line, e.g. `HEAVENLY HIERARCHY.`. */
+  start: RegExp
+  /** The next work's title (`ECCLESIASTICAL HIERARCHY.`) or the volume's `APPENDIX.`. */
+  end: RegExp
+  /** The printed CAPUT headings the edition must supply. */
+  caputs: number
+  /** Human label for error messages. */
+  label: string
+}
+
+const DIONYSIUS_CAPUT = /^CAPUT ([IVXLC]+)\.$/
+
+function caputVolume(spec: CaputVolume): SectionExtractor {
+  return {
+    sliceTitle: spec.sliceTitle,
+    authorEvidence: spec.authorEvidence,
+    extract(text) {
+      const lines = toLines(text)
+
+      const start = firstIndex(lines, spec.start)
+      if (start < 0) fail(spec.extractor, `the ${spec.label} title line was not found`)
+      const end = firstIndex(lines, spec.end, start + 1)
+      if (end < 0) {
+        fail(spec.extractor, `the boundary after ${spec.label} was not found; the slice has no end`)
+      }
+      if (end <= start) fail(spec.extractor, `the ${spec.label} slice end precedes its start`)
+
+      const caputs: Array<{ line: number; caput: number; roman: string }> = []
+      for (let i = start + 1; i < end; i++) {
+        const match = DIONYSIUS_CAPUT.exec(lines[i].text)
+        if (match) caputs.push({ line: i, caput: romanToInt(match[1]), roman: match[1] })
+      }
+      if (caputs.length !== spec.caputs) {
+        fail(spec.extractor, `expected ${spec.caputs} CAPUT headings, found ${caputs.length}`, {
+          found: caputs.length,
+        })
+      }
+      assertConsecutive(
+        spec.extractor,
+        `${spec.label} CAPUT headings`,
+        caputs.map((entry) => entry.caput),
+      )
+
+      // Nothing but rules and blanks may sit between the work's title line and
+      // its first CAPUT: the title block above it is the volume's, and a preface
+      // inserted here would otherwise be dropped without a word.
+      const firstCaput = caputs[0].line
+      for (let i = start + 1; i < firstCaput; i++) {
+        if (lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+        fail(
+          spec.extractor,
+          `line ${i} sits between the ${spec.label} title and CAPUT I: ${lines[i].text.slice(0, 80)}`,
+          { line: i },
+        )
+      }
+
+      const sections: ExtractedSection[] = []
+      const covered = new Uint8Array(lines.length)
+      const claim = (fromLine: number, toLine: number, label: string): void => {
+        for (let i = fromLine; i < toLine; i++) {
+          if (covered[i]) fail(spec.extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+          covered[i] = 1
+        }
+      }
+
+      for (let c = 0; c < caputs.length; c++) {
+        const caput = caputs[c]
+        const boundary = c + 1 < caputs.length ? caputs[c + 1].line : end
+        const label = headingBlock(lines, caput.line)
+        if (label.heading !== `CAPUT ${caput.roman}.`) {
+          fail(spec.extractor, `the CAPUT ${caput.roman} heading does not read back as printed`, {
+            found: label.heading,
+          })
+        }
+        const body = cleanRange(text, lines, label.after, boundary)
+        if (body.length === 0) {
+          fail(spec.extractor, `${spec.label} CAPUT ${caput.roman} has no body before its next boundary`)
+        }
+        const span = contentSpan(lines, caput.line, boundary)
+        sections.push({
+          bookNumber: 1,
+          chapterNumber: caput.caput,
+          sectionNumber: 0,
+          structure: `caput:${caput.caput}`,
+          heading: label.heading,
+          text: body,
+          charStart: span.start,
+          charEnd: span.end,
+        })
+        claim(caput.line, boundary, `CAPUT ${caput.roman}`)
+      }
+
+      for (let i = start + 1; i < end; i++) {
+        if (covered[i] || lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+        fail(spec.extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+      }
+
+      return sections
+    },
+  }
+}
+
+/**
+ * *The Heavenly Hierarchy* (Part II, pp. 1-66): `CAPUT I.`-`CAPUT XV.`, ending
+ * where the volume prints the next work's half-title. CAPUTs V, VI and XIV
+ * print no `Section` rubric; their body is continuous prose, and nothing here
+ * depends on the rubrics.
+ */
+const heavenlyHierarchy = caputVolume({
+  extractor: 'dionysius-heavenly-hierarchy',
+  sliceTitle: 'The Heavenly Hierarchy',
+  authorEvidence: 'Dionysius the Areopagite',
+  start: /^HEAVENLY HIERARCHY\.$/,
+  end: /^ECCLESIASTICAL HIERARCHY\.$/,
+  caputs: 15,
+  label: 'Heavenly Hierarchy',
+})
+
+/**
+ * *The Ecclesiastical Hierarchy* (Part II, pp. 67-162): `CAPUT I.`-`CAPUT VII.`,
+ * ending at the volume's `APPENDIX.` (the lists of bishops). The seven CAPUTs
+ * print the same `Section` numbering more than once inside CAPUT II-VII; those
+ * rubrics stay in the body because they cannot address a row without an invented
+ * disambiguator.
+ */
+const ecclesiasticalHierarchy = caputVolume({
+  extractor: 'dionysius-ecclesiastical-hierarchy',
+  sliceTitle: 'The Ecclesiastical Hierarchy',
+  authorEvidence: 'Dionysius the Areopagite',
+  start: /^ECCLESIASTICAL HIERARCHY\.$/,
+  end: /^APPENDIX\.$/,
+  caputs: 7,
+  label: 'Ecclesiastical Hierarchy',
+})
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -7160,6 +7329,8 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf204-incarnation': npnf204Incarnation,
   'anf04-first-principles': anf04FirstPrinciples,
   'theologia-germanica': theologiaGermanica,
+  'dionysius-heavenly-hierarchy': heavenlyHierarchy,
+  'dionysius-ecclesiastical-hierarchy': ecclesiasticalHierarchy,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {
