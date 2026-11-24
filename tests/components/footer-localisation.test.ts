@@ -39,6 +39,19 @@ const FEATURE_IDS = [
   'translations',
 ] as const
 
+/** The keys of the footer's "Read the corpus" column, which the component builds from a table. */
+const CORPUS_IDS = [
+  'lexicon',
+  'lexiconHebrew',
+  'lexiconGreek',
+  'bible',
+  'reader',
+  'education',
+  'library',
+  'historicalTexts',
+  'credits',
+] as const
+
 /** Every key `components/trust-footer.tsx` asks the catalogue for. */
 const FOOTER_KEYS = [
   'footer.tagline',
@@ -48,6 +61,8 @@ const FOOTER_KEYS = [
   'footer.link.researchGuides',
   'footer.link.scholarlyPapers',
   'footer.community',
+  'footer.corpus',
+  ...CORPUS_IDS.map((id) => `footer.link.${id}`),
   'footer.link.forScholars',
   'footer.link.forPastors',
   'footer.link.forStudents',
@@ -159,11 +174,17 @@ describe('footer: the component renders the catalogue, never literals', () => {
     for (const link of ['documentation', 'researchGuides', 'scholarlyPapers', 'forScholars', 'forPastors', 'forStudents', 'contributing']) {
       expect(source, `trust-footer.tsx has no ${link} link`).toContain(`key: '${link}'`)
     }
+    // The corpus column is the crawlable path into the lexicon, the chapter
+    // index and the library; a renamed key here would silently retitle a link.
+    for (const link of CORPUS_IDS) {
+      expect(source, `trust-footer.tsx has no ${link} link`).toContain(`key: '${link}'`)
+    }
     expect(source).toContain('t(`footer.link.${link.key}`')
     for (const key of [
       'footer.tagline',
       'footer.resources',
       'footer.community',
+      'footer.corpus',
       'footer.motto',
       'footer.licence',
       'footer.link.source',

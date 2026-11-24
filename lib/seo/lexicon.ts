@@ -12,6 +12,9 @@ import {
   type LexiconReferenceGroup,
 } from '@/lib/services/lexicon-reference'
 import { siteUrl } from '@/lib/site'
+import { lexiconPath } from '@/lib/seo/lexicon-href'
+
+export { lexiconEntryHref, lexiconHubHref, lexiconPath } from '@/lib/seo/lexicon-href'
 
 /**
  * What the lexicon detail page needs before it renders, read once per request.
@@ -165,12 +168,12 @@ export function lexiconDescription(entry: Pick<
   return `${opening} ${count}, with imported BDB, TBESH, Gesenius, TBESG and Strong's entries where they attest the word.`
 }
 
-/** Canonical path for an entry, including the language hint that selects it. */
-export function lexiconPath(strongs: string, language?: string): string {
-  const hint =
-    language && /^(greek|hebrew|aramaic|latin)$/.test(language) ? `?language=${language}` : ''
-  return `/lexicon/${encodeURIComponent(strongs)}${hint}`
-}
+/**
+ * Canonical path for an entry, including the language hint that selects it.
+ *
+ * Re-exported from `lib/seo/lexicon-href`, which is pure so a client component
+ * can import it without the catalog read.
+ */
 
 /**
  * `DefinedTerm` is the schema.org type for exactly this page: one term, its

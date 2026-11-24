@@ -208,13 +208,56 @@ closures, and 14 new Hebrew `lexicon_form_filings` rows covering 18 closures;
 330 stayed red at that point, 5 of them because an earlier verifier had already
 stripped the offending text.
 
-### Lexicon browse and sitemap (measured 2026-11-23, after the ghost-row repair)
+### Indexation and crawl budget (measured 2026-11-24 from Search Console)
+
+Search Console, 2026-11-24: ~25,000 indexed, **15,459 discovered – currently not
+indexed**, 381 crawled – currently not indexed, and nine defective URLs in total
+(3 alternate-canonical, 2 other-4xx, 2 duplicate-no-canonical, 1 404, 1
+robots-blocked). Only nine defects means metadata, canonicals and `noindex` are
+working; the 15,459 is crawl demand, not content quality. Do not pad or delete
+pages on thinness grounds — 381 is 1.4 % of the indexed set.
+
+The sitemap held 28,167 URLs while Google knew ~40,840, so ~12,700 query-string
+links were being discovered. The measured emissions were
+`/study?mode=language&q=…` (14,362, one per lexicon entry) and
+`/word/read?book=…&chapter=…` (1,190, one per chapter), plus `?language=` hints.
+All are now rendered as GET forms or clean paths, leaving 680 query URLs (641
+are the Aramaic `?language=aramaic` hint, which is still the only address for
+those rows). `components/lexicon-entry.tsx`, `components/chapter-passage.tsx`,
+`components/phrase-results.tsx`, `components/lexicon-browser.tsx`,
+`components/chapter-lexicon.tsx` and `lib/seo/lexicon-href.ts` are the files that
+enforce this — a `?` reintroduced in one of them re-opens the 12,700.
+
+The header nav is six `<button>` disclosures, so it emits no server HTML anchor
+except the logo; before this pass no page linked any corpus surface, and
+breadth-first crawl from `/` reached lexicon entries and chapters at depth **5**.
+`components/trust-footer.tsx` now carries a server-rendered nine-link corpus
+column on every route and `app/read/page.tsx` indexes all 1,189 chapters, which
+takes lexicon entries to depth 2 (p50 3) and chapters to depth 2. If a future
+change removes that column, the depth regression is invisible in tests and
+immediate in the index.
+
+`lastmod` is real, not request-time: 23,747 stamps from `updated_at` across
+14,322 lexicon entries, 9,326 units, 65 works and 32 authors, over 12 distinct
+dates, newest 2026-11-23. The 40 Latin entries and every education, chapter and
+listing route stay bare rather than carry a render-time stamp.
+
+IndexNow is wired (`app/api/indexnow/key/[key]/route.ts`, `/{key}.txt` via a
+`next.config.mjs` rewrite, `scripts/indexnow-submit.ts`) and inert until
+`INDEXNOW_KEY` is set; Google does not consume it.
+
+The audit is `docs/audits/2026-11-24-indexation.md`. The 1 robots-blocked URL is
+most likely `/settings` (or `/capture`; both answer `200` and both are
+disallowed) and the 1 404 is most likely `/lexicon/H`, the bare-`H` duplicate
+deleted on 2026-11-23 — both are correct as they stand.
+
+### Lexicon browse and sitemap (measured 2026-11-24, after the indexation pass)
 
 - **14,362** entry pages: 8,723 Hebrew (including Aramaic rows), 5,599 Greek,
   40 Latin. Browse path: `/lexicon` → language hub → 500-number window
   (`/lexicon/hebrew/501` links H501–H1000) → entry. The 10,520 entries with
   zero inbound links before 2026-11-21 now all have a window parent; 0 orphans.
-- `https://www.veritasapp.au/sitemap.xml` serves **28,167** `<loc>` entries,
+- `https://www.veritasapp.au/sitemap.xml` serves **28,177** `<loc>` entries,
   all unique (re-measured 2026-11-24 against production and against a local
   production-shaped server, after the breadth pass added Origen's *Against
   Celsus*, Calvin's *Psalms*, Athanasius' *Four Discourses*, Edwards'
@@ -225,9 +268,12 @@ stripped the offending text.
   Pascal's *Pensées*, Taylor's *Holy Living*, Law's *Serious Call*, Wesley's
   *Sermons* and Athanasius' *Life of Antony*):
   14,407 lexicon surfaces (14,362 entry pages + 5 hubs + 40 browse windows) +
-  4,337 other listing, era, static, docs, education and blog surfaces + 97
+  4,347 other listing, era, static, docs, education and blog surfaces + 97
   author/work pages (32 authors + 65 works) + 9,326 historical-work
-  book/chapter/article units = 28,167. The 28,166 figure measured earlier on
+  book/chapter/article units = 28,177. The ten earned on 2026-11-24 are
+  `/scholar`, `/read` and the eight `/lexicon/frequency` paths, all indexable
+  and all previously withheld while being linked (see the indexation section
+  above). The 28,167 figure measured earlier on
   2026-11-24 omitted `/scholar/historical-texts` itself: the 65 works and their
   9,326 units were advertised while the listing that names all 65 by era was
   not, so the pass adds that one parent index (and pins it in

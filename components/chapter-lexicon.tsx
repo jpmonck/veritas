@@ -16,6 +16,7 @@ import { localisedBookName } from '@/lib/bible/book-names'
 import { formatMessage } from '@/lib/bible/edition-copy'
 import { TextBaseProvenance } from './text-base-provenance'
 import { scriptTag } from '@/lib/script-language'
+import { lexiconEntryHref } from '@/lib/seo/lexicon-href'
 
 interface EnglishVerse {
   verse: number
@@ -242,7 +243,7 @@ function WordChip({
   if (!word.strongsNumber) return <span className={className}>{body}</span>
   return (
     <Link
-      href={`/lexicon/${encodeURIComponent(word.strongsNumber)}?language=${word.language}`}
+      href={lexiconEntryHref(word.strongsNumber, word.language)}
       className={`${className} rounded-sm hover:bg-muted`}
     >
       {body}

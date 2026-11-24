@@ -11,6 +11,7 @@ import { LexiconUntranslatedNote } from '@/components/lexicon-untranslated-note'
 import { OriginalLanguageText } from '@/components/original-language'
 import { PhraseResults } from '@/components/phrase-results'
 import { scriptProps } from '@/lib/script-language'
+import { lexiconEntryHref } from '@/lib/seo/lexicon-href'
 
 // `Language` mirrors the languages the catalogue knows about, including Latin,
 // which is served from the Vulgate corpus rather than a Strong's lexicon.
@@ -173,7 +174,7 @@ export function LexiconBrowser() {
         <ul className="mt-3 divide-y divide-border/60 border-y border-border/60">
           {words.map((word) => (
             <li key={`${word.language}-${word.strongsNumber}`}>
-              <Link href={`/lexicon/${encodeURIComponent(word.strongsNumber)}?language=${word.language}`} className="block py-4 hover:bg-muted/40">
+              <Link href={lexiconEntryHref(word.strongsNumber, word.language)} className="block py-4 hover:bg-muted/40">
                 <div className="flex items-baseline justify-between gap-4">
                   <span className="font-serif text-2xl leading-none" {...scriptProps(word.language)}>{word.lemma}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">{word.strongsNumber}</span>

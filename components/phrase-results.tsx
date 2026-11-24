@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import type { PhraseSearchResult, PhraseVerse } from '@/lib/services/phrase-search'
+import { passagePath, resolvePassageBook } from '@/lib/bible/passage-route'
 
 /**
  * The verse result set for a multi-word query.
@@ -235,15 +236,26 @@ function WiderClass({ wider }: { wider: NonNullable<PhraseSearchResult['wider']>
 
 function PhraseHit({ hit }: { hit: PhraseVerse }) {
   const rtl = hit.language === 'hebrew'
+  // The stored book name is a display name ("1 Samuel"), so it resolves through
+  // the canon table to the chapter page's own address. A hit whose book the
+  // canon does not name is shown as text rather than linked: `/word/read?book=…`
+  // canonicalises to `/word/read`, so a query link would only add a URL nothing
+  // can index.
+  const book = resolvePassageBook(hit.book)
+  const href = book ? passagePath(book, hit.chapter) : null
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <Link
-          href={`/word/read?book=${encodeURIComponent(hit.book)}&chapter=${hit.chapter}`}
-          className="text-sm font-medium underline-offset-4 hover:underline"
-        >
-          {hit.citation}
-        </Link>
+        {href ? (
+          <Link
+            href={href}
+            className="text-sm font-medium underline-offset-4 hover:underline"
+          >
+            {hit.citation}
+          </Link>
+        ) : (
+          <span className="text-sm font-medium">{hit.citation}</span>
+        )}
         <span className="text-xs text-muted-foreground">
           {hit.language === 'hebrew' ? 'Masoretic text' : 'Greek New Testament'}
         </span>

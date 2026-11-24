@@ -18,9 +18,9 @@ import {
  * 250 links. Nothing about reachability moves: the 500-number windows still put
  * every entry two clicks from `/lexicon`, and this hub is linked from there.
  *
- * Deliberately not added to the sitemap: every URL it lists is already
- * advertised as an entry, and the advertised surface is held stable at 18,837
- * URLs (see `docs/audits/2026-11-22-lexicon-weight.md`).
+ * The hub and its pages name themselves in the sitemap
+ * (`lexiconFrequencyRoutes`). They are indexable either way once linked, so
+ * withholding them only made them arrive as unlisted extras.
  */
 
 export async function generateMetadata(): Promise<Metadata> {

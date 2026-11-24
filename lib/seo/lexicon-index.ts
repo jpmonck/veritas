@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 import { headGloss, lexiconPath } from '@/lib/seo/lexicon'
+import type { SitemapRoute } from '@/lib/seo/sitemap-sources'
 import { curatedLatinIds, getLatinLexiconEntry } from '@/lib/services/latin-lexicon'
 import { normalizeStrongsId } from '@/lib/services/strongs'
 
@@ -450,6 +451,34 @@ export async function resolveFrequencyPage(
 /** Title and description for a frequency page, kept here so the route is thin. */
 export function frequencyPageTitle(page: LexiconFrequencyPage): string {
   return `${page.label} words ${page.from}\u2013${page.to} of ${page.total}, by frequency | Veritas`
+}
+
+/**
+ * The frequency list's own URLs, for the sitemap.
+ *
+ * These pages are indexable, server-rendered, and linked from `/lexicon` — but
+ * they were left out of the sitemap on the argument that every row they list is
+ * already advertised as an entry. A page that answers 200, carries its own
+ * title and is linked from a crawled page is discovered whether or not the
+ * sitemap names it, so withholding it only meant it arrived as an unlisted
+ * extra. Naming the nine URLs (hub, four first pages, four second pages) makes
+ * the sitemap describe the surface the site actually serves.
+ */
+export async function lexiconFrequencyRoutes(): Promise<SitemapRoute[]> {
+  const routes: SitemapRoute[] = [
+    { path: LEXICON_FREQUENCY_PATH, changeFrequency: 'monthly', priority: 0.4 },
+  ]
+  const groups = await loadLexiconIndex(LEXICON_INDEX_LIMIT)
+  for (const group of groups) {
+    for (let page = 1; page <= frequencyPageCount(group.entries.length); page += 1) {
+      routes.push({
+        path: frequencyPagePath(group.language, page),
+        changeFrequency: 'monthly',
+        priority: 0.3,
+      })
+    }
+  }
+  return routes
 }
 
 export function frequencyPageDescription(page: LexiconFrequencyPage): string {

@@ -310,9 +310,23 @@ export function ChapterPassageView({
         ) : (
           <span aria-hidden="true" />
         )}
-        <Link href={readerHref} className="text-muted-foreground underline-offset-4 hover:underline">
-          Open {bookName} {chapter} in the reader
-        </Link>
+        {/*
+          A control, not an address. `/word/read?book=…&chapter=…` canonicalises
+          to `/word/read`, so rendering it as an `<a href>` gave every one of the
+          1,190 chapter pages a second URL for Google to discover and never
+          index. A GET form performs the same navigation, works with no
+          JavaScript, and emits no crawlable href.
+        */}
+        <form action={readerHref.split('?')[0]} method="get" className="contents">
+          <input type="hidden" name="book" value={bookName} />
+          <input type="hidden" name="chapter" value={String(chapter)} />
+          <button
+            type="submit"
+            className="cursor-pointer text-muted-foreground underline-offset-4 hover:underline"
+          >
+            Open {bookName} {chapter} in the reader
+          </button>
+        </form>
         {next ? (
           <Link
             href={`/read/${next.slug}/${next.chapter}`}

@@ -26,6 +26,22 @@ const nextConfig = {
       { source: '/api-access/sermon-generator', destination: '/documentation', permanent: true },
     ]
   },
+
+  /**
+   * IndexNow key hosting: `/{key}.txt` answers with the key, which is the proof
+   * a crawler checks before accepting a submission. The handler compares the
+   * segment with `INDEXNOW_KEY` and answers 404 when the variable is unset, so
+   * the rewrite is inert until an operator sets it.
+   *
+   * An array here is Next's `afterFiles` phase, which runs after every real
+   * route — `robots.txt` and `sitemap.xml` are filesystem routes and are not
+   * reachable by this pattern.
+   */
+  async rewrites() {
+    const key = (process.env.INDEXNOW_KEY ?? '').trim()
+    if (!/^[A-Za-z0-9-]{8,128}$/.test(key)) return []
+    return [{ source: `/${key}.txt`, destination: `/api/indexnow/key/${key}.txt` }]
+  },
 }
 
 export default nextConfig

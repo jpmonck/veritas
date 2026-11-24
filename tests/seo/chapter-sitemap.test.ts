@@ -41,4 +41,15 @@ describe('chapterRoutes', () => {
     expect(passagePath(psalms, 30)).toBe('/read/psalms/30')
     expect(chapterRoutes().some((route) => route.path === '/read/psalms/30')).toBe(true)
   })
+
+  it('gives every book a run of chapters the /read index can list', () => {
+    // `/read` builds its chapter links from `chapterRoutes()`, grouped by
+    // `BIBLE_BOOKS`; a book with zero advertised chapters would vanish from the
+    // index, and an off-by-one in the canon would print a chapter that 404s.
+    const advertised = new Set(chapterRoutes().map((route) => route.path))
+    for (const book of BIBLE_BOOKS) {
+      const chapters = Array.from({ length: book.chapters }, (_, index) => index + 1)
+      expect(chapters.every((chapter) => advertised.has(passagePath(book, chapter)))).toBe(true)
+    }
+  })
 })

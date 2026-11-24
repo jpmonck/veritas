@@ -145,9 +145,10 @@ describe('author JSON-LD', () => {
 })
 
 describe('library sitemap routes', () => {
-  it('advertises the index, the historical-texts listing and every non-empty era shelf', () => {
+  it('advertises the index, the scholar landing page, the historical-texts listing and every non-empty era shelf', () => {
     expect(LIBRARY_ROUTES.map((route) => route.path)).toEqual([
       '/explore',
+      '/scholar',
       '/scholar/historical-texts',
       '/explore/era/early-church',
       '/explore/era/medieval',
@@ -183,6 +184,75 @@ describe('library sitemap routes', () => {
       '/scholar/historical-texts/john-calvin/institutes-of-the-christian-religion',
       '/scholar/historical-texts/john-calvin',
     ])
+  })
+})
+
+describe('sitemap lastmod is the row\u2019s date, never the render time', () => {
+  it('dates a section URL from the row it renders, and takes the newest of a shared URL', () => {
+    const routes = librarySectionRoutesForRows([
+      {
+        author: 'Augustine of Hippo',
+        work_title: 'Confessions',
+        book_number: 1,
+        chapter_number: 1,
+        section_number: 0,
+        updated_at: '2026-11-20T04:05:06.000Z',
+      },
+      {
+        author: 'Augustine of Hippo',
+        work_title: 'Confessions',
+        book_number: 1,
+        chapter_number: 2,
+        section_number: 0,
+        updated_at: '2026-11-22T23:59:59.000Z',
+      },
+    ])
+    expect(routes.map((route) => [route.path, route.lastModified])).toEqual([
+      ['/scholar/historical-texts/augustine-of-hippo/confessions/1/1', '2026-11-20'],
+      ['/scholar/historical-texts/augustine-of-hippo/confessions/1/2', '2026-11-22'],
+    ])
+  })
+
+  it('omits lastModified when the row carries no usable timestamp', () => {
+    const routes = librarySectionRoutesForRows([
+      {
+        author: 'Thomas Aquinas',
+        work_title: 'Summa Theologica',
+        book_number: 1,
+        chapter_number: 2,
+        section_number: 3,
+        updated_at: null,
+      },
+      {
+        author: 'Thomas Aquinas',
+        work_title: 'Summa Theologica',
+        book_number: 1,
+        chapter_number: 2,
+        section_number: 4,
+        updated_at: 'not a timestamp',
+      },
+    ])
+    expect(routes.every((route) => !('lastModified' in route))).toBe(true)
+  })
+
+  it('dates a work and its author from the newest row of that work', () => {
+    const routes = libraryRoutesForPairs([
+      { author: 'John Calvin', title: 'Institutes', updatedAt: '2026-11-01T00:00:00Z' },
+      { author: 'John Calvin', title: 'Institutes', updatedAt: '2026-11-19T12:00:00Z' },
+      { author: 'John Calvin', title: 'Psalms', updatedAt: '2026-11-05T00:00:00Z' },
+    ])
+    expect(routes.map((route) => [route.path, route.lastModified])).toEqual([
+      ['/scholar/historical-texts/john-calvin/institutes', '2026-11-19'],
+      // The author page renders every work by that author, so its date is the
+      // newest of all of them, not the first row seen.
+      ['/scholar/historical-texts/john-calvin', '2026-11-19'],
+      ['/scholar/historical-texts/john-calvin/psalms', '2026-11-05'],
+    ])
+  })
+
+  it('leaves the field off entirely when no pair carries a date', () => {
+    const routes = libraryRoutesForPairs([{ author: 'Anselm', title: 'Proslogion' }])
+    expect(routes.every((route) => !('lastModified' in route))).toBe(true)
   })
 })
 

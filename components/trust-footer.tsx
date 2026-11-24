@@ -61,13 +61,43 @@ const COMMUNITY_LINKS = [
   { key: 'contributing', href: '/contributing', label: 'Contributing' },
 ] as const
 
+/**
+ * The reading surfaces themselves, as real server-rendered anchors.
+ *
+ * The header navigation is a set of disclosure buttons: its links exist only
+ * after a click, so the server HTML of every page contained one anchor (the
+ * logo) and nine footer links — none of them to `/lexicon`, `/word/read`,
+ * `/education`, `/explore` or `/scholar`. Measured 2026-11-24: a breadth-first
+ * crawl from `/` reached the historical units at depth 2 and the lexicon
+ * entries only at depth 5, and Search Console held 15,459 URLs at "Discovered —
+ * currently not indexed" while the sitemap advertised 28,167. Everything the
+ * sitemap advertises is reachable from one of these nine pages in at most three
+ * more clicks, so naming them in the footer gives every page on the site a
+ * crawlable path to each of them.
+ *
+ * These are plain `<a>` elements like the two columns beside them: the footer
+ * renders on every route, and a full navigation here costs nothing a reader
+ * would notice.
+ */
+const CORPUS_LINKS = [
+  { key: 'lexicon', href: '/lexicon', label: 'Lexicon' },
+  { key: 'lexiconHebrew', href: '/lexicon/hebrew', label: 'Hebrew and Aramaic' },
+  { key: 'lexiconGreek', href: '/lexicon/greek', label: 'Greek' },
+  { key: 'bible', href: '/read', label: 'Bible: every chapter' },
+  { key: 'reader', href: '/word/read', label: 'Bible Reader' },
+  { key: 'education', href: '/education', label: 'Learn the languages' },
+  { key: 'library', href: '/explore', label: 'The Library' },
+  { key: 'historicalTexts', href: '/scholar/historical-texts', label: 'Historical texts' },
+  { key: 'credits', href: '/credits', label: 'Sources and credits' },
+] as const
+
 export function TrustFooter() {
   const { t } = useI18n()
 
   return (
     <footer className="bg-primary text-primary-foreground py-16 px-4">
       <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-8 mb-12">
           <div className="md:col-span-2">
             <h3 className="text-3xl font-serif mb-4 text-primary-foreground">Veritas ex omnia</h3>
             <p className="text-primary-foreground/80 mb-6 max-w-md leading-relaxed">
@@ -94,6 +124,21 @@ export function TrustFooter() {
                 )
               })}
             </div>
+          </div>
+
+          <div>
+            <h4 className="font-semibold mb-4 text-primary-foreground">
+              {t('footer.corpus', 'Read the corpus')}
+            </h4>
+            <ul className="space-y-2 text-primary-foreground/70">
+              {CORPUS_LINKS.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} className="hover:text-primary-foreground transition-colors">
+                    {t(`footer.link.${link.key}`, link.label)}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div>

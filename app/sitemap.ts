@@ -6,12 +6,13 @@ import {
   STATIC_ROUTES,
   educationRoutes,
   lexiconBrowseRoutes,
-  lexiconPaths,
+  lexiconRoutes,
   libraryCorpusRoutes,
   librarySectionRoutes,
   type SitemapRoute,
 } from '@/lib/seo/sitemap-sources'
 import { chapterRoutes } from '@/lib/seo/chapter-sitemap'
+import { lexiconFrequencyRoutes } from '@/lib/seo/lexicon-index'
 import { siteUrl } from '@/lib/site'
 
 /**
@@ -39,23 +40,24 @@ function toEntry(route: SitemapRoute): MetadataRoute.Sitemap[number] {
     url: siteUrl(route.path),
     changeFrequency: route.changeFrequency,
     priority: route.priority,
-    // Only real dates: a blog post's publication date. Everything else omits
-    // `lastModified` rather than stamping every URL with the build time, which
-    // tells a crawler nothing true.
+    // Only real dates: a blog post's publication date, or the `updated_at` of
+    // the row a page renders (lexicon entries, historical units and their work
+    // and author pages). Nothing is stamped with the render time — a `lastmod`
+    // that moves on every request teaches a crawler to ignore the field.
     ...(route.lastModified ? { lastModified: route.lastModified } : {}),
   }
 }
 
 // The lexicon query is the only I/O in the sitemap. Memoise it for the life of
 // the render so a rebuild of the XML does not re-page 15k rows.
-let lexiconPathsPromise: Promise<string[]> | null = null
-let lexiconPathsCache: string[] | null = null
+let lexiconRoutesPromise: Promise<SitemapRoute[]> | null = null
+let lexiconRoutesCache: SitemapRoute[] | null = null
 
-async function resolveLexiconPaths(): Promise<string[]> {
-  if (lexiconPathsCache) return lexiconPathsCache
-  if (!lexiconPathsPromise) lexiconPathsPromise = lexiconPaths()
-  lexiconPathsCache = await lexiconPathsPromise
-  return lexiconPathsCache
+async function resolveLexiconRoutes(): Promise<SitemapRoute[]> {
+  if (lexiconRoutesCache) return lexiconRoutesCache
+  if (!lexiconRoutesPromise) lexiconRoutesPromise = lexiconRoutes()
+  lexiconRoutesCache = await lexiconRoutesPromise
+  return lexiconRoutesCache
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -68,6 +70,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // The lexicon browse hubs and range pages. Without these, the 14,362
     // entry URLs have no crawlable parent and most are sitemap-only.
     ...(await lexiconBrowseRoutes()).map(toEntry),
+    // The ranked frequency list. It is indexable and linked from `/lexicon`,
+    // so it is served either way; naming it keeps the sitemap complete.
+    ...(await lexiconFrequencyRoutes().catch(() => [])).map(toEntry),
     // The chapter passage pages. Without these the reader's richest content
     // still has no indexable address; see docs/audits/2026-11-21-indexing.md.
     ...chapterRoutes().map(toEntry),
@@ -81,10 +86,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(await librarySectionRoutes()).map(toEntry),
   ]
 
-  for (const pathname of await resolveLexiconPaths()) {
-    routes.push(
-      toEntry({ path: pathname, changeFrequency: 'yearly', priority: 0.5 }),
-    )
+  for (const route of await resolveLexiconRoutes()) {
+    routes.push(toEntry(route))
   }
 
   // A duplicate `loc` makes a sitemap invalid. Keep the first entry, which is

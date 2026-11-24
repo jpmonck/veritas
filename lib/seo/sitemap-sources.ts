@@ -61,6 +61,11 @@ export const STATIC_ROUTES: SitemapRoute[] = [
   // collocation over the whole corpus) and it was the one lexicon sub-route
   // missing from the sitemap.
   { path: '/lexicon/analysis', changeFrequency: 'monthly', priority: 0.7 },
+  // The index of the 1,189 chapter pages. They were advertised per URL but
+  // nothing listed them, so a crawl reached the first one only at depth 5
+  // (measured 2026-11-24). `/read` is their parent: 66 books, each with its
+  // chapter numbers, every link an address the sitemap already advertises.
+  { path: '/read', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/word/read', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/translate', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/create', changeFrequency: 'monthly', priority: 0.7 },
@@ -127,6 +132,12 @@ export const NOINDEX_DOC_PATHS: readonly string[] = [
  */
 export const LIBRARY_ROUTES: SitemapRoute[] = [
   { path: '/explore', changeFrequency: 'monthly', priority: 0.8 },
+  // The scholar landing page names both halves of the shelf (the historical
+  // reader and the library) and is where `/explore` sends a reader who wants
+  // primary sources. It was self-canonical, answered 200 and was reachable in
+  // two clicks, but no sitemap entry named it — the only live static page the
+  // 2026-11-24 indexation audit found outside the sitemap.
+  { path: '/scholar', changeFrequency: 'monthly', priority: 0.6 },
   // The listing the works themselves were advertised under before `/explore`
   // existed: 65 works by era, each with a blurb, and its canonical is itself.
   // `/explore` links it as "Browse the same works as a library, shelf by
@@ -142,7 +153,32 @@ export const LIBRARY_ROUTES: SitemapRoute[] = [
   ),
 ]
 
-type HistoricalPair = { author: string; title: string }
+type HistoricalPair = {
+  author: string
+  title: string
+  /**
+   * The row's `updated_at`. The work and author URLs take the newest stamp of
+   * their own rows, so the sitemap can state a real modification date instead
+   * of the render time — a request-time `lastmod` teaches a crawler that the
+   * dates mean nothing.
+   */
+  updatedAt?: string | null
+}
+
+/** A W3C date (`YYYY-MM-DD`) for a stored timestamp, or `null` when unusable. */
+function isoDay(value: unknown): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return null
+  return parsed.toISOString().slice(0, 10)
+}
+
+/** The later of two W3C dates. */
+function laterDay(current: string | null, candidate: string | null): string | null {
+  if (!candidate) return current
+  if (!current) return candidate
+  return candidate > current ? candidate : current
+}
 
 /**
  * Work and author URLs for one `(author, work title)` pair per work.
@@ -156,6 +192,20 @@ type HistoricalPair = { author: string; title: string }
  * moment their first row is readable.
  */
 export function libraryRoutesForPairs(pairs: readonly HistoricalPair[]): SitemapRoute[] {
+  // Two passes: the newest stamp per work and per author, then the same
+  // interleaved order the sitemap has always emitted (work, then its author).
+  const workLast = new Map<string, string | null>()
+  const authorLast = new Map<string, string | null>()
+  for (const pair of pairs) {
+    const authorSlug = slugify(pair.author)
+    const workSlug = slugify(pair.title)
+    if (!authorSlug || !workSlug) continue
+    const stamp = isoDay(pair.updatedAt)
+    const workKey = `${authorSlug}\u001f${workSlug}`
+    workLast.set(workKey, laterDay(workLast.get(workKey) ?? null, stamp))
+    authorLast.set(authorSlug, laterDay(authorLast.get(authorSlug) ?? null, stamp))
+  }
+
   const routes: SitemapRoute[] = []
   const works = new Set<string>()
   const authors = new Set<string>()
@@ -168,12 +218,24 @@ export function libraryRoutesForPairs(pairs: readonly HistoricalPair[]): Sitemap
     const workKey = `${authorSlug}\u001f${workSlug}`
     if (!works.has(workKey)) {
       works.add(workKey)
-      routes.push({ path: workPath(authorSlug, workSlug), changeFrequency: 'yearly', priority: 0.5 })
+      const stamp = workLast.get(workKey) ?? null
+      routes.push({
+        path: workPath(authorSlug, workSlug),
+        changeFrequency: 'yearly',
+        priority: 0.5,
+        ...(stamp ? { lastModified: stamp } : {}),
+      })
     }
 
     if (!authors.has(authorSlug)) {
       authors.add(authorSlug)
-      routes.push({ path: authorPath(authorSlug), changeFrequency: 'yearly', priority: 0.4 })
+      const stamp = authorLast.get(authorSlug) ?? null
+      routes.push({
+        path: authorPath(authorSlug),
+        changeFrequency: 'yearly',
+        priority: 0.4,
+        ...(stamp ? { lastModified: stamp } : {}),
+      })
     }
   }
 
@@ -187,6 +249,8 @@ export type HistoricalSectionRow = {
   book_number: number | null
   chapter_number: number | null
   section_number: number | null
+  /** The row's own modification time; absent in older callers and fixtures. */
+  updated_at?: string | null
 }
 
 function ordinal(value: number | null): number | null {
@@ -211,7 +275,12 @@ function ordinal(value: number | null): number | null {
 export function librarySectionRoutesForRows(
   rows: readonly HistoricalSectionRow[],
 ): SitemapRoute[] {
-  type WorkUnits = { authorSlug: string; workSlug: string; hasUnits: boolean; paths: Set<string> }
+  type WorkUnits = {
+    authorSlug: string
+    workSlug: string
+    hasUnits: boolean
+    paths: Map<string, string | null>
+  }
   const works = new Map<string, WorkUnits>()
 
   for (const row of rows) {
@@ -232,18 +301,25 @@ export function librarySectionRoutesForRows(
       authorSlug,
       workSlug,
       hasUnits: false,
-      paths: new Set<string>(),
+      paths: new Map<string, string | null>(),
     }
     if (chapterNumber > 0 || sectionNumber > 0) work.hasUnits = true
-    work.paths.add(sectionPath(authorSlug, workSlug, bookNumber, chapterNumber, sectionNumber))
+    const path = sectionPath(authorSlug, workSlug, bookNumber, chapterNumber, sectionNumber)
+    work.paths.set(path, laterDay(work.paths.get(path) ?? null, isoDay(row.updated_at)))
     works.set(key, work)
   }
 
   const routes: SitemapRoute[] = []
   for (const work of works.values()) {
     if (!work.hasUnits) continue
-    for (const path of [...work.paths].sort()) {
-      routes.push({ path, changeFrequency: 'yearly', priority: 0.4 })
+    for (const path of [...work.paths.keys()].sort()) {
+      const stamp = work.paths.get(path) ?? null
+      routes.push({
+        path,
+        changeFrequency: 'yearly',
+        priority: 0.4,
+        ...(stamp ? { lastModified: stamp } : {}),
+      })
     }
   }
   return routes
@@ -269,7 +345,7 @@ export async function libraryCorpusRoutes(): Promise<SitemapRoute[]> {
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await client
       .from('historical_texts')
-      .select('author, work_title')
+      .select('author, work_title, updated_at')
       .not('import_key', 'is', null)
       .order('author')
       .order('work_title')
@@ -282,10 +358,10 @@ export async function libraryCorpusRoutes(): Promise<SitemapRoute[]> {
     }
     if (!data || data.length === 0) break
 
-    for (const row of data as Array<{ author: string | null; work_title: string | null }>) {
+    for (const row of data as Array<{ author: string | null; work_title: string | null; updated_at?: string | null }>) {
       const author = String(row.author ?? '').trim()
       const title = String(row.work_title ?? '').trim()
-      if (author && title) pairs.push({ author, title })
+      if (author && title) pairs.push({ author, title, updatedAt: row.updated_at ?? null })
     }
 
     if (data.length < PAGE_SIZE) break
@@ -316,7 +392,7 @@ export async function librarySectionRoutes(): Promise<SitemapRoute[]> {
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await client
       .from('historical_texts')
-      .select('author, work_title, book_number, chapter_number, section_number')
+      .select('author, work_title, book_number, chapter_number, section_number, updated_at')
       .not('import_key', 'is', null)
       // The reader's READABLE_PROSE predicate, repeated here because lib/ must
       // not import from app/. A row with prose_length = 0 is stored appendix.
@@ -394,27 +470,27 @@ const STRONGS_ID = /^[GH]\d+$/
 async function lexiconTableIds(
   client: SupabaseClient,
   table: 'greek_words' | 'hebrew_words',
-): Promise<string[]> {
-  const ids: string[] = []
+): Promise<Array<{ id: string; updatedAt: string | null }>> {
+  const ids: Array<{ id: string; updatedAt: string | null }> = []
 
   // PostgREST caps a response at 1000 rows by default, so page explicitly.
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await client
       .from(table)
-      .select('strongs_number')
+      .select('strongs_number, updated_at')
       .order('strongs_number', { ascending: true })
       .range(from, from + PAGE_SIZE - 1)
 
     if (error) throw new Error(`${table}: ${error.message}`)
     if (!data || data.length === 0) break
 
-    for (const row of data as Array<{ strongs_number: string | null }>) {
+    for (const row of data as Array<{ strongs_number: string | null; updated_at?: string | null }>) {
       const id = normalizeStrongsId(String(row.strongs_number ?? ''))
       // A number must be a letter plus digits. Anything else has no entry
       // page — the bare `H` row that this guard was written for was deleted on
       // 2026-11-23 as a duplicate of H8674, but a future import can reintroduce
       // a malformed number and it must not become a `/lexicon/…` URL.
-      if (STRONGS_ID.test(id)) ids.push(id)
+      if (STRONGS_ID.test(id)) ids.push({ id, updatedAt: row.updated_at ?? null })
     }
 
     if (data.length < PAGE_SIZE) break
@@ -461,30 +537,42 @@ export async function lexiconBrowseRoutes(): Promise<SitemapRoute[]> {
 }
 
 /**
- * Canonical lexicon detail URLs.
+ * Canonical lexicon detail URLs, with the entry row's own modification date.
  *
  * Aramaic words are filed under the Hebrew numbering and `/lexicon/H####`
  * resolves to the Hebrew entry first, so the 674 Aramaic rows add no unique
  * URL and are intentionally not appended (they would collide with Hebrew ids).
+ *
+ * `lastModified` is `greek_words`/`hebrew_words.updated_at`, which the imports
+ * write on every row they touch (measured 2026-11-24: 8,723 Hebrew rows span
+ * 2025-11-07 to 2026-11-17, 5,599 Greek rows 2026-10-17 to 2026-11-21). It is
+ * the row's real age, not the render time, so a crawler can trust it.
  */
-export async function lexiconPaths(): Promise<string[]> {
+export async function lexiconRoutes(): Promise<SitemapRoute[]> {
   const client = corpusClient()
   if (!client) {
     console.warn('Sitemap: Supabase is not configured; lexicon URLs were skipped.')
     return []
   }
 
-  const ids = new Set<string>()
+  const byId = new Map<string, string | null>()
 
   for (const table of ['greek_words', 'hebrew_words'] as const) {
     try {
-      for (const id of await lexiconTableIds(client, table)) ids.add(id)
+      for (const entry of await lexiconTableIds(client, table)) {
+        byId.set(entry.id, laterDay(byId.get(entry.id) ?? null, isoDay(entry.updatedAt)))
+      }
     } catch (error) {
       console.warn(`Sitemap: could not read ${table}:`, error)
     }
   }
 
-  for (const id of latinLexiconIds()) ids.add(id)
+  for (const id of latinLexiconIds()) byId.set(normalizeStrongsId(id), null)
 
-  return [...ids].map((id) => `/lexicon/${encodeURIComponent(id)}`)
+  return [...byId.entries()].map(([id, last]) => ({
+    path: `/lexicon/${encodeURIComponent(id)}`,
+    changeFrequency: 'yearly' as const,
+    priority: 0.5,
+    ...(last ? { lastModified: last } : {}),
+  }))
 }

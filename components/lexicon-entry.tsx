@@ -11,6 +11,7 @@ import { CorpusStatsSection, ReferenceWorksSection } from '@/components/lexicon-
 import { LexiconUntranslatedNote } from '@/components/lexicon-untranslated-note'
 import { OriginalLanguageText } from '@/components/original-language'
 import { scriptProps, scriptTag } from '@/lib/script-language'
+import { lexiconHubHref } from '@/lib/seo/lexicon-href'
 import type { LexiconGlossLayer } from '@/lib/services/lexicon-catalog'
 import type {
   LexiconCorpusStats,
@@ -190,7 +191,10 @@ export function LexiconEntry({
 
   return (
     <article>
-      <Link href={`/lexicon?language=${entry.language}`} className="text-sm text-muted-foreground hover:text-foreground">
+      <Link
+        href={lexiconHubHref(entry.language)}
+        className="text-sm text-muted-foreground hover:text-foreground"
+      >
         ← {entry.language} lexicon
       </Link>
       <header className="mt-4 border-b border-border/60 pb-6">
@@ -289,11 +293,20 @@ export function LexiconEntry({
         </p>
       )}
 
-      <div className="mt-8">
-        <Button asChild>
-          <Link href={`/study?mode=language&q=${encodeURIComponent(ask)}`}>Ask about this word</Link>
-        </Button>
-      </div>
+      {/*
+        A pre-filled question, not a document. It is submitted as a GET form
+        rather than rendered as an `<a href>`: `/study?q=…` canonicalises to
+        `/`, so a link here minted one crawlable URL per entry (14,362 of them)
+        that could never earn an index — the largest single source of the
+        "Discovered — currently not indexed" queue measured on 2026-11-24. A
+        form keeps the click working with no JavaScript and emits no URL for a
+        crawler to follow.
+      */}
+      <form action="/study" method="get" className="mt-8">
+        <input type="hidden" name="mode" value="language" />
+        <input type="hidden" name="q" value={ask} />
+        <Button type="submit">Ask about this word</Button>
+      </form>
 
       {entry.occurrenceBooks.length > 0 ? (
         <OccurrenceIndex strongs={entry.strongsNumber} language={entry.language} books={entry.occurrenceBooks} rightToLeft={rightToLeft} />

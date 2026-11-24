@@ -79,6 +79,18 @@ describe('the sitemap source lists', () => {
     }
   })
 
+  it('advertises the pages that parent the two largest URL classes', () => {
+    // Measured 2026-11-24: a crawl from `/` reached the first chapter page at
+    // depth 5 and the first lexicon entry at depth 5, because the header
+    // navigation is a set of disclosure buttons and its links exist only after
+    // a click. `/read` parents the 1,189 chapter URLs; `/scholar` was live and
+    // self-canonical but named by nothing in the sitemap.
+    const staticPaths = STATIC_ROUTES.map((route) => route.path)
+    expect(staticPaths).toContain('/read')
+    expect(staticPaths).toContain('/lexicon')
+    expect(LIBRARY_ROUTES.map((route) => route.path)).toContain('/scholar')
+  })
+
   it('advertises the historical-texts listing that every work page hangs from', () => {
     // The 65 works and their 9,326 chapter/article URLs are derived from the
     // corpus; this listing is the page that names all 65 by era and says where
