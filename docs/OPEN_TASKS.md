@@ -6,10 +6,9 @@ is the narrative record (numbered themes and dated closures written into prose);
 `docs/audits/` holds the evidence each item below cites. Dates in this file mean
 "measured on that day", not "written on that day".
 
-Verified 2026-11-25 against the source at `43d1f65`, the live project
-`quxkresmbyfgfzaemadj`, and git history. Two items that were already closed
-when this list was rewritten are in the last section instead of this one; the
-two Engineering items closed on 2026-11-25 are recorded there too.
+Verified 2026-11-26 against the source at `8ff5f2f`, the live project
+`quxkresmbyfgfzaemadj`, and git history. Every item closed since the list was
+rewritten is in the last section instead of this one, so nothing here is stale.
 
 ## Blocked (not closeable by effort)
 
@@ -24,11 +23,7 @@ two Engineering items closed on 2026-11-25 are recorded there too.
 
 ## Debt
 
-1. `public.get_recommended_content` is maintained as a `SECURITY DEFINER`, service-role-only RPC but has no app caller in `app/`, `components/` or `lib/`.
-   Evidence: `supabase/migrations/20261114010000_get_recommended_content_security_definer.sql`; no reference outside `supabase/` (verified 2026-11-25); the P2 note in `docs/REMAINING_TASKS.md` records the same.
-   Next: decide the product question — wire it to a recommendations surface, or drop the function and its grants.
-
-2. 33 `/search?category=…&tab=…` anchors remain in 22 `app/` files (the `/docs` guides, `/research-guides`, `/blog`, `/explore`, `/education`, `not-found`), plus the same spelling and fourteen `/create?tab=…` items inside `components/navigation.tsx`'s disclosure.
+1. 33 `/search?category=…&tab=…` anchors remain in 22 `app/` files (the `/docs` guides, `/research-guides`, `/blog`, `/explore`, `/education`, `not-found`), plus the same spelling and fourteen `/create?tab=…` items inside `components/navigation.tsx`'s disclosure.
    Evidence: measured 2026-11-25, after the query-string tail pass closed the `?language=`, `/word/read?translation=` and `/create?tab=` anchors that pages rendered. `/search` is indexable and in the sitemap, so each is a discovered duplicate of it.
    Next: convert the 33 call sites to GET forms or buttons as one pass, then widen the `?language=` source scan in `tests/seo/lexicon-query-strings.test.ts`. The nav items are only in the DOM after the disclosure opens, so they are not in server HTML and are lower priority.
 
@@ -44,6 +39,7 @@ two Engineering items closed on 2026-11-25 are recorded there too.
 
 ## Recently closed (for orientation)
 
+- `2f619e0` (2026-11-25) — retired `public.get_recommended_content`: dropped the `SECURITY DEFINER` RPC (no caller; `user_learning_patterns` 0 rows, a 118-row pool, a false "matches your interest" fallback) and kept the idea in `docs/research/2026-11-25-reader-recommendations-idea.md`. `lightning_search` and `enhanced_biblical_texts` survive and are not orphaned.
 - `575c45d` (2026-11-25) — closed the residual query-string anchor tail: `/lexicon/analysis/aramaic` and `/lexicon/analysis/greek` are documents of their own (308 from `?language=…`, self-canonical, in the sitemap), the translation chooser and the chapter read-failure link are GET forms, and the `/create` tabs are buttons. Sitemap re-measured at **29,155** from a local production build, 0 with a query; production still 29,153 as deployed.
 - `43d1f65` (2026-11-25) — closed the four indexation-debt items: the 641 Aramaic `?language=aramaic` entries now have the path `/lexicon/aramaic/H####` (308 from the query, canonical to the plain entry), `/words/*` 308s to `/lexicon`, the header emits four section anchors with sibling disclosures, and the duplicate `nuclear-performance-monitor.ts` is deleted. Sitemap re-measured at **29,153** `<loc>`, none duplicated, none with a query.
 - `0416602` (2026-11-25) — closed both Engineering items: a playback mint that Storage definitively answered "no such object" now moves the row `present` → `missing` (410; 5xx/403/timeout stays 503), and the commentary pipeline now fails at load without `SUPABASE_SERVICE_ROLE_KEY` instead of falling back to anon.
