@@ -27,15 +27,7 @@ carried here were already closed and are in the last section instead of this one
    Evidence: `lib/services/voice-capture-server.ts` (nothing writes `missing`); `app/api/capture/[id]/audio-url/route.ts:54-82`; `components/capture/voice-capture-workspace.tsx:537-543`.
    Next: when `mintCapturePlaybackUrl` returns null for a `present` row, set `audio_status = 'missing'` so the UI explains the state instead of offering a dead button.
 
-2. Abandoned `pending` reservations have no sweeper: a row whose upload never arrived stays `pending` forever, and no cron or route reconciles the table.
-   Evidence: `supabase/migrations/20261027120000_voice_capture.sql:174-177` creates `idx_voice_captures_pending` "the ones an operator may want to sweep", but no job exists; `voice_captures` is empty today, so the defect is latent.
-   Next: add a cron sweep that marks or deletes `pending` rows older than 24 h, using the existing partial index.
-
-3. `backfill-hebrew-morphemes --limit=N` re-selects the first N unlinked rows by id, so repeating the same N is a no-op — it cannot drain a fresh environment.
-   Evidence: `scripts/backfill-hebrew-morphemes.ts:229-260` filters only on `hebrew_word_id is null`; the write at `planMorphemeRows` leaves that column NULL, so the same rows match again.
-   Next: exclude occurrence ids that already have rows in `hebrew_occurrence_morphemes`, or add an `--after-id` cursor so successive runs advance.
-
-4. `commentary-pipeline-service.ts` writes with `SERVICE_ROLE || ANON`, a fallback that now fails rather than degrades: `commentary_runs` grants no write to `anon` since the privilege hardening.
+2. `commentary-pipeline-service.ts` writes with `SERVICE_ROLE || ANON`, a fallback that now fails rather than degrades: `commentary_runs` grants no write to `anon` since the privilege hardening.
    Evidence: `lib/services/commentary-pipeline-service.ts:29-34`, writes at `:469` and `:491`; grants on `commentary_runs` verified 2026-11-25 (only `postgres`, `service_role`).
    Next: throw at module load when `SUPABASE_SERVICE_ROLE_KEY` is unset, as `lib/services/translate-box.ts` does, and drop the anon branch.
 

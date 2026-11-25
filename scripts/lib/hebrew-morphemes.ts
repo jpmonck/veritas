@@ -724,6 +724,41 @@ export function planMorphemeRows(
 }
 
 /**
+ * A row as the backfill's selection reads it: the occurrence columns plus the
+ * child rows embedded by PostgREST (`hebrew_occurrence_morphemes(occurrence_id)`).
+ */
+export interface OccurrenceCoverage {
+  hebrew_occurrence_morphemes?: readonly unknown[] | null
+}
+
+/**
+ * Has this occurrence already been written?
+ *
+ * The backfill writes `hebrew_occurrence_morphemes` and never touches the
+ * parent's `hebrew_word_id`, so the original selection predicate
+ * (`hebrew_word_id is null`) matched the same first N rows on every bounded
+ * run. The child rows are the durable marker of "this occurrence is done":
+ * every writable row gets at least one (`no_lexicon_entry` included), which is
+ * why selecting on them also settles the six known-unlinkable components
+ * instead of re-selecting them forever.
+ */
+export function occurrenceHasMorphemeRows(row: OccurrenceCoverage): boolean {
+  return Array.isArray(row.hebrew_occurrence_morphemes) && row.hebrew_occurrence_morphemes.length > 0
+}
+
+/**
+ * Drop occurrences that already have child rows. This is the client-side half
+ * of the selection (the server-side half is the embedded `is null` filter); a
+ * bounded run therefore classifies only unwritten rows and the next run starts
+ * where the last one stopped.
+ */
+export function selectUncoveredOccurrences<T extends OccurrenceCoverage>(
+  rows: readonly T[],
+): T[] {
+  return rows.filter((row) => !occurrenceHasMorphemeRows(row))
+}
+
+/**
  * Which classified rows may no longer be written as classified.
  *
  * The write path re-reads the rows it is about to touch. A row has drifted when

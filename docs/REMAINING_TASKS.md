@@ -770,14 +770,19 @@ npx tsx scripts/backfill-hebrew-morphemes.ts --apply --all
 npm run audit:occurrences -- --lexicon --scope=database
 ```
 
-`--limit=N` selects the first N unlinked rows by id, and the parent
-`hebrew_word_id` is never written, so repeating the *same* N is a no-op: it
-re-upserts the same rows and resolves nothing new. Progress needs a larger N or
-`--all`. `--dry-run` on 2026-11-13 still reports **5,853 morpheme_linked / 97
-no_lexicon_entry / 1 unresolved** (11,996 child rows) because it classifies the
-5,951 unlinked occurrences and does not consult the child table — convergence is
-proven by the child table (11,996 rows) and by `--apply --all` adding none, not by
-that output.
+`--limit=N` used to select the first N unlinked rows by id while the parent
+`hebrew_word_id` was never written, so repeating the *same* N was a no-op: it
+re-upserted the same rows and resolved nothing new. Since 2026-11-25 the
+`unlinked` selection excludes every occurrence that already has a row in
+`hebrew_occurrence_morphemes` (an embedded `is null` filter, applied before
+LIMIT), so each bounded run starts where the last one stopped; on the complete
+corpus the same command reports 0 occurrences and writes nothing. The
+2026-11-13 run below measured **5,853 morpheme_linked / 97 no_lexicon_entry / 1
+unresolved** (11,996 child rows) because that version classified all 5,951
+unlinked occurrences and did not consult the child table. `--scope=linked`
+remains a census and is deliberately not filtered this way: its writable class
+was drained by `--all`, and every other row in that scope is `deferred` by
+design (no child rows are ever written for it).
 
 `npm run audit:occurrences -- --lexicon --scope=database` on 2026-11-13 exited 0
 (84s) through the REST path and printed the 5,951 as 5,853 / 97 / 1.
@@ -789,7 +794,10 @@ row only for a shape that has exactly one lexical stem, that stem is the word th
 row is already linked to, every leading part is a consonant-verified clitic, and
 `reconstructsForm` reproduces the stored form exactly; everything else is
 `deferred` with a printed reason and gets no rows. `--apply` refuses an unbounded
-write unless `--all`, `--book` or `--limit` is given, and the same N is a no-op.
+write unless `--all`, `--book` or `--limit` is given. Because this scope is a
+census, it is not filtered on existing child rows; a bounded linked run
+re-classifies the same slice (writes are upserts), which is the intended
+behaviour for re-checking a book.
 
 ```
 npx tsx scripts/backfill-hebrew-morphemes.ts --scope=linked                     # census, nothing written
@@ -928,11 +936,18 @@ migration revokes it. The template therefore ends every function with
   written before the snapshot existed. Pinned by
   `tests/personal-lexicon/phase2.test.ts` ("cites the stored core sense snapshot
   when the live list is reordered upstream").
-- Voice capture's `audio_status` never becomes `missing`, so audio removed
-  out-of-band still shows Listen and answers 503 "temporarily unavailable".
-  There is also no sweeper for abandoned `pending` reservations.
-- `backfill-hebrew-morphemes --limit=N` selects the first N unlinked rows by id,
-  so repeating the same N is a no-op. This matters on a fresh environment.
+- Voice capture's `audio_status` never becomes `missing` for a `present` row
+  whose object was removed out-of-band, so it still shows Listen and answers 503
+  "temporarily unavailable". The abandoned-`pending` half closed 2026-11-25:
+  `public.sweep_abandoned_voice_captures(interval)` (default 24 hours, ageing on
+  `created_at`) marks a stale reservation `missing` — keeping the user's
+  notation and gloss — and the nightly job
+  `veritas-sweep-abandoned-voice-captures` runs it at 03:47 UTC, from
+  `20261125120000_voice_capture_pending_sweep.sql`.
+- `backfill-hebrew-morphemes --limit=N` re-selected the first N by id because
+  the write leaves `hebrew_word_id` NULL, so repeating the bound never advanced.
+  ✅ closed 2026-11-25: the unlinked selection excludes occurrences that already
+  have a `hebrew_occurrence_morphemes` row.
 - `commentary-pipeline-service.ts` still writes with `SERVICE_ROLE || ANON`.
 - `performance_metrics` is append-only browser telemetry as of 2026-11-14: the
   INSERT-only policy `performance_metrics_telemetry_insert` accepts any row from

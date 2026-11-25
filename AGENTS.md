@@ -23,12 +23,13 @@ in the same namespace; prefer `apply_migration` over handing SQL to the user.
 The directory is not 1:1 with the ledger, and that is the documented state,
 verified 2026-11-14:
 
-- **110 migration files** in `supabase/migrations/`, **84 rows** in
-  `supabase_migrations.schema_migrations` (re-measured 2026-11-23 with
+- **111 migration files** in `supabase/migrations/`, **85 rows** in
+  `supabase_migrations.schema_migrations` (re-measured 2026-11-25 with
   `list_migrations`; the phrase-search group's fifth file,
   `20261115200000_phrase_search_total_distinct_verses`, is ledgered as
   `version 20261115033720`; the newest is
-  `20261124120000_privilege_hardening`, ledgered as `version 20261123161814`).
+  `20261125120000_voice_capture_pending_sweep`, ledgered as
+  `version 20261125113553`).
 - **Every ledger row has a file** (no orphans in that direction).
 - **26 files have no ledger row.** They were applied out of band before the
   MCP/CLI workflow. Their durable objects were checked against the catalog:

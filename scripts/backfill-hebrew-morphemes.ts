@@ -58,6 +58,13 @@
  *   `(occurrence_id, morpheme_index)`, and any child row whose index is beyond
  *   the current split is removed, so the same input always leaves the same
  *   child rows. Nothing is deleted before its replacement has been written.
+ * - A bounded run advances. The `unlinked` selection excludes every occurrence
+ *   that already has child rows, and the parent's `hebrew_word_id` is never
+ *   written, so `--limit=N` run twice classifies two different slices instead
+ *   of re-selecting the first N forever. On a complete corpus the same command
+ *   reports nothing left to do. The `linked` selection is unchanged: it is a
+ *   census whose writable class was drained by `--all`, and the rest of that
+ *   scope is `deferred` by design (no child rows are ever written for it).
  * - After writing, the child rows are read back and compared with the plan; a
  *   mismatch exits non-zero and says so.
  *
@@ -73,6 +80,7 @@ import {
   hebrewConsonants,
   planMorphemeRows,
   reconstructsForm,
+  selectUncoveredOccurrences,
   splitFusedForm,
   type ClassifiedSplit,
   type FusedSplit,
@@ -97,6 +105,12 @@ interface OccurrenceRow extends OccurrenceSnapshot {
   verse: number
   word_index: number | null
   hebrew_words?: LexiconLink | LexiconLink[] | null
+  /**
+   * Embedded child rows, selected only for the `unlinked` pass so the server
+   * can return parents with none (`hebrew_occurrence_morphemes=is.null`) and
+   * the client can re-check the row before classifying it.
+   */
+  hebrew_occurrence_morphemes?: { occurrence_id: string }[] | null
 }
 
 type Scope = 'unlinked' | 'linked'
@@ -117,7 +131,7 @@ const USAGE = `usage: npx tsx scripts/backfill-hebrew-morphemes.ts [--dry-run | 
   --scope=unlinked  occurrences with no hebrew_word_id (the default; 5,951 rows)
   --scope=linked    occurrences that already carry a lemma; only the shapes whose
                     prefixes and stem both resolve are written
-  --limit=N       process at most N occurrences (by id)
+  --limit=N       process at most N occurrences that have no morpheme rows yet (by id)
   --all           allow --apply without another bound
   --book=NAME     restrict to one book (Genesis)
   --chapter=N     restrict to one chapter (requires --book)`
@@ -215,18 +229,35 @@ async function loadLexicon(
 
 const OCCURRENCE_COLUMNS =
   'id,book,chapter,verse,word_index,form,morphological_code,hebrew_word_id'
+/**
+ * The child embed is both the selection marker and the client-side guard: a
+ * row that already has at least one morpheme row is finished and must not be
+ * re-selected by the next bounded run. See `occurrenceHasMorphemeRows`.
+ */
+const MORPHEME_COVERAGE_EMBED = 'hebrew_occurrence_morphemes(occurrence_id)'
+const UNLINKED_COLUMNS = `${OCCURRENCE_COLUMNS},${MORPHEME_COVERAGE_EMBED}`
 const LINKED_COLUMNS = `${OCCURRENCE_COLUMNS},hebrew_words(lemma,strongs_number)`
 
 /**
  * Read the occurrences this run will classify.
  *
- * `unlinked` selects `hebrew_word_id is null`, exactly as the first pass always
- * has. `linked` selects the rows that already carry a lemma and asks for that
+ * `unlinked` selects `hebrew_word_id is null` AND occurrences that have no
+ * child rows yet. The second half is what makes a bounded run advance: the
+ * write only creates child rows and leaves the parent's link NULL, so without
+ * it `--limit=N` re-selected the same first N forever. The exclusion is done
+ * by the server (an embedded `is.null` filter, before LIMIT), so the bound
+ * counts unwritten occurrences; every written row, including the six
+ * `no_lexicon_entry` components, carries at least one child and drops out.
+ *
+ * `linked` selects the rows that already carry a lemma and asks for that
  * lemma, because the stem component's identity is the row's own link — the
  * report compares the stem's written consonants with it, and the child row
- * stores the id rather than a number derived from the surface.
+ * stores the id rather than a number derived from the surface. That scope is a
+ * census: it is not filtered on child rows because its writable class was
+ * drained by `--all`, and every other row in it is `deferred` by design.
  *
- * `--limit` still means "the first N by id", so a bounded run is reproducible.
+ * `--limit` still means "the first N by id", so a bounded run is reproducible;
+ * with the exclusion, the Nth run of the same bound is a different N rows.
  */
 async function loadOccurrences(
   supabase: SupabaseClient,
@@ -239,13 +270,13 @@ async function loadOccurrences(
     if (want <= 0) break
     let request = supabase
       .from('hebrew_occurrences')
-      .select(options.scope === 'linked' ? LINKED_COLUMNS : OCCURRENCE_COLUMNS)
+      .select(options.scope === 'linked' ? LINKED_COLUMNS : UNLINKED_COLUMNS)
       .order('id', { ascending: true })
       .limit(want)
     request =
       options.scope === 'linked'
         ? request.not('hebrew_word_id', 'is', null)
-        : request.is('hebrew_word_id', null)
+        : request.is('hebrew_word_id', null).is('hebrew_occurrence_morphemes', null)
     if (options.book !== null) request = request.eq('book', options.book)
     if (options.chapter !== null) request = request.eq('chapter', options.chapter)
     if (after) request = request.gt('id', after)
@@ -254,7 +285,13 @@ async function loadOccurrences(
     const { data, error } = await request.returns<OccurrenceRow[]>()
     if (error) throw new Error(`hebrew_occurrences: ${error.message}`)
     if (!data?.length) break
-    rows.push(...(data as OccurrenceRow[]))
+    // Defense in depth: if the embedded filter ever stops being applied, a
+    // covered row still never reaches the classifier.
+    const page =
+      options.scope === 'linked'
+        ? (data as OccurrenceRow[])
+        : selectUncoveredOccurrences(data as OccurrenceRow[])
+    rows.push(...page)
     if (data.length < want) break
     after = (data[data.length - 1] as OccurrenceRow).id
   }
@@ -549,6 +586,14 @@ async function main(): Promise<void> {
   console.log(`  hebrew_words: ${maps.hebrew.size} Strong's numbers`)
 
   const rows = await loadOccurrences(supabase, options)
+  if (rows.length === 0) {
+    console.log(
+      options.scope === 'unlinked'
+        ? '\nNothing remains: every unlinked occurrence already has morpheme rows.'
+        : '\nNothing to classify: no occurrence matches this selection.',
+    )
+    return
+  }
   const resolutions = new Map<string, Resolution>()
   const plan: MorphemeWriteRow[] = []
   const boundaryFailures: string[] = []
