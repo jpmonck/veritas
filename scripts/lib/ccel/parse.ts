@@ -301,12 +301,13 @@ export interface SourceIdentityEvidence {
   titlePageExcerpt?: string
 }
 
-type IdentityFormat = 'gutenberg' | 'html' | 'ccel-text'
+type IdentityFormat = 'gutenberg' | 'html' | 'ccel-text' | 'archive-text'
 
 const IDENTITY_FORMAT_LABEL: Record<IdentityFormat, string> = {
   gutenberg: 'Gutenberg',
   html: 'HTML',
   'ccel-text': 'CCEL text',
+  'archive-text': 'Internet Archive text',
 }
 
 /* ------------------------------------------------------------------------- *
@@ -1337,32 +1338,41 @@ function parseSectionVolume(input: ParseVolumeInput): ParsedVolume {
       url: source.url,
     })
   }
-  if (source.kind !== 'ccel') {
+  if (source.kind !== 'ccel' && source.kind !== 'internet-archive') {
     throw new ParseError(
       'section_extraction_failed',
-      `section extraction is only defined for CCEL plain-text volumes; ${source.url} is ${source.kind}`,
+      `section extraction is only defined for CCEL and Internet Archive plain-text volumes; ${source.url} is ${source.kind}`,
       { url: source.url, kind: source.kind },
     )
   }
 
   const warnings: string[] = []
+  let normalized: string
 
-  // The volume header is provenance, never the stored text and never the
-  // identity claim: it names the whole volume (NPNF1-03, NPNF1-14, Deane's
-  // four-work Anselm, Edwards' Select Sermons), which is exactly why the
-  // ordinary importer refused it.
-  const volumeIdentity = readCcelTextIdentity(body)
-  if (volumeIdentity.statedTitle) warnings.push(`source volume title: ${volumeIdentity.statedTitle}`)
-  if (volumeIdentity.statedAuthor) warnings.push(`source volume creator: ${volumeIdentity.statedAuthor}`)
-
-  const extracted = stripCcelTextWrapper(body)
-  if (extracted.headerFound) {
-    warnings.push(`stripped ${extracted.headerChars} chars of CCEL bibliographic header before section extraction`)
+  if (source.kind === 'internet-archive') {
+    // An archive.org `<id>_djvu.txt` is the item's OCR with no bibliographic
+    // header of its own, so there is nothing to strip and no header evidence to
+    // read: the extractor's anchors and slice title are the whole claim. The
+    // warning records that the stored prose is OCR, not a transcription.
+    warnings.push(`${source.url}: Internet Archive OCR text; sections are read from the file as downloaded`)
+    normalized = normalizeWhitespace(body)
   } else {
-    warnings.push(`${source.url}: no CCEL bibliographic header block found; sections are read from the text as downloaded`)
-  }
+    // The volume header is provenance, never the stored text and never the
+    // identity claim: it names the whole volume (NPNF1-03, NPNF1-14, Deane's
+    // four-work Anselm, Edwards' Select Sermons), which is exactly why the
+    // ordinary importer refused it.
+    const volumeIdentity = readCcelTextIdentity(body)
+    if (volumeIdentity.statedTitle) warnings.push(`source volume title: ${volumeIdentity.statedTitle}`)
+    if (volumeIdentity.statedAuthor) warnings.push(`source volume creator: ${volumeIdentity.statedAuthor}`)
 
-  const normalized = normalizeWhitespace(extracted.body)
+    const extracted = stripCcelTextWrapper(body)
+    if (extracted.headerFound) {
+      warnings.push(`stripped ${extracted.headerChars} chars of CCEL bibliographic header before section extraction`)
+    } else {
+      warnings.push(`${source.url}: no CCEL bibliographic header block found; sections are read from the text as downloaded`)
+    }
+    normalized = normalizeWhitespace(extracted.body)
+  }
   const extraction = extractSections(spec.extractor, normalized)
 
   // The slice must prove it is this work. The title is the volume's own heading
@@ -1380,7 +1390,14 @@ function parseSectionVolume(input: ParseVolumeInput): ParsedVolume {
     statedTitle: extraction.sliceTitle,
     titlePageExcerpt: extraction.sliceTitle,
   }
-  warnings.push(...assertIdentityEvidence(work, source, evidence, 'ccel-text'))
+  warnings.push(
+    ...assertIdentityEvidence(
+      work,
+      source,
+      evidence,
+      source.kind === 'internet-archive' ? 'archive-text' : 'ccel-text',
+    ),
+  )
 
   const sectionText = extraction.sections.map((section) => section.text).join('\n\n')
   const floor = work.minExpectedChars

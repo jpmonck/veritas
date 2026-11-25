@@ -335,6 +335,31 @@ deleted on 2026-11-23 — both are correct as they stand.
  clean enough to gate (see the audit's section D). The terms above remain the
  indexation pass's measurement, not a description of the current corpus.
 
+ **Dated correction, 2026-11-25, third import (after the numbers above).** The
+ early-modern demonology import
+ (`docs/audits/2026-11-25-early-modern-demonology.md`) added three works — King
+ James VI and I's *Daemonologie* (21 rows: the 1597 preface and 20 chapters
+ across three books), Cotton Mather's *The Wonders of the Invisible World* (17:
+ the 1693 title page and 16 chapters, the five Salem trials each a chapter) and
+ Heinrich Kramer's *Malleus Maleficarum* (58: three Parts, 55 Questions and
+ Part III's unnumbered General Introduction) — 96 rows in total, plus three
+ authors. Re-read live from `historical_texts` after the import: 42 authors, 78
+ works, 10,127 de-duplicated section paths, 10,289 rows. So the derived sitemap
+ total is now **29,001** = 14,407 + 4,347 + (42 + 78) + 10,127, and a local
+ production build served exactly 29,001 `<loc>`, none duplicated. The 10,127 is
+ the count `librarySectionRoutesForRows` returns over the readable rows (the
+ 10,031 above plus one path for each of the 96 new rows; the 162 long-standing
+ duplicate coordinates still collapse). The 96 new rows add 96 section URLs
+ plus three work pages and three author pages, so the total rose by 102:
+ 28,899 → 29,001. Each new row carries `updated_at` 2026-11-25 01:53 (UTC); the
+ 10,193 pre-existing rows were not rewritten (their newest `updated_at` is
+ still 2026-11-24 21:17:25.510138+00). *The Discoverie of Witchcraft* (1886
+ Nicholson scan), *Saducismus Triumphatus* (1681) and *A Discourse of the
+ Damned Art of Witchcraft* (1631) remain deferred on OCR measurements; Weyer's
+ *De praestigiis daemonum* remains deferred because its only English
+ translation (Shea, 1998) is in copyright. The terms above remain the
+ indexation pass's measurement, not a description of the current corpus.
+
 ### Lexicon census (2026-11-14)
 
 `/lexicon/[strongs]`, `/lexicon/analysis` and `/credits` are the lexicon

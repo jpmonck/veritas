@@ -92,9 +92,11 @@ describe('the sitemap source lists', () => {
   })
 
   it('advertises the historical-texts listing that every work page hangs from', () => {
-    // The 75 works and their 10,031 chapter/article URLs are derived from the
-    // corpus; this listing is the page that names all 75 by era and says where
-    // the editions come from. It was missing while every child was advertised,
+    // The 78 works and their 10,127 chapter/article URLs are derived from the
+    // corpus (10,031 de-duplicated paths over the 10,193 rows before the
+    // 2026-11-25 demonology import, plus one path for each of its 96 rows);
+    // this listing is the page that names all 78 by era and says where the
+    // editions come from. It was missing while every child was advertised,
     // so a crawl of the sitemap reached the works with no parent index.
     const paths = LIBRARY_ROUTES.map((route) => route.path)
     expect(paths).toContain('/scholar/historical-texts')

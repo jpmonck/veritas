@@ -40,12 +40,16 @@ export const AUTHOR_NOTES: Readonly<Record<string, string>> = {
     'A sixth-century Roman philosopher and statesman, read here in The Consolation of Philosophy and his treatise on the Trinity.',
   'Clement of Rome':
     'A first-century bishop of Rome whose letter to the Corinthians is among the earliest Christian writings outside the New Testament.',
+  'Cotton Mather':
+    'A Boston minister and prolific author whose 1693 Wonders defended the Salem trials; read here as a primary source of the episode, not as a reliable report.',
   'Cyprian of Carthage':
     'A third-century bishop of Carthage, read here in his Epistles and Treatises.',
   'Cyril of Jerusalem':
     'A fourth-century bishop of Jerusalem, read here in the Catechetical Lectures he delivered to those preparing for baptism.',
   'Gregory the Great':
     'A sixth-century bishop of Rome, read here in his Pastoral Rule.',
+  'Heinrich Kramer':
+    'A fifteenth-century Dominican inquisitor, long credited with Jacob Sprenger as author of the Malleus Maleficarum, the manual behind two centuries of witch prosecutions.',
   'Irenaeus of Lyons':
     'A second-century bishop of Lyons, read here in his Against Heresies.',
   'Jeremy Taylor':
@@ -70,6 +74,8 @@ export const AUTHOR_NOTES: Readonly<Record<string, string>> = {
     'A fourteenth-century English anchoress, read here in her Revelations of Divine Love.',
   'Justin Martyr':
     'A second-century Christian apologist, read here in his two Apologies and the Dialogue with Trypho.',
+  'King James VI and I':
+    'King of Scots from 1567 and of England and Ireland from 1603; wrote the Daemonologie in 1597 and commissioned the 1611 Bible that bears his name.',
   Lactantius:
     'A fourth-century Latin apologist and tutor at Constantine’s court, read here in The Divine Institutes.',
   'Martin Luther':

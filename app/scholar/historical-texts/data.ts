@@ -256,6 +256,25 @@ export function sectionLabel(
   if (/^Dialogues of Sulpitius Severus$/.test(workTitle)) {
     return chapterNumber === 0 ? `Dialogue ${bookNumber}` : `Chapter ${chapterNumber}`
   }
+  // King James's Daemonologie prints three books, but only Book I has a
+  // chapter-0 row: the author's Preface. Books II and III open with their own
+  // title page and argument inside Chapter I, so there is no Argument row to
+  // name.
+  if (/^Daemonologie$/i.test(workTitle)) {
+    return chapterNumber === 0 ? 'Preface' : `Chapter ${chapterNumber}`
+  }
+  // The 1693 title page of the Wonders is the opening row; the work prints no
+  // book divisions, only one continuous sequence of chapters.
+  if (/^The Wonders of the Invisible World$/i.test(workTitle)) {
+    return chapterNumber === 0 ? 'Front Matter' : `Chapter ${chapterNumber}`
+  }
+  // The Malleus prints Parts and Questions, not Books and Chapters. Part III's
+  // chapter-0 row is its unnumbered General Introduction, which the edition
+  // prints before QUESTION I; calling it "Part 3" would hide the unit.
+  if (/^Malleus Maleficarum$/i.test(workTitle)) {
+    if (bookNumber === 3 && chapterNumber === 0) return 'General Introduction'
+    return chapterNumber === 0 ? `Part ${bookNumber}` : `Question ${chapterNumber}`
+  }
   if (chapterNumber === 0) {
     if (/proslog/i.test(workTitle)) return 'Preface'
     if (/^On the Trinity$/i.test(workTitle)) return `Book ${bookNumber} — Argument`
@@ -313,6 +332,8 @@ export function partLabel(
   }
   if (/^The Apostolic Constitutions$/.test(workTitle)) return `Book ${bookNumber}`
   if (/^Dialogues of Sulpitius Severus$/.test(workTitle)) return `Dialogue ${bookNumber}`
+  // The Malleus groups its 55 Questions into three printed Parts.
+  if (/^Malleus Maleficarum$/i.test(workTitle)) return `Part ${bookNumber}`
   return `Book ${bookNumber}`
 }
 
@@ -354,6 +375,7 @@ export function navigatorGroupLabel(
   else if (workTitle === 'The Conferences') noun = 'Conferences'
   else if (workTitle === 'The Catechetical Lectures') noun = 'Lectures'
   else if (workTitle === 'The Apostolic Constitutions') noun = 'Sections'
+  else if (/^Malleus Maleficarum$/i.test(workTitle)) noun = 'Questions'
 
   // A single-book work has no Book 2 to be "in"; the navigator is simply "Homilies".
   if (!input.multiBook) return noun

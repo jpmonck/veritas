@@ -5719,3 +5719,259 @@ describe('section extractors: Sulpitius Severus (2026-11-25)', () => {
     ).toThrow(/printed book 3 reads as book 2/)
   })
 })
+
+// ------------------------------- Early-modern demonology (2026-11-25)
+//
+// Three works that no CCEL volume carries: King James's Daemonologie and
+// Cotton Mather's Wonders are Project Gutenberg transcriptions of the printed
+// editions, and the Malleus is the Internet Archive OCR of Summers's 1928
+// translation. The fixtures reproduce the shapes the extractors gate on: the
+// 1597 compositor's additive `Chap. IIII.`, the five Salem trials whose numeral
+// is a line of its own above a three-line title, and the Malleus's three Parts
+// restarting at QUESTION I with an unnumbered General Introduction in Part III.
+
+function daemonologieVolume(): string {
+  const chapters = ['I', 'II', 'III', 'IIII', 'V', 'VI', 'VII']
+  const books = ['FIRST', 'SECONDE', 'THIRDE']
+  const counts = [7, 7, 6]
+  const lines = ['Daemonologie', '', 'THE PREFACE. TO THE READER.', '', 'The author addresses the reader.', '']
+  books.forEach((book, index) => {
+    lines.push(`${book} BOOKE.`, '', 'ARGVMENT.', '', `The argument of book ${index + 1}.`, '')
+    for (let chapter = 0; chapter < counts[index]; chapter++) {
+      lines.push(`Chap. ${chapters[chapter]}.`, '', `Body of book ${index + 1}, chapter ${chapter + 1}.`, '')
+    }
+  })
+  lines.push('FINIS.', '', 'NEWES FROM SCOTLAND.', '', 'A different work.', '')
+  return lines.join('\n')
+}
+
+function wondersVolume(): string {
+  const lines = [
+    '_The Wonders of the Invisible World:_',
+    '',
+    'Being an Account of the Tryals of several Witches.',
+    '',
+    'THE AUTHOR\'S DEFENCE.',
+    '',
+    'The author defends himself.',
+    '',
+    'ENCHANTMENTS ENCOUNTERED.',
+    '',
+    'SECTION I.',
+    '',
+    'The encounter begins.',
+    '',
+    'A DISCOURSE ON THE WONDERS OF',
+    '',
+    'THE INVISIBLE WORLD.',
+    '',
+    'UTTERED (IN PART) ON AUG. 4, 1692.',
+    '',
+    'The discourse body.',
+    '',
+    'AN HORTATORY AND NECESSARY ADDRESS,',
+    '',
+    'TO A COUNTRY NOW EXTRAORDINARILY ALARUM\'D',
+    '',
+    'BY THE WRATH OF THE DEVIL.',
+    '',
+    'The address body.',
+    '',
+    'A NARRATIVE OF AN APPARITION WHICH',
+    '',
+    'A GENTLEMAN IN BOSTON HAD',
+    '',
+    'OF HIS BROTHER.',
+    '',
+    'The narrative body.',
+    '',
+    'A MODERN INSTANCE OF WITCHES,',
+    '',
+    'DISCOVERED AND CONDEMNED',
+    '',
+    'IN A TRYAL BEFORE',
+    '',
+    'SIR MATTHEW HALE.',
+    '',
+    'The modern instance body.',
+    '',
+  ]
+  const trials: Array<[string, string, string, string]> = [
+    ['I', 'THE TRYAL OF G. B. AT A COURT OF', 'OYER AND TERMINER,', 'HELD IN SALEM, 1692.'],
+    ['II', 'THE TRYAL OF BRIDGET BISHOP, ALIAS', 'OLIVER, AT THE COURT OF OYER AND TERMINER,', 'HELD AT SALEM, JUNE 2. 1692.'],
+    ['III', 'THE TRYAL OF SUSANNA MARTIN, AT THE', 'COURT OF OYER AND TERMINER, HELD BY ADJOURNMENT', 'AT SALEM, JUNE 29. 1692.'],
+    ['IV', 'THE TRYAL OF ELIZABETH HOW, AT THE', 'COURT OF OYER AND TERMINER, HELD BY ADJOURNMENT', 'AT SALEM, JUNE 30. 1692.'],
+    ['V', 'THE TRIAL OF MARTHA CARRIER, AT THE', 'COURT OF OYER AND TERMINER, HELD BY ADJOURNMENT', 'AT SALEM, AUGUST 2. 1692.'],
+  ]
+  for (const [numeral, first, second, third] of trials) {
+    lines.push(`${numeral}.`, '', first, '', second, '', third, '', `Body of trial ${numeral}.`, '')
+  }
+  for (const heading of ['THE FIRST CURIOSITIE.', 'A SECOND CURIOSITIE.', 'A THIRD CURIOSITIE.', 'A FOURTH CURIOSITIE.']) {
+    lines.push(heading, '', `Body after ${heading}`, '')
+  }
+  lines.push('THE DEVIL DISCOVERED.', '', '2 Cor. II. 11.', '', 'The devil discovered body.', '')
+  lines.push(
+    'A FURTHER ACCOUNT OF THE TRYALS OF',
+    '',
+    'THE NEW-ENGLAND WITCHES, SENT IN A LETTER.',
+    '',
+    "Increase Mather's separate work.",
+    '',
+  )
+  return lines.join('\n')
+}
+
+function malleusVolume(): string {
+  const lines = ['MALLEUS', '', 'THE FIRST PART TREAT¬', 'ING OF THE THREE NECESSARY CONCOMITANTS OF WITCHCRAFT', '', 'PART I', '']
+  for (let question = 1; question <= 18; question++) {
+    lines.push(`QUESTION ${toRoman(question)}`, '', `Body of Part I question ${question}.`, '')
+  }
+  lines.push('THE SECOND PART,', '', 'TREATING OF THE METHODS BY WHICH WITCHCRAFT IS INFLICTED', '')
+  for (let question = 1; question <= 2; question++) {
+    lines.push(`QUESTION ${toRoman(question)}`, '', `Body of Part II question ${question}.`, '')
+  }
+  lines.push(
+    'THE THIRD PART',
+    '',
+    'RELATING TO THE JUDICIAL PROCEEDINGS',
+    '',
+    'GENERAL',
+    '',
+    '&',
+    '',
+    'INTRODUCTORY',
+    '',
+    'Who are the Fit and Proper Judges?',
+    '',
+    'The general introduction body.',
+    '',
+  )
+  for (let question = 1; question <= 35; question++) {
+    lines.push(`QUESTION ${toRoman(question)}`, '', `Body of Part III question ${question}.`, '')
+  }
+  lines.push(
+    'Official Letter of Approbation of the Malleus Maleficarum from the Faculty of Theology',
+    '',
+    'The approbation is an appendix, not the treatise.',
+    '',
+  )
+  return lines.join('\n')
+}
+
+describe('section extractors: early-modern demonology (2026-11-25)', () => {
+  it('stores the Daemonologie preface and three books of 7, 7 and 6 chapters', () => {
+    const extraction = extractSections('pg25929-daemonologie', daemonologieVolume())
+    expect(extraction.sliceTitle).toBe('Daemonologie')
+    expect(extraction.authorEvidence).toBe('James RX')
+    expect(extraction.sections).toHaveLength(21)
+    expect(extraction.sections[0].chapterNumber).toBe(0)
+    expect(extraction.sections[0].heading).toBe('THE PREFACE. TO THE READER.')
+    expect(extraction.sections[1].bookNumber).toBe(1)
+    expect(extraction.sections[1].chapterNumber).toBe(1)
+    expect(extraction.sections[1].heading).toBe('Chap. I.')
+    // The book title and argument are inside Chapter I, which the 1597 printing
+    // gives no separate ordinal.
+    expect(extraction.sections[1].text).toContain('FIRST BOOKE.')
+    expect(extraction.sections[1].text).toContain('The argument of book 1.')
+    expect(extraction.sections[8].bookNumber).toBe(2)
+    expect(extraction.sections[8].chapterNumber).toBe(1)
+    expect(extraction.sections[20].bookNumber).toBe(3)
+    expect(extraction.sections[20].chapterNumber).toBe(6)
+    expect(extraction.sections[20].text).not.toContain('FINIS.')
+    expect(extraction.sections[20].text).not.toContain('NEWES FROM SCOTLAND')
+  })
+
+  it('accepts the 1597 `Chap. IIII.` spelling but loses no printed character', () => {
+    const volume = daemonologieVolume()
+    const extraction = extractSections('pg25929-daemonologie', volume)
+    expect(extraction.sections[4].heading).toBe('Chap. IIII.')
+    expect(extraction.sections[4].chapterNumber).toBe(4)
+    const nwsOf = (value: string): number => value.replace(/\s+/g, '').length
+    const stored = extraction.sections.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+    const first = extraction.sections[0]
+    const last = extraction.sections[extraction.sections.length - 1]
+    expect(nwsOf(stored)).toBe(nwsOf(volume.slice(first.charStart, last.charEnd)))
+  })
+
+  it('fails closed on a lost chapter or a lost end marker', () => {
+    const volume = daemonologieVolume()
+    expect(() =>
+      extractSections('pg25929-daemonologie', volume.replace('Chap. V.\n\nBody of book 2, chapter 5.\n\n', '')),
+    ).toThrow(/book 2 has 6 chapter headings, expected 7/)
+    expect(() => extractSections('pg25929-daemonologie', volume.replace('FINIS.', 'THE END.'))).toThrow(
+      /"FINIS." end marker was not found/,
+    )
+  })
+
+  it('stores the Wonders title page, sixteen chapters and the five numbered trials', () => {
+    const extraction = extractSections('pg28513-wonders', wondersVolume())
+    expect(extraction.sliceTitle).toBe('The Wonders of the Invisible World')
+    expect(extraction.authorEvidence).toBe('Cotton Mather, D.D.')
+    expect(extraction.sections).toHaveLength(17)
+    expect(extraction.sections[0].chapterNumber).toBe(0)
+    expect(extraction.sections[0].heading).toBe('_The Wonders of the Invisible World:_')
+    expect(extraction.sections[3].heading).toBe(
+      'A DISCOURSE ON THE WONDERS OF THE INVISIBLE WORLD. UTTERED (IN PART) ON AUG. 4, 1692.',
+    )
+    expect(extraction.sections[7].heading).toBe(
+      'I. THE TRYAL OF G. B. AT A COURT OF OYER AND TERMINER, HELD IN SALEM, 1692.',
+    )
+    expect(extraction.sections[11].heading).toBe(
+      'V. THE TRIAL OF MARTHA CARRIER, AT THE COURT OF OYER AND TERMINER, HELD BY ADJOURNMENT AT SALEM, AUGUST 2. 1692.',
+    )
+    expect(extraction.sections[16].heading).toBe('THE DEVIL DISCOVERED.')
+    expect(extraction.sections[16].text).not.toContain('A FURTHER ACCOUNT')
+    expect(extraction.sections[16].text).not.toContain('Increase Mather')
+  })
+
+  it('loses no printed character in the Wonders and refuses a renumbered trial', () => {
+    const volume = wondersVolume()
+    const extraction = extractSections('pg28513-wonders', volume)
+    const nwsOf = (value: string): number => value.replace(/\s+/g, '').length
+    const stored = extraction.sections.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+    const first = extraction.sections[0]
+    const last = extraction.sections[extraction.sections.length - 1]
+    expect(nwsOf(stored)).toBe(nwsOf(volume.slice(first.charStart, last.charEnd)))
+    expect(() => extractSections('pg28513-wonders', volume.replace('IV.\n\nTHE TRYAL OF ELIZABETH HOW', 'VI.\n\nTHE TRYAL OF ELIZABETH HOW'))).toThrow(
+      /Salem trial numbered VI sits before trial 4/,
+    )
+  })
+
+  it('stores the Malleus as three Parts, the General Introduction and 55 Questions', () => {
+    const extraction = extractSections('ia-b3136245x-malleus', malleusVolume())
+    expect(extraction.sliceTitle).toBe('Malleus Maleficarum')
+    expect(extraction.authorEvidence).toBe('Henry Kramer and James Sprenger')
+    expect(extraction.sections).toHaveLength(58)
+    expect(extraction.sections[0].bookNumber).toBe(1)
+    expect(extraction.sections[0].chapterNumber).toBe(0)
+    expect(extraction.sections[0].heading).toContain('THE FIRST PART TREAT¬')
+    expect(extraction.sections[1].heading).toBe('QUESTION I')
+    expect(extraction.sections[18].chapterNumber).toBe(18)
+    expect(extraction.sections[19].bookNumber).toBe(2)
+    expect(extraction.sections[19].chapterNumber).toBe(0)
+    expect(extraction.sections[22].bookNumber).toBe(3)
+    expect(extraction.sections[22].chapterNumber).toBe(0)
+    expect(extraction.sections[22].heading).toBe('GENERAL & INTRODUCTORY')
+    expect(extraction.sections[22].text).toContain('RELATING TO THE JUDICIAL PROCEEDINGS')
+    expect(extraction.sections[22].text).toContain('The general introduction body.')
+    expect(extraction.sections[23].chapterNumber).toBe(1)
+    expect(extraction.sections[57].chapterNumber).toBe(35)
+    expect(extraction.sections[57].text).not.toContain('Official Letter of Approbation')
+  })
+
+  it('loses no printed character in the Malleus and fails closed on a lost Question', () => {
+    const volume = malleusVolume()
+    const extraction = extractSections('ia-b3136245x-malleus', volume)
+    const nwsOf = (value: string): number => value.replace(/\s+/g, '').length
+    const stored = extraction.sections.map((section) => `${section.heading}\n\n${section.text}`).join('\n\n')
+    const first = extraction.sections[0]
+    const last = extraction.sections[extraction.sections.length - 1]
+    expect(nwsOf(stored)).toBe(nwsOf(volume.slice(first.charStart, last.charEnd)))
+    expect(() =>
+      extractSections('ia-b3136245x-malleus', volume.replace('QUESTION VII\n\nBody of Part I question 7.\n\n', '')),
+    ).toThrow(/Part 1 has 17 QUESTION headings, expected 18/)
+    expect(() =>
+      extractSections('ia-b3136245x-malleus', volume.replace('Official Letter of Approbation', 'Approbation')),
+    ).toThrow(/Cologne approbation that closes the edition was not found/)
+  })
+})

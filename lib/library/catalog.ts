@@ -526,6 +526,26 @@ export const CATALOG: readonly CatalogEntry[] = [
     blurb:
       'Three dialogues with Gallus on the monks of the East, the virtues of Martin and the miracles of Egyptian hermits, in Roberts’ translation.',
   },
+  {
+    author: 'King James VI and I',
+    title: 'Daemonologie',
+    blurb:
+      'King James VI’s 1597 dialogue on witchcraft and demons — three books of Reformed demonology, printed as a historical primary source, not as doctrine.',
+    originalEnglish: true,
+  },
+  {
+    author: 'Cotton Mather',
+    title: 'The Wonders of the Invisible World',
+    blurb:
+      'Cotton Mather’s 1693 account of the Salem trials, printed here as a historical primary source, not as a trustworthy record or a verdict on the accused.',
+    originalEnglish: true,
+  },
+  {
+    author: 'Heinrich Kramer',
+    title: 'Malleus Maleficarum',
+    blurb:
+      'The 1480s inquisitors’ manual in Summers’s 1928 translation: a document of its period, printed to study its misogyny and procedure, not as doctrine or devotion.',
+  },
 ] as const
 
 /**

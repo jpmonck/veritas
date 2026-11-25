@@ -105,6 +105,9 @@ export type SectionExtractorId =
   | 'npnf211-severus-dialogues'
   | 'anf02-athenagoras'
   | 'npnf207-cyril'
+  | 'pg25929-daemonologie'
+  | 'pg28513-wonders'
+  | 'ia-b3136245x-malleus'
 
 export interface SourceCandidate {
   kind: SourceKind

@@ -8054,6 +8054,537 @@ const cyrilLectures: SectionExtractor = {
   },
 }
 
+/* ------------------------------------------- Early-modern demonology (2026-11-25) */
+
+/**
+ * Join the first `count` non-blank lines from `start`, skipping the blank lines
+ * the printed page puts between a title's lines. Returns the heading and the
+ * line index just past the last line consumed. `headingBlock` cannot be used
+ * for these editions because their display titles set each line on its own
+ * line with a blank between, not as a contiguous run.
+ */
+function headingAcrossBlanks(
+  extractor: SectionExtractorId,
+  lines: Line[],
+  start: number,
+  count: number,
+): { heading: string; after: number } {
+  const parts: string[] = []
+  let i = start
+  while (i < lines.length && parts.length < count) {
+    if (lines[i].text.length > 0) parts.push(lines[i].text)
+    i++
+  }
+  if (parts.length !== count) {
+    fail(extractor, `the heading at line ${start} has ${parts.length} printed lines, expected ${count}`, {
+      line: start,
+      found: parts,
+    })
+  }
+  return { heading: parts.join(' ').replace(/\s+/g, ' ').trim(), after: i }
+}
+
+/**
+ * Project Gutenberg #25929 is a transcription of the 1597 Robert Waldegrave
+ * printing ("Printed by Robert Walde-graue, / Printer to the Kings Majestie.
+ * An. 1597."), made from the copy at the British Library. The ebook's own
+ * contents list names the divisions, and the body prints them: the author's
+ * `THE PREFACE. TO THE READER.`, then three books (`FIRST BOOKE.`,
+ * `SECONDE BOOKE.`, `THIRDE BOOKE.`) whose chapters run `Chap. I.`-`VII.`,
+ * `Chap. I.`-`VII.` and `Chap. I.`-`VI.`. The 1597 compositor writes the
+ * fourth chapter as `Chap. IIII.`, so that spelling is accepted here and
+ * nowhere else.
+ *
+ * The slice ends at `FINIS.`, the treatise's own end marker; the volume then
+ * prints a different work, *Newes from Scotland*, which is not this import.
+ * Each book's title page and `ARGVMENT.` are claimed by that book's first
+ * chapter row, because the edition gives them no ordinal of their own.
+ */
+const daemonologie: SectionExtractor = {
+  sliceTitle: 'Daemonologie',
+  authorEvidence: 'James RX',
+  extract(text) {
+    const extractor: SectionExtractorId = 'pg25929-daemonologie'
+    const lines = toLines(text)
+
+    const start = firstIndex(lines, /^THE PREFACE\. TO THE READER\.$/)
+    if (start < 0) fail(extractor, 'the "THE PREFACE. TO THE READER." heading was not found')
+    const end = firstIndex(lines, /^FINIS\.$/, start + 1)
+    if (end < 0) fail(extractor, 'the treatise\'s own "FINIS." end marker was not found; the slice has no end boundary')
+    if (end <= start) fail(extractor, 'the Daemonologie slice end precedes its start')
+
+    const bookWords: Record<string, number> = { FIRST: 1, SECONDE: 2, THIRDE: 3 }
+    const books: Array<{ line: number; book: number }> = []
+    const chapters: Array<{ line: number; book: number; chapter: number; roman: string }> = []
+    let book = 1
+    for (let i = start + 1; i < end; i++) {
+      const bookMatch = /^(FIRST|SECONDE|THIRDE) BOOKE\.$/.exec(lines[i].text)
+      if (bookMatch) {
+        book = bookWords[bookMatch[1]]
+        books.push({ line: i, book })
+        continue
+      }
+      const chapterMatch = /^Chap\. ([IVXLC]+)\.$/.exec(lines[i].text)
+      if (chapterMatch) {
+        const chapter = chapterMatch[1] === 'IIII' ? 4 : romanToInt(chapterMatch[1])
+        chapters.push({ line: i, book, chapter, roman: chapterMatch[1] })
+      }
+    }
+
+    if (books.length !== 3) fail(extractor, `expected 3 printed book headings, found ${books.length}`)
+    assertConsecutive(extractor, 'books', books.map((entry) => entry.book))
+    const counts = [7, 7, 6]
+    for (const { book: number, line } of books) {
+      const inBook = chapters.filter((entry) => entry.book === number)
+      if (inBook.length !== counts[number - 1]) {
+        fail(extractor, `book ${number} has ${inBook.length} chapter headings, expected ${counts[number - 1]}`, {
+          book: number,
+          found: inBook.map((entry) => entry.roman),
+        })
+      }
+      assertConsecutive(extractor, `book ${number} chapters`, inBook.map((entry) => entry.chapter))
+      if (inBook[0]?.line <= line) fail(extractor, `book ${number}'s Chapter I does not follow its book title`)
+    }
+
+    // One row per printed chapter, plus the author's preface as chapter 0. Each
+    // book's title page and ARGVMENT are part of its Chapter I span; the heading
+    // stays the chapter heading the edition prints ("Chap. I.").
+    const rows: Array<{
+      book: number
+      chapter: number
+      start: number
+      headingLine: number
+      after: number
+      heading: string
+    }> = []
+
+    const preface = headingBlock(lines, start)
+    rows.push({ book: 1, chapter: 0, start, headingLine: start, after: preface.after, heading: preface.heading })
+
+    for (const entry of books) {
+      const first = chapters.find((chapter) => chapter.book === entry.book && chapter.chapter === 1)
+      if (!first) fail(extractor, `book ${entry.book} has no printed Chapter I heading`)
+      const block = headingBlock(lines, first.line)
+      rows.push({
+        book: entry.book,
+        chapter: 1,
+        start: entry.line,
+        headingLine: first.line,
+        after: block.after,
+        heading: block.heading,
+      })
+    }
+    for (const entry of chapters) {
+      if (entry.chapter === 1) continue
+      const block = headingBlock(lines, entry.line)
+      rows.push({
+        book: entry.book,
+        chapter: entry.chapter,
+        start: entry.line,
+        headingLine: entry.line,
+        after: block.after,
+        heading: block.heading,
+      })
+    }
+    rows.sort((a, b) => a.start - b.start)
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail(extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r]
+      const boundary = r + 1 < rows.length ? rows[r + 1].start : end
+      if (row.headingLine < row.start || row.after > boundary) {
+        fail(extractor, `row ${row.book}/${row.chapter} has an out-of-range heading`, { row })
+      }
+      const body = [
+        cleanRange(text, lines, row.start, row.headingLine),
+        cleanRange(text, lines, row.after, boundary),
+      ]
+        .filter((piece) => piece.length > 0)
+        .join('\n\n')
+      if (body.length === 0) fail(extractor, `row ${row.book}/${row.chapter} has no body text`, { heading: row.heading })
+
+      const span = contentSpan(lines, row.start, boundary)
+      sections.push({
+        bookNumber: row.book,
+        chapterNumber: row.chapter,
+        sectionNumber: 0,
+        structure: row.chapter > 0 ? `book:${row.book} chapter:${row.chapter}` : `book:${row.book}`,
+        heading: row.heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(row.start, boundary, `${row.book}/${row.chapter}`)
+    }
+
+    for (let i = start; i < end; i++) {
+      if (covered[i] || lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail(extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
+/**
+ * Project Gutenberg #28513 reprints the 1693 London edition of Cotton Mather's
+ * *The Wonders of the Invisible World* together with Increase Mather's *A
+ * Farther Account of the Tryals of the New-England Witches*, in the 1862 John
+ * Russell Smith volume ("LONDON: / JOHN RUSSELL SMITH, / SOHO SQUARE. /
+ * 1862."). This slice is Cotton Mather's work only: it opens at the reprinted
+ * 1693 title page ("_The Wonders of the Invisible World:_") and ends before
+ * Increase's separate title ("A FURTHER ACCOUNT OF THE TRYALS OF"), which the
+ * volume prints after Mather's *The Devil Discovered*.
+ *
+ * The edition prints the work's own sequence: the 1693 title page, `THE
+ * AUTHOR'S DEFENCE.`, `ENCHANTMENTS ENCOUNTERED.` with its numbered sections,
+ * the sermon `A DISCOURSE ON THE WONDERS OF THE INVISIBLE WORLD.`, `AN
+ * HORTATORY AND NECESSARY ADDRESS`, `A NARRATIVE OF AN APPARITION`, `A MODERN
+ * INSTANCE OF WITCHES` (Sir Matthew Hale's Bury St Edmunds trial), five
+ * numbered Salem trials (`I.`-`V.`), four `CURIOSITIE` divisions, and the
+ * sermon `THE DEVIL DISCOVERED.` Each is a row; the title page is chapter 0.
+ *
+ * Measured against the downloaded bytes, the five trial numerals are the
+ * printed `I.`-`V.` and run in order; each trial's title spans three further
+ * printed lines, so the heading consumed is the numeral plus those three.
+ */
+const wondersOfTheInvisibleWorld: SectionExtractor = {
+  sliceTitle: 'The Wonders of the Invisible World',
+  authorEvidence: 'Cotton Mather, D.D.',
+  extract(text) {
+    const extractor: SectionExtractorId = 'pg28513-wonders'
+    const lines = toLines(text)
+
+    const start = firstIndex(lines, /^_The Wonders of the Invisible World:_$/)
+    if (start < 0) fail(extractor, 'the reprinted 1693 title page ("_The Wonders of the Invisible World:_") was not found')
+    const end = firstIndex(lines, /^A FURTHER ACCOUNT OF THE TRYALS OF$/, start + 1)
+    if (end < 0) {
+      fail(extractor, "Increase Mather's separate title (\"A FURTHER ACCOUNT OF THE TRYALS OF\") was not found; the slice has no end")
+    }
+    if (end <= start) fail(extractor, 'the Wonders slice end precedes its start')
+
+    type Row = {
+      chapter: number
+      start: number
+      headingLines: number
+      /** How the printed heading must begin, so a missing anchor fails closed. */
+      expect: RegExp
+    }
+
+    const specs: Row[] = [
+      { chapter: 1, start: 0, headingLines: 1, expect: /^THE AUTHOR'S DEFENCE\.$/ },
+      { chapter: 2, start: 0, headingLines: 1, expect: /^ENCHANTMENTS ENCOUNTERED\.$/ },
+      { chapter: 3, start: 0, headingLines: 3, expect: /^A DISCOURSE ON THE WONDERS OF$/ },
+      { chapter: 4, start: 0, headingLines: 3, expect: /^AN HORTATORY AND NECESSARY ADDRESS,$/ },
+      { chapter: 5, start: 0, headingLines: 3, expect: /^A NARRATIVE OF AN APPARITION WHICH$/ },
+      { chapter: 6, start: 0, headingLines: 4, expect: /^A MODERN INSTANCE OF WITCHES,$/ },
+      { chapter: 7, start: 0, headingLines: 4, expect: /^THE TRYAL OF G\. B\. AT A COURT OF$/ },
+      { chapter: 8, start: 0, headingLines: 4, expect: /^THE TRYAL OF BRIDGET BISHOP, ALIAS$/ },
+      { chapter: 9, start: 0, headingLines: 4, expect: /^THE TRYAL OF SUSANNA MARTIN, AT THE$/ },
+      { chapter: 10, start: 0, headingLines: 4, expect: /^THE TRYAL OF ELIZABETH HOW, AT THE$/ },
+      { chapter: 11, start: 0, headingLines: 4, expect: /^THE TRIAL OF MARTHA CARRIER, AT THE$/ },
+      { chapter: 12, start: 0, headingLines: 1, expect: /^THE FIRST CURIOSITIE\.$/ },
+      { chapter: 13, start: 0, headingLines: 1, expect: /^A SECOND CURIOSITIE\.$/ },
+      { chapter: 14, start: 0, headingLines: 1, expect: /^A THIRD CURIOSITIE\.$/ },
+      { chapter: 15, start: 0, headingLines: 1, expect: /^A FOURTH CURIOSITIE\.$/ },
+      { chapter: 16, start: 0, headingLines: 1, expect: /^THE DEVIL DISCOVERED\.$/ },
+    ]
+
+    // The five Salem trial headings are printed as a numeral line followed by
+    // three title lines. Anchor on the title line the edition prints, then walk
+    // back over the blank line to the numeral: searching for `^I\.$` from the
+    // slice start would find a different list item, and reading the title line
+    // alone would leave the numeral at the end of the previous row.
+    const trials = [
+      { trial: 1, chapter: 7, expect: /^THE TRYAL OF G\. B\. AT A COURT OF$/ },
+      { trial: 2, chapter: 8, expect: /^THE TRYAL OF BRIDGET BISHOP, ALIAS$/ },
+      { trial: 3, chapter: 9, expect: /^THE TRYAL OF SUSANNA MARTIN, AT THE$/ },
+      { trial: 4, chapter: 10, expect: /^THE TRYAL OF ELIZABETH HOW, AT THE$/ },
+      { trial: 5, chapter: 11, expect: /^THE TRIAL OF MARTHA CARRIER, AT THE$/ },
+    ]
+    const trialNumerals: number[] = []
+    for (const entry of trials) {
+      const spec = specs.find((candidate) => candidate.chapter === entry.chapter)
+      if (!spec) fail(extractor, `no row is configured for Salem trial ${entry.trial}`)
+      const titleLine = firstIndex(lines, entry.expect, start + 1)
+      if (titleLine < 0 || titleLine >= end) fail(extractor, `the heading ${entry.expect} was not found in the slice`)
+      let numeralLine = titleLine - 1
+      while (numeralLine > start && lines[numeralLine].text.length === 0) numeralLine--
+      const numeral = /^([IVXLC]+)\.$/.exec(lines[numeralLine].text)
+      if (!numeral) {
+        fail(extractor, `Salem trial ${entry.trial} title is not preceded by its printed numeral`, {
+          titleLine,
+          previous: lines[numeralLine].text,
+        })
+      }
+      if (romanToInt(numeral[1]) !== entry.trial) {
+        fail(extractor, `Salem trial numbered ${numeral[1]} sits before trial ${entry.trial}`, {
+          titleLine,
+          found: numeral[1],
+        })
+      }
+      const heading = headingAcrossBlanks(extractor, lines, numeralLine, 4)
+      if (!heading.heading.startsWith(`${numeral[1]}. ${lines[titleLine].text}`)) {
+        fail(extractor, `Salem trial ${entry.trial} heading reads "${heading.heading}"`, {
+          numeralLine,
+          titleLine,
+        })
+      }
+      spec.start = numeralLine
+      trialNumerals.push(entry.trial)
+    }
+    assertConsecutive(extractor, 'Salem trial numerals', trialNumerals)
+
+    for (const spec of specs) {
+      if (spec.start > 0) continue
+      const line = firstIndex(lines, spec.expect, start + 1)
+      if (line < 0 || line >= end) fail(extractor, `the heading ${spec.expect} was not found in the slice`)
+      spec.start = line
+    }
+
+    for (let r = 1; r < specs.length; r++) {
+      if (specs[r].start <= specs[r - 1].start) {
+        fail(extractor, `row ${specs[r].chapter} starts at or before row ${specs[r - 1].chapter}`, {
+          previous: specs[r - 1].start,
+          current: specs[r].start,
+        })
+      }
+    }
+
+    const rows = [
+      { chapter: 0, start, heading: lines[start].text, after: start + 1 },
+      ...specs.map((spec) => {
+        const block = headingAcrossBlanks(extractor, lines, spec.start, spec.headingLines)
+        return { chapter: spec.chapter, start: spec.start, heading: block.heading, after: block.after }
+      }),
+    ]
+    rows.sort((a, b) => a.start - b.start)
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail(extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r]
+      const boundary = r + 1 < rows.length ? rows[r + 1].start : end
+      if (row.after > boundary) fail(extractor, `row ${row.chapter} heading runs past its boundary`, { row, boundary })
+      const body = cleanRange(text, lines, row.after, boundary)
+      if (body.length === 0) fail(extractor, `row ${row.chapter} has no body text`, { heading: row.heading })
+
+      const span = contentSpan(lines, row.start, boundary)
+      sections.push({
+        bookNumber: 1,
+        chapterNumber: row.chapter,
+        sectionNumber: 0,
+        structure: row.chapter > 0 ? `chapter:${row.chapter}` : 'front-matter',
+        heading: row.heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(row.start, boundary, `row ${row.chapter}`)
+    }
+
+    for (let i = start; i < end; i++) {
+      if (covered[i] || lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail(extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
+/**
+ * The 1928 John Rodker edition of *Malleus Maleficarum*, "translated with an
+ * Introduction, Bibliography and Notes by the Rev. Montague Summers" (title
+ * page, lines 34-45 of the archive text). Summers' translation is public
+ * domain: the translator died in 1948, the edition was published in 1928.
+ *
+ * The edition prints three Parts, each restarting its question numbering:
+ * `PART I` with 18 questions, `THE SECOND PART` with 2, and `THE THIRD PART`
+ * with 35, plus an unnumbered `GENERAL & INTRODUCTORY` question that opens
+ * Part III before `QUESTION I`. The Part III opening row therefore carries the
+ * part title and that general introduction; Parts I and II carry their title
+ * blocks in chapter-0 rows. The slice ends before the appendix, `Official
+ * Letter of Approbation of the Malleus Maleficarum from the Faculty of
+ * Theology of the Honourable University of Cologne`, which is a document the
+ * edition prints after the treatise.
+ *
+ * The text is an Internet Archive OCR (`b3136245x_djvu.txt`). Its question
+ * headings were measured against the raw bytes: 55 uppercase `QUESTION <roman>`
+ * lines, running 1-18, 1-2 and 1-35 with no gap, and three part titles. The
+ * extractor fails closed on any missing heading, so a partial scan cannot be
+ * stored as the work.
+ */
+const malleusMaleficarum: SectionExtractor = {
+  sliceTitle: 'Malleus Maleficarum',
+  authorEvidence: 'Henry Kramer and James Sprenger',
+  extract(text) {
+    const extractor: SectionExtractorId = 'ia-b3136245x-malleus'
+    const lines = toLines(text)
+
+    const start = firstIndex(lines, /^THE FIRST PART TREAT¬$/)
+    if (start < 0) fail(extractor, 'the "THE FIRST PART" title line was not found')
+    const end = firstIndex(lines, /^Official Letter of Approbation of the Malleus Maleficarum/, start + 1)
+    if (end < 0) {
+      fail(extractor, 'the Cologne approbation that closes the edition was not found; the slice has no end boundary')
+    }
+    if (end <= start) fail(extractor, 'the Malleus slice end precedes its start')
+
+    const parts: Array<{ line: number; part: number }> = []
+    const partShapes: Array<{ test: RegExp; part: number }> = [
+      { test: /^THE FIRST PART TREAT¬$/, part: 1 },
+      { test: /^THE SECOND PART,$/, part: 2 },
+      { test: /^THE THIRD PART$/, part: 3 },
+    ]
+    for (let i = start; i < end; i++) {
+      for (const shape of partShapes) {
+        if (shape.test.test(lines[i].text)) parts.push({ line: i, part: shape.part })
+      }
+    }
+    if (parts.length !== 3) fail(extractor, `expected 3 printed Part titles, found ${parts.length}`, { parts })
+    assertConsecutive(extractor, 'Parts', parts.map((entry) => entry.part))
+
+    const questions: Array<{ line: number; part: number; question: number }> = []
+    for (let p = 0; p < parts.length; p++) {
+      const from = parts[p].line
+      const to = p + 1 < parts.length ? parts[p + 1].line : end
+      for (let i = from; i < to; i++) {
+        const match = /^QUESTION ([IVXLC]+)\.?$/.exec(lines[i].text)
+        if (match) questions.push({ line: i, part: parts[p].part, question: romanToInt(match[1]) })
+      }
+    }
+    const counts = [18, 2, 35]
+    for (const part of parts) {
+      const inPart = questions.filter((entry) => entry.part === part.part)
+      if (inPart.length !== counts[part.part - 1]) {
+        fail(extractor, `Part ${part.part} has ${inPart.length} QUESTION headings, expected ${counts[part.part - 1]}`, {
+          found: inPart.map((entry) => entry.question),
+        })
+      }
+      assertConsecutive(extractor, `Part ${part.part} questions`, inPart.map((entry) => entry.question))
+    }
+
+    // Part III prints an unnumbered general introduction before QUESTION I.
+    const generalStart = firstIndex(lines, /^GENERAL$/, parts[2].line + 1)
+    if (generalStart < 0 || generalStart >= end) {
+      fail(extractor, 'Part III\'s unnumbered "GENERAL & INTRODUCTORY" question was not found')
+    }
+    const generalHeading = headingAcrossBlanks(extractor, lines, generalStart, 3)
+    if (generalHeading.heading !== 'GENERAL & INTRODUCTORY') {
+      fail(extractor, `Part III introduction reads "${generalHeading.heading}"`, { line: generalStart })
+    }
+    const firstPartThreeQuestion = questions.find((entry) => entry.part === 3 && entry.question === 1)
+    if (!firstPartThreeQuestion || firstPartThreeQuestion.line <= generalStart) {
+      fail(extractor, 'Part III\'s QUESTION I does not follow its general introduction')
+    }
+
+    // Chapter-0 rows carry each Part's printed title block. Part III's block is
+    // followed by the unnumbered general introduction, and no ordinal separates
+    // them, so that row runs from the Part title through the introduction and
+    // takes the introduction's own heading.
+    const rows: Array<{
+      part: number
+      question: number
+      start: number
+      headingLine: number
+      after: number
+      heading: string
+    }> = []
+    for (const part of parts) {
+      if (part.part === 3) {
+        rows.push({
+          part: 3,
+          question: 0,
+          start: part.line,
+          headingLine: generalStart,
+          after: generalHeading.after,
+          heading: generalHeading.heading,
+        })
+        continue
+      }
+      const block = headingBlock(lines, part.line)
+      rows.push({
+        part: part.part,
+        question: 0,
+        start: part.line,
+        headingLine: part.line,
+        after: block.after,
+        heading: block.heading,
+      })
+    }
+    for (const entry of questions) {
+      const block = headingBlock(lines, entry.line)
+      rows.push({
+        part: entry.part,
+        question: entry.question,
+        start: entry.line,
+        headingLine: entry.line,
+        after: block.after,
+        heading: block.heading,
+      })
+    }
+    rows.sort((a, b) => a.start - b.start)
+
+    const sections: ExtractedSection[] = []
+    const covered = new Uint8Array(end)
+    const claim = (fromLine: number, toLine: number, label: string): void => {
+      for (let i = fromLine; i < toLine; i++) {
+        if (covered[i]) fail(extractor, `${label} overlaps another row at line ${i}`, { label, line: i })
+        covered[i] = 1
+      }
+    }
+
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r]
+      const boundary = r + 1 < rows.length ? rows[r + 1].start : end
+      if (row.headingLine < row.start || row.after > boundary) {
+        fail(extractor, `Part ${row.part}/${row.question} heading runs past its boundary`, { row, boundary })
+      }
+      const body = [
+        cleanRange(text, lines, row.start, row.headingLine),
+        cleanRange(text, lines, row.after, boundary),
+      ]
+        .filter((piece) => piece.length > 0)
+        .join('\n\n')
+      if (body.length === 0) fail(extractor, `Part ${row.part}/${row.question} has no body text`, { heading: row.heading })
+
+      const span = contentSpan(lines, row.start, boundary)
+      sections.push({
+        bookNumber: row.part,
+        chapterNumber: row.question,
+        sectionNumber: 0,
+        structure: row.question > 0 ? `part:${row.part} question:${row.question}` : `part:${row.part}`,
+        heading: row.heading,
+        text: body,
+        charStart: span.start,
+        charEnd: span.end,
+      })
+      claim(row.start, boundary, `part ${row.part}/${row.question}`)
+    }
+
+    for (let i = start; i < end; i++) {
+      if (covered[i] || lines[i].text.length === 0 || RULE_LINE.test(lines[i].text)) continue
+      fail(extractor, `line ${i} is not in any row: ${lines[i].text.slice(0, 80)}`, { line: i })
+    }
+
+    return sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -8136,6 +8667,9 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf211-severus-dialogues': severusDialogues,
   'anf02-athenagoras': athenagorasPlea,
   'npnf207-cyril': cyrilLectures,
+  'pg25929-daemonologie': daemonologie,
+  'pg28513-wonders': wondersOfTheInvisibleWorld,
+  'ia-b3136245x-malleus': malleusMaleficarum,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

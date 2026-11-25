@@ -7,9 +7,11 @@
  * the two scripts fight over the same natural key.
  *
  * Source order is deliberate and identical for every caller: Project Gutenberg
- * first (clean plain text), then CCEL, then Internet Archive. Archive.org is not
- * implemented, so archive-only works are reported as disabled rather than
- * silently skipped.
+ * first (clean plain text), then CCEL, then Internet Archive. An archive.org
+ * item is importable only through a named section extractor over its
+ * `<id>_djvu.txt` OCR (added 2026-11-25); an unsliced archive claim is still
+ * reported as disabled rather than silently skipped, because an OCR file has no
+ * bibliographic header from which to prove identity.
  */
 
 import type { SectionExtractorId, SourceCandidate, WorkDefinition, Era } from './types'
@@ -141,6 +143,28 @@ function archive(url: string): SourceCandidate {
     url,
     edition: `Internet Archive: ${url}`,
     disabledReason: 'Internet Archive reader/EPUB extraction is not implemented; no plain-text source is configured',
+  }
+}
+
+/**
+ * An archive.org item's plain-text OCR (`<id>_djvu.txt`) sliced by a named
+ * extractor. This is only for works with no clean transcription: the file has
+ * no `Title:`/`Author:` header, so the extractor's anchors and its own slice
+ * title are the entire identity claim. Never use it without `sections`, and
+ * never to bypass a wrong-work URL — `selectImportableWorks` rejects that.
+ */
+function archiveSectioned(
+  item: string,
+  extractor: SectionExtractorId,
+  edition: string,
+  translator?: string,
+): SourceCandidate {
+  return {
+    kind: 'internet-archive',
+    url: `https://archive.org/download/${item}/${item}_djvu.txt`,
+    edition,
+    sections: { extractor },
+    translator,
   }
 }
 
@@ -1733,6 +1757,79 @@ const SEEDS: WorkSeed[] = [
     ],
   },
 
+  // ------------------------------------------- Early-modern demonology (2026-11-25)
+  {
+    author: 'King James VI and I',
+    authorDates: '1566-1625 AD',
+    century: 16,
+    era: 'reformation',
+    title: 'Daemonologie',
+    abbreviation: 'Daem.',
+    alternateTitles: ['Daemonologie, in Forme of a Dialogie'],
+    minExpectedChars: 100_000,
+    sources: [
+      // Gutenberg #25929 is the clean transcription the programme needs: the
+      // 1924 Bodley Head facsimile scan (`kingjamesfirstdm00jame`) measures only
+      // 66.4% dictionary coverage and fails the heading gate. The ebook's text
+      // is the 1597 Robert Waldegrave printing: author's preface, three books
+      // and 20 chapters, ending at `FINIS.` before the separate *Newes from
+      // Scotland*. The cache path is the one the PGLAF mirror serves for this
+      // ebook (measured 2026-11-25).
+      gutenbergCacheSectioned(
+        25929,
+        'pg25929-daemonologie',
+        'Project Gutenberg eBook #25929 (transcription of the 1597 Robert Waldegrave printing)',
+      ),
+    ],
+  },
+  {
+    author: 'Cotton Mather',
+    authorDates: '1663-1728 AD',
+    century: 17,
+    era: 'modern',
+    title: 'The Wonders of the Invisible World',
+    abbreviation: 'Wond.',
+    minExpectedChars: 280_000,
+    sources: [
+      // Gutenberg #28513 reprints the 1693 London edition inside the 1862 John
+      // Russell Smith volume, which also carries Increase Mather's *A Farther
+      // Account*. The extractor stops at Increase's title, so only Cotton's
+      // work is stored: title page, Author's Defence, Enchantments Encountered,
+      // the discourse, the hortatory address, the apparition narrative, the
+      // Hale trial, five Salem trials, four Curiosities and The Devil Discovered.
+      gutenbergCacheSectioned(
+        28513,
+        'pg28513-wonders',
+        'Project Gutenberg eBook #28513 (1862 John Russell Smith reprint of the 1693 London edition)',
+      ),
+    ],
+  },
+  {
+    author: 'Heinrich Kramer',
+    authorDates: 'c. 1430-1505 AD',
+    century: 15,
+    era: 'medieval',
+    title: 'Malleus Maleficarum',
+    abbreviation: 'Mall.',
+    alternateTitles: ['The Malleus Maleficarum'],
+    minExpectedChars: 1_000_000,
+    sources: [
+      // The John Rodker 1928 edition, translated by Montague Summers. Summers
+      // died in 1948, so the translation is public domain (Australia: 70 years
+      // after the translator's death, expired 2019; United States: published
+      // 1928, expired 2024). No clean transcription exists; the archive OCR
+      // measures 84.87% dictionary coverage (tokens of >=3 ASCII letters,
+      // case-folded) and prints all 55 uppercase QUESTION headings in three
+      // consecutive runs (18 + 2 + 35).
+      archiveSectioned(
+        'b3136245x',
+        'ia-b3136245x-malleus',
+        'Internet Archive: b3136245x (John Rodker, 1928; translated by Montague Summers)',
+        'Rev. Montague Summers',
+      ),
+    ],
+  },
+
   // ----------------------------------------------------------------- Cyprian
   {
     author: 'Cyprian of Carthage',
@@ -2307,8 +2404,8 @@ export function selectImportableWorks(catalog: readonly WorkDefinition[] = CCEL_
         reasons.push(source.disabledReason)
         continue
       }
-      if (source.kind === 'internet-archive') {
-        const reason = 'Internet Archive extraction is not implemented'
+      if (source.kind === 'internet-archive' && !source.sections) {
+        const reason = 'Internet Archive extraction is not implemented without a named section extractor'
         issues.push({ level: 'warning', workId, message: `${source.url}: ${reason}` })
         reasons.push(reason)
         continue

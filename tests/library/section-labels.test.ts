@@ -79,3 +79,34 @@ describe('historical reader labels for the 2026-11-25 Constitutions and Severus'
     expect(partLabel('Dialogues of Sulpitius Severus', 3)).toBe('Dialogue 3')
   })
 })
+
+describe('historical reader labels for the 2026-11-25 early-modern demonology works', () => {
+  it('names the Daemonologie preface and numbers its chapters within each book', () => {
+    // The 1597 printing gives the author's preface no ordinal, then restarts
+    // `Chap. I.` in each of the three books. Chapter 0 must say "Preface",
+    // not the generic "Book 1 — Introduction".
+    expect(sectionLabel('Daemonologie', 1, 0, true)).toBe('Preface')
+    expect(sectionLabel('Daemonologie', 1, 4, true)).toBe('Chapter 4')
+    expect(sectionLabel('Daemonologie', 2, 7, true)).toBe('Chapter 7')
+    expect(sectionLabel('Daemonologie', 3, 6, true)).toBe('Chapter 6')
+    expect(partLabel('Daemonologie', 2)).toBe('Book 2')
+  })
+
+  it('calls the Wonders title page Front Matter and numbers its chapters from the Author\'s Defence', () => {
+    expect(sectionLabel('The Wonders of the Invisible World', 1, 0, true)).toBe('Front Matter')
+    expect(sectionLabel('The Wonders of the Invisible World', 1, 1, true)).toBe('Chapter 1')
+    expect(sectionLabel('The Wonders of the Invisible World', 1, 8, true)).toBe('Chapter 8')
+    expect(sectionLabel('The Wonders of the Invisible World', 1, 16, true)).toBe('Chapter 16')
+  })
+
+  it('names the Malleus Parts, its General Introduction and its Questions', () => {
+    // Part III prints an unnumbered "GENERAL & INTRODUCTORY" section before
+    // QUESTION I: it is not a Part title page, so it must not render "Part 3".
+    expect(sectionLabel('Malleus Maleficarum', 1, 0, true)).toBe('Part 1')
+    expect(sectionLabel('Malleus Maleficarum', 1, 7, true)).toBe('Question 7')
+    expect(sectionLabel('Malleus Maleficarum', 2, 0, true)).toBe('Part 2')
+    expect(sectionLabel('Malleus Maleficarum', 3, 0, true)).toBe('General Introduction')
+    expect(sectionLabel('Malleus Maleficarum', 3, 35, true)).toBe('Question 35')
+    expect(partLabel('Malleus Maleficarum', 3)).toBe('Part 3')
+  })
+})
