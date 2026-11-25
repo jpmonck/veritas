@@ -92,12 +92,15 @@ describe('the sitemap source lists', () => {
   })
 
   it('advertises the historical-texts listing that every work page hangs from', () => {
-    // The 78 works and their 10,127 chapter/article URLs are derived from the
-    // corpus (10,031 de-duplicated paths over the 10,193 rows before the
-    // 2026-11-25 demonology import, plus one path for each of its 96 rows);
-    // this listing is the page that names all 78 by era and says where the
-    // editions come from. It was missing while every child was advertised,
-    // so a crawl of the sitemap reached the works with no parent index.
+    // The 79 works and their 10,278 chapter/article URLs are derived from the
+    // corpus (10,127 de-duplicated paths over 10,289 rows before the 2026-11-25
+    // Dialogues import, plus one path for each of its 151 rows); this listing is
+    // the page that names all 79 by era and says where the editions come from.
+    // It was missing while every child was advertised, so a crawl of the
+    // sitemap reached the works with no parent index. Measured 2026-11-25: a
+    // local production build served 29,153 unique <loc> =
+    // 14,407 lexicon + 4,347 other listing/era/static + (42 authors + 79 works)
+    // + 10,278 sections.
     const paths = LIBRARY_ROUTES.map((route) => route.path)
     expect(paths).toContain('/scholar/historical-texts')
     expect(paths).toContain('/explore')

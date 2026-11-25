@@ -8585,6 +8585,686 @@ const malleusMaleficarum: SectionExtractor = {
   },
 }
 
+
+/* ------------------------------------------------ Gregory the Dialogues */
+
+/**
+ * *The Dialogues of Saint Gregory the Great* in H. J. Coleridge's 1874 Burns &
+ * Oates edition (Quarterly Series IX). The volume is not a new translation: it
+ * reprints the anonymous English version printed at Paris, whose dedication, as
+ * Coleridge's own preface says (lines 964-998 of the download), "is dated
+ * January 1, 1608, and is signed P. W.", and "the original translation has been
+ * scrupulously adhered to, except as to the spelling". Coleridge died in 1893;
+ * the volume was published in 1874. Both are public domain.
+ *
+ * The source is Internet Archive OCR (`dialoguesofstgre0000henr_djvu.txt`,
+ * 557,253 bytes), not a transcription, so a byte-diff against a countable text
+ * is impossible: there is no second witness and no printed word count. The
+ * reconciliation this extractor enforces is structural and exhaustive instead:
+ *
+ *   1. every non-blank line inside the slice is claimed exactly once, by exactly
+ *      one role — book banner, chapter heading, printed title, body, or page
+ *      furniture — and an unclaimed line fails the import;
+ *   2. every normalisation is counted (see `DialoguesReport.transformations`);
+ *   3. the chapters must run 1-12, 1-38, 1-38, 1-60 with no gap, duplicate or
+ *      out-of-order heading, so a lost heading cannot be stored as a shorter
+ *      work;
+ *   4. the scan's page furniture (running heads, folio numbers, footnote
+ *      citations) is recognised by shape and removed, never stored mid-sentence;
+ *   5. the stored prose is counted and reported against the research brief's
+ *      87,838-word measurement.
+ *
+ * The scan damages three things, and the extractor repairs only those: chapter
+ * numerals (`CHAPTER IL.` is II, `XIT.` is XII, `XVIBEI.` is XVIII — a naive
+ * parser reads `IL` as 49), seven chapter headings too corrupt to decode (each
+ * recovered against its own printed title, listed in `DIALOGUES_HEADINGS`), and
+ * the dialogue's speaker tokens (`Grecory.—`, `Preter.`, `PrTeR.`,
+ * `GrecorRy.—`), which are canonicalised to `GREGORY.—` and `PETER.—`. Hyphen-
+ * broken line ends are rejoined. Nothing else is rewritten: OCR noise in the
+ * prose (`Fohn` for `John`, `Bennet` for `Benedict`, which is the 1608
+ * translator's own spelling) is stored as the page prints it rather than
+ * guessed at.
+ */
+
+/** Printed chapter counts: Books I-IV, 148 chapters in all. */
+const DIALOGUES_CHAPTER_COUNTS: readonly number[] = [12, 38, 38, 60]
+
+/**
+ * The four printed book banners inside the slice. Three are corrupt in the OCR
+ * (`Beeeook THE SECOND, .`, `BOOK THE TH`), so each is matched tolerantly and
+ * then required to be the only line of its shape and to stand in book order —
+ * recovery by sequence and position, not by a regex alone.
+ */
+const DIALOGUES_BANNERS: ReadonlyArray<{ book: number; test: RegExp }> = [
+  { book: 1, test: /^BOOK THE FIRST\b[\s,.;:'’]*$/ },
+  { book: 2, test: /^B\w*ook THE SECOND\b[\s,.;:'’]*$/i },
+  { book: 3, test: /^BOOK THE TH(?:IRD)?\b[\s,.;:'’]*$/ },
+  { book: 4, test: /^BOOK THE FOURTH\b[\s,.;:'’]*$/ },
+]
+
+/**
+ * Chapter headings the scan destroyed beyond edit-distance recovery. Each entry
+ * is the exact line the file prints, the printed title line that follows it, and
+ * the ordinal its position in the sequence requires. The extractor asserts the
+ * line byte-for-byte before using the entry, so a differently-corrupt future
+ * scan fails instead of silently taking a stale repair.
+ */
+const DIALOGUES_HEADINGS: Record<string, { printed: string; title: string }> = {
+  '2:2': { printed: 'CHAP IMR: SUL:', title: 'How he overcame a great Temptation of the Flesh.' },
+  '2:3': {
+    printed: 'CEA Re Tl:',
+    title: 'Hlow Bennet, by the sign of the holy Cross, brake a drinking-glass in pieces.',
+  },
+  '2:20': { printed: 'CHAPTER XxX.', title: 'How holy Bennet knew the proud thought of one of his Monks.' },
+  '3:7': { printed: 'CHARTER Wit;', title: 'Of Andrew, Bishop of Fondi.' },
+  '3:10': { printed: 'CHARTER 2xe', title: 'Of Sabinus, Bishop of Piacenza.' },
+  '4:13': { printed: 'CHAPTER OXI,', title: 'Of the death of a Nun called Galla.' },
+  '4:27': { printed: 'CHAP TERA XexwVvalle', title: 'Of the death of the Count Theophanius.' },
+}
+
+export interface DialoguesReport {
+  slice: { firstLine: number; lastLine: number; nonBlankLines: number }
+  rows: number
+  chapters: Array<{ book: number; first: number; last: number; count: number }>
+  /** Line counts by role; the sum equals `slice.nonBlankLines`. */
+  claims: Record<string, number>
+  /** Applications of each normalisation, so no repair can hide. */
+  transformations: Record<string, number>
+  /** The headings recovered from their printed titles, for the audit. */
+  recovered: Array<{ book: number; chapter: number; printedHeading: string; printedTitle: string }>
+  words: {
+    /** Tokens over every non-blank line of the slice, page furniture included. */
+    sourceSlice: number
+    /** Tokens over the lines this extractor stores as prose. */
+    sourceBodyLines: number
+    storedBody: number
+    storedHeading: number
+    byClaim: Record<string, number>
+  }
+  sections: ExtractedSection[]
+}
+
+function editDistance(a: string, b: string): number {
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i]
+    for (let j = 1; j <= b.length; j++) {
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    }
+    previous = current
+  }
+  return previous[b.length]
+}
+
+/**
+ * Extract the Dialogues and report the reconciliation. The `SectionExtractor`
+ * wrapper below returns only `sections`; the report exists so the dry run can
+ * print the ledger that the audit quotes, from the same code path that imports.
+ */
+export function extractDialogues(normalized: string): DialoguesReport {
+  const extractor: SectionExtractorId = 'ia-dialogues-of-gregory'
+  const lines = toLines(normalized)
+  const isBlank = (i: number): boolean => lines[i].text.length === 0
+  const lineNo = (i: number): number => i + 1
+  const transformations: Record<string, number> = {
+    chapterNumeralRepaired: 0,
+    chapterNumeralRecovered: 0,
+    hyphenBrokenWordRejoined: 0,
+    hyphenRejoinTokensAbsorbed: 0,
+    hyphenContinuationRepaired: 0,
+    pageBreakWordRejoined: 0,
+    pageBreakSentenceRejoined: 0,
+    speakerCanonicalised: 0,
+    titleLeadingJunkStripped: 0,
+    titleTerminalPunctuationRepaired: 0,
+    trailingFolioStripped: 0,
+  }
+  const count = (key: string, by = 1): void => {
+    transformations[key] = (transformations[key] ?? 0) + by
+  }
+
+  // ---- the slice: Coleridge's 28-page preface is excluded, not imported
+  const starts: number[] = []
+  const ends: number[] = []
+  for (let i = 0; i < lines.length; i++) {
+    if (/^BOOK THE FIRST\b[\s,.;:'’]*$/.test(lines[i].text)) starts.push(i)
+    if (/^__ COLERIDGE/.test(lines[i].text)) ends.push(i)
+  }
+  if (starts.length !== 1) {
+    fail(extractor, `expected one "BOOK THE FIRST" banner, found ${starts.length}`, {
+      lines: starts.map(lineNo),
+    })
+  }
+  if (ends.length !== 1) {
+    fail(extractor, `expected one back-cover marker "__ COLERIDGE", found ${ends.length}`, {
+      lines: ends.map(lineNo),
+    })
+  }
+  const start = starts[0]
+  const end = ends[0]
+  if (end <= start) fail(extractor, 'the Dialogues slice ends before it starts', { start: lineNo(start), end: lineNo(end) })
+
+  // ---- claims: every non-blank line belongs to exactly one role
+  const claims = new Map<number, string>()
+  const claim = (i: number, kind: string): void => {
+    const existing = claims.get(i)
+    if (existing === undefined) {
+      claims.set(i, kind)
+      return
+    }
+    if (existing !== kind) {
+      fail(extractor, `line ${lineNo(i)} is claimed as both "${existing}" and "${kind}"`, { line: lineNo(i) })
+    }
+  }
+
+  // ---- printed book banners, in order
+  const banners: Array<{ book: number; line: number }> = []
+  for (const spec of DIALOGUES_BANNERS) {
+    const hits: number[] = []
+    for (let i = start; i < end; i++) if (spec.test.test(lines[i].text)) hits.push(i)
+    if (hits.length !== 1) {
+      fail(extractor, `Book ${spec.book}'s banner matched ${hits.length} lines inside the slice`, {
+        book: spec.book,
+        lines: hits.map(lineNo),
+        texts: hits.map((i) => lines[i].text),
+      })
+    }
+    banners.push({ book: spec.book, line: hits[0] })
+  }
+  for (let b = 1; b < banners.length; b++) {
+    if (banners[b].line <= banners[b - 1].line) {
+      fail(extractor, `the Book ${banners[b].book} banner stands before Book ${banners[b - 1].book}`, {
+        previous: lineNo(banners[b - 1].line),
+        current: lineNo(banners[b].line),
+      })
+    }
+  }
+
+  // ---- display lines are the scan's uppercase headings
+  const DISPLAY_SHAPE = /^[^A-Za-z0-9]{0,6}[A-Z]/
+  const isDisplay = (i: number): boolean => {
+    const heading = lines[i].text
+    if (!heading || heading.length > 46) return false
+    const letters = [...heading].filter((c) => /[A-Za-z]/.test(c))
+    if (letters.length < 4) return false
+    if (/\d\s*$/.test(heading)) return false
+    if (letters.filter((c) => c === c.toUpperCase()).length / letters.length < 0.5) return false
+    return DISPLAY_SHAPE.test(heading)
+  }
+
+  interface DialoguesRow {
+    book: number
+    chapter: number
+    headingLines: number[]
+    titleLines: number[]
+    bodyStart: number
+    boundary: number
+  }
+
+  // ---- rows: one per printed CHAPTER, plus each book's unnumbered opening
+  const rows: DialoguesRow[] = []
+  for (let b = 0; b < banners.length; b++) {
+    const book = banners[b].book
+    const bannerLine = banners[b].line
+    const bookEnd = b + 1 < banners.length ? banners[b + 1].line : end
+    claim(bannerLine, 'bookBanner')
+    const displays: number[] = []
+    for (let i = bannerLine + 1; i < bookEnd; i++) if (isDisplay(i)) displays.push(i)
+    // A book's printed subtitle ("LIFE AND MIRACLES OF ST. BENNET") stands
+    // before its INTRODUCTION and is display-shaped, so take it first.
+    const front: number[] = []
+    while (
+      displays.length > 0 &&
+      !/^(?:chapter|chap|cea|char|introduction)/i.test(lines[displays[0]].text)
+    ) {
+      front.push(displays.shift() as number)
+    }
+    if (displays.length === 0) fail(extractor, `Book ${book} prints no chapter headings`, { book })
+    const first = Math.min(...front, ...displays)
+    for (let i = bannerLine + 1; i < first; i++) if (!isBlank(i)) claim(i, 'bannerOrnament')
+    const introductions = displays.filter((i) => lines[i].text.toUpperCase().startsWith('INTRODUCTION'))
+    const headings = displays.filter((i) => !introductions.includes(i))
+    if (introductions.length > 1) {
+      fail(extractor, `Book ${book} prints ${introductions.length} INTRODUCTION lines`, { book })
+    }
+    // Pages between the book's title block and its first heading carry the
+    // scan's ornament, not text; claim them so the line coverage stays exact.
+    const opening = introductions.length > 0 ? introductions[0] : headings[0]
+    for (let i = first + 1; i < opening; i++) if (!isBlank(i)) claim(i, 'bannerOrnament')
+    if (introductions.length > 0) {
+      rows.push({
+        book,
+        chapter: 0,
+        headingLines: [...front, ...introductions],
+        titleLines: [],
+        bodyStart: headings.length > 0 ? headings[0] : bookEnd,
+        boundary: headings.length > 0 ? headings[0] : bookEnd,
+      })
+    }
+    for (let n = 0; n < headings.length; n++) {
+      rows.push({
+        book,
+        chapter: n + 1,
+        headingLines: [headings[n]],
+        titleLines: [],
+        bodyStart: headings[n] + 1,
+        boundary: n + 1 < headings.length ? headings[n + 1] : bookEnd,
+      })
+    }
+  }
+
+  // ---- page furniture, recognised by shape
+  const FOLIO = /^\d{1,3}$/
+  const FURNITURE_TAIL = /^[^0-9]{1,44}\.\s*[^A-Za-z0-9]{0,3}\s*\d{1,3}\s*$/
+  const FURNITURE_HEAD = /^\d{1,3}[^A-Za-z0-9]{0,3}\s*[A-Z]/
+  const ROMAN_TOKEN = /(?:^|[\s.,;])([ivxlcdm]{1,6})(?=[\s.,;]|$)/i
+  const isolated = (i: number): boolean => (i - 1 < 0 || isBlank(i - 1)) && (i + 1 >= lines.length || isBlank(i + 1))
+  const furnitureKind = (i: number): string | null => {
+    if (!isolated(i)) return null
+    const heading = lines[i].text
+    if (FURNITURE_TAIL.test(heading)) return 'runningHead'
+    if (FURNITURE_HEAD.test(heading) && heading.length <= 46) {
+      const rest = heading.replace(/^\d{1,3}[^A-Za-z0-9]{0,3}\s*/, '')
+      if (/[A-Za-z]/.test(rest) && ROMAN_TOKEN.test(rest)) return 'footnoteLine'
+      return 'pageHeaderFirst'
+    }
+    return null
+  }
+  const pageDebris = (i: number): boolean => {
+    if (!isolated(i)) return false
+    const heading = lines[i].text
+    const letters = [...heading].filter((c) => /[A-Za-z]/.test(c))
+    if (letters.length < 4) return true
+    if (heading.length <= 16) {
+      const words = heading.match(/[A-Za-z’']+/g) ?? []
+      if (!words.some((word) => word.length >= 4 && /[a-z]/.test(word.slice(1)))) return true
+    }
+    return false
+  }
+  const skipFurniture = (from: number, to: number): number => {
+    let i = from
+    while (i < to) {
+      if (isBlank(i)) {
+        i++
+        continue
+      }
+      const kind = furnitureKind(i)
+      if (kind) {
+        claim(i, kind)
+        i++
+        continue
+      }
+      if (FOLIO.test(lines[i].text)) {
+        claim(i, 'folio')
+        i++
+        continue
+      }
+      if (pageDebris(i)) {
+        claim(i, 'pageDebris')
+        i++
+        continue
+      }
+      return i
+    }
+    return i
+  }
+
+  // ---- the printed title under each heading
+  const firstWord = (heading: string): string => {
+    const match = /[^A-Za-z’']*([A-Za-z’']+)/.exec(heading)
+    return match ? match[1] : ''
+  }
+  const isUpperWord = (word: string): boolean => {
+    const letters = [...word].filter((c) => /[A-Za-z]/.test(c))
+    return letters.length >= 2 && letters.every((c) => c === c.toUpperCase())
+  }
+  const SPEAKER_SHAPE = /^([A-Za-z’'.]{2,14})\s*[.,]?\s*[—–-]/
+  const speakerKind = (heading: string): 'PETER' | 'GREGORY' | null => {
+    const match = SPEAKER_SHAPE.exec(heading)
+    if (!match) return null
+    const word = match[1].replace(/[^A-Za-z]/g, '').toUpperCase()
+    if (!word) return null
+    if (word[0] === 'P' && editDistance(word, 'PETER') <= 3) return 'PETER'
+    if (word[0] === 'G' && editDistance(word, 'GREGORY') <= 3) return 'GREGORY'
+    return null
+  }
+
+  for (const row of rows) {
+    for (const i of row.headingLines) {
+      const isSubtitle = row.chapter === 0 && row.headingLines.length > 1 && !/^\W*INTRODUCTION/i.test(lines[i].text)
+      claim(i, isSubtitle ? 'bookSubtitle' : 'heading')
+    }
+    if (row.chapter === 0) {
+      row.bodyStart = skipFurniture(row.headingLines[row.headingLines.length - 1] + 1, row.boundary)
+      continue
+    }
+    const headingLine = row.headingLines[0]
+    let p = skipFurniture(headingLine + 1, row.boundary)
+    const title: number[] = []
+    while (p < row.boundary && title.length < 8) {
+      const heading = lines[p].text
+      if (isUpperWord(firstWord(heading)) || speakerKind(heading) || isDisplay(p)) break
+      title.push(p)
+      claim(p, 'title')
+      const term = heading[heading.length - 1]
+      const q = skipFurniture(p + 1, row.boundary)
+      if (term === '.' || term === ';' || term === ':') break
+      if (term === ',' || term === ';' || term === ':') {
+        if (q < row.boundary && /^[a-z]/.test(lines[q].text)) {
+          p = q
+          continue
+        }
+        if (q < row.boundary && !isUpperWord(firstWord(lines[q].text)) && !speakerKind(lines[q].text)) {
+          const tail = lines[q].text
+          if ('.;:'.includes(tail[tail.length - 1]) || tail.length < 40) {
+            p = q
+            continue
+          }
+        }
+        break
+      }
+      if (q >= row.boundary) break
+      if (isUpperWord(firstWord(lines[q].text)) || speakerKind(lines[q].text)) break
+      p = q
+    }
+    row.titleLines = title
+    row.bodyStart = skipFurniture(title.length > 0 ? title[title.length - 1] + 1 : p, row.boundary)
+  }
+
+  // ---- everything else inside a body is prose
+  for (const row of rows) {
+    for (let i = row.bodyStart; i < row.boundary; i++) {
+      if (isBlank(i) || claims.has(i)) continue
+      const kind = furnitureKind(i)
+      if (kind) {
+        claim(i, kind)
+        continue
+      }
+      if (FOLIO.test(lines[i].text)) {
+        claim(i, 'folio')
+        continue
+      }
+      if (pageDebris(i)) {
+        claim(i, 'pageDebris')
+        continue
+      }
+      claim(i, 'body')
+    }
+  }
+
+  for (let i = start; i < end; i++) {
+    if (isBlank(i) || claims.has(i) || RULE_LINE.test(lines[i].text)) continue
+    fail(extractor, `line ${lineNo(i)} is inside the slice but belongs to no role: ${lines[i].text.slice(0, 80)}`, {
+      line: lineNo(i),
+    })
+  }
+
+  // ---- the heading an ordinal must carry, repaired against I-LX
+  const recovered: DialoguesReport['recovered'] = []
+  for (const row of rows) {
+    if (row.chapter === 0) continue
+    const printed = lines[row.headingLines[row.headingLines.length - 1]].text
+    const letters = printed.replace(/[^A-Za-z]/g, '').toUpperCase()
+    const expected = `CHAPTER${intToRoman(row.chapter)}`
+    const distance = editDistance(letters, expected)
+    let nearestOther = Number.POSITIVE_INFINITY
+    for (let n = 1; n <= 60; n++) {
+      if (n === row.chapter) continue
+      nearestOther = Math.min(nearestOther, editDistance(letters, `CHAPTER${intToRoman(n)}`))
+    }
+    const repair = DIALOGUES_HEADINGS[`${row.book}:${row.chapter}`]
+    if (repair) {
+      if (printed !== repair.printed) {
+        fail(extractor, `Book ${row.book} chapter ${row.chapter}'s damaged heading reads "${printed}", not the repair's "${repair.printed}"`, {
+          book: row.book,
+          chapter: row.chapter,
+          line: lineNo(row.headingLines[row.headingLines.length - 1]),
+        })
+      }
+      recovered.push({ book: row.book, chapter: row.chapter, printedHeading: printed, printedTitle: repair.title })
+      count('chapterNumeralRecovered')
+      continue
+    }
+    if (distance > 3 || distance > nearestOther) {
+      fail(extractor, `Book ${row.book} chapter ${row.chapter}'s heading "${printed}" does not decode to ${expected}`, {
+        book: row.book,
+        chapter: row.chapter,
+        line: lineNo(row.headingLines[row.headingLines.length - 1]),
+        distance,
+        nearestOther,
+      })
+    }
+    if (letters !== expected) {
+      count('chapterNumeralRepaired')
+    }
+  }
+
+  // ---- the stored text: hyphens rejoined, speakers canonicalised, furniture gone
+  const TERMINAL = /[.!?][”’"']?\s*$/
+  const TRAILING_FOLIO = /^(.*[.!?][”’"']?)\s+\d{1,3}$/
+  /**
+   * A word broken by the printed line, as the scan leaves it: a hyphen after a
+   * letter, sometimes followed by one of the printer's specks (`the ser- -`,
+   * `about the dawn- ~`). Only the ASCII hyphen counts: the edition's real
+   * em-dashes are followed by a capital and must keep their space.
+   */
+  const BROKEN_TAIL = /^(.*[A-Za-z])-[ ~^'"‘’|\\-]{0,3}$/
+  /** A word broken the other way: the hyphen starts the continuation line. */
+  const LEADING_DASH = /^-\s+/
+  const TOKEN = /[A-Za-z0-9’']+/g
+  const tokens = (value: string): number => value.match(TOKEN)?.length ?? 0
+  const cleanTitleLine = (heading: string): string => {
+    const stripped = heading.replace(/^[\s\-–—_.'‘’"]+/, '')
+    if (stripped !== heading) count('titleLeadingJunkStripped')
+    let out = stripped.replace(/\s+/g, ' ').trim()
+    if (out && ',;:'.includes(out[out.length - 1])) {
+      out = `${out.slice(0, -1)}.`
+      count('titleTerminalPunctuationRepaired')
+    }
+    return out
+  }
+  const canonSpeaker = (heading: string): string => {
+    const kind = speakerKind(heading)
+    if (!kind) return heading
+    const match = SPEAKER_SHAPE.exec(heading)
+    if (!match) return heading
+    const rest = heading.slice(match[0].length)
+    const spaced = /^[A-Za-z’'.]{2,14}\s*[.,]?\s*[—–-]\s+/.test(heading)
+    const out = `${kind}.—${spaced ? ' ' : ''}${rest}`
+    if (out !== heading) count('speakerCanonicalised')
+    return out
+  }
+
+  const runsFor = (row: DialoguesRow): number[][] => {
+    const runs: number[][] = []
+    let current: number[] = []
+    for (let i = row.bodyStart; i < row.boundary; i++) {
+      if (isBlank(i)) {
+        if (current.length > 0) runs.push(current)
+        current = []
+        continue
+      }
+      if (claims.get(i) === 'body') current.push(i)
+    }
+    if (current.length > 0) runs.push(current)
+    return runs
+  }
+
+  const textOfRun = (run: number[]): string => {
+    let assembled = ''
+    for (const i of run) {
+      let heading = lines[i].text
+      const trailing = TRAILING_FOLIO.exec(heading)
+      if (trailing) {
+        heading = trailing[1]
+        count('trailingFolioStripped')
+      }
+      heading = canonSpeaker(heading).replace(/\s+/g, ' ').trim()
+      if (!heading) continue
+      if (!assembled) {
+        assembled = heading
+        continue
+      }
+      const broken = BROKEN_TAIL.exec(assembled)
+      if (broken && /^[A-Za-z]/.test(heading)) {
+        const before = tokens(assembled) + tokens(heading)
+        const joined = broken[1] + heading
+        count('hyphenBrokenWordRejoined')
+        count('hyphenRejoinTokensAbsorbed', before - tokens(joined))
+        assembled = joined
+        continue
+      }
+      if (!TERMINAL.test(assembled) && LEADING_DASH.test(heading)) {
+        assembled = `${assembled} ${heading.replace(LEADING_DASH, '')}`
+        count('hyphenContinuationRepaired')
+        continue
+      }
+      assembled = `${assembled} ${heading}`
+    }
+    return assembled
+  }
+
+  const bodyFor = (row: DialoguesRow): string => {
+    const paragraphs: string[] = []
+    for (const run of runsFor(row)) {
+      const text = textOfRun(run)
+      if (!text) continue
+      const previous = paragraphs[paragraphs.length - 1]
+      if (previous === undefined) {
+        paragraphs.push(text)
+        continue
+      }
+      // A page break inside a sentence: the furniture was removed, not the
+      // sentence, so the fragment continues the paragraph it interrupted.
+      const brokenAtBreak = BROKEN_TAIL.exec(previous)
+      if (brokenAtBreak && /^[A-Za-z]/.test(text)) {
+        paragraphs[paragraphs.length - 1] = brokenAtBreak[1] + text
+        count('pageBreakWordRejoined')
+        continue
+      }
+      if (!TERMINAL.test(previous) && LEADING_DASH.test(text)) {
+        paragraphs[paragraphs.length - 1] = `${previous} ${text.replace(LEADING_DASH, '')}`
+        count('hyphenContinuationRepaired')
+        continue
+      }
+      if (!TERMINAL.test(previous) && !speakerKind(text)) {
+        paragraphs[paragraphs.length - 1] = `${previous} ${text}`
+        count('pageBreakSentenceRejoined')
+        continue
+      }
+      paragraphs.push(text)
+    }
+    return paragraphs.join('\n\n')
+  }
+
+  const sections: ExtractedSection[] = []
+  let storedBody = 0
+  let storedHeading = 0
+  for (const row of rows) {
+    const body = bodyFor(row)
+    if (body.length === 0) {
+      fail(extractor, `Book ${row.book} chapter ${row.chapter} has no body text`, {
+        book: row.book,
+        chapter: row.chapter,
+      })
+    }
+    const heading =
+      row.chapter === 0
+        ? row.headingLines.map((i) => cleanTitleLine(lines[i].text)).filter(Boolean).join(' ')
+        : `CHAPTER ${intToRoman(row.chapter)}.${
+            row.titleLines.length > 0
+              ? ` ${row.titleLines.map((i) => cleanTitleLine(lines[i].text)).filter(Boolean).join(' ')}`
+              : ''
+          }`
+    const span = contentSpan(lines, row.bodyStart, row.boundary)
+    sections.push({
+      bookNumber: row.book,
+      chapterNumber: row.chapter,
+      sectionNumber: 0,
+      heading,
+      text: body,
+      charStart: span.start,
+      charEnd: span.end,
+    })
+    storedBody += tokens(body)
+    storedHeading += tokens(heading)
+  }
+
+  // ---- gates: sequence, count, line coverage
+  for (let b = 0; b < DIALOGUES_CHAPTER_COUNTS.length; b++) {
+    const book = b + 1
+    const numbers = sections.filter((section) => section.bookNumber === book).map((section) => section.chapterNumber)
+    if (numbers.length !== DIALOGUES_CHAPTER_COUNTS[b] + (numbers[0] === 0 ? 1 : 0)) {
+      fail(extractor, `Book ${book} has ${numbers.length} rows, expected ${DIALOGUES_CHAPTER_COUNTS[b]} chapters`, {
+        book,
+        found: numbers,
+      })
+    }
+    const expected = numbers[0] === 0 ? [0, ...Array.from({ length: DIALOGUES_CHAPTER_COUNTS[b] }, (_, i) => i + 1)] : Array.from({ length: DIALOGUES_CHAPTER_COUNTS[b] }, (_, i) => i + 1)
+    if (numbers.length !== expected.length || numbers.some((value, i) => value !== expected[i])) {
+      fail(extractor, `Book ${book}'s chapters are not consecutive 1-${DIALOGUES_CHAPTER_COUNTS[b]}`, {
+        book,
+        found: numbers,
+      })
+    }
+  }
+  const expectedTotal = DIALOGUES_CHAPTER_COUNTS.reduce((sum, count) => sum + count, 0) + 3
+  if (sections.length !== expectedTotal) {
+    fail(extractor, `stored ${sections.length} rows, expected ${expectedTotal}`, { stored: sections.length })
+  }
+
+  const countByRole: Record<string, number> = {}
+  const tokensByRole: Record<string, number> = {}
+  let sourceSlice = 0
+  let nonBlankLines = 0
+  for (let i = start; i < end; i++) {
+    if (isBlank(i)) continue
+    nonBlankLines++
+    const role = claims.get(i) as string
+    countByRole[role] = (countByRole[role] ?? 0) + 1
+    const value = tokens(lines[i].text)
+    tokensByRole[role] = (tokensByRole[role] ?? 0) + value
+    sourceSlice += value
+  }
+  const claimedLines = Object.values(countByRole).reduce((sum, value) => sum + value, 0)
+  if (claimedLines !== nonBlankLines) {
+    fail(extractor, `claimed ${claimedLines} lines of ${nonBlankLines} non-blank lines in the slice`, {
+      claimedLines,
+      nonBlankLines,
+    })
+  }
+
+  return {
+    slice: { firstLine: lineNo(start), lastLine: lineNo(end - 1), nonBlankLines },
+    rows: sections.length,
+    chapters: DIALOGUES_CHAPTER_COUNTS.map((count, index) => ({
+      book: index + 1,
+      first: 1,
+      last: count,
+      count,
+    })),
+    claims: countByRole,
+    transformations,
+    recovered,
+    words: {
+      sourceSlice,
+      sourceBodyLines: tokensByRole.body ?? 0,
+      storedBody,
+      storedHeading,
+      byClaim: tokensByRole,
+    },
+    sections,
+  }
+}
+
+const dialoguesOfGregory: SectionExtractor = {
+  sliceTitle: 'The Dialogues of Saint Gregory the Great',
+  authorEvidence: 'Gregory the Great',
+  extract(normalized: string): ExtractedSection[] {
+    return extractDialogues(normalized).sections
+  },
+}
+
 const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'npnf103-trinity': trinity,
   'npnf107-tractates': tractatesOnJohn,
@@ -8670,6 +9350,7 @@ const EXTRACTORS: Record<SectionExtractorId, SectionExtractor> = {
   'pg25929-daemonologie': daemonologie,
   'pg28513-wonders': wondersOfTheInvisibleWorld,
   'ia-b3136245x-malleus': malleusMaleficarum,
+  'ia-dialogues-of-gregory': dialoguesOfGregory,
 }
 
 export function extractSections(extractor: SectionExtractorId, normalized: string): SectionExtraction {

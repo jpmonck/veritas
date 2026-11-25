@@ -852,6 +852,39 @@ const SEEDS: WorkSeed[] = [
       ),
     ],
   },
+  {
+    author: 'Gregory the Great',
+    authorDates: 'c. 540-604 AD',
+    century: 6,
+    era: 'early-church',
+    title: 'Dialogues',
+    abbreviation: 'Dial.',
+    alternateTitles: ['The Dialogues of Saint Gregory the Great', 'Dialogues of St. Gregory the Great'],
+    minExpectedChars: 400_000,
+    sources: [
+      // H. J. Coleridge (ed.), *The Dialogues of Saint Gregory the Great*
+      // (London: Burns & Oates, 1874), Quarterly Series IX. The volume reprints
+      // the anonymous English translation printed at Paris in 1608 and signed
+      // "P. W."; Coleridge's preface (lines 964-998 of the download) says the
+      // translation "has been taken from a small duodecimo volume, printed in
+      // the beginning of the seventeenth century", whose dedication "is dated
+      // January 1, 1608, and is signed P. W.", and that "the original
+      // translation has been scrupulously adhered to, except as to the
+      // spelling". Coleridge died in 1893; the volume was published in 1874.
+      //
+      // The item is the 1874 volume: its title page reads "NINTH VOLUME",
+      // "BURNS AND OATES", "1874". The 1959 Zimmerman translation
+      // (`DialoguesGregoryTheGreatPopeSt.O5089`) is in copyright and must not
+      // be substituted, however much cleaner its OCR is; nor may Uhlfelder
+      // 1967 (`dialoguesofgrego00greg`) or de Vogue 1978-80.
+      archiveSectioned(
+        'dialoguesofstgre0000henr',
+        'ia-dialogues-of-gregory',
+        'Internet Archive: dialoguesofstgre0000henr (Burns & Oates, 1874; ed. H. J. Coleridge; P. W. translation of 1608)',
+        'P. W. (1608), edited by Henry James Coleridge',
+      ),
+    ],
+  },
 
   // --------------------------------------------------------------- Chrysostom
   {

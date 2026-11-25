@@ -110,3 +110,24 @@ describe('historical reader labels for the 2026-11-25 early-modern demonology wo
     expect(partLabel('Malleus Maleficarum', 3)).toBe('Part 3')
   })
 })
+
+describe('historical reader labels for the Dialogues import (2026-11-25)', () => {
+  it('keeps Gregory\'s Dialogues on the printed Book/Chapter/Introduction vocabulary', () => {
+    // The edition prints BOOK THE FIRST..FOURTH and CHAPTER I..LX, and books
+    // I-III each print an unnumbered INTRODUCTION. No branch is needed, and
+    // that is the point of this test: a work whose opening row is chapter 0
+    // must not be silently captured by an earlier branch, and the generic
+    // fallback must keep saying "Book N — Introduction" rather than "Part N"
+    // or "Dialogue N" (which belongs to Sulpitius Severus' Dialogues).
+    expect(sectionLabel('Dialogues', 1, 0, true)).toBe('Book 1 — Introduction')
+    expect(sectionLabel('Dialogues', 2, 0, true)).toBe('Book 2 — Introduction')
+    expect(sectionLabel('Dialogues', 3, 0, true)).toBe('Book 3 — Introduction')
+    expect(sectionLabel('Dialogues', 1, 1, true)).toBe('Chapter 1')
+    expect(sectionLabel('Dialogues', 2, 38, true)).toBe('Chapter 38')
+    expect(sectionLabel('Dialogues', 4, 60, true)).toBe('Chapter 60')
+    expect(partLabel('Dialogues', 4)).toBe('Book 4')
+    // Book IV prints no INTRODUCTION, so its first row is Chapter 1 and no
+    // chapter-0 row exists below bookNumber 4.
+    expect(sectionLabel('Dialogues', 4, 0, true)).toBe('Book 4 — Introduction')
+  })
+})

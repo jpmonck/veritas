@@ -47,7 +47,7 @@ export const AUTHOR_NOTES: Readonly<Record<string, string>> = {
   'Cyril of Jerusalem':
     'A fourth-century bishop of Jerusalem, read here in the Catechetical Lectures he delivered to those preparing for baptism.',
   'Gregory the Great':
-    'A sixth-century bishop of Rome, read here in his Pastoral Rule.',
+    'A sixth-century bishop of Rome and Doctor of the Church, read here in his Pastoral Rule and his Dialogues.',
   'Heinrich Kramer':
     'A fifteenth-century Dominican inquisitor, long credited with Jacob Sprenger as author of the Malleus Maleficarum, the manual behind two centuries of witch prosecutions.',
   'Irenaeus of Lyons':

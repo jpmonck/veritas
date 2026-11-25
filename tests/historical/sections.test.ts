@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CCEL_CATALOG } from '@/scripts/lib/ccel/catalog'
 import { buildRows } from '@/scripts/lib/ccel/importer'
 import { parseVolume } from '@/scripts/lib/ccel/parse'
-import { extractSections, romanToInt } from '@/scripts/lib/ccel/sections'
+import { extractDialogues, extractSections, romanToInt } from '@/scripts/lib/ccel/sections'
 import { ParseError, type ParsedVolume, type WorkDefinition } from '@/scripts/lib/ccel/types'
 
 const BODY = 'The text of this section is long enough to be readable. '.repeat(6)
@@ -5973,5 +5973,160 @@ describe('section extractors: early-modern demonology (2026-11-25)', () => {
     expect(() =>
       extractSections('ia-b3136245x-malleus', volume.replace('Official Letter of Approbation', 'Approbation')),
     ).toThrow(/Cologne approbation that closes the edition was not found/)
+  })
+})
+
+/**
+ * The Dialogues' source is an Internet Archive OCR of the 1874 Burns & Oates
+ * edition, so the fixture reproduces the scan's defects, not a clean text: the
+ * corrupt banners of Books II and III, the seven chapter headings the scan
+ * destroyed, `Grecory.—`/`Preter.—` speaker tokens, a hyphen broken across a
+ * page break, and a running head and folio printed mid-sentence.
+ */
+function dialoguesVolume(): string {
+  const lines: string[] = []
+  const books = [
+    { book: 1, banner: 'BOOK THE FIRST', chapters: 12, subtitle: '', introduction: 'INTRODUCTION.' },
+    {
+      book: 2,
+      banner: 'Beeeook THE SECOND, .',
+      chapters: 38,
+      subtitle: 'LIFE AND MIRACLES OF ST. BENNET.',
+      introduction: 'INTRODUCTION.',
+    },
+    { book: 3, banner: 'BOOK THE TH', chapters: 38, subtitle: '', introduction: 'INTRODUCTION.' },
+    { book: 4, banner: 'BOOK THE FOURTH.', chapters: 60, subtitle: '', introduction: '' },
+  ]
+  const destroyed: Record<string, { printed: string; title: string }> = {
+    '2:2': { printed: 'CHAP IMR: SUL:', title: 'How he overcame a great Temptation of the Flesh.' },
+    '2:3': {
+      printed: 'CEA Re Tl:',
+      title: 'Hlow Bennet, by the sign of the holy Cross, brake a drinking-glass in pieces.',
+    },
+    '2:20': { printed: 'CHAPTER XxX.', title: 'How holy Bennet knew the proud thought of one of his Monks.' },
+    '3:7': { printed: 'CHARTER Wit;', title: 'Of Andrew, Bishop of Fondi.' },
+    '3:10': { printed: 'CHARTER 2xe', title: 'Of Sabinus, Bishop of Piacenza.' },
+    '4:13': { printed: 'CHAPTER OXI,', title: 'Of the death of a Nun called Galla.' },
+    '4:27': { printed: 'CHAP TERA XexwVvalle', title: 'Of the death of the Count Theophanius.' },
+  }
+  for (const spec of books) {
+    lines.push(spec.banner, '', '')
+    if (spec.subtitle) lines.push(spec.subtitle, '', '')
+    if (spec.introduction) lines.push(spec.introduction, '', '', `The opening of Book ${spec.book}.`, '')
+    for (let chapter = 1; chapter <= spec.chapters; chapter++) {
+      const damage = destroyed[`${spec.book}:${chapter}`]
+      lines.push(damage ? damage.printed : `CHAPTER ${toRoman(chapter)}.`, '')
+      lines.push('', damage ? damage.title : `Of the ${chapter}th record of Book ${spec.book}.`, '')
+      if (spec.book === 1 && chapter === 1) {
+        lines.push('Grecory.—The first record, whose reading con-', '', '', 'version the page break interrupted.', '')
+      } else if (spec.book === 1 && chapter === 2) {
+        lines.push(
+          'Preter.—The second record.',
+          '',
+          '',
+          '108 The Dialogues of St. Gregory.',
+          '',
+          '',
+          'The second record continues after the running head.',
+          '',
+        )
+      } else if (spec.book === 1 && chapter === 3) {
+        lines.push('The third record prints a word bro-', 'ken across two printed lines.', '')
+      } else {
+        lines.push(`The record of Book ${spec.book} chapter ${chapter}.`, '')
+      }
+    }
+  }
+  lines.push('__ COLERIDGE, .- Hed.»', '', 'The back cover of the scanned volume.', '')
+  return lines.join('\n')
+}
+
+describe('section extractors: Gregory the Dialogues (2026-11-25)', () => {
+  it('stores four books of 12, 38, 38 and 60 chapters plus three printed introductions', () => {
+    const extraction = extractSections('ia-dialogues-of-gregory', dialoguesVolume())
+    expect(extraction.sliceTitle).toBe('The Dialogues of Saint Gregory the Great')
+    expect(extraction.authorEvidence).toBe('Gregory the Great')
+    expect(extraction.sections).toHaveLength(151)
+    const perBook = [1, 2, 3, 4].map((book) => extraction.sections.filter((section) => section.bookNumber === book))
+    expect(perBook.map((rows) => rows.length)).toEqual([13, 39, 39, 60])
+    expect(perBook.map((rows) => rows[0].chapterNumber)).toEqual([0, 0, 0, 1])
+    expect(perBook.map((rows) => rows[rows.length - 1].chapterNumber)).toEqual([12, 38, 38, 60])
+    for (const rows of perBook) {
+      const numbers = rows.map((row) => row.chapterNumber)
+      expect(numbers).toEqual(numbers[0] === 0 ? [0, ...numbers.slice(1)] : numbers)
+      for (let i = 1; i < numbers.length; i++) expect(numbers[i]).toBe(numbers[i - 1] + 1)
+    }
+    expect(extraction.sections[0].heading).toBe('INTRODUCTION.')
+    expect(extraction.sections[1].heading).toBe('CHAPTER I. Of the 1th record of Book 1.')
+    expect(extraction.sections[13].heading).toBe('LIFE AND MIRACLES OF ST. BENNET. INTRODUCTION.')
+    expect(extraction.sections[151 - 1].heading).toBe('CHAPTER LX. Of the 60th record of Book 4.')
+  })
+
+  it('recovers the seven headings the scan destroyed from their printed titles', () => {
+    const extraction = extractSections('ia-dialogues-of-gregory', dialoguesVolume())
+    const at = (book: number, chapter: number): string =>
+      extraction.sections.find((section) => section.bookNumber === book && section.chapterNumber === chapter)
+        ?.heading ?? 'missing'
+    expect(at(2, 2)).toBe('CHAPTER II. How he overcame a great Temptation of the Flesh.')
+    expect(at(2, 3)).toBe(
+      'CHAPTER III. Hlow Bennet, by the sign of the holy Cross, brake a drinking-glass in pieces.',
+    )
+    expect(at(2, 20)).toBe('CHAPTER XX. How holy Bennet knew the proud thought of one of his Monks.')
+    expect(at(3, 7)).toBe('CHAPTER VII. Of Andrew, Bishop of Fondi.')
+    expect(at(3, 10)).toBe('CHAPTER X. Of Sabinus, Bishop of Piacenza.')
+    expect(at(4, 13)).toBe('CHAPTER XIII. Of the death of a Nun called Galla.')
+    expect(at(4, 27)).toBe('CHAPTER XXVII. Of the death of the Count Theophanius.')
+  })
+
+  it('canonicalises the dialogue speaker tokens and rejoins a word broken by a page break', () => {
+    const extraction = extractSections('ia-dialogues-of-gregory', dialoguesVolume())
+    const first = extraction.sections[1].text
+    expect(first.startsWith('GREGORY.—The first record')).toBe(true)
+    expect(first).toContain('whose reading conversion the page break interrupted.')
+    expect(extraction.sections[2].text.startsWith('PETER.—The second record.')).toBe(true)
+  })
+
+  it('removes the running head and folio the page break printed mid-sentence', () => {
+    const extraction = extractSections('ia-dialogues-of-gregory', dialoguesVolume())
+    const second = extraction.sections[2].text
+    expect(second).not.toContain('108')
+    expect(second).not.toContain('The Dialogues of St. Gregory.')
+    expect(second).toContain('The second record continues after the running head.')
+  })
+
+  it('reports a closed ledger: every non-blank line claimed once, every repair counted', () => {
+    const report = extractDialogues(dialoguesVolume())
+    const claimed = Object.values(report.claims).reduce((sum, value) => sum + value, 0)
+    expect(claimed).toBe(report.slice.nonBlankLines)
+    expect(report.rows).toBe(151)
+    expect(report.recovered.map((entry) => `${entry.book}:${entry.chapter}`)).toEqual([
+      '2:2',
+      '2:3',
+      '2:20',
+      '3:7',
+      '3:10',
+      '4:13',
+      '4:27',
+    ])
+    expect(report.transformations.chapterNumeralRecovered).toBe(7)
+    expect(report.transformations.chapterNumeralRepaired).toBe(0)
+    expect(report.transformations.speakerCanonicalised).toBe(2)
+    expect(report.transformations.pageBreakWordRejoined).toBe(1)
+    expect(report.transformations.hyphenBrokenWordRejoined).toBe(1)
+    expect(report.sections[3].text).toContain('a word broken across two printed lines')
+    expect(report.words.sourceSlice).toBeGreaterThan(report.words.storedBody)
+  })
+
+  it('fails closed on a lost chapter heading, a missing banner, and a wrong damaged heading', () => {
+    const volume = dialoguesVolume()
+    expect(() => extractSections('ia-dialogues-of-gregory', volume.replace('CHAPTER VII.\n\n\nOf the 7th record of Book 1.', 'Of the 7th record of Book 1.'))).toThrow(
+      /does not decode/,
+    )
+    expect(() => extractSections('ia-dialogues-of-gregory', volume.replace('Beeeook THE SECOND, .', 'THE SECOND BOOK'))).toThrow(
+      /Book 2's banner matched 0 lines/,
+    )
+    expect(() => extractSections('ia-dialogues-of-gregory', volume.replace('CEA Re Tl:', 'CEA Re T2:'))).toThrow(
+      /damaged heading reads/,
+    )
   })
 })

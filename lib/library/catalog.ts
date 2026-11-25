@@ -232,6 +232,12 @@ export const CATALOG: readonly CatalogEntry[] = [
       'Gregory’s guide to the care of souls: who should be a pastor, how to live, and how to teach each kind of person.',
   },
   {
+    author: 'Gregory the Great',
+    title: 'Dialogues',
+    blurb:
+      'The Latin West’s great book of the miraculous: the Italian fathers and Saint Benedict, and, in Book IV, the patristic case for what becomes of the soul at death.',
+  },
+  {
     author: 'Irenaeus of Lyons',
     title: 'Against Heresies',
     blurb:

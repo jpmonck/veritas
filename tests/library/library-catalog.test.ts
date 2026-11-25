@@ -26,8 +26,11 @@ const work = (overrides: Partial<LibraryWork> = {}): LibraryWork => ({
 })
 
 describe('library catalogue: coverage and copy', () => {
-  it('carries the 78 curated works in the corpus', () => {
-    expect(CATALOG).toHaveLength(78)
+  it('carries the 79 curated works in the corpus', () => {
+    // 78 after the early-modern demonology import (2026-11-25); +1 for Gregory
+    // the Great's Dialogues, a second work under an author already curated, so
+    // the author count is unchanged at 42.
+    expect(CATALOG).toHaveLength(79)
   })
 
   it('keys every entry by author and title, with no duplicate', () => {

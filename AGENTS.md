@@ -360,6 +360,27 @@ deleted on 2026-11-23 — both are correct as they stand.
  translation (Shea, 1998) is in copyright. The terms above remain the
  indexation pass's measurement, not a description of the current corpus.
 
+ **Dated correction, 2026-11-25, fourth import (after the numbers above).** The
+ Gregory the Great *Dialogues* import
+ (`docs/audits/2026-11-25-gregory-dialogues.md`) added one work — *Dialogues*
+ (151 rows: Books I-IV of 12, 38, 38 and 60 chapters, plus the three printed
+ Introductions stored as chapter-0 rows) — and no author, because Gregory the
+ Great already carried the *Pastoral Rule*. Re-read live from `historical_texts`
+ after the import: 42 authors, 79 works, 10,278 de-duplicated section paths,
+ 10,440 rows. So the derived sitemap total is now **29,153** = 14,407 + 4,347 +
+ (42 + 79) + 10,278, and a local production build served exactly 29,153 `<loc>`,
+ none duplicated. The 151 new rows add 151 section URLs plus one work page, so
+ the total rose by 152: 29,001 → 29,153. Each new row carries `updated_at`
+ 2026-11-25 04:03 (UTC); the 10,289 pre-existing rows were not rewritten (their
+ newest `updated_at` is still 2026-11-25 01:53:36.888853+00). The source is the
+ Internet Archive OCR of H. J. Coleridge's 1874 Burns & Oates edition, which
+ reprints the "P. W." English translation of 1608; the extractor is
+ `ia-dialogues-of-gregory`. The 1959 Zimmerman translation, Uhlfelder 1967 and
+ de Vogue 1978-80 are excluded, and `scripts/dialogues-ledger.ts` reprints the
+ extractor's reconciliation ledger from the same code path the importer uses.
+ The terms above remain each earlier pass's measurement, not a description of
+ the current corpus.
+
 ### Lexicon census (2026-11-14)
 
 `/lexicon/[strongs]`, `/lexicon/analysis` and `/credits` are the lexicon

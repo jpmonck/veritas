@@ -108,6 +108,7 @@ export type SectionExtractorId =
   | 'pg25929-daemonologie'
   | 'pg28513-wonders'
   | 'ia-b3136245x-malleus'
+  | 'ia-dialogues-of-gregory'
 
 export interface SourceCandidate {
   kind: SourceKind
