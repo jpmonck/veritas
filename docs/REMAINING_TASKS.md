@@ -967,6 +967,14 @@ migration revokes it. The template therefore ends every function with
   `20261114010000_get_recommended_content_security_definer.sql`. It still has no
   app caller, so whether recommendations become a public feature remains a
   product decision.
+  ✅ closed 2026-11-25: the decision was to retire the RPC, not to keep it
+  broken. `20261125130000_retire_get_recommended_content.sql` drops it with
+  `drop function if exists` (the callers grep over `app/`, `components/`,
+  `lib/`, `scripts/` and `tests/` returns nothing), and the idea is kept in
+  `docs/research/2026-11-25-reader-recommendations-idea.md`. The drop removes
+  the last reader of `user_learning_patterns`, which stays closed (RLS on, no
+  policy, no client grant); `lightning_search` and `enhanced_biblical_texts`
+  survive with their 118 rows each and are not orphaned.
 - `hebrew_occurrence_morphemes` retains `REFERENCES`/`TRIGGER`/`MAINTAIN` grants
   for `anon`/`authenticated`. They cannot write a row, but it is untidy.
   ✅ closed 2026-11-23 by `20261124120000_privilege_hardening.sql`, which
