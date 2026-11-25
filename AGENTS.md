@@ -635,10 +635,11 @@ convertible cheaply and now are.
 
 Measured 2026-11-26: a local production build and production
 `www.veritasapp.au` both served **29,155** unique `<loc>`, **0** with a `?` and
-**0** duplicated; the count did not move because no URL was added. The 30 pages
+**0** duplicated; the count did not move because no URL was added. The 31 pages
 in the render check (`/`, `/create`, `/word`, `/lexicon`, `/lexicon/analysis`,
 `/lexicon/analysis/aramaic`, `/lexicon/H1005`, `/read/genesis/1`, `/translate`,
-the 22 edited pages and the 404 route) emitted **0** query-bearing hrefs.
+and the 22 edited pages, with `not-found.tsx` checked through a 404 route)
+emitted **0** query-bearing hrefs.
 `?`-bearing `router.push` calls remain in `components/hero-section.tsx`,
 `components/interactive-results-panel.tsx`, `components/live-demo-section.tsx`,
 `components/search-autocomplete.tsx`,
