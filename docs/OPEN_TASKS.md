@@ -6,7 +6,7 @@ is the narrative record (numbered themes and dated closures written into prose);
 `docs/audits/` holds the evidence each item below cites. Dates in this file mean
 "measured on that day", not "written on that day".
 
-Verified 2026-11-25 against the source at `8ac2861`, the live project
+Verified 2026-11-25 against the source at `43d1f65`, the live project
 `quxkresmbyfgfzaemadj`, and git history. Two items that were already closed
 when this list was rewritten are in the last section instead of this one; the
 two Engineering items closed on 2026-11-25 are recorded there too.
@@ -40,9 +40,9 @@ two Engineering items closed on 2026-11-25 are recorded there too.
 
 ## Recently closed (for orientation)
 
-- `8ac2861` (2026-11-25) — closed the four indexation-debt items: the 641 Aramaic `?language=aramaic` entries now have the path `/lexicon/aramaic/H####` (308 from the query, canonical to the plain entry), `/words/*` 308s to `/lexicon`, the header emits four section anchors with sibling disclosures, and the duplicate `nuclear-performance-monitor.ts` is deleted. Sitemap re-measured at **29,153** `<loc>`, none duplicated, none with a query.
+- `43d1f65` (2026-11-25) — closed the four indexation-debt items: the 641 Aramaic `?language=aramaic` entries now have the path `/lexicon/aramaic/H####` (308 from the query, canonical to the plain entry), `/words/*` 308s to `/lexicon`, the header emits four section anchors with sibling disclosures, and the duplicate `nuclear-performance-monitor.ts` is deleted. Sitemap re-measured at **29,153** `<loc>`, none duplicated, none with a query.
 - `0416602` (2026-11-25) — closed both Engineering items: a playback mint that Storage definitively answered "no such object" now moves the row `present` → `missing` (410; 5xx/403/timeout stays 503), and the commentary pipeline now fails at load without `SUPABASE_SERVICE_ROLE_KEY` instead of falling back to anon.
-- `5696b3e` (2026-11-24) — stopped emitting the 12,700 `/study?…` and `/word/read?…` links Google had discovered; 680 query URLs remain, 641 of them the Aramaic hint above.
+- `5696b3e` (2026-11-24) — stopped emitting the 12,700 `/study?…` and `/word/read?…` links Google had discovered; 680 query URLs remained, 641 of them the Aramaic hint (converted to `/lexicon/aramaic/H####` on 2026-11-25 above).
 - `fc25f67` (2026-11-24) — privilege hardening: removed the `public` default grants and revoked anon/authenticated writes; new tables and functions now need explicit grants.
 - `f522634` (2026-11-23) — named translators where the edition prints one; City of God's 683 rows now all read `Rev. Marcus Dods, M.A.`, closing the old sentinel item.
 - `9a6ae4f` (2026-11-24) — replaced the in-copyright 1944 *On the Incarnation* with NPNF2-04 (Robertson, 1892) as 57 printed sections, so it is no longer flat.
