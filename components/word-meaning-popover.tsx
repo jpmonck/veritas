@@ -37,6 +37,7 @@ import {
   type PopoverPlacement,
 } from '@/lib/bible/word-meaning-position'
 import { scriptFor } from './chapter-lexicon'
+import { lexiconEntryHref } from '@/lib/seo/lexicon-href'
 import { naturalCardHeight } from './word-meaning-measure'
 import { formatMessage } from '@/lib/bible/edition-copy'
 import { useI18n } from '@/components/i18n-provider'
@@ -640,11 +641,7 @@ function ActiveWord({
     strongs || null,
     reading.noticeKey === 'noGloss',
   )
-  const lexiconHref = strongs
-    ? `/lexicon/${encodeURIComponent(strongs)}${
-        token.language ? `?language=${token.language}` : ''
-      }`
-    : null
+  const lexiconHref = strongs ? lexiconEntryHref(strongs, token.language) : null
   const showUnreadable = status === 'error' && reading.hasStrongs
 
   /**

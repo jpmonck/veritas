@@ -17,15 +17,15 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'Hear the ending',
         body: 'Both nouns below carry the final alef of the determined state.',
         lines: [
-          { form: 'מִלְּתָא', sound: 'mil-ta', gloss: 'the word', href: '/lexicon/H4406?language=aramaic' },
-          { form: 'חֶלְמָא', sound: 'khel-ma', gloss: 'the dream', href: '/lexicon/H2493?language=aramaic' },
+          { form: 'מִלְּתָא', sound: 'mil-ta', gloss: 'the word', href: '/lexicon/aramaic/H4406' },
+          { form: 'חֶלְמָא', sound: 'khel-ma', gloss: 'the dream', href: '/lexicon/aramaic/H2493' },
         ],
       },
       {
         title: 'The king and his word',
         body: 'The same ending sits on the subject of the sentence.',
         lines: [
-          { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'the king', href: '/lexicon/H4430?language=aramaic' },
+          { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'the king', href: '/lexicon/aramaic/H4430' },
         ],
       },
     ],
@@ -50,16 +50,16 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'The earth and the king',
         body: 'Two determined nouns frame the complaint of the wise men.',
         lines: [
-          { form: 'יַבֶּשְׁתָּא', sound: 'yab-besh-ta', gloss: 'the earth', href: '/lexicon/H3007?language=aramaic' },
-          { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'the king', href: '/lexicon/H4430?language=aramaic' },
+          { form: 'יַבֶּשְׁתָּא', sound: 'yab-besh-ta', gloss: 'the earth', href: '/lexicon/aramaic/H3007' },
+          { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'the king', href: '/lexicon/aramaic/H4430' },
         ],
       },
       {
         title: 'The word is rare',
         body: 'In the next verse the determined word is called weighty.',
         lines: [
-          { form: 'וּמִלְּתָא', sound: 'oo-mil-ta', gloss: 'and the word', href: '/lexicon/H4406?language=aramaic' },
-          { form: 'יַקִּירָה', sound: 'yaq-qi-ra', gloss: 'weighty', href: '/lexicon/H3358?language=aramaic' },
+          { form: 'וּמִלְּתָא', sound: 'oo-mil-ta', gloss: 'and the word', href: '/lexicon/aramaic/H4406' },
+          { form: 'יַקִּירָה', sound: 'yaq-qi-ra', gloss: 'weighty', href: '/lexicon/aramaic/H3358' },
         ],
       },
     ],
@@ -84,16 +84,16 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'The act of blessing',
         body: 'The short form reports what Daniel did.',
         lines: [
-          { form: 'בָּרִךְ', sound: 'ba-rikh', gloss: 'he blessed', href: '/lexicon/H1289?language=aramaic' },
-          { form: 'שְׁמַיָּא', sound: 'she-mai-ya', gloss: 'heaven', href: '/lexicon/H8065?language=aramaic' },
+          { form: 'בָּרִךְ', sound: 'ba-rikh', gloss: 'he blessed', href: '/lexicon/aramaic/H1289' },
+          { form: 'שְׁמַיָּא', sound: 'she-mai-ya', gloss: 'heaven', href: '/lexicon/aramaic/H8065' },
         ],
       },
       {
         title: 'The name that is blessed',
         body: 'The longer form describes rather than reports.',
         lines: [
-          { form: 'שְׁמֵהּ', sound: 'she-meh', gloss: 'his name', href: '/lexicon/H8036?language=aramaic' },
-          { form: 'מְבָרַךְ', sound: 'me-va-rakh', gloss: 'blessed', href: '/lexicon/H1289?language=aramaic' },
+          { form: 'שְׁמֵהּ', sound: 'she-meh', gloss: 'his name', href: '/lexicon/aramaic/H8036' },
+          { form: 'מְבָרַךְ', sound: 'me-va-rakh', gloss: 'blessed', href: '/lexicon/aramaic/H1289' },
         ],
       },
     ],
@@ -118,16 +118,16 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'The revealing God',
         body: 'The participle names God by what he continually does.',
         lines: [
-          { form: 'הוּא', sound: 'hoo', gloss: 'he', href: '/lexicon/H1932?language=aramaic' },
-          { form: 'גָּלֵא', sound: 'ga-le', gloss: 'revealing', href: '/lexicon/H1541?language=aramaic' },
+          { form: 'הוּא', sound: 'hoo', gloss: 'he', href: '/lexicon/aramaic/H1932' },
+          { form: 'גָּלֵא', sound: 'ga-le', gloss: 'revealing', href: '/lexicon/aramaic/H1541' },
         ],
       },
       {
         title: 'What is revealed',
         body: 'The determined nouns are the objects of the revealing.',
         lines: [
-          { form: 'עַמִּיקָתָא', sound: 'am-mi-qa-ta', gloss: 'the deep things', href: '/lexicon/H5994?language=aramaic' },
-          { form: 'וּמְסַתְּרָתָא', sound: 'oo-me-sat-ra-ta', gloss: 'and the hidden things', href: '/lexicon/H5642?language=aramaic' },
+          { form: 'עַמִּיקָתָא', sound: 'am-mi-qa-ta', gloss: 'the deep things', href: '/lexicon/aramaic/H5994' },
+          { form: 'וּמְסַתְּרָתָא', sound: 'oo-me-sat-ra-ta', gloss: 'and the hidden things', href: '/lexicon/aramaic/H5642' },
         ],
       },
     ],
@@ -152,16 +152,16 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'There is a revealer',
         body: 'The clause opens with a word of existence and a place.',
         lines: [
-          { form: 'אִיתַי', sound: 'ee-tai', gloss: 'there is', href: '/lexicon/H383?language=aramaic' },
-          { form: 'בִּשְׁמַיָּא', sound: 'bish-mai-ya', gloss: 'in heaven', href: '/lexicon/H8065?language=aramaic' },
+          { form: 'אִיתַי', sound: 'ee-tai', gloss: 'there is', href: '/lexicon/aramaic/H383' },
+          { form: 'בִּשְׁמַיָּא', sound: 'bish-mai-ya', gloss: 'in heaven', href: '/lexicon/aramaic/H8065' },
         ],
       },
       {
         title: 'The mysteries revealed',
         body: 'The participle takes a determined plural object.',
         lines: [
-          { form: 'גָּלֵא', sound: 'ga-le', gloss: 'revealing', href: '/lexicon/H1541?language=aramaic' },
-          { form: 'רָזִין', sound: 'ra-zin', gloss: 'mysteries', href: '/lexicon/H7328?language=aramaic' },
+          { form: 'גָּלֵא', sound: 'ga-le', gloss: 'revealing', href: '/lexicon/aramaic/H1541' },
+          { form: 'רָזִין', sound: 'ra-zin', gloss: 'mysteries', href: '/lexicon/aramaic/H7328' },
         ],
       },
     ],
@@ -186,17 +186,17 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'Hear the pair',
         body: 'The vision opens with the undetermined noun, then names it again in the determined state.',
         lines: [
-          { form: 'צְלֵם', sound: 'tslem', gloss: 'image', href: '/lexicon/H6755?language=aramaic' },
-          { form: 'צַלְמָא', sound: 'tsal-ma', gloss: 'the image', href: '/lexicon/H6755?language=aramaic' },
+          { form: 'צְלֵם', sound: 'tslem', gloss: 'image', href: '/lexicon/aramaic/H6755' },
+          { form: 'צַלְמָא', sound: 'tsal-ma', gloss: 'the image', href: '/lexicon/aramaic/H6755' },
         ],
       },
       {
         title: 'Determined body parts',
         body: 'The description of the statue uses determined nouns for each part.',
         lines: [
-          { form: 'רֵאשֵׁהּ', sound: 're-sheh', gloss: 'its head', href: '/lexicon/H7217?language=aramaic' },
-          { form: 'שָׁקוֹהִי', sound: 'sha-qo-hee', gloss: 'its legs', href: '/lexicon/H8243?language=aramaic' },
-          { form: 'רַגְלוֹהִי', sound: 'rag-lo-hee', gloss: 'its feet', href: '/lexicon/H7271?language=aramaic' },
+          { form: 'רֵאשֵׁהּ', sound: 're-sheh', gloss: 'its head', href: '/lexicon/aramaic/H7217' },
+          { form: 'שָׁקוֹהִי', sound: 'sha-qo-hee', gloss: 'its legs', href: '/lexicon/aramaic/H8243' },
+          { form: 'רַגְלוֹהִי', sound: 'rag-lo-hee', gloss: 'its feet', href: '/lexicon/aramaic/H7271' },
         ],
       },
     ],
@@ -221,15 +221,15 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'The causative verb',
         body: 'The verb carries the haphel prefix and a suffix for you.',
         lines: [
-          { form: 'וְהַשְׁלְטָךְ', sound: 've-hash-le-takh', gloss: 'and he made you rule', href: '/lexicon/H7981?language=aramaic' },
+          { form: 'וְהַשְׁלְטָךְ', sound: 've-hash-le-takh', gloss: 'and he made you rule', href: '/lexicon/aramaic/H7981' },
         ],
       },
       {
         title: 'What is given',
         body: 'The same verse names what was placed in the king\'s hand.',
         lines: [
-          { form: 'יְהַב', sound: 'ye-hav', gloss: 'he gave', href: '/lexicon/H3052?language=aramaic' },
-          { form: 'בִּידָךְ', sound: 'bi-dakh', gloss: 'in your hand', href: '/lexicon/H3028?language=aramaic' },
+          { form: 'יְהַב', sound: 'ye-hav', gloss: 'he gave', href: '/lexicon/aramaic/H3052' },
+          { form: 'בִּידָךְ', sound: 'bi-dakh', gloss: 'in your hand', href: '/lexicon/aramaic/H3028' },
         ],
       },
     ],
@@ -254,16 +254,16 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'Iron, determined and not',
         body: 'Both forms of iron stand in these verses.',
         lines: [
-          { form: 'כְּפַרְזְלָא', sound: 'ke-far-zel-a', gloss: 'like the iron', href: '/lexicon/H6523?language=aramaic' },
-          { form: 'פַרְזְלָא', sound: 'par-zel-a', gloss: 'the iron', href: '/lexicon/H6523?language=aramaic' },
+          { form: 'כְּפַרְזְלָא', sound: 'ke-far-zel-a', gloss: 'like the iron', href: '/lexicon/aramaic/H6523' },
+          { form: 'פַרְזְלָא', sound: 'par-zel-a', gloss: 'the iron', href: '/lexicon/aramaic/H6523' },
         ],
       },
       {
         title: 'Clay, determined and not',
         body: 'Clay is named with and without the determined ending.',
         lines: [
-          { form: 'חֲסַף', sound: 'kha-saf', gloss: 'clay', href: '/lexicon/H2635?language=aramaic' },
-          { form: 'חַסְפָּא', sound: 'khas-pa', gloss: 'the clay', href: '/lexicon/H2635?language=aramaic' },
+          { form: 'חֲסַף', sound: 'kha-saf', gloss: 'clay', href: '/lexicon/aramaic/H2635' },
+          { form: 'חַסְפָּא', sound: 'khas-pa', gloss: 'the clay', href: '/lexicon/aramaic/H2635' },
         ],
       },
     ],
@@ -288,15 +288,15 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'The causative verb',
         body: 'The verb opens the clause about the God of heaven.',
         lines: [
-          { form: 'יְקִים', sound: 'ye-keem', gloss: 'he will set up', href: '/lexicon/H6966?language=aramaic' },
+          { form: 'יְקִים', sound: 'ye-keem', gloss: 'he will set up', href: '/lexicon/aramaic/H6966' },
         ],
       },
       {
         title: 'The kingdom that stands',
         body: 'The same root appears again at the end of the verse.',
         lines: [
-          { form: 'תְּקוּם', sound: 'te-koom', gloss: 'it will stand', href: '/lexicon/H6966?language=aramaic' },
-          { form: 'מַלְכוּ', sound: 'mal-khoo', gloss: 'a kingdom', href: '/lexicon/H4437?language=aramaic' },
+          { form: 'תְּקוּם', sound: 'te-koom', gloss: 'it will stand', href: '/lexicon/aramaic/H6966' },
+          { form: 'מַלְכוּ', sound: 'mal-khoo', gloss: 'a kingdom', href: '/lexicon/aramaic/H4437' },
         ],
       },
     ],
@@ -321,15 +321,15 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'Height and breadth',
         body: 'The measurements stand side by side in the verse.',
         lines: [
-          { form: 'שִׁתִּין', sound: 'shit-teen', gloss: 'sixty', href: '/lexicon/H8361?language=aramaic' },
-          { form: 'שִׁת', sound: 'shit', gloss: 'six', href: '/lexicon/H8353?language=aramaic' },
+          { form: 'שִׁתִּין', sound: 'shit-teen', gloss: 'sixty', href: '/lexicon/aramaic/H8361' },
+          { form: 'שִׁת', sound: 'shit', gloss: 'six', href: '/lexicon/aramaic/H8353' },
         ],
       },
       {
         title: 'The cubits',
         body: 'The unit of measure is repeated with each number.',
         lines: [
-          { form: 'אַמִּין', sound: 'am-meen', gloss: 'cubits', href: '/lexicon/H521?language=aramaic' },
+          { form: 'אַמִּין', sound: 'am-meen', gloss: 'cubits', href: '/lexicon/aramaic/H521' },
         ],
       },
     ],
@@ -354,15 +354,15 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'The three of them',
         body: 'The narrator names the group with a suffixed number before reporting their fall.',
         lines: [
-          { form: 'תְּלָתָא', sound: 'te-la-ta', gloss: 'three', note: 'plain number', href: '/lexicon/H8532?language=aramaic' },
-          { form: 'נְפַלוּ', sound: 'nef-loo', gloss: 'they fell', href: '/lexicon/H5308?language=aramaic' },
+          { form: 'תְּלָתָא', sound: 'te-la-ta', gloss: 'three', note: 'plain number', href: '/lexicon/aramaic/H8532' },
+          { form: 'נְפַלוּ', sound: 'nef-loo', gloss: 'they fell', href: '/lexicon/aramaic/H5308' },
         ],
       },
       {
         title: 'What the king says he did',
         body: 'The king recalls his own order with a first-person plural verb.',
         lines: [
-          { form: 'רְמֵינָא', sound: 're-mee-na', gloss: 'we threw', note: 'the king speaks for those who carried out the order', href: '/lexicon/H7412?language=aramaic' },
+          { form: 'רְמֵינָא', sound: 're-mee-na', gloss: 'we threw', note: 'the king speaks for those who carried out the order', href: '/lexicon/aramaic/H7412' },
         ],
       },
     ],
@@ -387,16 +387,16 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'House and temple',
         body: 'Both nouns here carry a pronoun ending rather than the determined א.',
         lines: [
-          { form: 'בְּבֵיתִי', sound: 'be-vei-tee', gloss: 'in my house', note: 'noun with a first-person ending', href: '/lexicon/H1005?language=aramaic' },
-          { form: 'בְּהֵיכְלִי', sound: 'be-heikh-lee', gloss: 'in my temple', href: '/lexicon/H1965?language=aramaic' },
+          { form: 'בְּבֵיתִי', sound: 'be-vei-tee', gloss: 'in my house', note: 'noun with a first-person ending', href: '/lexicon/aramaic/H1005' },
+          { form: 'בְּהֵיכְלִי', sound: 'be-heikh-lee', gloss: 'in my temple', href: '/lexicon/aramaic/H1965' },
         ],
       },
       {
         title: 'The determined noun',
         body: 'The determined ending shows up clearly on the next verse\'s opening noun.',
         lines: [
-          { form: 'חֵלֶם', sound: 'khei-lem', gloss: 'a dream', note: 'undetermined', href: '/lexicon/H2493?language=aramaic' },
-          { form: 'וְחֶזְוֵי', sound: 've-khez-vei', gloss: 'and the visions of', href: '/lexicon/H2376?language=aramaic' },
+          { form: 'חֵלֶם', sound: 'khei-lem', gloss: 'a dream', note: 'undetermined', href: '/lexicon/aramaic/H2493' },
+          { form: 'וְחֶזְוֵי', sound: 've-khez-vei', gloss: 'and the visions of', href: '/lexicon/aramaic/H2376' },
         ],
       },
     ],
@@ -421,14 +421,14 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'The king\'s verbs',
         body: 'The king lists what he did when his senses returned.',
         lines: [
-          { form: 'בָּרְכֵת', sound: 'bar-khet', gloss: 'I blessed', note: 'finite verb with tsere', href: '/lexicon/H1289?language=aramaic' },
+          { form: 'בָּרְכֵת', sound: 'bar-khet', gloss: 'I blessed', note: 'finite verb with tsere', href: '/lexicon/aramaic/H1289' },
         ],
       },
       {
         title: 'The same confession',
         body: 'The second verb is another finite perfect, matching the first.',
         lines: [
-          { form: 'שַׁבְּחֵת', sound: 'shab-bekhet', gloss: 'I praised', href: '/lexicon/H7624?language=aramaic' },
+          { form: 'שַׁבְּחֵת', sound: 'shab-bekhet', gloss: 'I praised', href: '/lexicon/aramaic/H7624' },
         ],
       },
     ],
@@ -453,16 +453,16 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'The lampstand and the wall',
         body: 'The writing appears opposite a determined object, on a determined surface.',
         lines: [
-          { form: 'נֶבְרַשְׁתָּא', sound: 'nev-rash-ta', gloss: 'the lampstand', note: 'determined with final א', href: '/lexicon/H5043?language=aramaic' },
-          { form: 'גִּירָא', sound: 'gee-ra', gloss: 'the plaster', note: 'hireq without yod is i', href: '/lexicon/H1528?language=aramaic' },
+          { form: 'נֶבְרַשְׁתָּא', sound: 'nev-rash-ta', gloss: 'the lampstand', note: 'determined with final א', href: '/lexicon/aramaic/H5043' },
+          { form: 'גִּירָא', sound: 'gee-ra', gloss: 'the plaster', note: 'hireq without yod is i', href: '/lexicon/aramaic/H1528' },
         ],
       },
       {
         title: 'The king sees',
         body: 'The king is named with the determined form as he watches.',
         lines: [
-          { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'the king', href: '/lexicon/H4430?language=aramaic' },
-          { form: 'חָזֵה', sound: 'kha-ze', gloss: 'seeing', href: '/lexicon/H2370?language=aramaic' },
+          { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'the king', href: '/lexicon/aramaic/H4430' },
+          { form: 'חָזֵה', sound: 'kha-ze', gloss: 'seeing', href: '/lexicon/aramaic/H2370' },
         ],
       },
     ],
@@ -487,16 +487,16 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'What was given',
         body: 'The list of determined nouns comes before the verb of giving.',
         lines: [
-          { form: 'מַלְכוּתָא', sound: 'mal-khoo-ta', gloss: 'the kingdom', note: 'determined with final א', href: '/lexicon/H4437?language=aramaic' },
-          { form: 'וִיקָרָא', sound: 'vee-qa-ra', gloss: 'and the honor', href: '/lexicon/H3367?language=aramaic' },
+          { form: 'מַלְכוּתָא', sound: 'mal-khoo-ta', gloss: 'the kingdom', note: 'determined with final א', href: '/lexicon/aramaic/H4437' },
+          { form: 'וִיקָרָא', sound: 'vee-qa-ra', gloss: 'and the honor', href: '/lexicon/aramaic/H3367' },
         ],
       },
       {
         title: 'The giver',
         body: 'The verb of giving stands at the end with the father as subject.',
         lines: [
-          { form: 'יְהַב', sound: 'ye-hav', gloss: 'he gave', href: '/lexicon/H3052?language=aramaic' },
-          { form: 'אֲבוּךְ', sound: 'a-vookh', gloss: 'your father', href: '/lexicon/H2?language=aramaic' },
+          { form: 'יְהַב', sound: 'ye-hav', gloss: 'he gave', href: '/lexicon/aramaic/H3052' },
+          { form: 'אֲבוּךְ', sound: 'a-vookh', gloss: 'your father', href: '/lexicon/aramaic/H2' },
         ],
       },
     ],
@@ -521,17 +521,17 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'Hear the ending',
         body: 'Each noun below ends in -a, the determined state.',
         lines: [
-          { form: 'כַסְפָּא', sound: 'khas-pa', gloss: 'the silver', href: '/lexicon/H3702?language=aramaic' },
-          { form: 'נְחָשָׁא', sound: 'ne-kha-sha', gloss: 'the bronze', href: '/lexicon/H5174?language=aramaic' },
-          { form: 'פַרְזְלָא', sound: 'far-ze-la', gloss: 'the iron', href: '/lexicon/H6523?language=aramaic' },
+          { form: 'כַסְפָּא', sound: 'khas-pa', gloss: 'the silver', href: '/lexicon/aramaic/H3702' },
+          { form: 'נְחָשָׁא', sound: 'ne-kha-sha', gloss: 'the bronze', href: '/lexicon/aramaic/H5174' },
+          { form: 'פַרְזְלָא', sound: 'far-ze-la', gloss: 'the iron', href: '/lexicon/aramaic/H6523' },
         ],
       },
       {
         title: 'Joined by waw',
         body: 'The list links nouns with waw, and each noun keeps its determined ending.',
         lines: [
-          { form: 'וְדַהֲבָא', sound: 've-da-ha-va', gloss: 'and the gold', href: '/lexicon/H1722?language=aramaic' },
-          { form: 'וְאַבְנָא', sound: 've-av-na', gloss: 'and the stone', href: '/lexicon/H69?language=aramaic' },
+          { form: 'וְדַהֲבָא', sound: 've-da-ha-va', gloss: 'and the gold', href: '/lexicon/aramaic/H1722' },
+          { form: 'וְאַבְנָא', sound: 've-av-na', gloss: 'and the stone', href: '/lexicon/aramaic/H69' },
         ],
       },
     ],
@@ -556,15 +556,15 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'The passive form',
         body: 'This verb carries the passive sense of find.',
         lines: [
-          { form: 'הִשְׁתְּכַחַת', sound: 'hish-te-kha-khat', gloss: 'was found', href: '/lexicon/H7912?language=aramaic' },
+          { form: 'הִשְׁתְּכַחַת', sound: 'hish-te-kha-khat', gloss: 'was found', href: '/lexicon/aramaic/H7912' },
         ],
       },
       {
         title: 'What was found',
         body: 'The noun before the verb names what was found.',
         lines: [
-          { form: 'זָכוּ', sound: 'za-khoo', gloss: 'innocence', href: '/lexicon/H2136?language=aramaic' },
-          { form: 'קָדָמוֹהִי', sound: 'ka-da-mo-hee', gloss: 'before him', href: '/lexicon/H6925?language=aramaic' },
+          { form: 'זָכוּ', sound: 'za-khoo', gloss: 'innocence', href: '/lexicon/aramaic/H2136' },
+          { form: 'קָדָמוֹהִי', sound: 'ka-da-mo-hee', gloss: 'before him', href: '/lexicon/aramaic/H6925' },
         ],
       },
     ],
@@ -589,15 +589,15 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'The participle',
         body: 'This form describes an ongoing state.',
         lines: [
-          { form: 'חַיָּא', sound: 'khai-ya', gloss: 'living', href: '/lexicon/H2417?language=aramaic' },
+          { form: 'חַיָּא', sound: 'khai-ya', gloss: 'living', href: '/lexicon/aramaic/H2417' },
         ],
       },
       {
         title: 'The finite partner',
         body: 'This finite form reports what stands.',
         lines: [
-          { form: 'וְקַיָּם', sound: 've-ka-yam', gloss: 'and enduring', href: '/lexicon/H7011?language=aramaic' },
-          { form: 'לְעָלְמִין', sound: 'le-a-le-meen', gloss: 'for ever', href: '/lexicon/H5957?language=aramaic' },
+          { form: 'וְקַיָּם', sound: 've-ka-yam', gloss: 'and enduring', href: '/lexicon/aramaic/H7011' },
+          { form: 'לְעָלְמִין', sound: 'le-a-le-meen', gloss: 'for ever', href: '/lexicon/aramaic/H5957' },
         ],
       },
     ],
@@ -622,15 +622,15 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'The shaphel form',
         body: 'The shin prefix marks this verb as shaphel.',
         lines: [
-          { form: 'יְהַשְׁפִּל', sound: 'ye-hash-pil', gloss: 'he will bring low', href: '/lexicon/H8214?language=aramaic' },
+          { form: 'יְהַשְׁפִּל', sound: 'ye-hash-pil', gloss: 'he will bring low', href: '/lexicon/aramaic/H8214' },
         ],
       },
       {
         title: 'What is brought low',
         body: 'The object follows the verb.',
         lines: [
-          { form: 'וּתְלָתָה', sound: 'oo-te-la-ta', gloss: 'and three', href: '/lexicon/H8532?language=aramaic' },
-          { form: 'מַלְכִין', sound: 'mal-kheen', gloss: 'kings', href: '/lexicon/H4430?language=aramaic' },
+          { form: 'וּתְלָתָה', sound: 'oo-te-la-ta', gloss: 'and three', href: '/lexicon/aramaic/H8532' },
+          { form: 'מַלְכִין', sound: 'mal-kheen', gloss: 'kings', href: '/lexicon/aramaic/H4430' },
         ],
       },
     ],
@@ -655,14 +655,14 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         title: 'Determined plural',
         body: 'This plural noun carries the determined ending.',
         lines: [
-          { form: 'גֻּבְרַיָּא', sound: 'goov-re-ya', gloss: 'the men', href: '/lexicon/H1400?language=aramaic' },
+          { form: 'גֻּבְרַיָּא', sound: 'goov-re-ya', gloss: 'the men', href: '/lexicon/aramaic/H1400' },
         ],
       },
       {
         title: 'Determined singular',
         body: 'This singular noun also carries the determined ending.',
         lines: [
-          { form: 'וְקִרְיְתָא', sound: 've-kir-ye-ta', gloss: 'and the city', href: '/lexicon/H7149?language=aramaic' },
+          { form: 'וְקִרְיְתָא', sound: 've-kir-ye-ta', gloss: 'and the city', href: '/lexicon/aramaic/H7149' },
           { form: 'מַלְכִין', sound: 'mal-kheen', gloss: 'kings' },
         ],
       },
@@ -689,7 +689,7 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         body: 'The number three opens the day phrase.',
         lines: [
           { form: 'יוֹם תְּלָתָה', sound: 'yom te-la-tah', gloss: 'day three', note: 'the number follows the noun here' },
-          { form: 'תְּלָתָה', sound: 'te-la-tah', gloss: 'three', href: '/lexicon/H8532?language=aramaic' },
+          { form: 'תְּלָתָה', sound: 'te-la-tah', gloss: 'three', href: '/lexicon/aramaic/H8532' },
         ],
       },
       {
@@ -697,7 +697,7 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         body: 'The number six names the regnal year.',
         lines: [
           { form: 'שְׁנַת שֵׁת', sound: 'she-nat shet', gloss: 'year six' },
-          { form: 'שֵׁת', sound: 'shet', gloss: 'six', href: '/lexicon/H8353?language=aramaic' },
+          { form: 'שֵׁת', sound: 'shet', gloss: 'six', href: '/lexicon/aramaic/H8353' },
         ],
       },
     ],
@@ -723,15 +723,15 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         body: 'The king is named, then the scribe and the law.',
         lines: [
           { form: 'מֶלֶךְ מַלְכַיָּא', sound: 'me-lekh mal-khai-yah', gloss: 'king of kings' },
-          { form: 'גְּמִיר', sound: 'ge-meer', gloss: 'complete', href: '/lexicon/H1585?language=aramaic' },
+          { form: 'גְּמִיר', sound: 'ge-meer', gloss: 'complete', href: '/lexicon/aramaic/H1585' },
         ],
       },
       {
         title: 'Determined endings',
         body: 'The ending א marks these nouns as determined.',
         lines: [
-          { form: 'כָהֲנָא', sound: 'kha-ha-na', gloss: 'the priest', href: '/lexicon/H3549?language=aramaic' },
-          { form: 'שְׁמַיָּא', sound: 'she-mai-yah', gloss: 'the heavens', href: '/lexicon/H8065?language=aramaic' },
+          { form: 'כָהֲנָא', sound: 'kha-ha-na', gloss: 'the priest', href: '/lexicon/aramaic/H3549' },
+          { form: 'שְׁמַיָּא', sound: 'she-mai-yah', gloss: 'the heavens', href: '/lexicon/aramaic/H8065' },
         ],
       },
     ],
@@ -757,15 +757,15 @@ export const aramaicCorpusMoreLessons: CourseLesson[] = [
         body: 'The king sets a command for all the treasurers.',
         lines: [
           { form: 'שִׂים טְעֵם', sound: 'seem tem', gloss: 'he set a command' },
-          { form: 'גִּזַּבְרַיָּא', sound: 'giz-zav-rai-yah', gloss: 'the treasurers', href: '/lexicon/H1490?language=aramaic' },
+          { form: 'גִּזַּבְרַיָּא', sound: 'giz-zav-rai-yah', gloss: 'the treasurers', href: '/lexicon/aramaic/H1490' },
         ],
       },
       {
         title: 'The closing verb',
         body: 'The command ends with a verb for doing.',
         lines: [
-          { form: 'יִתְעֲבִד', sound: 'yit-a-vid', gloss: 'let it be done', href: '/lexicon/H5648?language=aramaic' },
-          { form: 'אָסְפַּרְנָא', sound: 'as-par-nah', gloss: 'diligently', href: '/lexicon/H629?language=aramaic' },
+          { form: 'יִתְעֲבִד', sound: 'yit-a-vid', gloss: 'let it be done', href: '/lexicon/aramaic/H5648' },
+          { form: 'אָסְפַּרְנָא', sound: 'as-par-nah', gloss: 'diligently', href: '/lexicon/aramaic/H629' },
         ],
       },
     ],

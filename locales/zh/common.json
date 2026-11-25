@@ -17,6 +17,7 @@
   "nav.create": "创作",
   "nav.openMenu": "打开菜单",
   "nav.closeMenu": "关闭菜单",
+  "nav.sectionMenu": "{section}菜单",
   "nav.breadcrumb": "面包屑导航",
   "nav.tools": "{category}工具",
   "nav.lexicon.name": "词典",

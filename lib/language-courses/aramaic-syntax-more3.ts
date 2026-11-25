@@ -17,15 +17,15 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'The infinitive and its passive sense',
         body: 'The form לְהִתְקְטָלָה is an infinitive construct of the Ithpeel stem, which is passive here. It names the action that was asked for.',
         lines: [
-          { form: 'לְהִתְקְטָלָה', sound: 'le-hit-qe-ta-la', gloss: 'to be killed', note: 'Ithpeel infinitive construct, passive.', href: '/lexicon/H6992?language=aramaic' },
+          { form: 'לְהִתְקְטָלָה', sound: 'le-hit-qe-ta-la', gloss: 'to be killed', note: 'Ithpeel infinitive construct, passive.', href: '/lexicon/aramaic/H6992' },
         ],
       },
       {
         title: 'Who is the subject?',
         body: 'The subject of the infinitive is not given by a separate word. It is the same group named as the object of the main verb וּבְעוֹ, \'they sought\'.',
         lines: [
-          { form: 'וּבְעוֹ', sound: 'oo-ve-oh', gloss: 'they sought', note: 'The main verb; its object supplies the subject of the infinitive.', href: '/lexicon/H1156?language=aramaic' },
-          { form: 'וְחַבְרוֹהִי', sound: 've-khav-ro-hi', gloss: 'and his companions', note: 'Part of the group sought.', href: '/lexicon/H2269?language=aramaic' },
+          { form: 'וּבְעוֹ', sound: 'oo-ve-oh', gloss: 'they sought', note: 'The main verb; its object supplies the subject of the infinitive.', href: '/lexicon/aramaic/H1156' },
+          { form: 'וְחַבְרוֹהִי', sound: 've-khav-ro-hi', gloss: 'and his companions', note: 'Part of the group sought.', href: '/lexicon/aramaic/H2269' },
         ],
       },
     ],
@@ -50,14 +50,14 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'The purpose infinitive',
         body: 'The form לְהַחֲוָיָה is an infinitive construct with the prefixed ל. Here it expresses purpose: Daniel asked in order to show.',
         lines: [
-          { form: 'לְהַחֲוָיָה', sound: 'le-ha-kha-va-ya', gloss: 'to show', note: 'Infinitive construct expressing purpose.', href: '/lexicon/H2324?language=aramaic' },
+          { form: 'לְהַחֲוָיָה', sound: 'le-ha-kha-va-ya', gloss: 'to show', note: 'Infinitive construct expressing purpose.', href: '/lexicon/aramaic/H2324' },
         ],
       },
       {
         title: 'The indirect object of the infinitive',
         body: 'The infinitive is followed by לְמַלְכָּא, \'to the king\'. This is the indirect object of the showing, not of the main verb.',
         lines: [
-          { form: 'לְמַלְכָּא', sound: 'le-mal-ka', gloss: 'to the king', note: 'Indirect object of the infinitive.', href: '/lexicon/H4430?language=aramaic' },
+          { form: 'לְמַלְכָּא', sound: 'le-mal-ka', gloss: 'to the king', note: 'Indirect object of the infinitive.', href: '/lexicon/aramaic/H4430' },
         ],
       },
     ],
@@ -82,8 +82,8 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'The fronted object',
         body: 'The word רַחֲמִין comes before the infinitive that governs it. This order gives the object prominence.',
         lines: [
-          { form: 'וְרַחֲמִין', sound: 've-ra-kha-meen', gloss: 'and compassion', note: 'Object of the following infinitive, placed before it.', href: '/lexicon/H7359?language=aramaic' },
-          { form: 'לְמִבְעֵא', sound: 'le-miv-e', gloss: 'to ask', note: 'Infinitive construct; its object is the preceding noun.', href: '/lexicon/H1156?language=aramaic' },
+          { form: 'וְרַחֲמִין', sound: 've-ra-kha-meen', gloss: 'and compassion', note: 'Object of the following infinitive, placed before it.', href: '/lexicon/aramaic/H7359' },
+          { form: 'לְמִבְעֵא', sound: 'le-miv-e', gloss: 'to ask', note: 'Infinitive construct; its object is the preceding noun.', href: '/lexicon/aramaic/H1156' },
         ],
       },
       {
@@ -115,14 +115,14 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'The suffix as first object',
         body: 'The ending -נִי on the infinitive is a pronominal suffix meaning \'me\'. It marks the person to whom the knowledge is given.',
         lines: [
-          { form: 'לְהוֹדָעֻתַנִי', sound: 'le-ho-da-oo-ta-nee', gloss: 'to make me know', note: 'Infinitive construct with the suffix -נִי, \'me\'.', href: '/lexicon/H3046?language=aramaic' },
+          { form: 'לְהוֹדָעֻתַנִי', sound: 'le-ho-da-oo-ta-nee', gloss: 'to make me know', note: 'Infinitive construct with the suffix -נִי, \'me\'.', href: '/lexicon/aramaic/H3046' },
         ],
       },
       {
         title: 'The second object',
         body: 'After the infinitive with its suffix comes the noun חֶלְמָא, \'the dream\'. This is the second object of the infinitive: what is to be made known.',
         lines: [
-          { form: 'חֶלְמָא', sound: 'khel-mah', gloss: 'the dream', note: 'Second object of the infinitive.', href: '/lexicon/H2493?language=aramaic' },
+          { form: 'חֶלְמָא', sound: 'khel-mah', gloss: 'the dream', note: 'Second object of the infinitive.', href: '/lexicon/aramaic/H2493' },
         ],
       },
     ],
@@ -147,15 +147,15 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'Locate the infinitive',
         body: 'The form לְמִכְנַשׁ is an infinitive construct with prefixed ל. It is the complement of the finite verb שְׁלַח.',
         lines: [
-          { form: 'שְׁלַח', sound: 'she-lakh', gloss: 'he sent', href: '/lexicon/H7972?language=aramaic' },
-          { form: 'לְמִכְנַשׁ', sound: 'le-mikh-nash', gloss: 'to gather', href: '/lexicon/H3673?language=aramaic' },
+          { form: 'שְׁלַח', sound: 'she-lakh', gloss: 'he sent', href: '/lexicon/aramaic/H7972' },
+          { form: 'לְמִכְנַשׁ', sound: 'le-mikh-nash', gloss: 'to gather', href: '/lexicon/aramaic/H3673' },
         ],
       },
       {
         title: 'Identify the object',
         body: 'The infinitive governs the following noun phrase. The preposition ל on the first noun signals that the phrase is the object of the infinitive.',
         lines: [
-          { form: 'לַאֲחַשְׁדַּרְפְּנַיָּא', sound: 'la-a-khash-dar-pe-nai-ya', gloss: 'the satraps', note: 'The ל is the object marker.', href: '/lexicon/H324?language=aramaic' },
+          { form: 'לַאֲחַשְׁדַּרְפְּנַיָּא', sound: 'la-a-khash-dar-pe-nai-ya', gloss: 'the satraps', note: 'The ל is the object marker.', href: '/lexicon/aramaic/H324' },
         ],
       },
     ],
@@ -180,16 +180,16 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'The command and its purpose',
         body: 'The finite verb אֲמַר introduces a command. The infinitive with ל expresses the intended result.',
         lines: [
-          { form: 'אֲמַר', sound: 'a-mar', gloss: 'he said', href: '/lexicon/H560?language=aramaic' },
-          { form: 'לְהַיְתָיָה', sound: 'le-hai-ta-ya', gloss: 'to bring', href: '/lexicon/H858?language=aramaic' },
+          { form: 'אֲמַר', sound: 'a-mar', gloss: 'he said', href: '/lexicon/aramaic/H560' },
+          { form: 'לְהַיְתָיָה', sound: 'le-hai-ta-ya', gloss: 'to bring', href: '/lexicon/aramaic/H858' },
         ],
       },
       {
         title: 'No object with the infinitive',
         body: 'The infinitive itself has no object. The ones brought appear next as the subject of the finite verb הֵיתָיוּ.',
         lines: [
-          { form: 'גֻּבְרַיָּא', sound: 'guv-rai-ya', gloss: 'the men', href: '/lexicon/H1400?language=aramaic' },
-          { form: 'הֵיתָיוּ', sound: 'hei-ta-yoo', gloss: 'they were brought', href: '/lexicon/H858?language=aramaic' },
+          { form: 'גֻּבְרַיָּא', sound: 'guv-rai-ya', gloss: 'the men', href: '/lexicon/aramaic/H1400' },
+          { form: 'הֵיתָיוּ', sound: 'hei-ta-yoo', gloss: 'they were brought', href: '/lexicon/aramaic/H858' },
         ],
       },
     ],
@@ -222,7 +222,7 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'The infinitive supplies the subject',
         body: 'The infinitive with ל names what the predicate judges, then the main verbs close the sentence.',
         lines: [
-          { form: 'לְמֶחֱזֵא', sound: 'le-mekh-ze', gloss: 'to see', href: '/lexicon/H2370?language=aramaic' },
+          { form: 'לְמֶחֱזֵא', sound: 'le-mekh-ze', gloss: 'to see', href: '/lexicon/aramaic/H2370' },
           { form: 'שְׁלַחְנָא וְהוֹדַעְנָא', sound: 'she-lakh-na ve-ho-da-na', gloss: 'we have sent and made known' },
         ],
       },
@@ -248,16 +248,16 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'The command and its content',
         body: 'The finite verb אֲמַרוּ introduces a command. The infinitive with ל gives the content of the command.',
         lines: [
-          { form: 'אֲמַרוּ', sound: 'a-ma-roo', gloss: 'they said', href: '/lexicon/H560?language=aramaic' },
-          { form: 'לְמִשְׁבַּק', sound: 'le-mish-bak', gloss: 'to leave', href: '/lexicon/H7662?language=aramaic' },
+          { form: 'אֲמַרוּ', sound: 'a-ma-roo', gloss: 'they said', href: '/lexicon/aramaic/H560' },
+          { form: 'לְמִשְׁבַּק', sound: 'le-mish-bak', gloss: 'to leave', href: '/lexicon/aramaic/H7662' },
         ],
       },
       {
         title: 'The construct object',
         body: 'The infinitive governs a construct chain. The first noun is in the construct state and the second noun is its genitive.',
         lines: [
-          { form: 'עִקַּר', sound: 'ik-kar', gloss: 'stump of', href: '/lexicon/H6136?language=aramaic' },
-          { form: 'שָׁרְשׁוֹהִי', sound: 'shar-sho-hi', gloss: 'its roots', href: '/lexicon/H8330?language=aramaic' },
+          { form: 'עִקַּר', sound: 'ik-kar', gloss: 'stump of', href: '/lexicon/aramaic/H6136' },
+          { form: 'שָׁרְשׁוֹהִי', sound: 'shar-sho-hi', gloss: 'its roots', href: '/lexicon/aramaic/H8330' },
         ],
       },
     ],
@@ -282,7 +282,7 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'Locate the infinitive',
         body: 'The form לַהֲקָמוּתֵהּ is an infinitive construct with a suffix. Read the whole phrase around it before deciding what the suffix marks.',
         lines: [
-          { form: 'לַהֲקָמוּתֵהּ', sound: 'la-ha-ka-moo-teh', gloss: 'to appoint him', note: 'the final suffix is the object of the infinitive', href: '/lexicon/H6966?language=aramaic' },
+          { form: 'לַהֲקָמוּתֵהּ', sound: 'la-ha-ka-moo-teh', gloss: 'to appoint him', note: 'the final suffix is the object of the infinitive', href: '/lexicon/aramaic/H6966' },
         ],
       },
       {
@@ -410,7 +410,7 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'Locate the infinitive',
         body: 'The infinitive לְבַטָּלָא states the purpose of the command.',
         lines: [
-          { form: 'לְבַטָּלָא', sound: 'le-vat-ta-la', gloss: 'to cease', note: 'The ל marks purpose.', href: '/lexicon/H989?language=aramaic' },
+          { form: 'לְבַטָּלָא', sound: 'le-vat-ta-la', gloss: 'to cease', note: 'The ל marks purpose.', href: '/lexicon/aramaic/H989' },
         ],
       },
       {
@@ -442,15 +442,15 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'The infinitive and its phrase',
         body: 'The infinitive is completed by a phrase introduced by a preposition.',
         lines: [
-          { form: 'לִמְהָךְ', sound: 'lim-hakh', gloss: 'to go', note: 'The ל marks purpose.', href: '/lexicon/H1946?language=aramaic' },
-          { form: 'עִמָּךְ', sound: 'im-makh', gloss: 'with you', note: 'A prepositional complement, not an object.', href: '/lexicon/H5974?language=aramaic' },
+          { form: 'לִמְהָךְ', sound: 'lim-hakh', gloss: 'to go', note: 'The ל marks purpose.', href: '/lexicon/aramaic/H1946' },
+          { form: 'עִמָּךְ', sound: 'im-makh', gloss: 'with you', note: 'A prepositional complement, not an object.', href: '/lexicon/aramaic/H5974' },
         ],
       },
       {
         title: 'Same root, different role',
         body: 'The finite verb repeats the root of the infinitive.',
         lines: [
-          { form: 'יְהָךְ', sound: 'ye-hakh', gloss: 'let him go', note: 'The main verb of the clause.', href: '/lexicon/H1946?language=aramaic' },
+          { form: 'יְהָךְ', sound: 'ye-hakh', gloss: 'let him go', note: 'The main verb of the clause.', href: '/lexicon/aramaic/H1946' },
         ],
       },
     ],
@@ -475,7 +475,7 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'The infinitive and its phrase',
         body: 'The infinitive is followed by a phrase introduced by עַל.',
         lines: [
-          { form: 'לְבַקָּרָא', sound: 'le-vak-ka-ra', gloss: 'to enquire', note: 'The ל marks purpose.', href: '/lexicon/H1240?language=aramaic' },
+          { form: 'לְבַקָּרָא', sound: 'le-vak-ka-ra', gloss: 'to enquire', note: 'The ל marks purpose.', href: '/lexicon/aramaic/H1240' },
           { form: 'עַל יְהוּד וְלִירוּשְׁלֶם', sound: 'al ye-hud ve-li-ru-sha-lem', gloss: 'concerning Judah and Jerusalem', note: 'A prepositional complement.' },
         ],
       },
@@ -483,7 +483,7 @@ export const aramaicSyntaxMore3Lessons: CourseLesson[] = [
         title: 'What the infinitive follows',
         body: 'The infinitive depends on the participle before it.',
         lines: [
-          { form: 'שְׁלִיחַ', sound: 'she-lee-akh', gloss: 'sent', note: 'The participle describes the one sent.', href: '/lexicon/H7972?language=aramaic' },
+          { form: 'שְׁלִיחַ', sound: 'she-lee-akh', gloss: 'sent', note: 'The participle describes the one sent.', href: '/lexicon/aramaic/H7972' },
         ],
       },
     ],

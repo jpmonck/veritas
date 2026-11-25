@@ -17,6 +17,7 @@
   "nav.create": "Crear",
   "nav.openMenu": "Abrir menú",
   "nav.closeMenu": "Cerrar menú",
+  "nav.sectionMenu": "Menú de {section}",
   "nav.breadcrumb": "Migas de pan",
   "nav.tools": "Herramientas de {category}",
   "nav.lexicon.name": "Léxico",

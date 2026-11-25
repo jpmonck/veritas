@@ -17,6 +17,7 @@
   "nav.create": "Create",
   "nav.openMenu": "Open menu",
   "nav.closeMenu": "Close menu",
+  "nav.sectionMenu": "{section} menu",
   "nav.breadcrumb": "Breadcrumb",
   "nav.tools": "{category} Tools",
   "nav.lexicon.name": "Lexicon",

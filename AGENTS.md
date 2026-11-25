@@ -229,6 +229,18 @@ those rows). `components/lexicon-entry.tsx`, `components/chapter-passage.tsx`,
 `components/chapter-lexicon.tsx` and `lib/seo/lexicon-href.ts` are the files that
 enforce this — a `?` reintroduced in one of them re-opens the 12,700.
 
+**Dated correction, 2026-11-25 (after the paragraph above).** The 641 of those
+680 that were the Aramaic `?language=aramaic` hint are now clean paths:
+`/lexicon/aramaic/[strongs]` serves the Aramaic reading, the old spellings
+answer 308, and the reading canonicalises to the plain `/lexicon/H####` entry.
+That includes the 471 stored lesson hrefs in `lib/language-courses/aramaic-*.ts`
+and the heard-word builder, so the education pages no longer emit them either.
+`/words/*` is likewise retired (308 to `/lexicon`). The one `?language=` href
+still emitted from an entry page is the corpus-synthesis link to
+`/lexicon/analysis?language=…` (three distinct URLs) — recorded, not fixed.
+See the dated correction under "Lexicon browse and sitemap" for the
+measurements.
+
 The header nav is six `<button>` disclosures, so it emits no server HTML anchor
 except the logo; before this pass no page linked any corpus surface, and
 breadth-first crawl from `/` reached lexicon entries and chapters at depth **5**.
@@ -379,6 +391,54 @@ deleted on 2026-11-23 — both are correct as they stand.
  `ia-dialogues-of-gregory`. The 1959 Zimmerman translation, Uhlfelder 1967 and
  de Vogue 1978-80 are excluded, and `scripts/dialogues-ledger.ts` reprints the
  extractor's reconciliation ledger from the same code path the importer uses.
+ The terms above remain each earlier pass's measurement, not a description of
+ the current corpus.
+
+ **Dated correction, 2026-11-25, indexation-debt pass (after the numbers above).**
+ The 641 Aramaic hint URLs are now a path: `app/lexicon/aramaic/[strongs]`
+ serves the Aramaic reading with its own Aramaic lesson links, and
+ `/lexicon/H####?language=aramaic` answers 308 to it (2026-11-25, local
+ production server, measured on `H1005`: `308 → /lexicon/aramaic/H1005`). The
+ plain `/lexicon/H####` page canonicalises to itself and the Aramaic page
+ canonicalises to the plain one (`app/lexicon/entry-view.tsx` builds both
+ through `entryCanonical`), so one word keeps one indexable address; a
+ `?language=aramaic` request for a number with no Aramaic row falls through to
+ the plain entry. `lib/seo/lexicon-href.ts` emits `/lexicon/aramaic/H####` for
+ Aramaic and never a query. The static Aramaic course data carried 471 stored
+ `href: '/lexicon/H####?language=aramaic'` strings across ten
+ `lib/language-courses/aramaic-*.ts` modules; all are the path form, and
+ `lib/services/heard-word-search.ts` builds its href through
+ `lexiconEntryHref`. Measured after the change: all 536 `/education/aramaic/*`
+ pages the sitemap advertises emit zero `?language=` hrefs, `/` and
+ `/lexicon/H1005` emit zero and one respectively (the one is
+ `/lexicon/analysis?language=…` from the corpus-synthesis link, three distinct
+ URLs, recorded not fixed), and `/lexicon` links its Aramaic frequency column as
+ `/lexicon/aramaic/H####`. The sitemap still advertises only `/lexicon/H####`,
+ where the reading is reachable, so the 641 are not new `<loc>`s.
+
+ `/words` and `/words/[strongs_number]` are deleted and
+ `next.config.mjs` permanently redirects `/words/:path*` to `/lexicon`
+ (measured 2026-11-25: `/words` and `/words/G3056` both `308 → /lexicon`, no
+ chain, no loop). Nothing emitted those URLs and the sitemap never carried
+ them.
+
+ The header is no longer six bare disclosures: `components/navigation.tsx`
+ renders four server-side `<a href>` section roots (`/lexicon`, `/explore`,
+ `/create`, `/community`, each with `aria-current` on its own route) and keeps
+ the disclosure as a separate sibling `<button>` with `aria-expanded` and
+ `aria-controls`, its accessible name `"{section} menu"` (`nav.sectionMenu`, all
+ five catalogues) so no two tab stops announce the same word. Measured on `/`
+ 2026-11-25: the four anchors are in the server HTML; the toggle opens
+ `aria-expanded`, Escape closes it, and the `Study` anchor navigates to
+ `/lexicon` with the menu closed. This makes the path from `/` to a lexicon
+ entry two clicks (`/` → `/lexicon` → entry) without relying on
+ `components/trust-footer.tsx`, whose corpus column stays and is still the
+ deepest breadth source.
+
+ A local production build on the same day served **29,153** `<loc>`, all
+ unique, **0** carrying a `?` and **0** under `/lexicon/aramaic/` — the debt
+ pass changed which addresses the lexicon emits, not how many URLs the sitemap
+ advertises, because the Aramaic reading is canonicalised to the plain entry.
  The terms above remain each earlier pass's measurement, not a description of
  the current corpus.
 

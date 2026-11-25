@@ -6,34 +6,44 @@
  * entry links. `lib/seo/lexicon.ts` imports the Supabase-backed catalog for
  * metadata, and importing it from a client component would pull the server
  * read into the browser bundle.
+ *
+ * Nothing here emits a query string. Measured 2026-11-24 (Search Console,
+ * `www.veritasapp.au`): 15,459 URLs sat in "Discovered — currently not
+ * indexed" while the sitemap advertised 28,167, and ~12,700 of the gap were
+ * query-string variants this module's callers emitted as links — one
+ * `/study?q=…` and one `/lexicon/<id>?language=…` per entry. A `?` that
+ * reappears here re-opens that queue, so the language switch is a path
+ * segment.
  */
-
-/** The four languages the entry page accepts as a `?language=` hint. */
-const LANGUAGE_HINT = /^(greek|hebrew|aramaic|latin)$/
 
 /**
- * Canonical path for an entry, including the language hint that selects it.
+ * The real address of an entry, including the language segment that selects
+ * it.
  *
- * The hint only changes which row is served when the same Strong's number is
- * filed under more than one language, which happens for Aramaic (filed under
- * the Hebrew numbering). The entry page's own canonical decides whether the
- * hint survives; see `app/lexicon/[strongs]/page.tsx`.
+ * The segment only matters for Aramaic. Aramaic rows are filed under the
+ * Hebrew numbering, so `/lexicon/H1005` opens the Hebrew row and only
+ * `/lexicon/aramaic/H1005` reaches the Aramaic one. Greek, Hebrew and Latin
+ * rows are the only row under their number, so they need no segment.
+ *
+ * The Aramaic page renders the same word (639 of the 641 Aramaic rows carry a
+ * lemma and definition identical to the Hebrew row under the same number) and
+ * declares `/lexicon/H####` as its canonical, because one word should have one
+ * indexable address. `app/lexicon/[strongs]/page.tsx` permanently redirects
+ * the old `?language=aramaic` spelling here.
  */
 export function lexiconPath(strongs: string, language?: string): string {
-  const hint =
-    language && LANGUAGE_HINT.test(language) ? `?language=${language}` : ''
-  return `/lexicon/${encodeURIComponent(strongs)}${hint}`
+  const id = encodeURIComponent(strongs)
+  return language === 'aramaic'
+    ? `/lexicon/aramaic/${id}`
+    : `/lexicon/${id}`
 }
 
 /**
  * The href a page should emit when it links an entry it did not open itself.
  *
- * Only Aramaic needs the hint: a Greek, Hebrew or Latin row is the only row
- * under its number, so `/lexicon/H7225` already opens it and the entry page
- * canonicalises `?language=hebrew` away. Emitting the redundant hint minted a
- * parallel URL for every linked entry — measured 2026-11-24 as a source of
- * URLs Google had discovered but not indexed — so links carry the hint only
- * where it selects a row the plain URL would not.
+ * Only Aramaic names a different row than the plain URL does, so only Aramaic
+ * takes the segment. `lib/seo/lexicon-href.test.ts` pins the absence of every
+ * other hint.
  */
 export function lexiconEntryHref(strongsNumber: string, language?: string): string {
   return lexiconPath(strongsNumber, language === 'aramaic' ? 'aramaic' : undefined)
@@ -43,9 +53,10 @@ export function lexiconEntryHref(strongsNumber: string, language?: string): stri
  * The browse hub an entry belongs to.
  *
  * Aramaic has no hub of its own (its rows are filed under the Hebrew
- * numbering), so an Aramaic entry's trail leads to the Hebrew hub — which is
- * what the page's own breadcrumb says. Linking `/lexicon?language=aramaic`
- * instead gave every entry page one more query-string URL to discover.
+ * numbering, and the Aramaic reading canonicalises to the plain entry), so an
+ * Aramaic entry's trail leads to the Hebrew hub — which is what the page's own
+ * breadcrumb says. Linking `/lexicon?language=aramaic` instead gave every
+ * entry page one more query-string URL to discover.
  */
 export function lexiconHubHref(language?: string): string {
   if (language === 'greek') return '/lexicon/greek'

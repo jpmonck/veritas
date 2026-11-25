@@ -17,7 +17,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'Find the condition',
         body: 'The condition begins with הֵן and ends with וּפִשְׁרֵהּ. It names what the king demands: the dream and its interpretation.',
         lines: [
-          { form: 'הֵן', sound: 'hen', gloss: 'if', href: '/lexicon/H2006?language=aramaic' },
+          { form: 'הֵן', sound: 'hen', gloss: 'if', href: '/lexicon/aramaic/H2006' },
           { form: 'לָא תְהוֹדְעוּנַּנִי חֶלְמָא וּפִשְׁרֵהּ', sound: 'la te-ho-de-u-nan-ni khel-ma u-fish-reh', gloss: 'you do not make known to me the dream and its interpretation' },
         ],
       },
@@ -51,9 +51,9 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'The verb and its predicate',
         body: 'The verb לֶהֱוֵא comes first, then the subject שְׁמֵהּ, then the predicate מְבָרַךְ. The order helps show that the verb is volitive.',
         lines: [
-          { form: 'לֶהֱוֵא', sound: 'le-he-ve', gloss: 'let it be', href: '/lexicon/H1934?language=aramaic' },
-          { form: 'שְׁמֵהּ', sound: 'she-meh', gloss: 'his name', href: '/lexicon/H8036?language=aramaic' },
-          { form: 'מְבָרַךְ', sound: 'me-va-rakh', gloss: 'blessed', href: '/lexicon/H1289?language=aramaic' },
+          { form: 'לֶהֱוֵא', sound: 'le-he-ve', gloss: 'let it be', href: '/lexicon/aramaic/H1934' },
+          { form: 'שְׁמֵהּ', sound: 'she-meh', gloss: 'his name', href: '/lexicon/aramaic/H8036' },
+          { form: 'מְבָרַךְ', sound: 'me-va-rakh', gloss: 'blessed', href: '/lexicon/aramaic/H1289' },
         ],
       },
       {
@@ -85,7 +85,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'The verb with its suffix',
         body: 'הוֹדַעְתַּנִי is the Aphel of ידע with the object suffix -נִי. It means \'you made known to me\'.',
         lines: [
-          { form: 'הוֹדַעְתַּנִי', sound: 'ho-da-ti-ni', gloss: 'you made known to me', href: '/lexicon/H3046?language=aramaic' },
+          { form: 'הוֹדַעְתַּנִי', sound: 'ho-da-ti-ni', gloss: 'you made known to me', href: '/lexicon/aramaic/H3046' },
         ],
       },
       {
@@ -93,7 +93,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         body: 'The next clause, דִּי מִלַּת מַלְכָּא הוֹדַעְתֶּנָא, states what was made known: the king\'s matter. So the suffix names Daniel, and the thing made known is the king\'s matter.',
         lines: [
           { form: 'מִלַּת מַלְכָּא', sound: 'mil-lat mal-ka', gloss: 'the king\'s matter' },
-          { form: 'הוֹדַעְתֶּנָא', sound: 'ho-da-te-na', gloss: 'we made known', href: '/lexicon/H3046?language=aramaic' },
+          { form: 'הוֹדַעְתֶּנָא', sound: 'ho-da-te-na', gloss: 'we made known', href: '/lexicon/aramaic/H3046' },
         ],
       },
     ],
@@ -118,7 +118,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'The noun with its suffix',
         body: 'לִבְבָךְ is the noun לבב with the suffix -ָךְ. It means \'your heart\'.',
         lines: [
-          { form: 'לִבְבָךְ', sound: 'lib-vakh', gloss: 'your heart', href: '/lexicon/H3825?language=aramaic' },
+          { form: 'לִבְבָךְ', sound: 'lib-vakh', gloss: 'your heart', href: '/lexicon/aramaic/H3825' },
         ],
       },
       {
@@ -151,7 +151,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         body: 'The word before דִּי is מִלְּתָא, word. The clause that follows describes it.',
         lines: [
           { form: 'מִלְּתָא', sound: 'mil-te-ta', gloss: 'word' },
-          { form: 'דִּי', sound: 'dee', gloss: 'that, which', href: '/lexicon/H1768?language=aramaic' },
+          { form: 'דִּי', sound: 'dee', gloss: 'that, which', href: '/lexicon/aramaic/H1768' },
         ],
       },
       {
@@ -159,7 +159,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         body: 'Inside the clause, מַלְכָּה is the subject of שָׁאֵל, and יַקִּירָה says the word is weighty.',
         lines: [
           { form: 'מַלְכָּה שָׁאֵל', sound: 'mal-ka sha-el', gloss: 'the king asks' },
-          { form: 'יַקִּירָה', sound: 'yaq-qee-ra', gloss: 'weighty, honorable', href: '/lexicon/H3358?language=aramaic' },
+          { form: 'יַקִּירָה', sound: 'yaq-qee-ra', gloss: 'weighty, honorable', href: '/lexicon/aramaic/H3358' },
         ],
       },
     ],
@@ -191,7 +191,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'Read the reason',
         body: 'The clause after the conjunction states what they have seen: that the matter is gone from him.',
         lines: [
-          { form: 'חֲזֵיתוֹן', sound: 'kha-zay-ton', gloss: 'you have seen', href: '/lexicon/H2370?language=aramaic' },
+          { form: 'חֲזֵיתוֹן', sound: 'kha-zay-ton', gloss: 'you have seen', href: '/lexicon/aramaic/H2370' },
           { form: 'אַזְדָּא מִנִּי מִלְּתָא', sound: 'az-da min-nee mil-te-ta', gloss: 'the matter is gone from me' },
         ],
       },
@@ -217,7 +217,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'Find the particle',
         body: 'The line opens with בְּרַם, which signals a turn.',
         lines: [
-          { form: 'בְּרַם', sound: 'be-ram', gloss: 'nevertheless, but', href: '/lexicon/H1297?language=aramaic' },
+          { form: 'בְּרַם', sound: 'be-ram', gloss: 'nevertheless, but', href: '/lexicon/aramaic/H1297' },
         ],
       },
       {
@@ -249,7 +249,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'Find the particle',
         body: 'The word וַאֲלוּ comes after the seeing is introduced.',
         lines: [
-          { form: 'וַאֲלוּ', sound: 'wa-a-loo', gloss: 'and behold', href: '/lexicon/H431?language=aramaic' },
+          { form: 'וַאֲלוּ', sound: 'wa-a-loo', gloss: 'and behold', href: '/lexicon/aramaic/H431' },
         ],
       },
       {
@@ -281,7 +281,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'The question particle',
         body: 'הַצְדָּא stands first in the line. It signals a question, not a statement.',
         lines: [
-          { form: 'הַצְדָּא', sound: 'hats-da', gloss: 'is it true that?', note: 'Introduces a question expecting yes.', href: '/lexicon/H6656?language=aramaic' },
+          { form: 'הַצְדָּא', sound: 'hats-da', gloss: 'is it true that?', note: 'Introduces a question expecting yes.', href: '/lexicon/aramaic/H6656' },
         ],
       },
       {
@@ -314,7 +314,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'The first לָא',
         body: 'The first לָא stands before the participle פָּלְחִין and denies the service.',
         lines: [
-          { form: 'פָלְחִין', sound: 'fal-kheen', gloss: 'serving', note: 'Participle negated by the first לָא.', href: '/lexicon/H6399?language=aramaic' },
+          { form: 'פָלְחִין', sound: 'fal-kheen', gloss: 'serving', note: 'Participle negated by the first לָא.', href: '/lexicon/aramaic/H6399' },
         ],
       },
       {
@@ -346,7 +346,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'The loanword',
         body: 'פִּתְגָמָא stands first in the line and is the object of the verb שְׁלַח.',
         lines: [
-          { form: 'פִּתְגָמָא', sound: 'pit-ga-ma', gloss: 'edict', note: 'Persian loanword.', href: '/lexicon/H6600?language=aramaic' },
+          { form: 'פִּתְגָמָא', sound: 'pit-ga-ma', gloss: 'edict', note: 'Persian loanword.', href: '/lexicon/aramaic/H6600' },
         ],
       },
       {
@@ -385,7 +385,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'The person told',
         body: 'The king is the one to whom the knowledge is directed, marked by the preposition לְ.',
         lines: [
-          { form: 'לְמַלְכָּא', sound: 'le-mal-ka', gloss: 'to the king', note: 'Indicates the recipient.', href: '/lexicon/H4430?language=aramaic' },
+          { form: 'לְמַלְכָּא', sound: 'le-mal-ka', gloss: 'to the king', note: 'Indicates the recipient.', href: '/lexicon/aramaic/H4430' },
         ],
       },
     ],
@@ -482,7 +482,7 @@ export const aramaicWorkbenchMoreLessons: CourseLesson[] = [
         title: 'The closing item',
         body: 'The last הֵן carries the same force, adding one more alternative to the series.',
         lines: [
-          { form: 'וְלֶאֱסוּרִין', sound: 've-le-e-soo-reen', gloss: 'and to imprisonment', note: 'Final alternative in the list.', href: '/lexicon/H613?language=aramaic' },
+          { form: 'וְלֶאֱסוּרִין', sound: 've-le-e-soo-reen', gloss: 'and to imprisonment', note: 'Final alternative in the list.', href: '/lexicon/aramaic/H613' },
         ],
       },
     ],

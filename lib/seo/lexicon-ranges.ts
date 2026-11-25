@@ -26,11 +26,16 @@ import { normalizeStrongsId } from '@/lib/services/strongs'
  * Aramaic has no separate index. All 641 Aramaic rows are filed under the
  * Hebrew numbering and every one of those numbers also exists in
  * `hebrew_words`, so `/lexicon/H####` is the sitemap URL and the plain page is
- * what a crawler should index; the `?language=aramaic` spelling is a
- * near-duplicate (99.93 % identical text) that the sitemap deliberately
- * withholds. Linking 641 self-canonical near-duplicates would create the
- * duplicate problem the indexing audit is trying to avoid. Aramaic entries are
- * therefore reached through the Hebrew ranges, and the hub says so.
+ * what a crawler should index. Aramaic entries are reached through the Hebrew
+ * ranges, and the hub says so.
+ *
+ * The Aramaic reading has a real path of its own (`/lexicon/aramaic/H####`,
+ * the replacement for the old `?language=aramaic` spelling), and that page
+ * declares `/lexicon/H####` as its canonical: measured 2026-11-25, 639 of the
+ * 641 Aramaic rows are word-for-word the Hebrew row under the same number, so
+ * two indexable addresses for one word would be duplicate content. Nothing
+ * here needs to know about the Aramaic path — the Hebrew windows link the
+ * canonical entry, which is what the sitemap advertises.
  *
  * Cache shape
  * -----------

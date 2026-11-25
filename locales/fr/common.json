@@ -17,6 +17,7 @@
   "nav.create": "Créer",
   "nav.openMenu": "Ouvrir le menu",
   "nav.closeMenu": "Fermer le menu",
+  "nav.sectionMenu": "Menu {section}",
   "nav.breadcrumb": "Fil d’Ariane",
   "nav.tools": "Outils {category}",
   "nav.lexicon.name": "Lexique",

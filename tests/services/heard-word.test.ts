@@ -471,7 +471,7 @@ describe('heard-word: an Aramaic entry is labelled Aramaic and links to its own 
     const melch = group!.candidates.find((candidate) => candidate.strongsNumber === 'H4430')
     expect(melch, 'H4430 is not reachable as Aramaic').toBeTruthy()
     expect(melch!.language).toBe('aramaic')
-    expect(melch!.href).toBe('/lexicon/H4430?language=aramaic')
+    expect(melch!.href).toBe('/lexicon/aramaic/H4430')
   })
 
   it('does not list the same number twice as Hebrew and Aramaic', async () => {

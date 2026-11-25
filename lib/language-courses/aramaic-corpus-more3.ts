@@ -17,16 +17,16 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The verb and its adverb',
         body: 'The clause opens with the verb, then the noun of time. The noun does not receive the action of the verb.',
         lines: [
-          { form: 'עֲנוֹ', sound: 'a-no', gloss: 'they answered', href: '/lexicon/H6032?language=aramaic' },
-          { form: 'תִנְיָנוּת', sound: 'tin-ya-nu-ut', gloss: 'a second time', note: 'noun of number used adverbially', href: '/lexicon/H8579?language=aramaic' },
+          { form: 'עֲנוֹ', sound: 'a-no', gloss: 'they answered', href: '/lexicon/aramaic/H6032' },
+          { form: 'תִנְיָנוּת', sound: 'tin-ya-nu-ut', gloss: 'a second time', note: 'noun of number used adverbially', href: '/lexicon/aramaic/H8579' },
         ],
       },
       {
         title: 'What they said',
         body: 'The next verb introduces the speech, and the rest of the verse gives the request.',
         lines: [
-          { form: 'וְאָמְרִין', sound: 've-a-me-reen', gloss: 'and they said', href: '/lexicon/H560?language=aramaic' },
-          { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'O king', href: '/lexicon/H4430?language=aramaic' },
+          { form: 'וְאָמְרִין', sound: 've-a-me-reen', gloss: 'and they said', href: '/lexicon/aramaic/H560' },
+          { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'O king', href: '/lexicon/aramaic/H4430' },
         ],
       },
     ],
@@ -51,16 +51,16 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The main verb and the purpose',
         body: 'The king speaks, and the infinitive tells the goal of his speaking.',
         lines: [
-          { form: 'וַאֲמַר', sound: 'va-a-mar', gloss: 'and he said', href: '/lexicon/H560?language=aramaic' },
-          { form: 'לְהוֹבָדָה', sound: 'le-ho-va-da', gloss: 'to destroy', note: 'Haphel infinitive with prefixed lamed', href: '/lexicon/H7?language=aramaic' },
+          { form: 'וַאֲמַר', sound: 'va-a-mar', gloss: 'and he said', href: '/lexicon/aramaic/H560' },
+          { form: 'לְהוֹבָדָה', sound: 'le-ho-va-da', gloss: 'to destroy', note: 'Haphel infinitive with prefixed lamed', href: '/lexicon/aramaic/H7' },
         ],
       },
       {
         title: 'Who was to be destroyed',
         body: 'The infinitive is followed by the group it concerns.',
         lines: [
-          { form: 'לְכֹל', sound: 'le-khol', gloss: 'to all', href: '/lexicon/H3606?language=aramaic' },
-          { form: 'חַכִּימֵי', sound: 'khak-kee-may', gloss: 'the wise men', href: '/lexicon/H2445?language=aramaic' },
+          { form: 'לְכֹל', sound: 'le-khol', gloss: 'to all', href: '/lexicon/aramaic/H3606' },
+          { form: 'חַכִּימֵי', sound: 'khak-kee-may', gloss: 'the wise men', href: '/lexicon/aramaic/H2445' },
         ],
       },
     ],
@@ -85,16 +85,16 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The verb and its first object',
         body: 'The verb comes first, then the noun of counsel.',
         lines: [
-          { form: 'הֲתִיב', sound: 'ha-teev', gloss: 'he returned, gave back', note: 'Haphel of תוב', href: '/lexicon/H8421?language=aramaic' },
-          { form: 'עֵטָא', sound: 'ay-ta', gloss: 'counsel', href: '/lexicon/H5843?language=aramaic' },
+          { form: 'הֲתִיב', sound: 'ha-teev', gloss: 'he returned, gave back', note: 'Haphel of תוב', href: '/lexicon/aramaic/H8421' },
+          { form: 'עֵטָא', sound: 'ay-ta', gloss: 'counsel', href: '/lexicon/aramaic/H5843' },
         ],
       },
       {
         title: 'The second object',
         body: 'A waw joins the second noun to the first, and both depend on the same verb.',
         lines: [
-          { form: 'וּטְעֵם', sound: 'oo-te-am', gloss: 'and decree', href: '/lexicon/H2942?language=aramaic' },
-          { form: 'רַב', sound: 'rav', gloss: 'chief', href: '/lexicon/H7229?language=aramaic' },
+          { form: 'וּטְעֵם', sound: 'oo-te-am', gloss: 'and decree', href: '/lexicon/aramaic/H2942' },
+          { form: 'רַב', sound: 'rav', gloss: 'chief', href: '/lexicon/aramaic/H7229' },
         ],
       },
     ],
@@ -119,16 +119,16 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'Subject and first participle',
         body: 'The pronoun stands first, and the participle follows as the predicate.',
         lines: [
-          { form: 'וְהוּא', sound: 've-hoo', gloss: 'and he', href: '/lexicon/H1932?language=aramaic' },
-          { form: 'מְהַשְׁנֵא', sound: 'me-hash-ne-a', gloss: 'changes', note: 'Haphel active participle', href: '/lexicon/H8133?language=aramaic' },
+          { form: 'וְהוּא', sound: 've-hoo', gloss: 'and he', href: '/lexicon/aramaic/H1932' },
+          { form: 'מְהַשְׁנֵא', sound: 'me-hash-ne-a', gloss: 'changes', note: 'Haphel active participle', href: '/lexicon/aramaic/H8133' },
         ],
       },
       {
         title: 'Two more participles',
         body: 'The chain continues with a second participle and a third joined by waw.',
         lines: [
-          { form: 'מְהַעְדֵּה', sound: 'me-ha-de', gloss: 'removes', href: '/lexicon/H5709?language=aramaic' },
-          { form: 'וּמְהָקֵים', sound: 'oo-me-ha-kaym', gloss: 'and sets up', href: '/lexicon/H6966?language=aramaic' },
+          { form: 'מְהַעְדֵּה', sound: 'me-ha-de', gloss: 'removes', href: '/lexicon/aramaic/H5709' },
+          { form: 'וּמְהָקֵים', sound: 'oo-me-ha-kaym', gloss: 'and sets up', href: '/lexicon/aramaic/H6966' },
         ],
       },
     ],
@@ -161,8 +161,8 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The verb in the clause',
         body: 'The verb הִתְגְּזֶרֶת is an Ithpeel perfect, \'was cut out\'. It is the event that ends the seeing.',
         lines: [
-          { form: 'הִתְגְּזֶרֶת', sound: 'hit-ge-ze-ret', gloss: 'was cut out', href: '/lexicon/H1505?language=aramaic' },
-          { form: 'אֶבֶן', sound: 'e-ven', gloss: 'a stone', href: '/lexicon/H69?language=aramaic' },
+          { form: 'הִתְגְּזֶרֶת', sound: 'hit-ge-ze-ret', gloss: 'was cut out', href: '/lexicon/aramaic/H1505' },
+          { form: 'אֶבֶן', sound: 'e-ven', gloss: 'a stone', href: '/lexicon/aramaic/H69' },
         ],
       },
     ],
@@ -187,16 +187,16 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The prepositional phrase',
         body: 'The phrase בִּרְגַז וַחֲמָה consists of a preposition with a noun, joined by waw to another noun.',
         lines: [
-          { form: 'בִּרְגַז', sound: 'bir-gaz', gloss: 'in rage', href: '/lexicon/H7266?language=aramaic' },
-          { form: 'וַחֲמָה', sound: 'va-kha-mah', gloss: 'and wrath', href: '/lexicon/H2528?language=aramaic' },
+          { form: 'בִּרְגַז', sound: 'bir-gaz', gloss: 'in rage', href: '/lexicon/aramaic/H7266' },
+          { form: 'וַחֲמָה', sound: 'va-kha-mah', gloss: 'and wrath', href: '/lexicon/aramaic/H2528' },
         ],
       },
       {
         title: 'The order given',
         body: 'The command is introduced by אֲמַר and followed by the Haphel infinitive לְהַיְתָיָה, \'to bring\'.',
         lines: [
-          { form: 'אֲמַר', sound: 'a-mar', gloss: 'he said', href: '/lexicon/H560?language=aramaic' },
-          { form: 'לְהַיְתָיָה', sound: 'le-hai-ta-yah', gloss: 'to bring', href: '/lexicon/H858?language=aramaic' },
+          { form: 'אֲמַר', sound: 'a-mar', gloss: 'he said', href: '/lexicon/aramaic/H560' },
+          { form: 'לְהַיְתָיָה', sound: 'le-hai-ta-yah', gloss: 'to bring', href: '/lexicon/aramaic/H858' },
         ],
       },
     ],
@@ -228,7 +228,7 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The pronoun',
         body: 'The pronoun אֲנַחְנָה, \'we\', stands before the participle and makes the subject explicit.',
         lines: [
-          { form: 'אֲנַחְנָה', sound: 'a-nakh-nah', gloss: 'we', href: '/lexicon/H586?language=aramaic' },
+          { form: 'אֲנַחְנָה', sound: 'a-nakh-nah', gloss: 'we', href: '/lexicon/aramaic/H586' },
         ],
       },
     ],
@@ -287,7 +287,7 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The form',
         body: 'The form שְׁבֻקוּ is an imperative plural. Its passive form does not make it passive in meaning here.',
         lines: [
-          { form: 'שְׁבֻקוּ', sound: 'she-voo-koo', gloss: 'leave it', note: 'Peil imperative plural, passive in form but active in sense.', href: '/lexicon/H7662?language=aramaic' },
+          { form: 'שְׁבֻקוּ', sound: 'she-voo-koo', gloss: 'leave it', note: 'Peil imperative plural, passive in form but active in sense.', href: '/lexicon/aramaic/H7662' },
         ],
       },
       {
@@ -295,7 +295,7 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         body: 'The imperative is said of the stump of the roots. The stump is left in the earth.',
         lines: [
           { form: 'עִקַּר שָׁרְשׁוֹהִי', sound: 'ik-kar shar-sho-hee', gloss: 'the stump of its roots', note: 'The object of the imperative.' },
-          { form: 'בְּאַרְעָא', sound: 'be-ar-a', gloss: 'in the earth', note: 'The place where it is left.', href: '/lexicon/H772?language=aramaic' },
+          { form: 'בְּאַרְעָא', sound: 'be-ar-a', gloss: 'in the earth', note: 'The place where it is left.', href: '/lexicon/aramaic/H772' },
         ],
       },
     ],
@@ -320,8 +320,8 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The verb and its suffix',
         body: 'The verb וְחַתְמַהּ has a suffix that points to the object. The subject is the king.',
         lines: [
-          { form: 'וְחַתְמַהּ', sound: 've-khat-mah', gloss: 'and he sealed it', note: 'Peal perfect with object suffix -הּ.', href: '/lexicon/H2857?language=aramaic' },
-          { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'the king', note: 'The subject of the verb.', href: '/lexicon/H4430?language=aramaic' },
+          { form: 'וְחַתְמַהּ', sound: 've-khat-mah', gloss: 'and he sealed it', note: 'Peal perfect with object suffix -הּ.', href: '/lexicon/aramaic/H2857' },
+          { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'the king', note: 'The subject of the verb.', href: '/lexicon/aramaic/H4430' },
         ],
       },
       {
@@ -354,7 +354,7 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The condition',
         body: 'הֵן marks the condition. The verb after it is imperfect.',
         lines: [
-          { form: 'הֵן', sound: 'hen', gloss: 'if', note: 'Conditional particle.', href: '/lexicon/H2006?language=aramaic' },
+          { form: 'הֵן', sound: 'hen', gloss: 'if', note: 'Conditional particle.', href: '/lexicon/aramaic/H2006' },
           { form: 'קִרְיְתָא דָךְ תִּתְבְּנֵא', sound: 'tit-be-ne', gloss: 'this city is built', note: 'The condition: the city is built.' },
         ],
       },
@@ -387,7 +387,7 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The imperative and its predicate',
         body: 'הֱווֹ is the imperative \'be\'. זְהִירִין is the adjective that completes it.',
         lines: [
-          { form: 'הֱווֹ', sound: 'he-vo', gloss: 'be', note: 'Imperative of הוה.', href: '/lexicon/H1934?language=aramaic' },
+          { form: 'הֱווֹ', sound: 'he-vo', gloss: 'be', note: 'Imperative of הוה.', href: '/lexicon/aramaic/H1934' },
           { form: 'זְהִירִין', sound: 'ze-hee-reen', gloss: 'careful', note: 'Adjective, predicate of the imperative.' },
         ],
       },
@@ -395,7 +395,7 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'What is to be done',
         body: 'The infinitive לְמֶעְבַּד names the action that is to be done.',
         lines: [
-          { form: 'לְמֶעְבַּד', sound: 'le-mev-ad', gloss: 'to do', note: 'Infinitive.', href: '/lexicon/H5648?language=aramaic' },
+          { form: 'לְמֶעְבַּד', sound: 'le-mev-ad', gloss: 'to do', note: 'Infinitive.', href: '/lexicon/aramaic/H5648' },
         ],
       },
     ],
@@ -420,14 +420,14 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The infinitive',
         body: 'The form לְהוֹדָעוּת is an infinitive of the Haphel stem. Its meaning is \'to make known\'.',
         lines: [
-          { form: 'לְהוֹדָעוּתָךְ', sound: 'le-ho-da-oo-takh', gloss: 'to make known to you', note: 'The suffix -ָךְ is second masculine singular.', href: '/lexicon/H3046?language=aramaic' },
+          { form: 'לְהוֹדָעוּתָךְ', sound: 'le-ho-da-oo-takh', gloss: 'to make known to you', note: 'The suffix -ָךְ is second masculine singular.', href: '/lexicon/aramaic/H3046' },
         ],
       },
       {
         title: 'The addressee',
         body: 'The suffix -ָךְ on the infinitive points to the one being addressed. In this verse that is the king, so the phrase means \'to make known to you\'.',
         lines: [
-          { form: 'שְׁאֵלְנָא', sound: 'she-el-na', gloss: 'we asked', note: 'The verb of the clause.', href: '/lexicon/H7593?language=aramaic' },
+          { form: 'שְׁאֵלְנָא', sound: 'she-el-na', gloss: 'we asked', note: 'The verb of the clause.', href: '/lexicon/aramaic/H7593' },
         ],
       },
     ],
@@ -452,7 +452,7 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The form',
         body: 'כְּתִיב is a perfect verb in the Peil stem. It is third masculine singular and passive in meaning.',
         lines: [
-          { form: 'כְּתִיב', sound: 'ke-teev', gloss: 'it was written', note: 'Peil perfect third masculine singular.', href: '/lexicon/H3790?language=aramaic' },
+          { form: 'כְּתִיב', sound: 'ke-teev', gloss: 'it was written', note: 'Peil perfect third masculine singular.', href: '/lexicon/aramaic/H3790' },
         ],
       },
       {
@@ -484,14 +484,14 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The infinitive',
         body: 'לְמִנְתַּן is the Peal infinitive of נתן, meaning \'to give\'.',
         lines: [
-          { form: 'לְמִנְתַּן', sound: 'le-min-tan', gloss: 'to give', note: 'Peal infinitive of נתן.', href: '/lexicon/H5415?language=aramaic' },
+          { form: 'לְמִנְתַּן', sound: 'le-min-tan', gloss: 'to give', note: 'Peal infinitive of נתן.', href: '/lexicon/aramaic/H5415' },
         ],
       },
       {
         title: 'The finite verb',
         body: 'It means \'you shall give\'. Together the two forms read \'whatever is to be given, you shall give\'.',
         lines: [
-          { form: 'תִּנְתֵּן', sound: 'tin-ten', gloss: 'it shall be given', note: 'Peal imperfect third feminine singular.', href: '/lexicon/H5415?language=aramaic' },
+          { form: 'תִּנְתֵּן', sound: 'tin-ten', gloss: 'it shall be given', note: 'Peal imperfect third feminine singular.', href: '/lexicon/aramaic/H5415' },
         ],
       },
     ],
@@ -516,14 +516,14 @@ export const aramaicCorpusMore3Lessons: CourseLesson[] = [
         title: 'The question word',
         body: 'לְמָה introduces the question. It means \'why?\' and asks about purpose.',
         lines: [
-          { form: 'לְמָה', sound: 'le-mah', gloss: 'why?', note: 'Interrogative particle.', href: '/lexicon/H4101?language=aramaic' },
+          { form: 'לְמָה', sound: 'le-mah', gloss: 'why?', note: 'Interrogative particle.', href: '/lexicon/aramaic/H4101' },
         ],
       },
       {
         title: 'The verb',
         body: 'לֶהֱוֵא is the Peal imperfect of הוה, \'to be\'. In this question it carries the sense \'should there be\'.',
         lines: [
-          { form: 'לֶהֱוֵא', sound: 'le-he-ve', gloss: 'should there be', note: 'Peal imperfect of הוה.', href: '/lexicon/H1934?language=aramaic' },
+          { form: 'לֶהֱוֵא', sound: 'le-he-ve', gloss: 'should there be', note: 'Peal imperfect of הוה.', href: '/lexicon/aramaic/H1934' },
         ],
       },
     ],

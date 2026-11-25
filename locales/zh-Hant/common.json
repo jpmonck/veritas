@@ -17,6 +17,7 @@
   "nav.create": "創作",
   "nav.openMenu": "開啟選單",
   "nav.closeMenu": "關閉選單",
+  "nav.sectionMenu": "{section}選單",
   "nav.breadcrumb": "麵包屑導覽",
   "nav.tools": "{category}工具",
   "nav.lexicon.name": "詞典",

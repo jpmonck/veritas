@@ -132,9 +132,9 @@ describe('lexiconDescription', () => {
 })
 
 describe('lexiconPath', () => {
-  it('carries only the four real language hints', () => {
+  it('uses the Aramaic path and never a query string', () => {
     expect(lexiconPath('H430')).toBe('/lexicon/H430')
-    expect(lexiconPath('H430', 'aramaic')).toBe('/lexicon/H430?language=aramaic')
+    expect(lexiconPath('H430', 'aramaic')).toBe('/lexicon/aramaic/H430')
     expect(lexiconPath('H430', 'klingon')).toBe('/lexicon/H430')
     expect(lexiconPath('H430', '')).toBe('/lexicon/H430')
   })

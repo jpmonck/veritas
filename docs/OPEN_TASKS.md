@@ -6,7 +6,7 @@ is the narrative record (numbered themes and dated closures written into prose);
 `docs/audits/` holds the evidence each item below cites. Dates in this file mean
 "measured on that day", not "written on that day".
 
-Verified 2026-11-25 against the source at `5b39ad4`, the live project
+Verified 2026-11-25 against the source at `8ac2861`, the live project
 `quxkresmbyfgfzaemadj`, and git history. Two items that were already closed
 when this list was rewritten are in the last section instead of this one; the
 two Engineering items closed on 2026-11-25 are recorded there too.
@@ -24,23 +24,7 @@ two Engineering items closed on 2026-11-25 are recorded there too.
 
 ## Debt
 
-1. 641 Aramaic entries are reachable only as `/lexicon/H####?language=aramaic`, a self-canonical near-duplicate of the plain Hebrew address and the largest remaining query-string class.
-   Evidence: `docs/audits/2026-11-24-indexation.md` §11; `lib/seo/lexicon-href.ts`; `components/lexicon-entry.tsx`.
-   Next: add a real `/lexicon/aramaic/[strongs]` route and point `lexicon-href.ts` at it; keep `H####` on the Hebrew row.
-
-2. `/words` and `/words/[strongs_number]` (5,699 URLs) are an orphaned, canonicalised duplicate of `/lexicon`; nothing links them.
-   Evidence: `app/words/layout.tsx` (canonical set to `/lexicon`); `docs/audits/2026-11-24-indexation.md` §11.
-   Next: redirect `/words/:path*` to `/lexicon` in `next.config.mjs`, or delete the route outright.
-
-3. The header is still six `<button>` disclosures with no server-rendered section link; the footer now carries crawl breadth, so removing that footer column would regress depth invisibly.
-   Evidence: `components/navigation.tsx:188-232`; `docs/audits/2026-11-24-indexation.md` §11; `components/trust-footer.tsx`.
-   Next: render each top-level label as a `<Link>` with the disclosure as a separate button.
-
-4. `lib/services/nuclear-performance-monitor.ts` is a byte-identical 272-line copy of `performance-monitor.ts`, imported only by its own test; both carry unimplemented metrics (`cacheHit: false`, `cacheHitRate: 0`, no database checks).
-   Evidence: `diff` of the two files is empty apart from the word "nuclear"; `tests/services/performance-monitor.test.ts:3,52`.
-   Next: delete the duplicate and the duplicate test case, or re-export one module from the other.
-
-5. `public.get_recommended_content` is maintained as a `SECURITY DEFINER`, service-role-only RPC but has no app caller in `app/`, `components/` or `lib/`.
+1. `public.get_recommended_content` is maintained as a `SECURITY DEFINER`, service-role-only RPC but has no app caller in `app/`, `components/` or `lib/`.
    Evidence: `supabase/migrations/20261114010000_get_recommended_content_security_definer.sql`; no reference outside `supabase/` (verified 2026-11-25); the P2 note in `docs/REMAINING_TASKS.md` records the same.
    Next: decide the product question — wire it to a recommendations surface, or drop the function and its grants.
 
@@ -56,6 +40,7 @@ two Engineering items closed on 2026-11-25 are recorded there too.
 
 ## Recently closed (for orientation)
 
+- `8ac2861` (2026-11-25) — closed the four indexation-debt items: the 641 Aramaic `?language=aramaic` entries now have the path `/lexicon/aramaic/H####` (308 from the query, canonical to the plain entry), `/words/*` 308s to `/lexicon`, the header emits four section anchors with sibling disclosures, and the duplicate `nuclear-performance-monitor.ts` is deleted. Sitemap re-measured at **29,153** `<loc>`, none duplicated, none with a query.
 - `0416602` (2026-11-25) — closed both Engineering items: a playback mint that Storage definitively answered "no such object" now moves the row `present` → `missing` (410; 5xx/403/timeout stays 503), and the commentary pipeline now fails at load without `SUPABASE_SERVICE_ROLE_KEY` instead of falling back to anon.
 - `5696b3e` (2026-11-24) — stopped emitting the 12,700 `/study?…` and `/word/read?…` links Google had discovered; 680 query URLs remain, 641 of them the Aramaic hint above.
 - `fc25f67` (2026-11-24) — privilege hardening: removed the `public` default grants and revoked anon/authenticated writes; new tables and functions now need explicit grants.

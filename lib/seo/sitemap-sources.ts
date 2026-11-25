@@ -540,8 +540,11 @@ export async function lexiconBrowseRoutes(): Promise<SitemapRoute[]> {
  * Canonical lexicon detail URLs, with the entry row's own modification date.
  *
  * Aramaic words are filed under the Hebrew numbering and `/lexicon/H####`
- * resolves to the Hebrew entry first, so the 674 Aramaic rows add no unique
- * URL and are intentionally not appended (they would collide with Hebrew ids).
+ * resolves to the Hebrew entry first. `/lexicon/aramaic/H####` serves the
+ * Aramaic reading and declares the plain entry as its canonical (measured
+ * 2026-11-25: 639 of 641 rows are the same lemma and definition, and the
+ * remainder differ only in pointing), so the 641 Aramaic rows add no unique
+ * canonical URL and are intentionally not appended here.
  *
  * `lastModified` is `greek_words`/`hebrew_words.updated_at`, which the imports
  * write on every row they touch (measured 2026-11-24: 8,723 Hebrew rows span

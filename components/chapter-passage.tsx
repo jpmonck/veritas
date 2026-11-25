@@ -35,6 +35,7 @@ import {
   type WordMeaningSelection,
 } from '@/components/word-meaning-popover'
 import { wordMeaningAnchorId } from '@/lib/bible/word-meaning-position'
+import { lexiconEntryHref } from '@/lib/seo/lexicon-href'
 import type { ChapterKeyWord } from '@/lib/bible/chapter-words'
 import type { AivDuplicate } from '@/lib/bible/passage-aiv'
 import type { PassageVerse } from '@/lib/bible/passage-verses'
@@ -276,9 +277,7 @@ export function ChapterPassageView({
             {keyWords.map((word) => (
               <li key={word.strongs} className="min-w-0">
                 <Link
-                  href={`/lexicon/${encodeURIComponent(word.strongs)}${
-                    word.language === 'aramaic' ? '?language=aramaic' : ''
-                  }`}
+                  href={lexiconEntryHref(word.strongs, word.language)}
                   className="group flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-md px-1 py-0.5 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
                 >
                   <span className="font-mono text-xs text-muted-foreground">{word.strongs}</span>

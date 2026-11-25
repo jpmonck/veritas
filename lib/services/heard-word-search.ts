@@ -24,6 +24,7 @@ import {
   loadCatalogForHeardWord,
   type LexiconEntry,
 } from '@/lib/services/lexicon-catalog'
+import { lexiconEntryHref } from '@/lib/seo/lexicon-href'
 import { splitGlossRegions } from '@/lib/services/lexicon-ranking'
 import {
   compareHeardCandidates,
@@ -195,8 +196,10 @@ function headGloss(definition: string): string | null {
 }
 
 function href(strongsNumber: string, language: HeardLanguage): string {
-  const base = `/lexicon/${encodeURIComponent(strongsNumber)}`
-  return language === 'hebrew' || language === 'greek' ? base : `${base}?language=${language}`
+  // Aramaic rows are filed under the Hebrew numbering, so their reading is a
+  // path segment rather than the `?language=aramaic` query the 2026-11-24
+  // indexation pass removed.
+  return lexiconEntryHref(strongsNumber, language)
 }
 
 type EntryLanguage = 'hebrew' | 'aramaic' | 'greek'

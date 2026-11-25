@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PerformanceMonitor } from '@/lib/services/performance-monitor'
-import { PerformanceMonitor as NuclearPerformanceMonitor } from '@/lib/services/nuclear-performance-monitor'
 
 /**
  * Regression for `.insert(...).catch(...)`.
@@ -47,12 +46,7 @@ function thenableClient() {
   }
 }
 
-const monitors = [
-  ['performance-monitor', PerformanceMonitor],
-  ['nuclear-performance-monitor', NuclearPerformanceMonitor],
-] as const
-
-describe.each(monitors)('%s trackPerformance', (_name, Monitor) => {
+describe('PerformanceMonitor.trackPerformance', () => {
   beforeEach(() => {
     mock.insertCalls = []
     mock.thenCalls = 0
@@ -62,7 +56,7 @@ describe.each(monitors)('%s trackPerformance', (_name, Monitor) => {
   })
 
   it('awaits the insert instead of calling .catch on a PromiseLike', async () => {
-    await Monitor.trackPerformance('grace and mercy', performance.now() - 5, 7)
+    await PerformanceMonitor.trackPerformance('grace and mercy', performance.now() - 5, 7)
 
     expect(mock.thenCalls).toBe(1)
     expect(mock.insertCalls).toEqual([
@@ -86,7 +80,7 @@ describe.each(monitors)('%s trackPerformance', (_name, Monitor) => {
     // `Date.now()` is not a `timestamptz` (22008). Both were swallowed, so the
     // insert had never once succeeded.
     const before = Date.now()
-    await Monitor.trackPerformance('column names', performance.now() - 5, 2)
+    await PerformanceMonitor.trackPerformance('column names', performance.now() - 5, 2)
 
     const [call] = mock.insertCalls
     const payload = call?.rows[0] as Record<string, unknown>
@@ -99,7 +93,7 @@ describe.each(monitors)('%s trackPerformance', (_name, Monitor) => {
   })
 
   it('records a failed query with its message', async () => {
-    await Monitor.trackPerformance('boom', performance.now() - 5, 0, new Error('provider down'))
+    await PerformanceMonitor.trackPerformance('boom', performance.now() - 5, 0, new Error('provider down'))
 
     const [call] = mock.insertCalls
     expect(call?.rows[0]).toMatchObject({
@@ -113,7 +107,7 @@ describe.each(monitors)('%s trackPerformance', (_name, Monitor) => {
   it('does nothing when Supabase is not configured', async () => {
     mock.client = null
     await expect(
-      Monitor.trackPerformance('quiet', performance.now() - 5, 0),
+      PerformanceMonitor.trackPerformance('quiet', performance.now() - 5, 0),
     ).resolves.toBeUndefined()
     expect(mock.insertCalls).toEqual([])
   })
@@ -121,7 +115,7 @@ describe.each(monitors)('%s trackPerformance', (_name, Monitor) => {
   it('swallows a missing table without losing the call', async () => {
     mock.insertRejects = true
     await expect(
-      Monitor.trackPerformance('missing table', performance.now() - 5, 1),
+      PerformanceMonitor.trackPerformance('missing table', performance.now() - 5, 1),
     ).resolves.toBeUndefined()
     expect(mock.thenCalls).toBe(1)
   })
@@ -129,7 +123,7 @@ describe.each(monitors)('%s trackPerformance', (_name, Monitor) => {
   it('swallows a client-construction failure', async () => {
     mock.createClientThrows = true
     await expect(
-      Monitor.trackPerformance('no client', performance.now() - 5, 1),
+      PerformanceMonitor.trackPerformance('no client', performance.now() - 5, 1),
     ).resolves.toBeUndefined()
     expect(mock.insertCalls).toEqual([])
   })

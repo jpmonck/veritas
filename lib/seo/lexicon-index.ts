@@ -28,10 +28,12 @@ import { normalizeStrongsId } from '@/lib/services/strongs'
  *    rather than linked. A link to a missing entry is worse than no link.
  *  · rows with no recorded frequency are excluded: the list claims to be
  *    ordered by frequency, so a zero cannot appear in it.
- *  · Aramaic is linked with its `?language=aramaic` hint. All 674 Aramaic rows
- *    are filed under the Hebrew numbering and every one of those numbers also
- *    exists in `hebrew_words`, so a plain `/lexicon/H####` URL opens the Hebrew
- *    entry. The hinted URL is the one the entry page canonicalises these to.
+ *  · Aramaic is linked with its `/lexicon/aramaic/<id>` path. All 641 Aramaic
+ *    rows are filed under the Hebrew numbering and every one of those numbers
+ *    also exists in `hebrew_words`, so a plain `/lexicon/H####` URL opens the
+ *    Hebrew row; the language path opens the Aramaic reading. That page
+ *    declares the plain entry as its canonical (the two rows are the same word
+ *    for 639 of 641 numbers), so the sitemap advertises the plain entry only.
  *  · Latin is NOT ranked against the Strong's tables. It has no Strong's
  *    numbers and no morphology; its 40 curated headwords come from the same
  *    local Clementine Vulgate file the browser and the sitemap use.
@@ -194,7 +196,7 @@ async function readStrongsGroup(
   const label = LABELS[language]
   const note =
     language === 'aramaic'
-      ? `The ${entries.length} most frequent Aramaic words, highest first. Aramaic shares the Hebrew numbering, so these links carry ?language=aramaic to open the Aramaic entry rather than the Hebrew one filed under the same number.`
+      ? `The ${entries.length} most frequent Aramaic words, highest first. Aramaic shares the Hebrew numbering, so these links use /lexicon/aramaic/<number> to open the Aramaic reading rather than the Hebrew row filed under the same number.`
       : `The ${entries.length} most frequent ${label} words in the corpus, highest first, by the occurrence count recorded with each entry.`
 
   return { language, label, note, entries }

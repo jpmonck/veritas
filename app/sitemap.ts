@@ -18,8 +18,9 @@ import { siteUrl } from '@/lib/site'
 /**
  * A single sitemap, regenerated at most once a day.
  *
- * The corpus counts are 5,599 Greek + 8,723 Hebrew words (the 674 Aramaic rows
- * reuse Hebrew numbers and add no unique URL), plus 40 curated Latin entries,
+ * The corpus counts are 5,599 Greek + 8,723 Hebrew words (the 641 Aramaic rows
+ * reuse Hebrew numbers, and their `/lexicon/aramaic/…` reading canonicalises to
+ * the plain entry, so they add no unique URL), plus 40 curated Latin entries,
  * 3,096 lessons, the historical works' 6,224 printed book openings, chapters
  * and articles (3,738 of them the Summa's and 683 the City of God's, which
  * merged Dods Vol. I and Vol. II on 2026-11-23) and ~48 editorial pages. That

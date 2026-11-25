@@ -60,9 +60,9 @@ describe('strongsIndexEntries', () => {
     expect(strongsIndexEntries('hebrew', [row(), row()])).toHaveLength(1)
   })
 
-  it('carries the Aramaic hint, because every Aramaic number is also a Hebrew one', () => {
+  it('links the Aramaic reading by its own path, because every Aramaic number is also a Hebrew one', () => {
     const [entry] = strongsIndexEntries('aramaic', [row({ strongs_number: 'H4430' })])
-    expect(entry.href).toBe('/lexicon/H4430?language=aramaic')
+    expect(entry.href).toBe('/lexicon/aramaic/H4430')
     expect(entry.dir).toBe('rtl')
     expect(entry.lang).toBe('arc')
   })

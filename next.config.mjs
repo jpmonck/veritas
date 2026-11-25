@@ -24,6 +24,17 @@ const nextConfig = {
       { source: '/api-access', destination: '/documentation', permanent: true },
       { source: '/api-access/details', destination: '/documentation', permanent: true },
       { source: '/api-access/sermon-generator', destination: '/documentation', permanent: true },
+      /**
+       * `/words` was the Greek-only word search and profile that `/lexicon`
+       * replaced. Its 5,699 URLs canonicalised to `/lexicon` and nothing on the
+       * site linked them (measured 2026-11-24: 0 inbound links), so they were
+       * an orphaned duplicate surface. The pages are deleted; a permanent
+       * redirect keeps any external or already-crawled URL landing on the
+       * living equivalent rather than on a 404, which Search Console would
+       * report as a defect. `/lexicon` never links back here, so this cannot
+       * loop.
+       */
+      { source: '/words/:path*', destination: '/lexicon', permanent: true },
     ]
   },
 

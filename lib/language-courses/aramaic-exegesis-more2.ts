@@ -17,14 +17,14 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The verb of the greeting',
         body: 'חֱיִי is the verb \'live\'. It is the only verb in the greeting, and it stands at the end.',
         lines: [
-          { form: 'חֱיִי', sound: 'khe-yee', gloss: 'live!', note: 'The form is used in a greeting.', href: '/lexicon/H2418?language=aramaic' },
+          { form: 'חֱיִי', sound: 'khe-yee', gloss: 'live!', note: 'The form is used in a greeting.', href: '/lexicon/aramaic/H2418' },
         ],
       },
       {
         title: 'The phrase for forever',
         body: 'לְעָלְמִין is a preposition with a plural noun. Together with the verb it means \'live forever\'.',
         lines: [
-          { form: 'לְעָלְמִין', sound: 'le-al-meen', gloss: 'forever', note: 'The preposition ל is prefixed.', href: '/lexicon/H5957?language=aramaic' },
+          { form: 'לְעָלְמִין', sound: 'le-al-meen', gloss: 'forever', note: 'The preposition ל is prefixed.', href: '/lexicon/aramaic/H5957' },
         ],
       },
     ],
@@ -56,7 +56,7 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The adjective of the matter',
         body: 'The word יַקִּירָה describes the matter as weighty or difficult. It agrees with the noun it modifies.',
         lines: [
-          { form: 'יַקִּירָה', sound: 'ya-kee-ra', gloss: 'difficult, weighty', note: 'The adjective follows the noun it describes.', href: '/lexicon/H3358?language=aramaic' },
+          { form: 'יַקִּירָה', sound: 'ya-kee-ra', gloss: 'difficult, weighty', note: 'The adjective follows the noun it describes.', href: '/lexicon/aramaic/H3358' },
         ],
       },
     ],
@@ -81,14 +81,14 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The participle of being killed',
         body: 'מִתְקַטְּלִין agrees with the plural subject and expresses an ongoing action.',
         lines: [
-          { form: 'מִתְקַטְּלִין', sound: 'mit-kat-leen', gloss: 'being killed', note: 'The ending ־ִין marks the plural.', href: '/lexicon/H6992?language=aramaic' },
+          { form: 'מִתְקַטְּלִין', sound: 'mit-kat-leen', gloss: 'being killed', note: 'The ending ־ִין marks the plural.', href: '/lexicon/aramaic/H6992' },
         ],
       },
       {
         title: 'The infinitive with ל',
         body: 'The preposition ל is prefixed to the infinitive לְהִתְקְטָלָה, meaning \'to be killed\'.',
         lines: [
-          { form: 'לְהִתְקְטָלָה', sound: 'le-hit-ke-ta-la', gloss: 'to be killed', note: 'The ל is prefixed to the infinitive.', href: '/lexicon/H6992?language=aramaic' },
+          { form: 'לְהִתְקְטָלָה', sound: 'le-hit-ke-ta-la', gloss: 'to be killed', note: 'The ל is prefixed to the infinitive.', href: '/lexicon/aramaic/H6992' },
         ],
       },
     ],
@@ -113,15 +113,15 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The participle of revealing',
         body: 'גָּלֵא is the active participle of the root גלה. It is predicate to הוּא and tells what God does.',
         lines: [
-          { form: 'גָּלֵא', sound: 'ga-le', gloss: 'revealing', note: 'The participle is singular and masculine.', href: '/lexicon/H1541?language=aramaic' },
+          { form: 'גָּלֵא', sound: 'ga-le', gloss: 'revealing', note: 'The participle is singular and masculine.', href: '/lexicon/aramaic/H1541' },
         ],
       },
       {
         title: 'The determined abstracts',
         body: 'The words עַמִּיקָתָא and מְסַתְּרָתָא are feminine plural with the determined ending ־ָתָא. They name what is deep and what is hidden.',
         lines: [
-          { form: 'עַמִּיקָתָא', sound: 'a-mee-ka-ta', gloss: 'the deep things', note: 'The ending ־ָתָא marks the determined plural.', href: '/lexicon/H5994?language=aramaic' },
-          { form: 'וּמְסַתְּרָתָא', sound: 'oo-mes-at-ra-ta', gloss: 'and the hidden things', note: 'The ו is prefixed.', href: '/lexicon/H5642?language=aramaic' },
+          { form: 'עַמִּיקָתָא', sound: 'a-mee-ka-ta', gloss: 'the deep things', note: 'The ending ־ָתָא marks the determined plural.', href: '/lexicon/aramaic/H5994' },
+          { form: 'וּמְסַתְּרָתָא', sound: 'oo-mes-at-ra-ta', gloss: 'and the hidden things', note: 'The ו is prefixed.', href: '/lexicon/aramaic/H5642' },
         ],
       },
     ],
@@ -146,7 +146,7 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'Locate the infinitive',
         body: 'The word לְהוֹבָדָה follows the phrase עַל דִּי מַנִּי מַלְכָּא, which introduces the king\'s command. The infinitive completes the sense of the command.',
         lines: [
-          { form: 'לְהוֹבָדָה', sound: 'le-ho-va-dah', gloss: 'to destroy', note: 'Infinitive construct Haphel of אבד.', href: '/lexicon/H7?language=aramaic' },
+          { form: 'לְהוֹבָדָה', sound: 'le-ho-va-dah', gloss: 'to destroy', note: 'Infinitive construct Haphel of אבד.', href: '/lexicon/aramaic/H7' },
         ],
       },
       {
@@ -185,7 +185,7 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The following verb',
         body: 'After the verbless clause, the imperfect נֵאמַר introduces the next action. The prefix נֵ marks the first-person plural.',
         lines: [
-          { form: 'נֵאמַר', sound: 'ne-mar', gloss: 'we will say', note: 'Imperfect Peal of אמר, first-person plural.', href: '/lexicon/H560?language=aramaic' },
+          { form: 'נֵאמַר', sound: 'ne-mar', gloss: 'we will say', note: 'Imperfect Peal of אמר, first-person plural.', href: '/lexicon/aramaic/H560' },
         ],
       },
     ],
@@ -210,7 +210,7 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The Hithpaal participle',
         body: 'The participle מִתְעָרְבִין describes the action of mixing. The same root appears later as מִתְעָרַב.',
         lines: [
-          { form: 'מִתְעָרְבִין', sound: 'mit-e-a-re-veen', gloss: 'mixing themselves', note: 'Hithpaal participle of ערב.', href: '/lexicon/H6151?language=aramaic' },
+          { form: 'מִתְעָרְבִין', sound: 'mit-e-a-re-veen', gloss: 'mixing themselves', note: 'Hithpaal participle of ערב.', href: '/lexicon/aramaic/H6151' },
         ],
       },
       {
@@ -242,8 +242,8 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The form and its subject',
         body: 'The word אֶבֶן (\'stone\') is the subject of אִתְגְּזֶרֶת. The verb agrees with it in gender and number.',
         lines: [
-          { form: 'אִתְגְּזֶרֶת', sound: 'it-ge-ze-ret', gloss: 'was cut out', note: 'Ithpeel perfect, third-person feminine singular.', href: '/lexicon/H1505?language=aramaic' },
-          { form: 'אֶבֶן', sound: 'e-ven', gloss: 'stone', note: 'Feminine noun, subject of the verb.', href: '/lexicon/H69?language=aramaic' },
+          { form: 'אִתְגְּזֶרֶת', sound: 'it-ge-ze-ret', gloss: 'was cut out', note: 'Ithpeel perfect, third-person feminine singular.', href: '/lexicon/aramaic/H1505' },
+          { form: 'אֶבֶן', sound: 'e-ven', gloss: 'stone', note: 'Feminine noun, subject of the verb.', href: '/lexicon/aramaic/H69' },
         ],
       },
       {
@@ -275,16 +275,16 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'Hear the phrase',
         body: 'The two words stand side by side and belong together.',
         lines: [
-          { form: 'וַאֲכַלוּ', sound: 'wa-a-kha-loo', gloss: 'and they ate', href: '/lexicon/H399?language=aramaic' },
-          { form: 'קַרְצֵיהוֹן', sound: 'kar-tze-hon', gloss: 'their accusations', note: 'The idiom \'eat the pieces of\' means to accuse.', href: '/lexicon/H7170?language=aramaic' },
+          { form: 'וַאֲכַלוּ', sound: 'wa-a-kha-loo', gloss: 'and they ate', href: '/lexicon/aramaic/H399' },
+          { form: 'קַרְצֵיהוֹן', sound: 'kar-tze-hon', gloss: 'their accusations', note: 'The idiom \'eat the pieces of\' means to accuse.', href: '/lexicon/aramaic/H7170' },
         ],
       },
       {
         title: 'Who acts',
         body: 'The subject is the men named just before the verb.',
         lines: [
-          { form: 'גֻּבְרִין', sound: 'goov-reen', gloss: 'men', href: '/lexicon/H1400?language=aramaic' },
-          { form: 'קְרִבוּ', sound: 'kre-voo', gloss: 'they came near', href: '/lexicon/H7127?language=aramaic' },
+          { form: 'גֻּבְרִין', sound: 'goov-reen', gloss: 'men', href: '/lexicon/aramaic/H1400' },
+          { form: 'קְרִבוּ', sound: 'kre-voo', gloss: 'they came near', href: '/lexicon/aramaic/H7127' },
         ],
       },
     ],
@@ -309,16 +309,16 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The passive',
         body: 'The men are the ones acted upon.',
         lines: [
-          { form: 'כְּפִתוּ', sound: 'ke-fi-too', gloss: 'they were bound', href: '/lexicon/H3729?language=aramaic' },
-          { form: 'גֻּבְרַיָּא', sound: 'goov-rai-ya', gloss: 'the men', href: '/lexicon/H1400?language=aramaic' },
+          { form: 'כְּפִתוּ', sound: 'ke-fi-too', gloss: 'they were bound', href: '/lexicon/aramaic/H3729' },
+          { form: 'גֻּבְרַיָּא', sound: 'goov-rai-ya', gloss: 'the men', href: '/lexicon/aramaic/H1400' },
         ],
       },
       {
         title: 'The active that follows',
         body: 'Here the subject does the action.',
         lines: [
-          { form: 'וּרְמִיו', sound: 'oo-re-miv', gloss: 'and they cast', href: '/lexicon/H7412?language=aramaic' },
-          { form: 'לְגוֹא', sound: 'le-go', gloss: 'into the midst of', href: '/lexicon/H1459?language=aramaic' },
+          { form: 'וּרְמִיו', sound: 'oo-re-miv', gloss: 'and they cast', href: '/lexicon/aramaic/H7412' },
+          { form: 'לְגוֹא', sound: 'le-go', gloss: 'into the midst of', href: '/lexicon/aramaic/H1459' },
         ],
       },
     ],
@@ -343,16 +343,16 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The two parts',
         body: 'A participle plus a form of to be.',
         lines: [
-          { form: 'חָזֵה', sound: 'kha-ze', gloss: 'seeing', href: '/lexicon/H2370?language=aramaic' },
-          { form: 'הֲוֵית', sound: 'ha-veyt', gloss: 'I was', href: '/lexicon/H1934?language=aramaic' },
+          { form: 'חָזֵה', sound: 'kha-ze', gloss: 'seeing', href: '/lexicon/aramaic/H2370' },
+          { form: 'הֲוֵית', sound: 'ha-veyt', gloss: 'I was', href: '/lexicon/aramaic/H1934' },
         ],
       },
       {
         title: 'What it frames',
         body: 'The phrase introduces what the speaker saw.',
         lines: [
-          { form: 'וַאֲלוּ', sound: 'va-a-loo', gloss: 'behold', href: '/lexicon/H431?language=aramaic' },
-          { form: 'אִילָן', sound: 'ee-lan', gloss: 'a tree', href: '/lexicon/H363?language=aramaic' },
+          { form: 'וַאֲלוּ', sound: 'va-a-loo', gloss: 'behold', href: '/lexicon/aramaic/H431' },
+          { form: 'אִילָן', sound: 'ee-lan', gloss: 'a tree', href: '/lexicon/aramaic/H363' },
         ],
       },
     ],
@@ -377,24 +377,24 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The astonishment',
         body: 'The subject is the one left stunned.',
         lines: [
-          { form: 'אֶשְׁתּוֹמַם', sound: 'esh-to-mam', gloss: 'I was astonished', href: '/lexicon/H8075?language=aramaic' },
-          { form: 'כְּשָׁעָה', sound: 'ke-sha-a', gloss: 'for a moment', href: '/lexicon/H8160?language=aramaic' },
+          { form: 'אֶשְׁתּוֹמַם', sound: 'esh-to-mam', gloss: 'I was astonished', href: '/lexicon/aramaic/H8075' },
+          { form: 'כְּשָׁעָה', sound: 'ke-sha-a', gloss: 'for a moment', href: '/lexicon/aramaic/H8160' },
         ],
       },
       {
         title: 'What dismayed him',
         body: 'The verb takes an object suffix.',
         lines: [
-          { form: 'יְבַהֲלֻנֵּהּ', sound: 'ye-va-ha-lu-neh', gloss: 'they dismayed him', href: '/lexicon/H927?language=aramaic' },
-          { form: 'וְרַעְיֹנֹהִי', sound: 've-ra-yo-no-hee', gloss: 'and his thoughts', href: '/lexicon/H7476?language=aramaic' },
+          { form: 'יְבַהֲלֻנֵּהּ', sound: 'ye-va-ha-lu-neh', gloss: 'they dismayed him', href: '/lexicon/aramaic/H927' },
+          { form: 'וְרַעְיֹנֹהִי', sound: 've-ra-yo-no-hee', gloss: 'and his thoughts', href: '/lexicon/aramaic/H7476' },
         ],
       },
       {
         title: 'The same verb again',
         body: 'Now it addresses the king directly.',
         lines: [
-          { form: 'יְבַהֲלָךְ', sound: 'ye-va-ha-lakh', gloss: 'let it dismay you', href: '/lexicon/H927?language=aramaic' },
-          { form: 'אַל', sound: 'al', gloss: 'do not', href: '/lexicon/H409?language=aramaic' },
+          { form: 'יְבַהֲלָךְ', sound: 'ye-va-ha-lakh', gloss: 'let it dismay you', href: '/lexicon/aramaic/H927' },
+          { form: 'אַל', sound: 'al', gloss: 'do not', href: '/lexicon/aramaic/H409' },
         ],
       },
     ],
@@ -419,8 +419,8 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'Hear the pair',
         body: 'Both words are participles, so both name an activity in progress.',
         lines: [
-          { form: 'בָּעֵא', sound: 'ba-e', gloss: 'asking', href: '/lexicon/H1156?language=aramaic' },
-          { form: 'וּמִתְחַנַּן', sound: 'oo-mit-kha-nan', gloss: 'and supplicating', href: '/lexicon/H2604?language=aramaic' },
+          { form: 'בָּעֵא', sound: 'ba-e', gloss: 'asking', href: '/lexicon/aramaic/H1156' },
+          { form: 'וּמִתְחַנַּן', sound: 'oo-mit-kha-nan', gloss: 'and supplicating', href: '/lexicon/aramaic/H2604' },
         ],
       },
       {
@@ -452,7 +452,7 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The shaphel form',
         body: 'The word begins with מְשׁ and keeps a long ee after the shin.',
         lines: [
-          { form: 'מְשֵׁיזִב', sound: 'me-she-ziv', gloss: 'rescuing', href: '/lexicon/H7804?language=aramaic' },
+          { form: 'מְשֵׁיזִב', sound: 'me-she-ziv', gloss: 'rescuing', href: '/lexicon/aramaic/H7804' },
         ],
       },
       {
@@ -460,7 +460,7 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         body: 'This word begins with מַ and has a doubled tsade.',
         lines: [
           { form: 'מַצִּל', sound: 'ma-tsil', gloss: 'rescuing' },
-          { form: 'שֵׁיזִיב', sound: 'she-ziv', gloss: 'he rescued', href: '/lexicon/H7804?language=aramaic' },
+          { form: 'שֵׁיזִיב', sound: 'she-ziv', gloss: 'he rescued', href: '/lexicon/aramaic/H7804' },
         ],
       },
     ],
@@ -485,15 +485,15 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The verb',
         body: 'The base letters are kaf, taw, bet, and the ending shows a plural subject.',
         lines: [
-          { form: 'כְּתַבוּ', sound: 'ke-ta-voo', gloss: 'they wrote', href: '/lexicon/H3790?language=aramaic' },
+          { form: 'כְּתַבוּ', sound: 'ke-ta-voo', gloss: 'they wrote', href: '/lexicon/aramaic/H3790' },
         ],
       },
       {
         title: 'The object',
         body: 'The noun after the verb names what was written.',
         lines: [
-          { form: 'אִגְּרָה', sound: 'i-ge-ra', gloss: 'a letter', href: '/lexicon/H104?language=aramaic' },
-          { form: 'חֲדָה', sound: 'kha-da', gloss: 'one', href: '/lexicon/H2298?language=aramaic' },
+          { form: 'אִגְּרָה', sound: 'i-ge-ra', gloss: 'a letter', href: '/lexicon/aramaic/H104' },
+          { form: 'חֲדָה', sound: 'kha-da', gloss: 'one', href: '/lexicon/aramaic/H2298' },
         ],
       },
     ],
@@ -518,15 +518,15 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The known fact',
         body: 'This participle describes what is already known.',
         lines: [
-          { form: 'יְדִיעַ', sound: 'ye-dee-a', gloss: 'known', href: '/lexicon/H3046?language=aramaic' },
+          { form: 'יְדִיעַ', sound: 'ye-dee-a', gloss: 'known', href: '/lexicon/aramaic/H3046' },
         ],
       },
       {
         title: 'The command',
         body: 'The second word is the verb to be in the imperative.',
         lines: [
-          { form: 'לֶהֱוֵא', sound: 'le-he-ve', gloss: 'let it be', href: '/lexicon/H1934?language=aramaic' },
-          { form: 'לְמַלְכָּא', sound: 'le-mal-ka', gloss: 'to the king', href: '/lexicon/H4430?language=aramaic' },
+          { form: 'לֶהֱוֵא', sound: 'le-he-ve', gloss: 'let it be', href: '/lexicon/aramaic/H1934' },
+          { form: 'לְמַלְכָּא', sound: 'le-mal-ka', gloss: 'to the king', href: '/lexicon/aramaic/H4430' },
         ],
       },
     ],
@@ -551,14 +551,14 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The passive participle',
         body: 'מְפָרַשׁ is a passive participle from the Pael stem. It describes the letter as \'made clear\' or \'specified\'.',
         lines: [
-          { form: 'מְפָרַשׁ', sound: 'me-fa-rash', gloss: 'made clear, specified', note: 'Passive participle, Pael stem.', href: '/lexicon/H6568?language=aramaic' },
+          { form: 'מְפָרַשׁ', sound: 'me-fa-rash', gloss: 'made clear, specified', note: 'Passive participle, Pael stem.', href: '/lexicon/aramaic/H6568' },
         ],
       },
       {
         title: 'The perfect verb',
         body: 'קֱרִי is a Peal perfect, \'it was read\'. It reports the completed action.',
         lines: [
-          { form: 'קֱרִי', sound: 'ke-ree', gloss: 'it was read', note: 'Peal perfect, third person masculine singular.', href: '/lexicon/H7123?language=aramaic' },
+          { form: 'קֱרִי', sound: 'ke-ree', gloss: 'it was read', note: 'Peal perfect, third person masculine singular.', href: '/lexicon/aramaic/H7123' },
         ],
       },
     ],
@@ -583,15 +583,15 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The infinitive construct',
         body: 'לְמִבְנֵא is an infinitive construct with the preposition ל, meaning \'to build\'.',
         lines: [
-          { form: 'לְמִבְנֵא', sound: 'le-miv-ne', gloss: 'to build', note: 'Infinitive construct with preposition ל.', href: '/lexicon/H1124?language=aramaic' },
+          { form: 'לְמִבְנֵא', sound: 'le-miv-ne', gloss: 'to build', note: 'Infinitive construct with preposition ל.', href: '/lexicon/aramaic/H1124' },
         ],
       },
       {
         title: 'The narrative chain',
         body: 'קָמוּ and וְשָׁרִיו are perfect verbs that set the scene; the infinitive gives the purpose.',
         lines: [
-          { form: 'קָמוּ', sound: 'ka-moo', gloss: 'they arose', note: 'Peal perfect, third person masculine plural.', href: '/lexicon/H6966?language=aramaic' },
-          { form: 'וְשָׁרִיו', sound: 've-sha-ri-v', gloss: 'and they loosed (began)', note: 'Peal perfect with conjunction.', href: '/lexicon/H8271?language=aramaic' },
+          { form: 'קָמוּ', sound: 'ka-moo', gloss: 'they arose', note: 'Peal perfect, third person masculine plural.', href: '/lexicon/aramaic/H6966' },
+          { form: 'וְשָׁרִיו', sound: 've-sha-ri-v', gloss: 'and they loosed (began)', note: 'Peal perfect with conjunction.', href: '/lexicon/aramaic/H8271' },
         ],
       },
     ],
@@ -616,7 +616,7 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The Ithpeel form',
         body: 'יִתְבַּקַּר begins with the prefix יִתְ, characteristic of the Ithpeel stem.',
         lines: [
-          { form: 'יִתְבַּקַּר', sound: 'yit-ba-kar', gloss: 'let search be made', note: 'Ithpeel imperfect, third person masculine singular.', href: '/lexicon/H1240?language=aramaic' },
+          { form: 'יִתְבַּקַּר', sound: 'yit-ba-kar', gloss: 'let search be made', note: 'Ithpeel imperfect, third person masculine singular.', href: '/lexicon/aramaic/H1240' },
         ],
       },
       {
@@ -649,7 +649,7 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The Ithpeel perfect',
         body: 'וְהִשְׁתְּכַח is an Ithpeel perfect, third person masculine singular, of the root שכח.',
         lines: [
-          { form: 'וְהִשְׁתְּכַח', sound: 've-hish-te-khakh', gloss: 'and there was found', note: 'Ithpeel perfect with conjunction.', href: '/lexicon/H7912?language=aramaic' },
+          { form: 'וְהִשְׁתְּכַח', sound: 've-hish-te-khakh', gloss: 'and there was found', note: 'Ithpeel perfect with conjunction.', href: '/lexicon/aramaic/H7912' },
         ],
       },
       {
@@ -683,7 +683,7 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         title: 'The verb of completion',
         body: 'The form וְשֵׁיצִיא opens the verse and governs the whole clause about the house.',
         lines: [
-          { form: 'וְשֵׁיצִיא', sound: 've-she-tsee', gloss: 'and it was finished', note: 'Shaphel of a root meaning to bring out or bring to an end.', href: '/lexicon/H3319?language=aramaic' },
+          { form: 'וְשֵׁיצִיא', sound: 've-she-tsee', gloss: 'and it was finished', note: 'Shaphel of a root meaning to bring out or bring to an end.', href: '/lexicon/aramaic/H3319' },
           { form: 'בַּיְתָה דְנָה', sound: 'bay-ta de-na', gloss: 'this house' },
         ],
       },
@@ -726,7 +726,7 @@ export const aramaicExegesisMore2Lessons: CourseLesson[] = [
         body: 'The willing ones are then named by their groups, and the verb of going closes the verse.',
         lines: [
           { form: 'מִן עַמָּה יִשְׂרָאֵל וְכָהֲנוֹהִי וְלֵוָיֵא', sound: 'min a-ma yis-ra-el ve-kha-ha-no-hee ve-le-va-ye', gloss: 'from the people of Israel and its priests and the Levites' },
-          { form: 'יְהָךְ', sound: 'ye-hakh', gloss: 'he may go', href: '/lexicon/H1946?language=aramaic' },
+          { form: 'יְהָךְ', sound: 'ye-hakh', gloss: 'he may go', href: '/lexicon/aramaic/H1946' },
         ],
       },
     ],

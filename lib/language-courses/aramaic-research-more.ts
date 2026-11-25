@@ -17,14 +17,14 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The finite verb',
         body: 'עֲנוֹ is a perfect, third person plural, \'they answered\'. It is the verb that carries the event of the clause.',
         lines: [
-          { form: 'עֲנוֹ', sound: 'a-no', gloss: 'they answered', href: '/lexicon/H6032?language=aramaic' },
+          { form: 'עֲנוֹ', sound: 'a-no', gloss: 'they answered', href: '/lexicon/aramaic/H6032' },
         ],
       },
       {
         title: 'The participle after it',
         body: 'וְאָמְרִין is a Peal participle, plural, \'saying\'. It does not report a new event; it carries the content of the answer.',
         lines: [
-          { form: 'וְאָמְרִין', sound: 've-a-me-reen', gloss: 'and saying', href: '/lexicon/H560?language=aramaic' },
+          { form: 'וְאָמְרִין', sound: 've-a-me-reen', gloss: 'and saying', href: '/lexicon/aramaic/H560' },
         ],
       },
     ],
@@ -49,15 +49,15 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The participle as predicate',
         body: 'מִתְכַּנְּשִׁין is a participle, plural, \'assembling\'. With no finite verb beside it, it serves as the predicate of the clause.',
         lines: [
-          { form: 'מִתְכַּנְּשִׁין', sound: 'mit-kan-ne-sheen', gloss: 'assembling', href: '/lexicon/H3673?language=aramaic' },
+          { form: 'מִתְכַּנְּשִׁין', sound: 'mit-kan-ne-sheen', gloss: 'assembling', href: '/lexicon/aramaic/H3673' },
         ],
       },
       {
         title: 'The named subject',
         body: 'The titles after the participle name who assembles. They add no verb; the participle already carries the clause.',
         lines: [
-          { form: 'אֲחַשְׁדַּרְפְּנַיָּא', sound: 'a-khash-dar-pe-nai-ya', gloss: 'the satraps', href: '/lexicon/H324?language=aramaic' },
-          { form: 'סִגְנַיָּא', sound: 'sig-nai-ya', gloss: 'the prefects', href: '/lexicon/H5460?language=aramaic' },
+          { form: 'אֲחַשְׁדַּרְפְּנַיָּא', sound: 'a-khash-dar-pe-nai-ya', gloss: 'the satraps', href: '/lexicon/aramaic/H324' },
+          { form: 'סִגְנַיָּא', sound: 'sig-nai-ya', gloss: 'the prefects', href: '/lexicon/aramaic/H5460' },
         ],
       },
     ],
@@ -82,14 +82,14 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The herald\'s participle',
         body: 'קָרֵא is a participle, singular, \'crying\'. It describes the herald and carries the action of the clause.',
         lines: [
-          { form: 'קָרֵא', sound: 'ka-re', gloss: 'crying', href: '/lexicon/H7123?language=aramaic' },
+          { form: 'קָרֵא', sound: 'ka-re', gloss: 'crying', href: '/lexicon/aramaic/H7123' },
         ],
       },
       {
         title: 'The proclamation\'s participle',
         body: 'אָמְרִין is a Peal participle, plural, \'saying\'. It carries the words that follow, again with no finite verb.',
         lines: [
-          { form: 'אָמְרִין', sound: 'a-me-reen', gloss: 'saying', href: '/lexicon/H560?language=aramaic' },
+          { form: 'אָמְרִין', sound: 'a-me-reen', gloss: 'saying', href: '/lexicon/aramaic/H560' },
         ],
       },
     ],
@@ -114,16 +114,16 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The finite verbs',
         body: 'עָנֵה and וְאָמַר are perfects, \'he answered\' and \'he said\'. They carry the event that opens the question.',
         lines: [
-          { form: 'עָנֵה', sound: 'a-ne', gloss: 'he answered', href: '/lexicon/H6032?language=aramaic' },
-          { form: 'וְאָמַר', sound: 've-a-mar', gloss: 'and he said', href: '/lexicon/H560?language=aramaic' },
+          { form: 'עָנֵה', sound: 'a-ne', gloss: 'he answered', href: '/lexicon/aramaic/H6032' },
+          { form: 'וְאָמַר', sound: 've-a-mar', gloss: 'and he said', href: '/lexicon/aramaic/H560' },
         ],
       },
       {
         title: 'The participles under negation',
         body: 'פָּלְחִין and סָגְדִין are participles, plural, \'serving\' and \'doing homage\'. The negation לָא stands before them, denying the described practice.',
         lines: [
-          { form: 'פָּלְחִין', sound: 'pal-kheen', gloss: 'serving', href: '/lexicon/H6399?language=aramaic' },
-          { form: 'סָגְדִין', sound: 'sag-deen', gloss: 'doing homage', href: '/lexicon/H5457?language=aramaic' },
+          { form: 'פָּלְחִין', sound: 'pal-kheen', gloss: 'serving', href: '/lexicon/aramaic/H6399' },
+          { form: 'סָגְדִין', sound: 'sag-deen', gloss: 'doing homage', href: '/lexicon/aramaic/H5457' },
         ],
       },
     ],
@@ -148,14 +148,14 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The participle',
         body: 'מְהַלֵּךְ is a Peal active participle. Its form ends in the participial pattern and its gloss is \'walking\'.',
         lines: [
-          { form: 'מְהַלֵּךְ', sound: 'me-ha-lekh', gloss: 'walking', note: 'Peal active participle.', href: '/lexicon/H1981?language=aramaic' },
+          { form: 'מְהַלֵּךְ', sound: 'me-ha-lekh', gloss: 'walking', note: 'Peal active participle.', href: '/lexicon/aramaic/H1981' },
         ],
       },
       {
         title: 'The finite verb beside it',
         body: 'הֲוָה is the finite verb \'he was\'. It does not add a new action; it fixes the time of the participle\'s action.',
         lines: [
-          { form: 'הֲוָה', sound: 'ha-wah', gloss: 'he was', note: 'Finite verb of \'to be\'.', href: '/lexicon/H1934?language=aramaic' },
+          { form: 'הֲוָה', sound: 'ha-wah', gloss: 'he was', note: 'Finite verb of \'to be\'.', href: '/lexicon/aramaic/H1934' },
         ],
       },
       {
@@ -187,21 +187,21 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The describing participle',
         body: 'טָרְדִין is a Peal active participle with the plural ending. It pictures the ongoing driving away.',
         lines: [
-          { form: 'טָרְדִין', sound: 'tar-deen', gloss: 'driving away', note: 'Peal active participle, plural.', href: '/lexicon/H2957?language=aramaic' },
+          { form: 'טָרְדִין', sound: 'tar-deen', gloss: 'driving away', note: 'Peal active participle, plural.', href: '/lexicon/aramaic/H2957' },
         ],
       },
       {
         title: 'The finite verb',
         body: 'יְטַעֲמוּן is a finite imperfect, \'they will feed\'. It carries the next event rather than describing a state.',
         lines: [
-          { form: 'יְטַעֲמוּן', sound: 'ye-ta-a-moon', gloss: 'they will feed', note: 'Finite imperfect.', href: '/lexicon/H2939?language=aramaic' },
+          { form: 'יְטַעֲמוּן', sound: 'ye-ta-a-moon', gloss: 'they will feed', note: 'Finite imperfect.', href: '/lexicon/aramaic/H2939' },
         ],
       },
       {
         title: 'Another describing participle',
         body: 'מְדֹרָךְ, \'dwelling\', also describes a state and does not carry the sequence of events.',
         lines: [
-          { form: 'מְדֹרָךְ', sound: 'me-do-rakh', gloss: 'dwelling', note: 'Participle describing a state.', href: '/lexicon/H4070?language=aramaic' },
+          { form: 'מְדֹרָךְ', sound: 'me-do-rakh', gloss: 'dwelling', note: 'Participle describing a state.', href: '/lexicon/aramaic/H4070' },
         ],
       },
     ],
@@ -226,22 +226,22 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The predicate participle',
         body: 'עָבֵד is a Peal active participle, \'doing\' or \'he does\'. It serves as the predicate of the clause.',
         lines: [
-          { form: 'עָבֵד', sound: 'a-ved', gloss: 'he does', note: 'Peal active participle used as predicate.', href: '/lexicon/H5648?language=aramaic' },
+          { form: 'עָבֵד', sound: 'a-ved', gloss: 'he does', note: 'Peal active participle used as predicate.', href: '/lexicon/aramaic/H5648' },
         ],
       },
       {
         title: 'The participle with its object',
         body: 'The participle עָבֵד is followed by בְּחֵיל שְׁמַיָּא, \'the host of heaven\'. The participle governs this phrase and still needs no finite verb.',
         lines: [
-          { form: 'בְּחֵיל', sound: 'be-kheel', gloss: 'host of', note: 'Object phrase after the participle.', href: '/lexicon/H2429?language=aramaic' },
-          { form: 'שְׁמַיָּא', sound: 'she-ma-ya', gloss: 'heaven', note: 'Completes the object phrase.', href: '/lexicon/H8065?language=aramaic' },
+          { form: 'בְּחֵיל', sound: 'be-kheel', gloss: 'host of', note: 'Object phrase after the participle.', href: '/lexicon/aramaic/H2429' },
+          { form: 'שְׁמַיָּא', sound: 'she-ma-ya', gloss: 'heaven', note: 'Completes the object phrase.', href: '/lexicon/aramaic/H8065' },
         ],
       },
       {
         title: 'The finite verb elsewhere in the line',
         body: 'The finite verb יֵאמַר, \'he will say\', stands later in the line and carries its own statement. It does not make עָבֵד a main verb; the participle remains the predicate of its own clause.',
         lines: [
-          { form: 'וְיֵאמַר', sound: 've-ye-mar', gloss: 'and he will say', note: 'Finite verb in a later clause.', href: '/lexicon/H560?language=aramaic' },
+          { form: 'וְיֵאמַר', sound: 've-ye-mar', gloss: 'and he will say', note: 'Finite verb in a later clause.', href: '/lexicon/aramaic/H560' },
         ],
       },
     ],
@@ -266,21 +266,21 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The predicate participle',
         body: 'כָהֲלִין is a participle, \'being able\'. It states the condition of the subject directly.',
         lines: [
-          { form: 'כָהֲלִין', sound: 'kha-ha-leen', gloss: 'being able', note: 'Participle used as predicate.', href: '/lexicon/H3546?language=aramaic' },
+          { form: 'כָהֲלִין', sound: 'kha-ha-leen', gloss: 'being able', note: 'Participle used as predicate.', href: '/lexicon/aramaic/H3546' },
         ],
       },
       {
         title: 'The negated predicate',
         body: 'The negative וְלָא stands before the participle, so the clause states that the subject is not able. No finite verb appears.',
         lines: [
-          { form: 'וְלָא', sound: 've-la', gloss: 'and not', note: 'Negative before the participle.', href: '/lexicon/H3809?language=aramaic' },
+          { form: 'וְלָא', sound: 've-la', gloss: 'and not', note: 'Negative before the participle.', href: '/lexicon/aramaic/H3809' },
         ],
       },
       {
         title: 'What the participle governs',
         body: 'The participle כָהֲלִין is followed by the infinitive לְמִקְרֵא, \'to read\', which names what the subject cannot do.',
         lines: [
-          { form: 'לְמִקְרֵא', sound: 'le-mik-re', gloss: 'to read', note: 'Infinitive after the participle.', href: '/lexicon/H7123?language=aramaic' },
+          { form: 'לְמִקְרֵא', sound: 'le-mik-re', gloss: 'to read', note: 'Infinitive after the participle.', href: '/lexicon/aramaic/H7123' },
         ],
       },
     ],
@@ -305,17 +305,17 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The subject',
         body: 'The clause opens with the time word and the king\'s name. Everything after them describes him.',
         lines: [
-          { form: 'אֱדַיִן', sound: 'e-da-yin', gloss: 'then', href: '/lexicon/H116?language=aramaic' },
-          { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'the king', href: '/lexicon/H4430?language=aramaic' },
+          { form: 'אֱדַיִן', sound: 'e-da-yin', gloss: 'then', href: '/lexicon/aramaic/H116' },
+          { form: 'מַלְכָּא', sound: 'mal-ka', gloss: 'the king', href: '/lexicon/aramaic/H4430' },
         ],
       },
       {
         title: 'The predicate participles',
         body: 'These two forms are participles, not finite verbs. They state what the king is like at that moment.',
         lines: [
-          { form: 'מִתְבָּהַל', sound: 'mit-ba-hal', gloss: 'dismayed', href: '/lexicon/H927?language=aramaic' },
-          { form: 'שַׂגִּיא', sound: 'sag-gi', gloss: 'greatly', href: '/lexicon/H7690?language=aramaic' },
-          { form: 'שָׁנַיִן', sound: 'sha-na-yin', gloss: 'changing', href: '/lexicon/H8133?language=aramaic' },
+          { form: 'מִתְבָּהַל', sound: 'mit-ba-hal', gloss: 'dismayed', href: '/lexicon/aramaic/H927' },
+          { form: 'שַׂגִּיא', sound: 'sag-gi', gloss: 'greatly', href: '/lexicon/aramaic/H7690' },
+          { form: 'שָׁנַיִן', sound: 'sha-na-yin', gloss: 'changing', href: '/lexicon/aramaic/H8133' },
         ],
       },
     ],
@@ -340,17 +340,17 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The describing participles',
         body: 'Both forms are participles within the relative clause. They tell what Daniel was known for.',
         lines: [
-          { form: 'מְפַשַּׁר', sound: 'me-fash-shar', gloss: 'interpreting', href: '/lexicon/H6590?language=aramaic' },
-          { form: 'חֶלְמִין', sound: 'khel-min', gloss: 'dreams', href: '/lexicon/H2493?language=aramaic' },
-          { form: 'וּמְשָׁרֵא', sound: 'oo-me-sha-re', gloss: 'and loosing', href: '/lexicon/H8271?language=aramaic' },
+          { form: 'מְפַשַּׁר', sound: 'me-fash-shar', gloss: 'interpreting', href: '/lexicon/aramaic/H6590' },
+          { form: 'חֶלְמִין', sound: 'khel-min', gloss: 'dreams', href: '/lexicon/aramaic/H2493' },
+          { form: 'וּמְשָׁרֵא', sound: 'oo-me-sha-re', gloss: 'and loosing', href: '/lexicon/aramaic/H8271' },
         ],
       },
       {
         title: 'The finite verb',
         body: 'This passive form is finite. It carries the main report about Daniel.',
         lines: [
-          { form: 'הִשְׁתְּכַחַת', sound: 'hish-te-kha-khat', gloss: 'was found', href: '/lexicon/H7912?language=aramaic' },
-          { form: 'רוּחַ', sound: 'roo-akh', gloss: 'spirit', href: '/lexicon/H7308?language=aramaic' },
+          { form: 'הִשְׁתְּכַחַת', sound: 'hish-te-kha-khat', gloss: 'was found', href: '/lexicon/aramaic/H7912' },
+          { form: 'רוּחַ', sound: 'roo-akh', gloss: 'spirit', href: '/lexicon/aramaic/H7308' },
         ],
       },
     ],
@@ -375,18 +375,18 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The participle of duty',
         body: 'This participle names what the satraps are to do.',
         lines: [
-          { form: 'אֲחַשְׁדַּרְפְּנַיָּא', sound: 'a-khash-dar-pe-na-ya', gloss: 'the satraps', href: '/lexicon/H324?language=aramaic' },
-          { form: 'יָהֲבִין', sound: 'ya-ha-vin', gloss: 'giving', href: '/lexicon/H3052?language=aramaic' },
-          { form: 'טַעְמָא', sound: 'ta-me', gloss: 'account', href: '/lexicon/H2941?language=aramaic' },
+          { form: 'אֲחַשְׁדַּרְפְּנַיָּא', sound: 'a-khash-dar-pe-na-ya', gloss: 'the satraps', href: '/lexicon/aramaic/H324' },
+          { form: 'יָהֲבִין', sound: 'ya-ha-vin', gloss: 'giving', href: '/lexicon/aramaic/H3052' },
+          { form: 'טַעְמָא', sound: 'ta-me', gloss: 'account', href: '/lexicon/aramaic/H2941' },
         ],
       },
       {
         title: 'The finite verb of arrangement',
         body: 'This finite form states what is to be, the arrangement behind the duty.',
         lines: [
-          { form: 'לֶהֱוֺן', sound: 'le-he-von', gloss: 'they shall be', href: '/lexicon/H1934?language=aramaic' },
-          { form: 'לֶהֱוֵא', sound: 'le-he-ve', gloss: 'he shall be', href: '/lexicon/H1934?language=aramaic' },
-          { form: 'נָזִק', sound: 'na-zik', gloss: 'suffering injury', href: '/lexicon/H5142?language=aramaic' },
+          { form: 'לֶהֱוֺן', sound: 'le-he-von', gloss: 'they shall be', href: '/lexicon/aramaic/H1934' },
+          { form: 'לֶהֱוֵא', sound: 'le-he-ve', gloss: 'he shall be', href: '/lexicon/aramaic/H1934' },
+          { form: 'נָזִק', sound: 'na-zik', gloss: 'suffering injury', href: '/lexicon/aramaic/H5142' },
         ],
       },
     ],
@@ -411,18 +411,18 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The beasts described',
         body: 'The nouns and adjective set the scene before the participle gives the action.',
         lines: [
-          { form: 'וְאַרְבַּע', sound: 've-ar-ba', gloss: 'and four', href: '/lexicon/H703?language=aramaic' },
-          { form: 'חֵיוָן', sound: 'khay-van', gloss: 'beasts', href: '/lexicon/H2423?language=aramaic' },
-          { form: 'רַבְרְבָן', sound: 'rav-re-van', gloss: 'great', href: '/lexicon/H7260?language=aramaic' },
+          { form: 'וְאַרְבַּע', sound: 've-ar-ba', gloss: 'and four', href: '/lexicon/aramaic/H703' },
+          { form: 'חֵיוָן', sound: 'khay-van', gloss: 'beasts', href: '/lexicon/aramaic/H2423' },
+          { form: 'רַבְרְבָן', sound: 'rav-re-van', gloss: 'great', href: '/lexicon/aramaic/H7260' },
         ],
       },
       {
         title: 'The participle of action',
         body: 'This participle carries the action of the clause. The phrase after it gives the source.',
         lines: [
-          { form: 'סָלְקָן', sound: 'sal-kan', gloss: 'coming up', href: '/lexicon/H5559?language=aramaic' },
-          { form: 'מִן', sound: 'min', gloss: 'from', href: '/lexicon/H4481?language=aramaic' },
-          { form: 'יַמָּא', sound: 'yam-ma', gloss: 'the sea', href: '/lexicon/H3221?language=aramaic' },
+          { form: 'סָלְקָן', sound: 'sal-kan', gloss: 'coming up', href: '/lexicon/aramaic/H5559' },
+          { form: 'מִן', sound: 'min', gloss: 'from', href: '/lexicon/aramaic/H4481' },
+          { form: 'יַמָּא', sound: 'yam-ma', gloss: 'the sea', href: '/lexicon/aramaic/H3221' },
         ],
       },
     ],
@@ -447,16 +447,16 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The participle with הֲוֵית',
         body: 'חָזֵה is a participle, and הֲוֵית is a finite form of \'to be\'. Together they are not two verbs but one frame: \'I was seeing\'. The participle alone would not carry past time here.',
         lines: [
-          { form: 'חָזֵה', sound: 'kha-zeh', gloss: 'seeing', note: 'participle', href: '/lexicon/H2370?language=aramaic' },
-          { form: 'הֲוֵית', sound: 'ha-veet', gloss: 'I was', note: 'finite form of \'to be\'', href: '/lexicon/H1934?language=aramaic' },
+          { form: 'חָזֵה', sound: 'kha-zeh', gloss: 'seeing', note: 'participle', href: '/lexicon/aramaic/H2370' },
+          { form: 'הֲוֵית', sound: 'ha-veet', gloss: 'I was', note: 'finite form of \'to be\'', href: '/lexicon/aramaic/H1934' },
         ],
       },
       {
         title: 'The perfects that carry the events',
         body: 'Within that frame, the plucking and the lifting are told by finite perfects. They move the account forward; the participle does not.',
         lines: [
-          { form: 'מְּרִיטוּ', sound: 'me-ree-too', gloss: 'they plucked', note: 'finite perfect', href: '/lexicon/H4804?language=aramaic' },
-          { form: 'וּנְטִילַת', sound: 'oo-net-eel-at', gloss: 'and it was lifted', note: 'finite perfect', href: '/lexicon/H5191?language=aramaic' },
+          { form: 'מְּרִיטוּ', sound: 'me-ree-too', gloss: 'they plucked', note: 'finite perfect', href: '/lexicon/aramaic/H4804' },
+          { form: 'וּנְטִילַת', sound: 'oo-net-eel-at', gloss: 'and it was lifted', note: 'finite perfect', href: '/lexicon/aramaic/H5191' },
         ],
       },
     ],
@@ -481,16 +481,16 @@ export const aramaicResearchMoreLessons: CourseLesson[] = [
         title: 'The frame repeated',
         body: 'חָזֵה with הֲוֵית again gives \'I was seeing\'. The participle is predicate in a clause built on \'to be\', not a main verb on its own.',
         lines: [
-          { form: 'חָזֵה', sound: 'kha-zeh', gloss: 'seeing', note: 'participle', href: '/lexicon/H2370?language=aramaic' },
-          { form: 'הֲוֵית', sound: 'ha-veet', gloss: 'I was', note: 'finite form of \'to be\'', href: '/lexicon/H1934?language=aramaic' },
+          { form: 'חָזֵה', sound: 'kha-zeh', gloss: 'seeing', note: 'participle', href: '/lexicon/aramaic/H2370' },
+          { form: 'הֲוֵית', sound: 'ha-veet', gloss: 'I was', note: 'finite form of \'to be\'', href: '/lexicon/aramaic/H1934' },
         ],
       },
       {
         title: 'The finite verbs of the horn',
         body: 'The horn\'s making war and prevailing are finite perfects. They carry the action that the participle only watches.',
         lines: [
-          { form: 'עָבְדָה', sound: 'av-dah', gloss: 'it made', note: 'finite perfect', href: '/lexicon/H5648?language=aramaic' },
-          { form: 'וְיָכְלָה', sound: 've-yakh-lah', gloss: 'and it prevailed', note: 'finite perfect', href: '/lexicon/H3202?language=aramaic' },
+          { form: 'עָבְדָה', sound: 'av-dah', gloss: 'it made', note: 'finite perfect', href: '/lexicon/aramaic/H5648' },
+          { form: 'וְיָכְלָה', sound: 've-yakh-lah', gloss: 'and it prevailed', note: 'finite perfect', href: '/lexicon/aramaic/H3202' },
         ],
       },
     ],

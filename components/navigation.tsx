@@ -29,6 +29,18 @@ interface NavCategory {
   name: string
   /** The catalogue key for the category heading; `name` is the English fallback. */
   key: string
+  /**
+   * Where the top-level label itself goes.
+   *
+   * The label is a real `<Link>` so the server HTML carries an anchor to a
+   * section root. Before this the header emitted six `<button>` disclosures
+   * and one logo anchor, so a crawl from `/` reached its first lexicon entry
+   * at depth 5 (measured 2026-11-24) — the shape of a "Discovered — currently
+   * not indexed" queue. The disclosure stays a separate sibling button, so
+   * there is no interactive element nested inside another and no second tab
+   * stop announcing the same label.
+   */
+  href: string
   icon: React.ReactNode
   items: NavItem[]
   /**
@@ -44,6 +56,7 @@ const navigationStructure: NavCategory[] = [
   {
     name: "Study",
     key: "nav.study",
+    href: "/lexicon",
     twoColumn: true,
     icon: <BookOpen className="h-4 w-4" />,
     items: [
@@ -60,6 +73,7 @@ const navigationStructure: NavCategory[] = [
   {
     name: "Explore",
     key: "nav.explore",
+    href: "/explore",
     icon: <Compass className="h-4 w-4" />,
     items: [
       { key: "library", name: "Library", href: "/explore", description: "Public-domain theology, shelf by shelf" },
@@ -72,6 +86,7 @@ const navigationStructure: NavCategory[] = [
   {
     name: "Create",
     key: "nav.create",
+    href: "/create",
     icon: <PenTool className="h-4 w-4" />,
     items: CREATE_NAV.map((tool) => ({
       key: tool.id,
@@ -83,6 +98,7 @@ const navigationStructure: NavCategory[] = [
   {
     name: "Community",
     key: "nav.community",
+    href: "/community",
     icon: <Users className="h-4 w-4" />,
     items: [
       { key: "communityHub", name: "Community Hub", href: "/community", description: "Forums, study groups, and events" },
@@ -153,6 +169,17 @@ export function Navigation() {
   const itemName = (item: NavItem) => t(`nav.${item.key}.name`, item.name)
   const itemDescription = (item: NavItem) =>
     item.description ? t(`nav.${item.key}.description`, item.description) : ""
+  /**
+   * The disclosure's accessible name. It names the action, not the section a
+   * second time: the label beside it is already a link called "Study", and two
+   * tab stops that announce the same word leave a screen-reader user guessing
+   * which one navigates and which one opens the menu.
+   */
+  const sectionMenuLabel = (category: NavCategory) =>
+    t("nav.sectionMenu", "{section} menu").replace(
+      "{section}",
+      t(category.key, category.name),
+    )
 
   return (
     <>
@@ -188,7 +215,11 @@ export function Navigation() {
             {navigationStructure.map((category) => (
               <div
                 key={category.name}
-                className="relative"
+                className={`relative flex items-center rounded-lg transition-colors ${
+                  openDropdown === category.name || category.items.some((item) => isActive(item.href))
+                    ? "bg-accent/10 text-accent"
+                    : "text-foreground/70"
+                }`}
                 ref={(el) => {
                   dropdownRefs.current[category.name] = el
                 }}
@@ -205,22 +236,33 @@ export function Navigation() {
                   }, 150)
                 }}
               >
+                {/*
+                  The label is the link; the chevron beside it is the
+                  disclosure. Rendering the link inside the button would nest
+                  one interactive element in another (invalid HTML, and the
+                  inner link is unreachable by keyboard), so they are siblings.
+                */}
+                <Link
+                  href={category.href}
+                  aria-current={isActive(category.href) ? "page" : undefined}
+                  onClick={() => setOpenDropdown(null)}
+                  className="flex items-center rounded-l-lg py-2 pl-4 pr-1 text-sm font-medium hover:bg-accent/5 hover:text-accent"
+                >
+                  <span className="mr-2">{category.icon}</span>
+                  {t(category.key, category.name)}
+                </Link>
                 <button
                   type="button"
                   aria-expanded={openDropdown === category.name}
                   aria-haspopup="true"
                   aria-controls={`nav-panel-${category.key}`}
+                  aria-label={sectionMenuLabel(category)}
                   onClick={() => setOpenDropdown(openDropdown === category.name ? null : category.name)}
-                  className={`flex items-center px-4 py-2 text-sm font-medium transition-colors rounded-lg ${
-                    openDropdown === category.name || category.items.some((item) => isActive(item.href))
-                      ? "text-accent bg-accent/10"
-                      : "text-foreground/70 hover:text-accent hover:bg-accent/5"
-                  }`}
+                  className="rounded-r-lg py-2 pl-1 pr-3 hover:bg-accent/5 hover:text-accent"
                 >
-                  <span className="mr-2">{category.icon}</span>
-                  {t(category.key, category.name)}
                   <ChevronDown
-                    className={`ml-1 h-4 w-4 transition-transform ${
+                    aria-hidden="true"
+                    className={`h-4 w-4 transition-transform ${
                       openDropdown === category.name ? "rotate-180" : ""
                     }`}
                   />
@@ -329,30 +371,44 @@ export function Navigation() {
           <div className="px-2 pt-2 pb-3 space-y-1">
             {navigationStructure.map((category) => (
               <div key={category.name}>
-                <button
-                  type="button"
-                  aria-expanded={openDropdown === category.name}
-                  aria-controls={`mobile-nav-panel-${category.key}`}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setOpenDropdown(openDropdown === category.name ? null : category.name)
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-base font-medium transition-colors ${
+                <div
+                  className={`flex items-stretch rounded-md transition-colors ${
                     openDropdown === category.name
                       ? "bg-accent/10 text-accent"
-                      : "text-foreground/70 hover:bg-muted hover:text-foreground"
+                      : "text-foreground/70"
                   }`}
                 >
-                  <div className="flex items-center">
+                  <Link
+                    href={category.href}
+                    onClick={() => {
+                      setMobileMenuOpen(false)
+                      setOpenDropdown(null)
+                    }}
+                    className="flex flex-1 items-center rounded-l-md px-3 py-2 text-base font-medium hover:bg-muted hover:text-foreground"
+                  >
                     <span className="mr-2">{category.icon}</span>
                     {t(category.key, category.name)}
-                  </div>
-                  <ChevronDown
-                    className={`h-4 w-4 transition-transform ${
-                      openDropdown === category.name ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
+                  </Link>
+                  <button
+                    type="button"
+                    aria-expanded={openDropdown === category.name}
+                    aria-haspopup="true"
+                    aria-controls={`mobile-nav-panel-${category.key}`}
+                    aria-label={sectionMenuLabel(category)}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setOpenDropdown(openDropdown === category.name ? null : category.name)
+                    }}
+                    className="rounded-r-md px-3 py-2 hover:bg-muted hover:text-foreground"
+                  >
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`h-4 w-4 transition-transform ${
+                        openDropdown === category.name ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                </div>
                 {openDropdown === category.name && (
                   <div
                     id={`mobile-nav-panel-${category.key}`}
@@ -362,6 +418,7 @@ export function Navigation() {
                       <Link
                         key={item.key}
                         href={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
                         style={{ touchAction: 'manipulation' }}
                         className="block px-3 py-2 rounded-md text-sm text-foreground/70 hover:bg-accent/5 hover:text-accent transition-colors"
                       >

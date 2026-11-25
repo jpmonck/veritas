@@ -17,14 +17,14 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'Find the undetermined noun',
         body: 'The noun for time ends in a plain nun with no alef after it. That ending marks it as undetermined.',
         lines: [
-          { form: 'זְמָן', sound: 'ze-man', gloss: 'time', note: 'undetermined, subject of the passive verb', href: '/lexicon/H2166?language=aramaic' },
+          { form: 'זְמָן', sound: 'ze-man', gloss: 'time', note: 'undetermined, subject of the passive verb', href: '/lexicon/aramaic/H2166' },
         ],
       },
       {
         title: 'The verb of the clause',
         body: 'יִנְתֵּן is the Peal imperfect of נתן, \'he shall give\'. The giver is not named, so the clause reads that time be given.',
         lines: [
-          { form: 'יִנְתֵּן', sound: 'yin-ten', gloss: 'be given', href: '/lexicon/H5415?language=aramaic' },
+          { form: 'יִנְתֵּן', sound: 'yin-ten', gloss: 'be given', href: '/lexicon/aramaic/H5415' },
         ],
       },
     ],
@@ -49,14 +49,14 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'The noun with the determined ending',
         body: 'The noun for mystery ends in alef, which marks it as determined.',
         lines: [
-          { form: 'רָזָא', sound: 'ra-za', gloss: 'the mystery', note: 'borrowed noun with the determined ending', href: '/lexicon/H7328?language=aramaic' },
+          { form: 'רָזָא', sound: 'ra-za', gloss: 'the mystery', note: 'borrowed noun with the determined ending', href: '/lexicon/aramaic/H7328' },
         ],
       },
       {
         title: 'The word that points to it',
         body: 'The short word after it means this and agrees with the determined noun.',
         lines: [
-          { form: 'דְנָה', sound: 'dna', gloss: 'this', href: '/lexicon/H1836?language=aramaic' },
+          { form: 'דְנָה', sound: 'dna', gloss: 'this', href: '/lexicon/aramaic/H1836' },
         ],
       },
     ],
@@ -81,15 +81,15 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'The noun that stands alone',
         body: 'This noun carries the determined ending and needs nothing after it.',
         lines: [
-          { form: 'עֲבִידְתָּא', sound: 'a-veed-ta', gloss: 'the service', note: 'determined with final alef', href: '/lexicon/H5673?language=aramaic' },
+          { form: 'עֲבִידְתָּא', sound: 'a-veed-ta', gloss: 'the service', note: 'determined with final alef', href: '/lexicon/aramaic/H5673' },
         ],
       },
       {
         title: 'The noun that leans forward',
         body: 'This noun lacks the alef and is joined to the noun that follows.',
         lines: [
-          { form: 'מְדִינַת', sound: 'me-dee-nat', gloss: 'province of', note: 'bound form before the next noun', href: '/lexicon/H4083?language=aramaic' },
-          { form: 'בִּתְרַע', sound: 'bit-ra', gloss: 'the gate', href: '/lexicon/H8651?language=aramaic' },
+          { form: 'מְדִינַת', sound: 'me-dee-nat', gloss: 'province of', note: 'bound form before the next noun', href: '/lexicon/aramaic/H4083' },
+          { form: 'בִּתְרַע', sound: 'bit-ra', gloss: 'the gate', href: '/lexicon/aramaic/H8651' },
         ],
       },
     ],
@@ -115,7 +115,7 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         body: 'These borrowed titles all close with the same sounds, marking them as determined plurals.',
         lines: [
           { form: 'אֲחַשְׁדַּרְפְּנַיָּא', sound: 'a-khash-dar-pe-nai-ya', gloss: 'the satraps', note: 'borrowed title, determined plural' },
-          { form: 'סִגְנַיָּא', sound: 'sig-nai-ya', gloss: 'the prefects', note: 'borrowed title, determined plural', href: '/lexicon/H5460?language=aramaic' },
+          { form: 'סִגְנַיָּא', sound: 'sig-nai-ya', gloss: 'the prefects', note: 'borrowed title, determined plural', href: '/lexicon/aramaic/H5460' },
         ],
       },
       {
@@ -147,15 +147,15 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'Nouns with the alef',
         body: 'These two instrument names end in alef.',
         lines: [
-          { form: 'קַרְנָא', sound: 'kar-na', gloss: 'horn', href: '/lexicon/H7162?language=aramaic' },
-          { form: 'מַשְׁרוֹקִיתָא', sound: 'mash-roh-kee-ta', gloss: 'flute', href: '/lexicon/H4953?language=aramaic' },
+          { form: 'קַרְנָא', sound: 'kar-na', gloss: 'horn', href: '/lexicon/aramaic/H7162' },
+          { form: 'מַשְׁרוֹקִיתָא', sound: 'mash-roh-kee-ta', gloss: 'flute', href: '/lexicon/aramaic/H4953' },
         ],
       },
       {
         title: 'A noun without the alef',
         body: 'This instrument name ends in nun and has no final alef.',
         lines: [
-          { form: 'פְּסַנְטֵרִין', sound: 'pe-san-te-reen', gloss: 'psaltery', href: '/lexicon/H6460?language=aramaic' },
+          { form: 'פְּסַנְטֵרִין', sound: 'pe-san-te-reen', gloss: 'psaltery', href: '/lexicon/aramaic/H6460' },
         ],
       },
     ],
@@ -180,15 +180,15 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'The verb and its object',
         body: 'The verb comes first, then the noun it governs.',
         lines: [
-          { form: 'שִׂים', sound: 'seem', gloss: 'to set, make', href: '/lexicon/H7761?language=aramaic' },
-          { form: 'טְעֵם', sound: 'te-em', gloss: 'command, decree', href: '/lexicon/H2942?language=aramaic' },
+          { form: 'שִׂים', sound: 'seem', gloss: 'to set, make', href: '/lexicon/aramaic/H7761' },
+          { form: 'טְעֵם', sound: 'te-em', gloss: 'command, decree', href: '/lexicon/aramaic/H2942' },
         ],
       },
       {
         title: 'A determined noun for contrast',
         body: 'This noun in the same verse ends in alef.',
         lines: [
-          { form: 'חֶלְמָא', sound: 'khel-ma', gloss: 'the dream', href: '/lexicon/H2493?language=aramaic' },
+          { form: 'חֶלְמָא', sound: 'khel-ma', gloss: 'the dream', href: '/lexicon/aramaic/H2493' },
         ],
       },
     ],
@@ -213,14 +213,14 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'The bound noun',
         body: 'רַב is construct: it is bound to the noun that follows, so it names a chief of something rather than a chief on its own.',
         lines: [
-          { form: 'רַב', sound: 'rav', gloss: 'chief of', href: '/lexicon/H7229?language=aramaic' },
+          { form: 'רַב', sound: 'rav', gloss: 'chief of', href: '/lexicon/aramaic/H7229' },
         ],
       },
       {
         title: 'The determined plural',
         body: 'חַרְטֻמַיָּא carries the determined plural ending, so the chain names the chief of the magicians.',
         lines: [
-          { form: 'חַרְטֻמַיָּא', sound: 'khar-too-mai-ya', gloss: 'the magicians', href: '/lexicon/H2749?language=aramaic' },
+          { form: 'חַרְטֻמַיָּא', sound: 'khar-too-mai-ya', gloss: 'the magicians', href: '/lexicon/aramaic/H2749' },
         ],
       },
     ],
@@ -245,14 +245,14 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'The determined loan',
         body: 'This noun ends in alef.',
         lines: [
-          { form: 'פִּתְגָמָא', sound: 'pit-ga-ma', gloss: 'the edict', href: '/lexicon/H6600?language=aramaic' },
+          { form: 'פִּתְגָמָא', sound: 'pit-ga-ma', gloss: 'the edict', href: '/lexicon/aramaic/H6600' },
         ],
       },
       {
         title: 'The bare parallel',
         body: 'This noun has no final alef.',
         lines: [
-          { form: 'וּמֵאמַר', sound: 'oo-me-mar', gloss: 'and a command', href: '/lexicon/H3983?language=aramaic' },
+          { form: 'וּמֵאמַר', sound: 'oo-me-mar', gloss: 'and a command', href: '/lexicon/aramaic/H3983' },
         ],
       },
     ],
@@ -277,14 +277,14 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'The preposition on the noun',
         body: 'The prefixed בְּ is a native preposition. It is attached directly to the noun טְעֵם.',
         lines: [
-          { form: 'בִּטְעֵם', sound: 'bi-te-em', gloss: 'in taste/command', note: 'בְּ + טְעֵם, a borrowed noun.', href: '/lexicon/H2939?language=aramaic' },
+          { form: 'בִּטְעֵם', sound: 'bi-te-em', gloss: 'in taste/command', note: 'בְּ + טְעֵם, a borrowed noun.', href: '/lexicon/aramaic/H2939' },
         ],
       },
       {
         title: 'The native genitive after it',
         body: 'The genitive חַמְרָא is determined by its ending and depends on the noun before it.',
         lines: [
-          { form: 'חַמְרָא', sound: 'kham-ra-a', gloss: 'of wine', note: 'Determined native noun in the genitive.', href: '/lexicon/H2562?language=aramaic' },
+          { form: 'חַמְרָא', sound: 'kham-ra-a', gloss: 'of wine', note: 'Determined native noun in the genitive.', href: '/lexicon/aramaic/H2562' },
         ],
       },
     ],
@@ -309,14 +309,14 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'The determined ending',
         body: 'The final -ָא marks the borrowed noun as determined.',
         lines: [
-          { form: 'אַרְגְּוָנָא', sound: 'ar-ge-va-na-a', gloss: 'the purple', note: 'Borrowed noun with determined ending.', href: '/lexicon/H711?language=aramaic' },
+          { form: 'אַרְגְּוָנָא', sound: 'ar-ge-va-na-a', gloss: 'the purple', note: 'Borrowed noun with determined ending.', href: '/lexicon/aramaic/H711' },
         ],
       },
       {
         title: 'The verb that governs it',
         body: 'The verb וְהַלְבִּישׁוּ is a native Aramaic verb meaning \'and they clothed\'. It takes the determined borrowed noun as its object.',
         lines: [
-          { form: 'וְהַלְבִּישׁוּ', sound: 've-hal-bee-shoo', gloss: 'and they clothed', note: 'Native verb governing the borrowed noun.', href: '/lexicon/H3848?language=aramaic' },
+          { form: 'וְהַלְבִּישׁוּ', sound: 've-hal-bee-shoo', gloss: 'and they clothed', note: 'Native verb governing the borrowed noun.', href: '/lexicon/aramaic/H3848' },
         ],
       },
     ],
@@ -341,14 +341,14 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'The preposition and the loan',
         body: 'The prefixed כְּ is a native preposition. It is attached to the Persian loan דָּת, which remains undetermined.',
         lines: [
-          { form: 'כְּדָת', sound: 'ke-dat', gloss: 'according to the law', note: 'כְּ + דָּת, a Persian loan without determined ending.', href: '/lexicon/H1882?language=aramaic' },
+          { form: 'כְּדָת', sound: 'ke-dat', gloss: 'according to the law', note: 'כְּ + דָּת, a Persian loan without determined ending.', href: '/lexicon/aramaic/H1882' },
         ],
       },
       {
         title: 'The native verb beside it',
         body: 'The verb תְּקִים is a native Aramaic verb meaning \'you will establish\'. It shows the loan noun sitting inside a native clause.',
         lines: [
-          { form: 'תְּקִים', sound: 'te-keem', gloss: 'you will establish', note: 'Native verb in the same clause.', href: '/lexicon/H6966?language=aramaic' },
+          { form: 'תְּקִים', sound: 'te-keem', gloss: 'you will establish', note: 'Native verb in the same clause.', href: '/lexicon/aramaic/H6966' },
         ],
       },
     ],
@@ -373,14 +373,14 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'The bare first noun',
         body: 'The noun בְּעֵל is the first element of the construct chain. It has no determined ending.',
         lines: [
-          { form: 'בְּעֵל', sound: 'be-el', gloss: 'lord of', note: 'First noun of the construct chain, undetermined.', href: '/lexicon/H1169?language=aramaic' },
+          { form: 'בְּעֵל', sound: 'be-el', gloss: 'lord of', note: 'First noun of the construct chain, undetermined.', href: '/lexicon/aramaic/H1169' },
         ],
       },
       {
         title: 'The determined noun at the end',
         body: 'The noun סָפְרָא carries the determined ending -ָא. It is the known scribe to which the chain leads.',
         lines: [
-          { form: 'סָפְרָא', sound: 'saf-ra', gloss: 'the scribe', note: 'Determined noun, last in the chain.', href: '/lexicon/H5613?language=aramaic' },
+          { form: 'סָפְרָא', sound: 'saf-ra', gloss: 'the scribe', note: 'Determined noun, last in the chain.', href: '/lexicon/aramaic/H5613' },
         ],
       },
     ],
@@ -405,7 +405,7 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'The determined borrowed noun',
         body: 'The letter is the topic of the sentence, and its determined ending shows that.',
         lines: [
-          { form: 'אִגַּרְתָּא', sound: 'ig-gar-ta', gloss: 'the letter', note: 'Borrowed noun with the determined ending.', href: '/lexicon/H104?language=aramaic' },
+          { form: 'אִגַּרְתָּא', sound: 'ig-gar-ta', gloss: 'the letter', note: 'Borrowed noun with the determined ending.', href: '/lexicon/aramaic/H104' },
         ],
       },
       {
@@ -437,14 +437,14 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'The determined borrowed noun at the head',
         body: 'The edict is the subject, and its ending shows it is a particular one.',
         lines: [
-          { form: 'פִּתְגָמָא', sound: 'pit-ga-ma', gloss: 'the edict', note: 'Borrowed noun with the determined ending.', href: '/lexicon/H6600?language=aramaic' },
+          { form: 'פִּתְגָמָא', sound: 'pit-ga-ma', gloss: 'the edict', note: 'Borrowed noun with the determined ending.', href: '/lexicon/aramaic/H6600' },
         ],
       },
       {
         title: 'A verbless close',
         body: 'The greeting has no verb; two words carry the whole predicate.',
         lines: [
-          { form: 'שְׁלָמָא', sound: 'she-la-ma', gloss: 'peace', note: 'First word of the verbless predicate.', href: '/lexicon/H8001?language=aramaic' },
+          { form: 'שְׁלָמָא', sound: 'she-la-ma', gloss: 'peace', note: 'First word of the verbless predicate.', href: '/lexicon/aramaic/H8001' },
         ],
       },
     ],
@@ -469,14 +469,14 @@ export const aramaicCorpusMore2Lessons: CourseLesson[] = [
         title: 'The plural absolute',
         body: 'The courses are named plainly, with no noun bound to them.',
         lines: [
-          { form: 'נִדְבָּכִין', sound: 'nid-ba-kheen', gloss: 'courses', note: 'Borrowed noun, absolute plural.', href: '/lexicon/H5073?language=aramaic' },
+          { form: 'נִדְבָּכִין', sound: 'nid-ba-kheen', gloss: 'courses', note: 'Borrowed noun, absolute plural.', href: '/lexicon/aramaic/H5073' },
         ],
       },
       {
         title: 'The singular construct',
         body: 'One course is bound to the material that follows.',
         lines: [
-          { form: 'וְנִדְבָּךְ', sound: 've-nid-bakh', gloss: 'and a course of', note: 'Singular, bound to the noun after it.', href: '/lexicon/H5073?language=aramaic' },
+          { form: 'וְנִדְבָּךְ', sound: 've-nid-bakh', gloss: 'and a course of', note: 'Singular, bound to the noun after it.', href: '/lexicon/aramaic/H5073' },
         ],
       },
     ],

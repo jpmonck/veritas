@@ -40,13 +40,14 @@ const DEFAULT_STAGE = 'reader'
 
 /**
  * A line may link straight at a lexicon entry. The route is app/lexicon/[strongs]
- * and lib/services/lexicon-catalog.ts serves three families: Greek (G),
- * Hebrew (H) and Latin (L, e.g. L0031). The page also reads a `language`
- * search param (app/lexicon/[strongs]/page.tsx) that the Aramaic course uses to
- * disambiguate homographs, so `/lexicon/H2006?language=aramaic` is the same
- * route, not a typo. Anything else is a dead link.
+ * (with app/lexicon/aramaic/[strongs] for the Aramaic reading), and
+ * lib/services/lexicon-catalog.ts serves three families: Greek (G), Hebrew (H)
+ * and Latin (L, e.g. L0031). Aramaic rows are filed under the Hebrew numbering,
+ * so the Aramaic reading is a path segment. The old
+ * `/lexicon/H2006?language=aramaic` spelling is 308'd to it and is no longer
+ * emitted; anything else is a dead link.
  */
-const LEXICON_HREF = /^\/lexicon\/([GHL]\d+)(?:\?language=([a-z]+))?$/
+const LEXICON_HREF = /^\/lexicon\/(?:aramaic\/)?([GHL]\d+)$/
 
 /** Required text on a CourseLetter, per lib/language-courses/types.ts. */
 const LETTER_FIELDS = ['glyph', 'forms', 'name', 'sound', 'example', 'exampleSound', 'exampleGloss'] as const
