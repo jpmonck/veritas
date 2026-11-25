@@ -44,6 +44,7 @@ two Engineering items closed on 2026-11-25 are recorded there too.
 
 ## Recently closed (for orientation)
 
+- `575c45d` (2026-11-25) — closed the residual query-string anchor tail: `/lexicon/analysis/aramaic` and `/lexicon/analysis/greek` are documents of their own (308 from `?language=…`, self-canonical, in the sitemap), the translation chooser and the chapter read-failure link are GET forms, and the `/create` tabs are buttons. Sitemap re-measured at **29,155** from a local production build, 0 with a query; production still 29,153 as deployed.
 - `43d1f65` (2026-11-25) — closed the four indexation-debt items: the 641 Aramaic `?language=aramaic` entries now have the path `/lexicon/aramaic/H####` (308 from the query, canonical to the plain entry), `/words/*` 308s to `/lexicon`, the header emits four section anchors with sibling disclosures, and the duplicate `nuclear-performance-monitor.ts` is deleted. Sitemap re-measured at **29,153** `<loc>`, none duplicated, none with a query.
 - `0416602` (2026-11-25) — closed both Engineering items: a playback mint that Storage definitively answered "no such object" now moves the row `present` → `missing` (410; 5xx/403/timeout stays 503), and the commentary pipeline now fails at load without `SUPABASE_SERVICE_ROLE_KEY` instead of falling back to anon.
 - `5696b3e` (2026-11-24) — stopped emitting the 12,700 `/study?…` and `/word/read?…` links Google had discovered; 680 query URLs remained, 641 of them the Aramaic hint (converted to `/lexicon/aramaic/H####` on 2026-11-25 above).
