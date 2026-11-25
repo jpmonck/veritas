@@ -40,6 +40,12 @@ export interface FakeBackend {
     message: string
     operation?: 'select' | 'insert' | 'update' | 'delete'
   } | null
+  /**
+   * When set, `createSignedUrl` fails with this Storage-shaped error instead of
+   * minting. Used to exercise the present -> missing transition; the real
+   * client returns a `StorageApiError` carrying `status` and `statusCode`.
+   */
+  signedUrlError: unknown
   userId: string
   userClient: unknown
   serviceClient: unknown
@@ -72,6 +78,7 @@ export function createFakeBackend(overrides: Partial<FakeBackend> = {}): FakeBac
     signedIn: true,
     tableMissing: false,
     failWith: null,
+    signedUrlError: null,
     userId: '11111111-1111-4111-8111-111111111111',
     userClient: null,
     serviceClient: null,
@@ -211,6 +218,9 @@ export function createFakeBackend(overrides: Partial<FakeBackend> = {}): FakeBac
         },
         createSignedUrl: async (path: string, ttlSeconds: number) => {
           backend.storageCalls.push({ kind: 'signed-url', path, ttlSeconds })
+          if (backend.signedUrlError) {
+            return { data: null, error: backend.signedUrlError }
+          }
           return {
             data: { signedUrl: `https://storage.test/${bucket}/${path}?ttl=${ttlSeconds}` },
             error: null,

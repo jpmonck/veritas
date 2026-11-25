@@ -86,6 +86,33 @@ function readAudioDuration(file: File): Promise<number> {
   })
 }
 
+type CaptureListResult =
+  | { ok: true; captures: VoiceCaptureDto[]; available: boolean; note: string | null }
+  | { ok: false; status: number; message: string }
+
+/**
+ * One read of the capture list, shared by the initial load and by the
+ * re-read after the playback route reports that a stored object is gone.
+ */
+async function fetchCaptureList(): Promise<CaptureListResult> {
+  const response = await fetch('/api/capture')
+  const body = await response.json().catch(() => null)
+  if (!response.ok || !body?.success) {
+    return {
+      ok: false,
+      status: response.status,
+      message:
+        typeof body?.error === 'string' ? body.error : 'Your captures could not be loaded.',
+    }
+  }
+  return {
+    ok: true,
+    captures: (body.captures ?? []) as VoiceCaptureDto[],
+    available: body.available !== false,
+    note: typeof body.note === 'string' ? body.note : null,
+  }
+}
+
 export function VoiceCaptureWorkspace() {
   const [captures, setCaptures] = useState<VoiceCaptureDto[]>([])
   const [options, setOptions] = useState<CaptureLexiconOption[]>([])
@@ -112,31 +139,26 @@ export function VoiceCaptureWorkspace() {
 
     async function load() {
       try {
-        const [capturesResponse, lexiconResponse] = await Promise.all([
-          fetch('/api/capture'),
+        const [capturesResult, lexiconResponse] = await Promise.all([
+          fetchCaptureList(),
           fetch('/api/personal-lexicon'),
         ])
 
         if (cancelled) return
 
-        if (capturesResponse.status === 401) {
-          setUnavailable('Sign in to use voice capture. Nothing here is public.')
-          setLoading(false)
-          return
+        if (!capturesResult.ok) {
+          if (capturesResult.status === 401) {
+            setUnavailable('Sign in to use voice capture. Nothing here is public.')
+            setLoading(false)
+            return
+          }
+          throw new Error(capturesResult.message)
         }
 
-        const capturesBody = await capturesResponse.json().catch(() => null)
-        if (!capturesResponse.ok || !capturesBody?.success) {
-          throw new Error(capturesBody?.error || 'Your captures could not be loaded.')
-        }
-
-        if (cancelled) return
-        setCaptures((capturesBody.captures ?? []) as VoiceCaptureDto[])
-        if (capturesBody.available === false) {
+        setCaptures(capturesResult.captures)
+        if (!capturesResult.available) {
           setUnavailable(
-            typeof capturesBody.note === 'string'
-              ? capturesBody.note
-              : 'Voice capture is not installed on this database yet.',
+            capturesResult.note ?? 'Voice capture is not installed on this database yet.',
           )
         }
 
@@ -397,6 +419,16 @@ export function VoiceCaptureWorkspace() {
       const response = await fetch(`/api/capture/${captureId}/audio-url`)
       const body = await response.json().catch(() => null)
       if (!response.ok || !body?.success) {
+        // The route answered 410 (or a 409 for a row already known missing):
+        // the object is gone for good, so stop showing Listen and re-read the
+        // row. A 503 keeps the retry affordance and lands in the catch below.
+        if (body?.audioStatus === 'missing') {
+          setPlayback((current) => (current?.id === captureId ? null : current))
+          const list = await fetchCaptureList()
+          if (list.ok) setCaptures(list.captures)
+          else if (typeof body.error === 'string') setError(body.error)
+          return
+        }
         throw new Error(body?.error || 'The audio is not available.')
       }
       setPlayback({ id: captureId, url: body.url as string })

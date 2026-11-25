@@ -438,6 +438,54 @@ describe('GET /api/capture/[id]/audio-url', () => {
     expect(state.backend.storageCalls).toHaveLength(0)
   })
 
+  it('moves a present row to missing when Storage says the object does not exist', async () => {
+    state.backend.rows.push(seedRow({ id: OTHER_CAPTURE, user_id: USER }))
+    state.backend.signedUrlError = {
+      name: 'StorageApiError',
+      message: 'Object not found',
+      status: 400,
+      statusCode: '404',
+    }
+
+    const result = await audioUrl(OTHER_CAPTURE)
+
+    expect(result.status).toBe(410)
+    expect(result.body.audioStatus).toBe('missing')
+    expect(result.body.missing).toBe(true)
+    expect(state.backend.rows[0].audio_status).toBe('missing')
+
+    // A second probe is idempotent: the row is no longer `present`, so the
+    // route answers 409 with the same state and never touches Storage again.
+    const again = await audioUrl(OTHER_CAPTURE)
+    expect(again.status).toBe(409)
+    expect(again.body.audioStatus).toBe('missing')
+    expect(state.backend.rows[0].audio_status).toBe('missing')
+    expect(
+      state.backend.storageCalls.filter((call) => call.kind === 'signed-url'),
+    ).toHaveLength(1)
+  })
+
+  it('leaves a present row alone when the mint fails transiently', async () => {
+    const transient = [
+      { name: 'StorageApiError', message: 'Internal Server Error', status: 500, statusCode: '500' },
+      { name: 'StorageApiError', message: 'Service unavailable', status: 503, statusCode: '503' },
+      { name: 'StorageApiError', message: 'permission denied', status: 403, statusCode: '403' },
+      { name: 'StorageUnknownError', message: 'The operation was aborted due to timeout' },
+    ]
+
+    for (const error of transient) {
+      state.backend.rows = [seedRow({ id: OTHER_CAPTURE, user_id: USER })]
+      state.backend.storageCalls = []
+      state.backend.signedUrlError = error
+
+      const result = await audioUrl(OTHER_CAPTURE)
+
+      expect(result.status, JSON.stringify(error)).toBe(503)
+      expect(state.backend.rows[0].audio_status, JSON.stringify(error)).toBe('present')
+      expect(result.body.audioStatus).toBeUndefined()
+    }
+  })
+
   it('refuses a row whose stored path is outside the caller’s prefix', async () => {
     state.backend.rows.push(
       seedRow({

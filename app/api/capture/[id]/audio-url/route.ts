@@ -14,6 +14,20 @@
  * Only then does the service-role client mint the URL. The URL is a bearer
  * token, so it is never stored, never logged, and the response is
  * `private, no-store`.
+ *
+ * A FAILED MINT IS TWO DIFFERENT ANSWERS
+ *
+ *   `missing-object`  Storage said the object does not exist. This route then
+ *                     moves the row `present` -> `missing` (conditional on
+ *                     `audio_status = 'present'`, so repeated probes are
+ *                     idempotent) and answers 410 with the missing copy. The
+ *                     client refetches and stops offering Listen. The write
+ *                     lives here, not inside a GET someone might treat as a
+ *                     probe, and only the explicit playback request can
+ *                     trigger it.
+ *   `unavailable`     a 5xx, 401/403, timeout or unclassified answer. Status
+ *                     503 is unchanged: the row stays `present` and the client
+ *                     keeps its retry affordance.
  */
 
 import { NextRequest } from 'next/server'
@@ -26,6 +40,7 @@ import {
 } from '@/lib/services/voice-capture'
 import {
   getVoiceCapture,
+  markCaptureAudioMissing,
   mintCapturePlaybackUrl,
   requireVoiceCaptureUser,
 } from '@/lib/services/voice-capture-server'
@@ -55,6 +70,7 @@ export async function GET(_request: NextRequest, context: CaptureRouteContext) {
       return captureJson(
         {
           success: false,
+          audioStatus: row.audio_status === 'missing' ? 'missing' : 'pending',
           error:
             row.audio_status === 'missing'
               ? 'The audio for this capture is no longer stored. Your notation and gloss are unaffected.'
@@ -75,8 +91,32 @@ export async function GET(_request: NextRequest, context: CaptureRouteContext) {
       )
     }
 
-    const url = await mintCapturePlaybackUrl(String(objectPath), VOICE_CAPTURE_PLAYBACK_TTL_SECONDS)
-    if (!url) {
+    const minted = await mintCapturePlaybackUrl(
+      String(objectPath),
+      VOICE_CAPTURE_PLAYBACK_TTL_SECONDS,
+    )
+
+    if (!minted.ok) {
+      // Only a definitive "no such object" may move the row. A 5xx, a 403, a
+      // timeout or an unclassifiable answer keeps `present` and the retry
+      // affordance, because the bytes may still be there.
+      if (minted.reason === 'missing-object') {
+        await markCaptureAudioMissing(auth.client, auth.userId, id)
+        // 410 is distinct from the 404 "capture not found" and from the 503
+        // transient answer, so the client can stop offering Listen and
+        // refetch the row's honest state.
+        return captureJson(
+          {
+            success: false,
+            audioStatus: 'missing',
+            missing: true,
+            error:
+              'The audio for this capture is no longer stored. Your notation and gloss are unaffected.',
+          },
+          { status: 410 },
+        )
+      }
+
       return captureJson(
         { success: false, error: 'The audio is temporarily unavailable. Try again shortly.' },
         { status: 503 },
@@ -85,7 +125,7 @@ export async function GET(_request: NextRequest, context: CaptureRouteContext) {
 
     return captureJson({
       success: true,
-      url,
+      url: minted.url,
       expiresInSeconds: VOICE_CAPTURE_PLAYBACK_TTL_SECONDS,
     })
   } catch (error) {

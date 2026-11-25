@@ -19,6 +19,7 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
+import { logger } from '@/lib/logger'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import {
   VOICE_CAPTURE_BUCKET,
@@ -374,23 +375,150 @@ export async function getStoredCaptureObject(
 }
 
 /**
- * Mint a playback URL for a stored object. Null is the honest answer for a
- * missing key or a missing object; callers report "audio unavailable" rather
- * than handing back a link that 403s.
+ * What a failed mint means, from the caller's point of view.
+ *
+ *   `missing-object`  Storage answered, definitively, that no such object
+ *                     exists. The row should stop saying `present`.
+ *   `unavailable`     anything else: a 5xx, a 401/403, a timeout, an
+ *                     unconfigured key, or an answer we could not classify.
+ *                     The row is left alone and the caller may retry.
+ *
+ * The distinction is the whole point of this type: a transient outage must
+ * never turn a playable capture into a permanent `missing`.
+ */
+export type CapturePlaybackFailure = 'missing-object' | 'unavailable'
+
+export type CapturePlaybackUrl =
+  | { ok: true; url: string }
+  | { ok: false; reason: CapturePlaybackFailure }
+
+/** The parts of `StorageApiError` this module actually inspects. */
+export interface CaptureStorageErrorLike {
+  name?: string
+  message?: string
+  status?: number
+  statusCode?: string
+}
+
+/**
+ * True only when Storage said the object itself does not exist.
+ *
+ * Measured against `@supabase/storage-js` 2.78.0: `createSignedUrl` rejects
+ * with an `Error` from `lib/fetch.ts`, whose `handleError` builds a
+ * `StorageApiError` carrying `status` (the HTTP status) and `statusCode` (the
+ * body's `statusCode`, or the HTTP status when the body has none). A network
+ * failure or timeout becomes a `StorageUnknownError`, which carries neither
+ * field. So:
+ *
+ *  - a 5xx, a timeout, an aborted fetch  -> unavailable (no definitive answer);
+ *  - 401/403                            -> unavailable: that is an access
+ *    problem (policy, rotated key), not evidence the bytes are gone, and an
+ *    operator can fix it without the user losing the row;
+ *  - 400 with body `statusCode: "404"`  -> missing. Storage's sign handler has
+ *    answered `400 {"statusCode":"404","error":"not_found","message":"Object
+ *    not found"}` for a missing key in older releases and 404 in newer ones;
+ *    the body code is the stable signal across both;
+ *  - 404, or `NoSuchKey`               -> missing;
+ *  - a 4xx whose message names the object as not found -> missing.
+ *
+ * `name` is checked so a generic `Error('... not found')` thrown elsewhere in
+ * the call stack cannot relabel a capture.
+ */
+export function isDefinitiveMissingObject(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const candidate = error as CaptureStorageErrorLike
+  if (candidate.name !== 'StorageApiError' && candidate.name !== 'StorageError') return false
+
+  const status = typeof candidate.status === 'number' ? candidate.status : null
+  if (status === null) return false
+  // A client error is only meaningful as an absence signal; never a 5xx.
+  if (status < 400 || status >= 500) return false
+  // Permission failures are configuration the operator can fix; the bytes are
+  // not necessarily gone.
+  if (status === 401 || status === 403) return false
+
+  const code = String(candidate.statusCode ?? '').toLowerCase()
+  if (code === '404' || code === 'nosuchkey') return true
+  if (status === 404) return true
+
+  return /object not found|no such key|does not exist/.test(
+    String(candidate.message ?? '').toLowerCase(),
+  )
+}
+
+/**
+ * Mint a playback URL for a stored object. `missing-object` means Storage
+ * answered that the object does not exist, and only that answer may move a
+ * row to `missing`; every other failure is `unavailable` and leaves the row
+ * `present` so a retry can succeed.
  */
 export async function mintCapturePlaybackUrl(
   objectPath: string,
   ttlSeconds: number,
-): Promise<string | null> {
+): Promise<CapturePlaybackUrl> {
   const service = createVoiceCaptureServiceClient()
-  if (!service) return null
+  if (!service) return { ok: false, reason: 'unavailable' }
 
   const { data, error } = await service.storage
     .from(VOICE_CAPTURE_BUCKET)
     .createSignedUrl(objectPath, ttlSeconds)
 
-  if (error || !data?.signedUrl) return null
-  return data.signedUrl
+  if (error) {
+    return {
+      ok: false,
+      reason: isDefinitiveMissingObject(error) ? 'missing-object' : 'unavailable',
+    }
+  }
+  // A success without a URL is a shape we do not understand; never use it as
+  // evidence that the bytes are gone.
+  if (!data?.signedUrl) return { ok: false, reason: 'unavailable' }
+
+  return { ok: true, url: data.signedUrl }
+}
+
+/**
+ * Move a `present` row to `missing` after Storage definitively said the object
+ * no longer exists.
+ *
+ * Uses the USER-scoped client, never the service-role one: this module does not
+ * write capture rows with the service key (see the header). RLS plus the
+ * explicit `user_id` filter keep the write inside the owner's rows.
+ *
+ * The update is conditional on `audio_status = 'present'`, which makes
+ * concurrent playback probes idempotent and keeps a racing `finalize` that
+ * wrote `present` from being undone. A row already `missing` matches nothing
+ * and does not move `updated_at`.
+ *
+ * Returns whether THIS call performed the transition. `false` means the row was
+ * already `missing` (a concurrent probe won the race) or the write failed; the
+ * latter is logged here and is not escalated, because the audio is genuinely
+ * gone and the next probe retries the update.
+ */
+export async function markCaptureAudioMissing(
+  client: SupabaseClient,
+  userId: string,
+  captureId: string,
+): Promise<boolean> {
+  const { data, error } = await client
+    .from(VOICE_CAPTURE_TABLE)
+    .update({ audio_status: 'missing' })
+    .eq('id', captureId)
+    .eq('user_id', userId)
+    .eq('audio_status', 'present')
+    .select('id')
+    .maybeSingle()
+
+  if (error) {
+    if (!isMissingVoiceCaptureTable(error)) {
+      logger.warn(
+        'Could not mark a voice capture missing after Storage reported no object.',
+        error,
+      )
+    }
+    return false
+  }
+
+  return Boolean(data)
 }
 
 export type RemoveCaptureObjectResult =

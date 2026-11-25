@@ -25,12 +25,33 @@ import type {
   CommentaryScope,
 } from '@/lib/types/commentary'
 
+/**
+ * The pipeline is a WRITER: it inserts and updates `commentary_runs`, which
+ * after `20261124120000_privilege_hardening.sql` grants nothing to `anon` or
+ * `authenticated`. Falling back to the anon key (the old behaviour) did not
+ * degrade, it failed later as an RLS/permission error inside a commentary run.
+ * Fail at load instead, naming the variable, so a misconfigured deploy is
+ * obvious rather than mysterious.
+ *
+ * The same client also serves the read paths (`fetchExistingRun`) and the
+ * verification oracle. Both are reads of privileged tables and are cheapest to
+ * keep on one service-role client, so they share this one deliberately; no
+ * read needs `anon`. Splitting the client is a larger change and is not done
+ * here.
+ */
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL
-const supabaseServiceKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-if (!supabaseUrl || !supabaseServiceKey) {
-  throw new Error('Supabase credentials are not configured for commentary pipeline.')
+if (!supabaseUrl) {
+  throw new Error(
+    'Supabase URL is not configured for the commentary pipeline. Set NEXT_PUBLIC_SUPABASE_URL (or SUPABASE_URL).',
+  )
+}
+
+if (!supabaseServiceKey) {
+  throw new Error(
+    'SUPABASE_SERVICE_ROLE_KEY is not configured for the commentary pipeline; commentary_runs grants no writes to anon.',
+  )
 }
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey)

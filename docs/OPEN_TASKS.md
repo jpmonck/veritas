@@ -7,8 +7,9 @@ is the narrative record (numbered themes and dated closures written into prose);
 "measured on that day", not "written on that day".
 
 Verified 2026-11-25 against the source at `5b39ad4`, the live project
-`quxkresmbyfgfzaemadj`, and git history. Two of the twelve items originally
-carried here were already closed and are in the last section instead of this one.
+`quxkresmbyfgfzaemadj`, and git history. Two items that were already closed
+when this list was rewritten are in the last section instead of this one; the
+two Engineering items closed on 2026-11-25 are recorded there too.
 
 ## Blocked (not closeable by effort)
 
@@ -20,16 +21,6 @@ carried here were already closed and are in the last section instead of this one
 | Modern Roman rites: 1999 *De Exorcismis*, 1952 *Collectio Rituum* (Weller), Zimmerman's 1959 *Dialogues* | All in copyright. Zimmerman's OCR is the most legible *Dialogues* on the Archive and is deliberately unused | `docs/research/2026-11-24-angelology-demonology-exorcism.md`; `docs/audits/2026-11-25-gregory-dialogues.md` §1.3 |
 | Hooker *Laws*, Luther *Bondage of the Will* and *Large Catechism*, Bernard *Sermons on Song of Songs* | No fetched transcription prints the unit boundaries: chapter numbers appear only in a summary table or as running heads, and the sermons and catechism parts are unnumbered. Importing would require inventing coordinates | `docs/audits/2026-11-23-library-breadth-3.md` §B.3 |
 | Chrysostom *Homilies on Matthew*, Watson *Body of Divinity* and *Beatitudes* | Every available transcription lacks a heading the sequence can be built from: the CCEL volume omits homily LVIII, and Watson prints 0 `CHAPTER`/`Quest.` headings. Same refusal to invent divisions | `docs/audits/2026-11-23-library-integrity.md` §J |
-
-## Engineering
-
-1. `audio_status` never becomes `missing`: audio deleted out-of-band still renders **Listen** and the playback route answers 503 "temporarily unavailable".
-   Evidence: `lib/services/voice-capture-server.ts` (nothing writes `missing`); `app/api/capture/[id]/audio-url/route.ts:54-82`; `components/capture/voice-capture-workspace.tsx:537-543`.
-   Next: when `mintCapturePlaybackUrl` returns null for a `present` row, set `audio_status = 'missing'` so the UI explains the state instead of offering a dead button.
-
-2. `commentary-pipeline-service.ts` writes with `SERVICE_ROLE || ANON`, a fallback that now fails rather than degrades: `commentary_runs` grants no write to `anon` since the privilege hardening.
-   Evidence: `lib/services/commentary-pipeline-service.ts:29-34`, writes at `:469` and `:491`; grants on `commentary_runs` verified 2026-11-25 (only `postgres`, `service_role`).
-   Next: throw at module load when `SUPABASE_SERVICE_ROLE_KEY` is unset, as `lib/services/translate-box.ts` does, and drop the anon branch.
 
 ## Debt
 
@@ -65,6 +56,7 @@ carried here were already closed and are in the last section instead of this one
 
 ## Recently closed (for orientation)
 
+- `9b99e34` (2026-11-25) — closed both Engineering items: a playback mint that Storage definitively answered "no such object" now moves the row `present` → `missing` (410; 5xx/403/timeout stays 503), and the commentary pipeline now fails at load without `SUPABASE_SERVICE_ROLE_KEY` instead of falling back to anon.
 - `5696b3e` (2026-11-24) — stopped emitting the 12,700 `/study?…` and `/word/read?…` links Google had discovered; 680 query URLs remain, 641 of them the Aramaic hint above.
 - `fc25f67` (2026-11-24) — privilege hardening: removed the `public` default grants and revoked anon/authenticated writes; new tables and functions now need explicit grants.
 - `f522634` (2026-11-23) — named translators where the edition prints one; City of God's 683 rows now all read `Rev. Marcus Dods, M.A.`, closing the old sentinel item.
