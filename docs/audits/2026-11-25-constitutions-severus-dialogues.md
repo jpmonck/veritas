@@ -30,6 +30,14 @@ neither volume's other contents are touched.
 
 ## 2. Deferred: Gregory the Great, *Dialogues*
 
+> **Superseded 2026-11-25 (same day).** The deferral below is correct about
+> every scan it measured, but it did not test H. J. Coleridge's 1874 Burns &
+> Oates reprint of the same P. W. translation, which is reset roman type: 91.06%
+> dictionary coverage, 245 of 272 chapter heading lines readable, speaker labels
+> present. The text is importable. See
+> `docs/research/2026-11-25-gregory-dialogues-sourcing.md`. This section stands
+> as the record of why the 1608 and 1911 witnesses fail.
+
 NPNF2-13 contains the *Pastoral Rule* and *Selected Epistles*, not the
 *Dialogues*, so there is no CCEL text. The public-domain route is a scan, and
 IA's English scans of the *Dialogues* are these:
