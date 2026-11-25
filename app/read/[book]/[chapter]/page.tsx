@@ -97,11 +97,26 @@ export default async function ChapterPassagePage({ params }: PageProps) {
             The source corpus could not be read for this chapter just now. Nothing is being shown
             in its place, because an empty chapter would be a false claim about the text.
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            <Link href={`/word/read?book=${encodeURIComponent(book.name)}&chapter=${chapter}`} className="underline underline-offset-4">
-              Open {book.name} {chapter} in the reader
-            </Link>
-          </p>
+          {/*
+            A `<div>`, not a `<p>`: a form is flow content and a `<p>` may only
+            hold phrasing content, so the parser would close the paragraph
+            before it.
+          */}
+          <div className="mt-2 text-sm text-muted-foreground">
+            {/*
+              The same control `components/chapter-passage.tsx` uses: the reader
+              address with a passage is a variant of `/word/read`, so it is a GET
+              form rather than an `<a href>` a crawler would discover as a second
+              URL for the reader.
+            */}
+            <form action="/word/read" method="get" className="contents">
+              <input type="hidden" name="book" value={book.name} />
+              <input type="hidden" name="chapter" value={String(chapter)} />
+              <button type="submit" className="cursor-pointer underline underline-offset-4">
+                Open {book.name} {chapter} in the reader
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     )

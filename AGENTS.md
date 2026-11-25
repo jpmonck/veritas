@@ -442,6 +442,69 @@ deleted on 2026-11-23 — both are correct as they stand.
  The terms above remain each earlier pass's measurement, not a description of
  the current corpus.
 
+ **Dated correction, 2026-11-25, query-string anchor tail (after the paragraph
+ above).** The debt pass left a measured tail of anchor hrefs that still carried
+ a `?`. All are closed, each on the rule the earlier passes established — a path
+ when the address names a different document, a GET form when it is a control on
+ one document — rather than a second convention:
+
+ - **`/lexicon/analysis?language=…`** — the language switch in
+   `components/lexicon-corpus-analysis.tsx` and the corpus-synthesis link in
+   `components/lexicon-corpus-synthesis.tsx` (three distinct values). Aramaic
+   and Greek publish different figures over different corpora, so they are
+   documents: `/lexicon/analysis/aramaic` and `/lexicon/analysis/greek` answer
+   200, declare themselves canonical, and join the sitemap. Every address is
+   built by `analysisPath` in `lib/seo/lexicon-href.ts`. `/lexicon/analysis` is
+   the Hebrew view at the address already advertised, so `?language=hebrew` and
+   `/lexicon/analysis/hebrew` both 308 to it and it is not advertised twice.
+   `?language=aramaic|greek` 308 to the path; `k` and `min_tokens` are carried
+   across because they change the cluster figures. Measured on a local
+   production server: `?language=aramaic` → `308` →
+   `/lexicon/analysis/aramaic`, `/lexicon/analysis/hebrew` → `308` →
+   `/lexicon/analysis`, `/lexicon/analysis/latin` → `404`. Both addresses
+   render through `app/lexicon/analysis/analysis-body.tsx`, so the read logic
+   and the untranslated note have one mount instead of two copies.
+ - **`/word/read?translation=…`** (`components/translation-selector.tsx`) is a
+   variant of `/word/read`, whose own picker chooses the edition, so it became
+   a GET form — the conversion `components/chapter-passage.tsx` received for
+   `/word/read?book=…&chapter=…` on 2026-11-24. The reader URL still answers 200
+   for a typed or shared link.
+ - **`/create?tab=…`** (`components/create-studio.tsx`) is a control on an
+   indexable page: `/create` is in the sitemap at 0.7 and is self-canonical, so
+   the fourteen tab anchors were fourteen query-string duplicates of it. They
+   are buttons that push the same URL through the router now; `/create` is
+   unchanged and `/create?tab=blog` still answers 200 for a link someone has.
+ - **`app/read/[book]/[chapter]/page.tsx`** carried one unfixed
+   `/word/read?book=…&chapter=…` href on its read-failure path — the same family
+   the 2026-11-24 pass converted in `chapter-passage.tsx` — and now uses the
+   same GET form.
+ - **Left alone, deliberately.** `/api/word-study/export?format=…&sort=…`
+   (`components/word-study/word-study-panel.tsx`) answers
+   `Content-Disposition: attachment` with `Cache-Control: no-store, private`;
+   it is a download rather than a page, and `/api` is disallowed in
+   `app/robots.ts`.
+
+ Measured after the change: a local production build served **29,155** unique
+ `<loc>` — the 29,153 above plus the two analysis documents — with **0**
+ carrying a `?`; production `www.veritasapp.au` still served **29,153** on the
+ same day because this change is committed, not deployed. `npm run lint` reports
+ the same **61** errors as before, none in a changed file; `npx vitest run`
+ passes **4,102** tests in 264 files (4,094 + 8). The new assertion in
+ `tests/seo/lexicon-query-strings.test.ts` reads every emitted `href` under
+ `components/` and `app/` and fails on any `?language=`, with `/api/` downloads
+ exempt; `tests/seo/sitemap.test.ts` pins both analysis paths in the sitemap and
+ `/lexicon/analysis/hebrew` out of it.
+
+ **Found, not fixed.** 33 `/search?category=…&tab=…` anchors remain in 22 `app/`
+ files (the `/docs` guides, `/research-guides`, `/blog`, `/explore`,
+ `/education` and `not-found`), plus the same spelling and the fourteen
+ `/create?tab=` spellings inside `components/navigation.tsx`'s disclosure items.
+ The `/search` family is a client tool page whose tab state is a control, so the
+ same treatment is the likely fix, but it is 33 call sites and outside this
+ pass's measured scope. The nav items are emitted only after the disclosure
+ opens and are therefore not in server HTML — the same fact that made the
+ 2026-11-24 crawl depth 5 — so they are recorded rather than converted.
+
 ### Lexicon census (2026-11-14)
 
 `/lexicon/[strongs]`, `/lexicon/analysis` and `/credits` are the lexicon

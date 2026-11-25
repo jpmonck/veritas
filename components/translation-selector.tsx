@@ -275,14 +275,26 @@ export function TranslationSelectorView({ t }: { t: EditionTranslate }) {
 
       {/* Quick Actions */}
       <div className="mt-8 flex flex-wrap gap-4 justify-center">
-        <Link
-          href={`/word/read?translation=${selectedTranslation}`}
-          className="bg-burgundy text-white px-6 py-3 rounded-lg font-semibold hover:bg-burgundy/90 transition-colors"
-        >
-          {formatMessage(t('edition.selector.readWith', 'Read the Bible with {code}'), {
-            code: selected?.code ?? selectedTranslation,
-          })}
-        </Link>
+        {/*
+          A control, not an address. `/word/read?translation=…` is a variant of
+          `/word/read` (the page's own canonical) and the reader has an edition
+          picker of its own, so an `<a href>` here only minted one more
+          query-string URL per edition for a crawler to discover and never
+          index. A GET form performs the same navigation with no JavaScript and
+          emits no crawlable href — the same conversion the chapter links in
+          `components/chapter-passage.tsx` received.
+        */}
+        <form action="/word/read" method="get" className="contents">
+          <input type="hidden" name="translation" value={selectedTranslation} />
+          <button
+            type="submit"
+            className="bg-burgundy text-white px-6 py-3 rounded-lg font-semibold hover:bg-burgundy/90 transition-colors"
+          >
+            {formatMessage(t('edition.selector.readWith', 'Read the Bible with {code}'), {
+              code: selected?.code ?? selectedTranslation,
+            })}
+          </button>
+        </form>
         <Link
           href="/documentation"
           className="border-2 border-gray-300 text-gray-700 px-6 py-3 rounded-lg font-semibold hover:border-burgundy hover:text-burgundy transition-colors"

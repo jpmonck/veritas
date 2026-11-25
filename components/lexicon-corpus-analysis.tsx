@@ -8,6 +8,7 @@ import type {
 } from '@/lib/services/lexicon-reference'
 import { DISTRIBUTIONAL_POSITIONING } from '@/lib/services/lexicon-reference'
 import { scriptProps } from '@/lib/script-language'
+import { analysisPath } from '@/lib/seo/lexicon-href'
 
 /**
  * Corpus-wide analysis. Every panel is a query over our stored tokens and every
@@ -105,7 +106,9 @@ function LanguageSwitch({ language }: { language: CorpusLanguage }) {
         return (
           <Link
             key={candidate}
-            href={`/lexicon/analysis?language=${candidate}`}
+            // A path, not `?language=`: the three views are separate documents
+            // and each has its own address. The Hebrew view is the bare page.
+            href={analysisPath(candidate)}
             aria-current={active ? 'page' : undefined}
             className={
               active

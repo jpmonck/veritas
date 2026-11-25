@@ -1,8 +1,7 @@
 'use client'
 
 import type { ComponentType } from 'react'
-import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { SermonGenerator } from '@/components/sermon-generator'
 import { DevotionalGenerator } from '@/components/devotional-generator'
 import { ContentGenerator } from '@/components/content-generator'
@@ -37,6 +36,7 @@ const PANELS: Record<string, ComponentType> = {
 
 export function CreateStudio() {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const tool = createTool(searchParams.get('tab'))
   const Panel = PANELS[tool.id] || SermonGenerator
 
@@ -47,17 +47,36 @@ export function CreateStudio() {
           <p className="text-sm text-accent mb-2">Create</p>
           <h1 className="font-serif text-4xl text-foreground">{tool.name}</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">{tool.description}</p>
+          {/*
+            Tabs, not addresses. Each of these was `<Link href={/create?tab=…}>`,
+            which gave an indexable page fourteen query-string duplicates that
+            canonicalised back to `/create`. `/create` stays indexable and in the
+            sitemap; the tab is a control on it, so it is a button that updates
+            the URL instead of an anchor a crawler can follow.
+          */}
           <div className="mt-4 flex flex-wrap gap-2">
             {CREATE_NAV.map((item) => (
-              <Button key={item.id} size="sm" variant={item.id === tool.id ? 'default' : 'outline'} asChild>
-                <Link href={`/create?tab=${item.id}`}>{item.name}</Link>
+              <Button
+                type="button"
+                key={item.id}
+                size="sm"
+                variant={item.id === tool.id ? 'default' : 'outline'}
+                onClick={() => router.push(`/create?tab=${item.id}`)}
+              >
+                {item.name}
               </Button>
             ))}
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
             {CREATE_TOOLS.slice(CREATE_NAV.length).map((item) => (
-              <Button key={item.id} size="sm" variant={item.id === tool.id ? 'default' : 'ghost'} asChild>
-                <Link href={`/create?tab=${item.id}`}>{item.name}</Link>
+              <Button
+                type="button"
+                key={item.id}
+                size="sm"
+                variant={item.id === tool.id ? 'default' : 'ghost'}
+                onClick={() => router.push(`/create?tab=${item.id}`)}
+              >
+                {item.name}
               </Button>
             ))}
           </div>

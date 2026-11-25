@@ -91,6 +91,18 @@ describe('the sitemap source lists', () => {
     expect(LIBRARY_ROUTES.map((route) => route.path)).toContain('/scholar')
   })
 
+  it('advertises the analysis language documents and not the Hebrew alias', () => {
+    // `/lexicon/analysis` is the Hebrew view at the address already advertised;
+    // Aramaic and Greek are documents of their own now that `?language=` is
+    // gone. `/lexicon/analysis/hebrew` permanently redirects to the bare page,
+    // so it must not be advertised as a second URL for the same document.
+    const paths = STATIC_ROUTES.map((route) => route.path)
+    expect(paths).toContain('/lexicon/analysis')
+    expect(paths).toContain('/lexicon/analysis/aramaic')
+    expect(paths).toContain('/lexicon/analysis/greek')
+    expect(paths).not.toContain('/lexicon/analysis/hebrew')
+  })
+
   it('advertises the historical-texts listing that every work page hangs from', () => {
     // The 79 works and their 10,278 chapter/article URLs are derived from the
     // corpus (10,127 de-duplicated paths over 10,289 rows before the 2026-11-25
@@ -98,9 +110,9 @@ describe('the sitemap source lists', () => {
     // the page that names all 79 by era and says where the editions come from.
     // It was missing while every child was advertised, so a crawl of the
     // sitemap reached the works with no parent index. Measured 2026-11-25: a
-    // local production build served 29,153 unique <loc> =
-    // 14,407 lexicon + 4,347 other listing/era/static + (42 authors + 79 works)
-    // + 10,278 sections.
+    // local production build served 29,155 unique <loc> =
+    // 14,407 lexicon + 4,349 other listing/era/static (4,347 plus the Aramaic
+    // and Greek analysis documents) + (42 authors + 79 works) + 10,278 sections.
     const paths = LIBRARY_ROUTES.map((route) => route.path)
     expect(paths).toContain('/scholar/historical-texts')
     expect(paths).toContain('/explore')

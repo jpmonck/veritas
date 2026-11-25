@@ -61,6 +61,13 @@ export const STATIC_ROUTES: SitemapRoute[] = [
   // collocation over the whole corpus) and it was the one lexicon sub-route
   // missing from the sitemap.
   { path: '/lexicon/analysis', changeFrequency: 'monthly', priority: 0.7 },
+  // The Aramaic and Greek analysis documents. They used to be `?language=…`
+  // variants of the page above, which canonicalised to it, so their figures
+  // could be discovered but never indexed as themselves. `/lexicon/analysis` is
+  // the Hebrew view and keeps the bare address already advertised;
+  // `/lexicon/analysis/hebrew` redirects here, so it is not a sitemap URL.
+  { path: '/lexicon/analysis/aramaic', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/lexicon/analysis/greek', changeFrequency: 'monthly', priority: 0.6 },
   // The index of the 1,189 chapter pages. They were advertised per URL but
   // nothing listed them, so a crawl reached the first one only at depth 5
   // (measured 2026-11-24). `/read` is their parent: 66 books, each with its

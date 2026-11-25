@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { LexiconWordAnalysis } from '@/lib/services/lexicon-reference'
 import { DISTRIBUTIONAL_POSITIONING } from '@/lib/services/lexicon-reference'
+import { analysisPath } from '@/lib/seo/lexicon-href'
 
 /**
  * Computed synthesis for ONE number, per corpus language.
@@ -35,6 +36,10 @@ function AuditBlock({ sql }: { sql: string }) {
 }
 
 export function CorpusSynthesisSection({ analyses }: { analyses: LexiconWordAnalysis[] }) {
+  // The address of the corpus the first analysis covers; `analysisPath` maps
+  // Hebrew to the bare `/lexicon/analysis`, where the link used to be a
+  // `?language=` query.
+  const corpusAnalysisHref = analysisPath(analyses[0]?.language)
   return (
     <section className="mt-10">
       <div className="flex flex-wrap items-center gap-2">
@@ -179,7 +184,9 @@ export function CorpusSynthesisSection({ analyses }: { analyses: LexiconWordAnal
 
       <p className="mt-6 text-xs text-muted-foreground">
         <Link
-          href={`/lexicon/analysis?language=${analyses[0]?.language ?? 'hebrew'}`}
+          // The address of the analysed corpus, not a `?language=` filter: the
+          // three views are separate documents, and Hebrew is the bare page.
+          href={corpusAnalysisHref}
           className="underline underline-offset-2 hover:text-foreground"
         >
           Corpus-wide analysis

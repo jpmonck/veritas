@@ -63,3 +63,21 @@ export function lexiconHubHref(language?: string): string {
   if (language === 'latin') return '/lexicon/latin'
   return '/lexicon/hebrew'
 }
+
+/**
+ * The address of one corpus analysis view.
+ *
+ * `/lexicon/analysis` is the Hebrew view and stays the page's own canonical
+ * address, because it is the one already advertised and linked. Aramaic and
+ * Greek are different figures over different corpora, so they are documents of
+ * their own rather than a filter on the Hebrew page: they take a path segment,
+ * declare themselves canonical, and join the sitemap. The old
+ * `?language=…` spelling is permanently redirected to these paths, and
+ * `/lexicon/analysis/hebrew` is redirected to the bare page so one view keeps
+ * one address.
+ */
+export function analysisPath(language?: string): string {
+  return language === 'aramaic' || language === 'greek'
+    ? `/lexicon/analysis/${language}`
+    : '/lexicon/analysis'
+}

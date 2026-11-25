@@ -111,11 +111,14 @@ describe('lexicon note: every lexicon surface renders it once', () => {
     expect(noteSource).toContain('useOptionalI18n')
   })
 
-  it('is mounted on the browser, the entry page and the analysis page', () => {
+  it('is mounted on the browser, the entry page and the analysis document', () => {
+    // The analysis note lives in `analysis-body.tsx`, which renders both
+    // `/lexicon/analysis` and `/lexicon/analysis/[language]`; the two addresses
+    // share one mount so they cannot drift.
     const surfaces = [
       'components/lexicon-browser.tsx',
       'components/lexicon-entry.tsx',
-      'app/lexicon/analysis/page.tsx',
+      'app/lexicon/analysis/analysis-body.tsx',
     ]
     for (const file of surfaces) {
       const surface = readFileSync(join(process.cwd(), file), 'utf8')

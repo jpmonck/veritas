@@ -28,12 +28,16 @@ two Engineering items closed on 2026-11-25 are recorded there too.
    Evidence: `supabase/migrations/20261114010000_get_recommended_content_security_definer.sql`; no reference outside `supabase/` (verified 2026-11-25); the P2 note in `docs/REMAINING_TASKS.md` records the same.
    Next: decide the product question — wire it to a recommendations surface, or drop the function and its grants.
 
+2. 33 `/search?category=…&tab=…` anchors remain in 22 `app/` files (the `/docs` guides, `/research-guides`, `/blog`, `/explore`, `/education`, `not-found`), plus the same spelling and fourteen `/create?tab=…` items inside `components/navigation.tsx`'s disclosure.
+   Evidence: measured 2026-11-25, after the query-string tail pass closed the `?language=`, `/word/read?translation=` and `/create?tab=` anchors that pages rendered. `/search` is indexable and in the sitemap, so each is a discovered duplicate of it.
+   Next: convert the 33 call sites to GET forms or buttons as one pass, then widen the `?language=` source scan in `tests/seo/lexicon-query-strings.test.ts`. The nav items are only in the DOM after the disclosure opens, so they are not in server HTML and are lower priority.
+
 ## Operator actions (you, in a dashboard)
 
 | Action | Where | Status |
 | --- | --- | --- |
 | Set `INDEXNOW_KEY` (any 32-hex string), then run `npx tsx scripts/indexnow-submit.ts --limit=500` once and then unbounded | Vercel project environment (production) | Unset: no key in the project env list and `/{test-key}.txt` answers 404 (2026-11-25). Optional; moves Bing/Yandex, not Google |
-| Request indexing for `/read` and `/scholar`; resubmit `sitemap.xml` | Google Search Console | Pending. Both pages answer 200 and both are in the live sitemap, which measured **29,153** `<loc>` today |
+| Request indexing for `/read` and `/scholar`; resubmit `sitemap.xml` | Google Search Console | Pending. Both pages answer 200 and both are in the live sitemap, which measured **29,153** `<loc>` on 2026-11-25 (a local build of the query-string tail pass serves 29,155; production follows the next deploy) |
 | `alter default privileges for role supabase_admin in schema public …` (tables, sequences, functions) | Superuser psql connection | Not applied. `postgres` is not a member of `supabase_admin`; the migration raises a notice instead |
 | `revoke insert, update, delete, truncate, references, trigger, maintain on public.spatial_ref_sys from anon, authenticated` | Superuser psql connection | Not applied. All seven privileges still granted to both roles (verified 2026-11-25) |
 | Optionally identify the one robots-blocked URL | Google Search Console | Expected answer is `/settings`; no action follows |

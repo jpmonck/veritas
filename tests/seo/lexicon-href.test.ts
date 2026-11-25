@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { lexiconEntryHref, lexiconHubHref, lexiconPath } from '@/lib/seo/lexicon-href'
+import { analysisPath, lexiconEntryHref, lexiconHubHref, lexiconPath } from '@/lib/seo/lexicon-href'
 
 /**
  * Entry hrefs are the crawl surface, not the canonical.
@@ -58,5 +58,25 @@ describe('lexiconHubHref', () => {
   it('sends Aramaic to the Hebrew hub, which is the set it is filed under', () => {
     expect(lexiconHubHref('aramaic')).toBe('/lexicon/hebrew')
     expect(lexiconHubHref(undefined)).toBe('/lexicon/hebrew')
+  })
+})
+
+describe('analysisPath', () => {
+  it('keeps Hebrew on the bare page that is already advertised', () => {
+    // `/lexicon/analysis` is the Hebrew view and its own canonical, so a
+    // `hebrew` segment would only be a second URL for the same document.
+    expect(analysisPath('hebrew')).toBe('/lexicon/analysis')
+    expect(analysisPath(undefined)).toBe('/lexicon/analysis')
+  })
+
+  it('gives the two non-default corpora a path, not a query', () => {
+    expect(analysisPath('aramaic')).toBe('/lexicon/analysis/aramaic')
+    expect(analysisPath('greek')).toBe('/lexicon/analysis/greek')
+  })
+
+  it('never emits a query string, for any value', () => {
+    for (const language of [...ALL_LANGUAGES, undefined, 'klingon', '']) {
+      expect(analysisPath(language), `language=${String(language)}`).not.toContain('?')
+    }
   })
 })

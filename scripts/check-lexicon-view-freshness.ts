@@ -59,6 +59,7 @@
  */
 import { Client } from 'pg'
 
+import { analysisPath } from '../lib/seo/lexicon-href'
 import {
   FULL_DIFF_SQL,
   compareCounts,
@@ -177,7 +178,9 @@ async function runHttp(options: Options): Promise<HttpReport> {
 
   const published: PublishedCount[] = []
   for (const language of LANGUAGES) {
-    const url = `${options.baseUrl}/lexicon/analysis?language=${language}`
+    // The path form, not `?language=`: the query spelling is now a permanent
+    // redirect, and a canary should fetch the address the site actually links.
+    const url = `${options.baseUrl}${analysisPath(language)}`
     try {
       const rows = parseAnalysisOutliers(await fetchText(url))
       report.byLanguage[language] = rows.length
