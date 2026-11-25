@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -258,9 +259,9 @@ export default function TheologicalDebateSimulatorGuide() {
                 describe how to use it; until then, the links below lead to tools that do run.
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
-                <Link href="/search?category=theologians&tab=theologians">
-                  <Button className="bg-primary text-primary-foreground">Open Theologian Chat</Button>
-                </Link>
+                <SearchControl category="theologians" tab="theologians">
+                  <Button type="submit" className="bg-primary text-primary-foreground">Open Theologian Chat</Button>
+                </SearchControl>
                 <Link href="/docs/comparative-theology">
                   <Button variant="outline">Comparative Theology (also planned)</Button>
                 </Link>

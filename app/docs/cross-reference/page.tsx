@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -479,9 +480,9 @@ export default function CrossReferenceMappingGuide() {
                 transform, and God&apos;s story unfolds across the biblical canon.
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
-                <Link href="/search?category=research&tab=cross-references">
-                  <Button className="bg-primary text-primary-foreground">Open Cross-Reference Mapper</Button>
-                </Link>
+                <SearchControl category="research" tab="cross-references">
+                  <Button type="submit" className="bg-primary text-primary-foreground">Open Cross-Reference Mapper</Button>
+                </SearchControl>
                 <Button variant="outline">Watch Mapping Tutorial</Button>
                 <Link href="/community">
                   <Button variant="outline">Explore Community Maps</Button>

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -455,9 +456,9 @@ export default function OriginalLanguageAnalysisGuide() {
                 translations alone cannot reveal.
               </p>
               <div className="flex flex-wrap gap-4">
-                <Link href="/search?category=research&tab=exegesis">
-                  <Button className="bg-primary text-primary-foreground">Start Language Analysis</Button>
-                </Link>
+                <SearchControl category="research" tab="exegesis">
+                  <Button type="submit" className="bg-primary text-primary-foreground">Start Language Analysis</Button>
+                </SearchControl>
                 <Link href="/education/greek">
                   <Button variant="outline">Take a language course</Button>
                 </Link>

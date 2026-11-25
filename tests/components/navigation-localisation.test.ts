@@ -81,13 +81,22 @@ const NON_CREATE_HREFS = [
   '/education/latin',
   '/explore',
   '/',
-  '/search?category=explore&tab=systematic',
-  '/search?category=explore&tab=concept',
-  '/search?category=explore&tab=geography',
+  '/search',
   '/community',
   '/community#study-groups',
   '/community#trending',
   '/community#events',
+] as const
+
+/**
+ * The Explore search views are state on `/search`, not addresses; the path
+ * stays clean and `itemHref` applies these on click. Pinned verbatim so a
+ * strings change cannot silently move or drop a view.
+ */
+const EXPLORE_SEARCH_QUERY = [
+  'query: { category: "explore", tab: "systematic" }',
+  'query: { category: "explore", tab: "concept" }',
+  'query: { category: "explore", tab: "geography" }',
 ] as const
 
 /** A value that is itself a dotted key path is a render of a raw key. */
@@ -182,7 +191,9 @@ describe('navbar items: the English fallback matches the catalogue', () => {
 describe('navbar items: identity is separate from the display label', () => {
   it('keys React rows by the identifier, never by the translated text', () => {
     expect(source).not.toContain('key={item.name}')
-    expect(source.match(/key=\{item\.key\}/g)).toHaveLength(2)
+    // Two viewports (desktop dropdown, mobile menu) × two row shapes (a link
+    // for an address, a button for a control whose state is applied on click).
+    expect(source.match(/key=\{item\.key\}/g)).toHaveLength(4)
   })
 
   it('builds the catalogue key from the identifier and shows it with a fallback', () => {
@@ -198,9 +209,15 @@ describe('navbar items: identity is separate from the display label', () => {
     for (const href of NON_CREATE_HREFS) {
       expect(source, `navigation.tsx lost ${href}`).toContain(`href: "${href}"`)
     }
-    // The Create group is the one templated href, and its id is unchanged.
-    expect(source).toContain('href: `/create?tab=${tool.id}`')
-    // No href is produced by a `t()` call, in either direction.
+    for (const query of EXPLORE_SEARCH_QUERY) {
+      expect(source, `navigation.tsx lost ${query}`).toContain(query)
+    }
+    // The Create group's id is unchanged; it is query state on `/create`, and
+    // `itemHref` builds the URL on click rather than in the catalogue.
+    expect(source).toContain('href: "/create"')
+    expect(source).toContain('query: { tab: tool.id }')
+    // No href carries a query, and none is produced by a `t()` call.
+    expect(source).not.toMatch(/href:\s*[`"'][^`"']*\?/)
     expect(source).not.toMatch(/href:\s*t\(/)
     expect(source).not.toMatch(/`\$\{t\(/)
   })

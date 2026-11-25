@@ -611,3 +611,46 @@ evidence (`docs/audits/2026-11-23-continuation.md` phase D):
   25,369 → 25,269). The `STRONGS_ID` guard in `lib/seo/sitemap-sources.ts` stays
   so a malformed number cannot become an advertised URL again. The `aiv-20`
   audit's example URL `/lexicon/G3203` (200 at the time) is now a 404.
+
+**Dated correction, 2026-11-26, `/search` view-state tail (after the numbers
+above).** The 33 `/search?category=…&tab=…` anchors recorded as indexation debt
+were re-measured at **36**, across the same 22 `app/` files (`/docs`, `/blog`,
+`/research-guides`, `/explore`, `/education`, `not-found`), plus the Explore
+search views and the Create tabs in `components/navigation.tsx`'s disclosure.
+Every one was a duplicate of `/search`, which is in the sitemap with canonical
+`/search`: the query states select a view of that one document.
+`/search/<category>` paths were deliberately not created — that would trade 33
+duplicate URLs for a family of thin single-purpose pages. `/search/semantic` and
+`/search/cosmic` are the only search sub-pages and are documents of their own
+(`/search/cosmic` is `noindex`).
+
+`components/search-control.tsx` is the one mechanism the 22 files use: a
+`<form action="/search" method="get">` with hidden `category`/`tab`/`q` inputs
+and a submit control, so the same URL is produced on activation with no
+JavaScript and no crawlable `href`. `components/navigation.tsx` keeps the path
+in `href` and the view state in `query`, and renders a `<button>` for items with
+`query` (the create-studio pattern), building the URL only on click. The nav
+items were never in server HTML (the disclosure is client-only), but they were
+convertible cheaply and now are.
+
+Measured 2026-11-26: a local production build and production
+`www.veritasapp.au` both served **29,155** unique `<loc>`, **0** with a `?` and
+**0** duplicated; the count did not move because no URL was added. The 30 pages
+in the render check (`/`, `/create`, `/word`, `/lexicon`, `/lexicon/analysis`,
+`/lexicon/analysis/aramaic`, `/lexicon/H1005`, `/read/genesis/1`, `/translate`,
+the 22 edited pages and the 404 route) emitted **0** query-bearing hrefs.
+`?`-bearing `router.push` calls remain in `components/hero-section.tsx`,
+`components/interactive-results-panel.tsx`, `components/live-demo-section.tsx`,
+`components/search-autocomplete.tsx`,
+`components/semantic-bible-map-integrated.tsx` and `app/search/page.tsx`: they
+are the search box and client redirects, not anchors, and a search page's query
+is the point.
+
+`tests/seo/lexicon-query-strings.test.ts` now fails on any emitted href under
+`components/` or `app/` carrying `?language=` **or** `/search?`, with `/api/`
+exempt and an `ALLOWED_QUERY_HREFS` allowlist (currently empty);
+`tests/components/navigation-localisation.test.ts` pins the clean `href`s and
+the `query:` objects. `npm run lint` reports the same **61** errors, none in a
+changed file; `npx tsc --noEmit` is clean; `npx vitest run` passes **4,111**
+tests in 265 files (4,109 + 2). The terms above remain each earlier pass's
+measurement, not a description of the current corpus.

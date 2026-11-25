@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -83,11 +84,11 @@ export default function ReformationTheologiansGuide() {
                           <span>Justification, Scripture authority, sacraments</span>
                         </div>
                       </div>
-                      <Link href="/search?category=theologians&tab=theologians">
-                        <Button className="w-full mt-4 bg-red-600 text-white hover:bg-red-700">
+                      <SearchControl category="theologians" tab="theologians">
+                        <Button type="submit" className="w-full mt-4 bg-red-600 text-white hover:bg-red-700">
                           Chat with Luther
                         </Button>
-                      </Link>
+                      </SearchControl>
                     </CardContent>
                   </Card>
 
@@ -116,11 +117,11 @@ export default function ReformationTheologiansGuide() {
                           <span>Predestination, sovereignty, church government</span>
                         </div>
                       </div>
-                      <Link href="/search?category=theologians&tab=theologians">
-                        <Button className="w-full mt-4 bg-blue-600 text-white hover:bg-blue-700">
+                      <SearchControl category="theologians" tab="theologians">
+                        <Button type="submit" className="w-full mt-4 bg-blue-600 text-white hover:bg-blue-700">
                           Chat with Calvin
                         </Button>
-                      </Link>
+                      </SearchControl>
                     </CardContent>
                   </Card>
 
@@ -151,11 +152,11 @@ export default function ReformationTheologiansGuide() {
                           <span>Lord&apos;s Supper, worship reform, civil authority</span>
                         </div>
                       </div>
-                      <Link href="/search?category=theologians&tab=theologians">
-                        <Button className="w-full mt-4 bg-green-600 text-white hover:bg-green-700">
+                      <SearchControl category="theologians" tab="theologians">
+                        <Button type="submit" className="w-full mt-4 bg-green-600 text-white hover:bg-green-700">
                           Chat with Zwingli
                         </Button>
-                      </Link>
+                      </SearchControl>
                     </CardContent>
                   </Card>
 
@@ -186,11 +187,11 @@ export default function ReformationTheologiansGuide() {
                           <span>Church government, resistance theory, preaching</span>
                         </div>
                       </div>
-                      <Link href="/search?category=theologians&tab=theologians">
-                        <Button className="w-full mt-4 bg-purple-600 text-white hover:bg-purple-700">
+                      <SearchControl category="theologians" tab="theologians">
+                        <Button type="submit" className="w-full mt-4 bg-purple-600 text-white hover:bg-purple-700">
                           Chat with Knox
                         </Button>
-                      </Link>
+                      </SearchControl>
                     </CardContent>
                   </Card>
                 </div>
@@ -336,9 +337,9 @@ export default function ReformationTheologiansGuide() {
                 questions and gain historical perspective.
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
-                <Link href="/search?category=theologians&tab=theologians">
-                  <Button className="bg-primary text-primary-foreground">Open Reformation Chamber</Button>
-                </Link>
+                <SearchControl category="theologians" tab="theologians">
+                  <Button type="submit" className="bg-primary text-primary-foreground">Open Reformation Chamber</Button>
+                </SearchControl>
                 <Link href="/docs/theological-debate">
                   <Button variant="outline">Debate Simulator (planned)</Button>
                 </Link>

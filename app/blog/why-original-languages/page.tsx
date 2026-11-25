@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { pageMetadata } from "@/lib/seo"
 
@@ -207,9 +208,9 @@ export default function WhyOriginalLanguagesPost() {
                 Bible passages. Start with Romans 3:21-26 and examine the rich vocabulary of justification and
                 redemption.
               </p>
-              <Link href="/search?category=research&tab=exegesis&q=Romans+3:21-26">
-                <Button className="bg-primary text-primary-foreground">Launch Original Language Tools</Button>
-              </Link>
+              <SearchControl category="research" tab="exegesis" q="Romans 3:21-26">
+                <Button type="submit" className="bg-primary text-primary-foreground">Launch Original Language Tools</Button>
+              </SearchControl>
             </CardContent>
           </Card>
 

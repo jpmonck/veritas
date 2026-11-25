@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -146,9 +147,9 @@ export default function ContentCalendarPlanningGuide() {
                 Create a year-round content plan that supports your ministry goals and engages your community.
               </p>
               <div className="flex flex-wrap gap-4">
-                <Link href="/search?category=content&tab=calendar">
-                  <Button className="bg-primary text-primary-foreground">Start Planning</Button>
-                </Link>
+                <SearchControl category="content" tab="calendar">
+                  <Button type="submit" className="bg-primary text-primary-foreground">Start Planning</Button>
+                </SearchControl>
                 <Button variant="outline">View Templates</Button>
               </div>
             </CardContent>
@@ -160,12 +161,16 @@ export default function ContentCalendarPlanningGuide() {
               <Link href="/docs/sermon-generator-guide" className="text-accent hover:text-accent/80 transition-colors">
                 Sermon Generator Guide →
               </Link>
-              <Link href="/search?category=content&tab=blog" className="text-accent hover:text-accent/80 transition-colors">
-                Blog & Article Writing →
-              </Link>
-              <Link href="/search?category=content&tab=email" className="text-accent hover:text-accent/80 transition-colors">
-                Email Series Generator →
-              </Link>
+              <SearchControl category="content" tab="blog">
+                <button type="submit" className="text-left text-accent hover:text-accent/80 transition-colors">
+                  Blog & Article Writing →
+                </button>
+              </SearchControl>
+              <SearchControl category="content" tab="email">
+                <button type="submit" className="text-left text-accent hover:text-accent/80 transition-colors">
+                  Email Series Generator →
+                </button>
+              </SearchControl>
               <Link href="/docs/features-overview" className="text-accent hover:text-accent/80 transition-colors">
                 Features Overview →
               </Link>

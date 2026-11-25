@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -308,9 +309,9 @@ export default function PodcastScriptCreationGuide() {
                 of Scripture.
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
-                <Link href="/search?category=content&tab=podcast">
-                  <Button className="bg-primary text-primary-foreground">Open Podcast Studio</Button>
-                </Link>
+                <SearchControl category="content" tab="podcast">
+                  <Button type="submit" className="bg-primary text-primary-foreground">Open Podcast Studio</Button>
+                </SearchControl>
                 <Button variant="outline">Browse Templates</Button>
                 <Link href="/community">
                   <Button variant="outline">Join Podcast Community</Button>

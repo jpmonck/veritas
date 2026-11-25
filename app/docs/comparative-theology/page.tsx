@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -269,9 +270,9 @@ export default function ComparativeTheologyToolsGuide() {
                 describe how to use them; until then, the links below lead to tools that do run.
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
-                <Link href="/search?category=research&tab=historical">
-                  <Button className="bg-primary text-primary-foreground">Open Historical Research</Button>
-                </Link>
+                <SearchControl category="research" tab="historical">
+                  <Button type="submit" className="bg-primary text-primary-foreground">Open Historical Research</Button>
+                </SearchControl>
                 <Link href="/docs/theological-debate">
                   <Button variant="outline">Debate Simulator (also planned)</Button>
                 </Link>

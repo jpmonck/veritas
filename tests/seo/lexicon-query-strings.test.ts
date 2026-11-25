@@ -48,6 +48,33 @@ function sourceFiles(dir: string): string[] {
 /** The three shapes an `href` is written in: a literal and two expression forms. */
 const HREF_PATTERNS = [/href=\{([^}]*)\}/g, /href="([^"]*)"/g, /href='([^']*)'/g] as const
 
+/**
+ * The query-state spellings that must never be emitted as an anchor `href`.
+ *
+ * Each selects a view of one indexable page, so an anchor spelling it out is a
+ * crawlable duplicate of that page rather than a document of its own:
+ * `?language=` was the Aramaic hint (641 discovered URLs) and `/search?` is the
+ * search page's category/tab state (33 anchors across 22 `app/` files, closed
+ * 2026-11-26). Client-side `router.push` calls are not anchors and stay: they
+ * are how the search box and the create/nav controls perform the same state
+ * change without putting a URL in server HTML.
+ *
+ * `/api/` hrefs are downloads (`/api/word-study/export?format=…` answers
+ * `Content-Disposition: attachment`, and robots.txt disallows `/api`), not
+ * pages, and are exempt.
+ */
+const FORBIDDEN_HREF_QUERY_STATE = ['?language=', '/search?'] as const
+
+/**
+ * Genuine exemptions, each with its reason. Empty is the correct state: an
+ * entry here is a decision someone made, not a default.
+ */
+const ALLOWED_QUERY_HREFS: ReadonlyArray<{
+  file: string
+  href: string
+  reason: string
+}> = []
+
 describe('no emitted href is a query string', () => {
   it.each(EMITTING_FILES)('%s', (file) => {
     const text = source(file)
@@ -59,13 +86,11 @@ describe('no emitted href is a query string', () => {
     }
   })
 
-  it('no rendered page anywhere emits an anchor href carrying ?language=', () => {
+  it('no rendered page anywhere emits an anchor href carrying query state', () => {
     // The Aramaic hint was 641 discovered URLs and the class was reintroduced
-    // once through the analysis page. Reading every emitted `href` under
-    // `components/` and `app/` is cheap and misses nothing a page-level crawl
-    // of 29,155 URLs would eventually find. `/api/` hrefs are download
-    // endpoints (`/api/word-study/export?format=…` answers
-    // `Content-Disposition: attachment`), not pages, and are exempt.
+    // once through the analysis page; the `/search` view state was 33 more.
+    // Reading every emitted `href` under `components/` and `app/` is cheap and
+    // misses nothing a page-level crawl of 29,155 URLs would eventually find.
     const offenders: string[] = []
     for (const file of [...sourceFiles('components'), ...sourceFiles('app')]) {
       const text = source(file)
@@ -73,11 +98,37 @@ describe('no emitted href is a query string', () => {
         for (const match of text.matchAll(pattern)) {
           const value = match[1]
           if (value.startsWith('/api/')) continue
-          if (value.includes('?language=')) offenders.push(`${file}: ${match[0]}`)
+          if (!FORBIDDEN_HREF_QUERY_STATE.some((needle) => value.includes(needle))) continue
+          if (
+            ALLOWED_QUERY_HREFS.some(
+              (allowed) => allowed.file === file && allowed.href === value,
+            )
+          ) {
+            continue
+          }
+          offenders.push(`${file}: ${match[0]}`)
         }
       }
     }
     expect(offenders).toEqual([])
+  })
+
+  it('keeps the nav disclosure data free of query-bearing hrefs', () => {
+    // `href:` in the item catalogue is data, not an `href=` attribute, so the
+    // class-wide scan above cannot see it. The disclosure renders a button for
+    // items with `query` and builds the URL only on click.
+    const text = source('components/navigation.tsx')
+    expect(text).not.toMatch(/href:\s*[`"'][^`"']*\?/)
+    expect(text).toContain('itemHref(item)')
+  })
+
+  it('routes the guide search controls through the shared form', () => {
+    // `/search` is one indexable page; its category/tab are state on it. These
+    // two are the shapes every converted call site uses: a form around a
+    // submit button (and never a `/search/<category>` path family).
+    expect(source('components/search-control.tsx')).toContain('action="/search"')
+    expect(source('components/search-control.tsx')).toContain('method="get"')
+    expect(source('app/docs/augustine-chat/page.tsx')).toContain('<SearchControl')
   })
 
   it('has no `?language=` interpolation anywhere in the builder', () => {

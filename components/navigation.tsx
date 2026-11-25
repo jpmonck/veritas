@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react"
 import Link from "next/link"
 import { UserMenu } from "@/components/user-menu"
 import { LanguageSwitcher } from "@/components/i18n-provider"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Menu, X, BookOpen, ChevronDown, Compass, Users, PenTool } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CREATE_NAV } from "@/lib/create-tools"
@@ -20,9 +20,53 @@ interface NavItem {
   key: string
   /** English display text, used as the `t()` fallback and in the English UI. */
   name: string
+  /**
+   * The surface the item opens. It never carries a query: `/search` and
+   * `/create` each select a view from query state, and an anchor spelling that
+   * state out is a crawlable duplicate of the one indexable page. Items whose
+   * opening view is not the default put that state in `query` and render as a
+   * button instead of an anchor.
+   */
   href: string
+  /**
+   * Query state applied to `href` at activation time. Present only on the
+   * items that are controls rather than addresses (the Explore search views
+   * and the Create studio tabs); the URL is built on click, so no `?` is ever
+   * in the server HTML or in a crawlable `href`.
+   */
+  query?: { category?: string; tab?: string }
   description?: string
   icon?: string
+}
+
+/** The URL an item opens, with its `query` applied. */
+function itemHref(item: NavItem): string {
+  if (!item.query) return item.href
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(item.query)) {
+    if (value) params.set(key, value)
+  }
+  const query = params.toString()
+  return query ? `${item.href}?${query}` : item.href
+}
+
+/**
+ * The label/description block shared by the desktop and mobile items.
+ *
+ * It is spans rather than divs because the control form of the item is a
+ * `<button>`, whose content model is phrasing content.
+ */
+function NavItemContent({ name, description }: { name: string; description: string }) {
+  return (
+    <span className="flex-1 min-w-0">
+      <span className="block text-sm font-medium text-foreground group-hover/item:text-accent transition-colors">
+        {name}
+      </span>
+      {description ? (
+        <span className="block text-xs text-muted-foreground mt-0.5">{description}</span>
+      ) : null}
+    </span>
+  )
 }
 
 interface NavCategory {
@@ -78,9 +122,9 @@ const navigationStructure: NavCategory[] = [
     items: [
       { key: "library", name: "Library", href: "/explore", description: "Public-domain theology, shelf by shelf" },
       { key: "ask", name: "Ask", href: "/", description: "A biblical question, answered from the text and the lexicon" },
-      { key: "systematicTheology", name: "Systematic Theology", href: "/search?category=explore&tab=systematic", description: "How a doctrine is taught across Scripture" },
-      { key: "conceptTracer", name: "Concept Tracer", href: "/search?category=explore&tab=concept", description: "Follow a theme through the canon" },
-      { key: "geography", name: "Geography", href: "/search?category=explore&tab=geography", description: "Places, journeys, and events" },
+      { key: "systematicTheology", name: "Systematic Theology", href: "/search", query: { category: "explore", tab: "systematic" }, description: "How a doctrine is taught across Scripture" },
+      { key: "conceptTracer", name: "Concept Tracer", href: "/search", query: { category: "explore", tab: "concept" }, description: "Follow a theme through the canon" },
+      { key: "geography", name: "Geography", href: "/search", query: { category: "explore", tab: "geography" }, description: "Places, journeys, and events" },
     ],
   },
   {
@@ -91,7 +135,8 @@ const navigationStructure: NavCategory[] = [
     items: CREATE_NAV.map((tool) => ({
       key: tool.id,
       name: tool.name,
-      href: `/create?tab=${tool.id}`,
+      href: "/create",
+      query: { tab: tool.id },
       description: tool.description,
     })),
   },
@@ -111,6 +156,7 @@ const navigationStructure: NavCategory[] = [
 
 export function Navigation() {
   const { t } = useI18n()
+  const router = useRouter()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [openDropdown, setOpenDropdown] = useState<string | null>(null)
   const pathname = usePathname()
@@ -303,24 +349,32 @@ export function Navigation() {
                           category.twoColumn ? "grid-cols-2" : "grid-cols-1"
                         }`}
                       >
-                        {category.items.map((item) => (
-                          <Link
-                            key={item.key}
-                            href={item.href}
-                            className="flex items-start p-3 rounded-md hover:bg-accent/5 transition-colors group/item"
-                          >
-                            <div className="flex-1 min-w-0">
-                              <div className="text-sm font-medium text-foreground group-hover/item:text-accent transition-colors">
-                                {itemName(item)}
-                              </div>
-                              {item.description && (
-                                <div className="text-xs text-muted-foreground mt-0.5">
-                                  {itemDescription(item)}
-                                </div>
-                              )}
-                            </div>
-                          </Link>
-                        ))}
+                        {category.items.map((item) =>
+                          item.query ? (
+                            <button
+                              key={item.key}
+                              type="button"
+                              onClick={() => router.push(itemHref(item))}
+                              className="flex w-full items-start p-3 rounded-md text-left hover:bg-accent/5 transition-colors group/item"
+                            >
+                              <NavItemContent
+                                name={itemName(item)}
+                                description={itemDescription(item)}
+                              />
+                            </button>
+                          ) : (
+                            <Link
+                              key={item.key}
+                              href={item.href}
+                              className="flex items-start p-3 rounded-md hover:bg-accent/5 transition-colors group/item"
+                            >
+                              <NavItemContent
+                                name={itemName(item)}
+                                description={itemDescription(item)}
+                              />
+                            </Link>
+                          ),
+                        )}
                       </div>
                     </div>
                   </div>
@@ -414,22 +468,42 @@ export function Navigation() {
                     id={`mobile-nav-panel-${category.key}`}
                     className="ml-4 mt-1 space-y-1 border-l-2 border-accent/20 pl-4"
                   >
-                    {category.items.map((item) => (
-                      <Link
-                        key={item.key}
-                        href={item.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        style={{ touchAction: 'manipulation' }}
-                        className="block px-3 py-2 rounded-md text-sm text-foreground/70 hover:bg-accent/5 hover:text-accent transition-colors"
-                      >
-                        <div className="font-medium">{itemName(item)}</div>
-                        {item.description && (
-                          <div className="text-xs text-muted-foreground mt-0.5">
-                            {itemDescription(item)}
-                          </div>
-                        )}
-                      </Link>
-                    ))}
+                    {category.items.map((item) =>
+                      item.query ? (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() => {
+                            router.push(itemHref(item))
+                            setMobileMenuOpen(false)
+                          }}
+                          style={{ touchAction: 'manipulation' }}
+                          className="block w-full rounded-md px-3 py-2 text-left text-sm text-foreground/70 hover:bg-accent/5 hover:text-accent transition-colors"
+                        >
+                          <span className="block font-medium">{itemName(item)}</span>
+                          {item.description && (
+                            <span className="block text-xs text-muted-foreground mt-0.5">
+                              {itemDescription(item)}
+                            </span>
+                          )}
+                        </button>
+                      ) : (
+                        <Link
+                          key={item.key}
+                          href={item.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          style={{ touchAction: 'manipulation' }}
+                          className="block px-3 py-2 rounded-md text-sm text-foreground/70 hover:bg-accent/5 hover:text-accent transition-colors"
+                        >
+                          <span className="block font-medium">{itemName(item)}</span>
+                          {item.description && (
+                            <span className="block text-xs text-muted-foreground mt-0.5">
+                              {itemDescription(item)}
+                            </span>
+                          )}
+                        </Link>
+                      ),
+                    )}
                   </div>
                 )}
               </div>

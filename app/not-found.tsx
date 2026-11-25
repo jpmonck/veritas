@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { SearchControl } from '@/components/search-control'
 import { Button } from '@/components/ui/button'
 
 export default function NotFound() {
@@ -53,12 +54,16 @@ export default function NotFound() {
               <Link href="/documentation" className="text-accent hover:text-accent/80 transition-colors">
                 Documentation →
               </Link>
-              <Link href="/search?category=research" className="text-accent hover:text-accent/80 transition-colors">
-                Research Tools →
-              </Link>
-              <Link href="/search?category=theologians" className="text-accent hover:text-accent/80 transition-colors">
-                AI Theologians →
-              </Link>
+              <SearchControl category="research">
+                <button type="submit" className="text-left text-accent hover:text-accent/80 transition-colors">
+                  Research Tools →
+                </button>
+              </SearchControl>
+              <SearchControl category="theologians">
+                <button type="submit" className="text-left text-accent hover:text-accent/80 transition-colors">
+                  AI Theologians →
+                </button>
+              </SearchControl>
             </div>
           </div>
         </div>

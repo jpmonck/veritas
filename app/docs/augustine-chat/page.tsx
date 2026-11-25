@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -368,9 +369,9 @@ export default function AugustineChatGuide() {
                 remarkably relevant sixteen centuries later.
               </p>
               <div className="flex flex-wrap gap-4">
-                <Link href="/search?category=theologians&tab=theologians">
-                  <Button className="bg-primary text-primary-foreground">Start Chatting with Augustine</Button>
-                </Link>
+                <SearchControl category="theologians" tab="theologians">
+                  <Button type="submit" className="bg-primary text-primary-foreground">Start Chatting with Augustine</Button>
+                </SearchControl>
                 <Button variant="outline">View Sample Conversations</Button>
                 <Button variant="outline">Compare with Other Theologians</Button>
               </div>
@@ -383,9 +384,11 @@ export default function AugustineChatGuide() {
               <Link href="/research-guides/historical-timeline" className="text-accent hover:text-accent/80 transition-colors">
                 Historical Theology Timeline →
               </Link>
-              <Link href="/search?category=theologians&tab=theologians" className="text-accent hover:text-accent/80 transition-colors">
-                All AI Theologians →
-              </Link>
+              <SearchControl category="theologians" tab="theologians">
+                <button type="submit" className="text-left text-accent hover:text-accent/80 transition-colors">
+                  All AI Theologians →
+                </button>
+              </SearchControl>
               <Link href="/docs/user-interface" className="text-accent hover:text-accent/80 transition-colors">
                 User Interface Tour →
               </Link>

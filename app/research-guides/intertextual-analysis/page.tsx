@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { pageMetadata } from "@/lib/seo"
 
@@ -309,9 +310,9 @@ export default function IntertextualAnalysisGuide() {
                 Use Veritas ex omnia&apos;s intertextual tools to trace how the book of Hebrews uses the Old Testament.
                 Start with Hebrews 1:5-14 and identify the multiple Old Testament citations and their significance.
               </p>
-              <Link href="/search?category=research&tab=crossrefs&q=Hebrews+1:5-14">
-                <Button className="bg-primary text-primary-foreground">Launch Intertextual Analysis Tool</Button>
-              </Link>
+              <SearchControl category="research" tab="crossrefs" q="Hebrews 1:5-14">
+                <Button type="submit" className="bg-primary text-primary-foreground">Launch Intertextual Analysis Tool</Button>
+              </SearchControl>
             </CardContent>
           </Card>
         </article>

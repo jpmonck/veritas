@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { SearchControl } from '@/components/search-control'
 
 import { AuthorIndex } from '@/components/library/author-index'
 import { EraFilter } from '@/components/library/era-filter'
@@ -22,9 +23,9 @@ export const metadata: Metadata = pageMetadata({
 })
 
 const EXPLORE_TOOLS = [
-  { href: '/search?category=explore&tab=systematic', name: 'Systematic Theology', description: 'How a doctrine is taught across Scripture' },
-  { href: '/search?category=explore&tab=concept', name: 'Concept Tracer', description: 'Follow a theme through the canon' },
-  { href: '/search?category=explore&tab=geography', name: 'Geography', description: 'Places, journeys, and events' },
+  { href: '/search', category: 'explore', tab: 'systematic', name: 'Systematic Theology', description: 'How a doctrine is taught across Scripture' },
+  { href: '/search', category: 'explore', tab: 'concept', name: 'Concept Tracer', description: 'Follow a theme through the canon' },
+  { href: '/search', category: 'explore', tab: 'geography', name: 'Geography', description: 'Places, journeys, and events' },
   { href: '/scholar', name: 'Scholar', description: 'Primary sources addressed section by section' },
 ] as const
 
@@ -124,14 +125,26 @@ export default async function LibraryIndexPage() {
           </h2>
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {EXPLORE_TOOLS.map((tool) => (
-              <li key={tool.href}>
-                <Link
-                  href={tool.href}
-                  className="block rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:border-accent/50 hover:bg-accent/5"
-                >
-                  <span className="block text-sm font-medium text-foreground">{tool.name}</span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">{tool.description}</span>
-                </Link>
+              <li key={tool.name}>
+                {'tab' in tool ? (
+                  <SearchControl category={tool.category} tab={tool.tab}>
+                    <button
+                      type="submit"
+                      className="block w-full rounded-lg border border-border bg-card px-4 py-3 text-left transition-colors hover:border-accent/50 hover:bg-accent/5"
+                    >
+                      <span className="block text-sm font-medium text-foreground">{tool.name}</span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">{tool.description}</span>
+                    </button>
+                  </SearchControl>
+                ) : (
+                  <Link
+                    href={tool.href}
+                    className="block rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:border-accent/50 hover:bg-accent/5"
+                  >
+                    <span className="block text-sm font-medium text-foreground">{tool.name}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{tool.description}</span>
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

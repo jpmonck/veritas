@@ -21,24 +21,19 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 | Hooker *Laws*, Luther *Bondage of the Will* and *Large Catechism*, Bernard *Sermons on Song of Songs* | No fetched transcription prints the unit boundaries: chapter numbers appear only in a summary table or as running heads, and the sermons and catechism parts are unnumbered. Importing would require inventing coordinates | `docs/audits/2026-11-23-library-breadth-3.md` §B.3 |
 | Chrysostom *Homilies on Matthew*, Watson *Body of Divinity* and *Beatitudes* | Every available transcription lacks a heading the sequence can be built from: the CCEL volume omits homily LVIII, and Watson prints 0 `CHAPTER`/`Quest.` headings. Same refusal to invent divisions | `docs/audits/2026-11-23-library-integrity.md` §J |
 
-## Debt
-
-1. 33 `/search?category=…&tab=…` anchors remain in 22 `app/` files (the `/docs` guides, `/research-guides`, `/blog`, `/explore`, `/education`, `not-found`), plus the same spelling and fourteen `/create?tab=…` items inside `components/navigation.tsx`'s disclosure.
-   Evidence: measured 2026-11-25, after the query-string tail pass closed the `?language=`, `/word/read?translation=` and `/create?tab=` anchors that pages rendered. `/search` is indexable and in the sitemap, so each is a discovered duplicate of it.
-   Next: convert the 33 call sites to GET forms or buttons as one pass, then widen the `?language=` source scan in `tests/seo/lexicon-query-strings.test.ts`. The nav items are only in the DOM after the disclosure opens, so they are not in server HTML and are lower priority.
-
 ## Operator actions (you, in a dashboard)
 
 | Action | Where | Status |
 | --- | --- | --- |
 | Set `INDEXNOW_KEY` (any 32-hex string), then run `npx tsx scripts/indexnow-submit.ts --limit=500` once and then unbounded | Vercel project environment (production) | Unset: no key in the project env list and `/{test-key}.txt` answers 404 (2026-11-25). Optional; moves Bing/Yandex, not Google |
-| Request indexing for `/read` and `/scholar`; resubmit `sitemap.xml` | Google Search Console | Pending. Both pages answer 200 and both are in the live sitemap, which measured **29,153** `<loc>` on 2026-11-25 (a local build of the query-string tail pass serves 29,155; production follows the next deploy) |
+| Request indexing for `/read` and `/scholar`; resubmit `sitemap.xml` | Google Search Console | Pending. Both pages answer 200 and both are in the live sitemap, which measured **29,155** unique `<loc>` on 2026-11-26, none with a query |
 | `alter default privileges for role supabase_admin in schema public …` (tables, sequences, functions) | Superuser psql connection | Not applied. `postgres` is not a member of `supabase_admin`; the migration raises a notice instead |
 | `revoke insert, update, delete, truncate, references, trigger, maintain on public.spatial_ref_sys from anon, authenticated` | Superuser psql connection | Not applied. All seven privileges still granted to both roles (verified 2026-11-25) |
 | Optionally identify the one robots-blocked URL | Google Search Console | Expected answer is `/settings`; no action follows |
 
 ## Recently closed (for orientation)
 
+- (2026-11-26) — closed Debt item 1: the **36** `/search?category=…&tab=…` anchors (the backlog said 33) in 22 `app/` files and the Explore/Create items in `components/navigation.tsx` are GET forms and buttons now, not anchors. `/search` stays one indexable page (`category`/`tab` select a view, canonical `/search`); no `/search/<category>` paths were manufactured. Sitemap unchanged at **29,155** unique `<loc>`, 0 with a query, locally and in production.
 - `2f619e0` (2026-11-25) — retired `public.get_recommended_content`: dropped the `SECURITY DEFINER` RPC (no caller; `user_learning_patterns` 0 rows, a 118-row pool, a false "matches your interest" fallback) and kept the idea in `docs/research/2026-11-25-reader-recommendations-idea.md`. `lightning_search` and `enhanced_biblical_texts` survive and are not orphaned.
 - `575c45d` (2026-11-25) — closed the residual query-string anchor tail: `/lexicon/analysis/aramaic` and `/lexicon/analysis/greek` are documents of their own (308 from `?language=…`, self-canonical, in the sitemap), the translation chooser and the chapter read-failure link are GET forms, and the `/create` tabs are buttons. Sitemap re-measured at **29,155** from a local production build, 0 with a query; production still 29,153 as deployed.
 - `43d1f65` (2026-11-25) — closed the four indexation-debt items: the 641 Aramaic `?language=aramaic` entries now have the path `/lexicon/aramaic/H####` (308 from the query, canonical to the plain entry), `/words/*` 308s to `/lexicon`, the header emits four section anchors with sibling disclosures, and the duplicate `nuclear-performance-monitor.ts` is deleted. Sitemap re-measured at **29,153** `<loc>`, none duplicated, none with a query.

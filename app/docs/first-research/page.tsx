@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -440,9 +441,9 @@ export default function YourFirstResearchProjectGuide() {
                 understand how to use multiple tools together in a cohesive workflow.
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
-                <Link href="/search?category=research">
-                  <Button className="bg-primary text-primary-foreground">Start Your Own Project</Button>
-                </Link>
+                <SearchControl category="research">
+                  <Button type="submit" className="bg-primary text-primary-foreground">Start Your Own Project</Button>
+                </SearchControl>
                 <Link href="/docs/exegesis-lab">
                   <Button variant="outline">Deep Dive: Exegesis Lab</Button>
                 </Link>

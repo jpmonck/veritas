@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -370,9 +371,9 @@ export default function HistoricalTimelineGuide() {
                 years of church history in a visual, interactive format.
               </p>
               <div className="flex flex-wrap gap-4">
-                <Link href="/search?category=research&tab=historical">
-                  <Button className="bg-primary text-primary-foreground">Open Historical Timeline</Button>
-                </Link>
+                <SearchControl category="research" tab="historical">
+                  <Button type="submit" className="bg-primary text-primary-foreground">Open Historical Timeline</Button>
+                </SearchControl>
                 <Button variant="outline">Explore Doctrinal Development</Button>
                 <Button variant="outline">View Sample Timelines</Button>
               </div>

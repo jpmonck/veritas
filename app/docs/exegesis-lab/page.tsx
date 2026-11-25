@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -340,9 +341,9 @@ export default function ExegesisLabGuide() {
                 passage, then gradually explore more complex texts as you become comfortable with the features.
               </p>
               <div className="flex flex-wrap gap-4">
-                <Link href="/search?category=research&tab=exegesis">
-                  <Button className="bg-primary text-primary-foreground">Open Exegesis Lab</Button>
-                </Link>
+                <SearchControl category="research" tab="exegesis">
+                  <Button type="submit" className="bg-primary text-primary-foreground">Open Exegesis Lab</Button>
+                </SearchControl>
                 <Button variant="outline">Watch Lab Tutorial</Button>
                 <Button variant="outline">Try Practice Exercise</Button>
               </div>
@@ -367,9 +368,11 @@ export default function ExegesisLabGuide() {
               >
                 Cross-Reference Mapping →
               </Link>
-              <Link href="/search?category=content&tab=sermon" className="text-accent hover:text-accent/80 transition-colors">
-                Sermon Generator Guide →
-              </Link>
+              <SearchControl category="content" tab="sermon">
+                <button type="submit" className="text-left text-accent hover:text-accent/80 transition-colors">
+                  Sermon Generator Guide →
+                </button>
+              </SearchControl>
             </div>
           </div>
         </article>

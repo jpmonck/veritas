@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -184,9 +185,9 @@ export default function QuickStartGuide() {
                   <p className="text-sm text-muted-foreground mb-4">
                     Get insights from the great North African bishop on grace and salvation
                   </p>
-                  <Link href="/search?category=theologians&tab=theologians">
-                    <Button className="w-full">Chat with Augustine</Button>
-                  </Link>
+                  <SearchControl category="theologians" tab="theologians">
+                    <Button type="submit" className="w-full">Chat with Augustine</Button>
+                  </SearchControl>
                 </CardContent>
               </Card>
               <Card>
@@ -195,9 +196,9 @@ export default function QuickStartGuide() {
                   <p className="text-sm text-muted-foreground mb-4">
                     Discuss sovereignty and election with the Geneva reformer
                   </p>
-                  <Link href="/search?category=theologians&tab=theologians">
-                    <Button className="w-full">Chat with Calvin</Button>
-                  </Link>
+                  <SearchControl category="theologians" tab="theologians">
+                    <Button type="submit" className="w-full">Chat with Calvin</Button>
+                  </SearchControl>
                 </CardContent>
               </Card>
             </div>

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
 
@@ -405,9 +406,9 @@ export default function SermonGeneratorGuide() {
                 calling and relationship with your congregation.
               </p>
               <div className="flex flex-wrap gap-4">
-                <Link href="/search?category=content&tab=sermon">
-                  <Button className="bg-primary text-primary-foreground">Generate Your First Sermon</Button>
-                </Link>
+                <SearchControl category="content" tab="sermon">
+                  <Button type="submit" className="bg-primary text-primary-foreground">Generate Your First Sermon</Button>
+                </SearchControl>
                 <Button variant="outline">Watch Sermon Generator Tutorial</Button>
                 <Button variant="outline">Plan a Sermon Series</Button>
               </div>
@@ -417,18 +418,19 @@ export default function SermonGeneratorGuide() {
           <div className="border-t border-border pt-8 mt-8">
             <h3 className="font-semibold text-foreground mb-4">Related Resources</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <Link
-                href="/search?category=content&tab=calendar"
-                className="text-accent hover:text-accent/80 transition-colors"
-              >
-                Content Calendar Planning →
-              </Link>
+              <SearchControl category="content" tab="calendar">
+                <button type="submit" className="text-left text-accent hover:text-accent/80 transition-colors">
+                  Content Calendar Planning →
+                </button>
+              </SearchControl>
               <Link href="/docs/exegesis-lab" className="text-accent hover:text-accent/80 transition-colors">
                 Exegesis Lab Guide →
               </Link>
-              <Link href="/search?category=content&tab=blog" className="text-accent hover:text-accent/80 transition-colors">
-                Blog & Article Writing →
-              </Link>
+              <SearchControl category="content" tab="blog">
+                <button type="submit" className="text-left text-accent hover:text-accent/80 transition-colors">
+                  Blog & Article Writing →
+                </button>
+              </SearchControl>
               <Link href="/docs/augustine-chat" className="text-accent hover:text-accent/80 transition-colors">
                 AI Theologians Guide →
               </Link>

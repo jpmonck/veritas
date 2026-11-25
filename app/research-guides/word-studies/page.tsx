@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { pageMetadata } from "@/lib/seo"
 
@@ -260,9 +261,9 @@ export default function WordStudiesGuide() {
                 <li>Historical usage timeline visualization</li>
                 <li>Theological concept connection mapping</li>
               </ul>
-              <Link href="/search?category=research&tab=results">
-                <Button className="bg-primary text-primary-foreground">Launch Word Study Tool</Button>
-              </Link>
+              <SearchControl category="research" tab="results">
+                <Button type="submit" className="bg-primary text-primary-foreground">Launch Word Study Tool</Button>
+              </SearchControl>
             </CardContent>
           </Card>
         </article>

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { pageMetadata } from "@/lib/seo"
 
@@ -333,9 +334,9 @@ export default function HistoricalTimelineGuide() {
                 Use Veritas ex omnia&apos;s historical theology tools to trace the development of any doctrine through
                 church history. Start with the doctrine of the Trinity or the development of atonement theories.
               </p>
-              <Link href="/search?category=research&tab=historical">
-                <Button className="bg-primary text-primary-foreground">Launch Historical Timeline Tool</Button>
-              </Link>
+              <SearchControl category="research" tab="historical">
+                <Button type="submit" className="bg-primary text-primary-foreground">Launch Historical Timeline Tool</Button>
+              </SearchControl>
             </CardContent>
           </Card>
         </article>

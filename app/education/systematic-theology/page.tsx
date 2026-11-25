@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { pageMetadata } from "@/lib/seo"
 
@@ -358,9 +359,9 @@ export default function SystematicTheologyCourse() {
                   happens in the community section.
                 </p>
                 <div className="flex flex-wrap gap-4">
-                  <Link href="/search?category=research&tab=systematic">
-                    <Button className="bg-primary text-primary-foreground">Open Systematic Analysis</Button>
-                  </Link>
+                  <SearchControl category="research" tab="systematic">
+                    <Button type="submit" className="bg-primary text-primary-foreground">Open Systematic Analysis</Button>
+                  </SearchControl>
                   <Link href="/community">
                     <Button variant="outline">Join Theology Discussion</Button>
                   </Link>
