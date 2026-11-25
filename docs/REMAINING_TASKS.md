@@ -7,6 +7,8 @@ day, and the verification census below was measured 2026-11-22. Earlier versions
 of this file carried figures that were never measured; treat any number here as
 dated unless it names its command.
 
+> Open work is tracked in [`docs/OPEN_TASKS.md`](OPEN_TASKS.md); this file stays the narrative record and evidence trail.
+
 ## Measured state of the corpus
 
 From `npm run audit:occurrences -- --lexicon --scope=database` (live, read-only):
