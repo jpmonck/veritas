@@ -30,6 +30,18 @@ export interface ChapterLexiconWord {
    * fragment. The card cites the work by name.
    */
   glossSource?: 'tbesg'
+  /**
+   * The source lexicon's stored occurrence count for the lemma, when the entry
+   * carries one. This is the figure the entry page publishes ("N occurrences
+   * in the source lexicon"); it is read from the row, not counted here.
+   */
+  frequency?: number
+  /**
+   * Related forms named by the source lexicon's own entry. They are stored
+   * lemmas without a number of their own here, so a reply may name them as
+   * related but may not gloss or number them.
+   */
+  cognates?: string[]
   language: LexiconLanguage
   /**
    * `backfill` means the word is absent from `aramaic_occurrences` and was
@@ -90,6 +102,8 @@ interface RawWord {
   phonetic: string
   gloss: string
   glossSource?: 'tbesg'
+  frequency?: number
+  cognates?: string[]
   language: LexiconLanguage
   textBase: TextBase | null
   origin?: OccurrenceRowOrigin
@@ -526,6 +540,8 @@ function toWord(form: string, row: RawWord | undefined, language: LexiconLanguag
     lemma: row?.lemma || '',
     gloss: row?.gloss || composed,
     ...(row?.glossSource ? { glossSource: row.glossSource } : {}),
+    ...(row?.frequency ? { frequency: row.frequency } : {}),
+    ...(row?.cognates && row.cognates.length > 0 ? { cognates: row.cognates } : {}),
     language,
     origin: row?.origin ?? 'primary',
     textBase: row?.textBase ?? null,
@@ -570,7 +586,7 @@ async function loadRows(
         const identityColumns = language === 'hebrew' ? 'id, hebrew_word_id, ' : ''
         let request = client
           .from(table)
-          .select(`verse, form, context_window${baseColumn}, ${identityColumns}${candidate}, ${wordTable}(lemma, transliteration, phonetic, strongs_number, definition)`)
+          .select(`verse, form, context_window${baseColumn}, ${identityColumns}${candidate}, ${wordTable}(lemma, transliteration, phonetic, strongs_number, definition, frequency, cognates)`)
           .eq('book', book)
           .eq('chapter', chapter)
         // Legacy phase-1 Hebrew rows have word_index IS NULL and duplicate a
@@ -619,6 +635,15 @@ async function loadRows(
         lemma: asText(record?.lemma),
         phonetic: asText(record?.phonetic) || asText(record?.transliteration),
         gloss: shortGloss(asText(record?.definition)),
+        frequency:
+          typeof record?.frequency === 'number' && record.frequency > 0
+            ? record.frequency
+            : undefined,
+        cognates: Array.isArray(record?.cognates)
+          ? record.cognates.filter(
+              (value): value is string => typeof value === 'string' && value.trim().length > 0,
+            )
+          : undefined,
         language,
         textBase: language === 'greek' ? asTextBase(item.text_base) : null,
         occurrenceId: language === 'hebrew' ? asText(item.id) : undefined,

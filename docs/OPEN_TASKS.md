@@ -31,6 +31,18 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 | `revoke insert, update, delete, truncate, references, trigger, maintain on public.spatial_ref_sys from anon, authenticated` | Superuser psql connection | Not applied. All seven privileges still granted to both roles (verified 2026-11-25) |
 | Optionally identify the one robots-blocked URL | Google Search Console | Expected answer is `/settings`; no action follows |
 
+## Engineering
+
+- **Ask chat: a word named in a chapter question but absent from that chapter
+  still cannot be surfaced.** `lexiconForChapters` ranks the chapter's own words
+  (boosted when the reader names a transliteration or Strong's number), while
+  `searchLexicon` runs only when no chapter is loaded. "Trace hesed in Genesis 1"
+  therefore lists Genesis 1's vocabulary and never H2617, so the reply can call
+  the word absent from the word entries when the lexicon has it. The fix is a
+  targeted lookup for an explicitly named term, without widening the chapter's
+  vocabulary. Measured 2026-11-27: the bara-in-Genesis-1 miss is closed; this is
+  the remaining half.
+
 ## Recently closed (for orientation)
 
 - `a68b9ec` (2026-11-26) — closed Debt item 1: the **36** `/search?category=…&tab=…` anchors (the backlog said 33) in 22 `app/` files and the Explore/Create items in `components/navigation.tsx` are GET forms and buttons now, not anchors. `/search` stays one indexable page (`category`/`tab` select a view, canonical `/search`); no `/search/<category>` paths were manufactured. Sitemap unchanged at **29,155** unique `<loc>`, 0 with a query, locally and in production.

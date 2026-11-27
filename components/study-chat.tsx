@@ -24,6 +24,7 @@ interface LexiconRow {
   lemma: string
   transliteration: string
   gloss: string
+  frequency?: number
 }
 
 interface StudyPacket {
@@ -52,13 +53,13 @@ interface Conversation {
 const MODES: { id: StudyMode; label: string; hint: string }[] = [
   { id: 'study', label: 'Study', hint: 'A biblical question, answered from the text and the lexicon.' },
   { id: 'prepare', label: 'Prepare', hint: 'A scaffold for a sermon, study, devotional, or pastoral conversation.' },
-  { id: 'language', label: 'Language', hint: 'Trace a wording to Greek, Hebrew, or Aramaic, or say it cannot be traced.' },
+  { id: 'language', label: 'Language', hint: 'Trace a wording to its Greek, Hebrew, or Aramaic entry.' },
 ]
 
 const EXAMPLES: { mode: StudyMode; version: StudyVersion; text: string }[] = [
   { mode: 'study', version: 'ESV', text: 'What does John 1:14 say about the Word becoming flesh?' },
   { mode: 'prepare', version: 'ESV', text: 'I need a scaffold for a Bible study on Romans 8:1, not a finished sermon.' },
-  { mode: 'language', version: 'ESV', text: 'Trace the Hebrew word hesed. If a phrase is not in the lexicon, say so.' },
+  { mode: 'language', version: 'ESV', text: 'Trace the Hebrew word hesed and show how it is used.' },
 ]
 
 export function StudyChat() {
@@ -393,6 +394,9 @@ function Sources({ packet }: { packet: StudyPacket }) {
                 </>
               ) : null}
               : {row.gloss}
+              {typeof row.frequency === 'number' && row.frequency > 0
+                ? ` · ${row.frequency.toLocaleString()} occurrences in the source lexicon`
+                : ''}
             </li>
           ))}
         </ul>

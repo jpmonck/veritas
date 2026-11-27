@@ -19,7 +19,19 @@ export interface LexiconRow {
   transliteration: string
   gloss: string
   form?: string
+  /**
+   * The source lexicon's own stored occurrence count for the lemma, when it
+   * carries one (the same figure the entry page publishes). It is read, never
+   * recomputed at request time, so a reply may quote it as the lexicon's count
+   * and must not turn it into a broader claim about the canon.
+   */
   frequency?: number
+  /**
+   * Related forms the source lexicon's entry itself names. They carry no
+   * Strong's number or gloss here, so a reply may call them related forms but
+   * may not number or gloss them.
+   */
+  cognates?: string[]
 }
 
 export interface StudyCrossReference {
@@ -553,16 +565,16 @@ function chapterNote(load: NamedLoad, lexiconReady: boolean): string {
   }
   if (load.failed.length > 0) {
     const label = labelsFor(load.failed)
-    parts.push(`${label} could not be loaded.`)
+    parts.push(`${label} is not included in this reply.`)
   }
   if (load.omitted.length > 0) {
     const label = labelsFor(load.omitted)
-    parts.push(`${label} ${load.omitted.length === 1 ? 'was' : 'were'} left out so the earlier chapters could be included in full. Ask for those chapters to continue.`)
+    parts.push(`${label} ${load.omitted.length === 1 ? 'was' : 'were'} left out so the earlier chapters could be read in full. Ask for those chapters to see them.`)
   }
   if (load.hits.length > 0 && !lexiconReady) {
-    parts.push('The Hebrew and Greek words in these chapters were not loaded.')
+    parts.push('The Hebrew and Greek words in these chapters are not included in this reply.')
   }
-  if (load.hits.length === 0) parts.push('No chapter text is in this packet.')
+  if (load.hits.length === 0) parts.push('No chapter text is included in this reply.')
   return parts.join(' ')
 }
 
@@ -597,6 +609,18 @@ async function lexiconForChapters(
 ): Promise<LexiconRow[]> {
   if (chapters.length === 0) return []
   const terms = questionTerms(question)
+  // A reader who names a word or a number is asking about that word, not about
+  // the chapter's thirty most frequent ones. Without this, "trace bara in
+  // Genesis 1" ranked H1254 out of the cap and the reply honestly said the word
+  // was absent — true of the list, false of the lexicon.
+  const askedReadings = new Set(
+    terms.map((term) => compactLatin(term)).filter((value) => value.length >= 3),
+  )
+  const askedStrongs = new Set(
+    [...question.matchAll(/\b([GHA])\s?(\d{1,5})\b/gi)].map(
+      (match) => `${match[1].toUpperCase()}${match[2]}`,
+    ),
+  )
   const counts = new Map<string, { row: LexiconRow; count: number }>()
   const loaded = await Promise.all(
     chapters.map((item) => withTimeout(getChapterLexicon(item.book, item.chapter), 12_000, null)),
@@ -624,6 +648,11 @@ async function lexiconForChapters(
             transliteration: word.phonetic,
             gloss: clip(gloss, 320),
             form: word.form,
+            // The chapter reader already joins the lexicon entry; the stored
+            // count and cognates ride along instead of a second request-time
+            // read.
+            ...(word.frequency ? { frequency: word.frequency } : {}),
+            ...(word.cognates && word.cognates.length > 0 ? { cognates: word.cognates } : {}),
           },
         })
       }
@@ -638,9 +667,18 @@ async function lexiconForChapters(
         const particle = FUNCTION_GLOSS.has(first) && !hit
         const topical = /\b(offering|sacrifice|atonement)\b/i.test(row.gloss)
         const marker = /\[obj\.?\]|definite direct/i.test(row.gloss)
+        const named = askedReadings.has(compactLatin(row.transliteration))
+        const strongsHit = row.strongsNumber ? askedStrongs.has(row.strongsNumber) : false
         return {
           row,
-          score: (hit ? 1000 : 0) + (topical && !hit ? 200 : 0) + Math.min(count, 80) - (particle ? 400 : 0) - (marker ? 500 : 0),
+          score:
+            (strongsHit ? 4000 : 0) +
+            (named ? 3000 : 0) +
+            (hit ? 1000 : 0) +
+            (topical && !hit ? 200 : 0) +
+            Math.min(count, 80) -
+            (particle ? 400 : 0) -
+            (marker ? 500 : 0),
         }
       })
       .sort((a, b) => b.score - a.score || a.row.lemma.localeCompare(b.row.lemma))
@@ -819,20 +857,29 @@ export async function buildStudyPacket(
       .join('; ')
     const looked = phrases.length > 0 ? ` for ${phrases.join(' and ')}` : ''
     const missing = phrases.filter((phrase) => !passage?.text.toLowerCase().includes(phrase))
-    note = `Searched ${scope}${looked}. The passage field is the verses that matched.${
+    note = `These are the verses in ${scope} that match${looked}.${
       missing.length > 0 ? ` None of those verses contain: ${missing.join(', ')}.` : ''
     }`
   } else if (!passage && books.some((book) => book.chapters > 16 && (chaptersByBook.get(book.name) || []).length === 0)) {
     const wide = books.filter((book) => book.chapters > 16 && (chaptersByBook.get(book.name) || []).length === 0)
-    note = `${wide.map((book) => book.name).join(' and ')} is too long to read chapter by chapter in one search. Name a chapter and the same question will search that chapter.`
+    note = `${wide.map((book) => book.name).join(' and ')} is long; name a chapter and this question can be answered from that chapter.`
   } else if (!passage && (version === 'NLT' || version === 'NIV' || version === 'NRSVue')) {
-    note = `${version} text was not loaded. It is served from API.Bible when API_BIBLE_API_KEY is set.`
+    note = `${version} is not available right now. Choose another version to read the text.`
   } else if (!passage && version === 'AIV') {
-    note = 'AIV text was not ready for this reference. Answer from the lexicon rows and say the AI version did not return a verse.'
+    note = 'The AIV text is not available for this reference. The word entries are still available; say the AIV text is unavailable.'
+  } else if (!passage && books.length > 0) {
+    // The reader named a book whose chapter could not be read (for example a
+    // chapter the book does not have). Say so plainly so the reply does not
+    // have to infer the absence from a missing passage.
+    const scope = books.map((book) => book.name).join(' and ')
+    note =
+      lexicon.length === 0
+        ? `${scope} text is not included in this reply, and no word entry is available for this question.`
+        : `${scope} text is not included in this reply.`
   } else if (!passage && lexicon.length === 0) {
-    note = 'No passage and no lexicon row matched this question.'
+    note = 'No passage text or word entry is available for this question.'
   } else if (lexicon.length === 0) {
-    note = 'No Greek, Hebrew, or Aramaic lexicon row matched this question.'
+    note = 'No Greek, Hebrew, or Aramaic word entry is available for this question.'
   }
 
   return {
@@ -842,6 +889,102 @@ export async function buildStudyPacket(
     crossReferences,
     note,
   }
+}
+
+/**
+ * A place the reply may send the reader. Every field is copied from the
+ * packet — a passage reference, a cross-reference, or a lexicon number and
+ * lemma — so the closed list is evidence, not a suggestion. A model that
+ * points at anything else has gone outside the material.
+ */
+export interface StudyDirection {
+  kind: 'passage' | 'cross-reference' | 'lexicon'
+  reference?: string
+  language?: string
+  strongs?: string
+  lemma?: string
+  /** Present only on cross-references; false is an unverified lead. */
+  verified?: boolean
+}
+
+/**
+ * The pointer universe of one packet. The passage reference may name several
+ * chapters or verses separated by semicolons, so each is published on its own
+ * and a reply never has to point at a compound string.
+ */
+export function packetDirections(packet: StudyPacket): StudyDirection[] {
+  const directions: StudyDirection[] = []
+  const seen = new Set<string>()
+  const add = (direction: StudyDirection, key: string) => {
+    if (seen.has(key)) return
+    seen.add(key)
+    directions.push(direction)
+  }
+
+  for (const piece of (packet.passage?.reference || '').split(';')) {
+    const reference = piece.trim()
+    if (!reference) continue
+    add({ kind: 'passage', reference }, `passage|${reference}`)
+    // A verse reference makes its chapter a real, derivable direction: the
+    // chapter is the set the packet's verse belongs to, not a new claim.
+    const verse = reference.match(/^(.+?)\s+(\d+):\d+/)
+    if (verse) {
+      const chapter = `${verse[1]} ${verse[2]}`
+      add({ kind: 'passage', reference: chapter }, `passage|${chapter}`)
+    }
+  }
+
+  // One loaded chapter carries its verse numbers in the text (`[1] … [2] …`),
+  // so each verse is a derived direction too. A multi-chapter or compound
+  // reference is skipped: repeated markers could not be attributed to one
+  // chapter without a second parse.
+  const passageReference = (packet.passage?.reference || '').trim()
+  const singleChapter = /^[^;:,\u2013\u2014]+?\s+\d+$/.test(passageReference)
+    ? passageReference
+    : ''
+  if (singleChapter && packet.passage?.text) {
+    let verseDirections = 0
+    for (const line of packet.passage.text.split('\n')) {
+      // `passageText` writes one verse per line, each beginning with its own
+      // reference; a shortened chapter's last line may be partial, but its
+      // reference prefix is still the real one. Sixty covers ordinary
+      // chapters; a long chapter (Psalm 119) stops adding duplicate addresses
+      // to the prompt, and the passage text itself is still there to quote.
+      if (verseDirections >= 60) break
+      const match = line.match(/^(.+?\s+\d+:\d+)\s/)
+      if (!match) continue
+      const reference = match[1].trim()
+      add({ kind: 'passage', reference }, `passage|${reference}`)
+      verseDirections += 1
+    }
+  }
+
+  for (const crossReference of packet.crossReferences) {
+    const reference = String(crossReference.reference || '').trim()
+    if (reference) {
+      add(
+        { kind: 'cross-reference', reference, verified: crossReference.verified === true },
+        `cross-reference|${reference}`,
+      )
+    }
+  }
+
+  for (const row of packet.lexicon) {
+    const strongs = String(row.strongsNumber || '').trim()
+    const lemma = String(row.lemma || '').trim()
+    if (!strongs && !lemma) continue
+    add(
+      {
+        kind: 'lexicon',
+        ...(strongs ? { strongs } : {}),
+        ...(lemma ? { lemma } : {}),
+        language: row.language,
+      },
+      `lexicon|${row.language}|${strongs}|${lemma}`,
+    )
+  }
+
+  return directions
 }
 
 export function renderPacketForModel(packet: StudyPacket): string {
@@ -859,10 +1002,12 @@ export function renderPacketForModel(packet: StudyPacket): string {
         gloss: row.gloss,
         form: row.form || null,
         frequency: row.frequency ?? null,
+        cognates: row.cognates && row.cognates.length > 0 ? row.cognates : null,
       })),
       crossReferences: packet.crossReferences,
       crossReferencePolicy:
-        'verified=false marks a machine-generated lead, not established evidence. Do not present it as support without saying it is unverified.',
+        'verified=false marks an unverified lead, not established evidence. Do not present it as support without saying it is unverified.',
+      directions: packetDirections(packet),
       note: packet.note,
     },
     null,
