@@ -16,8 +16,12 @@ import { describe, expect, it } from 'vitest'
 import { studySystemPrompt, studyUserContent } from '@/lib/services/study-chat'
 import {
   STUDY_MODES,
+  hasLexicalCue,
+  mergeNamedLexiconRows,
+  namedLexiconTerms,
   packetDirections,
   renderPacketForModel,
+  type LexiconRow,
   type StudyPacket,
 } from '@/lib/services/study-context'
 
@@ -115,6 +119,14 @@ describe('the study prompt contract', () => {
     expect(prompt).toContain('verified: false is an unverified lead')
     expect(prompt).toContain("A frequency figure is the source lexicon's own count")
     expect(prompt).toContain('A cognate named in a word entry is a related form')
+  })
+
+  it('states the word a chapter does not use without implying a missing entry', () => {
+    const prompt = studySystemPrompt('study')
+    expect(prompt).toContain('marked "inChapter: false"')
+    expect(prompt).toContain('does not occur in this chapter')
+    expect(prompt).toContain("give the entry's own frequency as the lexicon's count")
+    expect(prompt).toContain('never say the word is missing from the lexicon')
   })
 
   it('caps clarifying questions at one and still answers in the same turn', () => {
@@ -247,6 +259,98 @@ describe('packet directions', () => {
     expect(packetDirections(empty)).toEqual([])
     const rendered = JSON.parse(renderPacketForModel(empty)) as { directions: unknown[] }
     expect(rendered.directions).toEqual([])
+  })
+})
+
+describe('a word named in a chapter question', () => {
+  function chapterRow(index: number): LexiconRow {
+    return {
+      language: 'hebrew',
+      strongsNumber: `H${1000 + index}`,
+      lemma: `ל${index}`,
+      transliteration: `word${index}`,
+      gloss: `chapter gloss ${index}`,
+      frequency: 1000 - index,
+      inChapter: true,
+    }
+  }
+
+  const chapter: LexiconRow[] = Array.from({ length: 32 }, (_, index) => chapterRow(index))
+  const hesed: LexiconRow = {
+    language: 'hebrew',
+    strongsNumber: 'H2617',
+    lemma: 'חֶסֶד',
+    transliteration: 'chesed',
+    gloss: 'lovingkindness, mercy, steadfast love, covenant loyalty, faithfulness',
+    frequency: 248,
+    inChapter: false,
+  }
+
+  it('appends a named word the chapter does not use and marks it', () => {
+    const merged = mergeNamedLexiconRows(chapter, [hesed])
+    expect(merged).toHaveLength(32)
+    expect(merged[31]).toMatchObject({
+      strongsNumber: 'H2617',
+      inChapter: false,
+      frequency: 248,
+    })
+    // The chapter keeps its own ranking; only the last place makes room.
+    expect(merged.slice(0, 31)).toEqual(chapter.slice(0, 31))
+  })
+
+  it('marks the appended row in the packet the model reads', () => {
+    const merged = mergeNamedLexiconRows(chapter, [hesed])
+    const withHesed: StudyPacket = { ...packet, lexicon: merged }
+    const rendered = JSON.parse(renderPacketForModel(withHesed)) as {
+      lexicon: Array<{ strongs: string; frequency: number | null; inChapter: boolean | null }>
+    }
+    expect(rendered.lexicon.at(-1)).toMatchObject({
+      strongs: 'H2617',
+      frequency: 248,
+      inChapter: false,
+    })
+    expect(packetDirections(withHesed)).toContainEqual({
+      kind: 'lexicon',
+      strongs: 'H2617',
+      lemma: 'חֶסֶד',
+      language: 'hebrew',
+    })
+  })
+
+  it('holds four slots so a chatty chapter cannot crowd the named word out', () => {
+    const more = Array.from({ length: 4 }, (_, index) => ({
+      ...hesed,
+      strongsNumber: `H${8000 + index}`,
+      lemma: `נ${index}`,
+      frequency: 900 - index,
+    }))
+    const merged = mergeNamedLexiconRows(chapter, more)
+    expect(merged).toHaveLength(32)
+    expect(merged.filter((row) => row.inChapter === true)).toHaveLength(28)
+    expect(merged.slice(28).map((row) => row.strongsNumber)).toEqual([
+      'H8000',
+      'H8001',
+      'H8002',
+      'H8003',
+    ])
+  })
+
+  it('does not duplicate a named word the chapter already ranks', () => {
+    const bara = { ...hesed, strongsNumber: 'H1000', lemma: 'ל0', inChapter: true }
+    const merged = mergeNamedLexiconRows(chapter, [bara])
+    expect(merged).toHaveLength(32)
+    expect(merged.filter((row) => row.strongsNumber === 'H1000')).toHaveLength(1)
+  })
+
+  it('adds nothing when the question names no term', () => {
+    expect(namedLexiconTerms('What happened in Genesis 1?')).toEqual([])
+    expect(mergeNamedLexiconRows(chapter, [])).toEqual(chapter)
+  })
+
+  it('runs gloss matching only for a question that asks about a word', () => {
+    expect(hasLexicalCue('Trace the Hebrew word hesed in Genesis 1')).toBe(true)
+    expect(hasLexicalCue('H2617 in Genesis 1')).toBe(false)
+    expect(hasLexicalCue('What does Genesis 1 teach about creation?')).toBe(false)
   })
 })
 

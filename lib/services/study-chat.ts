@@ -14,6 +14,7 @@ const EVIDENCE_RULES = `Everything you cite must appear in the passage text, the
 - Cite a cross-reference only when the cross-reference list gives it. A cross-reference marked verified: false is an unverified lead; say so when you use it.
 - Never name a manuscript, commentator, dictionary, or statistic that is not in the passage, the word entries, or the cross-references.
 - A frequency figure is the source lexicon's own count for the lemma. Quote it as the lexicon's count and infer nothing further from it.
+- A word entry marked "inChapter: false" is one the reader named that the chapter being read does not use. Say plainly that it does not occur in this chapter, give the entry's own frequency as the lexicon's count, and never say the word is missing from the lexicon.
 - A cognate named in a word entry is a related form the lexicon lists. Name it as related; do not gloss it, number it, or count it.
 - Do not state as fact anything those texts do not establish. Where you summarise or reason beyond them, say plainly that you are doing so.`
 

@@ -33,15 +33,6 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 
 ## Engineering
 
-- **Ask chat: a word named in a chapter question but absent from that chapter
-  still cannot be surfaced.** `lexiconForChapters` ranks the chapter's own words
-  (boosted when the reader names a transliteration or Strong's number), while
-  `searchLexicon` runs only when no chapter is loaded. "Trace hesed in Genesis 1"
-  therefore lists Genesis 1's vocabulary and never H2617, so the reply can call
-  the word absent from the word entries when the lexicon has it. The fix is a
-  targeted lookup for an explicitly named term, without widening the chapter's
-  vocabulary. Measured 2026-11-27: the bara-in-Genesis-1 miss is closed; this is
-  the remaining half.
 - **Geography map: the Events toggle draws nothing.** `biblical_events` holds 0
   rows (measured 2026-11-27), so the radius-circle layer is always empty while
   the Places (59) and Boundaries (13) layers read. The basemap itself is fixed

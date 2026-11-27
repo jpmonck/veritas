@@ -32,6 +32,15 @@ export interface LexiconRow {
    * may not number or gloss them.
    */
   cognates?: string[]
+  /**
+   * True when the word occurs in the chapter or chapters the packet loaded.
+   * Set to false only for a word the reader named by number, transliteration,
+   * or gloss that produced no chapter hit: the entry is included so the reply
+   * can answer about the word, and this flag says plainly that the chapter
+   * itself does not use it. Left unset for a direct-verse or no-chapter read,
+   * where the question is not about a chapter's vocabulary.
+   */
+  inChapter?: boolean
 }
 
 export interface StudyCrossReference {
@@ -53,6 +62,12 @@ export interface StudyPacket {
 
 const LEXICON_CAP = 24
 const CHAPTER_LEXICON_CAP = 32
+// Slots held back from the chapter's own frequency ranking for words the
+// reader named explicitly. Four is enough for a comparison question ("hesed
+// and emet") while leaving twenty-eight of the thirty-two to the chapter's
+// vocabulary, so a named word cannot squeeze out the chapter and cannot be
+// crowded out by it.
+const NAMED_LEXICON_RESERVE = 4
 const CROSS_REF_CAP = 6
 const VERSE_TEXT_CAP = 3500
 const CHAPTER_TEXT_CAP = 32_000
@@ -162,7 +177,7 @@ function fromOriginal(word: OriginalLanguageWord): LexiconRow | null {
   }
 }
 
-function dedupeLexicon(rows: LexiconRow[], cap = LEXICON_CAP): LexiconRow[] {
+function dedupeLexicon(rows: readonly LexiconRow[], cap = LEXICON_CAP): LexiconRow[] {
   const seen = new Set<string>()
   const unique: LexiconRow[] = []
   for (const row of rows) {
@@ -173,6 +188,44 @@ function dedupeLexicon(rows: LexiconRow[], cap = LEXICON_CAP): LexiconRow[] {
     if (unique.length >= cap) break
   }
   return unique
+}
+
+/** Identity of a word across the two sources: a number when it has one. */
+function lexiconKey(row: LexiconRow): string {
+  return `${row.language}|${row.strongsNumber || row.lemma}`
+}
+
+/**
+ * Merge the words the reader named into the chapter's own ranked vocabulary.
+ *
+ * The chapter keeps the first `cap - reserve` slots, so a named word can never
+ * push out the chapter's most frequent words; the appendix takes at most
+ * `reserve` slots, so a chatty chapter can never push out the word the reader
+ * actually asked about. A named word that the chapter already ranks is not
+ * duplicated, and unused reserve is simply left to the chapter.
+ */
+export function mergeNamedLexiconRows(
+  chapterRows: readonly LexiconRow[],
+  namedRows: readonly LexiconRow[],
+  cap = CHAPTER_LEXICON_CAP,
+  reserve = NAMED_LEXICON_RESERVE,
+): LexiconRow[] {
+  const chapterKeys = new Set(chapterRows.map(lexiconKey))
+  const appendix = dedupeLexicon(
+    namedRows.filter((row) => !chapterKeys.has(lexiconKey(row))),
+    reserve,
+  )
+  const namedSlots = Math.min(appendix.length, reserve, cap)
+  const merged = dedupeLexicon(chapterRows, Math.max(0, cap - namedSlots))
+  const seen = new Set(merged.map(lexiconKey))
+  for (const row of appendix) {
+    if (merged.length >= cap) break
+    const key = lexiconKey(row)
+    if (seen.has(key)) continue
+    seen.add(key)
+    merged.push(row)
+  }
+  return merged
 }
 
 function compactLatin(value: string): string {
@@ -194,112 +247,251 @@ function transliterationVariants(term: string): string[] {
   return [...forms].filter((form) => form.length >= 3).slice(0, 8)
 }
 
+const LEXICON_COLUMNS = 'strongs_number, lemma, transliteration, definition, frequency'
+
+const LEXICON_TABLES: Array<{
+  table: 'greek_words' | 'hebrew_words' | 'aramaic_words'
+  language: LexiconRow['language']
+}> = [
+  { table: 'greek_words', language: 'greek' },
+  { table: 'hebrew_words', language: 'hebrew' },
+  { table: 'aramaic_words', language: 'aramaic' },
+]
+
+interface RawLexiconRow {
+  strongs_number?: string
+  lemma?: string
+  transliteration?: string
+  definition?: string
+  frequency?: number
+}
+
+/** How a term reached an entry: strongest to weakest for the reserve order. */
+type LexiconMatch = 'strongs' | 'transliteration' | 'gloss'
+
+interface RankedLexiconRow extends LexiconRow {
+  rank: number
+  match: LexiconMatch
+}
+
+const MATCH_PRIORITY: Record<LexiconMatch, number> = {
+  strongs: 0,
+  transliteration: 1,
+  gloss: 2,
+}
+
+const STRONGS_TERM = /^[GHA]\d{1,5}$/i
+
+/**
+ * A word the reader is asking about, not merely a word the question contains.
+ *
+ * The cue matters because a gloss is the only loose match of the three: a
+ * transliteration or a number either equals the stored value or is not a match
+ * at all, while an ordinary English word can appear in many entries' glosses.
+ * Without the cue, "what does Genesis 1 teach about creation?" would pull four
+ * entries glossed "creation" and tell the reader a word they never named does
+ * not occur in the chapter. With it, gloss lookup runs only for the shape of
+ * question that names a word.
+ */
+const LEXICAL_CUE =
+  /\b(?:word|words|lexicon|hebrew|greek|aramaic|strong'?s|transliterat\w*|etymolog\w*|gloss|definition|root|mean|means|meaning|trace|track|translate|translation|compare)\b/i
+
+function toLexiconRow(language: LexiconRow['language'], row: RawLexiconRow): LexiconRow {
+  return {
+    language,
+    strongsNumber: String(row.strongs_number || ''),
+    lemma: String(row.lemma || ''),
+    transliteration: String(row.transliteration || ''),
+    gloss: clip(String(row.definition || ''), 320),
+    frequency: typeof row.frequency === 'number' ? row.frequency : undefined,
+  }
+}
+
+/**
+ * One targeted read for one term. The matching is the same one `searchLexicon`
+ * has always used: a number or an exact folded transliteration first, and only
+ * if neither matched a whole-word gloss. `includeGloss` is false for a question
+ * with no lexical cue, so the loose match cannot be reached by accident.
+ *
+ * Every branch treats an error as "no row": the caller keeps the chapter text
+ * and the chapter's own vocabulary, and a slow or failing lexicon never breaks
+ * the read.
+ */
+async function lookupLexiconTerm(
+  client: SupabaseClient,
+  term: string,
+  includeGloss: boolean,
+): Promise<RankedLexiconRow[]> {
+  const found: RankedLexiconRow[] = []
+  const remember = (
+    language: LexiconRow['language'],
+    row: RawLexiconRow,
+    rank: number,
+    match: LexiconMatch,
+  ) => {
+    found.push({ ...toLexiconRow(language, row), rank, match })
+  }
+
+  if (term.includes(' ')) {
+    if (!includeGloss) return found
+    await Promise.all(
+      LEXICON_TABLES.map(async ({ table, language }) => {
+        const { data, error } = await client
+          .from(table)
+          .select(LEXICON_COLUMNS)
+          .ilike('definition', `%${term}%`)
+          .order('frequency', { ascending: false })
+          .limit(4)
+        if (error || !data) return
+        const ordered = [...data].sort((a, b) => {
+          const lead = (row: RawLexiconRow) =>
+            String(row.definition || '').slice(0, 200).toLowerCase().includes(term) ? 1 : 0
+          return lead(b) - lead(a) || (b.frequency || 0) - (a.frequency || 0)
+        })
+        for (const row of ordered.slice(0, 4)) {
+          const lead = String(row.definition || '').slice(0, 200).toLowerCase().includes(term)
+          remember(language, row, lead ? 0 : 2, 'gloss')
+        }
+      }),
+    )
+    return found
+  }
+
+  const variants = transliterationVariants(term)
+  const headFilter = variants
+    .flatMap((variant) => [
+      `transliteration.ilike.%${variant}%`,
+      `strongs_number.ilike.%${variant}%`,
+    ])
+    .join(',')
+  const isStrongs = STRONGS_TERM.test(term)
+  // A number belongs to one corpus (Aramaic entries are H-coded too), so the
+  // number case is a single targeted read rather than three. A transliteration
+  // or gloss can belong to any of them.
+  const tables = isStrongs
+    ? LEXICON_TABLES.filter(({ language }) =>
+        /^G/i.test(term) ? language === 'greek' : language !== 'greek',
+      )
+    : LEXICON_TABLES
+
+  const headHits = await Promise.all(
+    tables.map(async ({ table, language }) => {
+      const { data, error } = await client
+        .from(table)
+        .select(LEXICON_COLUMNS)
+        .or(headFilter)
+        .order('frequency', { ascending: false })
+        .limit(8)
+      if (error || !data) return 0
+      let kept = 0
+      for (const row of data) {
+        const folded = compactLatin(String(row.transliteration || ''))
+        const strongs = compactLatin(String(row.strongs_number || ''))
+        const strongsMatch = isStrongs && variants.some((variant) => strongs === variant)
+        const transliterationMatch = variants.some((variant) => folded === variant)
+        if (!strongsMatch && !transliterationMatch) continue
+        remember(
+          language,
+          row,
+          strongsMatch ? 0 : 1,
+          strongsMatch ? 'strongs' : 'transliteration',
+        )
+        kept += 1
+      }
+      return kept
+    }),
+  )
+
+  if (headHits.some((count) => count > 0) || !includeGloss) return found
+
+  await Promise.all(
+    tables.map(async ({ table, language }) => {
+      const { data, error } = await client
+        .from(table)
+        .select(LEXICON_COLUMNS)
+        .ilike('definition', `%${term}%`)
+        .order('frequency', { ascending: false })
+        .limit(4)
+      if (error || !data) return
+      const glossPattern = new RegExp(`\\b${term}\\b`, 'i')
+      for (const row of data) {
+        if (!glossPattern.test(String(row.definition || ''))) continue
+        remember(language, row, 2, 'gloss')
+      }
+    }),
+  )
+  return found
+}
+
 async function searchLexicon(question: string): Promise<LexiconRow[]> {
   const client = corpusClient()
   const terms = candidateTerms(question).map(safeTerm).filter((term) => term.length >= 3)
   if (!client || terms.length === 0) return []
 
-  const tables: Array<{ table: 'greek_words' | 'hebrew_words' | 'aramaic_words'; language: LexiconRow['language'] }> = [
-    { table: 'greek_words', language: 'greek' },
-    { table: 'hebrew_words', language: 'hebrew' },
-    { table: 'aramaic_words', language: 'aramaic' },
-  ]
-
-  const ranked: Array<LexiconRow & { rank: number }> = []
-
-  const remember = (
-    language: LexiconRow['language'],
-    row: { strongs_number?: string; lemma?: string; transliteration?: string; definition?: string; frequency?: number },
-    rank: number,
-  ) => {
-    ranked.push({
-      language,
-      strongsNumber: String(row.strongs_number || ''),
-      lemma: String(row.lemma || ''),
-      transliteration: String(row.transliteration || ''),
-      gloss: clip(String(row.definition || ''), 320),
-      frequency: typeof row.frequency === 'number' ? row.frequency : undefined,
-      rank,
-    })
-  }
-
-  for (const term of terms) {
-    if (term.includes(' ')) {
-      await Promise.all(
-        tables.map(async ({ table, language }) => {
-          const { data, error } = await client
-            .from(table)
-            .select('strongs_number, lemma, transliteration, definition, frequency')
-            .ilike('definition', `%${term}%`)
-            .order('frequency', { ascending: false })
-            .limit(4)
-          if (error || !data) return
-          const ordered = [...data].sort((a, b) => {
-            const lead = (row: { definition?: string }) =>
-              String(row.definition || '').slice(0, 200).toLowerCase().includes(term) ? 1 : 0
-            return lead(b) - lead(a) || (b.frequency || 0) - (a.frequency || 0)
-          })
-          for (const row of ordered.slice(0, 4)) {
-            const lead = String(row.definition || '').slice(0, 200).toLowerCase().includes(term)
-            remember(language, row, lead ? 0 : 2)
-          }
-        }),
-      )
-      continue
-    }
-
-    const variants = transliterationVariants(term)
-    const headFilter = variants
-      .flatMap((variant) => [
-        `transliteration.ilike.%${variant}%`,
-        `strongs_number.ilike.%${variant}%`,
-      ])
-      .join(',')
-
-    const headHits = await Promise.all(
-      tables.map(async ({ table, language }) => {
-        const { data, error } = await client
-          .from(table)
-          .select('strongs_number, lemma, transliteration, definition, frequency')
-          .or(headFilter)
-          .order('frequency', { ascending: false })
-          .limit(8)
-        if (error || !data) return 0
-        let kept = 0
-        for (const row of data) {
-          const folded = compactLatin(String(row.transliteration || ''))
-          const strongs = compactLatin(String(row.strongs_number || ''))
-          const matched = variants.some((variant) => folded === variant || strongs === variant)
-          if (!matched) continue
-          remember(language, row, 0)
-          kept += 1
-        }
-        return kept
-      }),
-    )
-
-    if (headHits.some((count) => count > 0)) continue
-
-    await Promise.all(
-      tables.map(async ({ table, language }) => {
-        const { data, error } = await client
-          .from(table)
-          .select('strongs_number, lemma, transliteration, definition, frequency')
-          .ilike('definition', `%${term}%`)
-          .order('frequency', { ascending: false })
-          .limit(4)
-        if (error || !data) return
-        const glossPattern = new RegExp(`\\b${term}\\b`, 'i')
-        for (const row of data) {
-          if (!glossPattern.test(String(row.definition || ''))) continue
-          remember(language, row, 1)
-        }
-      }),
-    )
-  }
-
+  const batches = await Promise.all(
+    terms.map((term) => lookupLexiconTerm(client, term, true)),
+  )
+  const ranked = batches.flat()
   ranked.sort((a, b) => a.rank - b.rank || (b.frequency || 0) - (a.frequency || 0))
   return dedupeLexicon(ranked)
+}
+
+/**
+ * The terms a chapter question names explicitly. This is `candidateTerms`
+ * itself — the helper that already drops stop words, book names and fragments
+ * and caps the list — so there is no second extractor to drift from it.
+ */
+export function namedLexiconTerms(question: string): string[] {
+  return [
+    ...new Set(
+      candidateTerms(question)
+        .map(safeTerm)
+        .filter((term) => term.length >= 3),
+    ),
+  ]
+}
+
+/** True when the question asks about a word or a number, not just a topic. */
+export function hasLexicalCue(question: string): boolean {
+  return LEXICAL_CUE.test(question)
+}
+
+function dedupeRanked(rows: readonly RankedLexiconRow[]): RankedLexiconRow[] {
+  const seen = new Set<string>()
+  const unique: RankedLexiconRow[] = []
+  for (const row of rows) {
+    const key = `${row.language}|${row.strongsNumber}|${row.lemma}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    unique.push(row)
+  }
+  return unique
+}
+
+/**
+ * One targeted lookup per explicitly named term, bounded by the same timeout
+ * and the same error policy as every other lexicon read. A term that matches
+ * nothing in the source tables contributes no row, which is what keeps a
+ * chapter question from turning into a lexicon dump.
+ */
+async function lookupNamedTerms(question: string): Promise<RankedLexiconRow[]> {
+  const client = corpusClient()
+  const terms = namedLexiconTerms(question)
+  if (!client || terms.length === 0) return []
+
+  const includeGloss = hasLexicalCue(question)
+  const batches = await withTimeout(
+    Promise.all(terms.map((term) => lookupLexiconTerm(client, term, includeGloss))),
+    LOOKUP_MS,
+    [] as RankedLexiconRow[][],
+  )
+  const ranked = dedupeRanked(batches.flat())
+  ranked.sort(
+    (a, b) =>
+      MATCH_PRIORITY[a.match] - MATCH_PRIORITY[b.match] ||
+      (b.frequency || 0) - (a.frequency || 0),
+  )
+  return ranked
 }
 
 export interface CrossReferenceRow {
@@ -661,38 +853,56 @@ async function lexiconForChapters(
             // read.
             ...(word.frequency ? { frequency: word.frequency } : {}),
             ...(word.cognates && word.cognates.length > 0 ? { cognates: word.cognates } : {}),
+            inChapter: true,
           },
         })
       }
     }
   }
 
-  return dedupeLexicon(
-    [...counts.values()]
-      .map(({ row, count }) => {
-        const hit = glossMatches(row.gloss, terms)
-        const first = row.gloss.toLowerCase().split(/[^a-z]+/).find(Boolean) || ''
-        const particle = FUNCTION_GLOSS.has(first) && !hit
-        const topical = /\b(offering|sacrifice|atonement)\b/i.test(row.gloss)
-        const marker = /\[obj\.?\]|definite direct/i.test(row.gloss)
-        const named = askedReadings.has(compactLatin(row.transliteration))
-        const strongsHit = row.strongsNumber ? askedStrongs.has(row.strongsNumber) : false
-        return {
-          row,
-          score:
-            (strongsHit ? 4000 : 0) +
-            (named ? 3000 : 0) +
-            (hit ? 1000 : 0) +
-            (topical && !hit ? 200 : 0) +
-            Math.min(count, 80) -
-            (particle ? 400 : 0) -
-            (marker ? 500 : 0),
-        }
-      })
-      .sort((a, b) => b.score - a.score || a.row.lemma.localeCompare(b.row.lemma))
-      .map((item) => item.row),
-    CHAPTER_LEXICON_CAP,
-  )
+  const chapterRows = [...counts.values()]
+    .map(({ row, count }) => {
+      const hit = glossMatches(row.gloss, terms)
+      const first = row.gloss.toLowerCase().split(/[^a-z]+/).find(Boolean) || ''
+      const particle = FUNCTION_GLOSS.has(first) && !hit
+      const topical = /\b(offering|sacrifice|atonement)\b/i.test(row.gloss)
+      const marker = /\[obj\.?\]|definite direct/i.test(row.gloss)
+      const named = askedReadings.has(compactLatin(row.transliteration))
+      const strongsHit = row.strongsNumber ? askedStrongs.has(row.strongsNumber) : false
+      return {
+        row,
+        score:
+          (strongsHit ? 4000 : 0) +
+          (named ? 3000 : 0) +
+          (hit ? 1000 : 0) +
+          (topical && !hit ? 200 : 0) +
+          Math.min(count, 80) -
+          (particle ? 400 : 0) -
+          (marker ? 500 : 0),
+      }
+    })
+    .sort((a, b) => b.score - a.score || a.row.lemma.localeCompare(b.row.lemma))
+    .map((item) => item.row)
+
+  // The chapter ranks only words it contains, so a word the reader names that
+  // the chapter never uses has no candidate at all. Read those terms directly
+  // and append them in the reserved slots, marked with whether the chapter
+  // itself uses the word — a fact from the `counts` already in hand.
+  const namedRows = await lookupNamedTerms(question)
+  const appendix: LexiconRow[] = namedRows.map((item) => ({
+    language: item.language,
+    strongsNumber: item.strongsNumber,
+    lemma: item.lemma,
+    transliteration: item.transliteration,
+    gloss: item.gloss,
+    ...(item.frequency !== undefined ? { frequency: item.frequency } : {}),
+    inChapter: Boolean(
+      (item.strongsNumber && counts.has(`${item.language}|${item.strongsNumber}`)) ||
+        (item.lemma && counts.has(`${item.language}|${item.lemma}`)),
+    ),
+  }))
+
+  return mergeNamedLexiconRows(chapterRows, appendix)
 }
 
 function chaptersInHits(hits: BibleHit[]): Array<{ book: string; chapter: number }> {
@@ -1011,6 +1221,7 @@ export function renderPacketForModel(packet: StudyPacket): string {
         form: row.form || null,
         frequency: row.frequency ?? null,
         cognates: row.cognates && row.cognates.length > 0 ? row.cognates : null,
+        inChapter: row.inChapter ?? null,
       })),
       crossReferences: packet.crossReferences,
       crossReferencePolicy:
