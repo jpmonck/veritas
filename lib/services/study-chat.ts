@@ -12,18 +12,18 @@ const EVIDENCE_RULES = `Everything you cite must appear in the passage text, the
 - Cite a book, chapter, verse, and Bible version only when the passage text shows them.
 - Cite a Strong's number, lemma, transliteration, or gloss only when a word entry gives it.
 - Cite a cross-reference only when the cross-reference list gives it. A cross-reference marked verified: false is an unverified lead; say so when you use it.
-- Never name a manuscript, commentator, dictionary, or statistic that is not in that material.
+- Never name a manuscript, commentator, dictionary, or statistic that is not in the passage, the word entries, or the cross-references.
 - A frequency figure is the source lexicon's own count for the lemma. Quote it as the lexicon's count and infer nothing further from it.
 - A cognate named in a word entry is a related form the lexicon lists. Name it as related; do not gloss it, number it, or count it.
-- Do not state as fact anything the material does not establish. Where you summarise or reason beyond it, say plainly that you are doing so.`
+- Do not state as fact anything those texts do not establish. Where you summarise or reason beyond them, say plainly that you are doing so.`
 
 /**
  * The replacement for the old "say it is not in the supplied sources" line.
  * It keeps the refusal to invent and moves the honesty from the machinery to
  * the reader's subject: name the uncovered passage or word, then say what the
- * available text does establish.
+ * passage and word entries do establish.
  */
-const ABSENCE_RULE = `When the reader asks for something the passage and word entries do not contain, answer in terms of the text. Name the chapter, verse, or word that is not covered, then say what the available text does establish about the question. You may repeat a reference the reader themselves named; you may not introduce one they did not name and the material does not contain. Never report on what "returned", what was "found", or what the material lacked as a set.`
+const ABSENCE_RULE = `When the reader asks for something the passage and word entries do not contain, answer in terms of the text. Name the chapter, verse, or word that is not covered, then say what the passage and word entries do establish about the question. You may repeat a reference the reader themselves named; you may not introduce one they did not name and those texts do not contain. Never report on what "returned", what was "found", or what is absent as a set; state absence about the chapter or word, never about the answer.`
 
 /**
  * A model that is allowed to describe the machinery will do so, so the ban is
@@ -31,7 +31,7 @@ const ABSENCE_RULE = `When the reader asks for something the passage and word en
  * named in the instruction because that is the only way to ban them; the
  * instruction itself is not the answer.
  */
-const INTERNAL_VOCABULARY_BAN = `The reader must never be told how this material was assembled. Do not mention packets, sources, supplied or provided material, context windows, retrieval, the model, or being given anything. Do not describe the retrieval mechanism in any other wording either. Write as a scholar speaking directly about the text.`
+const INTERNAL_VOCABULARY_BAN = `Speak about the passage and the word entries by name, never about how they reached you. Do not mention packets, sources, supplied or provided texts, context windows, retrieval, the model, or being given anything. Do not call them "the material", "what is available", or "what was provided"; name the passage, chapter, or word instead, and do not describe the retrieval mechanism in any other wording. Write as a scholar speaking directly about the text.`
 
 /**
  * One question, not an interrogation. The cap is stated three ways because
@@ -57,7 +57,7 @@ const SHAPE_RULE = `Before writing, decide silently what kind of question this i
  * The `directions` list is built from those fields by `packetDirections`, so
  * a pointer the model can write is a pointer the data can evidence.
  */
-const POINTER_RULE = `When it helps, end with at most two directions to go next, drawn only from the directions list in the material. A direction is a passage reference that the list names, or a Strong's number and lemma that the list names. If a direction comes from an unverified cross-reference, say it is unverified. If the list has nothing suitable, end without a direction. Never invent a book, chapter, verse, Strong's number, or lexicon entry.`
+const POINTER_RULE = `When it helps, end with at most two directions to go next, drawn only from the directions list in the latest user message. A direction is a passage reference that the list names, or a Strong's number and lemma that the list names. If a direction comes from an unverified cross-reference, say it is unverified. If the list has nothing suitable, end without a direction. Never invent a book, chapter, verse, Strong's number, or lexicon entry.`
 
 const MODE_INSTRUCTIONS: Record<StudyMode, string> = {
   study: `Answer the reader's biblical question from the passage text, word entries, and cross-references.
@@ -81,7 +81,7 @@ Do not propose a translation for unmatched speech.`,
 }
 
 export function studySystemPrompt(mode: StudyMode): string {
-  return `You are a biblical-study assistant inside Veritas. Answer from the passage text, word entries, and cross-references in the latest user message. That material is your only evidence.
+  return `You are a biblical-study assistant inside Veritas. Answer from the passage text, word entries, and cross-references in the latest user message. Those texts are your only evidence.
 
 ${EVIDENCE_RULES}
 
@@ -104,7 +104,7 @@ export function studyUserContent(question: string, packet: StudyPacket): string 
   return `Question from the reader:
 ${question}
 
-Passage, word entries, and cross-references (the only material you may cite):
+Passage, word entries, and cross-references (the only texts you may cite):
 ${renderPacketForModel(packet)}`
 }
 

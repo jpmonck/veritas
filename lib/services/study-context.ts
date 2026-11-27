@@ -132,7 +132,15 @@ function shouldUseEarlier(question: string): boolean {
   if (mentionedBooks(question).length > 0 || topicPhrases(question).length > 0) return true
   if (/\bchapters?\s+\d+/i.test(question)) return true
   const words = question.trim().split(/\s+/).filter(Boolean)
-  return words.length <= 8 && /\b(then|those|same|there|also|above|previous|that|it|them)\b/i.test(question)
+  // A short follow-up that points back into the previous question ("what about
+  // the second one?", "and the next verse?") must keep that question's book and
+  // chapter, or the reader is asked to clarify a topic the packet has dropped.
+  return (
+    words.length <= 8 &&
+    /\b(then|those|same|there|also|above|previous|that|it|them|first|second|third|fourth|fifth|last|next|verse|chapter|passage)\b/i.test(
+      question,
+    )
+  )
 }
 
 function topicPhrases(text: string): string[] {

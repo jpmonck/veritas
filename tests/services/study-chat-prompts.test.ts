@@ -89,16 +89,19 @@ describe('the study prompt contract', () => {
   it('bans naming the machinery in every mode', () => {
     for (const mode of STUDY_MODES) {
       const prompt = studySystemPrompt(mode)
-      expect(prompt).toContain('must never be told how this material was assembled')
-      expect(prompt).toMatch(/Do not mention packets, sources, supplied or provided material/i)
-      expect(prompt).toContain('Do not describe the retrieval mechanism in any other wording either')
+      expect(prompt).toContain('Speak about the passage and the word entries by name')
+      expect(prompt).toMatch(/Do not mention packets, sources, supplied or provided texts/i)
+      expect(prompt).toContain(
+        'Do not call them "the material", "what is available", or "what was provided"',
+      )
+      expect(prompt).toContain('do not describe the retrieval mechanism in any other wording')
     }
   })
 
   it('answers an uncovered question in terms of the text, not the delivery', () => {
     const prompt = studySystemPrompt('study')
     expect(prompt).toContain('Name the chapter, verse, or word that is not covered')
-    expect(prompt).toContain('what the available text does establish about the question')
+    expect(prompt).toContain('what the passage and word entries do establish about the question')
     expect(prompt).toMatch(/Never report on what "returned", what was "found"/)
   })
 
@@ -108,7 +111,7 @@ describe('the study prompt contract', () => {
       'Everything you cite must appear in the passage text, the word entries, or the cross-references',
     )
     expect(prompt).toContain('Never name a manuscript, commentator, dictionary, or statistic')
-    expect(prompt).toContain('Do not state as fact anything the material does not establish')
+    expect(prompt).toContain('Do not state as fact anything those texts do not establish')
     expect(prompt).toContain('verified: false is an unverified lead')
     expect(prompt).toContain("A frequency figure is the source lexicon's own count")
     expect(prompt).toContain('A cognate named in a word entry is a related form')
@@ -155,7 +158,7 @@ describe('the study prompt contract', () => {
     const content = studyUserContent('What does the first word of Genesis 1:1 mean?', packet)
     expect(content).not.toContain('SUPPLIED SOURCES')
     expect(content).not.toContain('do not cite anything absent')
-    expect(content).toContain('the only material you may cite')
+    expect(content).toContain('the only texts you may cite')
     expect(content).toContain('Genesis 1:1')
   })
 })
