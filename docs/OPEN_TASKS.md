@@ -6,7 +6,7 @@ is the narrative record (numbered themes and dated closures written into prose);
 `docs/audits/` holds the evidence each item below cites. Dates in this file mean
 "measured on that day", not "written on that day".
 
-Verified 2026-11-26 against the source at `64171d5`, the live project
+Verified 2026-11-28 against the source at `0d9b0ca`, the live project
 `quxkresmbyfgfzaemadj`, and git history. Every item closed since the list was
 rewritten is in the last section instead of this one, so nothing here is stale.
 
@@ -51,9 +51,31 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   still requests CARTO's watermark endpoint.** The self-rendered basemap is the
   default, so this only bites an operator who opts in without a key; the helper
   documents it rather than refusing the configuration.
+- **`/api/research` drops a whole cross-reference batch when two proposed rows
+  collide, and still answers 200.** Seen twice in dev and once under `next start`
+  on 2026-11-27: `⚠️ WARN: Error saving cross-reference batch 3:
+  { code: '21000', message: 'ON CONFLICT DO UPDATE command cannot affect row a
+  second time' }`, then `Saved 34 cross-references for Genesis 1:1`. The failing
+  batch is discarded silently while the request reports success, so fewer
+  references are stored than the run intended. Fix: deduplicate within the batch
+  on the constrained key before the upsert, and surface a count of rejected rows
+  rather than only a warning.
+- **`tests/i18n/catalogue-guard.test.ts` times out at 5 s under full-suite load.**
+  The `resolves every static t() key in app, components and lib` case walks every
+  file in those trees; standalone it takes ~1.0 s, but inside `vitest run` on a
+  loaded machine it exceeds the bound and fails. Measured twice on 2026-11-27,
+  green on a third run of the same tree. Raise this test's timeout or cache the
+  walk; it currently trains the reader to ignore a red suite.
+- **The local suite cannot run `tests/bible/textus-receptus.test.ts` without
+  `data/stepbible`.** It throws `TAGNT corpus missing` at import, so the suite
+  reports 4,104 passing tests and 1 dead file. CI restores the corpus; a local run
+  should link it (`npx tsx scripts/extract-textus-receptus.ts --check`) before
+  anyone reads a local red suite as a regression.
 
 ## Recently closed (for orientation)
 
+- `0d9b0ca`, `2a77c39` (2026-11-27) — the Ask chat stopped narrating its own machinery: the "say it is not in the supplied sources" instruction became a text-facing absence rule, ambiguous follow-ups get one clarifying question **plus** a full answer in the same turn (prompt-only, no extra API call), the question's kind is classified silently and shapes the opening, and next directions are drawn from a closed packet-derived list (`packetDirections`). Stored lexicon `frequency`/`cognates` now ride through; no figure is computed at request time. Four live `deepseek-chat` replies are in the commit report.
+- `eb0d20b` (2026-11-27) — fixed the blank geography map. CARTO had stopped serving anonymous raster tiles: every tile URL returned `HTTP 200` with a 2 KB watermark PNG (`etag: "wm-…"`), so Leaflet drew 21 valid blank images with no error. The basemap is now drawn from committed Natural Earth public-domain GeoJSON (114 KB raw / 34 KB gzipped, physical geography only — no modern borders), rebuilt by `scripts/build-holy-land-basemap.ts`; tiles remain available via `NEXT_PUBLIC_MAP_TILE_URL`.
 - `a68b9ec` (2026-11-26) — closed Debt item 1: the **36** `/search?category=…&tab=…` anchors (the backlog said 33) in 22 `app/` files and the Explore/Create items in `components/navigation.tsx` are GET forms and buttons now, not anchors. `/search` stays one indexable page (`category`/`tab` select a view, canonical `/search`); no `/search/<category>` paths were manufactured. Sitemap unchanged at **29,155** unique `<loc>`, 0 with a query, locally and in production.
 - `2f619e0` (2026-11-25) — retired `public.get_recommended_content`: dropped the `SECURITY DEFINER` RPC (no caller; `user_learning_patterns` 0 rows, a 118-row pool, a false "matches your interest" fallback) and kept the idea in `docs/research/2026-11-25-reader-recommendations-idea.md`. `lightning_search` and `enhanced_biblical_texts` survive and are not orphaned.
 - `575c45d` (2026-11-25) — closed the residual query-string anchor tail: `/lexicon/analysis/aramaic` and `/lexicon/analysis/greek` are documents of their own (308 from `?language=…`, self-canonical, in the sitemap), the translation chooser and the chapter read-failure link are GET forms, and the `/create` tabs are buttons. Sitemap re-measured at **29,155** from a local production build, 0 with a query; production still 29,153 as deployed.
