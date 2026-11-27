@@ -42,6 +42,15 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   targeted lookup for an explicitly named term, without widening the chapter's
   vocabulary. Measured 2026-11-27: the bara-in-Genesis-1 miss is closed; this is
   the remaining half.
+- **Geography map: the Events toggle draws nothing.** `biblical_events` holds 0
+  rows (measured 2026-11-27), so the radius-circle layer is always empty while
+  the Places (59) and Boundaries (13) layers read. The basemap itself is fixed
+  (`docs/audits/2026-11-27-geography-map-basemap.md`); this needs a data pass,
+  not map code.
+- **Geography map: `NEXT_PUBLIC_MAP_BASEMAP=tiles` without a `key=` parameter
+  still requests CARTO's watermark endpoint.** The self-rendered basemap is the
+  default, so this only bites an operator who opts in without a key; the helper
+  documents it rather than refusing the configuration.
 
 ## Recently closed (for orientation)
 

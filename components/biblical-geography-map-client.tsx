@@ -4,6 +4,14 @@ import { useEffect, useState } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap, Circle } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { NaturalEarthBasemap } from './map-basemap'
+import {
+  BASEMAP_MAX_BOUNDS,
+  CARTO_ATTRIBUTION,
+  resolveBasemapMode,
+  resolveMapTileSubdomains,
+  resolveMapTileUrl,
+} from '@/lib/geo/map-basemap'
 
 // Fix for default marker icons in Next.js - must be done client-side only
 if (typeof window !== 'undefined') {
@@ -83,6 +91,10 @@ export function BiblicalGeographyMapClient({
   zoom,
 }: MapClientProps) {
   const [isClient, setIsClient] = useState(false)
+  // Basemap choice is configuration, not code: see lib/geo/map-basemap.ts.
+  const basemapMode = resolveBasemapMode()
+  const tileUrl = resolveMapTileUrl()
+  const tileSubdomains = resolveMapTileSubdomains()
 
   useEffect(() => {
     setIsClient(true)
@@ -101,17 +113,30 @@ export function BiblicalGeographyMapClient({
       <MapContainer
         center={center}
         zoom={zoom}
-        style={{ height: '100%', width: '100%', zIndex: 0 }}
+        style={{ height: '100%', width: '100%', zIndex: 0, background: '#dbe7ef' }}
         scrollWheelZoom={true}
+        maxBounds={basemapMode === 'natural-earth' ? BASEMAP_MAX_BOUNDS : undefined}
+        maxBoundsViscosity={basemapMode === 'natural-earth' ? 1 : 0.2}
+        minZoom={basemapMode === 'natural-earth' ? 4 : undefined}
+        maxZoom={basemapMode === 'natural-earth' ? 11 : undefined}
       >
       <MapController center={center} zoom={zoom} />
-      {/* Use CartoDB Positron - minimal, clean style perfect for historical maps */}
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-        subdomains="abcd"
-      />
-
+      {/*
+        Basemap. `natural-earth` (default) draws the committed public-domain
+        GeoJSON, so the map needs no tile service. `tiles` is opt-in through
+        NEXT_PUBLIC_MAP_TILE_URL; the CARTO URL below no longer serves
+        anonymous tiles (since 2026-09-25 it answers with a watermark
+        placeholder) and needs CARTO's free key appended as `?key=…`.
+      */}
+      {basemapMode === 'natural-earth' ? (
+        <NaturalEarthBasemap />
+      ) : (
+        <TileLayer
+          attribution={CARTO_ATTRIBUTION}
+          url={tileUrl}
+          subdomains={tileSubdomains}
+        />
+      )}
       {showBoundaries && boundaries.length > 0 && (
         <>
           {boundaries.map((boundary) => {
