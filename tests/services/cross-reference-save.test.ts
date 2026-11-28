@@ -325,6 +325,47 @@ describe('describeCrossReferenceSave', () => {
       message: 'No cross-references to save for Genesis 1:1.',
     })
   })
+
+  it('reports proposals lost from a truncated reply, with no row written for them', async () => {
+    const { client, batches } = constraintAccurateClient()
+
+    const outcome = await saveCrossReferenceRows(client, 'Obadiah 1:1', [], {
+      lostToTruncation: 23,
+      truncationReason: 'length',
+    })
+    const report = describeCrossReferenceSave(outcome)
+
+    expect(outcome).toMatchObject({
+      status: 'skipped',
+      proposed: 0,
+      attempted: 0,
+      saved: 0,
+      lostToTruncation: 23,
+      truncationReason: 'length',
+    })
+    expect(batches).toHaveLength(0)
+    expect(report.level).toBe('info')
+    expect(report.message).toContain('23')
+    expect(report.message).toContain('truncated')
+    expect(report.message).toContain('no strength or connection type was invented')
+  })
+
+  it('reports the loss beside a clean save without changing the saved count', async () => {
+    const { client, batches } = constraintAccurateClient()
+
+    const outcome = await saveCrossReferenceRows(
+      client,
+      'Obadiah 1:1',
+      [proposal('Jeremiah 49:14', 'strong', 'direct-quote')],
+      { lostToTruncation: 5, truncationReason: 'length' },
+    )
+    const report = describeCrossReferenceSave(outcome)
+
+    expect(outcome).toMatchObject({ status: 'saved', saved: 1, lostToTruncation: 5 })
+    expect(batches[0]).toHaveLength(1)
+    expect(report.message).toContain('Saved 1 cross-reference(s)')
+    expect(report.message).toContain('Discarded 5 proposal(s)')
+  })
 })
 
 describe('dedupeCrossReferenceBatch', () => {

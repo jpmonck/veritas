@@ -371,6 +371,14 @@ export interface CrossReferenceSaveOutcome extends CrossReferenceUpsertOutcome {
   droppedUnresolvable: number;
   /** Proposals removed because they shared the constrained key with a stronger row. */
   collapsed: number;
+  /**
+   * Proposals an AI reply named but could not deliver because the reply was
+   * truncated or malformed. They are not stored, and none of them is given a
+   * strength or connection type the model did not emit.
+   */
+  lostToTruncation: number;
+  /** Why that reply was unusable, or null when it parsed. */
+  truncationReason: CrossReferenceGenerationLoss['reason'] | null;
 }
 
 /**
@@ -383,7 +391,12 @@ export async function saveCrossReferenceRows(
   client: CrossReferenceSaveClient,
   sourceReference: string,
   crossRefs: readonly z.infer<typeof CrossReferenceSchema>[],
-  options: { sourceText?: string; batchSize?: number } = {},
+  options: {
+    sourceText?: string;
+    batchSize?: number;
+    lostToTruncation?: number;
+    truncationReason?: CrossReferenceGenerationLoss['reason'] | null;
+  } = {},
 ): Promise<CrossReferenceSaveOutcome> {
   const resolvable = crossRefs.filter((ref) => isResolvableVerseReference(ref.reference));
   const inserts: CrossReferenceInsert[] = resolvable.map((ref) => ({
@@ -418,6 +431,8 @@ export async function saveCrossReferenceRows(
     proposed: crossRefs.length,
     droppedUnresolvable: crossRefs.length - resolvable.length,
     collapsed: deduped.collapsed,
+    lostToTruncation: Math.max(0, Math.trunc(options.lostToTruncation ?? 0)),
+    truncationReason: options.truncationReason ?? null,
   };
 }
 
@@ -437,11 +452,19 @@ export function describeCrossReferenceSave(outcome: CrossReferenceSaveOutcome): 
     outcome.collapsed > 0
       ? ` Collapsed ${outcome.collapsed} duplicate-key row(s) before upsert, keeping the strongest.`
       : '';
+  // A model reply that could not be parsed contributes no rows at all, so the
+  // loss has to be reported here or it is invisible: the old code silently
+  // kept at most twenty regexed references and stamped them with metadata the
+  // model never emitted.
+  const lossNote =
+    outcome.lostToTruncation > 0
+      ? ` Discarded ${outcome.lostToTruncation} proposal(s) from an unusable ${outcome.truncationReason === 'length' ? 'truncated' : 'malformed'} model reply; none were stored and no strength or connection type was invented.`
+      : '';
 
   if (outcome.status === 'skipped') {
     return {
       level: 'info',
-      message: `No cross-references to save for ${outcome.sourceReference}.${dropNote}`,
+      message: `No cross-references to save for ${outcome.sourceReference}.${dropNote}${lossNote}`,
     };
   }
 
@@ -451,20 +474,91 @@ export function describeCrossReferenceSave(outcome: CrossReferenceSaveOutcome): 
   if (outcome.status === 'failed') {
     return {
       level: 'warn',
-      message: `Failed to save cross-references for ${outcome.sourceReference}: ${outcome.failedBatches} of ${outcome.batches} batch(es) rejected, 0 of ${outcome.attempted} row(s) written${firstError}.${collapseNote}${dropNote}`,
+      message: `Failed to save cross-references for ${outcome.sourceReference}: ${outcome.failedBatches} of ${outcome.batches} batch(es) rejected, 0 of ${outcome.attempted} row(s) written${firstError}.${collapseNote}${dropNote}${lossNote}`,
     };
   }
 
   if (outcome.status === 'partial') {
     return {
       level: 'warn',
-      message: `Saved ${outcome.saved} of ${outcome.attempted} cross-reference row(s) for ${outcome.sourceReference}; ${outcome.failedBatches} of ${outcome.batches} batch(es) failed${firstError}.${collapseNote}${dropNote}`,
+      message: `Saved ${outcome.saved} of ${outcome.attempted} cross-reference row(s) for ${outcome.sourceReference}; ${outcome.failedBatches} of ${outcome.batches} batch(es) failed${firstError}.${collapseNote}${dropNote}${lossNote}`,
     };
   }
 
   return {
     level: 'info',
-    message: `Saved ${outcome.saved} cross-reference(s) for ${outcome.sourceReference} to database.${collapseNote}${dropNote}`,
+    message: `Saved ${outcome.saved} cross-reference(s) for ${outcome.sourceReference} to database.${collapseNote}${dropNote}${lossNote}`,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* AI cross-reference reply parsing                                           */
+/* -------------------------------------------------------------------------- */
+
+/** Why an AI cross-reference reply could not be used, and what it named. */
+export interface CrossReferenceGenerationLoss {
+  /**
+   * `length` means the provider hit the output cap (`finish_reason: 'length'`);
+   * `malformed-json` means the reply stopped for another reason but did not
+   * parse. They are different failures and the log says which happened.
+   */
+  reason: 'length' | 'malformed-json';
+  /** Proposals the partial reply named. None of them are stored. */
+  proposals: number;
+  /** The provider's raw `finish_reason`, for the log line. */
+  finishReason: string | null;
+}
+
+export interface CrossReferenceReplyParseResult {
+  /** Model-asserted proposals, or `[]` when the reply was unusable. */
+  rows: unknown[];
+  loss: CrossReferenceGenerationLoss | null;
+}
+
+/**
+ * Parse one AI cross-reference reply and, when it is unusable, count what it
+ * named without keeping any of it.
+ *
+ * A truncated reply used to be regexed for `"reference"` values and every
+ * recovered row was stamped `thematic`/`moderate` — metadata the model never
+ * emitted, saved as `api_generated` and ranked as if the model had asserted a
+ * moderate strength. Nothing is recovered now: an unusable reply contributes
+ * no rows, and the caller reports `loss.proposals` through the save path.
+ */
+export function parseCrossReferenceReply(
+  content: string,
+  finishReason: string | null,
+): CrossReferenceReplyParseResult {
+  let jsonStr = content.trim();
+  if (jsonStr.startsWith('```')) {
+    jsonStr = jsonStr.replace(/```json\n?/g, '').replace(/```\n?/g, '');
+  }
+
+  // The array may be embedded in prose. On a truncated reply there is no
+  // closing `]`, so this leaves the whole content in place and `JSON.parse`
+  // fails below instead of matching a shorter inner array.
+  const arrayMatch = jsonStr.match(/\[[\s\S]*\]/);
+  if (arrayMatch) {
+    jsonStr = arrayMatch[0];
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(jsonStr);
+    if (Array.isArray(parsed)) {
+      return { rows: parsed, loss: null };
+    }
+  } catch {
+    // Falls through to the loss report.
+  }
+
+  const proposals = (content.match(/"reference"\s*:\s*"/g) ?? []).length;
+  return {
+    rows: [],
+    loss: {
+      reason: finishReason === 'length' ? 'length' : 'malformed-json',
+      proposals,
+      finishReason,
+    },
   };
 }
 
@@ -863,7 +957,12 @@ export class BibleDataService {
       
       // 2. Fetch from APIs to get comprehensive set. Nothing generated in this
       //    request has been checked by anyone, so it is unverified evidence.
-      const allCrossRefs = await this.findComprehensiveCrossReferences(reference);
+      //    A truncated AI reply contributes no rows; its named proposals are
+      //    counted and reported by the save path rather than silently dropped.
+      let aiLoss: CrossReferenceGenerationLoss | null = null;
+      const allCrossRefs = await this.findComprehensiveCrossReferences(reference, (loss) => {
+        aiLoss = loss;
+      });
       const parsed: CrossReferenceEvidence[] = allCrossRefs.map(ref => ({
         ...CrossReferenceSchema.parse(ref),
         verified: false,
@@ -876,7 +975,7 @@ export class BibleDataService {
       const uniqueRefs = orderCrossReferences(this.deduplicateCrossReferences(combined));
       
       // 4. Save new cross-references to database (async, don't wait)
-      this.saveCrossReferencesToDatabase(reference, parsed).catch(err => {
+      this.saveCrossReferencesToDatabase(reference, parsed, aiLoss).catch(err => {
         logger.warn('Failed to save cross-references to database:', err);
       });
       
@@ -3352,7 +3451,10 @@ export class BibleDataService {
    * Public: `EnhancedBibleService.getCrossReferencesWithSemantics` decorates the
    * unfiltered list, which the cached public `getCrossReferences` does not expose.
    */
-  async findComprehensiveCrossReferences(reference: string): Promise<any[]> {
+  async findComprehensiveCrossReferences(
+    reference: string,
+    onAiLoss?: (loss: CrossReferenceGenerationLoss) => void,
+  ): Promise<any[]> {
     // The six sources are independent. They used to run one after another, so
     // the caller waited for the sum of their latencies (measured 2026-11-14:
     // openbible 4ms, AI 14.2s, word 0.2s, parallel 0ms, contextual 7.5s,
@@ -3366,9 +3468,17 @@ export class BibleDataService {
         return [];
       });
 
+    // The AI source reports an unusable reply separately, so `getCrossReferences`
+    // can pass the lost-proposal count to the save report instead of pretending
+    // the reply yielded fewer connections.
+    const aiResult = this.findAICrossReferences(reference).catch((error) => {
+      console.warn('AI cross-reference generation failed:', error);
+      return { refs: [] as any[], loss: null as CrossReferenceGenerationLoss | null };
+    });
+
     const [
       openBibleRefs,
-      aiRefs,
+      ai,
       wordRefs,
       parallelRefs,
       contextRefs,
@@ -3377,7 +3487,7 @@ export class BibleDataService {
       // 1. Open Bible API cross-references (limit removed, get all)
       settle(this.findOpenBibleCrossReferences(reference), 'Open Bible API'),
       // 2. AI-generated thematic connections
-      settle(this.findAICrossReferences(reference), 'AI cross-reference generation'),
+      aiResult,
       // 3. Word-based connections (same Greek/Hebrew words)
       settle(this.findWordBasedCrossReferences(reference), 'Word-based cross-reference finding'),
       // 4. Parallel passages (synoptic gospels, etc.)
@@ -3395,9 +3505,13 @@ export class BibleDataService {
       settle(this.findBasicCrossReferences(reference), 'Basic cross-reference finding'),
     ]);
 
+    if (ai.loss) {
+      onAiLoss?.(ai.loss);
+    }
+
     return [
       ...openBibleRefs,
-      ...aiRefs,
+      ...ai.refs,
       ...wordRefs,
       ...parallelRefs,
       ...contextRefs,
@@ -3463,50 +3577,46 @@ export class BibleDataService {
   /**
    * Use DeepSeek AI to find thematic, conceptual, and intertextual connections
    */
-  private async findAICrossReferences(reference: string): Promise<any[]> {
+  private async findAICrossReferences(
+    reference: string,
+  ): Promise<{ refs: any[]; loss: CrossReferenceGenerationLoss | null }> {
     const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
     if (!DEEPSEEK_API_KEY) {
-      return [];
+      return { refs: [], loss: null };
     }
 
     try {
       // Get the verse text first
       const verse = await this.getVerse(reference);
       if (!verse) {
-        return [];
+        return { refs: [], loss: null };
       }
-      const originalLang = await this.getOriginalLanguageData(reference).catch(() => []);
-      
-      // Build prompt for AI to find cross-references
+
+      // A bounded ask, not a bigger budget. Measured against the live model on
+      // 2026-11-28: the old "aim for 50-100+" prompt never stopped on its own.
+      // Obadiah 1:1 returned finish_reason `length` at max_tokens 3000 (3,000
+      // completion tokens, 11,120 chars, 30 named proposals), again at 8192
+      // (28,803 chars) and again at 16384 (58,769 chars); John 3:16 did the
+      // same. Raising the budget therefore cannot produce complete JSON. Asking
+      // for at most 20 entries, a twelve-word `reason` and no `text` field
+      // completes at ~950-990 completion tokens (~3,300 chars) with
+      // finish_reason `stop` for both references, so one call suffices and the
+      // per-reference wall clock falls from ~13.5s (3,000-token cap) to ~3.5s.
+      // The verse text is fetched below, so the model no longer has to quote it.
       const prompt = `You are a biblical scholar finding cross-references for this passage:
-      
+
 Reference: ${reference}
 Text: ${verse.text}
 
-Find as many cross-references as possible (aim for 50-100+) across these categories:
-1. **Direct Quotes**: Passages that quote or reference this text directly
-2. **Allusions**: Passages that allude to or echo this passage
-3. **Thematic Connections**: Passages with similar themes, concepts, or theological ideas
-4. **Parallel Passages**: Similar narratives or teachings (especially in synoptic gospels)
-5. **Fulfillment**: If OT, find NT fulfillments; if NT, find OT prophecies/patterns
-6. **Same Greek/Hebrew Words**: Passages using the same key words in original language
-7. **Same Author/Book**: Other passages by the same author or in the same book
-8. **Doctrinal Parallels**: Passages teaching similar doctrine
-9. **Narrative Parallels**: Similar stories, events, or patterns
-10. **Rhetorical Parallels**: Similar structure, chiasm, or literary devices
+Return ONLY a JSON array of the 20 strongest cross-references, with no more than 20 entries. Each entry has:
+{
+  "reference": "Jeremiah 49:14",
+  "connectionType": "direct-quote" | "allusion" | "thematic" | "parallel" | "fulfillment",
+  "strength": "strong" | "moderate" | "weak",
+  "reason": "at most 12 words"
+}
 
-Return a JSON array with this structure:
-[
-  {
-    "reference": "John 1:1",
-    "text": "In the beginning was the Word...",
-    "connectionType": "thematic|allusion|direct-quote|parallel|fulfillment",
-    "strength": "strong|moderate|weak",
-    "reason": "Brief explanation of the connection"
-  }
-]
-
-Prioritize quality connections, but include as many as are genuinely relevant. Include both close connections (strong) and distant but meaningful connections (weak).`;
+Do not include a "text" field. Rank direct quotes and allusions first, then the strongest thematic, parallel and fulfilment connections. Include both close connections (strong) and distant but meaningful connections (weak). Return the JSON array only.`;
 
       const messages = [
         {
@@ -3529,98 +3639,76 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
           model: 'deepseek-chat',
           messages,
           temperature: 0.3,
-          max_tokens: 3000, // Reduced to avoid incomplete JSON
+          // Enough for the bounded reply with margin: the measured completion
+          // is ~950-990 tokens. This is not the old "raise the budget" fix —
+          // the 20-entry bound above is what makes the reply complete.
+          max_tokens: 3000,
         }),
         signal: AbortSignal.timeout(30000), // 30s timeout for AI call
       });
 
       if (response.ok) {
         const data = await response.json();
-        const content = data.choices?.[0]?.message?.content || '';
-        
-        // Extract JSON from response (may be wrapped in markdown code blocks)
-        let jsonStr = content.trim();
-        if (jsonStr.startsWith('```')) {
-          jsonStr = jsonStr.replace(/```json\n?/g, '').replace(/```\n?/g, '');
+        const finishReason: string | null =
+          typeof data.choices?.[0]?.finish_reason === 'string'
+            ? data.choices[0].finish_reason
+            : null;
+        const content: string = data.choices?.[0]?.message?.content || '';
+        const { rows, loss } = parseCrossReferenceReply(content, finishReason);
+
+        if (loss) {
+          // Distinct from "the model returned valid JSON with no rows": the
+          // reply was unusable and the proposals it named are counted on the
+          // save report. No row is recovered, so no strength/type is invented.
+          console.warn(
+            `AI cross-reference reply unusable (${loss.reason}, finish_reason=${loss.finishReason ?? 'unknown'}): ${loss.proposals} proposal(s) discarded; nothing was stored for them.`,
+          );
+          return { refs: [], loss };
         }
-        
-        // Try to extract JSON array if it's embedded in text
-        // Look for array starting with [ and ending with ]
-        const arrayMatch = jsonStr.match(/\[[\s\S]*\]/);
-        if (arrayMatch) {
-          jsonStr = arrayMatch[0];
-        }
-        
-        try {
-          const aiRefs = JSON.parse(jsonStr);
-          if (Array.isArray(aiRefs)) {
-            // Fetch actual verse text for references that don't have it
-            // Limit how many verse texts we fetch to avoid rate limits and long waits
-      const limitedRefs = aiRefs.slice(0, 50); // Only fetch text for first 50
-      
-      const enrichedRefs = await Promise.all(
-              limitedRefs.map(async (ref: any) => {
-                if (!ref.text && ref.reference) {
-                  try {
-                    // Add timeout for individual verse fetches
-                    const verseText = await Promise.race([
-                      this.getVerse(ref.reference),
-                      new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000))
-                    ]).catch(() => null);
-                    return {
-                      ...ref,
-                      text: verseText?.text || ref.text || ref.reference,
-                      connectionType: this.mapConnectionType(ref.connectionType || 'thematic'),
-                      strength: this.mapStrength(ref.strength || 'moderate'),
-                    };
-                  } catch {
-                    return {
-                      ...ref,
-                      text: ref.reference, // At least show the reference
-                      connectionType: this.mapConnectionType(ref.connectionType || 'thematic'),
-                      strength: this.mapStrength(ref.strength || 'moderate'),
-                    };
-                  }
-                }
-                return {
-                  ...ref,
-                  connectionType: this.mapConnectionType(ref.connectionType || 'thematic'),
-                  strength: this.mapStrength(ref.strength || 'moderate'),
-                };
-              })
-            );
-            
-            return enrichedRefs;
-          }
-        } catch (parseError) {
-          console.warn('Failed to parse AI cross-reference JSON:', parseError);
-          // Try to extract partial data or return empty array
-          // Sometimes AI returns almost-valid JSON that we can salvage
-          try {
-            // Try to extract just the references from the text
-            const refMatches = content.match(/"reference"\s*:\s*"([^"]+)"/g);
-            if (refMatches && refMatches.length > 0) {
-              const partialRefs = refMatches.slice(0, 20).map((match: string) => {
-                const refMatch = match.match(/"reference"\s*:\s*"([^"]+)"/);
-                return {
-                  reference: refMatch?.[1] || '',
-                  text: '',
-                  connectionType: 'thematic' as const,
-                  strength: 'moderate' as const,
-                };
-              });
-              return partialRefs;
+
+        // Fetch actual verse text for references that don't have it. The
+        // prompt no longer asks for `text`, both to keep the reply inside the
+        // output budget and because the reader's own verse is the accurate one.
+        // There is no silent slice here: the prompt bounds the reply at 20, and
+        // anything it nevertheless returns is model-asserted and kept.
+        const limitedRefs = rows as any[];
+
+        const enrichedRefs = await Promise.all(
+          limitedRefs.map(async (ref: any) => {
+            const mapped = {
+              ...ref,
+              connectionType: this.mapConnectionType(ref.connectionType || 'thematic'),
+              strength: this.mapStrength(ref.strength || 'moderate'),
+            };
+            if (ref.text || !ref.reference) {
+              return mapped;
             }
-          } catch {
-            // Ignore salvage attempts
-          }
-        }
+            try {
+              // Add timeout for individual verse fetches
+              const verseText = await Promise.race([
+                this.getVerse(ref.reference),
+                new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+              ]).catch(() => null);
+              return {
+                ...mapped,
+                text: verseText?.text || ref.text || ref.reference,
+              };
+            } catch {
+              return {
+                ...mapped,
+                text: ref.reference, // At least show the reference
+              };
+            }
+          }),
+        );
+
+        return { refs: enrichedRefs, loss: null };
       }
     } catch (error) {
       console.warn('AI cross-reference generation error:', error);
     }
-    
-    return [];
+
+    return { refs: [], loss: null };
   }
 
   /**
@@ -4391,7 +4479,8 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
    */
   private async saveCrossReferencesToDatabase(
     sourceReference: string,
-    crossRefs: z.infer<typeof CrossReferenceSchema>[]
+    crossRefs: z.infer<typeof CrossReferenceSchema>[],
+    aiLoss: CrossReferenceGenerationLoss | null = null,
   ): Promise<CrossReferenceSaveOutcome | null> {
     try {
       const { createClient } = await import('@supabase/supabase-js');
@@ -4420,7 +4509,11 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
         supabase as unknown as CrossReferenceSaveClient,
         sourceReference,
         crossRefs,
-        { sourceText },
+        {
+          sourceText,
+          lostToTruncation: aiLoss?.proposals ?? 0,
+          truncationReason: aiLoss?.reason ?? null,
+        },
       );
 
       for (const failure of outcome.failures) {

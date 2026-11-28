@@ -42,17 +42,6 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   still requests CARTO's watermark endpoint.** The self-rendered basemap is the
   default, so this only bites an operator who opts in without a key; the helper
   documents it rather than refusing the configuration.
-- **A truncated model reply invents cross-reference strength and connection
-  type.** `lib/services/bible-data-service.ts:3596` catches the JSON parse error
-  and salvages by regexing `"reference"` fields, then assigns every recovered row
-  `connectionType: 'thematic'` and `strength: 'moderate'` — metadata the model
-  never stated, saved as `api_generated` and ranked by
-  `orderCrossReferences`. References after the cut are dropped silently
-  (`slice(0, 20)`). Observed 2026-11-28: `Unterminated string in JSON at position
-  7727` on Obadiah 1:1 with `max_tokens: 3000`; 28 rows saved, an unknown number
-  of them carrying the invented pair. Fix: make the reply complete (budget or
-  per-verse chunking), and on any salvage either drop the row or store it
-  without claiming a strength/type it does not have.
 - **`tests/i18n/catalogue-guard.test.ts` fails under full-suite load, two ways.**
   Its `resolves every static t() key` walk is green standalone (~1.2 s) but under
   `vitest run` it has both exceeded the 5 s bound and, on 2026-11-28, returned a short
@@ -67,6 +56,7 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 
 ## Recently closed (for orientation)
 
+- `e0d1723` (2026-11-28) — bounded AI cross-reference requests and no fabricated salvage: the prompt asks for at most 20 proposals (measured ~950–990 completion tokens, `finish_reason: stop`), and a truncated or malformed reply stores no rows and invents no `thematic`/`moderate` metadata; the save report now counts the proposals it lost.
 - `c7c3c37` (2026-11-28) — `/api/research` no longer loses a cross-reference batch to duplicate constrained keys. The save path collapses `(source_reference, target_reference, connection_type)` duplicates before batching (strongest by `orderCrossReferences`), and the outcome now distinguishes saved / deduplicated (with the count) / failed-or-partial (with the error) instead of logging `Saved N` after a rejected statement.
 - `0d9b0ca`, `2a77c39` (2026-11-27) — the Ask chat stopped narrating its own machinery: the "say it is not in the supplied sources" instruction became a text-facing absence rule, ambiguous follow-ups get one clarifying question **plus** a full answer in the same turn (prompt-only, no extra API call), the question's kind is classified silently and shapes the opening, and next directions are drawn from a closed packet-derived list (`packetDirections`). Stored lexicon `frequency`/`cognates` now ride through; no figure is computed at request time. Four live `deepseek-chat` replies are in the commit report.
 - `eb0d20b` (2026-11-27) — fixed the blank geography map. CARTO had stopped serving anonymous raster tiles: every tile URL returned `HTTP 200` with a 2 KB watermark PNG (`etag: "wm-…"`), so Leaflet drew 21 valid blank images with no error. The basemap is now drawn from committed Natural Earth public-domain GeoJSON (114 KB raw / 34 KB gzipped, physical geography only — no modern borders), rebuilt by `scripts/build-holy-land-basemap.ts`; tiles remain available via `NEXT_PUBLIC_MAP_TILE_URL`.

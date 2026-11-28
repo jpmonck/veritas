@@ -44,8 +44,9 @@ unfalsifiable. The value is in the 10, not in a general "faithfulness score".
 Recorded as they stood when this document was written; each entry now names what changed.
 
 1. **AI cross-references become trusted context.** *(Fixed on the read and prompt paths; the write
-   path still stores every AI row unverified.)* `findAICrossReferences` asks for 50-100
-   references and persists them with `source: 'api_generated'`, `verified: false`
+   path still stores every AI row unverified.)* `findAICrossReferences` asks for at most
+   20 bounded references (a truncated reply contributes none) and persists them with
+   `source: 'api_generated'`, `verified: false`
    (`lib/services/bible-data-service.ts:3472-3482`). The read path now carries both columns
    (`crossReferencesFromRows`), ranks verified rows first (`orderCrossReferences`), and the
    commentary, exegesis, sermon and theologian prompts render verified evidence and unverified
