@@ -66,12 +66,12 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   without lowering any stage's own ceiling, and an expired stage returns what it
   gathered with `chapterNote` naming what did not arrive. Alone, the probe
   chapters read in 0.6–6.4 s, so the 386 s reading was contention.
-- `5e97818` (2026-11-28) — added a `text_pattern_ops` index on
-  `cross_references.source_reference` so the chapter lookup's
-  `like 'John 1:%'` is a range scan instead of a full index sweep of the
-  now-341,012-row table: 61.7 ms / 28,463 buffers → 4.6 ms / 27 buffers, same
-  918 rows. A range predicate is not a substitute — `en_US.UTF-8` ignores
-  punctuation in the primary comparison, so `'John 1:'…'John 1;'` matches 0.
+- `5e97818` (2026-11-28) — a `text_pattern_ops` index on
+  `cross_references.source_reference` makes the chapter lookup's
+  `like 'John 1:%'` a range scan, not a full index sweep of 341,012 rows:
+  61.7 ms / 28,463 buffers → 4.6 ms / 27 buffers. A range predicate is not a
+  substitute — `en_US.UTF-8` ignores punctuation, so `'John 1:'…'John 1;'`
+  matches 0.
 - `ad91216` (2026-11-28) — imported the OpenBible.info cross-reference dataset (CC BY 4.0; 344,799 raw rows, 340,613 stored as `source = 'openbible'`, all still unverified) and retired the dead `api.openbible.info` call; the curated block is now a last resort. The table moved 478 → 341,012 rows, and `scripts/import-openbible-crossrefs.ts` re-runs idempotently.
 - `1f33210` (2026-11-28) — the cross-reference lookup makes **one** `api.openbible.info` request instead of two: the duplicate `findBasicCrossReferences` fetch is gone and the curated block is a fallback that fires only when the Open Bible result is empty. It also stops `john 1:1` matching `john 1:14`/`1 john 1:1`, maps its four `contextual` rows onto the schema's `thematic`, and corrects Ephesians 1:4-5 to "foundation of the world". Measured 2 → 1 requests; the live route saved 35/41/32 rows for John 1:1, John 1:14 and Micah 6:8, all cleaned up (back to 631 rows, 0 Obadiah, 0 Probe).
 - `6d47b7c` (2026-11-28) — bounded AI cross-reference requests and no fabricated salvage: the prompt asks for at most 20 proposals (measured ~950–990 completion tokens, `finish_reason: stop`), and a truncated or malformed reply stores no rows and invents no `thematic`/`moderate` metadata; the save report now counts the proposals it lost.
