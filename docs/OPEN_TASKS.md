@@ -66,9 +66,9 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   completeness assertable by counting files read; a timeout-only fix would not.
 - **The local suite cannot run `tests/bible/textus-receptus.test.ts` without
   `data/stepbible`.** It throws `TAGNT corpus missing` at import, so the suite
-  reports 4,104 passing tests and 1 dead file. CI restores the corpus; a local run
-  should link it (`npx tsx scripts/extract-textus-receptus.ts --check`) before
-  anyone reads a local red suite as a regression.
+  reports one dead file. CI restores the corpus; a local run should link it
+  (`npx tsx scripts/extract-textus-receptus.ts --check`) before anyone reads a
+  local red suite as a regression.
 
 ## Recently closed (for orientation)
 
@@ -82,8 +82,7 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 - `575c45d` (2026-11-25) — closed the residual query-string anchor tail: `/lexicon/analysis/aramaic` and `/lexicon/analysis/greek` are documents of their own (308 from `?language=…`, self-canonical, in the sitemap), the translation chooser and the chapter read-failure link are GET forms, and the `/create` tabs are buttons. Sitemap re-measured at **29,155** from a local production build, 0 with a query; production still 29,153 as deployed.
 - `43d1f65` (2026-11-25) — closed the four indexation-debt items: the 641 Aramaic `?language=aramaic` entries now have the path `/lexicon/aramaic/H####` (308 from the query, canonical to the plain entry), `/words/*` 308s to `/lexicon`, the header emits four section anchors with sibling disclosures, and the duplicate `nuclear-performance-monitor.ts` is deleted. Sitemap re-measured at **29,153** `<loc>`, none duplicated, none with a query.
 - `0416602` (2026-11-25) — closed both Engineering items: a playback mint that Storage definitively answered "no such object" now moves the row `present` → `missing` (410; 5xx/403/timeout stays 503), and the commentary pipeline now fails at load without `SUPABASE_SERVICE_ROLE_KEY` instead of falling back to anon.
-- `5696b3e` (2026-11-24) — stopped emitting the 12,700 `/study?…` and `/word/read?…` links Google had discovered; 680 query URLs remained, 641 of them the Aramaic hint (converted to `/lexicon/aramaic/H####` on 2026-11-25 above).
-- `fc25f67` (2026-11-24) — privilege hardening: removed the `public` default grants and revoked anon/authenticated writes; new tables and functions now need explicit grants.
+- `5696b3e`, `fc25f67` (2026-11-24) — stopped emitting the 12,700 `/study?…` and `/word/read?…` links Google had discovered (680 query URLs remained, 641 of them the Aramaic hint, converted on 2026-11-25 above), and hardened privileges: the `public` default grants are removed, anon/authenticated writes are revoked, and new tables and functions need explicit grants.
 - `f522634` (2026-11-23) — named translators where the edition prints one; City of God's 683 rows now all read `Rev. Marcus Dods, M.A.`, closing the old sentinel item.
 - `9a6ae4f` (2026-11-24) — replaced the in-copyright 1944 *On the Incarnation* with NPNF2-04 (Robertson, 1892) as 57 printed sections, so it is no longer flat.
 - `787fd9f` (2026-11-23) — deleted the 65 phantom Song of Songs cache rows that held 1 Corinthians Greek under coordinates the book does not print.
