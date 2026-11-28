@@ -33,14 +33,6 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 
 ## Engineering
 
-- **`bible-data-service` builds a new Supabase client on every call.** Four sites
-  `await import('@supabase/supabase-js')` then `createClient(...)` inside the
-  method (`bible-data-service.ts:1503`, `:2085`, `:4375`, `:4422`), so each chat
-  turn builds two clients and disposes neither — a probe printing all its results
-  still hung until `timeout` killed it (2026-11-28), and
-  `scripts/probe-study-packet.ts` only exits because it calls `process.exit(0)`.
-  House pattern exists: `commentary-context-builder.ts:31` holds a module-level
-  client and `rate-limit/limiter.ts:82` caches one. Fix: a shared lazy client.
 - **A chapter read no longer repeats, but cross-turn packet reuse is unbuilt.**
   `buildStudyPacket` now reads the memoised helloao chapter document through
   `getChapter`, so two turns about John 1 make one upstream request (2026-11-28:
@@ -67,6 +59,7 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 
 ## Recently closed (for orientation)
 
+- `c62e44b` (2026-11-28) — `bible-data-service` shares one lazily created Supabase client instead of building four per-call clients (two on every `buildStudyPacket` chat turn); the constructor's five-minute cache-cleanup interval is now `unref()`'d, which the async_hooks trace showed was the handle that actually held the loop (the Supabase auth tickers already unref themselves). A `buildStudyPacket('John 1', 'KJV')` probe printed 5,709 chars then hung to `timeout 60` at HEAD (exit 124) and now exits 0 in ~1.5 s.
 - `9c7bbe9` (2026-11-28) — a chapter read goes through the memoised helloao document: two packets for one chapter now make 1 then 0 upstream requests, and the passage is byte-identical to the verse-by-verse path (12/12 pairs, 0 diffs). It also fixed five editions (DRA, CUVT, CUVS, LSG, RV1909) that could not produce a chapter passage at all — and with `bible-api.com` refusing connections on 2026-11-28, all seven still render John 1, so it is a resilience fix as much as a speed one.
 - `cc66668` (2026-11-28) — bounded the chapter packet with one shared deadline: `PACKET_BUDGET_MS` (12 s) shortens the sequential stages without lowering any stage's own ceiling, and an expired stage returns what it gathered with `chapterNote` naming what did not arrive. Alone, the probe chapters read in 0.6–6.4 s, so the 386 s reading was contention.
 - `5e97818` (2026-11-28) — a `text_pattern_ops` index on `cross_references.source_reference` makes the chapter lookup's `like 'John 1:%'` a range scan, not an index sweep of 341,012 rows: 61.7 ms / 28,463 buffers → 4.6 ms / 27. A range predicate cannot substitute — `en_US.UTF-8` ignores punctuation, so `'John 1:'…'John 1;'` matches 0.
