@@ -51,12 +51,12 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   references are stored than the run intended. Fix: deduplicate within the batch
   on the constrained key before the upsert, and surface a count of rejected rows
   rather than only a warning.
-- **`tests/i18n/catalogue-guard.test.ts` times out at 5 s under full-suite load.**
-  The `resolves every static t() key in app, components and lib` case walks every
-  file in those trees; standalone it takes ~1.0 s, but inside `vitest run` on a
-  loaded machine it exceeds the bound and fails. Measured twice on 2026-11-27,
-  green on a third run of the same tree. Raise this test's timeout or cache the
-  walk; it currently trains the reader to ignore a red suite.
+- **`tests/i18n/catalogue-guard.test.ts` fails under full-suite load, two ways.**
+  Its `resolves every static t() key` walk is green standalone (~1.2 s) but under
+  `vitest run` it has both exceeded the 5 s bound and, on 2026-11-28, returned a short
+  key set (`expect(keys.size).toBeGreaterThan(300)` failed), so coverage shrinks
+  silently rather than only slowing. Raise the timeout, and make the walk's
+  completeness assertable by counting files read; a timeout-only fix would not.
 - **The local suite cannot run `tests/bible/textus-receptus.test.ts` without
   `data/stepbible`.** It throws `TAGNT corpus missing` at import, so the suite
   reports 4,104 passing tests and 1 dead file. CI restores the corpus; a local run
