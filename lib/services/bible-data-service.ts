@@ -186,6 +186,288 @@ export function isResolvableVerseReference(reference: unknown): boolean {
   return count !== null && endVerse <= count
 }
 
+/* -------------------------------------------------------------------------- */
+/* Cross-reference persistence                                                */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The columns of the UNIQUE constraint on `cross_references`, verified against
+ * the live project on 2026-11-28:
+ * `UNIQUE (source_reference, target_reference, connection_type)`.
+ *
+ * PostgreSQL rejects a single statement that proposes two rows with the same
+ * constrained key (`21000: ON CONFLICT DO UPDATE command cannot affect row a
+ * second time`), and rejects the whole statement — not just the offending row.
+ * A caller must collapse those rows before batching them.
+ */
+export const CROSS_REFERENCE_CONFLICT_COLUMNS = 'source_reference,target_reference,connection_type';
+
+export const CROSS_REFERENCE_INSERT_BATCH_SIZE = 10;
+
+/** One row exactly as the save path writes it. */
+export interface CrossReferenceInsert {
+  source_reference: string;
+  target_reference: string;
+  connection_type: string;
+  strength: string;
+  source: string;
+  source_text: string;
+  target_text: string;
+  verified: boolean;
+}
+
+/**
+ * The in-memory form of the constrained key. `\u0000` cannot occur in these
+ * text columns, so two different tuples cannot produce the same key.
+ */
+export function crossReferenceConflictKey(row: {
+  source_reference: string;
+  target_reference: string;
+  connection_type: string;
+}): string {
+  return `${row.source_reference}\u0000${row.target_reference}\u0000${row.connection_type}`;
+}
+
+function crossReferenceErrorDetail(error: unknown): { code: string | null; message: string } {
+  if (error && typeof error === 'object') {
+    const record = error as Record<string, unknown>;
+    const code = typeof record.code === 'string' ? record.code : null;
+    const message =
+      typeof record.message === 'string'
+        ? record.message
+        : error instanceof Error
+          ? error.message
+          : String(error);
+    return { code, message };
+  }
+  return { code: null, message: error instanceof Error ? error.message : String(error) };
+}
+
+/**
+ * Collapse rows that share the constrained key, keeping the strongest one.
+ *
+ * "Strongest" is the module's existing ranking, not a new rule: verified beats
+ * unverified, then strong > moderate > weak, then the stable reference
+ * tie-break (`orderCrossReferences`). On a genuine tie the earlier proposal
+ * wins, so the result does not depend on Map iteration order. Everything the
+ * save path writes is `verified: false`, so in practice this is the strength
+ * order the reader already sees elsewhere.
+ *
+ * Rows with the same target but different `connection_type` are different
+ * keys, so they are all kept: the constraint permits them.
+ */
+export function dedupeCrossReferenceBatch<
+  T extends {
+    source_reference: string;
+    target_reference: string;
+    connection_type: string;
+    strength?: string | null;
+    verified?: boolean | null;
+  },
+>(rows: readonly T[]): { rows: T[]; collapsed: number } {
+  const byKey = new Map<string, T>();
+  const keyOrder: string[] = [];
+
+  for (const row of rows) {
+    const key = crossReferenceConflictKey(row);
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, row);
+      keyOrder.push(key);
+      continue;
+    }
+    byKey.set(key, orderCrossReferences([existing, row])[0] ?? existing);
+  }
+
+  return {
+    rows: keyOrder.map((key) => byKey.get(key)!),
+    collapsed: rows.length - keyOrder.length,
+  };
+}
+
+/** The slice of the Supabase client the save path needs. */
+export interface CrossReferenceSaveClient {
+  from(table: string): {
+    upsert(
+      rows: readonly CrossReferenceInsert[],
+      options: { onConflict: string; ignoreDuplicates: boolean },
+    ): PromiseLike<{ error: unknown }>;
+  };
+}
+
+export interface CrossReferenceSaveFailure {
+  /** 1-based index of the batch that failed. */
+  batch: number;
+  batches: number;
+  code: string | null;
+  message: string;
+}
+
+export interface CrossReferenceUpsertOutcome {
+  /** Rows offered to PostgreSQL after deduplication. */
+  attempted: number;
+  /** Rows in batches PostgreSQL accepted. */
+  saved: number;
+  batches: number;
+  failedBatches: number;
+  failures: CrossReferenceSaveFailure[];
+}
+
+/**
+ * Upsert rows in small batches. A failed batch is recorded and the loop
+ * continues, so one rejected statement cannot discard batches after it. The
+ * caller must report `failedBatches`; this function never throws for a
+ * database error.
+ */
+export async function upsertCrossReferenceBatches(
+  client: CrossReferenceSaveClient,
+  rows: readonly CrossReferenceInsert[],
+  batchSize: number = CROSS_REFERENCE_INSERT_BATCH_SIZE,
+): Promise<CrossReferenceUpsertOutcome> {
+  const size = Math.max(1, Math.trunc(batchSize));
+  const batches = Math.ceil(rows.length / size);
+  const outcome: CrossReferenceUpsertOutcome = {
+    attempted: rows.length,
+    saved: 0,
+    batches,
+    failedBatches: 0,
+    failures: [],
+  };
+
+  for (let i = 0; i < rows.length; i += size) {
+    const batch = rows.slice(i, i + size);
+    const batchNumber = Math.floor(i / size) + 1;
+    const { error } = await client.from('cross_references').upsert(batch, {
+      onConflict: CROSS_REFERENCE_CONFLICT_COLUMNS,
+      ignoreDuplicates: false,
+    });
+
+    if (error) {
+      outcome.failedBatches += 1;
+      outcome.failures.push({ batch: batchNumber, batches, ...crossReferenceErrorDetail(error) });
+      continue;
+    }
+    outcome.saved += batch.length;
+  }
+
+  return outcome;
+}
+
+/**
+ * - `saved`        every row that reached PostgreSQL was written, nothing collapsed.
+ * - `deduplicated` everything was written, some proposals shared a constrained key.
+ * - `partial`      at least one batch was written, at least one was rejected.
+ * - `failed`       every batch was rejected; no row was written.
+ * - `skipped`      there was nothing to write.
+ */
+export type CrossReferenceSaveStatus = 'saved' | 'deduplicated' | 'partial' | 'failed' | 'skipped';
+
+export interface CrossReferenceSaveOutcome extends CrossReferenceUpsertOutcome {
+  sourceReference: string;
+  status: CrossReferenceSaveStatus;
+  /** Proposals received, before any filter or collapse. */
+  proposed: number;
+  /** Proposals dropped because the target is not a resolvable verse. */
+  droppedUnresolvable: number;
+  /** Proposals removed because they shared the constrained key with a stronger row. */
+  collapsed: number;
+}
+
+/**
+ * The whole save: filter, collapse on the constrained key, then upsert.
+ *
+ * Kept free of logging so a test can assert the outcome directly; the service
+ * method logs it through `describeCrossReferenceSave`.
+ */
+export async function saveCrossReferenceRows(
+  client: CrossReferenceSaveClient,
+  sourceReference: string,
+  crossRefs: readonly z.infer<typeof CrossReferenceSchema>[],
+  options: { sourceText?: string; batchSize?: number } = {},
+): Promise<CrossReferenceSaveOutcome> {
+  const resolvable = crossRefs.filter((ref) => isResolvableVerseReference(ref.reference));
+  const inserts: CrossReferenceInsert[] = resolvable.map((ref) => ({
+    source_reference: sourceReference,
+    target_reference: ref.reference,
+    connection_type: ref.connectionType,
+    strength: ref.strength,
+    source: 'api_generated',
+    source_text: options.sourceText ?? '',
+    target_text: ref.text || '',
+    verified: false,
+  }));
+
+  const deduped = dedupeCrossReferenceBatch(inserts);
+  const upsert = await upsertCrossReferenceBatches(client, deduped.rows, options.batchSize);
+
+  const status: CrossReferenceSaveStatus =
+    upsert.attempted === 0
+      ? 'skipped'
+      : upsert.failedBatches === 0
+        ? deduped.collapsed > 0
+          ? 'deduplicated'
+          : 'saved'
+        : upsert.saved > 0
+          ? 'partial'
+          : 'failed';
+
+  return {
+    ...upsert,
+    sourceReference,
+    status,
+    proposed: crossRefs.length,
+    droppedUnresolvable: crossRefs.length - resolvable.length,
+    collapsed: deduped.collapsed,
+  };
+}
+
+/**
+ * The one place the outcome becomes a log line. A rejected batch is a `warn`
+ * and never borrows the word "Saved" for rows it did not write.
+ */
+export function describeCrossReferenceSave(outcome: CrossReferenceSaveOutcome): {
+  level: 'info' | 'warn';
+  message: string;
+} {
+  const dropNote =
+    outcome.droppedUnresolvable > 0
+      ? ` Dropped ${outcome.droppedUnresolvable} target(s) that are not resolvable verses.`
+      : '';
+  const collapseNote =
+    outcome.collapsed > 0
+      ? ` Collapsed ${outcome.collapsed} duplicate-key row(s) before upsert, keeping the strongest.`
+      : '';
+
+  if (outcome.status === 'skipped') {
+    return {
+      level: 'info',
+      message: `No cross-references to save for ${outcome.sourceReference}.${dropNote}`,
+    };
+  }
+
+  const first = outcome.failures[0];
+  const firstError = first ? ` (${first.code ?? 'no code'}: ${first.message})` : '';
+
+  if (outcome.status === 'failed') {
+    return {
+      level: 'warn',
+      message: `Failed to save cross-references for ${outcome.sourceReference}: ${outcome.failedBatches} of ${outcome.batches} batch(es) rejected, 0 of ${outcome.attempted} row(s) written${firstError}.${collapseNote}${dropNote}`,
+    };
+  }
+
+  if (outcome.status === 'partial') {
+    return {
+      level: 'warn',
+      message: `Saved ${outcome.saved} of ${outcome.attempted} cross-reference row(s) for ${outcome.sourceReference}; ${outcome.failedBatches} of ${outcome.batches} batch(es) failed${firstError}.${collapseNote}${dropNote}`,
+    };
+  }
+
+  return {
+    level: 'info',
+    message: `Saved ${outcome.saved} cross-reference(s) for ${outcome.sourceReference} to database.${collapseNote}${dropNote}`,
+  };
+}
+
 /**
  * The verse payload every provider path returns. It deliberately carries no
  * `language` field: the language is implied by the requested version, and
@@ -4100,19 +4382,27 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
   }
 
   /**
-   * Save cross-references to database
+   * Save cross-references to database.
+   *
+   * Returns the outcome rather than nothing so a caller (or a test) can tell
+   * "all written", "some collapsed on the constrained key" and "a batch was
+   * rejected" apart. The request that triggers this is a read, so the write
+   * still runs after the response; the log line is the operator-facing report.
    */
   private async saveCrossReferencesToDatabase(
     sourceReference: string,
     crossRefs: z.infer<typeof CrossReferenceSchema>[]
-  ): Promise<void> {
+  ): Promise<CrossReferenceSaveOutcome | null> {
     try {
       const { createClient } = await import('@supabase/supabase-js');
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
       const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      
+
       if (!supabaseUrl || !supabaseKey) {
-        return;
+        logger.warn(
+          `Cross-reference save skipped for ${sourceReference}: Supabase is not configured (NEXT_PUBLIC_SUPABASE_URL and a key are required).`,
+        );
+        return null;
       }
 
       const supabase = createClient(supabaseUrl, supabaseKey);
@@ -4124,44 +4414,32 @@ Prioritize quality connections, but include as many as are genuinely relevant. I
       // Only persist targets that name one real verse. This is an existence
       // check, not a check that the connection is true, so `verified` stays
       // false. Ranges and free text cannot be read back as a verse.
-      const resolvable = crossRefs.filter(ref => isResolvableVerseReference(ref.reference));
-      if (resolvable.length !== crossRefs.length) {
+      // `saveCrossReferenceRows` filters, collapses the constrained-key
+      // duplicates a single upsert cannot take, then batches.
+      const outcome = await saveCrossReferenceRows(
+        supabase as unknown as CrossReferenceSaveClient,
+        sourceReference,
+        crossRefs,
+        { sourceText },
+      );
+
+      for (const failure of outcome.failures) {
         logger.warn(
-          `Dropped ${crossRefs.length - resolvable.length} cross-reference(s) for ${sourceReference} whose target is not a resolvable verse`,
+          `Error saving cross-reference batch ${failure.batch} of ${failure.batches}: ${failure.code ?? 'no code'} ${failure.message}`,
         );
       }
 
-      // Prepare inserts (upsert to avoid duplicates)
-      const inserts = resolvable.map(ref => ({
-        source_reference: sourceReference,
-        target_reference: ref.reference,
-        connection_type: ref.connectionType,
-        strength: ref.strength,
-        source: 'api_generated',
-        source_text: sourceText,
-        target_text: ref.text || '',
-        verified: false,
-      }));
-
-      // Upsert in batches to avoid overwhelming the database
-      const batchSize = 10;
-      for (let i = 0; i < inserts.length; i += batchSize) {
-        const batch = inserts.slice(i, i + batchSize);
-        const { error } = await supabase
-          .from('cross_references')
-          .upsert(batch, {
-            onConflict: 'source_reference,target_reference,connection_type',
-            ignoreDuplicates: false,
-          });
-
-        if (error) {
-          logger.warn(`Error saving cross-reference batch ${i / batchSize + 1}:`, error);
-        }
+      const report = describeCrossReferenceSave(outcome);
+      if (report.level === 'warn') {
+        logger.warn(report.message);
+      } else {
+        logger.info(report.message);
       }
 
-      logger.info(`Saved ${inserts.length} cross-references for ${sourceReference} to database`);
+      return outcome;
     } catch (error) {
       logger.warn('Failed to save cross-references to database:', error);
+      return null;
     }
   }
 
