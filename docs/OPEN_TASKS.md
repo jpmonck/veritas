@@ -49,7 +49,10 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   fallback fires for every curated verse. One request to a non-existent host
   remains in `findComprehensiveCrossReferences`. Decide: delete the source, or
   import the published OpenBible.info cross-reference dataset into the database
-  (`cross_references` holds only 631 rows today) so real cross-book links exist.
+  so real cross-book links exist. The table holds **478 rows for the whole
+  Bible** (measured 2026-11-28, after the adjacent-verse rows were deleted) and
+  **0 are verified**, so every cross-reference the reader sees is an unverified
+  lead drawn from what someone happened to look up.
 - **`tests/i18n/catalogue-guard.test.ts` fails under full-suite load, two ways.**
   Its `resolves every static t() key` walk is green standalone (~1.2 s) but under
   `vitest run` it has both exceeded the 5 s bound and, on 2026-11-28, returned a short
