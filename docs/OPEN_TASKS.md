@@ -42,6 +42,15 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   still requests CARTO's watermark endpoint.** The self-rendered basemap is the
   default, so this only bites an operator who opts in without a key; the helper
   documents it rather than refusing the configuration.
+- **Every cross-reference lookup calls `api.openbible.info` twice.** In
+  `findComprehensiveCrossReferences`'s `Promise.all`,
+  `findOpenBibleCrossReferences` (`lib/services/bible-data-service.ts:3544`,
+  all rows) and `findBasicCrossReferences` (`:3874`, same URL, then
+  `slice(0, 20)`) both fetch `https://api.openbible.info/crossref` for the same
+  reference. The second is a strict subset of the first, so its only unique
+  contribution is the hardcoded curated fallback for a few popular verses. One
+  of the two calls should go; the curated list can stay as a fallback on the
+  single result.
 - **`tests/i18n/catalogue-guard.test.ts` fails under full-suite load, two ways.**
   Its `resolves every static t() key` walk is green standalone (~1.2 s) but under
   `vitest run` it has both exceeded the 5 s bound and, on 2026-11-28, returned a short
