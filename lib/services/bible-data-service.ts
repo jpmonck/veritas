@@ -14,7 +14,6 @@ import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge';
 import { fetchMorphemesForOccurrences } from '@/lib/services/hebrew-morphemes';
 import { withMorphemeGloss } from '@/lib/services/chapter-lexicon';
 import type { HebrewMorphemeReading } from '@/lib/schemas/theological';
-import { mapWithConcurrency } from '@/lib/utils/concurrency';
 import {
   availableTextBases,
   blockedTextBaseNotice,
@@ -3450,18 +3449,25 @@ export class BibleDataService {
   /**
    * Public: `EnhancedBibleService.getCrossReferencesWithSemantics` decorates the
    * unfiltered list, which the cached public `getCrossReferences` does not expose.
+   *
+   * The source list no longer includes the verses immediately around the
+   * source. They were never cross-references — they are the reader's own
+   * context — and the passage text (or the chapter the packet publishes as a
+   * direction) already carries them, so treating them as links only padded the
+   * list and, at `strength: 'strong'` for the nearest verses, outranked the
+   * genuine cross-book connections `orderCrossReferences` exists to surface.
    */
   async findComprehensiveCrossReferences(
     reference: string,
     onAiLoss?: (loss: CrossReferenceGenerationLoss) => void,
   ): Promise<any[]> {
-    // The five sources are independent. They used to run one after another, so
-    // the caller waited for the sum of their latencies (measured 2026-11-14:
-    // openbible 4ms, AI 14.2s, word 0.2s, parallel 0ms, contextual 7.5s
-    // => ~22s). Run them together; the wall clock is now the slowest source,
-    // not the total. `Promise.all` keeps the result order, and each source
-    // already fails soft, so a rejection returns [] for that source instead of
-    // losing the others.
+    // The sources are independent. They used to run one after another, so the
+    // caller waited for the sum of their latencies (measured 2026-11-14:
+    // openbible 4ms, AI 14.2s, word 0.2s, parallel 0ms => ~14.8s). Run them
+    // together; the wall clock is now the slowest source, not the total.
+    // `Promise.all` keeps the result order, and each source already fails
+    // soft, so a rejection returns [] for that source instead of losing the
+    // others.
     const settle = <T>(promise: Promise<T[]>, label: string): Promise<T[]> =>
       promise.catch((error) => {
         console.warn(`${label} failed:`, error);
@@ -3481,7 +3487,6 @@ export class BibleDataService {
       ai,
       wordRefs,
       parallelRefs,
-      contextRefs,
     ] = await Promise.all([
       // 1. Open Bible API cross-references (limit removed, get all).
       // "All" is not unbounded in practice: the published cross-reference set
@@ -3496,22 +3501,13 @@ export class BibleDataService {
       settle(this.findWordBasedCrossReferences(reference), 'Word-based cross-reference finding'),
       // 4. Parallel passages (synoptic gospels, etc.)
       settle(this.findParallelPassages(reference), 'Parallel passage finding'),
-      // 5. Contextual connections (same book, same chapter, nearby verses).
-      // Keep the 10s ceiling: this source walks up to 21 verse fetches.
-      settle(
-        Promise.race([
-          this.findContextualCrossReferences(reference),
-          new Promise<any[]>((resolve) => setTimeout(() => resolve([]), 10000)),
-        ]),
-        'Contextual cross-reference finding',
-      ),
     ]);
 
     if (ai.loss) {
       onAiLoss?.(ai.loss);
     }
 
-    // A fallback, not a sixth source. The curated block used to be its own
+    // A fallback, not a source of its own. The curated block used to be its own
     // source that fetched the same Open Bible URL and cut the reply to 20 rows,
     // so every lookup issued two requests and the curated rows were unioned in
     // even when the API had answered. It now contributes only when the single
@@ -3524,7 +3520,6 @@ export class BibleDataService {
       ...ai.refs,
       ...wordRefs,
       ...parallelRefs,
-      ...contextRefs,
       ...curatedRefs,
     ];
   }
@@ -3801,59 +3796,6 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     return parallels;
-  }
-
-  /**
-   * Find contextual cross-references (same book, nearby verses, same chapter)
-   */
-  private async findContextualCrossReferences(reference: string): Promise<any[]> {
-    const parsed = this.parseReference(reference);
-    if (!parsed) return [];
-    
-    // Collect the verse numbers first, then fetch them together. This loop
-    // used to await each `getVerse` in turn: 11 nearby verses plus every fifth
-    // verse up to 50, so 21 sequential provider round trips (measured 7.5s for
-    // John 3:16). The same requests in parallel finish in about one round trip.
-    const wanted: Array<{ verseNum: number; strength: 'strong' | 'moderate' | 'weak' }> = [];
-
-    // Same chapter, nearby verses (±5 verses)
-    for (let offset = -5; offset <= 5; offset++) {
-      if (offset === 0) continue; // Skip the verse itself
-      const verseNum = parsed.verse + offset;
-      if (verseNum < 1) continue;
-      wanted.push({
-        verseNum,
-        strength: Math.abs(offset) <= 2 ? 'strong' : 'moderate',
-      });
-    }
-
-    // Same chapter, other verses (every 5th verse for coverage)
-    for (let v = 1; v <= 50; v += 5) {
-      if (Math.abs(v - parsed.verse) < 5) continue; // Skip nearby (already added)
-      wanted.push({ verseNum: v, strength: 'weak' });
-    }
-
-    const fetched = await mapWithConcurrency(
-      wanted,
-      // 21 fetches at once trips the ESV API's hourly rate limit, and the
-      // per-verse `.catch(() => null)` below would turn those 429s into
-      // silently missing cross-references. Six at a time still finishes in
-      // roughly one provider round trip.
-      6,
-      async ({ verseNum, strength }) => {
-        const contextRef = `${parsed.book} ${parsed.chapter}:${verseNum}`;
-        const verse = await this.getVerse(contextRef).catch(() => null);
-        if (!verse) return null;
-        return {
-          reference: contextRef,
-          text: verse.text,
-          connectionType: 'thematic' as const,
-          strength,
-        };
-      },
-    );
-
-    return fetched.filter((entry): entry is NonNullable<typeof entry> => entry !== null);
   }
 
   /**

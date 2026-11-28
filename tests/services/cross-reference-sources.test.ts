@@ -29,7 +29,6 @@ function offlineService(): AnyService {
   patch(service, 'findAICrossReferences', async () => ({ refs: [], loss: null }))
   patch(service, 'findWordBasedCrossReferences', async () => [])
   patch(service, 'findParallelPassages', async () => [])
-  patch(service, 'findContextualCrossReferences', async () => [])
   return service
 }
 
@@ -178,6 +177,41 @@ describe('the curated block matches the verse it names', () => {
       'Psalm 37:5',
       'Isaiah 26:4',
       'Proverbs 16:3',
+    ])
+  })
+})
+
+describe('the verses around the source are not cross-references', () => {
+  it('contributes nothing for a verse with no real source, not even nearby verses', async () => {
+    stubFetch(async () => jsonResponse([]))
+
+    // Micah 6:8 has no curated block, so an empty Open Bible reply leaves no
+    // genuine source. The old contextual source would still have returned the
+    // verses at ±5 and every fifth verse of Micah 6.
+    await expect(
+      offlineService().findComprehensiveCrossReferences('Micah 6:8'),
+    ).resolves.toEqual([])
+  })
+
+  it('still keeps a same-chapter target that a real source actually named', async () => {
+    stubFetch(async () => jsonResponse(openBibleRows('John 1:2', 'Genesis 1:1')))
+
+    const refs = await offlineService().findComprehensiveCrossReferences('John 1:1')
+
+    // Only the generated offset ladder is gone. A published cross-reference
+    // set may name a same-chapter verse, and that row is kept.
+    expect(refs.map((ref) => ref.reference)).toEqual(['John 1:2', 'Genesis 1:1'])
+  })
+
+  it('does not synthesise the John 1:14 offset ladder when only the curated block answers', async () => {
+    stubFetch(async () => jsonResponse([]))
+
+    const refs = await offlineService().findComprehensiveCrossReferences('John 1:14')
+
+    expect(refs.map((ref) => ref.reference)).toEqual([
+      'Genesis 1:1',
+      'Colossians 1:15',
+      'Philippians 2:5-11',
     ])
   })
 })
