@@ -120,7 +120,7 @@ export function HistoricalSectionView({ detail }: { detail: SectionDetail }) {
               ? // A title page is not "Section 1 of 22": it is the edition's own
                 // front matter, printed before the numbered text.
                 detail.frontMatter
-              : `Section ${detail.position} of ${detail.total.toLocaleString()}`}
+              : `Section ${detail.position} of ${detail.total.toLocaleString('en-US')}`}
           </p>
         </header>
 

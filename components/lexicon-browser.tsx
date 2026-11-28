@@ -180,7 +180,7 @@ export function LexiconBrowser() {
                   <span className="shrink-0 text-xs text-muted-foreground">{word.strongsNumber}</span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {[word.transliteration, word.phonetic ? `/${word.phonetic}/` : '', word.partOfSpeech, word.frequency ? `${word.frequency.toLocaleString()}×` : '']
+                  {[word.transliteration, word.phonetic ? `/${word.phonetic}/` : '', word.partOfSpeech, word.frequency ? `${word.frequency.toLocaleString('en-US')}×` : '']
                     .filter(Boolean)
                     .join(' · ')}
                 </p>

@@ -34,7 +34,7 @@ export function AuthorWorkList({ works }: { works: readonly LibraryWork[] }) {
                 {work.title}
               </h3>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                {work.sections.toLocaleString()} {work.sections === 1 ? 'section' : 'sections'}
+                {work.sections.toLocaleString('en-US')} {work.sections === 1 ? 'section' : 'sections'}
               </span>
             </div>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

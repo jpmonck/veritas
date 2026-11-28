@@ -173,7 +173,7 @@ export function LexiconStudyPanel({ strongs, language }: { strongs: string; lang
         />
         {studyEntry?.favouritedAt && (
           <p className="pt-1.5 text-xs text-muted-foreground">
-            Starred {new Date(studyEntry.favouritedAt).toLocaleDateString()}
+            Starred {new Date(studyEntry.favouritedAt).toLocaleDateString('en-US')}
           </p>
         )}
       </div>

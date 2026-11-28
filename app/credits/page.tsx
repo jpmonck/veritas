@@ -102,7 +102,7 @@ export default async function CreditsPage() {
                       ? ` · ${source.covers.map((cover) => LANGUAGE_LABEL[cover] ?? cover).join(', ')}`
                       : ''}
                     {source.entryCount > 0
-                      ? ` · ${source.entryCount.toLocaleString()} entries imported`
+                      ? ` · ${source.entryCount.toLocaleString('en-US')} entries imported`
                       : ' · no entries imported'}
                   </p>
                   <p className="mt-3 max-w-3xl text-sm leading-relaxed">{source.attribution}</p>

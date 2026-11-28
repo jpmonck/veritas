@@ -141,9 +141,9 @@ export function ReferenceWorksSection({
 
 function languageLabel(counts: LexiconCorpusStats['languages']): string {
   const parts = [
-    counts.hebrew ? `${counts.hebrew.toLocaleString()} Hebrew` : '',
-    counts.aramaic ? `${counts.aramaic.toLocaleString()} Aramaic` : '',
-    counts.greek ? `${counts.greek.toLocaleString()} Greek` : '',
+    counts.hebrew ? `${counts.hebrew.toLocaleString('en-US')} Hebrew` : '',
+    counts.aramaic ? `${counts.aramaic.toLocaleString('en-US')} Aramaic` : '',
+    counts.greek ? `${counts.greek.toLocaleString('en-US')} Greek` : '',
   ].filter(Boolean)
   return parts.join(' · ')
 }
@@ -182,11 +182,11 @@ export function CorpusStatsSection({
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div>
               <dt className="text-xs text-muted-foreground">Tokens</dt>
-              <dd className="text-2xl font-serif">{stats.totalTokens.toLocaleString()}</dd>
+              <dd className="text-2xl font-serif">{stats.totalTokens.toLocaleString('en-US')}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Verses</dt>
-              <dd className="text-2xl font-serif">{stats.totalVerses.toLocaleString()}</dd>
+              <dd className="text-2xl font-serif">{stats.totalVerses.toLocaleString('en-US')}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">First in corpus</dt>
@@ -207,11 +207,11 @@ export function CorpusStatsSection({
 
           {stats.languages.greek > 0 ? (
             <p className="text-xs text-muted-foreground">
-              {`${stats.criticalTokens.toLocaleString()} ${
+              {`${stats.criticalTokens.toLocaleString('en-US')} ${
                 stats.criticalTokens === 1 ? 'token' : 'tokens'
               } in the critical-text stream${
                 stats.trOnlyTokens > 0
-                  ? ` · ${stats.trOnlyTokens.toLocaleString()} in Textus-Receptus-only verses`
+                  ? ` · ${stats.trOnlyTokens.toLocaleString('en-US')} in Textus-Receptus-only verses`
                   : ' · no Textus-Receptus-only tokens'
               }.`}
             </p>
@@ -230,7 +230,7 @@ export function CorpusStatsSection({
                       style={{ width: `${Math.max(2, Math.round((row.count / max) * 180))}px` }}
                       aria-hidden
                     />
-                    <span className="tabular-nums">{row.count.toLocaleString()}</span>
+                    <span className="tabular-nums">{row.count.toLocaleString('en-US')}</span>
                   </li>
                 )
               })}

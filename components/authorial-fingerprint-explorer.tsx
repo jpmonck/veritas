@@ -81,15 +81,15 @@ const SummaryCard = ({
     <CardContent className="grid gap-3 md:grid-cols-2">
       <div>
         <p className="text-xs uppercase text-muted-foreground">Token Count</p>
-        <p className="text-base font-semibold">{summary.tokenCount.toLocaleString()}</p>
+        <p className="text-base font-semibold">{summary.tokenCount.toLocaleString('en-US')}</p>
       </div>
       <div>
         <p className="text-xs uppercase text-muted-foreground">Unique Lemmas</p>
-        <p className="text-base font-semibold">{summary.uniqueLemmas.toLocaleString()}</p>
+        <p className="text-base font-semibold">{summary.uniqueLemmas.toLocaleString('en-US')}</p>
       </div>
       <div>
         <p className="text-xs uppercase text-muted-foreground">Hapax Legomena</p>
-        <p className="text-base font-semibold">{summary.hapaxCount.toLocaleString()}</p>
+        <p className="text-base font-semibold">{summary.hapaxCount.toLocaleString('en-US')}</p>
       </div>
       <div>
         <p className="text-xs uppercase text-muted-foreground">Lexical Density</p>
@@ -192,15 +192,15 @@ export function AuthorialFingerprintExplorer() {
         <div className="grid gap-2 md:grid-cols-2">
           <div>
             <p className="text-xs uppercase text-muted-foreground">Tokens</p>
-            <p className="font-semibold">{row.metrics.tokenCount.toLocaleString()}</p>
+            <p className="font-semibold">{row.metrics.tokenCount.toLocaleString('en-US')}</p>
           </div>
           <div>
             <p className="text-xs uppercase text-muted-foreground">Unique Lemmas</p>
-            <p className="font-semibold">{row.metrics.uniqueLemmas.toLocaleString()}</p>
+            <p className="font-semibold">{row.metrics.uniqueLemmas.toLocaleString('en-US')}</p>
           </div>
           <div>
             <p className="text-xs uppercase text-muted-foreground">Hapax Legomena</p>
-            <p className="font-semibold">{row.metrics.hapaxCount.toLocaleString()}</p>
+            <p className="font-semibold">{row.metrics.hapaxCount.toLocaleString('en-US')}</p>
           </div>
           <div>
             <p className="text-xs uppercase text-muted-foreground">Lexical Density</p>

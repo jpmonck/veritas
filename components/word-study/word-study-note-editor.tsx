@@ -196,7 +196,7 @@ export function WordStudyNoteEditor({
           {status === 'error' && error ? ` (${error})` : ''}
         </p>
         <p className="text-[11px] tabular-nums text-muted-foreground">
-          {draft.length.toLocaleString()} / 20,000
+          {draft.length.toLocaleString('en-US')} / 20,000
         </p>
       </div>
     </div>

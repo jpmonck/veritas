@@ -56,7 +56,7 @@ export default async function LibraryIndexPage() {
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Sections</dt>
-                <dd className="font-serif text-2xl text-foreground">{sectionCount.toLocaleString()}</dd>
+                <dd className="font-serif text-2xl text-foreground">{sectionCount.toLocaleString('en-US')}</dd>
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Authors</dt>

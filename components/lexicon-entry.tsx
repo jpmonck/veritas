@@ -214,7 +214,7 @@ export function LexiconEntry({
           {[
             partOfSpeech,
             entry.frequency
-              ? `${entry.frequency.toLocaleString()} occurrences in the source lexicon`
+              ? `${entry.frequency.toLocaleString('en-US')} occurrences in the source lexicon`
               : '',
           ]
             .filter(Boolean)
@@ -444,7 +444,7 @@ function OccurrenceIndex({
     <section className="mt-10">
       <h2 className="text-xs uppercase tracking-wide text-muted-foreground">In the text</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        {`${places.toLocaleString()} places across ${
+        {`${places.toLocaleString('en-US')} places across ${
           books.length === 1 ? '1 book' : `${books.length} books`
         }. Choose a verse to read it.`}
       </p>
@@ -458,7 +458,7 @@ function OccurrenceIndex({
           <section key={book.book}>
             <h3 className="text-sm">
               <span className="font-medium">{book.book}</span>
-              <span className="ml-2 text-muted-foreground">{book.count.toLocaleString()}</span>
+              <span className="ml-2 text-muted-foreground">{book.count.toLocaleString('en-US')}</span>
             </h3>
             <div className="mt-2 flex flex-wrap gap-1">
               {book.verses.map((verse) => {

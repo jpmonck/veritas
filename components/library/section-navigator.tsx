@@ -53,7 +53,7 @@ export function SectionNavigator({
   return (
     <details className="print-hide group mt-6 rounded-lg border border-border bg-card/60">
       <summary
-        aria-label={`${group}: ${sections.length} of ${total.toLocaleString()} in this work`}
+        aria-label={`${group}: ${sections.length} of ${total.toLocaleString('en-US')} in this work`}
         className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm font-medium text-foreground marker:content-none hover:bg-accent/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       >
         <span>
@@ -61,7 +61,7 @@ export function SectionNavigator({
           <span className="ml-2 font-normal text-muted-foreground">· {sections.length}</span>
         </span>
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
-          {total.toLocaleString()} in this work
+          {total.toLocaleString('en-US')} in this work
           <span aria-hidden="true" className="transition-transform group-open:rotate-180">
             ▾
           </span>

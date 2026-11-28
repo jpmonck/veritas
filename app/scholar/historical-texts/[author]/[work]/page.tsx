@@ -34,8 +34,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const parts = new Set(index.sections.map((section) => section.bookNumber)).size
   const questions = index.sections.filter((section) => section.chapterNumber > 0).length
   const shape = index.hasArticles
-    ? `${parts} parts, ${questions.toLocaleString()} questions and ${index.articleSections.toLocaleString()} articles`
-    : `${index.totalSections.toLocaleString()} sections`
+    ? `${parts} parts, ${questions.toLocaleString('en-US')} questions and ${index.articleSections.toLocaleString('en-US')} articles`
+    : `${index.totalSections.toLocaleString('en-US')} sections`
   const description = workDescription({
     title: index.work.title,
     author: index.work.author,
@@ -172,9 +172,9 @@ export default async function HistoricalWorkPage({ params }: PageProps) {
             <div>
               <dt className="inline font-medium text-foreground">Sections: </dt>
               <dd className="inline">
-                {totalSections.toLocaleString()}
+                {totalSections.toLocaleString('en-US')}
                 {hasArticles
-                  ? ` (${books.size} ${books.size === 1 ? 'part' : 'parts'}, ${chapters.length.toLocaleString()} ${names.part.toLowerCase()}s, ${index.articleSections.toLocaleString()} articles)`
+                  ? ` (${books.size} ${books.size === 1 ? 'part' : 'parts'}, ${chapters.length.toLocaleString('en-US')} ${names.part.toLowerCase()}s, ${index.articleSections.toLocaleString('en-US')} articles)`
                   : ''}
               </dd>
             </div>

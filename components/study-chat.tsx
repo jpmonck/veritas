@@ -541,7 +541,7 @@ function Sources({ packet }: { packet: StudyPacket }) {
               ) : null}
               : {row.gloss}
               {typeof row.frequency === 'number' && row.frequency > 0
-                ? ` · ${row.frequency.toLocaleString()} occurrences in the source lexicon`
+                ? ` · ${row.frequency.toLocaleString('en-US')} occurrences in the source lexicon`
                 : ''}
             </li>
           ))}

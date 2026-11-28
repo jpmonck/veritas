@@ -39,7 +39,7 @@ export default async function HistoricalTextsIndexPage() {
             paraphrased.
           </p>
           <p className="mt-4 max-w-3xl text-sm text-muted-foreground">
-            {works.length} works, {works.reduce((total, work) => total + work.sections, 0).toLocaleString()} sections.
+            {works.length} works, {works.reduce((total, work) => total + work.sections, 0).toLocaleString('en-US')} sections.
             Text is English; the source edition is public domain.
           </p>
           <p className="mt-2 text-sm">
@@ -83,7 +83,7 @@ export default async function HistoricalTextsIndexPage() {
                         {workBlurb(work.author, work.title)}
                       </p>
                       <div className="mt-3 text-xs text-muted-foreground">
-                        {work.sections.toLocaleString()} {work.sections === 1 ? 'section' : 'sections'}
+                        {work.sections.toLocaleString('en-US')} {work.sections === 1 ? 'section' : 'sections'}
                       </div>
                     </Link>
                   </li>

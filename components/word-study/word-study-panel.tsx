@@ -64,7 +64,7 @@ function displayForm(entry: WordStudyEntry): string {
 function shortDate(iso: string | null): string {
   if (!iso) return '—'
   const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString()
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString('en-US')
 }
 
 export function WordStudyPanel() {
@@ -178,8 +178,8 @@ export function WordStudyPanel() {
             </p>
           </div>
           <div className="text-sm text-muted-foreground">
-            {counts.total.toLocaleString()} {counts.total === 1 ? 'word' : 'words'} ·{' '}
-            {counts.favourites.toLocaleString()} starred · {counts.notes.toLocaleString()} with notes
+            {counts.total.toLocaleString('en-US')} {counts.total === 1 ? 'word' : 'words'} ·{' '}
+            {counts.favourites.toLocaleString('en-US')} starred · {counts.notes.toLocaleString('en-US')} with notes
           </div>
         </div>
 

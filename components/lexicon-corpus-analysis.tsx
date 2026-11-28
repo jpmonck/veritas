@@ -59,20 +59,20 @@ function PowerWarning({
       {aramaic ? (
         <p className="mt-1 text-muted-foreground">
           Biblical Aramaic in this corpus is{' '}
-          <strong className="text-foreground">{aramaic.aramaicVerses.toLocaleString()} verses</strong>{' '}
+          <strong className="text-foreground">{aramaic.aramaicVerses.toLocaleString('en-US')} verses</strong>{' '}
           {/*
             One text node per noun phrase. `verse{singular ? '' : 's'}` renders the
             word and its suffix as two nodes, which a screen reader reads with a
             spurious space: "verse s". The template string keeps them together.
           */}
           and{' '}
-          {`${aramaic.aramaicTokens.toLocaleString()} linked tokens, of which ${aramaic.mixedVerses} ${
+          {`${aramaic.aramaicTokens.toLocaleString('en-US')} linked tokens, of which ${aramaic.mixedVerses} ${
             aramaic.mixedVerses === 1 ? 'verse' : 'verses'
           } also contain Hebrew.`}
           {aramaic.unlinkedAramaicTokens > 0 ? (
             <>
               {' '}
-              {`A further ${aramaic.unlinkedAramaicTokens.toLocaleString()} A-coded ${
+              {`A further ${aramaic.unlinkedAramaicTokens.toLocaleString('en-US')} A-coded ${
                 aramaic.unlinkedAramaicTokens === 1 ? 'token' : 'tokens'
               } are unlinked to a numbered entry and are excluded from every figure below, exactly as on a word page.`}
             </>
@@ -163,7 +163,7 @@ function ClusterPanel({ analysis }: { analysis: LexiconClusterAnalysis | null })
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">Co-occurring pairs</dt>
-          <dd className="tabular-nums">{analysis.pairCount.toLocaleString()}</dd>
+          <dd className="tabular-nums">{analysis.pairCount.toLocaleString('en-US')}</dd>
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">Clusters / iterations</dt>
@@ -244,7 +244,7 @@ function ClusterPanel({ analysis }: { analysis: LexiconClusterAnalysis | null })
         joins the nodes with a space — "k = 6 , max 50 iterations".
       */}
       <p className="mt-4 max-w-3xl text-[11px] leading-relaxed text-muted-foreground">
-        {`Parameters: vocabulary ≥ ${parameters.minTokens} tokens, top ${parameters.top} numbers, pair support ≥ ${parameters.minJoint} shared verses, k = ${parameters.k}, max ${parameters.maxIterations} iterations, ${analysis.corpusVerses.toLocaleString()} verses in this language. The figure beside a member is its total NPMI to the cluster's other members. ${analysis.algorithm}`}
+        {`Parameters: vocabulary ≥ ${parameters.minTokens} tokens, top ${parameters.top} numbers, pair support ≥ ${parameters.minJoint} shared verses, k = ${parameters.k}, max ${parameters.maxIterations} iterations, ${analysis.corpusVerses.toLocaleString('en-US')} verses in this language. The figure beside a member is its total NPMI to the cluster's other members. ${analysis.algorithm}`}
       </p>
       <AuditBlock sql={analysis.audit} />
     </section>

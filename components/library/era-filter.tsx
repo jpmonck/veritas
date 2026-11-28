@@ -37,7 +37,7 @@ export function EraFilter({
       <Link href={LIBRARY_PATH} aria-current={current === null ? 'page' : undefined} className={itemClass(current === null)}>
         All eras
         <span className="text-xs tabular-nums text-muted-foreground">
-          {works.length} works · {total.toLocaleString()} parts
+          {works.length} works · {total.toLocaleString('en-US')} parts
         </span>
       </Link>
       {ERA_ORDER.map((era) => {

@@ -84,8 +84,8 @@ export function CorpusSynthesisSection({ analyses }: { analyses: LexiconWordAnal
                   <>
                     <p className="mt-1 text-xs text-muted-foreground">
                       Minimum support n = {analysis.collocations.minJoint} shared verses ·{' '}
-                      {analysis.collocations.corpusVerses.toLocaleString()} verses in this language ·{' '}
-                      {analysis.collocations.targetVerses.toLocaleString()} verses contain this
+                      {analysis.collocations.corpusVerses.toLocaleString('en-US')} verses in this language ·{' '}
+                      {analysis.collocations.targetVerses.toLocaleString('en-US')} verses contain this
                       number.
                     </p>
                     <div className="mt-2 overflow-x-auto">
@@ -112,7 +112,7 @@ export function CorpusSynthesisSection({ analyses }: { analyses: LexiconWordAnal
                               </td>
                               <td className="py-1.5 pr-3 text-right tabular-nums">{row.joint}</td>
                               <td className="py-1.5 pr-3 text-right tabular-nums">
-                                {row.collocateVerses.toLocaleString()}
+                                {row.collocateVerses.toLocaleString('en-US')}
                               </td>
                               <td className="py-1.5 pr-3 text-right tabular-nums">
                                 {row.pmi.toFixed(2)}
@@ -165,7 +165,7 @@ export function CorpusSynthesisSection({ analyses }: { analyses: LexiconWordAnal
                     <div>
                       <dt className="text-xs text-muted-foreground">Verses</dt>
                       <dd className="tabular-nums">
-                        {analysis.concentration.totalVerses.toLocaleString()}
+                        {analysis.concentration.totalVerses.toLocaleString('en-US')}
                       </dd>
                     </div>
                   </dl>

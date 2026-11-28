@@ -68,7 +68,7 @@ export default async function LibraryEraPage({ params }: PageProps) {
           <p className="mt-4 max-w-3xl text-muted-foreground">{ERA_BLURBS[era]}</p>
           {!error && onShelf.length > 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">
-              {onShelf.length} {onShelf.length === 1 ? 'work' : 'works'} · {sectionCount.toLocaleString()}{' '}
+              {onShelf.length} {onShelf.length === 1 ? 'work' : 'works'} · {sectionCount.toLocaleString('en-US')}{' '}
               {sectionCount === 1 ? 'section' : 'sections'} · {authors.length}{' '}
               {authors.length === 1 ? 'author' : 'authors'}
             </p>

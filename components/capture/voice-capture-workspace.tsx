@@ -555,8 +555,8 @@ export function VoiceCaptureWorkspace() {
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {capture.uploadedAt
-                      ? `Stored ${new Date(capture.uploadedAt).toLocaleString()}`
-                      : `Reserved ${new Date(capture.createdAt).toLocaleString()}`}
+                      ? `Stored ${new Date(capture.uploadedAt).toLocaleString('en-US')}`
+                      : `Reserved ${new Date(capture.createdAt).toLocaleString('en-US')}`}
                     {' · '}
                     <span title="Reported by your browser; Veritas does not measure the duration.">
                       {formatDuration(capture.durationMs)} reported

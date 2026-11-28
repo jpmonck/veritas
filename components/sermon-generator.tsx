@@ -106,7 +106,7 @@ interface RecentSermon {
 
 const formatSermonDate = (value: string) => {
   try {
-    return new Date(value).toLocaleString(undefined, {
+    return new Date(value).toLocaleString('en-US', {
       dateStyle: "medium",
       timeStyle: "short",
     })
@@ -492,7 +492,7 @@ export function SermonGenerator() {
               {sermon.duration} minutes • {sermon.style} • {sermon.audience}
               {sermon.targetWordCount && sermon.actualWordCount && (
                 <span className="ml-4 text-xs">
-                  Words: {sermon.actualWordCount.toLocaleString()} / {sermon.targetWordCount.toLocaleString()} target
+                  Words: {sermon.actualWordCount.toLocaleString('en-US')} / {sermon.targetWordCount.toLocaleString('en-US')} target
                   {sermon.actualWordCount < sermon.targetWordCount * 0.9 && (
                     <span className="text-orange-600 ml-2">⚠️ Below target (need {Math.round(sermon.targetWordCount * 0.9)}-{Math.round(sermon.targetWordCount * 1.1)})</span>
                   )}

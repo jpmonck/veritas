@@ -41,7 +41,7 @@ export function LibraryWorkCard({ work }: { work: LibraryWork }) {
             {work.title}
           </h3>
           <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-            {work.sections.toLocaleString()} {work.sections === 1 ? 'part' : 'parts'}
+            {work.sections.toLocaleString('en-US')} {work.sections === 1 ? 'part' : 'parts'}
           </span>
         </div>
         <p className="mt-1.5 text-sm text-muted-foreground">

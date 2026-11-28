@@ -113,7 +113,7 @@ export default async function HistoricalAuthorPage({ params }: PageProps) {
           <p className="mt-3 max-w-3xl text-muted-foreground">{summary}</p>
           <p className="mt-3 text-sm text-muted-foreground">
             {author.works} {author.works === 1 ? 'work' : 'works'} ·{' '}
-            {author.sections.toLocaleString()} {author.sections === 1 ? 'section' : 'sections'}
+            {author.sections.toLocaleString('en-US')} {author.sections === 1 ? 'section' : 'sections'}
           </p>
         </header>
 
