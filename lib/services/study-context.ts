@@ -71,6 +71,13 @@ const NAMED_LEXICON_RESERVE = 4
 const CROSS_REF_CAP = 6
 const VERSE_TEXT_CAP = 3500
 const CHAPTER_TEXT_CAP = 32_000
+// A chapter's references are read together, so the read has to be bounded
+// independently of the corpus: one page per loaded chapter, and never more
+// than this many rows per page. It is a ceiling, not a target — the whole
+// cross_references table held 631 rows on 2026-11-28.
+const CROSS_REFERENCE_CHAPTER_ROW_CAP = 200
+const CROSS_REFERENCE_COLUMNS =
+  'target_reference, target_text, connection_type, strength, source, verified'
 const NAMED_CHAPTER_CAP = 8
 const LOOKUP_MS = 8000
 const RANGE_JOIN = '(?:through|thru|to|–|—|-)'
@@ -509,7 +516,10 @@ export interface CrossReferenceRow {
  * sort, not in SQL, or the strongest rows could be dropped before ranking.
  * `verified` is true only for an explicit `true`; NULL is a hypothesis.
  */
-export function toStudyCrossReferences(rows: readonly CrossReferenceRow[]): StudyCrossReference[] {
+export function toStudyCrossReferences(
+  rows: readonly CrossReferenceRow[],
+  options: { dedupeByReference?: boolean } = {},
+): StudyCrossReference[] {
   const scored = rows
     .map((row) => ({
       reference: String(row.target_reference || ''),
@@ -521,7 +531,24 @@ export function toStudyCrossReferences(rows: readonly CrossReferenceRow[]): Stud
     }))
     .filter((row) => row.reference)
 
-  return orderCrossReferences(scored)
+  const ordered = orderCrossReferences(scored)
+  // One verse can store the same target under more than one connection type,
+  // and a chapter's verses can point at the same target independently. When
+  // several verses are ranked together the target is one place to send the
+  // reader, so only the best-ranked row for each reference survives the cap.
+  const unique: typeof ordered = []
+  if (options.dedupeByReference) {
+    const seen = new Set<string>()
+    for (const row of ordered) {
+      if (seen.has(row.reference)) continue
+      seen.add(row.reference)
+      unique.push(row)
+    }
+  } else {
+    unique.push(...ordered)
+  }
+
+  return unique
     .slice(0, CROSS_REF_CAP)
     .map(({ reference, text, connectionType, verified, source }) => ({
       reference,
@@ -532,6 +559,11 @@ export function toStudyCrossReferences(rows: readonly CrossReferenceRow[]): Stud
     }))
 }
 
+/**
+ * The six references stored for one verse. A single-verse question keeps this
+ * exact read: widening is only for a chapter-level question, where a verse's
+ * list would silently speak for the whole chapter.
+ */
 async function loadCrossReferences(reference: string): Promise<StudyCrossReference[]> {
   const client = corpusClient()
   if (!client) return []
@@ -539,7 +571,7 @@ async function loadCrossReferences(reference: string): Promise<StudyCrossReferen
   // No SQL LIMIT: ordering is semantic and happens after the rows are read.
   const { data, error } = await client
     .from('cross_references')
-    .select('target_reference, target_text, connection_type, strength, source, verified')
+    .select(CROSS_REFERENCE_COLUMNS)
     .eq('source_reference', reference)
 
   if (error || !data) return []
@@ -547,9 +579,77 @@ async function loadCrossReferences(reference: string): Promise<StudyCrossReferen
   return toStudyCrossReferences(data as CrossReferenceRow[])
 }
 
-interface BibleHit {
+/**
+ * The references stored anywhere in the loaded chapters, ranked together.
+ *
+ * A chapter question used to inherit the six rows stored for its first verse.
+ * That is the wrong six for most of a chapter: John 1 stores 32 references
+ * under John 1:1 and 164 across the chapter (measured 2026-11-28). The rows
+ * are read by chapter prefix so range keys (`Genesis 1:26-27`) are included,
+ * then ranked by the same semantic order as a single verse.
+ *
+ * Cost: at most one read per loaded chapter (`NAMED_CHAPTER_CAP`, 8), each
+ * limited to `CROSS_REFERENCE_CHAPTER_ROW_CAP` rows, so the worst case is 8 x
+ * 200 = 1,600 rows on a single turn. The whole table held 631 rows on
+ * 2026-11-28, and `idx_cross_refs_source` indexes the prefix column.
+ */
+async function loadChapterCrossReferences(
+  chapters: ReadonlyArray<{ book: string; chapter: number }>,
+): Promise<StudyCrossReference[]> {
+  const client = corpusClient()
+  if (!client || chapters.length === 0) return []
+
+  const pages = await Promise.all(
+    chapters.map(async ({ book, chapter }) => {
+      const { data, error } = await client
+        .from('cross_references')
+        .select(CROSS_REFERENCE_COLUMNS)
+        .like('source_reference', `${book} ${chapter}:%`)
+        .limit(CROSS_REFERENCE_CHAPTER_ROW_CAP)
+      if (error || !data) return []
+      return data as CrossReferenceRow[]
+    }),
+  )
+
+  return toStudyCrossReferences(pages.flat(), { dedupeByReference: true })
+}
+
+export interface BibleHit {
   reference: string
   text: string
+}
+
+/**
+ * The exact read a packet should make for cross-references.
+ *
+ * A chapter question reads its loaded chapters together; every other read
+ * keeps the exact verse it already resolved. Single-verse reads must stay
+ * exact, so `directVerse` suppresses the chapter widening even if a chapter
+ * was also loaded.
+ */
+export interface CrossReferenceLookup {
+  verse: string | null
+  chapters: Array<{ book: string; chapter: number }>
+}
+
+export function crossReferenceLookup(input: {
+  directVerse: boolean
+  included: ReadonlyArray<{ book: string; chapter: number }>
+  passageReference: string | null
+}): CrossReferenceLookup {
+  const chapters: Array<{ book: string; chapter: number }> = []
+  if (!input.directVerse) {
+    const seen = new Set<string>()
+    for (const item of input.included) {
+      const key = `${item.book}|${item.chapter}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      chapters.push({ book: item.book, chapter: item.chapter })
+    }
+  }
+  if (chapters.length > 0) return { verse: null, chapters }
+  const verse = (input.passageReference || '').split(';')[0]?.trim() || null
+  return { verse, chapters: [] }
 }
 
 function mentionedBooks(text: string): BibleBook[] {
@@ -663,7 +763,7 @@ function labelsFor(items: Array<{ book: string; chapter: number }>): string {
   return [...byBook.entries()].map(([book, chapters]) => formatChapterList(book, chapters)).join('; ')
 }
 
-interface NamedLoad {
+export interface NamedLoad {
   hits: BibleHit[]
   reference: string
   included: Array<{ book: string; chapter: number }>
@@ -754,7 +854,7 @@ async function loadNamedChapters(
   }
 }
 
-function chapterNote(load: NamedLoad, lexiconReady: boolean): string {
+export function chapterNote(load: NamedLoad, lexiconReady: boolean): string {
   const parts: string[] = []
   if (load.hits.length > 0) {
     parts.push(
@@ -929,6 +1029,83 @@ function passageText(hits: BibleHit[], max: number): string {
   return `${block.slice(0, max)}…`
 }
 
+/**
+ * Pack whole verses into a verse-search passage.
+ *
+ * A verse search used to join every hit and slice the string at `max`, so the
+ * last verse could end mid-sentence with `…` while the note still called the
+ * set "the verses that match". A reader could quote a half-verse as whole.
+ * Whole verses are cheaper to trust than a longer clipped set: verses are
+ * admitted in order until the next one would exceed the budget, and the count
+ * of what was left out is returned so the note can say so.
+ *
+ * The cap is measured against served text on 2026-11-28: the longest verse in
+ * `cached_translations` is 1,894 characters (Ephesians 5:1) and the longest in
+ * `biblical_texts` is 266, both below `VERSE_TEXT_CAP`, so at least one whole
+ * verse always fits and the budget never forces a cut. If a single verse were
+ * ever longer than the cap it is still sent whole — a partial verse is the
+ * defect this avoids — and the drop count describes only the verses after it.
+ */
+export interface WholeVersePassage {
+  text: string
+  included: number
+  dropped: number
+}
+
+export function wholeVersePassage(hits: readonly BibleHit[], max: number): WholeVersePassage {
+  const lines: string[] = []
+  let used = 0
+  for (const hit of hits) {
+    const line = `${hit.reference} ${hit.text.replace(/\s+/g, ' ').trim()}`
+    const separator = lines.length > 0 ? 1 : 0
+    if (lines.length > 0 && used + separator + line.length > max) break
+    lines.push(line)
+    used += separator + line.length
+  }
+  return {
+    text: lines.join('\n'),
+    included: lines.length,
+    dropped: Math.max(0, hits.length - lines.length),
+  }
+}
+
+/**
+ * The note for a verse-search passage. `hits` is the whole matched set, not
+ * the packed subset, so a phrase is only called absent when no match contains
+ * it. `dropped` is what `wholeVersePassage` left out, and it is stated
+ * plainly: the reader is told the list is shorter than the matches, never
+ * that a shortened verse is the whole verse.
+ */
+export function verseSearchNote(
+  scope: string,
+  phrases: readonly string[],
+  hits: readonly BibleHit[],
+  dropped: number,
+): string {
+  const looked = phrases.length > 0 ? ` for ${phrases.join(' and ')}` : ''
+  const missing = phrases.filter((phrase) => !hits.some((hit) => verseMatches(hit.text, [phrase])))
+  const omitted =
+    dropped > 0
+      ? ` ${dropped} matching ${dropped === 1 ? 'verse was' : 'verses were'} left out so that every verse shown is complete.`
+      : ''
+  return `These are the verses in ${scope} that match${looked}.${
+    missing.length > 0 ? ` None of those verses contain: ${missing.join(', ')}.` : ''
+  }${omitted}`
+}
+
+/**
+ * One direct verse. A verse longer than the cap is clipped and the caller
+ * states it, rather than presenting the fragment as the whole verse.
+ */
+export function versePassageText(text: string): { text: string; clipped: boolean } {
+  const trimmed = text.trim()
+  if (trimmed.length <= VERSE_TEXT_CAP) return { text: trimmed, clipped: false }
+  return { text: `${trimmed.slice(0, VERSE_TEXT_CAP)}…`, clipped: true }
+}
+
+export const CLIPPED_VERSE_NOTE =
+  'This verse is longer than one reply fits, so its text is shortened here.'
+
 async function searchNamedBooks(
   bible: BibleDataService,
   books: BibleBook[],
@@ -982,6 +1159,9 @@ export async function buildStudyPacket(
   const bible = new BibleDataService()
   let passage: StudyPacket['passage'] = null
   let lexicon: LexiconRow[] = []
+  let directVerseClipped = false
+  let verseSearchHits: BibleHit[] = []
+  let verseSearchDropped = 0
   const context = shouldUseEarlier(question) ? earlier : ''
   const books = mentionedBooks(question).length > 0 ? mentionedBooks(question) : mentionedBooks(context)
   const directVerse = extractVerseFromQuery(question)
@@ -1002,10 +1182,11 @@ export async function buildStudyPacket(
     const verse = await withTimeout(bible.getVerse(apiRef, version), verseMs, null)
     const usable = isUsableVerse(verse)
     if (usable) {
-      const verseText = verse.text.trim()
+      const whole = versePassageText(verse.text)
+      directVerseClipped = whole.clipped
       passage = {
         reference: verseRef.formatted,
-        text: clip(verseText, VERSE_TEXT_CAP),
+        text: whole.text,
         version: verse.version || version,
       }
     }
@@ -1039,9 +1220,12 @@ export async function buildStudyPacket(
             }),
           )
       const reference = [...new Set(shown.map((hit) => hit.reference))].join('; ')
+      const packed = wholeVersePassage(shown, VERSE_TEXT_CAP)
+      verseSearchHits = shown
+      verseSearchDropped = packed.dropped
       passage = {
         reference,
-        text: passageText(shown, VERSE_TEXT_CAP),
+        text: packed.text,
         version,
       }
     }
@@ -1058,10 +1242,22 @@ export async function buildStudyPacket(
     lexicon = await withTimeout(searchLexicon(question), LOOKUP_MS, [])
   }
 
-  const crossAnchor = namedLoad?.hits[0]?.reference || passage?.reference.split(';')[0] || ''
-  const crossReferences = crossAnchor
-    ? await withTimeout(loadCrossReferences(crossAnchor), 4000, [])
-    : []
+  // A single-verse question keeps its exact verse. A chapter question reads
+  // its loaded chapters together, so the six rows speak for the passage the
+  // reply is actually about rather than for the verse that happened to sort
+  // first.
+  const crossLookup = crossReferenceLookup({
+    // `namedLoad` means the chapter path built the passage, even when the
+    // question also named a verse that could not be read on its own.
+    directVerse: specificVerse && namedLoad === null,
+    included: namedLoad?.included ?? [],
+    passageReference: passage?.reference ?? null,
+  })
+  const crossReferences = crossLookup.chapters.length > 0
+    ? await withTimeout(loadChapterCrossReferences(crossLookup.chapters), 4000, [])
+    : crossLookup.verse
+      ? await withTimeout(loadCrossReferences(crossLookup.verse), 4000, [])
+      : []
 
   let note: string | null = null
   if (namedLoad) {
@@ -1073,11 +1269,7 @@ export async function buildStudyPacket(
         return chapters.length > 0 ? `${book.name} ${chapters.join(', ')}` : book.name
       })
       .join('; ')
-    const looked = phrases.length > 0 ? ` for ${phrases.join(' and ')}` : ''
-    const missing = phrases.filter((phrase) => !passage?.text.toLowerCase().includes(phrase))
-    note = `These are the verses in ${scope} that match${looked}.${
-      missing.length > 0 ? ` None of those verses contain: ${missing.join(', ')}.` : ''
-    }`
+    note = verseSearchNote(scope, phrases, verseSearchHits, verseSearchDropped)
   } else if (!passage && books.some((book) => book.chapters > 16 && (chaptersByBook.get(book.name) || []).length === 0)) {
     const wide = books.filter((book) => book.chapters > 16 && (chaptersByBook.get(book.name) || []).length === 0)
     note = `${wide.map((book) => book.name).join(' and ')} is long; name a chapter and this question can be answered from that chapter.`
@@ -1099,6 +1291,11 @@ export async function buildStudyPacket(
   } else if (lexicon.length === 0) {
     note = 'No Greek, Hebrew, or Aramaic word entry is available for this question.'
   }
+
+  // The measured corpus has no verse near the cap (longest 1,894 characters on
+  // 2026-11-28), but if one ever crosses it the reader is told the text is
+  // shortened rather than being handed a fragment as the whole verse.
+  if (directVerseClipped) note = note ? `${CLIPPED_VERSE_NOTE} ${note}` : CLIPPED_VERSE_NOTE
 
   return {
     version,

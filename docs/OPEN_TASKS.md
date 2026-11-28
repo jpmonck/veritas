@@ -57,15 +57,6 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   loaded machine it exceeds the bound and fails. Measured twice on 2026-11-27,
   green on a third run of the same tree. Raise this test's timeout or cache the
   walk; it currently trains the reader to ignore a red suite.
-- **A verse-search passage can be clipped mid-verse with no note.** `passageText`
-  joins up to twelve matched verses and cuts at `VERSE_TEXT_CAP` (3,500), so a
-  search returning several long verses can end with `…` while the note still says
-  these are the verses that matched. The note explains a shortened *chapter*, not
-  a clipped verse set. Fix: cap by whole verses, or say the set was shortened.
-- **The cross-reference list is anchored to one verse, not the chapter.** The
-  anchor is the first hit's reference, so a chapter question gets the six stored
-  for its opening verse. The prompt now forbids calling that list complete;
-  reading the chapter's own references is a retrieval change.
 - **The local suite cannot run `tests/bible/textus-receptus.test.ts` without
   `data/stepbible`.** It throws `TAGNT corpus missing` at import, so the suite
   reports 4,104 passing tests and 1 dead file. CI restores the corpus; a local run

@@ -313,6 +313,62 @@ describe('the direction chips', () => {
   })
 })
 
+describe('a chapter keeps its passage shape when cross-references widen', () => {
+  const widened: StudyPacket = {
+    ...chapterPacket,
+    // Keep the chapter read's own ranked vocabulary, so the banner has a
+    // passage rather than a named word it must surface.
+    lexicon: chapterPacket.lexicon.filter((row) => row.inChapter !== false),
+    // The same shape the widened lookup now yields: rows stored for several
+    // verses of one chapter, ranked together.
+    crossReferences: [
+      'Colossians 1:16',
+      'Hebrews 1:2',
+      'John 1:1-3',
+      '2 Kings 19:15',
+      '2 Peter 3:13',
+      'Colossians 1:17',
+    ].map((reference) => ({
+      reference,
+      text: 'A linked verse.',
+      connectionType: 'thematic',
+      verified: false,
+      source: 'api_generated',
+    })),
+  }
+
+  it('still derives the passage, not a cross-reference list', () => {
+    expect(interpretStudyPacket(widened).shape).toBe('passage')
+    expect(interpretStudyPacket(crossReferencePacket).shape).toBe('cross-reference')
+  })
+
+  it('keeps every chip a member of the packet directions', () => {
+    expectChipsEvidenced(interpretStudyPacket(widened), widened)
+  })
+
+  it('never invents a cross-reference chip', () => {
+    const references = new Set(widened.crossReferences.map((row) => row.reference))
+    for (const chip of interpretStudyPacket(widened).chips) {
+      if (chip.direction.kind === 'cross-reference') {
+        expect(references.has(chip.direction.reference || '')).toBe(true)
+      }
+    }
+  })
+
+  it('drops malformed rows instead of throwing or inventing a scope', () => {
+    const malformed = {
+      ...crossReferencePacket,
+      passage: null,
+      crossReferences: [null, {}, { reference: '' }],
+    } as unknown as StudyPacket
+
+    const reading = interpretStudyPacket(malformed)
+    expect(reading.shape).toBe('general')
+    expect(reading.parts).toEqual([])
+    expect(reading.chips).toEqual([])
+  })
+})
+
 describe('the banner vocabulary', () => {
   it('never names the machinery in any shape, including the fallback', () => {
     const packets = [

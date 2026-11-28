@@ -301,8 +301,13 @@ function askWords(rows: readonly LexiconRow[]): string | undefined {
 function derive(packet: StudyPacket): StudyInterpretation {
   const passage = packet?.passage && typeof packet.passage === 'object' ? packet.passage : null
   const lexicon = Array.isArray(packet?.lexicon) ? packet.lexicon.filter(Boolean) : []
+  // A stored packet can lose a field; a row with no reference is not a place
+  // the reply may send the reader, so it is dropped before either the banner
+  // or the chips see it.
   const crossReferences = Array.isArray(packet?.crossReferences)
-    ? packet.crossReferences.filter(Boolean)
+    ? packet.crossReferences.filter(
+        (row) => Boolean(row) && Boolean(String(row.reference || '').trim()),
+      )
     : []
   const note = typeof packet?.note === 'string' ? packet.note : null
   const reference = typeof passage?.reference === 'string' ? passage.reference.trim() : ''

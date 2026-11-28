@@ -15,13 +15,23 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { studySystemPrompt, studyUserContent } from '@/lib/services/study-chat'
 import {
+  CLIPPED_VERSE_NOTE,
   STUDY_MODES,
+  chapterNote,
+  crossReferenceLookup,
   hasLexicalCue,
   mergeNamedLexiconRows,
   namedLexiconTerms,
   packetDirections,
   renderPacketForModel,
+  toStudyCrossReferences,
+  versePassageText,
+  verseSearchNote,
+  wholeVersePassage,
+  type BibleHit,
+  type CrossReferenceRow,
   type LexiconRow,
+  type NamedLoad,
   type StudyPacket,
 } from '@/lib/services/study-context'
 import { interpretStudyPacket, interpretationStrings } from '@/lib/services/study-interpretation'
@@ -415,6 +425,219 @@ describe('a word named in a chapter question', () => {
     expect(hasLexicalCue('Trace the Hebrew word hesed in Genesis 1')).toBe(true)
     expect(hasLexicalCue('H2617 in Genesis 1')).toBe(false)
     expect(hasLexicalCue('What does Genesis 1 teach about creation?')).toBe(false)
+  })
+})
+
+describe('a verse-search passage is packed by whole verses', () => {
+  const verse = (reference: string, length: number): BibleHit => ({
+    reference,
+    text: 'x'.repeat(length),
+  })
+
+  it('drops a late match rather than cutting it mid-verse', () => {
+    const first = verse('Genesis 1:5', 40)
+    const second = verse('Genesis 1:6', 40)
+    const packed = wholeVersePassage([first, second], 60)
+
+    expect(packed.included).toBe(1)
+    expect(packed.dropped).toBe(1)
+    expect(packed.text).toBe(`Genesis 1:5 ${'x'.repeat(40)}`)
+    // The defect was a half-verse ending in an ellipsis presented as whole.
+    expect(packed.text).not.toContain('…')
+  })
+
+  it('keeps every verse when the whole set fits', () => {
+    const hits = [verse('Genesis 1:5', 10), verse('Genesis 1:6', 10)]
+    const packed = wholeVersePassage(hits, 3_500)
+
+    expect(packed.included).toBe(2)
+    expect(packed.dropped).toBe(0)
+    expect(packed.text.split('\n')).toHaveLength(2)
+  })
+
+  it('sends an over-cap verse whole rather than a fragment', () => {
+    const long = verse('Psalms 119:1', 80)
+    const packed = wholeVersePassage([long], 20)
+
+    expect(packed.text).toContain('x'.repeat(80))
+    expect(packed.text).not.toContain('…')
+    expect(packed.dropped).toBe(0)
+  })
+
+  it('says the matching set was shortened, and never calls a started verse whole', () => {
+    const hits = [verse('Genesis 1:5', 10), verse('Genesis 1:6', 10)]
+    const note = verseSearchNote('Genesis 1', [], hits, 2)
+
+    expect(note).toBe(
+      'These are the verses in Genesis 1 that match. 2 matching verses were left out so that every verse shown is complete.',
+    )
+    expect(note).not.toContain('…')
+  })
+
+  it('uses the singular for one dropped match', () => {
+    expect(verseSearchNote('Genesis 1', [], [verse('Genesis 1:5', 10)], 1)).toBe(
+      'These are the verses in Genesis 1 that match. 1 matching verse was left out so that every verse shown is complete.',
+    )
+  })
+
+  it('does not call a phrase absent when a dropped match contains it', () => {
+    const hits: BibleHit[] = [
+      { reference: 'Genesis 1:5', text: 'for a burnt offering' },
+      { reference: 'Genesis 1:6', text: 'and the evening and the morning' },
+    ]
+    const note = verseSearchNote('Genesis 1', ['burnt offering'], hits, 1)
+
+    expect(note).toContain('These are the verses in Genesis 1 that match for burnt offering.')
+    expect(note).not.toContain('None of those verses contain')
+    expect(note).toContain('1 matching verse was left out')
+  })
+
+  it('keeps the whole-set note unchanged when nothing was dropped', () => {
+    const hits: BibleHit[] = [{ reference: 'Genesis 1:5', text: 'for a burnt offering' }]
+    expect(verseSearchNote('Genesis 1', ['burnt offering'], hits, 0)).toBe(
+      'These are the verses in Genesis 1 that match for burnt offering.',
+    )
+  })
+})
+
+describe('a direct verse is kept whole when the cap allows', () => {
+  it('does not clip the measured longest served verse', () => {
+    // Measured 2026-11-28: cached_translations max 1,894 characters
+    // (Ephesians 5:1); biblical_texts max 266. Both fit under the 3,500 cap.
+    const measured = versePassageText('x'.repeat(1_894))
+    expect(measured.clipped).toBe(false)
+    expect(measured.text).toHaveLength(1_894)
+  })
+
+  it('marks a verse that does cross the cap, so the note can say so', () => {
+    const clipped = versePassageText('x'.repeat(3_501))
+    expect(clipped.clipped).toBe(true)
+    expect(clipped.text.endsWith('…')).toBe(true)
+    expect(CLIPPED_VERSE_NOTE).toBe(
+      'This verse is longer than one reply fits, so its text is shortened here.',
+    )
+  })
+})
+
+describe('the chapter note describes what the chapter path did', () => {
+  const full: NamedLoad = {
+    hits: [{ reference: 'Genesis 1:1', text: 'In the beginning…' }],
+    reference: 'Genesis 1',
+    included: [{ book: 'Genesis', chapter: 1 }],
+    failed: [],
+    omitted: [],
+    shortened: null,
+  }
+
+  it('says a whole chapter is whole', () => {
+    expect(chapterNote(full, true)).toBe('The passage is the full text of Genesis 1.')
+  })
+
+  it('says a shortened chapter was shortened', () => {
+    expect(chapterNote({ ...full, shortened: 'Genesis 1' }, true)).toBe(
+      'Genesis 1 was shortened to fit this reply.',
+    )
+  })
+
+  it('does not claim a passage when no chapter was read', () => {
+    expect(chapterNote({ ...full, hits: [], reference: '' }, true)).toBe(
+      'No chapter text is included in this reply.',
+    )
+  })
+})
+
+describe('cross-reference anchoring', () => {
+  it('widens a chapter question to the chapters that were loaded', () => {
+    expect(
+      crossReferenceLookup({
+        directVerse: false,
+        included: [{ book: 'Genesis', chapter: 1 }],
+        passageReference: 'Genesis 1',
+      }),
+    ).toEqual({ verse: null, chapters: [{ book: 'Genesis', chapter: 1 }] })
+  })
+
+  it('keeps a single-verse question exact even if a chapter was loaded', () => {
+    expect(
+      crossReferenceLookup({
+        directVerse: true,
+        included: [{ book: 'Genesis', chapter: 1 }],
+        passageReference: 'John 1:14',
+      }),
+    ).toEqual({ verse: 'John 1:14', chapters: [] })
+  })
+
+  it('dedupes repeated chapters and keeps every loaded one', () => {
+    expect(
+      crossReferenceLookup({
+        directVerse: false,
+        included: [
+          { book: 'Genesis', chapter: 1 },
+          { book: 'Genesis', chapter: 1 },
+          { book: 'Genesis', chapter: 2 },
+        ],
+        passageReference: 'Genesis 1',
+      }),
+    ).toEqual({
+      verse: null,
+      chapters: [
+        { book: 'Genesis', chapter: 1 },
+        { book: 'Genesis', chapter: 2 },
+      ],
+    })
+  })
+
+  it('keeps a verse search on its first matched verse', () => {
+    expect(
+      crossReferenceLookup({
+        directVerse: false,
+        included: [],
+        passageReference: 'Genesis 1:5; Genesis 1:6',
+      }),
+    ).toEqual({ verse: 'Genesis 1:5', chapters: [] })
+  })
+})
+
+describe('cross-references ranked across a chapter', () => {
+  const weak = (reference: string): CrossReferenceRow => ({
+    target_reference: reference,
+    target_text: 'weak row',
+    connection_type: 'thematic',
+    strength: 'weak',
+    source: 'api_generated',
+    verified: false,
+  })
+
+  it('keeps one row per target and ranks a later verse’s strong row first', () => {
+    const rows: CrossReferenceRow[] = [
+      ...Array.from({ length: 6 }, (_, index) => weak(`Weak ${index + 1}:1`)),
+      // The same target stored under another verse, with stronger evidence.
+      { ...weak('Weak 1:1'), strength: 'strong' },
+      { ...weak('Later 3:16'), strength: 'strong' },
+    ]
+
+    const refs = toStudyCrossReferences(rows, { dedupeByReference: true })
+
+    expect(refs).toHaveLength(6)
+    expect(new Set(refs.map((ref) => ref.reference)).size).toBe(6)
+    expect(refs.filter((ref) => ref.reference === 'Weak 1:1')).toHaveLength(1)
+    expect(refs[0]?.reference).toBe('Later 3:16')
+  })
+
+  it('does not dedupe the exact single-verse read', () => {
+    const rows = [weak('Weak 1:1'), { ...weak('Weak 1:1'), strength: 'strong' }]
+    expect(toStudyCrossReferences(rows).filter((ref) => ref.reference === 'Weak 1:1')).toHaveLength(2)
+  })
+
+  it('treats an empty or malformed result as no references', () => {
+    expect(toStudyCrossReferences([])).toEqual([])
+    expect(
+      toStudyCrossReferences([
+        { target_reference: null },
+        { target_reference: '' },
+        {} as CrossReferenceRow,
+      ]),
+    ).toEqual([])
   })
 })
 
