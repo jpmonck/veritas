@@ -56,6 +56,12 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 
 ## Recently closed (for orientation)
 
+- `cc66668` (2026-11-28) — bounded the Ask chat's chapter packet with one
+  shared deadline: `PACKET_BUDGET_MS` (12 s) shortens the four sequential
+  stages without lowering any stage's own ceiling, and an expired stage returns
+  what it gathered with `chapterNote` naming the missing cross-references, named
+  words or partial vocabulary. Measured alone the four probe chapters read in
+  0.6–6.4 s, so the 386 s reading is attributed to contention, not a defect.
 - `5e97818` (2026-11-28) — added a `text_pattern_ops` index on
   `cross_references.source_reference` so the chapter lookup's
   `like 'John 1:%'` is a range scan instead of a full index sweep of the
