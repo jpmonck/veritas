@@ -33,6 +33,14 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 
 ## Engineering
 
+- **`bible-data-service` builds a new Supabase client on every call.** Four sites
+  `await import('@supabase/supabase-js')` then `createClient(...)` inside the
+  method (`bible-data-service.ts:1503`, `:2085`, `:4375`, `:4422`), so each chat
+  turn builds two clients and disposes neither — a probe printing all its results
+  still hung until `timeout` killed it (2026-11-28), and
+  `scripts/probe-study-packet.ts` only exits because it calls `process.exit(0)`.
+  House pattern exists: `commentary-context-builder.ts:31` holds a module-level
+  client and `rate-limit/limiter.ts:82` caches one. Fix: a shared lazy client.
 - **A chapter read no longer repeats, but cross-turn packet reuse is unbuilt.**
   `buildStudyPacket` now reads the memoised helloao chapter document through
   `getChapter`, so two turns about John 1 make one upstream request (2026-11-28:
@@ -59,22 +67,14 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 
 ## Recently closed (for orientation)
 
-- `cc66668` (2026-11-28) — bounded the Ask chat's chapter packet with one
-  shared deadline: `PACKET_BUDGET_MS` (12 s) shortens the four sequential stages
-  without lowering any stage's own ceiling, and an expired stage returns what it
-  gathered with `chapterNote` naming what did not arrive. Alone, the probe
-  chapters read in 0.6–6.4 s, so the 386 s reading was contention.
-- `5e97818` (2026-11-28) — a `text_pattern_ops` index on
-  `cross_references.source_reference` makes the chapter lookup's
-  `like 'John 1:%'` a range scan, not a full index sweep of 341,012 rows:
-  61.7 ms / 28,463 buffers → 4.6 ms / 27 buffers. A range predicate is not a
-  substitute — `en_US.UTF-8` ignores punctuation, so `'John 1:'…'John 1;'`
-  matches 0.
+- `9c7bbe9` (2026-11-28) — a chapter read goes through the memoised helloao document: two packets for one chapter now make 1 then 0 upstream requests, and the passage is byte-identical to the verse-by-verse path (12/12 pairs, 0 diffs). It also fixed five editions (DRA, CUVT, CUVS, LSG, RV1909) that could not produce a chapter passage at all — and with `bible-api.com` refusing connections on 2026-11-28, all seven still render John 1, so it is a resilience fix as much as a speed one.
+- `cc66668` (2026-11-28) — bounded the chapter packet with one shared deadline: `PACKET_BUDGET_MS` (12 s) shortens the sequential stages without lowering any stage's own ceiling, and an expired stage returns what it gathered with `chapterNote` naming what did not arrive. Alone, the probe chapters read in 0.6–6.4 s, so the 386 s reading was contention.
+- `5e97818` (2026-11-28) — a `text_pattern_ops` index on `cross_references.source_reference` makes the chapter lookup's `like 'John 1:%'` a range scan, not an index sweep of 341,012 rows: 61.7 ms / 28,463 buffers → 4.6 ms / 27. A range predicate cannot substitute — `en_US.UTF-8` ignores punctuation, so `'John 1:'…'John 1;'` matches 0.
 - `ad91216` (2026-11-28) — imported the OpenBible.info cross-reference dataset (CC BY 4.0; 344,799 raw rows, 340,613 stored as `source = 'openbible'`, all still unverified) and retired the dead `api.openbible.info` call; the curated block is now a last resort. The table moved 478 → 341,012 rows, and `scripts/import-openbible-crossrefs.ts` re-runs idempotently.
-- `1f33210` (2026-11-28) — the cross-reference lookup makes **one** `api.openbible.info` request instead of two: the duplicate `findBasicCrossReferences` fetch is gone and the curated block is a fallback that fires only when the Open Bible result is empty. It also stops `john 1:1` matching `john 1:14`/`1 john 1:1`, maps its four `contextual` rows onto the schema's `thematic`, and corrects Ephesians 1:4-5 to "foundation of the world". Measured 2 → 1 requests; the live route saved 35/41/32 rows for John 1:1, John 1:14 and Micah 6:8, all cleaned up (back to 631 rows, 0 Obadiah, 0 Probe).
+- `1f33210` (2026-11-28) — the cross-reference lookup makes **one** `api.openbible.info` request instead of two (the duplicate 20-row fetch is gone, the curated block is a fallback); it also stops `john 1:1` matching `john 1:14`/`1 john 1:1`, maps four `contextual` rows onto the schema's `thematic`, and corrects Ephesians 1:4-5 to "foundation of the world".
 - `6d47b7c` (2026-11-28) — bounded AI cross-reference requests and no fabricated salvage: the prompt asks for at most 20 proposals (measured ~950–990 completion tokens, `finish_reason: stop`), and a truncated or malformed reply stores no rows and invents no `thematic`/`moderate` metadata; the save report now counts the proposals it lost.
 - `c7c3c37` (2026-11-28) — `/api/research` no longer loses a cross-reference batch to duplicate constrained keys. The save path collapses `(source_reference, target_reference, connection_type)` duplicates before batching (strongest by `orderCrossReferences`), and the outcome now distinguishes saved / deduplicated (with the count) / failed-or-partial (with the error) instead of logging `Saved N` after a rejected statement.
-- `0d9b0ca`, `2a77c39` (2026-11-27) — the Ask chat stopped narrating its own machinery: the "say it is not in the supplied sources" instruction became a text-facing absence rule, ambiguous follow-ups get one clarifying question **plus** a full answer in the same turn (prompt-only, no extra API call), the question's kind is classified silently and shapes the opening, and next directions are drawn from a closed packet-derived list (`packetDirections`). Stored lexicon `frequency`/`cognates` now ride through; no figure is computed at request time. Four live `deepseek-chat` replies are in the commit report.
+- `0d9b0ca`, `2a77c39` (2026-11-27) — the Ask chat stopped narrating its own machinery: a text-facing absence rule replaced "say it is not in the supplied sources", ambiguous follow-ups get one clarifying question **plus** a full answer in the same turn, the question's kind is classified silently and shapes the opening, and next directions come from a closed packet-derived list (`packetDirections`).
 - `eb0d20b` (2026-11-27) — fixed the blank geography map. CARTO had stopped serving anonymous raster tiles: every tile URL returned `HTTP 200` with a 2 KB watermark PNG (`etag: "wm-…"`), so Leaflet drew 21 valid blank images with no error. The basemap is now drawn from committed Natural Earth public-domain GeoJSON (114 KB raw / 34 KB gzipped, physical geography only — no modern borders), rebuilt by `scripts/build-holy-land-basemap.ts`; tiles remain available via `NEXT_PUBLIC_MAP_TILE_URL`.
 - `a68b9ec` (2026-11-26) — closed Debt item 1: the **36** `/search?category=…&tab=…` anchors (the backlog said 33) in 22 `app/` files and the Explore/Create items in `components/navigation.tsx` are GET forms and buttons now, not anchors. `/search` stays one indexable page (`category`/`tab` select a view, canonical `/search`); no `/search/<category>` paths were manufactured. Sitemap unchanged at **29,155** unique `<loc>`, 0 with a query, locally and in production.
 - `2f619e0` (2026-11-25) — retired `public.get_recommended_content`: dropped the `SECURITY DEFINER` RPC (no caller; `user_learning_patterns` 0 rows, a 118-row pool, a false "matches your interest" fallback) and kept the idea in `docs/research/2026-11-25-reader-recommendations-idea.md`. `lightning_search` and `enhanced_biblical_texts` survive and are not orphaned.
