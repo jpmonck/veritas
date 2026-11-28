@@ -42,6 +42,17 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   still requests CARTO's watermark endpoint.** The self-rendered basemap is the
   default, so this only bites an operator who opts in without a key; the helper
   documents it rather than refusing the configuration.
+- **A truncated model reply invents cross-reference strength and connection
+  type.** `lib/services/bible-data-service.ts:3596` catches the JSON parse error
+  and salvages by regexing `"reference"` fields, then assigns every recovered row
+  `connectionType: 'thematic'` and `strength: 'moderate'` — metadata the model
+  never stated, saved as `api_generated` and ranked by
+  `orderCrossReferences`. References after the cut are dropped silently
+  (`slice(0, 20)`). Observed 2026-11-28: `Unterminated string in JSON at position
+  7727` on Obadiah 1:1 with `max_tokens: 3000`; 28 rows saved, an unknown number
+  of them carrying the invented pair. Fix: make the reply complete (budget or
+  per-verse chunking), and on any salvage either drop the row or store it
+  without claiming a strength/type it does not have.
 - **`tests/i18n/catalogue-guard.test.ts` fails under full-suite load, two ways.**
   Its `resolves every static t() key` walk is green standalone (~1.2 s) but under
   `vitest run` it has both exceeded the 5 s bound and, on 2026-11-28, returned a short
