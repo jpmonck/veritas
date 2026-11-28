@@ -1,0 +1,33 @@
+-- A btree on `source_reference` that a LIKE prefix can actually use.
+--
+-- `loadChapterCrossReferences` (lib/services/study-context.ts) asks for a
+-- chapter's rows with `.like('source_reference', 'John 1:%')`. The existing
+-- `idx_cross_refs_source` is a default-collation btree, and a default-collation
+-- btree cannot serve a `text_pattern_ops` comparison: PostgreSQL only uses it
+-- for `LIKE 'prefix%'` when the database collation is `C`. This database is
+-- `en_US.UTF-8`, so the planner scans the whole index and filters.
+--
+-- Measured 2026-11-28 on the live project with `explain (analyze, buffers)`
+-- over 341,012 rows (after the OpenBible.info import):
+--
+--   Parallel Index Only Scan using cross_references_source_reference_...
+--     Filter: (source_reference ~~ 'John 1:%'::text)
+--     Rows Removed by Filter: 99,932 per worker
+--     Heap Fetches: 26,624  Buffers: shared hit=28,463
+--     Execution Time: 61.7 ms
+--
+-- A range predicate would be the alternative, but it is not safe here: under
+-- `en_US.UTF-8` punctuation is ignored in the primary comparison, so
+-- `source_reference >= 'John 1:' and < 'John 1;'` matches 0 rows for `John 1:1`
+-- (measured: `Index Scan ... rows=0`, 0.1 ms — correct plan, wrong answer).
+-- Only a bytewise (`text_pattern_ops`) index makes the prefix a real range.
+--
+-- The chat loads up to 8 chapters per question (`NAMED_CHAPTER_CAP`), so this
+-- cost is paid per chapter and grows with the table, which just grew from 478
+-- to 341,012 rows.
+--
+-- Idempotent: `create index if not exists`. Index-only, so no grants and no RLS
+-- change; an index inherits the table's access rules and grants nothing.
+
+create index if not exists idx_cross_refs_source_prefix
+  on public.cross_references (source_reference text_pattern_ops);
