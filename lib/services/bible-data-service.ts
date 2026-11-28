@@ -3455,13 +3455,13 @@ export class BibleDataService {
     reference: string,
     onAiLoss?: (loss: CrossReferenceGenerationLoss) => void,
   ): Promise<any[]> {
-    // The six sources are independent. They used to run one after another, so
+    // The five sources are independent. They used to run one after another, so
     // the caller waited for the sum of their latencies (measured 2026-11-14:
-    // openbible 4ms, AI 14.2s, word 0.2s, parallel 0ms, contextual 7.5s,
-    // basic 0.02s => ~22s). Run them together; the wall clock is now the
-    // slowest source, not the total. `Promise.all` keeps the result order, and
-    // each source already fails soft, so a rejection returns [] for that
-    // source instead of losing the others.
+    // openbible 4ms, AI 14.2s, word 0.2s, parallel 0ms, contextual 7.5s
+    // => ~22s). Run them together; the wall clock is now the slowest source,
+    // not the total. `Promise.all` keeps the result order, and each source
+    // already fails soft, so a rejection returns [] for that source instead of
+    // losing the others.
     const settle = <T>(promise: Promise<T[]>, label: string): Promise<T[]> =>
       promise.catch((error) => {
         console.warn(`${label} failed:`, error);
@@ -3482,9 +3482,13 @@ export class BibleDataService {
       wordRefs,
       parallelRefs,
       contextRefs,
-      basicRefs,
     ] = await Promise.all([
-      // 1. Open Bible API cross-references (limit removed, get all)
+      // 1. Open Bible API cross-references (limit removed, get all).
+      // "All" is not unbounded in practice: the published cross-reference set
+      // holds at most 97 rows for a verse (p50 10, p99 41; measured 2026-11-28
+      // over 344,799 rows). The save path filters unresolvable targets and
+      // writes in 10-row batches with no count cap, which this pass does not
+      // change; it removes a duplicate request, not an existing bound.
       settle(this.findOpenBibleCrossReferences(reference), 'Open Bible API'),
       // 2. AI-generated thematic connections
       aiResult,
@@ -3501,13 +3505,19 @@ export class BibleDataService {
         ]),
         'Contextual cross-reference finding',
       ),
-      // 6. Basic curated references as fallback/enhancement
-      settle(this.findBasicCrossReferences(reference), 'Basic cross-reference finding'),
     ]);
 
     if (ai.loss) {
       onAiLoss?.(ai.loss);
     }
+
+    // A fallback, not a sixth source. The curated block used to be its own
+    // source that fetched the same Open Bible URL and cut the reply to 20 rows,
+    // so every lookup issued two requests and the curated rows were unioned in
+    // even when the API had answered. It now contributes only when the single
+    // Open Bible result is empty (the API answered nothing, or did not answer).
+    const curatedRefs =
+      openBibleRefs.length === 0 ? this.findCuratedCrossReferences(reference) : [];
 
     return [
       ...openBibleRefs,
@@ -3515,7 +3525,7 @@ export class BibleDataService {
       ...wordRefs,
       ...parallelRefs,
       ...contextRefs,
-      ...basicRefs,
+      ...curatedRefs,
     ];
   }
 
@@ -3869,42 +3879,30 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
   }
 
   /**
-   * Basic cross-reference finder (original method, kept for fallback)
+   * Curated cross-reference fallback for a few popular verses.
+   *
+   * Static data, not generated: it is used only when the single Open Bible
+   * request returned nothing. It must never be unioned in beside a real Open
+   * Bible answer, or the reader sees rows for verses the API already covered.
+   * Every row is checked against `CrossReferenceSchema` by the caller, so the
+   * connection types here have to be the schema's vocabulary.
    */
-  private async findBasicCrossReferences(reference: string): Promise<any[]> {
-    // Try Open Bible API first (free, comprehensive cross-reference database)
-    try {
-      // Open Bible API format: remove spaces, e.g., "John 1:1" -> "John1:1"
-      const apiRef = reference.replace(/\s+/g, '');
-      const openBibleUrl = `https://api.openbible.info/crossref?ref=${encodeURIComponent(apiRef)}`;
-      
-      const response = await fetch(openBibleUrl, {
-        signal: AbortSignal.timeout(5000),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        
-        // Open Bible API returns array of cross-references
-        // Format: [{ reference: "John 1:1", ... }]
-        if (Array.isArray(data) && data.length > 0) {
-          return data.slice(0, 20).map((ref: any) => ({
-            reference: ref.reference || ref,
-            text: ref.text || '', // Open Bible API may not include text
-            connectionType: ref.type || 'thematic', // Map to our connection types
-            strength: ref.strength || 'moderate',
-          }));
-        }
-      }
-    } catch (error) {
-      console.warn('Open Bible API failed, falling back to curated list:', error);
-    }
-
-    // Fallback to curated cross-reference list for popular verses
+  private findCuratedCrossReferences(reference: string): any[] {
     const refLower = reference.toLowerCase().replace(/\s+/g, ' ');
+
+    // A plain substring test is wrong here in two ways: `john 1:1` is a prefix
+    // of `john 1:14`, and `john 1:1` appears inside `1 john 1:1`. A block must
+    // match the verse it names, so reject a numerical continuation and a
+    // numbered-book prefix the needle does not carry.
+    const includes = (needle: string): boolean => {
+      const at = refLower.indexOf(needle);
+      if (at === -1) return false;
+      if (at > 0 && /\d\s*$/.test(refLower.slice(0, at))) return false;
+      return !/\d/.test(refLower[at + needle.length] ?? '');
+    };
     
     // Example: John 1:1 cross-references
-    if (refLower.includes('john 1:1') || refLower.includes('john1:1')) {
+    if (includes('john 1:1') || includes('john1:1')) {
       return [
         {
           reference: 'Genesis 1:1',
@@ -3922,7 +3920,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // John 1:14
-    if (refLower.includes('john 1:14') || refLower.includes('john1:14')) {
+    if (includes('john 1:14') || includes('john1:14')) {
       return [
         {
           reference: 'Genesis 1:1',
@@ -3946,7 +3944,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Romans 8:28 - Predestination and God's sovereignty
-    if (refLower.includes('romans 8:28') || refLower.includes('romans8:28')) {
+    if (includes('romans 8:28') || includes('romans8:28')) {
       return [
         {
           reference: 'Romans 8:29-30',
@@ -3956,7 +3954,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
         },
         {
           reference: 'Ephesians 1:4-5',
-          text: 'He chose us in him before the creation of the world...',
+          text: 'He chose us in him before the foundation of the world...',
           connectionType: 'thematic',
           strength: 'strong',
         },
@@ -3970,7 +3968,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // John 3:16 - Gospel and salvation
-    if (refLower.includes('john 3:16') || refLower.includes('john3:16')) {
+    if (includes('john 3:16') || includes('john3:16')) {
       return [
         {
           reference: 'Romans 5:8',
@@ -3994,7 +3992,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Ephesians 2:8 - Grace and salvation
-    if (refLower.includes('ephesians 2:8') || refLower.includes('ephesians2:8')) {
+    if (includes('ephesians 2:8') || includes('ephesians2:8')) {
       return [
         {
           reference: 'Romans 3:24',
@@ -4018,7 +4016,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Genesis 1:1 - Creation
-    if (refLower.includes('genesis 1:1') || refLower.includes('genesis1:1')) {
+    if (includes('genesis 1:1') || includes('genesis1:1')) {
       return [
         {
           reference: 'John 1:1-3',
@@ -4042,7 +4040,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Matthew 28:19 - Great Commission
-    if (refLower.includes('matthew 28:19') || refLower.includes('matthew28:19')) {
+    if (includes('matthew 28:19') || includes('matthew28:19')) {
       return [
         {
           reference: 'Mark 16:15',
@@ -4066,12 +4064,12 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // 1 Corinthians 13:4 - Love
-    if (refLower.includes('1 corinthians 13:4') || refLower.includes('1corinthians13:4') || refLower.includes('1 cor 13:4')) {
+    if (includes('1 corinthians 13:4') || includes('1corinthians13:4') || includes('1 cor 13:4')) {
       return [
         {
           reference: '1 Corinthians 13:4-7',
           text: 'Love is patient, love is kind...',
-          connectionType: 'contextual',
+          connectionType: 'thematic',
           strength: 'strong',
         },
         {
@@ -4090,7 +4088,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Philippians 4:13 - Strength in Christ
-    if (refLower.includes('philippians 4:13') || refLower.includes('philippians4:13')) {
+    if (includes('philippians 4:13') || includes('philippians4:13')) {
       return [
         {
           reference: '2 Corinthians 12:9',
@@ -4114,7 +4112,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Jeremiah 29:11 - Plans and hope
-    if (refLower.includes('jeremiah 29:11') || refLower.includes('jeremiah29:11')) {
+    if (includes('jeremiah 29:11') || includes('jeremiah29:11')) {
       return [
         {
           reference: 'Romans 8:28',
@@ -4138,7 +4136,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Proverbs 3:5-6 - Trust
-    if (refLower.includes('proverbs 3:5') || refLower.includes('proverbs3:5') || refLower.includes('proverbs 3:6')) {
+    if (includes('proverbs 3:5') || includes('proverbs3:5') || includes('proverbs 3:6')) {
       return [
         {
           reference: 'Psalm 37:5',
@@ -4162,7 +4160,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Isaiah 53:5 - Suffering servant
-    if (refLower.includes('isaiah 53:5') || refLower.includes('isaiah53:5')) {
+    if (includes('isaiah 53:5') || includes('isaiah53:5')) {
       return [
         {
           reference: '1 Peter 2:24',
@@ -4186,7 +4184,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Psalm 23:1 - The Lord is my shepherd
-    if (refLower.includes('psalm 23:1') || refLower.includes('psalm23:1')) {
+    if (includes('psalm 23:1') || includes('psalm23:1')) {
       return [
         {
           reference: 'John 10:11',
@@ -4210,12 +4208,12 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Romans 3:23 - Sin
-    if (refLower.includes('romans 3:23') || refLower.includes('romans3:23')) {
+    if (includes('romans 3:23') || includes('romans3:23')) {
       return [
         {
           reference: 'Romans 6:23',
           text: 'For the wages of sin is death...',
-          connectionType: 'contextual',
+          connectionType: 'thematic',
           strength: 'strong',
         },
         {
@@ -4234,12 +4232,12 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Hebrews 11:1 - Faith definition
-    if (refLower.includes('hebrews 11:1') || refLower.includes('hebrews11:1')) {
+    if (includes('hebrews 11:1') || includes('hebrews11:1')) {
       return [
         {
           reference: 'Hebrews 11:6',
           text: 'And without faith it is impossible to please God...',
-          connectionType: 'contextual',
+          connectionType: 'thematic',
           strength: 'strong',
         },
         {
@@ -4258,7 +4256,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // 2 Timothy 3:16 - Scripture
-    if (refLower.includes('2 timothy 3:16') || refLower.includes('2timothy3:16') || refLower.includes('2 tim 3:16')) {
+    if (includes('2 timothy 3:16') || includes('2timothy3:16') || includes('2 tim 3:16')) {
       return [
         {
           reference: '2 Peter 1:20-21',
@@ -4282,7 +4280,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Revelation 21:4 - New heaven and earth
-    if (refLower.includes('revelation 21:4') || refLower.includes('revelation21:4') || refLower.includes('rev 21:4')) {
+    if (includes('revelation 21:4') || includes('revelation21:4') || includes('rev 21:4')) {
       return [
         {
           reference: 'Isaiah 25:8',
@@ -4299,14 +4297,14 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
         {
           reference: 'Revelation 7:17',
           text: 'And God will wipe away every tear from their eyes...',
-          connectionType: 'contextual',
+          connectionType: 'thematic',
           strength: 'strong',
         },
       ];
     }
     
     // 1 John 1:9 - Confession and forgiveness
-    if (refLower.includes('1 john 1:9') || refLower.includes('1john1:9')) {
+    if (includes('1 john 1:9') || includes('1john1:9')) {
       return [
         {
           reference: 'Psalm 32:5',
@@ -4330,7 +4328,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Galatians 2:20 - Crucified with Christ
-    if (refLower.includes('galatians 2:20') || refLower.includes('galatians2:20')) {
+    if (includes('galatians 2:20') || includes('galatians2:20')) {
       return [
         {
           reference: 'Romans 6:6',
@@ -4355,7 +4353,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     
     // Add more popular verses with cross-references
     // 1 Peter 5:7 - Cast your cares
-    if (refLower.includes('1 peter 5:7') || refLower.includes('1peter5:7') || refLower.includes('1 pet 5:7')) {
+    if (includes('1 peter 5:7') || includes('1peter5:7') || includes('1 pet 5:7')) {
       return [
         {
           reference: 'Philippians 4:6-7',
@@ -4373,7 +4371,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
 
     // Philippians 4:13 - I can do all things
-    if (refLower.includes('philippians 4:13') || refLower.includes('philippians4:13') || refLower.includes('phil 4:13')) {
+    if (includes('philippians 4:13') || includes('philippians4:13') || includes('phil 4:13')) {
       return [
         {
           reference: '2 Corinthians 12:9',
@@ -4391,7 +4389,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
 
     // Isaiah 53:5 - By his wounds
-    if (refLower.includes('isaiah 53:5') || refLower.includes('isaiah53:5') || refLower.includes('isa 53:5')) {
+    if (includes('isaiah 53:5') || includes('isaiah53:5') || includes('isa 53:5')) {
       return [
         {
           reference: '1 Peter 2:24',
@@ -4409,7 +4407,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
 
     // Joshua 1:9 - Be strong and courageous
-    if (refLower.includes('joshua 1:9') || refLower.includes('joshua1:9') || refLower.includes('josh 1:9')) {
+    if (includes('joshua 1:9') || includes('joshua1:9') || includes('josh 1:9')) {
       return [
         {
           reference: 'Deuteronomy 31:6',
@@ -4426,8 +4424,8 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
       ];
     }
 
-    // For other verses, return empty array
-    // In production, integrate with Open Bible API or cross-reference database
+    // No curated block for this verse. The Open Bible request already answered
+    // (or returned nothing), so there is nothing left to fall back to.
     return [];
   }
 
