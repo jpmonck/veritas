@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLexiconSources } from '@/lib/services/lexicon-reference'
+import { OPENBIBLE_CROSS_REFERENCE_SOURCE } from '@/lib/data/cross-reference-sources'
 import { pageMetadata } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
@@ -188,6 +189,41 @@ export default async function CreditsPage() {
               <code>select * from public.lexicon_corpus_tokens where strongs_number = …</code> or{' '}
               <code>select public.lexicon_corpus_summary(…)</code>. The page&apos;s own disclosure
               prints the statement it ran.
+            </p>
+          </div>
+        </section>
+
+        <section className="mt-12">
+          <h2 className="text-xs uppercase tracking-wide text-muted-foreground">
+            Cross-references
+          </h2>
+          <div className="mt-3 max-w-3xl space-y-3 text-sm leading-relaxed text-muted-foreground">
+            <p>
+              The cross-references stored for a verse are labelled with their provenance. Rows
+              written from an AI reply carry <code>api_generated</code>; the small curated fallback
+              carries <code>curated</code>; rows imported from the published compilation below carry{' '}
+              <code>{OPENBIBLE_CROSS_REFERENCE_SOURCE.id}</code>. None of them is marked{' '}
+              <code>verified</code> unless a person has checked the claim.
+            </p>
+            <p>
+              <a
+                href={OPENBIBLE_CROSS_REFERENCE_SOURCE.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2 hover:text-foreground"
+              >
+                {OPENBIBLE_CROSS_REFERENCE_SOURCE.name}
+              </a>{' '}
+              —{' '}
+              <a
+                href={OPENBIBLE_CROSS_REFERENCE_SOURCE.licenceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2 hover:text-foreground"
+              >
+                {OPENBIBLE_CROSS_REFERENCE_SOURCE.licence}
+              </a>
+              . {OPENBIBLE_CROSS_REFERENCE_SOURCE.attribution}
             </p>
           </div>
         </section>

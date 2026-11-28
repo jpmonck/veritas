@@ -1,14 +1,15 @@
 /**
- * The Open Bible request budget for one comprehensive lookup.
+ * The live sources behind one comprehensive cross-reference lookup.
  *
- * `findComprehensiveCrossReferences` used to run six sources, two of which
- * fetched `https://api.openbible.info/crossref` for the same reference: one
- * kept every row, the other cut the same reply to 20 and carried the curated
- * fallback. The duplicate is gone, so these tests count fetches — the network
- * call is the thing under test, not an implementation detail.
+ * `api.openbible.info` is a dead host (`NXDOMAIN`, measured 2026-11-28), so
+ * the HTTP source and its `Promise.all` member were removed. The published
+ * dataset now lives in `cross_references` (see
+ * `scripts/import-openbible-crossrefs.ts`) and is read before this method
+ * runs. These tests pin the remaining per-source list — AI, word-based,
+ * parallel — and that the curated block is the last resort rather than a
+ * fourth source that always fires.
  *
- * The other four sources are stubbed so the only live call is the Open Bible
- * one; `fetch` itself is stubbed, so nothing leaves the process.
+ * The three live generators are stubbed, so nothing leaves the process.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BibleDataService } from '@/lib/services/bible-data-service'
@@ -20,10 +21,7 @@ function patch(service: BibleDataService, name: string, value: unknown): void {
   ;(service as unknown as Record<string, unknown>)[name] = value
 }
 
-/**
- * Borrow the prototype: the constructor starts a cache-cleanup interval, and
- * every source except Open Bible is replaced with an empty, offline one.
- */
+/** Borrow the prototype: the constructor starts a cache-cleanup interval. */
 function offlineService(): AnyService {
   const service = Object.create(BibleDataService.prototype) as AnyService
   patch(service, 'findAICrossReferences', async () => ({ refs: [], loss: null }))
@@ -32,26 +30,13 @@ function offlineService(): AnyService {
   return service
 }
 
-function jsonResponse(payload: unknown): Response {
-  return { ok: true, json: async () => payload } as unknown as Response
-}
-
-function openBibleRows(...references: string[]) {
-  return references.map((reference) => ({
-    reference,
-    type: 'thematic',
-    strength: 'strong',
-  }))
-}
-
-function stubFetch(handler: () => Promise<Response>) {
-  const fetchMock = vi.fn((input: unknown, init?: unknown) => {
-    void input
-    void init
-    return handler()
-  })
-  vi.stubGlobal('fetch', fetchMock)
-  return fetchMock
+function ref(reference: string): {
+  reference: string
+  text: string
+  connectionType: 'thematic'
+  strength: 'moderate'
+} {
+  return { reference, text: '', connectionType: 'thematic', strength: 'moderate' }
 }
 
 afterEach(() => {
@@ -82,75 +67,59 @@ const CURATED_VERSES = [
   'Joshua 1:9',
 ]
 
-describe('one Open Bible request per comprehensive lookup', () => {
-  it('issues exactly one api.openbible.info request and keeps every row', async () => {
-    const references = Array.from({ length: 30 }, (_, index) => `John 3:${index + 1}`)
-    const fetchMock = stubFetch(async () => jsonResponse(openBibleRows(...references)))
-
-    const refs = await offlineService().findComprehensiveCrossReferences('John 1:1')
-
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      'https://api.openbible.info/crossref?ref=John1%3A1',
-    )
-    // The removed source cut the reply to `slice(0, 20)`; this one does not.
-    expect(refs).toHaveLength(30)
-  })
-
-  it('still makes only one request when the API fails', async () => {
-    const fetchMock = stubFetch(async () => {
-      throw new Error('offline')
+describe('the dead Open Bible host is never called', () => {
+  it('issues no network request and falls through to the curated block', async () => {
+    const fetchMock = vi.fn(() => {
+      throw new Error('network is not expected')
     })
+    vi.stubGlobal('fetch', fetchMock)
 
     const refs = await offlineService().findComprehensiveCrossReferences('John 1:1')
 
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(refs.map((ref) => ref.reference)).toEqual(['Genesis 1:1', 'Hebrews 1:1-3'])
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(refs.map((row) => row.reference)).toEqual(['Genesis 1:1', 'Hebrews 1:1-3'])
   })
 })
 
 describe('the curated block is a fallback, not another source', () => {
-  it('fires with the curated rows when the API returns nothing', async () => {
-    stubFetch(async () => jsonResponse([]))
-
+  it('fires when every remaining live source returns nothing', async () => {
     const refs = await offlineService().findComprehensiveCrossReferences('John 1:1')
-
-    expect(refs.map((ref) => ref.reference)).toEqual(['Genesis 1:1', 'Hebrews 1:1-3'])
+    expect(refs.map((row) => row.reference)).toEqual(['Genesis 1:1', 'Hebrews 1:1-3'])
   })
 
-  it('fires when a malformed reply is not an array', async () => {
-    stubFetch(async () => jsonResponse({ error: 'quota' }))
+  it('does not fire when the AI source returns rows', async () => {
+    const service = offlineService()
+    patch(service, 'findAICrossReferences', async () => ({
+      refs: [ref('John 1:18'), ref('1 John 5:20')],
+      loss: null,
+    }))
 
-    const refs = await offlineService().findComprehensiveCrossReferences('John 1:1')
+    const refs = await service.findComprehensiveCrossReferences('John 1:1')
 
-    expect(refs.map((ref) => ref.reference)).toEqual(['Genesis 1:1', 'Hebrews 1:1-3'])
+    expect(refs.map((row) => row.reference)).toEqual(['John 1:18', '1 John 5:20'])
+    expect(refs.map((row) => row.reference)).not.toContain('Genesis 1:1')
   })
 
-  it('does not fire when the API returns rows', async () => {
-    stubFetch(async () => jsonResponse(openBibleRows('John 1:18', '1 John 5:20')))
+  it('does not fire when a word-based connection returns a row', async () => {
+    const service = offlineService()
+    patch(service, 'findWordBasedCrossReferences', async () => [ref('John 1:2')])
 
-    const refs = await offlineService().findComprehensiveCrossReferences('John 1:1')
+    const refs = await service.findComprehensiveCrossReferences('John 1:1')
 
-    expect(refs.map((ref) => ref.reference)).toEqual(['John 1:18', '1 John 5:20'])
-    expect(refs.map((ref) => ref.reference)).not.toContain('Genesis 1:1')
+    expect(refs.map((row) => row.reference)).toEqual(['John 1:2'])
   })
 
-  it('contributes nothing to a verse with no curated block when the API is empty', async () => {
-    stubFetch(async () => jsonResponse([]))
-
+  it('contributes nothing to a verse with no curated block when all sources are empty', async () => {
     const refs = await offlineService().findComprehensiveCrossReferences('Obadiah 1:1')
-
     expect(refs).toEqual([])
   })
 })
 
 describe('the curated block matches the verse it names', () => {
   it('serves John 1:14 its own rows, not John 1:1', async () => {
-    stubFetch(async () => jsonResponse([]))
-
     const refs = await offlineService().findComprehensiveCrossReferences('John 1:14')
 
-    expect(refs.map((ref) => ref.reference)).toEqual([
+    expect(refs.map((row) => row.reference)).toEqual([
       'Genesis 1:1',
       'Colossians 1:15',
       'Philippians 2:5-11',
@@ -158,8 +127,6 @@ describe('the curated block matches the verse it names', () => {
   })
 
   it('does not let `john 1:1` swallow `1 john 1:1` or `john 1:19`', async () => {
-    stubFetch(async () => jsonResponse([]))
-
     await expect(
       offlineService().findComprehensiveCrossReferences('1 John 1:1'),
     ).resolves.toEqual([])
@@ -169,11 +136,9 @@ describe('the curated block matches the verse it names', () => {
   })
 
   it('still matches a verse that extends the curated one with a range', async () => {
-    stubFetch(async () => jsonResponse([]))
-
     const refs = await offlineService().findComprehensiveCrossReferences('Proverbs 3:6')
 
-    expect(refs.map((ref) => ref.reference)).toEqual([
+    expect(refs.map((row) => row.reference)).toEqual([
       'Psalm 37:5',
       'Isaiah 26:4',
       'Proverbs 16:3',
@@ -182,51 +147,32 @@ describe('the curated block matches the verse it names', () => {
 })
 
 describe('the verses around the source are not cross-references', () => {
-  it('contributes nothing for a verse with no real source, not even nearby verses', async () => {
-    stubFetch(async () => jsonResponse([]))
-
-    // Micah 6:8 has no curated block, so an empty Open Bible reply leaves no
-    // genuine source. The old contextual source would still have returned the
-    // verses at ±5 and every fifth verse of Micah 6.
+  it('does not synthesise nearby verses for a verse with no curated block', async () => {
     await expect(
       offlineService().findComprehensiveCrossReferences('Micah 6:8'),
     ).resolves.toEqual([])
   })
 
-  it('still keeps a same-chapter target that a real source actually named', async () => {
-    stubFetch(async () => jsonResponse(openBibleRows('John 1:2', 'Genesis 1:1')))
-
-    const refs = await offlineService().findComprehensiveCrossReferences('John 1:1')
-
-    // Only the generated offset ladder is gone. A published cross-reference
-    // set may name a same-chapter verse, and that row is kept.
-    expect(refs.map((ref) => ref.reference)).toEqual(['John 1:2', 'Genesis 1:1'])
-  })
-
-  it('does not synthesise the John 1:14 offset ladder when only the curated block answers', async () => {
-    stubFetch(async () => jsonResponse([]))
-
-    const refs = await offlineService().findComprehensiveCrossReferences('John 1:14')
-
-    expect(refs.map((ref) => ref.reference)).toEqual([
-      'Genesis 1:1',
-      'Colossians 1:15',
-      'Philippians 2:5-11',
+  it('keeps a same-chapter target a real source actually named', async () => {
+    const service = offlineService()
+    patch(service, 'findWordBasedCrossReferences', async () => [
+      ref('John 1:2'),
+      ref('Genesis 1:1'),
     ])
+
+    const refs = await service.findComprehensiveCrossReferences('John 1:1')
+
+    expect(refs.map((row) => row.reference)).toEqual(['John 1:2', 'Genesis 1:1'])
   })
 })
 
 describe('every curated row is schema-valid static data', () => {
   it.each(CURATED_VERSES)('%s yields rows the caller can parse', async (verse) => {
-    stubFetch(async () => jsonResponse([]))
-
     const refs = await offlineService().findComprehensiveCrossReferences(verse)
 
     expect(refs.length).toBeGreaterThan(0)
-    for (const ref of refs) {
-      // `getCrossReferences` parses each row before it merges or saves it, so
-      // one invalid connection type would throw away the whole lookup.
-      expect(() => CrossReferenceSchema.parse(ref)).not.toThrow()
+    for (const row of refs) {
+      expect(() => CrossReferenceSchema.parse(row)).not.toThrow()
     }
   })
 })

@@ -19,6 +19,7 @@
 /data/stepbible/
 /data/lexicon-sources/
 /data/lxx-swete/
+/data/openbible-cache/
 # Pre-write snapshots of the sixteen TR-only verses (scripts/load-textus-receptus.ts)
 /data/textus-receptus/
 

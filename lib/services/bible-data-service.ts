@@ -3461,13 +3461,19 @@ export class BibleDataService {
     reference: string,
     onAiLoss?: (loss: CrossReferenceGenerationLoss) => void,
   ): Promise<any[]> {
-    // The sources are independent. They used to run one after another, so the
-    // caller waited for the sum of their latencies (measured 2026-11-14:
-    // openbible 4ms, AI 14.2s, word 0.2s, parallel 0ms => ~14.8s). Run them
-    // together; the wall clock is now the slowest source, not the total.
-    // `Promise.all` keeps the result order, and each source already fails
-    // soft, so a rejection returns [] for that source instead of losing the
-    // others.
+    // There is no Open Bible HTTP source any more: `api.openbible.info`
+    // answers NXDOMAIN (measured 2026-11-28), so every lookup would wait on a
+    // host that does not exist and then return nothing. The published dataset
+    // is imported into `cross_references` by
+    // `scripts/import-openbible-crossrefs.ts` and read by the caller before
+    // this method runs. What remains here are the three live generators below.
+    //
+    // They are independent. They used to run one after another, so the caller
+    // waited for the sum of their latencies (measured 2026-11-14: openbible
+    // 4ms, AI 14.2s, word 0.2s, parallel 0ms => ~14.8s). Run them together;
+    // the wall clock is now the slowest source, not the total. `Promise.all`
+    // keeps the result order, and each source already fails soft, so a
+    // rejection returns [] for that source instead of losing the others.
     const settle = <T>(promise: Promise<T[]>, label: string): Promise<T[]> =>
       promise.catch((error) => {
         console.warn(`${label} failed:`, error);
@@ -3482,24 +3488,12 @@ export class BibleDataService {
       return { refs: [] as any[], loss: null as CrossReferenceGenerationLoss | null };
     });
 
-    const [
-      openBibleRefs,
-      ai,
-      wordRefs,
-      parallelRefs,
-    ] = await Promise.all([
-      // 1. Open Bible API cross-references (limit removed, get all).
-      // "All" is not unbounded in practice: the published cross-reference set
-      // holds at most 97 rows for a verse (p50 10, p99 41; measured 2026-11-28
-      // over 344,799 rows). The save path filters unresolvable targets and
-      // writes in 10-row batches with no count cap, which this pass does not
-      // change; it removes a duplicate request, not an existing bound.
-      settle(this.findOpenBibleCrossReferences(reference), 'Open Bible API'),
-      // 2. AI-generated thematic connections
+    const [ai, wordRefs, parallelRefs] = await Promise.all([
+      // 1. AI-generated thematic connections
       aiResult,
-      // 3. Word-based connections (same Greek/Hebrew words)
+      // 2. Word-based connections (same Greek/Hebrew words)
       settle(this.findWordBasedCrossReferences(reference), 'Word-based cross-reference finding'),
-      // 4. Parallel passages (synoptic gospels, etc.)
+      // 3. Parallel passages (synoptic gospels, etc.)
       settle(this.findParallelPassages(reference), 'Parallel passage finding'),
     ]);
 
@@ -3507,21 +3501,15 @@ export class BibleDataService {
       onAiLoss?.(ai.loss);
     }
 
-    // A fallback, not a source of its own. The curated block used to be its own
-    // source that fetched the same Open Bible URL and cut the reply to 20 rows,
-    // so every lookup issued two requests and the curated rows were unioned in
-    // even when the API had answered. It now contributes only when the single
-    // Open Bible result is empty (the API answered nothing, or did not answer).
+    // The curated block is the last resort, not another source. It contributes
+    // only when every remaining live source produced nothing, so a verse with
+    // a real generated answer never also gets the hardcoded fallback.
     const curatedRefs =
-      openBibleRefs.length === 0 ? this.findCuratedCrossReferences(reference) : [];
+      ai.refs.length === 0 && wordRefs.length === 0 && parallelRefs.length === 0
+        ? this.findCuratedCrossReferences(reference)
+        : [];
 
-    return [
-      ...openBibleRefs,
-      ...ai.refs,
-      ...wordRefs,
-      ...parallelRefs,
-      ...curatedRefs,
-    ];
+    return [...ai.refs, ...wordRefs, ...parallelRefs, ...curatedRefs];
   }
 
   /**
@@ -3541,42 +3529,6 @@ export class BibleDataService {
     }
 
     return Array.from(refMap.values());
-  }
-
-  /**
-   * Enhanced Open Bible API - get ALL results, not just 20
-   */
-  private async findOpenBibleCrossReferences(reference: string): Promise<any[]> {
-    try {
-      const apiRef = reference.replace(/\s+/g, '');
-      const openBibleUrl = `https://api.openbible.info/crossref?ref=${encodeURIComponent(apiRef)}`;
-      
-      const response = await fetch(openBibleUrl, {
-        signal: AbortSignal.timeout(5000), // Reduced timeout
-      }).catch(() => null); // Catch network errors gracefully
-      
-      if (!response || !response.ok) {
-        return [];
-      }
-
-      const data = await response.json();
-      
-      if (Array.isArray(data) && data.length > 0) {
-        // Get ALL results, not just 20
-        return data.map((ref: any) => ({
-          reference: ref.reference || ref,
-          text: ref.text || '',
-          connectionType: this.mapConnectionType(ref.type || 'thematic'),
-          strength: this.mapStrength(ref.strength || 'moderate'),
-        }));
-      }
-      
-      return [];
-    } catch (error) {
-      // Silent fail, will try other methods
-      // Network errors are expected - Open Bible API may be down or rate-limiting
-      return [];
-    }
   }
 
   /**
@@ -4440,6 +4392,39 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
       const sourceVerse = await this.getVerse(sourceReference).catch(() => null);
       const sourceText = sourceVerse?.text || '';
 
+      // Never relabel a third-party imported row as model output. The bulk
+      // dataset is stored with `source = 'openbible'` (see
+      // scripts/import-openbible-crossrefs.ts); an AI or curated proposal for
+      // the same constrained key must not overwrite that provenance. The
+      // proposal is dropped from this save rather than merged, because the
+      // dataset row already answers the same target and connection type.
+      const { data: importedRows, error: importedError } = await supabase
+        .from('cross_references')
+        .select('target_reference, connection_type')
+        .eq('source_reference', sourceReference)
+        .eq('source', 'openbible');
+      if (importedError) {
+        logger.warn(
+          `Could not read imported cross-references for ${sourceReference}; saving generated rows unchanged.`,
+        );
+      }
+      const importedKeys = new Set(
+        (importedRows ?? []).map(
+          (row) => `${String(row.target_reference)}\u0000${String(row.connection_type)}`,
+        ),
+      );
+      const writableRefs =
+        importedKeys.size > 0
+          ? crossRefs.filter(
+              (ref) => !importedKeys.has(`${ref.reference}\u0000${ref.connectionType}`),
+            )
+          : crossRefs;
+      if (writableRefs.length !== crossRefs.length) {
+        logger.info(
+          `Kept ${crossRefs.length - writableRefs.length} imported cross-reference(s) for ${sourceReference} instead of relabelling them as generated.`,
+        );
+      }
+
       // Only persist targets that name one real verse. This is an existence
       // check, not a check that the connection is true, so `verified` stays
       // false. Ranges and free text cannot be read back as a verse.
@@ -4448,7 +4433,7 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
       const outcome = await saveCrossReferenceRows(
         supabase as unknown as CrossReferenceSaveClient,
         sourceReference,
-        crossRefs,
+        writableRefs,
         {
           sourceText,
           lostToTruncation: aiLoss?.proposals ?? 0,

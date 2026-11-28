@@ -89,12 +89,12 @@ const response = await fetch('https://git.door43.org/unfoldingWord/el-x-koine_ug
 
 ### 3. Cross-Reference & Study Tools
 
-#### Open Bible API
-\`\`\`typescript
-// Free cross-reference database
-const response = await fetch('https://api.openbible.info/crossref?ref=John1:1')
-\`\`\`
-**Features**: Cross-reference suggestions, topical indexes
+#### Open Bible cross-references (imported)
+`api.openbible.info` answers `NXDOMAIN` (measured 2026-11-28), so the old
+per-request API is gone. The published dataset behind it,
+https://a.openbible.info/data/cross-references.zip (CC BY 4.0), is imported
+into `cross_references` by `scripts/import-openbible-crossrefs.ts`; read the
+table instead (see `docs/OPENBIBLE-CROSSREFS.md`).
 
 #### Blue Letter Bible Scraper
 \`\`\`typescript
@@ -345,14 +345,18 @@ export class UnifiedBibleDataService {
 
   async getCrossReferences(reference: string) {
     try {
-      const response = await fetch(`https://api.openbible.info/crossref?ref=${encodeURIComponent(reference)}`);
-      if (!response.ok) return [];
-      
-      const data = await response.json();
-      return data.map((ref: any) => ({
-        reference: ref.reference,
-        text: ref.text || '',
-        connectionType: ref.type || 'thematic',
+      // The Open Bible dataset is imported into the table; the old
+      // api.openbible.info host is NXDOMAIN (measured 2026-11-28).
+      // `supabase` is the server-side service-role client.
+      const { data } = await supabase
+        .from('cross_references')
+        .select('target_reference, connection_type, source')
+        .eq('source_reference', reference)
+        .limit(6);
+      return (data ?? []).map((ref) => ({
+        reference: ref.target_reference,
+        text: '',
+        connectionType: ref.connection_type || 'thematic',
       }));
     } catch (error) {
       return [];
