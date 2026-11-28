@@ -24,6 +24,7 @@ import {
   type LexiconRow,
   type StudyPacket,
 } from '@/lib/services/study-context'
+import { interpretStudyPacket, interpretationStrings } from '@/lib/services/study-interpretation'
 
 function source(path: string): string {
   return readFileSync(join(process.cwd(), path), 'utf8')
@@ -99,6 +100,19 @@ describe('the study prompt contract', () => {
         'Do not call them "the material", "what is available", or "what was provided"',
       )
       expect(prompt).toContain('do not describe the retrieval mechanism in any other wording')
+    }
+  })
+
+  it('keeps the machinery out of the reading above the reply as well', () => {
+    // The banner is reader-facing prose on the same page as the answer, so the
+    // nouns the prompt forbids in a reply may not appear in it either. The
+    // reading is built from the packet, never from the model, but it is still
+    // the app speaking.
+    const reading = interpretStudyPacket(packet)
+    for (const string of interpretationStrings(reading)) {
+      expect(string).not.toMatch(
+        /\b(packets?|sources?|suppl(?:y|ied)|provide(?:d)?|context|retrievals?|retrieved|model|material|available)\b/i,
+      )
     }
   })
 

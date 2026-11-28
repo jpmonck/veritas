@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { interpretStudyPacket } from '@/lib/services/study-interpretation'
+import type { StudyPacket } from '@/lib/services/study-context'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,7 +44,17 @@ export async function GET(_req: NextRequest, context: RouteContext) {
     return NextResponse.json({ success: false, error: messagesError.message }, { status: 500 })
   }
 
-  return NextResponse.json({ success: true, conversation, messages: messages ?? [] })
+  // A stored packet still holds everything the reading needs, so nothing is
+  // migrated or written a second time: the conversation is interpreted from
+  // the packet each message already carries.
+  const rows = (messages ?? []) as Array<{ role: string; packet?: unknown }>
+  const withInterpretation = rows.map((row) =>
+    row.role === 'assistant' && row.packet
+      ? { ...row, interpretation: interpretStudyPacket(row.packet as StudyPacket) }
+      : row,
+  )
+
+  return NextResponse.json({ success: true, conversation, messages: withInterpretation })
 }
 
 export async function DELETE(_req: NextRequest, context: RouteContext) {

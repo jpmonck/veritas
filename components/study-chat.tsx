@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { STUDY_VERSIONS, type StudyVersion } from '@/lib/bible/versions'
+import type { StudyChip, StudyInterpretation } from '@/lib/services/study-interpretation'
 
 type StudyMode = 'study' | 'prepare' | 'language'
 
@@ -40,6 +41,12 @@ interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
   packet?: StudyPacket | null
+  /**
+   * How this question was read, built on the server from the packet beside the
+   * answer. Stored turns carry it because the route recomputes it from the
+   * packet in `study_messages`; nothing extra is persisted.
+   */
+  interpretation?: StudyInterpretation | null
 }
 
 interface Conversation {
@@ -145,9 +152,14 @@ export function StudyChat() {
       return
     }
 
+    // Only a send from the composer may clear or restore the composer. A
+    // direction chip asks its own question while the reader's half-written
+    // draft stays exactly where it is.
+    const fromComposer = text === undefined
+
     setSending(true)
     setError(null)
-    setDraft('')
+    if (fromComposer) setDraft('')
     const optimisticId = `pending-${Date.now()}`
     setMessages((current) => [...current, { id: optimisticId, role: 'user', content: message }])
 
@@ -165,7 +177,7 @@ export function StudyChat() {
       const data = await response.json()
       if (!response.ok) {
         setMessages((current) => current.filter((item) => item.id !== optimisticId))
-        setDraft(message)
+        if (fromComposer) setDraft(message)
         if (response.status === 401) setAuthOpen(true)
         setError(data.error || 'The question did not go through')
         return
@@ -178,11 +190,16 @@ export function StudyChat() {
       await loadConversations()
     } catch {
       setMessages((current) => current.filter((item) => item.id !== optimisticId))
-      setDraft(message)
+      if (fromComposer) setDraft(message)
       setError('The question did not go through')
     } finally {
       setSending(false)
     }
+  }
+
+  function askAgain(question: string) {
+    if (!question || sending) return
+    void send(question)
   }
 
   const activeHint = MODES.find((item) => item.id === mode)?.hint
@@ -309,6 +326,14 @@ export function StudyChat() {
 
             {messages.map((message) => (
               <article key={message.id} className={message.role === 'user' ? 'ml-auto max-w-2xl' : 'max-w-2xl'}>
+                {message.role === 'assistant' && message.interpretation && (
+                  <Understood
+                    headingId={`understood-${message.id}`}
+                    interpretation={message.interpretation}
+                    onAsk={askAgain}
+                    disabled={sending}
+                  />
+                )}
                 <div
                   className={`whitespace-pre-wrap rounded-lg px-4 py-3 text-sm leading-relaxed ${
                     message.role === 'user' ? 'bg-muted' : 'border border-border/60'
@@ -316,6 +341,14 @@ export function StudyChat() {
                 >
                   {message.content}
                 </div>
+                {message.role === 'assistant' && message.interpretation && (
+                  <Directions
+                    headingId={`directions-${message.id}`}
+                    chips={message.interpretation.chips}
+                    onAsk={askAgain}
+                    disabled={sending}
+                  />
+                )}
                 {message.role === 'assistant' && message.packet && (
                   <Sources packet={message.packet} />
                 )}
@@ -363,6 +396,119 @@ export function StudyChat() {
       </div>
       <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
+  )
+}
+
+function Understood({
+  headingId,
+  interpretation,
+  onAsk,
+  disabled,
+}: {
+  headingId: string
+  interpretation: StudyInterpretation
+  onAsk: (question: string) => void
+  disabled: boolean
+}) {
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="mb-2 rounded-lg border border-dashed border-border/60 px-3 py-2"
+    >
+      <p id={headingId} className="text-[11px] uppercase tracking-wide text-muted-foreground">
+        Understood as
+      </p>
+      {interpretation.parts.length === 0 ? (
+        <p className="mt-1 text-sm text-muted-foreground">{interpretation.statement}</p>
+      ) : (
+        <ul className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+          {interpretation.parts.map((part) => (
+            <UnderstoodPart key={part.id} part={part} onAsk={onAsk} disabled={disabled} />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function UnderstoodPart({
+  part,
+  onAsk,
+  disabled,
+}: {
+  part: StudyInterpretation['parts'][number]
+  onAsk: (question: string) => void
+  disabled: boolean
+}) {
+  // The link and the dismiss control are siblings inside the chip, never one
+  // inside the other: a link that is also a button is one control to a mouse
+  // and two to a keyboard.
+  const removeQuery = part.removeQuery
+  return (
+    <li className="inline-flex items-center gap-1 rounded-full border border-border/60 px-2 py-0.5">
+      {part.href ? (
+        <Link
+          href={part.href}
+          className="underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
+        >
+          {part.label}
+        </Link>
+      ) : (
+        <span>{part.label}</span>
+      )}
+      {part.detail ? <span className="text-xs text-muted-foreground">{part.detail}</span> : null}
+      {removeQuery ? (
+        <button
+          type="button"
+          onClick={() => onAsk(removeQuery)}
+          disabled={disabled}
+          aria-label={`Ask again without ${part.label}`}
+          className="ml-0.5 rounded-full px-1 text-xs leading-none text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 disabled:opacity-50"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      ) : null}
+    </li>
+  )
+}
+
+function Directions({
+  headingId,
+  chips,
+  onAsk,
+  disabled,
+}: {
+  headingId: string
+  chips: StudyChip[]
+  onAsk: (question: string) => void
+  disabled: boolean
+}) {
+  // No packet-evidenced next turn means no section at all, not an empty
+  // placeholder that suggests one exists.
+  if (chips.length === 0) return null
+  return (
+    <section aria-labelledby={headingId} className="mt-2 px-1">
+      <p id={headingId} className="text-[11px] uppercase tracking-wide text-muted-foreground">
+        Go next
+      </p>
+      <ul className="mt-1 flex flex-wrap gap-1.5">
+        {chips.map((chip, index) => (
+          <li key={`${chip.direction.kind}-${index}`}>
+            <button
+              type="button"
+              onClick={() => onAsk(chip.question)}
+              disabled={disabled}
+              className="rounded-full border border-border/60 px-2.5 py-1 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 disabled:opacity-50"
+            >
+              {chip.label}
+              {chip.verified === false ? (
+                <span className="ml-1 text-xs text-muted-foreground">unverified</span>
+              ) : null}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

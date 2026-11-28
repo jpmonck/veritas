@@ -10,6 +10,7 @@ import {
   type StudyVersion,
 } from '@/lib/services/study-context'
 import { askDeepSeek } from '@/lib/services/study-chat'
+import { interpretStudyPacket } from '@/lib/services/study-interpretation'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -203,11 +204,20 @@ export async function POST(req: NextRequest) {
 
     const savedRows = saved as Array<{ role: string; packet?: unknown }>
     const assistant = savedRows.find((row) => row.role === 'assistant')
+    const storedPacket = (assistant?.packet ?? packet) as typeof packet
+    // The reading of the question is built from the packet that was actually
+    // retrieved, beside the answer rather than inside it, and returned on the
+    // assistant row so a stored turn and a fresh one render identically.
+    const interpretation = interpretStudyPacket(storedPacket)
+    const messages = savedRows.map((row) =>
+      row.role === 'assistant' ? { ...row, interpretation } : row,
+    )
     return NextResponse.json({
       success: true,
       conversationId,
-      messages: saved,
-      packet: assistant?.packet ?? packet,
+      messages,
+      packet: storedPacket,
+      interpretation,
     })
   } catch (err) {
     if (createdConversation && conversationId) {
