@@ -33,14 +33,12 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 
 ## Engineering
 
-- **Every chat turn rebuilds the whole study packet from the network.**
-  `app/api/chat/route.ts:161` calls `buildStudyPacket` per message with no reuse
-  of the previous packet, and a chapter read always goes to `bible-api.com`
-  because `fetchPublicDomainVerse` needs a `:verse` suffix, so helloao's
-  5-minute chapter memo is never reached. Measured 2026-11-28: passage 226–748 ms
-  and lexicon 2–5 reads at 0.3–2.7 s, so five turns about John 1 read the chapter
-  five times. Fix: route chapter reads to `fetchPublicDomainChapter`'s memo, and
-  consider reusing the chapter half of a packet for the same chapter.
+- **A chapter read no longer repeats, but cross-turn packet reuse is unbuilt.**
+  `buildStudyPacket` now reads the memoised helloao chapter document through
+  `getChapter`, so two turns about John 1 make one upstream request (2026-11-28:
+  the second is 0). Reusing the chapter half of the previous packet would also
+  skip the per-turn lexicon and cross-reference reads, but it needs an
+  invalidation rule for a changed translation or edited text; measured, not built.
 - **Geography map, two items.** The Events toggle draws nothing: `biblical_events`
   holds 0 rows (2026-11-27), so the radius layer is empty while Places (59) and
   Boundaries (13) read — a data pass, not map code

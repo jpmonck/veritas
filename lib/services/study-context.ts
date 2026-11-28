@@ -786,7 +786,29 @@ async function chapterVerses(
 ): Promise<BibleHit[] | null> {
   // `capMs` is the packet's remaining budget when the chapter read starts, so a
   // shared deadline shortens this attempt without lowering `LOOKUP_MS` itself.
-  const response = await withTimeout(bible.getVerse(`${book} ${chapter}`, version), Math.min(LOOKUP_MS, capMs), null)
+  const cap = Math.min(LOOKUP_MS, capMs)
+  const deadline = Date.now() + cap
+
+  // The public-domain editions answer from one memoised chapter document. Its
+  // per-verse rows are the same text `getVerse('<book> <chapter>:<verse>')`
+  // returns, so the packet is unchanged and the document is reused when the
+  // next turn asks about the same chapter. Every other edition answers `null`
+  // here immediately and keeps the `getVerse` path below.
+  const document = await withTimeout(bible.getChapter(`${book} ${chapter}`, version), cap, null)
+  if (document && document.length > 0) {
+    return document.map(({ verse, text }) => ({
+      reference: `${book} ${chapter}:${verse}`,
+      text: text.replace(/\s+/g, ' ').trim(),
+    }))
+  }
+
+  // The chapter document is the remaining budget's first attempt. Recompute so
+  // a slow document cannot hand the fallback a second full ceiling; when the
+  // document uses the whole ceiling the stage ends and `chapterNote` says the
+  // chapter is missing, exactly as a hung verse read ended it before.
+  const remaining = deadline - Date.now()
+  if (remaining <= 0) return null
+  const response = await withTimeout(bible.getVerse(`${book} ${chapter}`, version), remaining, null)
   const body = response?.text || ''
   if (!isUsableVerse(response)) return null
   const verses = parseChapterVerses(book, chapter, body)

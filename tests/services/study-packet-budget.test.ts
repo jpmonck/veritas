@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   getVerse: vi.fn(),
+  getChapter: vi.fn(),
   getChapterLexicon: vi.fn(),
 }))
 
@@ -31,6 +32,7 @@ vi.mock('@/lib/services/bible-data-service', async (importOriginal) => {
     BibleDataService: class {
       getVerse = (...args: unknown[]) => mocks.getVerse(...args)
       getOriginalLanguageData = async () => []
+      getChapter = (...args: unknown[]) => mocks.getChapter(...args)
     },
   }
 })
@@ -108,8 +110,12 @@ const FULL_LOAD: NamedLoad = {
 
 beforeEach(() => {
   mocks.getVerse.mockReset()
+  mocks.getChapter.mockReset()
   mocks.getChapterLexicon.mockReset()
   state.crossReferenceRows = []
+  // Default: the memoised chapter document did not answer, so the packet keeps
+  // the verse-by-verse chain these tests were written against.
+  mocks.getChapter.mockResolvedValue(null)
   mocks.getVerse.mockResolvedValue({
     reference: 'John 1',
     text: JOHN_ONE_TEXT,
@@ -155,6 +161,55 @@ describe('the chapter packet degrades and says so', () => {
     expect(packet.crossReferences).toEqual([])
     // Nothing was cut, so the note keeps its plain wording.
     expect(packet.note).toBe('The passage is the full text of John 1.')
+  })
+})
+
+describe('a named chapter is read once through the memoised document', () => {
+  it('builds the passage from the document rows without asking for the chapter as a verse', async () => {
+    mocks.getChapter.mockResolvedValue([
+      { verse: 1, text: 'In the beginning was the Word.' },
+      { verse: 2, text: 'The same was in the beginning with God.' },
+    ])
+    mocks.getChapterLexicon.mockResolvedValue(CHAPTER_LEXICON)
+
+    const packet = await buildStudyPacket('John 1', 'KJV')
+
+    expect(mocks.getChapter).toHaveBeenCalledWith('John 1', 'KJV')
+    expect(packet.passage?.reference).toBe('John 1')
+    expect(packet.passage?.text).toBe(
+      'John 1:1 In the beginning was the Word.\nJohn 1:2 The same was in the beginning with God.',
+    )
+    // The whole-chapter verse call is what reached bible-api.com, which has no
+    // memo; the document read replaces it.
+    expect(mocks.getVerse).not.toHaveBeenCalledWith('John 1', expect.anything())
+  })
+
+  it('still serves the chapter from the verse chain when the document read fails', async () => {
+    mocks.getChapter.mockResolvedValue(null)
+    mocks.getChapterLexicon.mockResolvedValue(CHAPTER_LEXICON)
+
+    const packet = await buildStudyPacket('John 1', 'KJV')
+
+    expect(packet.passage?.reference).toBe('John 1')
+    expect(packet.passage?.text).toContain('In the beginning was the Word')
+    expect(mocks.getVerse).toHaveBeenCalledWith('John 1', 'KJV')
+    // A chapter that arrived by the fallback is not a missing chapter.
+    expect(packet.note).not.toContain('could not be loaded')
+  })
+  it('stops a hung chapter document at the passage ceiling and says the chapter is missing', async () => {
+    vi.useFakeTimers()
+    mocks.getChapter.mockReturnValue(new Promise(() => {}))
+    mocks.getChapterLexicon.mockResolvedValue(CHAPTER_LEXICON)
+
+    const pending = buildStudyPacket('John 1', 'KJV')
+    await vi.advanceTimersByTimeAsync(20_000)
+    const packet = await pending
+
+    expect(packet.passage).toBeNull()
+    expect(packet.note).toContain('John 1 is not included in this reply.')
+    expect(packet.note).toContain('No chapter text is included in this reply.')
+    // The expired document read does not hand the verse chain a second ceiling.
+    expect(mocks.getVerse).not.toHaveBeenCalled()
   })
 })
 

@@ -932,6 +932,50 @@ export class BibleDataService {
   }
 
   /**
+   * One whole chapter from the public-domain chapter document, or `null`.
+   *
+   * `fetchPublicDomainVerse` requires a `:verse` suffix, so asking it for
+   * `John 1` returns null without a request. The chapter document is the same
+   * helloao read — `fetchPublicDomainVerse` is a lookup inside it — and it is
+   * memoised for five minutes, so a chapter read costs one upstream request
+   * rather than one per turn.
+   *
+   * Only a single chapter is accepted (`John 1`, `1 John 2`). A range
+   * (`John 1-3`), a list (`John 1,3`) or a verse (`John 1:1`) returns `null`
+   * and keeps the path it had: the chapter fetcher reads one chapter, and
+   * silently returning the first of a range would be worse than the request.
+   *
+   * Editions with no helloao document (ESV, VUL, the licensed editions and
+   * AIV) return `null` without a request, so their callers keep the chain
+   * they already use.
+   */
+  async getChapter(
+    reference: string,
+    version: string = 'ESV',
+  ): Promise<Array<{ verse: number; text: string }> | null> {
+    const normalizedVersion = version.toUpperCase()
+    const singleChapter =
+      /\s\d{1,3}\s*$/.test(reference) &&
+      !reference.includes(':') &&
+      !/[;,]/.test(reference) &&
+      !/[–—-]/.test(reference)
+    if (!singleChapter) return null
+
+    // NASB and CSB are served from the WEB document; every other code is its
+    // own public-domain edition. The map is the authority, so the Latin
+    // Vulgate (deliberately absent from it) keeps `lib/services/vulgate.ts`.
+    const publicDomainCode =
+      normalizedVersion === 'NASB' || normalizedVersion === 'CSB' ? 'WEB' : normalizedVersion
+    const { fetchPublicDomainChapter, publicDomainTranslationId } = await import(
+      '@/lib/services/public-domain-english'
+    )
+    if (!publicDomainTranslationId(publicDomainCode)) return null
+
+    const verses = await fetchPublicDomainChapter(reference, publicDomainCode)
+    return verses && verses.length > 0 ? verses : null
+  }
+
+  /**
    * Combine provider misses: any transient failure outranks a definitive
    * absence, because the verse may still exist.
    */
