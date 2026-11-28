@@ -42,6 +42,22 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   still requests CARTO's watermark endpoint.** The self-rendered basemap is the
   default, so this only bites an operator who opts in without a key; the helper
   documents it rather than refusing the configuration.
+- **The Open Bible cross-reference source is a dead host.**
+  `api.openbible.info` answers `NXDOMAIN` (measured 2026-11-28 with both
+  `nslookup` and `curl`: `Could not resolve host`), so
+  `findOpenBibleCrossRefs` returns 0 rows on every lookup and the curated
+  fallback fires for every curated verse. One request to a non-existent host
+  remains in `findComprehensiveCrossReferences`. Decide: delete the source, or
+  import the published OpenBible.info cross-reference dataset into the database
+  (`cross_references` holds only 631 rows today) so real cross-book links exist.
+- **Same-chapter adjacent verses are stored and ranked as `strong`
+  cross-references.** `findContextualCrossReferences` emits verses `±5` around
+  the source with `strength: 'strong'` for `±2`, and every 5th verse to 50, then
+  the save path persists them; `orderCrossReferences` ranks strength first, so
+  "the next few verses of the chapter you are reading" can outrank genuine
+  cross-book connections in the Ask chat's reference list. Measured 2026-11-28:
+  John 1:1 contributed 14 such rows, John 1:14 18. Fix: do not emit adjacent
+  verses as cross-references, or rank them below every real link.
 - **`tests/i18n/catalogue-guard.test.ts` fails under full-suite load, two ways.**
   Its `resolves every static t() key` walk is green standalone (~1.2 s) but under
   `vitest run` it has both exceeded the 5 s bound and, on 2026-11-28, returned a short
