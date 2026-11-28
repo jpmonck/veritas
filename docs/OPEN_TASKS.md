@@ -33,15 +33,20 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 
 ## Engineering
 
-- **Geography map: the Events toggle draws nothing.** `biblical_events` holds 0
-  rows (measured 2026-11-27), so the radius-circle layer is always empty while
-  the Places (59) and Boundaries (13) layers read. The basemap itself is fixed
-  (`docs/audits/2026-11-27-geography-map-basemap.md`); this needs a data pass,
-  not map code.
-- **Geography map: `NEXT_PUBLIC_MAP_BASEMAP=tiles` without a `key=` parameter
-  still requests CARTO's watermark endpoint.** The self-rendered basemap is the
-  default, so this only bites an operator who opts in without a key; the helper
-  documents it rather than refusing the configuration.
+- **Every chat turn rebuilds the whole study packet from the network.**
+  `app/api/chat/route.ts:161` calls `buildStudyPacket` per message with no reuse
+  of the previous packet, and a chapter read always goes to `bible-api.com`
+  because `fetchPublicDomainVerse` needs a `:verse` suffix, so helloao's
+  5-minute chapter memo is never reached. Measured 2026-11-28: passage 226–748 ms
+  and lexicon 2–5 reads at 0.3–2.7 s, so five turns about John 1 read the chapter
+  five times. Fix: route chapter reads to `fetchPublicDomainChapter`'s memo, and
+  consider reusing the chapter half of a packet for the same chapter.
+- **Geography map, two items.** The Events toggle draws nothing: `biblical_events`
+  holds 0 rows (2026-11-27), so the radius layer is empty while Places (59) and
+  Boundaries (13) read — a data pass, not map code
+  (`docs/audits/2026-11-27-geography-map-basemap.md`). And
+  `NEXT_PUBLIC_MAP_BASEMAP=tiles` without a `key=` still requests CARTO's
+  watermark endpoint; the helper documents that rather than refusing it.
 - **`tests/i18n/catalogue-guard.test.ts` fails under full-suite load, two ways.**
   Its `resolves every static t() key` walk is green standalone (~1.2 s) but under
   `vitest run` it has both exceeded the 5 s bound and, on 2026-11-28, returned a short
@@ -51,17 +56,16 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 - **The local suite cannot run `tests/bible/textus-receptus.test.ts` without
   `data/stepbible`.** It throws `TAGNT corpus missing` at import, so the suite
   reports one dead file. CI restores the corpus; a local run should link it
-  (`npx tsx scripts/extract-textus-receptus.ts --check`) before anyone reads a
-  local red suite as a regression.
+  (`npx tsx scripts/extract-textus-receptus.ts --check`) before reading a local
+  red suite as a regression.
 
 ## Recently closed (for orientation)
 
 - `cc66668` (2026-11-28) — bounded the Ask chat's chapter packet with one
-  shared deadline: `PACKET_BUDGET_MS` (12 s) shortens the four sequential
-  stages without lowering any stage's own ceiling, and an expired stage returns
-  what it gathered with `chapterNote` naming the missing cross-references, named
-  words or partial vocabulary. Measured alone the four probe chapters read in
-  0.6–6.4 s, so the 386 s reading is attributed to contention, not a defect.
+  shared deadline: `PACKET_BUDGET_MS` (12 s) shortens the four sequential stages
+  without lowering any stage's own ceiling, and an expired stage returns what it
+  gathered with `chapterNote` naming what did not arrive. Alone, the probe
+  chapters read in 0.6–6.4 s, so the 386 s reading was contention.
 - `5e97818` (2026-11-28) — added a `text_pattern_ops` index on
   `cross_references.source_reference` so the chapter lookup's
   `like 'John 1:%'` is a range scan instead of a full index sweep of the
