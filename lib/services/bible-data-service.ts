@@ -52,6 +52,35 @@ export type {
   CrossReferenceProvenance,
 } from '@/lib/bible/cross-reference-context';
 
+/**
+ * The one Supabase client this module reads and writes the corpus through.
+ *
+ * Each method used to build its own client inside the call. On the chat hot
+ * path (`getCrossReferencesFromDatabase` and `saveCrossReferencesToDatabase`
+ * run on every `buildStudyPacket` turn) that meant two clients per turn, and
+ * nothing disposed either one. One lazily-created client is shared instead:
+ * created on the first call that needs it, never at import time, so tests and
+ * scripts that import this module without credentials still load it.
+ *
+ * The service-role key wins; the anon key is the fallback. When neither a URL
+ * nor a key is configured this returns `null` and the caller keeps its own
+ * early return (and its own log line), exactly as before.
+ */
+let cachedBibleDataSupabase: SupabaseClient | null = null;
+
+async function getBibleDataSupabase(): Promise<SupabaseClient | null> {
+  if (cachedBibleDataSupabase) return cachedBibleDataSupabase;
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !supabaseKey) return null;
+
+  const { createClient } = await import('@supabase/supabase-js');
+  cachedBibleDataSupabase = createClient(supabaseUrl, supabaseKey);
+  return cachedBibleDataSupabase;
+}
+
 export type VerseFetchFailureReason = 'absent' | 'transient'
 
 /**
@@ -633,6 +662,11 @@ export class BibleDataService {
       this.cleanupInterval = setInterval(() => {
         this.cleanExpiredCache();
       }, 1000 * 60 * 5);
+      // A cache sweep must not be the reason a process outlives its work. On a
+      // server this fires as usual; in a script or test that has finished its
+      // reads, the unref'd timer lets the event loop drain instead of holding
+      // it for up to five minutes.
+      this.cleanupInterval.unref();
     }
   }
   
@@ -1499,17 +1533,11 @@ export class BibleDataService {
       const isAramaic = this.isAramaicVerse(parsed.book, parsed.chapter, parsed.verse);
       const language: 'greek' | 'hebrew' | 'aramaic' = isAramaic ? 'aramaic' : (isOT ? 'hebrew' : 'greek');
 
-      // Dynamically import Supabase client (server-side only)
-      const { createClient } = await import('@supabase/supabase-js');
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      
-      if (!supabaseUrl || !supabaseKey) {
+      const supabase = await getBibleDataSupabase();
+      if (!supabase) {
         logger.warn('Supabase credentials not configured for database lookup');
         return null;
       }
-
-      const supabase = createClient(supabaseUrl, supabaseKey);
       const parseVerseNumber = (value: unknown): number | null => {
         if (typeof value === 'number' && Number.isFinite(value)) {
           return value;
@@ -2074,16 +2102,12 @@ export class BibleDataService {
       // so there is nothing to probe and the caller must not be refused.
       if (this.greekTextBaseColumnMissing) return absent;
 
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!supabaseUrl || !supabaseKey) return absent;
-
       const canonical = normalizeBookName(book);
       const stored = englishToGreekVerse(canonical, chapter, verse);
       if ('unresolved' in stored && stored.unresolved) return absent;
 
-      const { createClient } = await import('@supabase/supabase-js');
-      const supabase = createClient(supabaseUrl, supabaseKey);
+      const supabase = await getBibleDataSupabase();
+      if (!supabase) return absent;
       const variants = Array.from(
         new Set([book, canonical, this.normalizeBookForDatabase(canonical)]),
       );
@@ -4372,15 +4396,10 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
    */
   private async getCrossReferencesFromDatabase(reference: string): Promise<CrossReferenceEvidence[]> {
     try {
-      const { createClient } = await import('@supabase/supabase-js');
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      
-      if (!supabaseUrl || !supabaseKey) {
+      const supabase = await getBibleDataSupabase();
+      if (!supabase) {
         return [];
       }
-
-      const supabase = createClient(supabaseUrl, supabaseKey);
       
       // `strength` is TEXT, so a database ORDER BY cannot express
       // strong > moderate > weak; ordering happens in `orderCrossReferences`.
@@ -4419,18 +4438,14 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     aiLoss: CrossReferenceGenerationLoss | null = null,
   ): Promise<CrossReferenceSaveOutcome | null> {
     try {
-      const { createClient } = await import('@supabase/supabase-js');
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      const supabase = await getBibleDataSupabase();
 
-      if (!supabaseUrl || !supabaseKey) {
+      if (!supabase) {
         logger.warn(
           `Cross-reference save skipped for ${sourceReference}: Supabase is not configured (NEXT_PUBLIC_SUPABASE_URL and a key are required).`,
         );
         return null;
       }
-
-      const supabase = createClient(supabaseUrl, supabaseKey);
 
       // Get source verse text for context
       const sourceVerse = await this.getVerse(sourceReference).catch(() => null);
