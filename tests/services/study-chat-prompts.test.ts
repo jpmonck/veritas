@@ -121,6 +121,56 @@ describe('the study prompt contract', () => {
     expect(prompt).toContain('A cognate named in a word entry is a related form')
   })
 
+  it("never reads the listed word entries as the chapter's whole vocabulary", () => {
+    for (const mode of STUDY_MODES) {
+      const prompt = studySystemPrompt(mode)
+      // The list is a ranked selection (thirty-two rows), not a census: a
+      // reply may not turn "not among these entries" into "not in the chapter".
+      expect(prompt).toContain(
+        'The word entries are a selection of the vocabulary of the passage or chapter being read, not a census',
+      )
+      expect(prompt).toContain('for a chapter, its most frequent ones')
+      expect(prompt).toContain('so it may use words they do not list')
+      expect(prompt).toContain('Do not characterise that vocabulary as a whole')
+      expect(prompt).toContain('say the passage or chapter contains or lacks a word or a sense')
+      expect(prompt).toContain('a word or sense absent from the entries may still be there')
+    }
+  })
+
+  it('still permits describing what the listed entries show', () => {
+    for (const mode of STUDY_MODES) {
+      const prompt = studySystemPrompt(mode)
+      // The rule bounds the list; it does not silence lexical description.
+      expect(prompt).toContain('Use an entry for what it states')
+      expect(prompt).toContain('a form, gloss, count, or a named word\'s "inChapter" flag')
+      expect(prompt).toContain('and the passage text for what the passage says')
+      expect(prompt).not.toMatch(/do not describe (?:the|any) (?:vocabulary|words|word entries)/i)
+      expect(prompt).not.toMatch(/avoid describing/i)
+    }
+  })
+
+  it('does not turn one lexicon figure into a map of where the word appears', () => {
+    const prompt = studySystemPrompt('study')
+    expect(prompt).toContain('It is not a map of where the word appears')
+    expect(prompt).toContain('do not say where in Scripture it does or does not fall')
+  })
+
+  it('treats the cross-reference list as a selection, not every connection', () => {
+    for (const mode of STUDY_MODES) {
+      const prompt = studySystemPrompt(mode)
+      expect(prompt).toContain('The list is a selection for one part of the passage, not every connection to it')
+      expect(prompt).toContain('do not say a passage has no cross-references')
+    }
+  })
+
+  it('does not call the directions list complete', () => {
+    for (const mode of STUDY_MODES) {
+      const prompt = studySystemPrompt(mode)
+      expect(prompt).toContain('The list is a few places to start')
+      expect(prompt).toContain('do not call it complete')
+    }
+  })
+
   it('states the word a chapter does not use without implying a missing entry', () => {
     const prompt = studySystemPrompt('study')
     expect(prompt).toContain('marked "inChapter: false"')

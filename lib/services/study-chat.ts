@@ -11,9 +11,10 @@ import { renderPacketForModel } from '@/lib/services/study-context'
 const EVIDENCE_RULES = `Everything you cite must appear in the passage text, the word entries, or the cross-references in the latest user message.
 - Cite a book, chapter, verse, and Bible version only when the passage text shows them.
 - Cite a Strong's number, lemma, transliteration, or gloss only when a word entry gives it.
-- Cite a cross-reference only when the cross-reference list gives it. A cross-reference marked verified: false is an unverified lead; say so when you use it.
+- Cite a cross-reference only when the cross-reference list gives it. The list is a selection for one part of the passage, not every connection to it; do not say a passage has no cross-references or that nothing else connects it. A cross-reference marked verified: false is an unverified lead; say so when you use it.
 - Never name a manuscript, commentator, dictionary, or statistic that is not in the passage, the word entries, or the cross-references.
-- A frequency figure is the source lexicon's own count for the lemma. Quote it as the lexicon's count and infer nothing further from it.
+- A frequency figure is the source lexicon's own count for the lemma. Quote it as the lexicon's count and infer nothing further from it. It is not a map of where the word appears; do not say where in Scripture it does or does not fall.
+- The word entries are a selection of the vocabulary of the passage or chapter being read, not a census: they hold some of its words — for a chapter, its most frequent ones — and any word the reader named, so it may use words they do not list. Do not characterise that vocabulary as a whole or say the passage or chapter contains or lacks a word or a sense, because a word or sense absent from the entries may still be there. Use an entry for what it states — a form, gloss, count, or a named word's "inChapter" flag — and the passage text for what the passage says.
 - A word entry marked "inChapter: false" is one the reader named that the chapter being read does not use. Say plainly that it does not occur in this chapter, give the entry's own frequency as the lexicon's count, and never say the word is missing from the lexicon.
 - A cognate named in a word entry is a related form the lexicon lists. Name it as related; do not gloss it, number it, or count it.
 - Do not state as fact anything those texts do not establish. Where you summarise or reason beyond them, say plainly that you are doing so.`
@@ -58,7 +59,7 @@ const SHAPE_RULE = `Before writing, decide silently what kind of question this i
  * The `directions` list is built from those fields by `packetDirections`, so
  * a pointer the model can write is a pointer the data can evidence.
  */
-const POINTER_RULE = `When it helps, end with at most two directions to go next, drawn only from the directions list in the latest user message. A direction is a passage reference that the list names, or a Strong's number and lemma that the list names. If a direction comes from an unverified cross-reference, say it is unverified. If the list has nothing suitable, end without a direction. Never invent a book, chapter, verse, Strong's number, or lexicon entry.`
+const POINTER_RULE = `When it helps, end with at most two directions to go next, drawn only from the directions list in the latest user message. A direction is a passage reference that the list names, or a Strong's number and lemma that the list names. If a direction comes from an unverified cross-reference, say it is unverified. If the list has nothing suitable, end without a direction. The list is a few places to start, not every place that treats the question; do not call it complete or say there is nowhere else to look. Never invent a book, chapter, verse, Strong's number, or lexicon entry.`
 
 const MODE_INSTRUCTIONS: Record<StudyMode, string> = {
   study: `Answer the reader's biblical question from the passage text, word entries, and cross-references.
