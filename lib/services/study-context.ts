@@ -80,6 +80,17 @@ const CROSS_REFERENCE_COLUMNS =
   'target_reference, target_text, connection_type, strength, source, verified'
 const NAMED_CHAPTER_CAP = 8
 const LOOKUP_MS = 8000
+// One budget for the whole chapter build. Each stage keeps the ceiling it was
+// given against provider behaviour, but the stages are sequential, so their
+// sum is the wait a slow tail can impose: 8 s for the first batch of chapters
+// (a second 8 s batch when more than four are named), 12 s for the chapter
+// vocabulary, 8 s for the words the question names, and 4 s for the
+// cross-references — 32 s for one chapter, 40 s for eight. Measured normal
+// case on 2026-11-28 (John 1, Genesis 1, Psalms 119, Nahum 1, each read
+// twice on a loaded machine): 0.6–6.4 s. This is a ceiling on the slow tail,
+// not a target: on expiry the packet returns what it gathered and
+// `chapterNote` states what is missing.
+const PACKET_BUDGET_MS = 12_000
 const RANGE_JOIN = '(?:through|thru|to|–|—|-)'
 
 const STOP_WORDS = new Set([
@@ -116,6 +127,45 @@ function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T
       () => {
         clearTimeout(timer)
         resolve(fallback)
+      },
+    )
+  })
+}
+
+interface Budgeted<T> {
+  value: T
+  /**
+   * True when the fallback was used: the stage did not answer before its own
+   * ceiling or the packet's shared deadline. It stays false for a stage that
+   * answered with an empty result, so "nothing is stored" is never reported as
+   * a failure.
+   */
+  degraded: boolean
+}
+
+/**
+ * The same race `withTimeout` runs, against a shared deadline.
+ *
+ * `cap` is the stage's own ceiling and is never raised; the deadline can only
+ * shorten it. A zero or negative remainder degrades immediately rather than
+ * waiting, so an expired budget cannot add a timeout to the reader's wait.
+ */
+function withBudget<T>(promise: Promise<T>, deadline: number, cap: number, fallback: T): Promise<Budgeted<T>> {
+  const ms = Math.min(cap, deadline - Date.now())
+  return new Promise((resolve) => {
+    if (ms <= 0) {
+      resolve({ value: fallback, degraded: true })
+      return
+    }
+    const timer = setTimeout(() => resolve({ value: fallback, degraded: true }), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve({ value, degraded: false })
+      },
+      () => {
+        clearTimeout(timer)
+        resolve({ value: fallback, degraded: true })
       },
     )
   })
@@ -481,24 +531,25 @@ function dedupeRanked(rows: readonly RankedLexiconRow[]): RankedLexiconRow[] {
  * nothing in the source tables contributes no row, which is what keeps a
  * chapter question from turning into a lexicon dump.
  */
-async function lookupNamedTerms(question: string): Promise<RankedLexiconRow[]> {
+async function lookupNamedTerms(question: string, deadline: number): Promise<Budgeted<RankedLexiconRow[]>> {
   const client = corpusClient()
   const terms = namedLexiconTerms(question)
-  if (!client || terms.length === 0) return []
+  if (!client || terms.length === 0) return { value: [], degraded: false }
 
   const includeGloss = hasLexicalCue(question)
-  const batches = await withTimeout(
+  const batches = await withBudget(
     Promise.all(terms.map((term) => lookupLexiconTerm(client, term, includeGloss))),
+    deadline,
     LOOKUP_MS,
     [] as RankedLexiconRow[][],
   )
-  const ranked = dedupeRanked(batches.flat())
+  const ranked = dedupeRanked(batches.value.flat())
   ranked.sort(
     (a, b) =>
       MATCH_PRIORITY[a.match] - MATCH_PRIORITY[b.match] ||
       (b.frequency || 0) - (a.frequency || 0),
   )
-  return ranked
+  return { value: ranked, degraded: batches.degraded }
 }
 
 export interface CrossReferenceRow {
@@ -726,8 +777,16 @@ function verseMatches(text: string, phrases: string[]): boolean {
   return phrases.some((phrase) => haystack.includes(phrase))
 }
 
-async function chapterVerses(bible: BibleDataService, book: string, chapter: number, version: string): Promise<BibleHit[] | null> {
-  const response = await withTimeout(bible.getVerse(`${book} ${chapter}`, version), LOOKUP_MS, null)
+async function chapterVerses(
+  bible: BibleDataService,
+  book: string,
+  chapter: number,
+  version: string,
+  capMs: number = LOOKUP_MS,
+): Promise<BibleHit[] | null> {
+  // `capMs` is the packet's remaining budget when the chapter read starts, so a
+  // shared deadline shortens this attempt without lowering `LOOKUP_MS` itself.
+  const response = await withTimeout(bible.getVerse(`${book} ${chapter}`, version), Math.min(LOOKUP_MS, capMs), null)
   const body = response?.text || ''
   if (!isUsableVerse(response)) return null
   const verses = parseChapterVerses(book, chapter, body)
@@ -777,6 +836,7 @@ async function loadNamedChapters(
   books: BibleBook[],
   chaptersByBook: Map<string, number[]>,
   version: string,
+  deadline: number,
 ): Promise<NamedLoad> {
   const requested: Array<{ book: string; chapter: number }> = []
   const overflow: Array<{ book: string; chapter: number }> = []
@@ -788,25 +848,32 @@ async function loadNamedChapters(
     }
   }
 
-  const loaded: Array<{ book: string; chapter: number; verses: BibleHit[] | null }> = []
-  for (let index = 0; index < requested.length; index += 4) {
-    const slice = requested.slice(index, index + 4)
-    const batch = await Promise.all(
-      slice.map(async (item) => ({
-        book: item.book,
-        chapter: item.chapter,
-        verses: await chapterVerses(bible, item.book, item.chapter, version),
-      })),
-    )
-    loaded.push(...batch)
-  }
-
   const hits: BibleHit[] = []
   const included: NamedLoad['included'] = []
   const failed: NamedLoad['failed'] = []
   const omitted: NamedLoad['omitted'] = [...overflow]
   let shortened: string | null = null
   let used = 0
+
+  const loaded: Array<{ book: string; chapter: number; verses: BibleHit[] | null }> = []
+  for (let index = 0; index < requested.length; index += 4) {
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) {
+      // The shared budget ran out between batches. These chapters were never
+      // read, which is what `omitted` already means to the note.
+      for (const item of requested.slice(index)) omitted.push(item)
+      break
+    }
+    const slice = requested.slice(index, index + 4)
+    const batch = await Promise.all(
+      slice.map(async (item) => ({
+        book: item.book,
+        chapter: item.chapter,
+        verses: await chapterVerses(bible, item.book, item.chapter, version, remaining),
+      })),
+    )
+    loaded.push(...batch)
+  }
 
   for (const item of loaded) {
     if (!item.verses || item.verses.length === 0) {
@@ -854,7 +921,24 @@ async function loadNamedChapters(
   }
 }
 
-export function chapterNote(load: NamedLoad, lexiconReady: boolean): string {
+export interface ChapterNoteOptions {
+  /**
+   * True when the cross-reference read fell back to nothing (its ceiling or
+   * the packet's shared deadline expired). "Nothing stored" is not this: an
+   * empty list from an answered read carries no note.
+   */
+  crossReferencesUnavailable?: boolean
+  /** True when the word entries the question named could not be read. */
+  namedWordsUnavailable?: boolean
+  /** True when some, but not all, of the loaded chapters' words were read. */
+  lexiconPartial?: boolean
+}
+
+export function chapterNote(
+  load: NamedLoad,
+  lexiconReady: boolean,
+  options: ChapterNoteOptions = {},
+): string {
   const parts: string[] = []
   if (load.hits.length > 0) {
     parts.push(
@@ -873,6 +957,16 @@ export function chapterNote(load: NamedLoad, lexiconReady: boolean): string {
   }
   if (load.hits.length > 0 && !lexiconReady) {
     parts.push('The Hebrew and Greek words in these chapters are not included in this reply.')
+  }
+  if (options.lexiconPartial) {
+    parts.push('The Hebrew and Greek words in some of these chapters are not included in this reply.')
+  }
+  if (options.namedWordsUnavailable && lexiconReady) {
+    parts.push('The word entries the question names are not included in this reply.')
+  }
+  if (options.crossReferencesUnavailable) {
+    const scope = load.included.length === 1 ? 'this chapter' : 'these chapters'
+    parts.push(`The cross-references for ${scope} could not be loaded.`)
   }
   if (load.hits.length === 0) parts.push('No chapter text is included in this reply.')
   return parts.join(' ')
@@ -903,11 +997,20 @@ function glossMatches(gloss: string, terms: string[]): boolean {
   })
 }
 
+interface ChapterLexiconRead {
+  rows: LexiconRow[]
+  /** Loaded chapters whose word read was cut, so the note can say what is missing. */
+  chaptersCut: number
+  /** True when the word entries the question named could not be read. */
+  namedWordsCut: boolean
+}
+
 async function lexiconForChapters(
   chapters: Array<{ book: string; chapter: number }>,
   question: string,
-): Promise<LexiconRow[]> {
-  if (chapters.length === 0) return []
+  deadline: number,
+): Promise<ChapterLexiconRead> {
+  if (chapters.length === 0) return { rows: [], chaptersCut: 0, namedWordsCut: false }
   const terms = questionTerms(question)
   // A reader who names a word or a number is asking about that word, not about
   // the chapter's thirty most frequent ones. Without this, "trace bara in
@@ -923,11 +1026,13 @@ async function lexiconForChapters(
   )
   const counts = new Map<string, { row: LexiconRow; count: number }>()
   const loaded = await Promise.all(
-    chapters.map((item) => withTimeout(getChapterLexicon(item.book, item.chapter), 12_000, null)),
+    chapters.map((item) => withBudget(getChapterLexicon(item.book, item.chapter), deadline, 12_000, null)),
   )
+  let chaptersCut = 0
   for (const chapter of loaded) {
-    if (!chapter) continue
-    for (const verse of chapter.verses) {
+    if (chapter.degraded) chaptersCut += 1
+    if (!chapter.value) continue
+    for (const verse of chapter.value.verses) {
       for (const word of verse.words) {
         if (word.language !== 'greek' && word.language !== 'hebrew' && word.language !== 'aramaic') continue
         if (!word.strongsNumber && !word.lemma) continue
@@ -988,7 +1093,8 @@ async function lexiconForChapters(
   // the chapter never uses has no candidate at all. Read those terms directly
   // and append them in the reserved slots, marked with whether the chapter
   // itself uses the word — a fact from the `counts` already in hand.
-  const namedRows = await lookupNamedTerms(question)
+  const namedRead = await lookupNamedTerms(question, deadline)
+  const namedRows = namedRead.value
   const appendix: LexiconRow[] = namedRows.map((item) => ({
     language: item.language,
     strongsNumber: item.strongsNumber,
@@ -1002,7 +1108,11 @@ async function lexiconForChapters(
     ),
   }))
 
-  return mergeNamedLexiconRows(chapterRows, appendix)
+  return {
+    rows: mergeNamedLexiconRows(chapterRows, appendix),
+    chaptersCut,
+    namedWordsCut: namedRead.degraded,
+  }
 }
 
 function chaptersInHits(hits: BibleHit[]): Array<{ book: string; chapter: number }> {
@@ -1196,8 +1306,18 @@ export async function buildStudyPacket(
   }
 
   let namedLoad: NamedLoad | null = null
+  // The chapter build is the one path that runs several sequential stages, each
+  // with its own ceiling, so it gets one shared deadline: the sum of those
+  // ceilings is a wait a slow tail can impose (`PACKET_BUDGET_MS`). The passage
+  // is read first and keeps its own 8 s attempt, so a cut always leaves the
+  // passage plus whatever else answered, and the note names what did not.
+  const chapterDeadline = Date.now() + PACKET_BUDGET_MS
+  let crossReferencesCut = false
+  let lexiconPartial = false
+  let namedWordsCut = false
+
   if (!passage && namedCount > 0) {
-    namedLoad = await loadNamedChapters(bible, books, chaptersByBook, version)
+    namedLoad = await loadNamedChapters(bible, books, chaptersByBook, version, chapterDeadline)
     if (namedLoad.hits.length > 0) {
       passage = {
         reference: namedLoad.reference,
@@ -1232,11 +1352,14 @@ export async function buildStudyPacket(
   }
 
   if (lexicon.length === 0 && namedLoad && namedLoad.included.length > 0) {
-    lexicon = await lexiconForChapters(namedLoad.included, question)
+    const read = await lexiconForChapters(namedLoad.included, question, chapterDeadline)
+    lexicon = read.rows
+    lexiconPartial = read.chaptersCut > 0 && read.rows.length > 0
+    namedWordsCut = read.namedWordsCut
   } else if (lexicon.length === 0 && passage && !namedLoad) {
-    lexicon = await lexiconForChapters(chaptersInHits(
+    lexicon = (await lexiconForChapters(chaptersInHits(
       passage.reference.split(';').map((reference) => ({ reference: reference.trim(), text: '' })),
-    ), question)
+    ), question, Date.now() + PACKET_BUDGET_MS)).rows
   }
   if (lexicon.length === 0 && !namedLoad) {
     lexicon = await withTimeout(searchLexicon(question), LOOKUP_MS, [])
@@ -1253,15 +1376,27 @@ export async function buildStudyPacket(
     included: namedLoad?.included ?? [],
     passageReference: passage?.reference ?? null,
   })
-  const crossReferences = crossLookup.chapters.length > 0
-    ? await withTimeout(loadChapterCrossReferences(crossLookup.chapters), 4000, [])
-    : crossLookup.verse
-      ? await withTimeout(loadCrossReferences(crossLookup.verse), 4000, [])
-      : []
+  let crossReferences: StudyCrossReference[] = []
+  if (crossLookup.chapters.length > 0) {
+    const read = await withBudget(
+      loadChapterCrossReferences(crossLookup.chapters),
+      chapterDeadline,
+      4000,
+      [] as StudyCrossReference[],
+    )
+    crossReferences = read.value
+    crossReferencesCut = read.degraded
+  } else if (crossLookup.verse) {
+    crossReferences = await withTimeout(loadCrossReferences(crossLookup.verse), 4000, [])
+  }
 
   let note: string | null = null
   if (namedLoad) {
-    note = chapterNote(namedLoad, lexicon.length > 0)
+    note = chapterNote(namedLoad, lexicon.length > 0, {
+      crossReferencesUnavailable: crossReferencesCut,
+      namedWordsUnavailable: namedWordsCut,
+      lexiconPartial,
+    })
   } else if (passage && !directVerse && books.length > 0) {
     const scope = books
       .map((book) => {
