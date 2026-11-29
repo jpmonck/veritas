@@ -55,12 +55,20 @@ export type {
 /**
  * The one Supabase client this module reads and writes the corpus through.
  *
- * Each method used to build its own client inside the call. On the chat hot
- * path (`getCrossReferencesFromDatabase` and `saveCrossReferencesToDatabase`
- * run on every `buildStudyPacket` turn) that meant two clients per turn, and
- * nothing disposed either one. One lazily-created client is shared instead:
- * created on the first call that needs it, never at import time, so tests and
- * scripts that import this module without credentials still load it.
+ * Each method used to build its own client inside the call, and nothing
+ * disposed any of them. `getCrossReferences` is the busy one: it reads through
+ * `getCrossReferencesFromDatabase` and then writes through
+ * `saveCrossReferencesToDatabase`, so every caller that asks it for evidence
+ * built two clients — the commentary builder, the exegesis and theologians
+ * paths, sermon generation, and `/api/research/crossrefs`. One lazily-created
+ * client is shared instead: created on the first call that needs it, never at
+ * import time, so tests and scripts that import this module without
+ * credentials still load it.
+ *
+ * Measured caveat, so nobody inherits a wrong priority: `buildStudyPacket` is
+ * *not* one of those callers. The study packet reads `cross_references`
+ * directly in `lib/services/study-context.ts`, so this module builds nothing on
+ * a chat turn — `study-context`'s own client was the chat-path cost.
  *
  * The service-role key wins; the anon key is the fallback. When neither a URL
  * nor a key is configured this returns `null` and the caller keeps its own
