@@ -24,10 +24,10 @@
  * covers.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 
 import ts from 'typescript'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 import { SUPPORTED_LOCALES, loadAllMessages, type SupportedLocale } from '@/lib/i18n'
 
@@ -55,17 +55,34 @@ function flatten(value: unknown, prefix = '', into: Catalogue = new Map()): Cata
   return into
 }
 
-function catalogue(locale: SupportedLocale): Catalogue {
+interface CatalogueScan {
+  merged: Catalogue
+  /** Distinct keys each discovered namespace file parsed to, before merging. */
+  perFile: Map<string, number>
+}
+
+/**
+ * Read every namespace the directory advertises, and record what each file
+ * yielded.
+ *
+ * `perFile` is the walk's own inventory: the guard asserts against it, so a
+ * file that parses to nothing fails loudly instead of shrinking the merged
+ * total until an arithmetic floor no longer notices.
+ */
+function catalogue(locale: SupportedLocale): CatalogueScan {
   const merged: Catalogue = new Map()
+  const perFile = new Map<string, number>()
   for (const namespace of NAMESPACES) {
     const path = join(LOCALES_DIR, locale, `${namespace}.json`)
-    for (const [key, value] of flatten(JSON.parse(readFileSync(path, 'utf8')))) {
+    const entries = flatten(JSON.parse(readFileSync(path, 'utf8')))
+    perFile.set(namespace, entries.size)
+    for (const [key, value] of entries) {
       // `loadAllMessages` assigns namespaces in order, so a collision is the
       // last writer; mirror that rather than inventing a merge rule.
       merged.set(key, value)
     }
   }
-  return merged
+  return { merged, perFile }
 }
 
 function sourceFiles(dir: string): string[] {
@@ -80,16 +97,68 @@ function sourceFiles(dir: string): string[] {
   return out
 }
 
+/**
+ * The same file set, enumerated by Node's own recursive `readdir`.
+ *
+ * The walk in `sourceFiles` recurses by hand; this is a different
+ * implementation over the same tree. Comparing the two counts is what makes a
+ * short walk fail: an arithmetic key floor (`keys.size > 300`) passes on a
+ * truncated walk and fails on a legitimate refactor.
+ */
+function enumerateSourceFiles(dir: string): string[] {
+  return (readdirSync(dir, { recursive: true }) as string[])
+    .filter((path) => path.endsWith('.ts') || path.endsWith('.tsx'))
+    .filter(
+      (path) =>
+        !path
+          .split(sep)
+          .some(
+            (segment) =>
+              segment === 'node_modules' || segment === '.next' || segment.startsWith('.'),
+          ),
+    )
+}
+
+type CodeRoot = (typeof CODE_ROOTS)[number]
+
+/**
+ * A cheap rejection before the parser, and the reason the walk is cheap.
+ *
+ * It must be a superset of what the AST keeps — a call whose callee is the
+ * identifier `t` — so it is deliberately loose: `$t(` and `obj.t(` also reach
+ * the parser and are then rejected by the AST. The earlier filter was
+ * `text.includes('t(')`, which admitted 397 of 649 files because `split(` and
+ * `format(` contain `t(`; parsing those was most of the walk's ~1.4 s.
+ */
+const MAYBE_T_CALL = /\bt\s*\(/
+
+interface SourceScan {
+  /** Every static `t('…')` key, mapped to the files that reference it. */
+  keys: Map<string, string[]>
+  /** Files the hand-written recursion visited, per root. */
+  walked: Record<CodeRoot, number>
+  /** Static keys found per root; zero means that root was not walked at all. */
+  found: Record<CodeRoot, number>
+}
+
+function zeroed(): Record<CodeRoot, number> {
+  return Object.fromEntries(CODE_ROOTS.map((root) => [root, 0])) as Record<CodeRoot, number>
+}
+
 /** Every static first argument of a call to an identifier named `t`. */
-function referencedKeys(): Map<string, string[]> {
+function scanSources(): SourceScan {
   const keys = new Map<string, string[]>()
+  const walked = zeroed()
+  const found = zeroed()
   for (const root of CODE_ROOTS) {
     for (const path of sourceFiles(join(ROOT, root))) {
+      walked[root] += 1
       const text = readFileSync(path, 'utf8')
-      // A cheap rejection before the parser: most files never call `t`.
-      if (!text.includes('t(')) continue
+      if (!MAYBE_T_CALL.test(text)) continue
       const kind = path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-      const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, kind)
+      // Parent pointers are not read by this walk, and setting them is a second
+      // pass over every node.
+      const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, kind)
       const visit = (node: ts.Node): void => {
         if (
           ts.isCallExpression(node) &&
@@ -103,6 +172,7 @@ function referencedKeys(): Map<string, string[]> {
             const files = keys.get(key) ?? []
             files.push(relative(ROOT, path))
             keys.set(key, files)
+            found[root] += 1
           }
         }
         ts.forEachChild(node, visit)
@@ -110,25 +180,38 @@ function referencedKeys(): Map<string, string[]> {
       visit(source)
     }
   }
-  return keys
+  return { keys, walked, found }
 }
 
-const ENGLISH = catalogue('en')
+const ENGLISH_SCAN = catalogue('en')
+const ENGLISH = ENGLISH_SCAN.merged
 
 describe('locale catalogues', () => {
-  it('has a non-empty English catalogue in every namespace', () => {
+  it('parses every catalogue file the glob discovers', () => {
     expect(NAMESPACES.length).toBeGreaterThan(0)
-    expect(ENGLISH.size).toBeGreaterThan(500)
+    // Every file the glob found was read, and each yielded at least one key.
+    // This replaces `merged.size > 500`: a truncated walk or a file that
+    // silently parses to nothing fails here instead of shrinking the total
+    // until a magic floor stops noticing.
+    expect([...ENGLISH_SCAN.perFile.keys()].sort()).toEqual(NAMESPACES)
+    for (const [namespace, keyCount] of ENGLISH_SCAN.perFile) {
+      expect(keyCount, `locales/en/${namespace}.json`).toBeGreaterThan(0)
+    }
+    // And every key in every discovered file survives the merge: the merged
+    // catalogue is not allowed to omit a namespace, only to let a later one
+    // overwrite a colliding key.
     for (const namespace of NAMESPACES) {
       const path = join(LOCALES_DIR, 'en', `${namespace}.json`)
-      expect(Object.keys(JSON.parse(readFileSync(path, 'utf8'))).length).toBeGreaterThan(0)
+      for (const key of flatten(JSON.parse(readFileSync(path, 'utf8'))).keys()) {
+        expect(ENGLISH.has(key), `${namespace}: ${key}`).toBe(true)
+      }
     }
   })
 
   it('gives every locale exactly the English key set, with no empty string', () => {
     const englishKeys = [...ENGLISH.keys()].sort()
     for (const locale of SUPPORTED_LOCALES) {
-      const messages = catalogue(locale)
+      const { merged: messages } = catalogue(locale)
       const keys = [...messages.keys()].sort()
       const missing = englishKeys.filter((key) => !messages.has(key))
       const extra = keys.filter((key) => !ENGLISH.has(key))
@@ -144,10 +227,31 @@ describe('locale catalogues', () => {
 })
 
 describe('catalogue references', () => {
+  let scan: SourceScan
+
+  beforeAll(() => {
+    // One walk per file, outside the per-test budget. This is not a timeout
+    // waiver: the assertions below fail when the walk is short, and the walk
+    // itself is ~0.3 s because only files that can contain a `t()` call are
+    // parsed.
+    scan = scanSources()
+  })
+
   it('resolves every static t() key in app, components and lib', () => {
-    const keys = referencedKeys()
-    expect(keys.size).toBeGreaterThan(300)
-    const missing = [...keys]
+    for (const root of CODE_ROOTS) {
+      // The hand-written recursion and Node's recursive `readdir` are different
+      // implementations over the same tree, so a disagreement means the walk
+      // lost a directory. This is the structural replacement for
+      // `keys.size > 300`, which both passed on a truncated walk and failed on
+      // a legitimate refactor.
+      expect(scan.walked[root], `${root}: files walked`).toBe(
+        enumerateSourceFiles(join(ROOT, root)).length,
+      )
+      // A root that contributed no key was not walked at all.
+      expect(scan.found[root], `${root}: t() keys found`).toBeGreaterThan(0)
+    }
+
+    const missing = [...scan.keys]
       .filter(([key]) => !ENGLISH.has(key))
       .map(([key, files]) => `${key} (${[...new Set(files)].join(', ')})`)
       .sort()
