@@ -6,8 +6,10 @@ import tsconfigPaths from 'vite-tsconfig-paths'
  *
  * Everything here runs offline: no database, no API keys and no network. One
  * file reads a corpus from disk — tests/bible/textus-receptus.test.ts derives
- * the Textus Receptus verses from TAGNT in data/stepbible/, and fails rather
- * than skips when it is absent. CI restores that directory for the test job.
+ * the Textus Receptus verses from TAGNT in data/stepbible/, and skips with a
+ * message when it is absent (the corpus is gitignored and ~30 MB; restore it
+ * with `npx tsx scripts/extract-textus-receptus.ts --check`). CI restores that
+ * directory for the test job, so the tests run there.
  * A few modules (commentary-context-builder, fast-greek-translation) read
  * NEXT_PUBLIC_SUPABASE_* at import time, so those names are set to an address
  * that refuses instantly and to placeholder keys. `tests/setup.ts` additionally

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 import { parseFile, resolveCollisions } from '../../scripts/load-stepbible-greek'
 import { migrationSql } from '../../scripts/extract-textus-receptus'
@@ -18,6 +18,30 @@ const MIGRATION = new URL(
 )
 
 type TagntTokens = ReturnType<typeof resolveCollisions>
+
+/**
+ * The TAGNT files are gitignored (`/data/stepbible/` in `.gitignore`), CC BY
+ * 4.0 and ~30 MB in total, so they are downloaded rather than committed. CI
+ * fetches them before the suite; a local checkout may not have them.
+ *
+ * When they are absent this file is skipped, not failed: a skip in the report
+ * is honest about what it verified, while a throw at import time is a dead
+ * file that makes a local run look red for a missing download. To run it,
+ * `npx tsx scripts/extract-textus-receptus.ts --check` downloads the corpus
+ * and derives the sixteen verses.
+ */
+const MISSING_CORPUS = TR_SOURCE.files.filter(
+  (name) => !existsSync(new URL(`data/stepbible/${name}`, ROOT)),
+)
+const HAVE_CORPUS = MISSING_CORPUS.length === 0
+
+if (!HAVE_CORPUS) {
+  console.warn(
+    `Skipping the Textus Receptus drift tests: data/stepbible is missing ${MISSING_CORPUS.join(', ')}. ` +
+      'Restore it with `npx tsx scripts/extract-textus-receptus.ts --check`, which downloads the two ' +
+      'TAGNT files from STEPBible (about 30 MB, CC BY 4.0, gitignored). CI restores the same files before the suite.',
+  )
+}
 
 let cachedTagntTokens: TagntTokens | null = null
 
@@ -54,9 +78,17 @@ function tagntTokens(): TagntTokens {
  */
 const CORPUS_TIMEOUT_MS = 60_000
 
-describe('the sixteen KJV-only verses, derived from TAGNT', () => {
-  const tokens = tagntTokens()
-  const verses = extractTextusReceptusVerses(tokens)
+describe.skipIf(!HAVE_CORPUS)('the sixteen KJV-only verses, derived from TAGNT', () => {
+  let tokens: TagntTokens
+  let verses: ReturnType<typeof extractTextusReceptusVerses>
+
+  beforeAll(() => {
+    // Not a collection-time `const`: `describe.skipIf` still executes this
+    // callback to discover its tests, so a parse here would throw at import on
+    // a machine without the corpus — the dead file this skip exists to remove.
+    tokens = tagntTokens()
+    verses = extractTextusReceptusVerses(tokens)
+  })
 
   it('is exactly the sixteen verses the critical text omits', () => {
     expect(verses.map((verse) => verse.reference)).toEqual(
@@ -102,7 +134,7 @@ describe('the sixteen KJV-only verses, derived from TAGNT', () => {
   })
 })
 
-describe('the committed migration payload', () => {
+describe.skipIf(!HAVE_CORPUS)('the committed migration payload', () => {
   it('is a byte-for-byte regeneration of the TAGNT derivation', () => {
     const tokens = tagntTokens()
     const verses = extractTextusReceptusVerses(tokens)
