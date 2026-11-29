@@ -57,8 +57,16 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   (`npx tsx scripts/extract-textus-receptus.ts --check`) before reading a local
   red suite as a regression.
 
+- **Other per-call Supabase client helpers remain, all off the chat hot path.**
+  `lib/seo/lexicon-index.ts:118`, `lib/seo/lexicon-related.ts:85`,
+  `lib/seo/lexicon-ranges.ts:346`, `lib/seo/sitemap-sources.ts:460` and the three
+  `createClient` calls in `lib/agents/*.ts` each still build their own client;
+  they run on a sitemap build or ISR pass, a lexicon page or one agent call,
+  never inside `buildStudyPacket`. Low priority, recorded not fixed.
+
 ## Recently closed (for orientation)
 
+- `32a4fcd` (2026-11-29) — `study-context` reuses one lazily created Supabase client across `searchLexicon`, `lookupNamedTerms`, `loadCrossReferences` and `loadChapterCrossReferences` instead of constructing one per call, keeping this module's `SUPABASE_URL`-before-`NEXT_PUBLIC_SUPABASE_URL` precedence and the `null` early returns. Counted with a `createClient` wrapper on `buildStudyPacket('John 1', 'KJV')`: 4 constructions before (2 from this module) → 3 after (1 from this module), REST fetches identical at 3, packet still 5,709 chars, probe exits 0.
 - `c62e44b` (2026-11-28) — `bible-data-service` shares one lazily created Supabase client instead of building four per-call clients (two on every `buildStudyPacket` chat turn); the constructor's five-minute cache-cleanup interval is now `unref()`'d, which the async_hooks trace showed was the handle that actually held the loop (the Supabase auth tickers already unref themselves). A `buildStudyPacket('John 1', 'KJV')` probe printed 5,709 chars then hung to `timeout 60` at HEAD (exit 124) and now exits 0 in ~1.5 s.
 - `9c7bbe9` (2026-11-28) — a chapter read goes through the memoised helloao document: two packets for one chapter now make 1 then 0 upstream requests, and the passage is byte-identical to the verse-by-verse path (12/12 pairs, 0 diffs). It also fixed five editions (DRA, CUVT, CUVS, LSG, RV1909) that could not produce a chapter passage at all — and with `bible-api.com` refusing connections on 2026-11-28, all seven still render John 1, so it is a resilience fix as much as a speed one.
 - `cc66668` (2026-11-28) — bounded the chapter packet with one shared deadline: `PACKET_BUDGET_MS` (12 s) shortens the sequential stages without lowering any stage's own ceiling, and an expired stage returns what it gathered with `chapterNote` naming what did not arrive. Alone, the probe chapters read in 0.6–6.4 s, so the 386 s reading was contention.
