@@ -109,11 +109,33 @@ const STOP_WORDS = new Set([
   'inclusive', 'mostly', 'throughout', 'mentioned',
 ])
 
+/**
+ * The one Supabase client this module reads the corpus through.
+ *
+ * `searchLexicon`, `lookupNamedTerms`, `loadCrossReferences` and
+ * `loadChapterCrossReferences` all run on a `buildStudyPacket` turn, and each
+ * used to construct its own client inside the call; nothing disposed any of
+ * them. One lazily-created client is shared instead: created on the first call
+ * that needs it, never at import time, so tests and scripts that import this
+ * module without credentials still load it.
+ *
+ * The key precedence is this module's own and deliberately differs from
+ * `bible-data-service.ts`: `SUPABASE_URL` wins over `NEXT_PUBLIC_SUPABASE_URL`
+ * here, while both modules prefer the service-role key to the anon key. When
+ * neither a URL nor a key is configured this returns `null` and all four
+ * callers keep their own early return, exactly as before.
+ */
+let cachedCorpusSupabase: SupabaseClient | null = null
+
 function corpusClient(): SupabaseClient | null {
+  if (cachedCorpusSupabase) return cachedCorpusSupabase
+
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key) return null
-  return createClient(url, key)
+
+  cachedCorpusSupabase = createClient(url, key)
+  return cachedCorpusSupabase
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
