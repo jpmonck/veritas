@@ -45,18 +45,6 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   (`docs/audits/2026-11-27-geography-map-basemap.md`). And
   `NEXT_PUBLIC_MAP_BASEMAP=tiles` without a `key=` still requests CARTO's
   watermark endpoint; the helper documents that rather than refusing it.
-- **`tests/i18n/catalogue-guard.test.ts` fails under full-suite load, two ways.**
-  Its `resolves every static t() key` walk is green standalone (~1.2 s) but under
-  `vitest run` it has both exceeded the 5 s bound and, on 2026-11-28, returned a short
-  key set (`expect(keys.size).toBeGreaterThan(300)` failed), so coverage shrinks
-  silently rather than only slowing. Raise the timeout, and make the walk's
-  completeness assertable by counting files read; a timeout-only fix would not.
-- **The local suite cannot run `tests/bible/textus-receptus.test.ts` without
-  `data/stepbible`.** It throws `TAGNT corpus missing` at import, so the suite
-  reports one dead file. CI restores the corpus; a local run should link it
-  (`npx tsx scripts/extract-textus-receptus.ts --check`) before reading a local
-  red suite as a regression.
-
 - **Other per-call Supabase client helpers remain, all off the chat hot path.**
   `lib/seo/lexicon-index.ts:118`, `lib/seo/lexicon-related.ts:85`,
   `lib/seo/lexicon-ranges.ts:346`, `lib/seo/sitemap-sources.ts:460` and the three
@@ -66,6 +54,8 @@ rewritten is in the last section instead of this one, so nothing here is stale.
 
 ## Recently closed (for orientation)
 
+- `2fcd28a` (2026-11-29) — closed the `catalogue-guard` flake structurally rather than by raising the timeout: the `t()` walk's cheap filter is now `/\bt\s*\(/` (30 files parsed, not 397; walk ~1.4 s → ~0.3 s) and runs in `beforeAll`; `keys.size > 300` and `merged.size > 500` are gone, replaced by per-file assertions (every discovered catalogue file parsed to ≥1 key and every key survives the merge) and a file-count cross-check against Node's recursive `readdir` that fails when the hand-written walk loses a directory. Under the documented CPU-load loop the file passed 9/10 before and 10/10 after; the short-key-set mode was not reproduced here, so that half stands on the structural argument.
+- `51e3206` (2026-11-29) — `tests/bible/textus-receptus.test.ts` skips with a message naming `npx tsx scripts/extract-textus-receptus.ts --check` when the gitignored ~30 MB TAGNT corpus is absent, instead of throwing at import and leaving a dead file: a corpus-less local run reports `1 skipped (1)` / `7 skipped (7)`. The parse moved from collection into `beforeAll` because `describe.skipIf` still runs the callback, and CI now asserts both files are present after restore (even on a cache hit) so the skip cannot become a fake green. `--check` passed (16 verses, 206 tokens).
 - `32a4fcd` (2026-11-29) — `study-context` reuses one lazily created Supabase client across `searchLexicon`, `lookupNamedTerms`, `loadCrossReferences` and `loadChapterCrossReferences` instead of constructing one per call, keeping this module's `SUPABASE_URL`-before-`NEXT_PUBLIC_SUPABASE_URL` precedence and the `null` early returns. Counted with a `createClient` wrapper on `buildStudyPacket('John 1', 'KJV')`: 4 constructions before (2 from this module) → 3 after (1 from this module), REST fetches identical at 3, packet still 5,709 chars, probe exits 0.
 - `c62e44b` (2026-11-28) — `bible-data-service` shares one lazily created Supabase client instead of building four per-call clients (two per `getCrossReferences` call, which the commentary, exegesis, sermon and `/api/research/crossrefs` callers make — **not** the study packet, which reads `cross_references` itself); the constructor's five-minute cache-cleanup interval is now `unref()`'d, which the async_hooks trace showed was the handle that actually held the loop (the Supabase auth tickers already unref themselves). A `buildStudyPacket('John 1', 'KJV')` probe printed 5,709 chars then hung to `timeout 60` at HEAD (exit 124) and now exits 0 in ~1.5 s.
 - `9c7bbe9` (2026-11-28) — a chapter read goes through the memoised helloao document: two packets for one chapter now make 1 then 0 upstream requests, and the passage is byte-identical to the verse-by-verse path (12/12 pairs, 0 diffs). It also fixed five editions (DRA, CUVT, CUVS, LSG, RV1909) that could not produce a chapter passage at all — and with `bible-api.com` refusing connections on 2026-11-28, all seven still render John 1, so it is a resilience fix as much as a speed one.
