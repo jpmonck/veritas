@@ -56,6 +56,11 @@ export default function DocumentationPage() {
                   </Link>
                 </li>
                 <li>
+                  <Link href="/docs/ask-modes" className="text-accent hover:text-accent/80 transition-colors">
+                    Ask: General and Study
+                  </Link>
+                </li>
+                <li>
                   <Link href="/docs/features-overview" className="text-accent hover:text-accent/80 transition-colors">
                     Features Overview
                   </Link>

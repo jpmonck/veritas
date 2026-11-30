@@ -35,7 +35,7 @@ export async function GET(_req: NextRequest, context: RouteContext) {
 
   const { data: messages, error: messagesError } = await supabase
     .from('study_messages')
-    .select('id, role, content, packet, created_at')
+    .select('id, role, content, packet, metadata, created_at')
     .eq('conversation_id', id)
     .eq('user_id', auth.user.id)
     .order('created_at', { ascending: true })

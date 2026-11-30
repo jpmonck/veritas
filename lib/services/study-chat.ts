@@ -1,4 +1,4 @@
-import type { StudyMode, StudyPacket } from '@/lib/services/study-context'
+import type { EvidenceMode, StudyPacket } from '@/lib/services/study-context'
 import { renderPacketForModel } from '@/lib/services/study-context'
 
 /**
@@ -61,7 +61,7 @@ const SHAPE_RULE = `Before writing, decide silently what kind of question this i
  */
 const POINTER_RULE = `When it helps, end with at most two directions to go next, drawn only from the directions list in the latest user message. A direction is a passage reference that the list names, or a Strong's number and lemma that the list names. If a direction comes from an unverified cross-reference, say it is unverified. If the list has nothing suitable, end without a direction. The list is a few places to start, not every place that treats the question; do not call it complete or say there is nowhere else to look. Never invent a book, chapter, verse, Strong's number, or lexicon entry.`
 
-const MODE_INSTRUCTIONS: Record<StudyMode, string> = {
+const MODE_INSTRUCTIONS: Record<EvidenceMode, string> = {
   study: `Answer the reader's biblical question from the passage text, word entries, and cross-references.
 Read the note that accompanies the passage. When it says the passage is the full text of named chapters, treat that text as those chapters and compare them. When it says a chapter is not included, say that, and do not reconstruct the missing chapter. Never quote the note itself.
 When the note says these are the verses that matched a search, use those verses as the result and do not imply the whole chapter was read.
@@ -82,7 +82,7 @@ If the reader offers a tongue, phrase, or wording that does not match a lemma, t
 Do not propose a translation for unmatched speech.`,
 }
 
-export function studySystemPrompt(mode: StudyMode): string {
+export function studySystemPrompt(mode: EvidenceMode): string {
   return `You are a biblical-study assistant inside Veritas. Answer from the passage text, word entries, and cross-references in the latest user message. Those texts are your only evidence.
 
 ${EVIDENCE_RULES}
@@ -111,7 +111,7 @@ ${renderPacketForModel(packet)}`
 }
 
 export async function askDeepSeek(params: {
-  mode: StudyMode
+  mode: EvidenceMode
   question: string
   packet: StudyPacket
   history: Array<{ role: 'user' | 'assistant'; content: string }>

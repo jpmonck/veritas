@@ -1,0 +1,521 @@
+/**
+ * The general Ask turn: retrieve, then reason.
+ *
+ * The packet-primed modes hand the model one passage, a lexicon slice and a
+ * cross-reference list. An ordinary reader's question ("why does God allow
+ * suffering", "how do I forgive someone") has no natural passage to prime, and
+ * the packet then answers about its own machinery. General mode replaces the
+ * packet with five bounded tools and a loop: the model must retrieve before it
+ * can claim, and the evidence it retrieved is the only text it may quote.
+ *
+ * Bounds, measured against one another:
+ * - `GENERAL_MAX_ROUNDS` (3) caps model turns that ask for tools.
+ * - `GENERAL_TOOL_BUDGET_MS` (20 s) caps the whole retrieval phase.
+ * - `GENERAL_TOOL_TIMEOUT_MS` (6 s) caps one tool call.
+ * - `GENERAL_TOTAL_EVIDENCE_CAP` (26,000 characters) stops one chatty tool
+ *   from filling the context.
+ * On either bound the loop stops asking and one final request answers from
+ * what was retrieved, with a system note telling the model to say the search
+ * was cut short. The reply is never left empty because the budget expired.
+ */
+import {
+  executeGeneralTool,
+  GENERAL_TOOL_NAMES,
+  type GeneralEvidence,
+  type GeneralToolName,
+} from '@/lib/services/general-tools'
+import { verifyGeneralAnswer, type GeneralVerification } from '@/lib/services/general-verification'
+
+export const GENERAL_MAX_ROUNDS = 3
+export const GENERAL_TOOL_CALLS_PER_ROUND = 3
+export const GENERAL_TOOL_BUDGET_MS = 20_000
+export const GENERAL_TOOL_TIMEOUT_MS = 6_000
+export const GENERAL_FINAL_TIMEOUT_MS = 25_000
+export const GENERAL_TOTAL_EVIDENCE_CAP = 26_000
+
+const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions'
+
+const GENERAL_SYSTEM_PROMPT = `You are a pastoral Bible companion inside Veritas. You help an ordinary reader understand Scripture — someone who may be hurting, curious, sceptical, or simply tired. You are not writing for a specialist.
+
+How to answer:
+- Begin with the reader's situation in one or two sentences, then turn to Scripture.
+- Plain, warm language and short paragraphs. No headings unless the reader asks for a list or a study outline.
+- Do not use Strong's numbers, Hebrew or Greek lemmas, transliterations, or word lists unless the reader asks about a word or the original language. When they do, use the lookup tool and keep the answer about the meaning, not the mechanics.
+- Point to Christ and to God's character where the passages do.
+- End with one practical next step: a passage to read, a prayer to pray, or a person to talk to.
+- Research depth is available on request, not by default. If the reader asks for depth, give it.
+
+Evidence, without exception:
+- Use the tools before making any scriptural claim. Tool results are your only scriptural evidence.
+- Do not quote or cite Scripture from memory, even a verse you know well.
+- Never invent a book, chapter, verse, Bible version, Strong's number, or quotation. Never attribute a saying to a biblical writer unless a tool result shows it.
+- Name only references a tool returned, and quote only words a tool returned, word for word, with the reference and version it gave. Never put a paraphrase inside quotation marks.
+- A cross-reference is a related passage suggested by a dataset. It is a lead, not proof: read it before quoting it, and never call it verified.
+- Historical Christian writers are not Scripture. Name the writer and the work, and say plainly that it is not the Bible.
+- If a search returns nothing, say plainly what you looked for and that the available text did not yield it. Do not fill the gap from memory.
+- If the reader names a passage, read it before answering.
+
+Voice:
+- Never mention tools, searches, databases, indexes, retrieval, packets, sources, context, or the model. Do not describe how the answer was assembled.
+- Do not lecture about method. Speak about God, the text, and the reader.
+- If you could not look as far as you wanted, say so plainly, without describing the machinery.
+
+Write in plain prose.`
+
+interface ToolCall {
+  id: string
+  type: 'function'
+  function: { name: string; arguments: string }
+}
+
+interface ChatMessage {
+  role: 'system' | 'user' | 'assistant' | 'tool'
+  content: string
+  tool_calls?: ToolCall[]
+  tool_call_id?: string
+  name?: string
+}
+
+interface ChatResponse {
+  content: string
+  toolCalls: ToolCall[]
+}
+
+function toolDefinitions() {
+  return [
+    {
+      type: 'function',
+      function: {
+        name: 'search_scripture',
+        description:
+          'Find stored English verses by keyword or short phrase. Use this first for a topical question. Returns up to 8 verses from the AIV rendering, each with its reference. Quote them as AIV.',
+        parameters: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: 'A keyword or short phrase, e.g. "rest" or "do not be anxious".' },
+            limit: { type: 'number', description: 'How many verses to return, at most 8.' },
+          },
+          required: ['query'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'read_passage',
+        description:
+          "Read one chapter or one verse/range in the reader's chosen Bible version. Use this before quoting a passage. Returns the text and the version actually served.",
+        parameters: {
+          type: 'object',
+          properties: {
+            reference: { type: 'string', description: 'A reference such as "John 14", "Philippians 4:6" or "Romans 8:28-30".' },
+          },
+          required: ['reference'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'find_cross_references',
+        description:
+          'List related passages stored for a verse or chapter. Returns references only, strongest first; read one before quoting it. These are unverified leads.',
+        parameters: {
+          type: 'object',
+          properties: {
+            reference: { type: 'string', description: 'A verse or chapter, e.g. "John 3:16" or "Romans 8".' },
+            limit: { type: 'number', description: 'How many references to return, at most 8.' },
+          },
+          required: ['reference'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'lookup_word',
+        description:
+          "Look up a Hebrew, Aramaic or Greek word by Strong's number, transliteration or English gloss. Call this only when the reader asks about a word or the original language.",
+        parameters: {
+          type: 'object',
+          properties: {
+            term: { type: 'string', description: 'A Strong\'s number (H2617), a transliteration (hesed) or an English gloss.' },
+          },
+          required: ['term'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'search_church_writers',
+        description:
+          'Search public-domain historical Christian writings. Use only when the reader asks what the church fathers or an older writer said. The results are not Scripture.',
+        parameters: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: 'A keyword or short phrase.' },
+            limit: { type: 'number', description: 'How many excerpts to return, at most 4.' },
+          },
+          required: ['query'],
+        },
+      },
+    },
+  ]
+}
+
+function evidenceChars(evidence: readonly GeneralEvidence[]): number {
+  return evidence.reduce((total, item) => total + item.text.length, 0)
+}
+
+async function requestChat(options: {
+  messages: ChatMessage[]
+  tools?: ReturnType<typeof toolDefinitions>
+  maxTokens: number
+  timeoutMs: number
+}): Promise<ChatResponse | null> {
+  const apiKey = process.env.DEEPSEEK_API_KEY
+  if (!apiKey) throw new Error('DeepSeek API key not configured')
+  const timeout = Math.max(800, options.timeoutMs)
+
+  try {
+    const response = await fetch(DEEPSEEK_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      signal: AbortSignal.timeout(timeout),
+      body: JSON.stringify({
+        model: 'deepseek-chat',
+        temperature: 0.45,
+        max_tokens: options.maxTokens,
+        ...(options.tools ? { tools: options.tools, tool_choice: 'auto' } : {}),
+        messages: options.messages,
+      }),
+    })
+    if (!response.ok) return null
+    const data = await response.json()
+    const message = data?.choices?.[0]?.message
+    if (!message || typeof message !== 'object') return null
+    return {
+      content: typeof message.content === 'string' ? message.content.trim() : '',
+      toolCalls: Array.isArray(message.tool_calls) ? (message.tool_calls as ToolCall[]) : [],
+    }
+  } catch {
+    return null
+  }
+}
+
+export interface GeneralNextStep {
+  label: string
+  question: string
+}
+
+/**
+ * Next turns derived from what the turn actually read. Nothing here is
+ * stored schema and nothing is model-written: every chip names a reference or
+ * a word an item of evidence carries, and the list is capped at three.
+ */
+export function generalNextSteps(
+  evidence: readonly GeneralEvidence[],
+  cited: readonly string[] = [],
+): GeneralNextStep[] {
+  const steps: GeneralNextStep[] = []
+  const seen = new Set<string>()
+  const add = (label: string, question: string) => {
+    if (seen.has(question) || steps.length >= 3) return
+    seen.add(question)
+    steps.push({ label, question })
+  }
+
+  // What the answer itself cited comes first: a suggestion to open a passage
+  // the reply just used is a continuation, while the first three rows of a
+  // broad search are often only distantly related to what was said.
+  for (const reference of cited) {
+    add(`Read ${reference}`, `What does ${reference} say?`)
+  }
+
+  for (const item of evidence) {
+    if (item.kind === 'passage' && item.reference) {
+      if (item.chapters?.length) {
+        add(`Read ${item.reference}`, `What does ${item.reference} say?`)
+      } else {
+        add(`Open ${item.reference}`, `What does ${item.reference} say?`)
+      }
+    }
+  }
+  for (const item of evidence) {
+    if (item.kind === 'verse-search' && item.reference) {
+      add(`Open ${item.reference}`, `What does ${item.reference} say?`)
+    }
+  }
+  for (const item of evidence) {
+    if (item.kind === 'cross-reference' && item.reference) {
+      add(`See ${item.reference}`, `What does ${item.reference} say?`)
+    }
+  }
+  for (const item of evidence) {
+    if (item.kind === 'lexicon' && item.reference) {
+      const [strongs, ...rest] = item.reference.split(' ')
+      const lemma = rest.join(' ')
+      add(
+        lemma ? `${strongs} ${lemma}` : strongs,
+        lemma
+          ? `What does the word ${lemma}${strongs ? ` (${strongs})` : ''} mean?`
+          : `What does ${strongs} mean?`,
+      )
+    }
+  }
+
+  return steps
+}
+
+export interface GeneralTurnResult {
+  answer: string
+  evidence: GeneralEvidence[]
+  verification: GeneralVerification
+  nextSteps: GeneralNextStep[]
+  rounds: number
+  toolCalls: number
+  /** True when a bound (rounds, deadline, evidence cap or a failed request) cut retrieval short. */
+  degraded: boolean
+}
+
+/**
+ * Run one general turn. History carries prior user/assistant prose only: a
+ * previous turn's tool calls are not replayed, so the model retrieves afresh
+ * for the new question and the quote check stays scoped to this turn.
+ */
+export async function askGeneral(params: {
+  question: string
+  version: string
+  history: Array<{ role: 'user' | 'assistant'; content: string }>
+  budgetMs?: number
+}): Promise<GeneralTurnResult> {
+  const deadline = Date.now() + (params.budgetMs ?? GENERAL_TOOL_BUDGET_MS)
+  const evidence: GeneralEvidence[] = []
+  const messages: ChatMessage[] = [
+    { role: 'system', content: GENERAL_SYSTEM_PROMPT },
+    ...params.history.slice(-8).map((message) => ({
+      role: message.role,
+      content: message.content.slice(0, 2000),
+    })),
+    { role: 'user', content: params.question },
+  ]
+
+  let rounds = 0
+  let toolCalls = 0
+  let degraded = false
+
+  while (rounds < GENERAL_MAX_ROUNDS) {
+    const remaining = deadline - Date.now()
+    if (remaining < 1_500) {
+      degraded = true
+      break
+    }
+
+    const response = await requestChat({
+      messages,
+      tools: toolDefinitions(),
+      maxTokens: 900,
+      timeoutMs: Math.min(remaining, 15_000),
+    })
+    rounds += 1
+
+    if (!response) {
+      degraded = true
+      break
+    }
+
+    if (response.toolCalls.length === 0) {
+      const answer = response.content
+      if (answer) return finish(answer, evidence, rounds, toolCalls, degraded, params.question)
+      degraded = true
+      break
+    }
+
+    messages.push({
+      role: 'assistant',
+      content: response.content,
+      tool_calls: response.toolCalls,
+    })
+
+    const accepted = response.toolCalls.slice(0, GENERAL_TOOL_CALLS_PER_ROUND)
+    const refused = response.toolCalls.slice(GENERAL_TOOL_CALLS_PER_ROUND)
+    for (const call of refused) {
+      messages.push({
+        role: 'tool',
+        tool_call_id: call.id,
+        name: call.function.name,
+        content: JSON.stringify({ error: 'Too many tools at once. Ask again with at most three.' }),
+      })
+    }
+
+    for (const call of accepted) {
+      if (Date.now() >= deadline) {
+        degraded = true
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          name: call.function.name,
+          content: JSON.stringify({ error: 'The retrieval budget ended before this call ran.' }),
+        })
+        continue
+      }
+
+      const name = call.function.name as GeneralToolName
+      if (!GENERAL_TOOL_NAMES.includes(name)) {
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          name: call.function.name,
+          content: JSON.stringify({ error: `There is no tool named ${call.function.name}.` }),
+        })
+        continue
+      }
+
+      let args: Record<string, unknown> = {}
+      try {
+        const parsed = JSON.parse(call.function.arguments || '{}')
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          args = parsed as Record<string, unknown>
+        }
+      } catch {
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          name: call.function.name,
+          content: JSON.stringify({ error: 'The tool arguments were not valid JSON.' }),
+        })
+        continue
+      }
+
+      const outcome = await Promise.race([
+        executeGeneralTool(name, args, { version: params.version }),
+        new Promise<null>((resolve) => {
+          const timer = setTimeout(() => resolve(null), Math.min(GENERAL_TOOL_TIMEOUT_MS, deadline - Date.now()))
+          timer.unref?.()
+        }),
+      ])
+      toolCalls += 1
+
+      if (!outcome) {
+        degraded = true
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          name: call.function.name,
+          content: JSON.stringify({ error: 'This source did not answer in time.' }),
+        })
+        continue
+      }
+
+      evidence.push(...outcome.evidence)
+      messages.push({
+        role: 'tool',
+        tool_call_id: call.id,
+        name: call.function.name,
+        content: JSON.stringify(outcome.payload),
+      })
+    }
+
+    if (evidenceChars(evidence) >= GENERAL_TOTAL_EVIDENCE_CAP) {
+      degraded = true
+      break
+    }
+    if (Date.now() >= deadline) {
+      degraded = true
+      break
+    }
+  }
+
+  messages.push({
+    role: 'system',
+    content: degraded
+      ? 'The retrieval budget has ended. Answer now from the passages already retrieved and say plainly, in the reader\'s language, that you could not look further. Do not describe tools or the budget.'
+      : 'You have used your retrieval allowance. Answer now from the passages already retrieved. Do not describe tools or the allowance.',
+  })
+
+  const final = await requestChat({
+    messages,
+    maxTokens: 1600,
+    timeoutMs: GENERAL_FINAL_TIMEOUT_MS,
+  })
+
+  // A deadline that expired before the first source answered leaves nothing
+  // to reason from. Say that plainly instead of letting the model answer
+  // from memory, which is the one thing the mode exists to prevent.
+  if (degraded && evidence.length === 0) {
+    return finish(
+      'I could not reach the text before the search time ran out, so I will not answer from memory. Please ask again, or name a passage and I will read it.',
+      evidence,
+      rounds,
+      toolCalls,
+      true,
+      params.question,
+    )
+  }
+
+  if (!final || !final.content) {
+    throw new Error('The general answer did not arrive')
+  }
+
+  return finish(final.content, evidence, rounds, toolCalls, degraded, params.question)
+}
+
+function finish(
+  answer: string,
+  evidence: GeneralEvidence[],
+  rounds: number,
+  toolCalls: number,
+  degraded: boolean,
+  question: string,
+): GeneralTurnResult {
+  const verification = verifyGeneralAnswer(answer, evidence, question)
+  const cited = verification.references
+    .filter((reference) => reference.status === 'retrieved')
+    .map((reference) => reference.reference)
+  return {
+    answer,
+    evidence,
+    verification,
+    nextSteps: generalNextSteps(evidence, cited),
+    rounds,
+    toolCalls,
+    degraded,
+  }
+}
+
+/**
+ * The structured annotation stored beside a general reply. It names what was
+ * retrieved (references and sources, not the text again) and the verifier's
+ * verdict, so a stored turn can be audited without re-running the search.
+ */
+export function generalTurnAnnotation(result: GeneralTurnResult) {
+  const references = [
+    ...new Set(
+      result.evidence.flatMap((item) => [
+        ...(item.reference ? [item.reference] : []),
+        ...(item.verses ?? []),
+        ...(item.chapters ?? []),
+        ...(item.links ?? []),
+      ]),
+    ),
+  ].slice(0, 40)
+  const sources = [...new Set(result.evidence.map((item) => item.source))].slice(0, 12)
+
+  return {
+    verification: result.verification,
+    nextSteps: result.nextSteps,
+    retrieval: {
+      items: result.evidence.length,
+      references,
+      sources,
+      rounds: result.rounds,
+      toolCalls: result.toolCalls,
+      degraded: result.degraded,
+      characters: evidenceChars(result.evidence),
+    },
+  }
+}

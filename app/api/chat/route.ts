@@ -7,9 +7,11 @@ import {
   STUDY_VERSIONS,
   buildStudyPacket,
   type StudyMode,
+  type StudyPacket,
   type StudyVersion,
 } from '@/lib/services/study-context'
 import { askDeepSeek } from '@/lib/services/study-chat'
+import { askGeneral, generalTurnAnnotation } from '@/lib/services/general-chat'
 import { interpretStudyPacket } from '@/lib/services/study-interpretation'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +20,7 @@ export const maxDuration = 60
 const PostSchema = z.object({
   conversationId: z.string().uuid().nullish(),
   message: z.string().trim().min(1).max(4000),
-  mode: z.enum(STUDY_MODES).default('study'),
+  mode: z.enum(STUDY_MODES).default('general'),
   version: z.enum(STUDY_VERSIONS).default('ESV'),
 })
 
@@ -158,13 +160,25 @@ export async function POST(req: NextRequest) {
       .slice(-2)
       .map((message) => message.content)
       .join('\n')
-    const packet = await buildStudyPacket(body.message, version, earlier)
-    const answer = await askDeepSeek({
-      mode,
-      question: body.message,
-      packet,
-      history,
-    })
+
+    // The general mode is deliberately un-fed: it retrieves through tool calls
+    // and stores no packet. The three packet-primed modes are unchanged.
+    let packet: StudyPacket | null = null
+    let answer: string
+    let metadata: Record<string, unknown> = {}
+    if (mode === 'general') {
+      const general = await askGeneral({ question: body.message, version, history })
+      answer = general.answer
+      metadata = generalTurnAnnotation(general)
+    } else {
+      packet = await buildStudyPacket(body.message, version, earlier)
+      answer = await askDeepSeek({
+        mode,
+        question: body.message,
+        packet,
+        history,
+      })
+    }
 
     const now = Date.now()
     const { data: saved, error: saveError } = await supabase
@@ -175,6 +189,7 @@ export async function POST(req: NextRequest) {
           user_id: user.id,
           role: 'user',
           content: body.message,
+          metadata: {},
           created_at: new Date(now).toISOString(),
         },
         {
@@ -183,10 +198,11 @@ export async function POST(req: NextRequest) {
           role: 'assistant',
           content: answer,
           packet,
+          metadata,
           created_at: new Date(now + 1).toISOString(),
         },
       ])
-      .select('id, role, content, packet, created_at')
+      .select('id, role, content, packet, metadata, created_at')
 
     if (saveError || !saved) {
       throw new Error(saveError?.message || 'Could not save the turn')
@@ -204,11 +220,12 @@ export async function POST(req: NextRequest) {
 
     const savedRows = saved as Array<{ role: string; packet?: unknown }>
     const assistant = savedRows.find((row) => row.role === 'assistant')
-    const storedPacket = (assistant?.packet ?? packet) as typeof packet
+    const storedPacket = (assistant?.packet ?? packet) as StudyPacket | null
     // The reading of the question is built from the packet that was actually
     // retrieved, beside the answer rather than inside it, and returned on the
-    // assistant row so a stored turn and a fresh one render identically.
-    const interpretation = interpretStudyPacket(storedPacket)
+    // assistant row so a stored turn and a fresh one render identically. A
+    // general turn stores no packet, so it has no reading and no Sources line.
+    const interpretation = storedPacket ? interpretStudyPacket(storedPacket) : null
     const messages = savedRows.map((row) =>
       row.role === 'assistant' ? { ...row, interpretation } : row,
     )

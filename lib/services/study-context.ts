@@ -9,8 +9,18 @@ import type { OriginalLanguageWord } from '@/lib/schemas/theological'
 
 export { STUDY_VERSIONS, type StudyVersion }
 
-export const STUDY_MODES = ['study', 'prepare', 'language'] as const
+/**
+ * Every mode the Ask surface can store. `general` is the ordinary-reader
+ * default and never builds a packet: it retrieves through tool calls and is
+ * answered by `lib/services/general-chat.ts`. The other three are the
+ * evidence-dense modes and keep the packet-primed behaviour unchanged.
+ */
+export const STUDY_MODES = ['general', 'study', 'prepare', 'language'] as const
 export type StudyMode = (typeof STUDY_MODES)[number]
+
+/** The modes that answer from a `StudyPacket`; `general` is excluded. */
+export const EVIDENCE_MODES = ['study', 'prepare', 'language'] as const
+export type EvidenceMode = (typeof EVIDENCE_MODES)[number]
 
 export interface LexiconRow {
   language: 'greek' | 'hebrew' | 'aramaic'
@@ -127,7 +137,12 @@ const STOP_WORDS = new Set([
  */
 let cachedCorpusSupabase: SupabaseClient | null = null
 
-function corpusClient(): SupabaseClient | null {
+/**
+ * The shared, lazily created corpus client. Exported so the general-mode tools
+ * read the same tables through the same key precedence as the packet builder
+ * instead of constructing a second client of their own.
+ */
+export function corpusClient(): SupabaseClient | null {
   if (cachedCorpusSupabase) return cachedCorpusSupabase
 
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -572,6 +587,32 @@ async function lookupNamedTerms(question: string, deadline: number): Promise<Bud
       (b.frequency || 0) - (a.frequency || 0),
   )
   return { value: ranked, degraded: batches.degraded }
+}
+
+/**
+ * A direct lexicon read for one term, for callers outside the packet builder
+ * (the general-mode `lookup_word` tool). It reuses the same matcher the packet
+ * uses — exact Strong's number, folded transliteration, then a whole-word
+ * gloss only when `includeGloss` — so the tool and the packet cannot disagree
+ * about what a term names. The read fails soft like every other branch: no
+ * client, no term, or a failed request all return an empty list.
+ */
+export async function lookupLexiconEntries(
+  term: string,
+  includeGloss = true,
+): Promise<LexiconRow[]> {
+  const client = corpusClient()
+  const cleaned = safeTerm(term)
+  if (!client || cleaned.length < 2) return []
+  const ranked = dedupeRanked(await lookupLexiconTerm(client, cleaned, includeGloss))
+  return ranked.slice(0, 6).map(({ language, strongsNumber, lemma, transliteration, gloss, frequency }) => ({
+    language,
+    strongsNumber,
+    lemma,
+    transliteration,
+    gloss,
+    ...(frequency !== undefined ? { frequency } : {}),
+  }))
 }
 
 export interface CrossReferenceRow {

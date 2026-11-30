@@ -1,0 +1,349 @@
+/**
+ * The server-side check on a general-mode reply.
+ *
+ * The prompt forbids inventing references and quotations, but a prompt is not
+ * a guarantee. After generation this module extracts every scriptural
+ * reference and every quoted phrase the reply asserts, and asks one question
+ * of each: was this in what the turn actually retrieved? A reference is
+ * `retrieved` when a passage (whole chapter or verse) was read, `linked` when
+ * it is a cross-reference lead that was returned without text, and
+ * `not_retrieved` otherwise. A quotation is `matched` when its words appear in
+ * retrieved text, `reader` when they quote the reader's own question, and
+ * `unmatched` otherwise.
+ *
+ * The result is a structured annotation, never a silent deletion: the reply is
+ * stored as written, with the unverified claims named beside it. That is the
+ * repository's preference and it keeps the evidence for the next reader, who
+ * can see exactly which sentence the check could not stand behind.
+ */
+import { BIBLE_BOOKS } from '@/lib/constants/books'
+import type { GeneralEvidence } from '@/lib/services/general-tools'
+import { normaliseReference, verseKeys } from '@/lib/services/general-tools'
+
+export interface VerifiedReference {
+  reference: string
+  status: 'retrieved' | 'linked' | 'not_retrieved'
+}
+
+export interface VerifiedQuotation {
+  text: string
+  status: 'matched' | 'reader' | 'unmatched'
+}
+
+export interface GeneralVerification {
+  status: 'verified' | 'partial'
+  references: VerifiedReference[]
+  quotations: VerifiedQuotation[]
+  unverified: Array<{ kind: 'reference' | 'quotation'; text: string }>
+  checked: { references: number; quotations: number }
+}
+
+interface EvidenceIndex {
+  texts: string[]
+  verses: Set<string>
+  chapters: Set<string>
+  links: Set<string>
+}
+
+function normaliseProse(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    // A chapter read carries `[6]` verse markers and may carry footnote
+    // markers; neither is part of the words, and leaving them in splits a
+    // quotation that spans two verses.
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\[\d+\]/g, ' ')
+    .replace(/\[[a-z]\]/gi, ' ')
+    .replace(/[^a-z0-9]+/g, '')
+}
+
+function indexEvidence(evidence: readonly GeneralEvidence[]): EvidenceIndex {
+  const index: EvidenceIndex = {
+    texts: [],
+    verses: new Set(),
+    chapters: new Set(),
+    links: new Set(),
+  }
+  for (const item of evidence) {
+    if (item.text) index.texts.push(normaliseProse(item.text))
+    for (const reference of item.verses ?? []) index.verses.add(reference)
+    for (const chapter of item.chapters ?? []) index.chapters.add(chapter)
+    for (const link of item.links ?? []) {
+      const parsed = normaliseReference(link)
+      if (!parsed) continue
+      if (parsed.verse === null) index.links.add(`${parsed.book} ${parsed.chapter}`)
+      else for (const key of verseKeys(parsed)) index.links.add(key)
+    }
+  }
+  return index
+}
+
+// Full book names are the shape the prompt asks for. Abbreviations are
+// accepted only with a chapter and verse, so a stray "Ex" in prose cannot
+// become a reference.
+const FULL_FORMS = [...new Set([...BIBLE_BOOKS.map((book) => book.name), 'Psalm', 'Song of Songs'])]
+  .sort((a, b) => b.length - a.length)
+  .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'))
+
+const ABBREVIATIONS: Record<string, string> = {
+  gen: 'Genesis',
+  ex: 'Exodus',
+  exod: 'Exodus',
+  lev: 'Leviticus',
+  num: 'Numbers',
+  deut: 'Deuteronomy',
+  josh: 'Joshua',
+  judg: 'Judges',
+  ps: 'Psalms',
+  psa: 'Psalms',
+  prov: 'Proverbs',
+  eccl: 'Ecclesiastes',
+  song: 'Song of Songs',
+  isa: 'Isaiah',
+  jer: 'Jeremiah',
+  lam: 'Lamentations',
+  ezek: 'Ezekiel',
+  dan: 'Daniel',
+  hos: 'Hosea',
+  obad: 'Obadiah',
+  jonah: 'Jonah',
+  mic: 'Micah',
+  nah: 'Nahum',
+  hab: 'Habakkuk',
+  zeph: 'Zephaniah',
+  hag: 'Haggai',
+  zech: 'Zechariah',
+  mal: 'Malachi',
+  matt: 'Matthew',
+  mt: 'Matthew',
+  mark: 'Mark',
+  mk: 'Mark',
+  luke: 'Luke',
+  lk: 'Luke',
+  jn: 'John',
+  jhn: 'John',
+  acts: 'Acts',
+  rom: 'Romans',
+  '1 cor': '1 Corinthians',
+  '2 cor': '2 Corinthians',
+  gal: 'Galatians',
+  eph: 'Ephesians',
+  phil: 'Philippians',
+  col: 'Colossians',
+  '1 thess': '1 Thessalonians',
+  '2 thess': '2 Thessalonians',
+  '1 tim': '1 Timothy',
+  '2 tim': '2 Timothy',
+  titus: 'Titus',
+  phlm: 'Philemon',
+  heb: 'Hebrews',
+  jas: 'James',
+  '1 pet': '1 Peter',
+  '2 pet': '2 Peter',
+  '1 john': '1 John',
+  '2 john': '2 John',
+  '3 john': '3 John',
+  jude: 'Jude',
+  rev: 'Revelation',
+  '1 sam': '1 Samuel',
+  '2 sam': '2 Samuel',
+  '1 kgs': '1 Kings',
+  '2 kgs': '2 Kings',
+  '1 chr': '1 Chronicles',
+  '2 chr': '2 Chronicles',
+}
+
+const ABBREVIATION_FORMS = Object.keys(ABBREVIATIONS)
+  .sort((a, b) => b.length - a.length)
+  .map((name) => name.replace(/ /g, '\\s+'))
+
+const FULL_REFERENCE = new RegExp(
+  `\\b(${FULL_FORMS.join('|')})\\s+(\\d{1,3})(?::(\\d{1,3})(?:\\s*[-–—]\\s*(\\d{1,3}))?)?\\b`,
+  'gi',
+)
+const ABBREVIATED_REFERENCE = new RegExp(
+  `\\b(${ABBREVIATION_FORMS.join('|')})\\s+(\\d{1,3}):(\\d{1,3})(?:\\s*[-–—]\\s*(\\d{1,3}))?\\b`,
+  'gi',
+)
+
+interface ExtractedReference {
+  raw: string
+  reference: string | null
+}
+
+// "Read Matthew 18:21–35" recommends a passage; it does not assert that the
+// turn drew on it. A recommendation is not a citation, so it is left out of
+// the check rather than annotated as unverified.
+function isReadingInstruction(text: string, start: number): boolean {
+  const before = text.slice(Math.max(0, start - 40), start)
+  return /(?:^|[.!?:;,—–-]\s*)read\s*$/i.test(before)
+}
+
+function extractReferences(text: string): ExtractedReference[] {
+  const found: ExtractedReference[] = []
+  const seen = new Set<string>()
+
+  const remember = (raw: string, at: number) => {
+    if (isReadingInstruction(text, at)) return
+    const key = raw.toLowerCase().replace(/\s+/g, ' ').trim()
+    if (seen.has(key)) return
+    seen.add(key)
+    const parsed = normaliseReference(raw)
+    found.push({ raw: raw.trim(), reference: parsed?.reference ?? null })
+  }
+
+  for (const match of text.matchAll(FULL_REFERENCE)) {
+    const book = match[1] ?? ''
+    const chapter = match[2] ?? ''
+    const verse = match[3]
+    const end = match[4]
+    const raw = `${book} ${chapter}${verse ? `:${verse}${end ? `-${end}` : ''}` : ''}`
+    remember(raw, match.index ?? 0)
+  }
+
+  for (const match of text.matchAll(ABBREVIATED_REFERENCE)) {
+    const book = ABBREVIATIONS[(match[1] ?? '').toLowerCase().replace(/\s+/g, ' ')]
+    if (!book) continue
+    remember(`${book} ${match[2]}:${match[3]}${match[4] ? `-${match[4]}` : ''}`, match.index ?? 0)
+  }
+
+  return found
+}
+
+// `{0,900}` rather than `{8,900}`: a minimum length makes the engine skip a
+// short pair like "guard" and pair its closing quote with the next opening
+// quote, swallowing the prose between them. Short pairs are filtered later.
+const QUOTE_PATTERNS = [/\u201C([^\u201D]{0,900})\u201D/g, /"([^"]{0,900})"/g]
+
+// A quoted phrase is only a scriptural claim when the reply presents it as
+// one: a citation cue in front of it ("says", "wrote", "it is written") or a
+// reference just after it. Without this, a suggested prayer or a phrase the
+// writer puts in quotes ("I hand this to you, Lord") reads as an invented
+// verse and the annotation cries wolf.
+const CITATION_CUE =
+  /\b(?:says|said|wrote|written|we read|declares?|testifies|scripture|verse|passage|word of god)\b/i
+const NEAR_FULL_REFERENCE = new RegExp(FULL_REFERENCE.source, 'i')
+const NEAR_ABBREVIATED_REFERENCE = new RegExp(ABBREVIATED_REFERENCE.source, 'i')
+// A prayer the reply suggests, or a phrase it is about to paraphrase, is not
+// a quotation of Scripture even when a reference sits nearby.
+const NON_CITATION_CUE =
+  /\b(?:pray|prayer|something like|for example|in other words|say(?:ing)? to (?:god|him|her|them))\b/i
+
+function looksLikeCitation(text: string, start: number, end: number): boolean {
+  const before = text.slice(Math.max(0, start - 90), start)
+  // "It does not say 'try harder'" quotes a phrase in order to reject it;
+  // that is not an assertion of Scripture.
+  if (NON_CITATION_CUE.test(before.slice(-60)) || /\bnot\s*$/i.test(before.slice(-20))) return false
+  const after = text.slice(end, end + 70)
+  return (
+    CITATION_CUE.test(before) ||
+    NEAR_FULL_REFERENCE.test(after) ||
+    NEAR_ABBREVIATED_REFERENCE.test(after)
+  )
+}
+
+function extractQuotations(text: string): Array<{ text: string; start: number; end: number }> {
+  const quotes: Array<{ text: string; start: number; end: number }> = []
+  const seen = new Set<string>()
+  for (const pattern of QUOTE_PATTERNS) {
+    for (const match of text.matchAll(pattern)) {
+      const quote = (match[1] ?? '').replace(/\s+/g, ' ').trim()
+      if (!quote || seen.has(quote)) continue
+      seen.add(quote)
+      const start = match.index ?? 0
+      quotes.push({ text: quote, start, end: start + (match[0]?.length ?? quote.length) })
+    }
+  }
+  return quotes
+}
+
+function referenceStatus(parsed: NonNullable<ReturnType<typeof normaliseReference>>, index: EvidenceIndex): VerifiedReference['status'] {
+  const chapterKey = `${parsed.book} ${parsed.chapter}`
+  const keys = verseKeys(parsed)
+
+  if (keys.length > 0) {
+    if (keys.every((key) => index.chapters.has(chapterKey) || index.verses.has(key))) {
+      return 'retrieved'
+    }
+    if (keys.every((key) => index.links.has(key) || index.links.has(chapterKey))) {
+      return 'linked'
+    }
+    return 'not_retrieved'
+  }
+
+  if (
+    index.chapters.has(chapterKey) ||
+    [...index.verses].some((key) => key.startsWith(`${chapterKey}:`))
+  ) {
+    return 'retrieved'
+  }
+  if (
+    index.links.has(chapterKey) ||
+    [...index.links].some((key) => key.startsWith(`${chapterKey}:`))
+  ) {
+    return 'linked'
+  }
+  return 'not_retrieved'
+}
+
+/**
+ * Verify one reply against the evidence the turn retrieved. `question` is
+ * allowed as a quotation source because a reply may quote the reader back to
+ * them; that is not a scriptural claim and must not be flagged.
+ */
+export function verifyGeneralAnswer(
+  answer: string,
+  evidence: readonly GeneralEvidence[],
+  question = '',
+): GeneralVerification {
+  const index = indexEvidence(evidence)
+  const questionText = normaliseProse(question)
+
+  const references: VerifiedReference[] = []
+  const unverified: GeneralVerification['unverified'] = []
+
+  for (const extracted of extractReferences(answer).slice(0, 24)) {
+    if (!extracted.reference) {
+      references.push({ reference: extracted.raw, status: 'not_retrieved' })
+      unverified.push({ kind: 'reference', text: extracted.raw })
+      continue
+    }
+    const parsed = normaliseReference(extracted.reference)
+    const status = parsed ? referenceStatus(parsed, index) : 'not_retrieved'
+    references.push({ reference: extracted.reference, status })
+    if (status === 'not_retrieved') {
+      unverified.push({ kind: 'reference', text: extracted.reference })
+    }
+  }
+
+  const quotations: VerifiedQuotation[] = []
+  for (const quote of extractQuotations(answer).slice(0, 16)) {
+    if (!looksLikeCitation(answer, quote.start, quote.end)) continue
+    // An ellipsis marks omitted words, not a different quotation: each side
+    // must be found in the retrieved text, so "a... b" is checked as two
+    // phrases rather than as one impossible concatenation.
+    const needles = quote.text
+      .split(/\.{3,}|\u2026/)
+      .map((segment) => normaliseProse(segment))
+      .filter((segment) => segment.length >= 12)
+    if (needles.length === 0) continue
+    const needle = normaliseProse(quote.text)
+    if (needles.every((segment) => index.texts.some((text) => text.includes(segment)))) {
+      quotations.push({ text: quote.text, status: 'matched' })
+    } else if (questionText && questionText.includes(needle)) {
+      quotations.push({ text: quote.text, status: 'reader' })
+    } else {
+      quotations.push({ text: quote.text, status: 'unmatched' })
+      unverified.push({ kind: 'quotation', text: quote.text })
+    }
+  }
+
+  return {
+    status: unverified.length === 0 ? 'verified' : 'partial',
+    references,
+    quotations,
+    unverified,
+    checked: { references: references.length, quotations: quotations.length },
+  }
+}

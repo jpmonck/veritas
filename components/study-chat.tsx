@@ -17,7 +17,73 @@ import {
 import { STUDY_VERSIONS, type StudyVersion } from '@/lib/bible/versions'
 import type { StudyChip, StudyInterpretation } from '@/lib/services/study-interpretation'
 
-type StudyMode = 'study' | 'prepare' | 'language'
+type StudyMode = 'general' | 'study' | 'prepare' | 'language'
+type StudyApproach = 'study' | 'prepare' | 'language'
+type PrimaryMode = 'general' | 'study'
+
+const MODE_VALUES: StudyMode[] = ['general', 'study', 'prepare', 'language']
+
+/**
+ * The primary choice is posture, not tooling: a pastoral answer or a study of
+ * the text. `general` is the default for an ordinary reader. The three packet
+ * modes live behind the Study side, because each is a way of working through
+ * the text rather than a different audience.
+ */
+const PRIMARY_MODES: { id: PrimaryMode; label: string; description: string }[] = [
+  {
+    id: 'general',
+    label: 'General',
+    description: 'A pastoral answer in plain language, shaped by Scripture. No word lists unless you ask.',
+  },
+  {
+    id: 'study',
+    label: 'Study',
+    description: 'Work through the text with evidence and citations. Choose an approach below.',
+  },
+]
+
+/**
+ * The three evidence-dense modes, named for what the reader gets rather than
+ * for the internal pipeline. `study` is a close reading, not "Lexical": the
+ * passage, its words and its cross-references; `language` is the strictly
+ * lexical one.
+ */
+const STUDY_APPROACHES: { id: StudyApproach; label: string; description: string }[] = [
+  {
+    id: 'study',
+    label: 'Close reading',
+    description: 'The passage, its key words and its cross-references, with citations.',
+  },
+  {
+    id: 'prepare',
+    label: 'Sermon prep',
+    description: 'A scaffold for a sermon, Bible study, devotional or pastoral conversation.',
+  },
+  {
+    id: 'language',
+    label: 'Original language',
+    description: 'Trace a wording to its Greek, Hebrew or Aramaic entry.',
+  },
+]
+
+function displayModeLabel(mode: string): string {
+  switch (mode) {
+    case 'general':
+      return 'General'
+    case 'study':
+      return 'Close reading'
+    case 'prepare':
+      return 'Sermon prep'
+    case 'language':
+      return 'Original language'
+    default:
+      return mode
+  }
+}
+
+function isStudyMode(value: unknown): value is StudyMode {
+  return typeof value === 'string' && (MODE_VALUES as string[]).includes(value)
+}
 
 interface LexiconRow {
   language: string
@@ -36,6 +102,31 @@ interface StudyPacket {
   note: string | null
 }
 
+interface TurnVerification {
+  status: 'verified' | 'partial'
+  unverified: { kind: 'reference' | 'quotation'; text: string }[]
+  checked: { references: number; quotations: number }
+}
+
+interface TurnNextStep {
+  label: string
+  question: string
+}
+
+interface TurnMetadata {
+  verification?: TurnVerification
+  nextSteps?: TurnNextStep[]
+  retrieval?: {
+    items?: number
+    references?: string[]
+    sources?: string[]
+    rounds?: number
+    toolCalls?: number
+    degraded?: boolean
+    characters?: number
+  }
+}
+
 interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
@@ -47,6 +138,12 @@ interface ChatMessage {
    * packet in `study_messages`; nothing extra is persisted.
    */
   interpretation?: StudyInterpretation | null
+  /**
+   * The general-mode annotation stored beside the reply: the verifier's
+   * verdict, the next turns the retrieval supports, and an index of what was
+   * read. Absent on the packet modes.
+   */
+  metadata?: TurnMetadata | null
 }
 
 interface Conversation {
@@ -57,13 +154,13 @@ interface Conversation {
   updated_at: string
 }
 
-const MODES: { id: StudyMode; label: string; hint: string }[] = [
-  { id: 'study', label: 'Study', hint: 'A biblical question, answered from the text and the lexicon.' },
-  { id: 'prepare', label: 'Prepare', hint: 'A scaffold for a sermon, study, devotional, or pastoral conversation.' },
-  { id: 'language', label: 'Language', hint: 'Trace a wording to its Greek, Hebrew, or Aramaic entry.' },
-]
-
 const EXAMPLES: { mode: StudyMode; version: StudyVersion; text: string }[] = [
+  {
+    mode: 'general',
+    version: 'ESV',
+    text: 'I am exhausted and cannot switch off. What does Scripture say about rest?',
+  },
+  { mode: 'general', version: 'ESV', text: 'How do I forgive someone who hurt me?' },
   { mode: 'study', version: 'ESV', text: 'What does John 1:14 say about the Word becoming flesh?' },
   { mode: 'prepare', version: 'ESV', text: 'I need a scaffold for a Bible study on Romans 8:1, not a finished sermon.' },
   { mode: 'language', version: 'ESV', text: 'Trace the Hebrew word hesed and show how it is used.' },
@@ -73,7 +170,8 @@ export function StudyChat() {
   const { user, loading: authLoading } = useAuth()
   const searchParams = useSearchParams()
   const prefilled = useRef(false)
-  const [mode, setMode] = useState<StudyMode>('study')
+  const [mode, setMode] = useState<StudyMode>('general')
+  const [modeNotice, setModeNotice] = useState<string | null>(null)
   const [version, setVersion] = useState<StudyVersion>('ESV')
   const [draft, setDraft] = useState('')
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -108,7 +206,7 @@ export function StudyChat() {
     const q = searchParams.get('q')
     const requested = searchParams.get('mode')
     if (q) setDraft(q)
-    if (requested === 'study' || requested === 'prepare' || requested === 'language') {
+    if (isStudyMode(requested)) {
       setMode(requested)
     }
   }, [searchParams])
@@ -126,9 +224,14 @@ export function StudyChat() {
       setError(data.error || 'Could not open that conversation')
       return
     }
-    setMode(data.conversation.mode)
+    // A stored thread keeps the mode it was written in. `general` is new, so a
+    // row written before it existed still lands on one of the three packet
+    // modes; an unrecognised value falls back to the pastoral default rather
+    // than putting the control in a state it cannot represent.
+    setMode(isStudyMode(data.conversation.mode) ? data.conversation.mode : 'general')
     setVersion(data.conversation.bible_version)
     setMessages(data.messages || [])
+    setModeNotice(null)
   }
 
   function startNew() {
@@ -136,6 +239,36 @@ export function StudyChat() {
     setMessages([])
     setError(null)
     setDraft('')
+    setModeNotice(null)
+  }
+
+  /**
+   * Switching style starts a new conversation rather than re-labelling the
+   * turns already stored. The stored rows keep the mode they were written in,
+   * the past thread stays in the sidebar, and the reader is told plainly.
+   */
+  function selectMode(next: StudyMode) {
+    if (sending || next === mode) return
+    const hadThread = Boolean(conversationId) || messages.length > 0
+    setMode(next)
+    setModeNotice(hadThread ? `Started a new conversation in ${displayModeLabel(next)}.` : null)
+    if (hadThread) {
+      setConversationId(null)
+      setMessages([])
+      setError(null)
+      // The composer keeps whatever the reader was typing: changing style
+      // starts a new thread, but it should not throw away their words.
+    }
+  }
+
+  function selectPrimary(next: PrimaryMode) {
+    if (next === 'general') {
+      selectMode('general')
+      return
+    }
+    // Entering Study from General starts at Close reading; an approach
+    // already chosen is left selected.
+    selectMode(mode === 'general' ? 'study' : mode)
   }
 
   async function removeConversation(id: string) {
@@ -202,7 +335,7 @@ export function StudyChat() {
     void send(question)
   }
 
-  const activeHint = MODES.find((item) => item.id === mode)?.hint
+  const primaryMode: PrimaryMode = mode === 'general' ? 'general' : 'study'
 
   return (
     <div className="bg-background">
@@ -228,7 +361,7 @@ export function StudyChat() {
                   }`}
                 >
                   <span className="block truncate">{conversation.title}</span>
-                  <span className="text-xs capitalize text-muted-foreground">{conversation.mode}</span>
+                  <span className="text-xs text-muted-foreground">{displayModeLabel(conversation.mode)}</span>
                 </button>
                 <button
                   type="button"
@@ -285,20 +418,100 @@ export function StudyChat() {
                 )}
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {MODES.map((item) => (
-                <Button
-                  key={item.id}
-                  type="button"
-                  size="sm"
-                  variant={mode === item.id ? 'default' : 'outline'}
-                  onClick={() => setMode(item.id)}
-                >
-                  {item.label}
-                </Button>
-              ))}
-            </div>
-            <p className="text-sm text-muted-foreground">{activeHint}</p>
+            <fieldset className="space-y-2">
+              <legend className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Answer style
+              </legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {PRIMARY_MODES.map((item) => {
+                  const checked = primaryMode === item.id
+                  return (
+                    <label
+                      key={item.id}
+                      className={`flex items-start gap-2 rounded-lg border px-3 py-2 transition-colors ${
+                        checked ? 'border-foreground/40 bg-muted/60' : 'border-border/60 hover:bg-muted/40'
+                      } ${sending ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                    >
+                      <input
+                        type="radio"
+                        name="answer-style"
+                        value={item.id}
+                        checked={checked}
+                        disabled={sending}
+                        onChange={() => selectPrimary(item.id)}
+                        aria-labelledby={`answer-style-${item.id}`}
+                        aria-describedby={`answer-style-${item.id}-description`}
+                        className="mt-1 h-4 w-4 shrink-0"
+                      />
+                      <span className="min-w-0">
+                        <span id={`answer-style-${item.id}`} className="block text-sm font-medium">
+                          {item.label}
+                        </span>
+                        <span
+                          id={`answer-style-${item.id}-description`}
+                          className="block text-xs text-muted-foreground"
+                        >
+                          {item.description}
+                        </span>
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+
+            {primaryMode === 'study' && (
+              <fieldset className="space-y-2">
+                <legend className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Study approach
+                </legend>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {STUDY_APPROACHES.map((item) => {
+                    const checked = mode === item.id
+                    return (
+                      <label
+                        key={item.id}
+                        className={`flex items-start gap-2 rounded-lg border px-3 py-2 transition-colors ${
+                          checked ? 'border-foreground/40 bg-muted/60' : 'border-border/60 hover:bg-muted/40'
+                        } ${sending ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                      >
+                        <input
+                          type="radio"
+                          name="study-approach"
+                          value={item.id}
+                          checked={checked}
+                          disabled={sending}
+                          onChange={() => selectMode(item.id)}
+                          aria-labelledby={`study-approach-${item.id}`}
+                          aria-describedby={`study-approach-${item.id}-description`}
+                          className="mt-1 h-4 w-4 shrink-0"
+                        />
+                        <span className="min-w-0">
+                          <span id={`study-approach-${item.id}`} className="block text-sm font-medium">
+                            {item.label}
+                          </span>
+                          <span
+                            id={`study-approach-${item.id}-description`}
+                            className="block text-xs text-muted-foreground"
+                          >
+                            {item.description}
+                          </span>
+                        </span>
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
+            )}
+
+            <p className="text-xs text-muted-foreground">
+              Changing style starts a new conversation. The current one stays in your studies.
+            </p>
+            {modeNotice && (
+              <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
+                {modeNotice}
+              </p>
+            )}
           </header>
 
           <div ref={threadRef} className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
@@ -316,7 +529,7 @@ export function StudyChat() {
                     className="block w-full rounded-lg border border-border/60 px-4 py-3 text-left text-sm hover:bg-muted"
                   >
                     <span className="mb-1 block text-xs uppercase tracking-wide text-muted-foreground">
-                      {example.mode}
+                      {displayModeLabel(example.mode)}
                     </span>
                     {example.text}
                   </button>
@@ -352,11 +565,25 @@ export function StudyChat() {
                 {message.role === 'assistant' && message.packet && (
                   <Sources packet={message.packet} />
                 )}
+                {message.role === 'assistant' && message.metadata?.verification && (
+                  <Checked
+                    verification={message.metadata.verification}
+                    degraded={message.metadata.retrieval?.degraded}
+                  />
+                )}
+                {message.role === 'assistant' && (message.metadata?.nextSteps?.length ?? 0) > 0 && (
+                  <NextSteps
+                    headingId={`next-steps-${message.id}`}
+                    steps={message.metadata?.nextSteps ?? []}
+                    onAsk={askAgain}
+                    disabled={sending}
+                  />
+                )}
               </article>
             ))}
             {sending && (
               <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
-                Reading the passage and the lexicon…
+                {mode === 'general' ? 'Looking through Scripture…' : 'Reading the passage and the lexicon…'}
               </p>
             )}
             {error && (
@@ -549,5 +776,70 @@ function Sources({ packet }: { packet: StudyPacket }) {
       )}
       {refs.length > 0 && <p>Also linked: {refs.map((ref) => ref.reference).join(', ')}</p>}
     </div>
+  )
+}
+
+/**
+ * The general-mode caveat. The server checks every reference and quotation it
+ * can parse against the passages the turn actually read and attaches the
+ * verdict to the stored reply; nothing is deleted from the answer, so the
+ * reader can see both the claim and the fact that it could not be traced.
+ */
+function Checked({
+  verification,
+  degraded,
+}: {
+  verification: TurnVerification
+  degraded?: boolean
+}) {
+  const unverified = verification.unverified ?? []
+  if (!degraded && unverified.length === 0) return null
+  return (
+    <div className="mt-2 space-y-1 px-1 text-xs text-muted-foreground">
+      {degraded && <p>The search stopped at its time limit, so this answer rests on what it reached.</p>}
+      {unverified.length > 0 && (
+        <p>
+          Checked against what was read: {unverified.length}{' '}
+          {unverified.length === 1 ? 'claim' : 'claims'} could not be traced —{' '}
+          {unverified.map((item) => item.text).join('; ')}. Treat{' '}
+          {unverified.length === 1 ? 'it' : 'them'} with care.
+        </p>
+      )}
+    </div>
+  )
+}
+
+function NextSteps({
+  headingId,
+  steps,
+  onAsk,
+  disabled,
+}: {
+  headingId: string
+  steps: TurnNextStep[]
+  onAsk: (question: string) => void
+  disabled: boolean
+}) {
+  if (steps.length === 0) return null
+  return (
+    <section aria-labelledby={headingId} className="mt-2 px-1">
+      <p id={headingId} className="text-[11px] uppercase tracking-wide text-muted-foreground">
+        Where to go next
+      </p>
+      <ul className="mt-1 flex flex-wrap gap-1.5">
+        {steps.map((step) => (
+          <li key={step.question}>
+            <button
+              type="button"
+              onClick={() => onAsk(step.question)}
+              disabled={disabled}
+              className="rounded-full border border-border/60 px-2.5 py-1 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 disabled:opacity-50"
+            >
+              {step.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

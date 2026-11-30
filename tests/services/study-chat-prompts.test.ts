@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest'
 import { studySystemPrompt, studyUserContent } from '@/lib/services/study-chat'
 import {
   CLIPPED_VERSE_NOTE,
+  EVIDENCE_MODES,
   STUDY_MODES,
   chapterNote,
   crossReferenceLookup,
@@ -91,8 +92,14 @@ const packet: StudyPacket = {
 }
 
 describe('the study prompt contract', () => {
+  it('stores general beside the three packet modes and keeps it out of the packet prompt', () => {
+    expect(STUDY_MODES).toContain('general')
+    expect(EVIDENCE_MODES).not.toContain('general')
+    expect(STUDY_MODES).toEqual(['general', 'study', 'prepare', 'language'])
+  })
+
   it('removes the old absence sentence from every mode', () => {
-    for (const mode of STUDY_MODES) {
+    for (const mode of EVIDENCE_MODES) {
       const prompt = studySystemPrompt(mode)
       expect(prompt).not.toContain(OLD_ABSENCE_SENTENCE)
       expect(prompt).not.toMatch(/not in the supplied sources/i)
@@ -102,7 +109,7 @@ describe('the study prompt contract', () => {
   })
 
   it('bans naming the machinery in every mode', () => {
-    for (const mode of STUDY_MODES) {
+    for (const mode of EVIDENCE_MODES) {
       const prompt = studySystemPrompt(mode)
       expect(prompt).toContain('Speak about the passage and the word entries by name')
       expect(prompt).toMatch(/Do not mention packets, sources, supplied or provided texts/i)
@@ -146,7 +153,7 @@ describe('the study prompt contract', () => {
   })
 
   it("never reads the listed word entries as the chapter's whole vocabulary", () => {
-    for (const mode of STUDY_MODES) {
+    for (const mode of EVIDENCE_MODES) {
       const prompt = studySystemPrompt(mode)
       // The list is a ranked selection (thirty-two rows), not a census: a
       // reply may not turn "not among these entries" into "not in the chapter".
@@ -162,7 +169,7 @@ describe('the study prompt contract', () => {
   })
 
   it('still permits describing what the listed entries show', () => {
-    for (const mode of STUDY_MODES) {
+    for (const mode of EVIDENCE_MODES) {
       const prompt = studySystemPrompt(mode)
       // The rule bounds the list; it does not silence lexical description.
       expect(prompt).toContain('Use an entry for what it states')
@@ -180,7 +187,7 @@ describe('the study prompt contract', () => {
   })
 
   it('treats the cross-reference list as a selection, not every connection', () => {
-    for (const mode of STUDY_MODES) {
+    for (const mode of EVIDENCE_MODES) {
       const prompt = studySystemPrompt(mode)
       expect(prompt).toContain('The list is a selection for one part of the passage, not every connection to it')
       expect(prompt).toContain('do not say a passage has no cross-references')
@@ -188,7 +195,7 @@ describe('the study prompt contract', () => {
   })
 
   it('does not call the directions list complete', () => {
-    for (const mode of STUDY_MODES) {
+    for (const mode of EVIDENCE_MODES) {
       const prompt = studySystemPrompt(mode)
       expect(prompt).toContain('The list is a few places to start')
       expect(prompt).toContain('do not call it complete')
@@ -204,7 +211,7 @@ describe('the study prompt contract', () => {
   })
 
   it('caps clarifying questions at one and still answers in the same turn', () => {
-    for (const mode of STUDY_MODES) {
+    for (const mode of EVIDENCE_MODES) {
       const prompt = studySystemPrompt(mode)
       expect(prompt).toContain('Ask at most one clarifying question')
       expect(prompt).toContain('still give your best answer in the same reply')
@@ -231,7 +238,7 @@ describe('the study prompt contract', () => {
   })
 
   it('constrains pointers to the directions the packet can evidence', () => {
-    for (const mode of STUDY_MODES) {
+    for (const mode of EVIDENCE_MODES) {
       const prompt = studySystemPrompt(mode)
       expect(prompt).toContain('at most two directions')
       expect(prompt).toContain('drawn only from the directions list')

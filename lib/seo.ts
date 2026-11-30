@@ -52,6 +52,11 @@ export function pageMetadata({
  * come from each page's own copy; see the page for the full text.
  */
 export const DOCS_PAGES = {
+  "ask-modes": {
+    title: "Ask: General and Study",
+    description:
+      "Two ways to ask a question: a pastoral answer in plain language, or a close study of the passage, its words and its cross-references.",
+  },
   "augustine-chat": {
     title: "Conversing with Augustine",
     description:
