@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Loader2, MapPin, Calendar, Layers } from 'lucide-react'
+import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM } from '@/lib/geo/bounds'
+import { BIBLICAL_PERIODS } from '@/lib/geo/periods'
 // Dynamically import the map client to avoid SSR issues (Leaflet requires window)
 const MapClient = dynamic(
   () => import('./biblical-geography-map-client').then((mod) => ({ default: mod.BiblicalGeographyMapClient })),
@@ -84,24 +86,9 @@ export function BiblicalGeographyMap({
   const [loading, setLoading] = useState(true)
   const [selectedPeriod, setSelectedPeriod] = useState<string>(timePeriod || 'all')
   const [selectedBook, setSelectedBook] = useState<string>(book || 'all')
-  const [mapCenter, setMapCenter] = useState<[number, number]>([31.7683, 35.2137]) // Jerusalem
-  const [mapZoom, setMapZoom] = useState(7)
   const [showPlaces, setShowPlaces] = useState(true)
   const [showBoundaries, setShowBoundaries] = useState(initialShowBoundaries)
   const [showEvents, setShowEvents] = useState(initialShowEvents)
-
-  const biblicalPeriods = [
-    { value: 'all', label: 'All Periods' },
-    { value: 'patriarchal', label: 'Patriarchal Period (~2000-1400 BC)' },
-    { value: 'exodus', label: 'Exodus & Conquest (~1400-1200 BC)' },
-    { value: 'judges', label: 'Period of Judges (~1200-1050 BC)' },
-    { value: 'united_kingdom', label: 'United Kingdom (~1050-930 BC)' },
-    { value: 'divided_kingdom', label: 'Divided Kingdom (~930-586 BC)' },
-    { value: 'exile', label: 'Babylonian Exile (~586-538 BC)' },
-    { value: 'post_exilic', label: 'Post-Exilic Period (~538-400 BC)' },
-    { value: 'intertestamental', label: 'Intertestamental Period (~400 BC - AD 1)' },
-    { value: 'nt', label: 'New Testament Period (~AD 1-100)' },
-  ]
 
   const books = [
     { value: 'all', label: 'All Books' },
@@ -234,19 +221,12 @@ export function BiblicalGeographyMap({
         setBoundaries(boundariesData.boundaries || [])
         setEvents(filteredEvents)
 
-        // Center map on first place or default
-        if (filteredPlaces.length > 0) {
-          setMapCenter(filteredPlaces[0].coordinates)
-          setMapZoom(8)
-        } else if (placesData.places && placesData.places.length > 0) {
-          // If filtered result is empty, center on all places
-          setMapCenter(placesData.places[0].coordinates)
-          setMapZoom(8)
-        } else {
-          // No places - center on Jerusalem
-          setMapCenter([31.7683, 35.2137])
-          setMapZoom(7)
-        }
+        // The viewport is not derived from a database row here: the Leaflet
+        // component frames the union of the enabled layers' points after the
+        // fetch settles (lib/geo/bounds.ts). `center`/`zoom` below are only the
+        // initial view and the empty-layer fallback, so the old
+        // `setMapCenter(filteredPlaces[0].coordinates)` — which framed Babylon
+        // for every period — is gone.
       } catch (error) {
         console.error('Error fetching geography data:', error)
         // Use sample data for now
@@ -313,7 +293,7 @@ export function BiblicalGeographyMap({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent style={{ zIndex: 1001 }}>
-                  {biblicalPeriods.map((period) => (
+                  {BIBLICAL_PERIODS.map((period) => (
                     <SelectItem key={period.value} value={period.value}>
                       {period.label}
                     </SelectItem>
@@ -341,6 +321,7 @@ export function BiblicalGeographyMap({
             <div className="flex items-end gap-2">
               <Button
                 variant={showPlaces ? 'default' : 'outline'}
+                aria-pressed={showPlaces}
                 onClick={() => setShowPlaces(!showPlaces)}
                 className="flex-1"
               >
@@ -349,6 +330,7 @@ export function BiblicalGeographyMap({
               </Button>
               <Button
                 variant={showBoundaries ? 'default' : 'outline'}
+                aria-pressed={showBoundaries}
                 onClick={() => setShowBoundaries(!showBoundaries)}
                 className="flex-1"
               >
@@ -357,6 +339,7 @@ export function BiblicalGeographyMap({
               </Button>
               <Button
                 variant={showEvents ? 'default' : 'outline'}
+                aria-pressed={showEvents}
                 onClick={() => setShowEvents(!showEvents)}
                 className="flex-1"
               >
@@ -385,8 +368,8 @@ export function BiblicalGeographyMap({
               showPlaces={showPlaces}
               showBoundaries={showBoundaries}
               showEvents={showEvents}
-              center={mapCenter}
-              zoom={mapZoom}
+              center={DEFAULT_MAP_CENTER}
+              zoom={DEFAULT_MAP_ZOOM}
             />
           )}
         </div>

@@ -12,6 +12,9 @@ import {
   resolveMapTileSubdomains,
   resolveMapTileUrl,
 } from '@/lib/geo/map-basemap'
+import { computeVisibleExtent, MIN_FIT_ZOOM } from '@/lib/geo/bounds'
+import { periodLabel } from '@/lib/geo/periods'
+import { formatScriptureReference } from '@/lib/geo/references'
 
 // Fix for default marker icons in Next.js - must be done client-side only
 if (typeof window !== 'undefined') {
@@ -59,6 +62,8 @@ interface BiblicalEvent {
   description?: string
   coordinates: [number, number]
   approximate_year?: number
+  biblical_period?: string
+  book_references?: Array<{ book: string; chapter: number; verse?: number }>
 }
 
 interface MapClientProps {
@@ -72,11 +77,65 @@ interface MapClientProps {
   zoom: number
 }
 
-function MapController({ center, zoom }: { center: [number, number]; zoom: number }) {
+/**
+ * Frame the data that is actually visible.
+ *
+ * The old controller took a point `center` and a fixed `zoom`, which the caller
+ * derived from the first database row (Babylon, 2026-11-30). The extent is now
+ * the union of the enabled layers' points, recomputed whenever the layers or
+ * the period filter change, so `nt` frames the NT events instead of leaving
+ * them off-screen. The `center`/`zoom` props remain the initial view and the
+ * empty-layer fallback.
+ */
+function MapController({
+  places,
+  events,
+  boundaries,
+  showPlaces,
+  showEvents,
+  showBoundaries,
+  center,
+  zoom,
+}: {
+  places: BiblicalPlace[]
+  events: BiblicalEvent[]
+  boundaries: HistoricalBoundary[]
+  showPlaces: boolean
+  showEvents: boolean
+  showBoundaries: boolean
+  center: [number, number]
+  zoom: number
+}) {
   const map = useMap()
+
   useEffect(() => {
-    map.setView(center, zoom)
-  }, [center, zoom, map])
+    const extent = computeVisibleExtent({
+      places,
+      events,
+      boundaries,
+      showPlaces,
+      showEvents,
+      showBoundaries,
+    })
+
+    switch (extent.kind) {
+      case 'empty':
+        // Nothing is selected or visible: keep the Jerusalem national view.
+        map.setView(center, zoom)
+        break
+      case 'point':
+        // A zero-area fitBounds would zoom to the map maximum; use a floor.
+        map.setView(extent.center, extent.zoom)
+        break
+      case 'bounds':
+        map.fitBounds(extent.bounds, {
+          padding: [24, 24],
+          maxZoom: extent.maxZoom,
+        })
+        break
+    }
+  }, [map, places, events, boundaries, showPlaces, showEvents, showBoundaries, center, zoom])
+
   return null
 }
 
@@ -117,10 +176,19 @@ export function BiblicalGeographyMapClient({
         scrollWheelZoom={true}
         maxBounds={basemapMode === 'natural-earth' ? BASEMAP_MAX_BOUNDS : undefined}
         maxBoundsViscosity={basemapMode === 'natural-earth' ? 1 : 0.2}
-        minZoom={basemapMode === 'natural-earth' ? 4 : undefined}
+        minZoom={basemapMode === 'natural-earth' ? 4 : MIN_FIT_ZOOM}
         maxZoom={basemapMode === 'natural-earth' ? 11 : undefined}
       >
-      <MapController center={center} zoom={zoom} />
+      <MapController
+        places={places}
+        events={events}
+        boundaries={boundaries}
+        showPlaces={showPlaces}
+        showEvents={showEvents}
+        showBoundaries={showBoundaries}
+        center={center}
+        zoom={zoom}
+      />
       {/*
         Basemap. `natural-earth` (default) draws the committed public-domain
         GeoJSON, so the map needs no tile service. `tiles` is opt-in through
@@ -258,33 +326,42 @@ export function BiblicalGeographyMapClient({
       )}
 
       {showEvents &&
-        events.map((event) => (
-          <Circle
-            key={event.id}
-            center={event.coordinates}
-            radius={5000}
-            pathOptions={{
-              color: '#ef4444',
-              fillColor: '#ef4444',
-              fillOpacity: 0.1,
-              weight: 2,
-            }}
-          >
-            <Popup>
-              <div>
-                <h3 className="font-semibold mb-1">{event.event_name}</h3>
-                {event.description && (
-                  <p className="text-sm text-muted-foreground mb-2">{event.description}</p>
-                )}
-                {event.approximate_year && (
-                  <p className="text-xs text-muted-foreground">
-                    Year: {event.approximate_year} {event.approximate_year > 0 ? 'AD' : 'BC'}
-                  </p>
-                )}
-              </div>
-            </Popup>
-          </Circle>
-        ))}
+        events.map((event) => {
+          const period = periodLabel(event.biblical_period)
+          const reference = formatScriptureReference(event.book_references?.[0])
+          return (
+            <Circle
+              key={event.id}
+              center={event.coordinates}
+              radius={5000}
+              pathOptions={{
+                color: '#ef4444',
+                fillColor: '#ef4444',
+                fillOpacity: 0.1,
+                weight: 2,
+              }}
+            >
+              <Popup>
+                <div>
+                  <h3 className="font-semibold mb-1">{event.event_name}</h3>
+                  {event.description && (
+                    <p className="text-sm text-muted-foreground mb-2">{event.description}</p>
+                  )}
+                  {period && <p className="text-xs text-muted-foreground">Period: {period}</p>}
+                  {reference && (
+                    <p className="text-xs text-muted-foreground">Reference: {reference}</p>
+                  )}
+                  {event.approximate_year && (
+                    <p className="text-xs text-muted-foreground">
+                      Year: {Math.abs(event.approximate_year)}{' '}
+                      {event.approximate_year > 0 ? 'AD' : 'BC'}
+                    </p>
+                  )}
+                </div>
+              </Popup>
+            </Circle>
+          )
+        })}
       </MapContainer>
     </div>
   )
