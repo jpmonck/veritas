@@ -246,6 +246,11 @@ the packet JSON compared:
 each). Explicit-reference questions never reach `loadTopicPassage`, and a
 lexical cue still runs the same lexicon path.
 
+The same worktree comparison over four chapter questions — `John 1`,
+`Romans 8`, `What does John 1 say about the Word?`, `Psalms 119` — in all
+three modes is **12 of 12 identical**. A question that names a chapter sets
+`namedCount > 0`, so the topic path is not reached.
+
 ## 8. Latency
 
 Packet build (`buildStudyPacket('Tell me about Jesus', 'ESV', { mode: 'study' })`),
