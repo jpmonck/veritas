@@ -25,7 +25,8 @@ export function UserMenu() {
   if (loading) {
     return (
       <Button variant="ghost" size="sm" disabled>
-        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></div>
+        {/* A phrasing element, because a <button> may not contain a <div>. */}
+        <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></span>
       </Button>
     )
   }
@@ -46,9 +47,9 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-full bg-accent flex items-center justify-center text-accent-foreground text-xs">
+          <span className="w-6 h-6 rounded-full bg-accent flex items-center justify-center text-accent-foreground text-xs">
             {user.email?.[0].toUpperCase() || 'U'}
-          </div>
+          </span>
           <span className="hidden md:inline text-xs">{user.email?.split('@')[0] || 'User'}</span>
         </Button>
       </DropdownMenuTrigger>
