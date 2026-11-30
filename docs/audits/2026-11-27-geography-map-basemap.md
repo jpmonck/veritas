@@ -164,9 +164,96 @@ vertices captured from the live routes on 2026-11-27).
 
 ## Found, not fixed
 
-- `biblical_events` holds **0** rows, so the map's Events toggle (radius
-  circles) draws nothing. The data is out of scope here.
+- `biblical_events` held **0** rows on 2026-11-27, so the map's Events toggle
+  (radius circles) drew nothing. Closed on 2026-11-30 by the seeding pass
+  recorded in the dated correction at the end of this file.
 - The tile branch still points at the CARTO template by default, so setting
   `NEXT_PUBLIC_MAP_BASEMAP=tiles` without a key reproduces the watermark. The
   configuration helper documents this; a future pass could refuse to enable
   tiles without a `key=` parameter.
+
+## Dated correction, 2026-11-30 — the Events layer is seeded
+
+The Events layer was empty because `biblical_events` held **0** rows. It now
+holds **60**, every one with a non-NULL point, and the route returns them.
+
+### Why the 22 existing events were absent
+
+They live in `scripts/import-comprehensive-biblical-data.ts`. The creation
+timestamps in `biblical_places` record the script's run on 2025-11-05: the 15
+places from `import-biblical-places.ts` at 10:18:47–49, then **44** more at
+12:52:42–43, the last being `Philadelphia` — the entry immediately before the
+array's four "Major Regions" (`Galilee`, `Samaria (Region)`, `Judea`,
+`Transjordan`). Those four are absent from the table, and the 22 events that
+follow them in the same file were never reached: the places loop stopped first,
+so the events loop never ran. The run itself is not in any log, so whether it
+was interrupted or the process died is not recorded; the creation timestamps
+and the exact missing tail are the evidence.
+
+Two further defects would have kept the layer empty even after a completed run:
+
+1. The events loop inserted each event **without** coordinates and wrote the
+   `UPDATE … ST_MakePoint(lng, lat)` statements to
+   `scripts/update-event-coordinates.sql` for manual execution. That path has
+   never existed in git (`git log --all -- scripts/update-event-coordinates.sql`
+   is empty). Every row would have had NULL coordinates, and
+   `app/api/geography/events/route.ts` filters NULL-coordinate rows out.
+2. The route read `event.coordinates.y` / `.x`. PostgREST serialises this column
+   as the **string** `"(lng,lat)"` — measured on this project with a probe
+   round-trip, which returned `"(35.4437,31.8707)"`, and `to_json(point)` is a
+   string too — so `.y` and `.x` were `undefined` and every event became
+   `[undefined, undefined]`, i.e. `[null,null]` in JSON. Places read fine
+   because `app/api/geography/places/route.ts` already parsed the string.
+
+### What was added
+
+`scripts/import-biblical-events.ts` is the seeding path: 60 curated events,
+upserted on the unique `event_name`, idempotent (two consecutive runs both
+reported 60 rows). Where the site is one of the 59 places, the script copies
+that place's point string verbatim and sets `place_id`; **50** events link to
+**22** distinct places and SQL reports **0** event/place point mismatches. The
+other ten carry an explicit longitude/latitude pair (Dothan, Goshen, the Red Sea
+route, Ai, Gibeon, Harod, Elah, Chebar, Modein, Bethany). Every event has a
+`book_references` entry that records it; traditional identifications
+(Moriah/Jerusalem, Sinai/Jebel Musa, Tabor, the Jordan baptism site, Bethany,
+Chebar) say so in the description instead of implying the text names them. The
+three intertestamental events cite 1 Maccabees, the passage that records them.
+
+Measured distribution: patriarchal 4, exodus 10, judges 5, united_kingdom 5,
+divided_kingdom 7, exile 4, post_exilic 5, intertestamental 3, nt 17. Every one
+of the nine UI period strings returns a non-empty layer.
+
+### Coordinate ordering
+
+The column is the built-in `point`, and the repo's convention is
+`point(lng, lat)`: `biblical_places` stores Jericho as `(35.4437,31.8707)`.
+`lib/geo/point.ts` now owns the single flip, `parseDbPoint` returns `[lat,lng]`,
+and `tests/lib/geo-point.test.ts` pins `(35.4437,31.8707)` → `[31.8707,
+35.4437]` and a deliberately transposed input → `[35.4437, 31.8707]`. Measured
+through SQL after the seed: `Battle of Jericho` is `(35.4437,31.8707)`, exactly
+the `Jericho` place row, with `point[0]` = 35.4437 (lng) and `point[1]` =
+31.8707 (lat).
+
+### Bounding box
+
+Extent is lat **28.0000–41.9028**, lng **12.4964–48.2578** (Mount Sinai to
+Rome; Rome to Susa). The SQL check uses five overlapping boxes — Levant
+(29–34 / 33–37), Egypt and Sinai (24–31.5 / 29–35.5), Mesopotamia (30–37 /
+38–49), Syria and Asia Minor (34–42 / 25–38), Greece and Italy (35–42 /
+12–25) — and returns **0** rows outside all of them. The wide points are
+deliberate: Rome (41.90 / 12.50, Paul's arrival) and Susa (32.19 / 48.26,
+Esther). The Levant box alone would have reported those two and the Asia Minor
+points, which is why the check names regions rather than one rectangle.
+
+### Reader verification
+
+On a local `next dev` (Next 16.4.6): `GET /api/geography/events` returned
+**200** with **60** events, **0** malformed coordinate arrays, and Jericho
+`[31.8707,35.4437]` — latitude first. Each `?period=` filter returned its
+non-empty subset: patriarchal 4, exodus 10, judges 5, united_kingdom 5,
+divided_kingdom 7, exile 4, post_exilic 5, intertestamental 3, nt 17.
+
+`npx tsc --noEmit` is clean. `npx vitest run` passes **4,284** tests in **275**
+files (4,279/274 before, plus 5 in the new file). `npm run lint` reports the
+baseline **61 errors / 257 warnings**, and the only finding in a changed file
+is the pre-existing unused `book` warning in the events route.

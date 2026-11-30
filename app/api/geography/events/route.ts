@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { parseDbPoint } from '@/lib/geo/point'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -32,12 +33,12 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    // Convert PostGIS POINT to [lat, lng] array
+    // Convert the Postgres `point` to Leaflet's [lat, lng]. PostgREST returns
+    // the point as the string "(lng,lat)", not as an { x, y } object, so
+    // reading `.y`/`.x` here produced [undefined, undefined] for every row.
     const events = (data || []).map((event: any) => ({
       ...event,
-      coordinates: event.coordinates
-        ? [event.coordinates.y, event.coordinates.x]
-        : null,
+      coordinates: parseDbPoint(event.coordinates),
     })).filter((event: any) => event.coordinates)
 
     return NextResponse.json({ events })

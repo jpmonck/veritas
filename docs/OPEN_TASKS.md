@@ -39,12 +39,9 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   the second is 0). Reusing the chapter half of the previous packet would also
   skip the per-turn lexicon and cross-reference reads, but it needs an
   invalidation rule for a changed translation or edited text; measured, not built.
-- **Geography map, two items.** The Events toggle draws nothing: `biblical_events`
-  holds 0 rows (2026-11-27), so the radius layer is empty while Places (59) and
-  Boundaries (13) read — a data pass, not map code
-  (`docs/audits/2026-11-27-geography-map-basemap.md`). And
-  `NEXT_PUBLIC_MAP_BASEMAP=tiles` without a `key=` still requests CARTO's
-  watermark endpoint; the helper documents that rather than refusing it.
+- **Geography map, one item.** `NEXT_PUBLIC_MAP_BASEMAP=tiles` without a
+  `key=` still requests CARTO's watermark endpoint; the helper documents that
+  rather than refusing it.
 - **Other per-call Supabase client helpers remain, all off the chat hot path.**
   `lib/seo/lexicon-index.ts:118`, `lib/seo/lexicon-related.ts:85`,
   `lib/seo/lexicon-ranges.ts:346`, `lib/seo/sitemap-sources.ts:460` and the three
