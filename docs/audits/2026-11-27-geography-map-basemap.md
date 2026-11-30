@@ -260,3 +260,85 @@ divided_kingdom 7, exile 4, post_exilic 5, intertestamental 3, nt 17.
 files (4,279/274 before, plus 5 in the new file). `npm run lint` reports the
 baseline **61 errors / 257 warnings**, and the only finding in a changed file
 is the pre-existing unused `book` warning in the events route.
+
+## Dated correction, 2026-11-30 — the viewport frames the visible layers
+
+The seeded Events layer was still mostly invisible to a reader, for a second
+and independent reason. `components/biblical-geography-map.tsx` ran
+
+```ts
+setMapCenter(filteredPlaces[0].coordinates)
+setMapZoom(8)
+```
+
+after every fetch, so the viewport was whatever `biblical_places` row PostgREST
+returned first. Measured in the browser, that row is **Babylon**
+(`32.5417 N, 44.4208 E`), and Babylon is itself tagged `nt`, so the New
+Testament filter stayed centred on it. The map showed one corner of the data,
+not the data.
+
+### Before (pre-fix build, local `next dev` at `localhost:3000`)
+
+| Period | Loaded | Painted in the map viewport |
+| --- | ---: | ---: |
+| All Periods | 60 | **5** (three distinct points, stacked) |
+| `nt` | 17 | **0** — all 17 off-screen |
+| `exodus` | 10 | **5** — first place is Jericho at zoom 8, so the Egypt/Sinai events are off-screen |
+
+"Painted" means the circle's SVG bounding box intersects the 1452×600 map
+container; the 60 circles were always in the DOM.
+
+### What changed
+
+The viewport is now the union of the **enabled** layers' points — places,
+events, and boundary vertices if boundaries have geometry — computed by a pure
+function in `lib/geo/bounds.ts` and applied in the Leaflet component with
+`useMap()` + `fitBounds`. The parent no longer derives a centre from a database
+row; its `center`/`zoom` props are unchanged and remain the initial view and the
+empty-layer fallback. Changing the period or a layer toggle remounts the map
+(the existing `key`) and re-runs the fit, so `nt` frames the NT data.
+
+Degenerate cases, all unit-tested in `tests/lib/geo-bounds.test.ts`:
+
+- **zero visible points** → `setView` on the caller's centre/zoom, i.e. the
+  Jerusalem default at zoom 7 (never a blank or a thrown error);
+- **one point, or several co-located points** → `setView` at a zoom-8 floor,
+  because a zero-area `fitBounds` jumps to the map's maximum zoom;
+- **a tight cluster** → `fitBounds` capped at `maxZoom: 9`;
+- **a wide extent** → the map's `minZoom` floor holds (4 for Natural Earth,
+  `MIN_FIT_ZOOM = 3` for tiles), so a fit cannot pass a world view.
+
+### After (same browser, same data)
+
+| Period | Loaded | Painted in the map viewport |
+| --- | ---: | ---: |
+| All Periods | 60 | **60** |
+| `nt` | 17 | **17** |
+| `exodus` | 10 | **10** |
+
+No manual pan or zoom. The Events toggle off leaves 0 event circles, 9 place
+markers all painted and the basemap intact; there is no map error. The fit for
+"all" spans Rome (12.4964 E) to Susa (48.2578 E) and Sinai (28.0 N) to Rome
+(41.9028 N), which is why the event dots are small at that zoom — the map shows
+the full corpus rather than one arbitrary corner.
+
+### The two smaller browser findings
+
+- Event popups now render the human-readable period (the same labels the
+  dropdown uses, shared through `lib/geo/periods.ts`) and the first book
+  reference through `lib/geo/references.ts`. Opened on *The golden calf*:
+  `Period: Exodus & Conquest (~1400-1200 BC)` and `Reference: Exodus 32`. The
+  year line was also printing `Year: -1446 BC` and now prints `Year: 1446 BC`.
+- The Places/Boundaries/Events buttons now expose `aria-pressed`; the
+  accessibility tree reports `pressed`/`released` instead of an unlabelled
+  toggle.
+
+`npx tsc --noEmit` is clean. `npx vitest run` passes **4,298** tests in **276**
+files (4,285/275 before, plus 13 in `tests/lib/geo-bounds.test.ts`).
+`npm run lint` reports the same **61 errors / 257 warnings**; the only findings
+in the changed components are the pre-existing `setState`-in-effect error and
+the pre-existing unused `sourceLang` warning. A React hydration warning naming
+`components/trust-footer.tsx` / `components/ui/button.tsx` appeared
+intermittently in dev while components were being recompiled; those files are
+untouched by this change and the warning was absent on the final clean reload
+of the fixed build.
