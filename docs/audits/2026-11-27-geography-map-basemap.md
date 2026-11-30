@@ -242,8 +242,11 @@ Rome; Rome to Susa). The SQL check uses five overlapping boxes — Levant
 38–49), Syria and Asia Minor (34–42 / 25–38), Greece and Italy (35–42 /
 12–25) — and returns **0** rows outside all of them. The wide points are
 deliberate: Rome (41.90 / 12.50, Paul's arrival) and Susa (32.19 / 48.26,
-Esther). The Levant box alone would have reported those two and the Asia Minor
-points, which is why the check names regions rather than one rectangle.
+Esther). Against the brief's strict Levant box alone, 14 rows fall outside —
+5 Egypt/Sinai, 5 Mesopotamia (Susa is 0.26° beyond the brief's 48° ceiling),
+3 at Antioch and 1 at Rome — and every one is inside its named regional box and
+is a real site, not a misplacement. The Levant box alone would have reported
+those 14, which is why the check names regions rather than one rectangle.
 
 ### Reader verification
 
