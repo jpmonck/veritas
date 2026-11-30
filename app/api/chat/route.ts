@@ -6,12 +6,15 @@ import {
   STUDY_MODES,
   STUDY_VERSIONS,
   buildStudyPacket,
+  packetEvidence,
+  type EvidenceMode,
   type StudyMode,
   type StudyPacket,
   type StudyVersion,
 } from '@/lib/services/study-context'
 import { askDeepSeek } from '@/lib/services/study-chat'
 import { askGeneral, generalTurnAnnotation } from '@/lib/services/general-chat'
+import { verifyGeneralAnswer } from '@/lib/services/general-verification'
 import { interpretStudyPacket } from '@/lib/services/study-interpretation'
 
 export const dynamic = 'force-dynamic'
@@ -171,13 +174,18 @@ export async function POST(req: NextRequest) {
       answer = general.answer
       metadata = generalTurnAnnotation(general)
     } else {
-      packet = await buildStudyPacket(body.message, version, earlier)
+      packet = await buildStudyPacket(body.message, version, earlier, { mode: mode as EvidenceMode })
       answer = await askDeepSeek({
         mode,
         question: body.message,
         packet,
         history,
       })
+      // The same citation-honesty check general mode runs, over the packet's
+      // own fields. It annotates; it never rewrites the reply.
+      metadata = {
+        verification: verifyGeneralAnswer(answer, packetEvidence(packet), body.message),
+      }
     }
 
     const now = Date.now()

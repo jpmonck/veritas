@@ -4,6 +4,8 @@ import { BIBLE_BOOKS, type BibleBook } from '@/lib/constants/books'
 import { BibleDataService, orderCrossReferences } from '@/lib/services/bible-data-service'
 import { isUsableVerse } from '@/lib/bible/verse-text'
 import { getChapterLexicon } from '@/lib/services/chapter-lexicon'
+import { glossTier, locateGlossMatch, locatePhraseGloss } from '@/lib/services/lexicon-ranking'
+import { readStoredVerses, type GeneralEvidence } from '@/lib/services/general-tools'
 import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser'
 import type { OriginalLanguageWord } from '@/lib/schemas/theological'
 
@@ -374,6 +376,15 @@ const MATCH_PRIORITY: Record<LexiconMatch, number> = {
   gloss: 2,
 }
 
+/**
+ * Gloss matches carry a structural tier (1 = the entry's own leading gloss,
+ * 10 = a mention in the reference apparatus; see `lib/services/lexicon-ranking`).
+ * Strong's numbers (0) and transliterations (1) stay ahead of every gloss, as
+ * they always have; the fraction only orders glosses among themselves, so a
+ * head gloss beats a passing mention inside a long TBESH outline.
+ */
+const GLOSS_RANK_BASE = 2
+
 const STRONGS_TERM = /^[GHA]\d{1,5}$/i
 
 /**
@@ -435,16 +446,17 @@ async function lookupLexiconTerm(
           .select(LEXICON_COLUMNS)
           .ilike('definition', `%${term}%`)
           .order('frequency', { ascending: false })
-          .limit(4)
+          .limit(8)
         if (error || !data) return
-        const ordered = [...data].sort((a, b) => {
-          const lead = (row: RawLexiconRow) =>
-            String(row.definition || '').slice(0, 200).toLowerCase().includes(term) ? 1 : 0
-          return lead(b) - lead(a) || (b.frequency || 0) - (a.frequency || 0)
-        })
-        for (const row of ordered.slice(0, 4)) {
-          const lead = String(row.definition || '').slice(0, 200).toLowerCase().includes(term)
-          remember(language, row, lead ? 0 : 2, 'gloss')
+        for (const row of data) {
+          const definition = String(row.definition || '')
+          // A phrase is the entry's gloss only when the definition states it
+          // as a sense or rendering. A phrase that appears in the reference
+          // apparatus ("an ancestor of Jesus" in Amminadab's TBESH outline) is
+          // a passing mention of another subject, not this entry's gloss.
+          const gloss = locatePhraseGloss(definition, term, language === 'greek' ? 'greek' : 'hebrew')
+          if (!gloss || gloss.region === 'reference') continue
+          remember(language, row, GLOSS_RANK_BASE + gloss.tier / 100, 'gloss')
         }
       }),
     )
@@ -509,21 +521,44 @@ async function lookupLexiconTerm(
       if (error || !data) return
       const glossPattern = new RegExp(`\\b${term}\\b`, 'i')
       for (const row of data) {
-        if (!glossPattern.test(String(row.definition || ''))) continue
-        remember(language, row, 2, 'gloss')
+        const definition = String(row.definition || '')
+        if (!glossPattern.test(definition)) continue
+        // A whole-word occurrence anywhere in the field is not enough: the
+        // entry must state the word as one of its own senses or renderings. A
+        // match only in the reference apparatus is a mention of another
+        // subject — Amminadab's TBESH outline says he was "an ancestor of
+        // Jesus", which must not make H5992 an answer to "Jesus".
+        const gloss = locateGlossMatch(definition, term, language === 'greek' ? 'greek' : 'hebrew')
+        if (!gloss || gloss.region === 'reference') continue
+        remember(language, row, GLOSS_RANK_BASE + glossTier(gloss, language === 'greek') / 100, 'gloss')
       }
     }),
   )
   return found
 }
 
-async function searchLexicon(question: string): Promise<LexiconRow[]> {
+async function searchLexicon(
+  question: string,
+  options: { includeGloss?: boolean } = {},
+): Promise<LexiconRow[]> {
   const client = corpusClient()
   const terms = candidateTerms(question).map(safeTerm).filter((term) => term.length >= 3)
   if (!client || terms.length === 0) return []
 
+  // The loose gloss match is reached only by a question that names a word.
+  // Without the cue, an ordinary topic word ("rest", "anxiety", "Jesus")
+  // matched any entry whose long description happened to contain it and the
+  // packet returned a handful of unrelated entries instead of the topic's
+  // vocabulary.
+  //
+  // `language` mode is the exception: its answer *is* the word entry, and a
+  // topic question there has no chapter vocabulary to fall back on, so the
+  // head-sense gloss search stays on. It is the fixed search either way — a
+  // match only in the reference apparatus (Amminadab's "an ancestor of Jesus")
+  // is still discarded.
+  const includeGloss = options.includeGloss ?? hasLexicalCue(question)
   const batches = await Promise.all(
-    terms.map((term) => lookupLexiconTerm(client, term, true)),
+    terms.map((term) => lookupLexiconTerm(client, term, includeGloss)),
   )
   const ranked = batches.flat()
   ranked.sort((a, b) => a.rank - b.rank || (b.frequency || 0) - (a.frequency || 0))
@@ -584,6 +619,7 @@ async function lookupNamedTerms(question: string, deadline: number): Promise<Bud
   ranked.sort(
     (a, b) =>
       MATCH_PRIORITY[a.match] - MATCH_PRIORITY[b.match] ||
+      a.rank - b.rank ||
       (b.frequency || 0) - (a.frequency || 0),
   )
   return { value: ranked, degraded: batches.degraded }
@@ -1346,10 +1382,363 @@ async function searchEsIndex(query: string): Promise<BibleHit[]> {
   }
 }
 
+/* ---------------------------------------------------------------------------
+ * Topic retrieval: a question with no coordinates still gets Scripture
+ * ------------------------------------------------------------------------- */
+
+/**
+ * How many ranked whole verses a topic question's passage carries. Eight is
+ * the general-mode `search_scripture` result count, and it is enough breadth
+ * for the reply to quote several books without turning the packet into a
+ * concordance.
+ */
+const TOPIC_VERSE_CAP = 8
+/**
+ * Candidate rows read per query, before ranking. A common name is stored in
+ * hundreds of verses ("Jesus" in 952 on 2026-11-30) and eight slots chosen from
+ * the read's first 200 rows cannot show the topic's range; the ranking needs
+ * the distribution to pick the passages a pastor would. The general-mode tool
+ * keeps its own 200-row ceiling.
+ */
+const TOPIC_CANDIDATE_CAP = 1000
+/** Candidate rows read for each pastoral-theme AND read (subject + theme word). */
+const TOPIC_THEME_CANDIDATE_CAP = 60
+/**
+ * The four things a gospel account of a person has to say, in the order a
+ * reply needs them, each paired with the subject as an AND read. Without these
+ * the packet took whatever the anchor term's arbitrary row slice happened to
+ * contain: "Tell me about Jesus" matched Mark 16:6 and 1 Thessalonians 4:14 but
+ * no verse about his birth, teaching or death, so the reply could not give the
+ * gospel substance the question asked for. The reads are the same
+ * `readStoredVerses` the general tool uses, with the theme word as a second
+ * term; a theme that matches nothing simply contributes no candidate.
+ */
+const TOPIC_THEME_TERMS = ['born', 'said', 'died', 'crucified', 'rose'] as const
+/** Topic queries per question: the phrase or the two longest words. */
+const TOPIC_QUERY_CAP = 2
+/** Chapters whose vocabulary and cross-references a topic packet reads. */
+const TOPIC_CONTEXT_CHAPTERS = 3
+
+function topicWords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z'’\- ]/g, ' ')
+    .split(/\s+/)
+    .map((word) => word.replace(/^['’\-]+|['’\-]+$/g, ''))
+    .filter(Boolean)
+}
+
+/**
+ * The contiguous run of content words a question names, longest first.
+ *
+ * This is what lets "the Holy Spirit" be searched as a phrase rather than as
+ * the two common words separately, and "find rest" as the phrase that Matthew
+ * 11:28 actually prints. Adjacency is required in the question's own wording,
+ * so "deal with anxiety" does not become the phrase "deal anxiety".
+ */
+function topicPhrase(question: string, terms: readonly string[]): string | null {
+  const allowed = new Set(terms)
+  const words = topicWords(question)
+  for (let size = 3; size >= 2; size -= 1) {
+    for (let start = 0; start + size <= words.length; start += 1) {
+      const run = words.slice(start, start + size)
+      if (run.every((word) => allowed.has(word))) return run.join(' ')
+    }
+  }
+  return null
+}
+
+/**
+ * The queries a topic question is searched with. A question that names a word
+ * is a lexical question and is left to the word entries — its answer is the
+ * entry, and a topical passage would change what the mode is for.
+ */
+export function topicQueries(question: string): string[] {
+  if (hasLexicalCue(question)) return []
+  const terms = questionTerms(question)
+  if (terms.length === 0) return []
+  const phrase = topicPhrase(question, terms)
+  if (phrase) return [phrase]
+  // Longest first: "anxiety" is the subject of "How do I deal with anxiety?",
+  // while "deal" is the light verb that would otherwise lead the search.
+  return [...terms]
+    .sort((a, b) => b.length - a.length || a.localeCompare(b))
+    .slice(0, TOPIC_QUERY_CAP)
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * Does a stored verse use the query as a word or phrase?
+ *
+ * The SQL read is `ilike '%term%'`, so "rest" also returns "restore" and
+ * "arrest". A word boundary with the productive English endings keeps the
+ * stored inflection ("sufferings", "resting") while dropping the unrelated
+ * word that merely contains the letters.
+ */
+function topicMatcher(query: string): RegExp {
+  const words = query.split(/\s+/).filter(Boolean).map(escapeRegExp)
+  return new RegExp(`\\b${words.join('\\s+')}(?:s|es|ed|ing|ings)?\\b`, 'i')
+}
+
+function referenceBook(reference: string): string {
+  const lower = reference.toLowerCase()
+  const book = [...BIBLE_BOOKS]
+    .sort((a, b) => b.name.length - a.name.length)
+    .find((item) => lower.startsWith(`${item.name.toLowerCase()} `))
+  return book?.name || reference.split(/\s+\d/)[0] || reference
+}
+
+interface TopicRankedHit {
+  hit: BibleHit
+  score: number
+}
+
+/**
+ * How much a pastor would want this verse for this topic.
+ *
+ * The bands are coarse and additive; coverage dominates them all. Within the
+ * verses that contain the topic, narrative and teaching outrank an incidental
+ * mention: a verse that opens with the subject, speaks, or carries the
+ * passion/incarnation belongs above an epistolary greeting or a genealogy
+ * line. "What the text says" then has something to say.
+ */
+function topicScore(text: string, matchedWeight: number, anchor: string): number {
+  const lower = text.toLowerCase()
+  let score = matchedWeight * 100
+  const at = lower.search(topicMatcher(anchor))
+  if (at >= 0 && at < 60) score += 8
+  if (/\b(?:said|says|saying|answered|taught|teaching|asked|called|cried|proclaim\w*|commanded|told|spoke|speaks)\b/.test(lower)) {
+    score += 5
+  }
+  if (/\b(?:crucified|cross)\b/.test(lower)) score += 12
+  else if (/\b(?:died|death|buried|suffered)\b/.test(lower)) score += 4
+  if (/\b(?:died for (?:our|the) sins|died and rose|third day|rose again|risen from the dead)\b/.test(lower)) {
+    score += 10
+  }
+  if (/\b(?:risen|rose|raised|resurrect\w*|tomb|appeared)\b/.test(lower)) score += 8
+  if (
+    /\b(?:born(?! again)|manger|virgin|bethlehem|became flesh|come in the flesh|incarnat\w*|bear a son|gave birth)\b/.test(
+      lower,
+    )
+  ) {
+    score += 6
+  }
+  // A confession test ("every spirit that does not confess ... has come in the
+  // flesh") is about testing teaching, not about the birth; it is not the
+  // passage a first answer about the person should open with.
+  if (/\b(?:does not confess|do not confess|antichrist)\b/.test(lower)) score -= 12
+  if (text.length >= 100) score += 3
+  // An epistolary greeting names the Lord but says nothing about him.
+  if (/^\s*(?:paul|peter|james|jude|john|to the church|grace to you|may grace|from god our father)\b/i.test(text)) {
+    score -= 18
+  }
+  if (/\bgrace to you and peace\b/i.test(text)) score -= 12
+  // A genealogy line is about ancestry, not about the person's life or
+  // teaching, unless the question itself is genealogical (it is not here).
+  if (/\b(?:begot|begat|genealogy)\b/i.test(text) || /\b(?:father|mother) of [A-Z][a-z]/.test(text)) {
+    score -= 18
+  }
+  return score
+}
+
+type TopicTheme = 'incarnation' | 'resurrection' | 'passion' | 'teaching' | 'other'
+
+/**
+ * The one pastoral theme a verse chiefly carries, in the order a reply about a
+ * person needs them. A verse that says "Jesus ... born" is an incarnation
+ * verse before it is a teaching verse; the point is only to make sure each
+ * theme that answered gets a slot, not to label the verse for the reader.
+ */
+function topicTheme(text: string): TopicTheme {
+  const lower = text.toLowerCase()
+  if (
+    /\b(?:born(?! again)|manger|virgin|bethlehem|became flesh|come in the flesh|incarnat\w*|bear a son|gave birth)\b/.test(
+      lower,
+    )
+  ) {
+    return 'incarnation'
+  }
+  if (/\b(?:risen|rose|raised|resurrect\w*|tomb|third day|appeared)\b/.test(lower)) return 'resurrection'
+  if (/\b(?:crucified|cross|died|death|buried|suffered)\b/.test(lower)) return 'passion'
+  if (/\b(?:said|says|saying|answered|taught|teaching|asked|called|cried|proclaim\w*|commanded|told|spoke|speaks)\b/.test(lower)) {
+    return 'teaching'
+  }
+  return 'other'
+}
+
+/**
+ * The pastoral selection: one verse from each theme that answered before any
+ * theme's second verse, and within a theme one from each book before a book's
+ * second.
+ *
+ * A plain score sort over the whole set is what surfaced eight resurrection
+ * verses for "Tell me about Jesus" and nothing about his birth, teaching or
+ * death; a plain book round-robin filled the slots but let one theme dominate.
+ * Two rounds of diversity — theme first, then book — keep the passage a
+ * rounded account of the person while still preferring the best-ranked verse
+ * in each bucket.
+ */
+function diversifyTopicHits(ranked: readonly TopicRankedHit[], cap: number): TopicRankedHit[] {
+  const THEME_ORDER: readonly TopicTheme[] = [
+    'incarnation',
+    'teaching',
+    'passion',
+    'resurrection',
+    'other',
+  ]
+  const themes = new Map<TopicTheme, TopicRankedHit[]>()
+  for (const item of ranked) {
+    const theme = topicTheme(item.hit.text)
+    const bucket = themes.get(theme)
+    if (bucket) bucket.push(item)
+    else themes.set(theme, [item])
+  }
+
+  const picked: TopicRankedHit[] = []
+  const usedBooks = new Set<string>()
+  const used = new Set<TopicRankedHit>()
+  // One stream per theme, each already in score order. Within a stream, prefer
+  // the highest-ranked verse from a book not yet used, then fall back to the
+  // stream's head, so two themes cannot both spend their turn on one book.
+  const streams = THEME_ORDER.map((theme) => ({ theme, items: themes.get(theme) ?? [] }))
+  // Round zero is the four themes a gospel account is made of; "other" joins
+  // only after each of them has had its turn, so a greeting or a bare mention
+  // cannot take the slot that belongs to the teaching.
+  let round = 0
+  while (picked.length < cap) {
+    let added = false
+    for (const stream of streams) {
+      if (round === 0 && stream.theme === 'other') continue
+      const next = stream.items.find((item) => !used.has(item))
+      if (!next) continue
+      const freshBook = stream.items.find(
+        (item) => !used.has(item) && !usedBooks.has(referenceBook(item.hit.reference)),
+      )
+      const chosen = freshBook || next
+      used.add(chosen)
+      usedBooks.add(referenceBook(chosen.hit.reference))
+      picked.push(chosen)
+      added = true
+      if (picked.length >= cap) break
+    }
+    if (!added) break
+    round += 1
+  }
+  return picked
+}
+
+interface TopicPassage {
+  passage: NonNullable<StudyPacket['passage']>
+  note: string
+  hits: BibleHit[]
+  chapters: Array<{ book: string; chapter: number }>
+}
+
+/**
+ * Retrieve whole stored verses for a question that names only a topic.
+ *
+ * The read is the same `readStoredVerses` the general-mode `search_scripture`
+ * tool calls — one SQL path, so the two modes cannot disagree about what the
+ * corpus contains — with a packet-only ranking on top. The passage keeps the
+ * existing verse-search shape (`reference` semicolon-joined, one whole verse
+ * per line), which is what `packetDirections` and `study-interpretation`
+ * already understand, so no packet field had to change.
+ */
+async function loadTopicPassage(question: string, deadline: number): Promise<TopicPassage | null> {
+  const queries = topicQueries(question)
+  if (queries.length === 0) return null
+
+  type StoredRead = Awaited<ReturnType<typeof readStoredVerses>>
+  const reads = await withBudget<Array<StoredRead>>(
+    Promise.all(queries.map((query) => readStoredVerses(query, TOPIC_CANDIDATE_CAP))),
+    deadline,
+    LOOKUP_MS,
+    [],
+  )
+  if (reads.value.length === 0) return null
+
+  const matchers = queries.map(topicMatcher)
+  const weights = queries.map((_, index) => queries.length - index)
+
+  // Which query has any candidates at all becomes the anchor: the passage must
+  // then contain that query, and the note names it. The other query (if any)
+  // only adds weight to verses that contain both.
+  const anchor = queries.findIndex((_, index) =>
+    reads.value[index]?.hits.some((row) => matchers[index].test(row.text)),
+  )
+  if (anchor < 0) return null
+
+  const merged = new Map<string, { hit: BibleHit; weight: number }>()
+  for (let index = 0; index < reads.value.length; index += 1) {
+    const read = reads.value[index]
+    if (!read) continue
+    for (const row of read.hits) {
+      if (!matchers[anchor].test(row.text)) continue
+      if (!matchers[index].test(row.text)) continue
+      const existing = merged.get(row.reference)
+      if (existing) existing.weight += weights[index]
+      else merged.set(row.reference, { hit: { reference: row.reference, text: row.text }, weight: weights[index] })
+    }
+  }
+  if (merged.size === 0) return null
+
+  // One AND read per pastoral theme, over the same stored verses. These add
+  // candidates the anchor term's row slice may not have reached, so the
+  // selection below can promise a rounded account rather than whatever eight
+  // rows the read happened to return first.
+  const themeReads = await withBudget<Array<StoredRead>>(
+    Promise.all(
+      TOPIC_THEME_TERMS.map((term) =>
+        readStoredVerses([queries[anchor], term], TOPIC_THEME_CANDIDATE_CAP),
+      ),
+    ),
+    deadline,
+    LOOKUP_MS,
+    [],
+  )
+  for (const read of themeReads.value) {
+    if (!read) continue
+    for (const row of read.hits) {
+      if (!matchers[anchor].test(row.text)) continue
+      if (!merged.has(row.reference)) {
+        merged.set(row.reference, {
+          hit: { reference: row.reference, text: row.text },
+          weight: weights[anchor],
+        })
+      }
+    }
+  }
+
+  const ranked: TopicRankedHit[] = [...merged.values()]
+    .map((item) => ({ hit: item.hit, score: topicScore(item.hit.text, item.weight, queries[anchor]) }))
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        referenceBook(a.hit.reference).localeCompare(referenceBook(b.hit.reference)) ||
+        a.hit.reference.localeCompare(b.hit.reference),
+    )
+
+  const picked = diversifyTopicHits(ranked, TOPIC_VERSE_CAP)
+  const hits = picked.map((item) => item.hit)
+  const packed = wholeVersePassage(hits, VERSE_TEXT_CAP)
+  const reference = hits.map((hit) => hit.reference).join('; ')
+  const note = verseSearchNote('Scripture', [queries[anchor]], hits, packed.dropped)
+  return {
+    passage: { reference, text: packed.text, version: 'AIV' },
+    note,
+    hits,
+    chapters: chaptersInHits(hits.slice(0, TOPIC_CONTEXT_CHAPTERS)),
+  }
+}
+
 export async function buildStudyPacket(
   question: string,
   version: StudyVersion,
   earlier = '',
+  options: { mode?: EvidenceMode } = {},
 ): Promise<StudyPacket> {
   const bible = new BibleDataService()
   let passage: StudyPacket['passage'] = null
@@ -1401,6 +1790,19 @@ export async function buildStudyPacket(
   let lexiconPartial = false
   let namedWordsCut = false
 
+  // A question that names only a person, theme, or topic has no coordinates:
+  // `extractVerseFromQuery` and `mentionedChapters` are both empty, so before
+  // this pass the only retrieval left was the lexicon and the reply could not
+  // cite a verse. Retrieve whole stored verses through the same read the
+  // general mode's `search_scripture` uses, ranked for a pastor. `language` is
+  // excluded deliberately: its answer is the word entry, and a topical passage
+  // would dilute that purpose.
+  let topicLoad: TopicPassage | null = null
+  if (!passage && namedCount === 0 && !verseRef && options.mode !== 'language') {
+    topicLoad = await loadTopicPassage(question, chapterDeadline)
+    if (topicLoad) passage = topicLoad.passage
+  }
+
   if (!passage && namedCount > 0) {
     namedLoad = await loadNamedChapters(bible, books, chaptersByBook, version, chapterDeadline)
     if (namedLoad.hits.length > 0) {
@@ -1442,12 +1844,22 @@ export async function buildStudyPacket(
     lexiconPartial = read.chaptersCut > 0 && read.rows.length > 0
     namedWordsCut = read.namedWordsCut
   } else if (lexicon.length === 0 && passage && !namedLoad) {
-    lexicon = (await lexiconForChapters(chaptersInHits(
-      passage.reference.split(';').map((reference) => ({ reference: reference.trim(), text: '' })),
-    ), question, Date.now() + PACKET_BUDGET_MS)).rows
+    // A topic passage's verses are spread across books; the words a reply is
+    // most likely to need are those of the chapters the ranking put first, so
+    // those are the ones read rather than eight chapters' worth.
+    const contextChapters = topicLoad
+      ? topicLoad.chapters
+      : chaptersInHits(
+          passage.reference.split(';').map((reference) => ({ reference: reference.trim(), text: '' })),
+        )
+    lexicon = (await lexiconForChapters(contextChapters, question, Date.now() + PACKET_BUDGET_MS)).rows
   }
   if (lexicon.length === 0 && !namedLoad) {
-    lexicon = await withTimeout(searchLexicon(question), LOOKUP_MS, [])
+    lexicon = await withTimeout(
+      searchLexicon(question, { includeGloss: options.mode === 'language' }),
+      LOOKUP_MS,
+      [],
+    )
   }
 
   // A single-verse question keeps its exact verse. A chapter question reads
@@ -1458,7 +1870,7 @@ export async function buildStudyPacket(
     // `namedLoad` means the chapter path built the passage, even when the
     // question also named a verse that could not be read on its own.
     directVerse: specificVerse && namedLoad === null,
-    included: namedLoad?.included ?? [],
+    included: namedLoad?.included ?? topicLoad?.chapters ?? [],
     passageReference: passage?.reference ?? null,
   })
   let crossReferences: StudyCrossReference[] = []
@@ -1476,7 +1888,9 @@ export async function buildStudyPacket(
   }
 
   let note: string | null = null
-  if (namedLoad) {
+  if (topicLoad) {
+    note = topicLoad.note
+  } else if (namedLoad) {
     note = chapterNote(namedLoad, lexicon.length > 0, {
       crossReferencesUnavailable: crossReferencesCut,
       namedWordsUnavailable: namedWordsCut,
@@ -1620,6 +2034,64 @@ export function packetDirections(packet: StudyPacket): StudyDirection[] {
   }
 
   return directions
+}
+
+/**
+ * A packet as the general-mode verifier reads evidence, so the same
+ * citation-honesty check can run on a packet reply.
+ *
+ * The packet's own fields are the evidence: the passage text with its
+ * references, the cross-reference list as links, and the word entries as
+ * terms. Deriving a verse's chapter from its reference is not a new claim —
+ * the chapter is the set that verse belongs to — and it is what lets a reply
+ * that cites "John 1:14" be checked against a packet whose passage reference
+ * is "John 1".
+ */
+export function packetEvidence(packet: StudyPacket): GeneralEvidence[] {
+  const evidence: GeneralEvidence[] = []
+  if (packet.passage && packet.passage.text) {
+    const references = packet.passage.reference
+      .split(';')
+      .map((piece) => piece.trim())
+      .filter(Boolean)
+    const verses = references.filter((reference) => /\d+:\d+/.test(reference))
+    const chapters = references.filter((reference) => !/\d+:\d+/.test(reference))
+    for (const verse of verses) {
+      const match = verse.match(/^(.+?)\s+(\d+):\d+/)
+      if (match) chapters.push(`${match[1]} ${match[2]}`)
+    }
+    evidence.push({
+      kind: 'passage',
+      reference: references[0] || packet.passage.reference,
+      source: packet.passage.version || packet.version,
+      text: packet.passage.text,
+      ...(verses.length > 0 ? { verses } : {}),
+      ...(chapters.length > 0 ? { chapters: [...new Set(chapters)] } : {}),
+    })
+  }
+  for (const row of packet.crossReferences) {
+    if (!row.reference) continue
+    evidence.push({
+      kind: 'cross-reference',
+      reference: row.reference,
+      source: 'cross-reference',
+      text: '',
+      links: [row.reference],
+    })
+  }
+  for (const row of packet.lexicon) {
+    const strongs = String(row.strongsNumber || '').trim()
+    const lemma = String(row.lemma || '').trim()
+    if (!strongs && !lemma) continue
+    evidence.push({
+      kind: 'lexicon',
+      reference: [strongs, lemma].filter(Boolean).join(' '),
+      source: `${row.language} lexicon`,
+      text: `${lemma}${row.transliteration ? ` (${row.transliteration})` : ''}: ${row.gloss}`,
+      terms: [[strongs, lemma].filter(Boolean).join(' ')],
+    })
+  }
+  return evidence
 }
 
 export function renderPacketForModel(packet: StudyPacket): string {

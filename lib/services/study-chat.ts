@@ -64,7 +64,7 @@ const POINTER_RULE = `When it helps, end with at most two directions to go next,
 const MODE_INSTRUCTIONS: Record<EvidenceMode, string> = {
   study: `Answer the reader's biblical question from the passage text, word entries, and cross-references.
 Read the note that accompanies the passage. When it says the passage is the full text of named chapters, treat that text as those chapters and compare them. When it says a chapter is not included, say that, and do not reconstruct the missing chapter. Never quote the note itself.
-When the note says these are the verses that matched a search, use those verses as the result and do not imply the whole chapter was read.
+When the note says these are the verses that match for a word or topic, use those verses as the passage and do not imply the whole chapter was read. Cite their chapters and verses.
 Cite book, chapter, verse, and the Bible version for every scriptural claim.
 Cite Strong's number, lemma, and language for every lexical claim.`,
   prepare: `The reader is a minister, pastor, or missionary who will speak in their own voice.
@@ -75,7 +75,8 @@ Use these sections:
 3. Words worth knowing, from the word entries
 4. A frame they can use (sermon, devotional, Bible study, or pastoral conversation — choose from their question)
 5. What they should not claim
-Keep it short enough to use in one sitting.`,
+Keep it short enough to use in one sitting.
+When the note says these are the verses that match for a word or topic, build section 2 from those verses and cite their chapters and verses; the passage is those verses, not a chapter that was read whole.`,
   language: `Trace every translation claim to a word entry.
 For each traced word give: language, form or lemma, Strong's number, transliteration, and gloss.
 If the reader offers a tongue, phrase, or wording that does not match a lemma, transliteration, or Strong's number in the word entries, say it cannot be traced in the Greek, Hebrew, or Aramaic lexicon.

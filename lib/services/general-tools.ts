@@ -155,6 +155,72 @@ function safeLikeTerm(raw: string): string {
     .trim()
 }
 
+/** One stored English verse, unclipped, as the shared read returns it. */
+export interface StoredVerseHit {
+  reference: string
+  text: string
+}
+
+/**
+ * The one read of the stored AIV English verses, shared by the general-mode
+ * `search_scripture` tool and the packet's topic retrieval.
+ *
+ * `rawQuery` is one term or several: a single term is the tool's keyword or
+ * phrase, while the packet passes a subject plus a pastoral theme (`['jesus',
+ * 'born']`) and gets the verses that contain **both**. Several terms are ANDed
+ * over the whole verse, not as an adjacent phrase, so a theme read does not
+ * depend on the words happening to sit next to each other. One SQL path, so
+ * the two modes cannot disagree about what the corpus contains.
+ *
+ * `limit` is the caller's own ceiling — the general tool passes 200 so a common
+ * word cannot page the whole table, and the packet's topic read asks for more
+ * candidates because ranking needs to see a topic's whole distribution before
+ * it chooses eight. The read returns whole verse text, unclipped, because the
+ * two callers pack differently: the tool clips each verse to 400 characters for
+ * its payload, while the packet admits whole verses until its own budget is
+ * full. Clipping here would hand the packet a fragment.
+ *
+ * `null` means the read failed or was not configured; an empty `hits` array
+ * means the query is well formed and simply matches nothing.
+ */
+export async function readStoredVerses(
+  rawQuery: string | readonly string[],
+  limit = 200,
+): Promise<{ query: string; hits: StoredVerseHit[] } | null> {
+  const terms = (typeof rawQuery === 'string' ? [rawQuery] : rawQuery)
+    .map((term) => safeLikeTerm(term))
+    .filter((term) => term.length > 0)
+  const client = corpusClient()
+  if (terms.length === 0 || !client) return null
+
+  let request = client
+    .from('cached_translations')
+    .select('reference, translation, source_language, metadata')
+    .eq('ui_language', 'en')
+    .eq('translation_style', 'theological')
+    .eq('generation_mode', 'auto')
+  for (const term of terms) request = request.ilike('translation', `%${term}%`)
+  const { data, error } = await request.limit(Math.min(Math.max(limit, 1), 1000))
+
+  if (error || !data) return null
+
+  const seen = new Set<string>()
+  const hits = (data as Array<Record<string, unknown>>)
+    .filter((row) => !isQuarantinedRow(row.metadata))
+    .map((row) => ({
+      reference: String(row.reference || '').trim(),
+      text: String(row.translation || '').replace(/\s+/g, ' ').trim(),
+    }))
+    .filter((row) => {
+      if (!row.reference || !row.text || seen.has(row.reference)) return false
+      const lower = row.text.toLowerCase()
+      if (!terms.every((term) => lower.includes(term.toLowerCase()))) return false
+      seen.add(row.reference)
+      return Boolean(normaliseReference(row.reference))
+    })
+  return { query: terms.join(' '), hits }
+}
+
 /**
  * Keyword or phrase search over the stored AIV English verses. The read is
  * bounded at 200 candidate rows before ranking, so a common word cannot make
@@ -165,39 +231,19 @@ export async function searchScripture(
   limit = SEARCH_RESULT_LIMIT,
 ): Promise<GeneralToolOutcome> {
   const query = safeLikeTerm(rawQuery)
-  const client = corpusClient()
-  if (!query || !client) {
+  if (!query || !corpusClient()) {
     return {
       payload: { error: 'A search needs a keyword or a short phrase.' },
       evidence: [],
     }
   }
-
-  const { data, error } = await client
-    .from('cached_translations')
-    .select('reference, translation, source_language, metadata')
-    .eq('ui_language', 'en')
-    .eq('translation_style', 'theological')
-    .eq('generation_mode', 'auto')
-    .ilike('translation', `%${query}%`)
-    .limit(200)
-
-  if (error || !data) {
+  const read = await readStoredVerses(rawQuery, 200)
+  if (!read) {
     return { payload: { error: 'The verse search could not be read.' }, evidence: [] }
   }
 
-  const seen = new Set<string>()
-  const hits = (data as Array<Record<string, unknown>>)
-    .filter((row) => !isQuarantinedRow(row.metadata))
-    .map((row) => ({
-      reference: String(row.reference || '').trim(),
-      text: clip(String(row.translation || ''), SEARCH_RESULT_TEXT_CAP),
-    }))
-    .filter((row) => {
-      if (!row.reference || !row.text || seen.has(row.reference)) return false
-      seen.add(row.reference)
-      return Boolean(normaliseReference(row.reference))
-    })
+  const hits = read.hits
+    .map((hit) => ({ reference: hit.reference, text: clip(hit.text, SEARCH_RESULT_TEXT_CAP) }))
     .sort((a, b) => {
       const left = verseOrder(a.reference)
       const right = verseOrder(b.reference)
