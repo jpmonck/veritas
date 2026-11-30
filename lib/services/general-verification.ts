@@ -176,8 +176,13 @@ interface ExtractedReference {
 // turn drew on it. A recommendation is not a citation, so it is left out of
 // the check rather than annotated as unverified.
 function isReadingInstruction(text: string, start: number): boolean {
-  const before = text.slice(Math.max(0, start - 40), start)
-  return /(?:^|[.!?:;,—–-]\s*)read\s*$/i.test(before)
+  const before = text.slice(Math.max(0, start - 120), start)
+  // "read Matthew 18:21–35" names the next step immediately.
+  if (/(?:^|[.!?:;,—–-]\s*)read\s*$/i.test(before)) return true
+  // "read the verses just before it — 1 Timothy 6:6–10 — where Paul …" does
+  // the same at a distance. A citation cue ("we read", "says") means the
+  // reference is being asserted rather than recommended, so that stays.
+  return /\b(?:read|open|turn to|look at|sit with)\b[^.!?]{0,90}$/i.test(before) && !CITATION_CUE.test(before)
 }
 
 function extractReferences(text: string): ExtractedReference[] {
@@ -238,6 +243,11 @@ function looksLikeCitation(text: string, start: number, end: number): boolean {
   const after = text.slice(end, end + 70)
   return (
     CITATION_CUE.test(before) ||
+    // "from 1 Timothy 6:10: '...'" names the source before the quotation, and
+    // a reply that introduces a quote with a reference is asserting Scripture
+    // just as plainly as one that writes "Paul says".
+    NEAR_FULL_REFERENCE.test(before) ||
+    NEAR_ABBREVIATED_REFERENCE.test(before) ||
     NEAR_FULL_REFERENCE.test(after) ||
     NEAR_ABBREVIATED_REFERENCE.test(after)
   )

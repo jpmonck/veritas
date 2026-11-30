@@ -73,6 +73,15 @@ describe('general-mode post-generation verification', () => {
     expect(result.references.map((item) => item.status)).toEqual(['retrieved', 'linked'])
   })
 
+  it('treats a reference before the quotation as a citation cue', () => {
+    const answer =
+      'Here it is, from Hebrews 4:9: “So then, there remains a Sabbath rest for the people of God.”'
+    const result = verifyGeneralAnswer(answer, evidence)
+    expect(result.checked.quotations).toBe(1)
+    expect(result.quotations[0]?.status).toBe('matched')
+    expect(result.status).toBe('verified')
+  })
+
   it('flags an invented reference the turn never read', () => {
     const answer =
       'As 1 Timothy 6:10 says, “For the love of money is a root of all kinds of evils.” Hebrews 4:9 promises rest.'
@@ -162,6 +171,14 @@ describe('general-mode post-generation verification', () => {
 
   it('treats a dash-introduced reading instruction as a recommendation', () => {
     const answer = 'One practical next step — read Matthew 18 this week.'
+    const result = verifyGeneralAnswer(answer, [])
+    expect(result.references).toEqual([])
+    expect(result.status).toBe('verified')
+  })
+
+  it('recognises a reading instruction whose reference is a clause away', () => {
+    const answer =
+      'If you want to sit with this, read the verses just before it — 1 Timothy 6:6–10 — where Paul sets contentment alongside the warning.'
     const result = verifyGeneralAnswer(answer, [])
     expect(result.references).toEqual([])
     expect(result.status).toBe('verified')
