@@ -16,6 +16,14 @@ describe('Postgres point coordinates', () => {
     expect(parseDbPoint('(31.8707,35.4437)')).toEqual([35.4437, 31.8707])
   })
 
+  it('parses a latitude-dominant place (Rome) as [lat, lng]', () => {
+    // Rome is lat 41.9028 / lng 12.4964, so latitude magnitude exceeds
+    // longitude — the magnitude heuristic the places route used to run would
+    // have transposed it. The stored point is still (lng, lat).
+    expect(parseDbPoint('(12.4964,41.9028)')).toEqual([41.9028, 12.4964])
+    expect(parseDbPoint('(12.4964,41.9028)')).not.toEqual([12.4964, 41.9028])
+  })
+
   it('round-trips a point without moving it', () => {
     const [lat, lng] = parseDbPoint(dbPoint(35.4437, 31.8707))!
     expect(lat).toBeCloseTo(31.8707, 10)

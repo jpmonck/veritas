@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { transliterate as greekTransliterate } from 'greek-transliteration'
 import { transliterate as hebrewTransliterate } from 'hebrew-transliteration'
+import { parseDbPoint } from '@/lib/geo/point'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -67,53 +68,15 @@ export async function GET(req: NextRequest) {
 
     console.log(`[Geography API] Fetched ${data?.length || 0} places for period=${period}, book=${book}`)
 
-    // Convert PostGIS POINT to [lat, lng] array and add transliterated names
+    // Convert the Postgres `point` to Leaflet's [lat, lng] and add
+    // transliterated names. `biblical_places.coordinates` is the built-in
+    // `point` type, which PostgREST serialises as the string "(lng,lat)"
+    // (measured over all 59 rows) — parseDbPoint owns the one flip.
     const places = (data || []).map((place: any) => {
-      let coordinates: [number, number] | null = null
-      
-      // Handle PostGIS POINT format
-      if (place.coordinates) {
-        if (typeof place.coordinates === 'string') {
-          // PostGIS POINT returns as string "(lng,lat)" or "(x,y)"
-          const match = place.coordinates.match(/\(([^,]+),([^)]+)\)/)
-          if (match) {
-            const lng = parseFloat(match[1])
-            const lat = parseFloat(match[2])
-            if (!isNaN(lng) && !isNaN(lat)) {
-              coordinates = [lat, lng] // [lat, lng] for Leaflet
-            }
-          }
-        } else if (typeof place.coordinates === 'object') {
-          // PostGIS returns { x: lng, y: lat }
-          if ('x' in place.coordinates && 'y' in place.coordinates) {
-            coordinates = [place.coordinates.y, place.coordinates.x] // [lat, lng]
-          } else if ('lng' in place.coordinates && 'lat' in place.coordinates) {
-            coordinates = [place.coordinates.lat, place.coordinates.lng]
-          }
-        } else if (Array.isArray(place.coordinates)) {
-          // Already an array [lng, lat] or [lat, lng]
-          if (place.coordinates.length === 2) {
-            // Assume PostGIS format is [lng, lat], convert to [lat, lng]
-            const [first, second] = place.coordinates
-            // If first is > second and both are reasonable, assume [lng, lat]
-            if (Math.abs(first) > Math.abs(second) && Math.abs(first) <= 180) {
-              coordinates = [second, first] // [lat, lng]
-            } else {
-              coordinates = [first, second] // Assume already [lat, lng]
-            }
-          }
-        }
-      }
+      const coordinates = parseDbPoint(place.coordinates)
 
-      if (!coordinates || coordinates.length !== 2) {
+      if (!coordinates) {
         console.warn(`[Geography API] Invalid coordinates for place ${place.name}:`, place.coordinates)
-        return null
-      }
-      
-      // Validate coordinates are valid numbers
-      if (typeof coordinates[0] !== 'number' || typeof coordinates[1] !== 'number' || 
-          isNaN(coordinates[0]) || isNaN(coordinates[1])) {
-        console.warn(`[Geography API] Invalid coordinate values for place ${place.name}:`, coordinates)
         return null
       }
 
