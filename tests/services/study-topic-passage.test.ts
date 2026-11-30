@@ -65,7 +65,7 @@ vi.mock('@/lib/services/chapter-lexicon', () => ({
   getChapterLexicon: async () => null,
 }))
 
-import { buildStudyPacket } from '@/lib/services/study-context'
+import { buildStudyPacket, topicQueries } from '@/lib/services/study-context'
 
 const VERSE = (reference: string, translation: string) => ({
   reference,
@@ -132,5 +132,72 @@ describe('a topic question gets a ranked passage', () => {
   it('gives language mode no topical passage', async () => {
     const packet = await buildStudyPacket('Tell me about Jesus', 'ESV', '', { mode: 'language' })
     expect(packet.passage).toBeNull()
+  })
+})
+
+/**
+ * The 2026-12-01 defect: the phrase was a gate, not a preference. A question
+ * whose 2–3 word collocation is an English one ("allow suffering", "feel
+ * anxious") rather than a scriptural one matched no stored verse, and the
+ * packet came back with no passage at all.
+ */
+describe('a phrase is a preference, not a gate', () => {
+  it('lists the phrase first and its content words as fallbacks', () => {
+    // The phrase's own words lead the fallbacks, longest first, so the head of
+    // the collocation ("suffering") is tried before the sentence's setting
+    // ("world") or its light verb ("allow").
+    expect(topicQueries('Why does God allow suffering in the world?')).toEqual([
+      'allow suffering',
+      'suffering',
+      'allow',
+    ])
+    expect(topicQueries('I feel anxious all the time')).toEqual(['feel anxious', 'anxious', 'feel'])
+    // A genuine scriptural collocation still leads its own list.
+    expect(topicQueries('How can I find rest?')).toEqual(['find rest', 'find', 'rest'])
+    // A lexical question still has no topical queries at all.
+    expect(topicQueries('What does dianoia mean?')).toEqual([])
+  })
+
+  it('falls back to a term when the phrase matches no stored verse', async () => {
+    state.verses = [
+      VERSE('James 5:10', 'Brothers, take the prophets as an example of suffering hardship and of patience.'),
+      VERSE('Isaiah 41:10', 'Fear not, for I am with you; be not dismayed, for I am your God.'),
+    ]
+    const packet = await buildStudyPacket('Why does God allow suffering in the world?', 'ESV', '', {
+      mode: 'study',
+    })
+    expect(packet.passage?.reference).toBe('James 5:10')
+    // The note names what actually matched, not the question's collocation.
+    expect(packet.note).toBe('These are the verses in Scripture that match for suffering.')
+  })
+
+  it('does not widen a phrase that hit with its fallback words', async () => {
+    state.verses = [
+      VERSE(
+        'Matthew 11:29',
+        'Take my yoke upon you, and learn from me, for I am gentle and lowly in heart, and you will find rest for your souls.',
+      ),
+      VERSE('Matthew 11:28', 'Come to me, all who labor and are heavy laden, and I will give you rest.'),
+    ]
+    const packet = await buildStudyPacket('How can I find rest?', 'ESV', '', { mode: 'study' })
+    // "Matthew 11:28" contains "rest" but not the phrase, so the fallback read
+    // is never merged when the phrase itself matched.
+    expect(packet.passage?.reference).toBe('Matthew 11:29')
+  })
+
+  it('still returns the verses when every candidate is the "other" theme', async () => {
+    state.verses = [
+      VERSE('Jeremiah 31:18', 'I have surely heard Ephraim grieving, "You disciplined me, and I accepted discipline."'),
+      VERSE('Matthew 19:22', 'But when the young man heard this word, he went away grieving, for he had many possessions.'),
+    ]
+    const packet = await buildStudyPacket('I am grieving the loss of my father', 'ESV', '', {
+      mode: 'study',
+    })
+    // Before the fix the theme round skipped round zero for want of a themed
+    // stream, added nothing, and returned an empty passage whose note said none
+    // of the verses contained the word they had just matched.
+    expect(packet.passage?.reference).toBe('Jeremiah 31:18; Matthew 19:22')
+    expect(packet.passage?.text.split('\n')).toHaveLength(2)
+    expect(packet.note).toBe('These are the verses in Scripture that match for grieving.')
   })
 })

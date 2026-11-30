@@ -1414,7 +1414,15 @@ const TOPIC_THEME_CANDIDATE_CAP = 60
  * term; a theme that matches nothing simply contributes no candidate.
  */
 const TOPIC_THEME_TERMS = ['born', 'said', 'died', 'crucified', 'rose'] as const
-/** Topic queries per question: the phrase or the two longest words. */
+/**
+ * Fallback terms per question. The cap is on the fallbacks, not the total, so
+ * the phrase can never be traded away for a term: a question's list is at most
+ * three entries (the phrase plus two terms). The phrase is read on its own
+ * first, so a phrase that hits costs one candidate read exactly as before; only
+ * a miss reads the two fallbacks, in parallel with each other and with the five
+ * theme AND reads the path already issues. Two fallbacks are enough to survive
+ * a miss whose longest word is itself a common one.
+ */
 const TOPIC_QUERY_CAP = 2
 /** Chapters whose vocabulary and cross-references a topic packet reads. */
 const TOPIC_CONTEXT_CHAPTERS = 3
@@ -1449,21 +1457,49 @@ function topicPhrase(question: string, terms: readonly string[]): string | null 
 }
 
 /**
- * The queries a topic question is searched with. A question that names a word
- * is a lexical question and is left to the word entries — its answer is the
- * entry, and a topical passage would change what the mode is for.
+ * The queries a topic question is searched with, and the phrase among them (if
+ * any). A question that names a word is a lexical question and is left to the
+ * word entries — its answer is the entry, and a topical passage would change
+ * what the mode is for.
+ *
+ * The phrase is a preference, not a gate. "find rest" is the collocation
+ * Matthew 11:29 prints and is searched first, but a phrase assembled from the
+ * question's wording need not appear verbatim in any verse ("allow suffering",
+ * "feel anxious"): when it misses, the individual terms are the fallbacks that
+ * still reach Scripture. `loadTopicPassage` anchors on the first query that has
+ * candidates, so a phrase that hits still wins and a phrase that misses costs
+ * reads rather than the whole passage.
  */
-export function topicQueries(question: string): string[] {
-  if (hasLexicalCue(question)) return []
+interface TopicQueryPlan {
+  phrase: string | null
+  fallbacks: string[]
+}
+
+function byLength(a: string, b: string): number {
+  return b.length - a.length || a.localeCompare(b)
+}
+
+function topicQueryPlan(question: string): TopicQueryPlan {
+  if (hasLexicalCue(question)) return { phrase: null, fallbacks: [] }
   const terms = questionTerms(question)
-  if (terms.length === 0) return []
+  if (terms.length === 0) return { phrase: null, fallbacks: [] }
   const phrase = topicPhrase(question, terms)
-  if (phrase) return [phrase]
   // Longest first: "anxiety" is the subject of "How do I deal with anxiety?",
-  // while "deal" is the light verb that would otherwise lead the search.
-  return [...terms]
-    .sort((a, b) => b.length - a.length || a.localeCompare(b))
+  // while "deal" is the light verb that would otherwise lead the search. The
+  // phrase's own words lead the fallbacks because they are the question's
+  // emphasised collocation and the longest of them is its head ("suffering"
+  // in "allow suffering", "evil" in "much evil"); a merely adjacent noun
+  // ("world") is the sentence's setting, not what is being asked about.
+  const phraseWords = new Set(phrase ? phrase.split(' ') : [])
+  const fallbacks = [...terms]
+    .sort((a, b) => Number(phraseWords.has(b)) - Number(phraseWords.has(a)) || byLength(a, b))
     .slice(0, TOPIC_QUERY_CAP)
+  return { phrase, fallbacks }
+}
+
+export function topicQueries(question: string): string[] {
+  const { phrase, fallbacks } = topicQueryPlan(question)
+  return phrase ? [phrase, ...fallbacks] : fallbacks
 }
 
 function escapeRegExp(value: string): string {
@@ -1606,8 +1642,13 @@ function diversifyTopicHits(ranked: readonly TopicRankedHit[], cap: number): Top
   const streams = THEME_ORDER.map((theme) => ({ theme, items: themes.get(theme) ?? [] }))
   // Round zero is the four themes a gospel account is made of; "other" joins
   // only after each of them has had its turn, so a greeting or a bare mention
-  // cannot take the slot that belongs to the teaching.
-  let round = 0
+  // cannot take the slot that belongs to the teaching. That reservation only
+  // makes sense when one of the four themes answered: a topic whose every
+  // candidate is "other" ("grieving", Jeremiah 31:18 and Matthew 19:22) used to
+  // skip round zero, add nothing, and return an empty passage whose note said
+  // none of the verses contained the word they had just matched.
+  const themed = streams.some((stream) => stream.theme !== 'other' && stream.items.length > 0)
+  let round = themed ? 0 : 1
   while (picked.length < cap) {
     let added = false
     for (const stream of streams) {
@@ -1648,28 +1689,40 @@ interface TopicPassage {
  * already understand, so no packet field had to change.
  */
 async function loadTopicPassage(question: string, deadline: number): Promise<TopicPassage | null> {
-  const queries = topicQueries(question)
-  if (queries.length === 0) return null
+  const plan = topicQueryPlan(question)
+  if (!plan.phrase && plan.fallbacks.length === 0) return null
 
   type StoredRead = Awaited<ReturnType<typeof readStoredVerses>>
-  const reads = await withBudget<Array<StoredRead>>(
-    Promise.all(queries.map((query) => readStoredVerses(query, TOPIC_CANDIDATE_CAP))),
-    deadline,
-    LOOKUP_MS,
-    [],
-  )
-  if (reads.value.length === 0) return null
+  const readAll = (list: readonly string[]) =>
+    withBudget<Array<StoredRead>>(
+      Promise.all(list.map((query) => readStoredVerses(query, TOPIC_CANDIDATE_CAP))),
+      deadline,
+      LOOKUP_MS,
+      [],
+    )
+  const anchorOf = (list: readonly string[], read: Array<StoredRead>) => {
+    const match = list.map(topicMatcher)
+    return list.findIndex((_, at) => read[at]?.hits.some((row) => match[at].test(row.text)))
+  }
+
+  // The phrase is read on its own first. When it is a scriptural collocation
+  // ("find rest", "the Holy Spirit") it is the anchor and the fallbacks are
+  // never read, so a phrase question costs exactly the one candidate read it
+  // cost before the fallbacks existed and keeps the same passage. Only a phrase
+  // that matches nothing pays for the second phase, where its content words are
+  // read in parallel and the first that matches becomes the anchor.
+  let queries = plan.phrase ? [plan.phrase] : plan.fallbacks
+  let reads = await readAll(queries)
+  let anchor = anchorOf(queries, reads.value)
+  if (anchor < 0 && plan.phrase && plan.fallbacks.length > 0) {
+    queries = plan.fallbacks
+    reads = await readAll(queries)
+    anchor = anchorOf(queries, reads.value)
+  }
+  if (anchor < 0) return null
 
   const matchers = queries.map(topicMatcher)
   const weights = queries.map((_, index) => queries.length - index)
-
-  // Which query has any candidates at all becomes the anchor: the passage must
-  // then contain that query, and the note names it. The other query (if any)
-  // only adds weight to verses that contain both.
-  const anchor = queries.findIndex((_, index) =>
-    reads.value[index]?.hits.some((row) => matchers[index].test(row.text)),
-  )
-  if (anchor < 0) return null
 
   const merged = new Map<string, { hit: BibleHit; weight: number }>()
   for (let index = 0; index < reads.value.length; index += 1) {

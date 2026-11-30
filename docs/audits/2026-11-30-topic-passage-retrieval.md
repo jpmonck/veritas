@@ -304,3 +304,155 @@ the reply is now longer because it quotes eight verses.
   `packetEvidence` for packet modes.
 - `tests/services/study-topic-passage.test.ts` (new).
 - `scripts/topic-retrieval-probe.ts` (new, untracked before this pass).
+
+## Dated addendum, 2026-12-01: the phrase is a preference, not a gate
+
+Measured with `buildStudyPacket(q, 'ESV', '', { mode: 'study' })` on the dev
+server against the live project, before (`a42f8cb`, the same code as `72a8016`
+for this path) and after.
+
+### The defect, confirmed
+
+`topicPhrase` scans for the longest contiguous run of 2–3 allowed content words
+and `topicQueries` returned **only** that phrase when one was found. The phrase
+is an English collocation, not necessarily a scriptural one: "allow suffering"
+and "feel anxious" appear verbatim in no stored verse, so the one read returned
+0 rows, the anchor was `-1`, and `loadTopicPassage` returned `null` — the packet
+carried no passage at all. Both failing sentences were measured at 0 verses on
+`a42f8cb`.
+
+A **second defect** in the same path: `diversifyTopicHits` reserved round zero
+for the four gospel themes and skipped `other` unconditionally, so a query whose
+candidate verses were all `other` added nothing and returned an **empty**
+passage (`reference: ""`, `text: ""`) whose note said "None of those verses
+contain: grieving" — the note contradicted the two rows the read had just
+matched. `I am grieving the loss of my father` measured this on `a42f8cb`
+(`grieving` has 2 stored verses: Jeremiah 31:18, Matthew 19:22).
+
+### The change
+
+- `topicQueryPlan` (new, private) returns `{ phrase, fallbacks }`; `topicQueries`
+  returns the phrase first and the fallbacks after it, or only the fallbacks
+  when there is no phrase. Fallbacks are ranked **the phrase's own words first**
+  (longest first), then the sentence's remaining terms (longest first), so
+  "allow suffering" falls back to `suffering` before `allow`, and "much evil" to
+  `evil` before `world` or `much`. The head of the phrase is the subject; an
+  adjacent noun is the sentence's setting.
+- `TOPIC_QUERY_CAP` stays **2**, applied to the fallbacks rather than the total:
+  the list is at most 3 (phrase + 2 terms). The cap is not on the total because
+  the phrase must never be traded away for a term. The fallbacks are a **second
+  phase** (`readStoredVerses` on the phrase alone first, the terms in parallel
+  only when the phrase has no candidate), so a phrase that hits keeps exactly
+  the one candidate read and the same packet it had; only a miss pays for the
+  two extra 1,000-row reads, which is the same order as the five theme AND reads
+  the path already issues. An all-parallel first implementation added those two
+  reads to every phrase question (+22 to +240 ms on the five measured and two
+  extra 1,000-row scans) and was replaced for that cost.
+- Weights are unchanged (`queries.length - index`), so a phrase that hit still
+  outranks its own words, and the merge is unchanged: every query's rows must
+  contain the anchor.
+- `diversifyTopicHits` reserves round zero for the four themes only when one of
+  them has a candidate; a topic whose verses are all `other` now returns them.
+
+### The acceptance table, re-run
+
+| question | `topicQueries()` | passage |
+| --- | --- | --- |
+| `suffering` | `["suffering"]` | 8 — James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 |
+| `rest` | `["rest"]` | 8 — Isaiah 23:12; 1 Kings 8:56; 2 Chronicles 13:23; Revelation 20:5; 1 Chronicles 22:9; 2 Kings 23:18; Deuteronomy 12:10; Nehemiah 4:14 |
+| `forgiveness` | `["forgiveness"]` | 8 — Luke 24:47; Mark 1:4; Acts 13:38; Ephesians 1:7; Acts 2:38; Colossians 1:14; Luke 3:3; Daniel 9:9 |
+| `Who is the Holy Spirit?` | `["holy spirit","spirit","holy"]` | 8 — Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36 |
+| `how do I deal with anxiety` | `["anxiety","deal"]` | 6 — Ezekiel 12:19; Ezekiel 4:16; 1 Peter 5:7; Proverbs 12:25; Jeremiah 49:23; Ezekiel 12:18 |
+| `Tell me about Jesus` | `["jesus"]` | 8 — John 18:37; 2 Corinthians 1:19; Mark 10:21; 1 Thessalonians 4:14; 1 John 5:1; Acts 10:48; Matthew 16:24; Luke 7:22 |
+| `Why does God allow suffering in the world?` | `["allow suffering","suffering","allow"]` | **8** — the `suffering` set above; note: "These are the verses in Scripture that match for suffering." |
+| `I feel anxious all the time` | `["feel anxious","anxious","feel"]` | **8** — 1 Corinthians 7:34; Jeremiah 38:19; 1 Samuel 10:2; Joshua 22:24; Isaiah 35:4; Matthew 6:31; Philippians 4:6; 2 Kings 4:13; note: "…match for anxious." |
+
+### A wider sentence set, judged verse by verse
+
+| question | passage | first two verses | judgement |
+| --- | --- | --- | --- |
+| `Why is there so much evil in the world?` | 8 (`evil`) | 1 John 5:18 "the evil one does not touch him"; 1 Kings 2:44 "all the evil which your heart acknowledges" | **New, partly relevant.** The word is used in several senses and no verse states a theodicy; better than no passage, not the answer the question asks for. |
+| `How can I know God loves me?` | 8 (`loves`) | 1 John 4:7 "everyone who loves has been born of God"; John 14:23 "my Father will love him" | **Unchanged, partly relevant.** Proverbs 17:17 ("a friend loves") and 2 Chronicles 2:11 (Huram's love for David) are human love, not God's. |
+| `What happens when I die?` | 8 (`happens`) | 2 Samuel 18:23 "Whatever happens, I will run"; Ecclesiastes 2:15 "as it happens to the fool" | **Unchanged, irrelevant.** `happens` is a light verb; the passage is about the word, not death. Recorded as a limit below. |
+| `I am grieving the loss of my father` | 2 (`grieving`) | Jeremiah 31:18 "heard Ephraim grieving"; Matthew 19:22 "he went away grieving" | **Changed from empty to 2 real verses; weak.** Both are literal uses of the word, neither consoles a bereaved reader. The note no longer falsely says the word is absent. |
+| `How should I pray?` | 8 (`pray`) | 1 Kings 14:2 "Arise, I pray you"; Deuteronomy 3:25 "I pray, let me cross over" | **Unchanged, irrelevant.** The KJV "I pray you" is not petitionary prayer. |
+| `What does the Bible say about money?` | 8 (`money`) | Acts 22:28 "a large sum of money"; Genesis 42:28 "My money has been returned" | **Unchanged, mixed.** Hebrews 13:5 and 1 Timothy 6:10 are on point; the rest are incidental mentions. |
+| `Can I lose my salvation?` | 8 (`salvation`) | Luke 19:9 "Today salvation has come to this house"; 2 Corinthians 7:10 "a repentance that leads to salvation" | **Unchanged, weak.** Three verses bear on salvation; Mark 16:8 and 1 Samuel 11:13 do not. |
+| `Why do bad things happen to good people?` | 7 (`things happen`) | Luke 24:21 "since these things happened"; 1 Corinthians 10:11 "these things happened to them as examples" | **Unchanged, irrelevant.** The phrase hits, but "things happen" is an event-reporting collocation, not a scriptural one; the phrase preference still anchors on it. |
+
+### `find rest` still resolves to the phrase
+
+`topicQueries('How can I find rest?')` → `["find rest","find","rest"]`; the
+passage is unchanged at 7 verses — Jeremiah 31:2; Psalms 55:6; Ruth 1:9;
+Jeremiah 6:16; Job 3:17; Proverbs 21:16; **Matthew 11:29** ("you will find rest
+for your souls"). The fallback phase is never entered, and the packet is
+byte-identical to `a42f8cb`.
+
+### Packet invariance
+
+Same 23 questions, three modes, packet JSON compared (`a42f8cb` vs this tree):
+
+- `study`: **19/23 identical**; the four changed are exactly the four rows the
+  fix is for (`allow suffering`, `feel anxious`, `much evil`, `grieving`).
+- `prepare`: **19/23 identical**, the same four changed.
+- `language`: **23/23 identical** — the mode still gains no topical passage.
+
+Every explicit-reference packet (`What does John 1:14 say about the Word
+becoming flesh?`) and every lexical packet (`dianoia`, `reshit`, `hesed`) is
+byte-identical, including the lexicon rows (`G1271`, `H7225`, `H2617`) and the
+absence of `H5992 Amminadab` from `Tell me about Jesus`.
+
+### Latency, before → after
+
+Packet build for five questions per group, five samples each, p50 of the group:
+
+| group | before (`a42f8cb`) | after | note |
+| --- | ---: | ---: | --- |
+| topic (single terms) | 888 ms | 865 ms | unchanged reads |
+| phrase (`find rest`, Holy Spirit, burnt offering, baptism) | 1,042 ms | 896 ms | read count unchanged; the difference is run-to-run noise |
+| sentence (the failing class) | 283 ms | 1,246 ms | before returned `null` after one wasted read; after retrieves |
+
+The sentence path's increase is the cost of doing the retrieval that previously
+did not happen, not a regression on a working path. Per-question p50 after:
+`allow suffering` 1,016, `feel anxious` 1,246, `much evil` 1,379, `God loves me`
+972, `when I die` 1,256 ms.
+
+### End to end, `prepare`, `Why does God allow suffering in the world?`
+
+Signed in with the probe account (`scripts/tmp/chat-probe.mjs` pattern: service
+role creates/updates the user, `createServerClient` signs in, the cookie jar is
+forwarded), `POST /api/chat`, 200 in 9,539 ms. Packet reference is the eight
+`suffering` verses; the note, verbatim:
+
+> These are the verses in Scripture that match for suffering.
+
+The reply opens "The verses gathered here are James 5:10; … (AIV)", works
+through each verse, and states "The verses do not offer one explanation of why
+God permits suffering … It does not state a single reason why God allows
+suffering in the world." `metadata.verification` is `verified`, 14 quotations
+and 14 references checked: 8 `retrieved`, 6 `linked`, none `unverified`. No
+"no passage" sentence, no Amminadab.
+
+### Suite, lint, SEO
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — **4,321 tests in 278 files**, 0 failures. The four new
+  tests are in `tests/services/study-topic-passage.test.ts`: the query ordering,
+  the phrase-miss fallback, the phrase-hit-not-widened case, and the all-`other`
+  selection.
+- `npm run lint` — **61 errors / 257 warnings**, the unchanged baseline.
+- `npx vitest run tests/seo/` — **122 tests in 12 files**, 0 failures.
+
+### Known limits, recorded not fixed
+
+- The fallback is **lexical**, not thematic. A single light-verb term is still
+  searched literally: `What happens when I die?` → `["happens"]` (8 verses about
+  the word, none about death) and `How should I pray?` → `["pray"]` (8 KJV "I
+  pray you" verses). Unchanged by this pass.
+- A phrase that hits is not judged for relevance: `things happen` has 7 hits and
+  still anchors `Why do bad things happen to good people?` on event-reporting
+  verses. Making the phrase a preference fixed the miss, not the bad hit.
+- `grieving` now returns its two literal verses instead of an empty passage; it
+  is non-empty and honestly labelled, not a pastoral answer.
+- The sentence path makes one extra read: the phrase (which misses) plus two
+  fallback reads plus five theme reads, against one read before.
