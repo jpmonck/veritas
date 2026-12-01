@@ -346,6 +346,40 @@ describe('a normative question ranks a norm above a report', () => {
     expect(picked.map((item) => item.hit.reference)).toContain('Proverbs 15:29')
   })
 
+  it('caps one chapter at two verses once a theme has spent its reserved turn', () => {
+    // The 2026-12-02 breadth defect: the practice arm raised all of Matthew
+    // 6:5-9, and five of the eight slots went to that one chapter even though
+    // the ranking still held Philippians, Ephesians and Thessalonians.
+    const ranked = [
+      { hit: { reference: 'Matthew 6:5', text: 'And whenever you pray, do not be like the hypocrites.' }, score: 153 },
+      { hit: { reference: 'Matthew 6:6', text: 'But you, whenever you pray, enter into your inner room.' }, score: 153 },
+      { hit: { reference: 'Matthew 6:7', text: 'And when you pray, do not heap up empty phrases.' }, score: 153 },
+      { hit: { reference: 'Philippians 4:6', text: 'Do not be anxious about anything, but in everything by prayer.' }, score: 153 },
+      { hit: { reference: 'Matthew 6:9', text: 'Pray then like this: Our Father in heaven.' }, score: 145 },
+      { hit: { reference: 'Ephesians 6:18', text: 'Praying at all times in the Spirit with every prayer.' }, score: 145 },
+      { hit: { reference: '1 Thessalonians 5:17', text: 'Pray without ceasing.' }, score: 142 },
+      { hit: { reference: 'Colossians 4:2', text: 'Devote yourselves to prayer, being watchful in it.' }, score: 142 },
+      { hit: { reference: 'Romans 12:12', text: 'Rejoicing in hope, enduring in tribulation, persevering in prayer.' }, score: 142 },
+      { hit: { reference: '1 Corinthians 7:5', text: 'Do not deprive one another, except perhaps by agreement.' }, score: 137 },
+    ]
+    const picked = diversifyTopicHits(ranked, 8, true)
+    const references = picked.map((item) => item.hit.reference)
+    expect(references).toHaveLength(8)
+    expect(references.filter((reference) => reference.startsWith('Matthew 6:'))).toHaveLength(2)
+    expect(references).toContain('Philippians 4:6')
+    expect(references).toContain('1 Thessalonians 5:17')
+    expect(new Set(references.map((reference) => reference.replace(/\s+\d+:.*$/, ''))).size).toBe(7)
+  })
+
+  it('never returns a short packet when every candidate shares one chapter', () => {
+    const ranked = Array.from({ length: 8 }, (_, index) => ({
+      hit: { reference: `Matthew 6:${5 + index}`, text: 'And when you pray, do not heap up empty phrases.' },
+      score: 153 - index,
+    }))
+    const picked = diversifyTopicHits(ranked, 8, false)
+    expect(picked).toHaveLength(8)
+  })
+
   it('does not read a narrative how-question as a request for a norm', () => {
     expect(isNormativeQuestion('How did David defeat Goliath?')).toBe(false)
     expect(isNormativeQuestion('How long was Jesus in the tomb?')).toBe(false)

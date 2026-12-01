@@ -1341,3 +1341,97 @@ for a plain anchor read.
   not lead the list for that spelling, and narrowing it would change every score
   by a constant and remove a read the accepted packet was measured with, so it
   is left as it is.
+
+## Addendum, 2026-12-02 (fourth): the per-chapter breadth cap
+
+Baseline `ff778d8` on `main`. The third addendum's practice arm raised all of
+Matthew 6:5-9 at once, and the selection then gave that one chapter five of the
+eight slots. The packet was correct and narrow: `Matthew 6:5; Philippians 4:6;
+Ephesians 6:18; Matthew 6:6; Matthew 6:7; Matthew 6:9; 1 Thessalonians 5:17;
+Colossians 4:2`, five distinct books (Matthew, Philippians, Ephesians,
+1 Thessalonians, Colossians). This pass caps a later slot at two verses from one
+book+chapter.
+
+### 1. What changed
+
+`CHAPTER_CAP = 2` in `diversifyTopicHits`. A theme's **first** successful pick
+is still its reservation and is exempt; every later turn of that theme, and
+every best-first fill slot, skips a candidate whose book+chapter already holds
+two verses. The cap is soft in both directions: the fill runs once with the cap
+on and, if the packet is still short of `cap`, again with the cap off, so no
+packet is ever shorter than the ranking allows; and the theme reservation is
+never traded away. `loadTopicPassage` reads exactly what it read before — no
+query, candidate read or deadline changed; only the eight chosen rows differ.
+
+### 2. Before / after, one question per process
+
+`How should I pray?` (`study`):
+
+| | references | distinct books |
+| --- | --- | ---: |
+| before `ff778d8` | Matthew 6:5; Philippians 4:6; Ephesians 6:18; Matthew 6:6; Matthew 6:7; Matthew 6:9; 1 Thessalonians 5:17; Colossians 4:2 | 5 |
+| after | Matthew 6:5; Philippians 4:6; Ephesians 6:18; Matthew 6:6; 1 Thessalonians 5:17; Colossians 4:2; Romans 12:12; 1 Corinthians 7:5 | **7** |
+
+Acceptance, measured: two of the practice set survive (Philippians 4:6 and
+1 Thessalonians 5:17), Philippians 4:6 is kept, no "I pray you" idiom is in the
+passage, and there are 7 distinct books (≥ 4). The two Matthew 6 verses that
+survive are **6:5 and 6:6**, not the hypothesised 6:5 and 6:9. The reason is
+score, not the cap: 6:5, 6:6 and 6:7 all score 153 and the framed in-book
+tie-break is canonical order, so the two highest-ranked verses are 6:5 and 6:6;
+6:9 scores 145 and is the third. The cap therefore drops 6:7 and 6:9 as well as
+the arm's other Matthew rows. The cost is the model prayer; the gain is Romans
+12:12 and 1 Corinthians 7:5 beside the four books the packet already had.
+
+`Can I lose my salvation?` (`study`) is **byte-identical** to `ff778d8` —
+`1 Peter 1:5; 2 Timothy 1:12; John 10:28; Jude 1:24; Philippians 1:6;
+Ephesians 4:30; Hebrews 7:25; Romans 8:39`, 8 distinct books, and the passage
+text hash, cross-reference hash and lexicon hash all match. The acceptance
+(keeps 1 Peter 1:5, at least one of the keeping set, ≥ 3 books) is met without
+the cap firing because no chapter has two rows.
+
+### 3. Guards
+
+All ten guard packets compare `reference`, `note`, passage text hash,
+cross-reference count and hash, and lexicon hash equal to `ff778d8`:
+`Why does God allow suffering in the world?`, `I feel anxious all the time`,
+`Tell me about Jesus`, `How can I find rest?`, `the Holy Spirit`,
+`burnt offering`, `What does dianoia mean?`, `What does reshit mean?`,
+`What does hesed mean?`, `What does John 1:14 say about the Word becoming
+flesh?`. None of them ranks a third verse from one chapter into a slot, so the
+cap never fires on the guard set.
+
+### 4. Cost
+
+No read was added. Packet build for `How should I pray?`, one question per
+process, three runs: **1,370 / 1,255 / 1,226 ms** (median 1,255), inside the
+pre-change 1.0-1.4 s band for a topic question on this machine. The selection
+itself is in-memory.
+
+### 5. Gates
+
+- `npx tsc --noEmit` clean.
+- `npx vitest run`: **4,354 passed in 279 files** (baseline 4,352 in 279). New:
+  two in `tests/services/study-topic-passage.test.ts` — the cap keeps two
+  Matthew 6 verses, Philippians 4:6 and 1 Thessalonians 5:17 across 7 books, and
+  an all-one-chapter ranking still returns eight verses (the soft escape).
+- `npm run lint`: 61 errors / 257 warnings, unchanged; no finding in either
+  changed file.
+- `npx vitest run tests/seo/`: 122 passed.
+- Live `POST /api/chat` (`scripts/tmp/chat-probe.mjs`, one probe per changed
+  mode): `study` `How should I pray?` status 200, 7,933 ms,
+  `metadata.verification.status = verified` (7 quotations matched, 9 references
+  retrieved, 0 unverified); `prepare` `Can I lose my salvation?` status 200,
+  9,161 ms, `verified` (8 quotations matched, 9 references retrieved, 0
+  unverified). Every retrieved verse is cited; the study reply quotes 6:5 and
+  6:6 and names the rest.
+
+### 6. Decision
+
+**Accepted.** The acceptance set is met, the ten guards and the salvation packet
+are unchanged, the reply is `verified`, and the packet regains cross-canon
+witness (Romans, 1 Corinthians) it had lost to one chapter. The honest cost is
+Matthew 6:9: the cap keeps the two highest-scoring Matthew verses, and the
+model prayer is not among them. A future pass that wants the prayer block's
+instruction **and** model must either rank 6:9 above 6:6/6:7 (a scoring change,
+not a cap change) or add a second reserved slot for the block; neither is this
+item.

@@ -2119,6 +2119,13 @@ export function topicTheme(text: string): TopicTheme {
  * score afterwards, so the passage is never shorter than it was.
  */
 const THEME_MARGIN = 8
+/**
+ * A later slot (not a theme's reserved first verse) may bring the packet to at
+ * most this many verses from one chapter. "How should I pray?" used to spend
+ * five of eight slots on Matthew 6 once the practice arm raised the whole
+ * block; two keeps the block's best pair and gives the other books their turns.
+ */
+const CHAPTER_CAP = 2
 
 export function diversifyTopicHits(
   ranked: readonly TopicRankedHit[],
@@ -2143,6 +2150,26 @@ export function diversifyTopicHits(
   const picked: TopicRankedHit[] = []
   const usedBooks = new Set<string>()
   const used = new Set<TopicRankedHit>()
+  // Breadth cap. The theme reservation keeps a theme's first verse whatever
+  // chapter it sits in; every later slot stops after two verses from one
+  // chapter. That is the soft part: the escape passes below fill from the same
+  // ranking with the cap off, so a packet is never shortened and a theme never
+  // loses the verse its turn reserved.
+  const chapterCounts = new Map<string, number>()
+  const reservedThemes = new Set<TopicTheme>()
+  const chapterOf = (item: TopicRankedHit): string => {
+    const parsed = normaliseReference(item.hit.reference)
+    return parsed ? `${parsed.book} ${parsed.chapter}` : referenceBook(item.hit.reference)
+  }
+  const underChapterCap = (item: TopicRankedHit): boolean =>
+    (chapterCounts.get(chapterOf(item)) ?? 0) < CHAPTER_CAP
+  const take = (item: TopicRankedHit) => {
+    const chapter = chapterOf(item)
+    used.add(item)
+    usedBooks.add(referenceBook(item.hit.reference))
+    chapterCounts.set(chapter, (chapterCounts.get(chapter) ?? 0) + 1)
+    picked.push(item)
+  }
   // One stream per theme, each already in score order. Within a stream, prefer
   // the highest-ranked verse from a book not yet used, then fall back to the
   // stream's head, so two themes cannot both spend their turn on one book.
@@ -2167,16 +2194,20 @@ export function diversifyTopicHits(
     let added = false
     for (const stream of streams) {
       if (round === 0 && stream.theme === 'other') continue
-      const next = stream.items.find((item) => !used.has(item) && competitive(item))
-      if (!next) continue
-      const freshBook = stream.items.find(
+      // A theme's first successful pick is its reservation and is exempt from
+      // the chapter cap; the theme's later turns are not.
+      const reserved = !reservedThemes.has(stream.theme)
+      const available = stream.items.filter(
         (item) =>
-          !used.has(item) && competitive(item) && !usedBooks.has(referenceBook(item.hit.reference)),
+          !used.has(item) && competitive(item) && (reserved || underChapterCap(item)),
       )
-      const chosen = freshBook || next
-      used.add(chosen)
-      usedBooks.add(referenceBook(chosen.hit.reference))
-      picked.push(chosen)
+      const next = available[0]
+      if (!next) continue
+      const freshBook = available.find(
+        (item) => !usedBooks.has(referenceBook(item.hit.reference)),
+      )
+      take(freshBook || next)
+      reservedThemes.add(stream.theme)
       added = true
       if (picked.length >= cap) break
     }
@@ -2188,19 +2219,34 @@ export function diversifyTopicHits(
     // book the passage has not used. Without this a question whose themes are
     // all far below the top would return a short passage for no reader-visible
     // reason.
-    const fill = (freshOnly: boolean) => {
+    const fill = (freshOnly: boolean, obeyCap: boolean) => {
       for (const item of ranked) {
         if (picked.length >= cap) return
         if (used.has(item)) continue
+        if (obeyCap && !underChapterCap(item)) continue
         const book = referenceBook(item.hit.reference)
         if (freshOnly && usedBooks.has(book)) continue
-        used.add(item)
-        usedBooks.add(book)
-        picked.push(item)
+        take(item)
       }
     }
-    fill(true)
-    fill(false)
+    fill(true, true)
+    fill(false, true)
+    // The cap is soft: if two-per-chapter left the packet short of `cap`, the
+    // same ranking fills the rest with the cap off rather than return fewer
+    // verses than before.
+    fill(true, false)
+    fill(false, false)
+  }
+  // The loop above stops when the cap blocks every remaining stream. A subject
+  // lookup is not framed, so it has no fill pass of its own; this one escape
+  // keeps the cap soft for both paths and returns a short packet only when the
+  // ranking itself is shorter than `cap`.
+  if (picked.length < cap) {
+    for (const item of ranked) {
+      if (picked.length >= cap) break
+      if (used.has(item)) continue
+      take(item)
+    }
   }
   return picked.slice(0, cap)
 }
