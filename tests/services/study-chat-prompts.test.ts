@@ -256,6 +256,60 @@ describe('the study prompt contract', () => {
   })
 })
 
+describe('the packet modes answer in the general mode voice', () => {
+  it('addresses the reader and forbids apparatus in study and prepare', () => {
+    for (const mode of ['study', 'prepare'] as const) {
+      const prompt = studySystemPrompt(mode)
+      expect(prompt).toContain('Write to the reader, not about the answer')
+      expect(prompt).toContain('No numbered sections and no template headings')
+      expect(prompt).toContain('never quote, summarise, or paraphrase it')
+      expect(prompt).toContain('Cite chapter and verse inline')
+      expect(prompt).toContain('Use quotation marks only for words the passage prints')
+      expect(prompt).toContain("where the passage's own words stop")
+    }
+  })
+
+  it('forbids quotation marks on the model\'s own slogans and summaries', () => {
+    // Measured 2026-12-02: a reply to "Can I lose my salvation?" wrapped its own
+    // labels ("eternal security", "once saved, always saved") in quotation
+    // marks, so the verifier read them as quotations and the turn degraded to
+    // partial. The rule names the failure, not just the principle.
+    for (const mode of ['study', 'prepare'] as const) {
+      const prompt = studySystemPrompt(mode)
+      expect(prompt).toContain('The same rule covers your own questions and slogans')
+      expect(prompt).toContain('Before you send, check every pair of quotation marks')
+      expect(prompt).toContain('if the words inside are not a run of the passage\'s printed text, remove the quotation marks')
+    }
+  })
+
+  it('no longer hands prepare a numbered template to fill in', () => {
+    const prompt = studySystemPrompt('prepare')
+    expect(prompt).not.toContain('Use these sections:')
+    expect(prompt).not.toContain('1. Passage, with version')
+    expect(prompt).not.toContain('2. What the text says, from the passage text')
+    // The scaffold is still what prepare is for, in prose the minister finishes.
+    expect(prompt).toContain('Give them a scaffold they can finish themselves')
+    expect(prompt).toContain('Do not write the sermon for them')
+    expect(prompt).toContain('naming plainly what they should not claim')
+  })
+
+  it('keeps the exegetical obligations the voice must not cost', () => {
+    const study = studySystemPrompt('study')
+    expect(study).toContain('Cite book, chapter, verse, and the Bible version for every scriptural claim')
+    expect(study).toContain('Cite Strong\'s number, lemma, and language for every lexical claim')
+    expect(study).toContain('treat those verses as the passage')
+    expect(study).toContain('do not imply the whole chapter was read')
+    expect(study).toContain('Everything you cite must appear in the passage text')
+  })
+
+  it('lets language keep a technical shape, as the substance of a lexical answer', () => {
+    const language = studySystemPrompt('language')
+    expect(language).toContain('a technical shape is the substance, not apparatus')
+    expect(language).toContain('Strong\'s number, transliteration, and gloss')
+    expect(language).not.toContain('Use these sections:')
+  })
+})
+
 describe('packet directions', () => {
   it('derives every pointer from a packet field', () => {
     expect(packetDirections(packet)).toEqual([
