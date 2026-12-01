@@ -456,3 +456,240 @@ and 14 references checked: 8 `retrieved`, 6 `linked`, none `unverified`. No
   is non-empty and honestly labelled, not a pastoral answer.
 - The sentence path makes one extra read: the phrase (which misses) plus two
   fallback reads plus five theme reads, against one read before.
+
+## Dated addendum, 2026-12-01 (second): a light word cannot be the subject
+
+### The defect, confirmed
+
+`isTopicTerm` accepted any word with `length >= 4 && !STOP_WORDS.has(word)`.
+`STOP_WORDS` is built for **lexicon** disambiguation ("what does *hesed*
+mean" must not look up "mean"), so the retrieval-only function words were
+never in it. The subject noun was then either outranked by a longer light verb
+(`happens`, 7 letters, beat `die`, 3) or the only candidate left was a light
+word (`pray`, `loves`). `diversifyTopicHits` and `topicScore` rank candidate
+*verses*, so no change there could have fixed it.
+
+Re-measured on `dbcb60c` before changing anything:
+
+| question | `topicQueries()` | first verses |
+| --- | --- | --- |
+| `What happens when I die?` | `["happens"]` | 2 Samuel 18:23 "Whatever happens, I will run"; Ecclesiastes 2:15 "as it happens to the fool" |
+| `How should I pray?` | `["pray"]` | 1 Kings 14:2 "Arise, I pray you"; Deuteronomy 3:25 "I pray, let me cross over"; Genesis 50:5 "let me go up, I pray"; Exodus 10:17 "I pray you, forgive my sin" |
+| `Why do bad things happen to good people?` | `["things happen"]` | Luke 24:21 "since these things happened"; 1 Corinthians 10:11 "these things happened to them as examples" |
+| `I am dying` | `["dying"]` | Genesis 35:18 "as her soul was departing—for she was dying"; 2 Corinthians 6:9 "as dying and behold, we live"; Zechariah 11:9 "Let the dying die" |
+
+Four of the five `pray` verses are the politeness idiom, and one (Deuteronomy
+3:25) is petition by accident of the same spelling. All eight `dying` verses are
+narrative deaths; none is about the hope of the dead.
+
+### The rule
+
+A dedicated topic vocabulary, used only by the topic path. `STOP_WORDS` is
+untouched and still read by `mentionedBooks`-style proper-noun detection and by
+`questionTerms`/`glossMatches` for the lexicon; three new sets sit beside it:
+
+- `TOPIC_LIGHT_WORDS` — words that are never a query and never a fallback:
+  auxiliary and light verbs (`happen*`, `feel*`, `deal*`, `allow*`, `should`,
+  `would`, `could`, `do/does/did/done/doing`, `know*`), saying and asking verbs
+  (`say/says/said/saying`, `mean*`, `tell/tells/told`, `talk*`, `speak*`),
+  generic setting nouns (`thing*`,
+  `something`, `anything`, `everything`, `nothing`, `people`, `person*`,
+  `life/lives`, `time*`, `world*`, `way*`, `much`, `many`, `some`, `any`, `all`,
+  `every`, `each`, `both`, `other`, `another`, `bad`, `good`), the study
+  register (`bible`, `scripture*`, `verse*`), light activity verbs (`get`,
+  `give`, `make`, `take`, `come`, `go`, `see`, `look`, `think`, `seem`, `keep`,
+  `let`, `put`, `use`, `want`, `need`), and the adverbs and function words the
+  length rule does not already drop.
+- `TOPIC_SHORT_WORDS = {die, sin, joy}` — the three-letter exception the length
+  rule needs; `die` is the topic of "what happens when I die".
+- `TOPIC_AMBIGUOUS_WORDS = {love, loves, loved, loving, loveth}` — as often a
+  verb as the subject; eligible, ranked below a concrete noun, and never the
+  head that makes a phrase worth searching.
+
+Selection: a word is a topic term when (it is at least four letters or short-
+listed) and it is in neither `STOP_WORDS` nor `TOPIC_LIGHT_WORDS`; the question
+is tokenised to `[a-z'’-]`, possessives stripped (`God's love` → `god`, `love`),
+lowercased, de-duplicated in question order.
+
+Phrase: the longest contiguous 2- or 3-word run whose **first or last** word is
+a selected term and every word is either a selected term or in
+`TOPIC_PHRASE_GLUE` (`allow*`, `feel*`, `know*`, `deal*`, `happen*`), and whose
+first or last word is **not** ambiguous. So `allow suffering` and
+`feel anxious` qualify (the light verb is glue, the object is the subject),
+`find rest`, `holy spirit` and `burnt offering` qualify as before, and
+`things happen` is rejected because neither end survives selection — it does
+not become a phrase at all, and with every word light the question has no
+terms.
+
+Ranking, in `topicQueryPlan`: phrase first (its own words lead the fallbacks),
+then a concrete subject (rank 2) before an ambiguous one (rank 1), then longer
+before shorter, deduplicated, capped at two fallbacks. The synonym fold is
+applied **after** ranking, so a fold cannot change which word of the question
+is the subject. `TOPIC_QUERY_CAP` stays 2 and `topicScore` /
+`diversifyTopicHits` are untouched.
+
+### The acceptance table, re-run
+
+| # | question | `topicQueries()` | references, first one or two quoted | verdict |
+| --- | --- | --- | --- | --- |
+| 1 | `What happens when I die?` | `["resurrection"]` | 2 Timothy 2:18; Acts 17:32; John 11:25; Mark 12:18; Matthew 22:31; Philippians 3:10; Revelation 20:6; 1 Corinthians 15:21. "I am the resurrection and the life. The one who believes in me, even if he dies, will live" (John 11:25); "For since death came through a man, the resurrection of the dead also comes through a man" (1 Corinthians 15:21) | **good.** Resurrection and eternal life; 2 Samuel 18:23 gone |
+| 2 | `How should I pray?` | `["prayer"]` | 1 Kings 9:3; 2 Kings 20:5; 2 Chronicles 33:18; Luke 22:45; 1 Timothy 2:1; 2 Samuel 7:27; 2 Chronicles 7:12; 2 Corinthians 1:11. "I urge that petitions, prayers, intercessions, and thanksgivings be made for all people" (1 Timothy 2:1); "I have heard your prayer, I have seen your tears" (2 Kings 20:5) | **partly.** Every verse is petition or the practice of prayer and the "I pray you" idiom is gone, but none of Matthew 6:5-13, Luke 11:1-4, Philippians 4:6 or 1 Thessalonians 5:17 is selected — see the limit below |
+| 3 | `Why do bad things happen to good people?` | `[]` | none — "No passage text or word entry is available for this question." | **partly, unfixable here.** It no longer anchors on `things happen`; every word is light, so there is nothing lexical to search. A theodicy needs semantic retrieval |
+| 4 | `What does the Bible say about money?` | `["money"]` | Acts 22:28; Genesis 42:28; Ezekiel 18:13; Genesis 17:13; Hebrews 13:5; 1 Timothy 6:10; Jeremiah 32:25; 2 Kings 12:16. "Keep your manner of life free from the love of money" (Hebrews 13:5); "the love of money is a root of all kinds of evils" (1 Timothy 6:10) | **partly, unchanged.** Three of eight are about money as a subject; the rest are incidental mentions. The query was already `["money"]`, so nothing in this pass can move it |
+| 5 | `Can I lose my salvation?` | `["salvation","lose"]` | Luke 19:9; 2 Corinthians 7:10; Mark 16:8; Revelation 7:10; 1 Samuel 11:13; Titus 2:11; 1 Chronicles 16:35; Psalms 3:2. "Today salvation has come to this house" (Luke 19:9); "godly grief produces a repentance that leads to salvation" (2 Corinthians 7:10) | **partly, unchanged.** `salvation` is the anchor and `lose` is never read (the anchor has candidates); three of eight bear on salvation, none on perseverance. The ranking is the remaining lever |
+| 6 | `How can I know God loves me?` | `["love"]` | 1 John 4:7; 1 Thessalonians 4:9; 2 Corinthians 5:14; Jeremiah 31:3; Proverbs 17:17; Genesis 22:2; Romans 5:8; Titus 3:4. "let us love one another, because love is from God" (1 John 4:7); "God demonstrates His own love toward us … Christ died for us" (Romans 5:8) | **good.** Divine love leads; human love (Proverbs 17:17) moved from the top to fifth |
+| 7 | `I am grieving the loss of my father` | `["mourn","father"]` | Jeremiah 31:13; Genesis 27:41; 2 Chronicles 35:24; Ezra 10:6; 1 Samuel 16:1; 1 Kings 14:18; Genesis 37:35; 1 Corinthians 5:2. "I will turn their mourning into joy, and will comfort them" (Jeremiah 31:13); "his father wept for him" (Genesis 37:35) | **good.** Consolation first, then mourning for a father. `father` is a term but is not read while `mourn` hits |
+| 8 | `Why does God allow suffering in the world?` | `["allow suffering","suffering"]` | James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 | **good, unchanged.** `allow` is no longer a fallback term; the packet is byte-identical |
+| 9 | `I feel anxious all the time` | `["feel anxious","anxious"]` | 1 Corinthians 7:34; Jeremiah 38:19; 1 Samuel 10:2; Joshua 22:24; Isaiah 35:4; Matthew 6:31; Philippians 4:6; 2 Kings 4:13. "Do not be anxious about anything, but in everything by prayer and supplication … let your requests be made known to God" (Philippians 4:6) | **good, unchanged.** `feel` is no longer a fallback term; the packet is byte-identical |
+| 10 | `Tell me about Jesus` | `["jesus"]` | John 18:37; 2 Corinthians 1:19; Mark 10:21; 1 Thessalonians 4:14; 1 John 5:1; Acts 10:48; Matthew 16:24; Luke 7:22 | **good, unchanged**, 8 verses, packet byte-identical |
+
+Two questions did not improve (4 and 5) and are flagged as such; their term
+selection was already right. Question 3 cannot be fixed by term selection at
+all. Question 2 improved past the idiom but not all the way to the named
+teaching passages.
+
+### The synonym map, decided by measurement
+
+Counts over the rows `readStoredVerses` reads (`ui_language='en'`,
+`translation_style='theological'`, `generation_mode='auto'`, `ilike`):
+
+| term | rows | fold | rows |
+| --- | ---: | --- | ---: |
+| `die` | 701 | `resurrection` | 40 |
+| `pray` | 324 | `prayer` | 123 |
+| `loves` | 61 | `love` | 749 |
+| `grieving` | 2 | `mourn` | 127 |
+
+The map is four substitutions, applied after ranking: `die/dies/died/dying/dead`
+→ `resurrection`, `pray/prays/prayed/praying` → `prayer`,
+`loves/loved/loving` → `love`, `grieving/grieve/grieved/grieves` → `mourn`. It is
+a substitution, not an extra read: the folded form is the query and the original
+word is not, so the number of statements does not grow.
+
+Measured, not added on principle:
+
+- `I am dying` on `dbcb60c` → `["dying"]` → Genesis 35:18, 2 Corinthians 6:9,
+  Zechariah 11:9, Hebrews 11:21, 2 Chronicles 24:22, Isaiah 5:13, Exodus 12:33,
+  Luke 8:42 — all narrative deaths. With the fold → `["resurrection"]` → the
+  eight verses in row 1 above.
+- `How should I pray?` on `dbcb60c` → `["pray"]` → 1 Kings 14:2 "Arise, I pray
+  you" and three more politeness idioms in the first four. With the fold →
+  `["prayer"]` → the petition set in row 2.
+- `How can I know God loves me?` on `dbcb60c` → `["loves"]` → 1 John 4:7 then
+  John 14:23, with Proverbs 17:17 (a friend's love) and 2 Chronicles 2:11
+  (Huram's love for David) in the eight. With the fold → `["love"]` → row 6.
+- `grieving` alone reached 2 literal verses (Jeremiah 31:18, Matthew 19:22);
+  `mourn` reaches consolation (Jeremiah 31:13).
+
+`die` is admitted by the selector (`isTopicTerm('die')` is true; it is in
+`TOPIC_SHORT_WORDS`), but the query is the fold's form. The query list
+therefore contains `resurrection`, not `die` — recorded plainly, because the
+alternative measured above is eight narrative deaths.
+
+### Packet invariance
+
+Every guard was built one question per process on both trees and compared field
+by field against `dbcb60c`:
+
+| question | queries (unchanged) | packet |
+| --- | --- | --- |
+| `How can I find rest?` | `["find rest","find","rest"]` | **byte-identical** (7 verses, Matthew 11:29 last) |
+| `the Holy Spirit` | `["holy spirit","spirit","holy"]` | **byte-identical** |
+| `burnt offering` | `["burnt offering","offering","burnt"]` | **byte-identical** |
+| `Tell me about Jesus` | `["jesus"]` | **byte-identical** (8 verses) |
+| `Why does God allow suffering in the world?` | `["allow suffering","suffering"]` | **byte-identical** |
+| `I feel anxious all the time` | `["feel anxious","anxious"]` | **byte-identical** |
+
+`burnt offering` needs a note: a batched run compared *partial* packets on both
+trees (0 cross-references, a cut lexicon), and the first attempt at the guard
+therefore differed. Re-measured one question per process, both trees return the
+same 8 verses and 32 word rows; the difference was a transient read failure on
+both sides, not this change. The packet path degrades quietly under load by
+design (`chapterNote`/empty reads), which is why the guards are compared one
+question at a time.
+
+Unchanged by construction, and re-checked: `What does dianoia mean?` → no
+passage, G1271; `reshit` → H7225; `hesed` → H2617; `What does John 1:14 say
+about the Word becoming flesh?` → 1 verse, John 1:14; `language` mode for
+`Tell me about Jesus` → no passage; `study` mode → the same 8 verses with no
+H5992 (Amminadab) in the lexicon.
+
+### Latency, before → after
+
+Five sentence questions, three repeats each, the same script and machine, one
+tree after the other: group p50 **14,132 ms** on `dbcb60c` → **7,044 ms** on
+this tree. Per question (p50):
+
+| question | before | after |
+| --- | ---: | ---: |
+| `Why does God allow suffering in the world?` | 14,579 | 3,359 |
+| `I feel anxious all the time` | 15,283 | 13,041 |
+| `Why is there so much evil in the world?` | 21,896 | 13,018 |
+| `How can I know God loves me?` | 11,132 | 7,044 |
+| `What happens when I die?` | 13,878 | 4,940 |
+
+The pass cannot add a read: term selection changes the string, not the number of
+statements, and two questions lose one fallback each (`allow`, `feel` are no
+longer terms). The 2026-12-01 figure of 1,246 ms was recorded under much
+lighter database load; both trees measured ~10× that today, so the ratio here is
+same-session, not a claim about the change's speed. An earlier 5-repeat run in
+the same session measured the same direction (11,073 → 5,084 ms). Per-question
+deltas on identical statements (row 2) show how load-sensitive the absolute
+numbers are.
+
+### End to end, `prepare`, `What happens when I die?`
+
+Signed in through the probe account as before (`scripts/tmp/chat-probe.mjs`
+pattern: service role creates/updates `general-probe@veritas.local`,
+`createServerClient` signs in, the cookie jar forwarded). `POST /api/chat` with
+`mode: "prepare"`, `version: "ESV"` returned **200 in 12,649 ms**. Packet
+reference is the eight resurrection verses; the note is "These are the verses in
+Scripture that match for resurrection." The reply opens:
+
+> ## 1. Passage, with version
+>
+> 2 Timothy 2:18; Acts 17:32; John 11:25; Mark 12:18; Matthew 22:31;
+> Philippians 3:10; Revelation 20:6; 1 Corinthians 15:21 (AIV). These are the
+> verses that match for *resurrection*, so the passage is these verses
+> together, not one chapter read whole.
+
+and closes its reading with "the text's answer to 'what happens when I die' is
+that death is real ('even if he dies'), and that the one who believes in Jesus
+will live, because resurrection comes through the man who is himself the
+resurrection and the life." `metadata.verification` is `verified`: 11
+quotations checked (10 `matched`, 1 `reader`), 14 references (8 `retrieved`, 6
+`linked`), `unverified: []`. No 2 Samuel 18:23.
+
+### Suite, lint, SEO
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — **4,326 tests in 278 files**, 0 failures; the baseline of
+  4,321 grew by the five tests in `tests/services/study-topic-passage.test.ts`
+  (`a light word cannot be the subject`: the subject-noun queries, the rejected
+  event phrase, the ambiguous word kept when it is all there is, the
+  function-word phrases, and grief-before-person). The file runs **12 tests**.
+- `npm run lint` — **61 errors / 257 warnings**, the unchanged baseline, none in
+  `study-context.ts` or the test.
+- `npx vitest run tests/seo/` — **122 tests in 12 files**, 0 failures.
+
+### Known limits, recorded not fixed
+
+- **`pray` is traded for `prayer`, and the named teaching passages are not
+  reached.** Matthew 6:5-13, Luke 11:1-4 and 1 Thessalonians 5:17 print the
+  verb, so the noun anchor cannot reach them; Philippians 4:6 prints `prayer`
+  and is in the 123-row pool but scores below the "I have heard your prayer"
+  narrative verses. The verb anchor reaches the teaching passages but ranks the
+  "I pray you" politeness idiom first. The remaining fix is a candidate-ranking
+  one (a frame penalty in `topicScore`), not term selection.
+- **`money` and `salvation` are unchanged.** Both already anchored on the right
+  subject noun; their packets are broad lexical hits and the lever is the
+  candidate ranking. Reported as partly relevant rather than forced.
+- **The theodicy question now has no passage.** "Why do bad things happen to
+  good people?" has no content word at all under the rule, so the honest result
+  is the no-passage note. Fixing it needs semantic retrieval.
+- **`die` is folded, so `topicQueries()` does not contain `die`.** The selector
+  admits it (and `I am dying` is the measured reason the fold exists); the
+  query is `resurrection`.
+- The batch-read degradation above is pre-existing: under load a packet can
+  return 0 cross-references and a cut lexicon on either tree without an error,
+  so measurements of packet content must build one question per process.
