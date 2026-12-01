@@ -58,6 +58,22 @@ function normaliseProse(value: string): string {
     .replace(/[^a-z0-9]+/g, '')
 }
 
+/**
+ * The packet's passage text prefixes every line with its own citation
+ * ("John 3:14 And as Moses…"), and a whole-verse passage opens with it too.
+ * The address is not a word of the verse: leaving it in the haystack makes a
+ * quotation that legitimately spans two consecutive verses ("… lifted up,
+ * that whoever believes …") fail to match, because "John 3:15" sits where the
+ * punctuation was. Only a line-leading citation is removed, so a reference the
+ * reply itself writes inside a sentence is untouched.
+ */
+const LINE_LEADING_CITATION =
+  /(?:^|\n)\s*(?:\d\s+)?[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)*\s+\d{1,3}:\d{1,3}(?:\s*[-–—]\s*\d{1,3})?\s+/g
+
+function normalisePassage(value: string): string {
+  return normaliseProse(value.replace(LINE_LEADING_CITATION, '\n'))
+}
+
 function indexEvidence(evidence: readonly GeneralEvidence[]): EvidenceIndex {
   const index: EvidenceIndex = {
     texts: [],
@@ -66,7 +82,7 @@ function indexEvidence(evidence: readonly GeneralEvidence[]): EvidenceIndex {
     links: new Set(),
   }
   for (const item of evidence) {
-    if (item.text) index.texts.push(normaliseProse(item.text))
+    if (item.text) index.texts.push(normalisePassage(item.text))
     for (const reference of item.verses ?? []) index.verses.add(reference)
     for (const chapter of item.chapters ?? []) index.chapters.add(chapter)
     for (const link of item.links ?? []) {

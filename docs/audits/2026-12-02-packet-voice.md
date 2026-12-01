@@ -251,3 +251,56 @@ the technical substance as prose rather than apparatus:
 
 No headings, no note echo, and the Strong's number, lemma, transliteration and
 gloss are all present — the shape the §2 decision intended.
+
+## 10. Follow-up, 2026-12-02: a quotation across a verse label
+
+`study`, `What does John 3 mean?` came back `partial` on a pre-existing packet:
+24 references, all `retrieved`, 12 quotations, one `unmatched` —
+
+> "as Moses lifted up the serpent in the wilderness, so must the Son of Man be
+> lifted up, that whoever believes in him may have eternal life"
+
+The verifier was reporting that it could not find a string that is exactly what
+the packet prints. The packet's passage is the whole of John 3, one verse per
+line, each line prefixed with its own citation:
+
+> John 3:14 And as Moses lifted up the serpent in the wilderness, so must the
+> Son of Man be lifted up,
+> John 3:15 that whoever believes in him may have eternal life.
+
+The quote is those two verses verbatim, with the address removed. The defect is
+in the evidence normalisation, not in the reply: `normaliseProse` strips the
+general reader's `[6]` verse markers but not the packet's `Book chapter:verse`
+line labels, so the haystack reads `…liftedupjohn315thatwhoever…` while the
+needle reads `…liftedupthatwhoever…`. This is (b) in the terms the pass set out —
+a normalisation gap for a legitimate quotation across consecutive verses, not
+(a) a stitching habit — and the evidence is the two lines above: a voice rule
+forbidding two verses in one pair of quotation marks would forbid a faithful
+quote of the printed text.
+
+The fix is one function and one call site in `lib/services/general-verification.ts`.
+`normalisePassage` removes a citation only when it begins a line (the packet's
+shape, and the whole-verse passage's opening), leaving a reference the reply
+writes inside a sentence untouched; `indexEvidence` normalises passage text
+through it. No score, reference check, policy or prompt changed, and the
+verifier's acceptance rule — the words inside the quotation marks must be a run
+of the printed text — is unchanged.
+
+A test pins the exact shape (`matches a quotation that spans two verses labelled
+with their own citations`, `tests/services/general-chat.test.ts`, now 16 tests).
+Measured live after the change:
+
+| mode | question | ms | verification | refs | quotes |
+| --- | --- | ---: | --- | ---: | ---: |
+| study | What does John 3 mean? | 11,468 | **verified** | 24 | 16 |
+| prepare | What does John 3 mean? | 10,222 | **verified** | 24 | 14 |
+| general | What does John 3 mean? | 7,573 | **verified** | 11 | 9 |
+
+Both `unverified: []`. The before-turn's 12 quotations and 24 references are the
+same packet; only the label normalisation changed.
+
+Gates after the change: `npx tsc --noEmit` clean; `npx vitest run` **4,340 tests
+in 278 files**, 0 failures (baseline 4,339 + the one new test); `npm run lint`
+**61 errors / 257 warnings**, unchanged and none in either changed file;
+`npx vitest run tests/seo/` **122 tests in 12 files**, 0 failures.
+

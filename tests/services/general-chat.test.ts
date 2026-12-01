@@ -123,6 +123,28 @@ describe('general-mode post-generation verification', () => {
     expect(result.status).toBe('verified')
   })
 
+  it('matches a quotation that spans two verses labelled with their own citations', () => {
+    // The packet's passage text is `${reference} ${verse}` per line, not the
+    // general reader's `[6]` markers. The label is an address, not a word; a
+    // faithful quote across John 3:14–15 must not fail because "John 3:15"
+    // sits where the punctuation was.
+    const chapter: GeneralEvidence[] = [
+      {
+        kind: 'passage',
+        reference: 'John 3',
+        source: 'ESV',
+        text:
+          'John 3:14 And as Moses lifted up the serpent in the wilderness, so must the Son of Man be lifted up,\nJohn 3:15 that whoever believes in him may have eternal life.',
+        chapters: ['John 3'],
+      },
+    ]
+    const answer =
+      '“as Moses lifted up the serpent in the wilderness, so must the Son of Man be lifted up, that whoever believes in him may have eternal life” (John 3:14–15, ESV).'
+    const result = verifyGeneralAnswer(answer, chapter)
+    expect(result.quotations[0]?.status).toBe('matched')
+    expect(result.status).toBe('verified')
+  })
+
   it('pairs a short quoted word without swallowing the quotation after it', () => {
     const answer =
       'That word "guard" is a picture of watchfulness. Peter says, "Cast all your anxiety on him, because he cares for you."'
