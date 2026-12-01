@@ -905,3 +905,111 @@ the hardening, the before/after and the counts are in
   ones. Unfreezing `pray → prayer`, or adding a second anchor for the assurance
   vocabulary, would reopen exactly the regression surface `f4f534c` closed; it
   is left as a decision for the owner.
+
+## Addendum, 2026-12-02 (second): the prayer verb arm measured and refused
+
+Measured on a dev server and the live project `quxkresmbyfgfzaemadj`, baseline
+`c1c51fc`. `lib/services/study-context.ts` only; the change was reverted, so the
+tree still answers with the noun fold described above.
+
+### 1. What was tried
+
+`topicQueryPlan` gained an optional `arms` field: for a question whose shape is
+petitionary (`how|what … pray`, `teach me … pray`, `should I pray`) and whose
+subject word folds to `prayer`, the verb `pray` joins the folded noun as a peer
+arm. `loadTopicPassage` reads both arms (`pray`, `prayer`), admits a verse when
+*either* arm matches it, gives a second matching arm no extra weight, and lets
+`topicScore` and the speech-act frames rank the pooled candidates. The phrase and
+fallback paths are untouched, so a question that is not petitionary reads
+exactly as before. It is one extra 1,000-row candidate read, not a replacement.
+
+### 2. The measured packets
+
+One packet per process (`scripts/tmp/stage2/one-packet.ts`), `AIV`, `study`.
+
+**`How should I pray?` — before (c1c51fc)**
+
+`1 Timothy 2:1; Ephesians 6:18; Philippians 4:6; Isaiah 1:15; James 5:15; Colossians 4:2; Romans 12:12; Proverbs 15:29`
+
+> Philippians 4:6 Do not be anxious about anything, but in everything by prayer
+> and supplication with thanksgiving let your requests be made known to God.
+
+**`How should I pray?` — with the two arms**
+
+`Matthew 26:39; 1 Corinthians 14:13; 1 Timothy 2:1; Luke 10:2; 2 Thessalonians 3:1; Acts 8:22; Colossians 4:3; Daniel 9:20`
+
+> Matthew 26:39 And going a little farther, he fell on his face, praying and
+> saying, "My Father, if it is possible, let this cup pass from me; nevertheless,
+> not as I will, but as you will."
+>
+> 1 Corinthians 14:13 Therefore, the one who speaks in a tongue should pray that
+> he may interpret.
+>
+> 2 Thessalonians 3:1 Finally, brothers, pray for us, that the word of the Lord
+> may run and be glorified, just as it also is among you.
+
+The `I pray you` idiom itself is not in this eight, but the pool it comes from
+is the one measured in `f4f534c`: the packet is now intercession commands and a
+narrative prayer scene. A variant that let a verse matched by both arms carry
+weight 2 put the courtesy formula back in the top eight — Nehemiah 1:6, "Let
+Your ear, I pray, be attentive" — and a variant without the equal-weight rule
+also surfaced Numbers 20:17, "We pray, let us pass through your land".
+
+### 3. Acceptance fails
+
+- **Required passages: 0 of the set.** No Matthew 6:5-13, no Luke 11:1-4, no
+  1 Thessalonians 5:17, and Philippians 4:6 — the one required verse the noun
+  fold already reached — is *dropped*. The arm reaches the verb-only verses, but
+  the score cannot separate them from the intercession commands: Matthew 6:5,
+  6:6 and 6:7 score 125, exactly the score of "pray for us" and "pray for this
+  people"; 1 Thessalonians 5:17 ("Pray without ceasing.") scores 122; Matthew
+  6:9 ("Therefore, you should pray in this way") is read as `other` and scores
+  111. Five of the eight slots go to verses present in neither the old packet
+  nor the acceptance set.
+- **The idiom is not excluded by the machinery.** Equal weight happens to keep
+  the literal "I pray you" out on this question, but only because the tie-break
+  and the theme reservation chose other verses; the two variants above show the
+  formula returning as soon as the arm's own weighting changes.
+- **The guards are byte-identical.** All ten guard packets (suffering, anxious,
+  `Tell me about Jesus`, `find rest`, `the Holy Spirit`, `burnt offering`,
+  `dianoia`, `reshit`, `hesed`, John 1:14) compare `reference`, `note`, `text`,
+  cross-reference count and lexicon count equal to `c1c51fc`; so do `money`,
+  `salvation`, `when I die` and `God loves me`, which do not carry the arm.
+
+### 4. Cost
+
+The arm adds exactly one candidate read (six topic reads → seven) and leaves the
+five theme AND reads unchanged. Packet build for `How should I pray?`, one
+question per process, three runs: **739 / 706 / 734 ms** before (median 734) and
+**937 / 890 / 853 ms** with the arm (median 890), **+156 ms (+21 %)** on this
+machine. Four of the five sentence-group questions are unchanged and cost
+nothing extra; the fifth pays the one read. On the chat's 7–9 s turn that is a
+small absolute rise, but it buys a worse packet.
+
+### 5. Decision
+
+**Reverted, not committed.** The acceptance test is not met and the packet is
+strictly worse for the question the item was about (it loses Philippians 4:6
+and Ephesians 6:18 without gaining a single required passage). The measured
+cause is the score's flat tie at 125, not the arm: `topicScore` has no term that
+distinguishes "how to pray" teaching ("in this way", "without ceasing", "at all
+times", "whenever you pray") from an intercession command ("pray for us", "pray
+for this people"). Adding such a manner/practice frame would be a new ranker
+term tested on the same question, not the second-arm experiment this pass was
+asked to run, so it is recorded rather than attempted.
+
+### 6. The salvation arm, skipped
+
+`Can I lose my salvation?` cannot use this machinery. Its subject word
+(`salvation`) is already the noun, and the missing verses print neither the noun
+nor any fold of the question's own words: John 10:28-29 says "no one will snatch
+them out of my hand", Philippians 1:6 says "he who began a good work in you will
+bring it to completion", Romans 8:38-39 says "nothing will be able to separate
+us". Reaching them needs a promise-vocabulary arm (`guarded`, `keep`, `hold`,
+`nothing shall separate`), a bespoke term list this machinery does not derive.
+Skipped, as instructed.
+
+Evidence scripts (untracked scratch, `scripts/tmp/`): `prayer-arm-experiment.ts`,
+`packet-time.ts`, `probe-pray-rows.ts`, `stage2/one-packet.ts`. Packets are in
+`/tmp/vbefore` and `/tmp/varm` on the measuring machine.
+
