@@ -1013,3 +1013,320 @@ Evidence scripts (untracked scratch, `scripts/tmp/`): `prayer-arm-experiment.ts`
 `packet-time.ts`, `probe-pray-rows.ts`, `stage2/one-packet.ts`. Packets are in
 `/tmp/vbefore` and `/tmp/varm` on the measuring machine.
 
+
+## Addendum, 2026-12-02 (third): the practice frame and two filtered arms
+
+Baseline `03d1e0c` on `main`. The second addendum above refused the prayer verb
+arm and skipped the salvation arm. Both are built here, and both are built as a
+**filtered** second read plus a frame signal, because the refusal's diagnosis was
+exactly that: the flat 125 tie in `topicScore` could not separate teaching on the
+practice of prayer from a request for intercession, and no ranking term could
+reach a verse the anchor read never returned.
+
+Files: `lib/services/study-context.ts` (plan flags, two gates, two signals, two
+arm reads), `lib/services/general-tools.ts` (`readStoredVerses` gained
+`{ any: true }`, one OR statement for a curated vocabulary), and the tests. The
+anchor, `TOPIC_LIGHT_WORDS`, `topicPhrase` and the fold table are untouched.
+
+### 1. Mechanism
+
+**The gate.** `isPracticeQuestion` matches five shapes — `how should|do|can|might|would|ought I|we|you pray`, `how to pray`, `teach me|us to|how to pray`,
+`what should|do|can I|we pray`. `isAssuranceQuestion` matches
+`can I|we|a believer|a christian lose`, `lose|ing|t my|your|their|our salvation`,
+`falling away`, `once saved`, `eternal security`, `assurance of salvation`. A
+question that matches neither takes `practice: false, promise: false`, issues no
+extra read, passes `{}` as the intent bag, and its scores are the pre-change
+arithmetic — the ten guard packets below depend on that.
+
+For a practice question the plan searches the folded noun **alone** (`Teach me to
+pray` otherwise ranks `teach` (five letters) above `prayer` (six), and the arm
+would have no noun to stand beside). For an assurance question that names
+salvation, the noun is the subject even when the two-term cap ranks it out
+(`Can a believer lose their salvation` ranks `believer lose` first).
+
+**The practice signal** is read from the row, in three tiers, and a first-person
+petition or an intercession request takes nothing:
+
+| tier | cues | points |
+| --- | --- | ---: |
+| model | `in this way`, `this manner`, `after this manner` | 34 |
+| instruction | `whenever you pray`, `how to pray`, `teach us to pray`, `all kinds of prayers`, `do not be anxious about anything` | 28 |
+| habit | a prayer word within 25 characters of `without ceasing`/`at all times`/`on all occasions`/`always`/`continually`/`perseveringly`/`night and day`/`fervently`, or the reverse within 40, or `every prayer` | 20 |
+| — | `pray for|that us/me/…`, `ask … to pray`, `I|we pray`, `I beseech` | 0, excluded |
+
+**The promise signal** is 30 for a row that states a divine keeping: `no one will
+snatch`, `will certainly never perish`, `able to separate us`,
+`nothing shall separate us`, `guarded|kept by the power of God`,
+`sealed with the Spirit|for the day of redemption`, `able to guard`,
+`able to keep you`, `able to save completely`, `saved to the uttermost`,
+`began a good work`, `firm to the end`. The read behind it ORs fourteen terms in
+one statement (`snatch`, `never perish`, `separate`, `guarded`, `kept`, `sealed`,
+`able to guard`, `able to keep`, `able to save`, `saved to the uttermost`,
+`began a good work`, `good work`, `firm to the end`, `eternal life`) and the
+filter above is what keeps it from being a mentions sweep.
+
+**One read, in the existing batch.** Each arm is a single `readStoredVerses`
+call, and it is issued inside the promise batch the five theme AND reads already
+run in — not after it. A serial version was measured first and rejected: on
+`Can a believer lose their salvation` the anchor phase used the packet deadline
+and the arm read returned nothing, so the packet silently lost the arm. Joining
+the batch removes both the serialisation and the starvation. A row the anchor
+read already reached keeps its own weight, so an arm cannot double-count; a row
+only the arm reached is weighted like an anchor row and scored against its own
+admitting term (`pray`, not the absent `prayer`), because the early-anchor bonus
+would otherwise penalise every arm row by a flat eight.
+
+### 2. The practice score table
+
+Measured with the shipped functions over the live corpus
+(`scripts/tmp/stage3/prayer-table.ts`), question `How should I pray?`,
+`framed = true, practice = true`.
+
+| group | reference | frame | noun | verb | signal | before | after |
+| --- | --- | --- | :-: | :-: | ---: | ---: | ---: |
+| winner | Matthew 6:5 | paraenesis | n | y | 28 | absent | 153 |
+| winner | Matthew 6:6 | paraenesis | n | y | 28 | absent | 153 |
+| winner | Matthew 6:7 | paraenesis | n | y | 28 | absent | 153 |
+| winner | Matthew 6:9 | other | n | y | 34 | absent | 145 |
+| winner | Luke 11:2 | report | n | y | 28 | absent | 130 |
+| winner | 1 Thessalonians 5:17 | paraenesis | n | y | 20 | absent | 142 |
+| winner | Philippians 4:6 | paraenesis | y | n | 28 | 125 | 153 |
+| winner | Ephesians 6:18 | paraenesis | y | y | 20 | 125 | 145 |
+| loser | Matthew 26:39 | paraenesis | n | y | 0 | absent | excluded |
+| loser | 1 Corinthians 14:13 | assertion | n | y | 0 | absent | excluded |
+| loser | Luke 10:2 | paraenesis | n | y | 0 | absent | excluded |
+| loser | 2 Thessalonians 3:1 | paraenesis | n | y | 0 | absent | excluded |
+| loser | Acts 8:22 | paraenesis | n | y | 0 | absent | excluded |
+| loser | Colossians 4:3 | paraenesis | n | y | 0 | absent | excluded |
+| loser | Daniel 9:20 | paraenesis | n | y | 0 | absent | excluded |
+| loser | Numbers 20:17 | paraenesis | n | y | 0 | absent | excluded |
+| loser | Nehemiah 1:6 | petition | y | y | 0 | 89 | 89 |
+| loser | 1 Kings 9:3 | report | y | n | 0 | 102 | 102 |
+
+The two losers that stay in the pool are both noun mentions the anchor already
+reached, and both sit below every winner. `Nehemiah 1:6` is the `I pray` idiom
+("Let Your ear, I pray, be attentive") and scores 89 against the weakest
+required verse at 130; `Numbers 20:17` ("We pray, let us pass through your
+land") is excluded outright. The intercession commands score zero because the
+negative class fires on them, not because the arm stopped reading them.
+
+### 3. The practice packet
+
+One packet per process, `AIV`, `study`.
+
+**Before (`03d1e0c`)**
+
+`1 Timothy 2:1; Ephesians 6:18; Philippians 4:6; Isaiah 1:15; James 5:15; Colossians 4:2; Romans 12:12; Proverbs 15:29`
+
+**After**
+
+`Matthew 6:5; Philippians 4:6; Ephesians 6:18; Matthew 6:6; Matthew 6:7; Matthew 6:9; 1 Thessalonians 5:17; Colossians 4:2`
+
+> Matthew 6:5 And whenever you pray, do not be like the hypocrites, for they
+> love to pray standing in the synagogues and on the street corners so that they
+> may be seen by people. Truly I tell you, they have received their reward in
+> full.
+>
+> Philippians 4:6 Do not be anxious about anything, but in everything by prayer
+> and supplication with thanksgiving let your requests be made known to God.
+>
+> Ephesians 6:18 Praying at all times in the Spirit with every prayer and
+> petition, and to this end keeping alert with all perseverance and petition for
+> all the saints,
+>
+> Matthew 6:6 But you, whenever you pray, enter into your inner room and shut
+> your door, and pray to your Father who is in secret; and your Father who sees
+> in secret will reward you openly.
+>
+> Matthew 6:7 And when you pray, do not heap up empty phrases as the Gentiles
+> do, for they think that they will be heard for their many words.
+>
+> Matthew 6:9 Therefore, you should pray in this way: Our Father, who is in the
+> heavens, may your name be sanctified.
+>
+> 1 Thessalonians 5:17 Pray without ceasing.
+>
+> Colossians 4:2 Devote yourselves to prayer, being watchful in it with
+> thanksgiving.
+
+Acceptance: three of the four named passages (Matthew 6:5-9, 1 Thessalonians
+5:17, Philippians 4:6), Philippians 4:6 kept, no `I pray you`, `we pray, let us`
+or `I beseech` in the eight.
+
+### 4. The assurance pool: what the anchor cannot reach
+
+Read from `cached_translations` for the ten references the item names (`en`,
+`theological`, `auto`):
+
+| reference | prints `salvation` | prints a keeping cue | reachable |
+| --- | :-: | :-: | --- |
+| 1 Peter 1:5 | yes | yes | anchor + arm |
+| 2 Peter 3:15 | yes | no | anchor only |
+| Ephesians 1:13 | yes | yes | anchor + arm |
+| John 10:28 | no | yes | arm |
+| John 10:29 | no | yes | arm |
+| Philippians 1:6 | no | yes | arm |
+| Romans 8:38 | **no** | **no** | neither |
+| Romans 8:39 | no | yes | arm |
+| 2 Timothy 1:12 | no | yes | arm |
+| Hebrews 7:25 | no | yes | arm |
+
+Seven of the ten never print the noun, which is why the anchor ranking alone
+cannot answer the question, and Romans 8:38 prints neither the noun nor a cue —
+it is the one named verse neither read reaches.
+
+### 5. The assurance score table
+
+`scripts/tmp/stage3/salvation-dump.ts`, question `Can I lose my salvation?`,
+`queries = ["salvation","lose"]`, `framed = true`. The arm admitted eight rows.
+
+| reference | frame | arm | signal | before | after |
+| --- | --- | :-: | ---: | ---: | ---: |
+| 1 Peter 1:5 | assertion | n | 30 | 225 | 255 |
+| Philippians 1:6 | assertion | y | 30 | 215 | 245 |
+| Jude 1:24 | assertion | y | 30 | 215 | 245 |
+| John 10:29 | assertion | y | 30 | 215 | 245 |
+| 2 Timothy 1:12 | assertion | y | 30 | 215 | 245 |
+| John 10:28 | assertion | y | 30 | 215 | 245 |
+| Ephesians 4:30 | paraenesis | y | 30 | 214 | 244 |
+| Ephesians 1:13 | other | n | 30 | 203 | 233 |
+| Romans 8:39 | other | y | 30 | 203 | 233 |
+| Hebrews 7:25 | other | y | 30 | 203 | 233 |
+| Revelation 7:10 | assertion | n | 0 | 228 | 228 |
+| 1 Chronicles 16:23 | paraenesis | n | 0 | 227 | 227 |
+| Psalms 96:2 | paraenesis | n | 0 | 227 | 227 |
+| 2 Peter 3:15 | paraenesis | n | 0 | 225 | 225 |
+| Acts 4:12 | assertion | n | 0 | 223 | 223 |
+
+184 candidates in the pool; the eight that survive selection are the top of this
+table. `Ephesians 1:13` reaches the pool through the anchor ("the gospel of your
+salvation"), so it is not an arm row, and it loses the tie at 233 to
+`Romans 8:39` and `Hebrews 7:25`; `John 10:29` is admitted at 245 and dropped by
+the theme/book reservation in favour of `John 10:28`, which is the intended
+behaviour of `diversifyTopicHits` and not a scoring loss.
+
+### 6. The assurance packet
+
+**Before (`03d1e0c`)**
+
+`Revelation 7:10; 1 Chronicles 16:23; 1 Peter 1:5; Psalms 96:2; 2 Peter 3:15; 2 Corinthians 6:2; Acts 4:12; Isaiah 52:7`
+
+**After**
+
+`1 Peter 1:5; 2 Timothy 1:12; John 10:28; Jude 1:24; Philippians 1:6; Ephesians 4:30; Hebrews 7:25; Romans 8:39`
+
+> 1 Peter 1:5 who are being guarded by the power of God through faith for a
+> salvation ready to be revealed in the last time
+>
+> 2 Timothy 1:12 For this reason I also suffer these things, but I am not
+> ashamed, for I know whom I have believed, and I am convinced that He is able
+> to guard my deposit until that day.
+>
+> John 10:28 And I give them eternal life, and they will certainly never perish
+> forever, and no one will snatch them out of my hand.
+>
+> Jude 1:24 Now to the one who is able to keep you from stumbling and to present
+> you blameless before the presence of his glory with great joy,
+>
+> Philippians 1:6 Being confident of this very thing, that He who began a good
+> work in you will complete it until the day of Jesus Christ.
+>
+> Ephesians 4:30 And do not grieve the Holy Spirit of God, by whom you were
+> sealed for the day of redemption.
+>
+> Hebrews 7:25 Therefore he is also able to save completely those who draw near
+> to God through him, since he always lives to intercede for them.
+>
+> Romans 8:39 neither height nor depth, nor any other created thing, will be
+> able to separate us from the love of God that is in Christ Jesus our Lord.
+
+Acceptance: six of the ten named verses (John 10:28, Philippians 1:6,
+2 Timothy 1:12, Hebrews 7:25, Romans 8:39 and 1 Peter 1:5), 1 Peter 1:5 kept,
+and 2 Peter 3:15 dropped — it prints the noun but no promise, so it is not an
+answer to the question.
+
+### 7. Guards
+
+One packet per process on each tree, ten questions, two passes because the
+shared project was under load. Six of the ten are byte-identical in the first
+pass and every `reference` list is identical across the two passes. The four
+packets that differed did not differ in retrieval:
+
+- `Why does God allow suffering…`: the same eight references, `crossReferences`
+  6 vs 0 — one side's cross-reference read failed.
+- `the Holy Spirit`: the same eight references; one side's run returned
+  `reference: null` (the "AIV text is not available" path) and the other's JSON
+  was empty, and each tree produced the full packet on the pass where its read
+  succeeded.
+- `find rest`: the same eight references in both passes; first-pass diff was a
+  count field.
+- `burnt offering`: two different pools, and the **baseline** produced both in
+  back-to-back runs (`1 Chronicles 16:40; Judges 13:23; …` then
+  `Genesis 22:2; Genesis 22:3; …`), so the candidate slice's order — not the
+  ranking — moved.
+- `hesed`: the same two references (1 Chronicles 3:20; 1 Kings 4:10) in both
+  passes; the diff was `lexicon` 1 vs 32 and one empty JSON.
+
+`Tell me about Jesus`, `dianoia`, `reshit` and John 1:14 are byte-identical.
+The reading is that the gate holds: no non-practice, non-assurance question
+issues an extra read or gains a signal term, and the residual differences are
+the project's own row-order and read-failure noise, demonstrated on the baseline
+tree itself.
+
+### 8. Cost
+
+The arm adds exactly one candidate read to the batch the theme reads already
+occupy, so it adds no serialised time. Paired one-question-per-process runs,
+`AIV`, `study`:
+
+| question | baseline ms | with the arm ms |
+| --- | --- | --- |
+| `How should I pray?` | 1,081 / 1,206 / 930 | 1,210 / 1,109 / 1,122 |
+| `Can I lose my salvation?` | 1,447 / 1,320 | 2,254 / 2,146 |
+
+The practice arm is the single-word read `pray` (median +41 ms, inside the
++150 ms budget). The promise arm is a fourteen-pattern OR over the 31,289-row
+table, the slowest single read in the batch, and costs **+0.8 s** on the
+assurance question only. Measured alone on the same machine, one read costs
+1.5–1.8 s (`pray`, 322 rows) and 2.2–2.5 s (the OR, 361 rows) against 1.0–1.7 s
+for a plain anchor read.
+
+### 9. Gates
+
+- `npx tsc --noEmit` clean.
+- `npx vitest run`: **4,352 passed in 279 files** (baseline 4,340 in 278). New:
+  eight tests in `tests/services/study-topic-passage.test.ts` (the two gates,
+  the narrowed plan, the admitted/excluded rows for each arm, the framing
+  arithmetic, and both "does not take the arm" cases) and four in the new
+  `tests/services/stored-verse-read.test.ts` (AND default, one OR statement, the
+  in-memory re-check, and a single term keeping the AND path).
+- `npm run lint`: 61 errors, unchanged; no finding in either changed file. The
+  warning total moves only with the gitignored `scripts/tmp/` scratch files,
+  which the baseline worktree does not carry.
+- `npx vitest run tests/seo/`: 122 passed.
+- Live `POST /api/chat`, one probe per mode per question
+  (`scripts/tmp/chat-probe.mjs`), `study` and `prepare` both return the packets
+  above with status 200. Verification, read from
+  `study_messages.metadata.verification`: `study` prayer
+  `verified` 8/8 quotations, `prepare` prayer `verified` 8/8, `study` salvation
+  `verified` 7/7, `prepare` salvation **`partial`** — 10 quotations, 9 matched,
+  one `unmatched`: the reply wrote Hebrews 7:25 as "is able to save completely
+  those who draw near…", dropping the AIV's "also". The verifier annotated it
+  and did not rewrite the reply, which is the intended behaviour.
+
+### 10. Not improved, recorded
+
+- **Romans 8:38** is in neither pool: it prints no form of `salvation` and no
+  cue the arm reads. Reaching it needs its own vocabulary ("neither death nor
+  life"), which is a third arm, not this one.
+- **Ephesians 1:13** is reachable (anchor) and scores 233 — above every
+  doxology, below the eight. No change is claimed for it.
+- **The arm is best-effort like the theme reads.** If the shared batch exceeds
+  the packet deadline, the arm returns nothing and the packet falls back to the
+  anchor's ranking. One measured run of `Can a believer lose their salvation`
+  during the load spike did exactly that; the questions in the acceptance set
+  have not.
+- **`Can I lose my salvation?` keeps `lose` as its second read.** The noun does
+  not lead the list for that spelling, and narrowing it would change every score
+  by a constant and remove a read the accepted packet was measured with, so it
+  is left as it is.

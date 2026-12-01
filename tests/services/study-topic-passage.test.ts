@@ -69,7 +69,9 @@ import {
   buildStudyPacket,
   discourseFrame,
   diversifyTopicHits,
+  isAssuranceQuestion,
   isNormativeQuestion,
+  isPracticeQuestion,
   topicQueries,
   topicScore,
 } from '@/lib/services/study-context'
@@ -368,5 +370,144 @@ describe('a normative question ranks a norm above a report', () => {
     // the paraenesis wins.
     expect(topicScore(report, 1, 'prayer', false)).toBeGreaterThan(topicScore(norm, 1, 'prayer', false))
     expect(topicScore(norm, 1, 'prayer', true)).toBeGreaterThan(topicScore(report, 1, 'prayer', true))
+  })
+})
+
+/**
+ * The 2026-12-02 practice frame. Adding the verb `pray` beside the folded noun
+ * `prayer` was measured and reverted: the unfiltered arm put Matthew 26:39,
+ * 1 Corinthians 14:13 and the "pray for us" commands in the packet, dropped
+ * Philippians 4:6 and cost 156 ms. Two changes make the arm safe — a filter on
+ * the row ("pray" *and* a manner cue) and a practice-intent gate on the
+ * question — and these tests pin both, plus the fact that a question which is
+ * not a practice question reads exactly what it read before.
+ */
+describe('a practice question reads the prayer verb through a filtered arm', () => {
+  it('recognises the practice shapes and not a lookup of the subject', () => {
+    expect(isPracticeQuestion('How should I pray?')).toBe(true)
+    expect(isPracticeQuestion('How do I pray?')).toBe(true)
+    expect(isPracticeQuestion('how to pray')).toBe(true)
+    expect(isPracticeQuestion('Teach me to pray.')).toBe(true)
+    expect(isPracticeQuestion('What should I pray?')).toBe(true)
+
+    expect(isPracticeQuestion('Tell me about prayer')).toBe(false)
+    expect(isPracticeQuestion('Can I lose my salvation?')).toBe(false)
+    expect(isPracticeQuestion('Why does God allow suffering in the world?')).toBe(false)
+  })
+
+  it('searches the folded noun alone, so the arm has the subject to stand beside', () => {
+    // "Teach me to pray" ranks `teach` above the folded `prayer`; the practice
+    // gate narrows the plan so the anchor is still the noun.
+    expect(topicQueries('Teach me to pray.')).toEqual(['prayer'])
+    expect(topicQueries('How should I pray?')).toEqual(['prayer'])
+    // The same question without the practice shape keeps its own ranking.
+    expect(topicQueries('Tell me about prayer')).toEqual(['prayer'])
+  })
+
+  it('admits a verse that teaches the practice and refuses an intercession request', async () => {
+    state.verses = [
+      VERSE(
+        'Matthew 6:9',
+        'Therefore, you should pray in this way: Our Father, who is in the heavens, may your name be sanctified.',
+      ),
+      VERSE('1 Thessalonians 5:17', 'Pray without ceasing.'),
+      // A first-person petition that names no practice.
+      VERSE(
+        'Matthew 26:39',
+        'And going a little farther, he fell on his face, praying and saying, "My Father, if it be possible, let this cup pass from me."',
+      ),
+      // A request for intercession, the negative class.
+      VERSE('2 Thessalonians 3:1', 'Finally, brothers, pray for us, that the word of the Lord may run and be glorified.'),
+      // The KJV politeness idiom, which is not prayer at all.
+      VERSE('Numbers 20:17', 'We pray, let us pass through your land.'),
+      // A report that mentions the noun: reachable through the anchor, never
+      // through the arm.
+      VERSE('1 Kings 9:3', "And the LORD said to him: 'I have heard your prayer and your supplication which you have made before Me.'"),
+    ]
+    const packet = await buildStudyPacket('How should I pray?', 'ESV', '', { mode: 'study' })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(references).toContain('Matthew 6:9')
+    expect(references).toContain('1 Thessalonians 5:17')
+    expect(references).toContain('1 Kings 9:3')
+    expect(references).not.toContain('Matthew 26:39')
+    expect(references).not.toContain('2 Thessalonians 3:1')
+    expect(references).not.toContain('Numbers 20:17')
+  })
+
+  it('does not read the verb arm for a question that only names the subject', async () => {
+    state.verses = [
+      VERSE(
+        'Matthew 6:9',
+        'Therefore, you should pray in this way: Our Father, who is in the heavens, may your name be sanctified.',
+      ),
+      VERSE('1 Kings 9:3', "And the LORD said to him: 'I have heard your prayer and your supplication which you have made before Me.'"),
+    ]
+    const lookup = await buildStudyPacket('Tell me about prayer', 'ESV', '', { mode: 'study' })
+    // Matthew 6:9 prints the verb and never the noun, so the anchor read cannot
+    // reach it and no other read is issued.
+    expect(lookup.passage?.reference).toBe('1 Kings 9:3')
+  })
+
+  it('keeps the framing flag the only thing that moves a score', () => {
+    const model = 'Therefore, you should pray in this way: Our Father, who is in the heavens, may your name be sanctified.'
+    const report = "And the LORD said to him: 'I have heard your prayer and your supplication.'"
+    // Without the intent bag the arithmetic is the pre-2026-12-02 one.
+    expect(topicScore(model, 1, 'pray', true, {})).toBe(topicScore(model, 1, 'pray', true))
+    expect(topicScore(model, 1, 'pray', true, { practice: true }) - topicScore(model, 1, 'pray', true)).toBe(34)
+    // The report takes no practice signal, so the manner verse wins.
+    expect(topicScore(model, 1, 'pray', true, { practice: true })).toBeGreaterThan(
+      topicScore(report, 1, 'prayer', true, { practice: true }),
+    )
+  })
+})
+
+/**
+ * The 2026-12-02 assurance arm. John 10:28-29, Philippians 1:6, 2 Timothy 1:12,
+ * Hebrews 7:25 and Romans 8:39 answer "Can I lose my salvation?" and not one of
+ * them prints the noun `salvation`, so the anchor read cannot reach them. The
+ * second arm reads a promise vocabulary and keeps only a divine keeping.
+ */
+describe('an assurance question reads the keeping promises through a filtered arm', () => {
+  it('recognises the assurance shapes and not a general question about salvation', () => {
+    expect(isAssuranceQuestion('Can I lose my salvation?')).toBe(true)
+    expect(isAssuranceQuestion('Can a believer lose their salvation?')).toBe(true)
+    expect(isAssuranceQuestion('What does the Bible say about salvation?')).toBe(false)
+    expect(isAssuranceQuestion('Tell me about prayer')).toBe(false)
+  })
+
+  it('admits a keeping promise that never prints the noun and refuses a bare keeping', async () => {
+    state.verses = [
+      VERSE(
+        'John 10:28',
+        'And I give them eternal life, and they will certainly never perish forever, and no one will snatch them out of my hand.',
+      ),
+      VERSE(
+        '1 Peter 1:5',
+        'who are being guarded by the power of God through faith for a salvation ready to be revealed in the last time',
+      ),
+      VERSE('Revelation 7:10', 'Salvation belongs to our God who sits on the throne, and to the Lamb.'),
+      // A keeping verb with no promise attached: the arm reads it (the word
+      // `kept` is in the vocabulary) and the filter must reject it.
+      VERSE('Genesis 39:20', 'And Joseph was kept in the prison, where the king\u2019s prisoners were confined.'),
+    ]
+    const packet = await buildStudyPacket('Can I lose my salvation?', 'ESV', '', { mode: 'study' })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(references).toContain('John 10:28')
+    expect(references).toContain('1 Peter 1:5')
+    expect(references).not.toContain('Genesis 39:20')
+  })
+
+  it('does not read the promise arm for a general question about salvation', async () => {
+    state.verses = [
+      VERSE(
+        'John 10:28',
+        'And I give them eternal life, and they will certainly never perish forever, and no one will snatch them out of my hand.',
+      ),
+      VERSE('Revelation 7:10', 'Salvation belongs to our God who sits on the throne, and to the Lamb.'),
+    ]
+    const packet = await buildStudyPacket('What does the Bible say about salvation?', 'ESV', '', { mode: 'study' })
+    expect(packet.passage?.reference).toBe('Revelation 7:10')
   })
 })

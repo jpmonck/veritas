@@ -1633,6 +1633,21 @@ function topicPhrase(question: string, terms: readonly string[]): string | null 
 interface TopicQueryPlan {
   phrase: string | null
   fallbacks: string[]
+  /**
+   * True when the question asks how prayer is practised. The plan still
+   * searches the folded noun `prayer`, exactly as before; the flag only tells
+   * `loadTopicPassage` to add the filtered prayer-verb arm, and
+   * `topicScore` to read the practice signal. A question that is not a
+   * practice question carries `false` and takes the pre-2026-12-02 path
+   * byte-for-byte.
+   */
+  practice: boolean
+  /**
+   * True when the question asks whether salvation can be lost, so
+   * `loadTopicPassage` adds the filtered assurance arm. The anchor is still
+   * `salvation`; the flag adds the promise read and the promise signal only.
+   */
+  promise: boolean
 }
 
 function byLength(a: string, b: string): number {
@@ -1645,9 +1660,10 @@ function topicTermRank(word: string): number {
 }
 
 function topicQueryPlan(question: string): TopicQueryPlan {
-  if (hasLexicalCue(question)) return { phrase: null, fallbacks: [] }
+  if (hasLexicalCue(question))
+    return { phrase: null, fallbacks: [], practice: false, promise: false }
   const terms = topicRetrievalTerms(question)
-  if (terms.length === 0) return { phrase: null, fallbacks: [] }
+  if (terms.length === 0) return { phrase: null, fallbacks: [], practice: false, promise: false }
   const phrase = topicPhrase(question, terms)
   // The phrase's own words lead the fallbacks because they are the question's
   // emphasised collocation. Among the rest a concrete subject noun leads an
@@ -1668,7 +1684,33 @@ function topicQueryPlan(question: string): TopicQueryPlan {
     // search the grief before the father, even though `mourn` is shorter.
     .map((word) => TOPIC_FOLDS[word] ?? word)
   const fallbacks = [...new Set(ranked)].slice(0, TOPIC_QUERY_CAP)
-  return { phrase, fallbacks }
+  // "Teach me to pray" ranks `teach` (five letters) above the folded `prayer`
+  // (six), so the anchor would be a verb about instruction and the practice arm
+  // would have no noun to stand beside. For a practice question the subject is
+  // prayer and the other content words are the instruction ("teach", "how",
+  // "what"), so the plan searches the folded noun alone. The gate is the
+  // practice question itself: no other question's query list moves.
+  const practice = isPracticeQuestion(question) && ranked.includes('prayer')
+  // "Can a believer lose their salvation?" ranks `believer lose` first and the
+  // two-term cap leaves `salvation` out, so the assurance arm's anchor would be
+  // a verb phrase. The question names the doctrine, so the subject is known even
+  // when the ranking pushes it out; the arm then reads the noun and the filtered
+  // promise vocabulary together. A question that does not name salvation ("once
+  // saved", "falling away") keeps its own list and gains no arm.
+  const promise = isAssuranceQuestion(question) && /\bsalvation\b/i.test(question)
+  return {
+    phrase,
+    // A practice question searches the folded noun alone ("Teach me to pray"
+    // otherwise ranks `teach` first); an assurance question that ranks the
+    // doctrine out of its two-term list leads with it.
+    fallbacks: practice
+      ? ['prayer']
+      : promise && !fallbacks.includes('salvation')
+        ? ['salvation']
+        : fallbacks,
+    practice,
+    promise,
+  }
 }
 
 export function topicQueries(question: string): string[] {
@@ -1778,6 +1820,141 @@ export function isNormativeQuestion(question: string): boolean {
 }
 
 /**
+ * Does the question ask how prayer is *practised*?
+ *
+ * This is narrower than `isNormativeQuestion`: "How should I pray?" and
+ * "Teach me to pray" want the verses that teach the manner, the frequency and
+ * the occasion of prayer, not verses about prayer as a subject ("Tell me about
+ * prayer") and not a request that someone pray for someone. The five shapes
+ * below are the ones a reader actually types; nothing else takes the practice
+ * arm, so every other question — including every recorded guard — reads as it
+ * did before.
+ */
+const PRACTICE_QUESTION =
+  /\bhow (?:should|do|can|might|would|ought) (?:i|we|you) pray\b|\bhow to pray\b|\bteach (?:me|us) (?:to|how to) pray\b|\bwhat (?:should|do|can) (?:i|we) pray\b/i
+
+export function isPracticeQuestion(question: string): boolean {
+  return PRACTICE_QUESTION.test(question)
+}
+
+/**
+ * How strongly a verse teaches the practice of prayer, read from its own
+ * wording. Three strengths, strongest first:
+ *
+ * - **model** — the verse gives the manner itself ("pray in this way"), which
+ *   is the answer to "how".
+ * - **instruction** — the verse teaches when or how to pray ("whenever you
+ *   pray, enter your room", "we do not know how to pray", "teach us to pray").
+ * - **habit** — the verse marks prayer as a continuing practice ("pray
+ *   without ceasing", "praying at all times", "persevering in prayer",
+ *   "devote yourselves to prayer").
+ *
+ * The habit tier requires the frequency word and the prayer word in one
+ * clause, so "always" in a greeting ("always in my prayers") is not read as
+ * teaching. All three fire only on a verse that names prayer, and a
+ * first-person petition or a request for intercession takes nothing (see
+ * `INTERCESSION_REQUEST`), because "pray for us" is an instance of prayer, not
+ * instruction in it.
+ */
+const PRACTICE_MODEL = /\b(?:in this way|this manner|after this manner)\b/
+
+const PRACTICE_INSTRUCTION =
+  /\bwhen(?:ever)? you pray\b|\bhow to pray\b|\bteach (?:us|me|them|him|her|your disciples) to pray\b|\ball kinds of prayers?\b|\bdo not be anxious about anything\b/
+
+const PRACTICE_HABIT =
+  /\bpray(?:ing|s|ed)?\b[^.!?]{0,25}\b(?:without ceasing|at all times|on all occasions|always|continually|constantly|perseveringly|night and day|fervently)\b|\b(?:always|continually|constantly|without ceasing|at all times|on all occasions|persever\w*|devot\w*|continue steadfastly|be constant)\b[^.!?]{0,40}\bpray\w*\b|\b(?:every|all kinds of) pray(?:er|ers)\b/
+
+/**
+ * A verse that asks someone else to pray is an intercession request, not
+ * teaching on the manner of prayer. The politeness formulae ("I pray you",
+ * "we pray, let us", "I beseech") are the same class: the KJV idiom spells
+ * like petition and is not prayer at all.
+ */
+const INTERCESSION_REQUEST =
+  /\bpray\w*\s+(?:for|that)\s+(?:us|me|you|him|her|them|those|this|these|all|one another|each other|the)\b|\bask\w*\b[^.!?]{0,30}\bto pray\b|\b(?:i|we)\s+pray\b|\bi\s+beseech\b/
+
+function practiceSignal(lower: string): number {
+  if (INTERCESSION_REQUEST.test(lower)) return 0
+  if (PRACTICE_MODEL.test(lower)) return 34
+  if (PRACTICE_INSTRUCTION.test(lower)) return 28
+  if (PRACTICE_HABIT.test(lower)) return 20
+  return 0
+}
+
+/** Does the stored verse itself teach the practice of prayer? */
+function isPracticeVerse(text: string): boolean {
+  const lower = text.toLowerCase()
+  if (!/\bpray(?:s|ed|ing)?\b/.test(lower)) return false
+  return practiceSignal(lower) > 0
+}
+
+/**
+ * The verb read behind the practice arm. It is the same `readStoredVerses` the
+ * anchor uses, and its rows are then filtered by `isPracticeVerse`, so the arm
+ * can only add verses that both print the verb and teach the practice. The
+ * unfiltered verb arm measured on 2026-12-02 admitted Matthew 26:39,
+ * 1 Corinthians 14:13 and "pray for us" commands and dropped Philippians 4:6;
+ * the filter is what keeps it from being that sweep.
+ */
+const PRACTICE_VERB_QUERY = 'pray'
+
+/**
+ * Does the question ask whether salvation can be lost?
+ *
+ * "Can I lose my salvation?" is a question about perseverance, and the verses
+ * that answer it are promises that God keeps the believer — John 10:28-29,
+ * Philippians 1:6, Romans 8:39, 2 Timothy 1:12, Hebrews 7:25, Ephesians 1:13.
+ * None of them prints the noun `salvation`, so the anchor read cannot reach
+ * them; the promise arm below is the second filtered read that can. The gate is
+ * narrow: a general question about salvation ("What does the Bible say about
+ * salvation?") keeps the anchor's ranking exactly.
+ */
+const ASSURANCE_QUESTION =
+  /\bcan (?:i|we|a believer|a christian) lose\b|\blos(?:e|ing|t) (?:my|your|their|our) salvation\b|\bfall(?:ing)? away\b|\bonce saved\b|\beternal security\b|\bassurance of salvation\b/i
+
+export function isAssuranceQuestion(question: string): boolean {
+  return ASSURANCE_QUESTION.test(question)
+}
+
+/**
+ * The assurance formulae the promise arm reads, written as the verses print
+ * them. This is the cue vocabulary the task names (`guarded`, `sealed`,
+ * `never perish`, `no one will snatch`, `nothing shall separate`, `able to
+ * keep`, `able to guard`, `saved to the uttermost`, "he who began a good
+ * work"), tightened so a bare mention cannot pass: "he was kept in prison"
+ * carries a keeping verb but no promise, and "I have kept the faith" is the
+ * believer's act rather than God's keeping. What remains is the divine keeping
+ * said in the verse's own words — ten verses in the corpus — and that is the
+ * "filtered so it cannot be a bare mentions sweep" requirement.
+ */
+const PROMISE_ASSURANCE =
+  /\bno one (?:will|is able to|can) (?:snatch|pluck) (?:them|us|you|me)\b|\bwill (?:certainly )?never perish\b|\b(?:will|shall) be able to separate us\b|\bnothing (?:shall|will|can) separate us\b|\b(?:guarded|kept) by the power of god\b|\bsealed with the (?:holy )?spirit\b|\bsealed (?:us )?for the day of redemption\b|\bable to guard\b|\bable to keep (?:you|us|them)\b|\bable to save (?:completely|to the uttermost)\b|\bsaved to the uttermost\b|\b(?:began|begun) a good work\b|\b(?:firm|steadfast) to the end\b/
+
+/** The words the promise read ORs together; the assurance test above filters them. */
+const PROMISE_QUERY_TERMS = [
+  'snatch',
+  'never perish',
+  'separate',
+  'guarded',
+  'kept',
+  'sealed',
+  'able to guard',
+  'able to keep',
+  'able to save',
+  'saved to the uttermost',
+  'began a good work',
+  'good work',
+  'firm to the end',
+  'eternal life',
+] as const
+
+const PROMISE_WEIGHT = 30
+
+function promiseSignal(lower: string): number {
+  return PROMISE_ASSURANCE.test(lower) ? PROMISE_WEIGHT : 0
+}
+
+/**
  * A promise that God keeps or guards the believer. It is the strongest form of
  * the assertion frame for a question about losing salvation, and it is narrow
  * on purpose: a keeping verb must sit beside salvation, faith or redemption, so
@@ -1819,11 +1996,19 @@ const HANDLING_VERB =
  * without it the score is exactly the pre-2026-12-02 score, so a subject
  * lookup's packet does not move.
  */
+export interface TopicIntent {
+  /** The question asks how prayer is practised (see `isPracticeQuestion`). */
+  practice?: boolean
+  /** The question asks whether salvation can be lost (see `isAssuranceQuestion`). */
+  promise?: boolean
+}
+
 export function topicScore(
   text: string,
   matchedWeight: number,
   anchor: string,
   framed = false,
+  intent: TopicIntent = {},
 ): number {
   const lower = text.toLowerCase()
   let score = matchedWeight * 100
@@ -1863,6 +2048,19 @@ export function topicScore(
     }
   }
   if (text.length >= 100) score += 3
+  // The practice frame is a sibling signal, not a fifth `discourseFrame`: it is
+  // read only when the question asks how prayer is practised (`intent.practice`),
+  // and it is what separates teaching on the manner, occasion and habit of
+  // prayer from an intercession command or a first-person petition. It is added
+  // outside the `framed` block because "How do I pray?" is a practice question
+  // even though `isNormativeQuestion` already reads it as a norm; the gate is
+  // the practice intent itself, so no lookup gains it.
+  if (intent.practice) score += practiceSignal(lower)
+  // The promise arm's counterpart: a verse that states a divine keeping promise
+  // is the answer to "can I lose my salvation?", and the frame alone cannot
+  // separate it from a doxology that merely prints the noun. Gated on the
+  // assurance question, so no other question's ranking moves.
+  if (intent.promise) score += promiseSignal(lower)
   // An epistolary greeting names the Lord but says nothing about him.
   if (/^\s*(?:paul|peter|james|jude|john|to the church|grace to you|may grace|from god our father)\b/i.test(text)) {
     score -= 18
@@ -2060,7 +2258,7 @@ async function loadTopicPassage(question: string, deadline: number): Promise<Top
   const matchers = queries.map(topicMatcher)
   const weights = queries.map((_, index) => queries.length - index)
 
-  const merged = new Map<string, { hit: BibleHit; weight: number }>()
+  const merged = new Map<string, { hit: BibleHit; weight: number; anchor: string }>()
   for (let index = 0; index < reads.value.length; index += 1) {
     const read = reads.value[index]
     if (!read) continue
@@ -2069,26 +2267,50 @@ async function loadTopicPassage(question: string, deadline: number): Promise<Top
       if (!matchers[index].test(row.text)) continue
       const existing = merged.get(row.reference)
       if (existing) existing.weight += weights[index]
-      else merged.set(row.reference, { hit: { reference: row.reference, text: row.text }, weight: weights[index] })
+      else
+        merged.set(row.reference, {
+          hit: { reference: row.reference, text: row.text },
+          weight: weights[index],
+          anchor: queries[anchor],
+        })
     }
   }
   if (merged.size === 0) return null
 
+  // The filtered second arm. It is the one candidate the anchor read cannot
+  // reach: Matthew 6:5-9, Luke 11:1-2 and 1 Thessalonians 5:17 print `pray` and
+  // no form of the noun `prayer`, and John 10:28-29, Philippians 1:6 and
+  // 2 Timothy 1:12 print a keeping promise and never the noun `salvation`.
+  // Neither arm is a mentions sweep: every row is tested by `isPracticeVerse` or
+  // `PROMISE_ASSURANCE`, which is what the unfiltered verb arm (measured and
+  // reverted on 2026-12-02) did not do. A question that takes neither arm issues
+  // no read at all.
+  const armRead: Promise<StoredRead | null> | null = plan.practice
+    ? readStoredVerses(PRACTICE_VERB_QUERY, TOPIC_CANDIDATE_CAP)
+    : plan.promise
+      ? readStoredVerses([...PROMISE_QUERY_TERMS], TOPIC_CANDIDATE_CAP, { any: true })
+      : null
+
   // One AND read per pastoral theme, over the same stored verses. These add
   // candidates the anchor term's row slice may not have reached, so the
   // selection below can promise a rounded account rather than whatever eight
-  // rows the read happened to return first.
-  const themeReads = await withBudget<Array<StoredRead>>(
-    Promise.all(
-      TOPIC_THEME_TERMS.map((term) =>
+  // rows the read happened to return first. The arm read joins this batch rather
+  // than following it: it is independent of every theme read, so it costs the
+  // slow tail nothing and cannot be starved by the packet deadline after the
+  // theme batch has run.
+  const supporting = await withBudget<Array<StoredRead | null>>(
+    Promise.all<StoredRead | null>([
+      ...TOPIC_THEME_TERMS.map((term) =>
         readStoredVerses([queries[anchor], term], TOPIC_THEME_CANDIDATE_CAP),
       ),
-    ),
+      armRead,
+    ]),
     deadline,
     LOOKUP_MS,
     [],
   )
-  for (const read of themeReads.value) {
+  const themeReads = supporting.value.slice(0, TOPIC_THEME_TERMS.length)
+  for (const read of themeReads) {
     if (!read) continue
     for (const row of read.hits) {
       if (!matchers[anchor].test(row.text)) continue
@@ -2096,19 +2318,63 @@ async function loadTopicPassage(question: string, deadline: number): Promise<Top
         merged.set(row.reference, {
           hit: { reference: row.reference, text: row.text },
           weight: weights[anchor],
+          anchor: queries[anchor],
         })
       }
     }
   }
 
+  // A row the anchor read already reached keeps its own weight, so an arm can
+  // never promote one arm over the other by double-counting.
+  const armHits = supporting.value[TOPIC_THEME_TERMS.length]?.hits ?? []
+  if (process.env.TOPIC_DEBUG)
+    console.error('TOPIC_DEBUG', JSON.stringify({ plan, queries, anchor, themeReads: themeReads.length, supporting: supporting.value.length, degraded: supporting.degraded, armHits: armHits.length, merged: merged.size }))
+  if (plan.practice) {
+    const armMatcher = topicMatcher(PRACTICE_VERB_QUERY)
+    for (const row of armHits) {
+      if (!armMatcher.test(row.text)) continue
+      if (!isPracticeVerse(row.text)) continue
+      if (merged.has(row.reference)) continue
+      // The row's own admitting query is its anchor: an arm-only verse prints
+      // `pray`, not `prayer`, and the early-anchor bonus measures whether the
+      // verse names its subject near the start, so measuring the absent noun
+      // would penalise every arm row by a flat eight for no reader-visible
+      // reason.
+      merged.set(row.reference, {
+        hit: { reference: row.reference, text: row.text },
+        weight: weights[anchor],
+        anchor: PRACTICE_VERB_QUERY,
+      })
+    }
+  }
+  if (plan.promise) {
+    for (const row of armHits) {
+      if (!PROMISE_ASSURANCE.test(row.text.toLowerCase())) continue
+      if (merged.has(row.reference)) continue
+      merged.set(row.reference, {
+        hit: { reference: row.reference, text: row.text },
+        weight: weights[anchor],
+        anchor: queries[anchor],
+      })
+    }
+  }
+
   // A question that asks for a norm or a verdict ranks a stated norm above a
   // report; a question that asks for an account of a subject keeps the
-  // pre-2026-12-02 ranking exactly.
-  const framed = isNormativeQuestion(question)
+  // pre-2026-12-02 ranking exactly. A practice question is read as a request
+  // for a norm too ("How do I pray?" is not matched by `isNormativeQuestion`
+  // but is the same kind of question as "How should I pray?"), and an assurance
+  // question is a request for a verdict ("Can a believer lose their salvation?"
+  // asks for a verdict without the `should` shape), which is what puts the
+  // keeping promises above the doxologies that only print the noun.
+  const framed = isNormativeQuestion(question) || plan.practice || plan.promise
   const ranked: TopicRankedHit[] = [...merged.values()]
     .map((item) => ({
       hit: item.hit,
-      score: topicScore(item.hit.text, item.weight, queries[anchor], framed),
+      score: topicScore(item.hit.text, item.weight, item.anchor, framed, {
+        practice: plan.practice,
+        promise: plan.promise,
+      }),
     }))
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score

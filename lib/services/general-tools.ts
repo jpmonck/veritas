@@ -183,15 +183,28 @@ export interface StoredVerseHit {
  * `null` means the read failed or was not configured; an empty `hits` array
  * means the query is well formed and simply matches nothing.
  */
+export interface StoredVerseReadOptions {
+  /**
+   * Match a verse that contains **any** of the terms instead of all of them.
+   * The packet's promise arm reads one curated vocabulary (a dozen assurance
+   * formulae) in one statement rather than one read per formula; the terms are
+   * still re-checked here, so the containment test is the same code path the
+   * AND read uses.
+   */
+  any?: boolean
+}
+
 export async function readStoredVerses(
   rawQuery: string | readonly string[],
   limit = 200,
+  options: StoredVerseReadOptions = {},
 ): Promise<{ query: string; hits: StoredVerseHit[] } | null> {
   const terms = (typeof rawQuery === 'string' ? [rawQuery] : rawQuery)
     .map((term) => safeLikeTerm(term))
     .filter((term) => term.length > 0)
   const client = corpusClient()
   if (terms.length === 0 || !client) return null
+  const any = options.any === true && terms.length > 1
 
   let request = client
     .from('cached_translations')
@@ -199,7 +212,11 @@ export async function readStoredVerses(
     .eq('ui_language', 'en')
     .eq('translation_style', 'theological')
     .eq('generation_mode', 'auto')
-  for (const term of terms) request = request.ilike('translation', `%${term}%`)
+  if (any) {
+    request = request.or(terms.map((term) => `translation.ilike.%${term}%`).join(','))
+  } else {
+    for (const term of terms) request = request.ilike('translation', `%${term}%`)
+  }
   const { data, error } = await request.limit(Math.min(Math.max(limit, 1), 1000))
 
   if (error || !data) return null
@@ -214,11 +231,14 @@ export async function readStoredVerses(
     .filter((row) => {
       if (!row.reference || !row.text || seen.has(row.reference)) return false
       const lower = row.text.toLowerCase()
-      if (!terms.every((term) => lower.includes(term.toLowerCase()))) return false
+      const matches = any
+        ? terms.some((term) => lower.includes(term.toLowerCase()))
+        : terms.every((term) => lower.includes(term.toLowerCase()))
+      if (!matches) return false
       seen.add(row.reference)
       return Boolean(normaliseReference(row.reference))
     })
-  return { query: terms.join(' '), hits }
+  return { query: terms.join(any ? ' | ' : ' '), hits }
 }
 
 /**
