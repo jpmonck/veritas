@@ -1153,6 +1153,17 @@ Acceptance: three of the four named passages (Matthew 6:5-9, 1 Thessalonians
 5:17, Philippians 4:6), Philippians 4:6 kept, no `I pray you`, `we pray, let us`
 or `I beseech` in the eight.
 
+**The other four practice shapes return the same eight** (one packet per
+process, committed tree): `How do I pray?` 1,173 ms, `How to pray?` 1,051 ms,
+`Teach me to pray.` 1,267 ms, `What should I pray?` 1,220 ms, each
+`Matthew 6:5; Philippians 4:6; Ephesians 6:18; Matthew 6:6; Matthew 6:7;
+Matthew 6:9; 1 Thessalonians 5:17; Colossians 4:2`. `Teach me to pray.` is the
+one the narrowed plan exists for: before the plan searched the folded noun
+alone, its anchor was `teach` and the packet was
+`Acts 2:42; Mark 11:17; Philippians 4:6; Ephesians 6:18; Colossians 4:2;
+Romans 12:12; 1 Corinthians 7:5; 1 Kings 8:38` — one required passage and no
+Matthew 6.
+
 ### 4. The assurance pool: what the anchor cannot reach
 
 Read from `cached_translations` for the ten references the item names (`en`,
