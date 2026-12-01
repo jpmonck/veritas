@@ -5,7 +5,11 @@ import { BibleDataService, orderCrossReferences } from '@/lib/services/bible-dat
 import { isUsableVerse } from '@/lib/bible/verse-text'
 import { getChapterLexicon } from '@/lib/services/chapter-lexicon'
 import { glossTier, locateGlossMatch, locatePhraseGloss } from '@/lib/services/lexicon-ranking'
-import { readStoredVerses, type GeneralEvidence } from '@/lib/services/general-tools'
+import {
+  normaliseReference,
+  readStoredVerses,
+  type GeneralEvidence,
+} from '@/lib/services/general-tools'
 import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser'
 import type { OriginalLanguageWord } from '@/lib/schemas/theological'
 
@@ -1703,15 +1707,124 @@ interface TopicRankedHit {
 }
 
 /**
+ * The speech act a stored verse performs, read from its own wording.
+ *
+ * A doctrinal or practical question wants the verses that state the norm: an
+ * imperative or a "let us" (paraenesis), a wisdom claim ("the love of money is
+ * a root"), a promise ("the prayer of faith will save"). It does not want the
+ * narrative frame that only reports what someone said or did ("And he said",
+ * "Then the LORD appeared ... and said", "it came to pass"), nor a first-person
+ * petition ("Hear my prayer", "Save us"), which is the speaker's own request
+ * rather than teaching about the subject. The frame is computed from the
+ * stored `translation` text alone, so it costs no read and adds no data.
+ *
+ * The four patterns are deliberately coarse. They are here to stop a report
+ * from outranking a norm on a flat lexical tie, not to label a verse for the
+ * reader, and a verse that carries two frames keeps the one that says what it
+ * chiefly does: a report that quotes an imperative is still a report.
+ */
+const PETITION_FRAME =
+  /\b(?:hear|give ear to|listen to|be attentive to|turn your (?:ear|face) to)\s+(?:my|our|us|me)\b|\b(?:save|help|deliver|answer|have mercy on)\s+(?:us|me|my)\b|\blet your (?:ear|eyes|hand|face)\b|\b(?:may|let) (?:my|our)\b|\boh,? that\b|\bplease,? o (?:lord|god)\b|\bi pray\b|\bgive ear\b|\blisten to the (?:cry|prayer|supplication)\b/
+
+const REPORT_FRAME =
+  /\b(?:and|then|but|now|after|when|while|as|behold)\b[^.!?]{0,60}\b(?:said|says|answered|replied|spoke|cried out|asked|told|commanded|declared|went|came|took|rose|returned|fled|found|saw|appeared|happened|came to pass)\b|\bit came to pass\b|\bit happened\b|\bthe word of the lord came\b|\bthus says the lord\b|\bnow the rest of the acts\b/
+
+const PARAENESIS_FRAME =
+  /(?:^|[.;:!?,]\s+)(?:and|but|then|now|therefore|so|for|yet|or)?\s*(?:do not|don't|never|let (?:us|him|her|them|each|no one|the)|pray|praying|ask|seek|keep|beware|take heed|consider|remember|give thanks|giving thanks|rejoice|rejoicing|hold fast|stand firm|standing firm|watch|keeping alert|follow|come|take|learn|regard|devote|sing|proclaim|receive|be (?:anxious|content|strong|careful|ready|not|filled)|you shall|you must|we should|we ought|i urge|i exhort)\b/
+
+const ASSERTION_FRAME =
+  /\b(?:is|are)\b[^.!?]{0,80}\b(?:root|treasure|snare|better|profit|gain|loss|riches|wealth|life|death|salvation|saved|forgiv\w*|sin|righteous\w*|reward|eternal|guard|guarded|kept|complete|perish|snatch)\b|\b(?:whoever|everyone who|anyone who|the one who|blessed is)\b|\b(?:lover|lovers) of money\b|\bthere is (?:no )?(?:salvation|hope|rest|peace)\b|\b(?:salvation|life|peace|rest) belongs to\b|\b(?:will|shall)\b[^.!?]{0,60}\b(?:never|not|save|guard|keep|give|reward|hear|forgive|complete|raise|perish)\b|\b(?:does|do) not\b[^.!?]{0,60}\b(?:put out|take|charge|extort|lend|steal|lie|murder|commit|oppress|defraud|pervert)\b/
+
+export type DiscourseFrame = 'paraenesis' | 'assertion' | 'petition' | 'report' | 'other'
+
+export function discourseFrame(text: string): DiscourseFrame {
+  const lower = text.toLowerCase()
+  if (REPORT_FRAME.test(lower)) return 'report'
+  if (PETITION_FRAME.test(lower)) return 'petition'
+  if (PARAENESIS_FRAME.test(lower)) return 'paraenesis'
+  if (ASSERTION_FRAME.test(lower)) return 'assertion'
+  return 'other'
+}
+
+const FRAME_WEIGHT: Record<DiscourseFrame, number> = {
+  paraenesis: 14,
+  assertion: 12,
+  petition: -14,
+  report: -14,
+  other: 0,
+}
+
+/**
+ * Does the question ask for a norm or a verdict, rather than for an account of
+ * a person or a thing?
+ *
+ * "How should I pray?", "Can I lose my salvation?" and "What does the Bible
+ * say about money?" want the verses that state what is commanded, promised or
+ * true. "Tell me about Jesus", "the Holy Spirit" and "burnt offering" want a
+ * rounded account of a subject, where a narrative verse is evidence rather than
+ * noise, and the gospel-theme reservation in `diversifyTopicHits` is doing the
+ * right job. The frame term is applied only to the first kind: a report is
+ * weaker evidence for a norm than a norm is, but it is not weaker evidence for
+ * an account.
+ *
+ * The shapes are deliberately narrow and read only the question string. They
+ * add no data and no read, and they cannot change which words are searched.
+ */
+const NORMATIVE_QUESTION =
+  /\b(?:how|what) (?:should|must|can|do|ought) (?:i|we)\b|\bcan (?:i|we)\b|\bwhat does the bible (?:say|teach)\b|\bis it (?:a sin|wrong|okay|permissible)\b|\bwhat (?:should|must) (?:i|we) do\b/i
+
+export function isNormativeQuestion(question: string): boolean {
+  return NORMATIVE_QUESTION.test(question)
+}
+
+/**
+ * A promise that God keeps or guards the believer. It is the strongest form of
+ * the assertion frame for a question about losing salvation, and it is narrow
+ * on purpose: a keeping verb must sit beside salvation, faith or redemption, so
+ * it cannot float a narrative report ("he was kept in prison").
+ */
+const KEEPING_PROMISE =
+  /\b(?:guard\w*|kept|keeps|preserv\w*|seal\w*|secur\w*)\b[^.!?]{0,80}\b(?:salvation|faith|redemption|eternal life)\b|\b(?:salvation|faith)\b[^.!?]{0,80}\b(?:guarded|kept|preserved|sealed)\b/
+
+/**
+ * A verse that names the subject only as the currency of a purchase teaches
+ * nothing about the subject. "Buy the field for money", "bought with your
+ * money" and "exchange it for money" are all incidentally about money; the
+ * transaction is what the line is doing. The anchor is interpolated so the same
+ * test works for any topic noun, and it is only used on the normative path.
+ */
+const TRANSACTION_VERB =
+  /\b(?:buy|buys|bought|sell|sells|selling|sold|purchase\w*|exchange\w*|pay|paid|weigh\w*|acquire\w*)\b[^.!?]{0,30}\b(?:with|for|by)\b[^.!?]{0,20}\b/
+
+/**
+ * A verse that handles the subject as an object ("put ... his money in his
+ * sack") is a scene, not a statement about it, even when the scene is written
+ * as an imperative. This is the narrow handling-verb half of the transaction
+ * test; it does not touch "lend", "charge" or "extort", which are the moral
+ * verbs the question is asking about.
+ */
+const HANDLING_VERB =
+  /\b(?:put|place|placed|laid|lay|sew|sewed|bind|bound|tie|tied)\b[^.!?]{0,70}\b/
+
+/**
  * How much a pastor would want this verse for this topic.
  *
  * The bands are coarse and additive; coverage dominates them all. Within the
- * verses that contain the topic, narrative and teaching outrank an incidental
- * mention: a verse that opens with the subject, speaks, or carries the
- * passion/incarnation belongs above an epistolary greeting or a genealogy
- * line. "What the text says" then has something to say.
+ * verses that contain the topic, a stated norm or claim outranks a report of
+ * an event or a first-person petition, and a verse that opens with the subject
+ * or carries the passion/incarnation belongs above an epistolary greeting or a
+ * genealogy line. "What the text says" then has something to say.
+ *
+ * `framed` is on only for a normative question (see `isNormativeQuestion`);
+ * without it the score is exactly the pre-2026-12-02 score, so a subject
+ * lookup's packet does not move.
  */
-function topicScore(text: string, matchedWeight: number, anchor: string): number {
+export function topicScore(
+  text: string,
+  matchedWeight: number,
+  anchor: string,
+  framed = false,
+): number {
   const lower = text.toLowerCase()
   let score = matchedWeight * 100
   const at = lower.search(topicMatcher(anchor))
@@ -1736,6 +1849,19 @@ function topicScore(text: string, matchedWeight: number, anchor: string): number
   // flesh") is about testing teaching, not about the birth; it is not the
   // passage a first answer about the person should open with.
   if (/\b(?:does not confess|do not confess|antichrist)\b/.test(lower)) score -= 12
+  if (framed) {
+    const frame = discourseFrame(text)
+    score += FRAME_WEIGHT[frame]
+    if (frame === 'assertion' && KEEPING_PROMISE.test(lower)) score += 10
+    const escaped = escapeRegExp(anchor)
+    if (new RegExp(`${TRANSACTION_VERB.source}${escaped}`, 'i').test(lower)) score -= 14
+    if (new RegExp(`${HANDLING_VERB.source}${escaped}`, 'i').test(lower)) score -= 14
+    // "money bag" names the container, not the subject; a compound of the
+    // anchor with an object noun is an incidental possession, not teaching.
+    if (new RegExp(`\\b${escaped}\\s+(?:bag|box|chest|purse|belt|pouch)\\b`, 'i').test(lower)) {
+      score -= 14
+    }
+  }
   if (text.length >= 100) score += 3
   // An epistolary greeting names the Lord but says nothing about him.
   if (/^\s*(?:paul|peter|james|jude|john|to the church|grace to you|may grace|from god our father)\b/i.test(text)) {
@@ -1758,7 +1884,7 @@ type TopicTheme = 'incarnation' | 'resurrection' | 'passion' | 'teaching' | 'oth
  * verse before it is a teaching verse; the point is only to make sure each
  * theme that answered gets a slot, not to label the verse for the reader.
  */
-function topicTheme(text: string): TopicTheme {
+export function topicTheme(text: string): TopicTheme {
   const lower = text.toLowerCase()
   if (
     /\b(?:born(?! again)|manger|virgin|bethlehem|became flesh|come in the flesh|incarnat\w*|bear a son|gave birth)\b/.test(
@@ -1786,8 +1912,21 @@ function topicTheme(text: string): TopicTheme {
  * Two rounds of diversity — theme first, then book — keep the passage a
  * rounded account of the person while still preferring the best-ranked verse
  * in each bucket.
+ *
+ * A theme is a tie-break, not a reservation. A flat lexical score used to give
+ * the teaching stream a slot for a bare report ("And he said ...") while a
+ * stated norm or claim sat further up the same list; the margin below says a
+ * theme may take its turn only while its best remaining verse is still close
+ * to the packet's best. Anything the reservation does not reach is filled by
+ * score afterwards, so the passage is never shorter than it was.
  */
-function diversifyTopicHits(ranked: readonly TopicRankedHit[], cap: number): TopicRankedHit[] {
+const THEME_MARGIN = 8
+
+export function diversifyTopicHits(
+  ranked: readonly TopicRankedHit[],
+  cap: number,
+  framed = false,
+): TopicRankedHit[] {
   const THEME_ORDER: readonly TopicTheme[] = [
     'incarnation',
     'teaching',
@@ -1810,23 +1949,31 @@ function diversifyTopicHits(ranked: readonly TopicRankedHit[], cap: number): Top
   // the highest-ranked verse from a book not yet used, then fall back to the
   // stream's head, so two themes cannot both spend their turn on one book.
   const streams = THEME_ORDER.map((theme) => ({ theme, items: themes.get(theme) ?? [] }))
+  const topScore = ranked[0]?.score ?? 0
+  const competitive = framed
+    ? (item: TopicRankedHit) => item.score >= topScore - THEME_MARGIN
+    : () => true
   // Round zero is the four themes a gospel account is made of; "other" joins
   // only after each of them has had its turn, so a greeting or a bare mention
   // cannot take the slot that belongs to the teaching. That reservation only
-  // makes sense when one of the four themes answered: a topic whose every
-  // candidate is "other" ("grieving", Jeremiah 31:18 and Matthew 19:22) used to
-  // skip round zero, add nothing, and return an empty passage whose note said
-  // none of the verses contained the word they had just matched.
-  const themed = streams.some((stream) => stream.theme !== 'other' && stream.items.length > 0)
+  // makes sense when one of the four themes answered competitively: a topic
+  // whose every candidate is "other" ("grieving", Jeremiah 31:18 and Matthew
+  // 19:22) used to skip round zero, add nothing, and return an empty passage
+  // whose note said none of the verses contained the word they had just
+  // matched.
+  const themed = framed
+    ? streams.some((stream) => stream.theme !== 'other' && stream.items.some(competitive))
+    : streams.some((stream) => stream.theme !== 'other' && stream.items.length > 0)
   let round = themed ? 0 : 1
   while (picked.length < cap) {
     let added = false
     for (const stream of streams) {
       if (round === 0 && stream.theme === 'other') continue
-      const next = stream.items.find((item) => !used.has(item))
+      const next = stream.items.find((item) => !used.has(item) && competitive(item))
       if (!next) continue
       const freshBook = stream.items.find(
-        (item) => !used.has(item) && !usedBooks.has(referenceBook(item.hit.reference)),
+        (item) =>
+          !used.has(item) && competitive(item) && !usedBooks.has(referenceBook(item.hit.reference)),
       )
       const chosen = freshBook || next
       used.add(chosen)
@@ -1838,7 +1985,26 @@ function diversifyTopicHits(ranked: readonly TopicRankedHit[], cap: number): Top
     if (!added) break
     round += 1
   }
-  return picked
+  if (framed) {
+    // Fill what the reservation did not reach, best first, still preferring a
+    // book the passage has not used. Without this a question whose themes are
+    // all far below the top would return a short passage for no reader-visible
+    // reason.
+    const fill = (freshOnly: boolean) => {
+      for (const item of ranked) {
+        if (picked.length >= cap) return
+        if (used.has(item)) continue
+        const book = referenceBook(item.hit.reference)
+        if (freshOnly && usedBooks.has(book)) continue
+        used.add(item)
+        usedBooks.add(book)
+        picked.push(item)
+      }
+    }
+    fill(true)
+    fill(false)
+  }
+  return picked.slice(0, cap)
 }
 
 interface TopicPassage {
@@ -1935,16 +2101,36 @@ async function loadTopicPassage(question: string, deadline: number): Promise<Top
     }
   }
 
+  // A question that asks for a norm or a verdict ranks a stated norm above a
+  // report; a question that asks for an account of a subject keeps the
+  // pre-2026-12-02 ranking exactly.
+  const framed = isNormativeQuestion(question)
   const ranked: TopicRankedHit[] = [...merged.values()]
-    .map((item) => ({ hit: item.hit, score: topicScore(item.hit.text, item.weight, queries[anchor]) }))
-    .sort(
-      (a, b) =>
-        b.score - a.score ||
-        referenceBook(a.hit.reference).localeCompare(referenceBook(b.hit.reference)) ||
-        a.hit.reference.localeCompare(b.hit.reference),
-    )
+    .map((item) => ({
+      hit: item.hit,
+      score: topicScore(item.hit.text, item.weight, queries[anchor], framed),
+    }))
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score
+      const book = referenceBook(a.hit.reference).localeCompare(referenceBook(b.hit.reference))
+      if (book !== 0) return book
+      // On the normative path a tie inside one book follows the canon, not the
+      // string: "Luke 3:14" is earlier in the chapter order than "Luke 10:4",
+      // and a string sort would let the later verse take the book's one slot.
+      if (framed) {
+        const left = normaliseReference(a.hit.reference)
+        const right = normaliseReference(b.hit.reference)
+        if (left && right) {
+          const byChapter = left.chapter - right.chapter
+          if (byChapter !== 0) return byChapter
+          const byVerse = (left.verse ?? 0) - (right.verse ?? 0)
+          if (byVerse !== 0) return byVerse
+        }
+      }
+      return a.hit.reference.localeCompare(b.hit.reference)
+    })
 
-  const picked = diversifyTopicHits(ranked, TOPIC_VERSE_CAP)
+  const picked = diversifyTopicHits(ranked, TOPIC_VERSE_CAP, framed)
   const hits = picked.map((item) => item.hit)
   const packed = wholeVersePassage(hits, VERSE_TEXT_CAP)
   const reference = hits.map((hit) => hit.reference).join('; ')

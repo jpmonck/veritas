@@ -693,3 +693,215 @@ quotations checked (10 `matched`, 1 `reader`), 14 references (8 `retrieved`, 6
 - The batch-read degradation above is pre-existing: under load a packet can
   return 0 cross-references and a cut lexicon on either tree without an error,
   so measurements of packet content must build one question per process.
+
+## Addendum, 2026-12-02: the candidate ranking reads the verse's speech act
+
+Measured on a dev server at `http://localhost:3000` against the live project
+`quxkresmbyfgfzaemadj`, baseline `15e772f` for the packets and `df2af55` for the
+prompt. `lib/services/study-context.ts` and its test only; term selection
+(`TOPIC_LIGHT_WORDS`, `topicPhrase`, `TOPIC_FOLDS`) is untouched, `language`
+mode still gets no topical passage, and the ten guard packets are byte-identical
+(§2).
+
+### 1. Why the good verses lost
+
+Not verse length and not theme crowding, in the first instance: a **flat +5
+speech-verb bonus and a +8 early-anchor bonus with no speech-act term**. The
+score was `weight × 100` plus a bonus for the anchor appearing in the first 60
+characters plus `+5` for `said|says|answered|taught|commanded|…` — which is the
+signature of a *report*, not of a teaching. So on `prayer`
+(`topicQueries` = `["prayer"]`, weight 1):
+
+| verse | frame | score before | score after |
+| --- | --- | ---: | ---: |
+| 1 Kings 9:3 — "And the LORD said to him: 'I have heard your prayer …'" | report | 116 | 102 |
+| Philippians 4:6 — "Do not be anxious … by prayer and supplication …" | paraenesis | **111** | **125** |
+| 1 Thessalonians 5:17 — "Pray without ceasing." | paraenesis | 100 | 114 |
+
+Philippians 4:6 lost to 1 Kings 9:3 by five points, and the five points were
+the word `said`. Theme diversification then made it worse: round zero handed
+the teaching stream its slot to a bare report while the stated norm waited
+further down, so the frame defect was amplified once per theme.
+
+### 2. What changed
+
+Four terms, all computed from a row already in hand — `translation` text,
+`reference`, and the question string. No new read, table, column or embedding.
+
+1. **`discourseFrame(text)`** returns `report | petition | paraenesis |
+   assertion | other` from four coarse regexes, tested in that order, so a
+   report that quotes an imperative stays a report. `FRAME_WEIGHT` is
+   `paraenesis +14`, `assertion +12`, `petition −14`, `report −14`. A promise
+   that God guards the believer (`KEEPING_PROMISE`: a guarding verb within 80
+   characters of `salvation|faith|redemption|eternal life`) adds `+10` on an
+   assertion, so 1 Peter 1:5 reaches 125.
+2. **`isNormativeQuestion(question)`** gates all of it. Only
+   `how|what should|must|can|do|ought I|we`, `can I|we`,
+   `what does the Bible say|teach`, `is it a sin|wrong|okay|permissible` and
+   `what should|must I|we do` are framed. A subject lookup — `Tell me about
+   Jesus`, `the Holy Spirit`, `burnt offering` — and a narrative question —
+   `How did David defeat Goliath?`, `How long was Jesus in the tomb?` — take the
+   pre-2026-12-02 path exactly, which is why the guards do not move.
+3. **`THEME_MARGIN = 8` in `diversifyTopicHits(..., framed)`**: a theme may
+   take its reservation turn only while its best remaining verse is within
+   eight points of the packet's best; what the reservation does not reach is
+   filled best-first afterwards, so the passage is never shorter than before.
+4. **An incidental-mention penalty**, anchor-interpolated so it is not a
+   `money` special case: a transaction verb within 30 characters of `with|for|
+   by` and the anchor ("bought the field with my money"), a handling verb such
+   as `put|laid|bound` before the anchor ("put his money in his sack"), or
+   `money bag|box|chest|purse|belt|pouch` each take `−14`.
+
+The tie-break inside one book also follows canon on the framed path
+(`normaliseReference` chapter/verse order), because a string sort puts
+`Luke 10:4` before `Luke 3:14`.
+
+### 3. The three packets, before → after
+
+One question per process, `study`, `AIV` (`scripts/tmp/stage2/one-packet.ts`;
+the before files are the `15e772f` worktree at `/tmp/veritas-base`).
+
+**`How should I pray?`**
+
+- before: `1 Kings 9:3; 2 Kings 20:5; 2 Chronicles 33:18; Luke 22:45; 1 Timothy 2:1; 2 Samuel 7:27; 2 Chronicles 7:12; 2 Corinthians 1:11`
+- after: `1 Timothy 2:1; Ephesians 6:18; Philippians 4:6; Isaiah 1:15; James 5:15; Colossians 4:2; Romans 12:12; Proverbs 15:29`
+- gained, read: **Philippians 4:6** "Do not be anxious about anything, but in
+  everything by prayer and supplication with thanksgiving let your requests be
+  made known to God"; **Ephesians 6:18** "Praying at all times in the Spirit
+  with every prayer and petition …"; **Colossians 4:2** "Devote yourselves to
+  prayer, being watchful in it with thanksgiving"; **James 5:15** "And the
+  prayer of faith will save the one who is sick …"; **Romans 12:12**
+  "Rejoicing in hope, enduring in tribulation, persevering in prayer";
+  **Proverbs 15:29** "The LORD is distant from the wicked, but He hears the
+  prayer of the righteous"; **Isaiah 1:15** "When you spread out your hands in
+  prayer, I will hide my eyes from you …".
+- **Acceptance is met in part, and this is the limit.** Only one of the four
+  named passages (`Philippians 4:6`) can be reached. Matthew 6:5-13, Luke
+  11:1-4 and 1 Thessalonians 5:17 are not in the candidate pool at all: the
+  fold is `pray → prayer` and those sixteen verses print the verb only.
+  Measured in `cached_translations`:
+  `position('prayer' in lower(translation)) = 0` for all thirteen verses of
+  Matthew 6:5-13 and Luke 11:1-4 and for 1 Thessalonians 5:17 ("Pray without
+  ceasing."); only Philippians 4:6 carries the noun (`prayer` at character 56).
+  Reaching them means unfreezing the fold — a term-selection change this stage
+  was told not to make — so they are left, recorded, not forced.
+
+**`What does the Bible say about money?`**
+
+- before: `Acts 22:28; Genesis 42:28; Ezekiel 18:13; Genesis 17:13; Hebrews 13:5; 1 Timothy 6:10; Jeremiah 32:25; 2 Kings 12:16`
+- after: `Hebrews 13:5; Ezekiel 18:13; Deuteronomy 23:19; Exodus 22:25; 1 Timothy 6:10; 2 Timothy 3:2; Ecclesiastes 7:12; Luke 16:14`
+- both required verses stay, and both improve: **Hebrews 13:5** "Keep your
+  manner of life free from the love of money, being content with what you have;
+  for He Himself has said, 'I will never leave you nor will I ever forsake
+  you'" moves first; **1 Timothy 6:10** "For the love of money is a root of all
+  kinds of evils …" stays. Gained, read: **Exodus 22:25** "If you lend money to
+  my people, to the poor among you, you shall not act as a creditor toward
+  them; you shall not charge them interest"; **Deuteronomy 23:19** "You shall
+  not charge your brother interest—interest on money …"; **Ecclesiastes 7:12**
+  "wisdom provides protection just as money provides protection …";
+  **2 Timothy 3:2** "people will be lovers of themselves, lovers of money …";
+  **Luke 16:14** "the Pharisees, who were lovers of money …".
+- every incidental-coinage verse falls: **Acts 22:28** ("a large sum for
+  citizenship"), **Genesis 42:28** ("My money has been returned … in my sack",
+  now 99 where it was 113), **Genesis 17:13** ("bought with money"),
+  **Jeremiah 32:25** ("buy the field for money"), **2 Kings 12:16** (money
+  brought for guilt offerings).
+
+**`Can I lose my salvation?`**
+
+- before: `Luke 19:9; 2 Corinthians 7:10; Mark 16:8; Revelation 7:10; 1 Samuel 11:13; Titus 2:11; 1 Chronicles 16:35; Psalms 3:2`
+- after: `Revelation 7:10; 1 Chronicles 16:23; 1 Peter 1:5; Psalms 96:2; 2 Peter 3:15; 2 Corinthians 6:2; Acts 4:12; Isaiah 52:7`
+- gained, read: **1 Peter 1:5** "who are being guarded by the power of God
+  through faith for a salvation ready to be revealed in the last time" — the
+  perseverance passage the question asks for, and 125 on the framed score
+  against 103 before, which is the `KEEPING_PROMISE` term; **Isaiah 52:7**
+  "How beautiful … are the feet of the herald … who declares salvation";
+  **Acts 4:12**; **2 Corinthians 6:2**; **2 Peter 3:15**; **Psalms 96:2**;
+  **1 Chronicles 16:23** "Sing to the LORD, all the earth; proclaim His
+  salvation from day to day."
+- The other named acceptance passages cannot be reached for the same reason the
+  prayer passages could not: they do not print the anchor. Measured
+  `position('salvation' in …) = 0` for **John 10:28**, **John 10:29**,
+  **Philippians 1:6**, **Romans 8:38**, **Romans 8:39** and **2 Timothy 1:12**
+  — "no one will snatch them out of my hand" and "He who began a good work in
+  you will complete it" are perseverance assurances that never use the noun.
+  **2 Peter 3:15** ("count the patience of our Lord as salvation") is the one
+  other noun-bearing perseverance text and it is now in the packet.
+
+### 4. The ten guards are byte-identical
+
+Each question in its own process, `AIV`, `15e772f` worktree against this tree,
+comparing `reference`, `note`, `text`, cross-reference count and lexicon count:
+
+| question | result |
+| --- | --- |
+| `Why does God allow suffering in the world?` | same, 8 verses |
+| `I feel anxious all the time` | same, 8 |
+| `Tell me about Jesus` | same, 8 |
+| `find rest` | same, 7 |
+| `the Holy Spirit` | same, 8 |
+| `burnt offering` | same, 8 |
+| `dianoia` | same, no passage |
+| `reshit` | same, no passage |
+| `hesed` | same, 2 |
+| `What does John 1:14 say about the Word becoming flesh?` | same, 1 |
+
+10/10 identical on every compared field. `dianoia` is still NULL and `reshit`
+still gets no passage — the frame term never runs on a subject lookup.
+
+### 5. Live turns
+
+`POST /api/chat` through `scripts/tmp/chat-probe.mjs`.
+
+| mode | question | ms | verification | refs | quotes |
+| --- | --- | ---: | --- | ---: | ---: |
+| study | How should I pray? | 5,602 | verified | 8 | 6 |
+| study | What does the Bible say about money? | 7,052 | verified | 8 | 9 |
+| study | Can I lose my salvation? | 7,033 | verified | 6 | 5 |
+| prepare | How should I pray? | 6,993 | verified | 9 | 0 |
+| prepare | What does the Bible say about money? | 7,553 | verified | 8 | 11 |
+| prepare | Can I lose my salvation? | 7,785 | verified | 10 | 8 |
+
+No `unverified` entry in any turn. The study salvation turn was run five times
+because the model quoted its own labels and questions — `"eternal security."`,
+`"once saved, always saved"`, `"is that name enough?"` and `"am I held by that
+name, or by something else?"` — and the verifier correctly called each one an
+unmatched quotation, so three of five turns came back `partial` on a packet
+whose every reference was `retrieved`. That was a prompt defect (Stage 1's
+quotation rule said "never put your own paraphrase … in quotation marks" but did
+not name a slogan or the model's own question), not a retrieval one. The rule is
+now explicit and the two turns after it are `verified` with `unverified: []`;
+the hardening, the before/after and the counts are in
+`docs/audits/2026-12-02-packet-voice.md` §9.
+
+### 6. Suite, lint, SEO
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — **4,339 tests in 278 files**, 0 failures. That is the
+  `15e772f` baseline of 4,326 plus Stage 1's 4 prompt tests, plus the eight new
+  ranking tests in `tests/services/study-topic-passage.test.ts` (the file now
+  runs 20) and Stage 1's one further prompt test for the quotation rule in §9 of
+  the voice audit. The ranking tests: the question shapes, the speech act read
+  from the verse, a teaching verse beating a report only when framed, the
+  keeping promise, the theme fill, the narrative how-question that stays
+  unframed, and the incidental-price penalty.
+- `npm run lint` — **61 errors / 257 warnings**, unchanged, none in
+  `study-context.ts` or the two tests.
+- `npx vitest run tests/seo/` — **122 tests in 12 files**, 0 failures.
+
+### 7. Limits, recorded
+
+- `1 Chronicles 16:23`, `Psalms 96:2` and `1 Chronicles 16:35` are calls to
+  worship that carry the noun; an imperative that names salvation is now
+  preferred to a report that narrates it, which is the intended direction, but
+  a doxology is still evidence of usage rather than teaching about
+  perseverance.
+- The incidental-mention penalty is heuristic: a verse that mentions money
+  inside a transaction *and* teaches about it (Isaiah 55:1, "come, buy wine and
+  milk without money") would also take the `−14`. No such verse reaches the
+  eight on the measured question, and the term is applied only on the framed
+  path.
+- The remaining prayer and salvation gaps are term-selection gaps, not ranking
+  ones. Unfreezing `pray → prayer`, or adding a second anchor for the assurance
+  vocabulary, would reopen exactly the regression surface `f4f534c` closed; it
+  is left as a decision for the owner.

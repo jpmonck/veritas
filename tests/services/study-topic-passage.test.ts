@@ -65,7 +65,14 @@ vi.mock('@/lib/services/chapter-lexicon', () => ({
   getChapterLexicon: async () => null,
 }))
 
-import { buildStudyPacket, topicQueries } from '@/lib/services/study-context'
+import {
+  buildStudyPacket,
+  discourseFrame,
+  diversifyTopicHits,
+  isNormativeQuestion,
+  topicQueries,
+  topicScore,
+} from '@/lib/services/study-context'
 
 const VERSE = (reference: string, translation: string) => ({
   reference,
@@ -239,5 +246,127 @@ describe('a light word cannot be the subject', () => {
     // `grieving` folds to `mourn`, which is shorter than `father`; the fold is
     // applied after ranking, so the question's subject still leads.
     expect(topicQueries('I am grieving the loss of my father')).toEqual(['mourn', 'father'])
+  })
+})
+
+/**
+ * The 2026-12-02 ranking defect: on a normative question the stored verses that
+ * only report a prayer ("I have heard your prayer") tied with, and outranked,
+ * the verses that teach about it, because the score was dominated by the query
+ * weight and every narrative carried the same flat bonus. The frame term is
+ * applied only to a question that asks for a norm or a verdict; a lookup of a
+ * subject keeps the pre-2026-12-02 ranking exactly, which is why the ten
+ * recorded guard packets do not move.
+ */
+describe('a normative question ranks a norm above a report', () => {
+  it('recognises the question shapes that ask for a norm', () => {
+    expect(isNormativeQuestion('How should I pray?')).toBe(true)
+    expect(isNormativeQuestion('What does the Bible say about money?')).toBe(true)
+    expect(isNormativeQuestion('Can I lose my salvation?')).toBe(true)
+    expect(isNormativeQuestion('What should I do to be saved?')).toBe(true)
+    // A lookup of a subject is not a normative question, even when it names a
+    // doctrine: the narrative verses are evidence for it, not noise.
+    expect(isNormativeQuestion('Tell me about Jesus')).toBe(false)
+    expect(isNormativeQuestion('the Holy Spirit')).toBe(false)
+    expect(isNormativeQuestion('burnt offering')).toBe(false)
+    expect(isNormativeQuestion('Why does God allow suffering in the world?')).toBe(false)
+    expect(isNormativeQuestion('I feel anxious all the time')).toBe(false)
+  })
+
+  it('reads the speech act from the verse, not from its vocabulary', () => {
+    expect(discourseFrame('Do not be anxious about anything, but in everything by prayer and supplication with thanksgiving let your requests be made known to God.')).toBe(
+      'paraenesis',
+    )
+    expect(discourseFrame("And the LORD said to him: 'I have heard your prayer and your supplication.'")).toBe(
+      'report',
+    )
+    expect(discourseFrame('Hear my prayer, O LORD, and give ear to my cry for help.')).toBe('petition')
+    expect(discourseFrame('For the love of money is a root of all kinds of evils.')).toBe('assertion')
+    expect(discourseFrame('Pray without ceasing.')).toBe('paraenesis')
+  })
+
+  it('moves the teaching verse above the report only when the question asks for a norm', async () => {
+    state.verses = [
+      VERSE('1 Kings 9:3', "And the LORD said to him: 'I have heard your prayer and your supplication which you have made before Me.'"),
+      VERSE(
+        'Philippians 4:6',
+        'Do not be anxious about anything, but in everything by prayer and supplication with thanksgiving let your requests be made known to God.',
+      ),
+    ]
+    const normative = await buildStudyPacket('How should I pray?', 'ESV', '', { mode: 'study' })
+    expect(normative.passage?.reference.split('; ')[0]).toBe('Philippians 4:6')
+
+    state.verses = [
+      VERSE('1 Kings 9:3', "And the LORD said to him: 'I have heard your prayer and your supplication which you have made before Me.'"),
+      VERSE(
+        'Philippians 4:6',
+        'Do not be anxious about anything, but in everything by prayer and supplication with thanksgiving let your requests be made known to God.',
+      ),
+    ]
+    const lookup = await buildStudyPacket('Tell me about prayer', 'ESV', '', { mode: 'study' })
+    // The same two rows, the same query, the old order: a lookup keeps the
+    // narrative and does not gain the frame term.
+    expect(lookup.passage?.reference.split('; ')[0]).toBe('1 Kings 9:3')
+  })
+
+  it('keeps the keeping promise that answers a question about losing salvation', () => {
+    const kept =
+      'who are being guarded by the power of God through faith for a salvation ready to be revealed in the last time'
+    const doxology = 'Salvation belongs to our God who sits on the throne, and to the Lamb.'
+    const report = 'And Jesus said to him, "Today salvation has come to this house."'
+    // The keeping promise is the assurance text the question is asking for, and
+    // it is scored above the doxology and the report on the normative path.
+    expect(topicScore(kept, 2, 'salvation', true)).toBeGreaterThan(
+      topicScore(doxology, 2, 'salvation', true),
+    )
+    expect(topicScore(kept, 2, 'salvation', true)).toBeGreaterThan(
+      topicScore(report, 2, 'salvation', true),
+    )
+  })
+
+  it('fills every slot when the theme reservation has nothing competitive', () => {
+    const ranked = [
+      {
+        hit: { reference: 'Hebrews 13:5', text: 'Keep your manner of life free from the love of money.' },
+        score: 130,
+      },
+      {
+        hit: { reference: 'Genesis 42:28', text: "And he said to his brothers, 'My money has been returned.'" },
+        score: 100,
+      },
+      {
+        hit: { reference: 'Proverbs 15:29', text: 'The LORD hears the prayer of the righteous.' },
+        score: 110,
+      },
+    ]
+    const picked = diversifyTopicHits(ranked, 3, true)
+    expect(picked.map((item) => item.hit.reference)).toContain('Genesis 42:28')
+    expect(picked.map((item) => item.hit.reference)).toContain('Proverbs 15:29')
+  })
+
+  it('does not read a narrative how-question as a request for a norm', () => {
+    expect(isNormativeQuestion('How did David defeat Goliath?')).toBe(false)
+    expect(isNormativeQuestion('How long was Jesus in the tomb?')).toBe(false)
+    expect(isNormativeQuestion('How do I pray?')).toBe(true)
+    expect(isNormativeQuestion('Is it a sin to gamble?')).toBe(true)
+  })
+
+  it('drops a verse that names the subject only as the price of a purchase', () => {
+    const incidental = "And he said, 'I bought the field with my money, and I paid the silver.'"
+    const teaching = 'For the love of money is a root of all kinds of evils.'
+    // The report frame and the transaction test both fire on an incidental
+    // mention, and neither is applied to a subject lookup.
+    expect(topicScore(incidental, 1, 'money', false) - topicScore(incidental, 1, 'money', true)).toBeGreaterThanOrEqual(28)
+    expect(topicScore(teaching, 1, 'money', true)).toBeGreaterThan(topicScore(incidental, 1, 'money', true))
+  })
+
+  it('does not apply the frame term to a subject lookup', () => {
+    const report = "And the LORD said to him: 'I have heard your prayer.'"
+    const norm =
+      'Do not be anxious about anything, but in everything by prayer and supplication let your requests be made known to God.'
+    // Without framing the report's earlier anchor and speech bonus win; with it
+    // the paraenesis wins.
+    expect(topicScore(report, 1, 'prayer', false)).toBeGreaterThan(topicScore(norm, 1, 'prayer', false))
+    expect(topicScore(norm, 1, 'prayer', true)).toBeGreaterThan(topicScore(report, 1, 'prayer', true))
   })
 })
