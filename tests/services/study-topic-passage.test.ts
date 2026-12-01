@@ -143,15 +143,14 @@ describe('a topic question gets a ranked passage', () => {
  */
 describe('a phrase is a preference, not a gate', () => {
   it('lists the phrase first and its content words as fallbacks', () => {
-    // The phrase's own words lead the fallbacks, longest first, so the head of
-    // the collocation ("suffering") is tried before the sentence's setting
-    // ("world") or its light verb ("allow").
+    // The phrase's own words lead the fallbacks; a light verb is never one, so
+    // "allow" and "feel" cannot be the anchor. The phrase survives because its
+    // object is a subject.
     expect(topicQueries('Why does God allow suffering in the world?')).toEqual([
       'allow suffering',
       'suffering',
-      'allow',
     ])
-    expect(topicQueries('I feel anxious all the time')).toEqual(['feel anxious', 'anxious', 'feel'])
+    expect(topicQueries('I feel anxious all the time')).toEqual(['feel anxious', 'anxious'])
     // A genuine scriptural collocation still leads its own list.
     expect(topicQueries('How can I find rest?')).toEqual(['find rest', 'find', 'rest'])
     // A lexical question still has no topical queries at all.
@@ -187,17 +186,58 @@ describe('a phrase is a preference, not a gate', () => {
 
   it('still returns the verses when every candidate is the "other" theme', async () => {
     state.verses = [
-      VERSE('Jeremiah 31:18', 'I have surely heard Ephraim grieving, "You disciplined me, and I accepted discipline."'),
-      VERSE('Matthew 19:22', 'But when the young man heard this word, he went away grieving, for he had many possessions.'),
+      VERSE('Jeremiah 31:18', 'I have surely heard Ephraim mourning, "You disciplined me, and I accepted discipline."'),
+      VERSE('Matthew 19:22', 'But when the young man heard this word, he went away mourning, for he had many possessions.'),
     ]
     const packet = await buildStudyPacket('I am grieving the loss of my father', 'ESV', '', {
       mode: 'study',
     })
     // Before the fix the theme round skipped round zero for want of a themed
     // stream, added nothing, and returned an empty passage whose note said none
-    // of the verses contained the word they had just matched.
+    // of the verses contained the word they had just matched. The question's
+    // grief word is folded to `mourn`, the form the corpus prints.
     expect(packet.passage?.reference).toBe('Jeremiah 31:18; Matthew 19:22')
     expect(packet.passage?.text.split('\n')).toHaveLength(2)
-    expect(packet.note).toBe('These are the verses in Scripture that match for grieving.')
+    expect(packet.note).toBe('These are the verses in Scripture that match for mourn.')
+  })
+})
+
+/**
+ * The 2026-12-01 term-selection defect: `happens`, `pray`, `things`, `know`
+ * and `good` are not topics. `STOP_WORDS` was built for lexicon
+ * disambiguation, so every four-letter grammatical word reached topic
+ * retrieval, and the longest of them anchored the read.
+ */
+describe('a light word cannot be the subject', () => {
+  it('searches the subject noun, not the grammatical verb', () => {
+    expect(topicQueries('What happens when I die?')).toEqual(['resurrection'])
+    expect(topicQueries('How should I pray?')).toEqual(['prayer'])
+    expect(topicQueries('What does the Bible say about money?')).toEqual(['money'])
+    expect(topicQueries('Can I lose my salvation?')).toEqual(['salvation', 'lose'])
+    expect(topicQueries('Why is there so much evil in the world?')).toEqual(['evil'])
+  })
+
+  it('rejects an event-reporting phrase with no subject at either end', () => {
+    // "things happen" is a verb phrase, not a scriptural collocation; matching
+    // it is what filled the packet for the theodicy question.
+    expect(topicQueries('Why do bad things happen to good people?')).toEqual([])
+  })
+
+  it('keeps an ambiguous noun/verb word when it is the only candidate', () => {
+    // `loves` is the question's subject but also a verb; dropping it would
+    // leave nothing, so it is kept and folded to the noun.
+    expect(topicQueries('How can I know God loves me?')).toEqual(['love'])
+  })
+
+  it('keeps a name out of a phrase that begins with a function word', () => {
+    expect(topicQueries('Tell me about Jesus')).toEqual(['jesus'])
+    expect(topicQueries('the Holy Spirit')).toEqual(['holy spirit', 'spirit', 'holy'])
+    expect(topicQueries('burnt offering')).toEqual(['burnt offering', 'offering', 'burnt'])
+  })
+
+  it('ranks the grief before the person it is about', () => {
+    // `grieving` folds to `mourn`, which is shorter than `father`; the fold is
+    // applied after ranking, so the question's subject still leads.
+    expect(topicQueries('I am grieving the loss of my father')).toEqual(['mourn', 'father'])
   })
 })

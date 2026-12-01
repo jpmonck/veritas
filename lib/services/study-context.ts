@@ -122,6 +122,89 @@ const STOP_WORDS = new Set([
 ])
 
 /**
+ * Words that cannot be the subject of a topic question.
+ *
+ * `STOP_WORDS` above answers a different question: whether a word is a useful
+ * *lexicon* term ("what does hesed mean" must not look up "mean"). Topic
+ * retrieval asks which word names the thing the reader is asking about, and a
+ * grammatical verb that happens to be four letters long is not it. The lists
+ * are kept separate on purpose: adding `happens` to `STOP_WORDS` would also
+ * strip it from the lexical path that legitimately names it, and this pass is
+ * about term selection for retrieval only.
+ *
+ * A word here is never a query and never a fallback. It may still sit *inside*
+ * a phrase ("allow suffering", "feel anxious"), because the phrase is judged by
+ * whether it has a subject at one end; the light word is what that subject is
+ * predicated of, not the topic.
+ */
+const TOPIC_LIGHT_WORDS = new Set([
+  // light and auxiliary verbs, and the event nouns they take
+  'happen', 'happens', 'happened', 'happening', 'happenings',
+  'feel', 'feels', 'feeling', 'feelings', 'felt',
+  'deal', 'deals', 'dealing', 'dealt',
+  'allow', 'allows', 'allowed', 'allowing',
+  'should', 'would', 'could', 'does', 'do', 'did', 'done', 'doing',
+  'know', 'knows', 'knew', 'known', 'knowing',
+  // generic nouns that are the setting of a question, not its subject
+  'thing', 'things', 'something', 'anything', 'everything', 'nothing',
+  'people', 'person', 'persons', 'life', 'lives', 'time', 'times',
+  'world', 'worlds', 'way', 'ways', 'much', 'many',
+  'some', 'any', 'all', 'every', 'each', 'both', 'other', 'another',
+  'bad', 'good', 'better', 'best', 'worse', 'worst',
+  'bible', 'scripture', 'scriptures', 'verse', 'verses',
+  'say', 'says', 'said', 'saying', 'mean', 'means', 'meaning', 'meant',
+  'tell', 'tells', 'told', 'talk', 'talks', 'talked',
+  'speak', 'speaks', 'spoke', 'want', 'wants', 'wanted',
+  'need', 'needs', 'needed', 'get', 'gets', 'got', 'give', 'gives', 'given',
+  'make', 'makes', 'made', 'take', 'takes', 'took',
+  'come', 'comes', 'came', 'go', 'goes', 'went',
+  'see', 'sees', 'saw', 'seen', 'look', 'looks', 'looked',
+  'think', 'thinks', 'thought', 'seem', 'seems', 'seemed',
+  'keep', 'keeps', 'kept', 'let', 'lets', 'put', 'puts', 'use', 'uses', 'used',
+  'just', 'really', 'actually', 'still', 'even', 'ever', 'never', 'always',
+  'often', 'sometimes', 'now', 'here', 'there', 'then', 'than', 'too', 'very',
+  'more', 'most', 'less', 'least', 'such', 'only', 'also', 'again',
+  'about', 'when', 'what', 'how', 'why', 'who', 'whom', 'whose', 'where',
+  'which', 'this', 'that', 'these', 'those', 'with', 'from', 'into', 'onto',
+])
+
+/**
+ * Three-letter words are normally function words, so the length rule keeps
+ * them out. The exceptions are words a question can be *about*: `die` is the
+ * topic of "What happens when I die?" — the defect there was `happens`, not
+ * `die` — and `sin` and `joy` are the same shape.
+ */
+const TOPIC_SHORT_WORDS = new Set(['die', 'sin', 'joy'])
+
+/**
+ * The light words that may sit *inside* a phrase.
+ *
+ * Only the predicate that takes the subject word as its object: "allow
+ * suffering" and "feel anxious" are collocations whose object is the subject.
+ * Function words (`about`, `when`, `say`) are light too, but they are not
+ * collocation glue — "Tell me about Jesus" is the one word `jesus`, not the
+ * phrase "about jesus", and a phrase is only searched when the subject is at
+ * one end.
+ */
+const TOPIC_PHRASE_GLUE = new Set([
+  'allow', 'allows', 'allowed', 'allowing',
+  'feel', 'feels', 'feeling', 'felt',
+  'know', 'knows', 'knew', 'known', 'knowing',
+  'deal', 'deals', 'dealing', 'dealt',
+  'happen', 'happens', 'happened', 'happening',
+])
+
+/**
+ * Words that are as often a verb as the noun a question is about. They are
+ * eligible — `How can I know God loves me?` has nothing else — but they rank
+ * below an unambiguous subject noun, and they cannot be the head that makes a
+ * phrase worth searching.
+ */
+const TOPIC_AMBIGUOUS_WORDS = new Set([
+  'love', 'loves', 'loved', 'loving', 'loveth',
+])
+
+/**
  * The one Supabase client this module reads the corpus through.
  *
  * `searchLexicon`, `lookupNamedTerms`, `loadCrossReferences` and
@@ -1436,21 +1519,94 @@ function topicWords(text: string): string[] {
     .filter(Boolean)
 }
 
+/** Strip a possessive so "God's love" reads as god + love. */
+function normaliseTopicWord(word: string): string {
+  return word.replace(/['’]s$/i, '')
+}
+
 /**
- * The contiguous run of content words a question names, longest first.
+ * True when a word may name what a topic question is about.
+ *
+ * Length is the cheap guard that keeps the three-letter function words out;
+ * `TOPIC_SHORT_WORDS` is the deliberately tiny exception for words like `die`.
+ * The light list then removes the grammatical verbs and generic nouns that the
+ * length rule lets through.
+ */
+function isTopicTerm(word: string): boolean {
+  if (!word) return false
+  if (word.length < 4 && !TOPIC_SHORT_WORDS.has(word)) return false
+  return !STOP_WORDS.has(word) && !TOPIC_LIGHT_WORDS.has(word)
+}
+
+/**
+ * The form a question's word is searched as, when the stored corpus names the
+ * same subject with another form.
+ *
+ * Measured, not assumed: `die` alone retrieves 701 verses, and the reachable
+ * verb rows are narrative deaths ("as her soul was departing—for she was
+ * dying", "Let the dying die"), because the corpus prints the hope as
+ * *resurrection* and the verb `die` rarely carries it; `pray` alone retrieves
+ * the KJV idiom "I pray you"
+ * beside petition, while `prayer` names the practice; `grieving` matches two
+ * literal uses and no consolation; `loves` matches the third-person verb and
+ * misses the noun the corpus prints. A fold is a substitution, not an extra
+ * read: the folded form is the query and the original word is not, so the read
+ * count does not grow. Only whole-word, sense-preserving folds belong here —
+ * no stemming and no theme expansion. The verb is only folded where it is the
+ * question's subject (`Why did Jesus die?` ranks `jesus` first and keeps it).
+ */
+const TOPIC_FOLDS: Record<string, string> = {
+  die: 'resurrection',
+  dies: 'resurrection',
+  died: 'resurrection',
+  dying: 'resurrection',
+  dead: 'resurrection',
+  pray: 'prayer',
+  prays: 'prayer',
+  prayed: 'prayer',
+  praying: 'prayer',
+  loves: 'love',
+  loved: 'love',
+  loving: 'love',
+  grieving: 'mourn',
+  grieve: 'mourn',
+  grieved: 'mourn',
+  grieves: 'mourn',
+}
+
+/** The subject words of a topic question, in question order, de-duplicated. */
+function topicRetrievalTerms(question: string): string[] {
+  const words = topicWords(question).map(normaliseTopicWord).filter(isTopicTerm)
+  return [...new Set(words)]
+}
+
+/**
+ * The contiguous run of words a question names, longest first, that is worth
+ * searching as a phrase.
  *
  * This is what lets "the Holy Spirit" be searched as a phrase rather than as
  * the two common words separately, and "find rest" as the phrase that Matthew
  * 11:28 actually prints. Adjacency is required in the question's own wording,
  * so "deal with anxiety" does not become the phrase "deal anxiety".
+ *
+ * A phrase is judged, not merely matched. "allow suffering" and "feel anxious"
+ * are verb-object collocations whose object is the subject, so the light verb
+ * may sit inside the phrase; "things happen" names no subject at either end and
+ * is rejected even though both words appear in stored verses. The phrase list
+ * still leads with the subject word's own form, so a phrase that hits continues
+ * to outrank its fallbacks.
  */
 function topicPhrase(question: string, terms: readonly string[]): string | null {
   const allowed = new Set(terms)
-  const words = topicWords(question)
+  const subject = (word: string) => allowed.has(word) && !TOPIC_AMBIGUOUS_WORDS.has(word)
+  const inPhrase = (word: string) => allowed.has(word) || TOPIC_PHRASE_GLUE.has(word)
+  const words = topicWords(question).map(normaliseTopicWord)
   for (let size = 3; size >= 2; size -= 1) {
     for (let start = 0; start + size <= words.length; start += 1) {
       const run = words.slice(start, start + size)
-      if (run.every((word) => allowed.has(word))) return run.join(' ')
+      if (!subject(run[0]) && !subject(run[run.length - 1])) continue
+      if (!run.every(inPhrase)) continue
+      return run.join(' ')
     }
   }
   return null
@@ -1479,21 +1635,35 @@ function byLength(a: string, b: string): number {
   return b.length - a.length || a.localeCompare(b)
 }
 
+/** A concrete subject noun outranks a noun/verb-ambiguous word; both outrank a light word, which is never a term. */
+function topicTermRank(word: string): number {
+  return TOPIC_AMBIGUOUS_WORDS.has(word) ? 1 : 2
+}
+
 function topicQueryPlan(question: string): TopicQueryPlan {
   if (hasLexicalCue(question)) return { phrase: null, fallbacks: [] }
-  const terms = questionTerms(question)
+  const terms = topicRetrievalTerms(question)
   if (terms.length === 0) return { phrase: null, fallbacks: [] }
   const phrase = topicPhrase(question, terms)
-  // Longest first: "anxiety" is the subject of "How do I deal with anxiety?",
-  // while "deal" is the light verb that would otherwise lead the search. The
-  // phrase's own words lead the fallbacks because they are the question's
-  // emphasised collocation and the longest of them is its head ("suffering"
-  // in "allow suffering", "evil" in "much evil"); a merely adjacent noun
-  // ("world") is the sentence's setting, not what is being asked about.
+  // The phrase's own words lead the fallbacks because they are the question's
+  // emphasised collocation. Among the rest a concrete subject noun leads an
+  // ambiguous one ("loves" is kept when it is all there is, but ranks below a
+  // noun); longest is the tie-break that put "anxiety" ahead of "deal" and
+  // "salvation" ahead of "lose". Light words are gone by this point, so a
+  // grammatical verb can never become the anchor or a read at all.
   const phraseWords = new Set(phrase ? phrase.split(' ') : [])
-  const fallbacks = [...terms]
-    .sort((a, b) => Number(phraseWords.has(b)) - Number(phraseWords.has(a)) || byLength(a, b))
-    .slice(0, TOPIC_QUERY_CAP)
+  const ranked = [...terms]
+    .sort(
+      (a, b) =>
+        Number(phraseWords.has(b)) - Number(phraseWords.has(a)) ||
+        topicTermRank(b) - topicTermRank(a) ||
+        byLength(a, b),
+    )
+    // The fold is applied after ranking so it cannot change which word of the
+    // question is the subject: "grieving the loss of my father" must still
+    // search the grief before the father, even though `mourn` is shorter.
+    .map((word) => TOPIC_FOLDS[word] ?? word)
+  const fallbacks = [...new Set(ranked)].slice(0, TOPIC_QUERY_CAP)
   return { phrase, fallbacks }
 }
 
