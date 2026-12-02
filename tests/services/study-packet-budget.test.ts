@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   getVerse: vi.fn(),
+  getOriginalLanguageData: vi.fn(),
   getChapter: vi.fn(),
   getChapterLexicon: vi.fn(),
 }))
@@ -31,7 +32,7 @@ vi.mock('@/lib/services/bible-data-service', async (importOriginal) => {
     ...actual,
     BibleDataService: class {
       getVerse = (...args: unknown[]) => mocks.getVerse(...args)
-      getOriginalLanguageData = async () => []
+      getOriginalLanguageData = (...args: unknown[]) => mocks.getOriginalLanguageData(...args)
       getChapter = (...args: unknown[]) => mocks.getChapter(...args)
     },
   }
@@ -110,12 +111,14 @@ const FULL_LOAD: NamedLoad = {
 
 beforeEach(() => {
   mocks.getVerse.mockReset()
+  mocks.getOriginalLanguageData.mockReset()
   mocks.getChapter.mockReset()
   mocks.getChapterLexicon.mockReset()
   state.crossReferenceRows = []
   // Default: the memoised chapter document did not answer, so the packet keeps
   // the verse-by-verse chain these tests were written against.
   mocks.getChapter.mockResolvedValue(null)
+  mocks.getOriginalLanguageData.mockResolvedValue([])
   mocks.getVerse.mockResolvedValue({
     reference: 'John 1',
     text: JOHN_ONE_TEXT,
@@ -210,6 +213,41 @@ describe('a named chapter is read once through the memoised document', () => {
     expect(packet.note).toContain('No chapter text is included in this reply.')
     // The expired document read does not hand the verse chain a second ceiling.
     expect(mocks.getVerse).not.toHaveBeenCalled()
+  })
+})
+
+describe('the specific-verse packet overlaps its two independent reads', () => {
+  it('starts the original-language read before the verse read has settled', async () => {
+    const started: string[] = []
+    let releaseVerse: (value: unknown) => void = () => {}
+    let releaseOriginal: (value: unknown[]) => void = () => {}
+    mocks.getVerse.mockImplementation(() => {
+      started.push('verse')
+      return new Promise((resolve) => {
+        releaseVerse = resolve
+      })
+    })
+    mocks.getOriginalLanguageData.mockImplementation(() => {
+      started.push('original')
+      return new Promise((resolve) => {
+        releaseOriginal = resolve
+      })
+    })
+
+    mocks.getChapterLexicon.mockResolvedValue(CHAPTER_LEXICON)
+    const pending = buildStudyPacket('What does John 1:14 say?', 'KJV')
+
+    // The two reads take the same coordinates and neither consumes the other,
+    // so both are in flight before either can answer. Serially this is
+    // `['verse']` until the verse settles.
+    expect(started).toEqual(['verse', 'original'])
+
+    releaseVerse({ reference: 'John 1:14', text: 'And the Word was made flesh.', version: 'KJV' })
+    releaseOriginal([])
+    const packet = await pending
+    expect(packet.passage?.reference).toBe('John 1:14')
+    expect(packet.passage?.text).toContain('the Word was made flesh')
+    expect(packet.lexicon.length).toBeGreaterThan(0)
   })
 })
 

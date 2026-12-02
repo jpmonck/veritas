@@ -2484,7 +2484,14 @@ export async function buildStudyPacket(
   if (specificVerse && verseRef) {
     const apiRef = formatVerseForApi(verseRef)
     const verseMs = version === 'AIV' ? 35_000 : LOOKUP_MS
-    const verse = await withTimeout(bible.getVerse(apiRef, version), verseMs, null)
+    // The verse and its original-language rows are two independent reads of the
+    // same coordinates: neither consumes the other's result, and both caches
+    // are keyed by reference, so they overlap. Serial, the second waited for the
+    // first's whole network attempt even though it never needed it.
+    const [verse, original] = await Promise.all([
+      withTimeout(bible.getVerse(apiRef, version), verseMs, null),
+      withTimeout(bible.getOriginalLanguageData(apiRef), LOOKUP_MS, []),
+    ])
     const usable = isUsableVerse(verse)
     if (usable) {
       const whole = versePassageText(verse.text)
@@ -2496,7 +2503,6 @@ export async function buildStudyPacket(
       }
     }
 
-    const original = await withTimeout(bible.getOriginalLanguageData(apiRef), LOOKUP_MS, [])
     lexicon = dedupeLexicon(original.map(fromOriginal).filter((row): row is LexiconRow => row !== null))
   }
 
