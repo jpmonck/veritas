@@ -925,11 +925,29 @@ export function crossReferenceLookup(input: {
   return { verse, chapters: [] }
 }
 
+/**
+ * The book name as a reader may write it. The corpus names the psalter
+ * `Psalms`, but a reader names one psalm in the singular ("Psalm 23"), and the
+ * singular used to fall through to a topic read that answered about psalms in
+ * general instead of the chapter named. Only the observed spelling is widened.
+ */
+const BOOK_NAME_ALIASES: Record<string, string> = {
+  Psalms: 'Psalms?',
+}
+
+function bookNameSource(book: BibleBook): string {
+  // The alias is regex source (the `?` is the variation), so it is returned
+  // as written; an ordinary name is escaped for the pattern.
+  const alias = BOOK_NAME_ALIASES[book.name]
+  if (alias) return alias
+  return book.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
+}
+
 function mentionedBooks(text: string): BibleBook[] {
   const found: BibleBook[] = []
   const books = [...BIBLE_BOOKS].sort((a, b) => b.name.length - a.name.length)
   for (const book of books) {
-    const name = book.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
+    const name = bookNameSource(book)
     if (new RegExp(`(?:\\bbook\\s+of\\s+)?\\b${name}\\b`, 'i').test(text)) found.push(book)
   }
   return found.filter(
@@ -956,7 +974,7 @@ function addSpan(book: BibleBook, start: number, end: number, numbers: Set<numbe
 }
 
 function mentionedChapters(text: string, book: BibleBook): number[] {
-  const name = book.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
+  const name = bookNameSource(book)
   const numbers = new Set<number>()
   const bookRange = new RegExp(`\\b${name}\\s+(\\d{1,3})\\s*${RANGE_JOIN}\\s*(?:chapters?\\s+)?(\\d{1,3})\\b`, 'gi')
   for (const match of text.matchAll(bookRange)) addSpan(book, Number(match[1]), Number(match[2]), numbers)

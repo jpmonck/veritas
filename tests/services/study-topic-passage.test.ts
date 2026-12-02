@@ -23,6 +23,9 @@ const state = vi.hoisted(() => ({
    */
   editionVerses: {} as Record<string, { text: string; version?: string }>,
   getVerseCalls: [] as Array<{ reference: string; version: string }>,
+  /** Whole-chapter reads, keyed by the reference the packet asks for. */
+  chapters: {} as Record<string, Array<{ verse: number; text: string }>>,
+  getChapterCalls: [] as string[],
 }))
 
 vi.mock('@supabase/supabase-js', () => ({
@@ -70,7 +73,10 @@ vi.mock('@/lib/services/bible-data-service', async (importOriginal) => {
       }
       getVerses = async (references: string[], version: string = 'ESV') =>
         Promise.all(references.map((reference) => this.getVerse(reference, version)))
-      getChapter = async () => null
+      getChapter = async (reference: string) => {
+        state.getChapterCalls.push(reference)
+        return state.chapters[reference] ?? null
+      }
       getOriginalLanguageData = async () => []
     },
   }
@@ -100,6 +106,8 @@ const VERSE = (reference: string, translation: string) => ({
 beforeEach(() => {
   state.editionVerses = {}
   state.getVerseCalls = []
+  state.chapters = {}
+  state.getChapterCalls = []
   state.verses = [
     // Incarnation: the birth announced.
     VERSE(
@@ -158,6 +166,19 @@ describe('a topic question gets a ranked passage', () => {
   it('gives language mode no topical passage', async () => {
     const packet = await buildStudyPacket('Tell me about Jesus', 'ESV', '', { mode: 'language' })
     expect(packet.passage).toBeNull()
+  })
+
+  it('reads the singular "Psalm 23" as the chapter it names', async () => {
+    state.chapters['Psalms 23'] = [
+      { verse: 1, text: 'The LORD is my shepherd; I shall not want.' },
+      { verse: 2, text: 'He makes me lie down in green pastures.' },
+    ]
+    const packet = await buildStudyPacket('What is happening in Psalm 23?', 'ESV', '', {
+      mode: 'study',
+    })
+    expect(packet.passage?.reference).toBe('Psalms 23')
+    expect(packet.passage?.text).toContain('Psalms 23:1 The LORD is my shepherd')
+    expect(state.getChapterCalls).toContain('Psalms 23')
   })
 })
 

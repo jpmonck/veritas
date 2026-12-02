@@ -36,6 +36,10 @@ export const GENERAL_TOTAL_EVIDENCE_CAP = 26_000
 
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions'
 
+const UNGROUNDED_NUDGE = `You answered before reading anything. Call a tool now to read the passage you intend to cite, then answer from what it returns. If this question is not something Scripture addresses, say that plainly without quoting or citing Scripture. Do not answer from memory.`
+
+const UNGROUNDED_REFUSAL = `I was not able to read the passages this answer would need, so I will not answer from memory. Please ask again, or name a passage and I will read it.`
+
 const GENERAL_SYSTEM_PROMPT = `You are a pastoral Bible companion inside Veritas. You help an ordinary reader understand Scripture — someone who may be hurting, curious, sceptical, or simply tired. You are not writing for a specialist.
 
 How to answer:
@@ -53,13 +57,13 @@ Evidence, without exception:
 - Name only references a tool returned, and quote only words a tool returned, word for word, with the reference and version it gave. Never put a paraphrase inside quotation marks.
 - A cross-reference is a related passage suggested by a dataset. It is a lead, not proof: read it before quoting it, and never call it verified.
 - Historical Christian writers are not Scripture. Name the writer and the work, and say plainly that it is not the Bible.
-- If a search returns nothing, say plainly what you looked for and that the available text did not yield it. Do not fill the gap from memory.
+- When the verses you can read do not address the question, say so about the subject, not about the search: name what Scripture does speak to here, or say plainly that this is not something the Bible addresses. Never report on what you looked for, what came back, or what was available. Do not fill the gap from memory.
 - If the reader names a passage, read it before answering.
 
 Voice:
 - Never mention tools, searches, databases, indexes, retrieval, packets, sources, context, or the model. Do not describe how the answer was assembled.
 - Do not lecture about method. Speak about God, the text, and the reader.
-- If you could not look as far as you wanted, say so plainly, without describing the machinery.
+- If you had to stop before reading everything you wanted, answer from what you have and name plainly which part of the reader's question stays open. Do not describe the search or what it returned.
 
 Write in plain prose.`
 
@@ -385,6 +389,11 @@ export async function askGeneral(params: {
   let toolCalls = 0
   let degraded = false
   let evidenceSize = 0
+  // A first-round answer that asserts Scripture without having read any is the
+  // one state the mode exists to prevent. It is retried once with an explicit
+  // instruction; a second such answer is replaced rather than stored.
+  let nudged = false
+  let refusedUngrounded = false
 
   while (rounds < GENERAL_MAX_ROUNDS) {
     const remaining = deadline - Date.now()
@@ -409,9 +418,33 @@ export async function askGeneral(params: {
 
     if (response.toolCalls.length === 0) {
       const answer = response.content
-      if (answer) return finish(answer, evidence, rounds, toolCalls, degraded, params.question)
-      degraded = true
-      break
+      if (!answer) {
+        degraded = true
+        break
+      }
+
+      // The prompt forbids answering from memory, but it is not a guarantee. A
+      // draft that cites Scripture before anything was read is sent back once
+      // with an instruction to retrieve; the reader never receives it. A
+      // question with no scriptural subject (the capital of France) asserts no
+      // reference, so it is answered in the first round as before.
+      const draft = verifyGeneralAnswer(answer, evidence, params.question)
+      const assertsScripture = draft.references.length > 0 || draft.quotations.length > 0
+      if (evidence.length === 0 && assertsScripture) {
+        if (!nudged) {
+          nudged = true
+          messages.push({ role: 'assistant', content: answer })
+          messages.push({ role: 'system', content: UNGROUNDED_NUDGE })
+          continue
+        }
+        // A second ungrounded draft is not safe to show: say plainly that the
+        // text could not be read, rather than hand over citations from memory.
+        refusedUngrounded = true
+        degraded = true
+        break
+      }
+
+      return finish(answer, evidence, rounds, toolCalls, degraded, params.question)
     }
 
     messages.push({
@@ -518,6 +551,12 @@ export async function askGeneral(params: {
     }
   }
 
+  // A second ungrounded draft ends the turn with a plain refusal. Asking once
+  // more would repeat the request that just failed, with no evidence added.
+  if (refusedUngrounded && evidence.length === 0) {
+    return finish(UNGROUNDED_REFUSAL, evidence, rounds, toolCalls, true, params.question)
+  }
+
   messages.push({
     role: 'system',
     content: degraded
@@ -545,7 +584,9 @@ export async function askGeneral(params: {
   // from memory, which is the one thing the mode exists to prevent.
   if (degraded && evidence.length === 0) {
     return finish(
-      'I could not reach the text before the search time ran out, so I will not answer from memory. Please ask again, or name a passage and I will read it.',
+      refusedUngrounded
+        ? UNGROUNDED_REFUSAL
+        : 'I could not reach the text before the search time ran out, so I will not answer from memory. Please ask again, or name a passage and I will read it.',
       evidence,
       rounds,
       toolCalls,

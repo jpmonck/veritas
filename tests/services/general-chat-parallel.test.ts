@@ -110,6 +110,39 @@ describe('general retrieval rounds', () => {
     ])
   })
 
+  it('sends back a first-round answer that cites Scripture before reading', async () => {
+    stubModel([
+      answerMessage('John 3:16 says, “For God so loved the world,” and that is the whole gospel.'),
+      toolCallMessage([toolCall('call-a', 'alpha')]),
+      answerMessage('An answer from what was read.'),
+    ])
+
+    const { askGeneral } = await import('@/lib/services/general-chat')
+    const result = await askGeneral({ question: 'How do I read the Bible?', version: 'ESV', history: [] })
+
+    expect(requests).toHaveLength(3)
+    const nudge = requests[1].messages.find(
+      (message) => message.role === 'system' && message.content.includes('Call a tool now'),
+    )
+    expect(nudge).toBeTruthy()
+    // The ungrounded draft is not the turn's answer; the retrieved read is.
+    expect(result.answer).toBe('An answer from what was read.')
+    expect(result.toolCalls).toBe(1)
+    expect(result.evidence).toHaveLength(2)
+  })
+
+  it('answers a question with no scriptural subject in the first round', async () => {
+    stubModel([answerMessage('The capital of France is Paris. That is not a question about Scripture.')])
+
+    const { askGeneral } = await import('@/lib/services/general-chat')
+    const result = await askGeneral({ question: 'What is the capital of France?', version: 'ESV', history: [] })
+
+    expect(requests).toHaveLength(1)
+    expect(result.rounds).toBe(1)
+    expect(result.toolCalls).toBe(0)
+    expect(result.answer).toContain('Paris')
+  })
+
   it('answers a refused tool in its own slot without dropping a sibling', async () => {
     const known = toolCall('call-a', 'alpha')
     const unknown = {
