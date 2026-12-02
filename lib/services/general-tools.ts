@@ -26,6 +26,7 @@ import { canonicalBookKey } from '@/lib/bible/verse-text'
 import { orderCrossReferences } from '@/lib/bible/cross-reference-context'
 import { BibleDataService } from '@/lib/services/bible-data-service'
 import { isQuarantinedRow } from '@/lib/services/aiv-cache'
+import { namesRequestedEdition } from '@/lib/services/edition-verse-cache'
 import { corpusClient, lookupLexiconEntries } from '@/lib/services/study-context'
 
 export const GENERAL_TOOL_NAMES = [
@@ -242,6 +243,58 @@ export async function readStoredVerses(
 }
 
 /**
+ * The displayed text and citation label for the verses `search_scripture`
+ * chose, in the reader's edition.
+ *
+ * The keyword ranking stays over `cached_translations` (AIV): it is the stored
+ * corpus and the only index the tool has. Display is a second concern, and it
+ * is the reader's choice. This is the same policy the topic packet applies —
+ * one batched `getVerses` round through the edition cache, an AIV fallback for
+ * a verse the edition cannot supply, and never a silent swap (an answer whose
+ * own `version` names another edition is refused, not relabelled).
+ *
+ * At `AIV` no second read is issued and every label is `AIV`, so the default
+ * path is unchanged.
+ */
+interface SearchDisplay {
+  reference: string
+  text: string
+  version: string
+  fallback: boolean
+}
+
+async function displaySearchHits(
+  hits: readonly StoredVerseHit[],
+  version: string,
+): Promise<SearchDisplay[]> {
+  if (version === 'AIV' || hits.length === 0) {
+    return hits.map((hit) => ({
+      reference: hit.reference,
+      text: hit.text,
+      version: 'AIV',
+      fallback: false,
+    }))
+  }
+
+  const answers = await bible().getVerses(hits.map((hit) => hit.reference), version)
+  return hits.map((hit, index) => {
+    const verse = answers?.[index] ?? null
+    const text =
+      verse && verse.text.trim() && namesRequestedEdition(verse.version || '', version)
+        ? clip(verse.text.replace(/^\s*\[\d+\]\s*/, ''), SEARCH_RESULT_TEXT_CAP)
+        : ''
+    return text
+      ? {
+          reference: hit.reference,
+          text,
+          version: verse?.version || version,
+          fallback: false,
+        }
+      : { reference: hit.reference, text: hit.text, version: 'AIV', fallback: true }
+  })
+}
+
+/**
  * Keyword or phrase search over the stored AIV English verses. The read is
  * bounded at 200 candidate rows before ranking, so a common word cannot make
  * one tool call page the whole table.
@@ -249,6 +302,7 @@ export async function readStoredVerses(
 export async function searchScripture(
   rawQuery: string,
   limit = SEARCH_RESULT_LIMIT,
+  version = 'AIV',
 ): Promise<GeneralToolOutcome> {
   const query = safeLikeTerm(rawQuery)
   if (!query || !corpusClient()) {
@@ -261,8 +315,23 @@ export async function searchScripture(
   if (!read) {
     return { payload: { error: 'The verse search could not be read.' }, evidence: [] }
   }
+  return searchOutcome(read.hits, rawQuery, limit, version)
+}
 
-  const hits = read.hits
+/**
+ * Turn stored hits into the tool's payload and evidence. Separated from the
+ * read so the display rule — AIV for the search index, the reader's edition
+ * for display, and a labelled AIV fallback for a verse the edition cannot
+ * serve — is testable without a database.
+ */
+export async function searchOutcome(
+  hits: readonly StoredVerseHit[],
+  rawQuery: string,
+  limit = SEARCH_RESULT_LIMIT,
+  version = 'AIV',
+): Promise<GeneralToolOutcome> {
+  const query = safeLikeTerm(rawQuery)
+  const selected = hits
     .map((hit) => ({ reference: hit.reference, text: clip(hit.text, SEARCH_RESULT_TEXT_CAP) }))
     .sort((a, b) => {
       const left = verseOrder(a.reference)
@@ -271,7 +340,7 @@ export async function searchScripture(
     })
     .slice(0, Math.min(Math.max(limit, 1), SEARCH_RESULT_LIMIT))
 
-  if (hits.length === 0) {
+  if (selected.length === 0) {
     return {
       payload: {
         results: [],
@@ -282,18 +351,33 @@ export async function searchScripture(
     }
   }
 
+  const displayed = await displaySearchHits(selected, version)
+  const fallbacks = displayed.filter((item) => item.fallback).map((item) => item.reference)
+  const served = displayed.filter((item) => !item.fallback).map((item) => item.version)
+  const mixed = fallbacks.length > 0 && served.length > 0
+  const atAiv = version === 'AIV'
+
   return {
     payload: {
-      results: hits.map((hit) => ({ ...hit, version: 'AIV' })),
+      results: displayed.map((item) => ({
+        reference: item.reference,
+        text: item.text,
+        version: item.version,
+      })),
       query,
-      note: `Showing ${hits.length} stored verses matching "${query}", in canonical order. Quote them as AIV.`,
+      ...(atAiv ? {} : { requestedVersion: version }),
+      ...(fallbacks.length > 0 ? { aivFallbackVerses: fallbacks } : {}),
+      ...(mixed ? { mixedVersion: true } : {}),
+      note: atAiv
+        ? `Showing ${displayed.length} stored verses matching "${query}", in canonical order. Quote them as AIV.`
+        : `Showing ${displayed.length} stored verses matching "${query}", in canonical order. Each result names the version that actually served it; quote each verse with that version. A verse in the AIV list is AIV, not ${version}.`,
     },
-    evidence: hits.map((hit) => ({
+    evidence: displayed.map((item) => ({
       kind: 'verse-search' as const,
-      reference: hit.reference,
-      source: 'AIV',
-      text: hit.text,
-      verses: [hit.reference],
+      reference: item.reference,
+      source: item.version,
+      text: item.text,
+      verses: [item.reference],
     })),
   }
 }
@@ -551,7 +635,11 @@ export async function executeGeneralTool(
 ): Promise<GeneralToolOutcome> {
   switch (name) {
     case 'search_scripture':
-      return searchScripture(String(args.query || ''), Number(args.limit) || SEARCH_RESULT_LIMIT)
+      return searchScripture(
+        String(args.query || ''),
+        Number(args.limit) || SEARCH_RESULT_LIMIT,
+        context.version,
+      )
     case 'read_passage':
       return readPassage(String(args.reference || ''), context.version)
     case 'find_cross_references':

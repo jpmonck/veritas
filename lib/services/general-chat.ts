@@ -99,14 +99,17 @@ interface ToolOutcome {
   degraded: boolean
 }
 
-function toolDefinitions() {
+function toolDefinitions(version: string) {
+  const searchDescription =
+    version === 'AIV'
+      ? 'Find stored English verses by keyword or short phrase. Use this first for a topical question. Returns up to 8 verses from the AIV rendering, each with its reference. Quote them as AIV.'
+      : `Find stored English verses by keyword or short phrase. Use this first for a topical question. Returns up to 8 verses displayed in ${version}, each with its reference and the version that actually served it. Quote each verse with that version; a verse the list marks AIV is AIV, not ${version}.`
   return [
     {
       type: 'function',
       function: {
         name: 'search_scripture',
-        description:
-          'Find stored English verses by keyword or short phrase. Use this first for a topical question. Returns up to 8 verses from the AIV rendering, each with its reference. Quote them as AIV.',
+        description: searchDescription,
         parameters: {
           type: 'object',
           properties: {
@@ -378,6 +381,18 @@ export async function askGeneral(params: {
   const evidence: GeneralEvidence[] = []
   const messages: ChatMessage[] = [
     { role: 'system', content: GENERAL_SYSTEM_PROMPT },
+    // The reader's edition is a display fact the model cannot infer from the
+    // stored corpus: `search_scripture` ranks AIV and then re-reads the chosen
+    // verses. At AIV there is nothing to say, so the default prompt is
+    // unchanged and its turns are byte-identical to the pre-edition path.
+    ...(params.version === 'AIV'
+      ? []
+      : [
+          {
+            role: 'system' as const,
+            content: `The reader's chosen Bible version is ${params.version}. Every tool result names the version that actually served each verse. Cite each quotation with that version; a verse the results mark AIV is AIV, never ${params.version}.`,
+          },
+        ]),
     ...params.history.slice(-8).map((message) => ({
       role: message.role,
       content: message.content.slice(0, 2000),
@@ -404,7 +419,7 @@ export async function askGeneral(params: {
 
     const response = await requestChat({
       messages,
-      tools: toolDefinitions(),
+      tools: toolDefinitions(params.version),
       maxTokens: 900,
       timeoutMs: Math.min(remaining, 15_000),
       signal: params.signal,
