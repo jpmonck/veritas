@@ -50,6 +50,12 @@ export interface LexiconRow {
    */
   cognates?: string[]
   /**
+   * The lexicon entry's own part of speech. Carried so the topic packet's word
+   * slice can drop closed-class entries by the source lexicon's own
+   * classification instead of guessing from an English gloss.
+   */
+  partOfSpeech?: string
+  /**
    * True when the word occurs in the chapter or chapters the packet loaded.
    * Set to false only for a word the reader named by number, transliteration,
    * or gloss that produced no chapter hit: the entry is included so the reply
@@ -1241,6 +1247,63 @@ const FUNCTION_GLOSS = new Set([
   'so', 'if', 'as', 'be', 'his', 'her', 'their', 'your', 'a',
 ])
 
+/**
+ * Parts of speech a topic packet's word slice must not lead with.
+ *
+ * The source lexicons already classify every entry, so this is their list, not
+ * a hand-built vocabulary: `greek_words`, `hebrew_words` and `aramaic_words`
+ * each carry `part_of_speech`, and the chapter reader now passes it through.
+ * The values are the tables' own spellings, including the abbreviated Hebrew
+ * codes (`demp` demonstrative, `perp` pronominal/prepositional, `part`
+ * particle, `neg` negation, `intg` interrogative, `relp` relative, `cond`
+ * conditional, `indp` independent pronoun, `intj`/`interjection`, `punct.`
+ * punctuation). Pronominal-suffix codes (`os3m`,
+ * `ss1c`, …) are matched by shape below because there are dozens of them.
+ */
+const CLOSED_CLASS_PARTS = new Set([
+  'pronoun', 'conjunction', 'particle', 'preposition', 'article',
+  'part', 'perp', 'demp', 'neg', 'intg', 'relp', 'cond', 'prep', 'conj',
+  'prefix', 'suffix', 'punct.', 'intj', 'interjection', 'indp',
+])
+
+/** A pronominal-suffix code such as `os3m`, `sp1c`, `pp2f`. */
+const PRONOMINAL_SUFFIX = /^(?:os|op|ss|sp|pp|ps)\d[a-z]$/
+
+/**
+ * Closed-class entries the POS column cannot name by itself.
+ *
+ * The copulas are stored as verbs and the Greek negatives as adverbs, so a
+ * POS-only filter would keep `εἰμί`/`הָיָה` and `οὐ` in the slice. These are
+ * the measured additions, by Strong's number, not a new stop list: the copula
+ * (`G1510`, `H1961`, `H1934`) and the lexical negations the POS values call
+ * verb/adverb/adjective rather than `neg`/`particle`.
+ */
+const CLOSED_CLASS_STRONGS = new Set([
+  'G1510', 'H1961', 'H1934',
+  'G3756', 'G3780', 'G3762', 'G3367', 'G3768',
+  'H3808', 'H408', 'H3809', 'H409',
+])
+
+/**
+ * True when a chapter word is function words rather than the passage's
+ * vocabulary: a pronoun, particle, conjunction, preposition, article, a
+ * negation, or the copula. Used only by the topic packet's slice; the lexical
+ * `language` mode never takes this path, and a named chapter keeps its own
+ * vocabulary unchanged.
+ */
+export function isClosedClassWord(word: {
+  language: string
+  partOfSpeech?: string
+  strongsNumber?: string
+}): boolean {
+  const part = (word.partOfSpeech || '').trim().toLowerCase()
+  if (part) {
+    if (CLOSED_CLASS_PARTS.has(part) || PRONOMINAL_SUFFIX.test(part)) return true
+  }
+  const strongs = (word.strongsNumber || '').trim().toUpperCase()
+  return Boolean(strongs && CLOSED_CLASS_STRONGS.has(strongs))
+}
+
 function questionTerms(question: string): string[] {
   const phraseWords = topicPhrases(question).flatMap((phrase) => phrase.split(/\s+/))
   const words = question
@@ -1272,6 +1335,7 @@ async function lexiconForChapters(
   chapters: Array<{ book: string; chapter: number }>,
   question: string,
   deadline: number,
+  options: { skipFunctionWords?: boolean } = {},
 ): Promise<ChapterLexiconRead> {
   if (chapters.length === 0) return { rows: [], chaptersCut: 0, namedWordsCut: false }
   const terms = questionTerms(question)
@@ -1299,6 +1363,11 @@ async function lexiconForChapters(
       for (const word of verse.words) {
         if (word.language !== 'greek' && word.language !== 'hebrew' && word.language !== 'aramaic') continue
         if (!word.strongsNumber && !word.lemma) continue
+        // The topic slice is the passage's vocabulary, not its grammar. The
+        // lexicon's own part of speech removes pronouns, particles,
+        // conjunctions, prepositions, articles, negations and the copula
+        // before they can take a slot; a named chapter keeps its list.
+        if (options.skipFunctionWords && isClosedClassWord(word)) continue
         const key = word.strongsNumber ? `${word.language}|${word.strongsNumber}` : `${word.language}|${word.lemma}`
         const gloss = word.gloss || ''
         const existing = counts.get(key)
@@ -1316,6 +1385,7 @@ async function lexiconForChapters(
             transliteration: word.phonetic,
             gloss: clip(gloss, 320),
             form: word.form,
+            ...(word.partOfSpeech ? { partOfSpeech: word.partOfSpeech } : {}),
             // The chapter reader already joins the lexicon entry; the stored
             // count and cognates ride along instead of a second request-time
             // read.
@@ -2830,7 +2900,12 @@ export async function buildStudyPacket(
       : chaptersInHits(
           passage.reference.split(';').map((reference) => ({ reference: reference.trim(), text: '' })),
         )
-    lexicon = (await lexiconForChapters(contextChapters, question, Date.now() + PACKET_BUDGET_MS)).rows
+    lexicon = (await lexiconForChapters(contextChapters, question, Date.now() + PACKET_BUDGET_MS, {
+      // A topic passage is spread across books, so its slice is the ranking's
+      // first chapters, not a chapter the reader named. Function words in that
+      // sample are the grammar of the sample, not words the answer needs.
+      skipFunctionWords: Boolean(topicLoad),
+    })).rows
   }
   if (lexicon.length === 0 && !namedLoad) {
     lexicon = await withTimeout(

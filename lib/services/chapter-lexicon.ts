@@ -44,6 +44,14 @@ export interface ChapterLexiconWord {
   cognates?: string[]
   language: LexiconLanguage
   /**
+   * The lexicon entry's own part of speech, when the source row carries one.
+   * The topic word slice uses it to drop closed-class entries (pronouns,
+   * particles, conjunctions, prepositions, the article) rather than guessing
+   * from an English gloss. The Aramaic union view does not expose the column,
+   * so those rows read it from `aramaic_words` beside the pronunciation.
+   */
+  partOfSpeech?: string
+  /**
    * `backfill` means the word is absent from `aramaic_occurrences` and was
    * restored from `hebrew_occurrences`; its gloss and lemma therefore come
    * from `hebrew_words`, not `aramaic_words`. The language stays the verse's
@@ -104,6 +112,7 @@ interface RawWord {
   glossSource?: 'tbesg'
   frequency?: number
   cognates?: string[]
+  partOfSpeech?: string
   language: LexiconLanguage
   textBase: TextBase | null
   origin?: OccurrenceRowOrigin
@@ -542,6 +551,7 @@ function toWord(form: string, row: RawWord | undefined, language: LexiconLanguag
     ...(row?.glossSource ? { glossSource: row.glossSource } : {}),
     ...(row?.frequency ? { frequency: row.frequency } : {}),
     ...(row?.cognates && row.cognates.length > 0 ? { cognates: row.cognates } : {}),
+    ...(row?.partOfSpeech ? { partOfSpeech: row.partOfSpeech } : {}),
     language,
     origin: row?.origin ?? 'primary',
     textBase: row?.textBase ?? null,
@@ -586,7 +596,7 @@ async function loadRows(
         const identityColumns = language === 'hebrew' ? 'id, hebrew_word_id, ' : ''
         let request = client
           .from(table)
-          .select(`verse, form, context_window${baseColumn}, ${identityColumns}${candidate}, ${wordTable}(lemma, transliteration, phonetic, strongs_number, definition, frequency, cognates)`)
+          .select(`verse, form, context_window${baseColumn}, ${identityColumns}${candidate}, ${wordTable}(lemma, transliteration, phonetic, strongs_number, definition, part_of_speech, frequency, cognates)`)
           .eq('book', book)
           .eq('chapter', chapter)
         // Legacy phase-1 Hebrew rows have word_index IS NULL and duplicate a
@@ -644,6 +654,7 @@ async function loadRows(
               (value): value is string => typeof value === 'string' && value.trim().length > 0,
             )
           : undefined,
+        partOfSpeech: asText(record?.part_of_speech) || undefined,
         language,
         textBase: language === 'greek' ? asTextBase(item.text_base) : null,
         occurrenceId: language === 'hebrew' ? asText(item.id) : undefined,
@@ -782,7 +793,7 @@ async function loadAramaicUnionRows(
 async function loadAramaicPhonetics(
   client: SupabaseClient,
   rows: readonly RawWord[],
-): Promise<Map<string, string>> {
+): Promise<Map<string, { phonetic: string; partOfSpeech: string }>> {
   const aramaicIds = new Set<string>()
   const hebrewIds = new Set<string>()
   for (const row of rows) {
@@ -791,7 +802,7 @@ async function loadAramaicPhonetics(
     else aramaicIds.add(row.occurrenceId)
   }
 
-  const readings = new Map<string, string>()
+  const readings = new Map<string, { phonetic: string; partOfSpeech: string }>()
 
   async function collect(
     table: 'aramaic_occurrences' | 'hebrew_occurrences',
@@ -804,7 +815,7 @@ async function loadAramaicPhonetics(
       const slice = allIds.slice(start, start + 150)
       const { data, error } = await client
         .from(table)
-        .select(`id, ${wordTable}(transliteration, phonetic)`)
+        .select(`id, ${wordTable}(transliteration, phonetic, part_of_speech)`)
         .in('id', slice)
         .returns<Record<string, unknown>[]>()
       if (error) {
@@ -817,7 +828,10 @@ async function loadAramaicPhonetics(
         const linked = item[wordTable]
         const record = (Array.isArray(linked) ? linked[0] : linked) as Record<string, unknown> | null
         const reading = asText(record?.phonetic) || asText(record?.transliteration)
-        if (reading) readings.set(id, reading)
+        const partOfSpeech = asText(record?.part_of_speech)
+        if (reading || partOfSpeech) {
+          readings.set(id, { phonetic: reading, partOfSpeech })
+        }
       }
     }
   }
@@ -936,7 +950,10 @@ export async function getChapterLexicon(
   for (const row of collected) {
     if (row.occurrenceId) {
       const reading = phonetics.get(row.occurrenceId)
-      if (reading) row.phonetic = reading
+      if (reading) {
+        if (reading.phonetic) row.phonetic = reading.phonetic
+        if (!row.partOfSpeech && reading.partOfSpeech) row.partOfSpeech = reading.partOfSpeech
+      }
       const morphemes = morphemesByOccurrence.get(row.occurrenceId)
       if (morphemes && morphemes.length > 0) row.morphemes = withMorphemeGloss(morphemes)
     }

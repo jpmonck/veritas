@@ -26,6 +26,18 @@ const state = vi.hoisted(() => ({
   /** Whole-chapter reads, keyed by the reference the packet asks for. */
   chapters: {} as Record<string, Array<{ verse: number; text: string }>>,
   getChapterCalls: [] as string[],
+  /** What `getChapterLexicon` answers; the topic slice filters its words. */
+  chapterLexicon: null as null | {
+    book: string
+    chapter: number
+    verses: Array<{
+      verse: number
+      language: 'greek' | 'hebrew' | 'aramaic'
+      ordered: boolean
+      textBase: null
+      words: Array<Record<string, unknown>>
+    }>
+  },
 }))
 
 vi.mock('@supabase/supabase-js', () => ({
@@ -83,7 +95,7 @@ vi.mock('@/lib/services/bible-data-service', async (importOriginal) => {
 })
 
 vi.mock('@/lib/services/chapter-lexicon', () => ({
-  getChapterLexicon: async () => null,
+  getChapterLexicon: async () => state.chapterLexicon,
 }))
 
 import {
@@ -108,6 +120,7 @@ beforeEach(() => {
   state.getVerseCalls = []
   state.chapters = {}
   state.getChapterCalls = []
+  state.chapterLexicon = null
   state.verses = [
     // Incarnation: the birth announced.
     VERSE(
@@ -350,6 +363,65 @@ describe('a normative question ranks a norm above a report', () => {
     // The same two rows, the same query, the old order: a lookup keeps the
     // narrative and does not gain the frame term.
     expect(lookup.passage?.reference.split('; ')[0]).toBe('1 Kings 9:3')
+  })
+
+  it('drops closed-class words from the topic slice and keeps them for a named passage', async () => {
+    state.verses = [
+      VERSE(
+        'Philippians 4:6',
+        'Do not be anxious about anything, but in everything by prayer and supplication with thanksgiving let your requests be made known to God.',
+      ),
+    ]
+    const word = (over: Record<string, unknown>) => ({
+      form: '',
+      phonetic: '',
+      strongsNumber: '',
+      lemma: '',
+      gloss: '',
+      language: 'greek' as const,
+      origin: 'primary' as const,
+      textBase: null,
+      ...over,
+    })
+    state.chapterLexicon = {
+      book: 'Philippians',
+      chapter: 4,
+      verses: [
+        {
+          verse: 6,
+          language: 'greek',
+          ordered: true,
+          textBase: null,
+          words: [
+            word({ form: 'σύ', strongsNumber: 'G4771', lemma: 'σύ', gloss: 'you', partOfSpeech: 'pronoun' }),
+            word({ form: 'δέ', strongsNumber: 'G1161', lemma: 'δέ', gloss: 'but', partOfSpeech: 'conjunction' }),
+            word({ form: 'μέ', strongsNumber: 'G3165', lemma: 'ἐγώ', gloss: 'me', partOfSpeech: 'pronoun' }),
+            word({ form: 'εἰμί', strongsNumber: 'G1510', lemma: 'εἰμί', gloss: 'to be', partOfSpeech: 'verb' }),
+            word({ form: 'μή', strongsNumber: 'G3361', lemma: 'μή', gloss: 'not', partOfSpeech: 'particle' }),
+            word({ form: 'הִנֵּה', strongsNumber: 'H2009', lemma: 'הִנֵּה', gloss: 'behold', language: 'hebrew', partOfSpeech: 'intj' }),
+            word({ form: 'אֲנִי', strongsNumber: 'H589', lemma: 'אֲנִי', gloss: 'I', language: 'hebrew', partOfSpeech: 'indp' }),
+            word({ form: 'προσεύχομαι', strongsNumber: 'G4336', lemma: 'προσεύχομαι', gloss: 'to pray', partOfSpeech: 'verb' }),
+          ],
+        },
+      ],
+    }
+
+    const topic = await buildStudyPacket('How should I pray?', 'ESV', '', { mode: 'study' })
+    expect(topic.lexicon.map((row) => row.lemma)).toEqual(['προσεύχομαι'])
+
+    // The named chapter keeps the chapter's own vocabulary; only the topic
+    // sample is filtered, so the chapter reader and `language` mode are
+    // untouched.
+    state.chapters['Philippians 4'] = [
+      {
+        verse: 6,
+        text: 'Do not be anxious about anything, but in everything by prayer and supplication with thanksgiving let your requests be made known to God.',
+      },
+    ]
+    const named = await buildStudyPacket('What does Philippians 4 say?', 'ESV', '', {
+      mode: 'study',
+    })
+    expect(named.lexicon.map((row) => row.lemma)).toContain('σύ')
   })
 
   it('keeps the keeping promise that answers a question about losing salvation', () => {

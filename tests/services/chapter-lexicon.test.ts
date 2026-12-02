@@ -182,6 +182,47 @@ describe('getChapterLexicon Aramaic union', () => {
       origin: 'primary',
     })
   })
+
+  it('carries the Aramaic lexicon part of speech beside the pronunciation', async () => {
+    state.rows.aramaic_occurrence_union = [unionRow(1)]
+    state.rows.aramaic_occurrences = [
+      {
+        id: 'a-1',
+        aramaic_words: { transliteration: 'test', phonetic: 'test', part_of_speech: 'verb' },
+      },
+    ]
+
+    const { getChapterLexicon } = await import('@/lib/services/chapter-lexicon')
+    const chapter = await getChapterLexicon('Ezra', 4)
+    expect(chapter?.verses.find((entry) => entry.verse === 9)?.words[0]?.partOfSpeech).toBe('verb')
+  })
+})
+
+describe('getChapterLexicon parts of speech', () => {
+  it('carries the Hebrew lexicon part of speech with the entry', async () => {
+    state.rows.hebrew_occurrences = [
+      {
+        id: 'occ-1',
+        book: 'Genesis',
+        chapter: 1,
+        verse: 1,
+        word_index: 1,
+        form: 'בָּרָא',
+        context_window: 'בָּרָא',
+        hebrew_word_id: 'hw-1',
+        hebrew_words: {
+          strongs_number: 'H1254',
+          lemma: 'בָּרָא',
+          definition: 'create',
+          part_of_speech: 'verb',
+        },
+      },
+    ]
+
+    const { getChapterLexicon } = await import('@/lib/services/chapter-lexicon')
+    const chapter = await getChapterLexicon('Genesis', 1)
+    expect(chapter?.verses[0]?.words[0]?.partOfSpeech).toBe('verb')
+  })
 })
 
 describe('getChapterLexicon Hebrew morphemes', () => {
