@@ -841,13 +841,32 @@ row, so the client replaces the growing bubble with the stored text. This is
 structural, not a post-hoc comparison. Do not verify a retried, regenerated or
 otherwise different string from the one the reader saw.
 
-A dropped connection during generation stores nothing. `runTurn` receives
-`req.signal`, the provider call aborts, and after it returns `POST /api/chat`
-checks `req.signal.aborted` and throws before `persistTurn`; the catch deletes a
-conversation created for the failed turn. A stored assistant row therefore
-always means a finished turn whose verification ran (the grade may still be
-`partial`). Do not persist partial text, and do not write a row before
-verification.
+A dropped connection during generation stores nothing when the runtime delivers
+the abort. `runTurn` receives `req.signal`, the provider call aborts, and after
+it returns `POST /api/chat` checks `req.signal.aborted` and throws before
+`persistTurn`; the catch deletes a conversation created for the failed turn. A
+stored assistant row therefore always means a finished turn whose verification
+ran (the grade may still be `partial`). Do not persist partial text, and do not
+write a row before verification.
+
+**Dated correction, 2026-12-03, disconnect semantics (after the paragraph
+above).** The abort contract is real where the runtime fires it, but Vercel
+does not fire it on a client disconnect, so "a dropped connection stores
+nothing" is false in production and the paragraph above overstates it. Measured
+on a local production build (`next start`, the same route, probe
+`scripts/tmp/abort-probe.mjs`): a streamed general turn aborted at its first
+delta answered `aborted=true`, threw, deleted the conversation created for the
+turn, and wrote no row. On deployed `62aa31c`, a browser reload 2.7 s into the
+same kind of turn persisted a complete `verified` row 2.85 s later: the
+invocation was not cancelled, so `req.signal` never aborted and the handler had
+nothing to honour. The platform decides whether a disconnect cancels a
+serverless invocation; this handler cannot make it. The guarantee that holds on
+both is the atomicity one, not cancellation: a stored assistant row is always
+the complete answer, verified against the same text the client was sent, never
+a fragment — no partial text is persisted and no row is written before
+verification. A disconnect therefore leaves the page closed while the turn
+finishes and is available in Your studies. Do not restate the cancellation
+claim without re-measuring the platform.
 
 The grounding rule is part of the same contract in general mode: a draft that
 asserts a reference or a quotation while no evidence has been read is not
