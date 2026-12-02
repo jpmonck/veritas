@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
-import { interpretStudyPacket } from '@/lib/services/study-interpretation'
-import type { StudyPacket } from '@/lib/services/study-context'
+import { readStudyConversation } from '@/lib/services/study-conversation'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,42 +18,24 @@ export async function GET(_req: NextRequest, context: RouteContext) {
     return NextResponse.json({ success: false, error: 'Sign in to keep a study history.' }, { status: 401 })
   }
 
-  const { data: conversation, error: conversationError } = await supabase
-    .from('study_conversations')
-    .select('id, title, mode, bible_version, updated_at')
-    .eq('id', id)
-    .eq('user_id', auth.user.id)
-    .maybeSingle()
+  // The page at `/study/[id]` calls the same reader, so a reloaded thread and a
+  // thread fetched here are the same rows with the same interpretation. An id
+  // that is malformed, absent or owned by somebody else is one outcome, so this
+  // answers 404 in all three cases and never reveals which one it was.
+  const read = await readStudyConversation(supabase, id, auth.user.id)
 
-  if (conversationError) {
-    return NextResponse.json({ success: false, error: conversationError.message }, { status: 500 })
+  if (read.outcome === 'error') {
+    return NextResponse.json({ success: false, error: read.message }, { status: 500 })
   }
-  if (!conversation) {
+  if (read.outcome === 'missing') {
     return NextResponse.json({ success: false, error: 'Conversation not found.' }, { status: 404 })
   }
 
-  const { data: messages, error: messagesError } = await supabase
-    .from('study_messages')
-    .select('id, role, content, packet, metadata, created_at')
-    .eq('conversation_id', id)
-    .eq('user_id', auth.user.id)
-    .order('created_at', { ascending: true })
-
-  if (messagesError) {
-    return NextResponse.json({ success: false, error: messagesError.message }, { status: 500 })
-  }
-
-  // A stored packet still holds everything the reading needs, so nothing is
-  // migrated or written a second time: the conversation is interpreted from
-  // the packet each message already carries.
-  const rows = (messages ?? []) as Array<{ role: string; packet?: unknown }>
-  const withInterpretation = rows.map((row) =>
-    row.role === 'assistant' && row.packet
-      ? { ...row, interpretation: interpretStudyPacket(row.packet as StudyPacket) }
-      : row,
-  )
-
-  return NextResponse.json({ success: true, conversation, messages: withInterpretation })
+  return NextResponse.json({
+    success: true,
+    conversation: read.conversation,
+    messages: read.messages,
+  })
 }
 
 export async function DELETE(_req: NextRequest, context: RouteContext) {

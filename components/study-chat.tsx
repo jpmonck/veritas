@@ -15,11 +15,17 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { STUDY_VERSIONS, type StudyVersion } from '@/lib/bible/versions'
-import {
-  VerificationSummary,
-  type StudyVerification,
-} from '@/components/study-verification-summary'
+import { VerificationSummary } from '@/components/study-verification-summary'
 import type { StudyChip, StudyInterpretation } from '@/lib/services/study-interpretation'
+import type {
+  StudyConversationRow,
+  StudyMessageRow,
+  StudyTurnMetadata as TurnMetadata,
+} from '@/lib/services/study-conversation'
+import {
+  studyConversationIdFromPath,
+  studyConversationPath,
+} from '@/lib/chat/study-address'
 import { createChatStreamFeeder } from '@/lib/chat/stream-events'
 
 type StudyMode = 'general' | 'study' | 'prepare' | 'language'
@@ -91,6 +97,10 @@ function isStudyMode(value: unknown): value is StudyMode {
   return typeof value === 'string' && (MODE_VALUES as string[]).includes(value)
 }
 
+function isStudyVersion(value: unknown): value is StudyVersion {
+  return typeof value === 'string' && (STUDY_VERSIONS as readonly string[]).includes(value)
+}
+
 interface LexiconRow {
   language: string
   strongsNumber: string
@@ -111,20 +121,6 @@ interface StudyPacket {
 interface TurnNextStep {
   label: string
   question: string
-}
-
-interface TurnMetadata {
-  verification?: StudyVerification
-  nextSteps?: TurnNextStep[]
-  retrieval?: {
-    items?: number
-    references?: string[]
-    sources?: string[]
-    rounds?: number
-    toolCalls?: number
-    degraded?: boolean
-    characters?: number
-  }
 }
 
 interface ChatMessage {
@@ -181,17 +177,54 @@ const EXAMPLES: { mode: StudyMode; version: StudyVersion; text: string }[] = [
   { mode: 'language', version: 'ESV', text: 'Trace the Hebrew word hesed and show how it is used.' },
 ]
 
-export function StudyChat() {
+/**
+ * A thread the server already loaded, handed to the client so reopening the
+ * address renders the stored turns instead of asking the model again. The
+ * shape is the read path's own (`readStudyConversation`), not a second copy.
+ */
+export interface StudyChatInitialConversation {
+  conversation: StudyConversationRow
+  messages: StudyMessageRow[]
+}
+
+/**
+ * Put a thread in the address bar without asking Next to render it again: the
+ * client already holds the rows. A shallow push means Back returns to whatever
+ * the reader was looking at when the turn started, and the `popstate` effect
+ * below turns that entry back into the right thread. `window` is guarded
+ * because the same module is server-rendered.
+ */
+function syncAddress(path: string) {
+  if (typeof window === 'undefined') return
+  if (window.location.pathname === path) return
+  window.history.pushState(null, '', path)
+}
+
+export function StudyChat({
+  initialConversation,
+}: {
+  initialConversation?: StudyChatInitialConversation
+}) {
   const { user, loading: authLoading } = useAuth()
   const searchParams = useSearchParams()
   const prefilled = useRef(false)
-  const [mode, setMode] = useState<StudyMode>('general')
+  const [mode, setMode] = useState<StudyMode>(
+    initialConversation && isStudyMode(initialConversation.conversation.mode)
+      ? initialConversation.conversation.mode
+      : 'general',
+  )
   const [modeNotice, setModeNotice] = useState<string | null>(null)
-  const [version, setVersion] = useState<StudyVersion>('ESV')
+  const [version, setVersion] = useState<StudyVersion>(
+    initialConversation && isStudyVersion(initialConversation.conversation.bible_version)
+      ? initialConversation.conversation.bible_version
+      : 'ESV',
+  )
   const [draft, setDraft] = useState('')
   const [conversations, setConversations] = useState<Conversation[]>([])
-  const [conversationId, setConversationId] = useState<string | null>(null)
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [conversationId, setConversationId] = useState<string | null>(
+    initialConversation?.conversation.id ?? null,
+  )
+  const [messages, setMessages] = useState<ChatMessage[]>(initialConversation?.messages ?? [])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
@@ -230,7 +263,7 @@ export function StudyChat() {
     threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight })
   }, [messages, sending])
 
-  async function openConversation(id: string) {
+  const openConversation = useCallback(async (id: string) => {
     setError(null)
     setConversationId(id)
     const response = await fetch(`/api/chat/${id}`)
@@ -244,10 +277,37 @@ export function StudyChat() {
     // modes; an unrecognised value falls back to the pastoral default rather
     // than putting the control in a state it cannot represent.
     setMode(isStudyMode(data.conversation.mode) ? data.conversation.mode : 'general')
-    setVersion(data.conversation.bible_version)
+    setVersion(
+      isStudyVersion(data.conversation.bible_version) ? data.conversation.bible_version : 'ESV',
+    )
     setMessages(data.messages || [])
     setModeNotice(null)
-  }
+    syncAddress(studyConversationPath(id))
+  }, [])
+
+  // A shallow `pushState` changes the URL without rendering the route it names.
+  // This keeps the thread in step with the address: Back to `/` clears the open
+  // thread (the reader's draft stays), and Back/Forward to `/study/<id>`
+  // reloads the thread the address names. `pushState` itself fires no event, so
+  // this cannot loop with `syncAddress`.
+  useEffect(() => {
+    function onPopState() {
+      const id = studyConversationIdFromPath(window.location.pathname)
+      if (id) {
+        if (id !== conversationId) void openConversation(id)
+        return
+      }
+      if (conversationId) {
+        setConversationId(null)
+        setMessages([])
+        setError(null)
+        setModeNotice(null)
+      }
+    }
+
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [conversationId, openConversation])
 
   function startNew() {
     setConversationId(null)
@@ -255,6 +315,7 @@ export function StudyChat() {
     setError(null)
     setDraft('')
     setModeNotice(null)
+    syncAddress('/')
   }
 
   /**
@@ -272,7 +333,10 @@ export function StudyChat() {
       setMessages([])
       setError(null)
       // The composer keeps whatever the reader was typing: changing style
-      // starts a new thread, but it should not throw away their words.
+      // starts a new thread, but it should not throw away their words. The
+      // address follows: it must not keep naming a thread the surface no
+      // longer shows.
+      syncAddress('/')
     }
   }
 
@@ -351,6 +415,7 @@ export function StudyChat() {
           return
         }
         setConversationId(data.conversationId)
+        syncAddress(studyConversationPath(data.conversationId))
         setMessages((current) => [
           ...current.filter((item) => item.id !== optimisticId),
           ...(data.messages || []),
@@ -400,6 +465,7 @@ export function StudyChat() {
 
       const data = outcome.final
       setConversationId(data.conversationId)
+      syncAddress(studyConversationPath(data.conversationId))
       setMessages((current) => [
         ...current.filter((item) => item.id !== optimisticId && item.id !== streamingId),
         ...(data.messages || []),
