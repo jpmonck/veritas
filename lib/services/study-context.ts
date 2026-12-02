@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { STUDY_VERSIONS, type StudyVersion } from '@/lib/bible/versions'
+import { editionForCode, STUDY_VERSIONS, type StudyVersion } from '@/lib/bible/versions'
 import { BIBLE_BOOKS, type BibleBook } from '@/lib/constants/books'
 import { BibleDataService, orderCrossReferences } from '@/lib/services/bible-data-service'
 import { isUsableVerse } from '@/lib/bible/verse-text'
@@ -68,9 +68,45 @@ export interface StudyCrossReference {
   source: string | null
 }
 
+export interface PassageVerseVersion {
+  reference: string
+  /** The edition whose text is displayed for this verse. */
+  version: string
+  /** True when the chosen edition could not be read and AIV is displayed. */
+  fallback: boolean
+}
+
+export interface StudyPacketPassage {
+  reference: string
+  text: string
+  version: string
+  /**
+   * The edition actually displayed for each verse, in passage order. Present
+   * on a topic packet that re-read the AIV ranking in the reader's edition;
+   * absent on an AIV packet (where every verse is AIV and `version` says so)
+   * and on the named-passage paths, whose packets did not change.
+   */
+  verseVersions?: PassageVerseVersion[]
+  /**
+   * References whose displayed text is the AIV because the chosen edition
+   * could not be read for that verse. Absent when every displayed verse is
+   * the chosen edition, and absent on an AIV packet (where there is nothing
+   * to fall back from). A topic answer keeps the AIV ranking and re-reads the
+   * eight selected references in the chosen edition; this is the per-verse
+   * record of the ones that did not answer.
+   */
+  aivFallbackVerses?: string[]
+  /**
+   * True when the passage mixes the chosen edition with AIV fallback text, so
+   * `version` alone does not describe every line. A packet whose every re-read
+   * failed sets `version` to AIV instead and does not claim a mix.
+   */
+  mixedVersion?: true
+}
+
 export interface StudyPacket {
   version: string
-  passage: { reference: string; text: string; version: string } | null
+  passage: StudyPacketPassage | null
   lexicon: LexiconRow[]
   crossReferences: StudyCrossReference[]
   note: string | null
@@ -2267,10 +2303,114 @@ export function diversifyTopicHits(
 }
 
 interface TopicPassage {
-  passage: NonNullable<StudyPacket['passage']>
+  passage: StudyPacketPassage
   note: string
   hits: BibleHit[]
   chapters: Array<{ book: string; chapter: number }>
+}
+
+/**
+ * Re-reading a topic packet's eight verses in the reader's edition is a second
+ * round of reads after the AIV ranking has already chosen the references. It is
+ * one provider round: the ESV API accepts the eight references in one request,
+ * and a public-domain edition reads through one memoised chapter document per
+ * chapter. Eight seconds is the same ceiling a named passage gives its single
+ * verse: a warm round answers in about a quarter-second, a cold or loaded ESV
+ * round can take three or four, and a provider that truly fails still costs the
+ * reply an edition rather than the whole packet.
+ */
+const TOPIC_VERSION_READ_MS = 8000
+
+/**
+ * Whether a provider's answer is the edition that was asked for.
+ *
+ * `getVerse` may answer with a marked stand-in (`KJV*`, `NASB*`) or with plain
+ * WEB when an ESV request fails. Only the marked stand-in the edition table
+ * documents is accepted; a silent swap is treated as a failed re-read so the
+ * AIV text is shown and marked rather than a different edition's wording being
+ * labelled as the reader's choice.
+ */
+function isRequestedEdition(returned: string, requested: string): boolean {
+  const got = editionForCode(returned.trim().replace(/\*$/, ''))
+  const want = editionForCode(requested)
+  return Boolean(got && want && got.code === want.code)
+}
+
+/**
+ * The missing-verse policy, in one place: a reference the chosen edition
+ * cannot supply keeps its AIV text and is named in `aivFallbackVerses`.
+ *
+ * The alternative — dropping the verse and backfilling from the ranking —
+ * would change the reference list the ten guards pin, so it is rejected. The
+ * displayed text is never relabelled: a fallback verse is AIV, and the packet
+ * says so for that verse, not in prose.
+ *
+ * The reads are one provider round: ESV answers the eight references in one
+ * request, and for the public-domain editions `getVerse` already resolves
+ * through the memoised chapter document, so eight verse reads cost the same one
+ * request per chapter the named-passage path pays.
+ */
+async function readTopicHitsInEdition(
+  bible: BibleDataService,
+  hits: readonly BibleHit[],
+  version: string,
+  deadline: number,
+): Promise<{
+  hits: BibleHit[]
+  aivFallbackVerses: string[]
+  versions: string[]
+  verseVersions: PassageVerseVersion[]
+}> {
+  const cap = Math.min(TOPIC_VERSION_READ_MS, deadline - Date.now())
+  if (cap <= 0) {
+    return {
+      hits: hits.map((hit) => ({ ...hit })),
+      aivFallbackVerses: hits.map((hit) => hit.reference),
+      versions: [],
+      verseVersions: hits.map((hit) => ({
+        reference: hit.reference,
+        version: 'AIV',
+        fallback: true,
+      })),
+    }
+  }
+
+  // One provider round for the whole set. ESV answers all eight references in
+  // one request; a public-domain edition reads through the same memoised
+  // chapter document the named passage uses. A timed-out or short answer
+  // leaves `answers` null and every verse takes the AIV fallback.
+  const answers = await withTimeout(
+    bible.getVerses(hits.map((hit) => hit.reference), version),
+    cap,
+    null,
+  )
+
+  const results = hits.map((hit, index) => {
+    const verse = answers?.[index] ?? null
+    const text =
+      isUsableVerse(verse) && isRequestedEdition(verse.version || '', version)
+        ? verse.text
+            .replace(/\s+/g, ' ')
+            .replace(/^\s*\[\d+\]\s*/, '')
+            .trim()
+        : ''
+    return { hit, text, version: text ? (verse?.version || version) : '' }
+  })
+
+  const aivFallbackVerses: string[] = []
+  const versions: string[] = []
+  const verseVersions: PassageVerseVersion[] = []
+  const displayed = results.map(({ hit, text, version: shownVersion }) => {
+    if (!text) {
+      aivFallbackVerses.push(hit.reference)
+      verseVersions.push({ reference: hit.reference, version: 'AIV', fallback: true })
+      return hit
+    }
+    versions.push(shownVersion)
+    verseVersions.push({ reference: hit.reference, version: shownVersion, fallback: false })
+    return { reference: hit.reference, text }
+  })
+  return { hits: displayed, aivFallbackVerses, versions, verseVersions }
 }
 
 /**
@@ -2281,9 +2421,20 @@ interface TopicPassage {
  * corpus contains — with a packet-only ranking on top. The passage keeps the
  * existing verse-search shape (`reference` semicolon-joined, one whole verse
  * per line), which is what `packetDirections` and `study-interpretation`
- * already understand, so no packet field had to change.
+ * already understand.
+ *
+ * Ranking stays AIV-derived: `cached_translations` is the retrieval index, not
+ * the display text. Once the AIV ranking has chosen the eight references they
+ * are re-read in `version`, and only the displayed text and its citation label
+ * change. An AIV question skips the second read entirely, so the default path
+ * is byte-identical to the one that existed before the edition was honoured.
  */
-async function loadTopicPassage(question: string, deadline: number): Promise<TopicPassage | null> {
+async function loadTopicPassage(
+  question: string,
+  version: string,
+  bible: BibleDataService,
+  deadline: number,
+): Promise<TopicPassage | null> {
   const plan = topicQueryPlan(question)
   if (!plan.phrase && plan.fallbacks.length === 0) return null
 
@@ -2458,12 +2609,56 @@ async function loadTopicPassage(question: string, deadline: number): Promise<Top
     })
 
   const picked = diversifyTopicHits(ranked, TOPIC_VERSE_CAP, framed)
+  // `hits` is the AIV ranking's result and keeps its order and membership; it
+  // is what the note and the context chapters describe. `displayed` changes
+  // only the words the reader sees.
   const hits = picked.map((item) => item.hit)
-  const packed = wholeVersePassage(hits, VERSE_TEXT_CAP)
+  const read =
+    version === 'AIV'
+      ? {
+          hits,
+          aivFallbackVerses: [] as string[],
+          versions: [] as string[],
+          verseVersions: [] as PassageVerseVersion[],
+        }
+      : await readTopicHitsInEdition(
+          bible,
+          hits,
+          version,
+          // The ranking has already spent part of the packet budget by the time
+          // the eight references are known. Starving the edition re-read on the
+          // budget's tail is what turned an ordinary ESV question into a mixed
+          // packet on a loaded server, so this round gets its own ceiling.
+          Date.now() + TOPIC_VERSION_READ_MS,
+        )
+  const packed = wholeVersePassage(read.hits, VERSE_TEXT_CAP)
   const reference = hits.map((hit) => hit.reference).join('; ')
   const note = verseSearchNote('Scripture', [queries[anchor]], hits, packed.dropped)
+  // A uniform re-read labelled with the edition the provider actually served
+  // (a documented stand-in keeps its marker, `KJV*`). With no successful
+  // re-read the text really is AIV, so the label says AIV rather than the
+  // edition the reader asked for.
+  const shownVersion = read.versions[0] ?? 'AIV'
+  const passage: StudyPacketPassage = { reference, text: packed.text, version: shownVersion }
+  if (read.verseVersions.length > 0) {
+    // Only the verses the packed text actually carries; a verse left out for
+    // length is named in the reference list and the note, not labelled here.
+    const displayed = new Set(read.verseVersions.slice(0, packed.included).map((item) => item.reference))
+    passage.verseVersions = read.verseVersions.filter((item) => displayed.has(item.reference))
+    const fallbacks = read.aivFallbackVerses.filter((reference) => displayed.has(reference))
+    if (fallbacks.length > 0) passage.aivFallbackVerses = fallbacks
+    // "Mixed" is the honest word only when some verse is the chosen edition
+    // and another is AIV. When every re-read failed the whole passage really is
+    // AIV, which `shownVersion` already says, so no mix is claimed.
+    if (fallbacks.length > 0 && read.versions.length > 0) passage.mixedVersion = true
+    else if (fallbacks.length === 0 && new Set(read.versions).size > 1) passage.mixedVersion = true
+  } else if (new Set(read.versions).size > 1) {
+    // Two documented stand-ins answered for the same edition; the reader is
+    // told the passage is not one label rather than being given the first.
+    passage.mixedVersion = true
+  }
   return {
-    passage: { reference, text: packed.text, version: 'AIV' },
+    passage,
     note,
     hits,
     chapters: chaptersInHits(hits.slice(0, TOPIC_CONTEXT_CHAPTERS)),
@@ -2541,7 +2736,7 @@ export async function buildStudyPacket(
   // would dilute that purpose.
   let topicLoad: TopicPassage | null = null
   if (!passage && namedCount === 0 && !verseRef && options.mode !== 'language') {
-    topicLoad = await loadTopicPassage(question, chapterDeadline)
+    topicLoad = await loadTopicPassage(question, version, bible, chapterDeadline)
     if (topicLoad) passage = topicLoad.passage
   }
 
@@ -2841,7 +3036,21 @@ export function renderPacketForModel(packet: StudyPacket): string {
     {
       bibleVersion: packet.passage?.version || packet.version,
       passage: packet.passage
-        ? { reference: packet.passage.reference, text: packet.passage.text }
+        ? {
+            reference: packet.passage.reference,
+            text: packet.passage.text,
+            // A topic packet can mix the chosen edition with an AIV fallback
+            // for a verse that edition could not supply. The model must see
+            // which lines those are; an AIV packet carries neither field, so
+            // its rendered JSON is unchanged.
+            ...(packet.passage.verseVersions?.length
+              ? { verseVersions: packet.passage.verseVersions }
+              : {}),
+            ...(packet.passage.aivFallbackVerses?.length
+              ? { aivFallbackVerses: packet.passage.aivFallbackVerses }
+              : {}),
+            ...(packet.passage.mixedVersion ? { mixedVersion: true } : {}),
+          }
         : null,
       lexicon: packet.lexicon.map((row) => ({
         language: row.language,

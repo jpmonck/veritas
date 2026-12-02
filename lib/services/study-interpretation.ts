@@ -30,6 +30,7 @@ import { lexiconEntryHref } from '@/lib/seo/lexicon-href'
 import {
   packetDirections,
   type LexiconRow,
+  type PassageVerseVersion,
   type StudyCrossReference,
   type StudyDirection,
   type StudyPacket,
@@ -321,6 +322,25 @@ function derive(packet: StudyPacket): StudyInterpretation {
           reference,
           text: typeof passage?.text === 'string' ? passage.text : '',
           version: typeof passage?.version === 'string' ? passage.version : '',
+          ...(Array.isArray(passage?.verseVersions) && passage.verseVersions.length > 0
+            ? {
+                verseVersions: passage.verseVersions.filter(
+                  (item): item is PassageVerseVersion =>
+                    Boolean(item) &&
+                    typeof item.reference === 'string' &&
+                    typeof item.version === 'string' &&
+                    typeof item.fallback === 'boolean',
+                ),
+              }
+            : {}),
+          ...(Array.isArray(passage?.aivFallbackVerses) && passage.aivFallbackVerses.length > 0
+            ? {
+                aivFallbackVerses: passage.aivFallbackVerses.filter(
+                  (item): item is string => typeof item === 'string',
+                ),
+              }
+            : {}),
+          ...(passage?.mixedVersion === true ? { mixedVersion: true as const } : {}),
         }
       : null,
     lexicon,

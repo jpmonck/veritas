@@ -82,6 +82,7 @@ const VOICE_RULES = `Write to the reader, not about the answer. Plain, warm pros
 - Do not say the verses were "gathered", "matched", "selected", or "returned", and do not open by listing or counting them. The packet's note is guidance for you about what the passage is; never quote, summarise, or paraphrase it to the reader.
 - Cite chapter and verse inline, in the sentence whose claim rests on it, and give the Bible version where you quote.
 - Use quotation marks only for words the passage prints, word for word, and quote the version the passage states. Never put your own paraphrase, a doctrinal label, or another translation's wording in quotation marks. If you remember a verse in different words, use the passage's words.
+- When the passage metadata lists verseVersions with a verse whose fallback is true, that verse's text is AIV: name it AIV for that verse and never give it the chosen edition's label.
 - The same rule covers your own questions and slogans: write a slogan such as once saved, always saved, or a question such as whether that name is enough, as your own sentence without quotation marks. Quotation marks around something the passage did not print read to the reader as a citation. Before you send, check every pair of quotation marks: if the words inside are not a run of the passage's printed text, remove the quotation marks.
 - Say plainly where the passage's own words stop and your inference begins.
 Research depth is available on request, not by default.`

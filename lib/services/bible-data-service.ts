@@ -974,6 +974,33 @@ export class BibleDataService {
   }
 
   /**
+   * Read several references in one provider round, in the same order.
+   *
+   * The topic path needs up to eight verses after its AIV ranking has chosen
+   * them. Eight parallel `getVerse` calls work on the public-domain editions
+   * (they share one memoised chapter document), but they are eight requests to
+   * the ESV API and a burst of eight is what made that API answer in three or
+   * four seconds -- or fail -- where one request answers in about a quarter
+   * second. The ESV API's `q` parameter accepts semicolon-separated passages
+   * and returns one `passages` entry per reference, so ESV is read once.
+   *
+   * A failed or misaligned answer returns `null` at the affected index, never a
+   * different edition and never a shifted verse. The caller shows that verse's
+   * AIV text and marks it. Everything else keeps the `getVerse` path, because
+   * its memoised chapter document is already the cheap read.
+   */
+  async getVerses(
+    references: readonly string[],
+    version: string = 'ESV',
+  ): Promise<Array<VerseText | null>> {
+    if (references.length === 0) return []
+    if (version.toUpperCase() !== 'ESV') {
+      return Promise.all(references.map((reference) => this.getVerse(reference, version)))
+    }
+    return this.fetchEsVerses(references)
+  }
+
+  /**
    * One whole chapter from the public-domain chapter document, or `null`.
    *
    * `fetchPublicDomainVerse` requires a `:verse` suffix, so asking it for
@@ -4562,6 +4589,63 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
       return null
     }
     return { reference, text, version: 'AIV' }
+  }
+
+  private async fetchEsVerses(
+    references: readonly string[],
+  ): Promise<Array<VerseText | null>> {
+    const ESV_API_KEY = process.env.ESV_API_KEY
+    const missing = references.map(() => null)
+    if (!ESV_API_KEY) {
+      return missing
+    }
+
+    try {
+      const query = references.map((reference) => encodeURIComponent(reference)).join(';')
+      const url = `https://api.esv.org/v3/passage/text/?q=${query}&include-headings=false&include-footnotes=false&include-verse-numbers=true&include-short-copyright=false&include-passage-references=false`
+      const response = await fetch(url, {
+        headers: {
+          'Authorization': `Token ${ESV_API_KEY}`,
+        },
+        signal: AbortSignal.timeout(15000),
+      })
+
+      if (!response.ok) {
+        logger.warn(`ESV API returned ${response.status} for ${references.length} references; no text returned.`)
+        return missing
+      }
+
+      const data = await response.json()
+      const passages = Array.isArray(data.passages) ? data.passages : []
+      // One passage per requested reference is the contract this method relies
+      // on. A short or long answer would shift verse text onto the wrong
+      // reference, so it is treated as a failed batch for every verse.
+      if (passages.length !== references.length) {
+        logger.warn(
+          `ESV API returned ${passages.length} passages for ${references.length} references; refusing to pair them.`,
+        )
+        return missing
+      }
+      const canonical = typeof data.canonical === 'string'
+        ? data.canonical.split(/;\s*/).map((value: string) => value.trim())
+        : []
+
+      return references.map((reference, index) => {
+        const text = String(passages[index] ?? '').trim()
+        if (!text) return null
+        // The ESV API silently clamps out-of-range references per passage. A
+        // canonical that names another verse means this slot's text is not the
+        // verse the ranking chose.
+        if (canonical[index] && !referenceMatchesCanonical(reference, canonical[index])) {
+          logger.warn(`ESV API resolved ${reference} to ${canonical[index]}; refusing to return a different verse.`)
+          return null
+        }
+        return { reference, text, version: 'ESV' }
+      })
+    } catch (error) {
+      logger.warn('ESV API batch error:', error)
+      return missing
+    }
   }
 
   private async fetchEsVerseResult(

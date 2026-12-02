@@ -16,6 +16,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
   verses: [] as Array<{ reference: string; translation: string; metadata: Record<string, unknown> }>,
+  /**
+   * What `getVerse` answers for the edition re-read, keyed by
+   * `<version>|<reference>`. A reference with no entry returns null, which is
+   * the missing-verse case the topic path must fall back from.
+   */
+  editionVerses: {} as Record<string, { text: string; version?: string }>,
+  getVerseCalls: [] as Array<{ reference: string; version: string }>,
 }))
 
 vi.mock('@supabase/supabase-js', () => ({
@@ -54,7 +61,15 @@ vi.mock('@/lib/services/bible-data-service', async (importOriginal) => {
   return {
     ...actual,
     BibleDataService: class {
-      getVerse = async () => null
+      getVerse = async (reference: string, version: string = 'ESV') => {
+        state.getVerseCalls.push({ reference, version })
+        const found = state.editionVerses[`${version}|${reference}`]
+        return found
+          ? { reference, text: found.text, version: found.version ?? version }
+          : null
+      }
+      getVerses = async (references: string[], version: string = 'ESV') =>
+        Promise.all(references.map((reference) => this.getVerse(reference, version)))
       getChapter = async () => null
       getOriginalLanguageData = async () => []
     },
@@ -83,6 +98,8 @@ const VERSE = (reference: string, translation: string) => ({
 })
 
 beforeEach(() => {
+  state.editionVerses = {}
+  state.getVerseCalls = []
   state.verses = [
     // Incarnation: the birth announced.
     VERSE(
@@ -584,5 +601,86 @@ describe('an assurance question reads the keeping promises through a filtered ar
     ]
     const packet = await buildStudyPacket('What does the Bible say about salvation?', 'ESV', '', { mode: 'study' })
     expect(packet.passage?.reference).toBe('Revelation 7:10')
+  })
+})
+
+/**
+ * The 2026-12-03 defect: the picker named the edition but a topic answer always
+ * displayed AIV. The AIV ranking is the retrieval index; the chosen edition is
+ * the display text. These tests pin the second read, the honest fallback when
+ * it fails, and the fact that the AIV path still issues no second read.
+ */
+describe('a topic answer displays the edition the reader chose', () => {
+  it('keeps the AIV references and re-reads them in the chosen edition', async () => {
+    const aiv = await buildStudyPacket('Tell me about Jesus', 'AIV', '', { mode: 'study' })
+    const references = (aiv.passage?.reference || '').split('; ')
+    for (const reference of references) {
+      state.editionVerses[`ESV|${reference}`] = { text: `[1] ESV wording for ${reference}.` }
+    }
+
+    const esv = await buildStudyPacket('Tell me about Jesus', 'ESV', '', { mode: 'study' })
+
+    // The ranking is untouched: same references, same order.
+    expect(esv.passage?.reference).toBe(aiv.passage?.reference)
+    expect(esv.passage?.version).toBe('ESV')
+    expect(esv.note).toBe(aiv.note)
+    // The verse-number marker the ESV API includes is not part of the text.
+    expect(esv.passage?.text).not.toContain('[1]')
+    for (const reference of references) {
+      expect(esv.passage?.text).toContain(`${reference} ESV wording for ${reference}.`)
+    }
+    expect(state.getVerseCalls).toHaveLength(references.length)
+    expect(esv.passage?.aivFallbackVerses).toBeUndefined()
+    expect(esv.passage?.mixedVersion).toBeUndefined()
+  })
+
+  it('falls back to the AIV text for a verse the edition cannot supply, and marks it', async () => {
+    const aiv = await buildStudyPacket('Tell me about Jesus', 'AIV', '', { mode: 'study' })
+    const references = (aiv.passage?.reference || '').split('; ')
+    const missing = references[1]!
+    for (const reference of references) {
+      if (reference !== missing) {
+        state.editionVerses[`ESV|${reference}`] = { text: `ESV wording for ${reference}.` }
+      }
+    }
+
+    const esv = await buildStudyPacket('Tell me about Jesus', 'ESV', '', { mode: 'study' })
+    const aivLine = (aiv.passage?.text || '')
+      .split('\n')
+      .find((line) => line.startsWith(`${missing} `))
+
+    // The reference list is unchanged; only the one verse that failed keeps
+    // the AIV words, and the packet says which verse that was.
+    expect(esv.passage?.reference).toBe(aiv.passage?.reference)
+    expect(esv.passage?.aivFallbackVerses).toEqual([missing])
+    expect(esv.passage?.mixedVersion).toBe(true)
+    expect(esv.passage?.version).toBe('ESV')
+    expect(esv.passage?.text).toContain(aivLine ?? `${missing} `)
+  })
+
+  it('treats a silent edition swap as a failed re-read, not as the chosen edition', async () => {
+    const aiv = await buildStudyPacket('Tell me about Jesus', 'AIV', '', { mode: 'study' })
+    const references = (aiv.passage?.reference || '').split('; ')
+    // `getVerse('…', 'ESV')` answers WEB when the ESV provider fails. That is
+    // not ESV wording, so it must never be displayed under an ESV label.
+    for (const reference of references) {
+      state.editionVerses[`ESV|${reference}`] = { text: 'WEB wording', version: 'WEB' }
+    }
+
+    const esv = await buildStudyPacket('Tell me about Jesus', 'ESV', '', { mode: 'study' })
+
+    expect(esv.passage?.aivFallbackVerses).toEqual(references)
+    // Nothing was served in ESV, so the honest label is AIV, not a mix.
+    expect(esv.passage?.version).toBe('AIV')
+    expect(esv.passage?.mixedVersion).toBeUndefined()
+    expect(esv.passage?.text).not.toContain('WEB wording')
+  })
+
+  it('issues no second read for AIV and adds no fallback fields', async () => {
+    const packet = await buildStudyPacket('Tell me about Jesus', 'AIV', '', { mode: 'study' })
+    expect(state.getVerseCalls).toHaveLength(0)
+    expect(packet.passage?.version).toBe('AIV')
+    expect(packet.passage?.aivFallbackVerses).toBeUndefined()
+    expect(packet.passage?.mixedVersion).toBeUndefined()
   })
 })

@@ -112,7 +112,14 @@ interface LexiconRow {
 
 interface StudyPacket {
   version: string
-  passage: { reference: string; text: string; version: string } | null
+  passage: {
+    reference: string
+    text: string
+    version: string
+    verseVersions?: Array<{ reference: string; version: string; fallback: boolean }>
+    aivFallbackVerses?: string[]
+    mixedVersion?: true
+  } | null
   lexicon: LexiconRow[]
   crossReferences: { reference: string; text: string; connectionType: string }[]
   note: string | null
@@ -952,7 +959,11 @@ function Sources({ packet }: { packet: StudyPacket }) {
     <div className="mt-2 space-y-1 px-1 text-xs text-muted-foreground">
       {packet.passage && (
         <p>
-          {packet.passage.reference} ({packet.passage.version})
+          {packet.passage.reference} ({packet.passage.version}
+          {packet.passage.aivFallbackVerses?.length
+            ? `; AIV for ${packet.passage.aivFallbackVerses.join(', ')}`
+            : ''}
+          )
         </p>
       )}
       {thread && <p>{thread}</p>}
