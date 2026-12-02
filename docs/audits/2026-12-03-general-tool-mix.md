@@ -183,24 +183,26 @@ once per tool however many calls it made.
 | run | `search_scripture` | `read_passage` | `find_cross_references` | `lookup_word` | `search_church_writers` |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | before | 53 (16 turns) | 54 (19) | **0 (0)** | 0 | 14 (4) |
-| after-desc (description only) | 57 (17) | 44 (17) | 1 (1) | 0 | 11 (4) |
-| after, 20 turns (description + prompt) | 52 (14) | 43 (17) | 8 (7) | 0 | 20 (4) |
+| after-desc (description only) | 57 (12) | 44 (14) | 1 (1) | 0 | 11 (3) |
+| after, 20 turns (description + prompt) | 52 (14) | 43 (14) | 8 (8) | 0 | 20 (4) |
 | final A (20 turns) | 52 (14) | 52 (17) | 4 (4) | 0 | 19 (4) |
 | final B (20 turns) | 56 (15) | 39 (15) | 6 (5) | 0 | 7 (3) |
 | **final A+B (40 turns)** | **108 (29)** | **91 (32)** | **10 (9)** | **0** | **26 (7)** |
 
-`find_cross_references` moved from **0 calls in 20 turns** to **10 calls in
-40 final-code turns** (9 turns; 25 % of turns). It fires on doctrine and theme
-questions (d1, d2, d3 in run A; d2, d3, d4, b3, p2 in run B) and on two pastoral
-or "what the Bible says" turns, where it adds canon breadth rather than a
-doctrine pattern. The model still does not call it on every doctrine turn
-(d4/d6 in run A; d1/d6 in run B), and that is the intended shape: it is a tool
-the model reaches for when an anchor passage is in hand, not a mandatory step.
+`find_cross_references` moved from **0 calls in 20 turns** to **10 calls across
+40 final-code turns** — 4 of 20 turns in run A and 5 of 20 in run B. Run A
+called it on d1, d2, d3 and b3; run B on d1, d3, d4, d5 and p2. So it fires on
+doctrine and theme questions and on two "what the Bible says" turns, where it
+adds canon breadth rather than a doctrine pattern. The model still does not
+call it on every doctrine turn (d4, d5, d6 in run A; d2, d6 in run B), and that
+is the intended shape: it is a tool the model reaches for when an anchor
+passage is in hand, not a mandatory step.
 
 `search_church_writers` stayed on every fathers question in run A (4/4) and on
-3/4 in run B (f1 hit the 20 s budget before any tool call). Its call count is
-unchanged across runs (7–20 per run); the hypothesis that it is under-used is
-refuted by all four runs.
+3/4 in run B, where f1's first model call returned no tool request before the
+retrieval budget ran out (b3 ended the same way). Its call count is unchanged
+across runs (7–20 per run); the hypothesis that it is under-used is refuted by
+all four runs.
 
 `lookup_word` is 0 in every run. The battery has no "what does the word mean"
 question; a word question in the 40-turn battery (`docs/audits/
@@ -213,30 +215,35 @@ prompt tells the model not to surface unless asked.
 
 The citations below were not in the before run for the same question.
 
-1. **p2, "I feel anxious all the time"** — before: 4 calls, no cross-reference;
-   after (run B): `find_cross_references` on Philippians 4:4–9, and the reply
-   names two returned targets:
+1. **p2, "I feel anxious all the time"** (run B) — before: 4 calls, no
+   cross-reference; after: `find_cross_references` on Philippians 4, and the
+   reply names two returned targets (1 Peter 5:7, 1 Samuel 1:15):
 
-   > Peter gives you somewhere to put it: "casting all your anxieties on him,
-   > because he cares for you" (1 Peter 5:7, ESV).
+   > Peter gives the shortest and perhaps kindest instruction in all of this:
+   > "casting all your anxieties on him, because he cares for you" (1 Peter 5:7,
+   > ESV).
 
-2. **p5, "I am exhausted and burnt out"** — before: no cross-reference; after:
-   `find_cross_references` on Matthew 11:28–30, and the reply reaches Jeremiah:
+2. **p5, "I am exhausted and burnt out"** (the `after` run, description plus
+   prompt) — before: 6 calls, no cross-reference; after:
+   `find_cross_references` on Matthew 11:28 and the reply reaches Jeremiah
+   (that turn is `partial` for an unverified rhetorical phrase, the open case in
+   `docs/OPEN_TASKS.md`, not for the citation):
 
-   > Through Jeremiah, God said: "Stand by the roads, and look, and ask for the
-   > ancient paths, where the good way is; and walk in it, and find rest for
-   > your souls" (Jeremiah 6:16, ESV).
+   > There is an older echo of this. Through Jeremiah, God said: "Stand by the
+   > roads, and look, and ask for the ancient paths, where the good way is; and
+   > walk in it, and find rest for your souls" (Jeremiah 6:16, ESV).
 
-3. **b2, "What does the Bible say about anger?"** — before: no cross-reference;
-   after: `find_cross_references` on Ephesians 4:26 and the reply lands on the
-   practice text:
+3. **b2, "What does the Bible say about anger?"** (the `after` run) — before: 6
+   calls, no cross-reference; after: `find_cross_references` on Ephesians 4:26
+   and the reply lands on the practice text:
 
    > James writes, "let every person be quick to hear, slow to speak, slow to
    > anger; for the anger of man does not produce the righteousness of God"
    > (James 1:19–20, ESV).
 
-4. **d2, "Can I lose my salvation?"** (run A) — before: no cross-reference;
-   after: the reply names three returned targets and reads Hebrews 7:
+4. **d2, "Can I lose my salvation?"** (run A) — before: 7 calls, no
+   cross-reference; after: the reply names three returned targets and reads
+   Hebrews 7:
 
    > Hebrews says he "is able to save to the uttermost those who draw near to
    > God through him, since he always lives to make intercession for them"
@@ -244,18 +251,24 @@ The citations below were not in the before run for the same question.
 
 5. **f2, "How did the church fathers read the Song of Songs?"** — before: 6
    calls, **0 evidence characters**, the reply said the fathers were not in
-   front of it; after (run A): the tool returned Calvin and Taylor and the
-   reply names one:
+   front of it. With the description alone (`after-desc`) the model wrote a
+   textual query and reached Augustine:
 
-   > What I can tell you is that the one historical Christian writer I can point
-   > to on this subject is John Calvin, in his commentary on the Psalms, and it
-   > is not the Bible.
+   > The clearest voice here is Augustine. In his *Tractates on the Gospel of
+   > John* — a work of his, not the Bible — he reads the Song's bride as the
+   > Church, and the Song's language of longing as the Church's longing for
+   > Christ.
 
-   The run that gave the clearest patristic answer was the intermediate
-   `after-desc` run, which reached Augustine's own *Tractates on the Gospel of
-   John* and *On the Trinity* through a query the model wrote (`Song of Songs`
-   variants); that answer is quoted in section 9. The difference between runs
-   is the model's query wording, not the tool definition.
+   Run A answered the same question from Calvin and Taylor instead, naming both
+   works and saying plainly that Calvin is not a father:
+
+   > The historical writings I can see include John Calvin, in his *Institutes
+   > of the Christian Religion*, speaking of the Lord "who has in truth espoused
+   > us to himself" … That is not the Bible, and Calvin is not a church father —
+   > he's a sixteenth-century reformer — but it shows the same reading at work.
+
+   The difference between runs is the model's query wording, not the tool
+   definition. Run B's answer declined to name any writer at all.
 
 The honest counter-example is **f3, "What did Augustine say about grace?"**:
 `search_church_writers` fired 6 times in both runs, but the top hits were
@@ -267,20 +280,20 @@ not a tool-mix defect (section 10).
 
 Turn time is `askGeneral` wall clock, one process per question, ESV. The
 provider was unstable across the window: the two final-code runs made the same
-kind of turns (104 and 122 accepted calls) and differed by 6.5 s at p50. That
+kind of turns (127 and 108 accepted calls) and differed by 6.5 s at p50. That
 difference is DeepSeek latency, not the tool mix.
 
 | run | p50 | p95 | max | mean | degraded | calls |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| before | 9,300 | 14,533 | 20,589 | 10,208 | 0 | 116 |
-| after-desc | 8,929 | 17,796 | 20,992 | 11,493 | 1 | 108 |
-| after (desc+prompt) | 10,287 | 19,607 | 20,493 | 11,482 | 2 | 120 |
-| final A | 16,407 | 20,116 | 23,111 | 15,438 | 4 | 122 |
-| final B | 9,900 | 19,159 | 22,155 | 11,392 | 2 | 104 |
+| before | 9,300 | 14,533 | 20,589 | 10,208 | 0 | 121 |
+| after-desc | 8,929 | 17,796 | 20,992 | 11,493 | 1 | 113 |
+| after (desc+prompt) | 10,287 | 19,607 | 20,493 | 11,482 | 2 | 123 |
+| final A | 16,407 | 20,116 | 23,111 | 15,438 | 4 | 127 |
+| final B | 9,900 | 19,159 | 22,155 | 11,392 | 2 | 108 |
 
 On the two comparable final-code runs the median moved **+6.5 %** (B) and
 **+10.6 %** (the desc+prompt run); final A's **+76 %** is the provider-slow
-outlier, not the change: it made 122 calls, two more than the before run, and
+outlier, not the change: it made 127 calls, six more than the before run, and
 the same 20 questions took 16–23 s instead of 8–11 s with no extra rounds. The
 structural cost of the change is one or two `find_cross_references` calls. On
 this machine that call is **37–75 ms warm** (914 ms cold) against a model round
@@ -392,8 +405,8 @@ Ephesians 2:1-10 and Romans 5:6-8 (R3). Reply:
 > rather than as a quotation from him.
 
 **Pastoral (no tools forced).** "I feel anxious all the time", 8,843 ms,
-`status 200`, `verification.status: "verified"`, 1 quotation matched, 1
-reference retrieved, 0 unverified. Trace: `search_scripture` and
+`status 200`, `verification.status: "verified"`, 5 quotations matched, 5
+references retrieved, 0 unverified. Trace: `search_scripture` and
 `read_passage` Philippians 4:4-9 only. No church writer and no cross-reference;
 the answer is Scripture alone.
 
