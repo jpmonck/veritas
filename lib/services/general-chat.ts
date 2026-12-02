@@ -25,6 +25,7 @@ import {
   type GeneralToolName,
 } from '@/lib/services/general-tools'
 import { verifyGeneralAnswer, type GeneralVerification } from '@/lib/services/general-verification'
+import { readContentDeltas } from '@/lib/services/study-chat'
 
 export const GENERAL_MAX_ROUNDS = 3
 export const GENERAL_TOOL_CALLS_PER_ROUND = 3
@@ -168,15 +169,36 @@ function evidenceChars(evidence: readonly GeneralEvidence[]): number {
   return evidence.reduce((total, item) => total + item.text.length, 0)
 }
 
+/** The timeout, plus the reader's own signal when the turn is streamed. */
+function requestSignal(timeoutMs: number, signal?: AbortSignal): AbortSignal {
+  const timeout = AbortSignal.timeout(Math.max(800, timeoutMs))
+  return signal ? AbortSignal.any([timeout, signal]) : timeout
+}
+
+function chatRequestBody(options: {
+  messages: ChatMessage[]
+  tools?: ReturnType<typeof toolDefinitions>
+  maxTokens: number
+}, stream: boolean) {
+  return {
+    model: 'deepseek-chat',
+    temperature: 0.45,
+    max_tokens: options.maxTokens,
+    ...(stream ? { stream: true } : {}),
+    ...(options.tools ? { tools: options.tools, tool_choice: 'auto' } : {}),
+    messages: options.messages,
+  }
+}
+
 async function requestChat(options: {
   messages: ChatMessage[]
   tools?: ReturnType<typeof toolDefinitions>
   maxTokens: number
   timeoutMs: number
+  signal?: AbortSignal
 }): Promise<ChatResponse | null> {
   const apiKey = process.env.DEEPSEEK_API_KEY
   if (!apiKey) throw new Error('DeepSeek API key not configured')
-  const timeout = Math.max(800, options.timeoutMs)
 
   try {
     const response = await fetch(DEEPSEEK_URL, {
@@ -185,14 +207,8 @@ async function requestChat(options: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
       },
-      signal: AbortSignal.timeout(timeout),
-      body: JSON.stringify({
-        model: 'deepseek-chat',
-        temperature: 0.45,
-        max_tokens: options.maxTokens,
-        ...(options.tools ? { tools: options.tools, tool_choice: 'auto' } : {}),
-        messages: options.messages,
-      }),
+      signal: requestSignal(options.timeoutMs, options.signal),
+      body: JSON.stringify(chatRequestBody(options, false)),
     })
     if (!response.ok) return null
     const data = await response.json()
@@ -202,6 +218,46 @@ async function requestChat(options: {
       content: typeof message.content === 'string' ? message.content.trim() : '',
       toolCalls: Array.isArray(message.tool_calls) ? (message.tool_calls as ToolCall[]) : [],
     }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The final answer, streamed. The tool rounds stay non-streamed because their
+ * text is not shown to the reader; this is the one round whose text is. Every
+ * fragment is handed to `onDelta` and appended to one buffer, and the resolved
+ * content is `buffer.trim()` — the same string the turn is verified and stored
+ * from.
+ */
+async function requestChatStream(options: {
+  messages: ChatMessage[]
+  maxTokens: number
+  timeoutMs: number
+  onDelta: (text: string) => void
+  signal?: AbortSignal
+}): Promise<ChatResponse | null> {
+  const apiKey = process.env.DEEPSEEK_API_KEY
+  if (!apiKey) throw new Error('DeepSeek API key not configured')
+
+  try {
+    const response = await fetch(DEEPSEEK_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      signal: requestSignal(options.timeoutMs, options.signal),
+      body: JSON.stringify(chatRequestBody(options, true)),
+    })
+    if (!response.ok || !response.body) return null
+
+    let buffer = ''
+    for await (const delta of readContentDeltas(response.body)) {
+      buffer += delta
+      options.onDelta(delta)
+    }
+    return { content: buffer.trim(), toolCalls: [] }
   } catch {
     return null
   }
@@ -292,6 +348,13 @@ export async function askGeneral(params: {
   version: string
   history: Array<{ role: 'user' | 'assistant'; content: string }>
   budgetMs?: number
+  /**
+   * Receives the final answer's content as it arrives. Retrieval rounds never
+   * call it: their text is not shown, and their tool arguments never are.
+   */
+  onFinalDelta?: (text: string) => void
+  /** The reader's request signal, so a dropped connection stops the work. */
+  signal?: AbortSignal
 }): Promise<GeneralTurnResult> {
   const deadline = Date.now() + (params.budgetMs ?? GENERAL_TOOL_BUDGET_MS)
   const evidence: GeneralEvidence[] = []
@@ -320,6 +383,7 @@ export async function askGeneral(params: {
       tools: toolDefinitions(),
       maxTokens: 900,
       timeoutMs: Math.min(remaining, 15_000),
+      signal: params.signal,
     })
     rounds += 1
 
@@ -437,11 +501,20 @@ export async function askGeneral(params: {
       : 'You have used your retrieval allowance. Answer now from the passages already retrieved. Do not describe tools or the allowance.',
   })
 
-  const final = await requestChat({
-    messages,
-    maxTokens: 1600,
-    timeoutMs: GENERAL_FINAL_TIMEOUT_MS,
-  })
+  const final = params.onFinalDelta
+    ? await requestChatStream({
+        messages,
+        maxTokens: 1600,
+        timeoutMs: GENERAL_FINAL_TIMEOUT_MS,
+        onDelta: params.onFinalDelta,
+        signal: params.signal,
+      })
+    : await requestChat({
+        messages,
+        maxTokens: 1600,
+        timeoutMs: GENERAL_FINAL_TIMEOUT_MS,
+        signal: params.signal,
+      })
 
   // A deadline that expired before the first source answered leaves nothing
   // to reason from. Say that plainly instead of letting the model answer

@@ -20,6 +20,7 @@ import {
   type StudyVerification,
 } from '@/components/study-verification-summary'
 import type { StudyChip, StudyInterpretation } from '@/lib/services/study-interpretation'
+import { createChatStreamFeeder } from '@/lib/chat/stream-events'
 
 type StudyMode = 'general' | 'study' | 'prepare' | 'language'
 type StudyApproach = 'study' | 'prepare' | 'language'
@@ -152,6 +153,21 @@ interface Conversation {
   bible_version: StudyVersion
   updated_at: string
 }
+
+/** The `final` event's payload: the row the server persisted this turn. */
+interface StreamFinal {
+  success: boolean
+  conversationId: string
+  messages: ChatMessage[]
+  packet: StudyPacket | null
+  interpretation: StudyInterpretation | null
+}
+
+/**
+ * The id prefix of the bubble that grows while an answer streams. It is never
+ * a stored id, so the thread can always tell "arriving" from "stored".
+ */
+const STREAMING_ID = 'streaming-'
 
 const EXAMPLES: { mode: StudyMode; version: StudyVersion; text: string }[] = [
   {
@@ -295,35 +311,102 @@ export function StudyChat() {
     const optimisticId = `pending-${Date.now()}`
     setMessages((current) => [...current, { id: optimisticId, role: 'user', content: message }])
 
+    // A failed or abandoned turn leaves nothing behind: the reader's words go
+    // back into the composer and both bubbles come out of the thread. This
+    // mirrors the server, which persists no row for a turn that did not
+    // finish.
+    const fail = (failure: string) => {
+      setMessages((current) =>
+        current.filter((item) => item.id !== optimisticId && !item.id.startsWith(STREAMING_ID)),
+      )
+      if (fromComposer) setDraft(message)
+      setError(failure)
+    }
+
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream, application/json',
+        },
         body: JSON.stringify({
           ...(conversationId ? { conversationId } : {}),
           message,
           mode,
           version,
+          stream: true,
         }),
       })
-      const data = await response.json()
-      if (!response.ok) {
-        setMessages((current) => current.filter((item) => item.id !== optimisticId))
-        if (fromComposer) setDraft(message)
-        if (response.status === 401) setAuthOpen(true)
-        setError(data.error || 'The question did not go through')
+      const contentType = response.headers.get('content-type') || ''
+
+      // Older server or a proxy that buffered and returned one document: the
+      // turn is the JSON shape this route has always sent. Falling back here
+      // is what keeps the reader working rather than showing a blank answer.
+      if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {
+        const data = await response.json().catch(() => null)
+        if (!response.ok || !data?.success) {
+          if (response.status === 401) setAuthOpen(true)
+          fail(data?.error || 'The question did not go through')
+          return
+        }
+        setConversationId(data.conversationId)
+        setMessages((current) => [
+          ...current.filter((item) => item.id !== optimisticId),
+          ...(data.messages || []),
+        ])
+        await loadConversations()
         return
       }
+
+      const streamingId = `${STREAMING_ID}${Date.now()}`
+      setMessages((current) => [...current, { id: streamingId, role: 'assistant', content: '' }])
+
+      // Deltas are appended as they arrive, but the final event replaces the
+      // bubble with the row that was stored. The text the reader ends on is
+      // therefore the text the server verified and persisted, even if a delta
+      // was lost or reordered on the way.
+      const outcome: { final: StreamFinal | null; error: string | null } = { final: null, error: null }
+      const feed = createChatStreamFeeder((event) => {
+        if (event.event === 'delta') {
+          const piece = (event.data as { text?: unknown } | null)?.text
+          if (typeof piece === 'string' && piece.length > 0) {
+            setMessages((current) =>
+              current.map((item) =>
+                item.id === streamingId ? { ...item, content: item.content + piece } : item,
+              ),
+            )
+          }
+        } else if (event.event === 'final') {
+          outcome.final = event.data as StreamFinal
+        } else if (event.event === 'error') {
+          const detail = (event.data as { error?: unknown } | null)?.error
+          outcome.error = typeof detail === 'string' && detail ? detail : 'The answer did not finish. Ask again.'
+        }
+      })
+
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        feed(decoder.decode(value, { stream: true }))
+      }
+
+      if (outcome.error || !outcome.final) {
+        fail(outcome.error || 'The answer did not finish. Ask again.')
+        return
+      }
+
+      const data = outcome.final
       setConversationId(data.conversationId)
       setMessages((current) => [
-        ...current.filter((item) => item.id !== optimisticId),
+        ...current.filter((item) => item.id !== optimisticId && item.id !== streamingId),
         ...(data.messages || []),
       ])
       await loadConversations()
     } catch {
-      setMessages((current) => current.filter((item) => item.id !== optimisticId))
-      if (fromComposer) setDraft(message)
-      setError('The question did not go through')
+      fail('The question did not go through')
     } finally {
       setSending(false)
     }
@@ -335,6 +418,17 @@ export function StudyChat() {
   }
 
   const primaryMode: PrimaryMode = mode === 'general' ? 'general' : 'study'
+
+  // The status line belongs to the wait before the first word. Once a streamed
+  // answer has begun, the growing bubble is the status.
+  const lastMessage = messages[messages.length - 1]
+  const awaitingFirstToken =
+    sending &&
+    !(
+      lastMessage?.role === 'assistant' &&
+      lastMessage.id.startsWith(STREAMING_ID) &&
+      lastMessage.content.length > 0
+    )
 
   return (
     <div className="bg-background">
@@ -592,7 +686,7 @@ export function StudyChat() {
                 )}
               </article>
             ))}
-            {sending && (
+            {awaitingFirstToken && (
               <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
                 {mode === 'general' ? 'Looking through Scripture…' : 'Reading the passage and the lexicon…'}
               </p>

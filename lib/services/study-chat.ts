@@ -132,6 +132,47 @@ Passage, word entries, and cross-references (the only texts you may cite):
 ${renderPacketForModel(packet)}`
 }
 
+const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions'
+
+/**
+ * The one request body both paths send. Streaming adds `stream: true` and
+ * nothing else, so the reply a reader sees in pieces is generated from exactly
+ * the prompt, packet, temperature and token cap the single-shot path uses.
+ */
+function studyRequestBody(
+  params: {
+    mode: EvidenceMode
+    question: string
+    packet: StudyPacket
+    history: Array<{ role: 'user' | 'assistant'; content: string }>
+  },
+  stream: boolean,
+) {
+  const history = params.history.slice(-8).map((message) => ({
+    role: message.role,
+    content: message.content.slice(0, 2000),
+  }))
+
+  return {
+    model: 'deepseek-chat',
+    temperature: params.mode === 'prepare' ? 0.5 : 0.3,
+    max_tokens: params.mode === 'prepare' ? 2200 : params.mode === 'study' ? 2800 : 1800,
+    ...(stream ? { stream: true } : {}),
+    messages: [
+      { role: 'system', content: studySystemPrompt(params.mode) },
+      ...history,
+      { role: 'user', content: studyUserContent(params.question, params.packet) },
+    ],
+  }
+}
+
+function studyRequestHeaders(apiKey: string) {
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${apiKey}`,
+  }
+}
+
 export async function askDeepSeek(params: {
   mode: EvidenceMode
   question: string
@@ -143,27 +184,10 @@ export async function askDeepSeek(params: {
     throw new Error('DeepSeek API key not configured')
   }
 
-  const history = params.history.slice(-8).map((message) => ({
-    role: message.role,
-    content: message.content.slice(0, 2000),
-  }))
-
-  const response = await fetch('https://api.deepseek.com/chat/completions', {
+  const response = await fetch(DEEPSEEK_URL, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: 'deepseek-chat',
-      temperature: params.mode === 'prepare' ? 0.5 : 0.3,
-      max_tokens: params.mode === 'prepare' ? 2200 : params.mode === 'study' ? 2800 : 1800,
-      messages: [
-        { role: 'system', content: studySystemPrompt(params.mode) },
-        ...history,
-        { role: 'user', content: studyUserContent(params.question, params.packet) },
-      ],
-    }),
+    headers: studyRequestHeaders(apiKey),
+    body: JSON.stringify(studyRequestBody(params, false)),
   })
 
   if (!response.ok) {
@@ -177,4 +201,96 @@ export async function askDeepSeek(params: {
     throw new Error('DeepSeek returned an empty answer')
   }
   return text.trim()
+}
+
+/**
+ * The same completion, streamed. Every content fragment is handed to
+ * `onDelta` as it arrives and appended to one buffer; the promise resolves
+ * with `buffer.trim()`, which is the string the caller verifies and stores.
+ * Nothing here trims or rewrites a fragment, so the concatenation of the
+ * deltas IS the buffer.
+ *
+ * `signal` is the reader's request signal: a dropped connection aborts the
+ * provider call, the caller's catch runs, and no message row is written. A
+ * half-answer must never be stored as a finished turn.
+ */
+export async function askDeepSeekStream(params: {
+  mode: EvidenceMode
+  question: string
+  packet: StudyPacket
+  history: Array<{ role: 'user' | 'assistant'; content: string }>
+  onDelta: (text: string) => void
+  signal?: AbortSignal
+}): Promise<string> {
+  const apiKey = process.env.DEEPSEEK_API_KEY
+  if (!apiKey) {
+    throw new Error('DeepSeek API key not configured')
+  }
+
+  const response = await fetch(DEEPSEEK_URL, {
+    method: 'POST',
+    headers: studyRequestHeaders(apiKey),
+    body: JSON.stringify(studyRequestBody(params, true)),
+    signal: params.signal,
+  })
+
+  if (!response.ok || !response.body) {
+    const detail = response.body ? await response.text() : ''
+    throw new Error(`DeepSeek error ${response.status}: ${detail.slice(0, 300)}`)
+  }
+
+  let buffer = ''
+  for await (const delta of readContentDeltas(response.body)) {
+    buffer += delta
+    params.onDelta(delta)
+  }
+
+  const answer = buffer.trim()
+  if (!answer) {
+    throw new Error('DeepSeek returned an empty answer')
+  }
+  return answer
+}
+
+/**
+ * Yield `choices[0].delta.content` strings from an OpenAI-compatible SSE body.
+ *
+ * A chunk boundary can fall anywhere, including inside `data:` and inside the
+ * JSON, so lines are reassembled before parsing. A malformed frame is skipped
+ * rather than thrown: the provider's keepalive comments and any non-JSON line
+ * must not turn a good answer into a failed turn.
+ */
+export async function* readContentDeltas(
+  body: ReadableStream<Uint8Array>,
+): AsyncGenerator<string, void, void> {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let pending = ''
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      pending += decoder.decode(value, { stream: true })
+      let newline = pending.indexOf('\n')
+      while (newline >= 0) {
+        const line = pending.slice(0, newline).replace(/\r$/, '')
+        pending = pending.slice(newline + 1)
+        newline = pending.indexOf('\n')
+        if (!line.startsWith('data:')) continue
+        const payload = line.slice(5).trim()
+        if (!payload || payload === '[DONE]') continue
+        let frame: unknown
+        try {
+          frame = JSON.parse(payload)
+        } catch {
+          continue
+        }
+        const delta = (frame as { choices?: Array<{ delta?: { content?: unknown } }> } | null)
+          ?.choices?.[0]?.delta?.content
+        if (typeof delta === 'string' && delta.length > 0) yield delta
+      }
+    }
+  } finally {
+    reader.releaseLock()
+  }
 }
