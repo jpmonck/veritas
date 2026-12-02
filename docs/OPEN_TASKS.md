@@ -6,7 +6,7 @@ is the narrative record (numbered themes and dated closures written into prose);
 `docs/audits/` holds the evidence each item below cites. Dates in this file mean
 "measured on that day", not "written on that day".
 
-Last reconciled 2026-12-02 against the source at `1395d96`, the live project
+Last reconciled 2026-12-03 against the source at `1e8028f`, the live project
 `quxkresmbyfgfzaemadj` (Operator rows, 2026-11-25/26), and git history. Every
 item closed since the list was rewritten is in the last section instead of this
 one, so nothing here is stale.
@@ -34,9 +34,6 @@ one, so nothing here is stale.
 
 ## Engineering
 
-- **Ask has no conversation address.** A turn leaves the URL at `/`; `app/study`
-  is the same chat (canonical `/`) and no per-conversation route exists, so Back
-  cannot return to a thread (measured 2026-12-02). Deferred, not fixed.
 - **A topic search still reads AIV only, though the picker now labels it.**
   `loadTopicPassage` ranks `cached_translations` (AIV) and ignores the edition
   picker. The note under the picker now says "A topic question is answered from
@@ -46,6 +43,7 @@ one, so nothing here is stale.
 
 ## Recently closed (for orientation)
 
+- `1e8028f` (2026-12-03) — **Ask has a conversation address**: `/study/<id>` is a path (not `?conversation=`), `pushState` writes it when a turn is stored, Back returns to `/` and clears the thread, and the server page loads `study_conversations`/`study_messages` through the same `readStudyConversation` the API uses; the route is `noindex, follow`, declares no canonical, and is absent from the sitemap (29,156 `<loc>` measured locally, 0 `/study`). A second user gets 404 (policies "Users read own study conversations" / "Users read own study messages"; probe-1 read 0 of probe-2's rows), and an anonymous visitor gets a sign-in prompt. tsc clean, vitest 4,406 in 288 files (+16), lint 61/257, SEO 130.
 - `a2209cc` (2026-12-02) — **the four SEO readers share one lazy Supabase client** (`lib/seo/corpus-client.ts`, following `32a4fcd`'s shape): `lexicon-index`, `lexicon-related`, `lexicon-ranges` and `sitemap-sources` each built the same client, so a sitemap build constructed **5**; it now constructs **1**, with the rendered sitemap unchanged at **29,148** entries / `<loc>` (re-measured locally, not the 29,155 of 2026-11-26). The three `lib/agents/*` calls keep their dynamic-import, `NEXT_PUBLIC_SUPABASE_URL`-only shape for bundling and precedence. tsc clean, vitest 4,390 in 285 files, lint 61/257, SEO 126. Evidence: `docs/audits/2026-12-02-housekeeping-loose-ends.md`.
 - `6c963ea` (2026-12-02) — **refused the keyless tile basemap instead of drawing CARTO's watermark**: `resolveBasemapConfig` asks `tileUrlNeedsKey` first, so a `cartocdn.com` URL without `key=` falls back to the committed Natural Earth GeoJSON and carries one warning (logged once, dev-only, because the decision is in the browser); a keyed CARTO URL and a custom non-CARTO URL still select tiles. The no-key, keyed and non-CARTO cases are pinned in `tests/lib/map-basemap.test.ts` (4 new). tsc clean, vitest 4,390 in 285 files, lint 61/257, SEO 126. Evidence: `docs/audits/2026-12-02-housekeeping-loose-ends.md`.
 - `1395d96` (2026-12-02) — **the Matthew 6 tie was a frame bug, not a tie**: `PARAENESIS_FRAME` read "Therefore, you should pray in this way" as `other` while "whenever you pray…" scored paraenesis, so `PRACTICE_MODEL_FRAME` now reads the manner formula (`pray … in this way / this manner`) as paraenesis; 6:9 scores **159** against 153 for 6:5–6:7, and `How should I pray?` becomes `Matthew 6:9; Philippians 4:6; Matthew 6:5; Ephesians 6:18; 1 Thessalonians 5:17; Colossians 4:2; Romans 12:12; 1 Corinthians 7:5` (eight verses, **seven books**). Ten guards plus four comparisons are byte-identical to `5e28edc`, and a live turn verifies 8 references / 5 quotations. tsc clean, vitest 4,382 in 284 files, lint 61/257, SEO 122.
