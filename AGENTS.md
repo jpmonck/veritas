@@ -59,6 +59,17 @@ each `apply_migration`, and treat the schema plus the files as the source of
 truth. A `db push` against the live project will still offer to replay the 26
 unledgered files; do not accept that blindly.
 
+**Dated correction, 2026-12-03, ledger tail (after the counts above).** Both
+counts rose by two: **114 migration files** and **88 ledger rows**, so the
+documented count of **26 unledgered files** is unchanged (the file count and
+the ledger count both moved). The two new rows are
+`20261128120000_cross_references_source_prefix_index`, ledgered as
+`version 20261128062813`, and `20261130120000_general_chat_mode`, ledgered as
+`version 20261130063701`; the second is the Ask surface's fourth mode
+(`general`) and its `study_messages.metadata` column. The newest row is now the
+general-chat migration, not `20261125130000_retire_get_recommended_content`.
+The 26 unledgered files are the same files; no status changed.
+
 ### New tables: privileges are not inherited any more (2026-11-23)
 
 `20261124120000_privilege_hardening.sql` removed the `public` default grants:
@@ -213,6 +224,20 @@ to `partially_verified`) by 8 oracle-attested token repairs, 16 ellipsis frame
 closures, and 14 new Hebrew `lexicon_form_filings` rows covering 18 closures;
 330 stayed red at that point, 5 of them because an earlier verifier had already
 stripped the offending text.
+
+**Dated correction, 2026-12-03, verification census (after the table above).**
+`cached_translations` now holds **31,290** rows: `verified` 13,538,
+`partially_verified` 17,319, `contradicted` 317, `unverified` 64, no report 52;
+coverage is **31,238 / 31,290 = 99.83%**. The difference from the table is one
+new row, Psalms 23:1 (`verified`, created 2026-12-02 13:47:42 UTC — the row the
+Psalm 23 book-alias fix needed), plus two rows the 2026-11-23 table counted
+`partially_verified` that are now `verified`. The `contradicted` count is still
+317 and the 52 no-report rows are unchanged. The verifier-version split in the
+paragraph above is stale as well: live 2026-12-03 is `aiv-19` 31,019, `aiv-21`
+94, `aiv-22` 112, `aiv-12` 10, `aiv-20` 3, no report 52 (31,238 reports), so do
+not quote the 31,032 / 99 / 13 split as current. The prose digest `6211a10f…`
+above is a 31,289-row digest and does not describe this table; re-measure it
+with `scripts/lib/cached-prose-digest.ts` rather than quoting it.
 
 ### Indexation and crawl budget (measured 2026-11-24 from Search Console)
 
@@ -692,3 +717,343 @@ byte-identical to production. Evidence:
 `docs/audits/2026-12-03-sitemap-determinism.md`; tests
 `tests/seo/sitemap-sources-reads.test.ts` and
 `tests/seo/lexicon-index-cache-fallback.test.ts`.
+
+**Dated correction, 2026-12-03, Ask conversation addresses (after the numbers
+above).** `/study` is the Ask surface now and canonicalises to `/`; a stored
+thread has its own address `/study/<uuid>` — `noindex, follow`, no canonical,
+and absent from the 29,156-entry sitemap. The `/study?mode=language&q=…` family
+recorded above stopped being an `href` on 2026-11-24: `components/lexicon-entry.tsx`
+renders it as a GET `<form action="/study">`, so the URL is still produced on
+submission but no crawlable link carries it. The one sitemap address the Ask
+work added is `/docs/ask-modes` (the +1 in the determinism paragraph above), so
+the total is unchanged by the section below.
+
+## The Ask surface (measured 2026-12-03 at `e34e1a8`)
+
+This file had no Ask section before this one, although Ask is now the product's
+most-changed area and its contracts are easy to weaken without a failing build.
+The route is `app/api/chat/route.ts`; the model side is
+`lib/services/general-chat.ts`, `general-tools.ts`, `general-verification.ts`,
+`study-chat.ts`, `study-context.ts` and `study-interpretation.ts`. The
+statements below were measured on `e34e1a8` and its audits:
+`docs/audits/2026-12-03-ask-question-battery.md` (the 40-turn battery),
+`2026-12-02-packet-voice.md`, `2026-12-02-chat-turn-latency.md`,
+`2026-11-30-topic-passage-retrieval.md`, `2026-12-02-cross-turn-packet-reuse.md`
+and `2026-12-03-sitemap-determinism.md`.
+
+### The four modes
+
+`STUDY_MODES` is `['general', 'study', 'prepare', 'language']`
+(`lib/services/study-context.ts`), and `POST /api/chat` defaults to `general`
+in its Zod schema; the client's `MODE_VALUES` also defaults to it.
+
+- `general` — no packet. The model calls five tools over at most three
+  retrieval rounds (`GENERAL_MAX_ROUNDS = 3`), three accepted calls per round, a
+  20 s retrieval budget, a 6 s per-call ceiling and a 26,000-character evidence
+  cap; the final answer gets its own 25 s (`GENERAL_FINAL_TIMEOUT_MS`). A
+  measured turn makes two to four model calls. The tools and their sources are
+  `search_scripture` → `cached_translations` (the stored AIV English
+  renderings), `read_passage` → `BibleDataService.getChapter`/`getVerse` in the
+  reader's edition, `find_cross_references` → `cross_references`,
+  `lookup_word` → `greek_words`/`hebrew_words`/`aramaic_words` (through the
+  packet builder's own matcher, not `cached_translations`) and
+  `search_church_writers` → `historical_texts`. Tool results are the only
+  scriptural evidence the reply may quote.
+- `study`, `prepare`, `language` — packet-primed. `buildStudyPacket` assembles a
+  passage (a named verse or chapter, or up to eight topically ranked verses), a
+  lexicon slice and cross-reference rows, and `study-chat.ts` sends one model
+  call. `language` is the word-entry packet and deliberately gains no topical
+  passage. General is the only mode that stores no packet. Within the packet
+  group, `study` is the close reading (passage, words, cross-references),
+  `prepare` is the preaching/teaching scaffold, and `language` is the word
+  entry.
+
+The migration that admitted the fourth mode is
+`supabase/migrations/20261130120000_general_chat_mode.sql`. The live constraint
+was re-read on 2026-12-03:
+`CHECK (mode = ANY (ARRAY['general','study','prepare','language']))`, and
+`study_messages.metadata` is `jsonb not null default '{}'`. The migration's own
+column comment still says metadata is "Empty for the packet-primed study modes";
+that is stale — since `72a8016` the route writes a `verification` block for
+every mode (and, in general, its retrieval and next-step fields too). Trust
+`app/api/chat/route.ts`, not that comment.
+
+The 2026-12-03 battery ran 40 turns on `aa7adfb`, before the fixes in
+`e34e1a8`: 35 `good`, 2 `wrong`, 3 `off-topic`, 0 `thin`, 0 `refused`, 0
+`crash`. Both wrong turns were general answers that quoted Scripture before
+any tool call; `general-chat.ts` now retries such a draft once with
+`UNGROUNDED_NUDGE` and refuses rather than storing a second one
+(`UNGROUNDED_REFUSAL`), while a question with no scriptural subject still
+answers in round one. The three off-topic turns are one retrieval shape: the
+Psalm 23 turn is closed by `BOOK_NAME_ALIASES`, and the two marriage turns are
+the lexical-retrieval defect recorded in `docs/OPEN_TASKS.md`, not a regression
+in the contracts below.
+
+### The verification contract (do not weaken)
+
+Every asserted scriptural reference and every asserted quotation, within the
+caps below, is checked against the evidence the turn actually retrieved, and
+the result is stored beside the reply at `study_messages.metadata.verification`.
+The verifier is `verifyGeneralAnswer`
+(`lib/services/general-verification.ts`). General mode passes the turn's own
+accumulated evidence; the packet modes pass `packetEvidence(packet)`. It
+annotates; it never deletes or rewrites a sentence, because the unverified claim
+is evidence for the next reader.
+
+The stored shape has two overall statuses and three statuses for each kind of
+claim:
+
+- `status: 'verified' | 'partial'` — `verified` only when `unverified` is empty.
+  There is no third status, no `failed` and no `skipped`.
+- `references`: each is `retrieved` (a chapter or verse text was read),
+  `linked` (a cross-reference row was returned without text) or
+  `not_retrieved`.
+- `quotations`: each is `matched` (the words are a run of retrieved text),
+  `reader` (the reply quotes the reader's question, which is not a scriptural
+  claim) or `unmatched`.
+- `unverified` lists only the `not_retrieved` references and `unmatched`
+  quotations; `checked` counts references and quotations.
+
+The verifier reads at most **24 references and 16 quotations per turn**
+(`slice(0, 24)`, `slice(0, 16)`); anything a reply asserts beyond those bounds
+is not checked, so the caps are part of the contract rather than an
+optimisation to raise quietly.
+
+The extraction is deliberately conservative and must stay so: a reading
+instruction ("read Matthew 18:21–35") is not a citation, a suggested prayer or
+a rejected phrase is not a quotation, a quotation needs a citation cue or a
+reference beside it (`looksLikeCitation`), an ellipsis is checked as its
+segments, and a line-leading `Book chapter:verse` label is stripped before a
+quotation that legitimately spans two verses is matched (`normalisePassage`).
+Loosening any of these turns a faithful reply red; tightening them without the
+audit's evidence turns a real invention green. The documented open case is a
+rhetorical quotation flagged `partial` with no wrong claim, recorded in
+`docs/OPEN_TASKS.md`.
+
+The one-string rule is the load-bearing part of streaming. `askDeepSeekStream`
+and `requestChatStream` accumulate every provider fragment into `buffer` and
+return `buffer.trim()`; `createAnswerSink` emits exactly the characters of that
+trimmed string (leading whitespace dropped, each whitespace run held until the
+next non-whitespace character), so the concatenated deltas equal the stored
+string for any chunk boundary. The route verifies the same `answer` value it
+inserts in `persistTurn`, and the final SSE event carries the inserted assistant
+row, so the client replaces the growing bubble with the stored text. This is
+structural, not a post-hoc comparison. Do not verify a retried, regenerated or
+otherwise different string from the one the reader saw.
+
+A dropped connection during generation stores nothing. `runTurn` receives
+`req.signal`, the provider call aborts, and after it returns `POST /api/chat`
+checks `req.signal.aborted` and throws before `persistTurn`; the catch deletes a
+conversation created for the failed turn. A stored assistant row therefore
+always means a finished turn whose verification ran (the grade may still be
+`partial`). Do not persist partial text, and do not write a row before
+verification.
+
+The grounding rule is part of the same contract in general mode: a draft that
+asserts a reference or a quotation while no evidence has been read is not
+returned. It is sent back once with an instruction to call a tool; a second
+such draft is replaced with `UNGROUNDED_REFUSAL`. A question that asserts no
+Scripture still answers in its first round, so the mode does not force a Bible
+search onto "What is the capital of France?".
+
+### Streaming
+
+`POST /api/chat` with `stream: true` answers `text/event-stream` with `delta`,
+`final` and `error` events (`Cache-Control: no-cache, no-transform`,
+`X-Accel-Buffering: no`). Without `stream` the route returns exactly the JSON
+turn it always returned. The client sends `Accept: text/event-stream,
+application/json` and falls back to `response.json()` whenever the content type
+is not `text/event-stream` or the body is absent, so a proxy that drops the
+header degrades to one JSON answer rather than losing the turn. General mode
+streams only its final answer; its retrieval rounds carry tool arguments, not
+reader-visible text, and a general turn that answers in its own round is sent
+as one delta.
+
+TTFT is the only latency claimed. Median of three runs, warm-up discarded:
+
+| mode | non-streamed total (audit median) | streamed TTFT |
+| --- | ---: | ---: |
+| `study` | 6.71 s | 2.08 s |
+| `prepare` | 8.88 s | 2.52 s |
+| `general` | 10.85 s | 5.42 s |
+
+The streamed total is **not** claimed faster than the non-streamed total; the
+turn still takes as long or slightly longer, and general mode's TTFT includes
+its retrieval loop. The original estimate of 0.3–1 s to first token was
+optimistic: the provider's first chunk is 2.08–5.42 s away on the measured
+machine. Do not quote a total-time win from streaming.
+
+### Topic retrieval
+
+`loadTopicPassage` (`lib/services/study-context.ts`) is the topic branch of
+`buildStudyPacket`. It runs only when the question names no passage, chapter or
+verse; an explicit reference takes the named-passage path, and `language` never
+takes the topic branch. Retrieval and ranking stay AIV over
+`cached_translations`; only the displayed words may change edition.
+
+- **Query plan.** The anchor phrase is read first; up to two fallbacks are read
+  only when the phrase has no candidate (`TOPIC_QUERY_CAP = 2` caps the
+  fallbacks, not the total, so the phrase is never traded away). The five theme
+  reads `born`, `said`, `died`, `crucified` and `rose` run as AND reads with the
+  anchor, 60 candidate rows each, in the same batch as a gated arm read. The
+  anchor candidate ceiling is 1,000 rows (`TOPIC_CANDIDATE_CAP`); the packet is
+  capped at eight verses (`TOPIC_VERSE_CAP`), packed by `wholeVersePassage` to
+  3,500 characters (`VERSE_TEXT_CAP`).
+- **Word lists.** `TOPIC_LIGHT_WORDS` keeps auxiliary and light verbs
+  (`happen*`, `feel*`, `deal*`, `allow*`, `should`, `do/does/did`, `know*`),
+  saying verbs, generic setting nouns (`thing*`, `people`, `world`, `time`,
+  `bad`, `good`, `bible`, `scripture`), light activity verbs and the adverbs and
+  function words the length rule misses. `TOPIC_SHORT_WORDS` is exactly
+  `{die, sin, joy}`. `TOPIC_AMBIGUOUS_WORDS` is exactly
+  `{love, loves, loved, loving, loveth}`; an ambiguous word is eligible but ranks
+  below a concrete noun and cannot be the head that makes a phrase worth
+  searching.
+- **The judged phrase.** A phrase is the longest contiguous 2–3 word run whose
+  first or last word is a selected non-ambiguous term and every word is either a
+  selected term or in `TOPIC_PHRASE_GLUE` (`allow*`, `feel*`, `know*`, `deal*`,
+  `happen*`). So `allow suffering`, `find rest`, `holy spirit` (from "the Holy
+  Spirit") and `burnt offering` qualify; `things happen` is rejected because
+  neither end survives selection, and a question made only of light words
+  returns no passage rather than a bad one.
+- **The four measured folds.** Applied after ranking, as a substitution rather
+  than an extra read (`TOPIC_FOLDS`, 16 forms): `die/dies/died/dying/dead` →
+  `resurrection`, `pray/prays/prayed/praying` → `prayer`,
+  `loves/loved/loving` → `love`, `grieving/grieve/grieved/grieves` → `mourn`.
+  `die` is admitted by the selector but the query is `resurrection`, because the
+  verb alone returns narrative deaths. There are four substitutions, not five;
+  the tree and the audit agree.
+- **Speech-act frames.** `discourseFrame` returns `report`, `petition`,
+  `paraenesis`, `assertion` or `other`, tested in that order so a report quoting
+  an imperative stays a report. `FRAME_WEIGHT` is `paraenesis +14`,
+  `assertion +12`, `petition −14`, `report −14`, `other 0`; a stated
+  `KEEPING_PROMISE` adds +10 on an assertion. The frame term applies only when
+  `isNormativeQuestion` matches (or the question is the narrower
+  `isPracticeQuestion`/`isAssuranceQuestion`); a subject lookup and a narrative
+  question keep the pre-2026-12-02 ranking. The practice and assurance arms are
+  each one extra filtered read inside the theme batch, never an unfiltered
+  mentions sweep.
+- **`THEME_MARGIN = 8`.** A theme may take its reservation turn only while its
+  best remaining verse is within eight points of the packet's best; what the
+  reservation does not reach is filled best-first afterwards, so the passage is
+  never shorter than before. **`CHAPTER_CAP = 2`.** A later slot (never a
+  theme's reserved first verse) may bring the packet to at most two verses from
+  one book+chapter; the fill is retried with the cap off if the packet would
+  otherwise be short, so the cap is soft in both directions.
+- **The edition re-read.** For a non-AIV request the chosen references (up to
+  eight) are re-read in the reader's edition before packing; an AIV request
+  makes no second read and is byte-identical to the pre-edition path. ESV
+  answers all eight in one batched `getVerses` request; public-domain editions
+  reuse the memoised chapter document. The round has its own 8 s ceiling
+  (`TOPIC_VERSION_READ_MS`).
+  `passage.version` is the first edition actually served (`read.versions[0]`),
+  or `AIV` when every re-read failed; `verseVersions` names the edition per
+  displayed verse, `aivFallbackVerses` names the references shown in AIV because
+  the edition could not supply them, and `mixedVersion: true` says the passage
+  is not one label. A silent swap is refused (`isRequestedEdition`): an ESV
+  request answered with plain WEB falls back to AIV and says so, and a
+  documented stand-in keeps its marker (`KJV*`, not `KJV`). Never label AIV
+  text as another edition. A verse the edition cannot supply keeps its AIV
+  words and is marked per verse; it is not dropped and the ranking is not
+  backfilled, because that would move the reference list below.
+
+**The ten byte-identical ranking guards.** One question per process (the packet
+path degrades quietly under load, so a batched run is not a comparison), each
+re-measured on 2026-12-03 and unchanged from the 2026-11-30/12-02 audits:
+
+| # | question | unchanged reference |
+| ---: | --- | --- |
+| 1 | `Why does God allow suffering in the world?` | James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 |
+| 2 | `I feel anxious all the time` | 1 Corinthians 7:34; Jeremiah 38:19; 1 Samuel 10:2; Joshua 22:24; Isaiah 35:4; Matthew 6:31; Philippians 4:6; 2 Kings 4:13 |
+| 3 | `Tell me about Jesus` | John 18:37; 2 Corinthians 1:19; Mark 10:21; 1 Thessalonians 4:14; 1 John 5:1; Acts 10:48; Matthew 16:24; Luke 7:22 |
+| 4 | `How can I find rest?` | Matthew 11:29; Ruth 1:9; Job 3:17; Proverbs 21:16; Jeremiah 6:16; Psalms 55:6; Jeremiah 31:2 |
+| 5 | `the Holy Spirit` | Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36 |
+| 6 | `burnt offering` | 1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4 |
+| 7 | `What does dianoia mean?` | no passage (lexical) |
+| 8 | `What does reshit mean?` | no passage (lexical) |
+| 9 | `What does hesed mean?` | no passage (lexical) |
+| 10 | `What does John 1:14 say about the Word becoming flesh?` | John 1:14 |
+
+The guards are compared on `reference`, `note`, passage text hash,
+cross-reference count and hash, and lexicon hash (and, after the edition
+re-read, the same references at both AIV and ESV). Do not move them without
+re-running each question in its own process and recording the before/after
+lists in the audit.
+
+### The voice rules (model prose and page furniture)
+
+Packet modes answer in prose. `VOICE_RULES` in `lib/services/study-chat.ts`
+requires: address the reader; open with the question, the passage's claim, or
+the comfort or demand it carries; **no numbered sections or template headings**;
+do not list or count retrieved verses or say they were "gathered", "matched",
+"selected" or "returned"; never quote, summarise or paraphrase the packet's
+`note`, which is guidance for the model; cite chapter and verse inline with the
+version; use quotation marks only around words the passage prints; name an AIV
+fallback verse AIV; and check every quotation pair before sending, including
+the model's own slogans and questions. `study` keeps its exegetical obligations,
+`prepare` is a prose scaffold rather than five numbered sections, and `language`
+keeps its technical shape because the word entry is the answer. The
+quote-discipline line is load-bearing: without it, a `prepare` reply put its own
+label `"suffering as consequence"` in quotation marks and another quoted
+Revelation 7:10 in remembered KJV while the packet printed AIV; both were
+correctly flagged `partial` and both re-measured `verified` after the line was
+added.
+
+The UI shell is a second surface, and it was wrong in the same way. `5e28edc`
+(2026-12-02) replaced the chip's `Understood as` label (rendered by
+`components/study-chat.tsx`) and its model-facing statement and detail
+(`Scripture · verses matching “resurrection”`, `verses matching “…”`, both built
+by `lib/services/study-interpretation.ts`) with reader-voice text: the shell now
+says `Reading about <phrase>` or `Verses in <scope>`, and the header label is
+`Reading about` / `Reading this as`. The same commit stopped
+`components/study-chat.tsx` printing the model-facing `packet.note` verbatim
+under Sources: `readerThread` suppresses notes beginning
+`These are the verses in `, while any other, reader-facing note still renders.
+The model prose and the page furniture are two surfaces, and both were wrong; a
+future change must not reintroduce either the note echo or the "verses matching"
+inventory. The `VerificationSummary` line above every answer
+(`components/study-verification-summary.tsx`) is the one place a turn's
+verification is summarised: a count when verified, the untraceable claims when
+partial, nothing when no metadata was stored.
+
+### Conversation addresses
+
+A stored thread lives at `/study/<uuid>` (`app/study/[id]/page.tsx`). The route
+declares `robots: { index: false, follow: true }`, declares **no** canonical
+(it deliberately does not use `pageMetadata`, which would add one), and is
+absent from every sitemap source; `tests/seo/study-conversation-address.test.ts`
+pins all three. `/study` without an id is still the chat surface and declares
+`canonical: '/'`, as does `/`.
+
+Ownership is resolved before rendering by `readStudyConversation`
+(`lib/services/study-conversation.ts`): it checks the explicit
+`.eq('user_id', …)` as well as the row-level-security policies, and a malformed
+id, an absent row and another reader's row all return `missing`. The page then
+calls `notFound()` — **404, never 403** — so the address cannot be used to test
+whether an id exists. `GET /api/chat/[id]` uses the same reader and the same 404.
+An anonymous visitor gets `StudyConversationSignIn`, not a thread. The client
+writes the address with `pushState` when a turn is stored; Back to `/` clears
+the open thread and forward reloads `/study/<id>`.
+
+### The `OPEN_TASKS` relationship
+
+`docs/OPEN_TASKS.md` is the scannable backlog, `docs/REMAINING_TASKS.md` is the
+narrative record, and `docs/audits/` is the evidence. The open sections hold
+open rows only; a closed row leaves them and is recorded under "Recently
+closed" for orientation, and every engineering row cites its evidence. It was **87 lines** at
+`e34e1a8`, against the working ceiling of about 90 lines this repo has kept.
+The three open Ask rows at this commit are the lexical marriage/crisis
+retrieval, the verifier flagging a rhetorical quotation, and the residual "what
+I read" narration, all evidenced by
+`docs/audits/2026-12-03-ask-question-battery.md` §6. A new Ask defect gets one
+row there with its audit; `AGENTS.md` records invariants, not open work.
+
+Gates at `e34e1a8`: `npx tsc --noEmit` clean; `npx vitest run` **4,425 tests in
+291 files**; `npm run lint` **61 errors / 257 warnings**; `npx vitest run
+tests/seo/` **138 tests in 16 files**. The streaming invariant is pinned in
+`tests/services/study-chat-stream.test.ts`, the verifier and grounding rule in
+`tests/services/general-chat.test.ts` and `general-chat-parallel.test.ts`, the
+ranking guards and edition re-read in
+`tests/services/study-topic-passage.test.ts`, the voice in
+`tests/services/study-chat-prompts.test.ts`, and the address in
+`tests/seo/study-conversation-address.test.ts`. Do not delete one of these tests
+to make a change pass; a count that falls without a replacement is a regression.
