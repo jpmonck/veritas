@@ -25,7 +25,7 @@ import {
   type GeneralToolName,
 } from '@/lib/services/general-tools'
 import { verifyGeneralAnswer, type GeneralVerification } from '@/lib/services/general-verification'
-import { readContentDeltas } from '@/lib/services/study-chat'
+import { readContentDeltas, createAnswerSink } from '@/lib/services/study-chat'
 
 export const GENERAL_MAX_ROUNDS = 3
 export const GENERAL_TOOL_CALLS_PER_ROUND = 3
@@ -226,9 +226,9 @@ async function requestChat(options: {
 /**
  * The final answer, streamed. The tool rounds stay non-streamed because their
  * text is not shown to the reader; this is the one round whose text is. Every
- * fragment is handed to `onDelta` and appended to one buffer, and the resolved
- * content is `buffer.trim()` — the same string the turn is verified and stored
- * from.
+ * fragment is appended to one buffer, and `createAnswerSink` hands the reader
+ * exactly the text `buffer.trim()` names — the same string the turn is verified
+ * and stored from.
  */
 async function requestChatStream(options: {
   messages: ChatMessage[]
@@ -253,9 +253,10 @@ async function requestChatStream(options: {
     if (!response.ok || !response.body) return null
 
     let buffer = ''
+    const sink = createAnswerSink(options.onDelta)
     for await (const delta of readContentDeltas(response.body)) {
       buffer += delta
-      options.onDelta(delta)
+      sink(delta)
     }
     return { content: buffer.trim(), toolCalls: [] }
   } catch {

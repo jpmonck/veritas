@@ -240,9 +240,10 @@ export async function askDeepSeekStream(params: {
   }
 
   let buffer = ''
+  const sink = createAnswerSink(params.onDelta)
   for await (const delta of readContentDeltas(response.body)) {
     buffer += delta
-    params.onDelta(delta)
+    sink(delta)
   }
 
   const answer = buffer.trim()
@@ -250,6 +251,39 @@ export async function askDeepSeekStream(params: {
     throw new Error('DeepSeek returned an empty answer')
   }
   return answer
+}
+
+/**
+ * Wrap a delta callback so everything it emits is exactly the text
+ * `fragments.join('').trim()` names.
+ *
+ * The stored answer is the trimmed buffer, but the provider's fragments are
+ * not trimmed: a completion can open with a newline and close with one. Passing
+ * them through verbatim would show the reader whitespace the stored turn does
+ * not contain, so this sink drops leading whitespace and holds each run of
+ * whitespace until a non-whitespace character follows it — trailing whitespace
+ * is therefore never emitted. Every other character is passed through once, in
+ * order, which makes the concatenated deltas equal to the trimmed buffer for
+ * any chunk boundary, and keeps the streamed text a prefix of the stored text
+ * at every instant.
+ */
+export function createAnswerSink(onDelta: (text: string) => void): (delta: string) => void {
+  let started = false
+  let pending = ''
+  return (delta: string) => {
+    for (const char of delta) {
+      if (!started) {
+        if (/\s/.test(char)) continue
+        started = true
+      } else if (/\s/.test(char)) {
+        pending += char
+        continue
+      }
+      const text = pending + char
+      pending = ''
+      onDelta(text)
+    }
+  }
 }
 
 /**

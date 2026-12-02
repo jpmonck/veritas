@@ -8,7 +8,7 @@
  * time. Both must resolve to the single-shot answer for the same request.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { askDeepSeek, askDeepSeekStream, readContentDeltas } from '@/lib/services/study-chat'
+import { askDeepSeek, askDeepSeekStream, createAnswerSink, readContentDeltas } from '@/lib/services/study-chat'
 import type { StudyPacket } from '@/lib/services/study-context'
 
 const PACKET: StudyPacket = {
@@ -141,5 +141,39 @@ describe('streamed study completion', () => {
         onDelta: () => {},
       }),
     ).rejects.toThrow('empty answer')
+  })
+
+  /**
+   * The trim is not cosmetic: a completion that opens or closes with a newline
+   * is stored without it, and the reader must not be shown text the stored turn
+   * does not contain. Every character the sink emits is a character of
+   * `text.trim()`, in order, whatever the fragment boundary.
+   */
+  it('streams exactly the trimmed answer when the completion pads whitespace', async () => {
+    const padded = `\n\n  ${ANSWER} \n\n`
+    for (const pieces of [[padded], [...padded], padded.match(/[\s\S]{1,5}/g) ?? []]) {
+      stubFetch('stream', pieces.map(sseFrame))
+      const deltas: string[] = []
+      const answer = await askDeepSeekStream({
+        mode: 'study',
+        question: 'What does John 1:14 say?',
+        packet: PACKET,
+        history: [],
+        onDelta: (text) => deltas.push(text),
+      })
+      expect(answer).toBe(ANSWER)
+      expect(deltas.join('')).toBe(answer)
+    }
+  })
+
+  it('never emits whitespace the trimmed answer does not contain', () => {
+    for (const text of ['  leading and trailing  ', '\n\nbody\n\n', 'one\ntwo\n', ' a ']) {
+      for (let size = 1; size <= text.length; size += 1) {
+        const emitted: string[] = []
+        const sink = createAnswerSink((part) => emitted.push(part))
+        for (let at = 0; at < text.length; at += size) sink(text.slice(at, at + size))
+        expect(emitted.join('')).toBe(text.trim())
+      }
+    }
   })
 })
