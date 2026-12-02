@@ -279,6 +279,9 @@ describe('a normative question ranks a norm above a report', () => {
     expect(discourseFrame('Do not be anxious about anything, but in everything by prayer and supplication with thanksgiving let your requests be made known to God.')).toBe(
       'paraenesis',
     )
+    // "Therefore, you should pray in this way" is an instruction too, even
+    // though its sentence opens with a modal rather than the verb.
+    expect(discourseFrame('Therefore, you should pray in this way: Our Father, who is in the heavens, may your name be sanctified.')).toBe('paraenesis')
     expect(discourseFrame("And the LORD said to him: 'I have heard your prayer and your supplication.'")).toBe(
       'report',
     )
@@ -369,6 +372,44 @@ describe('a normative question ranks a norm above a report', () => {
     expect(references).toContain('Philippians 4:6')
     expect(references).toContain('1 Thessalonians 5:17')
     expect(new Set(references.map((reference) => reference.replace(/\s+\d+:.*$/, ''))).size).toBe(7)
+  })
+
+  /**
+   * The model prayer leads the practice packet.
+   *
+   * "Pray ... in this way" is the manner itself, but the frame reader keyed on
+   * a sentence-initial verb, so "Therefore, you should pray in this way" read as
+   * `other` while the instruction verses around it read as `paraenesis`. The
+   * +14 frame outweighed the +6 practice tier and 6:6/6:7 took the chapter's two
+   * slots ahead of it. Reading the manner formula as the instruction it is
+   * gives 6:9 its frame term; the chapter cap then keeps 6:9 and 6:5 rather than
+   * 6:5 and 6:6.
+   */
+  it('puts the model prayer above the instruction verses that precede it', async () => {
+    state.verses = [
+      VERSE('Matthew 6:5', 'And whenever you pray, do not be like the hypocrites, for they love to pray standing in the synagogues and on the street corners so that they may be seen by people. Truly I tell you, they have received their reward in full.'),
+      VERSE('Matthew 6:6', 'But you, whenever you pray, enter into your inner room and shut your door, and pray to your Father who is in secret; and your Father who sees in secret will reward you openly.'),
+      VERSE('Matthew 6:7', 'And when you pray, do not heap up empty phrases as the Gentiles do, for they think that they will be heard for their many words.'),
+      VERSE('Matthew 6:9', 'Therefore, you should pray in this way: Our Father, who is in the heavens, may your name be sanctified.'),
+      VERSE('Philippians 4:6', 'Do not be anxious about anything, but in everything by prayer and supplication with thanksgiving let your requests be made known to God.'),
+      VERSE('Ephesians 6:18', 'Praying at all times in the Spirit with every prayer and petition, and to this end keeping alert with all perseverance and petition for all the saints,'),
+      VERSE('1 Thessalonians 5:17', 'Pray without ceasing.'),
+      VERSE('Colossians 4:2', 'Devote yourselves to prayer, being watchful in it with thanksgiving.'),
+      VERSE('Romans 12:12', 'Rejoicing in hope, enduring in tribulation, persevering in prayer.'),
+      VERSE('1 Corinthians 7:5', 'Do not deprive one another, except perhaps by mutual agreement for a time, so that you may devote yourselves to fasting and prayer, and then come together again, so that Satan may not tempt you because of your lack of self-control.'),
+    ]
+    const packet = await buildStudyPacket('How should I pray?', 'ESV', '', { mode: 'study' })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(references[0]).toBe('Matthew 6:9')
+    expect(references).toContain('Matthew 6:5')
+    expect(references).toHaveLength(8)
+    // The chapter cap still holds the block to two, and 6:6/6:7 are the two it
+    // gives up, not the verse the practice cue rewards.
+    expect(references.filter((reference) => reference.startsWith('Matthew 6:'))).toHaveLength(2)
+    expect(references).not.toContain('Matthew 6:6')
+    expect(references).not.toContain('Matthew 6:7')
+    expect(references).toContain('Philippians 4:6')
   })
 
   it('never returns a short packet when every candidate shares one chapter', () => {

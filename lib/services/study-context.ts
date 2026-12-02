@@ -1774,6 +1774,21 @@ const REPORT_FRAME =
 const PARAENESIS_FRAME =
   /(?:^|[.;:!?,]\s+)(?:and|but|then|now|therefore|so|for|yet|or)?\s*(?:do not|don't|never|let (?:us|him|her|them|each|no one|the)|pray|praying|ask|seek|keep|beware|take heed|consider|remember|give thanks|giving thanks|rejoice|rejoicing|hold fast|stand firm|standing firm|watch|keeping alert|follow|come|take|learn|regard|devote|sing|proclaim|receive|be (?:anxious|content|strong|careful|ready|not|filled)|you shall|you must|we should|we ought|i urge|i exhort)\b/
 
+/**
+ * The practice model's own wording, `pray ... in this way / this manner`.
+ *
+ * The paraenesis reader above keys on a sentence-initial verb. "Therefore, you
+ * should pray in this way" puts a subject and modal before the verb, so the
+ * line was read as `other` and `topicScore` gave it no frame term at all. On a
+ * practice question that erased the cue that separates the model prayer from
+ * the instruction verses around it: Matthew 6:5-6:7 collected +14 for
+ * paraenesis and +28 for practice, while 6:9 collected +34 and 0. This makes
+ * the manner formula read as the instruction it is, without moving any other
+ * verse or question.
+ */
+const PRACTICE_MODEL_FRAME =
+  /\bpray(?:ing|s|ed)?\b[^.!?]{0,24}\b(?:in this way|this manner|after this manner)\b/
+
 const ASSERTION_FRAME =
   /\b(?:is|are)\b[^.!?]{0,80}\b(?:root|treasure|snare|better|profit|gain|loss|riches|wealth|life|death|salvation|saved|forgiv\w*|sin|righteous\w*|reward|eternal|guard|guarded|kept|complete|perish|snatch)\b|\b(?:whoever|everyone who|anyone who|the one who|blessed is)\b|\b(?:lover|lovers) of money\b|\bthere is (?:no )?(?:salvation|hope|rest|peace)\b|\b(?:salvation|life|peace|rest) belongs to\b|\b(?:will|shall)\b[^.!?]{0,60}\b(?:never|not|save|guard|keep|give|reward|hear|forgive|complete|raise|perish)\b|\b(?:does|do) not\b[^.!?]{0,60}\b(?:put out|take|charge|extort|lend|steal|lie|murder|commit|oppress|defraud|pervert)\b/
 
@@ -1783,7 +1798,7 @@ export function discourseFrame(text: string): DiscourseFrame {
   const lower = text.toLowerCase()
   if (REPORT_FRAME.test(lower)) return 'report'
   if (PETITION_FRAME.test(lower)) return 'petition'
-  if (PARAENESIS_FRAME.test(lower)) return 'paraenesis'
+  if (PARAENESIS_FRAME.test(lower) || PRACTICE_MODEL_FRAME.test(lower)) return 'paraenesis'
   if (ASSERTION_FRAME.test(lower)) return 'assertion'
   return 'other'
 }
