@@ -82,6 +82,19 @@ interface ChatResponse {
   toolCalls: ToolCall[]
 }
 
+/**
+ * One accepted call's settled result. `counted` mirrors the serial loop's
+ * accounting: a call that never reached a tool does not increment `toolCalls`.
+ */
+interface ToolOutcome {
+  callId: string
+  rawName: string
+  payload: unknown
+  evidence: GeneralEvidence[]
+  counted: boolean
+  degraded: boolean
+}
+
 function toolDefinitions() {
   return [
     {
@@ -371,6 +384,7 @@ export async function askGeneral(params: {
   let rounds = 0
   let toolCalls = 0
   let degraded = false
+  let evidenceSize = 0
 
   while (rounds < GENERAL_MAX_ROUNDS) {
     const remaining = deadline - Date.now()
@@ -417,75 +431,84 @@ export async function askGeneral(params: {
       })
     }
 
-    for (const call of accepted) {
-      if (Date.now() >= deadline) {
-        degraded = true
-        messages.push({
-          role: 'tool',
-          tool_call_id: call.id,
-          name: call.function.name,
-          content: JSON.stringify({ error: 'The retrieval budget ended before this call ran.' }),
+    // The round's accepted calls are independent of one another: none takes
+    // another's result, and the model asked for them together. They run
+    // concurrently and their answers are appended in the order the model asked
+    // for them, so the evidence list and the tool messages are byte-identical
+    // to the serial loop's — only the waiting is shared.
+    const results = await Promise.all(
+      accepted.map(async (call): Promise<ToolOutcome> => {
+        const rawName = call.function.name
+        const name = rawName as GeneralToolName
+        const refused = (payload: unknown, counted = false, degradedCall = false): ToolOutcome => ({
+          callId: call.id,
+          rawName,
+          payload,
+          evidence: [],
+          counted,
+          degraded: degradedCall,
         })
-        continue
-      }
 
-      const name = call.function.name as GeneralToolName
-      if (!GENERAL_TOOL_NAMES.includes(name)) {
-        messages.push({
-          role: 'tool',
-          tool_call_id: call.id,
-          name: call.function.name,
-          content: JSON.stringify({ error: `There is no tool named ${call.function.name}.` }),
-        })
-        continue
-      }
-
-      let args: Record<string, unknown> = {}
-      try {
-        const parsed = JSON.parse(call.function.arguments || '{}')
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          args = parsed as Record<string, unknown>
+        if (!GENERAL_TOOL_NAMES.includes(name)) {
+          return refused({ error: `There is no tool named ${rawName}.` })
         }
-      } catch {
-        messages.push({
-          role: 'tool',
-          tool_call_id: call.id,
-          name: call.function.name,
-          content: JSON.stringify({ error: 'The tool arguments were not valid JSON.' }),
-        })
-        continue
+
+        let args: Record<string, unknown> = {}
+        try {
+          const parsed = JSON.parse(call.function.arguments || '{}')
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            args = parsed as Record<string, unknown>
+          }
+        } catch {
+          return refused({ error: 'The tool arguments were not valid JSON.' })
+        }
+
+        if (Date.now() >= deadline) {
+          return refused({ error: 'The retrieval budget ended before this call ran.' }, false, true)
+        }
+
+        // The ceiling is read once, when the batch launches: a call that waits
+        // behind nothing cannot borrow the time a sibling is using, and the
+        // whole batch still stops at the shared deadline.
+        const budget = Math.min(GENERAL_TOOL_TIMEOUT_MS, deadline - Date.now())
+        const outcome = await Promise.race([
+          executeGeneralTool(name, args, { version: params.version }),
+          new Promise<null>((resolve) => {
+            const timer = setTimeout(() => resolve(null), budget)
+            timer.unref?.()
+          }),
+        ])
+
+        if (!outcome) {
+          return refused({ error: 'This source did not answer in time.' }, true, true)
+        }
+        return {
+          callId: call.id,
+          rawName,
+          payload: outcome.payload,
+          evidence: outcome.evidence,
+          counted: true,
+          degraded: false,
+        }
+      }),
+    )
+
+    for (const result of results) {
+      if (result.counted) toolCalls += 1
+      if (result.degraded) degraded = true
+      if (result.evidence.length > 0) {
+        evidence.push(...result.evidence)
+        evidenceSize += result.evidence.reduce((total, item) => total + item.text.length, 0)
       }
-
-      const outcome = await Promise.race([
-        executeGeneralTool(name, args, { version: params.version }),
-        new Promise<null>((resolve) => {
-          const timer = setTimeout(() => resolve(null), Math.min(GENERAL_TOOL_TIMEOUT_MS, deadline - Date.now()))
-          timer.unref?.()
-        }),
-      ])
-      toolCalls += 1
-
-      if (!outcome) {
-        degraded = true
-        messages.push({
-          role: 'tool',
-          tool_call_id: call.id,
-          name: call.function.name,
-          content: JSON.stringify({ error: 'This source did not answer in time.' }),
-        })
-        continue
-      }
-
-      evidence.push(...outcome.evidence)
       messages.push({
         role: 'tool',
-        tool_call_id: call.id,
-        name: call.function.name,
-        content: JSON.stringify(outcome.payload),
+        tool_call_id: result.callId,
+        name: result.rawName,
+        content: JSON.stringify(result.payload),
       })
     }
 
-    if (evidenceChars(evidence) >= GENERAL_TOTAL_EVIDENCE_CAP) {
+    if (evidenceSize >= GENERAL_TOTAL_EVIDENCE_CAP) {
       degraded = true
       break
     }

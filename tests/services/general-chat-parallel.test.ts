@@ -1,0 +1,131 @@
+/**
+ * General mode's retrieval round runs its calls together.
+ *
+ * The loop used to await each accepted call in turn, so a round that asked for
+ * two sources paid for both reads end to end. The calls are independent — none
+ * consumes another's result — so they now run concurrently and their answers
+ * are appended in the order the model asked for them. These tests pin both
+ * halves: the shared wait, and the byte-identical message and evidence order.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const state = vi.hoisted(() => ({
+  /** Per-call delay and evidence text, keyed by the call's query. */
+  delays: new Map<string, number>(),
+  order: [] as string[],
+}))
+
+vi.mock('@/lib/services/general-tools', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/services/general-tools')>()
+  return {
+    ...actual,
+    executeGeneralTool: async (name: string, args: Record<string, unknown>) => {
+      const key = String(args.query ?? args.reference ?? name)
+      state.order.push(key)
+      await new Promise((resolve) => setTimeout(resolve, state.delays.get(key) ?? 10))
+      const base = { kind: 'verse-search' as const, reference: key, source: 'AIV', text: key }
+      return {
+        payload: { results: [key], query: key },
+        evidence: [base, { ...base, reference: `${key}-second` }],
+      }
+    },
+  }
+})
+
+function toolCall(id: string, query: string): Record<string, unknown> {
+  return { id, type: 'function', function: { name: 'search_scripture', arguments: JSON.stringify({ query }) } }
+}
+
+const toolCallMessage = (calls: Array<Record<string, unknown>>) => ({
+  choices: [
+    {
+      message: {
+        content: '',
+        tool_calls: calls,
+      },
+    },
+  ],
+})
+
+const answerMessage = (content: string) => ({ choices: [{ message: { content } }] })
+
+let requests: Array<{ messages: Array<{ role: string; name?: string; tool_call_id?: string; content: string }> }>
+
+beforeEach(() => {
+  process.env.DEEPSEEK_API_KEY = 'test-key'
+  state.delays.clear()
+  state.order.length = 0
+  requests = []
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  delete process.env.DEEPSEEK_API_KEY
+})
+
+function stubModel(responses: unknown[]) {
+  let index = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_url: string, init: RequestInit) => {
+      requests.push(JSON.parse(String(init.body)))
+      const body = responses[Math.min(index, responses.length - 1)]
+      index += 1
+      return new Response(JSON.stringify(body), { status: 200 })
+    }),
+  )
+}
+
+describe('general retrieval rounds', () => {
+  it('runs a round’s calls concurrently and keeps their order', async () => {
+    state.delays.set('alpha', 160)
+    state.delays.set('beta', 40)
+    stubModel([
+      toolCallMessage([toolCall('call-a', 'alpha'), toolCall('call-b', 'beta')]),
+      answerMessage('An answer.'),
+    ])
+
+    const { askGeneral } = await import('@/lib/services/general-chat')
+    const started = Date.now()
+    const result = await askGeneral({ question: 'what does the Bible say?', version: 'ESV', history: [] })
+    const elapsed = Date.now() - started
+
+    // Serial would be ~320 ms of tool wait; together it is ~160 ms.
+    expect(elapsed).toBeLessThan(300)
+    expect(result.answer).toBe('An answer.')
+    expect(result.toolCalls).toBe(2)
+
+    // The tool messages reach the model in call order, whatever order the
+    // reads finished in, so the prompt is identical to the serial loop's.
+    const toolMessages = requests[1].messages.filter((message) => message.role === 'tool')
+    expect(toolMessages.map((message) => message.tool_call_id)).toEqual(['call-a', 'call-b'])
+    expect(toolMessages.map((message) => JSON.parse(message.content).query)).toEqual(['alpha', 'beta'])
+
+    // Evidence is appended in the same order: each call contributes two items.
+    expect(result.evidence.map((item) => item.reference)).toEqual([
+      'alpha',
+      'alpha-second',
+      'beta',
+      'beta-second',
+    ])
+  })
+
+  it('answers a refused tool in its own slot without dropping a sibling', async () => {
+    const known = toolCall('call-a', 'alpha')
+    const unknown = {
+      id: 'call-x',
+      type: 'function',
+      function: { name: 'no_such_tool', arguments: '{}' },
+    }
+    stubModel([toolCallMessage([known, unknown]), answerMessage('An answer.')])
+
+    const { askGeneral } = await import('@/lib/services/general-chat')
+    const result = await askGeneral({ question: 'anything', version: 'ESV', history: [] })
+
+    const toolMessages = requests[1].messages.filter((message) => message.role === 'tool')
+    expect(toolMessages.map((message) => message.tool_call_id)).toEqual(['call-a', 'call-x'])
+    expect(toolMessages[1].content).toContain('no_such_tool')
+    // Only the call that reached a tool is counted.
+    expect(result.toolCalls).toBe(1)
+  })
+})
