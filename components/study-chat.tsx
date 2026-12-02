@@ -864,13 +864,14 @@ function UnderstoodPart({
       {part.detail ? (
         <>
           {' '}
-          <span
-            className="text-xs text-muted-foreground"
-            {...(part.detail === 'unverified'
-              ? { 'aria-label': 'not traced to what was read' }
-              : {})}
-          >
+          <span className="text-xs text-muted-foreground">
             {part.detail}
+            {part.detail === 'unverified' ? (
+              <>
+                {' '}
+                <span className="sr-only">not traced to what was read</span>
+              </>
+            ) : null}
           </span>
         </>
       ) : null}
@@ -921,11 +922,9 @@ function Directions({
               {chip.verified === false ? (
                 <>
                   {' '}
-                  <span
-                    className="text-xs text-muted-foreground"
-                    aria-label="not traced to what was read"
-                  >
-                    unverified
+                  <span className="text-xs text-muted-foreground">
+                    unverified{' '}
+                    <span className="sr-only">not traced to what was read</span>
                   </span>
                 </>
               ) : null}

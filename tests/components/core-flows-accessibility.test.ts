@@ -151,6 +151,17 @@ describe('the study chat', () => {
     expect(studyChat).toMatch(/role="status"/)
     expect(studyChat).toMatch(/role="alert"/)
   })
+
+  it('voices the unverified description instead of hiding it in an aria-label', () => {
+    // An `aria-label` on a plain span is not an accessible name, so the badge
+    // read as one word. The description is now text inside the same span, so it
+    // is part of the button's name alongside the visible word.
+    expect(studyChat).not.toContain('aria-label="not traced to what was read"')
+    expect(studyChat).toMatch(
+      /unverified\{' '\}\s*<span className="sr-only">not traced to what was read<\/span>/,
+    )
+    expect(studyChat).toMatch(/\{' '\}\s*<span className="sr-only">not traced to what was read<\/span>/)
+  })
 })
 
 describe('document language and reduced motion', () => {
