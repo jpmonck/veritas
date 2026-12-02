@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache'
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { seoCorpusClient } from '@/lib/seo/corpus-client'
 
 import { headGloss, lexiconPath } from '@/lib/seo/lexicon'
 import type { SitemapRoute } from '@/lib/seo/sitemap-sources'
@@ -109,13 +110,6 @@ export interface WordRow {
   transliteration: string | null
   definition: string | null
   frequency: number | null
-}
-
-function corpus(): SupabaseClient | null {
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key) return null
-  return createClient(url, key, { auth: { persistSession: false } })
 }
 
 function text(value: unknown): string {
@@ -242,7 +236,7 @@ function readLatinGroup(limit: number): LexiconIndexGroup {
 }
 
 async function readIndex(limit: number): Promise<LexiconIndexGroup[]> {
-  const client = corpus()
+  const client = seoCorpusClient()
   const groups: LexiconIndexGroup[] = []
 
   if (client) {

@@ -1,5 +1,5 @@
 import { unstable_cache } from 'next/cache'
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { seoCorpusClient } from '@/lib/seo/corpus-client'
 
 import { headGloss, lexiconPath } from '@/lib/seo/lexicon'
 import { curatedLatinIds, getLatinLexiconEntry } from '@/lib/services/latin-lexicon'
@@ -339,13 +339,6 @@ function summaryFromIds(
   }
 }
 
-function corpus(): SupabaseClient | null {
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key) return null
-  return createClient(url, key, { auth: { persistSession: false } })
-}
-
 /** PostgREST caps a response at 1,000 rows, so the read pages explicitly. */
 const PAGE_SIZE = 1_000
 /** Ids per `.in()` query, so the request URL stays short. */
@@ -365,7 +358,7 @@ export async function readLexiconBrowseIds(
     return latinBrowseEntries().map((entry) => entry.strongsNumber)
   }
 
-  const client = corpus()
+  const client = seoCorpusClient()
   if (!client) {
     console.warn('Lexicon browse: Supabase is not configured; the browse index was skipped.')
     return null
@@ -420,7 +413,7 @@ async function readRangeRows(
     return latinBrowseEntries().filter((entry) => rangeKeyFor(entry.strongsNumber) === key)
   }
 
-  const client = corpus()
+  const client = seoCorpusClient()
   if (!client) return null
   const table = LANGUAGES[language].table
   if (!table) return null

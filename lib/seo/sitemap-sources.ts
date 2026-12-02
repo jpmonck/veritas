@@ -1,4 +1,5 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { seoCorpusClient } from '@/lib/seo/corpus-client'
 import { LANGUAGE_COURSES, lessonPath } from '@/lib/language-courses'
 import { ERA_ORDER } from '@/lib/library/eras'
 import { authorPath, eraPath, sectionPath, slugify, workPath } from '@/lib/library/paths'
@@ -342,7 +343,7 @@ export function librarySectionRoutesForRows(
  * excludes them.
  */
 export async function libraryCorpusRoutes(): Promise<SitemapRoute[]> {
-  const client = corpusClient()
+  const client = seoCorpusClient()
   if (!client) {
     console.warn('Sitemap: Supabase is not configured; library work URLs were skipped.')
     return []
@@ -389,7 +390,7 @@ export async function libraryCorpusRoutes(): Promise<SitemapRoute[]> {
  * a database.
  */
 export async function librarySectionRoutes(): Promise<SitemapRoute[]> {
-  const client = corpusClient()
+  const client = seoCorpusClient()
   if (!client) {
     console.warn('Sitemap: Supabase is not configured; historical section URLs were skipped.')
     return []
@@ -455,18 +456,6 @@ export function educationRoutes(): SitemapRoute[] {
   }
 
   return routes
-}
-
-function corpusClient(): SupabaseClient | null {
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key) return null
-  try {
-    return createClient(url, key, { auth: { persistSession: false } })
-  } catch (error) {
-    console.warn('Sitemap: Supabase client could not be created:', error)
-    return null
-  }
 }
 
 const PAGE_SIZE = 1000
@@ -559,7 +548,7 @@ export async function lexiconBrowseRoutes(): Promise<SitemapRoute[]> {
  * the row's real age, not the render time, so a crawler can trust it.
  */
 export async function lexiconRoutes(): Promise<SitemapRoute[]> {
-  const client = corpusClient()
+  const client = seoCorpusClient()
   if (!client) {
     console.warn('Sitemap: Supabase is not configured; lexicon URLs were skipped.')
     return []
