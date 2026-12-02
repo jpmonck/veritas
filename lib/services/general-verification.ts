@@ -244,28 +244,44 @@ const QUOTE_PATTERNS = [/\u201C([^\u201D]{0,900})\u201D/g, /"([^"]{0,900})"/g]
 // verse and the annotation cries wolf.
 const CITATION_CUE =
   /\b(?:says|said|wrote|written|we read|declares?|testifies|scripture|verse|passage|word of god)\b/i
-const NEAR_FULL_REFERENCE = new RegExp(FULL_REFERENCE.source, 'i')
-const NEAR_ABBREVIATED_REFERENCE = new RegExp(ABBREVIATED_REFERENCE.source, 'i')
 // A prayer the reply suggests, or a phrase it is about to paraphrase, is not
 // a quotation of Scripture even when a reference sits nearby.
 const NON_CITATION_CUE =
   /\b(?:pray|prayer|something like|for example|in other words|say(?:ing)? to (?:god|him|her|them))\b/i
+
+/**
+ * A nearby reference licenses a quotation only when it asserts a source. A
+ * reference inside a reading instruction — "read Romans 8 slowly this week" —
+ * recommends the passage; it does not claim the quoted words came from it, and
+ * `extractReferences` already refuses to treat it as a citation of the
+ * reference itself. Applying the same rule here is one convention, not a
+ * second one: without it, a reply that ends "read John 14–16 slowly" made every
+ * rhetorical phrase in its last paragraph look like a claim about John.
+ */
+function citesReference(text: string, from: number, to: number): boolean {
+  const start = Math.max(0, from)
+  const window = text.slice(start, to)
+  for (const pattern of [FULL_REFERENCE, ABBREVIATED_REFERENCE]) {
+    const scanner = new RegExp(pattern.source, 'gi')
+    for (const match of window.matchAll(scanner)) {
+      if (!isReadingInstruction(text, start + (match.index ?? 0))) return true
+    }
+  }
+  return false
+}
 
 function looksLikeCitation(text: string, start: number, end: number): boolean {
   const before = text.slice(Math.max(0, start - 90), start)
   // "It does not say 'try harder'" quotes a phrase in order to reject it;
   // that is not an assertion of Scripture.
   if (NON_CITATION_CUE.test(before.slice(-60)) || /\bnot\s*$/i.test(before.slice(-20))) return false
-  const after = text.slice(end, end + 70)
   return (
     CITATION_CUE.test(before) ||
     // "from 1 Timothy 6:10: '...'" names the source before the quotation, and
     // a reply that introduces a quote with a reference is asserting Scripture
     // just as plainly as one that writes "Paul says".
-    NEAR_FULL_REFERENCE.test(before) ||
-    NEAR_ABBREVIATED_REFERENCE.test(before) ||
-    NEAR_FULL_REFERENCE.test(after) ||
-    NEAR_ABBREVIATED_REFERENCE.test(after)
+    citesReference(text, start - 90, start) ||
+    citesReference(text, end, end + 70)
   )
 }
 

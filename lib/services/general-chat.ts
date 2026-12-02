@@ -68,6 +68,16 @@ Voice:
 
 Write in plain prose.`
 
+/**
+ * The last system message before the final answer used to ask the model to
+ * "say plainly … that you could not look further", which is the one thing the
+ * voice rules forbid: it produced "I wasn't able to read as much as I wanted
+ * to" openings on a degraded turn. The budget is stated once, as a bound on
+ * the answer, and the narration is refused here as well as in the prompt.
+ */
+const EVIDENCE_ONLY_RULE =
+  'Do not describe tools, searches, the budget or allowance, or how much you read.'
+
 interface ToolCall {
   id: string
   type: 'function'
@@ -615,8 +625,8 @@ export async function askGeneral(params: {
   messages.push({
     role: 'system',
     content: degraded
-      ? 'The retrieval budget has ended. Answer now from the passages already retrieved and say plainly, in the reader\'s language, that you could not look further. Do not describe tools or the budget.'
-      : 'You have used your retrieval allowance. Answer now from the passages already retrieved. Do not describe tools or the allowance.',
+      ? `The retrieval budget has ended. Answer now from the passages already retrieved. If part of the question stays open, say so about the subject — which part it is — not about the search. ${EVIDENCE_ONLY_RULE}`
+      : `You have used your retrieval allowance. Answer now from the passages already retrieved. ${EVIDENCE_ONLY_RULE}`,
   })
 
   const final = params.onFinalDelta

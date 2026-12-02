@@ -291,3 +291,119 @@ The battery and its after-runs are reproducible with
 `PROBE_BASE=http://localhost:3100 node --env-file=.env.local
 scripts/tmp/ask-battery.mjs`; records were written to `/tmp/ask-battery` and
 `/tmp/ask-after` and are not committed.
+
+## 8. Addendum, 2026-12-03: the cross-reference prompt, and two §6 flaws
+
+Measured after the general tool-mix pass (`dafe439`, `1895a9d`). The method is
+§1's, one question per process through
+`scripts/tmp/general-tool-probe.ts`, which calls `askGeneral` directly and
+writes the reply, the retrieval annotation and the new
+`metadata.retrieval.toolTrace`. Each question was run twice in each arm, and
+"before" is `7bc4c55`'s prompt with the trace plumbing kept, so the only
+difference between the arms is the prompt text. Records are in
+`scripts/tmp/doctrine/` (gitignored).
+
+### 8.1 The cross-reference change does what it claims, and it is not free
+
+`find_cross_references` fired **0 times in 16 before-arm turns** and **6 times
+over 16 after-arm turns** (3 of 9 in the first run, 3 of 7 in the second). The
+reference list widened where it fired: `What is the Trinity?` 16 → 37,
+`Why does God allow suffering?` 36 → 59, `Is Jesus God?` 40 → 44. The
+hypothesis — a doctrine answer now reaches the canon's pattern rather than one
+verse — is confirmed for the mechanism.
+
+| question | before (verified / partial) | after (verified / partial) | calls after |
+| --- | --- | --- | --- |
+| Is Jesus God? | verified / partial | partial / verified | read_passage, find_cross_references |
+| What is the Trinity? | verified / verified | partial / verified | read_passage, find_cross_references |
+| Tell me about the Holy Spirit | verified | verified | read_passage only |
+| Tell me about Jesus | verified | verified | read_passage only |
+| Can I lose my salvation? | verified / verified | partial / verified | no cross-references |
+| Why does God allow suffering? | partial / partial | partial / verified | find_cross_references (r1) |
+| How should I pray? | verified / verified | verified / verified | no cross-references |
+
+Two of the four after-arm partials were **the verifier's**, not the reply's, and
+both are fixed in §8.2: a rhetorical phrase in quotation marks licensed by a
+chapter the reply told the reader to read. The other two are real: the model
+quoted a cross-reference **link** it had not read — Hebrews 1:8 in the
+`Is Jesus God?` turn (the verifier marked it `unmatched`, correctly) and Acts
+2:38/Galatians 3:27 in the fathers re-run. That is the risk the change carries
+and the verifier caught both; it is recorded, not fixed, because the prompt
+already says "read a listed passage before you quote it" and the model
+overrode it.
+
+**The pastoral guard holds.** Four pastoral turns (two per arm) stayed on
+grief: every one of them reads Genesis 23:2, Genesis 37:35 and Genesis 50:10,
+and none turns into a doctrinal essay. The only difference was the degraded
+opening in the after-arm's first run, which was §8.3's narration, not doctrine.
+
+**One measured regression, recorded.** The new `search_church_writers`
+description asks for "the writer's distinctive words". On `What did the church
+fathers say about the Trinity?` the before-arm made short queries
+(`Trinity three persons one substance`, `three persons`) and got **8** and
+**12** rows; the after-arm made long AND-shaped queries (`one God in three
+persons`, `Word was with God and the Word was God`) and got **0** rows in one
+run — two calls timed out, the other four returned nothing — so the turn
+answered with the plain "could not reach the text" refusal. Its second run got
+4 rows and a `partial`. That is 2/2 usable before against 1/2 after, n=2, so it
+is recorded rather than reverted; the trace shows the long query, not a tool
+failure.
+
+### 8.2 A reading instruction no longer licenses a quotation
+
+`lib/services/general-verification.ts`. `looksLikeCitation` accepted any
+reference within 90 characters before or 70 after the quotation. A reply that
+ended "read John 14–16 slowly" therefore made every quoted phrase in its last
+paragraph a claim about John, and "read Romans 8 slowly this week" did the same
+to `"no condemnation"`. `extractReferences` already refuses to treat a
+reference inside a reading instruction as a citation of the reference itself;
+`citesReference` applies the same rule to the quotation licence, and the two
+`NEAR_*_REFERENCE` windows are gone.
+
+Replaying the two recorded replies through the fixed verifier (empty evidence,
+so only the *checked* set is comparable):
+
+| turn | quotation the old check flagged | after |
+| --- | --- | --- |
+| `What is the Trinity?` | `one God in three costumes.` (the reply's own phrase) | not checked; the turn's only `unverified` item is gone, so the stored grade becomes `verified` |
+| `Can I lose my salvation?` | `no condemnation` (inside "let the chapter walk you from …") | not checked; the turn's only `unverified` item is gone, so the stored grade becomes `verified` |
+
+Live re-runs of both questions with the fix: `verified` / `verified` (14.4 s,
+15.4 s). Guards added in `tests/services/general-chat.test.ts`: a quotation
+introduced by a citation cue is still checked beside a reading instruction, and
+an unread quotation with its reference outside an instruction is still
+`unmatched`. The two `NEAR_*` constants are deleted, not orphaned.
+
+### 8.3 The final round is no longer told to narrate the search
+
+`lib/services/general-chat.ts`. The last system message before the answer said
+"…and say plainly, in the reader's language, that you could not look further.
+Do not describe tools or the budget" — the first clause asks for exactly the
+register the voice block forbids, and it produced the after-arm's degraded
+opening: "I'm sorry — I wasn't able to read as much as I wanted to for you
+here, so what follows comes from the few passages I did read." The message now
+says that a part which stays open is named about the subject, and shares one
+`EVIDENCE_ONLY_RULE` with the ordinary "allowance used" line: *do not describe
+tools, searches, the budget or allowance, or how much you read*.
+
+Measured on the same question with the budget lowered to 9 s so the degraded
+branch reproduces (`GENERAL_TOOL_BUDGET_MS` restored to 20,000 afterwards;
+5 live turns at the real budget were all `verified` and none degraded):
+
+| turn | before (budget 20 s, degraded) | after (budget 9 s, degraded) |
+| --- | --- | --- |
+| `I am grieving the loss of my father` | opens "I wasn't able to read as much as I wanted to … I'll be honest about where it stops" | opens "Grief over a father is not a sign of weak faith. Scripture shows people mourning openly and at length"; the one limit it names is about the subject ("What I can't give you from these passages is a verse that explains why your father died") |
+
+`tests/services/general-chat-parallel.test.ts` pins the degraded message: with
+one call returning 30,000 characters (over the 26,000-character cap), the final
+system message contains "how much you read" and not "could not look further".
+
+### 8.4 Gates
+
+- `npx tsc --noEmit`: clean.
+- `npm run lint`: 61 errors / 257 warnings, unchanged.
+- `npx vitest run`: **4,445 in 293 files** (baseline 4,439 at `7bc4c55`;
+  `dafe439` adds one, and this pass adds **five** — four in
+  `tests/services/general-chat.test.ts`, one in
+  `tests/services/general-chat-parallel.test.ts`).
+- `npx vitest run tests/seo/`: 138.

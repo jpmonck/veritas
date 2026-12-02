@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   /** Per-call delay and evidence text, keyed by the call's query. */
   delays: new Map<string, number>(),
   order: [] as string[],
+  /** Padding added to each evidence item, to force the evidence cap. */
+  evidencePadding: 0,
 }))
 
 vi.mock('@/lib/services/general-tools', async (importOriginal) => {
@@ -23,7 +25,8 @@ vi.mock('@/lib/services/general-tools', async (importOriginal) => {
       const key = String(args.query ?? args.reference ?? name)
       state.order.push(key)
       await new Promise((resolve) => setTimeout(resolve, state.delays.get(key) ?? 10))
-      const base = { kind: 'verse-search' as const, reference: key, source: 'AIV', text: key }
+      const text = key + 'x'.repeat(state.evidencePadding)
+      const base = { kind: 'verse-search' as const, reference: key, source: 'AIV', text }
       return {
         payload: { results: [key], query: key },
         evidence: [base, { ...base, reference: `${key}-second` }],
@@ -55,6 +58,7 @@ beforeEach(() => {
   process.env.DEEPSEEK_API_KEY = 'test-key'
   state.delays.clear()
   state.order.length = 0
+  state.evidencePadding = 0
   requests = []
 })
 
@@ -172,6 +176,22 @@ describe('general retrieval rounds', () => {
       { round: 1, name: 'search_scripture', args: { query: 'alpha' }, counted: true, degraded: false },
       { round: 1, name: 'no_such_tool', args: null, counted: false, degraded: false },
     ])
+  })
+
+  it('does not ask a budgeted turn to report what it could not read', async () => {
+    // 30,000 characters from one call crosses the 26,000-character evidence
+    // cap, so the turn ends its retrieval early and takes the degraded branch.
+    state.evidencePadding = 30_000
+    stubModel([toolCallMessage([toolCall('call-a', 'alpha')]), answerMessage('An answer from what was read.')])
+
+    const { askGeneral } = await import('@/lib/services/general-chat')
+    const result = await askGeneral({ question: 'Why does God allow suffering?', version: 'ESV', history: [] })
+
+    expect(result.degraded).toBe(true)
+    const finalSystem = requests[1].messages.filter((message) => message.role === 'system').at(-1)
+    expect(finalSystem?.content).toContain('how much you read')
+    // The old line asked for the narration the voice rules forbid.
+    expect(finalSystem?.content).not.toContain('could not look further')
   })
 
   it('makes the cross-reference and fathers moments concrete in the prompt', async () => {

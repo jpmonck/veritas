@@ -206,6 +206,48 @@ describe('general-mode post-generation verification', () => {
     expect(result.status).toBe('verified')
   })
 
+  it('does not let a closing reading instruction turn rhetoric into a citation', () => {
+    // The observed turn: a doctrine answer put its own phrase in quotation
+    // marks, then recommended a chapter to read. The chapter is a reading
+    // instruction, so it cannot be the source of the quoted phrase.
+    const answer =
+      'So we don’t wander off into either “three gods” or “one God in three costumes.” If you want a next step, read John 14–16 slowly in one sitting.'
+    const result = verifyGeneralAnswer(answer, [])
+    expect(result.quotations).toEqual([])
+    expect(result.references).toEqual([])
+    expect(result.status).toBe('verified')
+  })
+
+  it('does not check a short phrase against a chapter it only asks the reader to read', () => {
+    const answer =
+      'One practical next step: read Romans 8 slowly this week, all of it, not just the end. Let the chapter walk you from “no condemnation” through the Spirit’s help in your weakness.'
+    const result = verifyGeneralAnswer(answer, [])
+    expect(result.quotations).toEqual([])
+    expect(result.references).toEqual([])
+    expect(result.status).toBe('verified')
+  })
+
+  it('still checks an unread quotation that names its source outside a reading instruction', () => {
+    const answer =
+      'The letter to the Hebrews opens by quoting God’s own address to the Son: “Your throne, O God, is forever and ever” (Hebrews 1:8, ESV).'
+    const result = verifyGeneralAnswer(answer, [])
+    expect(result.quotations).toEqual([
+      { text: 'Your throne, O God, is forever and ever', status: 'unmatched' },
+    ])
+    expect(result.status).toBe('partial')
+  })
+
+  it('still checks a quotation a citation cue introduces, even beside a reading instruction', () => {
+    const answer =
+      'Paul says, “For I am sure that neither death nor life,” and read Romans 8 this week to see the whole list.'
+    const result = verifyGeneralAnswer(answer, [])
+    expect(result.unverified).toContainEqual({
+      kind: 'quotation',
+      text: 'For I am sure that neither death nor life,',
+    })
+    expect(result.status).toBe('partial')
+  })
+
   it('leaves the reply text alone; the annotation is additive', () => {
     const answer = 'Genesis 1:1 is not in this turn’s evidence.'
     const result = verifyGeneralAnswer(answer, evidence)
