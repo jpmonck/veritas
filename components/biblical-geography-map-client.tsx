@@ -8,13 +8,17 @@ import { NaturalEarthBasemap } from './map-basemap'
 import {
   BASEMAP_MAX_BOUNDS,
   CARTO_ATTRIBUTION,
-  resolveBasemapMode,
+  resolveBasemapConfig,
   resolveMapTileSubdomains,
   resolveMapTileUrl,
 } from '@/lib/geo/map-basemap'
 import { computeVisibleExtent, MIN_FIT_ZOOM } from '@/lib/geo/bounds'
 import { periodLabel } from '@/lib/geo/periods'
 import { formatScriptureReference } from '@/lib/geo/references'
+
+// A module-level flag keeps the refusal to one warning: the map remounts on
+// every period or layer change, and each mount re-resolves the configuration.
+let basemapWarningLogged = false
 
 // Fix for default marker icons in Next.js - must be done client-side only
 if (typeof window !== 'undefined') {
@@ -151,13 +155,25 @@ export function BiblicalGeographyMapClient({
 }: MapClientProps) {
   const [isClient, setIsClient] = useState(false)
   // Basemap choice is configuration, not code: see lib/geo/map-basemap.ts.
-  const basemapMode = resolveBasemapMode()
+  // A keyless tile request is refused there, so the fallback is the committed
+  // GeoJSON rather than a watermark; the warning is logged once below.
+  const basemap = resolveBasemapConfig()
+  const basemapMode = basemap.mode
   const tileUrl = resolveMapTileUrl()
   const tileSubdomains = resolveMapTileSubdomains()
 
   useEffect(() => {
     setIsClient(true)
   }, [])
+
+  useEffect(() => {
+    if (!basemap.warning || basemapWarningLogged) return
+    basemapWarningLogged = true
+    // The decision is made in the browser, so this is the only place it can be
+    // reported; keep it to development builds to avoid a console warning on
+    // every production visit to the geography tab.
+    if (process.env.NODE_ENV !== 'production') console.warn(basemap.warning)
+  }, [basemap.warning])
 
   if (!isClient) {
     return (

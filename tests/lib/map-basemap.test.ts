@@ -5,9 +5,11 @@ import {
   BASEMAP_BOUNDS,
   DEFAULT_MAP_TILE_SUBDOMAINS,
   DEFAULT_MAP_TILE_URL,
+  resolveBasemapConfig,
   resolveBasemapMode,
   resolveMapTileSubdomains,
   resolveMapTileUrl,
+  tileUrlNeedsKey,
 } from '@/lib/geo/map-basemap'
 import basemap from '@/lib/data/holy-land-basemap.json'
 import pins from '../fixtures/geography-pins.json'
@@ -73,12 +75,41 @@ describe('map basemap configuration', () => {
 
   it('switches to tiles when a tile URL is configured', () => {
     expect(resolveBasemapMode(undefined, 'https://tiles.example.test/{z}/{x}/{y}.png')).toBe('tiles')
-    expect(resolveBasemapMode('tiles', undefined)).toBe('tiles')
-    expect(resolveBasemapMode('raster', undefined)).toBe('tiles')
     // An explicit mode wins over the implied one.
     expect(resolveBasemapMode('natural-earth', 'https://tiles.example.test/{z}/{x}/{y}.png')).toBe(
       'natural-earth',
     )
+  })
+
+  it('refuses the keyless CARTO endpoint instead of painting its watermark', () => {
+    // `tiles` with no URL means DEFAULT_MAP_TILE_URL, which is CARTO and has no
+    // key. `eb0d20b` showed the endpoint answers 200 with a blank placeholder.
+    const config = resolveBasemapConfig('tiles', undefined)
+    expect(config.mode).toBe('natural-earth')
+    expect(config.warning).toContain('keyless')
+    expect(resolveBasemapMode('tiles', undefined)).toBe('natural-earth')
+    expect(resolveBasemapMode('raster', undefined)).toBe('natural-earth')
+  })
+
+  it('refuses a CARTO URL that omits key= even when a mode asks for tiles', () => {
+    const carto = 'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
+    expect(tileUrlNeedsKey(carto)).toBe(true)
+    expect(resolveBasemapConfig('tiles', carto)).toEqual({
+      mode: 'natural-earth',
+      warning: expect.stringContaining('watermark'),
+    })
+  })
+
+  it('draws tiles when the CARTO URL carries a key', () => {
+    const keyed = 'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=abc'
+    expect(tileUrlNeedsKey(keyed)).toBe(false)
+    expect(resolveBasemapConfig('tiles', keyed)).toEqual({ mode: 'tiles', warning: null })
+  })
+
+  it('trusts a non-CARTO provider URL, whose key policy is unknown here', () => {
+    const other = 'https://tiles.example.test/{z}/{x}/{y}.png'
+    expect(tileUrlNeedsKey(other)).toBe(false)
+    expect(resolveBasemapConfig(undefined, other)).toEqual({ mode: 'tiles', warning: null })
   })
 })
 
