@@ -334,6 +334,24 @@ export function librarySectionRoutesForRows(
 }
 
 /**
+ * A corpus read that fails must not shorten the sitemap.
+ *
+ * Every reader below used to `return []` on a PostgREST error, so a transient
+ * failure at build time published a valid-looking document that was silently
+ * missing a whole source — 121 work/author URLs, or all 10,278 section URLs —
+ * with nothing but a `console.warn`. Measured 2026-12-03: the frequency source
+ * was dropped this way by a render that had no Next data cache, and the
+ * resulting 29,148 `<loc>` looked like a corpus change on a tree whose real
+ * count is 29,156. The sitemap's contract is that its count equals the derived
+ * terms, so the only honest outcomes are a complete document or no
+ * regeneration; a static route keeps serving its last complete copy when a
+ * regeneration throws.
+ */
+function readFailure(source: string, message: string): never {
+  throw new Error(`Sitemap: could not read ${source}: ${message}`)
+}
+
+/**
  * The corpus half of the library sitemap.
  *
  * `historical_texts` is read with the same anonymous client the lexicon uses,
@@ -360,10 +378,7 @@ export async function libraryCorpusRoutes(): Promise<SitemapRoute[]> {
       .order('id')
       .range(from, from + PAGE_SIZE - 1)
 
-    if (error) {
-      console.warn('Sitemap: could not read historical_texts:', error.message)
-      return []
-    }
+    if (error) readFailure('historical_texts (works)', error.message)
     if (!data || data.length === 0) break
 
     for (const row of data as Array<{ author: string | null; work_title: string | null; updated_at?: string | null }>) {
@@ -413,10 +428,7 @@ export async function librarySectionRoutes(): Promise<SitemapRoute[]> {
       .order('id')
       .range(from, from + PAGE_SIZE - 1)
 
-    if (error) {
-      console.warn('Sitemap: could not read historical_texts sections:', error.message)
-      return []
-    }
+    if (error) readFailure('historical_texts (sections)', error.message)
     if (!data || data.length === 0) break
 
     for (const row of data as HistoricalSectionRow[]) rows.push(row)
@@ -477,7 +489,7 @@ async function lexiconTableIds(
       .order('strongs_number', { ascending: true })
       .range(from, from + PAGE_SIZE - 1)
 
-    if (error) throw new Error(`${table}: ${error.message}`)
+    if (error) readFailure(table, error.message)
     if (!data || data.length === 0) break
 
     for (const row of data as Array<{ strongs_number: string | null; updated_at?: string | null }>) {
@@ -557,12 +569,8 @@ export async function lexiconRoutes(): Promise<SitemapRoute[]> {
   const byId = new Map<string, string | null>()
 
   for (const table of ['greek_words', 'hebrew_words'] as const) {
-    try {
-      for (const entry of await lexiconTableIds(client, table)) {
-        byId.set(entry.id, laterDay(byId.get(entry.id) ?? null, isoDay(entry.updatedAt)))
-      }
-    } catch (error) {
-      console.warn(`Sitemap: could not read ${table}:`, error)
+    for (const entry of await lexiconTableIds(client, table)) {
+      byId.set(entry.id, laterDay(byId.get(entry.id) ?? null, isoDay(entry.updatedAt)))
     }
   }
 

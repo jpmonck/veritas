@@ -549,7 +549,11 @@ export async function lexiconBrowsePaths(): Promise<string[]> {
   for (const language of LEXICON_BROWSE_ORDER) {
     paths.push(browseLanguagePath(language))
     const ids = await readLexiconBrowseIds(language)
-    if (!ids) continue
+    // This list is sitemap-only, and a language that loses its ids would lose
+    // every one of its window URLs (19 for Hebrew, 20 for Greek) with no
+    // signal. The page-facing `loadLexiconBrowseSummary` keeps the softer
+    // "omit the language" behaviour; the sitemap must be complete or absent.
+    if (!ids) throw new Error(`Sitemap: could not read the ${language} lexicon ids`)
     for (const range of buildLexiconRanges(language, ids)) paths.push(range.path)
   }
   return paths

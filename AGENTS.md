@@ -655,3 +655,40 @@ the `query:` objects. `npm run lint` reports the same **61** errors, none in a
 changed file; `npx tsc --noEmit` is clean; `npx vitest run` passes **4,111**
 tests in 265 files (4,109 + 2). The terms above remain each earlier pass's
 measurement, not a description of the current corpus.
+
+**Dated correction, 2026-12-03, sitemap determinism (after the numbers above).**
+The 29,155 `<loc>` measured on 2026-11-26 is **29,156** on 2026-12-03, and the
+one URL is `/docs/ask-modes`: `9b6ea25` (2026-11-30) added the guide to
+`DOCS_PAGES`, `DOC_PATHS` is `DOCS_SLUGS = Object.keys(DOCS_PAGES)`
+(`lib/seo.ts`), and no sitemap source file was touched, so nothing re-derived
+the total. The **29,148** that `a2209cc` reported on 2026-12-02 was a render made
+outside a Next build, not a corpus change: `lexiconFrequencyRoutes` derives the
+eight `/lexicon/frequency` URLs through `unstable_cache`, which throws
+`Invariant: incrementalCache missing` in a bare script, and `app/sitemap.ts`
+swallowed the throw with `.catch(() => [])`, so the render was exactly eight
+URLs short. Measured on `78b15f7`: five bare-`tsx` renders gave 29,148 `<loc>` /
+4,844,090 bytes (md5 `fabf998f…`), a local production build and production
+`www.veritasapp.au` both gave 29,156 / 4,845,152 bytes (md5 `9c5309d9…`), and the
+two bodies differ by the frequency family and nothing else (0 probe-only URLs).
+The corpus did not move: `historical_texts` is **10,440** rows, 79 works, 42
+authors, `max(updated_at)` 2026-11-25 04:02:55 UTC; `hebrew_words` 8,723 and
+`greek_words` 5,599 are unchanged, and each library read makes 11 requests of
+≤1,000 rows and receives all 10,440, so no read truncates. The derived total is
+**14,362** entry pages + **43** browse hubs/windows + **4,352** other surfaces
+(30 static, 18 docs, 3,100 lessons, 8 frequency pages, 1,189 chapters, 7 library)
++ **121** works and authors + **10,278** sections = **29,156**. The prose terms
+above (`14,407 + 4,349`) sum to the same 18,756 as `14,405 + 4,351`; the
+difference is that the lexicon column counted five hubs where
+`LEXICON_BROWSE_ORDER` emits three and the two analysis documents are static
+routes, so the 2026-11-26 total was right while its columns were not. Fixed on
+2026-12-03: `loadLexiconIndex` falls back to its uncached read when the data
+cache is absent and rethrows every other error; `app/sitemap.ts` no longer
+swallows a source failure; `libraryCorpusRoutes`, `librarySectionRoutes`,
+`lexiconTableIds` and `lexiconBrowsePaths` throw instead of returning a partial
+list, so a failed read leaves the last complete document serving rather than
+publishing 121 or 10,278 fewer URLs. A missing Supabase configuration still
+returns `[]`, the one remaining silent path. The post-fix build is
+byte-identical to production. Evidence:
+`docs/audits/2026-12-03-sitemap-determinism.md`; tests
+`tests/seo/sitemap-sources-reads.test.ts` and
+`tests/seo/lexicon-index-cache-fallback.test.ts`.

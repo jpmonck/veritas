@@ -49,8 +49,8 @@ function toEntry(route: SitemapRoute): MetadataRoute.Sitemap[number] {
   }
 }
 
-// The lexicon query is the only I/O in the sitemap. Memoise it for the life of
-// the render so a rebuild of the XML does not re-page 15k rows.
+// Corpus reads are the sitemap's I/O. The lexicon list is memoised for the
+// life of the render so a rebuild of the XML does not re-page 15k rows.
 let lexiconRoutesPromise: Promise<SitemapRoute[]> | null = null
 let lexiconRoutesCache: SitemapRoute[] | null = null
 
@@ -72,8 +72,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // entry URLs have no crawlable parent and most are sitemap-only.
     ...(await lexiconBrowseRoutes()).map(toEntry),
     // The ranked frequency list. It is indexable and linked from `/lexicon`,
-    // so it is served either way; naming it keeps the sitemap complete.
-    ...(await lexiconFrequencyRoutes().catch(() => [])).map(toEntry),
+    // so it is served either way; naming it keeps the sitemap complete. A read
+    // failure propagates: a sitemap that silently loses a source is worse than
+    // one that is not regenerated, and a static route keeps serving the last
+    // complete copy when a regeneration throws.
+    ...(await lexiconFrequencyRoutes()).map(toEntry),
     // The chapter passage pages. Without these the reader's richest content
     // still has no indexable address; see docs/audits/2026-11-21-indexing.md.
     ...chapterRoutes().map(toEntry),

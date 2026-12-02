@@ -27,7 +27,7 @@ one, so nothing here is stale.
 | Action | Where | Status |
 | --- | --- | --- |
 | Set `INDEXNOW_KEY` (any 32-hex string), then run `npx tsx scripts/indexnow-submit.ts --limit=500` once and then unbounded | Vercel project environment (production) | Unset: no key in the project env list and `/{test-key}.txt` answers 404 (2026-11-25). Optional; moves Bing/Yandex, not Google |
-| Request indexing for `/read` and `/scholar`; resubmit `sitemap.xml` | Google Search Console | Pending. Both pages answer 200 and both are in the live sitemap, which measured **29,155** unique `<loc>` on 2026-11-26, none with a query (**29,148** on a local build 2026-12-02; the shift is in the historical imports) |
+| Request indexing for `/read` and `/scholar`; resubmit `sitemap.xml` | Google Search Console | Pending. Both pages answer 200 and both are in the live sitemap, which measured **29,156** unique `<loc>` on 2026-12-03, none with a query (production and a local build byte-identical; the **29,148** of 2026-12-02 was a render without Next's data cache, which dropped the eight frequency URLs — `docs/audits/2026-12-03-sitemap-determinism.md`) |
 | `alter default privileges for role supabase_admin in schema public …` (tables, sequences, functions) | Superuser psql connection | Not applied. `postgres` is not a member of `supabase_admin`; the migration raises a notice instead |
 | `revoke insert, update, delete, truncate, references, trigger, maintain on public.spatial_ref_sys from anon, authenticated` | Superuser psql connection | Not applied. All seven privileges still granted to both roles (verified 2026-11-25) |
 | Optionally identify the one robots-blocked URL | Google Search Console | Expected answer is `/settings`; no action follows |

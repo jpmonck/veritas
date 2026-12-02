@@ -274,14 +274,38 @@ const cachedIndex = unstable_cache(readIndex, ['lexicon-frequency-index'], {
 })
 
 /**
- * The index groups, Hebrew first. Fails soft: a language whose read fails is
- * omitted rather than rendered as an empty claim, and a total failure returns
- * `[]` so the page renders exactly as it did before the index existed.
+ * `unstable_cache` needs Next's incremental cache and throws this invariant
+ * when there is none. `/sitemap.xml` derives its frequency URLs from this list
+ * (`lexiconFrequencyRoutes`), so a render outside a build — a script measuring
+ * the sitemap, a test, a static export — used to lose all eight of them and
+ * still look like a successful render. Measured 2026-12-03: a bare `tsx`
+ * render served 29,148 `<loc>`, the production route 29,156, and the eight
+ * difference was exactly this throw swallowed by `app/sitemap.ts`.
+ */
+function isMissingIncrementalCache(error: unknown): boolean {
+  return error instanceof Error && error.message.includes('incrementalCache missing')
+}
+
+/**
+ * The index groups, Hebrew first. A language whose read fails is omitted
+ * rather than rendered as an empty claim (see `readStrongsGroup`), and a total
+ * failure returns `[]` so the page renders exactly as it did before the index
+ * existed.
+ *
+ * A missing Next data cache is not a read failure: the same capped reads
+ * answer it, so the list is computed uncached instead of vanishing. Every
+ * other error keeps propagating, because a page or sitemap that silently
+ * drops a language is the failure this guard exists to prevent.
  */
 export async function loadLexiconIndex(
   limit: number = LEXICON_INDEX_LIMIT,
 ): Promise<LexiconIndexGroup[]> {
-  return cachedIndex(limit)
+  try {
+    return await cachedIndex(limit)
+  } catch (error) {
+    if (isMissingIncrementalCache(error)) return readIndex(limit)
+    throw error
+  }
 }
 
 /* ------------------------------------------------------------------ *
