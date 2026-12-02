@@ -6,7 +6,7 @@ is the narrative record (numbered themes and dated closures written into prose);
 `docs/audits/` holds the evidence each item below cites. Dates in this file mean
 "measured on that day", not "written on that day".
 
-Last reconciled 2026-12-03 against the source at `1e8028f`, the live project
+Last reconciled 2026-12-03 against the source at `f088372`, the live project
 `quxkresmbyfgfzaemadj` (Operator rows, 2026-11-25/26), and git history. Every
 item closed since the list was rewritten is in the last section instead of this
 one, so nothing here is stale.
@@ -34,15 +34,11 @@ one, so nothing here is stale.
 
 ## Engineering
 
-- **A topic search still reads AIV only, though the picker now labels it.**
-  `loadTopicPassage` ranks `cached_translations` (AIV) and ignores the edition
-  picker. The note under the picker now says "A topic question is answered from
-  the AIV. A named passage uses the edition you choose", which is honest about
-  the path but does not fix it; a full fix re-reads each topic hit in the chosen
-  version while ranking stays AIV-derived.
+- None open.
 
 ## Recently closed (for orientation)
 
+- `f088372` (2026-12-03) — **a topic answer quotes the edition the reader chose**: `loadTopicPassage` still ranks the AIV `cached_translations` and keeps the ranking's eight references, then re-reads them in the chosen edition; ESV answers all eight in one batched `getVerses` request and the public-domain editions reuse the memoised chapter document. A verse the edition cannot supply keeps its AIV words and is marked per verse (`aivFallbackVerses`, `verseVersions`, `mixedVersion`), never relabelled; `passage.version` is the edition displayed, or `AIV` when every re-read failed. AIV packets are byte-identical to `a9ccf71` (22/22 full-packet hashes), all ten guards keep the same references at both versions, and a live ESV turn is `verified` (7 quotations, 8 references, 0 unverified). tsc clean, vitest 4,414 in 289 files (+8), lint 61/257, SEO 130. Evidence: `docs/audits/2026-11-30-topic-passage-retrieval.md` (2026-12-03 fifth addendum).
 - `1e8028f` (2026-12-03) — **Ask has a conversation address**: `/study/<id>` is a path (not `?conversation=`), `pushState` writes it when a turn is stored, Back returns to `/` and clears the thread, and the server page loads `study_conversations`/`study_messages` through the same `readStudyConversation` the API uses; the route is `noindex, follow`, declares no canonical, and is absent from the sitemap (29,156 `<loc>` measured locally, 0 `/study`). A second user gets 404 (policies "Users read own study conversations" / "Users read own study messages"; probe-1 read 0 of probe-2's rows), and an anonymous visitor gets a sign-in prompt. tsc clean, vitest 4,406 in 288 files (+16), lint 61/257, SEO 130.
 - `a2209cc` (2026-12-02) — **the four SEO readers share one lazy Supabase client** (`lib/seo/corpus-client.ts`, following `32a4fcd`'s shape): `lexicon-index`, `lexicon-related`, `lexicon-ranges` and `sitemap-sources` each built the same client, so a sitemap build constructed **5**; it now constructs **1**, with the rendered sitemap unchanged at **29,148** entries / `<loc>` (re-measured locally, not the 29,155 of 2026-11-26). The three `lib/agents/*` calls keep their dynamic-import, `NEXT_PUBLIC_SUPABASE_URL`-only shape for bundling and precedence. tsc clean, vitest 4,390 in 285 files, lint 61/257, SEO 126. Evidence: `docs/audits/2026-12-02-housekeeping-loose-ends.md`.
 - `6c963ea` (2026-12-02) — **refused the keyless tile basemap instead of drawing CARTO's watermark**: `resolveBasemapConfig` asks `tileUrlNeedsKey` first, so a `cartocdn.com` URL without `key=` falls back to the committed Natural Earth GeoJSON and carries one warning (logged once, dev-only, because the decision is in the browser); a keyed CARTO URL and a custom non-CARTO URL still select tiles. The no-key, keyed and non-CARTO cases are pinned in `tests/lib/map-basemap.test.ts` (4 new). tsc clean, vitest 4,390 in 285 files, lint 61/257, SEO 126. Evidence: `docs/audits/2026-12-02-housekeeping-loose-ends.md`.

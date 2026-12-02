@@ -1435,3 +1435,194 @@ model prayer is not among them. A future pass that wants the prayer block's
 instruction **and** model must either rank 6:9 above 6:6/6:7 (a scoring change,
 not a cap change) or add a second reserved slot for the block; neither is this
 item.
+
+## Addendum, 2026-12-03 (fifth): a topic answer displays the reader's edition
+
+Commit `f088372`. The AIV corpus remains the retrieval index. What changed is
+the text and the label after the ranking has chosen the eight references.
+
+### 1. What changed
+
+`loadTopicPassage` now takes the requested edition and the service. It still
+runs the same AIV reads, scoring and `diversifyTopicHits`, so the reference
+list, its order and its note are the ranking's. For a non-AIV request the eight
+chosen references are re-read in the requested edition before the passage is
+packed; for an AIV request there is no second read at all.
+
+The re-read is one provider round. `BibleDataService.getVerses` answers ESV in
+one `passage/text` request whose `q` carries the eight references separated by
+semicolons; the ESV API returns one `passages` entry per reference in order. A
+public-domain edition keeps the `getVerse` path, which is already one memoised
+chapter document per chapter. The displayed text is normalised exactly as the
+named-passage path does: whitespace collapsed and the ESV verse marker
+(`[9]`) removed.
+
+The packet gains three optional fields, written only when they describe
+something the single `version` label cannot:
+
+- `verseVersions: Array<{ reference, version, fallback }>` — the edition
+  actually displayed for each verse in the packed passage, in order.
+- `aivFallbackVerses: string[]` — the references whose displayed words are AIV
+  because the chosen edition could not supply them.
+- `mixedVersion: true` — present when some displayed verses are the chosen
+  edition and some are AIV. When every re-read fails, `version` is `AIV` and no
+  mix is claimed.
+
+`passage.version` is the edition of the first verse actually displayed, or
+`AIV` when nothing was. A documented stand-in keeps its marker: if the KJV path
+answers `KJV*`, the label says `KJV*`, not `KJV`.
+
+The fields reach the model through `renderPacketForModel`, are preserved by
+`study-interpretation` when a stored packet is normalised, and appear in the UI
+source line as `(ESV; AIV for Mark 9:50)`. `VOICE_RULES` now tells the model to
+name a fallback verse AIV and never give it the chosen edition's label.
+
+The re-read has an 8-second ceiling of its own (`TOPIC_VERSION_READ_MS`), the
+same ceiling a named passage gives its single verse. The ranking has already
+spent part of the packet budget by the time the eight references are known;
+starving the second round on that budget's tail is what turned an ordinary ESV
+question into a mixed packet on a loaded server.
+
+### 2. The missing-verse policy, and why
+
+A reference the chosen edition cannot supply keeps its AIV text and is marked,
+per verse, in `aivFallbackVerses` / `verseVersions`. `mixedVersion` says the
+passage is not one label.
+
+The alternative was to drop the verse and backfill from the ranked list. That
+was rejected because it changes the reference list the ten guards pin and the
+pastoral balance `diversifyTopicHits` was built to protect. The reader is
+better served by the verse the ranking chose, in the edition that can supply
+it, with the one unavailable line named, than by a different set of verses.
+
+The AIV text is never given another edition's label. That is the defect
+`5e28edc` exposed, and the silent-swap test pins it: when the ESV provider
+answers plain WEB, the packet shows the AIV words and says AIV, not ESV.
+
+A failed batch fails every slot it covers, never a shifted one. The ESV batch
+requires one `passages` entry per requested reference; a short or long answer
+is refused as a whole. Each `canonical` entry is compared with its requested
+reference, so a clamped verse (`John 19:999` -> `John 19:42`) becomes a null
+slot while its neighbours still display.
+
+### 3. Cost: the two strategies, measured
+
+One question per process, eight references from `How should I pray?` and
+`Tell me about Jesus`. Times are wall-clock for the reads only, not the whole
+packet.
+
+| Strategy | Requests | Cold | Warm | Behaviour under load |
+|---|---:|---:|---:|---|
+| Eight parallel `getVerse` calls (ESV) | 8 | 860 ms | 259 ms | 3,264-4,582 ms for the set; a 4 s ceiling fell back on 3-4 verses, an 8 s ceiling on none |
+| One batched `getVerses` request (ESV) | 1 | 4,298 ms (prayer), 541 ms (Jesus) | 264 ms (prayer), 900 ms (Jesus) | 1 request; no burst to throttle |
+| Public-domain `getVerse` (DRA etc.) | 1 per chapter | 64 ms | 1 ms | already memoised chapter document |
+
+The eight-call strategy met the ~300 ms warm threshold in the quiet run, but
+the ESV endpoint does not always answer eight concurrent requests quickly: the
+same set took 3.3-4.6 s, and with the original 4 s ceiling three or four verses
+fell back to AIV on every packet. Batching removes the burst and keeps the
+edition, so it was chosen for ESV. The public-domain editions were already
+paying one chapter request, so `getVerses` delegates to `getVerse` for them.
+
+After batching, the whole ESV packet built in **2,392 ms** (`How should I
+pray?`), **3,581 ms** (`Can I lose my salvation?`), **2,446 ms** (`Tell me about
+Jesus`) and **2,194 ms** (`Why does God allow suffering in the world?`). The
+pre-change topic packet was about 1.3 s on this machine, so the edition re-read
+adds roughly 0.9-2.3 s cold and about 0.3-0.9 s warm. A DRA packet built in
+**4,098 ms**, including its missing-verse fallback.
+
+### 4. The ten guards at both versions
+
+One process per question and version. `AIV` and `ESV` selected the same
+references in the same order for every guard; the ESV column below repeats them
+to show the re-read changed no member. No ESV guard needed a fallback in the
+final run.
+
+| # | Question | AIV references | ESV references | ESV fallbacks |
+|---|---|---|---|---|
+| 1 | `Why does God allow suffering in the world?` | James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 | same | none |
+| 2 | `I feel anxious all the time` | 1 Corinthians 7:34; Jeremiah 38:19; 1 Samuel 10:2; Joshua 22:24; Isaiah 35:4; Matthew 6:31; Philippians 4:6; 2 Kings 4:13 | same | none |
+| 3 | `Tell me about Jesus` | John 18:37; 2 Corinthians 1:19; Mark 10:21; 1 Thessalonians 4:14; 1 John 5:1; Acts 10:48; Matthew 16:24; Luke 7:22 | same | none |
+| 4 | `How can I find rest?` | Matthew 11:29; Ruth 1:9; Job 3:17; Proverbs 21:16; Jeremiah 6:16; Psalms 55:6; Jeremiah 31:2 | same | none |
+| 5 | `the Holy Spirit` | Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36 | same | none |
+| 6 | `burnt offering` | 1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4 | same | none |
+| 7 | `What does dianoia mean?` | no passage (lexical) | no passage | — |
+| 8 | `What does reshit mean?` | no passage (lexical) | no passage | — |
+| 9 | `What does hesed mean?` | no passage (lexical) | no passage | — |
+| 10 | `What does John 1:14 say about the Word becoming flesh?` | John 1:14 | John 1:14 | none |
+
+At both versions the three lexical questions take the same no-passage path;
+the other seven keep their reference list exactly.
+
+### 5. Byte identity
+
+`AIV` is the default and must not move. Full `buildStudyPacket` JSON was hashed
+with SHA-256 against a `a9ccf71` worktree, one process per question. **22 of 22
+identical**: the ten guards plus `How should I pray?` and `Can I lose my
+salvation?` at AIV (12), and `John 1:14`, `Genesis 1:1`, `Romans 8:1`, `John 1`
+and `Psalm 23:1` at both ESV and AIV (10). The AIV branch issues no second
+read and adds no field, so the default packet is byte-for-byte what it was.
+
+The named-passage path is untouched; its ESV and AIV packets are identical to
+`a9ccf71`. The only code that changed there is none: `buildStudyPacket` passes
+`version` and `bible` to the topic loader, and the topic branch is not taken
+when a passage or a named reference exists.
+
+### 6. Displayed text and live turns
+
+The ESV packet for `How should I pray?`, with every verse re-read, prints:
+
+- `Matthew 6:9 Pray then like this: “Our Father in heaven, hallowed be your name.`
+- `Colossians 4:2 Continue steadfastly in prayer, being watchful in it with thanksgiving.`
+- `Romans 12:12 Rejoice in hope, be patient in tribulation, be constant in prayer.`
+
+The AIV packet prints `Therefore, you should pray in this way: Our Father, who is
+in the heavens, may your name be sanctified` (6:9) and `Rejoicing in hope,
+enduring in tribulation, persevering in prayer` (12:12), so the change is the
+edition's wording, not a paraphrase.
+
+Live `POST /api/chat`, `study`, one turn per version, same question:
+
+- **ESV**: 200, 8,440 ms. `metadata.verification.status = verified`, 7
+  quotations matched, 8 references retrieved, 0 unverified. The reply quotes
+  ESV: "In Matthew 6:9 he says, 'Pray then like this: Our Father in heaven,
+  hallowed be your name.'" and "Colossians 4:2 says the same: 'Continue
+  steadfastly in prayer, being watchful in it with thanksgiving.'"
+- **AIV**: 200, 6,412 ms, `verified` (7 quotations, 8 references, 0
+  unverified); the reply is the unchanged AIV wording, e.g. "Therefore, you
+  should pray in this way: Our Father, who is in the heavens, may your name be
+  sanctified" (Matthew 6:9, AIV).
+- **DRA** (`have salt in yourselves`, 200, 12,715 ms): `passage.version` is
+  `DRA`, `passage.aivFallbackVerses` is `['Mark 9:50']`, `mixedVersion` is true,
+  and `verseVersions` marks Mark 9:50 as `AIV, fallback: true` while the other
+  seven are `DRA`. The reply opens "The verse you are asking about is Mark 9:50,
+  and in the AIV rendering it reads: ...", and the verifier still reports
+  `verified` (5 quotations, 13 references, 0 unverified).
+
+The verifier risk was real and is closed by construction: `packetEvidence`
+builds its haystack from `packet.passage.text` and uses
+`packet.passage.version` as the source. Since the displayed text is now the
+edition, an ESV quotation matches the ESV haystack. The old behaviour would
+have matched AIV words only, and a correct ESV quotation would have read
+`unmatched`.
+
+### 7. Gates
+
+- `npx tsc --noEmit`: clean.
+- `npx vitest run`: **4,414 passed in 289 files** (baseline 4,406 in 288). New:
+  four in `tests/services/study-topic-passage.test.ts` (successful re-read,
+  missing verse, silent swap, AIV no-op) and four in
+  `tests/services/bible-data-service-batch.test.ts` (order and one request,
+  clamped slot, count mismatch, provider error).
+- `npm run lint`: 61 errors / 257 warnings, unchanged.
+- `npx vitest run tests/seo/`: 130 passed in 14 files.
+
+### 8. Limits, recorded
+
+The ESV endpoint's latency is the remaining variable. A batch that exceeds 8 s
+still falls back, verse by verse, and the packet says so; that is the intended
+honesty, not a silent failure. Re-reading eight references adds one provider
+round to a topic answer, measured above; a reader who chooses ESV pays it, an
+AIV reader does not. The three lexical guards still return no passage, which is
+their designed path, and `John 1` at AIV still has no passage reference; both
+are unchanged by this work.
