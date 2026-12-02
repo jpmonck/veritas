@@ -42,6 +42,7 @@ rewritten is in the last section instead of this one, so nothing here is stale.
   `createClient` calls in `lib/agents/*.ts` each still build their own client;
   they run on a sitemap build or ISR pass, a lexicon page or one agent call,
   never inside `buildStudyPacket`. Low priority, recorded not fixed.
+- **Ask has no conversation address, and a topic search reads AIV only.** A turn leaves the URL at `/`; `app/study` is the same chat (canonical `/`) and no per-conversation route exists, so Back cannot return to a thread (measured 2026-12-02). `loadTopicPassage` ranks `cached_translations` (AIV) and ignores the edition picker; a full fix re-reads each topic hit in the chosen version while ranking stays AIV-derived.
 
 ## Recently closed (for orientation)
 

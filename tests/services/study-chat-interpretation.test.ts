@@ -197,20 +197,46 @@ describe('the banner reads the packet it was given', () => {
     ])
   })
 
-  it('names a phrase search by the verses it matched', () => {
+  it('names a phrase search by the thing that was searched for', () => {
     const reading = interpretStudyPacket(phrasePacket)
     expect(reading.shape).toBe('phrase')
-    expect(reading.statement).toBe('Genesis 1 · verses matching “burnt offering”')
+    expect(reading.statement).toBe('Reading about burnt offering')
     expect(reading.parts).toEqual([
       {
-        id: 'phrase:Genesis 1',
+        id: 'phrase:burnt offering',
         kind: 'phrase',
-        label: 'Genesis 1',
+        label: 'burnt offering',
         href: '/read/genesis/1#v5',
-        detail: 'verses matching “burnt offering”',
         removeQuery: 'What does Genesis 1 say?',
       },
     ])
+  })
+
+  it('keeps a topic search about its subject, not about the machinery', () => {
+    const topicPacket: StudyPacket = {
+      ...phrasePacket,
+      passage: {
+        reference: '1 Corinthians 15:21; John 11:25',
+        text: '1 Corinthians 15:21 For as by a man came death…',
+        version: 'AIV',
+      },
+      note: 'These are the verses in Scripture that match for resurrection.',
+    }
+    const reading = interpretStudyPacket(topicPacket)
+    expect(reading.shape).toBe('phrase')
+    expect(reading.statement).toBe('Reading about resurrection')
+    expect(reading.parts).toEqual([
+      {
+        id: 'phrase:resurrection',
+        kind: 'phrase',
+        label: 'resurrection',
+        href: '/read/1-corinthians/15#v21',
+      },
+    ])
+    expect(reading.statement).not.toMatch(/match|verses matching/i)
+    for (const part of reading.parts) {
+      expect(`${part.label} ${part.detail ?? ''}`).not.toMatch(/match|verses matching/i)
+    }
   })
 
   it('names a cross-reference list and marks the unverified lead', () => {

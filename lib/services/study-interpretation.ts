@@ -330,26 +330,29 @@ function derive(packet: StudyPacket): StudyInterpretation {
   const directions = packetDirections(normalized)
   const chips = chipsFor(directions, lexicon, crossReferences, reference)
 
-  // A verse search explains itself in the note's own words: the packet is the
-  // verses that matched, not the chapter that holds them.
+  // A verse search is about the thing that was searched for, not about the
+  // machinery that carried the search. The note names the scope and the phrase
+  // for the model; the reader sees the phrase, and the one sentence about the
+  // verses is rendered by the answer shell. "Scripture" is a scope, not a
+  // place to read, so it is not offered as a removal question.
   if (reference && note && /^These are the verses in /.test(note)) {
     const match = note.match(/^These are the verses in (.+?) that match(?: for (.+?))?\./)
     const scope = match?.[1]?.trim() || reference
     const phrase = match?.[2]?.trim() || ''
     const href = passageHref(reference)
+    const scopeIsPassage = Boolean(passageHref(scope))
     const parts: StudyInterpretationPart[] = [
       {
-        id: `phrase:${scope}`,
+        id: `phrase:${phrase || scope}`,
         kind: 'phrase',
-        label: scope,
+        label: phrase || scope,
         ...(href ? { href } : {}),
-        ...(phrase ? { detail: `verses matching “${phrase}”` } : {}),
-        ...(scope ? { removeQuery: passageQuestion(scope) } : {}),
+        ...(scopeIsPassage && phrase ? { removeQuery: passageQuestion(scope) } : {}),
       },
     ]
     return {
       shape: 'phrase',
-      statement: phrase ? `${scope} · verses matching “${phrase}”` : `${scope} · matching verses`,
+      statement: phrase ? `Reading about ${phrase}` : `Verses in ${scope}`,
       parts,
       chips,
     }

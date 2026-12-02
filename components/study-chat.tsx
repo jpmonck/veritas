@@ -15,6 +15,10 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { STUDY_VERSIONS, type StudyVersion } from '@/lib/bible/versions'
+import {
+  VerificationSummary,
+  type StudyVerification,
+} from '@/components/study-verification-summary'
 import type { StudyChip, StudyInterpretation } from '@/lib/services/study-interpretation'
 
 type StudyMode = 'general' | 'study' | 'prepare' | 'language'
@@ -57,7 +61,8 @@ const STUDY_APPROACHES: { id: StudyApproach; label: string; description: string 
   {
     id: 'prepare',
     label: 'Sermon prep',
-    description: 'A scaffold for a sermon, Bible study, devotional or pastoral conversation.',
+    description:
+      'Preaching prose: the passage’s claim, the words worth attention, one honest frame, and what not to claim.',
   },
   {
     id: 'language',
@@ -102,19 +107,13 @@ interface StudyPacket {
   note: string | null
 }
 
-interface TurnVerification {
-  status: 'verified' | 'partial'
-  unverified: { kind: 'reference' | 'quotation'; text: string }[]
-  checked: { references: number; quotations: number }
-}
-
 interface TurnNextStep {
   label: string
   question: string
 }
 
 interface TurnMetadata {
-  verification?: TurnVerification
+  verification?: StudyVerification
   nextSteps?: TurnNextStep[]
   retrieval?: {
     items?: number
@@ -162,7 +161,7 @@ const EXAMPLES: { mode: StudyMode; version: StudyVersion; text: string }[] = [
   },
   { mode: 'general', version: 'ESV', text: 'How do I forgive someone who hurt me?' },
   { mode: 'study', version: 'ESV', text: 'What does John 1:14 say about the Word becoming flesh?' },
-  { mode: 'prepare', version: 'ESV', text: 'I need a scaffold for a Bible study on Romans 8:1, not a finished sermon.' },
+  { mode: 'prepare', version: 'ESV', text: 'Help me prepare a Bible study on Romans 8:1 — its claim, not a finished sermon.' },
   { mode: 'language', version: 'ESV', text: 'Trace the Hebrew word hesed and show how it is used.' },
 ]
 
@@ -411,13 +410,25 @@ export function StudyChat() {
                     ))}
                   </SelectContent>
                 </Select>
-                {!user && (
+                {authLoading ? (
+                  // Auth-neutral placeholder with the Button's own footprint.
+                  // The session has not resolved yet, so neither "Sign in" nor
+                  // the account menu is true; neither is shown until it does.
+                  <span
+                    aria-hidden="true"
+                    data-auth-placeholder="true"
+                    className="h-8 w-[68px] animate-pulse rounded-md bg-muted"
+                  />
+                ) : !user ? (
                   <Button size="sm" variant="outline" onClick={() => setAuthOpen(true)}>
                     Sign in
                   </Button>
-                )}
+                ) : null}
               </div>
             </div>
+            <p className="text-xs text-muted-foreground">
+              A topic question is answered from the AIV. A named passage uses the edition you choose.
+            </p>
             <fieldset className="space-y-2">
               <legend className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Answer style
@@ -547,6 +558,12 @@ export function StudyChat() {
                     disabled={sending}
                   />
                 )}
+                {message.role === 'assistant' && (
+                  <VerificationSummary
+                    verification={message.metadata?.verification}
+                    degraded={message.metadata?.retrieval?.degraded}
+                  />
+                )}
                 <div
                   className={`whitespace-pre-wrap rounded-lg px-4 py-3 text-sm leading-relaxed ${
                     message.role === 'user' ? 'bg-muted' : 'border border-border/60'
@@ -564,12 +581,6 @@ export function StudyChat() {
                 )}
                 {message.role === 'assistant' && message.packet && (
                   <Sources packet={message.packet} />
-                )}
-                {message.role === 'assistant' && message.metadata?.verification && (
-                  <Checked
-                    verification={message.metadata.verification}
-                    degraded={message.metadata.retrieval?.degraded}
-                  />
                 )}
                 {message.role === 'assistant' && (message.metadata?.nextSteps?.length ?? 0) > 0 && (
                   <NextSteps
@@ -643,7 +654,7 @@ function Understood({
       className="mb-2 rounded-lg border border-dashed border-border/60 px-3 py-2"
     >
       <p id={headingId} className="text-[11px] uppercase tracking-wide text-muted-foreground">
-        Understood as
+        {interpretation.shape === 'phrase' ? 'Reading about' : 'Reading this as'}
       </p>
       {interpretation.parts.length === 0 ? (
         <p className="mt-1 text-sm text-muted-foreground">{interpretation.statement}</p>
@@ -683,7 +694,19 @@ function UnderstoodPart({
       ) : (
         <span>{part.label}</span>
       )}
-      {part.detail ? <span className="text-xs text-muted-foreground">{part.detail}</span> : null}
+      {part.detail ? (
+        <>
+          {' '}
+          <span
+            className="text-xs text-muted-foreground"
+            {...(part.detail === 'unverified'
+              ? { 'aria-label': 'not traced to what was read' }
+              : {})}
+          >
+            {part.detail}
+          </span>
+        </>
+      ) : null}
       {removeQuery ? (
         <button
           type="button"
@@ -729,7 +752,15 @@ function Directions({
             >
               {chip.label}
               {chip.verified === false ? (
-                <span className="ml-1 text-xs text-muted-foreground">unverified</span>
+                <>
+                  {' '}
+                  <span
+                    className="text-xs text-muted-foreground"
+                    aria-label="not traced to what was read"
+                  >
+                    unverified
+                  </span>
+                </>
               ) : null}
             </button>
           </li>
@@ -739,10 +770,23 @@ function Directions({
   )
 }
 
+/**
+ * A verse-search note is written for the model ("These are the verses in
+ * Scripture that match for resurrection."). The reading above the answer
+ * already names the subject in the reader's voice, so the note is not printed
+ * again under the sources: one statement, the chip's. Any other note is
+ * reader-facing and is shown unchanged.
+ */
+function readerThread(note: string): string | null {
+  if (/^These are the verses in /.test(note)) return null
+  return note
+}
+
 function Sources({ packet }: { packet: StudyPacket }) {
   const lexicon = packet.lexicon?.slice(0, 8) ?? []
   const refs = packet.crossReferences?.slice(0, 4) ?? []
-  if (!packet.passage && lexicon.length === 0 && !packet.note) return null
+  const thread = packet.note ? readerThread(packet.note) : null
+  if (!packet.passage && lexicon.length === 0 && !thread) return null
 
   return (
     <div className="mt-2 space-y-1 px-1 text-xs text-muted-foreground">
@@ -751,7 +795,7 @@ function Sources({ packet }: { packet: StudyPacket }) {
           {packet.passage.reference} ({packet.passage.version})
         </p>
       )}
-      {packet.note && <p>{packet.note}</p>}
+      {thread && <p>{thread}</p>}
       {lexicon.length > 0 && (
         <ul className="space-y-0.5">
           {lexicon.map((row) => (
@@ -775,36 +819,6 @@ function Sources({ packet }: { packet: StudyPacket }) {
         </ul>
       )}
       {refs.length > 0 && <p>Also linked: {refs.map((ref) => ref.reference).join(', ')}</p>}
-    </div>
-  )
-}
-
-/**
- * The general-mode caveat. The server checks every reference and quotation it
- * can parse against the passages the turn actually read and attaches the
- * verdict to the stored reply; nothing is deleted from the answer, so the
- * reader can see both the claim and the fact that it could not be traced.
- */
-function Checked({
-  verification,
-  degraded,
-}: {
-  verification: TurnVerification
-  degraded?: boolean
-}) {
-  const unverified = verification.unverified ?? []
-  if (!degraded && unverified.length === 0) return null
-  return (
-    <div className="mt-2 space-y-1 px-1 text-xs text-muted-foreground">
-      {degraded && <p>The search stopped at its time limit, so this answer rests on what it reached.</p>}
-      {unverified.length > 0 && (
-        <p>
-          Checked against what was read: {unverified.length}{' '}
-          {unverified.length === 1 ? 'claim' : 'claims'} could not be traced —{' '}
-          {unverified.map((item) => item.text).join('; ')}. Treat{' '}
-          {unverified.length === 1 ? 'it' : 'them'} with care.
-        </p>
-      )}
     </div>
   )
 }
