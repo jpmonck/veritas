@@ -156,3 +156,77 @@ reverted to `d6f9077`. `npx tsc --noEmit` is clean on the final tree. The item-1
 run on the same tree reported `npx vitest run` **4,354 passed in 279 files**
 (baseline 4,352), `npm run lint` **61 errors / 257 warnings**, and
 `npx vitest run tests/seo/` **122 passed**; item 2 adds only this document.
+
+## 7. Dated addendum, 2026-12-02 — what the ranked list bought once built
+
+The ranked list in §5 was an estimate on `d6f9077`. Items 1, 2 and 4 were
+built (`6e6eed8`+`3050158`, `6f9b5c1`, `c16d1b9`); items 3 and 5–10 were not.
+
+### Item 1 — stream the answer (`6e6eed8`+`3050158`)
+
+The contract is structural, not checked after the fact: every provider fragment
+goes into one buffer, the visible text is emitted through `createAnswerSink` so
+it matches the stored `buffer.trim()` for any chunk boundary, and that same
+string is what `verifyGeneralAnswer` checks and what is inserted. Measured on
+nine live turns, the concatenated deltas, the stored assistant content and an
+independent re-verification of the stored content agree in every one. A
+disconnect writes **zero rows**: the reader's abort reaches the provider call
+and the catch runs, so a stored row always means a finished, verified turn.
+
+TTFT, median of 3, warm-up discarded, same machine:
+
+| mode | non-streamed total (audit §2 median) | TTFT, streamed | first text vs answer wait |
+| --- | ---: | ---: | ---: |
+| study | 6.71 s | 2.08 s | −4.63 s |
+| prepare | 8.88 s | 2.52 s | −6.36 s |
+| general | 10.85 s | 5.42 s | −5.43 s |
+
+The §5 estimate of 0.3–1 s to first token was optimistic: the provider's first
+chunk is itself 2.08–5.42 s away on this machine. The gain is real but smaller
+than estimated. **The streamed total is not claimed faster than the non-streamed
+total** — the turn still takes as long (or slightly longer); what changes is
+when the reader first sees the answer. General mode streams only the final
+answer after its tool rounds, so its TTFT includes the retrieval loop.
+
+### Item 2 — run a round's tool calls together (`6f9b5c1`)
+
+The tools a round asks for do not consume each other's results, so the round
+now launches them through `Promise.all` and appends the settled outcomes in the
+model's own order. The tool messages and the evidence list are identical to the
+serial loop's, and the per-call 6 s timeout and the shared deadline are per call
+as before. Measured in live turns: the round's tool time fell from **3.2 s to
+129–442 ms**; the standalone warm median is **766 → 231 ms** (cold client setup
+**2.92 → 1.34 s**). The loop itself stays serial: round N+1's calls depend on
+round N's results.
+
+### Item 4 — overlap the specific-verse reads (`c16d1b9`)
+
+`getVerse` and `getOriginalLanguageData` take the same reference and neither
+consumes the other's result, so they now start together and are awaited as one
+pair. The verse and word ceilings are unchanged. Five packets (John 1:14,
+Romans 8:1, Psalm 23:1, Genesis 1:1, Matthew 5:3) are byte-identical to
+`5e28edc` by SHA-256. Warm saving **33–315 ms**; cold John 1:14 **4,025 → 759
+ms**; the whole packet's median **1,165 → 1,019 ms**. The audit's 0.4–0.9 s
+projection assumed both reads were slow on every request; the real packet path
+also reads cross-references and a lexicon slice, so the saving is bounded by
+the shorter of the two reads.
+
+### Not built
+
+- **Item 3, lower `max_tokens`:** not taken; completion length is unchanged,
+  because the measured replies (555–961 tokens) sit well below the caps and a
+  real length change would need a packet-quality pass.
+- **Items 5–7, the small safe wins:** overlapping the lexicon and
+  cross-reference reads, starting the conversation insert with the packet, and
+  inserting messages and stamping the conversation concurrently are still
+  unbuilt; they remain low risk and worth 0.1–0.9 s in total.
+- **Item 8, lower the promise-arm cap:** conflicts with the packet work
+  already accepted.
+- **Items 9–10, local JWT verification and dropping cross-references from the
+  prompt:** recorded, not recommended.
+
+### Gates at this addendum
+
+`npx tsc --noEmit` is clean. `npx vitest run` passes **4,390** tests in **285**
+files; `npm run lint` reports **61 errors / 257 warnings**, and
+`npx vitest run tests/seo/` passes **126**.
