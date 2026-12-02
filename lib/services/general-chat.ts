@@ -56,6 +56,7 @@ Evidence, without exception:
 - Never invent a book, chapter, verse, Bible version, Strong's number, or quotation. Never attribute a saying to a biblical writer unless a tool result shows it.
 - Name only references a tool returned, and quote only words a tool returned, word for word, with the reference and version it gave. Never put a paraphrase inside quotation marks.
 - A cross-reference is a related passage suggested by a dataset. It is a lead, not proof: read it before quoting it, and never call it verified.
+- For a question about what the Bible teaches (a doctrine or theme), use the cross-reference tool on the passage you begin with to see the canon's pattern; its list is references, not text, so read a listed passage before you quote it.
 - Historical Christian writers are not Scripture. Name the writer and the work, and say plainly that it is not the Bible.
 - When the verses you can read do not address the question, say so about the subject, not about the search: name what Scripture does speak to here, or say plainly that this is not something the Bible addresses. Never report on what you looked for, what came back, or what was available. Do not fill the gap from memory.
 - If the reader names a passage, read it before answering.
@@ -93,9 +94,30 @@ interface ChatResponse {
 interface ToolOutcome {
   callId: string
   rawName: string
+  args: Record<string, unknown> | null
   payload: unknown
   evidence: GeneralEvidence[]
   counted: boolean
+  degraded: boolean
+}
+
+/**
+ * One model-requested call, as the turn actually treated it. The evidence list
+ * says what was read; the trace says which tool asked for it and in which
+ * round, including a call that was refused or timed out and therefore
+ * contributed no evidence. It is observational: nothing downstream reads it to
+ * build the answer, and it is stored only so a turn can be audited for its
+ * tool mix.
+ */
+export interface GeneralToolTrace {
+  /** 1-based retrieval round the model asked in. */
+  round: number
+  name: string
+  /** The arguments the model wrote, when they parsed. */
+  args: Record<string, unknown> | null
+  /** True when the call reached a tool and settled. */
+  counted: boolean
+  /** True when the call timed out or the budget cut it, so the turn is degraded. */
   degraded: boolean
 }
 
@@ -140,11 +162,11 @@ function toolDefinitions(version: string) {
       function: {
         name: 'find_cross_references',
         description:
-          'List related passages stored for a verse or chapter. Returns references only, strongest first; read one before quoting it. These are unverified leads.',
+          'List the passages the rest of the canon ties to a verse or chapter, strongest first. Use this for a doctrine or theme question — the Trinity, the deity of Christ, salvation, resurrection, the Holy Spirit — once you have an anchor passage: it shows whether the teaching is one verse or the whole Bible’s pattern. Returns references only; read one before quoting it, and treat them as unverified leads.',
         parameters: {
           type: 'object',
           properties: {
-            reference: { type: 'string', description: 'A verse or chapter, e.g. "John 3:16" or "Romans 8".' },
+            reference: { type: 'string', description: 'The anchor verse or chapter, e.g. "John 3:16" or "Romans 8".' },
             limit: { type: 'number', description: 'How many references to return, at most 8.' },
           },
           required: ['reference'],
@@ -171,7 +193,7 @@ function toolDefinitions(version: string) {
       function: {
         name: 'search_church_writers',
         description:
-          'Search public-domain historical Christian writings. Use only when the reader asks what the church fathers or an older writer said. The results are not Scripture.',
+          'Search public-domain historical Christian writings. Use when the reader asks what the church fathers, an older writer, or the early church said. The query matches the text, not the author, so search the writer’s distinctive words rather than only their name; name only a writer and work a result returned. The results are not Scripture.',
         parameters: {
           type: 'object',
           properties: {
@@ -355,6 +377,8 @@ export interface GeneralTurnResult {
   nextSteps: GeneralNextStep[]
   rounds: number
   toolCalls: number
+  /** Every call the model asked for, including refused and timed-out ones. */
+  toolTrace: GeneralToolTrace[]
   /** True when a bound (rounds, deadline, evidence cap or a failed request) cut retrieval short. */
   degraded: boolean
 }
@@ -404,6 +428,7 @@ export async function askGeneral(params: {
   let toolCalls = 0
   let degraded = false
   let evidenceSize = 0
+  const toolTrace: GeneralToolTrace[] = []
   // A first-round answer that asserts Scripture without having read any is the
   // one state the mode exists to prevent. It is retried once with an explicit
   // instruction; a second such answer is replaced rather than stored.
@@ -459,7 +484,7 @@ export async function askGeneral(params: {
         break
       }
 
-      return finish(answer, evidence, rounds, toolCalls, degraded, params.question)
+      return finish(answer, evidence, rounds, toolCalls, degraded, params.question, toolTrace)
     }
 
     messages.push({
@@ -471,6 +496,7 @@ export async function askGeneral(params: {
     const accepted = response.toolCalls.slice(0, GENERAL_TOOL_CALLS_PER_ROUND)
     const refused = response.toolCalls.slice(GENERAL_TOOL_CALLS_PER_ROUND)
     for (const call of refused) {
+      toolTrace.push({ round: rounds, name: call.function.name, args: null, counted: false, degraded: false })
       messages.push({
         role: 'tool',
         tool_call_id: call.id,
@@ -488,9 +514,15 @@ export async function askGeneral(params: {
       accepted.map(async (call): Promise<ToolOutcome> => {
         const rawName = call.function.name
         const name = rawName as GeneralToolName
-        const refused = (payload: unknown, counted = false, degradedCall = false): ToolOutcome => ({
+        const refused = (
+          payload: unknown,
+          counted = false,
+          degradedCall = false,
+          args: Record<string, unknown> | null = null,
+        ): ToolOutcome => ({
           callId: call.id,
           rawName,
+          args,
           payload,
           evidence: [],
           counted,
@@ -512,7 +544,7 @@ export async function askGeneral(params: {
         }
 
         if (Date.now() >= deadline) {
-          return refused({ error: 'The retrieval budget ended before this call ran.' }, false, true)
+          return refused({ error: 'The retrieval budget ended before this call ran.' }, false, true, args)
         }
 
         // The ceiling is read once, when the batch launches: a call that waits
@@ -528,11 +560,12 @@ export async function askGeneral(params: {
         ])
 
         if (!outcome) {
-          return refused({ error: 'This source did not answer in time.' }, true, true)
+          return refused({ error: 'This source did not answer in time.' }, true, true, args)
         }
         return {
           callId: call.id,
           rawName,
+          args,
           payload: outcome.payload,
           evidence: outcome.evidence,
           counted: true,
@@ -542,6 +575,13 @@ export async function askGeneral(params: {
     )
 
     for (const result of results) {
+      toolTrace.push({
+        round: rounds,
+        name: result.rawName,
+        args: result.args,
+        counted: result.counted,
+        degraded: result.degraded,
+      })
       if (result.counted) toolCalls += 1
       if (result.degraded) degraded = true
       if (result.evidence.length > 0) {
@@ -569,7 +609,7 @@ export async function askGeneral(params: {
   // A second ungrounded draft ends the turn with a plain refusal. Asking once
   // more would repeat the request that just failed, with no evidence added.
   if (refusedUngrounded && evidence.length === 0) {
-    return finish(UNGROUNDED_REFUSAL, evidence, rounds, toolCalls, true, params.question)
+    return finish(UNGROUNDED_REFUSAL, evidence, rounds, toolCalls, true, params.question, toolTrace)
   }
 
   messages.push({
@@ -607,6 +647,7 @@ export async function askGeneral(params: {
       toolCalls,
       true,
       params.question,
+      toolTrace,
     )
   }
 
@@ -614,7 +655,7 @@ export async function askGeneral(params: {
     throw new Error('The general answer did not arrive')
   }
 
-  return finish(final.content, evidence, rounds, toolCalls, degraded, params.question)
+  return finish(final.content, evidence, rounds, toolCalls, degraded, params.question, toolTrace)
 }
 
 function finish(
@@ -624,6 +665,7 @@ function finish(
   toolCalls: number,
   degraded: boolean,
   question: string,
+  toolTrace: GeneralToolTrace[],
 ): GeneralTurnResult {
   const verification = verifyGeneralAnswer(answer, evidence, question)
   const cited = verification.references
@@ -636,6 +678,7 @@ function finish(
     nextSteps: generalNextSteps(evidence, cited),
     rounds,
     toolCalls,
+    toolTrace,
     degraded,
   }
 }
@@ -667,6 +710,7 @@ export function generalTurnAnnotation(result: GeneralTurnResult) {
       sources,
       rounds: result.rounds,
       toolCalls: result.toolCalls,
+      toolTrace: result.toolTrace,
       degraded: result.degraded,
       characters: evidenceChars(result.evidence),
     },

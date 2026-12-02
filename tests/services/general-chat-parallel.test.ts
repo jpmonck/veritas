@@ -85,7 +85,7 @@ describe('general retrieval rounds', () => {
       answerMessage('An answer.'),
     ])
 
-    const { askGeneral } = await import('@/lib/services/general-chat')
+    const { askGeneral, generalTurnAnnotation } = await import('@/lib/services/general-chat')
     const started = Date.now()
     const result = await askGeneral({ question: 'what does the Bible say?', version: 'ESV', history: [] })
     const elapsed = Date.now() - started
@@ -108,6 +108,14 @@ describe('general retrieval rounds', () => {
       'beta',
       'beta-second',
     ])
+
+    // The trace names the tool, the round and the model's arguments, so a
+    // stored turn can be audited for its tool mix without re-running it.
+    expect(result.toolTrace).toEqual([
+      { round: 1, name: 'search_scripture', args: { query: 'alpha' }, counted: true, degraded: false },
+      { round: 1, name: 'search_scripture', args: { query: 'beta' }, counted: true, degraded: false },
+    ])
+    expect(generalTurnAnnotation(result).retrieval.toolTrace).toEqual(result.toolTrace)
   })
 
   it('sends back a first-round answer that cites Scripture before reading', async () => {
@@ -160,5 +168,28 @@ describe('general retrieval rounds', () => {
     expect(toolMessages[1].content).toContain('no_such_tool')
     // Only the call that reached a tool is counted.
     expect(result.toolCalls).toBe(1)
+    expect(result.toolTrace).toEqual([
+      { round: 1, name: 'search_scripture', args: { query: 'alpha' }, counted: true, degraded: false },
+      { round: 1, name: 'no_such_tool', args: null, counted: false, degraded: false },
+    ])
+  })
+
+  it('makes the cross-reference and fathers moments concrete in the prompt', async () => {
+    stubModel([answerMessage('The capital of France is Paris.')])
+
+    const { askGeneral } = await import('@/lib/services/general-chat')
+    await askGeneral({ question: 'What is the Trinity?', version: 'ESV', history: [] })
+
+    const body = requests[0] as unknown as {
+      tools: Array<{ function: { name: string; description: string } }>
+      messages: Array<{ role: string; content: string }>
+    }
+    const cross = body.tools.find((tool) => tool.function.name === 'find_cross_references')
+    const fathers = body.tools.find((tool) => tool.function.name === 'search_church_writers')
+    expect(cross?.function.description).toContain('doctrine or theme')
+    expect(cross?.function.description).toContain('whole Bible’s pattern')
+    expect(fathers?.function.description).toContain('matches the text, not the author')
+    const system = body.messages.find((message) => message.role === 'system')?.content ?? ''
+    expect(system).toContain('For a question about what the Bible teaches')
   })
 })
