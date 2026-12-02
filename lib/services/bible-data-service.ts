@@ -9,6 +9,7 @@ import { englishToGreekVerse } from '@/lib/bible/greek-versification';
 import { normalizeBookName } from '@/utils/book-helpers';
 import { canonicalBookKey, referenceMatchesCanonical } from '@/lib/bible/verse-text';
 import { editionForCode } from '@/lib/bible/versions';
+import { cachedEditionVerses, rememberEditionVerses } from '@/lib/services/edition-verse-cache';
 import { expectedVerseCount } from '@/lib/bible/chapter-verse-counts';
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge';
 import { fetchMorphemesForOccurrences } from '@/lib/services/hebrew-morphemes';
@@ -994,10 +995,27 @@ export class BibleDataService {
     version: string = 'ESV',
   ): Promise<Array<VerseText | null>> {
     if (references.length === 0) return []
-    if (version.toUpperCase() !== 'ESV') {
-      return Promise.all(references.map((reference) => this.getVerse(reference, version)))
+    // A repeat of the same question (or a retry) must not pay the provider
+    // round again. The cache is process-wide and keyed by `(version,
+    // reference)`; it holds public verse text only, never reader data, and an
+    // entry is stored only when the provider's answer names the requested
+    // edition. See `lib/services/edition-verse-cache.ts` for the invalidation
+    // rule and the ESV licence bounds.
+    const cached = cachedEditionVerses(version, references)
+    const missing = references.flatMap((reference, index) =>
+      cached[index] ? [] : [{ reference, index }],
+    )
+    if (missing.length === 0) return cached
+
+    const answers =
+      version.toUpperCase() !== 'ESV'
+        ? await Promise.all(missing.map(({ reference }) => this.getVerse(reference, version)))
+        : await this.fetchEsVerses(missing.map(({ reference }) => reference))
+    rememberEditionVerses(version, answers)
+    for (let at = 0; at < missing.length; at += 1) {
+      cached[missing[at].index] = answers[at] ?? null
     }
-    return this.fetchEsVerses(references)
+    return cached
   }
 
   /**

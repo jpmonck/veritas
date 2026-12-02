@@ -1626,3 +1626,237 @@ round to a topic answer, measured above; a reader who chooses ESV pays it, an
 AIV reader does not. The three lexical guards still return no passage, which is
 their designed path, and `John 1` at AIV still has no passage reference; both
 are unchanged by this work.
+
+## Addendum, 2026-12-03 (sixth): the edition re-read is cached and overlapped
+
+Commit after `cd68eb0`. The fifth addendum made a topic answer display the
+reader's edition and measured the packet at 2,194–3,581 ms. The default edition
+in chat is ESV, so that cost landed on the default question type. This pass
+measured the round on its own, cached it, and moved the await so it overlaps the
+rest of the packet. AIV packets did not move a byte.
+
+### 1. Where the time goes
+
+Three separate measurements, 2026-12-03, one process per case.
+
+The provider round alone, eight references from each of the four measured
+questions, three rounds in one process (`passage/text`, `include-verse-numbers`):
+
+| Question | Round 0 | Rounds 1–2 | Response |
+|---|---:|---:|---:|
+| `How should I pray?` | 910 ms | 252, 255 ms | 3,468 B |
+| `Can I lose my salvation?` | 252 ms | 252, 260 ms | 3,419 B |
+| `Tell me about Jesus` | 254 ms | 248, 257 ms | 3,782 B |
+| `Why does God allow suffering in the world?` | 262 ms | 268, 253 ms | 3,600 B |
+
+The 910 ms is the process's first request (DNS, TLS and the provider's own
+warm-up); every later round is **248–268 ms**. So the round has a ~250 ms floor
+warm and a ~0.9 s first-request ceiling, and the 2.2–3.6 s packets of the fifth
+addendum were mostly the rest of the packet, not this round.
+
+The packet before this commit, `packet` mode (first build cold, second build
+warm in the same process), with the ESV fetch time inside it:
+
+| Question | Cold | ESV in cold | Warm | ESV in warm | ESV calls |
+|---|---:|---:|---:|---:|---:|
+| `How should I pray?` | 1,840 ms | 868 ms | 1,090 ms | 257 ms | 1 + 1 |
+| `Can I lose my salvation?` | 2,955 ms | 873 ms | 2,095 ms | 256 ms | 1 + 1 |
+| `Tell me about Jesus` | 2,266 ms | 864 ms | 1,491 ms | 250 ms | 1 + 1 |
+| `Why does God allow suffering…` | 9,747 ms | 877 ms | 1,140 ms | 249 ms | 1 + 1 |
+
+Every build paid the round, including the warm one, and one cold build paid
+9.7 s — of which the ESV call was 877 ms, so that outlier was a stored-verse
+read, not this round. The round is therefore **0.25 s of every warm ESV packet**
+and **0.9 s of a cold one**, and the packet around it is **0.8–2.0 s**.
+
+### 2. What was tried
+
+**Chapter ranges.** One request can carry `Matthew 6; Philippians 4; …` instead
+of eight verse references. Measured on the prayer set, three alternating rounds:
+
+| Shape | Warm | Cold | Response |
+|---|---:|---:|---:|
+| Eight verse references | 253, 264 ms | 926 ms | 3,468 B |
+| Seven chapter ranges | 251, 269 ms | 487 ms | **23,965 B** |
+
+No latency gain warm (both are the same one request), **6.9× the bytes**, and
+the answer then has to be sliced back to the eight verses. The cold 487 ms is
+the second request of that process, so it is not a fair cold number either.
+**Rejected.**
+
+**Eight parallel `getVerse` calls.** Already rejected in the fifth addendum: the
+endpoint throttles a burst and three or four verses fell back to AIV. Not
+retried.
+
+**A one-hour, process-wide verse cache.** Accepted. See §3.
+
+**Deferring the await.** Accepted. `buildStudyPacket` started the lexicon and
+cross-reference reads only after the passage was fully packed, so the provider
+round ran alone. `loadTopicPassage` now returns the started promise and the
+await happens after both reads. A/B on the same machine, `phases` mode, one
+process per question, cold ESV:
+
+| Question | Await before lexicon | Await after | Saving |
+|---|---:|---:|---:|
+| `How should I pray?` | 1,718 ms | 1,440 ms | 278 ms |
+| `Can I lose my salvation?` | 2,921 ms | 2,558 ms | 363 ms |
+| `Tell me about Jesus` | 1,951 ms | 1,635 ms | 316 ms |
+| `Why does God allow suffering…` | 1,743 ms | 1,439 ms | 304 ms |
+
+The read is 866–877 ms and the lexicon plus cross-references are ~400–500 ms,
+so about 300 ms of the round is now overlapped; a second deferred run measured
+1,468 / 2,536 / 1,705 / 1,557 ms, a 186–385 ms saving. The warm packet has no
+read to overlap, so the deferral does nothing there.
+
+**Warming the cache at session start.** Rejected. A hit is instantaneous, so
+warming would only move the same round earlier, add a read to every session that
+never asks a topic question, and cannot know the references before the ranking
+does.
+
+### 3. The cache, exactly
+
+`lib/services/edition-verse-cache.ts`, process-wide, keyed
+`(version, reference)`; `BibleDataService.getVerses` asks for the whole set,
+reads only the misses, and merges the answers back into their requested order.
+
+- **Public-domain editions are immutable.** They are read from one fixed helloao
+  chapter document, so an entry has **no TTL** and leaves only by capacity
+  eviction.
+- **ESV and every licensed or generated edition get a one-hour TTL**
+  (`EDITION_CACHE_TTL_MS`), the same hour `BibleDataService` already gives a
+  provider verse. The reason is not staleness of the reference but revision of
+  the text: Crossway may re-edit and asks caches to be cleared periodically. AIV,
+  NLT, NIV, NRSVue, VUL and the rest take the same hour because their text is
+  generated or licensed rather than a public-domain artefact.
+- **The ESV licence bounds the size.** Capacity is 240 verses and at most six
+  verses per book; the licence allows 500 verses or half of any book, and six is
+  half of the shortest book (2 John, 13 verses). The per-book ceiling means a
+  packet that takes more than six verses from one book warms only six; the four
+  measured packets span seven or eight books, so this has not bitten, and the
+  remaining verses still read.
+- **What is never stored.** A failed read, an empty verse, and any answer whose
+  own `version` does not name the requested edition. A `WEB` answer to an ESV
+  request is refused, so no entry can ever be AIV or WEB text filed under ESV.
+  On every hit the caller re-checks `isRequestedEdition` again; the test
+  `tests/services/edition-verse-cache.test.ts` pins both the refusal to store
+  and the refusal to serve a cross-edition entry, which is the fatal-defect case
+  named in the brief.
+- **Sharing is legitimate.** The cache holds public verse text and no reader
+  data, so one reader's read serves another. It is per process, so a serverless
+  cold start re-reads; that is the residual recorded in `docs/OPEN_TASKS.md`.
+
+### 4. After
+
+Same `packet` mode, one process per question, ESV:
+
+| Question | Cold | ESV in cold | Warm | ESV calls | AIV warm, same process |
+|---|---:|---:|---:|---:|---:|
+| `How should I pray?` | 1,589 ms | 883 ms | **781 ms** | 1 + 0 | 834 ms |
+| `Can I lose my salvation?` | 2,552 ms | 868 ms | **2,026 ms** | 1 + 0 | 2,023 ms |
+| `Tell me about Jesus` | 2,705 ms | 1,867 ms | **1,289 ms** | 1 + 0 | 1,307 ms |
+| `Why does God allow suffering…` | 1,605 ms | 867 ms | **992 ms** | 1 + 0 | 1,215 ms |
+
+The second build issues **zero** ESV calls. Warm ESV is now within noise of warm
+AIV for every question, which is the honest claim: the edition no longer costs a
+provider round on a repeat.
+
+Three of the four warm builds are under 1.8 s. `Can I lose my salvation?` is
+**2,026 ms**, and its AIV packet alone is **2,023 ms** in the same process (it
+takes the promise arm, an extra filtered read), so ~2.0 s is that packet's floor
+and not a read this change can remove. It is 186 ms above 1.8 s for the same
+reason warm AIV is: the whole packet, not the edition. Lowering it means
+attacking the assurance arm, not this cache.
+
+The table is one quiet-machine sample. The same code re-measured while another
+project's `tsc --noEmit` and `mediaanalysisd` were loading the host built the
+four packets in **5.8–11.8 s cold and 4.3–9.8 s warm**, with the same hashes and
+the same zero warm calls. Only the call counts and hashes are load-independent;
+the millisecond figures are comparable within a run, which is why each A/B and
+each before/after pair above was taken back to back.
+
+### 5. Invariants, hashed
+
+Full `buildStudyPacket` JSON, SHA-256 prefix, one question per process, against
+a `cd68eb0` worktree.
+
+**AIV, 12 of 12 identical**: the ten guards plus `How should I pray?` and
+`Can I lose my salvation?`.
+
+| Question | Hash |
+| --- | --- |
+| `Why does God allow suffering in the world?` | `c7e1094658dcf65e` |
+| `I feel anxious all the time` | `0c5b9c342ce2186a` |
+| `Tell me about Jesus` | `96188b2fdae24332` |
+| `How can I find rest?` | `9eea8499e30f70b2` |
+| `the Holy Spirit` | `820df8d16d40a793` |
+| `burnt offering` | `a2da1a346073e494` |
+| `What does dianoia mean?` | `0ceb0a15a07bcb6d` |
+| `What does reshit mean?` | `016454e3b15402eb` |
+| `What does hesed mean?` | `c09fb9110ae8afba` |
+| `What does John 1:14 say about the Word becoming flesh?` | `2f0d734653a267f3` |
+| `How should I pray?` | `01e55f10946721ba` |
+| `Can I lose my salvation?` | `349b44e92b268bd4` |
+
+**ESV, 4 of 4 identical**, cold and warm, and identical to the `cd68eb0` hash:
+
+| Question | Hash |
+| --- | --- |
+| `How should I pray?` | `47bbbaeea4b10932` |
+| `Can I lose my salvation?` | `db8fdbbfcea02dd7` |
+| `Tell me about Jesus` | `264414715f5c0e27` |
+| `Why does God allow suffering…` | `ca0138bbc64eb9bf` |
+
+A full-packet hash covers the references, the note, the displayed text, the
+lexicon and the cross-references, so identical hashes are stronger than a
+reference comparison: the ESV packets keep the same eight references and the
+same displayed edition per verse, and the AIV packets are byte-for-byte what
+they were. The cache cannot alter either, because it is only consulted by the
+second read, which AIV does not make.
+
+### 6. A repeat is a hit
+
+`packet` mode's second build, same process, all four questions: `warmCalls = 0`,
+`warmEsvMs = 0`, and `hashWarm == hashCold`. The packet is byte-identical on the
+hit, so the cache returns the same text rather than an equivalent one.
+
+### 7. Live turns
+
+`POST /api/chat`, `study`, one turn per version.
+
+- **ESV**, `How should I pray?` (200, 15,782 ms — the dev server's first
+  compile): `passage.version` is `ESV`, `mixedVersion` is absent,
+  `aivFallbackVerses` is absent, all eight `verseVersions` entries are
+  `ESV, fallback: false`. `metadata.verification` is `verified`, 8 references
+  retrieved and 7 quotations matched, 0 unverified. The reply quotes the ESV:
+  "Jesus gives the shape first: “Pray then like this: ‘Our Father in heaven,
+  hallowed be your name’” (Matthew 6:9, ESV)".
+- **DRA**, `have salt in yourselves` (200, 12,250 ms — the missing-verse case,
+  because the DRA chapter document ends Mark 9 at verse 49): `passage.version`
+  is `DRA`, `aivFallbackVerses` is `['Mark 9:50']`, `mixedVersion` is true, and
+  `verseVersions` marks Mark 9:50 `AIV, fallback: true` while the other seven
+  are `DRA`. The reply opens "The verse you are asking about is Mark 9:50, and
+  in the AIV rendering it reads: ...", so the fallback text is named AIV, not
+  DRA. `metadata.verification` is `verified`.
+
+### 8. Gates
+
+- `npx tsc --noEmit`: clean.
+- `npx vitest run`: **4,431 passed in 292 files** (baseline 4,425 in 291). New:
+  six in `tests/services/edition-verse-cache.test.ts` (repeat hit with no read,
+  partial miss read in order, the one-hour expiry, refusal to store a
+  cross-edition answer, the stand-in marker, the per-book ceiling).
+  `tests/services/bible-data-service-batch.test.ts` keeps its four cases but
+  each now clears the cache, because the process-wide cache otherwise served the
+  first case's answer to the failure cases.
+- `npm run lint`: 61 errors / 257 warnings, unchanged.
+- `npx vitest run tests/seo/`: 138 passed in 16 files, unchanged.
+
+### 9. Limits, recorded
+
+The cache is per process; a serverless instance and any reference set it has not
+seen pay the round again (0.9 s cold, 0.25 s warm), and the one-hour TTL means a
+question repeated after an hour re-reads. The per-book cap of six means a packet
+that takes more than six verses from one book does not fully warm. Neither is a
+correctness limit: a miss goes to the provider and the missing-verse policy is
+unchanged, and the edition check on every hit is what keeps a stale or
+cross-edition entry from ever being displayed.

@@ -956,6 +956,31 @@ takes the topic branch. Retrieval and ranking stay AIV over
   words and is marked per verse; it is not dropped and the ranking is not
   backfilled, because that would move the reference list below.
 
+**Dated correction, 2026-12-03, the edition read is cached and overlapped.** The
+re-read no longer pays a provider round on a repeat. `lib/services/edition-verse-cache.ts`
+holds the answers process-wide, keyed `(version, reference)`, and
+`BibleDataService.getVerses` reads only the misses. A public-domain edition is a
+fixed helloao chapter document, so its entries have **no TTL** and leave only by
+capacity eviction; ESV and every licensed or generated edition get a **one-hour
+TTL** (`EDITION_CACHE_TTL_MS`, the hour `BibleDataService` already gives a
+provider verse), because the text may be revised rather than the reference
+moving, plus a 240-verse capacity and a six-verse-per-book ceiling — the
+licence's 500-verse and half-a-book limits, six being half of the shortest book
+(2 John, 13 verses). An entry is stored only when the provider's own `version`
+names the requested edition, so a WEB answer to an ESV request and a failed
+verse are never remembered, and the topic reader still checks the edition on
+every hit, so a cache cannot return AIV text labelled as another edition. The
+verse text is public and no reader data is held, so one reader's read serves
+another; the cache is per process, so a serverless cold start re-reads.
+`buildStudyPacket` also starts the round when the ranking picks the eight
+references and awaits it only after the lexicon and the cross-references, so
+about 300 ms of the 866–877 ms round overlaps that work; AIV makes no second
+read and its packets are byte-identical (`12/12` full-packet hashes). Measured
+warm ESV packets are 781 / 2,026 / 1,289 / 992 ms with **zero** ESV calls, and
+`Can I lose my salvation?` sits at its 2,023 ms AIV floor rather than at a read
+cost. Evidence: `docs/audits/2026-11-30-topic-passage-retrieval.md` (2026-12-03
+sixth addendum).
+
 **The ten byte-identical ranking guards.** One question per process (the packet
 path degrades quietly under load, so a batched run is not a comparison), each
 re-measured on 2026-12-03 and unchanged from the 2026-11-30/12-02 audits:

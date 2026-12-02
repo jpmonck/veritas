@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { clearEditionVerseCache } from '@/lib/services/edition-verse-cache'
 
 /**
  * The topic path reads its eight chosen references in one ESV request. These
@@ -28,6 +29,9 @@ function respond(body: unknown, ok = true, status = 200) {
 
 beforeEach(() => {
   process.env.ESV_API_KEY = 'test-key'
+  // The verse cache is process-wide: a case must not read the previous case's
+  // answer instead of the provider response it stubs.
+  clearEditionVerseCache()
 })
 
 afterEach(() => {

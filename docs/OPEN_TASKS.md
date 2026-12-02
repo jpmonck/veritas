@@ -37,6 +37,7 @@ one, so nothing here is stale.
 - **Ask topic retrieval is lexical for marriage and crisis questions.** `My marriage is falling apart` ranks eight “falling”/grief verses in both `general` and `prepare` (p3, s-pastoral), because the question's words drive the search; needs semantic retrieval or a curated pastoral index. Evidence: `docs/audits/2026-12-03-ask-question-battery.md` §6.1.
 - **The Ask verifier can flag a rhetorical quotation as unverified.** A re-run of p4 returned `partial` on “look at what you were forgiven”, an imperative in quotes with a citation cue nearby and no scriptural claim; tightening `looksLikeCitation` needs a phrase classifier, not a length guard. Evidence: the same audit §6.2.
 - **General mode still narrates the read in some turns** (“the passages I can read right now”, “from what I just read”) after the contradictory absence rule was removed; a phrase guard would catch legitimate uses of “read”. Evidence: the same audit §6.3.
+- **The edition re-read cache is per process.** `lib/services/edition-verse-cache.ts` holds the eight verses for an hour in the instance that read them, so a serverless cold start and any reference set not seen before pay the round again (0.9 s cold, 0.25 s warm on the API alone). A shared store would need the same `(version, reference)` TTL and the ESV 500-verse/half-book bounds; none was built. Evidence: `docs/audits/2026-11-30-topic-passage-retrieval.md` (2026-12-03 sixth addendum) §9.
 
 ## Recently closed (for orientation)
 
