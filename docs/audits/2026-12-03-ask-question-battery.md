@@ -725,7 +725,37 @@ run-to-run noise, not a latency cost. Verification was 14 verified / 1 partial
 before and 13 verified / 2 partial after3; the two partials are verifier
 findings unrelated to the narration (below).
 
-The exact before instances, in full:
+**Dated correction, 2026-12-03, which runs are the shipped wording.** The after
+count above treats `after`, `after2` and `after3` as three samples of the
+shipped prompt. They are not. `after` was measured on the first draft (a long
+shape list), and `after2` on a second draft that added "these excerpts" and
+"what I have in front of me"; only `after3` and its repeat `after3b` were
+measured on the wording committed at `27471bb`. Under that wording the after
+sample is **0 of 30** (two 15-turn runs), not 0 of 48. The two superseded drafts
+are recorded rather than counted: `after` 11 says "I don't have before me in a
+form I can quote", 12 and 13 say "these excerpts give…"; `after2` 02 says "I
+started to quote Ephesians 5:25 and I shouldn't have", 04 says "the verse I
+reached for is there after all". Those residuals are why the wording was
+revised to the version shipped, and they are not samples of it. One `after3b`
+turn returned raw tool-call markup instead of prose (the §6.5 shape); it was
+re-run once and the clean turn is the record, so it is neither a narration nor a
+completed-turn data point.
+
+**Dated correction, 2026-12-03, primary baseline count.** Re-read under §10.1's
+definition ("any other account of what you read, could not read, or how much you
+read"), the `base` run has **six** narrating turns, not three. The table marks
+the three that name what was read (`05`, `08`, `11`); it should also mark `04`
+("I'm not able this time to show you the passages I most wanted to … I haven't
+read with you here"), `10` ("the passages on tithing and caring for the poor …
+I have not read them here") and `12` ("I did not get to read Augustine's own
+extended arguments … in full"), which carry the same register in its negated
+form. The primary before/after is therefore **6 of 15 → 0 of 15**, and the
+baseline questions are `04`, `05`, `08`, `10`, `11`, `12`. The corroborating
+run's own count stands or falls on its records, which are separate; the measured
+claim the row needs is the primary pair, and it is unchanged in direction.
+
+The three before instances the table marks, in full (the dated correction above
+adds base 04, 10 and 12):
 
 | turn | clause |
 | --- | --- |

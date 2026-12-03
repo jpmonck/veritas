@@ -1147,10 +1147,11 @@ read". There is **no** post-generation filter: the answer is never rewritten, so
 a legitimate "read" cannot be altered and `deltas === stored` is untouched. A
 guard was rejected because it could not rewrite after the stream without
 breaking that invariant, and because a phrase match on "read" hits the
-legitimate shapes the baseline itself prints. Measured 2026-12-03: **6 of 28**
-baseline turns (questions 05, 07, 08, 10, 11) carried the register and **0 of
-48** after (three 15-turn AIV runs plus the three previously-narrating
-questions). Evidence: `docs/audits/2026-12-03-ask-question-battery.md` §10.
+legitimate shapes the baseline itself prints. Measured 2026-12-03: **6 of 15**
+baseline turns (questions 04, 05, 08, 10, 11, 12) carried the register and **0
+of 30** after (two 15-turn AIV runs on the shipped wording; two earlier drafts
+had 3 and 2 residual narrations and were superseded). Evidence:
+`docs/audits/2026-12-03-ask-question-battery.md` §10.
 
 ### Conversation addresses
 
