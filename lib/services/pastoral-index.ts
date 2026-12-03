@@ -20,12 +20,28 @@
  * quote. Re-run it after a corpus import.
  *
  * The `cues` are reader language, not corpus language. They are matched only
- * against a first-person question (see `matchPastoralTheme`), and the two
- * grammatical tags the guards depend on are deliberately absent: `anxious` is
- * not a cue (the anxiety guard must stay on the lexical path) and `suffer*` is
- * not a cue (the theodicy guard is not first-person). A cue is a shape a
- * reader types, not a word the Bible prints, which is why the same idea is
- * often both a cue here and a lexical term there.
+ * against the reader's own question (see `matchPastoralThemes` and
+ * `isOtherDirected`), and the two grammatical tags the guards depend on are
+ * deliberately absent: `anxious` is not a cue (the anxiety guard must stay on
+ * the lexical path) and `suffer*` is not a cue (the theodicy guard is not
+ * first-person). A cue is a shape a reader types, not a word the Bible prints,
+ * which is why the same idea is often both a cue here and a lexical term there.
+ *
+ * Three rules make the routing precise, and each is exercised by the tests:
+ *
+ * - It answers the reader's own distress. A named other person as the subject
+ *   of the distress (`my mother is grieving`) or a help/counselling frame
+ *   (`grief counselling for a friend`, `how do I help my friend`) falls through
+ *   to the lexical path. The reader's own loss is not other-directed: `I am
+ *   grieving the loss of my father` routes, because the father is the one who
+ *   died, not the one who is grieving.
+ * - Two distress statements in one question carry two themes, but only when
+ *   they are in different clauses. `my marriage is falling apart` matches both
+ *   `marriage` and `collapse` in one clause and stays a marriage packet;
+ *   `my marriage is falling apart and I feel hopeless` is two statements and
+ *   carries marriage and despair, four verses each.
+ * - A single-theme question keeps the first theme in index order and all eight
+ *   curated verses, exactly as before the two-theme rule existed.
  */
 
 export interface PastoralVerse {
@@ -48,19 +64,102 @@ export interface PastoralTheme {
    * answer: `VOICE_RULES` forbids echoing the note.
    */
   note: string
-  /** Reader-language shapes, tried in order; the first theme that matches wins. */
+  /** Reader-language shapes. Additions may not move an existing theme's match. */
   cues: readonly RegExp[]
   /** Verses in the order a pastor would read them. At most `TOPIC_VERSE_CAP`. */
   verses: readonly PastoralVerse[]
 }
 
 /**
- * The arm answers the reader's own distress, not a question about distress.
- * `Why does God allow suffering in the world?` is a theodicy question and keeps
- * the lexical path; `I feel like God has abandoned me` is the reader's own
- * state. The test is the grammar of the question, not its vocabulary.
+ * A first-person pronoun, the arm's broadest gate. `we`/`our` count because a
+ * household's distress is the reader's too.
  */
 const FIRST_PERSON = /\b(?:i|i'm|im|i've|ive|i'd|i'll|my|me|myself|mine|we|we're|our|ours|us)\b/i
+
+/**
+ * Declarative shapes that name the reader's own experience without printing a
+ * pronoun: `It all feels like too much`, `everything is falling apart`, `God
+ * feels far away`. Each is a statement about the speaker's world, not a
+ * third-person teaching question ("Why is everything in the church falling
+ * apart?" does not match `everything is`), and the theme cue still has to
+ * match. The list is deliberately small, and it is part of the gate.
+ */
+const EXPERIENCE_NEAR =
+  /\b(?:it all|everything (?:is|feels)|nothing (?:matters|is left|will ever)|god (?:feels|is (?:silent|distant|far))|life (?:feels|is))\b/i
+
+/** The people whose distress is someone else's when they are its subject. */
+const OTHER_PERSON =
+  '(?:friends?|mother|father|mum|mom|dad|sister|brother|son|daughter|husband|wife|partner|spouse|child|children|parent|parents|grandmother|grandfather|grandma|grandpa|aunt|uncle|cousin|neighbou?r|colleague|coworker|co-worker|pastor|family member|loved one)'
+
+/** The states that make a named other person the one in distress. */
+const OTHER_DISTRESS =
+  '(?:griev\\w*|mourn\\w*|depress\\w*|hopeless|struggl\\w*|suicid\\w*|self[- ]harm\\w*|addict\\w*|overwhelm\\w*|numb|abandon\\w*|breakdown|cutt(?:ing|er)\\w*)'
+
+/**
+ * The other-directed gate.
+ *
+ * The arm answers the reader's own distress, not a question about someone
+ * else's. A first-person pronoun anywhere in the question is not enough:
+ * `I want grief counselling for a friend` is first-person and still about a
+ * friend. These frames put another person in the distress, or name a
+ * help-seeking purpose, and they fall through to the lexical path.
+ *
+ * The distinction is grammatical rather than topical. `I am grieving the loss
+ * of my father` is the reader's grief (the father died); `my father is
+ * grieving` is the father's. Death and dying are deliberately absent from
+ * `OTHER_DISTRESS`: `my mother is dying` is the reader's anticipatory loss,
+ * not the mother's distress about a feeling.
+ */
+const OTHER_DIRECTED: readonly RegExp[] = [
+  // "grief counselling for a friend", "help for my mother", "advice for a loved one"
+  new RegExp(
+    `\\b(?:counsel{1,2}ing|therapy|help|support|advice|guidance|resources?|books?|verses?)\\b[^.!?]{0,60}\\bfor\\s+(?:a|an|my|our|his|her|their)\\s+${OTHER_PERSON}\\b`,
+    'i',
+  ),
+  // "how do I help my friend", "how can I support my mother"
+  new RegExp(
+    `\\bhow (?:do|can|could|should) i (?:help|support|comfort|care for|encourage|pray for)\\s+(?:(?:someone|somebody)|(?:a|an|my|our|his|her|their)\\s+${OTHER_PERSON})\\b`,
+    'i',
+  ),
+  // "someone I love is grieving" (not "someone I love has died", which is the
+  // reader's own loss, and not "someone I love rejected me")
+  new RegExp(
+    `\\b(?:someone|somebody) (?:that |who )?i (?:love|care about|know) (?:is|was|are|were|has|have|had|feels?|seems?|keeps?)\\b[^.!?]{0,40}?\\b${OTHER_DISTRESS}\\b`,
+    'i',
+  ),
+  // "a friend of mine is grieving" (not "a friend of mine has died")
+  new RegExp(
+    `\\b(?:a|my|our)\\s+(?:best\\s+)?friend\\s+of\\s+mine\\s+(?:is|was|are|were|has|have|had|feels?|seems?|keeps?)\\b[^.!?]{0,40}?\\b${OTHER_DISTRESS}\\b`,
+    'i',
+  ),
+  // "my friend who is grieving", "a mother who is struggling" (not "who is dying")
+  new RegExp(
+    `\\b(?:a|my|our)\\s+(?:best\\s+)?${OTHER_PERSON}\\s+who\\s+(?:is|was|has|have|had|feels?|seems?|keeps?)\\b[^.!?]{0,40}?\\b${OTHER_DISTRESS}\\b`,
+    'i',
+  ),
+  // "my mother is grieving", "a friend is struggling", "my son has been depressed"
+  new RegExp(
+    `\\b(?:my|our|a|an)\\s+${OTHER_PERSON}\\s+(?:is|was|are|were|has|have|had|feels?|seems?|struggl\\w*|keeps?)\\b[^.!?]{0,60}?\\b${OTHER_DISTRESS}\\b`,
+    'i',
+  ),
+  // "my friend is struggling", "my brother struggles" — the distress verb is
+  // the predicate, not a following object.
+  new RegExp(
+    `\\b(?:my|our|a|an)\\s+${OTHER_PERSON}\\s+(?:struggl(?:es|ing)|relaps(?:e|ed|ing)|cut(?:s|ting))\\b`,
+    'i',
+  ),
+  // "she is grieving", "they are struggling" at a clause start, but not
+  // "I feel like she is ...", which is the reader's own framing of another.
+  new RegExp(
+    `(?:^|[.!?;,]\\s*|\\band\\s+|\\bbut\\s+)(?:he|she|they)\\s+(?:is|was|are|were|has been|have been|feels?|seems?|keeps?)\\b[^.!?]{0,40}?\\b${OTHER_DISTRESS}\\b`,
+    'i',
+  ),
+]
+
+/** Two themes is the most one question carries; each theme then gives four verses. */
+export const MAX_PASTORAL_THEMES = 2
+/** Verses a theme contributes when a second theme also fires. */
+export const PASTORAL_TWO_THEME_VERSES = 4
 
 /**
  * The themes, in match order. Order is part of the data: `my marriage is
@@ -85,6 +184,9 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\b(?:god|he) (?:is|feels) (?:far|silent|distant)\b/i,
       /\bwhere (?:is|are) (?:god|you)\b/i,
       /\bdoesn'?t (?:hear|listen to) me\b/i,
+      /\b(?:god|he) (?:isn'?t|is not|doesn'?t|does not|won'?t) (?:listening|hear(?:ing)? me)\b/i,
+      /\bcan'?t (?:feel|hear) (?:god|him)(?: anymore| at all| these days)?\b/i,
+      /\b(?:feel|feels) (?:so )?(?:distant|far) from (?:god|him)\b/i,
     ],
     verses: [
       { reference: 'Psalms 34:18', quote: 'The LORD is near to the brokenhearted' },
@@ -106,6 +208,9 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\b(?:my|our) [a-z]+ (?:died|has died|passed away)\b/i,
       /\b(?:died|passed away) (?:last|this|yesterday|recently)\b/i,
       /\b(?:mourning|bereave\w*|funeral)\b/i,
+      /\bi miss (?:him|her|them|my (?:mom|mum|dad|father|mother|son|daughter|wife|husband|brother|sister|friend|baby|child|grandma|grandpa|grandmother|grandfather))\b/i,
+      /\b(?:since|after) (?:he|she|they|my [a-z]+) (?:died|passed away)\b/i,
+      /\b(?:lost|losing) (?:my|our) (?:mom|mum|dad|father|mother|son|daughter|wife|husband|brother|sister|friend|baby|child|grandma|grandpa|grandmother|grandfather)\b/i,
     ],
     verses: [
       { reference: 'Matthew 5:4', quote: 'Blessed are those who mourn, for they will be comforted' },
@@ -125,9 +230,20 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\bhopeless\b/i,
       /\bno (?:hope|way out|point|reason to (?:live|go on))\b/i,
       /\b(?:can'?t|cannot|don'?t want to) go on\b/i,
-      /\b(?:end (?:my life|it all)|kill myself|suicid\w*|want to die)\b/i,
+      // "I don't want to die" is fear of death, not a death wish; the topic
+      // script and the fear-of-death theme own it. Fixed-length lookbehinds
+      // keep the negation out of `want to die`.
+      /\b(?:end (?:my life|it all)|kill myself|suicid\w*|(?<!don't )(?<!dont )(?<!not )want to die)\b/i,
       /\bnothing (?:matters|will ever (?:change|get better))\b/i,
       /\bat the end of my rope\b/i,
+      /\bat (?:my|the) (?:wit'?s?|wits'?) end\b/i,
+      /\b(?:want|ready|about|going|just want) to give up\b/i,
+      /\bi give up\b/i,
+      /\bnothing left\b/i,
+      /\b(?:don'?t|do not) know what to do(?: anymore| any ?more)?\b/i,
+      /\bwhat'?s the point\b/i,
+      /\b(?:my )?life (?:is )?(?:pointless|meaningless|not worth (?:living|it))\b/i,
+      /\b(?:i\s+(?:feel|am)|i'?m|feel(?:s|ing)?|felt)\s+(?:[a-z]+ly\s+)?(?:so\s+|completely\s+|totally\s+|really\s+|kind of\s+|pretty\s+|very\s+|just\s+)?(?:empty|numb)\b/i,
     ],
     verses: [
       { reference: 'Psalms 42:11', quote: 'Hope in God, for I will yet praise Him' },
@@ -149,6 +265,9 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\bfear of (?:dying|death)\b/i,
       /\b(?:terminal(?:ly)? ill|given \w+ (?:months|weeks) to live)\b/i,
       /\bwhat happens (?:when|after) i die\b/i,
+      /\b(?:die|dying|death) (?:scares|terrifies) me\b/i,
+      /\b(?:don'?t|do not) want to die\b/i,
+      /\b(?:fear|dread) (?:dying|death)\b/i,
     ],
     verses: [
       { reference: 'Hebrews 2:15', quote: 'through fear of death, were held in slavery' },
@@ -170,6 +289,10 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\b(?:i )?(?:hate|can'?t stand) myself\b/i,
       /\bi (?:keep )?(?:failed|messed (?:up|it up))\b/i,
       /\bmy (?:worst )?(?:sin|mistake)\b/i,
+      /\bworthless\b/i,
+      /\bi'?m (?:such )?a (?:failure|disappointment|mess)\b/i,
+      /\bi keep (?:failing|messing (?:up|it up)|letting (?:everyone|everybody|people|my family|myself) down)\b/i,
+      /\blive with myself\b/i,
     ],
     verses: [
       { reference: '1 John 1:9', quote: 'he is faithful and just to forgive us our sins' },
@@ -191,6 +314,9 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\b(?:alcohol(?:ic)?|drugs?|porn\w*|gambling|vaping?)\b/i,
       /\bhooked on\b/i,
       /\benslaved to\b/i,
+      /\bstruggl(?:e|es|ing) with (?:alcohol|drink\w*|drugs?|porn\w*|gambling|an? addiction|my addiction|smoking|vaping)\b/i,
+      /\b(?:sober|relapse\w*)\b/i,
+      /\bi need help (?:with|to stop) (?:my )?(?:drinking|addiction|habit)\b/i,
     ],
     verses: [
       { reference: '1 Corinthians 6:19', quote: 'your body is a temple of the Holy Spirit' },
@@ -212,6 +338,8 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\bno one (?:cares|understands|is there|to talk to)\b/i,
       /\b(?:have|has) no (?:friends|one)\b/i,
       /\bisolated\b/i,
+      /\bnobody (?:understands|gets|listens to|cares about|sees) me\b/i,
+      /\bi (?:feel )?(?:invisible|unseen|left out)\b/i,
     ],
     verses: [
       { reference: 'Psalms 68:6', quote: 'God sets the lonely in families' },
@@ -233,6 +361,8 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\b(?:separation|separated from my (?:husband|wife))\b/i,
       /\b(?:affair|cheated on me)\b/i,
       /\b(?:husband|wife) (?:left|walked out|hates me|wants (?:out|a divorce))\b/i,
+      /\bdrift(?:ing|ed)? apart\b/i,
+      /\b(?:he|she) (?:cheated|had an affair|is having an affair)\b/i,
     ],
     verses: [
       { reference: '1 Corinthians 7:11', quote: 'let her remain unmarried or else be reconciled to her husband' },
@@ -254,6 +384,10 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\bfall(?:ing)? to pieces\b/i,
       /\beverything (?:is )?(?:crumbling|caving in|spiraling|out of control)\b/i,
       /\bi (?:can'?t|cannot) (?:cope|handle (?:it|this) anymore)\b/i,
+      /\b(?:it'?s|it is|it all (?:feels|is)|everything (?:feels|is)|life (?:feels|is))\s+(?:all\s+)?(?:like\s+)?too much\b/i,
+      /\b(?:too much (?:to handle|for me|right now)|more than i can (?:handle|take|bear))\b/i,
+      /\bcan'?t (?:take|handle|do) (?:it |this )?(?:anymore|any ?more)\b/i,
+      /\bi (?:can'?t|cannot) keep going\b/i,
     ],
     verses: [
       { reference: 'Psalms 46:1', quote: 'God is our refuge and strength, a very present help in trouble' },
@@ -275,6 +409,9 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\bheart (?:is )?racing\b/i,
       /\bspiraling\b/i,
       /\boverwhelm(?:ed|ing)\b/i,
+      /\b(?:scared|afraid|terrified) all (?:the time|the while|day)\b/i,
+      /\b(?:i (?:am|'?m)|feel|feels|feeling)\s+(?:so\s+|really\s+|very\s+|always\s+|constantly\s+|just\s+)?(?:scared|afraid|terrified|frightened|panicky)\b/i,
+      /\bgoing (?:crazy|mad|out of my mind)\b/i,
     ],
     verses: [
       { reference: 'Philippians 4:6', quote: 'Do not be anxious about anything' },
@@ -296,6 +433,9 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\b(?:rage|furious|enraged)\b/i,
       /\bi (?:could )?(?:kill|strangle) (?:him|her|them)\b/i,
       /\bso (?:angry|mad) (?:at|with)\b/i,
+      /\bso (?:mad|pissed|furious)\b/i,
+      /\bi (?:could )?(?:scream|explode)\b/i,
+      /\bi hate (?:him|her|them)\b/i,
     ],
     verses: [
       { reference: 'Ephesians 4:26', quote: 'Be angry and do not sin' },
@@ -317,6 +457,9 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\bcannot (?:forgive|let (?:it|that) go)\b/i,
       /\b(?:bitter|bitterness|resent\w*)\b/i,
       /\b(?:they|he|she) (?:hurt|betrayed|wronged) me\b/i,
+      /\b(?:want|get|seek) revenge\b/i,
+      /\b(?:never|won'?t) forgive\b/i,
+      /\b(?:holding|hold) (?:a )?grudge\b/i,
     ],
     verses: [
       { reference: 'Ephesians 4:32', quote: 'be kind to one another, tenderhearted, forgiving one another' },
@@ -337,6 +480,7 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\b(?:in|at) (?:the )?hospital\b/i,
       /\b(?:surgery|operation|chemo\w*|chronic pain)\b/i,
       /\b(?:my|our) (?:body|health) (?:is )?(?:failing|breaking down)\b/i,
+      /\bin (?:constant |severe |chronic )?pain\b/i,
     ],
     verses: [
       { reference: 'Psalms 41:3', quote: 'The LORD sustains him on his sickbed' },
@@ -354,11 +498,14 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
     note: 'poverty and want',
     cues: [
       /\b(?:poverty|poor|broke|bankrupt)\b/i,
-      /\bcan'?t (?:pay|afford)\b/i,
+      /\bcan(?:'?t|not) (?:pay|afford)\b/i,
       /\b(?:debt|financial (?:trouble|ruin))\b/i,
       /\b(?:lost|out of) (?:my|a) job\b/i,
       /\bunemploy\w*\b/i,
-      /\bno (?:money|income)\b/i,
+      /\bno (?:money|income|food)\b/i,
+      /\b(?:drowning|buried) in debt\b/i,
+      /\b(?:lost|losing) (?:my|our) (?:home|house|apartment)\b/i,
+      /\b(?:evict\w*|foreclos\w*)\b/i,
     ],
     verses: [
       { reference: 'Philippians 4:19', quote: 'my God will fully supply every need of yours' },
@@ -381,6 +528,10 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       /\bdon'?t believe (?:anymore|in god)\b/i,
       /\bmy faith (?:is )?(?:weak|gone|dying)\b/i,
       /\bdeconstruct\w*\b/i,
+      /\b(?:don'?t|do not) know (?:if|whether) (?:god|he) (?:is )?(?:real|there|exists)\b/i,
+      /\b(?:god|he) (?:isn'?t|is not|doesn'?t|does not|won'?t) (?:answering|respond(?:ing)?|speak(?:ing)?)\b/i,
+      /\bi feel nothing when i (?:pray|read|worship)\b/i,
+      /\bquestions about (?:god|my faith|the bible|faith)\b/i,
     ],
     verses: [
       { reference: 'John 20:27', quote: 'do not become unbelieving but believing' },
@@ -399,27 +550,92 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
 export const PASTORAL_THEME_IDS = PASTORAL_THEMES.map((theme) => theme.id)
 
 /**
- * The pastoral theme a question names, or `null` when it names none.
+ * True when the question puts another person in the distress, or asks how to
+ * help them. This is the gate that keeps `grief counselling for a friend` on
+ * the lexical path while `I am grieving the loss of my father` stays the
+ * reader's own grief.
+ */
+export function isOtherDirected(question: string): boolean {
+  return OTHER_DIRECTED.some((frame) => frame.test(question))
+}
+
+/**
+ * The pastoral themes a question names, in index order, at most two.
  *
  * Three things are deliberately true here:
  *
- * - Only a first-person question is routed. The arm exists for the reader's
- *   own distress; `Why does God allow suffering in the world?` is a question
- *   about suffering and keeps the lexical packet byte-for-byte.
+ * - Only the reader's own distress is routed. A first-person pronoun (or one of
+ *   the declarative `EXPERIENCE_NEAR` shapes) is required, and an
+ *   other-directed frame is refused outright. `Why does God allow suffering in
+ *   the world?` is a question about suffering and keeps the lexical packet
+ *   byte-for-byte.
  * - `anxious` and `suffer*` are not cues. They are the two ranking guards in
  *   the distress neighbourhood, and the arm must not touch them; their cues
  *   are absent by construction rather than suppressed afterwards, so there is
  *   no rule to get wrong later.
- * - Match order is the data's, not a score's. A question with two plausible
- *   themes (`my marriage is falling apart`) is the more specific one, which is
- *   why `marriage` is listed before `collapse`.
+ * - A second theme must come from a different clause. `my marriage is falling
+ *   apart` matches `marriage` and `collapse` inside one statement and stays a
+ *   marriage packet; the words are one distress, not two. A question that adds
+ *   a second statement (`… and I feel hopeless`) carries the second theme.
+ */
+export function matchPastoralThemes(question: string): PastoralTheme[] {
+  if (!FIRST_PERSON.test(question) && !EXPERIENCE_NEAR.test(question)) return []
+  if (isOtherDirected(question)) return []
+
+  const clauses = clausesOf(question)
+  const claimed = new Set<number>()
+  const themes: PastoralTheme[] = []
+  for (const theme of PASTORAL_THEMES) {
+    if (themes.length >= MAX_PASTORAL_THEMES) break
+    let clause = -1
+    for (let index = 0; index < clauses.length; index += 1) {
+      if (claimed.has(index)) continue
+      if (theme.cues.some((cue) => cue.test(clauses[index]))) {
+        clause = index
+        break
+      }
+    }
+    if (clause < 0) continue
+    claimed.add(clause)
+    themes.push(theme)
+  }
+  return themes
+}
+
+/**
+ * The first pastoral theme a question names, or `null`. Kept for callers that
+ * only need to know whether the arm fires; the packet uses
+ * `matchPastoralThemes` so a second clause can contribute a second theme.
  */
 export function matchPastoralTheme(question: string): PastoralTheme | null {
-  if (!FIRST_PERSON.test(question)) return null
-  for (const theme of PASTORAL_THEMES) {
-    if (theme.cues.some((cue) => cue.test(question))) return theme
-  }
-  return null
+  return matchPastoralThemes(question)[0] ?? null
+}
+
+/**
+ * Clause boundaries for the two-theme rule: a coordinating conjunction or a
+ * sentence/comma break. Splitting on `and` is what makes
+ * `my marriage is falling apart and I feel hopeless` two statements; the cost
+ * is that a cue spanning `and` would not match, so no cue in this file does.
+ */
+function clausesOf(question: string): string[] {
+  return question
+    .split(/\b(?:and|but|yet|plus|also)\b|[.;!?]+|,\s*/i)
+    .map((clause) => clause.trim())
+    .filter(Boolean)
+}
+
+/**
+ * The verses a matched theme set contributes, in curated order.
+ *
+ * One theme gives all eight. Two themes give four each, so the packet is still
+ * eight whole verses and `wholeVersePassage`'s 3,500-character packing behaves
+ * exactly as it did. A theme whose read returned fewer verses simply
+ * contributes fewer; the arm never invents or reorders a verse.
+ */
+export function pastoralSelection(themes: readonly PastoralTheme[]): readonly PastoralVerse[] {
+  if (themes.length === 0) return []
+  if (themes.length === 1) return themes[0].verses
+  return themes.flatMap((theme) => theme.verses.slice(0, PASTORAL_TWO_THEME_VERSES))
 }
 
 /**
@@ -428,6 +644,7 @@ export function matchPastoralTheme(question: string): PastoralTheme | null {
  * (`Reading about …`), and it states what actually happened: the verses were
  * chosen for the distress, not matched against a word.
  */
-export function pastoralNote(theme: PastoralTheme): string {
-  return `These are the verses in Scripture chosen for ${theme.note}.`
+export function pastoralNote(themes: readonly PastoralTheme[]): string {
+  const names = themes.map((theme) => theme.note).join(' and ')
+  return `These are the verses in Scripture chosen for ${names}.`
 }

@@ -14,9 +14,10 @@ import {
   type StoredVerseHit,
 } from '@/lib/services/general-tools'
 import {
-  matchPastoralTheme,
+  matchPastoralThemes,
   pastoralNote,
-  type PastoralTheme,
+  pastoralSelection,
+  type PastoralVerse,
 } from '@/lib/services/pastoral-index'
 import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser'
 import type { OriginalLanguageWord } from '@/lib/schemas/theological'
@@ -2535,13 +2536,13 @@ async function readTopicHitsInEdition(
  * one.
  */
 function pastoralHits(
-  theme: PastoralTheme,
+  verses: readonly PastoralVerse[],
   read: readonly StoredVerseHit[] | null,
 ): BibleHit[] {
   if (!read || read.length === 0) return []
   const byReference = new Map(read.map((hit) => [hit.reference, hit]))
   const ordered: BibleHit[] = []
-  for (const verse of theme.verses) {
+  for (const verse of verses) {
     const hit = byReference.get(verse.reference)
     if (hit) ordered.push({ reference: hit.reference, text: hit.text })
   }
@@ -2578,20 +2579,26 @@ async function loadTopicPassage(
   // from the corpus, ordered by a pastor, and they go through the same edition
   // re-read and the same note shape as the lexical path.
   //
+  // A question can carry two distress statements (`my marriage is falling
+  // apart and I feel hopeless`). They give two themes and four verses each, so
+  // the packet stays at the eight-verse cap; one theme still gives all eight
+  // in the same order, so a single-theme packet is unchanged.
+  //
   // It is fail-open in the only direction that matters: a lexical-cue question
   // is left alone, a question outside the distress class is left alone, and a
   // failed or empty curated read falls through to the lexical plan unchanged.
   // So the packet can never become emptier than it is today.
   if (!hasLexicalCue(question)) {
-    const pastoral = matchPastoralTheme(question)
-    if (pastoral) {
+    const pastoral = matchPastoralThemes(question)
+    if (pastoral.length > 0) {
+      const selection = pastoralSelection(pastoral)
       const read = await withBudget<StoredVerseHit[] | null>(
-        readStoredVersesByReference(pastoral.verses.map((verse) => verse.reference)),
+        readStoredVersesByReference(selection.map((verse) => verse.reference)),
         deadline,
         LOOKUP_MS,
         null,
       )
-      const hits = pastoralHits(pastoral, read.value)
+      const hits = pastoralHits(selection, read.value)
       if (hits.length > 0) {
         return {
           passage: packTopicPassage(hits, null),

@@ -217,7 +217,7 @@ describe('the packet', () => {
 
     const packet = await buildStudyPacket('I feel hopeless', 'AIV', '', { mode: 'study' })
     expect(packet.passage?.reference).toBe(theme.verses.map((verse) => verse.reference).join('; '))
-    expect(packet.note).toBe(pastoralNote(theme))
+    expect(packet.note).toBe(pastoralNote([theme]))
     expect(packet.passage?.version).toBe('AIV')
   })
 
@@ -260,7 +260,7 @@ describe('the reader-facing chip', () => {
       },
       lexicon: [],
       crossReferences: [],
-      note: pastoralNote(PASTORAL_THEMES.find((theme) => theme.id === 'despair')!),
+      note: pastoralNote([PASTORAL_THEMES.find((theme) => theme.id === 'despair')!]),
     }
     const interpretation = interpretStudyPacket(packet)
     expect(interpretation.shape).toBe('phrase')

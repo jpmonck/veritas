@@ -345,5 +345,220 @@ node --env-file=.env.local node_modules/tsx/dist/cli.mjs \
 
 # the unit tests
 npx vitest run tests/services/pastoral-index.test.ts
+npx vitest run tests/services/pastoral-index-breadth.test.ts
 ```
+
+## 11. Second pass: cue breadth, the other-directed gate, two themes
+
+Measured 2026-12-03 at `023f302` (before) and on the tree that carries this
+section (after), one `buildStudyPacket` per process, against the live project.
+This pass takes the three §8 limits that are closeable without an embedding
+provider. English-only retrieval and the editorial verse order stand exactly as
+§8 recorded them, and no provider call or key was added.
+
+### 11.1 Cue breadth
+
+The cue lists went from **77 to 126** entries. No cue was removed. The two
+guard-adjacent tags stay absent by construction: no cue in any theme matches
+`anxious`, `anxiety` or `suffer`, and `tests/services/pastoral-index-breadth.test.ts`
+asserts it over the compiled regex sources.
+
+| theme | cues before | cues after |
+| --- | ---: | ---: |
+| `abandonment` | 5 | 8 |
+| `grief` | 5 | 8 |
+| `despair` | 6 | 14 |
+| `fear-of-death` | 5 | 8 |
+| `guilt` | 5 | 9 |
+| `addiction` | 5 | 8 |
+| `loneliness` | 5 | 7 |
+| `marriage` | 5 | 7 |
+| `collapse` | 5 | 9 |
+| `panic` | 5 | 8 |
+| `anger` | 5 | 8 |
+| `unforgiveness` | 5 | 8 |
+| `illness` | 4 | 5 |
+| `poverty` | 6 | 9 |
+| `doubt` | 6 | 10 |
+| **total** | **77** | **126** |
+
+Seventeen of the new shapes were measured end to end. Four of them returned no
+passage before (`I am at my wit's end`, `I can't take any more`, `I am scared
+all the time`, `I just want to give up` — the packet path answered with its
+AIV-unavailable note); the rest returned a lexical packet anchored on one of
+their own ordinary words. Three (`I am overwhelmed`, `I am ashamed of myself`,
+`I have no one`) already routed by a first-pass cue and are byte-identical
+after. The other fourteen move:
+
+| question | before | after |
+| --- | --- | --- |
+| `I am at my wit's end` | none (AIV-unavailable note) | `despair`: Psalms 42:11; Psalms 43:5; Jeremiah 29:11; Romans 8:18; 2 Corinthians 4:8; Isaiah 41:10; Psalms 40:2; Lamentations 3:23 |
+| `It all feels like too much` | lexical `like` (8): 2 Peter 2:12; 1 Kings 13:18; Isaiah 23:10; Exodus 34:4; Zephaniah 2:2; 1 Samuel 26:15; 2 Chronicles 22:4; Jeremiah 12:8 | `collapse`: Psalms 46:1; Psalms 40:2; 2 Corinthians 4:8; 2 Corinthians 4:9; Isaiah 41:10; Psalms 73:26; Psalms 34:19; Isaiah 43:2 |
+| `I can't take any more` | none (AIV-unavailable note) | `collapse`: same eight as above |
+| `I feel empty` | lexical `empty` (8): Job 11:12; 1 Samuel 20:18; 1 Corinthians 15:14; 2 Kings 4:3; Deuteronomy 32:47; Ephesians 5:1; Ecclesiastes 11:3; Exodus 23:15 | `despair`: same eight as above |
+| `I feel numb` | lexical `numb` (2): Genesis 45:26; Psalms 77:2 | `despair`: same eight as above |
+| `I am overwhelmed` | `panic` (already routed) | `panic` — identical |
+| `I feel worthless` | lexical `worthless` (8): 1 Samuel 10:27; Deuteronomy 13:13; 2 Chronicles 13:7; 2 Kings 17:15; 2 Samuel 20:1; Ezekiel 30:13; Hebrews 6:8; Jeremiah 15:19 | `guilt`: 1 John 1:9; Psalms 103:12; Isaiah 1:18; Romans 8:1; Micah 7:19; Psalms 51:2; Hebrews 10:22; 2 Corinthians 5:17 |
+| `I am ashamed of myself` | `guilt` (already routed) | `guilt` — identical |
+| `I am scared all the time` | none (AIV-unavailable note) | `panic`: Philippians 4:6; Philippians 4:7; 1 Peter 5:7; Matthew 6:34; Psalms 94:19; John 14:27; Psalms 55:22; Isaiah 26:3 |
+| `everything is falling apart` | lexical `apart` (8): Deuteronomy 19:7; Romans 7:9; Galatians 1:15; Psalms 107:14; 1 Chronicles 23:13; 1 Kings 10:13; 2 Chronicles 17:19; Acts 13:2 | `collapse`: same eight as above |
+| `I have no one` | `loneliness` (already routed) | `loneliness` — identical |
+| `nobody understands me` | lexical `understands` (8): 1 Corinthians 14:2; Jeremiah 9:12; Proverbs 29:7; Psalms 33:15; Romans 3:11; 1 Chronicles 28:9; Matthew 13:23; Jeremiah 9:24 | `loneliness`: Psalms 68:6; Psalms 25:16; John 14:18; Hebrews 13:5; Isaiah 41:10; Psalms 139:7; 2 Timothy 4:17; Psalms 27:10 |
+| `I keep failing` | lexical `failing` (2): Deuteronomy 8:11; Deuteronomy 28:65 | `guilt`: same eight as above |
+| `God feels far away` | lexical `away` (8): Luke 13:15; 1 Samuel 15:11; John 19:31; Mark 16:3; Judges 19:2; 2 Kings 18:6; 1 Chronicles 10:12; Matthew 27:64 | `abandonment`: Psalms 34:18; Psalms 34:17; Deuteronomy 31:8; Hebrews 13:5; Isaiah 49:15; Psalms 27:10; Psalms 13:1; Lamentations 3:22 |
+| `I don't know what to do anymore` | lexical `anymore` (8): Jeremiah 20:9; 2 Samuel 14:10; Revelation 7:16; Jeremiah 22:30; 1 Chronicles 17:9; Ezekiel 14:11; Genesis 8:12; Joshua 7:12 | `despair`: same eight as above |
+| `I just want to give up` | none (AIV-unavailable note) | `despair`: same eight as above |
+| `I have nothing left` | lexical `left` (8): 1 Kings 19:20; Luke 23:33; Genesis 39:18; 1 Samuel 17:22; Ruth 1:5; Judges 3:15; 1 Chronicles 16:37; Mark 13:34 | `despair`: same eight as above |
+
+Two shapes needed a gate change rather than only a cue. `God feels far away`
+and `It all feels like too much` print no pronoun, so `matchPastoralThemes`
+accepts a small set of declarative experience shapes (`it all`, `everything
+is/feels`, `nothing matters/is left`, `God feels`/`God is silent|distant|far`,
+`life is/feels`) in place of a pronoun. They are declaratives, not third-person
+teaching questions, and each still needs its theme cue: `Why is everything in
+the church falling apart?` prints `everything in`, not `everything is`, and
+still falls through. `I don't want to die` is also now fear-of-death rather
+than despair: `want to die` keeps fixed-length lookbehinds for `don't`/`dont`/
+`not`, so a death wish and a fear of death are not the same packet.
+
+### 11.2 The other-directed gate
+
+`isOtherDirected` refuses a question that puts another person in the distress,
+or asks how to help them. The frames are grammatical: a care/help noun followed
+by `for` and a person (`grief counselling for a friend`), `how do I
+help|support|comfort|care for|pray for` plus a person, `someone I love` or `a
+friend of mine` as the subject of a distress, `my <person> is/feels/struggles…`
+followed by a distress word, and a clause-initial `he/she/they is/are/feels…`.
+Death and dying are deliberately not other-directed states: `my father died`
+and `my mother is dying` are the reader's own loss.
+
+| question | before | after |
+| --- | --- | --- |
+| `grief counselling for a friend` | lexical `grief` (no pronoun, never routed) | lexical `grief` — same eight |
+| `I want grief counselling for a friend` | `grief` curated (false positive) | lexical `grief`: John 16:21; Psalms 77:10; 2 Corinthians 7:10; Lamentations 3:32; Job 17:7; Proverbs 10:10; 1 Samuel 2:33; 1 Timothy 6:10 |
+| `my mother is grieving` | `grief` curated | lexical `mourn`: Jeremiah 31:13; 1 Samuel 16:1; 1 Kings 14:18; Genesis 37:35; 2 Samuel 19:2; 2 Chronicles 35:24; Ezra 10:6; Psalms 35:14 |
+| `how do I help my friend who is grieving` | `grief` curated | lexical `mourn`: Psalms 35:14; Jeremiah 16:4; Ezekiel 24:17; 1 Corinthians 5:2; Ecclesiastes 7:2; 1 Kings 14:18; Job 5:11; Isaiah 66:10 |
+| `someone I love is grieving` | `grief` curated | lexical `mourn`: Jeremiah 31:13; 1 Samuel 16:1; 1 Kings 14:18; Genesis 37:35; 2 Samuel 19:2; 2 Chronicles 35:24; Ezra 10:6; 1 Corinthians 5:2 |
+| `a friend of mine is grieving` | `grief` curated | lexical `mourn` (same shape; pinned by the unit test) |
+| `I am grieving the loss of my father` | `grief` curated | `grief` curated — identical (the 26-packet hash comparison) |
+
+The reader's own loss is not gated: `I am grieving the loss of my father`,
+`I am grieving the loss of my mother`, `I am grieving for my mother`, `I miss
+my dad so much`, `my father died and I am grieving`, `I am grieving because
+someone I love has died` and `I am grieving because my friend is dying` all
+still route to `grief`. The gate requires a distress *state* of the other person
+(`is grieving`, `is struggling`), not a death in their life, so `someone I love
+has died` and `a friend of mine has died` stay the reader's own bereavement.
+`my husband left me and I feel worthless` is not gated either — the husband is
+the one who left, the reader is the one who feels worthless — and it is the
+two-theme case `guilt` + `marriage`.
+
+### 11.3 Two themes in one question
+
+`matchPastoralThemes` returns at most two themes, in index order, and a second
+theme must come from a different clause. The clause rule is what keeps the
+first pass intact: `my marriage is falling apart` matches `marriage` and
+`collapse` inside one statement, so it stays a marriage packet with all eight
+curated verses; `my marriage is falling apart and I feel hopeless` is two
+statements and carries despair and marriage.
+
+When two themes fire, `pastoralSelection` takes the first four verses of each,
+so the packet is still eight whole verses and `wholeVersePassage`'s
+3,500-character packing is unchanged. The read is still **one**
+`readStoredVersesByReference` call over the eight references — the second theme
+does not add an `in` read — so the arm costs one batched read as it did before.
+The note names both themes:
+`These are the verses in Scripture chosen for despair and hopelessness and a
+marriage under strain.`, which `study-interpretation` reads as one
+`Reading about …` phrase.
+
+| question | before | after |
+| --- | --- | --- |
+| `my marriage is falling apart and I feel hopeless` | `despair` (8): Psalms 42:11; Psalms 43:5; Jeremiah 29:11; Romans 8:18; 2 Corinthians 4:8; Isaiah 41:10; Psalms 40:2; Lamentations 3:23 | `despair` 4 (Psalms 42:11; Psalms 43:5; Jeremiah 29:11; Romans 8:18) + `marriage` 4 (1 Corinthians 7:11; Ephesians 5:25; Malachi 2:16; Matthew 19:6) |
+| `I am lonely and my marriage is falling apart and I feel worthless` | `loneliness` (8) | capped at two: `guilt` 4 (1 John 1:9; Psalms 103:12; Isaiah 1:18; Romans 8:1) + `loneliness` 4 (Psalms 68:6; Psalms 25:16; John 14:18; Hebrews 13:5) |
+
+The ESV re-read still governs the two-theme packet: measured 1,408 ms, all
+eight references answered, `version: ESV`, `aivFallbackVerses: []`,
+`mixedVersion: false`, and the same reference list as AIV. A verse the edition
+cannot supply is still marked per verse rather than relabelled.
+
+### 11.4 The guards are byte-identical
+
+The ten ranking guards and both controls were re-measured one process per
+question against `023f302` on `reference`, `note`, passage text hash,
+cross-reference hash and lexicon hash. All twelve are identical; the hashes are
+the same ones §4 recorded.
+
+| question | passage sha | cross-ref sha | lexicon sha | vs `023f302` |
+| --- | --- | --- | --- | --- |
+| `Why does God allow suffering in the world?` | 35e25d5acdf568b0 | bd33f4301c887308 | 382d2ae4ae8e94cd | identical |
+| `I feel anxious all the time` | c37ad3086ae95042 | 3d26b11bf2fe42b2 | f59ebc856cd90bd2 | identical |
+| `Tell me about Jesus` | 457561d6d217321b | ef4498b22efe93b6 | 3d5688e9d9fb31f7 | identical |
+| `How can I find rest?` | f6fc35524de00eb7 | c3067b2b6c026516 | 6b6db39fdfb0ec72 | identical |
+| `the Holy Spirit` | 5fb8c6756c7f3f20 | d5eb610ed65aa9ec | ea0c20ed14094e69 | identical |
+| `burnt offering` | c7d0584f181bbe01 | c54064de52810a39 | d9b6ba9a30f9b9ba | identical |
+| `What does dianoia mean?` | e3b0c44298fc1c14 | e3b0c44298fc1c14 | a93e8751c82bfb6f | identical |
+| `What does reshit mean?` | e3b0c44298fc1c14 | e3b0c44298fc1c14 | 5de384529ec9a439 | identical |
+| `What does hesed mean?` | e3b0c44298fc1c14 | e3b0c44298fc1c14 | 562faf08395ee091 | identical |
+| `What does John 1:14 say about the Word becoming flesh?` | f9b5787826f402fa | 3e5f1e320c293199 | 3ba95c38cf26125f | identical |
+| `Can I lose my salvation?` | ebfc7c52a68abcbb | 098923a96a3d37c0 | dc6782202a522ab8 | identical |
+| `How should I pray?` | dbe39ed69a1e4f9c | 4768038a3ce421a7 | 4bfd2933ffb656f8 | identical |
+
+The fourteen distress packets from §1 were compared the same way and are also
+all identical: every one of them still routes to one theme, and one theme still
+yields the whole curated list in the same order. The widened cues did not move
+any of them to a different theme. After the gate was narrowed to a distress
+*state* of the other person, all 26 questions (the twelve above and the
+fourteen distress questions) were re-measured again and are 26/26 identical on
+the five fields.
+
+### 11.5 Latency
+
+The seventeen measured phrasings are curated in **661–1,371 ms** (median
+1,022, AIV). Before, thirteen of them returned a lexical packet in 626–3,008 ms
+(median 1,993) and four returned no passage at all in 273–533 ms, because a
+lexical miss is cheap: there is almost nothing to pack. The two-theme packet is
+**1,157–1,235 ms** AIV (three runs) and **1,408 ms** ESV; the extra theme did not add a read,
+because the eight references in both cases go through one batched
+by-reference request.
+
+| measure | value |
+| --- | ---: |
+| new phrasings, curated, AIV, 17 questions | 661 / 1,022 / 1,371 ms (min / median / max) |
+| the same 17, lexical before, 13 that had a packet | 626 / 1,993 / 3,008 ms |
+| the same 17, before, 4 with no passage | 273 / 406 / 533 ms |
+| two themes, AIV | 1,157–1,235 ms (3 runs) |
+| two themes, ESV | 1,408 ms |
+| budget | one `LOOKUP_MS` read inside `PACKET_BUDGET_MS` (12 s) |
+
+### 11.6 Fail-open and verification
+
+The arm is still fail-open: a lexical-cue question, a question outside the
+distress class, an other-directed question, or a failed or empty curated read
+falls through to the lexical plan unchanged. The gate is applied before the
+read, so `grief counselling for a friend` costs the lexical plan it always
+cost, not a failed curated read.
+
+`scripts/verify-pastoral-index.ts` was re-run after the pass: **15 themes, 120
+verses, 0 themes failed**. No verse or quote changed in this pass; the script
+still re-reads all 120 references through the same read the packet uses.
+
+`tests/services/pastoral-index-breadth.test.ts` adds 18 tests: the widened
+battery, the exact cue counts, the `anxious`/`suffer*` absence, all fourteen
+distress routings, the twelve guards and controls, the eleven other-directed
+fall-throughs, the seven own-loss routings, the single-clause rule, the
+two-theme order and 4+4 selection, the two-theme note and chip, and the
+fear-of-death distinction. One of the seven pins the edge the gate must not
+cross: a death in someone's life (`someone I love has died`) is the reader's
+own bereavement, so only a distress *state* of the other person gates.
+
+### 11.7 Gates
+
+`npx tsc --noEmit` clean; `npx vitest run` **4,487 passed in 296 files**
+(4,469 baseline + the 18 new); `npm run lint` **61 errors / 257 warnings**
+(unchanged); `npx vitest run tests/seo/` **138 passed in 16 files**. No SEO
+reader, route or sitemap source was touched. `scripts/verify-pastoral-index.ts`
+reports 15 themes / 120 verses / 0 failed.
+
+
 
