@@ -645,8 +645,12 @@ would also catch legitimate uses".
   read, or what you could not read".
 - One further line refuses in-answer self-correction ("do not correct yourself,
   announce a correction, or describe what you were about to write in front of
-  the reader"). No baseline turn in this battery exhibited that shape, so it
-  guards the same class rather than fixing a measured instance.
+  the reader"). This one is measured, not only prophylactic: the corroborating
+  baseline run's money turn opens "I can't answer this well right now", names
+  what it had, then says "So I won't give you the answer I started to give
+  before. I hadn't read anything, and that was wrong of me." That is the same
+  machinery as the reading report, in the register of a draft corrected aloud,
+  and it was absent from the primary 15-turn run.
 
 No post-generation filter was added. The answer remains the model's own string,
 so no legitimate "read" can be altered and `deltas === stored` is untouched.
@@ -685,12 +689,17 @@ Three reasons, in the order they decided it:
   prompt is the byte-identical default path. The prompt is the subject; the
   version only changes which edition a passage is re-read in.
 - Two baseline runs were available. The clean 15-turn run is `base`; an
-  earlier 13-turn run (`before-aiv`) corroborates it. After the change: three
-  15-turn runs (`after`, `after2`, `after3`) and a three-question confirmation
-  of the previously-narrating questions. Only completed turns are classified;
-  a provider failure is retried and is not a data point.
+  earlier 13-turn run (`before-aiv`, 13 completed turns — 08 and 09 wrote
+  nothing) corroborates it. Its records survive and carry the clauses quoted
+  below; one duplicate invocation with the same label wrote into the same
+  directory while it ran, which is why the surviving 13 are the usable arm and
+  the duplicate's refusal records were discarded.
 - Classification is manual, against the reply text. The regex in the probe only
   surfaced candidates, and it over-flags ("we read" is legitimate).
+- After the change: `after`, `after2`, `after3` and the repeat `after3b` are 15
+  turns each; only `after3`/`after3b` use the shipped wording (see the dated
+  correction in §10.4). Only completed turns are classified; a provider failure
+  is retried and is not a data point.
 
 ### 10.4 Before and after, 15 turns each
 
