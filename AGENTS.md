@@ -1012,7 +1012,11 @@ read and its packets are byte-identical (`12/12` full-packet hashes). Measured
 warm ESV packets are 781 / 2,026 / 1,289 / 992 ms with **zero** ESV calls, and
 `Can I lose my salvation?` sits at its 2,023 ms AIV floor rather than at a read
 cost. Evidence: `docs/audits/2026-11-30-topic-passage-retrieval.md` (2026-12-03
-sixth addendum).
+sixth addendum). A shared durable tier was **measured and refused** on
+2026-12-03 (seventh addendum): 2 of 73 stored packets complete beyond the
+process cache, the read costs 32 ms against a 276–295 ms warm round, and only
+licensed text would usefully be held, so do not build one without re-measuring
+**packet-level** coverage.
 
 **The ten byte-identical ranking guards.** One question per process (the packet
 path degrades quietly under load, so a batched run is not a comparison), each

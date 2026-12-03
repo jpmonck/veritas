@@ -1860,3 +1860,219 @@ that takes more than six verses from one book does not fully warm. Neither is a
 correctness limit: a miss goes to the provider and the missing-verse policy is
 unchanged, and the edition check on every hit is what keeps a stale or
 cross-edition entry from ever being displayed.
+
+## Addendum, 2026-12-03 (seventh): a durable edition cache is measured and refused
+
+Commit after `78824da`, closing the `docs/OPEN_TASKS.md` row the sixth addendum
+left. That addendum wrote the per-process cache and recorded the residual: a
+serverless instance re-reads, and a reference set the instance has not seen pays
+the provider round. This pass measured what a durable `(version, reference)`
+tier would have to beat. **Nothing was built: no table, no schema change, no
+application change.** Only this file, the backlog row and `AGENTS.md` changed.
+
+The question was whether a shared store beats its own cost. It does not, on
+four measurements: the round it replaces is 276–295 ms warm and 967–1,188 ms
+cold; a PostgREST read is 32 ms; a provider round is skipped only when *every*
+reference in the packet is already held; and that full-packet event happened for
+**2 of 73** stored packets beyond the process cache. The accounting is
+negative in the realistic window, and the only text a durable tier would
+usefully hold is licensed.
+
+### 1. What the round costs, re-measured
+
+`scripts/tmp/durable-provider-cost.ts`, one process, the eight references of
+`How should I pray?`, every answer ESV, four processes:
+
+| Read | ms |
+| --- | ---: |
+| First ESV request in the process (cold) | 967 / 995 / 996, and 1,188 on a fourth |
+| Later requests, cache cleared (warm) | 276–295 |
+| Same set from the in-process cache | 0 |
+
+The cold first request carries DNS and TLS to the provider; every later round is
+~285 ms, matching the sixth addendum's 248–268 ms.
+
+The whole packet, one question per fresh process, `How should I pray?`:
+
+| Edition | Runs | ms |
+| --- | --- | ---: |
+| ESV | 3 | 1,737 / 1,747 / 1,780 |
+| AIV (no edition read) | 3 | 981 / 997 / 1,016 |
+
+So a cold instance's edition round is **740–780 ms** of a 1.7–1.8 s ESV packet;
+the same packet at AIV, with no edition read, is 1.0 s. On a warm instance the
+round is mostly overlapped with the lexicon and cross-reference reads: the same
+process alternating a cache hit and a cleared cache measured **834 vs 942 ms**
+(prayer, delta 108) and **1,905 vs 1,941 ms** (`Can I lose my salvation?`, delta
+36). A hit is worth **36–108 ms** warm and ~**730 ms** on a cold instance's
+first topic turn.
+
+### 2. What a durable read and write cost
+
+`scripts/tmp/durable-latency.mjs` and `durable-pk-latency.mjs`, PostgREST from
+this machine to the project, three or four 15-run samples after a warm-up of
+each. Production answers `x-vercel-id: syd1::syd1` and the project is Oceania
+(Sydney), so this is the app region:
+
+| Request | Median across samples | Range of sample medians |
+| --- | ---: | ---: |
+| Eight references by key (reference filter, four samples) | 32 ms | 28–39 |
+| Eight rows by primary key (three samples) | 34 ms | 31–35 |
+| One row | 24 ms | 23–26 |
+| A write round trip that matches no row | 26 ms | 25–28 |
+
+A new table keyed `(version, reference)` would answer through a primary-key
+lookup, which measured no faster than the reference filter because PostgREST and
+the network dominate; the accounting below uses **32 ms**, the lower of the two
+eight-row shapes. The outliers (106–181 ms) are network noise; the median is the
+number.
+
+### 3. How often the durable tier would complete a packet
+
+A provider round is saved only when **every** reference is already held, so
+per-reference overlap is the wrong unit. Both were measured over every distinct
+question the Ask surface has stored, rebuilt in first-ask order
+(`scripts/tmp/durable-real-overlap.ts`, `durable-marginal-overlap.ts`,
+`durable-packet-overlap.ts`).
+
+The corpus, read from the live project on 2026-12-03: **431**
+`study_conversations`, **455** user turns and 455 assistant turns, **102**
+distinct normalised questions, 12 active days. Six `user_id`s; **one holds 398
+of the 431 conversations** and the busiest day carried 240. The other five
+accounts hold **33 conversations in seven weeks**. The corpus is overwhelmingly
+the operator's audit batteries, so any hit rate measured on it is an upper bound
+on reader traffic, not an estimate of it.
+
+| Measure | Value |
+| --- | ---: |
+| Questions with a passage / lexical | 73 / 29 |
+| References | 479 |
+| Distinct references | 320 |
+| Per-reference repeats with an infinite TTL | 159 (33.2%) |
+| Per-reference within 10 min (per-process window) | 42 (8.8%) |
+| Per-reference within 1 h (durable TTL) | 66 (13.8%) |
+| Per-reference durable-only (1 h, outside 10 min) | 24 (5.0%) over 4 questions |
+| **Packets fully covered within 1 h** | **7 of 73 (9.6%)** |
+| Packets already covered by the process cache at 10 min | 5 |
+| **Packets the durable tier alone would complete** | **2 of 73 (2.7%)** |
+
+The last row by process-window assumption: 3 of 73 (4.1%) at 5 minutes, 2
+(2.7%) at 10, 1 (1.4%) at 15 and at 30. The 33.2% per-reference figure is 3.5×
+the 9.6% full-packet rate and must not be quoted as a hit rate.
+
+### 4. The accounting
+
+A durable read is paid on every local miss; a provider round is skipped only on a
+full-packet hit. At 10 minutes (5 process-covered, 68 local misses, 2 hits):
+
+| Scenario | Saved | Read cost | Net |
+| --- | ---: | ---: | ---: |
+| Both hits are a cold instance's first turn (730 ms each) | 1,460 ms | 68 × 32 = 2,176 ms | **−716 ms** |
+| Both hits warm (36–108 ms each) | 144 ms | 2,176 ms | **−2,032 ms** |
+| 5-minute window, three hits, all cold | 2,190 ms | 69 × 32 = 2,208 ms | **−18 ms** |
+
+The best row is **−18 ms across 73 questions** (−0.2 ms per question) before the
+write, and at the 10-minute window the expected saving is 0.027 × 730 ≈ 20 ms per
+packet against a 32 ms read and a 26 ms write. A write is 26 ms, so 68 misses
+add **1,768 ms of function time** that is off the reader path only if it is
+unawaited; an unawaited write in a serverless invocation may be lost, which is
+the failure mode that would leave the store empty while every read still paid.
+Break-even needs a full-packet durable-only hit on **4.4%** of local misses when
+the round is cold (32/730) and **44%** when it is warm (32/72). The measured
+cold rate is 2.9% of local misses at 10 minutes and 4.3% at 5, at the edge and
+inside the noise; the warm rate is an order of magnitude away.
+
+The read cost is also paid on the cold path it is meant to help: a durable miss
+puts 32 ms in front of the provider round, so a cold packet is 32 ms slower
+until the store is warm enough to hit.
+
+### 5. The licence complication
+
+`loadTopicPassage` makes no second read when the reader asks for AIV, and
+`displaySearchHits` returns the stored AIV text at AIV, so the cache is only
+consulted for a non-AIV edition. The public-domain editions are read from the
+memoised helloao chapter document (5 minutes, 200 entries,
+`lib/services/public-domain-english.ts`), so the round a durable tier would
+replace is overwhelmingly the licensed text: ESV (Crossway) and, when
+configured, NIV and NLT (API.Bible).
+
+- **ESV.** The repository encodes the 500-verse / half-a-book limit as 240
+  verses and six per book *per process*. A durable table would have to make that
+  a global cap, add a TTL sweep and a purge, and justify the aggregate
+  retention; otherwise the product can hold more than the licence allows. None
+  of that is written down today.
+- **NIV and NLT.** The repository documents no API.Bible retention allowance. A
+  per-process hour is one thing; a product-wide table of NIV/NLT text is a
+  retention decision with no documented basis here.
+- A public-domain-only durable store is the one compliant shape, and it buys
+  nothing the five-minute chapter memo has not already bought.
+
+The brief's condition — a shared cache must not be able to hold more licensed
+text than the licence permits for one product — is exactly the policy this pass
+could not implement, and a break-even best case does not pay for it.
+
+### 6. Decision
+
+Refused. The per-process cache stays the first and only tier. The win is
+negative at the measured 10-minute window, is at best break-even (−18 ms across
+73 questions) in the 5-minute scenario, and the only text a durable tier would
+usefully hold is the licensed text. `docs/OPEN_TASKS.md` carries the refusal and
+the condition below, and `AGENTS.md` gains one sentence so a later pass does not
+rebuild it without re-measuring.
+
+### 7. When to revisit
+
+- Re-measure **packet-level** coverage, not per-reference overlap. The number to
+  beat is a full-packet durable-only hit on more than 4.4% of local misses for
+  a cold round and 44% for a warm one.
+- If real reader traffic replaces the battery corpus and the same question is
+  asked by different instances within the hour, the rate can be re-measured from
+  `study_messages` with `scripts/tmp/durable-packet-overlap.ts`. The census that
+  decides it is distinct questions per hour, not turns per day.
+- If an ESV-only shared store with a global 240/6-per-book cap and a TTL sweep
+  is built for another reason, this measurement still says the latency does not
+  pay for it.
+- A lower-latency shared store changes the arithmetic but not the decision. An
+  edge KV at about 5 ms instead of PostgREST at 32 ms would make the 5-minute
+  row positive by roughly 1.8 s across 73 questions (**~25 ms per turn**, about
+  0.3% of a 7–9 s turn) and the 10-minute row positive by ~1.1 s (~15 ms per
+  turn). The hit rate and the licence question are unchanged.
+- If a written retention policy for NIV/NLT (API.Bible) ever exists, the licence
+  half is answerable; the latency half is unchanged.
+
+### 8. Limits
+
+- The corpus is six accounts, one of them 398 of 431 conversations; the 102
+  distinct questions are mostly battery questions, and the ranking was rebuilt
+  for every question regardless of the mode it was asked in. The measured hit
+  rates are therefore generous to the durable tier.
+- The simulation populates the store only from each question's topic packet.
+  General mode's `search_scripture` display also calls `getVerses` and would
+  write to a real store, so its prior reads could add coverage the model above
+  does not count. That cuts both ways: an extra populator raises the packet rate
+  somewhat, and it also adds a write for every general-mode search, which the
+  accounting above does not charge.
+- The process-window (5–30 minutes) is an assumption: Vercel's instance
+  lifetime is not observable from here, and a warm instance may serve a
+  different set of turns than one instance per question.
+- The PostgREST numbers are from this machine to Sydney, not from a Vercel
+  function. Both are in the same metro, but the network path differs; the
+  provider numbers include this machine's DNS/TLS, and a deployed cold start may
+  differ by some tens of milliseconds.
+- A write is measured as a zero-row PATCH. An upsert with a conflict target is
+  the same one round trip, but it was not measured, because the refusal does not
+  justify a table.
+- This pass did not change `lib/services/edition-verse-cache.ts`, so the fifth
+  and sixth addenda's invariants stand: the provider's own `version` must name
+  the requested edition before an entry is stored, the caller re-checks the
+  edition on every hit, ESV is bounded at 240 verses and six per book, and the
+  licensed editions carry the one-hour TTL.
+
+### 9. Gates
+
+Only documentation changed: this file, `docs/OPEN_TASKS.md` and one sentence in
+`AGENTS.md`. `npx tsc --noEmit` clean; `npx vitest run` 4,489 passed in 296
+files, unchanged; `npm run lint` 61 errors / 257 warnings, unchanged; `npx
+vitest run tests/seo/` 138 in 16 files, unchanged. Nothing the sitemap reads was
+touched, so its 29,156 `<loc>` / md5 `9c5309d9fc8c3fdd6df471fa0a11b72a` was not
+re-rendered.
