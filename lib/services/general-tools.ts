@@ -243,6 +243,54 @@ export async function readStoredVerses(
 }
 
 /**
+ * The same stored AIV verses, read by reference rather than by keyword.
+ *
+ * The pastoral index names verses; this is how their text is fetched. It is a
+ * different question from `readStoredVerses` (which rows contain this word?)
+ * and a different SQL shape, so it is a separate read: one `in` request for
+ * the whole list, the same corpus filters, and the caller's order preserved.
+ *
+ * `cached_translations` can hold two rows for one reference (Psalms 23:1 does,
+ * with `A Psalm` and `A psalm`), so duplicates are collapsed deterministically
+ * by `(reference, created_at)` and the first is kept. A reference that is
+ * absent or quarantined is dropped; the caller sees fewer hits, never a
+ * fabricated one. `null` means the read failed or the client is unconfigured,
+ * which the pastoral arm treats as "no curated verses" and falls back.
+ */
+export async function readStoredVersesByReference(
+  references: readonly string[],
+): Promise<StoredVerseHit[] | null> {
+  const wanted = [...new Set(references.map((reference) => reference.trim()).filter(Boolean))]
+  const client = corpusClient()
+  if (wanted.length === 0 || !client) return null
+  const { data, error } = await client
+    .from('cached_translations')
+    .select('reference, translation, metadata, created_at')
+    .eq('ui_language', 'en')
+    .eq('translation_style', 'theological')
+    .eq('generation_mode', 'auto')
+    .in('reference', wanted)
+    .order('reference')
+    .order('created_at')
+    // Two rows per reference is the duplicate case this read collapses, so the
+    // ceiling is the list's own size and never a page of the table.
+    .limit(wanted.length * 2)
+  if (error || !data) return null
+
+  const byReference = new Map<string, StoredVerseHit>()
+  for (const row of data as Array<Record<string, unknown>>) {
+    if (isQuarantinedRow(row.metadata)) continue
+    const reference = String(row.reference || '').trim()
+    const text = String(row.translation || '').replace(/\s+/g, ' ').trim()
+    if (!reference || !text || byReference.has(reference)) continue
+    byReference.set(reference, { reference, text })
+  }
+  return wanted
+    .map((reference) => byReference.get(reference))
+    .filter((hit): hit is StoredVerseHit => Boolean(hit))
+}
+
+/**
  * The displayed text and citation label for the verses `search_scripture`
  * chose, in the reader's edition.
  *

@@ -1037,6 +1037,67 @@ re-read, the same references at both AIV and ESV). Do not move them without
 re-running each question in its own process and recording the before/after
 lists in the audit.
 
+### The pastoral arm for distress questions (measured 2026-12-03)
+
+Topic retrieval is lexical, and a distress state is not a keyword. Measured at
+`c521d74`: `I feel like God has abandoned me` planned `["like","abandoned"]` —
+the phrase reader accepted `feel like` and anchored on `like` — and returned
+eight verses that print *like* (`2 Peter 2:12`, `1 Kings 13:18`, …);
+`My world is falling apart` planned `["apart"]` and returned `Deuteronomy 19:7`,
+`Romans 7:9`, …; `I am addicted` matched **one** stored row (`1 Timothy 3:8`);
+`I lost my job and cannot pay rent` anchored on `cannot`. So
+`loadTopicPassage` now runs a curated arm before the lexical plan.
+`lib/services/pastoral-index.ts` holds **15 themes / 120 verses**
+(`abandonment`, `grief`, `despair`, `fear-of-death`, `guilt`, `addiction`,
+`loneliness`, `marriage`, `collapse`, `panic`, `anger`, `unforgiveness`,
+`illness`, `poverty`, `doubt`), each theme a first-person reader-language cue
+list and eight references in pastoral order, each with a `quote` that is a
+substring of the stored AIV text. A matched theme reads its references in one
+`readStoredVersesByReference` request (`cached_translations`, the same
+`en`/`theological`/`auto` filters, quarantined rows dropped) and those eight are
+the passage, in curated order; the existing edition re-read
+(`readTopicHitsInEdition` / `EditionVerseCache`) still runs, so `version`,
+`verseVersions`, `aivFallbackVerses` and `mixedVersion` mean what they mean on
+the lexical path. The note is `These are the verses in Scripture chosen for
+<theme>.`, which `components/study-chat.tsx` suppresses from the reply like the
+`that match for` note, and `study-interpretation.ts` reads it as the chip
+`Reading about <theme>`.
+
+Three properties are load-bearing and must not be weakened. **The arm answers
+only a first-person question**: `Why does God allow suffering in the world?` is
+a theodicy question and keeps the lexical packet. **`anxious` and `suffer*` are
+not cues**: `anxiety` and `suffering` are not themes, so `I feel anxious all the
+time` and the theodicy guard cannot route even by accident — the guards are
+byte-identical by construction, not by a suppression rule. **It is fail-open**:
+a lexical-cue question, a question outside the class, or a failed/empty curated
+read falls through to the lexical plan unchanged, so the packet is never
+emptier than it was. Measured: all ten ranking guards and both controls
+(`Can I lose my salvation?`, `How should I pray?`) are identical on reference,
+note, passage, cross-reference and lexicon hashes against a `c521d74` worktree;
+the 14 distress questions move to their curated lists. Warm AIV packets are
+**775–1381 ms** (median 1034) against 1204–3289 ms before, because one batched
+read replaces the anchor read, two fallback reads, five theme AND reads and the
+arm read; ESV is 1754–2101 ms with no fallbacks on three measured packets.
+
+```bash
+node --env-file=.env.local node_modules/tsx/dist/cli.mjs scripts/verify-pastoral-index.ts
+node --env-file=.env.local node_modules/tsx/dist/cli.mjs scripts/pastoral-retrieval-probe.ts "My world is falling apart" AIV
+```
+
+`scripts/verify-pastoral-index.ts` re-reads all 120 references and fails on an
+absent reference, a duplicate inside a theme, or a quote the stored text no
+longer prints — re-run it after any `cached_translations` rewrite.
+`tests/services/pastoral-index.test.ts` pins the data shape, the nine distress
+routings, all twelve non-routings, the curated order, the ESV per-verse fallback
+and the lexical fallback. **The remaining limit is honest**: the cue list is
+reader language, not a semantic model, so a paraphrase outside it (`I am at my
+wit's end`) still falls back to the lexical path. `pgvector` 0.8.0 is installed
+and `mistral-embed` answers locally (1024 dims), but Production has **no**
+embedding key (`vercel env ls --project veritas`: DeepSeek, API.Bible, ESV,
+Resend, Turnstile, IndexNow only), so no request-time embedding path was built
+and no key was committed. Evidence:
+`docs/audits/2026-12-03-semantic-topic-retrieval.md`.
+
 ### The voice rules (model prose and page furniture)
 
 Packet modes answer in prose. `VOICE_RULES` in `lib/services/study-chat.ts`

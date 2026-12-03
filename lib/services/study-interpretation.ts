@@ -355,10 +355,16 @@ function derive(packet: StudyPacket): StudyInterpretation {
   // for the model; the reader sees the phrase, and the one sentence about the
   // verses is rendered by the answer shell. "Scripture" is a scope, not a
   // place to read, so it is not offered as a removal question.
+  //
+  // The second shape is the pastoral arm's: it does not "match for" a word —
+  // it was "chosen for" the distress the reader named — and the chip should
+  // say so rather than inventing a word the verses do not print.
   if (reference && note && /^These are the verses in /.test(note)) {
-    const match = note.match(/^These are the verses in (.+?) that match(?: for (.+?))?\./)
+    const match = note.match(
+      /^These are the verses in (.+?) (?:that match(?: for (.+?))?|chosen for (.+?))\./,
+    )
     const scope = match?.[1]?.trim() || reference
-    const phrase = match?.[2]?.trim() || ''
+    const phrase = (match?.[2] || match?.[3] || '').trim()
     const href = passageHref(reference)
     const scopeIsPassage = Boolean(passageHref(scope))
     const parts: StudyInterpretationPart[] = [

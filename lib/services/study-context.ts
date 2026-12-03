@@ -9,8 +9,15 @@ import { glossTier, locateGlossMatch, locatePhraseGloss } from '@/lib/services/l
 import {
   normaliseReference,
   readStoredVerses,
+  readStoredVersesByReference,
   type GeneralEvidence,
+  type StoredVerseHit,
 } from '@/lib/services/general-tools'
+import {
+  matchPastoralTheme,
+  pastoralNote,
+  type PastoralTheme,
+} from '@/lib/services/pastoral-index'
 import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser'
 import type { OriginalLanguageWord } from '@/lib/schemas/theological'
 
@@ -2520,6 +2527,28 @@ async function readTopicHitsInEdition(
 }
 
 /**
+ * The pastoral arm's hits, in the curated order.
+ *
+ * The index is a list of references, so the order is the pastoral order and the
+ * read's own order is discarded. A reference the read did not return is simply
+ * absent: the arm never invents a verse and never re-orders around a missing
+ * one.
+ */
+function pastoralHits(
+  theme: PastoralTheme,
+  read: readonly StoredVerseHit[] | null,
+): BibleHit[] {
+  if (!read || read.length === 0) return []
+  const byReference = new Map(read.map((hit) => [hit.reference, hit]))
+  const ordered: BibleHit[] = []
+  for (const verse of theme.verses) {
+    const hit = byReference.get(verse.reference)
+    if (hit) ordered.push({ reference: hit.reference, text: hit.text })
+  }
+  return ordered
+}
+
+/**
  * Retrieve whole stored verses for a question that names only a topic.
  *
  * The read is the same `readStoredVerses` the general-mode `search_scripture`
@@ -2541,6 +2570,46 @@ async function loadTopicPassage(
   bible: BibleDataService,
   deadline: number,
 ): Promise<TopicPassage | null> {
+  // The pastoral arm runs before the lexical plan and on its own data.
+  //
+  // It exists because a distress state is not a keyword: `My world is falling
+  // apart` plans `["apart"]` and `I am addicted` matches one stored row. When a
+  // theme matches, the curated verses ARE the passage — they were read back
+  // from the corpus, ordered by a pastor, and they go through the same edition
+  // re-read and the same note shape as the lexical path.
+  //
+  // It is fail-open in the only direction that matters: a lexical-cue question
+  // is left alone, a question outside the distress class is left alone, and a
+  // failed or empty curated read falls through to the lexical plan unchanged.
+  // So the packet can never become emptier than it is today.
+  if (!hasLexicalCue(question)) {
+    const pastoral = matchPastoralTheme(question)
+    if (pastoral) {
+      const read = await withBudget<StoredVerseHit[] | null>(
+        readStoredVersesByReference(pastoral.verses.map((verse) => verse.reference)),
+        deadline,
+        LOOKUP_MS,
+        null,
+      )
+      const hits = pastoralHits(pastoral, read.value)
+      if (hits.length > 0) {
+        return {
+          passage: packTopicPassage(hits, null),
+          note: pastoralNote(pastoral),
+          hits,
+          chapters: chaptersInHits(hits.slice(0, TOPIC_CONTEXT_CHAPTERS)),
+          // The same edition round the lexical path uses, on the same deadline
+          // policy, so an ESV reader sees ESV and a verse the edition cannot
+          // supply is marked per verse rather than relabelled.
+          edition:
+            version === 'AIV'
+              ? null
+              : readTopicHitsInEdition(bible, hits, version, Date.now() + TOPIC_VERSION_READ_MS),
+        }
+      }
+    }
+  }
+
   const plan = topicQueryPlan(question)
   if (!plan.phrase && plan.fallbacks.length === 0) return null
 
