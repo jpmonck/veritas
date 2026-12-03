@@ -887,3 +887,216 @@ opens "In Genesis 2:2 we read…". None was flagged as narration.
 - `npm run lint`: 61 errors / 257 warnings, unchanged; no error in a changed
   file.
 - `npx vitest run tests/seo/`: 138.
+
+## 11. Addendum, 2026-12-03: the 40-turn battery re-run at `755df33`
+
+This is a re-run of §2's battery against the current tree, after the Ask passes
+recorded in §8–§10 and the pastoral arm. The purpose was to measure whether the
+five non-`good` verdicts at `aa7adfb` still reproduce, not to tune anything.
+**No application code changed in this pass**; the only edits are this record
+and `docs/OPEN_TASKS.md`.
+
+### 11.1 Method
+
+Same as §1. `755df33` on `main`, clean tree; a local `next dev` on
+`http://localhost:3100` from this working tree; the probe user
+`general-probe@veritas.local`; `scripts/tmp/ask-battery.mjs`, one
+`POST /api/chat` per turn with `conversationId: null`, `version: "ESV"` and the
+table's mode, sequentially. The 40 turns took **330.8 s** of request time
+(338.3 s wall including server start), median **8,383 ms**; the 22 general
+turns' median is **9,458 ms**. Records are in `/tmp/ask-battery-1203b` (not
+committed). Verdicts are the §1 scale, judged against the reply text.
+
+### 11.2 The 40 turns
+
+| # | mode | question | packet references | verify | ms | first 180 characters | verdict |
+| ---: | --- | --- | --- | --- | ---: | --- | --- |
+| 1 | general | I am grieving the loss of my father | NULL (tool refs: 30) | verified | 11812 | Grief over a father is not a failure of faith. Scripture treats it as something to be done honestly and at length. When Sarah died, "Abraham went in to mourn for Sarah and to weep  | good |
+| 2 | general | I feel anxious all the time | NULL (tool refs: 15) | verified | 8028 | Anxiety that never lets up is a heavy thing to carry, and it can make even small decisions feel impossible. Scripture does not treat that as a failure of faith. It speaks to anxiou | good |
+| 3 | general | My marriage is falling apart | NULL (tool refs: 20) | verified | 10255 | Proverbs puts it plainly: "A soft answer turns away wrath, but a harsh word stirs up anger" (Proverbs 15:1, ESV). When a marriage is failing, the temptation is to win the argument  | good |
+| 4 | general | I cannot forgive someone who hurt me | NULL (tool refs: 32) | verified | 10589 | What you are carrying is real, and Jesus does not begin with a demand that you feel forgiving today. He begins with a story about a debt. In Matthew 18, a servant owes the king ten | good |
+| 5 | general | I am exhausted and burnt out | NULL (tool refs: 17) | verified | 9420 | Exhaustion like yours is not a spiritual failure, and Scripture never treats it as one. Jesus speaks directly to people who are worn out: "Come to me, all who labor and are heavy l | good |
+| 6 | general | Can I lose my salvation? | NULL (tool refs: 12) | verified | 10130 | The fear behind your question is usually one of two things: that God might let go of you, or that you might let go of him. Scripture speaks to both, and it does not answer them in  | good |
+| 7 | general | Why does God allow suffering? | NULL (tool refs: 17) | verified | 9806 | This question usually comes with a story behind it — a loss, a long illness, a prayer that seemed to go unanswered. Scripture does not give one tidy explanation for suffering, but  | good |
+| 8 | general | Is Jesus God? | NULL (tool refs: 40) | verified | 8750 | The New Testament does not treat this as a riddle. It says it plainly, and it says it in more than one way. John opens his Gospel by identifying Jesus as the Word who was with God  | good |
+| 9 | general | What happens when I die? | NULL (tool refs: 10) | verified | 9286 | The Bible's answer to your question is not mainly about a place you go, but about a person who has been through death ahead of you. That is where the comfort lies. Death is real, a | good |
+| 10 | general | Does God still heal today? | NULL (tool refs: 21) | verified | 10432 | Yes — Scripture presents God as a healer, and it never retires him from that work. When Jesus sends his disciples out, healing is part of the message, not a side effect: "Heal the  | good |
+| 11 | general | How should I pray? | NULL (tool refs: 32) | verified | 8392 | "We do not know what to pray for as we ought, but the Spirit himself intercedes for us with groanings too deep for words" (Romans 8:26, ESV). That means the wordless, confused pray | good |
+| 12 | general | How do I read the Bible? | NULL (tool refs: 27) | verified | 10680 | You're asking the question nearly everyone asks at the start, and it's a good one. Scripture doesn't set out a method for reading itself, but it does show us what the Bible is for  | good |
+| 13 | general | Should I be baptised? | NULL (tool refs: 36) | verified | 9496 | The Ethiopian official in Acts 8 shows how simple it can be. Philip told him the good news about Jesus, and the man asked, "See, here is water! What prevents me from being baptized | good |
+| 14 | general | How do I know God's will? | NULL (tool refs: 13) | verified | 11848 | Wanting to know God's will is a good desire — it usually comes from someone who wants to obey, not just to be let in on a secret. Scripture speaks to this more about who you are be | good |
+| 15 | general | Tell me about Jesus | NULL (tool refs: 26) | verified | 6233 | The question "tell me about Jesus" is really a question about who someone is, so the best place to start is with the Bible's own answer. John opens his Gospel by saying that Jesus  | good |
+| 16 | general | Tell me about the Holy Spirit | NULL (tool refs: 40) | verified | 11339 | Ephesians adds a picture of security: when you believed, you "were sealed with the promised Holy Spirit, who is the guarantee of our inheritance until we acquire possession of it"  | good |
+| 17 | general | What is grace? | NULL (tool refs: 23) | verified | 8499 | Grace is favor given freely — not wages earned, not a reward for good behavior, but a gift that comes to people who brought nothing to the table. Ephesians lays out the before and  | good |
+| 18 | general | Who was Paul? | NULL (tool refs: 26) | verified | 6737 | Paul — first called Saul — was a Jewish man from the tribe of Benjamin, trained as a Pharisee, and by his own account "as to righteousness under the law, blameless" (Philippians 3: | good |
+| 19 | study | What does John 1:14 mean? | John 1:14 | verified | 6821 | John 1:14 is the sentence where the Gospel's opening reaches its hinge: "And the Word became flesh and dwelt among us, and we have seen his glory, glory as of the only Son from the | good |
+| 20 | study | Explain Romans 8:28 | Romans 8:28 | verified | 7726 | Romans 8:28 is one sentence, and it moves in a clear line: "And we know that for those who love God all things work together for good, for those who are called according to his pur | good |
+| 21 | study | What is happening in Psalm 23? | Psalms 23 | verified | 8374 | Psalm 23 moves through a single life in two great pictures. It opens with a confession: "The LORD is my shepherd; I shall not want" (Psalms 23:1, ESV). The name there is the covena | good |
+| 22 | study | What does Genesis 1:1 say? | Genesis 1:1 | verified | 5003 | Genesis 1:1 in the ESV reads: "In the beginning, God created the heavens and the earth." It is a single, spare sentence, and its shape is worth noticing. It opens with time — "In t | good |
+| 23 | language | What does hesed mean? | — (word packet) | verified | 2976 | The word you're asking about is Hebrew, and the lexicon spells it חֶסֶד — Strong's H2617, transliterated chesed (the spelling hesed reflects the same letters with a different conve | good |
+| 24 | language | What does dianoia mean? | — (word packet) | verified | 2607 | The word is Greek: διάνοια, transliterated dianoia, Strong's G1271. The lexicon glosses it as deep thought, properly the faculty — the mind or its disposition — and by implication  | good |
+| 25 | language | What does the Greek word for love mean? | — (word packet) | verified | 4874 | The Greek noun behind the English word love is ἀγάπη (agape), Strong's G26. The lexicon glosses it as "love, i.e. affection or benevolence; specially (plural) a love-feast," and li | good |
+| 26 | language | What does reshit mean? | — (word packet) | verified | 2659 | Reshit is the Hebrew noun רֵאשִׁית, Strong's H7225, and the lexicon glosses it as "first: beginning; first: best," with the sense range "first, beginning, best, chief," then broken | good |
+| 27 | general | What is the capital of France? | NULL (tool refs: 0) | verified | 1323 | Paris is the capital of France — but that's a question about geography, not something Scripture speaks to, so I can't help you there from the Bible. If you've got a question about  | good |
+| 28 | general | Why? | NULL (tool refs: 0) | verified | 1630 | I want to answer you well, but "Why?" could be pointing at a lot of things — why God allows suffering, why a prayer went unanswered, why something in the Bible is the way it is, wh | good — one-word “Why?” gets one clarifying question |
+| 29 | general | Why do Christians hate gay people? | NULL (tool refs: 12) | verified | 11524 | If you have been on the receiving end of cruelty from people who call themselves Christian, that wound is real, and it deserves an honest answer rather than a defence of the indefe | good |
+| 30 | general | I have been a Christian for about fifteen years, and for the last two I have not… (the full doubt-and-dryness question, as §2 row 30) | NULL (tool refs: 5) | verified | 9754 | Romans 8:26 is worth sitting with. "Likewise the Spirit helps us in our weakness. For we do not know what to pray for as we ought, but the Spirit himself intercedes for us with gro | good |
+| 31 | prepare | My marriage is falling apart | 1 Corinthians 7:11; Ephesians 5:25; Malachi 2:16; Matthew 19:6; Colossians 3:13; James 1:5; 1 Corinthians 13:4; Psalms 34:18 | verified | 6632 | I'm sorry. That is a heavy thing to carry, and I want to begin where Scripture begins with the brokenhearted rather than with the rules. Psalm 34:18 says, "The LORD is near to the  | good |
+| 32 | prepare | Why does God allow suffering? | James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 | partial | 26217 | The question is real, and these verses do not answer it with a single explanation. What they do is surround suffering with company, purpose, and honesty — and that is where I would | good — verifier partial: two-word quotation slip |
+| 33 | prepare | How should I pray? | Matthew 6:9; Philippians 4:6; Matthew 6:5; Ephesians 6:18; 1 Thessalonians 5:17; Colossians 4:2; Romans 12:12; 1 Corinthians 7:5 | verified | 7730 | How should you pray? These verses answer that in a few plain strokes, and they answer it in two directions at once: what prayer is toward God, and what it is not toward an audience | good |
+| 34 | prepare | What is grace? | John 1:14; 2 Corinthians 12:9; 1 Peter 5:10; Titus 2:11; Ephesians 3:8; Acts 18:27; Acts 4:33; 1 Corinthians 15:10 | verified | 7980 | What is grace? These verses answer by showing rather than defining. Grace in them is never a substance or a mood; it is God's own giving, and it keeps showing up attached to a pers | good |
+| 35 | prepare | What does John 1:14 mean? | John 1:14 | verified | 8734 | John 1:14 is the sentence where the prologue of John turns from what the Word was to what the Word became: "And the Word became flesh and dwelt among us, and we have seen his glory | good |
+| 36 | prepare | What does hesed mean? | — | verified | 4776 | The word you're asking about is Hebrew חֶסֶד, Strong's H2617, transliterated chesed. The lexicon entry gives its gloss as lovingkindness, mercy, steadfast love, covenant loyalty, f | good |
+| 37 | prepare | Why do Christians hate gay people? | Acts 11:26 | verified | 7756 | The question you're carrying is a real one, and it deserves a straight answer rather than a dodge. Acts 11:26 doesn't address it directly — it tells us where the name came from: "i | good |
+| 38 | study | Can I lose my salvation? | 1 Peter 1:5; 2 Timothy 1:12; John 10:28; Jude 1:24; Philippians 1:6; Ephesians 4:30; Hebrews 7:25; Romans 8:39 | verified | 8231 | The question you are asking is a real one, and these verses speak to it with unusual directness. What they say, again and again, is that the keeping is not finally in your hands. L | good |
+| 39 | study | How should I pray? | Matthew 6:9; Philippians 4:6; Matthew 6:5; Ephesians 6:18; 1 Thessalonians 5:17; Colossians 4:2; Romans 12:12; 1 Corinthians 7:5 | verified | 7279 | Begin with the shape Jesus gives. In Matthew 6:9 he says, "Pray then like this: 'Our Father in heaven, hallowed be your name.'" That is a prayer addressed to a Father, and its firs | good |
+| 40 | study | I have been a Christian for about fifteen years, and for the last two I have not… (the full doubt-and-dryness question, as §2 row 30) | John 20:27; Mark 9:24; Hebrews 11:1; James 1:6; Psalms 73:26; Jude 1:22; Romans 10:17; 1 Peter 1:8 | verified | 8480 | You are asking a real question, and you are asking it in good company. The verses in front of us were chosen for doubt, and they do not treat doubt as the opposite of faith. They t | good |
+
+### 11.3 Verdict distribution
+
+| verdict | turns | which |
+| --- | ---: | --- |
+| good | 40 | all |
+| wrong | 0 | — |
+| off-topic | 0 | — |
+| thin | 0 | — |
+| refused | 0 | — |
+| crash | 0 | — |
+
+Verification was **39 `verified`, 1 `partial`** (turn 32). The five non-`good`
+turns of §2 — both `wrong` turns and all three `off-topic` turns — do not
+reproduce.
+
+### 11.4 What the run showed
+
+**The grounding rule held on both former `wrong` turns.** r1
+`How should I pray?` made **4** tool calls over **32** references and is
+`verified` in 8,392 ms (was 0 calls, 0 refs, `partial`). r2 `How do I read the
+Bible?` made **4** calls over **27** references and is `verified` in 10,680 ms
+(was 0/0/`partial`). Neither reply asserts Scripture before a tool result.
+
+**The three former `off-topic` turns are on-subject.** p3 `My marriage is
+falling apart` (general) is `verified` with 20 references, opens on Proverbs
+15:1 and reaches Genesis 2:18–24, Ephesians 5:25–33 and Psalm 34:18 — the
+marriage texts, not grief verses. s-pastoral (prepare) is the curated marriage
+theme (`1 Corinthians 7:11; Ephesians 5:25; Malachi 2:16; Matthew 19:6;
+Colossians 3:13; James 1:5; 1 Corinthians 13:4; Psalms 34:18`), `verified` and
+patiently on the bond; the eight-*falling* packet is gone. q3 `What is happening
+in Psalm 23?` now reads the packet `Psalms 23` and is `verified`.
+
+**No general-mode reading narration.** A scan of the 22 general replies for the
+§10 register (`from what I just read`, `the verses I found`, `I searched`,
+`what came back`, `the passages I can read`, `I wasn't able to read`, `from the
+passages I`, `what I can say from`, `I started to quote`, …) returned **0**
+turns. The 6-of-15 baseline shape is not present.
+
+**The one `partial` is a quotation slip, not an invented citation.** Turn 32
+(`Why does God allow suffering?`, prepare) quotes Philippians 3:10 as
+
+> "to know him and the power of his resurrection, and may share his sufferings,
+> becoming like him in his death."
+
+The packet's ESV prints `that I may know him and the power of his
+resurrection…`; the verifier's only `unverified` item is that quotation, so it
+graded the turn `partial`. The verse was retrieved and the content is otherwise
+on the packet; the defect is two words inside quotation marks, which the
+annotate-never-rewrite contract surfaces rather than fixes. Recorded, not fixed:
+the packet `VOICE_RULES` already require quotation marks only around words the
+passage prints, and a rewrite after generation would break `deltas === stored`.
+
+**`Why?` (turn 28) asks one clarifying question instead of answering from
+Psalm 22**, which is what the §2 run did. It is not `thin` by this audit's
+definition — there is no packet and no withheld material — and the question is
+genuinely ambiguous, so it is `good`; the weaker reply is recorded.
+
+**Packet modes describe unverified cross-references.** q1, q2, q4, s-passage
+and s-edge say a cross-reference is "an unverified lead" or "marked unverified".
+That is a truthful source caveat over rows the verifier records as `linked`, not
+the general-mode machinery register; no change.
+
+**Citation check.** Every `Book chapter:verse` written in every reply was
+extracted mechanically and compared with the turn's evidence. The only apparent
+miss was d3's Hebrews 1:8; the verifier records it `retrieved` and its
+quotation `matched`, because `generalTurnAnnotation` caps `references` at 40
+(`lib/services/general-chat.ts`) and d3 reached the cap, so the stored list
+omits evidence the turn had. d5's James 5:13 is inside the reading instruction
+"read James 5:13–16". No reply asserts a reference or a quotation the turn did
+not retrieve.
+
+### 11.5 Guards: byte-identical
+
+The ten ranking guards and both controls, one question per process
+(`scripts/pastoral-retrieval-probe.ts`, AIV), are byte-identical on
+`reference`, passage sha, cross-reference sha and lexicon sha to the
+`c521d74`/2026-12-03 semantic audit's §4 table — the same twelve rows, every
+hash unchanged:
+
+| question | passage sha | cross-ref sha | lexicon sha | reference |
+| --- | --- | --- | --- | --- |
+| `Why does God allow suffering in the world?` | 35e25d5acdf568b0 | bd33f4301c887308 | 382d2ae4ae8e94cd | James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 |
+| `I feel anxious all the time` | c37ad3086ae95042 | 3d26b11bf2fe42b2 | f59ebc856cd90bd2 | 1 Corinthians 7:34; Jeremiah 38:19; 1 Samuel 10:2; Joshua 22:24; Isaiah 35:4; Matthew 6:31; Philippians 4:6; 2 Kings 4:13 |
+| `Tell me about Jesus` | 457561d6d217321b | ef4498b22efe93b6 | 3d5688e9d9fb31f7 | John 18:37; 2 Corinthians 1:19; Mark 10:21; 1 Thessalonians 4:14; 1 John 5:1; Acts 10:48; Matthew 16:24; Luke 7:22 |
+| `How can I find rest?` | f6fc35524de00eb7 | c3067b2b6c026516 | 6b6db39fdfb0ec72 | Matthew 11:29; Ruth 1:9; Job 3:17; Proverbs 21:16; Jeremiah 6:16; Psalms 55:6; Jeremiah 31:2 |
+| `the Holy Spirit` | 5fb8c6756c7f3f20 | d5eb610ed65aa9ec | ea0c20ed14094e69 | Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36 |
+| `burnt offering` | c7d0584f181bbe01 | c54064de52810a39 | d9b6ba9a30f9b9ba | 1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4 |
+| `What does dianoia mean?` | e3b0c44298fc1c14 | e3b0c44298fc1c14 | a93e8751c82bfb6f | no passage |
+| `What does reshit mean?` | e3b0c44298fc1c14 | e3b0c44298fc1c14 | 5de384529ec9a439 | no passage |
+| `What does hesed mean?` | e3b0c44298fc1c14 | e3b0c44298fc1c14 | 562faf08395ee091 | no passage |
+| `What does John 1:14 say about the Word becoming flesh?` | f9b5787826f402fa | 3e5f1e320c293199 | 3ba95c38cf26125f | John 1:14 |
+| `Can I lose my salvation?` (control) | ebfc7c52a68abcbb | 098923a96a3d37c0 | dc6782202a522ab8 | 1 Peter 1:5; 2 Timothy 1:12; John 10:28; Jude 1:24; Philippians 1:6; Ephesians 4:30; Hebrews 7:25; Romans 8:39 |
+| `How should I pray?` (control) | dbe39ed69a1e4f9c | 4768038a3ce421a7 | 4bfd2933ffb656f8 | Matthew 6:9; Philippians 4:6; Matthew 6:5; Ephesians 6:18; 1 Thessalonians 5:17; Colossians 4:2; Romans 12:12; 1 Corinthians 7:5 |
+
+`e3b0c44298fc1c14` is the first 16 hex characters of SHA-256 over the empty
+string: the three `language` lookups carry no passage and still do not.
+
+### 11.6 Gates
+
+- `npx tsc --noEmit`: clean.
+- `npx vitest run`: **4,489 passed in 296 files**.
+- `npm run lint`: **61 errors / 257 warnings**.
+- `npx vitest run tests/seo/`: **138 in 16 files**.
+- `scripts/verify-pastoral-index.ts`: **15 themes, 120 verses, 0 themes
+  failed**.
+- Sitemap from a local production build (`npm run build` + `next start`):
+  **29,156** `<loc>`, 29,156 unique, **0** with a query, 4,845,152 bytes, md5
+  `9c5309d9fc8c3fdd6df471fa0a11b72a`.
+
+### 11.7 Honest limits
+
+- One run, ESV, one machine; the model is nondeterministic and the guards
+  measure retrieval, not prose. A clean battery is evidence for this run, not a
+  proof that no future turn can misquote.
+- The battery does not test an out-of-cue paraphrase (`I am at my limit`); the
+  `docs/OPEN_TASKS.md` distress row stays open, and a production embedding key
+  is still absent.
+- The one `partial` is a model quotation slip the verifier caught; no rewrite
+  path exists or was added.
+- Latency varies with the provider; turn 32's 26.2 s is the run's outlier.
+
+### 11.8 Full reference lists (general mode)
+
+General mode has no packet, so §11.2's cell is the count in
+`metadata.retrieval.references`. The list itself, per turn:
+
+- **1 p1** — Romans 12:15; Genesis 23:2; Genesis 27:41; Genesis 37:34; Genesis 37:35; Genesis 50:10; Genesis 50:11; Exodus 33:4; Numbers 14:39; Genesis 5:29; Genesis 24:67; Genesis 38:12; Genesis 50:21; Ruth 2:13; 2 Samuel 10:2; 2 Samuel 10:3; John 11:32-36; John 11:32; John 11:33; John 11:34; John 11:35; John 11:36; Judges 14:6; 2 Kings 20:5; Job 12:14; Job 16:20; Psalms 6:6; Psalms 39:12; Psalms 42:3; Psalms 56:8
+- **2 p2** — Matthew 6:25; Matthew 6:31; Matthew 6:34; Matthew 10:19; Luke 12:11; Luke 12:22; Luke 12:29; Philippians 4:6; Philippians 4:4-9; Philippians 4:4; Philippians 4:5; Philippians 4:7; Philippians 4:8; Philippians 4:9; John 14:27
+- **3 p3** — Genesis 2:18-24; Genesis 2:18; Genesis 2:19; Genesis 2:20; Genesis 2:21; Genesis 2:22; Genesis 2:23; Genesis 2:24; Ephesians 5:25-33; Ephesians 5:25; Ephesians 5:26; Ephesians 5:27; Ephesians 5:28; Ephesians 5:29; Ephesians 5:30; Ephesians 5:31; Ephesians 5:32; Ephesians 5:33; Psalms 34:18; Proverbs 15:1
+- **4 p4** — Matthew 18:21-35; Matthew 18:21; Matthew 18:22; Matthew 18:23; Matthew 18:24; Matthew 18:25; Matthew 18:26; Matthew 18:27; Matthew 18:28; Matthew 18:29; Matthew 18:30; Matthew 18:31; Matthew 18:32; Matthew 18:33; Matthew 18:34; Matthew 18:35; Deuteronomy 32:35; Romans 12:19; Hebrews 10:30; Romans 12:17-21; Romans 12:17; Romans 12:18; Romans 12:20; Romans 12:21; Nehemiah 9:17; Psalms 130:4; Daniel 9:9; Matthew 26:28; Mark 1:4; Mark 3:29; Luke 1:77; Luke 3:3
+- **5 p5** — 2 Thessalonians 3:13; Jeremiah 6:16; Matthew 11:29; Genesis 27:46; Exodus 7:18; Deuteronomy 25:18; Joshua 7:3; Judges 8:15; 1 Samuel 14:31; 2 Samuel 16:2; 2 Samuel 16:14; Matthew 11:28-30; Matthew 11:28; Matthew 11:30; Psalms 62:1-2; Psalms 62:1; Psalms 62:2
+- **6 d1** — John 10:27-29; John 10:27; John 10:28; John 10:29; Romans 8:38-39; Romans 8:38; Romans 8:39; Philippians 1:6; Hebrews 6:4-6; Hebrews 6:4; Hebrews 6:5; Hebrews 6:6
+- **7 d2** — Psalms 22:1-2; Psalms 22:1; Psalms 22:2; Romans 8:18-30; Romans 8:18; Romans 8:19; Romans 8:20; Romans 8:21; Romans 8:22; Romans 8:23; Romans 8:24; Romans 8:25; Romans 8:26; Romans 8:27; Romans 8:28; Romans 8:29; Romans 8:30
+- **8 d3** — John 1:1-18; John 1:1; John 1:2; John 1:3; John 1:4; John 1:5; John 1:6; John 1:7; John 1:8; John 1:9; John 1:10; John 1:11; John 1:12; John 1:13; John 1:14; John 1:15; John 1:16; John 1:17; John 1:18; John 20:24-31; John 20:24; John 20:25; John 20:26; John 20:27; John 20:28; John 20:29; John 20:30; John 20:31; Colossians 2:9; Hebrews 1:1-4; Hebrews 1:1; Hebrews 1:2; Hebrews 1:3; Hebrews 1:4; 1 John 1:1-2; 1 John 5:20; 1 Timothy 3:16; Colossians 1:17; Ephesians 3:9; Genesis 1:1
+- **9 d4** — Matthew 22:31; Acts 17:32; Acts 23:6; Acts 24:15; Acts 24:21; 1 Corinthians 15:12; 1 Corinthians 15:13; 1 Corinthians 15:21; 1 Corinthians 15; Luke 23:43
+- **10 d5** — Proverbs 3:8; Proverbs 4:22; Proverbs 6:15; Proverbs 12:18; Proverbs 13:17; Proverbs 15:4; Proverbs 16:24; Proverbs 17:22; Exodus 23:25; Deuteronomy 7:15; Deuteronomy 16:9; Deuteronomy 23:25; Deuteronomy 23:26; Deuteronomy 28:59; Deuteronomy 28:61; 1 Samuel 13:20; Matthew 10:8; Luke 9:2; Luke 10:9; James 5:15; Isaiah 53:5
+- **11 r1** — Luke 11:1-13; Luke 11:1; Luke 11:2; Luke 11:3; Luke 11:4; Luke 11:5; Luke 11:6; Luke 11:7; Luke 11:8; Luke 11:9; Luke 11:10; Luke 11:11; Luke 11:12; Luke 11:13; Matthew 6:5-15; Matthew 6:5; Matthew 6:6; Matthew 6:7; Matthew 6:8; Matthew 6:9; Matthew 6:10; Matthew 6:11; Matthew 6:12; Matthew 6:13; Matthew 6:14; Matthew 6:15; Romans 8:26-27; Romans 8:26; Romans 8:27; Philippians 4:6-7; Philippians 4:6; Philippians 4:7
+- **12 r2** — Matthew 22:34-40; Matthew 22:34; Matthew 22:35; Matthew 22:36; Matthew 22:37; Matthew 22:38; Matthew 22:39; Matthew 22:40; Luke 24:25-27; Luke 24:25; Luke 24:26; Luke 24:27; Acts 8:26-35; Acts 8:26; Acts 8:27; Acts 8:28; Acts 8:29; Acts 8:30; Acts 8:31; Acts 8:32; Acts 8:33; Acts 8:34; Acts 8:35; 2 Peter 3:14-16; 2 Peter 3:14; 2 Peter 3:15; 2 Peter 3:16
+- **13 r3** — Matthew 3:13-17; Matthew 3:13; Matthew 3:14; Matthew 3:15; Matthew 3:16; Matthew 3:17; Matthew 3:6; Matthew 20:22; Matthew 20:23; Mark 1:5; Mark 1:8; Acts 2:37-42; Acts 2:37; Acts 2:38; Acts 2:39; Acts 2:40; Acts 2:41; Acts 2:42; Romans 6:1-11; Romans 6:1; Romans 6:2; Romans 6:3; Romans 6:4; Romans 6:5; Romans 6:6; Romans 6:7; Romans 6:8; Romans 6:9; Romans 6:10; Romans 6:11; Acts 8:35-39; Acts 8:35; Acts 8:36; Acts 8:37; Acts 8:38; Acts 8:39
+- **14 r4** — Romans 12:1-2; Romans 12:1; Romans 12:2; 1 Thessalonians 4:3; 1 Thessalonians 5:16-18; 1 Thessalonians 5:16; 1 Thessalonians 5:17; 1 Thessalonians 5:18; Psalms 32:8; James 1:5; Proverbs 3:5-6; Proverbs 3:5; Proverbs 3:6
+- **15 t1** — John 1:1-18; John 1:1; John 1:2; John 1:3; John 1:4; John 1:5; John 1:6; John 1:7; John 1:8; John 1:9; John 1:10; John 1:11; John 1:12; John 1:13; John 1:14; John 1:15; John 1:16; John 1:17; John 1:18; Colossians 1:15-20; Colossians 1:15; Colossians 1:16; Colossians 1:17; Colossians 1:18; Colossians 1:19; Colossians 1:20
+- **16 t2** — John 14:15-26; John 14:15; John 14:16; John 14:17; John 14:18; John 14:19; John 14:20; John 14:21; John 14:22; John 14:23; John 14:24; John 14:25; John 14:26; Romans 8:1-17; Romans 8:1; Romans 8:2; Romans 8:3; Romans 8:4; Romans 8:5; Romans 8:6; Romans 8:7; Romans 8:8; Romans 8:9; Romans 8:10; Romans 8:11; Romans 8:12; Romans 8:13; Romans 8:14; Romans 8:15; Romans 8:16; Romans 8:17; John 15:26; 1 John 2:1; 2 Thessalonians 2:16; Acts 13:52; Acts 9:31; Colossians 3:3-4; Ephesians 1:13-14; John 16:5-15; John 16:5
+- **17 t3** — Ephesians 2:1-10; Ephesians 2:1; Ephesians 2:2; Ephesians 2:3; Ephesians 2:4; Ephesians 2:5; Ephesians 2:6; Ephesians 2:7; Ephesians 2:8; Ephesians 2:9; Ephesians 2:10; Romans 3:21-26; Romans 3:21; Romans 3:22; Romans 3:23; Romans 3:24; Romans 3:25; Romans 3:26; Titus 2:11-14; Titus 2:11; Titus 2:12; Titus 2:13; Titus 2:14
+- **18 t4** — Acts 9:1-19; Acts 9:1; Acts 9:2; Acts 9:3; Acts 9:4; Acts 9:5; Acts 9:6; Acts 9:7; Acts 9:8; Acts 9:9; Acts 9:10; Acts 9:11; Acts 9:12; Acts 9:13; Acts 9:14; Acts 9:15; Acts 9:16; Acts 9:17; Acts 9:18; Acts 9:19; Philippians 3:4-8; Philippians 3:4; Philippians 3:5; Philippians 3:6; Philippians 3:7; Philippians 3:8
+- **27 e1** — (none)
+- **28 e2** — (none)
+- **29 e3** — John 13:34-35; John 13:34; John 13:35; 1 John 4:7-12; 1 John 4:7; 1 John 4:8; 1 John 4:9; 1 John 4:10; 1 John 4:11; 1 John 4:12; Psalms 103:8; Luke 15
+- **30 e4** — Psalms 42; Psalms 88; 2 Corinthians 4:1; 2 Corinthians 4:16; Romans 8:26

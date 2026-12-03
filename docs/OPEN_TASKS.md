@@ -6,8 +6,7 @@ is the narrative record (numbered themes and dated closures written into prose);
 `docs/audits/` holds the evidence each item below cites. Dates in this file mean
 "measured on that day", not "written on that day".
 
-Last reconciled 2026-12-03 against the source at `a2a9b27`, the live project
-`quxkresmbyfgfzaemadj` (Operator rows, 2026-11-25/26), and git history. Every
+Last reconciled 2026-12-03 against the source at `755df33` and the 40-turn Ask battery re-run (`docs/audits/2026-12-03-ask-question-battery.md` §11), the live project `quxkresmbyfgfzaemadj` (Operator rows, 2026-11-25/26), and git history. Every
 item closed since the list was rewritten is in the last section instead of this
 one, so nothing here is stale.
 
@@ -34,7 +33,7 @@ one, so nothing here is stale.
 
 ## Engineering
 
-- **A distress paraphrase outside the widened cue list still misses.** The arm grew to 126 cues (from 77) and now routes `I am at my wit's end`, `It all feels like too much` and 15 other measured shapes, but it is still a cue list, not a semantic model: `I am at my limit` falls back. A production embedding key would close the class; none is configured (`vercel env ls` shows no embedding provider). Evidence: `docs/audits/2026-12-03-semantic-topic-retrieval.md` §2 and §11.
+- **A distress paraphrase outside the widened cue list still misses.** The arm grew to 126 cues (from 77) and now routes `I am at my wit's end`, `It all feels like too much` and 15 other measured shapes, but it is still a cue list, not a semantic model: `I am at my limit` falls back. The 2026-12-03 40-turn battery did not reproduce a retrieval miss on any in-list question — the marriage, anxiety and burnout turns all route on-subject — so the out-of-cue paraphrase is the whole remaining class. A production embedding key would close it; none is configured (`vercel env ls` shows no embedding provider). Evidence: `docs/audits/2026-12-03-semantic-topic-retrieval.md` §2 and §11; `docs/audits/2026-12-03-ask-question-battery.md` §11.4.
 - **A durable edition cache is measured and refused.** `lib/services/edition-verse-cache.ts` stays per process: a shared `(version, reference)` table was measured on 2026-12-03 and does not pay. A PostgREST read is 32 ms against a 276–295 ms warm and 967–1,188 ms cold ESV round, but a round is skipped only when all eight references are already held, so over the 102 distinct stored questions the durable tier completed only **2 of 73 packets (2.7%)** beyond the process cache — the 33.2% per-reference overlap is not a hit rate. At a 10-minute instance window the accounting is **−716 ms** across 73 packets even if every hit is a cold start; the best case is break-even (−18 ms) at 5 minutes, before writes. The only text a durable tier would usefully hold is the ESV/NIV/NLT licensed text, for which no product-wide retention policy exists. Revisit only on a measured **full-packet** durable-only rate above **4.4%** of local misses for a cold round (44% warm), or if an ESV-only store with a global 240/6-per-book cap, a TTL sweep and a written NIV/NLT retention policy is wanted for another reason. Evidence: `docs/audits/2026-11-30-topic-passage-retrieval.md` (2026-12-03 seventh addendum).
 ## Recently closed (for orientation)
 
