@@ -22,7 +22,7 @@
  *     scripts/verify-pastoral-index.ts
  */
 import { readStoredVersesByReference } from '@/lib/services/general-tools'
-import { PASTORAL_THEMES } from '@/lib/services/pastoral-index'
+import { ALL_PASTORAL_THEMES } from '@/lib/services/pastoral-index'
 
 const VERSE_CAP = 8
 
@@ -32,7 +32,7 @@ function normalise(text: string): string {
 
 async function main() {
   let failures = 0
-  for (const theme of PASTORAL_THEMES) {
+  for (const theme of ALL_PASTORAL_THEMES) {
     const problems: string[] = []
     if (theme.verses.length === 0) problems.push('no verses')
     if (theme.verses.length > VERSE_CAP) problems.push(`${theme.verses.length} verses > ${VERSE_CAP}`)
@@ -72,9 +72,9 @@ async function main() {
       console.log(`ok   ${theme.id.padEnd(14)} ${theme.verses.length} verses verified`)
     }
   }
-  const total = PASTORAL_THEMES.reduce((sum, theme) => sum + theme.verses.length, 0)
+  const total = ALL_PASTORAL_THEMES.reduce((sum, theme) => sum + theme.verses.length, 0)
   console.log(
-    `${PASTORAL_THEMES.length} themes, ${total} verses, ${failures} theme${failures === 1 ? '' : 's'} failed`,
+    `${ALL_PASTORAL_THEMES.length} themes, ${total} verses, ${failures} theme${failures === 1 ? '' : 's'} failed`,
   )
   if (failures > 0) process.exit(1)
 }

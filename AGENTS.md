@@ -1094,13 +1094,38 @@ longer prints — re-run it after any `cached_translations` rewrite.
 `tests/services/pastoral-index.test.ts` pins the data shape, the nine distress
 routings, all twelve non-routings, the curated order, the ESV per-verse fallback
 and the lexical fallback. **The remaining limit is honest**: the cue list is
-reader language, not a semantic model, so a paraphrase outside it (`I am at my
-wit's end`) still falls back to the lexical path. `pgvector` 0.8.0 is installed
+reader language, not a semantic model, so a paraphrase outside it (`I am up
+against a wall`) still falls back to the lexical path. `pgvector` 0.8.0 is installed
 and `mistral-embed` answers locally (1024 dims), but Production has **no**
 embedding key (`vercel env ls --project veritas`: DeepSeek, API.Bible, ESV,
 Resend, Turnstile, IndexNow only), so no request-time embedding path was built
 and no key was committed. Evidence:
 `docs/audits/2026-12-03-semantic-topic-retrieval.md`.
+
+**Dated addition, 2026-12-03, the comfort shape gate.** The index also exports
+`GENERAL_COMFORT_THEME` (id `comfort`, note `a heavy heart`, eight verses:
+Psalms 34:18, Psalms 46:1, Isaiah 41:10, Matthew 11:28, 1 Peter 5:7,
+Psalms 23:4, 2 Corinthians 4:8, Romans 8:39) and `ALL_PASTORAL_THEMES` = the 15
+cued themes plus it, which `scripts/verify-pastoral-index.ts` walks
+(16 themes / 128 verses). It is **not** in `PASTORAL_THEMES`:
+`matchPastoralThemes` appends it only at
+`themes.length === 0 && isComfortDisclosure(question)`, after the first-person
+gate (`FIRST_PERSON` or `EXPERIENCE_NEAR`) and the `isOtherDirected` gate, so a
+cued theme always wins and another person's distress is still refused.
+`isComfortDisclosure` is 15 whole experiential predicates — a first-person frame
+(`I am`, `I feel`, `I felt`, `I have been`, `my heart|soul|spirit is`,
+`nothing …`) bound directly to a negative-affect lexeme with only an intensifier
+between — not a pronoun plus a negative word anywhere: the wide shapes measured
+4–5 false positives among the 26 non-distress probes (`I am writing about broken
+pottery`, `I am reading about pain in the ancient world`, …), feel-only reached
+6/20 paraphrases, and the shipped shape reaches 20/20 with 0/26. `suffer*` and
+`anxious` are absent from the predicates exactly as from the cues, so both hard
+guards stay byte-identical, and `nothing helps` requires a clause boundary so it
+cannot match `nothing helps the argument`. The fallback fires only on a miss, so
+it never adds a second theme to a packet that already has one. Evidence:
+`docs/audits/2026-12-03-semantic-topic-retrieval.md` §12 (18 of 20 battery
+paraphrases move, `I am at the end of my rope` and `I am scared` stay cued, 20
+controls and 12 guards byte-identical).
 
 ### The voice rules (model prose and page furniture)
 

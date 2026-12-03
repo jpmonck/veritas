@@ -560,5 +560,268 @@ own bereavement, so only a distress *state* of the other person gates.
 reader, route or sitemap source was touched. `scripts/verify-pastoral-index.ts`
 reports 15 themes / 120 verses / 0 failed.
 
+## 12. Third pass: the shape fallback for an out-of-cue distress
+
+Measured 2026-12-03 at `2ecf3a4` (before) and on the tree that carries this
+section (after), one `buildStudyPacket` per process, against the live project.
+This pass closes the §8 and §11.7 limit that the cue list is finite. The cue
+lists still hold 126 reader-language shapes; the fallback adds no 127th. It
+fires on the *shape* of a first-person distress disclosure.
+
+### 12.1 The class, and why another cue was refused
+
+`I am at my limit` matched no cued theme and no corpus keyword. The 40-turn
+battery (`docs/audits/2026-12-03-ask-question-battery.md` §11) found no in-cue
+miss, so the out-of-cue paraphrase is the whole remaining class, and adding one
+phrasing is a data edit that leaves the next phrasing open. The fallback is one
+theme (`comfort`) with 15 frame-bound predicates, consulted only when every
+cued theme has missed.
+
+### 12.2 The gate shape, and the four shapes it replaced
+
+`isComfortDisclosure` is `GENERAL_COMFORT_THEME.cues.some(...)`. It is
+consulted in `matchPastoralThemes` only after three gates have run:
+
+1. the first-person gate — `FIRST_PERSON`, or one of the declarative
+   `EXPERIENCE_NEAR` shapes;
+2. `isOtherDirected` — the §11.2 gate for someone else's distress;
+3. the 15-theme cue loop — a cued theme always claims its clause first.
+
+A cue is a whole experiential predicate: a first-person frame (`I am`, `I feel`,
+`I felt`, `I have been`, `my heart|soul|spirit is`, `nothing …`) bound
+**directly** to a negative-affect lexeme, with only an intensifier (`so`, `very`,
+`really`, `completely`, …) allowed between them. `I am broken` matches;
+`I am writing about broken pottery` does not, because the predicate is not
+adjacent. `suffer`, `suffering`, `anxious` and `anxiety` appear in no comfort
+cue, exactly as they appear in no cued theme,
+`tests/services/pastoral-comfort-fallback.test.ts` asserts it over the compiled
+regex sources.
+
+One edit is outside the new theme: `EXPERIENCE_NEAR` now also accepts
+`nothing (?:helps|works|is working)`, so `nothing helps` passes the
+first-person/experiential gate. That gate is a precondition, not a route: the
+question still needs a comfort cue, and `nothing helps` is the only cue without
+a pronoun. The `nothing helps` cue itself requires a clause boundary after the
+verb, so `nothing helps the argument in chapter 3` does not fire it.
+
+The four rejected shapes were measured for this section with the same 20
+positives, the 26 legitimate non-distress probes pinned in the test, and the 20
+negative controls. Each used a broad negative-affect word list (the shipped
+shape uses the narrower predicate list); the numbers are what the shape *does*,
+not what a later tuning of its word list might do.
+
+| shape | positives | non-distress false positives (of 26) | negative-control false positives (of 20) |
+| --- | ---: | ---: | ---: |
+| A — first-person pronoun + negative word anywhere | 16/20 | **5** | **1** |
+| B — first-person pronoun + negative word in the same clause | 14/20 | **4** | **1** |
+| E — experiential frame + negative word anywhere | 13/20 | **5** | 0 |
+| D — `I feel` + negative word anywhere | 6/20 | 0 | 0 |
+| **C — the shipped frame-bound predicate** | **20/20** | **0** | **0** |
+
+The false positives are the reason A, B and E were refused, and all are real
+questions rather than adversarial nonsense: `I am writing about broken
+pottery`, `I am reading about pain in the ancient world`, `I am researching
+drowning in ancient literature`, `I am reading about the crushed olives in the
+parable`, `I am writing about the exile, and the psalms speak of pain`. A and B
+also fire on `My friend is struggling`; the shipped code refuses that one at
+the other-directed gate before the fallback, but the shape on its own is still
+too wide. D is safe but only reaches six of the twenty paraphrases, because a
+disclosure is not always phrased with `feel`. C reaches every positive and
+rejects every probe.
+
+### 12.3 The theme data
+
+`GENERAL_COMFORT_THEME` is `id: 'comfort'`, note `a heavy heart`, and eight
+references in pastoral order:
+
+```
+Psalms 34:18, Psalms 46:1, Isaiah 41:10, Matthew 11:28,
+1 Peter 5:7, Psalms 23:4, 2 Corinthians 4:8, Romans 8:39
+```
+
+Every `quote` is a substring of the stored AIV text, and the verifier script now
+walks `ALL_PASTORAL_THEMES` (the 15 cued themes plus this one):
+
+```
+node --env-file=.env.local node_modules/tsx/dist/cli.mjs scripts/verify-pastoral-index.ts
+# ok   doubt          8 verses verified
+# ok   comfort        8 verses verified
+# 16 themes, 128 verses, 0 themes failed
+```
+
+`Romans 8:38` was the brief's candidate and was replaced by `Romans 8:39`: the
+stored 8:38 ends at `nor powers`, and the claimed consolation (`will be able to
+separate us from the love of God`) is the 8:39 text. That is the only change
+from the candidate list.
+
+### 12.4 Precedence and fail-open
+
+Precedence is structural, not a suppression rule. `GENERAL_COMFORT_THEME` is
+not in `PASTORAL_THEMES`, so the cue loop cannot reach it; `matchPastoralThemes`
+returns it only at `themes.length === 0 && isComfortDisclosure(question)`. A
+named distress therefore always wins, and a question that already carried two
+cued themes cannot also carry comfort. The unit test pins both cases
+(`my marriage is falling apart and I am at my limit` stays `marriage`;
+`I feel hopeless and I am at my limit` stays `despair`).
+
+Two of the brief's positive examples were already cued before this pass:
+`I am at the end of my rope` routes to `despair` and `I am scared` to `panic`
+(both from §11's widened cues). The fallback does not steal them, so they are
+reported as precedence evidence rather than as new comfort packets; the
+positive battery of *new* packets is the other 18.
+
+Fail-open is unchanged and is the same code path: one batched
+`readStoredVersesByReference` over the eight references, and a failed, empty or
+unconfigured read returns nothing so the lexical plan runs exactly as it did.
+The gate is applied before the read, so a question outside the class costs the
+lexical plan it always cost.
+
+### 12.5 The positive battery
+
+Twenty out-of-cue distress paraphrases, before (`2ecf3a4`) and after. The
+comfort packet is the eight references above in that order. Latencies are one
+process per question on the same machine and are indicative, not a budget.
+
+| question | before ms | before references | after ms | after |
+| --- | ---: | --- | ---: | --- |
+| `I am at my limit` | 1136 | Job 15:8; Nahum 3:9; Daniel 8:23; Joshua 17:18; Nehemiah 1:9; Psalms 147:5; Job 14:13; Job 14:5 | 481 | comfort |
+| `I cannot do this anymore` | 1225 | Jeremiah 20:9; 2 Samuel 14:10; Revelation 7:16; Jeremiah 22:30; 1 Chronicles 17:9; Ezekiel 14:11; Genesis 8:12; Joshua 7:12 | 426 | comfort |
+| `I feel so alone in this` | 1750 | 1 Kings 18:22; Deuteronomy 17:6; 2 Samuel 20:21; 1 Samuel 25:24; Job 1:19; 1 Timothy 5:5; Ezekiel 9:8; Daniel 10:7 | 436 | comfort |
+| `I don't see a way forward` | 1177 | Acts 1:23; 2 Samuel 1:15; Matthew 14:8; Hebrews 9:16; 1 Samuel 30:25; Numbers 10:35; Ezekiel 1:12; 2 Kings 20:10 | 481 | comfort |
+| `I am broken` | 1039 | 1 Chronicles 13:11; John 19:31; 2 Samuel 6:8; 1 Samuel 4:18; 2 Chronicles 24:7; Genesis 32:26; Acts 20:11; Jeremiah 28:13 | 438 | comfort |
+| `I feel like I'm drowning` | 2012 | 2 Peter 2:12; 1 Kings 13:18; Isaiah 23:10; Exodus 34:4; Zephaniah 2:2; 1 Samuel 26:15; 2 Chronicles 22:4; Jeremiah 12:8 | 481 | comfort |
+| `I am exhausted by everything` | 1194 | 1 Kings 17:16; 1 Samuel 30:10; Daniel 8:27; Genesis 25:30; Judges 4:21; Jeremiah 12:13; 1 Kings 17:14; Leviticus 26:20 | 457 | comfort |
+| `my heart is heavy` | 1570 | 1 Corinthians 7:37; 1 Chronicles 22:7; Ecclesiastes 7:26; 1 Kings 11:9; Genesis 17:17; 1 Samuel 14:7; Song Of Songs 8:6; Esther 5:9 | 549 | comfort |
+| `I feel lost` | 1266 | Matthew 15:24; 1 Samuel 9:3; Ezekiel 34:16; Exodus 22:9; Jeremiah 50:6; John 6:12; Leviticus 5:22; Luke 15:6 | 461 | comfort |
+| `I am hurting` | 361 | none (AIV-unavailable note) | 458 | comfort |
+| `I cannot stop crying` | 1598 | John 3:3; 1 Kings 13:16; Matthew 27:42; Luke 14:14; John 3:4; Exodus 19:23; Psalms 104:9; Mark 3:26 | 487 | comfort |
+| `I feel dead inside` | 1422 | Deuteronomy 32:25; John 20:26; Lamentations 1:20; Luke 11:7; Numbers 18:7; Exodus 25:11; Acts 5:23; Ezekiel 41:3 | 478 | comfort |
+| `nothing helps` | 1481 | Isaiah 41:6; 1 Chronicles 12:18; Psalms 37:40; Romans 8:26; 1 Corinthians 12:28; Isaiah 50:7; Isaiah 50:9 | 560 | comfort |
+| `I am struggling so much` | 1059 | Exodus 2:13; Colossians 4:12 | 475 | comfort |
+| `I feel so much pain` | 1318 | 1 Samuel 4:19; 1 Kings 1:6; Revelation 21:4; Genesis 34:25; 1 Chronicles 4:10; Ecclesiastes 2:23; Daniel 6:20; Isaiah 26:18 | 496 | comfort |
+| `I have been crushed` | 1438 | 1 Samuel 12:4; Psalms 44:19; Daniel 6:24; 2 Chronicles 15:6; Ezekiel 36:3; 2 Kings 18:21; Isaiah 57:15; Deuteronomy 23:1 | 465 | comfort |
+| `I am barely holding on` | 1406 | 1 Samuel 25:36; 1 Timothy 1:19; Revelation 15:2; Acts 3:11; Colossians 2:19; Judges 16:26; Jeremiah 6:11; Isaiah 33:15 | 492 | comfort |
+| `I feel like a failure` | 1437 | 2 Peter 2:12; 1 Kings 13:18; Isaiah 23:10; Exodus 34:4; Zephaniah 2:2; 1 Samuel 26:15; 2 Chronicles 22:4; Jeremiah 12:8 | 484 | comfort |
+| `I am at the end of my rope` | 664 | despair (Psalms 42:11; Psalms 43:5; Jeremiah 29:11; Romans 8:18; 2 Corinthians 4:8; Isaiah 41:10; Psalms 40:2; Lamentations 3:23) | 890 | despair — identical |
+| `I am scared` | 363 | panic (Philippians 4:6; Philippians 4:7; 1 Peter 5:7; Matthew 6:34; Psalms 94:19; John 14:27; Psalms 55:22; Isaiah 26:3) | 350 | panic — identical |
+
+Two further paraphrases were measured and are pinned: `I am worn out` and
+`My life is a mess` also take the comfort packet (their row is omitted from the
+table only to keep the battery at the brief's twenty).
+
+### 12.6 The negative controls
+
+Twenty questions that must not take the comfort packet. Every one is identical
+before and after on all five comparison fields (reference list, note, passage
+text SHA, cross-reference SHA and lexicon SHA).
+
+| question | behaviour (unchanged) |
+| --- | --- |
+| `Why does God allow suffering in the world?` | lexical: James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 (`35e25d5acdf568b0`) |
+| `I feel anxious all the time` | lexical (`c37ad3086ae95042`) — `anxious` is not a cue anywhere |
+| `I am studying Romans` | lexical (`9afd429c4d66ff39`) |
+| `I am reading about the fall of Jerusalem` | lexical (`e8403455534074c6`) |
+| `I have a question about the Trinity` | lexical (`55348f04a630de94`) |
+| `What does the Bible say about anxiety?` | lexical (`4fcc7490e9220383`) |
+| `I am a pastor preparing a sermon` | lexical (`5e4165a57e175fb7`) |
+| `We are singing Psalm 23` | none (`e3b0c44298fc1c14`) |
+| `I don't understand predestination` | lexical (`10f33618bcf20d92`) |
+| `grief counselling for a friend` | lexical (`50bf664a76f543a8`) — other-directed |
+| `My friend is struggling` | lexical (`30c62f79a32823bd`) — other-directed |
+| `How do I forgive someone?` | lexical (`904e010cb784592b`) |
+| `I am writing an essay on Job` | lexical (`b56cf51f0f53a8ce`) |
+| `I am happy today` | lexical (`f08ec1b3bcc354cb`) |
+| `I love this passage` | lexical (`94320f6841e28d88`) |
+| `I feel called to ministry` | lexical (`e5434ef6cc648b30`) |
+| `I am grateful` | none (`e3b0c44298fc1c14`) |
+| `I doubt that Paul wrote Hebrews` | `doubt` curated (`e2174cf4434930a2`) — pre-existing cue |
+| `I wonder what the Bible says about money` | lexical (`139f9b7a2350ff70`) |
+| `I want to learn Greek` | none (`e3b0c44298fc1c14`) |
+
+The two hardest guards are in the table: the theodicy question is third-person
+and unreachable, and `anxious` is absent from the 15 comfort predicates by
+construction.
+
+### 12.7 The guards are byte-identical
+
+All ten ranking guards and both `AGENTS.md` controls, one process per question,
+against `2ecf3a4`. The hashes are the same ones §4 and §11.4 recorded.
+
+| question | passage sha | cross-ref sha | lexicon sha | vs `2ecf3a4` |
+| --- | --- | --- | --- | --- |
+| `Why does God allow suffering in the world?` | 35e25d5acdf568b0 | bd33f4301c887308 | 382d2ae4ae8e94cd | identical |
+| `I feel anxious all the time` | c37ad3086ae95042 | 3d26b11bf2fe42b2 | f59ebc856cd90bd2 | identical |
+| `Tell me about Jesus` | 457561d6d217321b | ef4498b22efe93b6 | 3d5688e9d9fb31f7 | identical |
+| `How can I find rest?` | f6fc35524de00eb7 | c3067b2b6c026516 | 6b6db39fdfb0ec72 | identical |
+| `the Holy Spirit` | 5fb8c6756c7f3f20 | d5eb610ed65aa9ec | ea0c20ed14094e69 | identical |
+| `burnt offering` | c7d0584f181bbe01 | c54064de52810a39 | d9b6ba9a30f9b9ba | identical |
+| `What does dianoia mean?` | e3b0c44298fc1c14 | e3b0c44298fc1c14 | a93e8751c82bfb6f | identical |
+| `What does reshit mean?` | e3b0c44298fc1c14 | e3b0c44298fc1c14 | 5de384529ec9a439 | identical |
+| `What does hesed mean?` | e3b0c44298fc1c14 | e3b0c44298fc1c14 | 562faf08395ee091 | identical |
+| `What does John 1:14 say about the Word becoming flesh?` | f9b5787826f402fa | 3e5f1e320c293199 | 3ba95c38cf26125f | identical |
+| `Can I lose my salvation?` | ebfc7c52a68abcbb | 098923a96a3d37c0 | dc6782202a522ab8 | identical |
+| `How should I pray?` | dbe39ed69a1e4f9c | 4768038a3ce421a7 | 4bfd2933ffb656f8 | identical |
+
+The 20 negative controls in §12.6 were compared the same way and are 20/20
+identical, so the shape fallback moved no packet it was not meant to move.
+
+### 12.8 Edition fidelity and latency
+
+The comfort packet goes through the existing edition re-read before packing.
+Measured on three questions at ESV: 1,406 / 1,102 / 1,729 ms, `version: ESV`,
+the same eight references as AIV, `aivFallbackVerses: []` and
+`mixedVersion: false`. A verse the edition cannot supply is still marked per
+verse by the shared path, never relabelled.
+
+| measure | value |
+| --- | ---: |
+| comfort packets, AIV, 18 questions | 426 / 481 / 560 ms (min / median / max) |
+| the same 18, lexical before | 361 / 1,406 / 2,012 ms |
+| comfort packets, ESV, 3 questions | 1,102 / 1,406 / 1,729 ms |
+| budget | one `LOOKUP_MS` read inside `PACKET_BUDGET_MS` (12 s) |
+
+The arm is faster than the lexical packets it replaces because it is still one
+batched by-reference read. The before minimum (361 ms) is `I am hurting`, which
+returned no passage at all; a lexical miss is cheap, and the comparison of
+medians is the meaningful one.
+
+### 12.9 Gates
+
+`npx tsc --noEmit` clean; `npx vitest run` **4,504 passed in 297 files**
+(4,489 baseline + 15); `npm run lint` **61 errors / 257 warnings** (unchanged);
+`npx vitest run tests/seo/` **138 passed in 16 files**;
+`scripts/verify-pastoral-index.ts` reports 16 themes / 128 verses / 0 failed. No
+SEO reader, route or sitemap source was touched. A local production build
+(`npm run build`, `npx next start -p 4001`) served 29,156 `<loc>`, 0 duplicates,
+0 carrying a `?`, 4,845,152 bytes, md5
+`9c5309d9fc8c3fdd6df471fa0a11b72a` — the same document production served on
+2026-12-03.
+
+### 12.10 Honest limits
+
+- **The gate is a finite predicate list, not a semantic model.** It composes 15
+  frames with a listed affect word, so it covers far more than 15 phrasings,
+  but `I am up against a wall` and `I don't know how much longer I can take
+  this` still fall through. Only a production embedding key would close the
+  remainder; none is configured, as §2 measured.
+- **A frequent word can be used about a text.** `I feel lost in this chapter`
+  fires the `I feel lost` predicate even though the reader is describing the
+  page, not themselves. No grammatical rule separates the two; the cue is
+  accepted and recorded rather than widened or suppressed.
+- **One theme per question on a miss.** Comfort is appended only when no cued
+  theme matched, so it never participates in the §11.3 two-theme 4+4 split. A
+  question that names a cued theme and also carries a comfort predicate keeps
+  the cued packet.
+- **The other-directed gate is unchanged.** `My friend is struggling` is
+  refused because it is someone else's distress, not because of the fallback;
+  `my father died` remains the reader's own loss.
+- **English only.** The read applies `ui_language='en'` like every other topic
+  read.
+- **The curated order is editorial**, as in §8; the verifier proves a verse
+  exists and prints the claimed words, not that it is the best pastoral choice.
+- **Two brief examples were already cued.** `I am at the end of my rope`
+  (despair) and `I am scared` (panic) are precedence evidence, not new
+  behaviour, and are reported as such rather than counted as comfort packets.
+
 
 

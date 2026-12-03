@@ -92,6 +92,7 @@ vi.mock('@/lib/services/chapter-lexicon', () => ({
 
 import { buildStudyPacket, type StudyPacket } from '@/lib/services/study-context'
 import {
+  GENERAL_COMFORT_THEME,
   PASTORAL_THEMES,
   PASTORAL_THEME_IDS,
   matchPastoralTheme,
@@ -246,6 +247,45 @@ describe('the packet', () => {
     const packet = await buildStudyPacket('I feel hopeless', 'AIV', '', { mode: 'study' })
     expect(packet.passage?.reference).toBe('Isaiah 57:10')
     expect(packet.note).toBe('These are the verses in Scripture that match for hopeless.')
+  })
+})
+
+describe('the comfort fallback packet', () => {
+  it('packs the general-comfort theme for a shape-only distress', async () => {
+    state.verses = GENERAL_COMFORT_THEME.verses.map((verse) => VERSE(verse.reference, verse.quote))
+
+    const packet = await buildStudyPacket('I am at my limit', 'AIV', '', { mode: 'study' })
+    expect(packet.passage?.reference).toBe(
+      GENERAL_COMFORT_THEME.verses.map((verse) => verse.reference).join('; '),
+    )
+    expect(packet.note).toBe(pastoralNote([GENERAL_COMFORT_THEME]))
+    expect(packet.passage?.version).toBe('AIV')
+  })
+
+  it('re-reads the comfort verses in the reader’s edition and marks a missing one', async () => {
+    state.verses = GENERAL_COMFORT_THEME.verses.map((verse) => VERSE(verse.reference, verse.quote))
+    for (const [index, verse] of GENERAL_COMFORT_THEME.verses.entries()) {
+      if (index === 4) continue
+      state.editionVerses[`ESV|${verse.reference}`] = { text: `ESV text for ${verse.reference}` }
+    }
+
+    const packet = await buildStudyPacket('I am at my limit', 'ESV', '', { mode: 'study' })
+    expect(packet.passage?.version).toBe('ESV')
+    expect(packet.passage?.aivFallbackVerses).toEqual([GENERAL_COMFORT_THEME.verses[4].reference])
+    expect(packet.passage?.mixedVersion).toBe(true)
+    expect(packet.passage?.reference).toBe(
+      GENERAL_COMFORT_THEME.verses.map((verse) => verse.reference).join('; '),
+    )
+  })
+
+  it('falls through to the lexical plan when the comfort read fails', async () => {
+    // `limit` is a lexical term, so the fallback is observable here.
+    state.verses = [VERSE('Psalms 119:96', 'I have seen a limit to all perfection, but your commandment is exceedingly broad.')]
+    state.failsCuratedRead = true
+
+    const packet = await buildStudyPacket('I am at my limit', 'AIV', '', { mode: 'study' })
+    expect(packet.passage?.reference).toBe('Psalms 119:96')
+    expect(packet.note).toBe('These are the verses in Scripture that match for limit.')
   })
 })
 

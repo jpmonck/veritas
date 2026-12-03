@@ -85,7 +85,7 @@ const FIRST_PERSON = /\b(?:i|i'm|im|i've|ive|i'd|i'll|my|me|myself|mine|we|we're
  * match. The list is deliberately small, and it is part of the gate.
  */
 const EXPERIENCE_NEAR =
-  /\b(?:it all|everything (?:is|feels)|nothing (?:matters|is left|will ever)|god (?:feels|is (?:silent|distant|far))|life (?:feels|is))\b/i
+  /\b(?:it all|everything (?:is|feels)|nothing (?:matters|is left|will ever|helps|works|is working)|god (?:feels|is (?:silent|distant|far))|life (?:feels|is))\b/i
 
 /** The people whose distress is someone else's when they are its subject. */
 const OTHER_PERSON =
@@ -546,6 +546,64 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
   },
 ]
 
+/**
+ * The general-comfort theme: the shape fallback for a first-person distress
+ * disclosure that names no specific theme.
+ *
+ * The fifteen themes above are cued distresses (`grief`, `poverty`, `doubt`).
+ * A reader who writes `I am at my limit` names no cue and no keyword, and no
+ * amount of enumerating paraphrases will finish that class. This theme closes
+ * it by shape instead: each cue below is a whole experiential predicate — a
+ * first-person frame (`I am`, `I feel`, `I have been`, `my … is`) bound
+ * directly to a negative-affect lexeme — rather than a topic word that could
+ * appear in a question about something else. The binding is the gate: `I am
+ * writing about broken pottery` does not match `I am` + `broken` because the
+ * predicate is not adjacent, and `I feel anxious` matches nothing because
+ * `anxious` is deliberately absent here exactly as it is from the cued themes.
+ *
+ * Precedence is structural, not a suppression rule: this theme is not in
+ * `PASTORAL_THEMES`, so the cue loop never reaches it, and `matchPastoralThemes`
+ * appends it only after every cued theme has been considered and none matched.
+ * `isComfortDisclosure` is the only route to it.
+ */
+export const GENERAL_COMFORT_THEME: PastoralTheme = {
+  id: 'comfort',
+  note: 'a heavy heart',
+  cues: [
+    /\bi\s*(?:'m|am|feel|felt)\s+(?:(?:so|very|really|completely|totally|pretty|kind of|just|a bit)\s+)?(?:lost|broken|crushed|drowning|exhausted|worn out|drained|shattered|hurting)\b/i,
+    /\bi\s*(?:'m|am|feel|felt)\s+(?:so\s+)?alone(?: in this)?\b/i,
+    /\bi\s*(?:'m|am|feel|felt)\s+like\s+(?:i'?m\s+)?(?:drowning|a failure)\b/i,
+    /\bi\s*(?:'m|am|feel|felt)\s+(?:so\s+)?(?:much\s+)?pain\b/i,
+    /\bi\s*(?:'m|am|feel|felt)\s+dead inside\b/i,
+    /\bi\s*(?:'m|am|feel|felt)\s+at (?:my|the) limit\b/i,
+    /\bi\s*(?:'m|am)\s+(?:barely holding on|holding on by (?:a|the) thread)\b/i,
+    /\bi\s*(?:'m|am|feel|felt)\s+struggling\s+(?:so much|a lot|badly|right now|too much)\b/i,
+    /\bi\s+have\s+been\s+(?:crushed|broken|shattered)\b/i,
+    /\bmy\s+(?:heart|soul|spirit)\s+(?:is|feels)\s+(?:so\s+)?heavy\b/i,
+    /\bmy\s+(?:life|world)\s+(?:is|feels)\s+(?:a\s+)?mess\b/i,
+    /\bnothing\s+(?:helps|works|is working)\s*(?:[.!?,]|$)/i,
+    /\bi\s+(?:cannot|can'?t)\s+do this anymore\b/i,
+    /\bi\s+(?:cannot|can'?t)\s+stop crying\b/i,
+    /\bi\s+(?:cannot|can'?t|don'?t|do not)\s+see (?:a|any) way (?:forward|out)\b/i,
+  ],
+  verses: [
+    { reference: 'Psalms 34:18', quote: 'The LORD is near to the brokenhearted' },
+    { reference: 'Psalms 46:1', quote: 'God is our refuge and strength, a very present help in trouble' },
+    { reference: 'Isaiah 41:10', quote: 'I will strengthen you, I will help you' },
+    { reference: 'Matthew 11:28', quote: 'Come to me, all you who are weary and burdened, and I will give you rest' },
+    { reference: '1 Peter 5:7', quote: 'Cast all your anxiety on him, because he cares for you' },
+    { reference: 'Psalms 23:4', quote: 'I will fear no evil, for you are with me' },
+    { reference: '2 Corinthians 4:8', quote: 'hard-pressed in every way, but not crushed' },
+    { reference: 'Romans 8:39', quote: 'will be able to separate us from the love of God' },
+  ],
+}
+
+/** Every theme the verifier checks: the cued themes and the shape fallback. */
+export const ALL_PASTORAL_THEMES: readonly PastoralTheme[] = [
+  ...PASTORAL_THEMES,
+  GENERAL_COMFORT_THEME,
+]
+
 /** Every theme id, in match order. */
 export const PASTORAL_THEME_IDS = PASTORAL_THEMES.map((theme) => theme.id)
 
@@ -557,6 +615,20 @@ export const PASTORAL_THEME_IDS = PASTORAL_THEMES.map((theme) => theme.id)
  */
 export function isOtherDirected(question: string): boolean {
   return OTHER_DIRECTED.some((frame) => frame.test(question))
+}
+
+/**
+ * True when the question is a first-person distress disclosure by shape.
+ *
+ * This is the only route to `GENERAL_COMFORT_THEME`. A cue is a whole
+ * experiential predicate, so the test is deliberately narrow: a bare `I` plus
+ * a negative word is not enough (`I am writing about broken pottery`), a
+ * question directed at someone else is refused by the other-directed gate
+ * before this is consulted, and a named distress keeps its own theme because
+ * `matchPastoralThemes` only reaches this after every cued theme missed.
+ */
+export function isComfortDisclosure(question: string): boolean {
+  return GENERAL_COMFORT_THEME.cues.some((cue) => cue.test(question))
 }
 
 /**
@@ -599,6 +671,12 @@ export function matchPastoralThemes(question: string): PastoralTheme[] {
     claimed.add(clause)
     themes.push(theme)
   }
+  // The shape fallback fires only on a miss: every cued theme has been
+  // considered, none claimed a clause, and the question is a first-person
+  // distress disclosure. A named distress therefore always wins, and a
+  // question that is not a disclosure keeps the lexical packet exactly as it
+  // did before the fallback existed.
+  if (themes.length === 0 && isComfortDisclosure(question)) return [GENERAL_COMFORT_THEME]
   return themes
 }
 

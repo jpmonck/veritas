@@ -2584,6 +2584,11 @@ async function loadTopicPassage(
   // the packet stays at the eight-verse cap; one theme still gives all eight
   // in the same order, so a single-theme packet is unchanged.
   //
+  // A first-person distress disclosure that names no cued theme (`I am at my
+  // limit`) gets the general-comfort theme, appended by `matchPastoralThemes`
+  // only after every cued theme missed. It is still one theme and one batched
+  // read, and a named distress always wins.
+  //
   // It is fail-open in the only direction that matters: a lexical-cue question
   // is left alone, a question outside the distress class is left alone, and a
   // failed or empty curated read falls through to the lexical plan unchanged.
