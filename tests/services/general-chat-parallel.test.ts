@@ -208,7 +208,7 @@ describe('general retrieval rounds', () => {
     const fathers = body.tools.find((tool) => tool.function.name === 'search_church_writers')
     expect(cross?.function.description).toContain('doctrine or theme')
     expect(cross?.function.description).toContain('whole Bible’s pattern')
-    expect(fathers?.function.description).toContain('matches the text, not the author')
+    expect(fathers?.function.description).toContain('the writer is a filter on the author')
     const system = body.messages.find((message) => message.role === 'system')?.content ?? ''
     expect(system).toContain('For a question about what the Bible teaches')
   })

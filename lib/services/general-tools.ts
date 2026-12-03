@@ -569,10 +569,344 @@ export async function lookupWord(term: string): Promise<GeneralToolOutcome> {
   }
 }
 
-/** A bounded keyword read over the public-domain historical Christian corpus. */
+/**
+ * The words a church-writer query is split around.
+ *
+ * The tool used to hand the model's whole string to one `ilike`, so a query
+ * written as a phrase had to appear verbatim in a 19th-century translation.
+ * Measured 2026-12-03 against the live corpus: `one God in three persons`
+ * matched **0** of 10,440 rows while its four content words each appeared in
+ * hundreds. Function words, question words and the frame of the question
+ * ("church", "fathers", "early", "teach") carry no subject and only dilute an
+ * OR read, so they are stripped before terms are ranked. A query that is all
+ * frame words keeps its raw words rather than becoming empty.
+ */
+const HISTORICAL_STOP_WORDS = new Set([
+  'a', 'an', 'the', 'and', 'or', 'but', 'if', 'of', 'in', 'on', 'at', 'to',
+  'for', 'from', 'by', 'with', 'as', 'into', 'onto', 'than', 'then', 'about',
+  'over', 'under', 'after', 'before', 'during', 'while', 'because', 'so',
+  'that', 'this', 'these', 'those', 'it', 'its', 'he', 'him', 'his', 'she',
+  'her', 'they', 'them', 'their', 'we', 'us', 'our', 'you', 'your', 'i', 'me',
+  'my', 'who', 'whom', 'whose', 'which', 'what', 'when', 'where', 'why', 'how',
+  'is', 'are', 'was', 'were', 'be', 'been', 'being', 'am', 'do', 'does', 'did',
+  'done', 'have', 'has', 'had', 'can', 'could', 'may', 'might', 'must', 'shall',
+  'should', 'will', 'would', 'not', 'no', 'nor', 'only', 'also', 'very', 'just',
+  'both', 'each', 'any', 'some', 'all', 'more', 'most', 'such', 'own', 'same',
+  'other', 'another', 'said', 'say', 'says', 'saying', 'tell', 'tells', 'told',
+  'teach', 'teaches', 'taught', 'teaching', 'believe', 'believed', 'believes',
+  'belief', 'think', 'thought', 'early', 'earliest', 'ancient', 'christian',
+  'christians', 'church', 'fathers', 'writer', 'writers', 'according', 'mean',
+  'means', 'answer', 'question', 'give', 'show', 'explain',
+])
+
+/** How many query terms one read is shaped from. Longer queries are truncated. */
+export const HISTORICAL_TERM_LIMIT = 8
+/**
+ * Candidate rows read before ranking. The table is 10,440 rows of ~3.5 KB; 200
+ * candidates is ~700 KB, which fits one 6 s tool call and gives the ranking
+ * enough of a distribution to choose from. The read is ordered by century so a
+ * truncated candidate set favours the earlier writers this tool is for.
+ */
+export const HISTORICAL_CANDIDATE_LIMIT = 200
+/** The OR fallback is narrower: its rows match at least one term, so it is broader per row. */
+export const HISTORICAL_OR_CANDIDATE_LIMIT = 120
+
+/** The content terms of a church-writer query, de-duplicated and bounded. */
+export function historicalQueryTerms(rawQuery: string): string[] {
+  const words = safeLikeTerm(rawQuery)
+    .toLowerCase()
+    .split(' ')
+    .map((word) => word.replace(/[^a-z0-9-]/g, ''))
+    .filter((word) => word.length >= 3)
+  if (words.length === 0) return []
+  const terms = [...new Set(words.filter((word) => !HISTORICAL_STOP_WORDS.has(word)))]
+  return (terms.length > 0 ? terms : [...new Set(words)]).slice(0, HISTORICAL_TERM_LIMIT)
+}
+
+/** A folded word for author matching: lowercase, accents off, punctuation off. */
+function authorWord(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z-]/g, '')
+}
+
+/** The words a database author name is made of, for an exact-word match. */
+function authorWords(name: string): Set<string> {
+  return new Set(
+    name
+      .split(/[^A-Za-zÀ-ÿ-]+/)
+      .map(authorWord)
+      .filter((word) => word.length >= 4),
+  )
+}
+
+/**
+ * Capitalised words in the reader's question that could be a writer's name.
+ *
+ * Capitalisation is the guard that keeps a common word from becoming an author
+ * filter: "What did the great fathers teach?" must not select Gregory **the
+ * Great**, and "the law of grace" must not select William **Law**. A name is
+ * matched against the corpus's own `author` column afterwards, so this list is
+ * a candidate set, never an invented mapping.
+ */
+function properNameCandidates(text: string): string[] {
+  const stop = HISTORICAL_STOP_WORDS
+  return [...new Set(
+    (text.match(/\b[A-ZÀ-Ý][A-Za-zÀ-ÿ-]{3,}\b/g) ?? [])
+      .map(authorWord)
+      .filter((word) => word.length >= 4 && !stop.has(word)),
+  )]
+}
+
+interface HistoricalAuthorMatch {
+  authors: string[]
+  /** The candidate words that actually named one of the authors. */
+  words: Set<string>
+}
+
+/**
+ * Resolve a reader-named writer against the corpus's own author spellings.
+ *
+ * One cheap read of `historical_texts.author` answers whether "Augustine" is an
+ * author here ("Augustine of Hippo") and whether "Dods" is only a translator
+ * (it is: the translator column is not searched). If two authors match, both are
+ * kept — a question naming Augustine and Chrysostom is not made ambiguous by
+ * the tool choosing one. A name no author carries resolves to no filter, so the
+ * tool never returns zero rows merely because the reader spelled a name the
+ * corpus does not hold.
+ */
+async function resolveHistoricalAuthors(
+  client: NonNullable<ReturnType<typeof corpusClient>>,
+  words: readonly string[],
+): Promise<HistoricalAuthorMatch> {
+  const candidates = [...new Set(words.map(authorWord).filter((word) => word.length >= 4))]
+  if (candidates.length === 0) return { authors: [], words: new Set() }
+
+  const { data, error } = await client
+    .from('historical_texts')
+    .select('author')
+    .or(candidates.map((word) => `author.ilike.%${word}%`).join(','))
+    .limit(200)
+
+  if (error || !data) return { authors: [], words: new Set() }
+
+  const authors = [...new Set(
+    (data as Array<Record<string, unknown>>)
+      .map((row) => String(row.author || '').trim())
+      .filter(Boolean),
+  )].filter((author) => {
+    const wordsInName = authorWords(author)
+    return candidates.some((word) => wordsInName.has(word))
+  })
+
+  if (authors.length === 0) return { authors: [], words: new Set() }
+  const named = new Set<string>()
+  for (const author of authors) {
+    const wordsInName = authorWords(author)
+    for (const word of candidates) if (wordsInName.has(word)) named.add(word)
+  }
+  return { authors, words: named }
+}
+
+/** One candidate row from `historical_texts`, scored by the query's terms. */
+export interface HistoricalRow {
+  author: string
+  work: string
+  chapter: number | null
+  section: number | null
+  century: number | null
+  text: string
+}
+
+export interface RankedHistoricalRow extends HistoricalRow {
+  score: number
+}
+
+function escapePattern(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * Whole-word occurrences of a term. The SQL read is a substring match, so
+ * `grace` also reaches "disgrace" and "graceful"; that is wanted for recall but
+ * not for ranking, where the printed word is the evidence.
+ */
+function wordOccurrences(haystack: string, word: string): number {
+  if (!word) return 0
+  const matches = haystack.match(new RegExp(`\\b${escapePattern(word)}\\b`, 'g'))
+  return matches ? matches.length : 0
+}
+
+/**
+ * Rank the candidate rows so the best evidence reaches the answer.
+ *
+ * A row matching more of the query's terms beats a row matching one, and among
+ * equals a longer matched term is stronger evidence than a short one. A whole
+ * word the row prints outranks a term that only appears inside a longer word
+ * ("grace" inside "disgrace"). A row that prints the query as a phrase gets a
+ * bonus. The body outweighs the work title, which is only read by the OR
+ * fallback and contributes a quarter of a term's weight. A row by an author the
+ * question named gets a small bonus, which only matters when the question named
+ * more than one. Earlier writers break ties, because this is a tool for the
+ * fathers and the early church.
+ */
+export function rankHistoricalRows(
+  rows: readonly HistoricalRow[],
+  terms: readonly string[],
+  phrase: string | null,
+  authors: readonly string[] = [],
+): RankedHistoricalRow[] {
+  const named = new Set(authors.map((author) => authorWord(author)))
+  const phraseText = phrase && phrase.includes(' ') ? phrase.toLowerCase() : null
+  const scored = rows.map((row) => {
+    const body = row.text.toLowerCase()
+    const title = row.work.toLowerCase()
+    const whole = terms.filter((term) => wordOccurrences(body, term) > 0)
+    const partial = terms.filter((term) => !whole.includes(term) && body.includes(term))
+    const titleOnly = terms.filter((term) => !body.includes(term) && title.includes(term))
+    let score = whole.length * 10 + partial.length * 5
+    score += [...whole, ...partial].reduce((total, term) => total + Math.min(term.length, 12), 0) / 4
+    score += titleOnly.length * 2.5
+    if (phraseText && body.includes(phraseText)) score += 15
+    const occurrences = whole.reduce((total, term) => total + Math.min(wordOccurrences(body, term), 4), 0)
+    score += occurrences * 0.5
+    if (named.has(authorWord(row.author))) score += 8
+    return { ...row, score }
+  })
+  return scored.sort(
+    (a, b) =>
+      b.score - a.score ||
+      (a.century ?? Number.MAX_SAFE_INTEGER) - (b.century ?? Number.MAX_SAFE_INTEGER) ||
+      a.author.localeCompare(b.author) ||
+      a.work.localeCompare(b.work) ||
+      (a.chapter ?? 0) - (b.chapter ?? 0) ||
+      (a.section ?? 0) - (b.section ?? 0),
+  )
+}
+
+/** The excerpt shown to the model, centred on the strongest whole word the row prints. */
+export function historicalExcerpt(text: string, terms: readonly string[], phrase: string | null): string {
+  const body = text.replace(/\s+/g, ' ').trim()
+  const lower = body.toLowerCase()
+  const anchors = [phrase?.toLowerCase(), ...terms.map((term) => term.toLowerCase())]
+    .filter((anchor): anchor is string => Boolean(anchor))
+    .sort((a, b) => b.length - a.length)
+  const at = anchors.reduce((found, anchor) => {
+    if (found >= 0) return found
+    const whole = lower.search(new RegExp(`\\b${escapePattern(anchor)}\\b`))
+    return whole >= 0 ? whole : lower.indexOf(anchor)
+  }, -1)
+  const start = at > 0 ? Math.max(0, at - 120) : 0
+  const aligned = start > 0 ? body.indexOf(' ', start) + 1 || start : start
+  return clip(body.slice(aligned, aligned + HISTORICAL_EXCERPT_CAP), HISTORICAL_EXCERPT_CAP)
+}
+
+interface HistoricalRead {
+  rows: HistoricalRow[]
+  /** True when the all-terms read was empty and the OR fallback supplied the rows. */
+  fallback: boolean
+}
+
+function mapHistoricalRows(data: readonly Record<string, unknown>[]): HistoricalRow[] {
+  return data.map((row) => ({
+    author: String(row.author || '').trim(),
+    work: String(row.work_title || '').trim(),
+    chapter: row.chapter_number === null || row.chapter_number === undefined ? null : Number(row.chapter_number),
+    section: row.section_number === null || row.section_number === undefined ? null : Number(row.section_number),
+    century: row.century === null || row.century === undefined ? null : Number(row.century),
+    text: String(row.full_text || ''),
+  }))
+}
+
+async function readHistoricalRows(
+  client: NonNullable<ReturnType<typeof corpusClient>>,
+  terms: readonly string[],
+  authors: readonly string[],
+): Promise<HistoricalRead | null> {
+  const select = 'author, work_title, chapter_number, section_number, century, full_text'
+  // A fresh builder per phase: supabase-js mutates the filter builder, so
+  // reusing `scoped` would carry the first phase's `ilike`s into the widening
+  // read and defeat the fallback it exists for.
+  const scoped = () => {
+    const base = client.from('historical_texts').select(select)
+    return authors.length === 1
+      ? base.eq('author', authors[0])
+      : authors.length > 1
+        ? base.in('author', authors)
+        : base
+  }
+
+  let request = scoped()
+  for (const term of terms) request = request.ilike('full_text', `%${term}%`)
+  const { data, error } = await request.order('century', { ascending: true }).limit(HISTORICAL_CANDIDATE_LIMIT)
+  if (error || !data) return null
+  const rows = mapHistoricalRows(data as Array<Record<string, unknown>>)
+  if (rows.length > 0) return { rows, fallback: false }
+
+  // Two-phase, the same shape `topicQueryPlan` uses: the phrase of terms is the
+  // preference, and only a miss widens to any term. The widened read ranks by
+  // how many terms each row carries, so it degrades rather than returning zero.
+  if (terms.length < 2) return { rows: [], fallback: false }
+  const filters = terms.flatMap((term) => [
+    `full_text.ilike.%${term}%`,
+    `work_title.ilike.%${term}%`,
+  ])
+  const widened = await scoped().or(filters.join(',')).order('century', { ascending: true }).limit(HISTORICAL_OR_CANDIDATE_LIMIT)
+  if (widened.error || !widened.data) return null
+  return { fallback: true, rows: mapHistoricalRows(widened.data as Array<Record<string, unknown>>) }
+}
+
+/**
+ * Choose the rows the answer gets: at most two from one work, so four results
+ * are four places rather than four adjacent chapters of one commentary. If the
+ * cap would leave the list short, a second pass fills from the remainder — the
+ * same soft cap the topic packet uses for chapters.
+ */
+function diversifyHistoricalRows(
+  ranked: readonly RankedHistoricalRow[],
+  limit: number,
+): RankedHistoricalRow[] {
+  const picked: RankedHistoricalRow[] = []
+  const seen = new Set<string>()
+  const perWork = new Map<string, number>()
+  const take = (row: RankedHistoricalRow, cap: number): boolean => {
+    const workKey = `${row.author}\u0000${row.work}`
+    const coordinate = `${workKey}\u0000${row.chapter}\u0000${row.section}`
+    if (seen.has(coordinate)) return false
+    if ((perWork.get(workKey) ?? 0) >= cap) return false
+    seen.add(coordinate)
+    perWork.set(workKey, (perWork.get(workKey) ?? 0) + 1)
+    picked.push(row)
+    return true
+  }
+  for (const row of ranked) {
+    if (picked.length >= limit) break
+    take(row, 2)
+  }
+  for (const row of ranked) {
+    if (picked.length >= limit) break
+    take(row, Number.MAX_SAFE_INTEGER)
+  }
+  return picked.slice(0, limit)
+}
+
+/**
+ * A bounded read over the public-domain historical Christian corpus.
+ *
+ * The query is a short subject phrase; the writer, when the reader names one,
+ * is a filter rather than a body term. Both defects this replaces were measured
+ * on 2026-12-03: a phrase-shaped query returned 0 rows because the whole string
+ * had to appear contiguously, and a question naming Augustine could not reach
+ * Augustine's rows because the author was never filtered and the four-row slice
+ * favoured the most prolific work. See
+ * `docs/audits/2026-12-03-ask-question-battery.md` §9.
+ */
 export async function searchChurchWriters(
   rawQuery: string,
   limit = HISTORICAL_RESULT_LIMIT,
+  options: { question?: string; author?: string } = {},
 ): Promise<GeneralToolOutcome> {
   const query = safeLikeTerm(rawQuery)
   const client = corpusClient()
@@ -580,35 +914,59 @@ export async function searchChurchWriters(
     return { payload: { error: 'A search needs a keyword or a short phrase.' }, evidence: [] }
   }
 
-  const { data, error } = await client
-    .from('historical_texts')
-    .select('author, work_title, chapter_number, section_number, full_text')
-    .ilike('full_text', `%${query}%`)
-    .limit(12)
+  const terms = historicalQueryTerms(rawQuery)
+  if (terms.length === 0) {
+    return {
+      payload: { results: [], note: `Nothing in the historical writings matched "${query}".` },
+      evidence: [],
+    }
+  }
 
-  if (error || !data) {
+  // A writer the reader names is decisive evidence about where to look. The
+  // candidates come from the reader's question and the model's `author`
+  // argument; the model's query is not trusted for a name on its own, because a
+  // body term like "grace" must not become an author filter.
+  const nameCandidates = [
+    ...properNameCandidates(options.question || ''),
+    ...properNameCandidates(options.author || ''),
+    ...(options.author ? [options.author] : []),
+  ]
+  const named = await resolveHistoricalAuthors(client, nameCandidates)
+  const bodyTerms = terms.filter((term) => !named.words.has(authorWord(term)))
+
+  const read = await readHistoricalRows(
+    client,
+    bodyTerms.length > 0 ? bodyTerms : terms,
+    named.authors,
+  )
+  if (!read) {
     return { payload: { error: 'The historical writings could not be searched.' }, evidence: [] }
   }
 
-  const results = (data as Array<Record<string, unknown>>)
-    .map((row) => {
-      const body = String(row.full_text || '')
-      const at = body.toLowerCase().indexOf(query.toLowerCase())
-      const start = Math.max(0, at - 120)
-      return {
-        author: String(row.author || ''),
-        work: String(row.work_title || ''),
-        chapter: row.chapter_number === null || row.chapter_number === undefined ? null : Number(row.chapter_number),
-        section: row.section_number === null || row.section_number === undefined ? null : Number(row.section_number),
-        excerpt: clip(body.slice(start, start + HISTORICAL_EXCERPT_CAP), HISTORICAL_EXCERPT_CAP),
-      }
-    })
-    .filter((row) => row.author && row.work && row.excerpt)
-    .slice(0, Math.min(Math.max(limit, 1), HISTORICAL_RESULT_LIMIT))
+  // The exact phrase is the model's own wording, so a row that prints it is the
+  // strongest evidence — and it must survive tokenisation: "Song of Songs" is a
+  // phrase, not the two terms `song` and `songs`, and the corpus's 20 rows that
+  // print it outrank the 128 that only mention singing.
+  const phrase = query.includes(' ') ? query.toLowerCase() : null
+  const ranked = rankHistoricalRows(read.rows, bodyTerms.length > 0 ? bodyTerms : terms, phrase, named.authors)
+    .filter((row) => row.author && row.work && row.text)
+  const results = diversifyHistoricalRows(ranked, Math.min(Math.max(limit, 1), HISTORICAL_RESULT_LIMIT))
+    .map((row) => ({
+      author: row.author,
+      work: row.work,
+      chapter: row.chapter,
+      section: row.section,
+      excerpt: historicalExcerpt(row.text, bodyTerms.length > 0 ? bodyTerms : terms, phrase),
+    }))
 
   if (results.length === 0) {
     return {
-      payload: { results: [], note: `Nothing in the historical writings matched "${query}".` },
+      payload: {
+        results: [],
+        query: terms.join(' '),
+        ...(named.authors.length > 0 ? { author: named.authors.length === 1 ? named.authors[0] : named.authors } : {}),
+        note: `Nothing in the historical writings matched "${query}".`,
+      },
       evidence: [],
     }
   }
@@ -616,6 +974,9 @@ export async function searchChurchWriters(
   return {
     payload: {
       results,
+      query: terms.join(' '),
+      ...(named.authors.length > 0 ? { author: named.authors.length === 1 ? named.authors[0] : named.authors } : {}),
+      ...(read.fallback ? { matchedAnyTerm: true } : {}),
       note: 'These are historical Christian writings, not Scripture. Name the writer and work, and say plainly that it is not the Bible.',
     },
     evidence: results.map((row) => ({
@@ -631,7 +992,7 @@ export async function searchChurchWriters(
 export async function executeGeneralTool(
   name: string,
   args: Record<string, unknown>,
-  context: { version: string },
+  context: { version: string; question?: string },
 ): Promise<GeneralToolOutcome> {
   switch (name) {
     case 'search_scripture':
@@ -653,6 +1014,10 @@ export async function executeGeneralTool(
       return searchChurchWriters(
         String(args.query || ''),
         Number(args.limit) || HISTORICAL_RESULT_LIMIT,
+        {
+          question: context.question,
+          author: typeof args.author === 'string' ? args.author : undefined,
+        },
       )
     default:
       return {

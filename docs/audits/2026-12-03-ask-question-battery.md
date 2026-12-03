@@ -407,3 +407,184 @@ system message contains "how much you read" and not "could not look further".
   `tests/services/general-chat.test.ts`, one in
   `tests/services/general-chat-parallel.test.ts`).
 - `npx vitest run tests/seo/`: 138.
+
+## 9. Addendum, 2026-12-03: church-writer recall, the named writer, and the marriage anchor
+
+Both defects were recall failures in one read. `searchChurchWriters` passed the
+model's whole string to a single `ilike('full_text', '%…%')`, so a query written
+as a phrase had to appear **verbatim** in a 19th-century translation, and the
+author was never a filter. The corpus is 10,440 rows over 42 authors and 79
+works; the tool returns 4 excerpts of 420 characters.
+
+### 9.1 The mechanism, measured
+
+The exact queries the live turns wrote on 2026-12-03, measured against the live
+project (`quxkresmbyfgfzaemadj`). "Before" is what the old read matched with the
+whole string contiguous (its `.limit(12)` then `.slice(0,4)`); "after" is the
+all-terms AND the new read issues. The table also records which shape the turn
+actually took.
+
+| query (live trace) | before: matched / returned | after: AND candidates | read shape | rows returned |
+| --- | ---: | ---: | --- | ---: |
+| `one God in three persons` (recorded in §8.1) | 0 / 0 | 656 | AND | 4 |
+| `Trinity three persons one substance` (f1) | 0 / 0 | 79 | AND | 4 |
+| `Father Son and Holy Spirit one God` (f1) | 0 / 0 | 1,302 | AND | 4 |
+| `free will without grace` (f3, author Augustine) | 0 / 0 | 997 unscoped | AND + author | 4 |
+| `Song of Songs` (f2) | 20 / 4 | 128 | AND, phrase bonus | 4 |
+| `Song of Songs allegory bridegroom bride` (f2, live) | 0 / 0 | **0** | OR fallback | 4 |
+| `Song of Songs spiritual understanding love of God soul` (f2, author Origen) | 0 / 0 | 31 | AND + author | 4 |
+| `baptism` (f4) | 655 / 4 | 655 | AND | 4 |
+| `baptism regeneration` (f4, author Justin Martyr) | 0 / 0 | 109 | AND + author | 4 |
+| `grace` (f3, author Augustine) | 2,481 / 4 | 284 scoped | AND + author | 4 |
+| `grace Augustine` (f3 shape) | 0 / 0 | 590 unscoped / 284 scoped | AND + author | 4 |
+
+The recorded failure is the first row: the phrase matched **0** of 10,440 rows
+while its four content words each matched hundreds. The table's "before" column
+counts the rows the contiguous pattern matched; the old read capped that at 12
+before keeping 4, so `grace` and `baptism` returned 4 rows each and every zero
+matched nothing. Only two of the eleven queries above matched as a contiguous
+phrase; every one that did not returned zero rows before. f2's live query is the
+one case where the all-terms read is still empty — five words that never
+co-occur — and the OR fallback carried it (the 20 rows that print "Song of
+Songs" were in the widened set).
+
+**What exists, and what was not added.** `historical_texts` has a GIN index,
+`historical_texts_fulltext`, over
+`to_tsvector('english', full_text || ' ' || coalesce(excerpt, ''))` (read from
+`pg_indexes`). PostgREST's `textSearch` applies `to_tsvector` to the column
+alone, so it cannot use that expression index without an RPC, and `ts_rank`
+ordering is not reachable through the JS client. A migration for an RPC over
+10,440 rows was not warranted: the two-phase ILIKE read is one scan per phase,
+needs no schema change, and stays under the tool's 6 s ceiling. Measured warm in
+one process: 1.0 s for `grace` scoped to Augustine and 2.2 s for the six-term
+Trinity query (the old contiguous read: 0.2 s and 1.1 s). The second
+phase is the shape `topicQueryPlan` already uses — all terms first, widen only
+on a miss.
+
+**Ranking** (`rankHistoricalRows`, `lib/services/general-tools.ts`): a row that
+prints more of the query's terms beats a row that prints one; among equals a
+longer term is stronger evidence. A **whole word** outranks a term that only
+appears inside a longer word — the first working build ranked "disgrace" above
+"grace", and the fix moved `grace` through Augustine to the Enchiridion and the
+Homilies on 1 John. A row that prints the model's phrase gets a bonus (this is
+what lifts the 20 "Song of Songs" rows above the 128 that mention singing).
+The body outweighs the work title, which only the OR fallback reads and which
+contributes a quarter of a term's weight. The named author gets a small bonus
+when the question named more than one. Earlier writers break ties, and the
+candidate read is ordered by `century` so a truncated 200-row set favours the
+fathers. At most two rows come from one work; if that would leave the list
+short, a second pass fills from the remainder. The 4-row / 420-character budget
+is unchanged.
+
+### 9.2 The named writer is a filter, not a body term
+
+A `historical_texts` row carries `author` and `translator` as separate columns;
+the translators are 19th-century edition names (`Rev. Marcus Dods, M.A.`), and
+the tool reads **only** `author`. The 42 author spellings are the corpus's own
+(`Augustine of Hippo`, `John Chrysostom`, `Pseudo-Dionysius the Areopagite`, …),
+so no mapping was invented.
+
+Resolution is one cheap read: capitalised words in the reader's **question**
+(the model's query is not trusted for a name — `grace` must not become an
+author) plus the new optional `author` argument resolve through
+`historical_texts.author`, matched on a whole word of the name. A word that no
+author carries resolves to no filter, so a misspelling cannot return zero rows.
+If two authors match, both are filtered. Capitalisation is the guard against
+"the great fathers" selecting Gregory **the Great** and "the law of grace"
+selecting William **Law**; the matched name word is then dropped from the body
+terms, so `grace Augustine` searches `grace` scoped to Augustine rather than
+requiring Augustine to name himself.
+
+The model used the new argument without being asked twice: the f3 trace is
+`{"query":"grace","author":"Augustine"}` and its first call returned four
+Augustine rows (City of God ch. 29 and ch. 32, *Enchiridion* ch. 31, *Homilies
+on the First Epistle of John* ch. 10). `baptism regeneration` with
+`author: "Justin Martyr"` returned *Dialogue with Trypho* 85 and 88, *The First
+Apology* 66 and 61 — including the sentence the live reply quoted.
+
+### 9.3 The four live father turns
+
+One `POST /api/chat` per question, `mode: "general"`, `version: "ESV"`, one
+process, local `next dev` on port 3100.
+
+| turn | ms | verification | patristic citations in the reply |
+| --- | ---: | --- | --- |
+| `What did Augustine say about grace?` | 12,472 | `verified`, 2 quotations matched, 2 references retrieved, 0 unverified | *Enchiridion* and *City of God* (2 works) |
+| `What did the church fathers teach about the Trinity?` | 15,753 | `verified`, 1 / 1 / 0 | Irenaeus, *Against Heresies*; Augustine, *On the Trinity* (2 works) |
+| `How did the fathers read the Song of Songs?` | 16,150 | `verified`, 3 / 3 / 0 | Cyprian, *Treatises*; Augustine, *Tractates on John*; Origen, *On First Principles* (3 works) |
+| `What did the earliest Christians believe about baptism?` | 13,936 | `verified`, 3 / 3 / 0 | Justin Martyr, *First Apology* 66; Irenaeus, *Against Heresies* 21 (2 works) |
+
+Every turn returned at least three usable patristic rows and verified with at
+least two patristic citations; no reply named a writer the tool had not
+returned. f3 quotes its rows directly: "In the *Enchiridion* he lays out four
+stages of a person's history: 'the first is before the law, the second is under
+the law, the third is under grace, and the fourth is in full and perfect
+peace.'" f4: "Justin Martyr … describes believers as those 'washed with the
+washing that is for the remission of sins, and unto regeneration' (First
+Apology 66). Irenaeus of Lyons likewise speaks of 'that baptism which is
+regeneration to God' (Against Heresies 21)." f2: "Cyprian of Carthage, in *The
+Treatises of Cyprian*, gathers texts under the heading 'That He is the
+Bridegroom, having the Church as His bride'; … Origen, in *On First
+Principles*, speaks of souls 'not yet advanced to the stage of being joined to
+a heavenly Bridegroom.'"
+
+The rows behind each first call (writer, work, chapter, the matched passage):
+
+- **f3** — Augustine, *City of God* 29 ("Yet you believe in grace … it has been
+  granted to few"); Augustine, *City of God* 32 ("the grace of Christ has alone
+  thrown open"); Augustine, *Enchiridion* 31 ("the third is under grace");
+  Augustine, *Homilies on the First Epistle of John* 10 ("through the grace of
+  our Lord Jesus Christ").
+- **f1** — Augustine, *On the Trinity* 4 ("the Greeks speak of Three
+  Hypostases, the Latins of Three Persons"); *On the Trinity* 6 ("nor in this
+  Trinity …"); Anselm, *Monologium* 78 ("a Trinity because of its three
+  persons"); Calvin, *Institutes* 13 (the essence/persons argument).
+- **f2** — Cyprian, *Treatises* 12 ("That He is the Bridegroom, having the
+  Church as His bride"); Augustine, *Tractates on John* 57 ("the friend of the
+  bridegroom … rejoiceth greatly"); Origen, *On First Principles* 1 ("joined to
+  a heavenly Bridegroom"); Cyprian, *Treatises* 2 (a literal-wedding row; the
+  fourth result, recorded rather than hidden).
+- **f4** — Irenaeus, *Against Heresies* 21 and 22 (baptism and regeneration);
+  Justin Martyr, *Dialogue with Trypho* 88 (John "preceded Him in the way of
+  baptism"); Cyprian, *Epistles* 62 (water and the cup). The scoped second call
+  returned the *First Apology* 66 row the reply quoted.
+
+### 9.4 The marriage anchor (`falling`)
+
+`My marriage is falling apart` planned `["falling apart","falling","apart"]`
+before this pass: `falling` was not a light word, so it made a two-word phrase
+with `apart` and outranked `marriage`, and the packet was eight verses about
+falling to the ground (Acts 9:4, Joshua 7:10, 1 Corinthians 14:25, Mark 13:25,
+Psalms 145:14, Genesis 15:12, Hebrews 3:12, Isaiah 34:4). `fall/falls/fell/
+fallen/falling` now join `TOPIC_LIGHT_WORDS`, so the phrase cannot form and the
+plan is `["marriage","apart"]`; `loadTopicPassage` anchors on the first query
+that has candidates, which is `marriage`. Measured in one process:
+
+| | packet |
+| --- | --- |
+| before | Acts 9:4; Joshua 7:10; 1 Corinthians 14:25; Mark 13:25; Psalms 145:14; Genesis 15:12; Hebrews 3:12; Isaiah 34:4 |
+| after | 1 Corinthians 7:38; 1 Kings 11:2; Luke 20:35; Judges 21:1; Matthew 22:30; 1 Timothy 4:3; Revelation 19:9; Hebrews 13:4 |
+
+The live `prepare` turn on the same sentence is `verified` (6 quotations, 10
+references, 0 unverified) and cites only the marriage rows; its reply opens
+"Start with Hebrews 13:4 … 'Let marriage be held in honor among all.'" The live
+`general` turn is `verified` too (2 quotations, 2 references) and reaches Psalm
+34:18 and 1 Corinthians 13:4–7 on its own; `How do I save my marriage?` is
+`verified` (4 / 4 / 0).
+
+**Recorded, not tuned.** The fix removes `falling` as an anchor; it does not
+make retrieval semantic. `My world is falling apart` now plans `["apart"]`
+because `world` is already a light word — the same class of miss, one sentence
+over. Marriage and crisis questions still need semantic retrieval or a curated
+pastoral index (`docs/OPEN_TASKS.md` keeps the row open for that), and this pass
+deliberately did not tune the list to one more sentence.
+
+### 9.5 Gates
+
+- `npx tsc --noEmit`: clean.
+- `npx vitest run`: **4,459 in 294 files** (baseline 4,445 in 293; +14 in the
+  new `tests/services/church-writer-search.test.ts`; the description assertion
+  in `tests/services/general-chat-parallel.test.ts` was updated, adding none).
+- `npm run lint`: 61 errors / 257 warnings, unchanged; no error in a changed
+  file.
+- `npx vitest run tests/seo/`: 138.

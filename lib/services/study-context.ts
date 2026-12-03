@@ -208,6 +208,11 @@ const TOPIC_LIGHT_WORDS = new Set([
   'see', 'sees', 'saw', 'seen', 'look', 'looks', 'looked',
   'think', 'thinks', 'thought', 'seem', 'seems', 'seemed',
   'keep', 'keeps', 'kept', 'let', 'lets', 'put', 'puts', 'use', 'uses', 'used',
+  // `fall` is an activity verb, not a subject: "my marriage is falling apart"
+  // anchored on `falling` and returned eight verses about falling to the
+  // ground. Like `happen`, it may sit inside no phrase because it names what the
+  // subject is doing, not the subject.
+  'fall', 'falls', 'fell', 'fallen', 'falling',
   'just', 'really', 'actually', 'still', 'even', 'ever', 'never', 'always',
   'often', 'sometimes', 'now', 'here', 'there', 'then', 'than', 'too', 'very',
   'more', 'most', 'less', 'least', 'such', 'only', 'also', 'again',

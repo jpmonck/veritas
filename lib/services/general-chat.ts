@@ -203,11 +203,12 @@ function toolDefinitions(version: string) {
       function: {
         name: 'search_church_writers',
         description:
-          'Search public-domain historical Christian writings. Use when the reader asks what the church fathers, an older writer, or the early church said. The query matches the text, not the author, so search the writer’s distinctive words rather than only their name; name only a writer and work a result returned. The results are not Scripture.',
+          'Search public-domain historical Christian writings. Use when the reader asks what the church fathers, an older writer, or the early church said. Put a writer the reader names in `author` and a short subject phrase in `query` — the query matches the text, and the writer is a filter on the author. Name only a writer and work a result returned. The results are not Scripture.',
         parameters: {
           type: 'object',
           properties: {
-            query: { type: 'string', description: 'A keyword or short phrase.' },
+            query: { type: 'string', description: 'A keyword or short subject phrase, e.g. "grace" or "baptism".' },
+            author: { type: 'string', description: 'The writer the reader named, e.g. "Augustine". Omit when no writer is named.' },
             limit: { type: 'number', description: 'How many excerpts to return, at most 4.' },
           },
           required: ['query'],
@@ -562,7 +563,7 @@ export async function askGeneral(params: {
         // whole batch still stops at the shared deadline.
         const budget = Math.min(GENERAL_TOOL_TIMEOUT_MS, deadline - Date.now())
         const outcome = await Promise.race([
-          executeGeneralTool(name, args, { version: params.version }),
+          executeGeneralTool(name, args, { version: params.version, question: params.question }),
           new Promise<null>((resolve) => {
             const timer = setTimeout(() => resolve(null), budget)
             timer.unref?.()

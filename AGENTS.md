@@ -759,6 +759,18 @@ in its Zod schema; the client's `MODE_VALUES` also defaults to it.
   packet builder's own matcher, not `cached_translations`) and
   `search_church_writers` → `historical_texts`. Tool results are the only
   scriptural evidence the reply may quote.
+
+  `searchChurchWriters` (`lib/services/general-tools.ts`) splits the model's
+  query into content terms and ANDs them; only when that returns nothing and
+  there are at least two terms does it widen to an OR and rank by terms matched
+  (whole word before substring), an exact-phrase bonus, body before work title.
+  A writer the reader names, or the model passes as `author`, resolves against
+  `historical_texts.author` — never `translator` — and filters the read, with
+  the matched name word dropped from the body terms; a miss resolves to no
+  filter, so a misspelling cannot return zero rows. The 4-row /
+  420-character budget is unchanged. It is the shape `topicQueryPlan` in
+  `study-context.ts` already uses for packet modes: all terms first, widen only
+  on a miss.
 - `study`, `prepare`, `language` — packet-primed. `buildStudyPacket` assembles a
   passage (a named verse or chapter, or up to eight topically ranked verses), a
   lexicon slice and cross-reference rows, and `study-chat.ts` sends one model
@@ -919,8 +931,10 @@ takes the topic branch. Retrieval and ranking stay AIV over
   capped at eight verses (`TOPIC_VERSE_CAP`), packed by `wholeVersePassage` to
   3,500 characters (`VERSE_TEXT_CAP`).
 - **Word lists.** `TOPIC_LIGHT_WORDS` keeps auxiliary and light verbs
-  (`happen*`, `feel*`, `deal*`, `allow*`, `should`, `do/does/did`, `know*`),
-  saying verbs, generic setting nouns (`thing*`, `people`, `world`, `time`,
+  (`happen*`, `feel*`, `deal*`, `allow*`, `should`, `do/does/did`, `know*`,
+  `fall*` — `falling` anchored "my marriage is falling apart" on eight verses
+  about falling to the ground), saying verbs, generic setting nouns
+  (`thing*`, `people`, `world`, `time`,
   `bad`, `good`, `bible`, `scripture`), light activity verbs and the adverbs and
   function words the length rule misses. `TOPIC_SHORT_WORDS` is exactly
   `{die, sin, joy}`. `TOPIC_AMBIGUOUS_WORDS` is exactly
