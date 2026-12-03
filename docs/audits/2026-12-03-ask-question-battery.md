@@ -509,45 +509,68 @@ process, local `next dev` on port 3100.
 
 | turn | ms | verification | patristic citations in the reply |
 | --- | ---: | --- | --- |
-| `What did Augustine say about grace?` | 12,472 | `verified`, 2 quotations matched, 2 references retrieved, 0 unverified | *Enchiridion* and *City of God* (2 works) |
-| `What did the church fathers teach about the Trinity?` | 15,753 | `verified`, 1 / 1 / 0 | Irenaeus, *Against Heresies*; Augustine, *On the Trinity* (2 works) |
-| `How did the fathers read the Song of Songs?` | 16,150 | `verified`, 3 / 3 / 0 | Cyprian, *Treatises*; Augustine, *Tractates on John*; Origen, *On First Principles* (3 works) |
-| `What did the earliest Christians believe about baptism?` | 13,936 | `verified`, 3 / 3 / 0 | Justin Martyr, *First Apology* 66; Irenaeus, *Against Heresies* 21 (2 works) |
+| `What did Augustine say about grace?` | 7,846 | `verified`, 2 references, 2 quotations, 0 unverified | *City of God* 29 and 32, *Enchiridion* 31, *Homilies on the First Epistle of John* 10 (3 works) |
+| `What did the church fathers teach about the Trinity?` | 13,851 / 13,989 / 13,134 | `verified` in all three | first run: none; rerun 1: Augustine, *On the Trinity*; rerun 2: Irenaeus, *Against Heresies*, and Cyprian, *Epistles* (2–3 works) |
+| `How did the fathers read the Song of Songs?` | 8,337 | `verified`, 1 reference, 2 quotations, 0 unverified | Origen, *On First Principles*; Augustine, *Confessions*; Calvin, *Commentary on the Book of Psalms* (3 works) |
+| `What did the earliest Christians believe about baptism?` | 13,166 | `verified`, 6 references, 5 quotations, 0 unverified | Justin Martyr, *First Apology* 61 and 66; Irenaeus, *Against Heresies* 21 (2 works) |
 
-Every turn returned at least three usable patristic rows and verified with at
-least two patristic citations; no reply named a writer the tool had not
-returned. f3 quotes its rows directly: "In the *Enchiridion* he lays out four
-stages of a person's history: 'the first is before the law, the second is under
-the law, the third is under grace, and the fourth is in full and perfect
-peace.'" f4: "Justin Martyr … describes believers as those 'washed with the
-washing that is for the remission of sins, and unto regeneration' (First
-Apology 66). Irenaeus of Lyons likewise speaks of 'that baptism which is
-regeneration to God' (Against Heresies 21)." f2: "Cyprian of Carthage, in *The
-Treatises of Cyprian*, gathers texts under the heading 'That He is the
-Bridegroom, having the Church as His bride'; … Origen, in *On First
-Principles*, speaks of souls 'not yet advanced to the stage of being joined to
-a heavenly Bridegroom.'"
+Retrieval supplied at least three usable patristic rows on every turn: f3 four
+Augustine rows, f1 five works (Augustine, Anselm, Calvin, Irenaeus, Cyprian),
+f2 four (Augustine, Calvin, Cassian, Origen), f4 four. The first measured run
+cited at least two patristic writers on three of the four turns; every quotation
+above is a sentence of the excerpt the tool returned, checked against
+`historical_texts`. The Trinity turn is the one variance: it cited **0** in the
+first run and 2–3 in both reruns. The miss had Irenaeus, Augustine, Anselm,
+Calvin and Cyprian in its context (`retrieval.sources` on the stored row names
+all five) and still said "I haven't read with you here" about the conciliar
+argument — the model declining evidence it was given, not the tool failing to
+find it. Recorded, not tuned: the tool description already says to name only a
+writer and work a result returned, and this pass added no prompt nudge.
 
-The rows behind each first call (writer, work, chapter, the matched passage):
+No reply named a writer or work the tool had not returned. f3 quotes its rows
+directly: "In the *Enchiridion* he lays out four stages of a person's history:
+'the first is before the law, the second is under the law, the third is under
+grace, and the fourth is in full and perfect peace.'" f4: "Justin Martyr …
+describes believers as those 'washed with the washing that is for the remission
+of sins, and unto regeneration' (First Apology 66). Irenaeus of Lyons likewise
+speaks of 'that baptism which is regeneration to God' (Against Heresies 21)."
+f2: "Augustine defended this kind of reading in the *Confessions*, arguing that
+allegory is 'both legitimate and profitable in the interpretation of Scripture'"
+— the sentence sits in the Confessions row the tool returned — "and John
+Calvin, in his *Commentary on the Book of Psalms*, warns against expounding a
+passage 'as if it were an allegory'"; Origen's "not yet advanced to the stage of
+being joined to a heavenly Bridegroom" is the *On First Principles* row.
+
+The rows behind the measured calls (writer, work, chapter, the matched
+passage):
 
 - **f3** — Augustine, *City of God* 29 ("Yet you believe in grace … it has been
   granted to few"); Augustine, *City of God* 32 ("the grace of Christ has alone
   thrown open"); Augustine, *Enchiridion* 31 ("the third is under grace");
   Augustine, *Homilies on the First Epistle of John* 10 ("through the grace of
   our Lord Jesus Christ").
-- **f1** — Augustine, *On the Trinity* 4 ("the Greeks speak of Three
-  Hypostases, the Latins of Three Persons"); *On the Trinity* 6 ("nor in this
-  Trinity …"); Anselm, *Monologium* 78 ("a Trinity because of its three
-  persons"); Calvin, *Institutes* 13 (the essence/persons argument).
-- **f2** — Cyprian, *Treatises* 12 ("That He is the Bridegroom, having the
-  Church as His bride"); Augustine, *Tractates on John* 57 ("the friend of the
-  bridegroom … rejoiceth greatly"); Origen, *On First Principles* 1 ("joined to
-  a heavenly Bridegroom"); Cyprian, *Treatises* 2 (a literal-wedding row; the
-  fourth result, recorded rather than hidden).
-- **f4** — Irenaeus, *Against Heresies* 21 and 22 (baptism and regeneration);
-  Justin Martyr, *Dialogue with Trypho* 88 (John "preceded Him in the way of
-  baptism"); Cyprian, *Epistles* 62 (water and the cup). The scoped second call
-  returned the *First Apology* 66 row the reply quoted.
+- **f1** — `Trinity three persons one substance` returned Augustine, *On the
+  Trinity* 4 ("the Greeks speak of Three Hypostases, the Latins of Three
+  Persons") and 6, Anselm, *Monologium* 78, and Calvin, *Institutes* 13;
+  `Father Son and Holy Spirit one God` returned Irenaeus, *Against Heresies* 6
+  and 10, and Cyprian, *Epistles* 62 and 72. A rerun's calls also reached
+  Athanasius, *Four Discourses Against the Arians* and *On the Incarnation*,
+  and Tertullian, *Apology*.
+- **f2** — `Song of Songs allegory Christ and the church` returned Augustine,
+  *Confessions* 38 ("the basis of Augustine's defense of allegory as both
+  legitimate and profitable"), Calvin, *Commentary on the Book of Psalms* 104
+  ("injudiciously expounded as if it were an allegory") and John Cassian, *The
+  Conferences* 14; `bridegroom bride love` with `author: "Origen"` returned
+  Origen, *On First Principles* 1 ("not yet advanced to the stage of being
+  joined to a heavenly Bridegroom"). The other measured shape, `Song of Songs
+  allegory bridegroom bride`, returns Cyprian, *Treatises* 12 and 2, Augustine,
+  *Tractates on John* 57, and the same Origen row.
+- **f4** — `baptism` returned Irenaeus, *Against Heresies* 21 and 22, Justin,
+  *Dialogue with Trypho* 88, and Cyprian, *Epistles* 62;
+  `baptism regeneration water Spirit` with `author: "Justin Martyr"` returned
+  *Dialogue with Trypho* 88 and 29 and *First Apology* 61 and 66 — the rows the
+  reply quoted; `baptism remission of sins` with `author: "Tertullian"`
+  returned Tertullian, *Apology* 50, 9, 14 and 43.
 
 ### 9.4 The marriage anchor (`falling`)
 
@@ -565,12 +588,14 @@ that has candidates, which is `marriage`. Measured in one process:
 | before | Acts 9:4; Joshua 7:10; 1 Corinthians 14:25; Mark 13:25; Psalms 145:14; Genesis 15:12; Hebrews 3:12; Isaiah 34:4 |
 | after | 1 Corinthians 7:38; 1 Kings 11:2; Luke 20:35; Judges 21:1; Matthew 22:30; 1 Timothy 4:3; Revelation 19:9; Hebrews 13:4 |
 
-The live `prepare` turn on the same sentence is `verified` (6 quotations, 10
-references, 0 unverified) and cites only the marriage rows; its reply opens
-"Start with Hebrews 13:4 … 'Let marriage be held in honor among all.'" The live
-`general` turn is `verified` too (2 quotations, 2 references) and reaches Psalm
-34:18 and 1 Corinthians 13:4–7 on its own; `How do I save my marriage?` is
-`verified` (4 / 4 / 0).
+The live `prepare` turn on the same sentence is `verified` (9 references, 5
+quotations, 0 unverified) and opens on Hebrews 13:4: "Let marriage be held in
+honor among all …" The live `general` turn is `verified` (3 references, 3
+quotations) and cites Psalm 34:18, Psalm 55:22 and 1 Corinthians 13:4–7 — frames
+it reached from its own searches. `How do I save my marriage?` is `verified`
+(3 references, 2 quotations), and `My world is falling apart` is `verified`
+(4 references, 4 quotations) on a packet of "apart" verses (Deuteronomy 19:7,
+Romans 7:9, …) — the same lexical miss one sentence over.
 
 **Recorded, not tuned.** The fix removes `falling` as an anchor; it does not
 make retrieval semantic. `My world is falling apart` now plans `["apart"]`
