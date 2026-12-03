@@ -190,6 +190,8 @@ describe('general retrieval rounds', () => {
     expect(result.degraded).toBe(true)
     const finalSystem = requests[1].messages.filter((message) => message.role === 'system').at(-1)
     expect(finalSystem?.content).toContain('how much you read')
+    expect(finalSystem?.content).toContain('what you could not read')
+    expect(finalSystem?.content).toContain('do not correct yourself')
     // The old line asked for the narration the voice rules forbid.
     expect(finalSystem?.content).not.toContain('could not look further')
   })
@@ -211,5 +213,55 @@ describe('general retrieval rounds', () => {
     expect(fathers?.function.description).toContain('the writer is a filter on the author')
     const system = body.messages.find((message) => message.role === 'system')?.content ?? ''
     expect(system).toContain('For a question about what the Bible teaches')
+  })
+
+  it('names the reading-narration register by shape without forbidding ordinary “read”', async () => {
+    stubModel([answerMessage('The capital of France is Paris.')])
+
+    const { askGeneral } = await import('@/lib/services/general-chat')
+    await askGeneral({ question: 'What is the Trinity?', version: 'ESV', history: [] })
+
+    const system =
+      requests[0].messages.find((message) => message.role === 'system')?.content ?? ''
+    // The register the row is about, named as it occurs in real replies rather
+    // than as an abstraction the model can reinterpret.
+    expect(system).toContain('Never report on your own reading')
+    for (const shape of [
+      'from what I just read',
+      'the verses I found',
+      'what came back',
+    ]) {
+      expect(system).toContain(shape)
+    }
+    expect(system).not.toContain('If you had to stop before reading everything you wanted')
+    // Drafting meta-commentary ("I started to quote … and shouldn't have") is
+    // the same machinery in a different register.
+    expect(system).toContain('do not correct yourself')
+    // The legitimate uses are named as allowed, so the rule cannot harden into
+    // "never say read": the text idiom, a reading instruction, a second-person
+    // invitation, and the prompt's own request for a passage to read.
+    expect(system).toContain('We read')
+    expect(system).toContain('read Romans 8 this week')
+    expect(system).toContain('as you read')
+    expect(system).toContain('a passage to read')
+  })
+
+  it('returns a reply that uses “read” legitimately without rewriting it', async () => {
+    // Four legitimate uses: the text idiom ("we read"), an imperative reading
+    // instruction, a second-person invitation, and the verb in an
+    // interpretation. Nothing in the turn may alter one character of them, and
+    // the reading instruction is not a citation, so nothing is checked.
+    const reply =
+      'In the creation account we read that God rested on the seventh day. Read Exodus 20:8–11 slowly this week, and as you read, notice who the command protects. I read the Sabbath here as a gift before it is a rule.'
+    stubModel([answerMessage(reply)])
+
+    const { askGeneral } = await import('@/lib/services/general-chat')
+    const result = await askGeneral({ question: 'What does the Bible say about rest?', version: 'AIV', history: [] })
+
+    expect(result.answer).toBe(reply)
+    expect(result.verification.status).toBe('verified')
+    expect(result.verification.checked).toEqual({ references: 0, quotations: 0 })
+    // One model call: no hidden rewrite round, no second draft.
+    expect(requests).toHaveLength(1)
   })
 })

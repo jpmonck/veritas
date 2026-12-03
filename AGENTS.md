@@ -1134,6 +1134,24 @@ inventory. The `VerificationSummary` line above every answer
 verification is summarised: a count when verified, the untraceable claims when
 partial, nothing when no metadata was stored.
 
+**Dated addition, 2026-12-03, general mode's own-reading report.** The general
+prompt's voice block names the first-person retrieval register by shape — "from
+what I just read", "the verses I found" (or gathered, or pulled up), "I searched
+and found", "what came back", plus "any other account of what you read, could
+not read, or how much you read" — and says in the same paragraph that `We read`
+for what a passage says, `read Romans 8 this week` and `as you read` are
+ordinary English and are not reports. The clause that invited the register ("If
+you had to stop before reading everything you wanted…") is gone, and
+`EVIDENCE_ONLY_RULE` extends the ban to "what you read, or what you could not
+read". There is **no** post-generation filter: the answer is never rewritten, so
+a legitimate "read" cannot be altered and `deltas === stored` is untouched. A
+guard was rejected because it could not rewrite after the stream without
+breaking that invariant, and because a phrase match on "read" hits the
+legitimate shapes the baseline itself prints. Measured 2026-12-03: **6 of 28**
+baseline turns (questions 05, 07, 08, 10, 11) carried the register and **0 of
+48** after (three 15-turn AIV runs plus the three previously-narrating
+questions). Evidence: `docs/audits/2026-12-03-ask-question-battery.md` §10.
+
 ### Conversation addresses
 
 A stored thread lives at `/study/<uuid>` (`app/study/[id]/page.tsx`). The route

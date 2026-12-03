@@ -613,3 +613,238 @@ deliberately did not tune the list to one more sentence.
 - `npm run lint`: 61 errors / 257 warnings, unchanged; no error in a changed
   file.
 - `npx vitest run tests/seo/`: 138.
+
+## 10. Addendum, 2026-12-03: general mode stops reporting its own reading
+
+The row this closes is the third residue in §6: *"General mode can still write
+'from what I just read' in a completed turn."* §8.3 removed the final-round
+instruction that asked for the narration; the register survived in the voice
+block, which forbade "tools, searches, retrieval" in the abstract but never
+named the sentence shape, and one bullet still imagined stopping before reading
+everything. §6 recorded the two observed forms ("the passages I can read right
+now", "from what I just read") and left the row open because "a phrase guard
+would also catch legitimate uses".
+
+### 10.1 The change
+
+`lib/services/general-chat.ts`, model-facing instructions only:
+
+- The voice block now says **"Never report on your own reading"** and names the
+  shapes: "from what I just read", "the verses I found" (or gathered, or pulled
+  up), "I searched and found", "what came back" — and, as the governing clause,
+  any other account of what was read, could not be read, or how much was read.
+- The same paragraph names the legitimate uses so the rule cannot harden into
+  "never say read": **"We read"** for what a passage says, **"read Romans 8 this
+  week"** and **"as you read"** are ordinary English and are not reports.
+- The clause that invited the register — "If you had to stop before reading
+  everything you wanted, answer from what you have and name plainly which part
+  … stays open" — is gone. It now says to name the open part as a question
+  about its subject ("What these passages do not answer is why your father
+  died") and answer from what you have.
+- `EVIDENCE_ONLY_RULE`, the last system message, extends the ban to "what you
+  read, or what you could not read".
+- One further line refuses in-answer self-correction ("do not correct yourself,
+  announce a correction, or describe what you were about to write in front of
+  the reader"). No baseline turn in this battery exhibited that shape, so it
+  guards the same class rather than fixing a measured instance.
+
+No post-generation filter was added. The answer remains the model's own string,
+so no legitimate "read" can be altered and `deltas === stored` is untouched.
+
+### 10.2 Why no guard, measured rather than assumed
+
+Three reasons, in the order they decided it:
+
+1. **A rewrite after generation breaks the stream.** `createAnswerSink`
+   (`lib/services/study-chat.ts`) emits exactly the characters of
+   `buffer.trim()`, and `POST /api/chat` verifies and stores that same string.
+   Rewriting after generation would either make the stored row differ from the
+   deltas the reader watched, or force the turn to buffer the whole answer
+   before the first delta — discarding general mode's measured **5.42 s TTFT**.
+   A sentence-level hold-and-rewrite would also move every delta boundary.
+2. **A phrase guard is wrong on this repo's own output.** Every one of the 15
+   baseline turns contains the word "read" at least once legitimately — usually
+   the closing "read … this week" — alongside "In Genesis 2:2 we read" and "as
+   you read"; the after turns contain "In 2 Samuel 16:14 we read" and "read
+   1 Corinthians 15 slowly". A guard on `read` catches all of them; a guard that
+   excludes them is a classifier, not a regex.
+3. **The prompt held on measurement.** It was cheaper to name the register and
+   its exceptions than to build a filter that must not touch the exceptions.
+
+### 10.3 Method
+
+- `scripts/tmp/general-selfnarration-probe.ts` (gitignored, like
+  `ask-battery.mjs`): one `askGeneral` call per process, **AIV**, one question
+  at a time, printing latency, rounds, tool calls, `degraded`, the verification
+  verdict, the tool trace and the full reply. One question per process is the
+  shape the topic-retrieval audits use, because the retrieval path degrades
+  when questions share a process.
+- AIV rather than ESV: on this machine the ESV provider timed out during the
+  run (30–140 s turns, most ending in the loop's "could not reach the text"
+  refusal), and `params.version === 'AIV'` adds **no** system message — the AIV
+  prompt is the byte-identical default path. The prompt is the subject; the
+  version only changes which edition a passage is re-read in.
+- Two baseline runs were available. The clean 15-turn run is `base`; an
+  earlier 13-turn run (`before-aiv`) corroborates it. After the change: three
+  15-turn runs (`after`, `after2`, `after3`) and a three-question confirmation
+  of the previously-narrating questions. Only completed turns are classified;
+  a provider failure is retried and is not a data point.
+- Classification is manual, against the reply text. The regex in the probe only
+  surfaced candidates, and it over-flags ("we read" is legitimate).
+
+### 10.4 Before and after, 15 turns each
+
+`base` is the tree at `94a995e` with the prompt unchanged; `after3` is the
+shipped wording. Both AIV, both one question per process, sequential.
+
+| # | group | question | before ms / verify | before narration | after ms / verify | after narration |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | pastoral | I am grieving the loss of my father | 7,879 / verified | — | 6,829 / verified | — |
+| 2 | pastoral | My marriage is falling apart | 7,416 / verified | — | 7,028 / verified | — |
+| 3 | pastoral | I feel anxious all the time | 7,131 / verified | — | 6,425 / verified | — |
+| 4 | pastoral | I am exhausted and burnt out | 6,246 / verified | — | 6,149 / verified | — |
+| 5 | doctrine | Can I lose my salvation? | 8,222 / verified | **yes** | 7,286 / partial | — |
+| 6 | doctrine | Why does God allow suffering? | 9,810 / verified | — | 8,594 / verified | — |
+| 7 | doctrine | Is Jesus God? | 8,261 / verified | — | 7,575 / verified | — |
+| 8 | doctrine | What happens when I die? | 8,273 / verified | **yes** | 10,155 / verified | — |
+| 9 | Bible | What does the Bible say about forgiveness? | 7,251 / partial | — | 8,437 / partial | — |
+| 10 | Bible | What does the Bible say about money? | 7,780 / verified | — | 8,120 / verified | — |
+| 11 | Bible | What does the Bible say about rest? | 8,694 / verified | **yes** | 8,380 / verified | — |
+| 12 | fathers | What did Augustine say about grace? | 10,686 / verified | — | 8,457 / verified | — |
+| 13 | fathers | What did the church fathers teach about baptism? | 7,078 / verified | — | 7,163 / verified | — |
+| 14 | fathers | What did Athanasius say about the Trinity? | 6,131 / verified | — | 8,445 / verified | — |
+| 15 | fathers | What did the early church believe about the resurrection? | 10,873 / verified | — | 11,146 / verified | — |
+
+**Counts.** Before: **3 of 15** turns carried the register (`base`), and the
+13-turn corroborating run added two more questions (07, 10), for **6 of 28**
+completed turns across **5** distinct questions. After: **0 of 48** — `after`
+(15), `after2` (15), `after3` (15) and the three-question confirmation — and 0
+of the 15 in the primary after table. The median turn was **7,879 ms before**
+and **8,120 ms after3** (6,557 ms in `after`, 7,442 ms in `after2`), which is
+run-to-run noise, not a latency cost. Verification was 14 verified / 1 partial
+before and 13 verified / 2 partial after3; the two partials are verifier
+findings unrelated to the narration (below).
+
+The exact before instances, in full:
+
+| turn | clause |
+| --- | --- |
+| base 05 | "Here is what I can say from the passages in front of me." / "What I cannot do from the passages I've read is settle the larger doctrinal argument" |
+| base 08 | "Here is what I can say from the passages I've read, and where I have to stop." / "What I cannot give you from what I've read is the fine detail" / "I haven't read those passages here" |
+| base 11 | "I have not read the passage in Hebrews that speaks of a rest still remaining" / "What I can say from what I've read is that Scripture consistently treats rest…" |
+| before-aiv 05 | "I haven't been able to read the passages I wanted to read for this question" |
+| before-aiv 07 | "I've only read these two passages with you" |
+| before-aiv 10 | "The passages I was able to read are all from Genesis" / "I hadn't read anything, and that was wrong of me." |
+
+After the change the same questions open on the subject. `after3` 05: "The
+question usually comes from someone who has been shaken…"; `after3` 08: "The
+Bible's hope for the dead is not a vague survival but resurrection — a raising
+of the person, body included"; `after2` 11: "In Genesis 2:2 we read…". The limit
+is named about the subject, not the reading: `after3` 08 closes "What Scripture
+does not do is satisfy our curiosity about the exact interval — the
+moment-by-moment experience between death and resurrection", and base 08's
+place had been "What I cannot give you from what I've read is the fine
+detail…".
+
+### 10.5 Did any citation go?
+
+The narrated clauses carried no citation; the citations that followed them
+survived. base 05's John 10:28, base 08's Acts 24:15 / 1 Corinthians 15 /
+Matthew 25:46 and base 11's Exodus/Matt 11:28 all reappear in the after runs
+with checked reference/quotations counts. Turn-by-turn, for the three
+previously-narrating questions:
+
+| question | before checked (refs/quotes) | after3 checked | after2 checked | confirmation checked |
+| --- | --- | --- | --- | --- |
+| Can I lose my salvation? | 2 / 2 | 2 / 1 | 1 / 1 | 3 / 3 |
+| What happens when I die? | 7 / 4 | 5 / 5 | 6 / 6 | 4 / 4 |
+| What does the Bible say about rest? | 5 / 5 | 4 / 4 | 6 / 5 | 4 / 5 |
+
+**One measured exception.** In the first after run (`after`), the rest question
+took the ungrounded-nudge path: round one asserted Scripture with no evidence,
+the retry declined ("I can't give you a faithful answer to this one right now"),
+and it named Matthew 11 and Hebrews 4 without reading them (2 `unverified`
+references, 2/0 checked). That is a citation loss in that run. The next two
+after runs answered the same question with 4/4 and 6/5 checked, and the
+confirmation with 4/5. Recorded, not tuned: it is retrieval/model variance, and
+the prompt was not weakened to chase it.
+
+The two `partial` verdicts in `after3` are also not the narration: 05 is the
+verifier flagging a quotation with an ellipsis ("will receive a hundredfold now
+in this present time... and in the age to come, eternal life") and 09 is a
+Matthew 6:12 reference the turn did not retrieve. `verifyGeneralAnswer` was not
+changed, and its 24-reference / 16-quotation caps and its conservative
+extraction are intact.
+
+### 10.6 The legitimate "read" uses, and the test that pins them
+
+The fixed sentences below are the pass list. They are the four shapes the task
+names, plus the reader-question quotation already pinned in
+`tests/services/general-chat.test.ts` ("does not flag a reply that quotes the
+reader back to themselves"):
+
+| shape | sentence |
+| --- | --- |
+| reading instruction | "Read Exodus 20:8–11 slowly this week." |
+| second-person invitation | "as you read, notice who the command protects." |
+| the text idiom | "In the creation account we read that God rested on the seventh day." |
+| the verb in a paraphrase | "I read the Sabbath here as a gift before it is a rule." |
+| the reader's own question | "You said, "I cannot switch off…"" (existing test) |
+
+`tests/services/general-chat-parallel.test.ts` pins the fix in two tests: the
+system prompt names the forbidden shapes **and** names "We read" / "read Romans
+8 this week" / "as you read" as legitimate, drops the old "If you had to stop
+before reading everything you wanted" clause, and states the self-correction
+ban; and a stubbed reply containing the first four sentences above is returned
+**byte-identical** with exactly **one** model call — no rewrite round, no second
+draft. The second test is the structural proof that legitimate uses cannot be
+altered: there is no post-generation code path to alter them.
+
+Live, the after runs kept the legitimate forms: after3 04 opens "In 2 Samuel
+16:14 we read that…", after3 15 quotes "have you not read what was spoken to
+you by God" and ends "read 1 Corinthians 15 slowly this week", and after2 11
+opens "In Genesis 2:2 we read…". None was flagged as narration.
+
+### 10.7 What was rejected
+
+- **A post-generation regex/replace.** Rejected on the streaming contract
+  (§10.2.1): it cannot rewrite after the deltas are sent without breaking
+  `deltas === stored`, and buffering the whole answer to rewrite it would
+  discard the measured TTFT.
+- **A phrase guard on "read".** Rejected on the baseline itself (§10.2.2): the
+  word appears legitimately in all 15 baseline turns, usually as the closing
+  reading instruction.
+- **Extending the packet modes' `VOICE_RULES`.** Not done: the row is
+  general-mode-only, `lib/services/general-chat.ts` is not on the packet path
+  (`app/api/chat/route.ts` calls `askDeepSeek`/`askDeepSeekStream` there), and
+  no packet turn in this pass showed the register. `VOICE_RULES` and the packet
+  turns are byte-identical, so the four-turn packet proof is not owed.
+- **Tuning retrieval to make the rest question answer.** The `after`
+  refusal is recorded (§10.5), not fixed by a prompt or retrieval change; it was
+  one run and the next two answered with citations.
+
+### 10.8 Honest limits
+
+- The classification is manual and the regex is only a surfacer; "we read" is
+  flagged by it and is legitimate, which is why it is not a production guard.
+- The battery is AIV. ESV was not re-measured because its provider was timing
+  out on this machine during the run; the prompt is the default path, but a
+  version-specific narration shape would not have appeared here.
+- Retrieval is model-query dependent, so the per-question citation counts vary
+  run to run and are not a causal before/after of the prompt. The narration
+  count is the measurement; the citation table is a check that nothing was
+  systematically dropped.
+- The model can still narrate in wording none of the examples anticipates. The
+  governing clause ("nor any other account of what you read") is the defence,
+  and a future battery is the check; this is a prompt fix, not a guarantee.
+- One after run refused a question it had evidence for (§10.5). That is a
+  quality variance this change did not cause and did not fix.
+
+### 10.9 Gates
+
+- `npx tsc --noEmit`: clean.
+- `npx vitest run`: **4,489 in 296 files** (baseline 4,487 in 296; +2 in
+  `tests/services/general-chat-parallel.test.ts`).
+- `npm run lint`: 61 errors / 257 warnings, unchanged; no error in a changed
+  file.
+- `npx vitest run tests/seo/`: 138.
