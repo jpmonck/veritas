@@ -6,7 +6,7 @@ is the narrative record (numbered themes and dated closures written into prose);
 `docs/audits/` holds the evidence each item below cites. Dates in this file mean
 "measured on that day", not "written on that day".
 
-Last reconciled 2026-12-03 against the source at `82fce44`, the live project
+Last reconciled 2026-12-03 against the source at `a2a9b27`, the live project
 `quxkresmbyfgfzaemadj` (Operator rows, 2026-11-25/26), and git history. Every
 item closed since the list was rewritten is in the last section instead of this
 one, so nothing here is stale.
