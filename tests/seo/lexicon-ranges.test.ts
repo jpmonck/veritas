@@ -68,7 +68,18 @@ describe('range arithmetic', () => {
   it('labels a window with its Strong\u2019s spelling, padded for Latin', () => {
     expect(rangeLabel('H', 501)).toBe('H501\u2013H1000')
     expect(rangeLabel('G', 1)).toBe('G1\u2013G500')
-    expect(rangeLabel('L', 1)).toBe('L0001\u2013L0500')
+    // Latin ids are assigned densely from L0001, so the window states the
+    // highest curated ordinal (L0040), not the 500-entry window size.
+    expect(rangeLabel('L', 1)).toBe('L0001\u2013L0040')
+  })
+
+  it('clamps a Latin window to the ordinals it holds, and only Latin', () => {
+    const [latin] = buildLexiconRanges('latin', ['L0001', 'L0002'])
+    expect(latin).toMatchObject({ from: 1, to: 2, count: 2, label: 'L0001\u2013L0002' })
+
+    // Hebrew's fixed window is a name for Strong's numbering, not a count.
+    const [hebrew] = buildLexiconRanges('hebrew', ['H1', 'H500'])
+    expect(hebrew).toMatchObject({ from: 1, to: LEXICON_RANGE_SIZE, label: 'H1\u2013H500' })
   })
 
   it('emits only non-empty windows, in numeric order', () => {
@@ -179,7 +190,7 @@ describe('the entry breadcrumb trail', () => {
   it('keeps the whole curated Latin set in one window', () => {
     expect(entryBreadcrumbTrail('latin', 'L0001')).toEqual([
       { name: 'Latin', path: '/lexicon/latin' },
-      { name: 'L0001–L0500', path: '/lexicon/latin/1' },
+      { name: 'L0001–L0040', path: '/lexicon/latin/1' },
     ])
   })
 

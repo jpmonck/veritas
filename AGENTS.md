@@ -730,6 +730,20 @@ tools that exist, and the two blog posts keep their substantiated exegesis with
 no invented byline. `docs/audits/2026-12-04-nonsense-audit.md` §9 is the
 evidence; its §4 is the earlier record that was not acted on.
 
+**Dated correction, 2026-12-04, the Latin range label.** The Latin browse
+window is labelled by the highest curated ordinal it holds, not by the fixed
+500-number window: **`L0001–L0040`**, never `L0001–L0500` for a 40-entry set.
+`rangeLabel('L', key)` reads the bound from `curatedLatinIds()`,
+`buildLexiconRanges('latin', ids)` sets `to` to the window's highest ordinal and
+passes it through, and `entryBreadcrumbTrail` therefore carries the same label
+as the hub, the range page and the BreadcrumbList. Hebrew and Greek windows
+keep their Strong's *names* (`H501–H1000`, `G1–G500`), because that numbering
+is fixed, sparse and external; only Latin is dense and local. The bound is a
+statement about the curated set, not a claim that the ids are gapless. No URL
+moved: `/lexicon/latin/1` is still the one window, `/lexicon/latin/2` 404s, and
+a local production build served **29,151** `<loc>`, md5 `48751bd1…`. Evidence:
+`docs/audits/2026-12-04-nonsense-audit.md` §11.
+
 **Dated correction, 2026-12-03, Ask conversation addresses (after the numbers
 above).** `/study` is the Ask surface now and canonicalises to `/`; a stored
 thread has its own address `/study/<uuid>` — `noindex, follow`, no canonical,

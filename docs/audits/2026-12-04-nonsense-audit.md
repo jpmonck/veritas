@@ -557,4 +557,92 @@ contains `/create?` inside the client chunk that defines `ToolLink`; the rule
 is about `href`s a crawler can follow, and none of those remain on the two
 pages.
 
+## 11. The Latin range label, 2026-12-04
+
+The Latin lexicon serves **40 curated entries, `L0001`–`L0040`**, but its one
+browse window was labelled **`L0001–L0500`** — the fixed 500-number window
+`LEXICON_RANGE_SIZE` prints, not a bound the set fills. Measured on production
+before the fix:
+
+```
+/lexicon/latin    "40 entries in 1 range, in curated order — each is a
+                   Clementine headword Veritas has defined. ... L0001–L0500  40"
+/lexicon/L0001    Home / Lexicon / Latin / L0001–L0500 / L0001
+```
+
+That is the same class as the stub definitions §1 fixed: a range *name* is
+defensible for Hebrew and Greek because Strong's numbering is fixed, sparse and
+external (`H501–H1000` names the numbers the window covers), but Latin ids are
+assigned densely by this repo, so the same label claimed 460 entries that do not
+exist.
+
+### 11.1 The fix
+
+`rangeLabel` and `buildLexiconRanges` clamp the window end **for
+`letter === 'L'` only**:
+
+- `buildLexiconRanges('latin', ids)` sets `to` to the highest ordinal in that
+  window among the ids it was given, and passes that ordinal to `rangeLabel`.
+- `rangeLabel('L', key)` with no ids reads the same bound from
+  `curatedLatinIds()` (the local file every Latin page already loads), which is
+  what `entryBreadcrumbTrail` uses.
+- Hebrew and Greek keep `key + LEXICON_RANGE_SIZE - 1` byte-for-byte.
+
+No URL changed: the range path is still keyed on `key`, so `/lexicon/latin/1`
+is the same document. Measured on a local production build (`npm run build`,
+`next start`):
+
+```
+/lexicon/latin       "40 entries in 1 range, in curated order ... L0001–L0040  40"
+/lexicon/latin/1     <title>Latin lexicon L0001–L0040: 40 entries | Veritas</title>
+/lexicon/L0001       Home / Lexicon / Latin / L0001–L0040 / L0001
+/lexicon/hebrew/1    Hebrew and Aramaic lexicon H1–H500: 500 entries   (unchanged)
+/lexicon/greek/1     Greek lexicon G1–G500: 500 entries                (unchanged)
+```
+
+### 11.2 The rest of the Latin surface
+
+| # | Surface | Verdict | Evidence |
+| ---: | --- | --- | --- |
+| 1 | `/lexicon/latin`: `40 entries in 1 range` | verified | `latinBrowseEntries()` is 40 and `buildLexiconRanges('latin', ids)` is one window. |
+| 1 | `/lexicon/latin`: `Latin has no Strong's numbers and no morphology` | verified | The ids are `L####` assigned by `lib/data/latin-clementine.json`; `toEntry` emits `grammar: []`; no `L%` row exists in `greek_words`/`hebrew_words`/`aramaic_words` (§1). |
+| 1 | `/lexicon/latin`: `each is a Clementine headword Veritas has defined` | verified | `isEntry` admits only curated rows with a non-empty lemma and definition, and all 40 pass; the definitions are Veritas-authored, as the page and §8 say. |
+| 2 | `/lexicon/L0001` gloss | verified | Rendered text is the record's `definition` verbatim: `Word. In John 1:1 the Clementine text reads Verbum for λόγος. Erasmus later preferred sermo in that verse; the Clementine keeps Verbum. In the Old Testament the same Latin word often renders דָּבָר. Forms in this edition: verbum, verbi, verbo, verbis.` |
+| 2 | `/lexicon/L0001`: `731 occurrences in the Clementine Vulgate` | verified | The record's `frequency` is 731; it also holds the 8 rendered occurrence passages. The header quotes the curated record's own headword count; it does not present it as a computed corpus statistic (731 is not derivable from the 46,215 uncurated surface rows, whose `verb*` forms total less). |
+| 2 | `/lexicon/L0001` Reference works | verified | The section renders `No published reference work is imported for the Latin lexicon...` only when the read returns no groups; L0001 has none. |
+| 2 | `/lexicon/L0001` Corpus statistics | verified | `stats.totalTokens === 0`; the copy says the counts are over the stored Hebrew, Greek and Aramaic token tables, so no Latin corpus count is printed or implied. |
+| 2 | `/lexicon/L0001` Corpus synthesis | verified | `No stored token resolves to this number, so no co-occurrence or concentration figure can be computed. Nothing is estimated in its place.` |
+| 3 | `/lexicon` Latin column | verified | Renders `Latin 40 entries · 1 range`, `L0001–L0040  40`, `All 40 curated Latin headwords ... ordered by their recorded Vulgate occurrences`, rows descending 8,381 `dominus`, 4,908 `deus`, …, 564, and `All 40 Latin words, by frequency →`. No count or ordering claim is wrong. |
+| 4 | `/education/latin/reading` | verified | It renders `Latin has no Strong's numbers. Verbum is L0001 in this lexicon, and Deus is L0020.` The JSON has `L0001 = verbum`, `L0020 = deus`. |
+| 5 | `components/latin-hover.tsx` Whitaker note | attributable | The sentence names the source: `Reached by removing a prefix, which is the reading Whitaker's Words calls right about 75% of the time.` It is the same string in `locales/{en,es,fr,zh,zh-Hant}/translate.json`; the figure is Whitaker's own header as recorded in `docs/audits/2026-11-18-latin-lemma-hover.md`. |
+| 6 | `/lexicon/latin/2` | verified | Answers **404** with the site not-found page. The corpus emits only non-empty windows, so key 2 is not a window and `resolveBrowseRange` returns `invalid`; it is not a 200 rendering an empty range. |
+
+### 11.3 Tests, gates, sitemap
+
+- `tests/seo/lexicon-ranges.test.ts`: `rangeLabel('L', 1)` now expects
+  `L0001–L0040`, the Latin breadcrumb expects `L0001–L0040`, and a new
+  assertion pins `buildLexiconRanges('latin', ['L0001', 'L0002'])` to
+  `{ from: 1, to: 2, label: 'L0001–L0002' }` beside Hebrew's unchanged
+  `{ from: 1, to: 500, label: 'H1–H500' }`. The Hebrew and Greek expectations
+  are unchanged.
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — **4,573 passed in 302 files** (4,572 + one new test).
+- `npx vitest run tests/seo/` — **146 passed in 16 files** (145 + 1).
+- `npm run lint` — **60 errors / 248 warnings**, unchanged.
+- `docs/OPEN_TASKS.md` — 90 lines.
+- Sitemap, local production build (`next start`): **29,151** `<loc>`, all
+  unique, **0** with a query, 4,844,499 bytes, md5
+  `48751bd144377d95f76a940a220f4451` — the label added and removed no URL.
+
+### 11.4 Limits
+
+- The bound is a statement about the curated set, not a claim that the ids are
+  gapless. If the set ever develops a gap, the label states the highest ordinal
+  present (`L0001–L0042`), the same rule.
+- `rangeLabel('L', key)` reads the bound from the local curated file; a caller
+  with a different id set (a test, a future import) gets the bound of the ids it
+  passed through `buildLexiconRanges`, so the two cannot disagree in production.
+- The 731 was checked against the record, not re-counted against the Vulgate in
+  this pass.
+
 

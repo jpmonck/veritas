@@ -137,9 +137,40 @@ export function rangeKeyFor(strongs: string): number | null {
   return Math.floor((ordinal - 1) / LEXICON_RANGE_SIZE) * LEXICON_RANGE_SIZE + 1
 }
 
-export function rangeLabel(letter: 'H' | 'G' | 'L', key: number): string {
+/** The fixed window end that names a Strong's-numbered range. */
+function fixedRangeEnd(key: number): number {
+  return key + LEXICON_RANGE_SIZE - 1
+}
+
+/**
+ * The highest Latin id the curated set actually puts in a window.
+ *
+ * Hebrew and Greek windows are *names* for Strong's fixed, sparse and external
+ * numbering: `H501–H1000` says which numbers the window covers, not that 500
+ * entries exist. Latin ids are assigned densely by this repo from `L0001`, so
+ * its window must state a bound that is real. Before this, the one Latin
+ * window was labelled `L0001–L0500` while holding 40 entries. The curated file
+ * is local and already loaded by every Latin page, so the label costs no read.
+ */
+function latinRangeEnd(key: number): number {
+  let end = key
+  for (const id of curatedLatinIds()) {
+    const ordinal = strongsOrdinal(id)
+    if (ordinal === null) continue
+    if (ordinal >= key && ordinal < key + LEXICON_RANGE_SIZE) end = Math.max(end, ordinal)
+  }
+  return end
+}
+
+/**
+ * `rangeLabel('H', 501)` is `H501–H1000`; `rangeLabel('L', 1)` is the curated
+ * set's own bound (`L0001–L0040`), never a window size the set does not fill.
+ * `lastOrdinal` lets a caller with the window's ids at hand pass the real end.
+ */
+export function rangeLabel(letter: 'H' | 'G' | 'L', key: number, lastOrdinal?: number): string {
   const pad = (value: number) => (letter === 'L' ? String(value).padStart(4, '0') : String(value))
-  return `${letter}${pad(key)}\u2013${letter}${pad(key + LEXICON_RANGE_SIZE - 1)}`
+  const end = letter === 'L' ? Math.max(key, lastOrdinal ?? latinRangeEnd(key)) : fixedRangeEnd(key)
+  return `${letter}${pad(key)}\u2013${letter}${pad(end)}`
 }
 
 export function browseLanguagePath(language: LexiconBrowseLanguage): string {
@@ -274,23 +305,32 @@ export function buildLexiconRanges(
   ids: readonly string[],
 ): LexiconRange[] {
   const counts = new Map<number, number>()
+  const lastOrdinals = new Map<number, number>()
   for (const id of ids) {
     const key = rangeKeyFor(id)
     if (key === null) continue
     counts.set(key, (counts.get(key) ?? 0) + 1)
+    if (language !== 'latin') continue
+    const ordinal = strongsOrdinal(id)
+    if (ordinal !== null) lastOrdinals.set(key, Math.max(lastOrdinals.get(key) ?? key, ordinal))
   }
 
   const letter = LABELS[language].letter
   return [...counts.entries()]
     .sort((left, right) => left[0] - right[0])
-    .map(([key, count]) => ({
-      key,
-      from: key,
-      to: key + LEXICON_RANGE_SIZE - 1,
-      count,
-      path: browseRangePath(language, key),
-      label: rangeLabel(letter, key),
-    }))
+    .map(([key, count]) => {
+      // Latin's window end is the highest curated ordinal in it; a Strong's
+      // window keeps its fixed numeric bound, which is a name, not a count.
+      const last = language === 'latin' ? lastOrdinals.get(key) ?? key : undefined
+      return {
+        key,
+        from: key,
+        to: language === 'latin' ? last ?? key : fixedRangeEnd(key),
+        count,
+        path: browseRangePath(language, key),
+        label: rangeLabel(letter, key, last),
+      }
+    })
 }
 
 /**
